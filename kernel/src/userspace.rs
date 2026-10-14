@@ -1522,7 +1522,7 @@ impl ProcessManager {
 
     /// Replace only a terminal console owner. Terminal cleanup has already
     /// revoked its resources and stopped its children; reap before allocating.
-    pub fn restart_shell(&mut self, task_id: u32) -> Result<u8, LaunchError> {
+    pub fn restart_shell(&mut self, task_id: u32) -> Result<(u8, WaitResult), LaunchError> {
         let owner = self
             .slots
             .iter()
@@ -1532,8 +1532,8 @@ impl ProcessManager {
         if !owner.console_process || !owner.process.completed || !owner.resources_are_revoked() {
             return Err(LaunchError::InvalidResult);
         }
-        self.wait(task_id)?;
-        self.spawn_shell(task_id)
+        let terminal = self.wait(task_id)?;
+        self.spawn_shell(task_id).map(|pid| (pid, terminal))
     }
 
     pub fn spawn_init(&mut self, task_id: u32, hold: bool) -> Result<u8, LaunchError> {
@@ -6214,9 +6214,12 @@ fn run_supervisor_cleanup_case(state: ManagedState, owner_task: u32, child_task:
         fail("USER_SUPERVISOR_PROBE_CLEANUP_FAILED");
     }
     if state == ManagedState::Faulted {
-        manager
+        let (_, waited) = manager
             .restart_shell(owner_task)
             .unwrap_or_else(|_| fail("SESSION_FAULT_RESTART_FAILED"));
+        if waited.state != state {
+            fail("USER_SUPERVISOR_PROBE_STALE_STATE_FAILED");
+        }
         let replacement = manager
             .slots
             .iter()
