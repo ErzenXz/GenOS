@@ -5,8 +5,8 @@
 //! does not turn an arbitrary address or invalid Rust enum into a safe value.
 
 use crate::{
-    BootInfo, MemoryMapInfo, MemoryRegion, MemoryRegionKind, BOOT_INFO_MAGIC, BOOT_INFO_VERSION,
-    MAX_CMDLINE_LEN, MAX_MEMORY_REGIONS,
+    BootInfo, MemoryMapInfo, MemoryRegion, MemoryRegionKind, PixelFormat, BOOT_INFO_MAGIC,
+    BOOT_INFO_VERSION, MAX_CMDLINE_LEN, MAX_MEMORY_REGIONS,
 };
 
 const PAGE_SIZE: u64 = 4096;
@@ -138,6 +138,12 @@ pub fn require_retained(
     Ok(())
 }
 
+// All callers establish nonempty checked ends first. Half-open ranges permit
+// adjacency while rejecting even a one-byte alias.
+fn overlaps(start: u64, end: u64, other_start: u64, other_end: u64) -> bool {
+    start < other_end && other_start < end
+}
+
 /// Check fields before the kernel consumes command-line, initrd or RAM ranges.
 /// Kernel image bounds come from its own linker, not from the handoff input.
 pub fn validate_boot_info(
@@ -154,17 +160,25 @@ pub fn validate_boot_info(
         return Err(BootMemoryError::CommandLine);
     }
     let regions = validate_map(&info.memory_map)?;
-    require_retained(
-        regions,
-        info_address,
-        core::mem::size_of::<BootInfo>() as u64,
-    )?;
+    let info_size = core::mem::size_of::<BootInfo>() as u64;
+    let info_end = range_end(info_address, info_size)?;
+    let kernel_end = range_end(kernel_start, kernel_size)?;
+    if overlaps(info_address, info_end, kernel_start, kernel_end) {
+        return Err(BootMemoryError::Overlap);
+    }
+    require_retained(regions, info_address, info_size)?;
     require_retained(regions, kernel_start, kernel_size)?;
     if info.initrd.size == 0 {
         if info.initrd.base != 0 {
             return Err(BootMemoryError::Range);
         }
     } else {
+        let initrd_end = range_end(info.initrd.base, info.initrd.size)?;
+        if overlaps(info.initrd.base, initrd_end, info_address, info_end)
+            || overlaps(info.initrd.base, initrd_end, kernel_start, kernel_end)
+        {
+            return Err(BootMemoryError::Overlap);
+        }
         require_retained(regions, info.initrd.base, info.initrd.size)?;
     }
     let fb = info.framebuffer;
@@ -178,12 +192,21 @@ pub fn validate_boot_info(
             .checked_mul(u64::from(fb.height))
             .and_then(|pixels| pixels.checked_mul(4))
             .ok_or(BootMemoryError::Framebuffer)?;
-        if fb.width == 0
+        if fb.base == 0
+            || !fb.base.is_multiple_of(4)
+            || !matches!(fb.pixel_format, PixelFormat::Rgb | PixelFormat::Bgr)
+            || fb.width > i32::MAX as u32
+            || fb.height > i32::MAX as u32
+            || needed > isize::MAX as u64
+            || fb.width == 0
             || fb.height == 0
             || fb.stride < fb.width
             || needed > fb.size
             || regions.iter().any(|r| {
-                r.kind == MemoryRegionKind::Usable && r.start < end && fb.base < r.start + r.size
+                !matches!(
+                    r.kind,
+                    MemoryRegionKind::Mmio | MemoryRegionKind::Framebuffer
+                ) && overlaps(fb.base, end, r.start, r.start + r.size)
             })
         {
             return Err(BootMemoryError::Framebuffer);
@@ -399,5 +422,105 @@ mod tests {
         info.framebuffer.base = 0x100000;
         info.framebuffer.size = 1;
         assert_eq!(validate(&info), Err(BootMemoryError::Framebuffer));
+    }
+    #[test]
+    fn retained_objects_must_be_disjoint_and_failures_leave_input_unchanged() {
+        let info_size = core::mem::size_of::<BootInfo>() as u64;
+        for (base, size) in [
+            (0x1000, 1),
+            (0x1000 + info_size - 1, 2),
+            (0x20000, 1),
+            (0x1ffff, 2),
+            (0x2ffff, 2),
+        ] {
+            let mut info = valid_info();
+            info.initrd.base = base;
+            info.initrd.size = size;
+            let before = info;
+            assert_eq!(validate(&info), Err(BootMemoryError::Overlap));
+            assert_eq!(info, before);
+        }
+        let info = valid_info();
+        assert_eq!(
+            validate_boot_info(&info, 0x1000, 0x1000 + info_size - 1, 1),
+            Err(BootMemoryError::Overlap)
+        );
+        let mut info = valid_info();
+        info.initrd.base = 0x1000 + info_size;
+        info.initrd.size = 1;
+        assert_eq!(validate(&info), Ok(()));
+    }
+
+    #[test]
+    fn framebuffer_cannot_alias_retained_or_firmware_memory() {
+        for kind in [
+            MemoryRegionKind::Usable,
+            MemoryRegionKind::Bootloader,
+            MemoryRegionKind::Kernel,
+            MemoryRegionKind::Acpi,
+            MemoryRegionKind::Reserved,
+            MemoryRegionKind::Mmio,
+            MemoryRegionKind::Framebuffer,
+        ] {
+            let mut info = valid_info();
+            info.memory_map.regions[2].kind = kind;
+            info.framebuffer = crate::FramebufferInfo {
+                base: 0x30000,
+                size: 4096,
+                width: 8,
+                height: 8,
+                stride: 8,
+                pixel_format: PixelFormat::Bgr,
+            };
+            let before = info;
+            let expected = if matches!(kind, MemoryRegionKind::Mmio | MemoryRegionKind::Framebuffer)
+            {
+                Ok(())
+            } else {
+                Err(BootMemoryError::Framebuffer)
+            };
+            assert_eq!(validate(&info), expected);
+            assert_eq!(info, before);
+        }
+    }
+
+    #[test]
+    fn framebuffer_rejects_unsupported_layout_before_display_initialization() {
+        let mut info = valid_info();
+        info.framebuffer = crate::FramebufferInfo {
+            base: 0x100000,
+            size: 4096,
+            width: 8,
+            height: 8,
+            stride: 8,
+            pixel_format: PixelFormat::Bgr,
+        };
+        for base in [0, 0x100001] {
+            info.framebuffer.base = base;
+            assert_eq!(validate(&info), Err(BootMemoryError::Framebuffer));
+        }
+        info.framebuffer.base = 0x100000;
+        for format in [PixelFormat::Unknown, PixelFormat::Bitmask] {
+            info.framebuffer.pixel_format = format;
+            assert_eq!(validate(&info), Err(BootMemoryError::Framebuffer));
+        }
+    }
+
+    #[test]
+    fn generated_half_open_ranges_match_independent_byte_membership() {
+        // Exhaust every start/length pair in a small domain, including both
+        // adjacency orders, containment and single-byte intersections.
+        for a in 0..16 {
+            for b in 0..16 {
+                for a_len in 1..8 {
+                    for b_len in 1..8 {
+                        let shared_byte = (0..24).any(|byte| {
+                            (a..a + a_len).contains(&byte) && (b..b + b_len).contains(&byte)
+                        });
+                        assert_eq!(overlaps(a, a + a_len, b, b + b_len), shared_byte);
+                    }
+                }
+            }
+        }
     }
 }

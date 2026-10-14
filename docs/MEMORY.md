@@ -14,7 +14,17 @@ Before architecture tables or allocation initialize, the kernel validates the
 versioned BootInfo, command-line bounds/UTF-8, complete map, framebuffer extent,
 and retained coverage of the linker-defined kernel image, BootInfo object and
 initrd. Coverage may span adjacent descriptors in an unsorted map, but may not
-cross a gap or usable-memory region. The allocator checks map validity again.
+cross a gap or usable-memory region. The BootInfo object, linker-defined kernel
+image and nonempty initrd must be pairwise disjoint, even within one retained
+firmware descriptor. Half-open extents allow exact adjacency. The allocator checks
+map validity again.
+
+A nonempty framebuffer must have a nonzero four-byte-aligned base, RGB/BGR pixel
+format, representable display dimensions and a checked backing extent. It may
+not overlap usable, loader, kernel, ACPI or reserved firmware descriptors; explicit
+MMIO/framebuffer descriptors and addresses outside the firmware map are allowed.
+The latter still trusts the loader's device address provenance. Unsupported formats
+are rejected before display initialization; the BootInfo layout/version is unchanged.
 `BOOT_MEMORY_MAP_VALIDATED` means these admission checks passed. Rejected input
 halts with `BOOT_MEMORY_MAP_REJECTED` in the loader or `BOOT_INFO_REJECTED` in
 the kernel; the loader's fatal path never calls boot services after exit.
@@ -29,8 +39,18 @@ loading now has a bounded checked plan; see [KERNEL_ELF.md](KERNEL_ELF.md). The 
 
 `cargo test -p genos_abi` tests malformed map bytes and handoff bounds.
 `python3 tools/test_boot_memory.py` builds immutable source fixtures and tests
-six actual VM rejection paths; each retains the patch, image/environment hashes,
+nine actual VM rejection paths; each retains the patch, image/environment hashes,
 serial log and pass/failure manifest under `build/boot-memory-evidence/`.
+
+The October 14 F1.1 slice adds retained-object alias rejection and framebuffer
+admission checks through the existing kernel pre-initialization validator. Host
+regressions include an exhaustive small-domain half-open overlap oracle, negative
+layouts, all memory-kind aliases and input immutability on failure. Validation
+allocates no resources, so rejection has no allocation cleanup path. Existing
+257-descriptor rejection and exact 256-descriptor acceptance remain required.
+The VM fixtures add initrd/BootInfo, initrd/kernel and framebuffer/kernel aliases.
+Map-growth, stale-exit-key and firmware allocation-failure injection remain open;
+this slice does not close F1.1.
 
 ## Allocator execution ownership
 
