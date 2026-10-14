@@ -497,6 +497,9 @@ choices, not prerequisites for GenOS's own launch/stream model.
   reboot authority, ordered service/device stopping, storage flush and failed-flush
   outcomes remain open. Restart exhaustion or allocation failure reports an explicit
   stop and reaches the existing serial halt; it does not provide serial recovery.
+  Full `cargo xtask test` passed on clean `3a7165b`; retained output is
+  `build/c4-full-test-retry.log`. Runtime allocation-failure/exhaustion integration
+  and actual CPU-fault-to-command recovery are not claimed by these tests.
 - [ ] Provide a functional serial recovery parser for inspection, read-only mount/export, backup/restore and authorized repair. Do not depend on graphics or the normal shell surviving.
 - [ ] Test a failed shell, failed optional service, damaged configuration, unavailable device, failed flush and interrupted recovery; return to a usable documented state.
   **Partial:** the normal serial acceptance includes a shell exiting with status 1

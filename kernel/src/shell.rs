@@ -121,6 +121,7 @@ pub fn run_terminal(boot_info: &'static BootInfo, mut runtime: RuntimeCoordinato
             serial::print("genos> ");
             prompt.activate();
             initial_prompt_sent = true;
+            awaiting_command_completion = false;
         }
         if awaiting_command_completion && runtime.console_input_ready() {
             serial::print("genos> ");
