@@ -5822,11 +5822,11 @@ pub fn run_supervisor_cleanup_probe() {
     run_supervisor_cleanup_case(ManagedState::Exited, 0x1100, 0x1101);
     run_supervisor_cleanup_case(ManagedState::Faulted, 0x1102, 0x1103);
     run_supervisor_cleanup_case(ManagedState::Killed, 0x1104, 0x1105);
-    crate::serial::trace::println("USER_SESSION_FAULT_RESTART_OK cases=3");
     crate::serial::trace::println("USER_SUPERVISOR_POLICY_OK");
     crate::serial::trace::println("USER_SUPERVISOR_NO_STALE_TASKS_OK");
     crate::serial::trace::println("USER_SUPERVISOR_NO_STALE_HANDLES_OK");
     crate::serial::trace::println("USER_SUPERVISOR_PENDING_CANCEL_OK");
+    crate::serial::trace::println("USER_SESSION_FAULT_RESTART_OK cases=3");
 }
 
 pub fn run_transactional_rollback_probe() {
