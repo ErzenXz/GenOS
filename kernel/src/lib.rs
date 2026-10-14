@@ -41,6 +41,7 @@ pub mod serial_prompt;
 pub mod serial_transport;
 pub mod socket;
 pub mod stack;
+pub mod stream;
 pub mod syscall;
 pub mod tasks;
 pub mod tick_clock;

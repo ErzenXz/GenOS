@@ -443,6 +443,13 @@ it cannot be used to market untrusted-network or sensitive-data readiness.
 - [ ] Define native capability-explicit spawn with executable reference, arguments, optional environment, working-directory authority, stdin/stdout/stderr and resource budget. Validate the whole request before making the child runnable.
 - [ ] Add owned userspace heap/mapping growth and bounded accounting; publish an ABI/image compatibility policy and deterministic unsupported-version errors.
 - [ ] Add bounded streams with partial I/O, readiness, EOF, broken-peer errors, cancellation and close. Keep structured message/handle transfer separate where useful.
+  **Partial, local host evidence:** the [bounded stream component](docs/STREAMS.md)
+  implements typed handle admission, partial byte I/O, level readiness, exact
+  cancelable waits, drained EOF, broken-peer errors and owner/handle close.
+  Retained host regressions cover exhaustion, rollback, peer cleanup, close while
+  waiting and stale reuse. Syscall/runtime exposure, process-manager cleanup and
+  scheduler wake integration, user-copy failure tests and Ring 3/QEMU lifecycle
+  proofs remain open; this component is not yet an application pipe API.
 - [ ] Launch at least three independently built useful programs from storage. Test invalid ELF/ABI, every construction failure, stale/wrong-rights handles and cleanup of all intermediate resources.
 - [ ] Define supervised process groups, service discovery, restart budgets and recovery-console availability; a failed service or restart storm must not destroy unrelated authority.
 

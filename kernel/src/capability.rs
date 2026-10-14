@@ -7,6 +7,8 @@ pub enum HandleKind {
     Lifecycle,
     Process,
     Socket,
+    StreamRead,
+    StreamWrite,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

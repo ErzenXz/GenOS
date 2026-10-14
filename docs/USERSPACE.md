@@ -333,3 +333,11 @@ raw VFS interface, which could create literal dot-component names even though it
 never implemented parent traversal. Such noncanonical legacy names are no longer
 accepted on restoration; there is no automatic rewrite of stored paths. Normal
 canonical files and ABI 18 remain compatible.
+
+
+## Bounded byte-stream component (C1 partial)
+
+The [stream contract](STREAMS.md) documents the implemented pure kernel component
+and its host regressions. Typed read/write handles use the existing unified
+registry, independently of structured endpoints. ABI 18 exposes no pipe syscall;
+process cleanup and scheduler wakeups are not yet wired to the component.
