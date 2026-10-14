@@ -29,6 +29,8 @@ pub mod page_table;
 pub mod path_policy;
 pub mod permanent_dma;
 pub mod physmem;
+pub mod pipeline;
+pub mod pipeline_redirect;
 pub mod protection;
 pub mod recovery;
 pub mod request;

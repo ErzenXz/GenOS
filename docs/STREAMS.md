@@ -69,3 +69,7 @@ Host readiness polling here does not establish scheduler liveness or pipeline
 behavior. No stable ABI, concurrency or performance claim is made. Reverting
 this component and its two internal handle kinds changes no on-disk format or
 public ABI; no migration is required.
+
+The [C3 cooperative executor](PIPELINES.md) now consumes this exact stream pool
+for bounded multi-stage and redirection-adapter host proofs. It does not add a
+stream syscall or wire the active shell.

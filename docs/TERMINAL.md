@@ -116,3 +116,7 @@ network configuration, read-only memory diagnostics, canonical paths, process
 cleanup, persistent file I/O and clear/redraw behavior. It rejects development
 trace leakage and missing or out-of-order responses. The separate validation suite
 continues to prove the lower-level mechanisms with detailed serial evidence.
+
+[C3 component work](PIPELINES.md) includes a separately tested bounded syntax
+plan and cooperative executor. They are not wired into this interactive shell;
+the plain command contract above remains the supported interface.
