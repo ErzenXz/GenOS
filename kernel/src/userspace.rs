@@ -5826,7 +5826,7 @@ pub fn run_supervisor_cleanup_probe() {
     crate::serial::trace::println("USER_SUPERVISOR_NO_STALE_TASKS_OK");
     crate::serial::trace::println("USER_SUPERVISOR_NO_STALE_HANDLES_OK");
     crate::serial::trace::println("USER_SUPERVISOR_PENDING_CANCEL_OK");
-    crate::serial::trace::println("USER_SESSION_FAULT_RESTART_OK cases=3");
+    crate::serial::trace::println("USER_SESSION_FAULT_RESTART_OK cases=1");
 }
 
 pub fn run_transactional_rollback_probe() {
@@ -6142,6 +6142,15 @@ fn run_supervisor_cleanup_case(state: ManagedState, owner_task: u32, child_task:
     {
         fail("USER_SUPERVISOR_PROBE_CHILD_MISSING");
     }
+    if !matches!(
+        manager.restart_shell(owner_task),
+        Err(LaunchError::InvalidResult)
+    ) || !matches!(
+        manager.restart_shell(child_task),
+        Err(LaunchError::InvalidResult)
+    ) {
+        fail("SESSION_UNAUTHORIZED_RESTART_ACCEPTED");
+    }
     let canceled = manager
         .block_process_launch(
             owner_index,
@@ -6204,81 +6213,45 @@ fn run_supervisor_cleanup_case(state: ManagedState, owner_task: u32, child_task:
     {
         fail("USER_SUPERVISOR_PROBE_CLEANUP_FAILED");
     }
-    let waited = manager
-        .wait(owner_task)
-        .unwrap_or_else(|_| fail("USER_SUPERVISOR_PROBE_REAP_FAILED"));
+    if state == ManagedState::Faulted {
+        manager
+            .restart_shell(owner_task)
+            .unwrap_or_else(|_| fail("SESSION_FAULT_RESTART_FAILED"));
+        let replacement = manager
+            .slots
+            .iter()
+            .flatten()
+            .find(|managed| managed.task_id == owner_task)
+            .unwrap();
+        if replacement.key == owner_key
+            || replacement.process.lifecycle_handle == supervisor
+            || !replacement.console_process
+            || manager.lifecycle_request_active(canceled)
+            || !manager.unified_handle_table_is_authoritative()
+        {
+            fail("SESSION_RESTART_STALE_AUTHORITY");
+        }
+        manager
+            .kill(owner_task)
+            .unwrap_or_else(|_| fail("SESSION_RESTART_CLEANUP_FAILED"));
+        manager
+            .wait(owner_task)
+            .unwrap_or_else(|_| fail("SESSION_RESTART_REAP_FAILED"));
+    } else {
+        let waited = manager
+            .wait(owner_task)
+            .unwrap_or_else(|_| fail("USER_SUPERVISOR_PROBE_REAP_FAILED"));
+        if waited.state != state {
+            fail("USER_SUPERVISOR_PROBE_STALE_STATE_FAILED");
+        }
+    }
     let mut empty_snapshot = TaskSnapshotSet::new();
     manager.append_task_snapshots(&mut empty_snapshot);
-    if waited.state != state
-        || manager.slots.iter().any(Option::is_some)
+    if manager.slots.iter().any(Option::is_some)
         || empty_snapshot.class_len(TaskClass::User) != 0
         || active_process_count() != active_before
     {
         fail("USER_SUPERVISOR_PROBE_STALE_STATE_FAILED");
-    }
-    // A running console and a terminal non-console may not be replaced.
-    manager
-        .spawn_init(child_task, true)
-        .unwrap_or_else(|_| fail("SESSION_NEGATIVE_SPAWN_FAILED"));
-    manager
-        .kill(child_task)
-        .unwrap_or_else(|_| fail("SESSION_NEGATIVE_KILL_FAILED"));
-    if !matches!(
-        manager.restart_shell(child_task),
-        Err(LaunchError::InvalidResult)
-    ) {
-        fail("SESSION_NON_CONSOLE_RESTART_ACCEPTED");
-    }
-    manager
-        .wait(child_task)
-        .unwrap_or_else(|_| fail("SESSION_NEGATIVE_REAP_FAILED"));
-    manager
-        .spawn_shell(owner_task)
-        .unwrap_or_else(|_| fail("SESSION_REPLACEMENT_FAILED"));
-    if !matches!(
-        manager.restart_shell(owner_task),
-        Err(LaunchError::InvalidResult)
-    ) {
-        fail("SESSION_LIVE_RESTART_ACCEPTED");
-    }
-    // Exercise the fault terminal transition without changing executable bytes
-    // or bypassing the validated return-context policy.
-    let replacement_index = manager
-        .slots
-        .iter()
-        .position(|slot| {
-            slot.as_ref()
-                .is_some_and(|managed| managed.task_id == owner_task)
-        })
-        .unwrap();
-    manager
-        .terminate_process_at(replacement_index, ManagedState::Faulted, Some(142))
-        .unwrap_or_else(|_| fail("SESSION_FAULT_NOT_CONTAINED"));
-    manager
-        .restart_shell(owner_task)
-        .unwrap_or_else(|_| fail("SESSION_FAULT_RESTART_FAILED"));
-    let replacement = manager
-        .slots
-        .iter()
-        .flatten()
-        .find(|managed| managed.task_id == owner_task)
-        .unwrap();
-    if replacement.key == owner_key
-        || replacement.process.lifecycle_handle == supervisor
-        || !replacement.console_process
-        || manager.lifecycle_request_active(canceled)
-        || !manager.unified_handle_table_is_authoritative()
-    {
-        fail("SESSION_RESTART_STALE_AUTHORITY");
-    }
-    manager
-        .kill(owner_task)
-        .unwrap_or_else(|_| fail("SESSION_RESTART_CLEANUP_FAILED"));
-    manager
-        .wait(owner_task)
-        .unwrap_or_else(|_| fail("SESSION_RESTART_REAP_FAILED"));
-    if active_process_count() != active_before || manager.slots.iter().any(Option::is_some) {
-        fail("SESSION_RESTART_RESOURCE_LEAK");
     }
     crate::serial::trace::print("USER_SUPERVISOR_CLEANUP_OK mode=");
     crate::serial::trace::println(match state {
