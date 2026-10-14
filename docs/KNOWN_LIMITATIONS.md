@@ -144,7 +144,10 @@ caller-invariant audit, Rust soundness proof or measure of relative OS safety.
 ABI 18, Ring 3, typed handles, exact request identities and cleanup are real mechanisms.
 The SDK can build an external small ELF and execute it through a test image. The shell
 is readable in normal mode, has bounded help and serial clearing, and supports the
-commands in [TERMINAL.md](TERMINAL.md).
+commands in [TERMINAL.md](TERMINAL.md). Guest `exit [CODE]` replaces the shell within
+a three-attempt boot-local budget and stops its owned jobs. Exhaustion or failed
+replacement halts the serial path; actual fault-to-usable-command qualification,
+ordered power control, service stopping and storage drain remain open.
 
 The general application/console platform is still missing: named launch from storage,
 arguments/environment and tailored directory/stdio authority, userspace heap/mapping

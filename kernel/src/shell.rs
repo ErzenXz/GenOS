@@ -89,7 +89,22 @@ pub fn run_terminal(boot_info: &'static BootInfo, mut runtime: RuntimeCoordinato
             let batch = runtime.advance(tick);
             for event in batch.iter() {
                 match event {
-                    RuntimeEvent::Process(update) => write_terminal_update(update, &mut prompt),
+                    RuntimeEvent::Process(update) => {
+                        if update.task_id == crate::runtime::SHELL_TASK_ID
+                            && matches!(
+                                update.state,
+                                userspace::ManagedState::Exited
+                                    | userspace::ManagedState::Faulted
+                                    | userspace::ManagedState::Killed
+                            )
+                        {
+                            prompt = SerialPrompt::new();
+                            decoder = SerialKeys::new();
+                            last_was_cr = false;
+                            awaiting_command_completion = true;
+                        }
+                        write_terminal_update(update, &mut prompt);
+                    }
                     RuntimeEvent::Error(_) => serial::println("userspace lifecycle error"),
                 }
             }

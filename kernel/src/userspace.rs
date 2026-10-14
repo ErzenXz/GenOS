@@ -1520,6 +1520,22 @@ impl ProcessManager {
         Ok(pid)
     }
 
+    /// Replace only a terminal console owner. Terminal cleanup has already
+    /// revoked its resources and stopped its children; reap before allocating.
+    pub fn restart_shell(&mut self, task_id: u32) -> Result<u8, LaunchError> {
+        let owner = self
+            .slots
+            .iter()
+            .flatten()
+            .find(|managed| managed.task_id == task_id)
+            .ok_or(LaunchError::ImageUnavailable)?;
+        if !owner.console_process || !owner.process.completed || !owner.resources_are_revoked() {
+            return Err(LaunchError::InvalidResult);
+        }
+        self.wait(task_id)?;
+        self.spawn_shell(task_id)
+    }
+
     pub fn spawn_init(&mut self, task_id: u32, hold: bool) -> Result<u8, LaunchError> {
         let token_mode = if hold { TOKEN_HOLD_BIT } else { 0 };
         self.spawn_single(task_id, token_mode, if hold { "hold" } else { "normal" })
@@ -5806,6 +5822,7 @@ pub fn run_supervisor_cleanup_probe() {
     run_supervisor_cleanup_case(ManagedState::Exited, 0x1100, 0x1101);
     run_supervisor_cleanup_case(ManagedState::Faulted, 0x1102, 0x1103);
     run_supervisor_cleanup_case(ManagedState::Killed, 0x1104, 0x1105);
+    crate::serial::trace::println("USER_SESSION_FAULT_RESTART_OK cases=3");
     crate::serial::trace::println("USER_SUPERVISOR_POLICY_OK");
     crate::serial::trace::println("USER_SUPERVISOR_NO_STALE_TASKS_OK");
     crate::serial::trace::println("USER_SUPERVISOR_NO_STALE_HANDLES_OK");
@@ -6198,6 +6215,70 @@ fn run_supervisor_cleanup_case(state: ManagedState, owner_task: u32, child_task:
         || active_process_count() != active_before
     {
         fail("USER_SUPERVISOR_PROBE_STALE_STATE_FAILED");
+    }
+    // A running console and a terminal non-console may not be replaced.
+    manager
+        .spawn_init(child_task, true)
+        .unwrap_or_else(|_| fail("SESSION_NEGATIVE_SPAWN_FAILED"));
+    manager
+        .kill(child_task)
+        .unwrap_or_else(|_| fail("SESSION_NEGATIVE_KILL_FAILED"));
+    if !matches!(
+        manager.restart_shell(child_task),
+        Err(LaunchError::InvalidResult)
+    ) {
+        fail("SESSION_NON_CONSOLE_RESTART_ACCEPTED");
+    }
+    manager
+        .wait(child_task)
+        .unwrap_or_else(|_| fail("SESSION_NEGATIVE_REAP_FAILED"));
+    manager
+        .spawn_shell(owner_task)
+        .unwrap_or_else(|_| fail("SESSION_REPLACEMENT_FAILED"));
+    if !matches!(
+        manager.restart_shell(owner_task),
+        Err(LaunchError::InvalidResult)
+    ) {
+        fail("SESSION_LIVE_RESTART_ACCEPTED");
+    }
+    // Exercise the fault terminal transition without changing executable bytes
+    // or bypassing the validated return-context policy.
+    let replacement_index = manager
+        .slots
+        .iter()
+        .position(|slot| {
+            slot.as_ref()
+                .is_some_and(|managed| managed.task_id == owner_task)
+        })
+        .unwrap();
+    manager
+        .terminate_process_at(replacement_index, ManagedState::Faulted, Some(142))
+        .unwrap_or_else(|_| fail("SESSION_FAULT_NOT_CONTAINED"));
+    manager
+        .restart_shell(owner_task)
+        .unwrap_or_else(|_| fail("SESSION_FAULT_RESTART_FAILED"));
+    let replacement = manager
+        .slots
+        .iter()
+        .flatten()
+        .find(|managed| managed.task_id == owner_task)
+        .unwrap();
+    if replacement.key == owner_key
+        || replacement.process.lifecycle_handle == supervisor
+        || !replacement.console_process
+        || manager.lifecycle_request_active(canceled)
+        || !manager.unified_handle_table_is_authoritative()
+    {
+        fail("SESSION_RESTART_STALE_AUTHORITY");
+    }
+    manager
+        .kill(owner_task)
+        .unwrap_or_else(|_| fail("SESSION_RESTART_CLEANUP_FAILED"));
+    manager
+        .wait(owner_task)
+        .unwrap_or_else(|_| fail("SESSION_RESTART_REAP_FAILED"));
+    if active_process_count() != active_before || manager.slots.iter().any(Option::is_some) {
+        fail("SESSION_RESTART_RESOURCE_LEAK");
     }
     crate::serial::trace::print("USER_SUPERVISOR_CLEANUP_OK mode=");
     crate::serial::trace::println(match state {

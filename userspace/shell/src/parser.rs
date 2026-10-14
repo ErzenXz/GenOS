@@ -8,6 +8,7 @@ pub enum Command<'a> {
     Net,
     Mem,
     Clear,
+    Exit(u8),
     Echo(&'a [u8]),
     Ls(&'a [u8]),
     Cat(&'a [u8]),
@@ -42,6 +43,8 @@ pub fn parse(line: &[u8]) -> Command<'_> {
         (b"net", None) => Command::Net,
         (b"mem", None) => Command::Mem,
         (b"clear", None) => Command::Clear,
+        (b"exit", None) => Command::Exit(0),
+        (b"exit", Some(code)) => parse_exit_code(code).map_or(Command::Unknown, Command::Exit),
         (b"ls", None) => Command::Ls(b"/"),
         (b"ps", None) => Command::Ps,
         (b"echo", Some(text)) => Command::Echo(text),
@@ -75,6 +78,18 @@ pub fn parse(line: &[u8]) -> Command<'_> {
     }
 }
 
+fn parse_exit_code(input: &[u8]) -> Option<u8> {
+    if input.is_empty() || input.len() > 3 {
+        return None;
+    }
+    input.iter().try_fold(0u8, |value, byte| {
+        if !byte.is_ascii_digit() {
+            return None;
+        }
+        value.checked_mul(10)?.checked_add(byte - b'0')
+    })
+}
+
 fn split_argument(input: &[u8]) -> (&[u8], &[u8]) {
     let Some(space) = input.iter().position(|byte| *byte == b' ') else {
         return (input, &[]);
@@ -89,6 +104,23 @@ fn split_argument(input: &[u8]) -> (&[u8], &[u8]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn exit_accepts_only_a_bounded_unsigned_status() {
+        assert_eq!(parse(b"exit"), Command::Exit(0));
+        assert_eq!(parse(b"exit 1"), Command::Exit(1));
+        assert_eq!(parse(b"exit 255"), Command::Exit(255));
+        for line in [
+            b"exit ".as_slice(),
+            b"exit 256",
+            b"exit -1",
+            b"exit 1 2",
+            b"exit 0000",
+            b"exit +1",
+        ] {
+            assert_eq!(parse(line), Command::Unknown);
+        }
+    }
 
     #[test]
     fn parsing_preserves_plain_argument_bytes_and_rejects_unadvertised_syntax() {

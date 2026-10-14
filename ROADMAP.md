@@ -487,8 +487,23 @@ choices, not prerequisites for GenOS's own launch/stream model.
 ### C4 — Session, shutdown and recovery
 
 - [ ] Implement guest `exit`, shell/session restart, shutdown and reboot with privilege checks, bounded service stopping, storage draining and explicit failure outcomes.
+  **Partial:** guest `exit [0..255]` and automatic shell replacement are implemented
+  with a three-attempt boot-local budget. Shell children and pending authority use
+  the existing bounded terminal cleanup; the replacement has fresh process/console/
+  lifecycle identity and a reset serial editor. A retained normal release run
+  (`build/c4-normal.log`, `cargo xtask test-repeat 1`) covers a nonzero shell exit
+  with a live child, usable replacement commands, exact frame baseline and fresh
+  job control. Host tests cover malformed statuses and budget exhaustion. Shutdown,
+  reboot authority, ordered service/device stopping, storage flush and failed-flush
+  outcomes remain open. Restart exhaustion or allocation failure reports an explicit
+  stop and reaches the existing serial halt; it does not provide serial recovery.
 - [ ] Provide a functional serial recovery parser for inspection, read-only mount/export, backup/restore and authorized repair. Do not depend on graphics or the normal shell surviving.
 - [ ] Test a failed shell, failed optional service, damaged configuration, unavailable device, failed flush and interrupted recovery; return to a usable documented state.
+  **Partial:** the normal serial acceptance includes a shell exiting with status 1
+  and a usable fresh shell. Validation extends the fault terminal-transition and
+  stale-authority cleanup probe; actual fault-to-usable-command qualification,
+  optional services, configuration/device failures, flush and interrupted recovery
+  remain open.
 - [x] Keep QEMU host controls separate from guest shutdown. Exiting the emulator is not a guest durability guarantee.
   [Terminal instructions](docs/TERMINAL.md) identify Control+A then `x`, window close, QMP quit and harness termination as host stops without durability semantics. The malformed-ELF harness separately requires a QMP `guest-shutdown` event; guest session shutdown and draining remain open in the first C4 item.
 

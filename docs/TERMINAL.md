@@ -8,7 +8,7 @@ To quit the emulator, press Control+A, release both keys, then press `x`. These
 are host emulator controls, not a guest shutdown command.
 This stops QEMU immediately. It does not wait for guest services, drain the
 device cache or prove that recent file writes survived. The shell has no guest
-`exit`, `shutdown` or `reboot` command yet; do not treat closing the VM window,
+`shutdown` or `reboot` command yet; do not treat closing the VM window,
 Control+A then `x`, QMP `quit` or a test harness's `terminate()` as such a
 command. After an unexpected host stop, use the documented storage inspection/
 recovery path before assuming the latest mutation was durable. The explicit
@@ -38,6 +38,7 @@ pipelines or redirection. The current namespace is rooted at `/` with no `cd`.
 | Command | Behavior |
 | --- | --- |
 | `help` | Bounded usage lines for every available command |
+| `exit [CODE]` | Exit this shell (default status 0, decimal 0–255); stop its jobs and start a fresh shell within the boot-local restart budget |
 | `clear` | Clear the serial screen and move the cursor home |
 | `uname` | Version, architecture and experimental ABI |
 | `echo TEXT` | Print text |
@@ -56,6 +57,22 @@ pipelines or redirection. The current namespace is rooted at `/` with no `cd`.
 | `ps` | Show jobs owned by this shell |
 | `kill JOB` | Stop the named shell job |
 | `wait JOB` | Reap a finished job; report if it is still running |
+
+`exit` uses the existing process-exit syscall; it grants no authority over other
+sessions or machine power. The kernel replaces its designated terminal shell after
+exit or a terminal fault, with fresh console and lifecycle handles. All shell-owned
+jobs stop; line, history and job numbering start fresh. The boot's `/TMP` namespace
+and `/USER` mount remain available. This is a shell restart, not a new boot, storage
+flush, or durability acknowledgement. The serial decoder also drops pending escape
+state when the shell terminates.
+
+There are at most three replacement attempts per boot, including failed allocations;
+success does not refill the budget. `SHELL_SESSION_RESTART_EXHAUSTED limit=3` or
+`SHELL_SESSION_RESTART_FAILED policy=stop` reports why replacement stopped. The
+current serial path then disables paste mode, reports the absent shell and halts.
+It has no functional recovery parser. Restart qualification covers a nonzero shell
+exit into usable commands; the validation fault-transition test checks replacement
+identity and cleanup without qualifying arbitrary CPU faults or sustained failures.
 
 Writable files belong below `/USER/`. The current file budget is 512 bytes and
 the pathname budget is 64 bytes. Paths are case-insensitive and accept ASCII

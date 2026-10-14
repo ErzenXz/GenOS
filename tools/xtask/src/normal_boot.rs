@@ -71,6 +71,30 @@ const STEPS: &[(&str, Reply)] = &[
         Reply::Exact("file written"),
     ),
     ("cat /USER/NORMAL.TXT\r", Reply::Exact("NORMAL_BOOT_OK")),
+    ("exit 256\r", Reply::Exact("unknown userspace command")),
+    ("run init hold\r", Reply::Prefix("job 2 started task=")),
+    (
+        "exit 1\r",
+        Reply::Exact("GenOS shell - type help to list commands."),
+    ),
+    (
+        "echo restarted shell ready\r",
+        Reply::Exact("restarted shell ready"),
+    ),
+    ("ps\r", Reply::Exact("no jobs")),
+    ("mem\r", Reply::Exact("consistent=yes")),
+    ("cat /USER/NORMAL.TXT\r", Reply::Exact("NORMAL_BOOT_OK")),
+    ("run init hold\r", Reply::Prefix("job 1 started task=")),
+    ("kill 1\r", Reply::Exact("killed job 1")),
+    ("wait 1\r", Reply::Exact("reaped job 1")),
+    (
+        "exit\r",
+        Reply::Exact("GenOS shell - type help to list commands."),
+    ),
+    (
+        "echo fresh session ready\r",
+        Reply::Exact("fresh session ready"),
+    ),
     ("clear\r", Reply::Exact("\x1b[2J\x1b[H")),
     ("echo terminal ready\r", Reply::Exact("terminal ready")),
 ];
@@ -203,7 +227,7 @@ impl Transcript {
                         (0, None) => self.memory_baseline = Some((total, live)),
                         (1, Some((expected_total, baseline)))
                             if total == expected_total && live > baseline => {}
-                        (2, Some((expected_total, baseline)))
+                        (2 | 3, Some((expected_total, baseline)))
                             if total == expected_total && live == baseline => {}
                         _ => {
                             return Err(
@@ -272,6 +296,7 @@ mod tests {
             (0, "frames_total=1000 live=100 free=901"),
             (1, "frames_total=1000 live=100 free=900"),
             (2, "frames_total=1000 live=101 free=899"),
+            (3, "frames_total=1000 live=101 free=899"),
             (2, "consistent=yes"),
         ] {
             let mut proof = ready(false);

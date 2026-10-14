@@ -263,6 +263,14 @@ Only Ring 3 page faults and general-protection faults can become process-local t
 - `help`, `echo`, `uname`, `clear`, `ls`, `cat`, `stat`, `touch`, `write`, `append`, `mkdir`, `rm`, `run init [hold]`, `ps`, `kill JOB`, and `wait JOB` are parsed and executed outside Ring 0.
 - Command history and Arrow Up/Down recall live in the shell's private userspace data page.
 
+The designated terminal shell is automatically reaped and replaced after a terminal
+exit/fault update. `restart_shell` rejects a live console or any non-console owner;
+it reuses the admitted packaged image only after resource revocation. Three launch
+attempts are allowed per boot, without refill. Failure or exhaustion leaves explicit
+serial stop evidence. This adds no syscall, power capability or general service
+supervisor. See [TERMINAL.md](TERMINAL.md) for session state and remaining recovery
+limits.
+
 ## Current limitations
 
 - `INIT.ELF` and `SHELL.ELF` are the only packaged userspace programs. Their immutable initrd bytes are registered directly with the loader and not copied into the writable session VFS.

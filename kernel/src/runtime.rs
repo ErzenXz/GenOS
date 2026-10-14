@@ -110,6 +110,7 @@ pub struct RuntimeCoordinator {
     socket_transport_started: bool,
     tcp_handshakes: [Option<PassiveHandshakeState>; network::PASSIVE_TCP_HANDSHAKE_SLOTS],
     tcp_streams: [Option<PassiveStreamState>; network::PASSIVE_TCP_STREAM_SLOTS],
+    shell_restart_budget: kernel::session::RestartBudget,
     next_process_task_id: u32,
     completed_vfs_requests: u64,
     completed_lifecycle_launches: u64,
@@ -139,6 +140,7 @@ impl RuntimeCoordinator {
             socket_transport_started: false,
             tcp_handshakes: [None; network::PASSIVE_TCP_HANDSHAKE_SLOTS],
             tcp_streams: [None; network::PASSIVE_TCP_STREAM_SLOTS],
+            shell_restart_budget: kernel::session::RestartBudget::new(),
             next_process_task_id: SHELL_TASK_ID + 1,
             completed_vfs_requests: 0,
             completed_lifecycle_launches: 0,
@@ -378,6 +380,27 @@ impl RuntimeCoordinator {
                 }
             }
             batch.push(RuntimeEvent::Process(update));
+            if update.task_id == SHELL_TASK_ID
+                && matches!(
+                    update.state,
+                    userspace::ManagedState::Exited
+                        | userspace::ManagedState::Faulted
+                        | userspace::ManagedState::Killed
+                )
+            {
+                // The exact terminated incarnation has already lost authority;
+                // stale queued requests are rejected by their existing identity checks.
+                if !self.shell_restart_budget.reserve() {
+                    serial::println("SHELL_SESSION_RESTART_EXHAUSTED limit=3");
+                } else if self.processes.restart_shell(SHELL_TASK_ID).is_err() {
+                    serial::println("SHELL_SESSION_RESTART_FAILED policy=stop");
+                    batch.push(RuntimeEvent::Error(
+                        userspace::LaunchError::ProcessBuildFailed,
+                    ));
+                } else {
+                    serial::println("SHELL_SESSION_RESTARTED");
+                }
+            }
         }
 
         self.tasks.scheduler_tick(tick);

@@ -18,6 +18,7 @@ const READY: &[u8] = b"GenOS shell - type help to list commands.";
 const HELP: &[&[u8]] = &[
     b"Commands: help clear uname net mem",
     b"Text: echo TEXT",
+    b"Session: exit [0..255] (restart shell; stops owned jobs)",
     b"Files: ls [PATH] | cat PATH | stat PATH | touch PATH",
     b"Write: write PATH TEXT | append PATH TEXT",
     b"Paths: mkdir PATH | rm PATH",
@@ -49,7 +50,7 @@ const MUTATION_PROOF_EXPECTED: &[u8] = b"Ring 3 shell file mutation is ready.";
 const JOB_CAPACITY: usize = runtime::PROCESS_HANDLE_CAPACITY as usize;
 const HISTORY_CAPACITY: usize = 8;
 const COMMAND_WORDS: &[u8] =
-    b"help\0clear\0uname\0net\0mem\0echo\0ls\0cat\0stat\0touch\0write\0append\0mkdir\0rm\0run\0ps\0kill\0wait\0";
+    b"help\0clear\0uname\0net\0mem\0echo\0ls\0cat\0stat\0touch\0write\0append\0mkdir\0rm\0run\0ps\0kill\0wait\0exit\0";
 #[cfg(feature = "validation-boot")]
 const NAMESPACE_PROOF_DIRECTORY: &[u8] = b"ABI14";
 
@@ -975,6 +976,7 @@ fn execute(console: u64, supervisor: u64) {
     }
     match parser::parse(line) {
         Command::Empty => {}
+        Command::Exit(code) => runtime::exit(code),
         Command::Help => {
             for line in HELP {
                 if runtime::console_write(console, line, runtime::CONSOLE_LINE_OUTPUT)
