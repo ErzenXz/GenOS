@@ -2232,5 +2232,20 @@ The previous commit attempt was blocked by the execution environment: Git could 
 (`Operation not permitted`). That run created no commit and did not start
 `cargo xtask test`. The metadata permission is now restored; the six Python tests,
 four targeted Rust tests and matching reference preflight passed again before
-committing this refresh. Full-suite results will be recorded against the resulting
-clean commit; targeted checks alone do not qualify this candidate.
+committing this refresh.
+
+The full `cargo xtask test` then passed (exit 0) on clean commit
+`af520ebb11e2ecd97559adc0440a6a80b25da149`. Retained output is
+`build/qemu-repin/full-test.log`, SHA-256
+`7134d29cc820ed967e462127ba07f6b2d54dc745bd17e16e83e8ede093a73a99`.
+The run passed all 387 host Rust tests, storage creation/restore/read-only/torn
+recovery/unavailable-device checks, serial input, network checks, standalone SDK
+execution, memory authority/pressure and construction rollback, all six protection
+probes (`nx-data`, `nx-stack`, `wp`, `kernel-text`, `smep`, `smap`), and normal
+debug/release acceptance with process cleanup and persistent file I/O. Per-run
+validation evidence remains under `build/validation-evidence/`; normal acceptance
+manifests and logs are under `build/normal-evidence/1792348515362563000/` and
+`build/normal-evidence/1792348544480133000/`. The tree remained clean after the run.
+This full xtask suite is not the separate strict CPU/KVM qualification, repeated
+boot or sustained-workload lanes; those and the comparison/reproduction limits
+above remain open for v4. No test or budget was weakened.
