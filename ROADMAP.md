@@ -530,6 +530,13 @@ choices, not prerequisites for GenOS's own launch/stream model.
   death, scheduler-blocked cancellation and a real QEMU prompt-return proof
   remain open; host completion does not close this criterion.
 - [ ] Add foreground/background ownership, whole-pipeline interruption and bounded job records; restore the terminal when a process exits or dies after changing its mode.
+  **Partial, local host evidence:** the [cooperative job controller](docs/JOBS.md)
+  owns bounded retained records, exclusive foreground input, continuing background
+  jobs, whole-pipeline interrupt/kill and exact terminal-backend mode restoration.
+  Tests cover full-pipe cancellation without another stage poll, peer death,
+  stale IDs, exhaustion, failed-launch rollback and repeated cleanup. Active shell
+  `jobs`/`fg`/`bg`, authenticated process/terminal integration, Ctrl-C routing and
+  real QEMU prompt-return evidence remain open.
 - [ ] Add a small documented scripting language, startup/configuration handling and actionable errors. Do not advertise shell syntax without the corresponding execution semantics.
 
 ### C4 — Session, shutdown and recovery
