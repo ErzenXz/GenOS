@@ -1,6 +1,6 @@
 # GenOS roadmap
 
-**Updated: 2026-10-10. Foundation series after `98c8b38`; exact tested commits are in [VERIFICATION.md](docs/VERIFICATION.md). Current level: Experimental.**
+**Updated: 2026-10-19. Foundation series after `98c8b38`; exact tested commits are in [VERIFICATION.md](docs/VERIFICATION.md). Current level: Experimental.**
 
 GenOS is an independent Rust operating system. The immediate product goal is a
 reliable kernel and useful terminal on a precisely defined reference machine.
@@ -77,7 +77,7 @@ own implementation decision and tests.
 | Memory | Owner/generation grants, pinned user mappings, rollback, RAM hygiene, local translation retirement, bounded owner quotas, scoped IRQ access and per-open `mem` snapshots | General sharing/device pins, raw kernel-reference retirement or complete synchronization |
 | Processes and authority | Ring 3, preemption, private eager x87/MMX/SSE state, typed handles, exact deferred request identity, lifecycle cleanup | General spawn/heap/streams, tailored namespaces, full CPU-state qualification or stable application compatibility |
 | Modules | Host-tested endpoint and pathname policy modules; lexical unsafe inventory | Complete decomposition, caller-invariant audit or automatic semantic safety proof |
-| Terminal | Quiet normal session; bounded `help`; working serial `clear`; file/job commands and `mem` | Working directories, full line editing, quoting, pipelines, general launch, foreground cancellation or guest shutdown |
+| Terminal | Quiet normal session; bounded editing and quoting; kernel-owned working directories and relative paths; session replacement; file/job commands and `mem` | Pipelines, general launch, full foreground job control or guest shutdown |
 | Storage | Bounded GFS2 snapshots, ATA/PCI discovery, host inspection/repair, uncertain-commit write quarantine, atomic RAM mount and a 606-image fault corpus | General filesystem capacity, live reconciliation, physical power-loss qualification or production data safety |
 | Network | Modern VirtIO/MSI-X, IPv4, bounded concurrent TCP, socket waits and fault tests | General Internet TCP behavior, multi-process fairness at scale, arbitrary streams or secure traffic |
 | IPv6 | SLAAC, DAD, neighbor/control parsing and router echo in the reference network | IPv6 application sockets, AAAA, IPv6-only boot or complete host conformance |
@@ -319,10 +319,10 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
   Real normal release boots without a storage controller, with an empty controller, and with a NIC but no host test service each reached a fresh Ring 3 terminal within the declared 60-second budget. Retained per-run commands, environment/source/image identities and visible `echo`/`net`/`mem` transcripts live under `build/startup-dependency-evidence/`; see [verification](docs/VERIFICATION.md#september-23-dependency-and-format-slices).
 - [ ] **F6.2:** add coverage-guided targets for boot maps, ELF, paths, partitions/snapshots, Ethernet/ARP/IP/ICMP/UDP/DHCP/DNS/TCP, descriptors and syscall/handle operation sequences. Preserve every fixed counterexample with an invariant and replay command.
   Twelve host-only libFuzzer targets now reuse production parser and bounded-state
-  assertions for ELF, native ELF, IPv4/IPv6, UDP/TCP, sockets, boot maps, paths
+  assertions for ELF, native ELF, IPv4/IPv6, UDP/TCP, sockets, boot maps, paths,
   RX/TX descriptors, DHCP replies and handle-table operation sequences. The pinned runtime,
-  locked source hashes, immutable per-run source/input evidence and replay path
-  and local evidence are documented in [coverage fuzzing](tools/coverage-fuzz/README.md).
+  locked source hashes, immutable per-run source/input evidence, replay commands
+  and local results are documented in [coverage fuzzing](tools/coverage-fuzz/README.md).
   Two required CI targets additionally require fresh corpus discovery.
   DHCP now uses a public allocation-free production parser with retained malformed
   option regressions, truncation, payload-budget and rejection/reuse tests.
@@ -390,7 +390,7 @@ references, not an automatic filesystem selection. See [storage/platform researc
 - [x] **S1.4:** document device flush/FUA/cache assumptions and compare guest recovery with an independent host checker. Killing QEMU alone is not a full physical power-loss model.
   The [ATA/cache contract](docs/STORAGE.md) names FLUSH CACHE, writeback, no FUA and honest completion assumptions. An independent decoder checks each retained actual-production recovery image. This is a device model, not physical power-loss evidence.
 - [x] **S2.1:** choose format growth in an ADR after comparing workloads, space amplification, RAM cost, recovery time, implementation/reuse/licensing cost and tooling. Do not select journaling, copy-on-write trees or littlefs by fashion.
-  [ADR-0008](docs/adr/0008-bounded-littlefs-growth.md) selects a pinned littlefs candidate after a workload/cost comparison and [primary-source check](docs/research/2026-09-littlefs-format-decision.md). The ADR remains Proposed, so the selection is a scoped implementation direction, not an accepted storage contract; no littlefs code, S2.2 or S2.3 is claimed.
+  [ADR-0008](docs/adr/0008-bounded-littlefs-growth.md) selects a pinned littlefs candidate after a workload/cost comparison and [primary-source check](docs/research/2026-09-littlefs-format-decision.md). The ADR remains Proposed, so the selection is a scoped implementation direction, not an accepted storage contract; no littlefs integration or complete S2.2/S2.3 qualification is claimed.
 - [ ] **S2.2:** support larger files/directories and streams with explicit quotas and partial-I/O semantics. Initial candidate tests: at least 1 MiB files, 1024 namespace entries and 255-byte complete paths; validate budgets before freezing C5.
   **Partial:** bounded file-stream writes now return the prefix fitting the current
   per-file quota, with zero-progress exhaustion, namespace exhaustion/reuse and
