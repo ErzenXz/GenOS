@@ -267,7 +267,7 @@ impl RuntimeCoordinator {
             &mut saw_uname_prompt,
             &mut saw_uname_output,
             b"/> uname",
-            b"GenOS v0.56 ring3-shell x86_64 ABI 18",
+            b"GenOS v0.56 ring3-shell x86_64 ABI 19",
         ) {
             return false;
         }
