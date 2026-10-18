@@ -10,6 +10,9 @@ use genos_shell::{
 };
 use genos_user_runtime as runtime;
 
+#[cfg(feature = "validation-boot")]
+mod file_quota_probe;
+
 const LINE_CAPACITY: usize = runtime::CONSOLE_TEXT_MAX;
 #[cfg(feature = "validation-boot")]
 const READY: &[u8] = b"SHELL.ELF ready - filesystem, network, and process control run in Ring 3";
@@ -213,6 +216,18 @@ fn run_startup_validation(console: u64, supervisor: u64) {
         StorageMode::Writable => {
             if !prove_file_mutation(console) {
                 runtime::exit(248);
+            }
+            // SAFETY: single-threaded startup owns these disjoint output
+            // fields. Timer returns update only the separate process header;
+            // neither reference escapes the synchronous quota probe.
+            let (buffer, stat) = unsafe {
+                (
+                    &mut *addr_of_mut!(DATA.file_buffer),
+                    &mut *addr_of_mut!(DATA.file_stat),
+                )
+            };
+            if !file_quota_probe::run(console, buffer, stat) {
+                runtime::exit(240);
             }
             if !prove_namespace_mutation() {
                 runtime::exit(245);
@@ -1229,13 +1244,13 @@ fn parse_u64(bytes: &[u8]) -> Option<u64> {
 
 #[cfg(feature = "validation-boot")]
 fn prove_file_mutation(console: u64) -> bool {
-    let existing = runtime::open_file(MUTATION_PROOF_PATH);
+    let existing = file_quota_probe::open_file(MUTATION_PROOF_PATH);
     let restored = if !handle_error(existing) {
         let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };
-        let count = runtime::read_handle(existing, buffer);
+        let count = file_quota_probe::read_handle(existing, buffer);
         let restored = count == MUTATION_PROOF_EXPECTED.len() as u64
             && &buffer[..count as usize] == MUTATION_PROOF_EXPECTED
-            && runtime::close_handle(existing) == 0;
+            && file_quota_probe::close_handle(existing) == 0;
         if !restored {
             return false;
         }
@@ -1245,20 +1260,21 @@ fn prove_file_mutation(console: u64) -> bool {
     } else {
         return false;
     };
-    let handle = runtime::open_file_with_rights(
+    let handle = file_quota_probe::open_file_with_rights(
         MUTATION_PROOF_PATH,
         runtime::FILE_RIGHT_READ | runtime::FILE_RIGHT_WRITE,
     );
     if handle_error(handle) {
         return false;
     }
-    let mutated = runtime::truncate_handle(handle) == 0
-        && runtime::write_handle(handle, MUTATION_PROOF_FIRST) == MUTATION_PROOF_FIRST.len() as u64;
-    let closed = runtime::close_handle(handle) == 0;
+    let mutated = file_quota_probe::truncate_handle(handle) == 0
+        && file_quota_probe::write_handle(handle, MUTATION_PROOF_FIRST)
+            == MUTATION_PROOF_FIRST.len() as u64;
+    let closed = file_quota_probe::close_handle(handle) == 0;
     if !mutated || !closed {
         return false;
     }
-    let handle = runtime::open_file_with_rights(
+    let handle = file_quota_probe::open_file_with_rights(
         MUTATION_PROOF_PATH,
         runtime::FILE_RIGHT_READ | runtime::FILE_RIGHT_WRITE,
     );
@@ -1266,25 +1282,25 @@ fn prove_file_mutation(console: u64) -> bool {
         return false;
     }
     let appended = advance_to_end(handle)
-        && runtime::write_handle(handle, MUTATION_PROOF_APPEND)
+        && file_quota_probe::write_handle(handle, MUTATION_PROOF_APPEND)
             == MUTATION_PROOF_APPEND.len() as u64;
-    let closed = runtime::close_handle(handle) == 0;
+    let closed = file_quota_probe::close_handle(handle) == 0;
     if !appended || !closed {
         return false;
     }
-    let handle = runtime::open_file(MUTATION_PROOF_PATH);
+    let handle = file_quota_probe::open_file(MUTATION_PROOF_PATH);
     if handle_error(handle) {
         return false;
     }
-    if runtime::truncate_handle(handle) != runtime::ERROR_INVALID_ARGUMENT {
-        let _ = runtime::close_handle(handle);
+    if file_quota_probe::truncate_handle(handle) != runtime::ERROR_INVALID_ARGUMENT {
+        let _ = file_quota_probe::close_handle(handle);
         return false;
     }
     let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };
-    let count = runtime::read_handle(handle, buffer);
+    let count = file_quota_probe::read_handle(handle, buffer);
     let verified = count == MUTATION_PROOF_EXPECTED.len() as u64
         && &buffer[..count as usize] == MUTATION_PROOF_EXPECTED;
-    let closed = runtime::close_handle(handle) == 0;
+    let closed = file_quota_probe::close_handle(handle) == 0;
     let message: &[u8] = if restored {
         b"durable file restored" as &[u8]
     } else {
@@ -1305,30 +1321,31 @@ fn prove_unavailable_storage(console: u64) -> bool {
 fn prove_storage_denial(console: u64, require_empty: bool) -> bool {
     // A corrupt/unavailable persistent volume must never acknowledge a
     // /USER mutation as a volatile fallback. Probe both kinds of authority.
-    if (require_empty && runtime::open_file(MUTATION_PROOF_PATH) != runtime::ERROR_UNAVAILABLE)
-        || runtime::open_file_with_rights(
+    if (require_empty
+        && file_quota_probe::open_file(MUTATION_PROOF_PATH) != runtime::ERROR_UNAVAILABLE)
+        || file_quota_probe::open_file_with_rights(
             MUTATION_PROOF_PATH,
             runtime::FILE_RIGHT_READ | runtime::FILE_RIGHT_WRITE,
         ) != runtime::ERROR_UNAVAILABLE
-        || runtime::open_file_with_rights(
+        || file_quota_probe::open_file_with_rights(
             b"/USER",
             runtime::FILE_RIGHT_READ | runtime::FILE_RIGHT_MANAGE,
         ) != runtime::ERROR_UNAVAILABLE
     {
         return false;
     }
-    let parent = runtime::open_file(b"/USER");
+    let parent = file_quota_probe::open_file(b"/USER");
     if handle_error(parent) {
         return false;
     }
     let denied = runtime::create_directory(parent, NAMESPACE_PROOF_DIRECTORY)
         == runtime::ERROR_INVALID_ARGUMENT
-        && runtime::remove_path(parent, b"SHELL.TXT") == runtime::ERROR_INVALID_ARGUMENT;
+        && file_quota_probe::remove_path(parent, b"SHELL.TXT") == runtime::ERROR_INVALID_ARGUMENT;
     // SAFETY: no other startup operation holds this process-local output
     // buffer, and read_directory copies only its bounded ABI structure.
     let entry = unsafe { &mut *addr_of_mut!(DATA.directory_entry) };
     let unchanged = !require_empty || runtime::read_directory(parent, 0, entry) == 0;
-    let closed = runtime::close_handle(parent) == 0;
+    let closed = file_quota_probe::close_handle(parent) == 0;
     let message: &[u8] = if require_empty {
         b"storage unavailable mutations denied"
     } else {
@@ -1337,7 +1354,8 @@ fn prove_storage_denial(console: u64, require_empty: bool) -> bool {
     denied
         && unchanged
         && closed
-        && (!require_empty || runtime::open_file(MUTATION_PROOF_PATH) == runtime::ERROR_UNAVAILABLE)
+        && (!require_empty
+            || file_quota_probe::open_file(MUTATION_PROOF_PATH) == runtime::ERROR_UNAVAILABLE)
         && prove_session_file_readable()
         && runtime::console_write(console, message, runtime::CONSOLE_LINE_STATUS)
             == message.len() as u64
@@ -1345,24 +1363,24 @@ fn prove_storage_denial(console: u64, require_empty: bool) -> bool {
 
 #[cfg(feature = "validation-boot")]
 fn prove_read_only_storage(console: u64) -> bool {
-    let handle = runtime::open_file(MUTATION_PROOF_PATH);
+    let handle = file_quota_probe::open_file(MUTATION_PROOF_PATH);
     if handle_error(handle) {
         return false;
     }
     let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };
-    let count = runtime::read_handle(handle, buffer);
+    let count = file_quota_probe::read_handle(handle, buffer);
     let restored = count == MUTATION_PROOF_EXPECTED.len() as u64
         && &buffer[..count as usize] == MUTATION_PROOF_EXPECTED
-        && runtime::close_handle(handle) == 0;
+        && file_quota_probe::close_handle(handle) == 0;
     if !restored {
         return false;
     }
 
-    let writable = runtime::open_file_with_rights(
+    let writable = file_quota_probe::open_file_with_rights(
         MUTATION_PROOF_PATH,
         runtime::FILE_RIGHT_READ | runtime::FILE_RIGHT_WRITE,
     );
-    let manageable = runtime::open_file_with_rights(
+    let manageable = file_quota_probe::open_file_with_rights(
         b"/USER",
         runtime::FILE_RIGHT_READ | runtime::FILE_RIGHT_MANAGE,
     );
@@ -1375,7 +1393,7 @@ fn prove_read_only_storage(console: u64) -> bool {
 
 #[cfg(feature = "validation-boot")]
 fn prove_namespace_mutation() -> bool {
-    let parent = runtime::open_file_with_rights(
+    let parent = file_quota_probe::open_file_with_rights(
         b"/USER",
         runtime::FILE_RIGHT_READ | runtime::FILE_RIGHT_MANAGE,
     );
@@ -1383,7 +1401,7 @@ fn prove_namespace_mutation() -> bool {
         return false;
     }
     let stat = unsafe { &mut *addr_of_mut!(DATA.file_stat) };
-    let valid_parent = runtime::stat_handle(parent, stat)
+    let valid_parent = file_quota_probe::stat_handle(parent, stat)
         == core::mem::size_of::<runtime::UserFileStat>() as u64
         && stat.kind == runtime::FILE_KIND_DIRECTORY
         && stat.rights & runtime::FILE_RIGHT_MANAGE != 0;
@@ -1391,9 +1409,10 @@ fn prove_namespace_mutation() -> bool {
         && runtime::create_directory(parent ^ 1, NAMESPACE_PROOF_DIRECTORY)
             == runtime::ERROR_INVALID_ARGUMENT
         && runtime::create_directory(parent, NAMESPACE_PROOF_DIRECTORY) == 0
-        && runtime::remove_path(parent, NAMESPACE_PROOF_DIRECTORY) == 0
-        && runtime::remove_path(parent, NAMESPACE_PROOF_DIRECTORY) == runtime::ERROR_UNAVAILABLE;
-    let closed = runtime::close_handle(parent) == 0;
+        && file_quota_probe::remove_path(parent, NAMESPACE_PROOF_DIRECTORY) == 0
+        && file_quota_probe::remove_path(parent, NAMESPACE_PROOF_DIRECTORY)
+            == runtime::ERROR_UNAVAILABLE;
+    let closed = file_quota_probe::close_handle(parent) == 0;
     proved && closed
 }
 

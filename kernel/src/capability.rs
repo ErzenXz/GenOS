@@ -73,6 +73,10 @@ impl<const N: usize> HandleTable<N> {
         self.entries.iter().flatten().count()
     }
 
+    pub fn has_capacity(&self) -> bool {
+        self.entries.iter().any(Option::is_none)
+    }
+
     pub fn is_empty(&self) -> bool {
         self.len() == 0
     }
@@ -115,16 +119,21 @@ mod tests {
     #[test]
     fn duplicate_full_revoke_and_clear_are_explicit() {
         let mut handles = HandleTable::<2>::new();
+        assert!(handles.has_capacity());
         assert!(handles.register(1, HandleKind::Console, 1));
         assert!(!handles.register(1, HandleKind::Lifecycle, 1));
         assert!(handles.register(2, HandleKind::Lifecycle, 1));
+        assert!(!handles.has_capacity());
         assert!(!handles.register(3, HandleKind::File, 1));
         assert!(!handles.unregister(1, HandleKind::Lifecycle));
         assert!(handles.unregister(1, HandleKind::Console));
+        assert!(handles.has_capacity());
         assert_eq!(handles.len(), 1);
         assert!(!handles.allows(1, HandleKind::Console, 1));
         handles.clear();
         assert!(handles.is_empty());
+        assert!(handles.has_capacity());
         assert!(!handles.allows(2, HandleKind::Lifecycle, 1));
+        assert!(!HandleTable::<0>::new().has_capacity());
     }
 }

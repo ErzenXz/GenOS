@@ -89,6 +89,7 @@ pub const FULL: &[&str] = &[
     "USER_RAMFS_TEMP_APP_OK",
     "USER_HANDLE_TRUNCATE_OK",
     "USER_DURABLE_RESTORE_OK",
+    "USER_FILE_QUOTA_STREAM_OK bytes=512 short=2 handles=4 cleanup=complete",
     "USER_SOCKET_LISTENER_CAPABILITY_READY abi=18",
     "USER_SOCKET_CAPABILITY_READY abi=18",
     "USER_PROCESS_STATUS",
@@ -416,8 +417,18 @@ impl<'a> Contract<'a> {
                 complete = false;
                 continue;
             }
-            if !REPEATED.contains(&key(marker)) && found.len() != 1 {
-                return Err(format!("duplicate one-shot proof: {marker}"));
+            if !REPEATED.contains(&key(marker)) {
+                // One durable-file truncate and two quota-fixture truncates.
+                // Keep an exact count, including rejection of extra records.
+                let expected = if self.full && key(marker) == "USER_HANDLE_TRUNCATE_OK" {
+                    3
+                } else {
+                    1
+                };
+                if found.len() > expected {
+                    return Err(format!("duplicate proof: {marker}"));
+                }
+                complete &= found.len() == expected;
             }
             if *marker == "BOOT_MODE validation" || *marker == "GENOS_READY" {
                 continue;
@@ -429,6 +440,23 @@ impl<'a> Contract<'a> {
                     || (!terminal && ready.is_some_and(|end| *position >= end))
                 {
                     return Err(format!("proof outside its boot phase: {marker}"));
+                }
+            }
+        }
+        if self.full {
+            let truncates = &positions[required
+                .iter()
+                .position(|marker| *marker == "USER_HANDLE_TRUNCATE_OK")
+                .expect("full contract includes truncation")];
+            for position in truncates.iter().skip(1) {
+                if locate("USER_DURABLE_RESTORE_OK").is_some_and(|start| *position <= start)
+                    || locate(
+                        "USER_FILE_QUOTA_STREAM_OK bytes=512 short=2 handles=4 cleanup=complete",
+                    )
+                    .is_some_and(|end| *position >= end)
+                    || lines[*position] != lines[truncates[0]]
+                {
+                    return Err("quota truncation outside its phase or wrong owner".into());
                 }
             }
         }
@@ -689,6 +717,40 @@ mod tests {
         ] {
             assert_eq!(contract.assess(log), Ok(true));
         }
+    }
+
+    #[test]
+    fn quota_truncates_require_exact_count_owner_and_phase() {
+        let contract = Contract::phase(&[], true);
+        let lines: Vec<_> = VALIDATION.lines().collect();
+        let truncates: Vec<_> = lines
+            .iter()
+            .enumerate()
+            .filter_map(|(index, line)| {
+                line.starts_with("USER_HANDLE_TRUNCATE_OK").then_some(index)
+            })
+            .collect();
+        assert_eq!(truncates.len(), 3);
+        for index in &truncates {
+            let mut omitted = lines.clone();
+            omitted.remove(*index);
+            assert_ne!(contract.assess(&omitted.join("\n")), Ok(true));
+        }
+        let mut foreign = lines.clone();
+        foreign[truncates[1]] = "USER_HANDLE_TRUNCATE_OK pid=34";
+        assert!(contract.assess(&foreign.join("\n")).is_err());
+        let mut early = lines.clone();
+        let record = early.remove(truncates[1]);
+        early.insert(truncates[0], record);
+        assert!(contract.assess(&early.join("\n")).is_err());
+        let mut late = lines.clone();
+        let record = late.remove(truncates[2]);
+        let quota = late
+            .iter()
+            .position(|line| line.starts_with("USER_FILE_QUOTA_STREAM_OK"))
+            .unwrap();
+        late.insert(quota + 1, record);
+        assert!(contract.assess(&late.join("\n")).is_err());
     }
 
     #[test]

@@ -392,7 +392,9 @@ references, not an automatic filesystem selection. See [storage/platform researc
 - [ ] **S2.2:** support larger files/directories and streams with explicit quotas and partial-I/O semantics. Initial candidate tests: at least 1 MiB files, 1024 namespace entries and 255-byte complete paths; validate budgets before freezing C5.
   **Partial:** bounded file-stream writes now return the prefix fitting the current
   per-file quota, with zero-progress exhaustion, namespace exhaustion/reuse and
-  before/after device-failure recovery tests. See [storage contract](docs/STORAGE.md#bounded-file-stream-quota-slice-s22).
+  before/after device-failure recovery tests. Ring 3 probes cover short counts,
+  independent live-file cursors, handle exhaustion before file creation and
+  close/truncate/remove reuse. See [storage contract](docs/STORAGE.md#bounded-file-stream-quota-slice-s22).
   The 512-byte file, 32-node and 64-byte path limits remain; large capacity,
   provider integration, per-owner quotas and reference-VM budget measurements remain open.
 - [ ] **S2.3:** implement atomic replacement/rename, metadata and filename policy, backup/export/restore, versioned migration and interrupted-migration recovery. Keep a read-only path for old GFS2 data.

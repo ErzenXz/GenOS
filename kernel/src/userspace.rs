@@ -1940,6 +1940,11 @@ impl ProcessManager {
                                 "USER_DURABLE_RESTORE_OK path=/USER/SHELL.TXT",
                             );
                         }
+                        if text.as_str() == "file quota ready" {
+                            crate::serial::trace::println(
+                                "USER_FILE_QUOTA_STREAM_OK bytes=512 short=2 handles=4 cleanup=complete",
+                            );
+                        }
                         if text.as_str() == "durable file restored read-only" {
                             crate::serial::trace::println(
                                 "USER_DURABLE_RESTORE_OK path=/USER/SHELL.TXT",
@@ -3602,6 +3607,15 @@ impl ProcessManager {
             crate::serial::trace::println(path.as_str());
             return None;
         }
+        // A writable open may create and commit a file in the coordinator.
+        // Admit both handle budgets before that mutation. This process remains
+        // blocked until completion, so it cannot consume the admitted capacity
+        // with another syscall between this check and handle allocation.
+        if !managed.file_handles.iter().any(Option::is_none) || !managed.handles.has_capacity() {
+            managed.process.context.rax = syscall::error_code(syscall::SyscallError::Unavailable);
+            managed.state = ManagedState::Ready;
+            return None;
+        }
         let Some(request_id) = managed.allocate_request_id() else {
             managed.process.context.rax = syscall::error_code(syscall::SyscallError::Unavailable);
             managed.state = ManagedState::Ready;
@@ -4185,10 +4199,11 @@ impl ProcessManager {
             if capability.path != pending.path || capability.offset != pending.offset {
                 return Err(LaunchError::InvalidResult);
             }
-            capability.offset = capability
-                .offset
-                .saturating_add(copied.unwrap_or(0))
-                .min(capability.size);
+            // Ordinary files expose live VFS contents, which another handle
+            // may have extended since open. Advance by the bytes actually
+            // copied, never clamp to cached metadata or move backward at EOF.
+            capability.offset = capability.offset.saturating_add(copied.unwrap_or(0));
+            capability.size = capability.size.max(capability.offset);
         }
         managed.process.context.rax =
             copied.unwrap_or_else(|| syscall::error_code(syscall::SyscallError::Unavailable));

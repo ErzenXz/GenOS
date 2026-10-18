@@ -1007,6 +1007,7 @@ fn smoke_qemu() -> Result<(), String> {
             "BLOCK_CACHE_HIT_OK",
             "PERSISTENT_STORAGE_CREATED",
             "USER_DURABLE_WRITE_OK",
+            "USER_FILE_QUOTA_STREAM_OK bytes=512 short=2 handles=4 cleanup=complete",
             "USER_SHELL_READY",
         ],
         false,
@@ -1059,6 +1060,7 @@ fn smoke_qemu() -> Result<(), String> {
             "USER_STORAGE_STATUS_VISIBLE_OK",
             "USER_RAMFS_TEMP_APP_OK",
             "USER_DURABLE_RESTORE_OK",
+            "USER_FILE_QUOTA_STREAM_OK bytes=512 short=2 handles=4 cleanup=complete",
             "USER_SHELL_READY",
         ],
         false,
@@ -1496,10 +1498,9 @@ fn inspect_persistent_image_at(path: &Path, expect_torn_slot: bool) -> Result<()
     if persistent != Some(b"GenOS persistent storage survived a reboot.")
         || unrelated != Some(b"unrelated file remains intact")
         || shell != Some(b"Ring 3 shell file mutation is ready.")
-        || slot
-            .entries
-            .iter()
-            .any(|entry| entry.path.starts_with("/TMP/"))
+        || slot.entries.iter().any(|entry| {
+            entry.path.starts_with("/TMP/") || matches!(entry.path.as_str(), "/USER/Q" | "/USER/QX")
+        })
     {
         return Err(
             "persistent image contents or RAM-filesystem separation are invalid".to_string(),
