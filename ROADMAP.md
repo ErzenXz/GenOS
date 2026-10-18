@@ -407,7 +407,19 @@ references, not an automatic filesystem selection. See [storage/platform researc
 
 - [x] Modern VirtIO/MSI-X, bounded concurrent passive streams, per-owner limits, readiness waits and selected loss/reordering/congestion tests exist on the VM.
 - [ ] **N1.1:** maintain a requirement-to-test matrix for the declared TCP profile using RFC 9293 and companion timing/congestion specifications; identify valid unsupported features separately from malformed input.
+  **Partial, local host evidence:** [TCP requirement matrix](docs/TCP_REQUIREMENTS.md)
+  maps the bounded passive IPv4 profile to RFC 9293, RFC 6298 and RFC 5681,
+  named wire regressions and explicit gaps. A full Appendix B audit, active-client
+  matrix and untested mandatory requirements remain open.
 - [ ] **N1.2:** finish general byte streams, multi-segment flight/reassembly, sequence wrap, duplicate handling, simultaneous/half-close, reset, persist/zero-window, RTT/RTO, congestion and cancellation behavior.
+  **Partial, local host evidence:** passive sends now retire partial cumulative
+  ACKs across sequence wrap, preserve unsent bytes and retransmit only the
+  unacknowledged suffix. New-data ACKs restart the timer; duplicate/stale/future
+  ACKs preserve retry state. Retained scripts cover loss, reordered/duplicate ACKs,
+  checksum corruption, Karn ambiguity, retry exhaustion, reset/cancel/device-error
+  cleanup and slot reuse. Multi-segment outbound flight, arbitrary receive overlap,
+  complete close/TIME-WAIT and RFC RTT/congestion behavior remain open. See the
+  [profile evidence and replay commands](docs/TCP_REQUIREMENTS.md).
 - [ ] **N1.3:** prove fairness across different process owners, not only clients of one listener; stalled/malicious peers must stay inside per-owner memory, work, retry and lifetime budgets.
 - [ ] **N1.4:** use scripted wire/application/timing cases, packet capture and retained failure seeds. Include loss, delay, corruption, duplicate ACK/data, slow readers, peer death and exhaustion.
 - [ ] **N1.5:** establish throughput/latency/CPU/memory/queue baselines before multiqueue, offloads, larger windows or alternative congestion algorithms become defaults.
