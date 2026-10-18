@@ -1572,37 +1572,50 @@ impl NetworkStack {
             if segment.acknowledgment == operation.local_sequence {
                 acknowledgment_valid = true;
             } else if operation.send_flight != 0
-                && segment.acknowledgment
-                    == operation
-                        .local_sequence
-                        .wrapping_add(operation.send_flight as u32)
+                && segment
+                    .acknowledgment
+                    .wrapping_sub(operation.local_sequence)
+                    <= operation.send_flight as u32
             {
-                let sample = tick.saturating_sub(operation.sent_at).max(1);
-                self.tcp_max_ack_latency = self.tcp_max_ack_latency.max(sample);
-                // Karn's algorithm: an ACK after retransmission cannot tell
-                // which transmission supplied the measured round-trip time.
-                if operation.attempts == 1 {
-                    operation.rto_ticks = ((operation.rto_ticks.saturating_mul(3))
-                        .saturating_add(sample.saturating_mul(2))
-                        / 4)
-                    .clamp(4, PASSIVE_TCP_RETRY_TICKS * 2);
+                // RFC 9293: SND.UNA < SEG.ACK <= SND.NXT, including a
+                // prefix ACK across sequence wrap. Queued but unsent bytes
+                // cannot be acknowledged. Only retire the acknowledged prefix.
+                let acknowledged = segment
+                    .acknowledgment
+                    .wrapping_sub(operation.local_sequence)
+                    as usize;
+                let flight_complete = acknowledged == operation.send_flight;
+                if flight_complete {
+                    let sample = tick.saturating_sub(operation.sent_at).max(1);
+                    self.tcp_max_ack_latency = self.tcp_max_ack_latency.max(sample);
+                    // Keep the original flight's transmission history across
+                    // partial ACKs. Karn's rule still excludes a sample if any
+                    // part of that flight was retransmitted.
+                    if operation.attempts == 1 {
+                        operation.rto_ticks = ((operation.rto_ticks.saturating_mul(3))
+                            .saturating_add(sample.saturating_mul(2))
+                            / 4)
+                        .clamp(4, PASSIVE_TCP_RETRY_TICKS * 2);
+                    }
+                    // Retain the bounded profile's one increase per completed
+                    // flight; splitting an ACK must not multiply cwnd growth.
+                    let additive_step = (PASSIVE_TCP_MSS * PASSIVE_TCP_MSS)
+                        .checked_div(operation.congestion_window.max(1))
+                        .unwrap_or(1)
+                        .max(1);
+                    operation.congestion_window =
+                        if operation.congestion_window < operation.slow_start_threshold {
+                            operation.congestion_window.saturating_add(PASSIVE_TCP_MSS)
+                        } else {
+                            operation.congestion_window.saturating_add(additive_step)
+                        }
+                        .min(PASSIVE_TCP_MAX_CWND);
+                    self.tcp_max_cwnd = self.tcp_max_cwnd.max(operation.congestion_window);
                 }
                 operation.local_sequence = segment.acknowledgment;
                 operation.stream_sent_bytes = operation
                     .stream_sent_bytes
-                    .saturating_add(operation.send_flight as u64);
-                let additive_step = (PASSIVE_TCP_MSS * PASSIVE_TCP_MSS)
-                    .checked_div(operation.congestion_window.max(1))
-                    .unwrap_or(1)
-                    .max(1);
-                operation.congestion_window =
-                    if operation.congestion_window < operation.slow_start_threshold {
-                        operation.congestion_window.saturating_add(PASSIVE_TCP_MSS)
-                    } else {
-                        operation.congestion_window.saturating_add(additive_step)
-                    }
-                    .min(PASSIVE_TCP_MAX_CWND);
-                self.tcp_max_cwnd = self.tcp_max_cwnd.max(operation.congestion_window);
+                    .saturating_add(acknowledged as u64);
                 self.tcp_max_stream_bytes = self.tcp_max_stream_bytes.max(
                     operation
                         .stream_received_bytes
@@ -1610,13 +1623,20 @@ impl NetworkStack {
                 );
                 operation
                     .send
-                    .copy_within(operation.send_flight..operation.send_len, 0);
-                operation.send_len -= operation.send_flight;
+                    .copy_within(acknowledged..operation.send_len, 0);
+                operation.send_len -= acknowledged;
                 operation.send[operation.send_len..].fill(0);
-                operation.send_flight = 0;
+                operation.send_flight -= acknowledged;
                 operation.send_completed = operation.send_len == 0;
-                operation.attempts = 0;
-                refresh_stream_idle(&mut operation, tick);
+                if flight_complete {
+                    operation.attempts = 0;
+                    refresh_stream_idle(&mut operation, tick);
+                } else {
+                    // RFC 6298 section 5.3: only new data ACKs restart the
+                    // timer. Preserve retry exhaustion and RTT ambiguity for
+                    // the remaining suffix of this same flight.
+                    operation.deadline = tick.saturating_add(operation.rto_ticks);
+                }
                 acknowledgment_valid = true;
             } else if operation.fin_sent
                 && !operation.fin_acked

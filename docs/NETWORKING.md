@@ -163,6 +163,15 @@ A send remains bound to its request while the peer window is zero. A bounded pro
 
 Deferred receive data carries an explicit acknowledgment state and cannot reach Ring 3 before every earlier gap closes. Partial overlap with a held segment is declined without overwriting the first accepted bytes. FIN cannot pass a full receive window, and no further data is admitted after EOF. Incoming data cannot postpone an outstanding retransmission timer, and unread application buffers do not prevent timer progress. Retransmitted ACKs do not update RTT estimates (Karn's rule). The existing bounded RTO policy is still not a full RFC 6298 estimator.
 
-Reset validation and send-window update ordering follow the relevant rules in [RFC 9293](https://www.rfc-editor.org/rfc/rfc9293.html); RTT sampling follows [RFC 6298](https://www.rfc-editor.org/rfc/rfc6298.html). General partial ACK recovery, fast retransmit, selective acknowledgments, multiple outbound flights, arbitrary segment merging, and long Internet sessions remain open.
+Reset validation and send-window update ordering follow the relevant rules in [RFC 9293](https://www.rfc-editor.org/rfc/rfc9293.html); RTT sampling follows [RFC 6298](https://www.rfc-editor.org/rfc/rfc6298.html). Passive sends now accept a cumulative ACK inside the current flight, including
+across sequence wrap. Only that acknowledged prefix leaves the send buffer;
+queued unsent bytes remain intact and timeout retransmits only the outstanding
+suffix. New-data ACKs restart the timer, while duplicate/stale/future ACKs cannot
+extend it. Partial ACKs preserve the original flight's retry count and RTT
+ambiguity until the flight completes; congestion-window growth remains once per
+completed flight. The [TCP requirement matrix](TCP_REQUIREMENTS.md) records the
+bounded profile, deterministic regression seeds and remaining requirements.
+Fast retransmit, selective acknowledgments, multiple outbound flights, arbitrary
+segment merging, complete close/TIME-WAIT and long Internet sessions remain open.
 
 IPv6 control traffic now shares the frame-device path; see [the IPv6 contract](IPV6.md). Both modern network boots require its SLAAC/DAD and exact echo markers while retaining the IPv4 socket proofs.

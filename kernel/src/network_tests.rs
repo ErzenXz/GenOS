@@ -36,6 +36,21 @@ fn packet(
     payload: &[u8],
     tick: u64,
 ) {
+    let frame = wire_frame(stack, peer, seq, ack, flags, window, payload);
+    stack.device.incoming.push_back(frame);
+    stack.pump_passive_rx(tick);
+}
+
+#[allow(clippy::too_many_arguments)]
+fn wire_frame(
+    stack: &NetworkStack,
+    peer: TcpServerPeer,
+    seq: u32,
+    ack: u32,
+    flags: u8,
+    window: u16,
+    payload: &[u8],
+) -> std::vec::Vec<u8> {
     let mut sender = self::stack();
     sender.address = peer.target.to_be_bytes();
     sender
@@ -51,11 +66,7 @@ fn packet(
             window,
         )
         .unwrap();
-    stack
-        .device
-        .incoming
-        .push_back(sender.device.outgoing.pop().unwrap());
-    stack.pump_passive_rx(tick);
+    sender.device.outgoing.pop().unwrap()
 }
 
 fn op(stack: &NetworkStack) -> PassiveTcpStreamOperation {
@@ -334,4 +345,196 @@ fn checksum_corruption_and_foreign_tuple_never_change_stream_state() {
     foreign.remote_port += 1;
     packet(&mut stack, foreign, 1000, 5000, 0x18, 256, b"wrong", 3);
     assert_eq!(op(&stack).receive_len, 0);
+}
+
+#[test]
+fn partial_ack_retransmits_only_suffix_across_wrap_and_wire_faults() {
+    // Retained regression scripts: seed selects normal or wrapping SND.UNA.
+    // Delay ACK 1 behind ACK 3, duplicate ACK 3, corrupt the full ACK, lose
+    // the valid full ACK, then recover through suffix-only retransmission.
+    for (seed, initial) in [(0x9293_0001_u32, 5000_u32), (0x9293_0002, u32::MAX - 1)] {
+        let mut stack = stack();
+        let mut peer = peer(40000);
+        peer.local_sequence = initial;
+        assert!(stack.start_tcp_passive_stream(peer, EarlyStreamData::empty(), 0));
+        assert!(stack.start_tcp_passive_stream_send(peer, b"abcdef", 1));
+        packet(
+            &mut stack,
+            peer,
+            1000,
+            initial.wrapping_add(3),
+            0x10,
+            256,
+            &[],
+            2,
+        );
+        assert_eq!(
+            op(&stack).local_sequence,
+            initial.wrapping_add(3),
+            "seed={seed:#x}"
+        );
+        assert_eq!(op(&stack).send_flight, 3, "seed={seed:#x}");
+        assert_eq!(&op(&stack).send[..3], b"def");
+        assert!(op(&stack).send[3..].iter().all(|byte| *byte == 0));
+        assert!(!stack.consume_tcp_passive_stream_send(peer));
+        assert!(!stack.start_tcp_passive_stream_send(peer, b"overwrite", 3));
+        assert!(!stack.start_tcp_passive_stream_close(peer, 3));
+        let deadline = op(&stack).deadline;
+        for (ack, tick) in [(initial.wrapping_add(1), 3), (initial.wrapping_add(3), 4)] {
+            packet(&mut stack, peer, 1000, ack, 0x10, 256, &[], tick);
+            assert_eq!(op(&stack).deadline, deadline);
+        }
+        let mut corrupt = wire_frame(&stack, peer, 1000, initial.wrapping_add(6), 0x10, 256, &[]);
+        corrupt[14 + 20 + 8] ^= 1; // ACK field, covered by TCP checksum.
+        stack.device.incoming.push_back(corrupt);
+        stack.pump_passive_rx(5);
+        assert_eq!(op(&stack).send_flight, 3);
+        let sent = stack.device.outgoing.len();
+        stack.poll_tcp_passive_stream(deadline - 1);
+        assert_eq!(stack.device.outgoing.len(), sent);
+        stack.poll_tcp_passive_stream(deadline);
+        assert_eq!(last_tcp(&stack).sequence, initial.wrapping_add(3));
+        assert_eq!(last_tcp(&stack).payload, b"def");
+        let backed_off = op(&stack).rto_ticks;
+        packet(
+            &mut stack,
+            peer,
+            1000,
+            initial.wrapping_add(6),
+            0x10,
+            256,
+            &[],
+            deadline + 1,
+        );
+        assert_eq!(op(&stack).rto_ticks, backed_off, "Karn: seed={seed:#x}");
+        assert_eq!(op(&stack).stream_sent_bytes, 6);
+        assert!(matches!(
+            stack.poll_tcp_passive_stream(deadline + 1),
+            PassiveTcpStreamProgress::SendComplete(_)
+        ));
+        assert!(stack.consume_tcp_passive_stream_send(peer));
+        assert!(!stack.consume_tcp_passive_stream_send(peer));
+        stack.cancel_tcp_passive_stream(peer);
+        assert!(stack.passive_streams.iter().all(Option::is_none));
+    }
+}
+
+#[test]
+fn partial_ack_cannot_ack_unsent_bytes_or_postpone_with_duplicates() {
+    let (mut stack, peer) = connected();
+    packet(&mut stack, peer, 1000, 5000, 0x10, 3, &[], 1);
+    assert!(stack.start_tcp_passive_stream_send(peer, b"abcdef", 2));
+    assert_eq!(last_tcp(&stack).payload, b"abc");
+    let initial_deadline = op(&stack).deadline;
+    // Inside queued bytes, but beyond SND.NXT: no authority to retire data
+    // or install the forged zero window. Out-of-window SEQ is inert too.
+    for (seq, ack) in [(1000, 5004), (1000, 4999), (999, 5001), (1256, 5001)] {
+        packet(&mut stack, peer, seq, ack, 0x10, 0, &[], 3);
+        assert_eq!(op(&stack).send_len, 6);
+        assert_eq!(op(&stack).peer_window, 3);
+        assert_eq!(op(&stack).deadline, initial_deadline);
+    }
+    let cwnd = op(&stack).congestion_window;
+    packet(&mut stack, peer, 1000, 5001, 0x10, 0, &[], 4);
+    assert_eq!(op(&stack).peer_window, 0);
+    assert_eq!(op(&stack).send_flight, 2);
+    assert_eq!(&op(&stack).send[..5], b"bcdef");
+    assert_eq!(op(&stack).deadline, 4 + op(&stack).rto_ticks);
+    assert_eq!(op(&stack).congestion_window, cwnd);
+    assert_eq!(op(&stack).attempts, 1);
+    assert_eq!(op(&stack).sent_at, 2);
+    let deadline = op(&stack).deadline;
+    // A duplicate ACK may reopen the window but cannot postpone recovery.
+    packet(&mut stack, peer, 1000, 5001, 0x10, 3, &[], 5);
+    assert_eq!(op(&stack).peer_window, 3);
+    assert_eq!(op(&stack).deadline, deadline);
+    packet(&mut stack, peer, 1000, 5003, 0x10, 3, &[], 6);
+    assert!(!op(&stack).send_completed);
+    assert_eq!(op(&stack).stream_sent_bytes, 3);
+    assert_eq!(&op(&stack).send[..3], b"def");
+    assert_eq!(op(&stack).congestion_window, cwnd + PASSIVE_TCP_MSS);
+    assert_eq!(op(&stack).rto_ticks, 20); // Original send at 2, full flight ACK at 6.
+    stack.poll_tcp_passive_stream(6);
+    assert_eq!(last_tcp(&stack).sequence, 5003);
+    assert_eq!(last_tcp(&stack).payload, b"def");
+    packet(&mut stack, peer, 1000, 5006, 0x10, 3, &[], 7);
+    assert_eq!(op(&stack).stream_sent_bytes, 6);
+    assert!(stack.consume_tcp_passive_stream_send(peer));
+}
+
+#[test]
+fn partial_ack_preserves_retry_budget_and_cleans_up() {
+    let (mut stack, first) = connected();
+    let second = peer(40001);
+    assert!(stack.start_tcp_passive_stream(second, EarlyStreamData::empty(), 0));
+    assert!(stack.start_tcp_passive_stream_send(first, b"abcdef", 1));
+    for attempt in 1..RETRIES {
+        let deadline = op(&stack).deadline;
+        stack.poll_tcp_passive_stream(deadline);
+        let backed_off = op(&stack).rto_ticks;
+        packet(
+            &mut stack,
+            first,
+            1000,
+            5000 + attempt as u32,
+            0x10,
+            256,
+            &[],
+            deadline + 1,
+        );
+        assert_eq!(op(&stack).attempts, attempt + 1);
+        assert_eq!(op(&stack).rto_ticks, backed_off);
+        assert!(!op(&stack).send_completed);
+    }
+    let deadline = op(&stack).deadline;
+    assert!(
+        matches!(stack.poll_tcp_passive_stream(deadline), PassiveTcpStreamProgress::Failed(p) if p == first)
+    );
+    assert!(stack.stream_slot(first).is_none());
+    assert!(stack.stream_slot(second).is_some());
+    assert!(stack.start_tcp_passive_stream(first, EarlyStreamData::empty(), deadline + 1));
+    let index = stack.stream_slot(first).unwrap();
+    let reused = stack.passive_streams[index].unwrap();
+    assert_eq!(reused.send_len, 0);
+    assert_eq!(reused.send_flight, 0);
+    assert!(reused.send.iter().all(|byte| *byte == 0));
+}
+
+#[test]
+fn partial_ack_cancellation_and_transmit_failure_release_slots() {
+    for termination in 0..3 {
+        let (mut stack, peer) = connected();
+        assert!(stack.start_tcp_passive_stream_send(peer, b"abcdef", 1));
+        packet(&mut stack, peer, 1000, 5002, 0x10, 256, &[], 2);
+        if termination == 0 {
+            stack.device.fail_transmit = true;
+            assert!(matches!(
+                stack.poll_tcp_passive_stream(op(&stack).deadline),
+                PassiveTcpStreamProgress::Failed(_)
+            ));
+        } else if termination == 1 {
+            stack.cancel_tcp_passive_stream(peer);
+            packet(&mut stack, peer, 1000, 5006, 0x10, 256, &[], 3);
+        } else {
+            packet(&mut stack, peer, 1000, 0, 0x04, 0, &[], 3);
+            assert!(matches!(
+                stack.poll_tcp_passive_stream(3),
+                PassiveTcpStreamProgress::Reset(_)
+            ));
+        }
+        assert!(stack.passive_streams.iter().all(Option::is_none));
+        stack.device.fail_transmit = false;
+        for offset in 0..PASSIVE_TCP_STREAM_SLOTS {
+            assert!(stack.start_tcp_passive_stream(
+                self::peer(41000 + offset as u16),
+                EarlyStreamData::empty(),
+                4
+            ));
+        }
+        assert!(!stack.start_tcp_passive_stream(self::peer(50000), EarlyStreamData::empty(), 4));
+        for offset in 0..PASSIVE_TCP_STREAM_SLOTS {
+            stack.cancel_tcp_passive_stream(self::peer(41000 + offset as u16));
+        }
+        assert!(stack.passive_streams.iter().all(Option::is_none));
+    }
 }
