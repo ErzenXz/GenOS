@@ -144,6 +144,9 @@ impl RamVfs {
         Ok(())
     }
 
+    /// Write the largest prefix that fits the per-file quota. A nonempty write
+    /// with no capacity returns NoSpace; an empty write returns zero. Holes are
+    /// rejected. The caller must commit before acknowledging this byte count.
     pub fn write_at(&mut self, path: &str, offset: usize, data: &[u8]) -> Result<usize, VfsError> {
         let index = self.find_index(path).ok_or(VfsError::NotFound)?;
         if self.nodes[index].kind == NodeKind::Directory {
@@ -152,13 +155,14 @@ impl RamVfs {
         if offset > self.nodes[index].len {
             return Err(VfsError::InvalidOffset);
         }
-        let end = offset.checked_add(data.len()).ok_or(VfsError::NoSpace)?;
-        if end > MAX_FILE_BYTES {
+        let count = data.len().min(MAX_FILE_BYTES - offset);
+        if count == 0 && !data.is_empty() {
             return Err(VfsError::NoSpace);
         }
-        self.nodes[index].data[offset..end].copy_from_slice(data);
+        let end = offset + count;
+        self.nodes[index].data[offset..end].copy_from_slice(&data[..count]);
         self.nodes[index].len = self.nodes[index].len.max(end);
-        Ok(data.len())
+        Ok(count)
     }
 
     pub fn truncate(&mut self, path: &str) -> Result<(), VfsError> {
@@ -447,6 +451,59 @@ mod tests {
         assert_eq!(vfs.read("/note.txt"), Ok(&b""[..]));
         assert_eq!(vfs.write_at("/note.txt", 0, b"new"), Ok(3));
         assert_eq!(vfs.read("/note.txt"), Ok(&b"new"[..]));
+    }
+
+    #[test]
+    fn short_writes_exhaust_and_reclaim_file_quota() {
+        let mut vfs = RamVfs::new();
+        vfs.init_root();
+        vfs.write("/file", &[b'a'; MAX_FILE_BYTES - 2]).unwrap();
+        assert_eq!(vfs.write_at("/file", MAX_FILE_BYTES - 2, b"xyz"), Ok(2));
+        assert_eq!(&vfs.read("/file").unwrap()[MAX_FILE_BYTES - 2..], b"xy");
+        let full = vfs.read("/file").unwrap().to_vec();
+        assert_eq!(
+            vfs.write_at("/file", MAX_FILE_BYTES, b"z"),
+            Err(VfsError::NoSpace)
+        );
+        assert_eq!(vfs.write_at("/file", MAX_FILE_BYTES, b""), Ok(0));
+        assert_eq!(
+            vfs.write_at("/file", usize::MAX, b"z"),
+            Err(VfsError::InvalidOffset)
+        );
+        assert_eq!(vfs.read("/file").unwrap(), full);
+        // A full file still permits overwrite without allocating more bytes.
+        assert_eq!(vfs.write_at("/file", 0, b"b"), Ok(1));
+        assert_eq!(vfs.write_at("/", 0, b"x"), Err(VfsError::IsDirectory));
+        assert_eq!(vfs.write_at("/missing", 0, b"x"), Err(VfsError::NotFound));
+        vfs.truncate("/file").unwrap();
+        assert_eq!(
+            vfs.write_at("/file", 0, &[7; MAX_FILE_BYTES + 1]),
+            Ok(MAX_FILE_BYTES)
+        );
+        assert_eq!(vfs.read("/file").unwrap(), &[7; MAX_FILE_BYTES]);
+    }
+
+    #[test]
+    fn namespace_quota_denial_preserves_files_and_remove_reclaims_slot() {
+        let mut vfs = RamVfs::new();
+        vfs.init_root();
+        for index in 1..MAX_NODES {
+            vfs.write(&std::format!("/f{index}"), &[index as u8])
+                .unwrap();
+        }
+        assert_eq!(vfs.touch("/overflow"), Err(VfsError::NoSpace));
+        assert_eq!(vfs.mkdir("/overflow"), Err(VfsError::NoSpace));
+        assert_eq!(vfs.count(), MAX_NODES);
+        for index in 1..MAX_NODES {
+            assert_eq!(
+                vfs.read(&std::format!("/f{index}")).unwrap(),
+                &[index as u8]
+            );
+        }
+        vfs.remove("/f1").unwrap();
+        vfs.touch("/replacement").unwrap();
+        assert_eq!(vfs.read("/replacement").unwrap(), b"");
+        assert_eq!(vfs.count(), MAX_NODES);
     }
 
     #[test]

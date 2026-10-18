@@ -966,3 +966,66 @@ fn every_failed_fresh_creation_removes_unacknowledged_seeds_and_prevents_retry()
         }
     }
 }
+
+#[test]
+fn quota_short_write_acknowledgement_and_recovery_are_complete_snapshots() {
+    use crate::vfs::{VfsError, MAX_FILE_BYTES};
+    use crate::vfs_snapshot::VfsSnapshot;
+
+    for write_through in [false, true] {
+        let original = baseline(write_through);
+        let mut expected = [b'b'; MAX_FILE_BYTES];
+        expected[MAX_FILE_BYTES - 2..].copy_from_slice(b"xy");
+        // Success plus before/after failure at every device operation. The
+        // returned prefix is acknowledged only after the final flush succeeds.
+        for failure in core::iter::once(None)
+            .chain((0..44).flat_map(|at| [Some((at, Effect::Before)), Some((at, Effect::After))]))
+        {
+            let mut disk = original.clone();
+            disk.failure = failure;
+            let mut fs = mounted_fs();
+            let mut live = contents(b'b');
+            let mut snapshot = VfsSnapshot::new();
+            let acknowledged = snapshot.with_snapshot(&mut live, |live, saved| {
+                let count = live
+                    .write_at(PERSISTENT_PATH, MAX_FILE_BYTES - 2, b"xyz")
+                    .unwrap();
+                assert_eq!(count, 2);
+                match fs.sync_with(
+                    live,
+                    |live| live.copy_from(saved),
+                    &mut disk,
+                    &mut [0; SLOT_BYTES],
+                ) {
+                    CommitOutcome::Committed => Some(count),
+                    CommitOutcome::Failed(_) => None,
+                    CommitOutcome::Rejected => panic!("valid bounded snapshot rejected"),
+                }
+            });
+            if failure.is_none() {
+                assert_eq!(acknowledged, Some(2));
+                assert_eq!(live.read(PERSISTENT_PATH).unwrap(), expected);
+                let operations = disk.operations.len();
+                assert_eq!(
+                    live.write_at(PERSISTENT_PATH, MAX_FILE_BYTES, b"z"),
+                    Err(VfsError::NoSpace)
+                );
+                assert_eq!(disk.operations.len(), operations);
+            } else {
+                assert_eq!(acknowledged, None);
+                assert_eq!(live.read(PERSISTENT_PATH).unwrap(), &[b'b'; MAX_FILE_BYTES]);
+                assert!(fs.read_only());
+            }
+            disk.power_cut();
+            let (_, recovered) = remount(&mut disk);
+            let bytes = recovered.read(PERSISTENT_PATH).unwrap();
+            if acknowledged.is_some() {
+                assert_eq!(bytes, expected);
+            } else {
+                assert!(bytes == [b'b'; MAX_FILE_BYTES] || bytes == expected);
+            }
+            assert_eq!(recovered.read(KEEP_PATH), Ok(KEEP_PAYLOAD));
+            assert_eq!(recovered.read(TEMP_PATH), Ok(TEMP_PAYLOAD));
+        }
+    }
+}

@@ -238,3 +238,71 @@ reliability; physical-device qualification and fault behaviors outside the decla
 `build/genos-data.img` is the normal user's persistent volume. Builds create it only when it is absent; an unreadable or invalid existing image produces an error and is preserved for explicit recovery. `make test`, network/SDK tests, and benchmarks use separate disposable images. Storage corruption, repair, and read-only tests never target the normal volume. `make clean` removes generated artifacts while retaining `genos-data.img`. Deleting the user volume is an explicit manual reset, not a build/test side effect. Host regression tests check corrupt-image preservation and clean behavior.
 
 ATA fallback polling now treats status bits as valid only after BSY clears and requires DRQ to match the current data/completion phase. Host tests exercise these transitions; command failures report phase, status, and the device error register, while exhausted poll budgets produce a distinct timeout diagnostic. `cargo xtask test-serial` isolates the native serial-boot gate.
+
+## Bounded file-stream quota slice (S2.2)
+
+The existing file-handle write path now accepts the largest prefix fitting the
+512-byte per-file quota. For example, a three-byte write at offset 510 returns
+2 and writes only its first two bytes. A subsequent nonempty write at offset
+512 fails with no mutation. At the VFS layer a zero-length write at a valid
+offset returns zero; the current syscall admission rejects empty writes.
+Overwrites remain possible at capacity. Offsets past EOF (including arithmetic
+extremes) are rejected, so this does not create sparse files. Whole-file `write`
+and `append` remain all-or-error. Reads already return the available prefix and
+zero at EOF. Handle offsets advance only by the successfully acknowledged count.
+Ordinary file reads use live bytes: another handle's extension can be read without
+reopening. The cursor is not clamped to the open-time size, and another handle's
+truncate does not rewind it. Reads extend the handle's observed size when they
+advance beyond that cached size; this metadata is not a fresh filesystem stat.
+Quota errors map to the existing generic ABI `Unavailable` result. Callers must
+handle a positive short count: current shell helpers require a full count and
+can report failure after a prefix has committed.
+
+The quota is fixed and global in policy: 32 total VFS nodes including root and
+system/session files, 512 bytes per file, and 64-byte complete paths. There is no
+per-owner reservation or quota reporting ABI. Truncate reclaims logical file
+capacity; remove reclaims a namespace slot. A replacement node starts empty.
+These limits keep the existing two 20 KiB GFS2 slots and rollback storage valid.
+Compile-time checks bind the path policy, serialized length fields and worst-case
+snapshot size to these quotas. File opens also require space in both the four-slot
+per-process file table and twenty-slot unified registry before they can create a
+file. Rejection at either handle budget performs no VFS mutation or snapshot I/O.
+The process remains blocked until completion, so it cannot spend that capacity
+on another syscall in between. There is no disk-format or ABI version change.
+
+A positive persistent write count is returned only after the synchronous snapshot
+commit succeeds. Commit failure returns failure, restores the acknowledged RAM
+snapshot and quarantines the volume; recovery may select the complete prior or
+prefix-mutated snapshot. Applications must inspect recovered state before retrying
+an unacknowledged write, as specified in [CONTEXT.md](../CONTEXT.md).
+
+Local regression commands are `cargo test -p kernel --lib vfs::tests` and
+`cargo test -p kernel --lib storage_under_test`. The quota tests cover partial
+writes, zero progress, empty writes, overwrite at capacity, invalid offsets and
+node kinds, namespace exhaustion without corruption, and truncate/remove reuse.
+The production storage seam tests successful short-write acknowledgement and all
+44 device-operation failures before/after execution in both writeback and
+writethrough modes (176 failures), with exact complete old/new payload checks
+through power cut and remount and preservation of unrelated files. This is an
+additional test, not an expansion of the retained 606-image corpus above.
+
+The writable phases of `cargo xtask test` additionally require the exact Ring 3
+`USER_FILE_QUOTA_STREAM_OK bytes=512 short=2 handles=4 cleanup=complete` proof.
+The production syscall/coordinator path writes 510 bytes, acknowledges two of
+three requested bytes, rejects further growth, and verifies every byte through a
+reader opened while the file was empty. It checks independent offsets, repeated
+EOF, truncate/reuse without rewinding a peer, stale-handle rejection and removal
+of both fixture files. A fifth writable open must fail without creating its path;
+closing a slot permits a subsequent explicit create. The host inspector rejects
+leftover fixture files in the selected snapshot. Evidence-parser tests reject
+omitted, forged, duplicated and wrong-phase quota proofs. These probes share
+syscall setup to fit the unchanged eight-page executable/one-page data budgets.
+
+S2.2 remains partial: 1 MiB files, 1024 entries, 255-byte complete paths, the
+selected provider, per-owner data/namespace budgets, general streams and
+reference-VM memory/latency measurements remain open. The host fault
+model retains the existing device assumptions and is not physical power-loss
+qualification. Reverting this slice restores all-or-error quota-boundary writes;
+existing disk images need no migration. Reverting the cursor/admission fixes
+restores the repeated-read and failed-open creation defects covered by the guest
+probe; it does not change the on-disk representation.

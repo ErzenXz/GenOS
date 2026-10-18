@@ -32,6 +32,21 @@ const SLOT_SECTORS: u32 = 40;
 const SLOT_BYTES: usize = SLOT_SECTORS as usize * SECTOR_BYTES;
 const SLOT_OFFSETS: [u32; 2] = [1, 1 + SLOT_SECTORS];
 
+// GFS2 keeps a whole bounded snapshot. Capacity growth must not silently
+// outgrow its slot or length fields; a larger provider needs its own budgets.
+const _: () = {
+    assert!(kernel::vfs::MAX_NODES <= u8::MAX as usize);
+    assert!(kernel::vfs::MAX_PATH_BYTES == genos_abi::USER_PATH_MAX);
+    assert!(kernel::vfs::MAX_PATH_BYTES <= u8::MAX as usize);
+    assert!(kernel::vfs::MAX_FILE_BYTES <= u16::MAX as usize);
+    assert!(
+        RECORD_HEADER_BYTES
+            + kernel::vfs::MAX_NODES
+                * (ENTRY_HEADER_BYTES + kernel::vfs::MAX_PATH_BYTES + kernel::vfs::MAX_FILE_BYTES)
+            <= SLOT_BYTES
+    );
+};
+
 pub const PERSISTENT_PATH: &str = "/USER/PERSIST.TXT";
 pub const KEEP_PATH: &str = "/USER/KEEP.TXT";
 pub const STATUS_PATH: &str = "/STORAGE.STATUS";
