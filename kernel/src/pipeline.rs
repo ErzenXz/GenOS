@@ -68,7 +68,7 @@ pub struct Pipeline<T: Stage, const N: usize> {
     output: [Option<u64>; N],
     statuses: [Option<u8>; N],
     started: [bool; N],
-    canceled: bool,
+    terminal_status: Option<u8>,
 }
 
 impl<T: Stage, const N: usize> Pipeline<T, N> {
@@ -81,7 +81,7 @@ impl<T: Stage, const N: usize> Pipeline<T, N> {
             output: [None; N],
             statuses: [None; N],
             started: [false; N],
-            canceled: false,
+            terminal_status: None,
         };
         if N == 0 || N > 4 {
             return Err(PipelineError::Stream(StreamError::Exhausted));
@@ -142,24 +142,28 @@ impl<T: Stage, const N: usize> Pipeline<T, N> {
         if self.statuses.iter().any(Option::is_none) {
             return None;
         }
-        if self.canceled {
-            Some(130)
-        } else {
-            self.statuses.last().copied().flatten()
-        }
+        self.terminal_status
+            .or_else(|| self.statuses.last().copied().flatten())
     }
 
     pub fn cancel(&mut self) -> u8 {
+        self.terminate(130)
+    }
+
+    /// Stop the whole pipeline without polling a blocked stage again. A caller
+    /// can distinguish interruption (130) from kill (137). Finished results are
+    /// immutable; every unfinished stage loses its stream authority immediately.
+    pub fn terminate(&mut self, status: u8) -> u8 {
         if let Some(status) = self.status() {
             return status;
         }
-        self.canceled = true;
+        self.terminal_status = Some(status);
         for i in 0..N {
             if self.statuses[i].is_none() {
-                self.finish(i, 130);
+                self.finish(i, status);
             }
         }
-        130
+        status
     }
 }
 
@@ -332,6 +336,21 @@ mod tests {
         let stops = core::array::from_fn::<_, 3, _>(|i| job.stages[i].stopped.clone());
         drop(job);
         assert!(stops.iter().all(|s| *s.borrow() == 1));
+    }
+
+    #[test]
+    fn kill_closes_full_pipes_and_preserves_finished_stage_and_job_status() {
+        let mut stages = fixture();
+        stages[2].limit = 0;
+        let mut job = Pipeline::new(stages).unwrap();
+        assert_eq!(job.step(), None);
+        assert_eq!(job.statuses[2], Some(0));
+        assert_eq!(job.terminate(137), 137);
+        assert_eq!(job.statuses, [Some(137), Some(137), Some(0)]);
+        assert_eq!(job.step(), Some(137));
+        assert_eq!(job.cancel(), 137);
+        assert_eq!(job.terminate(9), 137);
+        clean(&job);
     }
 
     #[test]

@@ -25,6 +25,7 @@ pub mod input;
 pub mod input_state;
 pub mod ipc;
 pub mod ipv6;
+pub mod jobs;
 pub mod memory_report;
 pub mod native_image;
 pub mod net;

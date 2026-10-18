@@ -26,6 +26,10 @@ Cancellation returns 130, stops every unfinished stage and closes its authority;
 canceling an already finished job preserves its result. Drop also closes all
 ends and stops attempted stages exactly once. Generic stages can remain pending
 forever; this component provides cancellation, not a scheduler liveness promise.
+`terminate(status)` extends the same cleanup to whole-job kill (137), without
+polling blocked stages again. The [cooperative job controller](JOBS.md) uses it
+for bounded foreground/background ownership and terminal-backend restoration;
+neither component is connected to the active shell or process manager.
 
 `kernel/src/pipeline_redirect.rs` provides real partial-I/O source/sink state
 machines over a `RedirectIo` backend. Input fills a bounded scratch buffer and
@@ -48,10 +52,10 @@ syntax is a component contract, not an advertised interactive command feature.
 
 ## Retained tests
 
-- `cargo test --offline -p kernel --lib pipeline`: eight tests cover sixteen
+- `cargo test --offline -p kernel --lib pipeline`: pipeline tests cover sixteen
   1,024-byte three-stage transfers through 32-byte pipes with slow consumers;
   early consumer exit and broken-peer propagation; last-stage status;
-  cancellation with a full pipe, drop, every partial start failure and stage
+  cancellation/kill with a full pipe, drop, every partial start failure and stage
   budget exhaustion; redirected 1,024-byte transfers with three-byte backend
   writes, truncate/append, failed open, read/write errors and invalid counts.
 - `cargo test --offline -p genos-shell --lib pipeline`: two tests cover plan
