@@ -78,7 +78,7 @@ own implementation decision and tests.
 | Processes and authority | Ring 3, preemption, private eager x87/MMX/SSE state, typed handles, exact deferred request identity, lifecycle cleanup | General spawn/heap/streams, tailored namespaces, full CPU-state qualification or stable application compatibility |
 | Modules | Host-tested endpoint and pathname policy modules; lexical unsafe inventory | Complete decomposition, caller-invariant audit or automatic semantic safety proof |
 | Terminal | Quiet normal session; bounded editing and quoting; kernel-owned working directories and relative paths; session replacement; file/job commands and `mem` | Pipelines, general launch, full foreground job control or guest shutdown |
-| Storage | Bounded GFS2 snapshots, ATA/PCI discovery, host inspection/repair, uncertain-commit write quarantine, atomic RAM mount and a 606-image fault corpus | General filesystem capacity, live reconciliation, physical power-loss qualification or production data safety |
+| Storage | Bounded GFS2 snapshots, ATA/PCI discovery, host inspection/repair, uncertain-commit write quarantine, atomic RAM mount, offline backup/read-only restore and a 1,906-image fault corpus | General filesystem capacity, live reconciliation, physical power-loss qualification or production data safety |
 | Network | Modern VirtIO/MSI-X, IPv4, bounded concurrent TCP, socket waits and fault tests | General Internet TCP behavior, multi-process fairness at scale, arbitrary streams or secure traffic |
 | IPv6 | SLAAC, DAD, neighbor/control parsing and router echo in the reference network | IPv6 application sockets, AAAA, IPv6-only boot or complete host conformance |
 | SDK | A separately built native ELF executes and is reclaimed; ABI mismatch handling exists | General named launch, packages or a maintained ABI/SDK compatibility promise |
@@ -118,7 +118,7 @@ Current bounds matter: 4 managed asynchronous process slots including the shell;
 | **F0.5 — Independent reference reproduction** | PR #9 integrated with all required checks passing; independent artifact acquisition and review remain | Another reviewer reproduces the documented reference and retained artifact identities |
 | **F1.2/F1.4 — Complete context and fault qualification** | Eager legacy state, private selectors, bounded zero-base/debug policy, fourteen guards and terminal entry ownership exist | Complete declared CPU-profile qualification and exact nested/return-fault evidence |
 | **F3.1/F3.2/F2.3 — Finish sharing, device and profile policy** | Reference-profile aliases, user copies, local retirement, quotas and kernel-buffer leases/device pins have bounded proofs | User sharing, driver adoption/device quiescence, raw-reference audit and additional hardware/feature profiles |
-| **S2 — Grow recoverable storage** | S1 failure semantics and the 606-image host model are qualified within stated device assumptions | Scalable file format, backup/migration and physical-device qualification |
+| **S2 — Grow recoverable storage** | S1 failure semantics and the 1,906-image host model are qualified within stated device assumptions; offline GFS2 backup/read-only restore exists | Scalable file format, provider migration and physical-device qualification |
 | **F4/F5 — Extract and guard remaining state** | Broader applications multiply the current raw-global assumptions | Executable ownership interfaces, context/lock assertions and delayed-interrupt tests |
 | **F6 — Coverage and sustained failures** | Mutation counts and short boots leave important state spaces unexplored | Coverage-guided targets, repeatable fault schedules, retained regressions and sustained-run accounting |
 | **C1 → C2/C3 → C4 → C5** | Build application/stream/storage contracts before shell syntax depends on them | Complete visible console workflows, then stability qualification |
@@ -386,7 +386,7 @@ references, not an automatic filesystem selection. See [storage/platform researc
 - [x] **S1.2:** specify atomic visibility, acknowledged durability, cancellation and remount results separately. Inject cuts/errors before and after every logical write/flush, including the final commit record.
   [The storage contract](docs/STORAGE.md) separates synchronous acknowledgement, unacknowledged old/new recovery, pre-commit cancellation and read-only quarantine. The production seam exercises 176 before/after device-operation errors across writeback and writethrough.
 - [x] **S1.3:** test torn/reordered/lost sectors, corruption of either/both generations, full storage, counter overflow and a second failure during repair/recovery. Preserve unreadable media; never silently format it.
-  The 606-image corpus includes 176 reordered cuts, 44 silent losses, 21 corruption placements, 176 repeated repair failures, and full/counter/semantic cases. Completely unreadable or contradictory media remain preserved/refused; physical controller faults are separate qualification.
+  The original 606-image S1 corpus includes 176 reordered cuts, 44 silent losses, 21 corruption placements, 176 repeated repair failures, and full/counter/semantic cases. C2 adds 1,300 copy/move/editor commit-fault cases, bringing the corpus to 1,906 images; see [file-tool evidence](docs/FILE_TOOLS.md). Completely unreadable or contradictory media remain preserved/refused; physical controller faults are separate qualification.
 - [x] **S1.4:** document device flush/FUA/cache assumptions and compare guest recovery with an independent host checker. Killing QEMU alone is not a full physical power-loss model.
   The [ATA/cache contract](docs/STORAGE.md) names FLUSH CACHE, writeback, no FUA and honest completion assumptions. An independent decoder checks each retained actual-production recovery image. This is a device model, not physical power-loss evidence.
 - [x] **S2.1:** choose format growth in an ADR after comparing workloads, space amplification, RAM cost, recovery time, implementation/reuse/licensing cost and tooling. Do not select journaling, copy-on-write trees or littlefs by fashion.
@@ -406,8 +406,10 @@ references, not an automatic filesystem selection. See [storage/platform researc
   Host tests cover eight publication checkpoints, repeated process interruption,
   recovered-snapshot equality, refusal, exhaustion and cleanup. See
   [storage transfer contract](docs/STORAGE.md#offline-gfs2-backupexport-and-read-only-restore-s23).
-  Guest atomic replacement/rename, richer metadata, new-provider migration,
-  interrupted image selection and physical power-loss qualification remain open.
+  Bounded VFS atomic replacement/rename and snapshot commit-fault tests also exist
+  through the [C2 file-tool components](docs/FILE_TOOLS.md). Guest command/syscall
+  and authority integration, richer metadata, new-provider migration, interrupted
+  image selection and physical power-loss qualification remain open.
 
 ## Stage 5.4E — Concurrent and production-oriented TCP
 
