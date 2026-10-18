@@ -135,10 +135,12 @@ cargo test -p kernel --lib xstate
 Validation boot additionally loads a purpose-built ELF through the production
 parser, mapper and process constructor. Three simultaneously live Ring 3
 processes install different values in every x87 and XMM slot and different
-rounding controls. Each observes at least two actual PIT preemptions, takes a
-direct syscall, saves its own observed registers to its private data page,
-writes all eight MMX aliases, yields, and snapshots again. One process then
-raises user #MF with its private pending exception live; the other two exit normally.
+rounding controls. Each observes at least two new PIT preemptions with the
+x87 pattern installed, takes direct and yielding syscalls, and snapshots its
+registers. It then writes all eight MMX aliases, observes at least two more
+preemptions, takes direct and yielding syscalls, and snapshots again. One peer
+raises user #UD with that MMX state still live, one raises #MF with a private
+pending x87 exception, and the third exits normally.
 
 Each process also installs a different combination of null, user data and
 readable code selectors. User snapshots before/after direct and yielding
@@ -146,6 +148,9 @@ syscalls, plus the final kernel capture, must match. FS/GS-relative data reads
 check the zero-base policy. The odd peer generates an unmasked x87 invalid
 operation, carries its pending exception through a direct syscall, yield and
 another real PIT preemption, then executes FWAIT to raise exactly user #MF.
+Each phase samples its starting timer count after installing its state. The
+wait requires new counter increments; earlier preemptions cannot satisfy it.
+The kernel also checks the recorded phase start/end counts.
 The two pending snapshots and final kernel image must match all restorable
 fields; the saved FCW/FSW must retain the unmasked invalid-operation state.
 Subsequent reused peers must observe fresh masked state and initial selectors.
@@ -153,7 +158,7 @@ Subsequent reused peers must observe fresh masked state and initial selectors.
 The kernel compares all architectural state fields in those user-written
 snapshots and the final saved image, checks completion and yield/preemption
 counts, reclaims all three address spaces, and requires the original frame
-baseline. It repeats with the same identities and new patterns. All six initial
+and active-process baselines. It repeats with the same identities and new patterns. All six initial
 snapshots must contain the prescribed clean state, including x87 payloads.
 The x87 phase checks all 80 bits of each register; the MMX phase checks its
 64-bit payload and treats the high sixteen slot bits as reserved, as specified
@@ -163,12 +168,27 @@ does not weaken the x87 comparison or ignore any MMX payload bit.
 The exact marker is emitted only after both rounds and cleanup succeed:
 
 ```text
-USER_XSTATE_OK processes=6 rounds=2 components=x87,mmx,xmm0-15,mxcsr syscalls=direct,yield faults=2 fresh=6 reclaimed=true
-USER_XSTATE_PREEMPTIONS count=14
+USER_XSTATE_OK processes=6 rounds=2 components=x87,mmx,xmm0-15,mxcsr syscalls=direct,yield faults=4 fresh=6 reclaimed=true
+USER_XSTATE_PHASES_OK x87_min=2 mmx_min=2 pending_min=1 faults=ud,mf
+USER_XSTATE_PREEMPTIONS count=26
 USER_CPU_CONTEXT_OK processes=6 selectors=ds,es,fs,gs bases=zero pending_mf=2 fresh=6 reclaimed=true
 ```
 
-The extended fixture and evidence parser require at least fourteen total preemptions.
+The extended fixture and evidence parser require at least twenty-six total
+preemptions and the exact phase marker. Host parser regressions reject the old
+fourteen-preemption evidence, absent/forged/duplicate phase records and wrong
+ordering.
+
+With `memory-test-faults`, a separate bounded allocation-budget sweep constructs
+the same three-peer cohort. Every cutoff before complete construction must
+restore both frame and active-process baselines, including failures after zero,
+one and two successfully built peers. The sweep checks their private initial
+images and clears injection before cleanup; success emits
+`USER_XSTATE_ROLLBACK_OK partial=0,1,2 reclaimed=true`. `cargo xtask test-memory`
+requires that exact marker. The subsequent execution rounds check fresh hardware
+state after storage/identity reuse. These checks add no production ABI or state
+components. The current source still needs its committed QEMU execution recorded
+in [VERIFICATION.md](VERIFICATION.md).
 This fixture exists only in validation images;
 normal images contain the preservation mechanism without running the probe.
 The isolated exception harness explicitly omits this additional fixture in its

@@ -15,7 +15,8 @@ pub const BOOT_SEQUENCE: &[&str] = &[
     "PHYSICAL_ALIAS_POLICY_READY identity=only user_alias=sealed direct=nx",
     "IRQ_HARDWARE_ON",
 ];
-const PROBE: &str = "USER_XSTATE_OK processes=6 rounds=2 components=x87,mmx,xmm0-15,mxcsr syscalls=direct,yield faults=2 fresh=6 reclaimed=true";
+const PROBE: &str = "USER_XSTATE_OK processes=6 rounds=2 components=x87,mmx,xmm0-15,mxcsr syscalls=direct,yield faults=4 fresh=6 reclaimed=true";
+const PHASES: &str = "USER_XSTATE_PHASES_OK x87_min=2 mmx_min=2 pending_min=1 faults=ud,mf";
 const PREEMPTIONS: &str = "USER_XSTATE_PREEMPTIONS count=";
 const CONTEXT: &str = "USER_CPU_CONTEXT_OK processes=6 selectors=ds,es,fs,gs bases=zero pending_mf=2 fresh=6 reclaimed=true";
 
@@ -33,7 +34,7 @@ pub fn validation_ready(output: &str) -> bool {
     for marker in BOOT_SEQUENCE
         .iter()
         .copied()
-        .chain(["USERMODE_READY", PROBE])
+        .chain(["USERMODE_READY", PROBE, PHASES])
     {
         let Some(position) = exact(marker) else {
             return false;
@@ -55,7 +56,7 @@ pub fn validation_ready(output: &str) -> bool {
         })
         .collect();
     samples.len() == 1
-        && samples[0].1.as_ref().is_ok_and(|count| *count >= 14)
+        && samples[0].1.as_ref().is_ok_and(|count| *count >= 26)
         && probe < samples[0].0
         && exact(CONTEXT).is_some_and(|context| context > samples[0].0)
 }
@@ -71,7 +72,8 @@ mod tests {
             .chain([
                 "USERMODE_READY",
                 PROBE,
-                "USER_XSTATE_PREEMPTIONS count=14",
+                PHASES,
+                "USER_XSTATE_PREEMPTIONS count=26",
                 CONTEXT,
             ])
             .collect();
@@ -95,9 +97,12 @@ mod tests {
             swapped.swap(index, index + 1);
             assert!(!validation_ready(&swapped.join("\n")));
         }
-        for count in ["0", "13", "14 suffix", "18446744073709551616"] {
+        for field in ["x87_min=2", "mmx_min=2", "pending_min=1", "faults=ud,mf"] {
+            assert!(!validation_ready(&good.replace(field, "forged=false")));
+        }
+        for count in ["0", "14", "25", "26 suffix", "18446744073709551616"] {
             assert!(!validation_ready(
-                &good.replace("count=14", &format!("count={count}"))
+                &good.replace("count=26", &format!("count={count}"))
             ));
         }
     }

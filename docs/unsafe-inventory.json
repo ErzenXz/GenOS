@@ -463,14 +463,14 @@
       "sha256": "bdd9265920d297983a5d41f44e87b009fcc5f6787e73f73ea861e36cb084ea27"
     },
     {
-      "lines": 119,
+      "lines": 150,
       "path": "kernel/src/xstate_probe.S",
-      "sha256": "4275b72e0f39cf2bdfc2def84168699f258fb1c38e9bf8d3e36852141fa5728a"
+      "sha256": "fe933f6a0d97e08f3471fa01dacbf4d8e969b9f9fc89732fdad2997d19431bd6"
     },
     {
-      "lines": 190,
+      "lines": 261,
       "path": "kernel/src/xstate_probe.rs",
-      "sha256": "026fb051835c401f008923f1bf85d395f1e66016cfb9cb8e33a45e70118a15ae"
+      "sha256": "7991ca17459cd360186b5704126e8c1ab41993f9aa113e1edcc4c05d923650c4"
     },
     {
       "lines": 26,
@@ -518,24 +518,24 @@
       "sha256": "b2b043c4837def1f4aeb1b9c46925bb9490cc9083eddb726c77b8bc9ece02941"
     },
     {
-      "lines": 104,
+      "lines": 109,
       "path": "tools/xtask/src/cpu_evidence.rs",
-      "sha256": "47e221a605e330daf7e09287ffef4a1c0a3aeb53687fff52cc6dc43a5e8462f9"
+      "sha256": "789001b9577c48f50f68c3971d9978645cdf2db1c14bd6857d0c7827dc5b8179"
     },
     {
-      "lines": 1007,
+      "lines": 1009,
       "path": "tools/xtask/src/evidence_contract.rs",
-      "sha256": "3d334ab82fd6c489c1c16b1d31db4b06858ad09a351be955a92a8414c7fc2043"
+      "sha256": "8e53a4449807a7ac9bf5b8ea67242302fff82e9b9b81aa73ff7baa08aa87f382"
     },
     {
-      "lines": 2423,
+      "lines": 2424,
       "path": "tools/xtask/src/main.rs",
-      "sha256": "9c07e7f179501bb3324c4241f38f663f3a3a926c798df9f4fb6b39df30408f48"
+      "sha256": "cd88c0dbfd53f053e79a08b001848c097e5bd8ca9402a5941d68e5a9f6fe5901"
     },
     {
-      "lines": 659,
+      "lines": 661,
       "path": "tools/xtask/src/normal_boot.rs",
-      "sha256": "690b56e68273951249371bedbba5be8eb3f9e4ad2dc7f8ad669ada7c8ef783e1"
+      "sha256": "aeda91458396f6a0b6358204721b11dc922827fdf52703e00a875ee11e438cbb"
     },
     {
       "lines": 274,
@@ -3619,10 +3619,10 @@
     },
     {
       "column": 1,
-      "construct_sha256": "4275b72e0f39cf2bdfc2def84168699f258fb1c38e9bf8d3e36852141fa5728a",
+      "construct_sha256": "fe933f6a0d97e08f3471fa01dacbf4d8e969b9f9fc89732fdad2997d19431bd6",
       "context": "// A self-contained ELF fixture. Only the production ELF loader executes these\n// bytes, mapped at USER_CODE in Ring 3; the kernel never calls this code.\n.pushsection .rodata\n.balign 16\n.global genos_xstate_probe_elf\ngenos_xstate_probe_elf:\n    .byte 0x7f, 0x45, 0x4c, 0x46, 2, 1, 1",
       "context_start_line": 1,
-      "end_line": 119,
+      "end_line": 150,
       "kind": "assembly_file",
       "line": 1,
       "path": "kernel/src/xstate_probe.S"
@@ -3650,7 +3650,7 @@
     {
       "column": 17,
       "construct_sha256": "2289fdeeaf1378b1d3aac23ad8db3a4c6ea53234fa32c4c2814c8451261251b9",
-      "context": "    let end = core::ptr::addr_of!(genos_xstate_probe_elf_end);\n    // SAFETY: the linked assembly emits these ordered symbols around one\n    // immutable ELF fixture; the whole interval is kernel-lifetime rodata.\n    let image = unsafe { core::slice::from_raw_parts(begin, end as usize - begin as usize) };\n    let baseline = memory::allocated_frames();\n    let mut preemptions = 0;\n    // Rebuild the same three process identities in the same slots after their",
+      "context": "    let end = core::ptr::addr_of!(genos_xstate_probe_elf_end);\n    // SAFETY: the linked assembly emits these ordered symbols around one\n    // immutable ELF fixture; the whole interval is kernel-lifetime rodata.\n    let image = unsafe { core::slice::from_raw_parts(begin, end as usize - begin as usize) };\n    #[cfg(feature = \"memory-test-faults\")]\n    if !allocation_rollback(image) {\n        return false;",
       "context_start_line": 28,
       "end_line": 31,
       "kind": "unsafe_block",
@@ -3661,20 +3661,20 @@
       "column": 21,
       "construct_sha256": "ae006e7a592a65e22899738dafb6a3665bbb350b85226ee15a90fc68aa35c940",
       "context": "                    // SAFETY: this inactive process owns the mapped data page;\n                    // offsets 96..104, 128..192 and 512..1024 fit its 4096 bytes.\n                    // No Ring 3 execution or references to these bytes exist.\n                    unsafe {\n                        core::ptr::write_unaligned(\n                            (process.data_frame + 96) as *mut kernel::segments::State,\n                            segments,",
-      "context_start_line": 46,
-      "end_line": 66,
+      "context_start_line": 51,
+      "end_line": 71,
       "kind": "unsafe_block",
-      "line": 49,
+      "line": 54,
       "path": "kernel/src/xstate_probe.rs"
     },
     {
       "column": 16,
       "construct_sha256": "3e6764a4818ce4b9998c734545f31bbe9afe6183548196c6eaf8d46be9f06409",
       "context": "    // SAFETY: run_slice returned to kernel mappings with this process inactive;\n    // its data page is live and private until the unconditional reclamation.\n    // The fixture uses only these bounded offsets inside that page.\n    let data = unsafe { core::slice::from_raw_parts(process.data_frame as *const u8, 4096) };\n    let completion = if seed & 1 == 1 {\n        process.event == ProcessEvent::Fault\n            && process.fault_vector == 16",
-      "context_start_line": 125,
-      "end_line": 128,
+      "context_start_line": 183,
+      "end_line": 186,
       "kind": "unsafe_block",
-      "line": 128,
+      "line": 186,
       "path": "kernel/src/xstate_probe.rs"
     },
     {
