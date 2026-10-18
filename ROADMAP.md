@@ -390,6 +390,11 @@ references, not an automatic filesystem selection. See [storage/platform researc
 - [x] **S2.1:** choose format growth in an ADR after comparing workloads, space amplification, RAM cost, recovery time, implementation/reuse/licensing cost and tooling. Do not select journaling, copy-on-write trees or littlefs by fashion.
   [ADR-0008](docs/adr/0008-bounded-littlefs-growth.md) selects a pinned littlefs candidate after a workload/cost comparison and [primary-source check](docs/research/2026-09-littlefs-format-decision.md). The ADR remains Proposed, so the selection is a scoped implementation direction, not an accepted storage contract; no littlefs code, S2.2 or S2.3 is claimed.
 - [ ] **S2.2:** support larger files/directories and streams with explicit quotas and partial-I/O semantics. Initial candidate tests: at least 1 MiB files, 1024 namespace entries and 255-byte complete paths; validate budgets before freezing C5.
+  **Partial:** bounded file-stream writes now return the prefix fitting the current
+  per-file quota, with zero-progress exhaustion, namespace exhaustion/reuse and
+  before/after device-failure recovery tests. See [storage contract](docs/STORAGE.md#bounded-file-stream-quota-slice-s22).
+  The 512-byte file, 32-node and 64-byte path limits remain; large capacity,
+  provider integration, per-owner quotas and reference-VM budget measurements remain open.
 - [ ] **S2.3:** implement atomic replacement/rename, metadata and filename policy, backup/export/restore, versioned migration and interrupted-migration recovery. Keep a read-only path for old GFS2 data.
 
 ## Stage 5.4E — Concurrent and production-oriented TCP
