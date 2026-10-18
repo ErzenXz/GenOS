@@ -84,6 +84,17 @@ and `build/normal-recovery-manifest.txt`. It uses a disposable data image. The
 full `cargo xtask test` includes this gate; harness tests reject missing,
 duplicate, out-of-order and forged response evidence.
 
+Full `cargo xtask test` passed on clean `9f91c1b` on October 19, 2026, with
+350 kernel, 15 shell and 59 xtask host tests, the storage/network/SDK/memory
+phases, six CPU protection probes, normal debug/release acceptance and serial
+recovery. Aggregate output is retained at `build/c4-recovery-full-test.log`.
+The recovery run is retained at
+`build/normal-evidence/1792367101406948000/recovery/`; its manifest records the
+exact commit, empty working-tree status, image/serial hashes and matching
+`genos-q35-tcg-v4` environment (Rust 1.97.0, QEMU 11.1.2). Targeted commands above,
+strict kernel/xtask Clippy, formatting and Markdown link checks also passed.
+This is retained local evidence, without a remote CI or integration claim.
+
 The failed optional-service, damaged-configuration, unavailable-device,
 failed-flush and interrupted-media-recovery integration matrix remains open.
 This slice proves inspection after actual shell exit/restart exhaustion; it does

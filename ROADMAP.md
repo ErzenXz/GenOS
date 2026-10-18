@@ -546,8 +546,8 @@ choices, not prerequisites for GenOS's own launch/stream model.
   outcomes remain open. Restart exhaustion or allocation failure reports an explicit
   stop and enters the bounded read-only serial inspection console described below.
   Full `cargo xtask test` passed on clean `3a7165b`; retained output is
-  `build/c4-full-test-retry.log`. Runtime allocation-failure/exhaustion integration
-  and actual CPU-fault-to-command recovery are not claimed by these tests.
+  `build/c4-full-test-retry.log`. Runtime allocation-failure integration and
+  actual CPU-fault-to-command recovery remain open; restart exhaustion is covered below.
 - [ ] Provide a functional serial recovery parser for inspection, read-only mount/export, backup/restore and authorized repair. Do not depend on graphics or the normal shell surviving.
   **Partial:** a shell-independent serial fallback now inspects the frozen mounted
   RAM namespace with `help`, `status`, `ls`, `cat /PATH` and exact hex file export.
@@ -556,6 +556,8 @@ choices, not prerequisites for GenOS's own launch/stream model.
   cancellation, line/paste exhaustion and repeated use. Guest read-only remount,
   whole-volume backup/restore and authorized repair remain open. See the
   [serial recovery contract](docs/SERIAL_RECOVERY.md) for commands and evidence.
+  Full `cargo xtask test` passed on clean `9f91c1b`, including the new recovery
+  gate; retained aggregate output is `build/c4-recovery-full-test.log`.
 - [ ] Test a failed shell, failed optional service, damaged configuration, unavailable device, failed flush and interrupted recovery; return to a usable documented state.
   **Partial:** the normal serial acceptance includes a shell exiting with status 1
   and a usable fresh shell. Validation extends the fault terminal-transition and
