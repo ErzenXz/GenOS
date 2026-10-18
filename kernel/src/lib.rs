@@ -37,6 +37,7 @@ pub mod pipeline;
 pub mod pipeline_redirect;
 pub mod protection;
 pub mod recovery;
+pub mod recovery_console;
 pub mod request;
 pub mod rx_queue;
 pub mod scheduler;

@@ -14,6 +14,7 @@ use std::{
 mod cpu_evidence;
 mod evidence_contract;
 mod normal_boot;
+mod recovery_boot;
 mod reference_vm;
 mod sdk;
 mod storage_transfer;
@@ -68,6 +69,7 @@ fn main() {
         "test-memory" => test_memory(),
         "test-protections" => test_protections(),
         "test-serial" => test_serial(),
+        "test-recovery" => test_recovery(),
         "bench" => benchmark(),
         "inspect-data" => inspect_data_command(),
         "check-storage-corpus" => match args.next() {
@@ -243,7 +245,8 @@ fn test() -> Result<(), String> {
     test_sdk()?;
     test_memory()?;
     test_protections()?;
-    test_normal_boots()
+    test_normal_boots()?;
+    test_recovery()
 }
 
 fn test_serial() -> Result<(), String> {
@@ -298,7 +301,23 @@ fn test_repeated_boots(count: usize) -> Result<(), String> {
 }
 
 fn smoke_normal_qemu(mode: BuildMode, iteration: Option<usize>) -> Result<(), String> {
-    let base_label = if mode == BuildMode::Release {
+    smoke_interactive_qemu(mode, iteration, false)
+}
+
+fn test_recovery() -> Result<(), String> {
+    build_mode(BuildMode::Normal, None)?;
+    verify_normal_binary(BuildMode::Normal)?;
+    smoke_interactive_qemu(BuildMode::Normal, None, true)
+}
+
+fn smoke_interactive_qemu(
+    mode: BuildMode,
+    iteration: Option<usize>,
+    recovery: bool,
+) -> Result<(), String> {
+    let base_label = if recovery {
+        "recovery"
+    } else if mode == BuildMode::Release {
         "release"
     } else {
         "normal-debug"
@@ -406,6 +425,8 @@ fn smoke_normal_qemu(mode: BuildMode, iteration: Option<usize>) -> Result<(), St
     let mut transcript = normal_boot::Transcript::new(mode == BuildMode::Release);
     let mut freshness = normal_boot::Freshness::new(&run_id)?;
     let mut challenge_sent = false;
+    let mut recovery_transcript = recovery_boot::Transcript::default();
+    let mut recovery_started = false;
     let mut settled_at = None;
     // Cross-architecture TCG and loaded CI hosts need the same 120-second
     // wall-clock budget as the other boot gates; evidence requirements are unchanged.
@@ -417,7 +438,12 @@ fn smoke_normal_qemu(mode: BuildMode, iteration: Option<usize>) -> Result<(), St
         if let Ok(line) = receiver.recv_timeout(Duration::from_millis(100)) {
             output.push_str(&line);
             output.push('\n');
-            match transcript.observe(&line) {
+            let observed = if recovery_started {
+                recovery_transcript.observe(&line)
+            } else {
+                transcript.observe(&line)
+            };
+            match observed {
                 Err(error) => {
                     failure = Some(error);
                     break;
@@ -448,7 +474,21 @@ fn smoke_normal_qemu(mode: BuildMode, iteration: Option<usize>) -> Result<(), St
                 }
                 challenge_sent = true;
             }
-            if freshness.complete() && settled_at.is_none() {
+            if freshness.complete() && recovery && !recovery_started {
+                let command = recovery_transcript.start()?;
+                if let Err(error) = input
+                    .write_all(command.as_bytes())
+                    .and_then(|()| input.flush())
+                {
+                    failure = Some(format!("recovery command write failed: {error}"));
+                    break;
+                }
+                recovery_started = true;
+            }
+            if freshness.complete()
+                && (!recovery || recovery_transcript.complete())
+                && settled_at.is_none()
+            {
                 settled_at = Some(Instant::now() + Duration::from_millis(500));
             }
         }

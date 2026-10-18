@@ -90,8 +90,12 @@ state when the shell terminates.
 There are at most three replacement attempts per boot, including failed allocations;
 success does not refill the budget. `SHELL_SESSION_RESTART_EXHAUSTED limit=3` or
 `SHELL_SESSION_RESTART_FAILED policy=stop` reports why replacement stopped. The
-current serial path then disables paste mode, reports the absent shell and halts.
-It has no functional recovery parser. Restart qualification covers a nonzero shell
+serial path then disables paste mode and enters a shell-independent read-only
+inspection console. Its `recovery>` prompt supports `help`, `status`, `ls`,
+`cat /PATH` and hex `export /PATH` against the frozen mounted RAM namespace.
+See [serial recovery](SERIAL_RECOVERY.md) for limits, export framing and the
+offline backup/restore procedure. It cannot remount, repair or restart services.
+Restart qualification covers a nonzero shell
 exit into usable commands; the validation fault-transition test checks replacement
 identity and cleanup without qualifying arbitrary CPU faults or sustained failures.
 
