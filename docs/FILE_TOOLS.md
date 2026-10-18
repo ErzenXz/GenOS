@@ -105,3 +105,37 @@ copy/move/editor workflows, interactive editor commands and reviewed ping/DNS
 tools remain open. Host component tests do not close the C2 roadmap criterion.
 This change adds no unsafe code, external dependency, on-disk format or ABI change;
 rollback is removal of the component and its unused VFS rename entry point.
+
+## Retained local evidence
+
+`cargo xtask test` passed on clean implementation commit
+`bffa2fb15c68190e0dfa36b5a282bd6aaa5e60ec`; the complete output is
+`build/c2-filetools-full-test-retry.log`. It includes 341 kernel library tests,
+15 shell library tests, 47 xtask tests, ABI tests, guest storage/network/SDK and
+memory checks, six exact-address protection probes, and normal debug/release
+console workflows. Those existing guest workflows do not exercise new file-tool
+commands: this slice remains a component implementation.
+
+Normal evidence manifests identify the clean tested commit and matching pinned
+reference environment under
+`build/normal-evidence/1792365834078650000/normal-debug/` and
+`build/normal-evidence/1792365893144980000/release/`. The independent storage
+corpus passed with 1,906 images, including exactly 1,300 file-tool cases, in
+`build/storage-fault-evidence/1792365173065429000/manifest.json`.
+
+The first full run is retained in `build/c2-filetools-full-test.log`. Its
+`network-without-http` guest received the positive fixture's 65-byte response on
+host port 18080 instead of the required connection error. The positive fixture
+joins its server before this negative boot; another worktree's `xtask` listener
+was subsequently observed on that shared port in
+`build/c2-filetools-port-witness.log`. This is consistent with a concurrent
+host-fixture collision. The retry passed without any source or evidence-contract
+change; the failed manifest remains under
+`build/validation-evidence/1792365359287009000/network-without-http/`.
+
+Formatting, Markdown links, kernel dependency checks, the frozen console
+checklist audit and `cargo clippy -p kernel --lib -- -D warnings` also passed.
+The additional `--lib --tests` Clippy invocation still rejects the pre-existing
+`drop_non_drop` at `kernel/src/permanent_dma.rs:102`, present in starting commit
+`2baff7e`; its output is `build/c2-filetools-clippy-tests.log`. No lint or test
+requirement was suppressed.
