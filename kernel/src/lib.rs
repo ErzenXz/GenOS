@@ -17,6 +17,7 @@ pub mod elf;
 pub mod endpoint;
 pub mod exception;
 pub mod file_snapshot;
+pub mod file_tools;
 pub mod frame_grant;
 pub mod geometry;
 pub mod input;

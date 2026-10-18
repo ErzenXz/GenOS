@@ -1029,3 +1029,187 @@ fn quota_short_write_acknowledgement_and_recovery_are_complete_snapshots() {
         }
     }
 }
+
+#[derive(Clone, Copy, Debug)]
+enum FileToolMutation {
+    CopyNew,
+    CopyReplace,
+    MoveNew,
+    MoveReplace,
+    Edit,
+}
+
+impl FileToolMutation {
+    fn apply(self, vfs: &mut RamVfs) {
+        use crate::file_tools::{CopyJob, FileReader, TextEditor};
+        const TARGET: &str = "/USER/TOOL.TXT";
+        match self {
+            Self::CopyNew | Self::CopyReplace => {
+                let mut reader = FileReader::open(vfs, PERSISTENT_PATH).unwrap();
+                let mut job = CopyJob::new();
+                for _ in 0..=512 / 32 {
+                    if job.poll(|out| reader.read(out)).unwrap().complete {
+                        break;
+                    }
+                }
+                let target = if matches!(self, Self::CopyReplace) {
+                    KEEP_PATH
+                } else {
+                    TARGET
+                };
+                job.finish().unwrap().write_to(vfs, target).unwrap();
+            }
+            Self::MoveNew => vfs.rename_file(PERSISTENT_PATH, TARGET, false).unwrap(),
+            Self::MoveReplace => vfs.rename_file(PERSISTENT_PATH, KEEP_PATH, true).unwrap(),
+            Self::Edit => {
+                let mut editor = TextEditor::open(vfs, PERSISTENT_PATH).unwrap();
+                editor.replace_line(1, b"edited").unwrap();
+                editor.append_line(b"second").unwrap();
+                editor.finish().write_to(vfs, PERSISTENT_PATH).unwrap();
+            }
+        }
+    }
+
+    fn assert_view(self, vfs: &RamVfs, published: bool) {
+        use crate::vfs::VfsError;
+        let moved = published && matches!(self, Self::MoveNew | Self::MoveReplace);
+        assert_eq!(
+            vfs.read(PERSISTENT_PATH),
+            if moved {
+                Err(VfsError::NotFound)
+            } else if published && matches!(self, Self::Edit) {
+                Ok(&b"edited\nsecond\n"[..])
+            } else {
+                Ok(&[b'b'; 512][..])
+            }
+        );
+        assert_eq!(
+            vfs.read(KEEP_PATH),
+            Ok(
+                if published && matches!(self, Self::MoveReplace | Self::CopyReplace) {
+                    &[b'b'; 512][..]
+                } else {
+                    KEEP_PAYLOAD
+                }
+            )
+        );
+        assert_eq!(
+            vfs.read("/USER/TOOL.TXT"),
+            if published && matches!(self, Self::CopyNew | Self::MoveNew) {
+                Ok(&[b'b'; 512][..])
+            } else {
+                Err(VfsError::NotFound)
+            }
+        );
+        let node_delta = if published && matches!(self, Self::CopyNew) {
+            1
+        } else {
+            0
+        };
+        let removed = if published && matches!(self, Self::MoveReplace) {
+            1
+        } else {
+            0
+        };
+        assert_eq!(vfs.count(), contents(b'b').count() + node_delta - removed);
+        assert_eq!(vfs.read(TEMP_PATH), Ok(TEMP_PAYLOAD));
+    }
+}
+
+#[test]
+fn file_tools_commit_faults_keep_complete_old_or_new_namespace_without_lost_move() {
+    use crate::vfs_snapshot::VfsSnapshot;
+    for mutation in [
+        FileToolMutation::CopyNew,
+        FileToolMutation::CopyReplace,
+        FileToolMutation::MoveNew,
+        FileToolMutation::MoveReplace,
+        FileToolMutation::Edit,
+    ] {
+        for write_through in [false, true] {
+            let original = baseline(write_through);
+            let mut successful = original.clone();
+            let mut changed = contents(b'b');
+            mutation.apply(&mut changed);
+            assert_eq!(
+                mounted_fs().commit_with(&changed, &mut successful, &mut [0; SLOT_BYTES]),
+                CommitOutcome::Committed
+            );
+            assert_eq!(successful.operations.len(), 44);
+            let failures =
+                core::iter::once(None).chain(successful.operations.iter().enumerate().flat_map(
+                    |(at, operation)| {
+                        [Some((at, Effect::Before)), Some((at, Effect::After))]
+                            .into_iter()
+                            .chain(
+                                matches!(operation, Operation::Write(_))
+                                    .then_some(Some((at, Effect::Torn(128)))),
+                            )
+                    },
+                ));
+            for failure in failures {
+                let mut disk = original.clone();
+                disk.failure = failure;
+                let mut fs = mounted_fs();
+                let mut live = contents(b'b');
+                let outcome = VfsSnapshot::new().with_snapshot(&mut live, |live, saved| {
+                    mutation.apply(live);
+                    fs.sync_with(
+                        live,
+                        |vfs| vfs.copy_from(saved),
+                        &mut disk,
+                        &mut [0; SLOT_BYTES],
+                    )
+                });
+                let acknowledged = failure.is_none();
+                mutation.assert_view(&live, acknowledged);
+                if acknowledged {
+                    assert_eq!(outcome, CommitOutcome::Committed);
+                    assert_eq!(fs.generation, 3);
+                } else {
+                    let failure_kind = if failure.unwrap().0 >= 42 {
+                        CommitFailure::Unknown
+                    } else {
+                        CommitFailure::NotPublished
+                    };
+                    assert_eq!(
+                        outcome,
+                        CommitOutcome::Failed(failure_kind),
+                        "{mutation:?} {failure:?} write_through={write_through}"
+                    );
+                    assert!(fs.read_only());
+                    assert_eq!(live.read(STATUS_PATH), Ok(match failure_kind {
+                        CommitFailure::Unknown => &b"state=readonly\ncommit=unknown\nview=last-acknowledged\nrecovery=remount"[..],
+                        CommitFailure::NotPublished => &b"state=readonly\ncommit=not-published\nview=last-acknowledged\nrecovery=remount"[..],
+                    }));
+                    assert!(fs
+                        .cache
+                        .entries
+                        .iter()
+                        .all(|entry| !entry.valid && !entry.dirty));
+                    let calls = disk.operations.len();
+                    assert_eq!(
+                        fs.commit_with(&changed, &mut disk, &mut [0; SLOT_BYTES]),
+                        CommitOutcome::Rejected
+                    );
+                    assert_eq!(disk.operations.len(), calls);
+                }
+                disk.power_cut();
+                let (_, recovered_fs, recovered) = production_mount(&mut disk);
+                let published = recovered_fs.generation == 3;
+                assert!(published || recovered_fs.generation == 2);
+                assert!(!acknowledged || published);
+                if matches!(outcome, CommitOutcome::Failed(CommitFailure::NotPublished)) {
+                    assert!(!published);
+                }
+                mutation.assert_view(&recovered, published);
+                retain_case(
+                    &std::format!("file-tool-{mutation:?}-{write_through}-{failure:?}"),
+                    &disk,
+                    &recovered_fs,
+                    &recovered,
+                );
+            }
+        }
+    }
+}

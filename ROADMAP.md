@@ -497,6 +497,13 @@ choices, not prerequisites for GenOS's own launch/stream model.
 - [x] Define encoding, filename comparison and safe display of control bytes. Data display must not inject terminal controls, alter pending input or execute commands; prompt ownership must remain clear after background output. A limited initial encoding profile must be documented.
   [TERMINAL.md](docs/TERMINAL.md) defines printable ASCII and case-insensitive ASCII filenames. Console admission and the final serial data sink replace controls/non-ASCII; a committed-source [interleaving fixture](tools/test_terminal_interleave.py) proves an ESC/CR background payload cannot clear the screen or submit a partly typed command, and that the prompt is redrawn before Enter.
 - [ ] Build copy, atomic move/rename, text viewing/editing and diagnostics around real storage/stream interfaces. Add `ping`/DNS tools when a reviewed network interface exists; the ABI's existing test `ping` is not ICMP.
+  **Partial, local host evidence:** [bounded file-tool components](docs/FILE_TOOLS.md)
+  stage cancelable copies from the real VFS/byte streams, rename/replace files
+  without an extra namespace slot, edit ASCII lines, sanitize viewing and report
+  RAM quotas. Tests cover partial I/O, cancellation, exhaustion and scoped
+  snapshot commits with write/flush/torn-write failures and remounts. Active
+  shell commands, pathname/handle authority integration, scheduler cancellation,
+  Ring 3/QEMU tool workflows and reviewed ping/DNS interfaces remain open.
 
 ### C3 — Composable jobs and scripts
 
