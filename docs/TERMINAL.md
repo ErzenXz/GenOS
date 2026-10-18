@@ -177,3 +177,26 @@ continues to prove the lower-level mechanisms with detailed serial evidence.
 [C3 component work](PIPELINES.md) includes a separately tested bounded syntax
 plan and cooperative executor. They are not wired into this interactive shell;
 the command contract above remains the supported interface.
+
+## Directory command local evidence (C2 partial)
+
+`cargo xtask test` passed on clean source `d33488c` with the pinned QEMU 11.1.2
+reference environment. The retained aggregate log is
+`build/c2-full-test-retry-current.log`. Normal debug and release runs retain
+serial logs/manifests below `build/normal-evidence/1792362919271907000/` and
+`build/normal-evidence/1792362970628706000/`; each manifest records the tested
+commit, clean tree, image identities and reference environment. The earlier
+`build/c2-full-test-current.log` retains a failed ABI-banner fixture run; that
+fixture was corrected before the passing full run.
+
+The host suite passed 313 kernel library tests, 15 shell library tests and 46
+xtask tests, plus the ABI tests. Directory-policy tests include a narrower
+`/USER` root, prefix confusion, missing/file intermediate traversal and exact
+path exhaustion. The lifecycle gate exercises forged/stale/wrong-kind/insufficient
+rights handles, undersized/unmapped copy-out, file-handle exhaustion after cwd
+adoption, forged navigation completions, child scope inheritance and teardown.
+The normal transcripts exercise real `cd`/`pwd`, relative read/write/append/stat/
+list/create/remove, escape rejection without mutation, temporary-handle cleanup,
+a removed cwd, recovery through absolute `cd`, and fresh cwd after session restart.
+The retained quoting and child-status tests also pass. General named executable
+launch remains open; this evidence does not close the combined C2 criterion.

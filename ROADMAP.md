@@ -471,7 +471,8 @@ choices, not prerequisites for GenOS's own launch/stream model.
   cover relative operations, invalid directories, `..` escapes, handle cleanup,
   job exhaustion/reaping and session cwd reset. General named executable launch
   remains open; `run init [hold]` still selects only the built-in example.
-  See [TERMINAL.md](docs/TERMINAL.md) for limits and local evidence.
+  See [TERMINAL.md](docs/TERMINAL.md#directory-command-local-evidence-c2-partial)
+  for limits and the passing full-suite evidence on clean `d33488c`.
 - [x] Define encoding, filename comparison and safe display of control bytes. Data display must not inject terminal controls, alter pending input or execute commands; prompt ownership must remain clear after background output. A limited initial encoding profile must be documented.
   [TERMINAL.md](docs/TERMINAL.md) defines printable ASCII and case-insensitive ASCII filenames. Console admission and the final serial data sink replace controls/non-ASCII; a committed-source [interleaving fixture](tools/test_terminal_interleave.py) proves an ESC/CR background payload cannot clear the screen or submit a partly typed command, and that the prompt is redrawn before Enter.
 - [ ] Build copy, atomic move/rename, text viewing/editing and diagnostics around real storage/stream interfaces. Add `ping`/DNS tools when a reviewed network interface exists; the ABI's existing test `ping` is not ICMP.

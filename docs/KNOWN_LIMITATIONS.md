@@ -162,8 +162,9 @@ scheduler does not establish fairness/priority behavior for broad workloads, quo
 priority inversion or multicore scaling. Full POSIX, fork and dynamic linking are
 possible later design choices, not requirements to copy another OS. **Roadmap:** C1–C5.
 
-The linked validation shell uses 28,489 of its 32,768 executable bytes (4,279 bytes
-spare) under its size-optimized build; the normal shell uses 17,617 bytes. Further validation growth needs shared
+At the C2 directory-scope source `d33488c`, the linked validation shell uses
+32,274 of its 32,768 executable bytes (494 bytes spare) under its size-optimized
+build; the normal shell uses 19,522 bytes. Further validation growth needs shared
 or separate test programs within explicit image budgets. Clippy alone does not
 establish that an executable fits; actual linking remains required.
 
