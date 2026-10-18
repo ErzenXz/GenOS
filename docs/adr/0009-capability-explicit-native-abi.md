@@ -1,6 +1,6 @@
 # ADR-0009: Keep the native ABI capability-explicit and versioned
 
-- **Status:** Proposed; records the implemented ABI 18 direction, not a stable SDK promise.
+- **Status:** Proposed; records the implemented ABI 19 direction, not a stable SDK promise.
 - **Date:** 2026-09-23
 - **Decision owners:** userspace/runtime maintainers
 - **Related roadmap:** F4.5, C1, F7.3
@@ -10,7 +10,7 @@
 
 GenOS runs separately linked static x86_64 ELF applications at Ring 3. The
 kernel and userspace runtime share `genos_abi` layouts and numbers, currently
-ABI 18 and image layout 2. Applications enter through the bounded `int 0x80`
+ABI 19 and image layout 2. Applications enter through the bounded `int 0x80`
 interface. A process receives explicit typed console, file, namespace,
 lifecycle, endpoint and socket handles rather than authority from a path,
 PID or raw address alone. The kernel validates each user range and handle
@@ -25,6 +25,15 @@ the build must link, not merely pass Clippy. The 80-byte console text bound,
 128-byte file/socket transfer units and typed structures are part of this
 experimental ABI. The bounded editor does not turn the console handle into
 general stdin/stdout streams.
+
+ABI 19 adds per-process directory scope: a kernel-owned immutable root and cwd.
+Changing cwd requires a live READ directory capability; it cannot install an
+arbitrary path. File traversal is resolved and checked beneath the scope in the
+kernel/VFS, including relative paths and rejection of `..` above the root.
+Children inherit the scope and a replacement shell starts fresh at `/`. The
+scope stores bounded paths; directory inode identity across removal/recreation,
+symlinks and rename are not provided. Rebuild kernel/runtime/apps together when
+rolling back this ABI change.
 
 ## Why this trade-off
 

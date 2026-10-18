@@ -8,6 +8,8 @@ pub enum Command<'a> {
     Net,
     Mem,
     Clear,
+    Pwd,
+    Cd(&'a [u8]),
     Exit(u8),
     Echo(&'a [u8]),
     Ls(&'a [u8]),
@@ -145,12 +147,15 @@ impl ParsedLine {
             (b"net", 1, _) => Command::Net,
             (b"mem", 1, _) => Command::Mem,
             (b"clear", 1, _) => Command::Clear,
+            (b"pwd", 1, _) => Command::Pwd,
+            (b"cd", 1, _) => Command::Cd(b"/"),
+            (b"cd", 2, Some(path)) => Command::Cd(path),
             (b"exit", 1, _) => Command::Exit(0),
             (b"exit", 2, Some(code)) => {
                 parse_exit_code(code).map_or(Command::Unknown, Command::Exit)
             }
             (b"ps", 1, _) => Command::Ps,
-            (b"ls", 1, _) => Command::Ls(b"/"),
+            (b"ls", 1, _) => Command::Ls(b"."),
             (b"echo", 1, _) => Command::Echo(b""),
             (b"echo", _, _) => Command::Echo(self.text(1)),
             (b"ls", 2, Some(path)) => Command::Ls(path),
@@ -190,6 +195,22 @@ fn parse_exit_code(input: &[u8]) -> Option<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn directory_commands_preserve_paths_for_kernel_resolution() {
+        for (line, expected) in [
+            (b"pwd".as_slice(), Command::Pwd),
+            (b"cd", Command::Cd(b"/")),
+            (b"cd '..'", Command::Cd(b"..")),
+            (b"cd /USER/../..", Command::Cd(b"/USER/../..")),
+            (b"ls", Command::Ls(b".")),
+            (b"ls ../USER", Command::Ls(b"../USER")),
+            (b"pwd extra", Command::Unknown),
+            (b"cd A B", Command::Unknown),
+        ] {
+            assert_eq!(ParsedLine::new(line).unwrap().command(), expected);
+        }
+    }
 
     #[test]
     fn quotes_and_escapes_decode_before_command_classification() {
@@ -323,7 +344,7 @@ mod tests {
 
     #[test]
     fn parsing_preserves_plain_argument_bytes_and_rejects_unadvertised_syntax() {
-        assert_eq!(ParsedLine::new(b"ls").unwrap().command(), Command::Ls(b"/"));
+        assert_eq!(ParsedLine::new(b"ls").unwrap().command(), Command::Ls(b"."));
         assert_eq!(
             ParsedLine::new(b"write /USER/A.TXT  hello  world")
                 .unwrap()

@@ -22,6 +22,7 @@ pub use genos_abi::{
     USER_SYSCALL_RECEIVE_ENDPOINT as SYSCALL_RECEIVE_ENDPOINT,
     USER_SYSCALL_REMOVE_PATH as SYSCALL_REMOVE_PATH, USER_SYSCALL_REPORT as SYSCALL_REPORT,
     USER_SYSCALL_SEND as SYSCALL_SEND, USER_SYSCALL_SEND_ENDPOINT as SYSCALL_SEND_ENDPOINT,
+    USER_SYSCALL_SET_WORKING_DIRECTORY as SYSCALL_SET_WORKING_DIRECTORY,
     USER_SYSCALL_SLEEP as SYSCALL_SLEEP, USER_SYSCALL_SOCKET_ACCEPT as SYSCALL_SOCKET_ACCEPT,
     USER_SYSCALL_SOCKET_BIND as SYSCALL_SOCKET_BIND,
     USER_SYSCALL_SOCKET_CLOSE as SYSCALL_SOCKET_CLOSE,
@@ -39,6 +40,7 @@ pub use genos_abi::{
     USER_SYSCALL_TRUNCATE_HANDLE as SYSCALL_TRUNCATE_HANDLE,
     USER_SYSCALL_UDP_EXCHANGE as SYSCALL_UDP_EXCHANGE,
     USER_SYSCALL_WAIT_CHILD as SYSCALL_WAIT_CHILD, USER_SYSCALL_WAIT_INPUT as SYSCALL_WAIT_INPUT,
+    USER_SYSCALL_WORKING_DIRECTORY as SYSCALL_WORKING_DIRECTORY,
     USER_SYSCALL_WRITE as SYSCALL_WRITE, USER_SYSCALL_WRITE_HANDLE as SYSCALL_WRITE_HANDLE,
     USER_SYSCALL_YIELD as SYSCALL_YIELD,
 };
@@ -143,6 +145,13 @@ pub enum SyscallAction {
     },
     ConsoleClear {
         handle: u64,
+    },
+    SetWorkingDirectory {
+        handle: u64,
+    },
+    WorkingDirectory {
+        output_address: u64,
+        output_capacity: u64,
     },
     ReadDirectory {
         handle: u64,
@@ -449,6 +458,19 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
         SYSCALL_CONSOLE_CLEAR if args[0] != 0 && args[1..] == [0; 5] => {
             Ok(SyscallAction::ConsoleClear { handle: args[0] })
         }
+        SYSCALL_SET_WORKING_DIRECTORY if args[0] != 0 && args[1..] == [0; 5] => {
+            Ok(SyscallAction::SetWorkingDirectory { handle: args[0] })
+        }
+        SYSCALL_WORKING_DIRECTORY
+            if args[0] != 0
+                && (1..=genos_abi::USER_PATH_MAX as u64).contains(&args[1])
+                && args[2..] == [0; 4] =>
+        {
+            Ok(SyscallAction::WorkingDirectory {
+                output_address: args[0],
+                output_capacity: args[1],
+            })
+        }
         SYSCALL_READ_DIRECTORY
             if args[0] != 0
                 && args[2] != 0
@@ -728,6 +750,8 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
         | SYSCALL_SOCKET_STATUS
         | SYSCALL_SOCKET_WAIT
         | SYSCALL_SOCKET_SHUTDOWN
+        | SYSCALL_SET_WORKING_DIRECTORY
+        | SYSCALL_WORKING_DIRECTORY
         | SYSCALL_SOCKET_CLOSE => Err(SyscallError::InvalidArgument),
         // `SYSCALL_SEND` and `SYSCALL_RECEIVE` stay reserved but unimplemented.
         _ => Err(SyscallError::UnknownNumber),
@@ -758,6 +782,38 @@ pub fn validate_user_buffer(address: u64, length: u64, range_start: u64, range_s
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn directory_syscalls_admit_only_bounded_exact_shapes() {
+        assert_eq!(
+            dispatch(SYSCALL_SET_WORKING_DIRECTORY, [7, 0, 0, 0, 0, 0]),
+            Ok(SyscallAction::SetWorkingDirectory { handle: 7 })
+        );
+        assert_eq!(
+            dispatch(SYSCALL_WORKING_DIRECTORY, [0x5000, 64, 0, 0, 0, 0]),
+            Ok(SyscallAction::WorkingDirectory {
+                output_address: 0x5000,
+                output_capacity: 64
+            })
+        );
+        for args in [[0; 6], [7, 1, 0, 0, 0, 0]] {
+            assert_eq!(
+                dispatch(SYSCALL_SET_WORKING_DIRECTORY, args),
+                Err(SyscallError::InvalidArgument)
+            );
+        }
+        for args in [
+            [0, 64, 0, 0, 0, 0],
+            [0x5000, 0, 0, 0, 0, 0],
+            [0x5000, 65, 0, 0, 0, 0],
+            [0x5000, 64, 1, 0, 0, 0],
+        ] {
+            assert_eq!(
+                dispatch(SYSCALL_WORKING_DIRECTORY, args),
+                Err(SyscallError::InvalidArgument)
+            );
+        }
+    }
 
     #[test]
     fn console_capabilities_are_tagged_exact_and_process_local() {

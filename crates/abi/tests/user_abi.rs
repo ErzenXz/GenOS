@@ -92,7 +92,7 @@ fn system_info_copy_out_layout_is_stable() {
     assert_eq!(core::mem::align_of::<UserDirectoryEntry>(), 8);
     assert_eq!(core::mem::offset_of!(UserDirectoryEntry, name), 32);
     assert_eq!(UserDirectoryEntry::empty().name_length, 0);
-    assert_eq!(USER_ABI_VERSION, 18);
+    assert_eq!(USER_ABI_VERSION, 19);
     assert_eq!(USER_IMAGE_LAYOUT_VERSION, 2);
     assert_eq!(USER_EXECUTABLE_PAGE_CAPACITY, 8);
     assert_eq!(USER_MESSAGE_CAPACITY, 4);
@@ -243,4 +243,10 @@ fn process_header_keeps_kernel_owned_offsets() {
     assert_eq!(core::mem::size_of::<UserProcessHeader>(), 16);
     assert_eq!(core::mem::offset_of!(UserProcessHeader, token), 0);
     assert_eq!(core::mem::offset_of!(UserProcessHeader, preemptions), 8);
+}
+
+#[test]
+fn working_directory_syscalls_have_distinct_numbers() {
+    assert_eq!(genos_abi::USER_SYSCALL_SET_WORKING_DIRECTORY, 49);
+    assert_eq!(genos_abi::USER_SYSCALL_WORKING_DIRECTORY, 50);
 }

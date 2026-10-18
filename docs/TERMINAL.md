@@ -33,7 +33,7 @@ redraw. A basic log viewer may show those control bytes literally even though
 the actual terminal presents one editable line. Control+A is reserved by QEMU's
 default serial multiplexer; use the Home key for shell navigation in `make run`.
 Type one command and press Enter. Commands support single/double quotes and backslash escapes; pipelines and
-redirection are not interpreted. The current namespace is rooted at `/` with no `cd`.
+redirection are not interpreted. The initial working directory and namespace root are `/`.
 
 | Command | Behavior |
 | --- | --- |
@@ -44,7 +44,9 @@ redirection are not interpreted. The current namespace is rooted at `/` with no 
 | `echo TEXT` | Print text |
 | `net` | Report whether network configuration is available; no new ping |
 | `mem` | Read allocator counters and consistency from `/MEMORY.STATUS` |
-| `ls [PATH]` | List `/` or the specified directory |
+| `pwd` | Print the kernel-owned working directory |
+| `cd [PATH]` | Change to a directory (default `/`) and print its path |
+| `ls [PATH]` | List the working directory or the specified directory |
 | `cat PATH` | Read a file |
 | `stat PATH` | File information |
 | `touch PATH` | Create a missing file |
@@ -68,7 +70,8 @@ There is no variable, wildcard or command expansion. Echo/write preserve spaces
 between text words. An unmatched quote or trailing backslash rejects the entire
 line before dispatch; word-budget exhaustion likewise leaves files/jobs unchanged.
 For example, `write '/USER/NOTE.TXT' "two  words"` writes two spaces between words.
-Quoting does not change the kernel pathname policy: quoted `..` is still denied.
+Quoting does not grant pathname authority: quoted `..` follows the same kernel
+directory traversal rules as unquoted input.
 
 `wait` prints `reaped job N exited status=0` for a successful child or, for
 example, `reaped job N killed status=137` after `kill`. `ps` prints status only
@@ -79,7 +82,7 @@ not a shell-wide `$?` variable or built-in command return-status contract.
 `exit` uses the existing process-exit syscall; it grants no authority over other
 sessions or machine power. The kernel replaces its designated terminal shell after
 exit or a terminal fault, with fresh console and lifecycle handles. All shell-owned
-jobs stop; line, history and job numbering start fresh. The boot's `/TMP` namespace
+jobs stop; line, history and job numbering start fresh; the working directory returns to `/`. The boot's `/TMP` namespace
 and `/USER` mount remain available. This is a shell restart, not a new boot, storage
 flush, or durability acknowledgement. The serial decoder also drops pending escape
 state when the shell terminates.
@@ -94,8 +97,27 @@ identity and cleanup without qualifying arbitrary CPU faults or sustained failur
 
 Writable files belong below `/USER/`. The current file budget is 512 bytes and
 the pathname budget is 64 bytes. Paths are case-insensitive and accept ASCII
-letters, digits, `.`, `_` and `-` within components. Dot-navigation components,
-duplicate separators, trailing separators and spaces in names are rejected.
+letters, digits, `.`, `_` and `-` within components. Relative paths start at the process working directory;
+absolute paths start at
+its kernel-owned root. `.` stays in the current directory and `..` walks to its
+parent. Traversal above the root fails rather than clamping to `/`; even a later
+component returning below the root cannot rescue an escape attempt. Intermediate
+components must name existing directories, so `FILE/../OTHER` and
+`MISSING/../OTHER` fail. Duplicate separators, trailing separators and spaces
+in names are rejected.
+
+`cd` opens a directory through the same kernel/VFS boundary as other commands,
+then asks the kernel to retain that validated directory as this process's cwd.
+The shell closes the temporary handle on success and failure. The kernel owns
+both the immutable namespace root and working directory; shell text decoding
+and pathname spelling cannot widen them. A supplied file, forged handle or
+closed handle cannot set cwd. Resolution checks directories in the VFS before
+file access or mutation. The current shell's root remains `/`; no user command
+installs a narrower root. No symlinks or directory rename exist. Directory
+identity is currently a bounded path, so removing/recreating a directory at
+that path does not retain a distinct old inode identity. A missing cwd denies
+relative access; an absolute `cd /` can recover.
+
 `/MEMORY.STATUS` is reserved and read-only. Job numbers come from `run`/`ps`, not
 the task ID or runtime PID.
 
@@ -140,7 +162,7 @@ memory profiler. See [the memory contract](MEMORY.md).
 ## Scope
 
 This remains an experimental console OS, not a complete everyday shell. General
-program launch, working-directory navigation, pipelines, redirection,
+program launch, pipelines, redirection,
 interactive job control, broader terminal escape compatibility and a supported shutdown
 interface remain future work. The graphical UI remains deferred behind foundation
 correctness. Familiar command names describe their documented operations; they do

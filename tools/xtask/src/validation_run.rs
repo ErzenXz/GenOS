@@ -352,7 +352,7 @@ impl Default for UnameProof {
             received: false,
             console: ConsoleRoundTrip::new(
                 "uname".into(),
-                "GenOS v0.56 ring3-shell x86_64 ABI 18".into(),
+                "GenOS v0.56 ring3-shell x86_64 ABI 19".into(),
             ),
         }
     }
@@ -556,25 +556,25 @@ time.sleep(2)
             .observe("USER_CONSOLE_WRITE pid=33 text=/> uname")
             .unwrap();
         proof
-            .observe("USER_CONSOLE_WRITE pid=33 text=GenOS v0.56 ring3-shell x86_64 ABI 18")
+            .observe("USER_CONSOLE_WRITE pid=33 text=GenOS v0.56 ring3-shell x86_64 ABI 19")
             .unwrap();
         assert!(!proof.complete());
         proof.issued = true;
         assert!(proof
-            .observe("GenOS v0.56 ring3-shell x86_64 ABI 18")
+            .observe("GenOS v0.56 ring3-shell x86_64 ABI 19")
             .is_err());
         for line in [
             "genos> SERIAL_RX_OK",
             "USER_CONSOLE_WRITE pid=33 text=/> uname",
             "/> uname",
-            "USER_CONSOLE_WRITE pid=33 text=GenOS v0.56 ring3-shell x86_64 ABI 18",
-            "GenOS v0.56 ring3-shell x86_64 ABI 18",
+            "USER_CONSOLE_WRITE pid=33 text=GenOS v0.56 ring3-shell x86_64 ABI 19",
+            "GenOS v0.56 ring3-shell x86_64 ABI 19",
         ] {
             proof.observe(line).unwrap();
         }
         assert!(proof.complete());
         assert!(proof
-            .observe("GenOS v0.56 ring3-shell x86_64 ABI 18")
+            .observe("GenOS v0.56 ring3-shell x86_64 ABI 19")
             .is_err());
     }
     #[test]
