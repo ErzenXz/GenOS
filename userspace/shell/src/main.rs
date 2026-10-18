@@ -17,7 +17,7 @@ const READY: &[u8] = b"SHELL.ELF ready - filesystem, network, and process contro
 const READY: &[u8] = b"GenOS shell - type help to list commands.";
 const HELP: &[&[u8]] = &[
     b"Commands: help clear uname net mem",
-    b"Text: echo TEXT",
+    b"Text: echo TEXT (single/double quotes and backslash escapes)",
     b"Session: exit [0..255] (restart shell; stops owned jobs)",
     b"Files: ls [PATH] | cat PATH | stat PATH | touch PATH",
     b"Write: write PATH TEXT | append PATH TEXT",
@@ -974,7 +974,21 @@ fn execute(console: u64, supervisor: u64) {
         prompt[3..3 + copy].copy_from_slice(&line[..copy]);
         let _ = runtime::console_write(console, &prompt[..3 + copy], runtime::CONSOLE_LINE_PROMPT);
     }
-    match parser::parse(line) {
+    let parsed = match parser::ParsedLine::new(line) {
+        Ok(parsed) => parsed,
+        Err(error) => {
+            let message: &[u8] = match error {
+                parser::ParseError::UnterminatedQuote | parser::ParseError::TrailingEscape => {
+                    b"malformed command quoting"
+                }
+                _ => b"command exceeds parser limits",
+            };
+            let _ = runtime::console_write(console, message, runtime::CONSOLE_LINE_ERROR);
+            editor.clear_line();
+            return;
+        }
+    };
+    match parsed.command() {
         Command::Empty => {}
         Command::Exit(code) => runtime::exit(code),
         Command::Help => {
@@ -1135,6 +1149,7 @@ fn list_jobs(console: u64) {
             append_u64(&mut output, &mut len, status.runtime_pid);
             append(&mut output, &mut len, b" ");
             append(&mut output, &mut len, process_state(status.state));
+            append_exit_status(&mut output, &mut len, status);
         } else {
             append(&mut output, &mut len, b" unavailable");
         }
@@ -1165,7 +1180,15 @@ fn control_job(console: u64, argument: &[u8], reap: bool) {
     };
     if reap && result == process_status_size() {
         unsafe { DATA.jobs[slot] = Job::empty() };
-        write_job_result(console, b"reaped job ", id, runtime::CONSOLE_LINE_STATUS);
+        let status = unsafe { &*addr_of!(DATA.process_status) };
+        let mut output = [0u8; LINE_CAPACITY];
+        let mut len = 0;
+        append(&mut output, &mut len, b"reaped job ");
+        append_u64(&mut output, &mut len, id);
+        append(&mut output, &mut len, b" ");
+        append(&mut output, &mut len, process_state(status.state));
+        append_exit_status(&mut output, &mut len, status);
+        let _ = runtime::console_write(console, &output[..len], runtime::CONSOLE_LINE_STATUS);
     } else if !reap && result == 0 {
         write_job_result(console, b"killed job ", id, runtime::CONSOLE_LINE_STATUS);
     } else if result == runtime::ERROR_UNAVAILABLE {
@@ -1186,6 +1209,22 @@ fn write_job_result(console: u64, prefix: &[u8], id: u64, kind: u64) {
     append(&mut output, &mut len, prefix);
     append_u64(&mut output, &mut len, id);
     let _ = runtime::console_write(console, &output[..len], kind);
+}
+
+// Exit codes are meaningful only after termination; live jobs retain their
+// lifecycle state without displaying the status structure's placeholder code.
+fn append_exit_status(
+    output: &mut [u8; LINE_CAPACITY],
+    len: &mut usize,
+    status: &runtime::UserProcessStatus,
+) {
+    if matches!(
+        status.state,
+        runtime::PROCESS_EXITED | runtime::PROCESS_FAULTED | runtime::PROCESS_KILLED
+    ) {
+        append(output, len, b" status=");
+        append_u64(output, len, status.exit_code);
+    }
 }
 
 fn process_status_size() -> u64 {

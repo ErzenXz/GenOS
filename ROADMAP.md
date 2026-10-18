@@ -463,6 +463,13 @@ choices, not prerequisites for GenOS's own launch/stream model.
 - [x] Separate byte/escape decoding, bounded line editing, shell parsing and foreground input ownership. Cover cursor/delete/home/end, history, completion, cancellation, paste, long input and invalid/incomplete sequences.
   The serial decoder, Ring 3 editor and plain command classifier are separate production modules; keyboard delivery checks the console owner. Host tests and [ten committed-source QEMU editing cases](docs/VERIFICATION.md#september-23-terminal-input-gate) cover the named controls, bounded paste and failure cases. This remains a limited ASCII shell, not full job control or POSIX syntax.
 - [ ] Add `cd`, `pwd`, relative paths, quoting/escaping, general named launch and exit-status reporting. Enforce directory confinement below the shell; text normalization is not authority.
+  **Partial:** bounded quoting/escaping and child exit-status reporting in `ps`/`wait`
+  are implemented. Host parser tests cover malformed input and byte/word exhaustion;
+  normal-boot transcript checks cover quoted writes, rejection without mutation,
+  job exhaustion, reaping and reuse. `cd`, `pwd`, working-directory-relative paths,
+  general named launch and kernel/VFS working-directory confinement remain open.
+  Existing kernel path admission still rejects dot navigation; shell text decoding
+  does not grant directory authority. See [TERMINAL.md](docs/TERMINAL.md).
 - [x] Define encoding, filename comparison and safe display of control bytes. Data display must not inject terminal controls, alter pending input or execute commands; prompt ownership must remain clear after background output. A limited initial encoding profile must be documented.
   [TERMINAL.md](docs/TERMINAL.md) defines printable ASCII and case-insensitive ASCII filenames. Console admission and the final serial data sink replace controls/non-ASCII; a committed-source [interleaving fixture](tools/test_terminal_interleave.py) proves an ESC/CR background payload cannot clear the screen or submit a partly typed command, and that the prompt is redrawn before Enter.
 - [ ] Build copy, atomic move/rename, text viewing/editing and diagnostics around real storage/stream interfaces. Add `ping`/DNS tools when a reviewed network interface exists; the ABI's existing test `ping` is not ICMP.

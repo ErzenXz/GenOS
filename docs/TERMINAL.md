@@ -32,8 +32,8 @@ The serial renderer uses ANSI cursor movement for edits and background-output
 redraw. A basic log viewer may show those control bytes literally even though
 the actual terminal presents one editable line. Control+A is reserved by QEMU's
 default serial multiplexer; use the Home key for shell navigation in `make run`.
-Type one command and press Enter. Commands use plain arguments, not shell quoting,
-pipelines or redirection. The current namespace is rooted at `/` with no `cd`.
+Type one command and press Enter. Commands support single/double quotes and backslash escapes; pipelines and
+redirection are not interpreted. The current namespace is rooted at `/` with no `cd`.
 
 | Command | Behavior |
 | --- | --- |
@@ -54,9 +54,26 @@ pipelines or redirection. The current namespace is rooted at `/` with no `cd`.
 | `rm PATH` | Remove a file or empty directory |
 | `run init` | Start the built-in example process |
 | `run init hold` | Keep the example running for lifecycle testing |
-| `ps` | Show jobs owned by this shell |
+| `ps` | Show jobs owned by this shell, with exit codes for terminated jobs |
 | `kill JOB` | Stop the named shell job |
-| `wait JOB` | Reap a finished job; report if it is still running |
+| `wait JOB` | Reap a finished job and print its state and exit code; report if it is still running |
+
+Command parsing admits at most 80 printable ASCII bytes and 16 words. Spaces
+separate words outside quotes. Single quotes preserve their contents literally;
+double quotes and unquoted text let a backslash escape the next byte. Adjacent
+quoted/unquoted fragments form one word. Empty quoted arguments are preserved;
+`echo ""` prints an empty line, while `write` still requires nonempty text.
+There is no variable, wildcard or command expansion. Echo/write preserve spaces
+between text words. An unmatched quote or trailing backslash rejects the entire
+line before dispatch; word-budget exhaustion likewise leaves files/jobs unchanged.
+For example, `write '/USER/NOTE.TXT' "two  words"` writes two spaces between words.
+Quoting does not change the kernel pathname policy: quoted `..` is still denied.
+
+`wait` prints `reaped job N exited status=0` for a successful child or, for
+example, `reaped job N killed status=137` after `kill`. `ps` prints status only
+for terminated jobs; a running job has no exit code yet. Reaping frees its job
+slot; a repeated wait reports `job not found`. These are child lifecycle codes,
+not a shell-wide `$?` variable or built-in command return-status contract.
 
 `exit` uses the existing process-exit syscall; it grants no authority over other
 sessions or machine power. The kernel replaces its designated terminal shell after
@@ -94,7 +111,7 @@ the screen, reposition the cursor or manufacture input through an escape byte.
 An asynchronous output line temporarily clears the visible prompt and redraws
 the shell-owned pending input afterward. The pending command is never executed
 because output arrived. Encoding, editing and completion are intentionally
-bounded; quoting, filename completion and full terminal-emulator compatibility
+bounded; filename completion and full terminal-emulator compatibility
 are separate work.
 
 ## A small end-to-end check
@@ -122,7 +139,7 @@ memory profiler. See [the memory contract](MEMORY.md).
 ## Scope
 
 This remains an experimental console OS, not a complete everyday shell. General
-program launch, working-directory navigation, quoting, pipelines, redirection,
+program launch, working-directory navigation, pipelines, redirection,
 interactive job control, broader terminal escape compatibility and a supported shutdown
 interface remain future work. The graphical UI remains deferred behind foundation
 correctness. Familiar command names describe their documented operations; they do
@@ -136,4 +153,4 @@ continues to prove the lower-level mechanisms with detailed serial evidence.
 
 [C3 component work](PIPELINES.md) includes a separately tested bounded syntax
 plan and cooperative executor. They are not wired into this interactive shell;
-the plain command contract above remains the supported interface.
+the command contract above remains the supported interface.

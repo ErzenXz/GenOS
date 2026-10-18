@@ -50,6 +50,28 @@ const STEPS: &[(&str, Reply)] = &[
         "uname\r",
         Reply::Exact("GenOS v0.56 ring3-shell x86_64 ABI 18"),
     ),
+    (
+        "echo \"two words\" 'and more' escaped\\ space\r",
+        Reply::Exact("two words and more escaped space"),
+    ),
+    (
+        "echo 'unfinished\r",
+        Reply::Exact("malformed command quoting"),
+    ),
+    (
+        "echo trailing\\\r",
+        Reply::Exact("malformed command quoting"),
+    ),
+    (
+        "echo a a a a a a a a a a a a a a a a\r",
+        Reply::Exact("command exceeds parser limits"),
+    ),
+    (
+        "touch '/USER/..'\r",
+        Reply::Exact("file change denied; use /USER/FILE"),
+    ),
+    ("cat '/..'\r", Reply::Exact("file unavailable")),
+    ("echo recovered\r", Reply::Exact("recovered")),
     ("net\r", Reply::Network),
     ("mem\r", Reply::Exact("consistent=yes")),
     (
@@ -64,13 +86,27 @@ const STEPS: &[(&str, Reply)] = &[
     ("mem\r", Reply::Exact("consistent=yes")),
     ("ps\r", Reply::Prefix("job 1 task=")),
     ("kill 1\r", Reply::Exact("killed job 1")),
-    ("wait 1\r", Reply::Exact("reaped job 1")),
+    ("wait 1\r", Reply::Exact("reaped job 1 killed status=137")),
     ("mem\r", Reply::Exact("consistent=yes")),
     (
         "write /USER/NORMAL.TXT NORMAL_BOOT_OK\r",
         Reply::Exact("file written"),
     ),
     ("cat /USER/NORMAL.TXT\r", Reply::Exact("NORMAL_BOOT_OK")),
+    (
+        "write '/USER/NORMAL.TXT' \"quoted  text\"\r",
+        Reply::Exact("file written"),
+    ),
+    ("cat /USER/NORMAL.TXT\r", Reply::Exact("quoted  text")),
+    (
+        "write /USER/NORMAL.TXT 'unterminated\r",
+        Reply::Exact("malformed command quoting"),
+    ),
+    ("cat /USER/NORMAL.TXT\r", Reply::Exact("quoted  text")),
+    (
+        "write /USER/NORMAL.TXT NORMAL_BOOT_OK\r",
+        Reply::Exact("file written"),
+    ),
     ("exit 256\r", Reply::Exact("unknown userspace command")),
     ("run init hold\r", Reply::Prefix("job 2 started task=")),
     (
@@ -86,7 +122,7 @@ const STEPS: &[(&str, Reply)] = &[
     ("cat /USER/NORMAL.TXT\r", Reply::Exact("NORMAL_BOOT_OK")),
     ("run init hold\r", Reply::Prefix("job 1 started task=")),
     ("kill 1\r", Reply::Exact("killed job 1")),
-    ("wait 1\r", Reply::Exact("reaped job 1")),
+    ("wait 1\r", Reply::Exact("reaped job 1 killed status=137")),
     (
         "exit\r",
         Reply::Exact("GenOS shell - type help to list commands."),
@@ -95,6 +131,26 @@ const STEPS: &[(&str, Reply)] = &[
         "echo fresh session ready\r",
         Reply::Exact("fresh session ready"),
     ),
+    ("run init hold\r", Reply::Prefix("job 1 started task=")),
+    ("wait 1\r", Reply::Exact("job still running")),
+    ("run init hold\r", Reply::Prefix("job 2 started task=")),
+    ("run init hold\r", Reply::Prefix("job 3 started task=")),
+    ("run init hold\r", Reply::Exact("job table full")),
+    ("kill 1\r", Reply::Exact("killed job 1")),
+    ("wait 1\r", Reply::Exact("reaped job 1 killed status=137")),
+    ("wait 1\r", Reply::Exact("job not found")),
+    ("kill 2\r", Reply::Exact("killed job 2")),
+    ("wait 2\r", Reply::Exact("reaped job 2 killed status=137")),
+    ("kill 3\r", Reply::Exact("killed job 3")),
+    ("wait 3\r", Reply::Exact("reaped job 3 killed status=137")),
+    ("ps\r", Reply::Exact("no jobs")),
+    ("run init\r", Reply::Prefix("job 4 started task=")),
+    (
+        "help\r",
+        Reply::Exact("Use /USER/... for files; JOB is the number shown by run or ps."),
+    ),
+    ("wait 4\r", Reply::Exact("reaped job 4 exited status=0")),
+    ("ps\r", Reply::Exact("no jobs")),
     ("clear\r", Reply::Exact("\x1b[2J\x1b[H")),
     ("echo terminal ready\r", Reply::Exact("terminal ready")),
 ];
