@@ -23,7 +23,7 @@ Sections below identify the source rules; they do not imply that all rules in
 each section are covered. Code owners are functions, not individual developers.
 All test names below are in [network_tests.rs](../kernel/src/network_tests.rs)
 unless identified otherwise. The host wire suite passes locally (20 tests, including four new partial-ACK
-regressions). Clean-tree full-suite evidence is recorded below after execution.
+regressions). Clean-tree full-suite evidence is recorded below.
 
 | Requirement / reference | Code owner in [network.rs](../kernel/src/network.rs) | Positive and negative regression cases | Scope and remaining criteria |
 | --- | --- | --- | --- |
@@ -65,7 +65,15 @@ source tree; that includes real VirtIO/QEMU verification. Targeted local result:
 `build/tcp-host-tests.log`. The ordinary-sequence regression fails against
 baseline `9e42015` at the expected prefix-progress assertion with seed
 `0x9293_0001`; output is retained in `build/tcp-partial-ack-baseline-failure.log`.
-Full-suite result is pending execution on the implementing commit.
+`cargo xtask test` passed on clean implementing commit `7a01ecd` (2026-10-19),
+including 324 kernel host tests, the deterministic and production network boots,
+storage/terminal phases, standalone SDK, allocation rollback, six CPU protection
+probes and normal debug/release boots. Full output is retained in
+`build/tcp-full-test.log`; phase logs/manifests are under `build/`.
+`cargo fmt --all -- --check` and production-library strict Clippy also passed.
+The broader `cargo clippy -p kernel --lib --tests -- -D warnings` encounters the
+unchanged `drop_non_drop` test lint at `kernel/src/permanent_dma.rs:102`;
+this TCP change does not alter that file or suppress the lint.
 
 The new scripted partial-ACK wire regression retains deterministic case seeds
 `0x9293_0001` (ordinary sequence space) and `0x9293_0002` (sequence wrap).
@@ -74,7 +82,6 @@ or discovered fuzz failures. The script includes loss of the full ACK, ACK reord
 checksum corruption and suffix retransmission.
 Keep both case seeds and assertions when fixing future failures. Existing named
 tests retain their concrete packet bytes, sequence values and scheduler ticks.
-
 
 No ABI, storage format, transport slot or buffer budget changes. Rolling back
 the implementing change restores the prior whole-flight-only ACK behavior;
