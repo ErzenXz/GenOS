@@ -12,6 +12,7 @@ const TARGETS: &[&str] = &[
     "ipv4",
     "ipv6",
     "udp",
+    "dhcp",
     "tcp",
     "socket",
     "boot-map",
@@ -199,6 +200,36 @@ fn run() -> Result<(), String> {
         return Ok(());
     }
     let corpus: &[(&str, &str, bool, &[u8])] = &[
+        (
+            "dhcp-valid",
+            "dhcp",
+            true,
+            include_bytes!("../corpus/dhcp-valid.bin"),
+        ),
+        (
+            "dhcp-missing-end",
+            "dhcp",
+            false,
+            include_bytes!("../corpus/dhcp-missing-end.bin"),
+        ),
+        (
+            "dhcp-duplicate-type",
+            "dhcp",
+            false,
+            include_bytes!("../corpus/dhcp-duplicate-type.bin"),
+        ),
+        (
+            "dhcp-router-tail",
+            "dhcp",
+            false,
+            include_bytes!("../corpus/dhcp-router-tail.bin"),
+        ),
+        (
+            "dhcp-bad-hardware",
+            "dhcp",
+            false,
+            include_bytes!("../corpus/dhcp-bad-hardware.bin"),
+        ),
         (
             "native-elf-valid",
             "native-elf",
