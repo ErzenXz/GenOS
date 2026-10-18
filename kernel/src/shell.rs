@@ -15,7 +15,7 @@ use crate::{
     serial, userspace,
 };
 
-pub fn run_terminal(boot_info: &'static BootInfo, mut runtime: RuntimeCoordinator) -> ! {
+pub fn run_terminal(_boot_info: &'static BootInfo, mut runtime: RuntimeCoordinator) -> ! {
     let mut last_tick = interrupts::ticks();
     let mut irq_tick_marker_sent = false;
     let mut terminal_idle_marker_sent = false;
@@ -138,13 +138,40 @@ pub fn run_terminal(boot_info: &'static BootInfo, mut runtime: RuntimeCoordinato
         }
         if !runtime.console_process_active() {
             serial::print("\x1b[?2004l\n");
-            serial::println("RECOVERY_CONSOLE_READY");
-            serial::println("recovery commands require the later serial recovery parser");
-            let _ = boot_info;
-            arch::halt_loop();
+            run_serial_recovery(runtime.vfs());
         }
 
         runtime.finish_iteration(handled_event, tick);
+        core::hint::spin_loop();
+    }
+}
+
+fn run_serial_recovery(vfs: &kernel::vfs::RamVfs) -> ! {
+    use kernel::recovery_console::{InputEcho, RecoveryConsole};
+
+    // Irreversible handoff: no further runtime dispatch or device mutations.
+    // The fresh decoder cannot inherit partial normal-shell input/history.
+    let mut console = RecoveryConsole::new();
+    serial::println("RECOVERY_CONSOLE_READY");
+    serial::println("read-only mounted RAM view; type help");
+    serial::print("recovery> ");
+    loop {
+        let tick = interrupts::poll_fallback_tick();
+        let expired = console.expire(tick, serial::println_data);
+        if expired == InputEcho::Prompt {
+            serial::print("recovery> ");
+        }
+        for _ in 0..16 {
+            let Some(byte) = serial::read_byte() else {
+                break;
+            };
+            match console.feed(byte, tick, vfs, serial::println_data) {
+                InputEcho::None => {}
+                InputEcho::Char(byte) => serial::echo_byte(byte),
+                InputEcho::Erase => serial::print("\x08 \x08"),
+                InputEcho::Prompt => serial::print("recovery> "),
+            }
+        }
         core::hint::spin_loop();
     }
 }

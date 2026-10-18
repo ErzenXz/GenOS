@@ -544,17 +544,27 @@ choices, not prerequisites for GenOS's own launch/stream model.
   job control. Host tests cover malformed statuses and budget exhaustion. Shutdown,
   reboot authority, ordered service/device stopping, storage flush and failed-flush
   outcomes remain open. Restart exhaustion or allocation failure reports an explicit
-  stop and reaches the existing serial halt; it does not provide serial recovery.
+  stop and enters the bounded read-only serial inspection console described below.
   Full `cargo xtask test` passed on clean `3a7165b`; retained output is
   `build/c4-full-test-retry.log`. Runtime allocation-failure/exhaustion integration
   and actual CPU-fault-to-command recovery are not claimed by these tests.
 - [ ] Provide a functional serial recovery parser for inspection, read-only mount/export, backup/restore and authorized repair. Do not depend on graphics or the normal shell surviving.
+  **Partial:** a shell-independent serial fallback now inspects the frozen mounted
+  RAM namespace with `help`, `status`, `ls`, `cat /PATH` and exact hex file export.
+  It has no device/mutation authority and labels its RAM view explicitly. Host
+  tests cover binary/text boundaries, full namespace, malformed/mutating commands,
+  cancellation, line/paste exhaustion and repeated use. Guest read-only remount,
+  whole-volume backup/restore and authorized repair remain open. See the
+  [serial recovery contract](docs/SERIAL_RECOVERY.md) for commands and evidence.
 - [ ] Test a failed shell, failed optional service, damaged configuration, unavailable device, failed flush and interrupted recovery; return to a usable documented state.
   **Partial:** the normal serial acceptance includes a shell exiting with status 1
   and a usable fresh shell. Validation extends the fault terminal-transition and
-  stale-authority cleanup probe; actual fault-to-usable-command qualification,
-  optional services, configuration/device failures, flush and interrupted recovery
-  remain open.
+  stale-authority cleanup probe. The new `cargo xtask test-recovery` exercises
+  actual restart exhaustion into inspection/export and usable commands after
+  rejected or cancelled input. Status fixtures cover unavailable/quarantined
+  views without claiming device fault injection. Actual CPU-fault-to-command,
+  optional-service/configuration/device failures, failed flush and interrupted
+  media recovery integration remain open.
 - [x] Keep QEMU host controls separate from guest shutdown. Exiting the emulator is not a guest durability guarantee.
   [Terminal instructions](docs/TERMINAL.md) identify Control+A then `x`, window close, QMP quit and harness termination as host stops without durability semantics. The malformed-ELF harness separately requires a QMP `guest-shutdown` event; guest session shutdown and draining remain open in the first C4 item.
 
