@@ -16,6 +16,7 @@ pub mod display;
 pub mod elf;
 pub mod endpoint;
 pub mod exception;
+pub mod execution_state;
 pub mod file_snapshot;
 pub mod file_tools;
 pub mod frame_grant;
@@ -66,6 +67,13 @@ use network_transport::{network_device, serial};
 
 #[cfg(test)]
 mod arch {
+    // Host transport/storage tests exercise state machines without CPU entry.
+    pub fn with_execution_scope<R>(
+        _: crate::execution_state::Scope,
+        operation: impl FnOnce() -> R,
+    ) -> R {
+        operation()
+    }
     pub fn disable_interrupts() {
         panic!("unexpected privileged IRQ control in host test")
     }

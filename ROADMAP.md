@@ -294,7 +294,17 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
   reject premature or repeated controller setup and early enablement; four real
   VM refusal fixtures and the existing BSP suite passed. Wider IRQ context,
   lock-order, emergency TSS mutation and mutable-state review remain open.
+  Partial: [execution scopes](docs/IRQ_GUARDS.md) now check ordinary IRQ context,
+  required masking and strict network → storage → memory → input → clock order
+  before those adapters borrow state. IRQs may enter only input/clock scopes;
+  admission never waits. Seven host tests cover rank capacity, denied contexts,
+  unwind cleanup and interrupted-owner preservation. Remaining objects,
+  emergency assembly mutation and complete delayed/nested qualification stay open.
 - [ ] **F5.2:** bound IRQ work and masked duration; move blocking/expensive device work to coordinators. Record worst observed latency under the declared workload.
+  Partial: successful timer preemption now defers user-counter mapping/copy and
+  tracing until coordinator resumption. Validation builds record scoped masked
+  callback maxima in TSC cycles; raw CLI/entry/IRET spans, error-path UART work,
+  complete workload coverage and evidence-based duration budgets remain open.
 - [ ] **F5.3:** put current process/address space/scheduler-local/interrupt-local state behind a per-CPU-ready interface, while retaining exactly one active CPU in R1.
   A [scoped current-process binding](docs/CPU_LOCAL.md) now replaces the raw global
   mutable-reference helper. CPU-local paging metadata now replaces raw root/seal

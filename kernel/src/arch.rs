@@ -1,6 +1,7 @@
 use core::arch::asm;
 use core::sync::atomic::{AtomicBool, Ordering};
 use kernel::boot_cpu::{BootClaim, Features as BootFeatures};
+use kernel::execution_state::{ExecutionState, Scope};
 use kernel::stack::{GuardedStack, Layout as StackLayout, GUARD_BYTES};
 
 // Entry can leave a user's floating-point state live while Rust handles the
@@ -15,6 +16,11 @@ compile_error!("kernel Rust must use the x86_64-unknown-none soft-float target w
 
 static BOOT_CLAIM: BootClaim = BootClaim::new();
 static STACK_GUARDS_READY: AtomicBool = AtomicBool::new(false);
+static EXECUTION: ExecutionState = ExecutionState::new();
+#[cfg(feature = "validation-boot")]
+static MASKED_SAMPLES: core::sync::atomic::AtomicU64 = core::sync::atomic::AtomicU64::new(0);
+#[cfg(feature = "validation-boot")]
+static MASKED_MAX_CYCLES: core::sync::atomic::AtomicU64 = core::sync::atomic::AtomicU64::new(0);
 const IA32_APIC_BASE: u32 = 0x1b;
 
 /// First operation at the kernel entry point, before UART, tables or memory.
@@ -700,18 +706,84 @@ pub fn disable_interrupts() {
 /// Callers must not block or access this protected state from NMI/fatal handlers.
 /// This is single-BSP serialization, not an SMP lock.
 pub fn without_interrupts<R>(operation: impl FnOnce() -> R) -> R {
-    struct Restore(bool);
+    struct Restore {
+        enabled: bool,
+        #[cfg(feature = "validation-boot")]
+        start: u64,
+    }
     impl Drop for Restore {
         fn drop(&mut self) {
-            if self.0 {
+            if self.enabled {
+                #[cfg(feature = "validation-boot")]
+                {
+                    // One outer scope per enabled->masked transition. Nested
+                    // scopes and IRQ callbacks do not double-count the interval.
+                    let elapsed = timestamp_cycles().wrapping_sub(self.start);
+                    MASKED_SAMPLES.fetch_add(1, Ordering::Relaxed);
+                    MASKED_MAX_CYCLES.fetch_max(elapsed, Ordering::Relaxed);
+                }
                 enable_interrupts();
             }
         }
     }
     let enabled = interrupts_enabled();
     disable_interrupts();
-    let _restore = Restore(enabled);
+    let _restore = Restore {
+        enabled,
+        #[cfg(feature = "validation-boot")]
+        start: if enabled { timestamp_cycles() } else { 0 },
+    };
     operation()
+}
+
+/// Check scope order before the subsystem creates a state borrow. The tracker
+/// preserves IF and never waits. This is one BSP's execution record, not a lock
+/// granting another CPU permission to run. Emergency assembly never calls it.
+pub fn with_execution_scope<R>(scope: Scope, operation: impl FnOnce() -> R) -> R {
+    EXECUTION
+        .try_with(scope, !interrupts_enabled(), operation)
+        .unwrap_or_else(|_| {
+            disable_interrupts();
+            crate::serial::println(match scope {
+                Scope::Network => "NETWORK_ACCESS_REJECTED policy=halt",
+                Scope::Storage => "STORAGE_ACCESS_REJECTED policy=halt",
+                Scope::Memory => "MEMORY_ACCESS_REJECTED policy=halt",
+                Scope::Input => "INPUT_ACCESS_REJECTED policy=halt",
+                Scope::Clock => "TICK_CLOCK_ACCESS_REJECTED policy=halt",
+            });
+            halt_loop();
+        })
+}
+
+pub fn with_irq_context<R>(operation: impl FnOnce() -> R) -> R {
+    EXECUTION
+        .try_irq(!interrupts_enabled(), operation)
+        .unwrap_or_else(|_| reject_execution())
+}
+
+fn reject_execution() -> ! {
+    disable_interrupts();
+    crate::serial::println("EXECUTION_CONTEXT_REJECTED policy=halt");
+    halt_loop();
+}
+
+/// Diagnostic observation only. Call with IF clear, outside a measured scope.
+/// The sample covers post-CLI timestamp to callback retirement, excluding the
+/// recorder tail before STI. Raw CLI/entry/IRET spans are not measured here.
+#[cfg(feature = "validation-boot")]
+#[allow(dead_code)]
+pub fn masked_latency(reset: bool) -> (u64, u64) {
+    if interrupts_enabled() {
+        reject_execution();
+    }
+    if reset {
+        MASKED_SAMPLES.store(0, Ordering::Relaxed);
+        MASKED_MAX_CYCLES.store(0, Ordering::Relaxed);
+    }
+    (
+        MASKED_SAMPLES.load(Ordering::Relaxed),
+        MASKED_MAX_CYCLES.load(Ordering::Relaxed),
+    )
 }
 
 pub fn interrupts_enabled() -> bool {

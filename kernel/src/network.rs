@@ -2587,9 +2587,11 @@ fn reject_network(message: &str) -> ! {
 // their handlers publish only atomic device readiness and never access NETWORK.
 // No kernel thread switch occurs inside this scope; emergency entries are fatal.
 fn with_network<R>(operation: impl for<'a> FnOnce(&'a mut NetworkStack) -> R) -> R {
-    NETWORK
-        .try_with(operation)
-        .unwrap_or_else(|_| reject_network("NETWORK_ACCESS_REJECTED policy=halt"))
+    crate::arch::with_execution_scope(kernel::execution_state::Scope::Network, || {
+        NETWORK
+            .try_with(operation)
+            .unwrap_or_else(|_| reject_network("NETWORK_ACCESS_REJECTED policy=halt"))
+    })
 }
 
 pub fn init() {

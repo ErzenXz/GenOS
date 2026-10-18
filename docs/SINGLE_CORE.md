@@ -98,9 +98,11 @@ within it. They are not a claim that every shared global has been audited.
   floating-point/SIMD ownership is explicitly bounded by the
   [CPU state policy](CPU_STATE.md).
 
-There is no general lock hierarchy yet. Active-address-space globals, physical allocator ownership, scheduler-local state and some
-runtime/device globals still require explicit ownership, IRQ-safe access and
-per-CPU abstractions. Before a second CPU can run, GenOS needs a reviewed AP
+The [execution-scope hierarchy](IRQ_GUARDS.md) covers network, storage, memory,
+input and clock adapters, with separate ordinary-IRQ ranks and non-waiting
+context refusal. It does not cover every mutable object. Scheduler-local state
+and remaining runtime/device globals still require explicit ownership, IRQ-safe
+access and per-CPU abstractions. Before a second CPU can run, GenOS needs a reviewed AP
 startup/parking protocol, per-CPU GDT/TSS/stacks and process state, IRQ-safe
 synchronization and lock ordering, address-space sharing rules, TLB
 shootdowns and delayed/nested interrupt stress proofs. None is implied by

@@ -79,9 +79,11 @@ fn reject_storage(message: &str) -> ! {
 // Synchronous BSP coordinator access; ordinary IRQ handlers never access this
 // state. IRQs remain available during bounded PIO and callbacks cannot reenter.
 fn with_storage<R>(operation: impl for<'a> FnOnce(&'a mut StorageState) -> R) -> R {
-    STORAGE
-        .try_with(operation)
-        .unwrap_or_else(|_| reject_storage("STORAGE_ACCESS_REJECTED policy=halt"))
+    crate::arch::with_execution_scope(kernel::execution_state::Scope::Storage, || {
+        STORAGE
+            .try_with(operation)
+            .unwrap_or_else(|_| reject_storage("STORAGE_ACCESS_REJECTED policy=halt"))
+    })
 }
 
 #[derive(Clone, Copy)]
