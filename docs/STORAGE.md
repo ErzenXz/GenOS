@@ -239,6 +239,74 @@ reliability; physical-device qualification and fault behaviors outside the decla
 
 ATA fallback polling now treats status bits as valid only after BSY clears and requires DRQ to match the current data/completion phase. Host tests exercise these transitions; command failures report phase, status, and the device error register, while exhausted poll budgets produce a distinct timeout diagnostic. `cargo xtask test-serial` isolates the native serial-boot gate.
 
+## Offline GFS2 backup/export and read-only restore (S2.3)
+
+Stop the guest and every writer to the source image before using these commands.
+Use a trusted destination directory with exclusive ownership during transfer:
+
+```sh
+cargo xtask backup-data build/genos-data.img build/saved-gfs2.img
+cargo xtask export-data build/saved-gfs2.img build/exported-gfs2.img
+cargo xtask restore-data build/saved-gfs2.img build/recovery-gfs2.img
+```
+
+`backup-data` and `export-data` are aliases for a whole-image raw export. They
+require a regular, sector-aligned image no larger than 8 MiB with a valid MBR
+partition and at least one independently decoded GFS2 v3 snapshot. They preserve
+every byte, including inactive/corrupt slots, generations and unrelated sectors.
+This is a backup of the recovered snapshot available offline; it cannot infer
+which mutations a prior guest acknowledged. Unknown versions and images with no
+valid snapshot are refused. There is no automatic repair or format conversion.
+
+`restore-data` copies the same bytes into a **new** image, changing only the
+selected valid GenOS partition's type to `0x7e` for read-only recovery. The source
+backup stays unchanged. Choose this image explicitly in the existing VM disk
+configuration for recovery inspection. The command does not activate an image,
+change the normal volume, reset counters, or grant writable access. Restore
+refuses MBR layouts where current host and guest partition selection differ.
+Current GFS2 filename policy (bounded case-insensitive ASCII paths with spelling preserved),
+entry kinds, directory order and exact payloads survive. No host directory tree
+is extracted, and no timestamps, ownership or permissions are invented.
+
+All three commands require two explicit paths and refuse any existing
+destination, including symlinks and source aliases. A private same-directory
+temporary file is written, synced, reopened, validated and compared byte-for-byte
+before a hard link atomically publishes the new name without replacing another
+owner's file. The temporary name is removed and the parent directory synced
+before success. This requires a host filesystem supporting same-directory hard
+links and meaningful file/directory sync. Unix temporary images start with mode
+`0600`; host file metadata is not part of the export format.
+
+An error after publication reports uncertain acknowledgement: inspect the
+destination before retrying, since a complete image may already exist. Errors
+before publication leave no destination from this attempt. Ordinary failures
+attempt to remove only the temporary file created by that attempt. Process loss
+can leave `.genos-transfer-PID-SEQUENCE` files; they are never selected for
+recovery, never promoted by a later command, and may be inspected/removed
+explicitly while offline. Creation tries at most sixteen names before refusing
+without deleting another owner's file. Retry with an existing destination
+refuses to overwrite it.
+
+`cargo test -p xtask storage_transfer` retains the regression implementation:
+healthy/degraded/tied/max-generation snapshots, exact binary payloads and empty
+files/directories, source preservation, invalid/oversized/partial-sector input,
+existing and racing destination owners, symlinks/hard links/FIFOs, readback
+corruption, temporary-name exhaustion and ordinary cleanup. Both transfer modes
+exercise injected errors and actual child-process exit at all eight steps
+(create, half-write, full-write, file sync, readback, publication, unlink and
+directory sync), including a second interrupted attempt. Reopened results must
+be absent before publication or exactly the expected complete image afterward,
+with the same selected slot, generation and every path/kind/payload. A malformed
+earlier MBR entry sharing the selected partition's LBA must not leave the valid
+restored partition writable. These are host process-interruption tests, not a
+physical power-cut model or new guest device qualification.
+
+This bounded S2.3 slice keeps the existing GFS2 v3 representation and read-only
+reader. Guest atomic replacement/rename, richer metadata, a new provider/version,
+cross-format migration, interrupted activation/selection recovery and downgrade
+conversion remain open. Rollback removes the newly created copy or explicitly
+selects the retained source; reverting these host commands changes no disk format.
+
 ## Bounded file-stream quota slice (S2.2)
 
 The existing file-handle write path now accepts the largest prefix fitting the

@@ -16,6 +16,7 @@ mod evidence_contract;
 mod normal_boot;
 mod reference_vm;
 mod sdk;
+mod storage_transfer;
 mod validation_run;
 
 const BUILD_DIR: &str = "build";
@@ -74,6 +75,18 @@ fn main() {
             _ => Err("usage: cargo xtask check-storage-corpus DIRECTORY".into()),
         },
         "repair-data" => repair_data_command(),
+        "backup-data" | "export-data" | "restore-data" => match (args.next(), args.next()) {
+            (Some(source), Some(destination)) if args.next().is_none() => {
+                storage_transfer::transfer(
+                    Path::new(&source),
+                    Path::new(&destination),
+                    command == "restore-data",
+                )
+            }
+            _ => Err(format!(
+                "usage: cargo xtask {command} SOURCE NEW_DESTINATION"
+            )),
+        },
         "clean" => clean(),
         other => Err(format!("unknown xtask command: {other}")),
     };

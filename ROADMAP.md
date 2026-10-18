@@ -400,6 +400,14 @@ references, not an automatic filesystem selection. See [storage/platform researc
   The 512-byte file, 32-node and 64-byte path limits remain; large capacity,
   provider integration, per-owner quotas and reference-VM budget measurements remain open.
 - [ ] **S2.3:** implement atomic replacement/rename, metadata and filename policy, backup/export/restore, versioned migration and interrupted-migration recovery. Keep a read-only path for old GFS2 data.
+  **Partial:** offline `backup-data`/`export-data` preserve a validated GFS2 v3
+  image byte-for-byte; `restore-data` creates a separate read-only recovery image.
+  New destinations publish only after sync and exact readback, with no overwrite.
+  Host tests cover eight publication checkpoints, repeated process interruption,
+  recovered-snapshot equality, refusal, exhaustion and cleanup. See
+  [storage transfer contract](docs/STORAGE.md#offline-gfs2-backupexport-and-read-only-restore-s23).
+  Guest atomic replacement/rename, richer metadata, new-provider migration,
+  interrupted image selection and physical power-loss qualification remain open.
 
 ## Stage 5.4E — Concurrent and production-oriented TCP
 
