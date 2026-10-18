@@ -200,6 +200,7 @@ def validate_log(log: str, case: str) -> None:
         if sum("ACCESS_REJECTED" in line for line in lines) != 1:
             raise ValueError("missing or extra scope refusal")
     proofs = ["BOOT_MODE validation", "BOOT_MEMORY_MAP_VALIDATED",
+              "EXCEPTION_NESTING_READY policy=halt terminal=double-fault ist_slots=5",
               "EXCEPTION_ENTRY_READY vectors=256 fatal_ist=dedicated", "IRQ_READY",
               "PHYSICAL_ALIAS_POLICY_READY identity=only user_alias=sealed direct=nx",
               "IRQ_HARDWARE_ON", window, final]
@@ -214,7 +215,9 @@ def validate_log(log: str, case: str) -> None:
         raise ValueError("process containment outside fixture window")
     if any("REJECTED" in line and (case not in HALTS or line != final) for line in lines):
         raise ValueError("unexpected rejection")
-    if any("EXCEPTION" in line and line != "EXCEPTION_ENTRY_READY vectors=256 fatal_ist=dedicated"
+    if any("EXCEPTION" in line and line not in {
+               "EXCEPTION_NESTING_READY policy=halt terminal=double-fault ist_slots=5",
+               "EXCEPTION_ENTRY_READY vectors=256 fatal_ist=dedicated"}
            for line in lines):
         raise ValueError("unexpected exception record")
     for token in ("_FAILED",

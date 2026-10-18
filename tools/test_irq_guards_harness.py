@@ -6,6 +6,7 @@ import unittest
 from test_irq_guards import CASES, COPY_RESULT, HALTS, patch_fixture, validate_log
 
 PREFIX = ["BOOT_MODE validation", "BOOT_MEMORY_MAP_VALIDATED",
+          "EXCEPTION_NESTING_READY policy=halt terminal=double-fault ist_slots=5",
           "EXCEPTION_ENTRY_READY vectors=256 fatal_ist=dedicated", "IRQ_READY",
           "PHYSICAL_ALIAS_POLICY_READY identity=only user_alias=sealed direct=nx", "IRQ_HARDWARE_ON"]
 WORKLOAD_RESULT = ("IRQ_GUARD_RESULT samples=384 max_cycles=5000 irqs=3"
