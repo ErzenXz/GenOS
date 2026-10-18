@@ -91,7 +91,44 @@ logs and live QMP evidence under `build/irq-guards-evidence/`. The software call
 inside actual PIT delivery deliberately request forbidden network/storage/memory
 access; another fixture requests a rank inversion through the clock adapter.
 No fixture replaces the production guards, cells, masking or interrupt entry.
-Execution results and observed maxima will be recorded after the committed run.
+
+On clean `7afc04d` (implementation `9085967`), all six cases passed:
+
+| Case | Observed result |
+| --- | --- |
+| `irq-network`, `irq-storage`, `irq-memory` | Real PIT callback refused the requested subsystem scope before state access |
+| `rank-inversion` | Clock callback refused entry to network scope |
+| `workload` | 384 sampled intervals, maximum **3,472,000 TSC cycles**, three additional PIT ticks, both IF states preserved, nested masking and exact reclamation |
+| `preempt-copy-failure` | Real timer preemption, rejected invalid user-copy address, vector-13 software process termination, all ten process frames reclaimed and prior IF restored |
+
+The campaign is retained at `build/irq-guards-evidence/1792366749736305000/`,
+including fixture/image hashes and raw serial/QMP records. It used Rust 1.97.0,
+validation dev builds, QEMU 11.1.2, `genos-q35-tcg-v4`, one vCPU, 512 MiB,
+`qemu64-v1,smep=on,smap=on` and `tcg,thread=single`; the manifest records matching
+profile/firmware hashes. This is one 384-interval workload run, not a statistical
+upper bound or a physical-time result. No before/after performance gain is claimed.
+
+All 348 kernel library tests and strict library/validation/release binary Clippy
+checks passed during development. Seven Python harness tests reject missing,
+duplicate, embedded, reordered or resumed proofs, wrong contexts, absent PIT
+progress, bad accounting, false cleanup and fixture changes to the guard modules.
+The existing network-reentry fixture and fallback-to-PIT clock fixture also
+passed on `7afc04d`, retaining evidence in
+`build/coordinator-access-evidence/1792366871533759000/` and
+`build/tick-clock-evidence/1792366872553370000/` respectively.
+The first campaign on `9085967` reached the correct network refusal but its new
+validator rejected a legitimate nesting-readiness boot record; its failed
+manifest is retained at `build/irq-guards-evidence/1792366692984949000/`.
+`7afc04d` requires both exact readiness records and rejects other exception output.
+
+The changed unsafe adapters retain their original permanent-storage, HRTB,
+single-BSP, IF and emergency-exclusion obligations. Scope checks run before the
+existing dereferences; the timer frame borrow and APIC EOI access are unchanged.
+The pure tracker adds no unsafe constructs. The repository unsafe-inventory
+check already drifts at starting commit `d9e3dae` (257 unsafe blocks versus 256
+in its tracked baseline); this change still has 257. The local comparison is
+retained at `build/irq-guards-audit/summary.json`. The unrelated baseline is not
+refreshed, and this review does not certify the wider unsafe boundary.
 
 Still open: all remaining mutable objects and unsafe assembly, complete lock
 order coverage, IRQ budgets including invalid-frame UART handling, raw masked

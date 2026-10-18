@@ -298,12 +298,17 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
   required masking and strict network → storage → memory → input → clock order
   before those adapters borrow state. IRQs may enter only input/clock scopes;
   admission never waits. Seven host tests cover rank capacity, denied contexts,
-  unwind cleanup and interrupted-owner preservation. Remaining objects,
+  unwind cleanup and interrupted-owner preservation. Three real-PIT context
+  refusals and a clock-to-network rank inversion passed locally on `7afc04d`.
+  Remaining objects,
   emergency assembly mutation and complete delayed/nested qualification stay open.
 - [ ] **F5.2:** bound IRQ work and masked duration; move blocking/expensive device work to coordinators. Record worst observed latency under the declared workload.
   Partial: successful timer preemption now defers user-counter mapping/copy and
   tracing until coordinator resumption. Validation builds record scoped masked
-  callback maxima in TSC cycles; raw CLI/entry/IRET spans, error-path UART work,
+  callback maxima in TSC cycles; a 128-cycle allocation/input/clock workload on
+  `7afc04d` observed 3,472,000 cycles over 384 intervals with PIT progress, IF
+  preservation and exact reclamation. A failed deferred-copy fixture reclaimed
+  all ten process frames. Raw CLI/entry/IRET spans, error-path UART work,
   complete workload coverage and evidence-based duration budgets remain open.
 - [ ] **F5.3:** put current process/address space/scheduler-local/interrupt-local state behind a per-CPU-ready interface, while retaining exactly one active CPU in R1.
   A [scoped current-process binding](docs/CPU_LOCAL.md) now replaces the raw global
