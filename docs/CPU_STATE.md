@@ -158,8 +158,8 @@ Subsequent reused peers must observe fresh masked state and initial selectors.
 The kernel compares all architectural state fields in those user-written
 snapshots and the final saved image, checks completion and yield/preemption
 counts, reclaims all three address spaces, and requires the original frame
-and active-process baselines. It repeats with the same identities and new patterns. All six initial
-snapshots must contain the prescribed clean state, including x87 payloads.
+and active-process baselines. It repeats with the same identities and new
+patterns. All six initial snapshots must contain the prescribed clean state, including x87 payloads.
 The x87 phase checks all 80 bits of each register; the MMX phase checks its
 64-bit payload and treats the high sixteen slot bits as reserved, as specified
 by the [Intel FXSAVE instruction table](https://cdrdv2-public.intel.com/868140/253666-089-sdm-vol-2a.pdf).
@@ -187,8 +187,10 @@ images and clears injection before cleanup; success emits
 `USER_XSTATE_ROLLBACK_OK partial=0,1,2 reclaimed=true`. `cargo xtask test-memory`
 requires that exact marker. The subsequent execution rounds check fresh hardware
 state after storage/identity reuse. These checks add no production ABI or state
-components. The current source still needs its committed QEMU execution recorded
-in [VERIFICATION.md](VERIFICATION.md).
+components. The targeted memory run and full `cargo xtask test` pass on clean
+`a115bd9`; exact artifacts and remaining limits are recorded in the
+[October 19 verification entry](VERIFICATION.md#october-19-phase-local-xstate-qualification-f12-partial).
+
 This fixture exists only in validation images;
 normal images contain the preservation mechanism without running the probe.
 The isolated exception harness explicitly omits this additional fixture in its
