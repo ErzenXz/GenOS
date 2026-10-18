@@ -1,7 +1,7 @@
 # Production parser and socket stress harness
 
 This standalone host crate calls `kernel`'s actual public ELF, native-image admission, IPv4, IPv6, UDP,
-TCP, ARP, checksum, TCP-classification, and socket-handle APIs through a local
+TCP, DHCP, ARP, checksum, TCP-classification, and socket-handle APIs through a local
 path dependency. It adds no network dependencies, production allocation, or
 hardware access. The host harness itself uses standard-library allocation.
 
@@ -12,8 +12,7 @@ cargo test --manifest-path tools/parser-stress/Cargo.toml --offline
 ```
 
 The default seed is `0x47454e4f53`, with 25,000 deterministic mutations. Every run
-first checks 14 retained corpus inputs and every proper prefix of those inputs
-(17,109 truncations). The corpus includes accepted ELF/network headers, overflowing
+first checks 19 retained corpus inputs and every proper prefix of those inputs. The corpus includes accepted ELF/network headers, overflowing
 ELF offsets, truncated ELF payloads, IPv4 fragments, truncated IPv6 options,
 invalid TCP offsets, and a socket lifecycle. Two native ELF fixtures exercise a
 valid fixed-address image and rejection of W+X in its final load segment. Mutation operators truncate, insert,
@@ -29,7 +28,7 @@ queue limits, shutdown, stale and forged handles, owner isolation, incarnation
 isolation, and teardown. Rejected handles must leave both owners' socket state
 unchanged. Each input executes at most 64 socket commands.
 
-Use `--target elf|native-elf|ipv4|ipv6|udp|tcp|socket|boot-map|paths|descriptors|handles` to focus mutation input on one target;
+Use `--target elf|native-elf|ipv4|ipv6|udp|tcp|dhcp|socket|boot-map|paths|descriptors|handles` to focus mutation input on one target;
 the deterministic initial corpus still runs for all targets. `--target all` is
 the default. `--iterations` accepts 0 through 10,000,000. Seeds accept decimal
 or `0x` hexadecimal values, including zero.
@@ -74,3 +73,38 @@ every network-completion interleaving. F6 remains open.
 The local `[workspace]` keeps this host utility separate from boot-image members.
 Its lockfile contains only the harness, `kernel`, and `genos_abi`. Nested build
 output is excluded by this directory's `.gitignore`.
+
+## DHCP regressions
+
+The public `kernel::dhcp::parse` is used by the production network stack. It
+requires Ethernet BOOTREPLY hardware fields, matching transaction and OFFER/ACK
+type, valid singleton recognized options and END. Router/DNS lists must contain
+whole IPv4 addresses. Unknown options are bounded and skipped; overload and
+concatenated duplicate options are unsupported. The existing default subnet and
+first router/DNS selection remain. This is parser admission, not complete lease,
+server or client-MAC authentication; the production caller also does not yet
+validate BOOTP chaddr or bind the ACK server/address to the preceding OFFER. No resources are allocated or retained.
+
+The following hand-constructed counterexamples were accepted by the old parser:
+
+| Fixture | Invariant |
+| --- | --- |
+| `dhcp-missing-end.bin` | Required END must be present before acceptance |
+| `dhcp-duplicate-type.bin` | Conflicting message types cannot override one another |
+| `dhcp-router-tail.bin` | Address-list lengths must be a nonzero multiple of four |
+| `dhcp-bad-hardware.bin` | BOOTP hardware fields must describe Ethernet and six-byte addresses |
+
+Replay each case by substituting its filename below; every case also runs in
+the deterministic corpus and kernel regression tests. `dhcp-valid.bin` is the
+positive OFFER seed (`--expect accept`).
+
+```sh
+cargo test -p kernel --lib dhcp --offline
+cargo run --manifest-path tools/parser-stress/Cargo.toml --release --offline -- --target dhcp --input tools/parser-stress/corpus/dhcp-missing-end.bin --expect reject
+cargo run --manifest-path tools/parser-stress/Cargo.toml --release --offline -- --target dhcp --iterations 25000
+```
+
+Unit tests cover every truncated prefix, ACK, unknown options, malformed known
+lengths, option overload, the exact payload cap, over-cap refusal, missing END
+at budget exhaustion and reuse after rejection. F6.2 remains partial: DNS,
+partition/snapshot and syscall-sequence targets remain open.

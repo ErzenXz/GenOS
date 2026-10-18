@@ -26,9 +26,10 @@ LOCK = FUZZ / "runtime-lock.json"
 OUT = ROOT / "build/coverage-fuzz"
 TARGETS = (
     "elf", "native-elf", "ipv4", "ipv6", "udp", "tcp", "socket",
-    "boot-map", "paths", "descriptors", "handles",
+    "boot-map", "paths", "descriptors", "handles", "dhcp",
 )
 SEEDS = {
+    "dhcp": ('dhcp-valid.bin', 'dhcp-missing-end.bin', 'dhcp-duplicate-type.bin', 'dhcp-router-tail.bin', 'dhcp-bad-hardware.bin'),
     "elf": ("elf-valid.bin", "elf-overflow.bin", "elf-truncated.bin"),
     "native-elf": ("native-elf-valid.bin", "native-elf-late-wx.bin"),
     "ipv4": ("ipv4-udp-valid.bin", "ipv4-fragment.bin"),

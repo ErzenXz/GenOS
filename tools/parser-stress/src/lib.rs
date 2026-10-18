@@ -311,6 +311,7 @@ pub fn exercise(target: &str, bytes: &[u8]) -> bool {
         "ipv4" => check_ipv4(bytes),
         "ipv6" => check_ipv6(bytes),
         "udp" => check_udp(bytes),
+        "dhcp" => check_dhcp(bytes),
         "tcp" => check_tcp(bytes),
         "socket" => check_socket(bytes),
         "boot-map" => check_boot_map(bytes),
@@ -323,6 +324,7 @@ pub fn exercise(target: &str, bytes: &[u8]) -> bool {
             check_ipv4(bytes);
             check_ipv6(bytes);
             check_udp(bytes);
+            check_dhcp(bytes);
             check_tcp(bytes);
             check_socket(bytes);
             check_boot_map(bytes);
@@ -486,6 +488,47 @@ fn check_descriptors(bytes: &[u8]) -> bool {
         }
         assert_eq!(tx.used_index(), used);
         assert_eq!(tx.is_quarantined(), quarantined);
+    }
+    true
+}
+
+fn check_dhcp(bytes: &[u8]) -> bool {
+    let offer = check_dhcp_type(bytes, 2);
+    let ack = check_dhcp_type(bytes, 5);
+    assert!(!(offer && ack));
+    offer || ack
+}
+
+fn check_dhcp_type(bytes: &[u8], expected_type: u8) -> bool {
+    use kernel::dhcp;
+    let before = bytes.to_vec();
+    let result = dhcp::parse(bytes, 0x47454e53, expected_type);
+    assert_eq!(bytes, before);
+    assert_eq!(dhcp::parse(bytes, 0x47454e53, expected_type), result);
+    let Some(config) = result else {
+        return false;
+    };
+    assert!(bytes.len() <= dhcp::MAX_PAYLOAD);
+    assert_eq!(&bytes[..3], &[2, 1, 6]);
+    assert_eq!(config.address, bytes[16..20]);
+    for address in [config.address, config.gateway, config.dns, config.server] {
+        assert_ne!(address, [0; 4]);
+    }
+    assert!(dhcp::parse(bytes, 0x47454e52, expected_type).is_none());
+    assert!(dhcp::parse(bytes, 0x47454e53, if expected_type == 2 { 5 } else { 2 }).is_none());
+    // Removing the END and all following padding must reject the same options.
+    let mut cursor = 240;
+    loop {
+        let kind = bytes[cursor];
+        if kind == 255 {
+            assert!(dhcp::parse(&bytes[..cursor], 0x47454e53, expected_type).is_none());
+            break;
+        }
+        cursor += if kind == 0 {
+            1
+        } else {
+            2 + usize::from(bytes[cursor + 1])
+        };
     }
     true
 }
