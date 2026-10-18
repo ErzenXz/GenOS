@@ -62,7 +62,8 @@ Command parsing admits at most 80 printable ASCII bytes and 16 words. Spaces
 separate words outside quotes. Single quotes preserve their contents literally;
 double quotes and unquoted text let a backslash escape the next byte. Adjacent
 quoted/unquoted fragments form one word. Empty quoted arguments are preserved;
-`echo ""` prints an empty line, while `write` still requires nonempty text.
+`echo ""` produces no text (the console rejects zero-length writes), while
+`write` still requires nonempty text.
 There is no variable, wildcard or command expansion. Echo/write preserve spaces
 between text words. An unmatched quote or trailing backslash rejects the entire
 line before dispatch; word-budget exhaustion likewise leaves files/jobs unchanged.
