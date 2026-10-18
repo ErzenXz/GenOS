@@ -2303,3 +2303,56 @@ match; unrelated baseline entries remain unchanged. F3.1/F3.2 stay partial: user
 shared mappings, dynamic-driver adoption and hardware quiescence, raw-reference
 auditing and SMP retirement remain open. This evidence commit changes only docs;
 the executable source is the tested implementation commit above.
+
+
+## October 19 phase-local XSTATE qualification (F1.2 partial)
+
+Clean source `a115bd98d688f747020aa0787dc7cec9ead9dbea`, based on `2baff7e`,
+strengthens the existing bounded FXSAVE64 policy's validation. It changes no
+enabled CPU component, native ABI or storage format. Rollback uses the matched
+older kernel/userspace bundle; no migration is required.
+
+The earlier fixture did not require a PIT preemption with its distinct MMX
+values live, and an absolute timer total could satisfy the pending-x87 wait
+before that phase began. The new fixture measures new timer increments within
+each phase: at least two for x87, two for MMX and one with pending x87 state.
+Both payload phases cross direct and yielding syscalls. Each round now includes
+a #UD peer with MMX values live, a pending-x87 #MF peer and a normal exit.
+All snapshots, final captures, reused initial state and frame/process cleanup
+must match before success. The memory variant sweeps allocation budgets through
+three-peer construction, including failure after zero, one and two built peers.
+
+Executed locally with Rust 1.97.0, QEMU 11.1.2 and matching
+`genos-q35-tcg-v4` preflight:
+
+- `cargo test -p kernel --lib xstate`: 5 passed.
+- `cargo test -p xtask`: 47 passed, including absent, duplicate, reordered and
+  forged phase evidence and rejection of the old fourteen-preemption minimum.
+- CPU-feature and exception Python harness regressions: 8 and 10 passed.
+- Formatting, the validation/memory kernel build, strict kernel-binary Clippy
+  and Markdown link checks passed.
+- `cargo xtask test-memory`: passed on the clean commit. The manifest is
+  `build/validation-evidence/1792365099293762000/serial-memory/manifest.txt`;
+  its serial log records 26 preemptions, four expected faults across two rounds,
+  all six fresh images and `USER_XSTATE_ROLLBACK_OK partial=0,1,2 reclaimed=true`.
+- `cargo xtask test`: passed on the same clean commit, including host tests,
+  storage/network/serial phases, standalone SDK, memory rollback, all six
+  protection probes and normal debug/release boots. Output is retained in
+  `build/f1.2-full-test.log` (SHA-256
+  `593fd38cdd452240647e5667e85f73b8409d802d7c07c83b9e0d143fd5389c24`).
+  `build/f1.2-evidence-index.txt` lists the independent phase manifests.
+  The full-suite memory manifest is
+  `build/validation-evidence/1792365336715128000/serial-memory/manifest.txt`.
+
+Unsafe/assembly review covered the Ring 3 counter scratch registers, bounded
+private-data offsets and #UD branch, and unconditional reclamation with failure
+injection disabled before cleanup. No new unsafe site was added. Changed-file
+lexical inventory records are reconciled; the repository-wide checker still
+reports unrelated source drift already present at `2baff7e`, including network,
+storage and console sources. Those records were left unchanged in this slice.
+
+F1.2 remains partial. This is a reference-VM test of the enabled legacy state,
+not exhaustive FP/status/flag interaction coverage, an actual #XM qualification
+on this TCG version, broader CPU/firmware admission, nonzero TLS/debug APIs, SMP
+or physical-hardware qualification. The previously retained #XM failures and
+separate KVM evidence remain historical results; this run does not replace them.

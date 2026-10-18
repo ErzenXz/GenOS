@@ -578,6 +578,7 @@ fn test_memory() -> Result<(), String> {
                 "IRQ_CRITICAL_SECTION_READY nested=preserved outer=restored",
                 "NATIVE_IMAGE_PREFLIGHT_OK malformed=1 allocation_budget=0 invalid_layout=true valid_oom=true frames_unchanged=true",
                 "MEMORY_ROLLBACK_READY allocation_points=10 leaked_frames=0",
+                "USER_XSTATE_ROLLBACK_OK partial=0,1,2 reclaimed=true",
                 "USER_SHELL_READY",
                 "GENOS_READY",
             ],

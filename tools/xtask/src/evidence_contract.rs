@@ -504,6 +504,7 @@ impl<'a> Contract<'a> {
             "IRQ_CRITICAL_SECTION_READY nested=preserved outer=restored",
             "NATIVE_IMAGE_PREFLIGHT_OK malformed=1 allocation_budget=0 invalid_layout=true valid_oom=true frames_unchanged=true",
             "MEMORY_ROLLBACK_READY allocation_points=10 leaked_frames=0",
+            "USER_XSTATE_ROLLBACK_OK partial=0,1,2 reclaimed=true",
         ], &required, &positions)?;
         if self.network {
             for chain in [
@@ -875,6 +876,7 @@ mod tests {
             "IRQ_CRITICAL_SECTION_READY nested=preserved outer=restored",
             "NATIVE_IMAGE_PREFLIGHT_OK malformed=1 allocation_budget=0 invalid_layout=true valid_oom=true frames_unchanged=true",
             "MEMORY_ROLLBACK_READY allocation_points=10 leaked_frames=0",
+            "USER_XSTATE_ROLLBACK_OK partial=0,1,2 reclaimed=true",
         ];
         let log = VALIDATION.replace(
             "USERMODE_READY\n",
