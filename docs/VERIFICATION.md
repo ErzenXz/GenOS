@@ -2198,3 +2198,39 @@ suite and the new timer/coverage jobs. The live success audit reports
 `required=83 executed=83 failed=0`, retained under
 `build/ci-policy-evidence/0da9e7c-clock-coverage-green/`. The subsequent
 documentation head still requires its own checks before integration.
+
+## October 18 QEMU candidate refresh
+
+The `genos-q35-tcg-v4` candidate changes only the QEMU pin to the installed
+`QEMU emulator version 11.1.2`. The Homebrew receipt identifies `homebrew/core`,
+stable 11.1.2, an arm64 bottle poured by Homebrew `7.0.7-25-g47b6582`. The
+resolved firmware is `/opt/homebrew/Cellar/qemu/11.1.2/share/qemu/edk2-x86_64-code.fd`;
+its freshly computed SHA-256 remains
+`33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a`.
+Rust reports 1.97.0 (`2d8144b7880597b6e6d3dfd63a9a9efae3f533d3`),
+host `aarch64-apple-darwin`, LLVM 22.1.6. Machine/CPU availability, complete
+tool output, installed binary/firmware/receipt hashes and the package receipt
+are retained under `build/qemu-repin/`. All other profile fields are unchanged.
+The old profile preflight rejects exactly `qemu_version`, retained in
+`old-reference-check.log`; historical evidence is not relabeled.
+
+Only QEMU 11.1.2 is installed, so the upgrade procedure's same-source old/new
+execution comparison remains open. Independent host/reviewer reproduction,
+roadmap qualification workloads and candidate promotion also remain open.
+This maintenance update does not advance the Experimental release level or
+claim that the known TCG CPU-semantic limitations have been repaired.
+
+Local targeted checks passed: six Python reference-profile tests, four Rust
+reference-profile tests (`cargo test -p xtask reference_vm --offline --locked`),
+and `cargo xtask reference-check`, which reports v4 with
+`reference_environment_match=true`. The Python version-mismatch regression now
+derives its invalid version from the profile so future pin updates cannot turn
+its mutation into a no-op.
+
+The previous commit attempt was blocked by the execution environment: Git could not create
+`/Users/erzen/Projects/GenOS/.git/worktrees/00-repin-qemu/index.lock`
+(`Operation not permitted`). That run created no commit and did not start
+`cargo xtask test`. The metadata permission is now restored; the six Python tests,
+four targeted Rust tests and matching reference preflight passed again before
+committing this refresh. Full-suite results will be recorded against the resulting
+clean commit; targeted checks alone do not qualify this candidate.

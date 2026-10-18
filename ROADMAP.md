@@ -146,7 +146,7 @@ must not deepen a known ownership or isolation violation.
   reviewed tree. The frozen TCG failures are retained separately; independent
   reference acquisition/reproduction remains F0.5.
 - [x] **F0.2:** pin/reference the compiler, QEMU machine/CPU, firmware hash, disk/device layout and test network; define the supported feature matrix and upgrade procedure.
-  [REFERENCE_VM.md](docs/REFERENCE_VM.md) records the `genos-q35-tcg-v3` values, admitted/excluded feature matrix, artifact identity and profile-upgrade procedure. `reference-check` rejects wrong compiler/QEMU/firmware identities. Independent artifact acquisition and reviewer reproduction remain F0.5; this item does not qualify other hosts or devices.
+  [REFERENCE_VM.md](docs/REFERENCE_VM.md) records the `genos-q35-tcg-v4` values, admitted/excluded feature matrix, artifact identity and profile-upgrade procedure. `reference-check` rejects wrong compiler/QEMU/firmware identities. Independent artifact acquisition and reviewer reproduction remain F0.5; this item does not qualify other hosts or devices.
 - [x] **F0.3:** verify all required CI lanes actually run independently and are required by repository/release policy. A warning in one lane must not hide results from the others.
   All seventy-six prior named GitHub Actions checks completed independently on `ae586e1`:
   72 passed and four failed, with no hidden/skipped/cancelled lanes. `main`

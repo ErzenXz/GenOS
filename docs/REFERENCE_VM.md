@@ -1,7 +1,7 @@
 # Versioned reference VM
 
 [`tools/reference-vm.conf`](../tools/reference-vm.conf) defines the candidate
-`genos-q35-tcg-v3` environment. All xtask boot commands and the standalone
+`genos-q35-tcg-v4` environment. All xtask boot commands and the standalone
 exception/BSP harnesses consume its machine, CPU, accelerator, memory and topology
 settings. A pinned environment makes results comparable; it does not make GenOS
 stable or establish that all roadmap qualification workloads have passed.
@@ -9,7 +9,7 @@ stable or establish that all roadmap qualification workloads have passed.
 | Component | Frozen value |
 | --- | --- |
 | Compiler | Rust 1.97.0; complete `rustc -Vv` retained in evidence |
-| QEMU reference version | 11.1.1 |
+| QEMU reference version | 11.1.2 |
 | Machine | `pc-q35-8.2` (versioned machine contract, without the rolling `q35` alias) |
 | CPU | `qemu64-v1,smep=on,smap=on` |
 | Execution | TCG, one emulation thread; 512 MiB; one socket/core/thread |
@@ -27,13 +27,13 @@ the hashed source image or inherit a previous run's firmware state. The data
 volume keeps its separate persistence behavior. Profile v2 supersedes v1's
 implicit boot-device ordering and writable boot image.
 
-The firmware digest identifies the EDK2 image supplied by the local QEMU 11.1.1
+The firmware digest identifies the EDK2 image supplied by the local QEMU 11.1.2
 installation at `/opt/homebrew/share/qemu/edk2-x86_64-code.fd`. The path is not the
 identity and is not portable. Obtain the same firmware through a trusted QEMU
 package/source, retain its origin alongside release artifacts, and select it with
 `GENOS_OVMF_CODE=/path/to/firmware.fd`. The repository does not redistribute that
 binary or attest to its supply chain.
-The demonstrated macOS host has Homebrew `qemu 11.1.1`; `rust-toolchain.toml`
+The demonstrated macOS host has Homebrew `qemu 11.1.2`; `rust-toolchain.toml`
 requests Rust 1.97.0 and both freestanding x86_64 targets. A reproducer must
 record its own package/source receipt, complete `rustc -Vv`, exact QEMU version
 line and firmware digest. A matching path or package name alone is insufficient.
@@ -57,6 +57,12 @@ target forbids compiler-generated SIMD in kernel code. More CPUs, ISA features,
 accelerators, physical devices and firmware variants need separate qualification.
 The four-vCPU BSP fixture changes only topology and still requires one admitted
 kernel CPU; it is a rejection/admission test, not SMP support.
+
+Profile v4 updates only the QEMU version from 11.1.1 to 11.1.2; the installed
+firmware digest and all machine, CPU, topology, device and network settings remain
+unchanged. See the [upgrade evidence](VERIFICATION.md#october-18-qemu-candidate-refresh)
+for local verification and outstanding comparison/qualification limits. Historical
+v3 results retain their original profile identity.
 
 ## Hardware CPU qualification variant
 
@@ -155,7 +161,7 @@ plus their exact source patch and individual build/serial/QEMU log hashes.
 The existing Linux workflow uses distribution tools and remains a developer
 portability lane until its exact tool and firmware artifacts are pinned and its
 reference workloads run. The versioned 8.2 machine is intentionally available on
-those older hosts as well as QEMU 11.1.1; it does not disguise a version mismatch.
+those older hosts as well as QEMU 11.1.2; it does not disguise a version mismatch.
 
 
 Storage-validation phases allow 60 seconds including firmware startup, matching
