@@ -4668,9 +4668,13 @@ impl ProcessManager {
                 && managed.sockets.transport_request_active(
                     socket_owner(managed),
                     request.handle,
-                    request.protocol,
-                    request.request_id,
-                    request.data.len(),
+                    kernel::socket::TransportRequest {
+                        protocol: request.protocol,
+                        request_id: request.request_id,
+                        target: request.target,
+                        port: request.port,
+                        data: request.data.as_slice(),
+                    },
                 )
         })
     }

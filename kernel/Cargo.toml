@@ -18,6 +18,8 @@ path = "src/lib.rs"
 
 [dependencies]
 genos_abi.workspace = true
+chacha20 = { version = "=0.10.2", default-features = false, features = ["rng", "zeroize"] }
+zeroize = { version = "=1.9.1", default-features = false }
 
 [features]
 default = []

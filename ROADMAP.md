@@ -467,10 +467,12 @@ not evidence of Internet or TLS connectivity.
 
 ## Stage 6 — Security, identity, and trusted distribution
 
-**Status: planned beyond current capability/protection foundations. Required before corresponding hardened, sensitive-data or network claims.**
+**Status: partial SEC1/SEC2 slice; other gates planned beyond current capability/protection foundations. Required before corresponding hardened, sensitive-data or network claims.**
 
 - [ ] **SEC1:** define attacker/firmware/device/CPU assumptions; audit cross-process, filesystem, service and network authority. Native spawn should grant only explicit capabilities.
+  Partial: [threat model and bounded source audit](docs/SECURITY.md) document those boundaries; deferred socket requests bind the exact peer/port/payload with negative and cleanup tests. Ambient file opens, socket creation and endpoint discovery remain; explicit spawn/delegation and broader hostile-workload review are open.
 - [ ] **SEC2:** provide cryptographic entropy/reseed policy, local user/service/session identity where supported, permissions, attenuated delegation, sandbox profiles and resource limits.
+  Partial: CPU-seeded, bounded RustCrypto ChaCha20 entropy and [seeding/reseed policy](docs/SECURITY.md#cpu-seeded-cryptographic-entropy) implement unavailable-source, retry/health failure and quota cleanup tests. User/service/session identity, permission/delegation/sandbox policy, crypto consumer migration and physical-source qualification remain open.
 - [ ] **SEC3:** integrate maintained reviewed TLS 1.3/crypto in userspace after streams, entropy, trust and time exist. Test hostname/path/signature/expiry failures; no plaintext downgrade for credentials, updates or personal data.
 - [ ] **SEC4:** define trust-root provisioning, versions/expiry, key rotation/revocation, target compatibility and persistent anti-rollback state. Evaluate a maintained TUF implementation; signatures alone do not establish an update system.
 - [ ] **SEC5:** separate download, verification, installation, activation and boot-health confirmation; test interruption at each step and retain an authorized recovery path. A/B images are a candidate, not a mandated layout.
