@@ -19,7 +19,7 @@ The executable is `target/x86_64-unknown-none/release/genos-app`. All dependenci
 
 ## Current application contract
 
-- ABI 18 and image layout 2; startup checks the running kernel ABI and exits with status 78 on a mismatch. There is no promise that a different ABI version will accept this executable.
+- ABI 19 and image layout 2; startup checks the running kernel ABI and exits with status 78 on a mismatch. There is no promise that a different ABI version will accept this executable.
 - A fixed 4 KiB executable page and 4 KiB writable data page for this small template, with linker assertions. The kernel supplies a separate guarded stack and validates W^X and every mapped page.
 - `UserProcessHeader` occupies the first 16 bytes of the writable page. Its fields belong to the kernel.
 - No allocator, C library, dynamic linker, POSIX compatibility, package installation, or automatic network authority is provided by this template.

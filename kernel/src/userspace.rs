@@ -40,7 +40,7 @@ use kernel::{
 use crate::{arch, memory, network, paging};
 pub use kernel::path_policy::is_user_writable_path;
 use kernel::path_policy::{
-    is_user_writable_directory, join_child_path, paths_equal, valid_absolute_path, valid_name,
+    is_user_writable_directory, join_child_path, paths_equal, valid_name, DirectoryScope,
 };
 
 pub const SYSCALL_VECTOR: usize = 0x80;
@@ -121,6 +121,11 @@ enum ProcessEvent {
     WaitChild(u8),
     ReadFile {
         path: FixedText,
+        address: u64,
+        capacity: u64,
+    },
+    SetWorkingDirectory(u64),
+    WorkingDirectory {
         address: u64,
         capacity: u64,
     },
@@ -556,9 +561,27 @@ pub enum DirectoryReadResult {
     Unavailable,
 }
 
+/// A copy of kernel-owned directory authority accompanies the original input
+/// until the VFS has checked every traversal component.
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub struct Navigation {
+    scope: DirectoryScope,
+    input: FixedText,
+}
+
+impl Navigation {
+    pub fn admits(&self, vfs: &RamVfs, expected: FixedText) -> bool {
+        self.scope.resolve(self.input.as_str(), |path| {
+            vfs.find(path)
+                .is_some_and(|node| node.kind() == NodeKind::Directory)
+        }) == Some(expected)
+    }
+}
+
 #[derive(Clone, Copy)]
 pub struct FileOpenRequest {
     pub request_id: u64,
+    pub navigation: Navigation,
     pub owner_slot: u8,
     pub owner_instance: u64,
     pub task_id: u32,
@@ -576,6 +599,7 @@ pub struct FileOpenInfo {
 #[derive(Clone, Copy)]
 pub struct FileReadRequest {
     pub request_id: u64,
+    pub navigation: Option<Navigation>,
     pub owner_slot: u8,
     pub owner_instance: u64,
     pub task_id: u32,
@@ -665,6 +689,7 @@ struct ManagedProcess {
     blocked_on: BlockReason,
     request_ids: RequestSequence,
     handles: HandleTable<HANDLE_TABLE_CAPACITY>,
+    directory_scope: DirectoryScope,
     file_handles: [Option<FileCapability>; FILE_HANDLE_CAPACITY],
     file_snapshots: FileSnapshots<FILE_HANDLE_CAPACITY>,
     next_file_generation: u64,
@@ -727,6 +752,7 @@ struct PendingProcessLaunch {
 
 #[derive(Clone, Copy)]
 struct PendingFileRead {
+    navigation: Option<Navigation>,
     request_id: u64,
     handle: u64,
     path: FixedText,
@@ -737,6 +763,7 @@ struct PendingFileRead {
 
 #[derive(Clone, Copy, Eq, PartialEq)]
 struct PendingFileOpen {
+    navigation: Navigation,
     request_id: u64,
     path: FixedText,
     rights: u64,
@@ -868,6 +895,7 @@ impl ManagedProcess {
             blocked_on: BlockReason::None,
             request_ids: RequestSequence::new(),
             handles,
+            directory_scope: DirectoryScope::new(FixedText::from_str("/")).expect("valid root"),
             file_handles: [None; FILE_HANDLE_CAPACITY],
             file_snapshots: FileSnapshots::new(),
             next_file_generation: 1,
@@ -1755,6 +1783,12 @@ impl ProcessManager {
                         .block_file_read(index, path, address, capacity)
                         .map(UserVfsRequest::Read);
                 }
+                ProcessEvent::SetWorkingDirectory(handle) => {
+                    self.complete_set_working_directory(index, handle);
+                }
+                ProcessEvent::WorkingDirectory { address, capacity } => {
+                    self.complete_working_directory(index, address, capacity);
+                }
                 ProcessEvent::ReadDirectory {
                     handle,
                     cursor,
@@ -2526,8 +2560,10 @@ impl ProcessManager {
                 return None;
             };
             let owner_key = self.slots[owner_index].as_ref()?.key;
-            self.slots[child_slot] =
-                Some(ManagedProcess::new(key, task_id, Some(owner_key), process));
+            let scope = self.slots[owner_index].as_ref()?.directory_scope;
+            let mut child = ManagedProcess::new(key, task_id, Some(owner_key), process);
+            child.directory_scope = scope;
+            self.slots[child_slot] = Some(child);
             DYNAMIC_PROCESSES.fetch_add(1, Ordering::AcqRel);
             Some((pid, handle))
         });
@@ -3576,6 +3612,34 @@ impl ProcessManager {
         }
     }
 
+    fn complete_set_working_directory(&mut self, index: usize, handle: u64) {
+        let managed = self.slots[index].as_mut().expect("selected process exists");
+        let path = managed
+            .file_handle(handle, USER_FILE_RIGHT_READ)
+            .filter(|capability| capability.kind == USER_FILE_KIND_DIRECTORY)
+            .map(|capability| capability.path);
+        let accepted = path.is_some_and(|path| managed.directory_scope.set_current(path));
+        managed.process.context.rax = if accepted {
+            0
+        } else {
+            syscall::error_code(syscall::SyscallError::InvalidArgument)
+        };
+        managed.state = ManagedState::Ready;
+    }
+
+    fn complete_working_directory(&mut self, index: usize, address: u64, capacity: u64) {
+        let managed = self.slots[index].as_mut().expect("selected process exists");
+        let path = managed.directory_scope.current();
+        managed.process.context.rax = if capacity >= path.len() as u64
+            && copy_to_user_data(&managed.process, address, path.as_str().as_bytes())
+        {
+            path.len() as u64
+        } else {
+            syscall::error_code(syscall::SyscallError::InvalidArgument)
+        };
+        managed.state = ManagedState::Ready;
+    }
+
     fn block_file_open(
         &mut self,
         index: usize,
@@ -3583,6 +3647,16 @@ impl ProcessManager {
         rights: u64,
     ) -> Option<FileOpenRequest> {
         let managed = self.slots[index].as_mut().expect("selected process exists");
+        let navigation = Navigation {
+            scope: managed.directory_scope,
+            input: path,
+        };
+        let Some(path) = managed.directory_scope.resolve(path.as_str(), |_| true) else {
+            managed.process.context.rax =
+                syscall::error_code(syscall::SyscallError::InvalidArgument);
+            managed.state = ManagedState::Ready;
+            return None;
+        };
         let writable = rights & USER_FILE_RIGHT_WRITE != 0;
         let manageable = rights & USER_FILE_RIGHT_MANAGE != 0;
         if rights == 0
@@ -3610,6 +3684,7 @@ impl ProcessManager {
         managed.state = ManagedState::Waiting;
         managed.blocked_on = BlockReason::FileOpen;
         managed.pending_file_open = Some(PendingFileOpen {
+            navigation,
             request_id,
             path,
             rights,
@@ -3622,6 +3697,7 @@ impl ProcessManager {
         crate::serial::trace::print_u64(rights);
         crate::serial::trace::println("");
         Some(FileOpenRequest {
+            navigation,
             request_id,
             owner_slot: managed.key.slot,
             owner_instance: managed.key.incarnation,
@@ -3674,6 +3750,7 @@ impl ProcessManager {
             || managed.process.completed
             || managed.pending_file_open
                 != Some(PendingFileOpen {
+                    navigation: request.navigation,
                     request_id: request.request_id,
                     path: request.path,
                     rights: request.rights,
@@ -3743,6 +3820,7 @@ impl ProcessManager {
         managed.state = ManagedState::Waiting;
         managed.blocked_on = BlockReason::FileRead;
         managed.pending_file_read = Some(PendingFileRead {
+            navigation: None,
             request_id,
             handle,
             path: capability.path,
@@ -3758,6 +3836,7 @@ impl ProcessManager {
         crate::serial::trace::print_u64(capability.offset);
         crate::serial::trace::println("");
         Some(FileReadRequest {
+            navigation: None,
             request_id,
             owner_slot: managed.key.slot,
             owner_instance: managed.key.incarnation,
@@ -4073,6 +4152,16 @@ impl ProcessManager {
         capacity: u64,
     ) -> Option<FileReadRequest> {
         let managed = self.slots[index].as_mut().expect("selected process exists");
+        let navigation = Navigation {
+            scope: managed.directory_scope,
+            input: path,
+        };
+        let Some(path) = managed.directory_scope.resolve(path.as_str(), |_| true) else {
+            managed.process.context.rax =
+                syscall::error_code(syscall::SyscallError::InvalidArgument);
+            managed.state = ManagedState::Ready;
+            return None;
+        };
         let Some(request_id) = managed.allocate_request_id() else {
             managed.process.context.rax = syscall::error_code(syscall::SyscallError::Unavailable);
             managed.state = ManagedState::Ready;
@@ -4081,6 +4170,7 @@ impl ProcessManager {
         managed.state = ManagedState::Waiting;
         managed.blocked_on = BlockReason::FileRead;
         managed.pending_file_read = Some(PendingFileRead {
+            navigation: Some(navigation),
             request_id,
             handle: 0,
             path,
@@ -4096,6 +4186,7 @@ impl ProcessManager {
         crate::serial::trace::print_u64(capacity);
         crate::serial::trace::println("");
         Some(FileReadRequest {
+            navigation: Some(navigation),
             request_id,
             owner_slot: managed.key.slot,
             owner_instance: managed.key.incarnation,
@@ -4134,7 +4225,8 @@ impl ProcessManager {
             .pending_file_read
             .as_ref()
             .ok_or(LaunchError::InvalidResult)?;
-        if pending.request_id != request.request_id
+        if pending.navigation != request.navigation
+            || pending.request_id != request.request_id
             || pending.path != request.path
             || pending.handle != request.handle
             || pending.offset != request.offset
@@ -4458,7 +4550,8 @@ impl ProcessManager {
                         && managed.process.pid == request.pid
                         && managed.blocked_on == BlockReason::FileOpen
                         && managed.pending_file_open.is_some_and(|pending| {
-                            pending.request_id == request.request_id
+                            pending.navigation == request.navigation
+                                && pending.request_id == request.request_id
                                 && pending.path == request.path
                                 && pending.rights == request.rights
                         })
@@ -4470,7 +4563,8 @@ impl ProcessManager {
                         && managed.process.pid == request.pid
                         && managed.blocked_on == BlockReason::FileRead
                         && managed.pending_file_read.is_some_and(|pending| {
-                            pending.request_id == request.request_id
+                            pending.navigation == request.navigation
+                                && pending.request_id == request.request_id
                                 && pending.handle == request.handle
                                 && pending.path == request.path
                                 && pending.offset == request.offset
@@ -4956,6 +5050,8 @@ pub fn run_probe(elf_bytes: &'static [u8]) {
                 ProcessEvent::Sleep(_)
                 | ProcessEvent::WaitChild(_)
                 | ProcessEvent::ReadFile { .. }
+                | ProcessEvent::SetWorkingDirectory(_)
+                | ProcessEvent::WorkingDirectory { .. }
                 | ProcessEvent::ReadDirectory { .. }
                 | ProcessEvent::OpenFile { .. }
                 | ProcessEvent::ReadHandle { .. }
@@ -5273,7 +5369,253 @@ impl OutputLatch {
     }
 }
 
+/// Exercise the production capability lookup and copy-out paths before the
+/// ordinary lifecycle gate records its baseline counters.
+fn run_directory_scope_probe(vfs: &RamVfs) {
+    let active_before = active_process_count();
+    let mut manager = ProcessManager::new();
+    let task = 0x10f0;
+    manager
+        .spawn_shell(task)
+        .unwrap_or_else(|_| fail("USER_CWD_SPAWN_FAILED"));
+    let index = manager.slots.iter().position(Option::is_some).unwrap();
+    let directory = {
+        let owner = manager.slots[index].as_mut().unwrap();
+        owner
+            .allocate_file_handle(
+                FixedText::from_str("/USER"),
+                FileOpenInfo {
+                    size: 0,
+                    kind: USER_FILE_KIND_DIRECTORY,
+                },
+                USER_FILE_RIGHT_READ,
+                None,
+            )
+            .unwrap_or_else(|| fail("USER_CWD_DIRECTORY_FAILED"))
+    };
+    manager.complete_set_working_directory(index, directory ^ 1);
+    if manager.slots[index]
+        .as_ref()
+        .unwrap()
+        .directory_scope
+        .current()
+        .as_str()
+        != "/"
+    {
+        fail("USER_CWD_FORGERY_ACCEPTED");
+    }
+    manager.complete_set_working_directory(index, directory);
+    let buffer = paging::USER_DATA + 0x300;
+    {
+        let owner = manager.slots[index].as_ref().unwrap();
+        if owner.process.context.rax != 0 || !copy_to_user_data(&owner.process, buffer, b"sentinel")
+        {
+            fail("USER_CWD_ADOPTION_FAILED");
+        }
+    }
+    manager.complete_working_directory(index, buffer, 4);
+    {
+        let owner = manager.slots[index].as_ref().unwrap();
+        if owner.process.context.rax != syscall::error_code(syscall::SyscallError::InvalidArgument)
+            || copy_user_text(&owner.process, buffer, 8)
+                .is_none_or(|text| text.as_str() != "sentinel")
+        {
+            fail("USER_CWD_SHORT_COPY_CHANGED_DATA");
+        }
+    }
+    manager.complete_working_directory(index, paging::USER_STACK_GUARD, USER_PATH_MAX as u64);
+    if manager.slots[index].as_ref().unwrap().process.context.rax
+        != syscall::error_code(syscall::SyscallError::InvalidArgument)
+    {
+        fail("USER_CWD_UNMAPPED_COPY_ACCEPTED");
+    }
+    manager.complete_working_directory(index, buffer, USER_PATH_MAX as u64);
+    {
+        let owner = manager.slots[index].as_ref().unwrap();
+        if owner.process.context.rax != 5
+            || copy_user_text(&owner.process, buffer, 5).is_none_or(|text| text.as_str() != "/USER")
+        {
+            fail("USER_CWD_COPY_FAILED");
+        }
+    }
+    let regular = {
+        let owner = manager.slots[index].as_mut().unwrap();
+        if !owner.close_file_handle(directory) {
+            fail("USER_CWD_CLOSE_FAILED");
+        }
+        owner
+            .allocate_file_handle(
+                FixedText::from_str("/USER/FILE"),
+                FileOpenInfo {
+                    size: 0,
+                    kind: USER_FILE_KIND_REGULAR,
+                },
+                USER_FILE_RIGHT_READ,
+                None,
+            )
+            .unwrap()
+    };
+    let no_read = manager.slots[index]
+        .as_mut()
+        .unwrap()
+        .allocate_file_handle(
+            FixedText::from_str("/USER"),
+            FileOpenInfo {
+                size: 0,
+                kind: USER_FILE_KIND_DIRECTORY,
+            },
+            USER_FILE_RIGHT_MANAGE,
+            None,
+        )
+        .unwrap();
+    for invalid in [
+        directory,
+        regular,
+        no_read,
+        manager.slots[index]
+            .as_ref()
+            .unwrap()
+            .process
+            .console_handle,
+    ] {
+        manager.complete_set_working_directory(index, invalid);
+        let owner = manager.slots[index].as_ref().unwrap();
+        if owner.process.context.rax != syscall::error_code(syscall::SyscallError::InvalidArgument)
+            || owner.directory_scope.current().as_str() != "/USER"
+        {
+            fail("USER_CWD_INVALID_HANDLE_ACCEPTED");
+        }
+    }
+    {
+        let owner = manager.slots[index].as_mut().unwrap();
+        for _ in 2..FILE_HANDLE_CAPACITY {
+            if owner
+                .allocate_file_handle(
+                    FixedText::from_str("/USER"),
+                    FileOpenInfo {
+                        size: 0,
+                        kind: USER_FILE_KIND_DIRECTORY,
+                    },
+                    USER_FILE_RIGHT_READ,
+                    None,
+                )
+                .is_none()
+            {
+                fail("USER_CWD_RETAINED_HANDLE_SLOT");
+            }
+        }
+        if owner
+            .allocate_file_handle(
+                FixedText::from_str("/USER"),
+                FileOpenInfo {
+                    size: 0,
+                    kind: USER_FILE_KIND_DIRECTORY,
+                },
+                USER_FILE_RIGHT_READ,
+                None,
+            )
+            .is_some()
+        {
+            fail("USER_CWD_HANDLE_LIMIT_BYPASSED");
+        }
+    }
+    let scope = manager.slots[index].as_ref().unwrap().directory_scope;
+    for input in ["/USER/MISSING/../NOTE.TXT", "/MEMORY.STATUS/../NOTE.TXT"] {
+        let path = scope.resolve(input, |_| true).unwrap();
+        if (Navigation {
+            scope,
+            input: FixedText::from_str(input),
+        })
+        .admits(vfs, path)
+        {
+            fail("USER_CWD_VFS_TRAVERSAL_BYPASSED");
+        }
+    }
+    if !(Navigation {
+        scope,
+        input: FixedText::from_str("."),
+    })
+    .admits(vfs, FixedText::from_str("/USER"))
+    {
+        fail("USER_CWD_VFS_VALID_PATH_DENIED");
+    }
+    let open = manager
+        .block_file_open(index, FixedText::from_str("."), USER_FILE_RIGHT_READ)
+        .unwrap();
+    let mut forged_open = open;
+    forged_open.navigation.input = FixedText::from_str("/USER");
+    if manager.vfs_request_active(UserVfsRequest::Open(forged_open))
+        || manager.complete_file_open(forged_open, None).is_ok()
+        || !manager.vfs_request_active(UserVfsRequest::Open(open))
+    {
+        fail("USER_CWD_OPEN_NAVIGATION_IDENTITY_BYPASSED");
+    }
+    manager.complete_file_open(open, None).unwrap();
+    let read = manager
+        .block_file_read(index, FixedText::from_str("FILE"), buffer, 8)
+        .unwrap();
+    let mut forged_read = read;
+    forged_read.navigation = None;
+    if manager.vfs_request_active(UserVfsRequest::Read(forged_read))
+        || manager.complete_file_read(forged_read, None).is_ok()
+        || !manager.vfs_request_active(UserVfsRequest::Read(read))
+    {
+        fail("USER_CWD_READ_NAVIGATION_IDENTITY_BYPASSED");
+    }
+    manager.complete_file_read(read, None).unwrap();
+    let supervisor = manager.slots[index]
+        .as_ref()
+        .unwrap()
+        .process
+        .lifecycle_handle;
+    let launch = manager
+        .block_process_launch(
+            index,
+            supervisor,
+            USER_PROCESS_IMAGE_INIT,
+            USER_PROCESS_MODE_HOLD,
+        )
+        .unwrap();
+    manager
+        .complete_process_launch(launch, Some(task + 1))
+        .unwrap_or_else(|_| fail("USER_CWD_CHILD_FAILED"));
+    if manager
+        .slots
+        .iter()
+        .flatten()
+        .filter(|owner| owner.directory_scope.current().as_str() == "/USER")
+        .count()
+        != 2
+    {
+        fail("USER_CWD_INHERITANCE_FAILED");
+    }
+    manager
+        .kill(task)
+        .unwrap_or_else(|_| fail("USER_CWD_CLEANUP_FAILED"));
+    manager
+        .wait(task)
+        .unwrap_or_else(|_| fail("USER_CWD_REAP_FAILED"));
+    if manager.slots.iter().any(Option::is_some) || active_process_count() != active_before {
+        fail("USER_CWD_CLEANUP_LEAKED");
+    }
+    manager
+        .spawn_shell(task + 2)
+        .unwrap_or_else(|_| fail("USER_CWD_REPLACEMENT_FAILED"));
+    let index = manager.slots.iter().position(Option::is_some).unwrap();
+    manager.complete_set_working_directory(index, directory);
+    let replacement = manager.slots[index].as_ref().unwrap();
+    if replacement.process.context.rax
+        != syscall::error_code(syscall::SyscallError::InvalidArgument)
+        || replacement.directory_scope.current().as_str() != "/"
+    {
+        fail("USER_CWD_TEARDOWN_RETAINED_AUTHORITY");
+    }
+    manager.kill(task + 2).unwrap();
+    manager.wait(task + 2).unwrap();
+}
+
 pub fn run_lifecycle_probe(vfs: &mut RamVfs) {
+    run_directory_scope_probe(vfs);
     /// Upper bound on the polls a single-process stage spends waiting for its
     /// next observation, so an extra preemption cannot strand the stage.
     const PROBE_POLL_BUDGET: usize = 8;
@@ -6670,6 +7012,29 @@ fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProcess) -> u64 {
             }
             0
         }
+        Ok(SyscallAction::SetWorkingDirectory { handle }) => {
+            frame.rax = 0;
+            process.context = *frame;
+            process.event = ProcessEvent::SetWorkingDirectory(handle);
+            1
+        }
+        Ok(SyscallAction::WorkingDirectory {
+            output_address,
+            output_capacity,
+        }) => {
+            if valid_user_data_buffer(process, output_address, output_capacity) {
+                frame.rax = 0;
+                process.context = *frame;
+                process.event = ProcessEvent::WorkingDirectory {
+                    address: output_address,
+                    capacity: output_capacity,
+                };
+                1
+            } else {
+                frame.rax = syscall::error_code(syscall::SyscallError::InvalidArgument);
+                0
+            }
+        }
         Ok(SyscallAction::ReadFile {
             path_address,
             path_length,
@@ -7353,10 +7718,7 @@ fn complete_network_exchange(
 
 fn copy_user_path(process: &UserProcess, address: u64, length: u64) -> Option<FixedText> {
     let path = copy_user_text(process, address, length)?;
-    if !valid_absolute_path(path.as_str()) {
-        return None;
-    }
-    Some(path)
+    (!path.is_empty() && path.len() <= USER_PATH_MAX).then_some(path)
 }
 
 fn copy_user_name(process: &UserProcess, address: u64, length: u64) -> Option<FixedText> {

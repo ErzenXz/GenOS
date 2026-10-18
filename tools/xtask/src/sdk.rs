@@ -118,7 +118,7 @@ fn export(destination: &Path) -> Result<(), String> {
         fs::write(destination.join(name), contents).map_err(|e| format!("export {name}: {e}"))?;
     }
     println!(
-        "Created {} (ABI 18, image layout 2). Build there with cargo build --release --offline.",
+        "Created {} (ABI 19, image layout 2). Build there with cargo build --release --offline.",
         destination.display()
     );
     Ok(())

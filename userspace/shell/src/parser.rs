@@ -1,4 +1,4 @@
-//! Plain ASCII shell command classification, separate from editing and authority.
+//! Bounded ASCII shell words and command classification, separate from authority.
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Command<'a> {
@@ -8,6 +8,8 @@ pub enum Command<'a> {
     Net,
     Mem,
     Clear,
+    Pwd,
+    Cd(&'a [u8]),
     Exit(u8),
     Echo(&'a [u8]),
     Ls(&'a [u8]),
@@ -30,51 +32,151 @@ pub enum Command<'a> {
     Unknown,
 }
 
-pub fn parse(line: &[u8]) -> Command<'_> {
-    let (verb, argument) = if let Some(space) = line.iter().position(|byte| *byte == b' ') {
-        (&line[..space], Some(&line[space + 1..]))
-    } else {
-        (line, None)
-    };
-    match (verb, argument) {
-        (b"", None) => Command::Empty,
-        (b"help", None) => Command::Help,
-        (b"uname", None) => Command::Uname,
-        (b"net", None) => Command::Net,
-        (b"mem", None) => Command::Mem,
-        (b"clear", None) => Command::Clear,
-        (b"exit", None) => Command::Exit(0),
-        (b"exit", Some(code)) => parse_exit_code(code).map_or(Command::Unknown, Command::Exit),
-        (b"ls", None) => Command::Ls(b"/"),
-        (b"ps", None) => Command::Ps,
-        (b"echo", Some(text)) => Command::Echo(text),
-        (b"ls", Some(path)) => Command::Ls(path),
-        (b"cat", Some(path)) => Command::Cat(path),
-        (b"stat", Some(path)) => Command::Stat(path),
-        (b"touch", Some(path)) => Command::Touch(path),
-        (b"write", Some(args)) => {
-            let (path, text) = split_argument(args);
-            Command::Write {
-                path,
-                text,
-                append: false,
+/// Input and decoded storage match the terminal's 80-byte command budget.
+pub const INPUT_CAPACITY: usize = 80;
+pub const WORD_CAPACITY: usize = 16;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ParseError {
+    TooLong,
+    TooManyWords,
+    InvalidByte,
+    UnterminatedQuote,
+    TrailingEscape,
+}
+
+/// Owns decoded bytes so every command borrows storage that outlives dispatch.
+/// Spaces delimit words outside quotes. Single quotes preserve all bytes;
+/// double quotes and unquoted text accept backslash escaping of the next byte.
+/// Adjacent quoted/unquoted fragments form one word, including empty quotes.
+/// Expansion, redirection and pipeline interpretation are not performed here.
+#[derive(Debug)]
+pub struct ParsedLine {
+    bytes: [u8; INPUT_CAPACITY],
+    words: [(usize, usize); WORD_CAPACITY],
+    count: usize,
+    len: usize,
+}
+
+impl ParsedLine {
+    pub fn new(line: &[u8]) -> Result<Self, ParseError> {
+        if line.len() > INPUT_CAPACITY {
+            return Err(ParseError::TooLong);
+        }
+        if line.iter().any(|byte| !(b' '..=b'~').contains(byte)) {
+            return Err(ParseError::InvalidByte);
+        }
+        let mut parsed = Self {
+            bytes: [0; INPUT_CAPACITY],
+            words: [(0, 0); WORD_CAPACITY],
+            count: 0,
+            len: 0,
+        };
+        let mut quote = None;
+        let mut escaped = false;
+        let mut active = false;
+        for &byte in line {
+            if !active && byte == b' ' {
+                if parsed.count != 0 {
+                    parsed.bytes[parsed.len] = byte;
+                    parsed.len += 1;
+                }
+                continue;
+            }
+            if !active {
+                if parsed.count == WORD_CAPACITY {
+                    return Err(ParseError::TooManyWords);
+                }
+                parsed.words[parsed.count].0 = parsed.len;
+                active = true;
+            }
+            if escaped {
+                parsed.bytes[parsed.len] = byte;
+                parsed.len += 1;
+                escaped = false;
+            } else if byte == b'\\' && quote != Some(b'\'') {
+                escaped = true;
+            } else if quote == Some(byte) {
+                quote = None;
+            } else if quote.is_none() && matches!(byte, b'\'' | b'"') {
+                quote = Some(byte);
+            } else if quote.is_none() && byte == b' ' {
+                parsed.words[parsed.count].1 = parsed.len;
+                parsed.count += 1;
+                active = false;
+                // Preserve plain echo/write spacing between words, including
+                // repeated separators, without charging leading whitespace.
+                parsed.bytes[parsed.len] = byte;
+                parsed.len += 1;
+            } else {
+                parsed.bytes[parsed.len] = byte;
+                parsed.len += 1;
             }
         }
-        (b"append", Some(args)) => {
-            let (path, text) = split_argument(args);
-            Command::Write {
-                path,
-                text,
-                append: true,
-            }
+        if escaped {
+            return Err(ParseError::TrailingEscape);
         }
-        (b"mkdir", Some(path)) => Command::Mkdir(path),
-        (b"rm", Some(path)) => Command::Remove(path),
-        (b"run", Some(b"init")) => Command::RunInit { hold: false },
-        (b"run", Some(b"init hold")) => Command::RunInit { hold: true },
-        (b"kill", Some(id)) => Command::Kill(id),
-        (b"wait", Some(id)) => Command::Wait(id),
-        _ => Command::Unknown,
+        if quote.is_some() {
+            return Err(ParseError::UnterminatedQuote);
+        }
+        if active {
+            parsed.words[parsed.count].1 = parsed.len;
+            parsed.count += 1;
+        }
+        Ok(parsed)
+    }
+
+    fn word(&self, index: usize) -> &[u8] {
+        let (start, end) = self.words[index];
+        &self.bytes[start..end]
+    }
+
+    fn text(&self, index: usize) -> &[u8] {
+        &self.bytes[self.words[index].0..self.len]
+    }
+
+    pub fn command(&self) -> Command<'_> {
+        if self.count == 0 {
+            return Command::Empty;
+        }
+        let verb = self.word(0);
+        let argument = (self.count == 2).then(|| self.word(1));
+        match (verb, self.count, argument) {
+            (b"help", 1, _) => Command::Help,
+            (b"uname", 1, _) => Command::Uname,
+            (b"net", 1, _) => Command::Net,
+            (b"mem", 1, _) => Command::Mem,
+            (b"clear", 1, _) => Command::Clear,
+            (b"pwd", 1, _) => Command::Pwd,
+            (b"cd", 1, _) => Command::Cd(b"/"),
+            (b"cd", 2, Some(path)) => Command::Cd(path),
+            (b"exit", 1, _) => Command::Exit(0),
+            (b"exit", 2, Some(code)) => {
+                parse_exit_code(code).map_or(Command::Unknown, Command::Exit)
+            }
+            (b"ps", 1, _) => Command::Ps,
+            (b"ls", 1, _) => Command::Ls(b"."),
+            (b"echo", 1, _) => Command::Echo(b""),
+            (b"echo", _, _) => Command::Echo(self.text(1)),
+            (b"ls", 2, Some(path)) => Command::Ls(path),
+            (b"cat", 2, Some(path)) => Command::Cat(path),
+            (b"stat", 2, Some(path)) => Command::Stat(path),
+            (b"touch", 2, Some(path)) => Command::Touch(path),
+            (b"mkdir", 2, Some(path)) => Command::Mkdir(path),
+            (b"rm", 2, Some(path)) => Command::Remove(path),
+            (b"write" | b"append", _, _) if self.count >= 2 => Command::Write {
+                path: self.word(1),
+                text: if self.count >= 3 { self.text(2) } else { b"" },
+                append: verb == b"append",
+            },
+            (b"run", 2, Some(b"init")) => Command::RunInit { hold: false },
+            (b"run", 3, _) if self.word(1) == b"init" && self.word(2) == b"hold" => {
+                Command::RunInit { hold: true }
+            }
+            (b"kill", 2, Some(id)) => Command::Kill(id),
+            (b"wait", 2, Some(id)) => Command::Wait(id),
+            _ => Command::Unknown,
+        }
     }
 }
 
@@ -90,43 +192,163 @@ fn parse_exit_code(input: &[u8]) -> Option<u8> {
     })
 }
 
-fn split_argument(input: &[u8]) -> (&[u8], &[u8]) {
-    let Some(space) = input.iter().position(|byte| *byte == b' ') else {
-        return (input, &[]);
-    };
-    let mut text_start = space;
-    while input.get(text_start) == Some(&b' ') {
-        text_start += 1;
-    }
-    (&input[..space], &input[text_start..])
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn exit_accepts_only_a_bounded_unsigned_status() {
-        assert_eq!(parse(b"exit"), Command::Exit(0));
-        assert_eq!(parse(b"exit 1"), Command::Exit(1));
-        assert_eq!(parse(b"exit 255"), Command::Exit(255));
+    fn directory_commands_preserve_paths_for_kernel_resolution() {
+        for (line, expected) in [
+            (b"pwd".as_slice(), Command::Pwd),
+            (b"cd", Command::Cd(b"/")),
+            (b"cd '..'", Command::Cd(b"..")),
+            (b"cd /USER/../..", Command::Cd(b"/USER/../..")),
+            (b"ls", Command::Ls(b".")),
+            (b"ls ../USER", Command::Ls(b"../USER")),
+            (b"pwd extra", Command::Unknown),
+            (b"cd A B", Command::Unknown),
+        ] {
+            assert_eq!(ParsedLine::new(line).unwrap().command(), expected);
+        }
+    }
+
+    #[test]
+    fn quotes_and_escapes_decode_before_command_classification() {
+        let line = ParsedLine::new(br#"write '/TMP/A B' "hello  world" more\ text"#).unwrap();
+        assert_eq!(
+            line.command(),
+            Command::Write {
+                path: b"/TMP/A B",
+                text: b"hello  world more text",
+                append: false,
+            }
+        );
+        let line = ParsedLine::new(br#"echo a"b c"'d' \' \" \\ 'x\y' "x\ y""#).unwrap();
+        assert_eq!(line.command(), Command::Echo(br#"ab cd ' " \ x\y x y"#));
+        let line = ParsedLine::new(br#"touch """#).unwrap();
+        assert_eq!(line.command(), Command::Touch(b""));
+        let line = ParsedLine::new(b"  write A  hello  world").unwrap();
+        assert_eq!(
+            line.command(),
+            Command::Write {
+                path: b"A",
+                text: b"hello  world",
+                append: false,
+            }
+        );
+        assert_eq!(
+            ParsedLine::new(br#""exit" '255'"#).unwrap().command(),
+            Command::Exit(255)
+        );
+        assert_eq!(
+            ParsedLine::new(b"cat A B").unwrap().command(),
+            Command::Unknown
+        );
+    }
+
+    #[test]
+    fn quoted_parent_components_reach_the_authority_layer_unchanged() {
         for line in [
-            b"exit ".as_slice(),
-            b"exit 256",
+            br#"cat '/../../USER/A'"#.as_slice(),
+            br#"cat "/../../USER/A""#,
+        ] {
+            assert_eq!(
+                ParsedLine::new(line).unwrap().command(),
+                Command::Cat(b"/../../USER/A")
+            );
+        }
+        assert_eq!(
+            ParsedLine::new(br#"touch '..'"#).unwrap().command(),
+            Command::Touch(b"..")
+        );
+    }
+
+    #[test]
+    fn malformed_words_fail_before_dispatch_and_leave_no_parser_state() {
+        for line in [b"echo 'open".as_slice(), b"echo \"open"] {
+            assert_eq!(
+                ParsedLine::new(line).unwrap_err(),
+                ParseError::UnterminatedQuote
+            );
+        }
+        for line in [b"echo \\".as_slice(), b"echo \"x\\"] {
+            assert_eq!(
+                ParsedLine::new(line).unwrap_err(),
+                ParseError::TrailingEscape
+            );
+        }
+        for line in [b"echo\tx".as_slice(), b"echo\nx", b"echo\0x", b"echo \xff"] {
+            assert_eq!(ParsedLine::new(line).unwrap_err(), ParseError::InvalidByte);
+        }
+        assert_eq!(
+            ParsedLine::new(b"echo good").unwrap().command(),
+            Command::Echo(b"good")
+        );
+    }
+
+    #[test]
+    fn line_and_word_budgets_accept_exact_limits_and_reject_exhaustion() {
+        let exact = [b'x'; INPUT_CAPACITY];
+        assert!(ParsedLine::new(&exact).is_ok());
+        assert_eq!(
+            ParsedLine::new(&[b'x'; INPUT_CAPACITY + 1]).unwrap_err(),
+            ParseError::TooLong
+        );
+        let words = [b'x', b' '].repeat(WORD_CAPACITY);
+        assert!(ParsedLine::new(&words).is_ok());
+        let words = [b'x', b' '].repeat(WORD_CAPACITY + 1);
+        assert_eq!(
+            ParsedLine::new(&words).unwrap_err(),
+            ParseError::TooManyWords
+        );
+        // Empty quoted words still consume the bounded word table.
+        let words = [b'\'', b'\'', b' '].repeat(WORD_CAPACITY + 1);
+        assert_eq!(
+            ParsedLine::new(&words).unwrap_err(),
+            ParseError::TooManyWords
+        );
+        assert_eq!(ParsedLine::new(b"  ").unwrap().command(), Command::Empty);
+    }
+
+    #[test]
+    fn exit_accepts_only_a_bounded_unsigned_status() {
+        assert_eq!(
+            ParsedLine::new(b"exit").unwrap().command(),
+            Command::Exit(0)
+        );
+        // Trailing separators do not create an argument; an explicit empty
+        // quoted argument below still fails status validation.
+        assert_eq!(
+            ParsedLine::new(b"exit ").unwrap().command(),
+            Command::Exit(0)
+        );
+        assert_eq!(
+            ParsedLine::new(b"exit 1").unwrap().command(),
+            Command::Exit(1)
+        );
+        assert_eq!(
+            ParsedLine::new(b"exit 255").unwrap().command(),
+            Command::Exit(255)
+        );
+        for line in [
+            b"exit 256".as_slice(),
+            b"exit \"\"",
             b"exit -1",
             b"exit 1 2",
             b"exit 0000",
             b"exit +1",
         ] {
-            assert_eq!(parse(line), Command::Unknown);
+            assert_eq!(ParsedLine::new(line).unwrap().command(), Command::Unknown);
         }
     }
 
     #[test]
     fn parsing_preserves_plain_argument_bytes_and_rejects_unadvertised_syntax() {
-        assert_eq!(parse(b"ls"), Command::Ls(b"/"));
+        assert_eq!(ParsedLine::new(b"ls").unwrap().command(), Command::Ls(b"."));
         assert_eq!(
-            parse(b"write /USER/A.TXT  hello  world"),
+            ParsedLine::new(b"write /USER/A.TXT  hello  world")
+                .unwrap()
+                .command(),
             Command::Write {
                 path: b"/USER/A.TXT",
                 text: b"hello  world",
@@ -134,16 +356,25 @@ mod tests {
             }
         );
         assert_eq!(
-            parse(b"append A x"),
+            ParsedLine::new(b"append A x").unwrap().command(),
             Command::Write {
                 path: b"A",
                 text: b"x",
                 append: true
             }
         );
-        assert_eq!(parse(b"run init hold"), Command::RunInit { hold: true });
-        assert_eq!(parse(b"run init other"), Command::Unknown);
-        assert_eq!(parse(b"echo\tunsafe"), Command::Unknown);
-        assert_eq!(parse(b""), Command::Empty);
+        assert_eq!(
+            ParsedLine::new(b"run init hold").unwrap().command(),
+            Command::RunInit { hold: true }
+        );
+        assert_eq!(
+            ParsedLine::new(b"run init other").unwrap().command(),
+            Command::Unknown
+        );
+        assert_eq!(
+            ParsedLine::new(b"echo\tunsafe").unwrap_err(),
+            ParseError::InvalidByte
+        );
+        assert_eq!(ParsedLine::new(b"").unwrap().command(), Command::Empty);
     }
 }

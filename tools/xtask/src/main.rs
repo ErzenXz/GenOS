@@ -2375,7 +2375,7 @@ mod tests {
         assert!(userspace.contains("SOCKET_WAIT_WAKE_BUDGET: usize = 2"));
         assert!(userspace.contains("socket_wait_schedule: RoundRobin<MAX_ASYNC_PROCESSES>"));
         assert!(userspace.contains("BlockReason::Socket"));
-        assert!(abi.contains("USER_ABI_VERSION: u64 = 18"));
+        assert!(abi.contains("USER_ABI_VERSION: u64 = 19"));
         assert!(abi.contains("USER_SYSCALL_SOCKET_WAIT: u64 = 48"));
         assert!(abi.contains("USER_SOCKET_WAIT_MAX_TICKS: u64 = 10_000"));
         assert!(shell.contains("runtime::udp_exchange"));

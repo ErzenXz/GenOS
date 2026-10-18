@@ -267,7 +267,7 @@ impl RuntimeCoordinator {
             &mut saw_uname_prompt,
             &mut saw_uname_output,
             b"/> uname",
-            b"GenOS v0.56 ring3-shell x86_64 ABI 18",
+            b"GenOS v0.56 ring3-shell x86_64 ABI 19",
         ) {
             return false;
         }
@@ -471,9 +471,10 @@ impl RuntimeCoordinator {
                 let manageable = request.rights & genos_abi::USER_FILE_RIGHT_MANAGE != 0;
                 let mutable_path = request.path.as_str().eq_ignore_ascii_case("/USER")
                     || userspace::is_user_writable_path(request.path.as_str());
-                let mut allowed = (!writable && !manageable)
-                    || (writable && userspace::is_user_writable_path(request.path.as_str()))
-                    || (manageable && !writable && mutable_path);
+                let mut allowed = request.navigation.admits(&self.vfs, request.path)
+                    && ((!writable && !manageable)
+                        || (writable && userspace::is_user_writable_path(request.path.as_str()))
+                        || (manageable && !writable && mutable_path));
                 if self.persistent_write_denied(request.path.as_str()) && (writable || manageable) {
                     allowed = false;
                     serial::trace::println("PERSISTENT_READ_ONLY_MUTATION_DENIED");
@@ -519,7 +520,12 @@ impl RuntimeCoordinator {
                 }
             }
             userspace::UserVfsRequest::Read(request) => {
-                if request.handle == 0
+                if request
+                    .navigation
+                    .is_some_and(|navigation| !navigation.admits(&self.vfs, request.path))
+                {
+                    self.processes.complete_file_read(request, None)
+                } else if request.handle == 0
                     && request.path.as_str().eq_ignore_ascii_case("/MEMORY.STATUS")
                 {
                     // The legacy path-read syscall has no open lifetime. Each

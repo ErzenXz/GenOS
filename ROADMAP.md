@@ -463,6 +463,16 @@ choices, not prerequisites for GenOS's own launch/stream model.
 - [x] Separate byte/escape decoding, bounded line editing, shell parsing and foreground input ownership. Cover cursor/delete/home/end, history, completion, cancellation, paste, long input and invalid/incomplete sequences.
   The serial decoder, Ring 3 editor and plain command classifier are separate production modules; keyboard delivery checks the console owner. Host tests and [ten committed-source QEMU editing cases](docs/VERIFICATION.md#september-23-terminal-input-gate) cover the named controls, bounded paste and failure cases. This remains a limited ASCII shell, not full job control or POSIX syntax.
 - [ ] Add `cd`, `pwd`, relative paths, quoting/escaping, general named launch and exit-status reporting. Enforce directory confinement below the shell; text normalization is not authority.
+  **Partial:** bounded quoting/escaping, child exit-status reporting in `ps`/`wait`,
+  `cd`, `pwd` and working-directory-relative file/namespace commands are implemented.
+  ABI 19 retains root/cwd state in the kernel, changes cwd only through a validated
+  directory capability, and checks VFS traversal below that root. Host tests cover
+  malformed input, bounds and scoped escape denial; normal-boot transcript checks
+  cover relative operations, invalid directories, `..` escapes, handle cleanup,
+  job exhaustion/reaping and session cwd reset. General named executable launch
+  remains open; `run init [hold]` still selects only the built-in example.
+  See [TERMINAL.md](docs/TERMINAL.md#directory-command-local-evidence-c2-partial)
+  for limits and the passing full-suite evidence on clean `d33488c`.
 - [x] Define encoding, filename comparison and safe display of control bytes. Data display must not inject terminal controls, alter pending input or execute commands; prompt ownership must remain clear after background output. A limited initial encoding profile must be documented.
   [TERMINAL.md](docs/TERMINAL.md) defines printable ASCII and case-insensitive ASCII filenames. Console admission and the final serial data sink replace controls/non-ASCII; a committed-source [interleaving fixture](tools/test_terminal_interleave.py) proves an ESC/CR background payload cannot clear the screen or submit a partly typed command, and that the prompt is redrawn before Enter.
 - [ ] Build copy, atomic move/rename, text viewing/editing and diagnostics around real storage/stream interfaces. Add `ping`/DNS tools when a reviewed network interface exists; the ABI's existing test `ping` is not ICMP.

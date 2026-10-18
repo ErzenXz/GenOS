@@ -32,8 +32,8 @@ The serial renderer uses ANSI cursor movement for edits and background-output
 redraw. A basic log viewer may show those control bytes literally even though
 the actual terminal presents one editable line. Control+A is reserved by QEMU's
 default serial multiplexer; use the Home key for shell navigation in `make run`.
-Type one command and press Enter. Commands use plain arguments, not shell quoting,
-pipelines or redirection. The current namespace is rooted at `/` with no `cd`.
+Type one command and press Enter. Commands support single/double quotes and backslash escapes; pipelines and
+redirection are not interpreted. The initial working directory and namespace root are `/`.
 
 | Command | Behavior |
 | --- | --- |
@@ -44,7 +44,9 @@ pipelines or redirection. The current namespace is rooted at `/` with no `cd`.
 | `echo TEXT` | Print text |
 | `net` | Report whether network configuration is available; no new ping |
 | `mem` | Read allocator counters and consistency from `/MEMORY.STATUS` |
-| `ls [PATH]` | List `/` or the specified directory |
+| `pwd` | Print the kernel-owned working directory |
+| `cd [PATH]` | Change to a directory (default `/`) and print its path |
+| `ls [PATH]` | List the working directory or the specified directory |
 | `cat PATH` | Read a file |
 | `stat PATH` | File information |
 | `touch PATH` | Create a missing file |
@@ -54,14 +56,33 @@ pipelines or redirection. The current namespace is rooted at `/` with no `cd`.
 | `rm PATH` | Remove a file or empty directory |
 | `run init` | Start the built-in example process |
 | `run init hold` | Keep the example running for lifecycle testing |
-| `ps` | Show jobs owned by this shell |
+| `ps` | Show jobs owned by this shell, with exit codes for terminated jobs |
 | `kill JOB` | Stop the named shell job |
-| `wait JOB` | Reap a finished job; report if it is still running |
+| `wait JOB` | Reap a finished job and print its state and exit code; report if it is still running |
+
+Command parsing admits at most 80 printable ASCII bytes and 16 words. Spaces
+separate words outside quotes. Single quotes preserve their contents literally;
+double quotes and unquoted text let a backslash escape the next byte. Adjacent
+quoted/unquoted fragments form one word. Empty quoted arguments are preserved;
+`echo ""` produces no text (the console rejects zero-length writes), while
+`write` still requires nonempty text.
+There is no variable, wildcard or command expansion. Echo/write preserve spaces
+between text words. An unmatched quote or trailing backslash rejects the entire
+line before dispatch; word-budget exhaustion likewise leaves files/jobs unchanged.
+For example, `write '/USER/NOTE.TXT' "two  words"` writes two spaces between words.
+Quoting does not grant pathname authority: quoted `..` follows the same kernel
+directory traversal rules as unquoted input.
+
+`wait` prints `reaped job N exited status=0` for a successful child or, for
+example, `reaped job N killed status=137` after `kill`. `ps` prints status only
+for terminated jobs; a running job has no exit code yet. Reaping frees its job
+slot; a repeated wait reports `job not found`. These are child lifecycle codes,
+not a shell-wide `$?` variable or built-in command return-status contract.
 
 `exit` uses the existing process-exit syscall; it grants no authority over other
 sessions or machine power. The kernel replaces its designated terminal shell after
 exit or a terminal fault, with fresh console and lifecycle handles. All shell-owned
-jobs stop; line, history and job numbering start fresh. The boot's `/TMP` namespace
+jobs stop; line, history and job numbering start fresh; the working directory returns to `/`. The boot's `/TMP` namespace
 and `/USER` mount remain available. This is a shell restart, not a new boot, storage
 flush, or durability acknowledgement. The serial decoder also drops pending escape
 state when the shell terminates.
@@ -76,8 +97,27 @@ identity and cleanup without qualifying arbitrary CPU faults or sustained failur
 
 Writable files belong below `/USER/`. The current file budget is 512 bytes and
 the pathname budget is 64 bytes. Paths are case-insensitive and accept ASCII
-letters, digits, `.`, `_` and `-` within components. Dot-navigation components,
-duplicate separators, trailing separators and spaces in names are rejected.
+letters, digits, `.`, `_` and `-` within components. Relative paths start at the process working directory;
+absolute paths start at
+its kernel-owned root. `.` stays in the current directory and `..` walks to its
+parent. Traversal above the root fails rather than clamping to `/`; even a later
+component returning below the root cannot rescue an escape attempt. Intermediate
+components must name existing directories, so `FILE/../OTHER` and
+`MISSING/../OTHER` fail. Duplicate separators, trailing separators and spaces
+in names are rejected.
+
+`cd` opens a directory through the same kernel/VFS boundary as other commands,
+then asks the kernel to retain that validated directory as this process's cwd.
+The shell closes the temporary handle on success and failure. The kernel owns
+both the immutable namespace root and working directory; shell text decoding
+and pathname spelling cannot widen them. A supplied file, forged handle or
+closed handle cannot set cwd. Resolution checks directories in the VFS before
+file access or mutation. The current shell's root remains `/`; no user command
+installs a narrower root. No symlinks or directory rename exist. Directory
+identity is currently a bounded path, so removing/recreating a directory at
+that path does not retain a distinct old inode identity. A missing cwd denies
+relative access; an absolute `cd /` can recover.
+
 `/MEMORY.STATUS` is reserved and read-only. Job numbers come from `run`/`ps`, not
 the task ID or runtime PID.
 
@@ -94,7 +134,7 @@ the screen, reposition the cursor or manufacture input through an escape byte.
 An asynchronous output line temporarily clears the visible prompt and redraws
 the shell-owned pending input afterward. The pending command is never executed
 because output arrived. Encoding, editing and completion are intentionally
-bounded; quoting, filename completion and full terminal-emulator compatibility
+bounded; filename completion and full terminal-emulator compatibility
 are separate work.
 
 ## A small end-to-end check
@@ -122,7 +162,7 @@ memory profiler. See [the memory contract](MEMORY.md).
 ## Scope
 
 This remains an experimental console OS, not a complete everyday shell. General
-program launch, working-directory navigation, quoting, pipelines, redirection,
+program launch, pipelines, redirection,
 interactive job control, broader terminal escape compatibility and a supported shutdown
 interface remain future work. The graphical UI remains deferred behind foundation
 correctness. Familiar command names describe their documented operations; they do
@@ -136,4 +176,27 @@ continues to prove the lower-level mechanisms with detailed serial evidence.
 
 [C3 component work](PIPELINES.md) includes a separately tested bounded syntax
 plan and cooperative executor. They are not wired into this interactive shell;
-the plain command contract above remains the supported interface.
+the command contract above remains the supported interface.
+
+## Directory command local evidence (C2 partial)
+
+`cargo xtask test` passed on clean source `d33488c` with the pinned QEMU 11.1.2
+reference environment. The retained aggregate log is
+`build/c2-full-test-retry-current.log`. Normal debug and release runs retain
+serial logs/manifests below `build/normal-evidence/1792362919271907000/` and
+`build/normal-evidence/1792362970628706000/`; each manifest records the tested
+commit, clean tree, image identities and reference environment. The earlier
+`build/c2-full-test-current.log` retains a failed ABI-banner fixture run; that
+fixture was corrected before the passing full run.
+
+The host suite passed 313 kernel library tests, 15 shell library tests and 46
+xtask tests, plus the ABI tests. Directory-policy tests include a narrower
+`/USER` root, prefix confusion, missing/file intermediate traversal and exact
+path exhaustion. The lifecycle gate exercises forged/stale/wrong-kind/insufficient
+rights handles, undersized/unmapped copy-out, file-handle exhaustion after cwd
+adoption, forged navigation completions, child scope inheritance and teardown.
+The normal transcripts exercise real `cd`/`pwd`, relative read/write/append/stat/
+list/create/remove, escape rejection without mutation, temporary-handle cleanup,
+a removed cwd, recovery through absolute `cd`, and fresh cwd after session restart.
+The retained quoting and child-status tests also pass. General named executable
+launch remains open; this evidence does not close the combined C2 criterion.

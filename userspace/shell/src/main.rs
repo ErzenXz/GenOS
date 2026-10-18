@@ -17,11 +17,11 @@ const READY: &[u8] = b"SHELL.ELF ready - filesystem, network, and process contro
 const READY: &[u8] = b"GenOS shell - type help to list commands.";
 const HELP: &[&[u8]] = &[
     b"Commands: help clear uname net mem",
-    b"Text: echo TEXT",
+    b"Text: echo TEXT (single/double quotes and backslash escapes)",
     b"Session: exit [0..255] (restart shell; stops owned jobs)",
     b"Files: ls [PATH] | cat PATH | stat PATH | touch PATH",
     b"Write: write PATH TEXT | append PATH TEXT",
-    b"Paths: mkdir PATH | rm PATH",
+    b"Paths: pwd | cd [PATH] | mkdir PATH | rm PATH",
     b"Programs: run init | run init hold | ps | kill JOB | wait JOB",
     b"Use /USER/... for files; JOB is the number shown by run or ps.",
 ];
@@ -34,7 +34,7 @@ const _: () = {
         index += 1;
     }
 };
-const UNAME: &[u8] = b"GenOS v0.56 ring3-shell x86_64 ABI 18";
+const UNAME: &[u8] = b"GenOS v0.56 ring3-shell x86_64 ABI 19";
 const UNKNOWN: &[u8] = b"unknown userspace command";
 const DIRECTORY_ERROR: &[u8] = b"directory unavailable";
 const FILE_ERROR: &[u8] = b"file unavailable";
@@ -50,7 +50,7 @@ const MUTATION_PROOF_EXPECTED: &[u8] = b"Ring 3 shell file mutation is ready.";
 const JOB_CAPACITY: usize = runtime::PROCESS_HANDLE_CAPACITY as usize;
 const HISTORY_CAPACITY: usize = 8;
 const COMMAND_WORDS: &[u8] =
-    b"help\0clear\0uname\0net\0mem\0echo\0ls\0cat\0stat\0touch\0write\0append\0mkdir\0rm\0run\0ps\0kill\0wait\0exit\0";
+    b"help\0clear\0uname\0net\0mem\0echo\0ls\0cat\0stat\0touch\0write\0append\0mkdir\0rm\0run\0ps\0kill\0wait\0exit\0pwd\0cd\0";
 #[cfg(feature = "validation-boot")]
 const NAMESPACE_PROOF_DIRECTORY: &[u8] = b"ABI14";
 
@@ -974,7 +974,21 @@ fn execute(console: u64, supervisor: u64) {
         prompt[3..3 + copy].copy_from_slice(&line[..copy]);
         let _ = runtime::console_write(console, &prompt[..3 + copy], runtime::CONSOLE_LINE_PROMPT);
     }
-    match parser::parse(line) {
+    let parsed = match parser::ParsedLine::new(line) {
+        Ok(parsed) => parsed,
+        Err(error) => {
+            let message: &[u8] = match error {
+                parser::ParseError::UnterminatedQuote | parser::ParseError::TrailingEscape => {
+                    b"malformed command quoting"
+                }
+                _ => b"command exceeds parser limits",
+            };
+            let _ = runtime::console_write(console, message, runtime::CONSOLE_LINE_ERROR);
+            editor.clear_line();
+            return;
+        }
+    };
+    match parsed.command() {
         Command::Empty => {}
         Command::Exit(code) => runtime::exit(code),
         Command::Help => {
@@ -997,6 +1011,8 @@ fn execute(console: u64, supervisor: u64) {
         Command::Echo(text) => {
             let _ = runtime::console_write(console, text, runtime::CONSOLE_LINE_OUTPUT);
         }
+        Command::Pwd => print_working_directory(console),
+        Command::Cd(path) => change_directory(console, path),
         Command::Ls(path) => list_directory(console, path),
         Command::Cat(path) => print_file(console, path),
         Command::Stat(path) => stat_path(console, path),
@@ -1135,6 +1151,7 @@ fn list_jobs(console: u64) {
             append_u64(&mut output, &mut len, status.runtime_pid);
             append(&mut output, &mut len, b" ");
             append(&mut output, &mut len, process_state(status.state));
+            append_exit_status(&mut output, &mut len, status);
         } else {
             append(&mut output, &mut len, b" unavailable");
         }
@@ -1165,7 +1182,15 @@ fn control_job(console: u64, argument: &[u8], reap: bool) {
     };
     if reap && result == process_status_size() {
         unsafe { DATA.jobs[slot] = Job::empty() };
-        write_job_result(console, b"reaped job ", id, runtime::CONSOLE_LINE_STATUS);
+        let status = unsafe { &*addr_of!(DATA.process_status) };
+        let mut output = [0u8; LINE_CAPACITY];
+        let mut len = 0;
+        append(&mut output, &mut len, b"reaped job ");
+        append_u64(&mut output, &mut len, id);
+        append(&mut output, &mut len, b" ");
+        append(&mut output, &mut len, process_state(status.state));
+        append_exit_status(&mut output, &mut len, status);
+        let _ = runtime::console_write(console, &output[..len], runtime::CONSOLE_LINE_STATUS);
     } else if !reap && result == 0 {
         write_job_result(console, b"killed job ", id, runtime::CONSOLE_LINE_STATUS);
     } else if result == runtime::ERROR_UNAVAILABLE {
@@ -1186,6 +1211,22 @@ fn write_job_result(console: u64, prefix: &[u8], id: u64, kind: u64) {
     append(&mut output, &mut len, prefix);
     append_u64(&mut output, &mut len, id);
     let _ = runtime::console_write(console, &output[..len], kind);
+}
+
+// Exit codes are meaningful only after termination; live jobs retain their
+// lifecycle state without displaying the status structure's placeholder code.
+fn append_exit_status(
+    output: &mut [u8; LINE_CAPACITY],
+    len: &mut usize,
+    status: &runtime::UserProcessStatus,
+) {
+    if matches!(
+        status.state,
+        runtime::PROCESS_EXITED | runtime::PROCESS_FAULTED | runtime::PROCESS_KILLED
+    ) {
+        append(output, len, b" status=");
+        append_u64(output, len, status.exit_code);
+    }
 }
 
 fn process_status_size() -> u64 {
@@ -1398,8 +1439,6 @@ fn prove_namespace_mutation() -> bool {
 }
 
 fn stat_path(console: u64, path: &[u8]) {
-    let mut absolute = [0u8; runtime::PATH_MAX];
-    let path = absolute_path(path, &mut absolute);
     let handle = if path.is_empty() {
         runtime::ERROR_INVALID_ARGUMENT
     } else {
@@ -1438,8 +1477,6 @@ fn stat_path(console: u64, path: &[u8]) {
 }
 
 fn mutate_namespace(console: u64, path: &[u8], create: bool) {
-    let mut absolute = [0u8; runtime::PATH_MAX];
-    let path = absolute_path(path, &mut absolute);
     let Some((parent_path, name)) = split_parent(path) else {
         let _ = runtime::console_write(console, MUTATION_ERROR, runtime::CONSOLE_LINE_ERROR);
         return;
@@ -1471,7 +1508,9 @@ fn mutate_namespace(console: u64, path: &[u8], create: bool) {
 }
 
 fn split_parent(path: &[u8]) -> Option<(&[u8], &[u8])> {
-    let slash = path.iter().rposition(|byte| *byte == b'/')?;
+    let Some(slash) = path.iter().rposition(|byte| *byte == b'/') else {
+        return (!path.is_empty()).then_some((b"." as &[u8], path));
+    };
     let name = path.get(slash + 1..)?;
     if name.is_empty() {
         return None;
@@ -1485,8 +1524,6 @@ fn split_parent(path: &[u8]) -> Option<(&[u8], &[u8])> {
 }
 
 fn touch_file(console: u64, path: &[u8]) {
-    let mut absolute = [0u8; runtime::PATH_MAX];
-    let path = absolute_path(path, &mut absolute);
     let handle = if path.is_empty() {
         runtime::ERROR_INVALID_ARGUMENT
     } else {
@@ -1500,8 +1537,6 @@ fn touch_file(console: u64, path: &[u8]) {
 }
 
 fn change_file(console: u64, path: &[u8], text: &[u8], truncate: bool) {
-    let mut absolute = [0u8; runtime::PATH_MAX];
-    let path = absolute_path(path, &mut absolute);
     let handle = if path.is_empty() {
         runtime::ERROR_INVALID_ARGUMENT
     } else {
@@ -1544,8 +1579,6 @@ fn advance_to_end(handle: u64) -> bool {
 }
 
 fn list_directory(console: u64, path: &[u8]) {
-    let mut absolute = [0u8; runtime::PATH_MAX];
-    let path = absolute_path(path, &mut absolute);
     if path.is_empty() {
         let _ = runtime::console_write(console, DIRECTORY_ERROR, runtime::CONSOLE_LINE_ERROR);
         return;
@@ -1588,8 +1621,6 @@ fn list_directory(console: u64, path: &[u8]) {
 }
 
 fn print_file(console: u64, path: &[u8]) {
-    let mut absolute = [0u8; runtime::PATH_MAX];
-    let path = absolute_path(path, &mut absolute);
     if path.is_empty() {
         let _ = runtime::console_write(console, FILE_ERROR, runtime::CONSOLE_LINE_ERROR);
         return;
@@ -1643,16 +1674,35 @@ fn handle_error(value: u64) -> bool {
     value == runtime::ERROR_INVALID_ARGUMENT || value == runtime::ERROR_UNAVAILABLE
 }
 
-fn absolute_path<'a>(path: &'a [u8], output: &'a mut [u8; runtime::PATH_MAX]) -> &'a [u8] {
-    if path.first() == Some(&b'/') {
-        return path;
+fn change_directory(console: u64, path: &[u8]) {
+    let handle = runtime::open_file(path);
+    if handle_error(handle) {
+        let _ = runtime::console_write(console, DIRECTORY_ERROR, runtime::CONSOLE_LINE_ERROR);
+        return;
     }
-    if path.is_empty() || path.len() >= output.len() {
-        return &[];
+    let changed = runtime::set_working_directory(handle) == 0;
+    let closed = runtime::close_handle(handle) == 0;
+    if changed && closed {
+        print_working_directory(console);
+    } else {
+        let _ = runtime::console_write(console, DIRECTORY_ERROR, runtime::CONSOLE_LINE_ERROR);
     }
-    output[0] = b'/';
-    output[1..1 + path.len()].copy_from_slice(path);
-    &output[..1 + path.len()]
+}
+
+fn print_working_directory(console: u64) {
+    // SAFETY: the single shell thread owns this fixed buffer in its mapped ABI
+    // data page; no other reference lives across this synchronous syscall.
+    let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };
+    let count = runtime::working_directory(&mut buffer[..runtime::PATH_MAX]);
+    if count == 0 || count > runtime::PATH_MAX as u64 {
+        let _ = runtime::console_write(console, DIRECTORY_ERROR, runtime::CONSOLE_LINE_ERROR);
+    } else {
+        let _ = runtime::console_write(
+            console,
+            &buffer[..count as usize],
+            runtime::CONSOLE_LINE_OUTPUT,
+        );
+    }
 }
 
 fn append(output: &mut [u8; LINE_CAPACITY], len: &mut usize, bytes: &[u8]) {

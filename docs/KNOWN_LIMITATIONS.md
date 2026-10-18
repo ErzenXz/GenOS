@@ -141,7 +141,7 @@ caller-invariant audit, Rust soundness proof or measure of relative OS safety.
 
 ## Application and terminal platform
 
-ABI 18, Ring 3, typed handles, exact request identities and cleanup are real mechanisms.
+ABI 19, Ring 3, typed handles, exact request identities and cleanup are real mechanisms.
 The SDK can build an external small ELF and execute it through a test image. The shell
 is readable in normal mode, has bounded help and serial clearing, and supports the
 commands in [TERMINAL.md](TERMINAL.md). Guest `exit [CODE]` replaces the shell within
@@ -152,7 +152,7 @@ ordered power control, service stopping and storage drain remain open.
 The general application/console platform is still missing: named launch from storage,
 arguments/environment and tailored directory/stdio authority, userspace heap/mapping
 growth, composable streams, service discovery/supervision, stable SDK compatibility,
-working directories, broader terminal encoding/escape coverage, quoting, redirection, pipelines,
+broader terminal encoding/escape coverage, redirection, pipelines,
 foreground cancellation, background job rules, scripting and guest shutdown/recovery.
 
 There are four managed asynchronous process slots including the shell. Each process
@@ -162,8 +162,9 @@ scheduler does not establish fairness/priority behavior for broad workloads, quo
 priority inversion or multicore scaling. Full POSIX, fork and dynamic linking are
 possible later design choices, not requirements to copy another OS. **Roadmap:** C1–C5.
 
-The linked validation shell uses 28,489 of its 32,768 executable bytes (4,279 bytes
-spare) under its size-optimized build; the normal shell uses 17,617 bytes. Further validation growth needs shared
+At the C2 directory-scope source `d33488c`, the linked validation shell uses
+32,274 of its 32,768 executable bytes (494 bytes spare) under its size-optimized
+build; the normal shell uses 19,522 bytes. Further validation growth needs shared
 or separate test programs within explicit image budgets. Clippy alone does not
 establish that an executable fits; actual linking remains required.
 

@@ -89,8 +89,9 @@ use genos_abi::{
     USER_SYSCALL_READ_FILE as SYSCALL_READ_FILE, USER_SYSCALL_READ_HANDLE as SYSCALL_READ_HANDLE,
     USER_SYSCALL_RECEIVE_ENDPOINT as SYSCALL_RECEIVE_ENDPOINT,
     USER_SYSCALL_REMOVE_PATH as SYSCALL_REMOVE_PATH, USER_SYSCALL_REPORT as SYSCALL_REPORT,
-    USER_SYSCALL_SEND_ENDPOINT as SYSCALL_SEND_ENDPOINT, USER_SYSCALL_SLEEP as SYSCALL_SLEEP,
-    USER_SYSCALL_SOCKET_ACCEPT as SYSCALL_SOCKET_ACCEPT,
+    USER_SYSCALL_SEND_ENDPOINT as SYSCALL_SEND_ENDPOINT,
+    USER_SYSCALL_SET_WORKING_DIRECTORY as SYSCALL_SET_WORKING_DIRECTORY,
+    USER_SYSCALL_SLEEP as SYSCALL_SLEEP, USER_SYSCALL_SOCKET_ACCEPT as SYSCALL_SOCKET_ACCEPT,
     USER_SYSCALL_SOCKET_BIND as SYSCALL_SOCKET_BIND,
     USER_SYSCALL_SOCKET_CLOSE as SYSCALL_SOCKET_CLOSE,
     USER_SYSCALL_SOCKET_CONNECT as SYSCALL_SOCKET_CONNECT,
@@ -107,6 +108,7 @@ use genos_abi::{
     USER_SYSCALL_TRUNCATE_HANDLE as SYSCALL_TRUNCATE_HANDLE,
     USER_SYSCALL_UDP_EXCHANGE as SYSCALL_UDP_EXCHANGE,
     USER_SYSCALL_WAIT_CHILD as SYSCALL_WAIT_CHILD, USER_SYSCALL_WAIT_INPUT as SYSCALL_WAIT_INPUT,
+    USER_SYSCALL_WORKING_DIRECTORY as SYSCALL_WORKING_DIRECTORY,
     USER_SYSCALL_WRITE as SYSCALL_WRITE, USER_SYSCALL_WRITE_HANDLE as SYSCALL_WRITE_HANDLE,
     USER_SYSCALL_YIELD as SYSCALL_YIELD,
 };
@@ -564,4 +566,25 @@ unsafe fn syscall(number: u64, args: [u64; 6]) -> u64 {
 #[cfg(not(target_arch = "x86_64"))]
 unsafe fn syscall(_number: u64, _args: [u64; 6]) -> u64 {
     u64::MAX
+}
+
+/// Adopt a readable directory capability as this process's working directory.
+/// Closing the supplied handle afterward does not discard the working directory.
+pub fn set_working_directory(handle: u64) -> u64 {
+    // SAFETY: only scalar values cross the synchronous syscall boundary; the
+    // kernel validates the caller-owned handle kind, rights and generation.
+    unsafe { syscall(SYSCALL_SET_WORKING_DIRECTORY, [handle, 0, 0, 0, 0, 0]) }
+}
+
+/// Copy the canonical working directory without a terminating NUL.
+/// An undersized buffer returns an error without a partial copy.
+pub fn working_directory(output: &mut [u8]) -> u64 {
+    // SAFETY: the exclusive output slice stays live until the syscall returns.
+    // The kernel validates the entire mapped range and capacity before copying.
+    unsafe {
+        syscall(
+            SYSCALL_WORKING_DIRECTORY,
+            [output.as_mut_ptr() as u64, output.len() as u64, 0, 0, 0, 0],
+        )
+    }
 }

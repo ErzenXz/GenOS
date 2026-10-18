@@ -22,7 +22,7 @@ CASES = (
     ("home-end-right-backspace",
      b"echo ABCD\x1b[H\x1b[C\x1b[C\x1b[C\x1b[C\x1b[CZ\x1b[F\x7f\r",
      b"\nZABC\ngenos> "),
-    ("completion", b"un\t\r", b"GenOS v0.56 ring3-shell x86_64 ABI 18\ngenos> "),
+    ("completion", b"un\t\r", b"GenOS v0.56 ring3-shell x86_64 ABI 19\ngenos> "),
     ("paste", b"\x1b[200~echo PASTE\nuname\x1b[201~\r", b"\nPASTE uname\ngenos> "),
     ("invalid-escape", b"echo SAFE\x1b[2J\r", b"\nSAFE\ngenos> "),
     ("cancel", b"echo DROP\x03echo KEEP\r", b"\nKEEP\ngenos> "),
