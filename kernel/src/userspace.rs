@@ -5534,6 +5534,23 @@ fn run_directory_scope_probe(vfs: &RamVfs) {
             fail("USER_CWD_HANDLE_LIMIT_BYPASSED");
         }
     }
+    // S2.2 admits handle capacity before publishing an open request. Keep
+    // the exhaustion proof, then free a slot for the navigation identity proof.
+    if manager
+        .block_file_open(index, FixedText::from_str("."), USER_FILE_RIGHT_READ)
+        .is_some()
+        || manager.slots[index].as_ref().unwrap().process.context.rax
+            != syscall::error_code(syscall::SyscallError::Unavailable)
+    {
+        fail("USER_CWD_EXHAUSTED_OPEN_ACCEPTED");
+    }
+    if !manager.slots[index]
+        .as_mut()
+        .unwrap()
+        .close_file_handle(no_read)
+    {
+        fail("USER_CWD_CAPACITY_RECLAIM_FAILED");
+    }
     let scope = manager.slots[index].as_ref().unwrap().directory_scope;
     for input in ["/USER/MISSING/../NOTE.TXT", "/MEMORY.STATUS/../NOTE.TXT"] {
         let path = scope.resolve(input, |_| true).unwrap();
