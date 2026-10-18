@@ -292,16 +292,17 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
   [Interrupt startup admission](docs/INTERRUPT_ADMISSION.md) now fills the full
   IDT once and removes later setters. Architecture/controller completion phases
   reject premature or repeated controller setup and early enablement; four real
-  VM refusal fixtures and the existing BSP suite passed. Wider IRQ context,
-  lock-order, emergency TSS mutation and mutable-state review remain open.
+  VM refusal fixtures and the existing BSP suite passed. Complete IRQ-context
+  and lock-order coverage, emergency TSS mutation and mutable-state review
+  remain open.
   Partial: [execution scopes](docs/IRQ_GUARDS.md) now check ordinary IRQ context,
   required masking and strict network → storage → memory → input → clock order
   before those adapters borrow state. IRQs may enter only input/clock scopes;
   admission never waits. Seven host tests cover rank capacity, denied contexts,
   unwind cleanup and interrupted-owner preservation. Three real-PIT context
   refusals and a clock-to-network rank inversion passed locally on `7afc04d`.
-  Remaining objects,
-  emergency assembly mutation and complete delayed/nested qualification stay open.
+  Remaining objects, emergency assembly mutation and complete delayed/nested
+  qualification stay open.
 - [ ] **F5.2:** bound IRQ work and masked duration; move blocking/expensive device work to coordinators. Record worst observed latency under the declared workload.
   Partial: successful timer preemption now defers user-counter mapping/copy and
   tracing until coordinator resumption. Validation builds record scoped masked
@@ -563,10 +564,11 @@ choices, not prerequisites for GenOS's own launch/stream model.
   lifecycle identity and a reset serial editor. A retained normal release run
   (`build/c4-normal.log`, `cargo xtask test-repeat 1`) covers a nonzero shell exit
   with a live child, usable replacement commands, exact frame baseline and fresh
-  job control. Host tests cover malformed statuses and budget exhaustion. Shutdown,
-  reboot authority, ordered service/device stopping, storage flush and failed-flush
-  outcomes remain open. Restart exhaustion or allocation failure reports an explicit
-  stop and enters the bounded read-only serial inspection console described below.
+  child-process bookkeeping. Host tests cover malformed statuses and budget
+  exhaustion. Shutdown, reboot authority, ordered service/device stopping, storage
+  flush and failed-flush outcomes remain open. Restart exhaustion or allocation
+  failure reports an explicit stop and enters the bounded read-only serial
+  inspection console described below.
   Full `cargo xtask test` passed on clean `3a7165b`; retained output is
   `build/c4-full-test-retry.log`. Runtime allocation-failure integration and
   actual CPU-fault-to-command recovery remain open; restart exhaustion is covered below.
