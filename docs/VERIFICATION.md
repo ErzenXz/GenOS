@@ -2249,3 +2249,57 @@ manifests and logs are under `build/normal-evidence/1792348515362563000/` and
 This full xtask suite is not the separate strict CPU/KVM qualification, repeated
 boot or sustained-workload lanes; those and the comparison/reproduction limits
 above remain open for v4. No test or budget was weakened.
+
+## October 19 bounded frame-buffer use grants (F3.1/F3.2 partial)
+
+The production frame ledger now admits four global kernel-buffer CPU leases or
+exclusive device pins. Each use has the full allocation identity, peer and an
+independent non-wrapping generation. Exact-token retirement and outstanding-use
+release checks prevent stale/replayed use retirement and premature scrub/reuse.
+Address lookup cannot recover buffer allocation authority. This is cooperating
+kernel bookkeeping; no dynamic driver or user shared mapping is introduced, and
+the device-pin probe does not execute DMA. See [FRAME_GRANTS.md](FRAME_GRANTS.md)
+and [ADR-0016](adr/0016-bounded-buffer-use-grants.md) for the remaining boundaries.
+
+Targeted native checks passed: 15 frame-grant tests, 15 physical allocator tests,
+the exact/ordered memory-evidence regression, kernel library Clippy and the
+memory-validation kernel target Clippy with warnings denied. Metadata measured
+327,984 bytes for the ledger and 591,760 bytes combined, within the unchanged
+328,000/592,000-byte ceilings. Documentation links and the frozen roadmap audit
+passed; the checklist stays 52/100. Logs are retained under
+`build/frame-grants-evidence/`. The Miri harness requires all 15 grant cases;
+no interpreted execution is claimed by these native results.
+
+Unsafe review: the new adapter retirement function requires all CPU references
+or device access/translations to retire first. The single new unsafe probe block
+owns one real page on the admitted BSP with IRQs masked, publishes no real
+references/PTEs/DMA, and checks all bytes before release and before reallocation.
+Its device use is simulated. Scoped inventory entries are updated only for this
+item's six Rust files. The inherited inventory already differs in unrelated
+capability/network/storage/VFS/shell/parser files; those entries are deliberately
+not accepted by this change. Full-suite and VM execution results are recorded below.
+
+`cargo xtask test-memory` and then the full `cargo xtask test` passed (exit 0)
+on clean implementation commit `b16ffdb7d734a64d73019ff5846d87adb802e665`. The full run passed
+411 host Rust tests, storage creation/restore/read-only/torn/unavailable cases,
+serial input, deterministic network and no-HTTP cases, standalone SDK execution,
+memory authority/pressure/copy/translation and ten-cutoff construction rollback,
+all six exact-address protection faults, and normal debug/release acceptance.
+The new exact buffer-use record appears in the real-memory probe; the normal
+kernels exclude it. No tests or metadata budgets were weakened.
+
+Retained evidence: `build/frame-grants-evidence/full-test.log`, SHA-256
+`1ed603f2db3ddb389135c0d74827aeb7ed3b8f7cfe4ff0c37159c64f4ca6b4f5`; the targeted memory log/serial and a
+command/commit/hash manifest are in the same directory. Individual VM evidence
+remains under `build/validation-evidence/`, `build/exception-evidence/` and
+`build/normal-evidence/`. Two pure-Rust harness unit tests also passed; Miri itself
+was not run for this slice.
+
+The separate unsafe-inventory check remains nonpassing for inherited source
+context drift. The same mismatch reproduces against an immutable archive of base
+`9e420154c02b2b3f89563dd97cdced536d27c22e`; both outputs are retained as
+`unsafe-base-drift.log` and `unsafe-inherited-drift.log`. This item's scoped entries
+match; unrelated baseline entries remain unchanged. F3.1/F3.2 stay partial: user
+shared mappings, dynamic-driver adoption and hardware quiescence, raw-reference
+auditing and SMP retirement remain open. This evidence commit changes only docs;
+the executable source is the tested implementation commit above.

@@ -81,8 +81,9 @@ its owner tree before mutation, unlinks mappings before release, and refuses act
 or stale roots. PCID/global retention is disabled and read back during bootstrap.
 The physical release function remains unsafe because raw references and devices
 must still be retired by the caller. Kernel physical aliases are now permission-sealed and retired under the
-[local TLB contract](TLB_RETIREMENT.md). Explicit sharing, device/DMA pins and SMP
-need further work. Zeroing RAM does not promise cache
+[local TLB contract](TLB_RETIREMENT.md). Explicit kernel-buffer CPU leases and
+exclusive device pins now block release until exact-token retirement. Device quiescence, user shared mappings and
+SMP still need further work. Zeroing RAM does not promise cache
 erasure, physical remanence protection or destruction of unrelated kernel copies.
 
 ## Terminal diagnostics
@@ -148,12 +149,13 @@ pass/failure manifest are retained under `build/memory-snapshot-evidence/`.
 `cargo test -p kernel --lib physmem` exercises fragmented ownership, invalid and
 duplicate release without invoking memory preparation, failed preparation retaining
 ownership, exact-page scrubbing, counters and corrupted metadata. The QEMU command
-`cargo xtask test-memory` requires all four records:
+`cargo xtask test-memory` requires these records:
 
 - `MEMORY_HYGIENE_READY bytes=4096 invalid_free=denied reused=zero`
 - `IRQ_CRITICAL_SECTION_READY nested=preserved outer=restored`
 - `MEMORY_ROLLBACK_READY allocation_points=10 leaked_frames=0`
 - `FRAME_OWNERSHIP_READY stale=denied foreign=denied alias=denied pinned=denied reclaimed=true`
+- `FRAME_BUFFER_USE_READY shared=denied pinned=denied stale=denied exhausted=denied reclaimed=true`
 
 The first probe poisons a real page, checks invalid releases preserve its bytes,
 inspects zero bytes immediately after valid release, and reallocates that same
@@ -171,7 +173,8 @@ promise. Reserved gaps and reclaimed holes remain visible; callers must never
 form a larger buffer by adding to the first returned address. There is no higher
 order, larger-alignment, contiguous-DMA, compaction or split/merge interface to
 misinterpret as successful. Existing device arrays are static retained kernel
-storage; a future dynamic DMA allocator needs its own pinned-run contract.
+storage; the dynamic order-0 buffer API has exclusive device pins, but a contiguous
+DMA allocator still needs its own pinned-run contract.
 
 Before runtime allocation, the UEFI loader owns its firmware allocations and
 retains kernel, initrd and handoff regions. The kernel admits only complete,
@@ -181,8 +184,9 @@ later released. Only those usable pages enter the runtime grant ledger. Boot
 map/capacity or mandatory kernel-table exhaustion halts explicitly; firmware
 allocation failure never becomes a truncated usable map.
 
-Production metadata is **591504 bytes** on the pinned64-bit layout:263776 bytes
-for bitmap, region records and statistics, plus 327728 bytes for the grant ledger.
+Production metadata is **591760 bytes** on the pinned 64-bit layout: 263776 bytes
+for bitmap, region records and statistics, plus 327984 bytes for the grant ledger
+(including four global buffer-use records).
 The host size regression requires <=592000 bytes combined. The bitmap represents
 at most 8 GiB of usable page capacity across 64 regions, independent of reserved gaps;
 8192 simultaneous live grants impose a separate 32 MiB dynamic-page bound including
