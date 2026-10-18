@@ -114,12 +114,16 @@ pub fn enable() {
 // One BSP owns the logical clock. Callbacks return owned values, never enable
 // IRQs or dispatch, and retire the scoped borrow before caller IF is restored.
 fn with_clock<R>(operation: impl for<'a> FnOnce(&'a mut Clock) -> R) -> R {
-    arch::without_interrupts(|| match CLOCK.try_with(operation) {
-        Ok(value) => value,
-        Err(_) => {
-            crate::serial::println("TICK_CLOCK_ACCESS_REJECTED policy=halt");
-            arch::halt_loop();
-        }
+    arch::without_interrupts(|| {
+        arch::with_execution_scope(kernel::execution_state::Scope::Clock, || {
+            match CLOCK.try_with(operation) {
+                Ok(value) => value,
+                Err(_) => {
+                    crate::serial::println("TICK_CLOCK_ACCESS_REJECTED policy=halt");
+                    arch::halt_loop();
+                }
+            }
+        })
     })
 }
 
@@ -150,34 +154,42 @@ pub fn stats() -> InterruptStats {
 
 #[no_mangle]
 extern "C" fn genos_irq0_rust(frame: *mut userspace::UserContext) -> u64 {
-    TICKS.fetch_add(1, Ordering::Relaxed);
-    with_clock(Clock::hardware_tick);
-    let preempted = userspace::timer_preempt(frame);
-    unsafe { pic_eoi(0) };
-    u64::from(preempted)
+    arch::with_irq_context(|| {
+        TICKS.fetch_add(1, Ordering::Relaxed);
+        with_clock(Clock::hardware_tick);
+        let preempted = userspace::timer_preempt(frame);
+        unsafe { pic_eoi(0) };
+        u64::from(preempted)
+    })
 }
 
 #[no_mangle]
 extern "C" fn genos_irq1_rust() {
-    KEYBOARD_IRQS.fetch_add(1, Ordering::Relaxed);
-    input_hw::keyboard_irq();
-    unsafe { pic_eoi(1) };
+    arch::with_irq_context(|| {
+        KEYBOARD_IRQS.fetch_add(1, Ordering::Relaxed);
+        input_hw::keyboard_irq();
+        unsafe { pic_eoi(1) };
+    })
 }
 
 #[no_mangle]
 extern "C" fn genos_irq12_rust() {
-    MOUSE_IRQS.fetch_add(1, Ordering::Relaxed);
-    input_hw::mouse_irq();
-    unsafe { pic_eoi(12) };
+    arch::with_irq_context(|| {
+        MOUSE_IRQS.fetch_add(1, Ordering::Relaxed);
+        input_hw::mouse_irq();
+        unsafe { pic_eoi(12) };
+    })
 }
 
 #[no_mangle]
 extern "C" fn genos_irq48_rust() {
-    NETWORK_IRQS.fetch_add(1, Ordering::Relaxed);
-    crate::network_device::record_virtio_interrupt();
-    // SAFETY: this MSI-X vector is routed to the BSP local APIC; acknowledge
-    // its identity-mapped EOI register without touching protocol state.
-    unsafe { core::ptr::write_volatile(0xfee0_00b0 as *mut u32, 0) };
+    arch::with_irq_context(|| {
+        NETWORK_IRQS.fetch_add(1, Ordering::Relaxed);
+        crate::network_device::record_virtio_interrupt();
+        // SAFETY: this MSI-X vector is routed to the BSP local APIC; acknowledge
+        // its identity-mapped EOI register without touching protocol state.
+        unsafe { core::ptr::write_volatile(0xfee0_00b0 as *mut u32, 0) };
+    })
 }
 
 #[no_mangle]
@@ -186,7 +198,7 @@ extern "C" fn genos_vector_rust(frame: &ExceptionFrame, sampled_cr2: u64) -> u64
     // clear IF. Fatal/NMI/debug stacks do not overlap the ordinary IRQ stack.
     let cr2 = if frame.vector == 14 { sampled_cr2 } else { 0 };
     if (32..48).contains(&frame.vector) {
-        unexpected_pic_irq((frame.vector - 32) as u8);
+        arch::with_irq_context(|| unexpected_pic_irq((frame.vector - 32) as u8));
         return 0;
     }
     print_fault(frame, cr2);

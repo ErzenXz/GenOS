@@ -6837,6 +6837,22 @@ fn run_slice(process: &mut UserProcess) {
     if restore_interrupts {
         arch::enable_interrupts();
     }
+    // IRQ work only captures the frame and publishes a preemption. Validate
+    // mappings/copy the ABI counter and emit tracing after entry ownership and
+    // CURRENT_PROCESS have retired, on the coordinator's stack and address space.
+    if process.event == ProcessEvent::Preempt {
+        if !paging::copy_to_user(
+            process.space,
+            paging::USER_DATA + core::mem::offset_of!(UserProcessHeader, preemptions) as u64,
+            &process.preemptions.to_le_bytes(),
+        ) {
+            terminate_process_fault(process, 13, 0, process.context.rip, 0);
+        } else if process.preemptions == 1 {
+            crate::serial::trace::print("USER_PREEMPT pid=");
+            crate::serial::trace::print_u64(process.pid as u64);
+            crate::serial::trace::println("");
+        }
+    }
 }
 
 pub(crate) fn timer_preempt(frame: *mut UserContext) -> bool {
@@ -6857,19 +6873,6 @@ pub(crate) fn timer_preempt(frame: *mut UserContext) -> bool {
         process.context = *frame;
         process.event = ProcessEvent::Preempt;
         process.preemptions = process.preemptions.saturating_add(1);
-        if !paging::copy_to_user(
-            process.space,
-            paging::USER_DATA + core::mem::offset_of!(UserProcessHeader, preemptions) as u64,
-            &process.preemptions.to_le_bytes(),
-        ) {
-            terminate_process_fault(process, 13, 0, frame.rip, 0);
-            return true;
-        }
-        if process.preemptions == 1 {
-            crate::serial::trace::print("USER_PREEMPT pid=");
-            crate::serial::trace::print_u64(process.pid as u64);
-            crate::serial::trace::println("");
-        }
         true
     })
     .unwrap_or(false)

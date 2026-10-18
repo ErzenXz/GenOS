@@ -40,6 +40,13 @@ prints `NETWORK_ACCESS_REJECTED policy=halt` or
 `STORAGE_ACCESS_REJECTED policy=halt`, and halts. It never waits for the interrupted
 borrow holder. This is fail-stop containment, not a recoverable lock API.
 
+The [execution-scope checks](IRQ_GUARDS.md) now run before either value borrow.
+An ordinary IRQ cannot enter network/storage, and an inverse or repeated scope
+rank is refused using the same subsystem access-rejection marker. These checks
+also run in normal builds; they do not replace the cells' exclusion or authorize
+entry from emergency assembly. The host transport/storage tests omit CPU-entry
+adapters; the pure policy tests and separate VM fixtures exercise that boundary.
+
 Network initialization and storage mount may each begin once per boot. The phase
 flag is set before discovery, so an unavailable device or failed initialization
 also consumes that attempt. Repeating the operation requires the distinct

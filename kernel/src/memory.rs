@@ -35,16 +35,18 @@ fn reject(message: &str) -> ! {
 // reenter memory. Both slot guards retire before prior IF is restored.
 fn with_state<R>(operation: impl for<'a> FnOnce(&'a mut MemoryState) -> R) -> R {
     crate::arch::without_interrupts(|| {
-        let pointer = core::ptr::NonNull::new(core::ptr::addr_of_mut!(STATE)).unwrap();
-        // SAFETY: BSP admission excludes other CPUs; local IRQs are masked.
-        // STATE is permanent/stationary, with no owner reference or other access.
-        // Emergency/NMI entries cannot enter memory Rust code. The slot refuses
-        // reentry before dereference, and the HRTB prevents a state borrow escaping.
-        let result = unsafe { ACCESS.run(pointer, || ACCESS.with_current(operation)) };
-        match result {
-            Ok(Ok(Some(value))) => value,
-            _ => reject("MEMORY_ACCESS_REJECTED policy=halt"),
-        }
+        crate::arch::with_execution_scope(kernel::execution_state::Scope::Memory, || {
+            let pointer = core::ptr::NonNull::new(core::ptr::addr_of_mut!(STATE)).unwrap();
+            // SAFETY: BSP admission excludes other CPUs; local IRQs are masked.
+            // STATE is permanent/stationary, with no owner reference or other access.
+            // Emergency/NMI entries cannot enter memory Rust code. The slot refuses
+            // reentry before dereference, and the HRTB prevents a state borrow escaping.
+            let result = unsafe { ACCESS.run(pointer, || ACCESS.with_current(operation)) };
+            match result {
+                Ok(Ok(Some(value))) => value,
+                _ => reject("MEMORY_ACCESS_REJECTED policy=halt"),
+            }
+        })
     })
 }
 
