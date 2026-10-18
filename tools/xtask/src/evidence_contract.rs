@@ -497,6 +497,7 @@ impl<'a> Contract<'a> {
         self.ordered(&[
             "MEMORY_HYGIENE_READY bytes=4096 invalid_free=denied reused=zero",
             "FRAME_OWNERSHIP_READY stale=denied foreign=denied alias=denied pinned=denied reclaimed=true",
+            "FRAME_BUFFER_USE_READY shared=denied pinned=denied stale=denied exhausted=denied reclaimed=true",
             "MEMORY_PRESSURE_READY owner_limit=64 isolated=true reclaimed=true",
             "USER_COPY_READY bounded=true permissions=true atomic=true stale=denied",
             "TLB_RETIREMENT_READY switched=true reused=true reclaimed=true",
@@ -867,6 +868,7 @@ mod tests {
         let markers = [
             "MEMORY_HYGIENE_READY bytes=4096 invalid_free=denied reused=zero",
             "FRAME_OWNERSHIP_READY stale=denied foreign=denied alias=denied pinned=denied reclaimed=true",
+            "FRAME_BUFFER_USE_READY shared=denied pinned=denied stale=denied exhausted=denied reclaimed=true",
             "MEMORY_PRESSURE_READY owner_limit=64 isolated=true reclaimed=true",
             "USER_COPY_READY bounded=true permissions=true atomic=true stale=denied",
             "TLB_RETIREMENT_READY switched=true reused=true reclaimed=true",

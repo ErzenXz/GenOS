@@ -132,6 +132,11 @@ extern "sysv64" fn kernel_main(boot_info: &'static BootInfo) -> ! {
             arch::halt_loop();
         }
         serial::println("FRAME_OWNERSHIP_READY stale=denied foreign=denied alias=denied pinned=denied reclaimed=true");
+        if !memory::run_buffer_use_probe() {
+            serial::println("FRAME_BUFFER_USE_FAILED");
+            arch::halt_loop();
+        }
+        serial::println("FRAME_BUFFER_USE_READY shared=denied pinned=denied stale=denied exhausted=denied reclaimed=true");
         if !paging::run_pressure_probe()
             || !paging::run_user_copy_probe()
             || !paging::run_translation_probe()

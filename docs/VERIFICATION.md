@@ -2249,3 +2249,33 @@ manifests and logs are under `build/normal-evidence/1792348515362563000/` and
 This full xtask suite is not the separate strict CPU/KVM qualification, repeated
 boot or sustained-workload lanes; those and the comparison/reproduction limits
 above remain open for v4. No test or budget was weakened.
+
+## October 19 bounded frame-buffer use grants (F3.1/F3.2 partial)
+
+The production frame ledger now admits four global kernel-buffer CPU leases or
+exclusive device pins. Each use has the full allocation identity, peer and an
+independent non-wrapping generation. Exact-token retirement and outstanding-use
+release checks prevent stale/replayed use retirement and premature scrub/reuse.
+Address lookup cannot recover buffer allocation authority. This is cooperating
+kernel bookkeeping; no dynamic driver or user shared mapping is introduced, and
+the device-pin probe does not execute DMA. See [FRAME_GRANTS.md](FRAME_GRANTS.md)
+and [ADR-0016](adr/0016-bounded-buffer-use-grants.md) for the remaining boundaries.
+
+Targeted native checks passed: 15 frame-grant tests, 15 physical allocator tests,
+the exact/ordered memory-evidence regression, kernel library Clippy and the
+memory-validation kernel target Clippy with warnings denied. Metadata measured
+327,984 bytes for the ledger and 591,760 bytes combined, within the unchanged
+328,000/592,000-byte ceilings. Documentation links and the frozen roadmap audit
+passed; the checklist stays 52/100. Logs are retained under
+`build/frame-grants-evidence/`. The Miri harness requires all 15 grant cases;
+no interpreted execution is claimed by these native results.
+
+Unsafe review: the new adapter retirement function requires all CPU references
+or device access/translations to retire first. The single new unsafe probe block
+owns one real page on the admitted BSP with IRQs masked, publishes no real
+references/PTEs/DMA, and checks all bytes before release and before reallocation.
+Its device use is simulated. Scoped inventory entries are updated only for this
+item's six Rust files. The inherited inventory already differs in unrelated
+capability/network/storage/VFS/shell/parser files; those entries are deliberately
+not accepted by this change. Full-suite and VM execution results follow after
+running against committed source.

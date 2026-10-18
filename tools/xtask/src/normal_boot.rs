@@ -3,6 +3,7 @@
 
 pub const FORBIDDEN: &[&str] = &[
     "BOOT_MODE validation",
+    "FRAME_BUFFER_USE_READY",
     "USER_ELF_VALIDATED",
     "PROCESS_GENERATION_STRESS_READY",
     "RUNTIME_ROLLBACK_READY",

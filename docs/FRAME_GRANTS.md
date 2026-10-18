@@ -8,7 +8,8 @@ owner, monotonically increasing allocation generation, ledger slot and frame
 kind. `AddressSpace` keeps its root grant and its own never-recycled owner identity.
 Owner/grant identity remains a bounded F3 contract. The physical-alias policy
 now seals the sole supervisor alias before publishing user read-only/executable
-authority; device/shared lifetime rules remain separate.
+authority. The bounded kernel-buffer lease/device-pin policy below extends the
+ledger; actual device quiescence remains a caller obligation.
 
 The pure `frame_grant::Ledger` is the production authority check, exercised by
 host tests. `memory` joins it to the existing physical bitmap inside one local
@@ -69,22 +70,71 @@ generation metadata for every potential 8-GiB page would consume tens of MiB eve
 when few frames are live. This bounded live ledger trades an explicit capacity
 limit and linear lookup for smaller static metadata and testable failure behavior.
 The allocation interface grants one order-0 page only, with no multi-call
-contiguity promise. Explicit shared grants and device pins remain open. User
-owners now have a 64-frame ceiling including page tables; 256 ledger entries
+contiguity promise. Kernel buffer leases and device pins use four additional
+global use records. User owners now have a 64-frame ceiling including page tables; 256 ledger entries
 are reserved against user admission. See [MEMORY.md](MEMORY.md) for pressure
 and early-boot/runtime contracts.
+
+## Explicit kernel buffers, sharing and device pins
+
+`Kind::Buffer` is an order-0 kernel-owned allocation. User/table grants cannot be
+shared or device-pinned, and buffer grants cannot become user PTEs. The tree-walk
+`find` interface never recovers a buffer grant from an address. Only the original
+allocation grant can authorize its release.
+
+`share_buffer(grant, borrower)` issues one sealed `BufferUse` per distinct borrower.
+Several cooperating kernel components may hold CPU leases concurrently.
+`pin_device_buffer(grant, device)` instead issues an exclusive device use: any
+existing CPU lease or device pin denies admission, and a device pin denies all
+new CPU leases/pins. Peer identities come from `new_owner`; the kernel allocation
+owner cannot be its own borrower/device. The frame remains charged to its original
+owner; leasing neither allocates another frame nor transfers release authority.
+
+There are **four outstanding uses globally**, shared by CPU leases and device
+pins across all buffers. Admission fails without modifying existing uses when
+this table fills. Allocation and use tokens consume the same non-wrapping generation
+clock; generation exhaustion also fails before publication. `grant_exhaustion`
+includes these use-admission failures. Invalid authority increments `grant_denied`;
+live identity, use records, bitmap ownership and page bytes stay unchanged.
+
+Every token binds the complete allocation grant, peer, independent use generation
+and use kind. Copies name the same use. Exact token plus matching peer is required
+for retirement: stale/replayed tokens cannot retire a later lease/pin even when the
+same frame, borrower, device or use slot is reused. Release refuses any outstanding
+use before its scrub callback. Token drop has no retirement effect; abandonment
+keeps the frame pinned. Partial construction must explicitly retire all acquired
+uses before release. Timeout, process exit, device failure or reset does not
+implicitly revoke a use.
+
+The memory adapter serializes this policy with the bitmap under the existing
+BSP IRQ scope. `retire_buffer_use` is unsafe: the designated holder must first
+retire every CPU reference/access or establish device quiescence and retire device
+translations. The owner must suspend its own access while a device owns the buffer;
+concurrent CPU leases must obey Rust aliasing rules. These tokens create no Rust
+references, page-table aliases, DMA descriptors or IOMMU protection. They enforce
+release lifetime for cooperating kernel components, not arbitrary Ring 0 accesses.
+No dynamic driver currently consumes this interface. Existing VirtIO storage stays
+[permanent](PERMANENT_DMA.md); hardware reset/removal, DMA coherence, user shared
+mappings, raw-reference auditing and SMP remain open F3 work.
+
+The durable policy and rollback boundary are recorded in
+[ADR-0016](adr/0016-bounded-buffer-use-grants.md).
 
 ## Verification and compatibility
 
 Host tests cover wrong owner/kind/address/slot, generation reuse, duplicate release,
 mapping pins, aliases, exact retirement, capacity and generation exhaustion,
-preparation failure, accounting and metadata size. Denied operations use a callback
-that panics if physical preparation is reached.
+preparation failure, accounting and metadata size. Buffer regressions also cover
+multiple leases, exclusive pins, wrong peer/kind/token, same-allocation re-leasing,
+frame reuse, global use-table and generation exhaustion, failed preparation, exact
+cleanup, and bitmap/byte preservation through denied releases. Denied operations
+use a callback that panics if physical preparation is reached.
 
 `cargo xtask test-memory` additionally requires:
 
 ```
 FRAME_OWNERSHIP_READY stale=denied foreign=denied alias=denied pinned=denied reclaimed=true
+FRAME_BUFFER_USE_READY shared=denied pinned=denied stale=denied exhausted=denied reclaimed=true
 ```
 
 The probe uses the real mapper/allocator, poisons a page, rejects foreign and
@@ -92,7 +142,11 @@ noncanonical mapping without table allocation, rejects a second alias/pinned fre
 checks the bytes and both roots, refuses active-root destruction, and proves stale
 root/grant denial plus exact reclamation. Existing construction failure cutoffs,
 process isolation, exception cleanup, CPU-state reuse and normal launch/kill/reap
-exercise this same ownership path. Exact run results belong in VERIFICATION.md.
+exercise this same ownership path. The buffer probe poisons a real allocated
+page, exhausts the lease table, rejects releases/foreign and stale retirement,
+retires every lease/pin, verifies scrub and stale denial after physical reuse,
+and returns to the exact live-frame baseline. Its device pin is simulated: no
+hardware sees this buffer. Exact run results belong in VERIFICATION.md.
 
 No userspace ABI, image-layout version or storage format changes. All production
 callers migrate together; reverting requires reverting allocator, paging, loaders

@@ -5,9 +5,9 @@
     "global_asm_macro": 4,
     "naked_asm_macro": 1,
     "unsafe_attribute": 1,
-    "unsafe_block": 255,
+    "unsafe_block": 256,
     "unsafe_extern": 7,
-    "unsafe_fn": 68,
+    "unsafe_fn": 69,
     "unsafe_impl": 4,
     "unsafe_trait": 1
   },
@@ -163,14 +163,14 @@
       "sha256": "ec8973101f0b2787559b05a3a9d627bb4b7908e79e3474029c83f99204c5d106"
     },
     {
-      "lines": 88,
-      "path": "kernel/src/exception/tests.rs",
-      "sha256": "bc17ba74dda45f5a263574536ca666a2461620e346b1f57bc05e696ec67fc12a"
-    },
-    {
       "lines": 94,
       "path": "kernel/src/exception.rs",
       "sha256": "f26417b584df5088e24817016a379848c77f5b463ea466f497c61824948b2b86"
+    },
+    {
+      "lines": 88,
+      "path": "kernel/src/exception/tests.rs",
+      "sha256": "bc17ba74dda45f5a263574536ca666a2461620e346b1f57bc05e696ec67fc12a"
     },
     {
       "lines": 246,
@@ -178,9 +178,9 @@
       "sha256": "f272213d8b03d435e17a423b106914aa1e16758c18afcd35985308b45ec4b836"
     },
     {
-      "lines": 436,
+      "lines": 811,
       "path": "kernel/src/frame_grant.rs",
-      "sha256": "9331322876837d5ff2c707ffb5e7c6b89bea603202ddad7c9f2e532f2097b245"
+      "sha256": "34b9832c03f6db3aed00b0e9fd30ce05cb689faaf2874a3e62112d83add3d4db"
     },
     {
       "lines": 116,
@@ -233,14 +233,14 @@
       "sha256": "f32046737b0d1706a69e3101087cdae7555dc183c2cbffb347be292c4649210f"
     },
     {
-      "lines": 292,
+      "lines": 297,
       "path": "kernel/src/main.rs",
-      "sha256": "a03e26d675ac40e64ca31b79ccec586266d4b06186d61e3a6fb2c29f9fca2e5a"
+      "sha256": "30d0592702fbb63812bc48268f7faf3312fdc343f583f9b7d073239675b417b3"
     },
     {
-      "lines": 306,
+      "lines": 431,
       "path": "kernel/src/memory.rs",
-      "sha256": "41187babf724b3b992df97d008e297533f5c8e380bdfcb5087dec42c0c815396"
+      "sha256": "f64c1539d863f48db740cf70caa8976f35447c36cac99eb799db0eedca584fa0"
     },
     {
       "lines": 106,
@@ -523,19 +523,19 @@
       "sha256": "47e221a605e330daf7e09287ffef4a1c0a3aeb53687fff52cc6dc43a5e8462f9"
     },
     {
-      "lines": 943,
+      "lines": 1007,
       "path": "tools/xtask/src/evidence_contract.rs",
-      "sha256": "7b31878d41705272585056d5e9ebfe1af3fb27ef0176080af6df0aad75f60312"
+      "sha256": "3d334ab82fd6c489c1c16b1d31db4b06858ad09a351be955a92a8414c7fc2043"
     },
     {
-      "lines": 2421,
+      "lines": 2423,
       "path": "tools/xtask/src/main.rs",
-      "sha256": "4e32890e4204d9d697933fae11e5289cce492a538a3601f6ee47a56aa8e98dc3"
+      "sha256": "9c07e7f179501bb3324c4241f38f663f3a3a926c798df9f4fb6b39df30408f48"
     },
     {
-      "lines": 658,
+      "lines": 659,
       "path": "tools/xtask/src/normal_boot.rs",
-      "sha256": "8528816b62dd2b9bde7b7d831fbe6e43c3dc319cc240a23ef3c1d8501ab16922"
+      "sha256": "690b56e68273951249371bedbba5be8eb3f9e4ad2dc7f8ad669ada7c8ef783e1"
     },
     {
       "lines": 274,
@@ -2090,7 +2090,7 @@
     {
       "column": 5,
       "construct_sha256": "e15a6b5710075c4f0cd7baef096fff993e84757797f31d9f1894ac3201e04d25",
-      "context": "/// # Safety\n/// The exact PTE must be removed and translations retired before this call.\n/// No DMA or other aliases may still reference this exclusively mapped frame.\npub unsafe fn retire_mapping(owner: Owner, frame: u64, address: u64) -> Option<Grant> {\n    with_memory(|_, grants| grants.retire(owner, frame, address))\n}\npub fn owner_frames(owner: Owner) -> usize {",
+      "context": "/// # Safety\n/// The exact PTE must be removed and translations retired before this call.\n/// No DMA or other aliases may still reference this exclusively mapped frame.\npub unsafe fn retire_mapping(owner: Owner, frame: u64, address: u64) -> Option<Grant> {\n    with_memory(|_, grants| grants.retire(owner, frame, address))\n}\n// Available to future dynamic-buffer consumers; current device storage is permanent.",
       "context_start_line": 184,
       "end_line": 189,
       "kind": "unsafe_fn",
@@ -2098,43 +2098,63 @@
       "path": "kernel/src/memory.rs"
     },
     {
+      "column": 5,
+      "construct_sha256": "2a8b286bc3704352c5dc8575e41a95d43b524d4ab8d005b7af0a09323c9ae44e",
+      "context": "/// a timeout/completion alone does not prove that DMA has stopped. No CPU/device\n/// access under the retired token may follow. The BSP masks IRQs during mutation.\n#[allow(dead_code)]\npub unsafe fn retire_buffer_use(token: BufferUse, peer: Owner) -> bool {\n    with_memory(|_, grants| grants.retire_buffer_use(token, peer))\n}\npub fn owner_frames(owner: Owner) -> usize {",
+      "context_start_line": 206,
+      "end_line": 211,
+      "kind": "unsafe_fn",
+      "line": 209,
+      "path": "kernel/src/memory.rs"
+    },
+    {
       "column": 53,
       "construct_sha256": "d12d1c5feb625f0be98029f20a11832f9c1dc9732f12234e1a90a0e9191455dd",
       "context": "        // IRQs stay masked throughout poisoning, release, inspection and reuse.\n        // The post-release reads deliberately inspect the free page before any\n        // allocator caller can acquire it, proving release-time scrubbing.\n        let (initial_zero, poison_intact, erased) = unsafe {\n            let initial_zero = (0..PAGE_SIZE)\n                .all(|offset| core::ptr::read_volatile((frame + offset) as *const u8) == 0);\n            for offset in 0..PAGE_SIZE {",
-      "context_start_line": 256,
-      "end_line": 274,
+      "context_start_line": 278,
+      "end_line": 296,
       "kind": "unsafe_block",
-      "line": 259,
+      "line": 281,
       "path": "kernel/src/memory.rs"
     },
     {
       "column": 29,
       "construct_sha256": "72698f0c2f2715ab545b835ea20b0d82281e4d1145522e8a1f943b4a354cf3fe",
       "context": "        };\n        // SAFETY: this probe owns the original identity; a retired grant is\n        // deliberately retried to check rejection before any physical access.\n        let double_denied = unsafe { !free_frame(grant) };\n        let Some(fresh) = alloc_frame(Owner::KERNEL, Kind::User) else {\n            return false;\n        };",
-      "context_start_line": 274,
-      "end_line": 277,
+      "context_start_line": 296,
+      "end_line": 299,
       "kind": "unsafe_block",
-      "line": 277,
+      "line": 299,
       "path": "kernel/src/memory.rs"
     },
     {
       "column": 42,
       "construct_sha256": "b60aab4c0b500eccdfefd40b89ea067498488d990e496366364194898d98fa06",
       "context": "        let reused = fresh.address();\n        // SAFETY: this fresh identity owns the complete page. Check zeroing,\n        // then poison it so stale release would observably damage its new owner.\n        let (reuse_zero, stale_denied) = unsafe {\n            let zero = (0..PAGE_SIZE)\n                .all(|offset| core::ptr::read_volatile((reused + offset) as *const u8) == 0);\n            core::ptr::write_bytes(reused as *mut u8, 0x5a, PAGE_SIZE as usize);",
-      "context_start_line": 281,
-      "end_line": 292,
+      "context_start_line": 303,
+      "end_line": 314,
       "kind": "unsafe_block",
-      "line": 284,
+      "line": 306,
       "path": "kernel/src/memory.rs"
     },
     {
       "column": 24,
       "construct_sha256": "a595aef82c6164713f7ab015f55d246f03967b97000e45dcabce3925d109f339",
       "context": "            (zero, denied)\n        };\n        // SAFETY: the new grant is owned only by this probe and is not mapped to a user.\n        let returned = unsafe { free_frame(fresh) };\n        initial_zero\n            && poison_intact\n            && erased",
-      "context_start_line": 291,
-      "end_line": 294,
+      "context_start_line": 313,
+      "end_line": 316,
       "kind": "unsafe_block",
-      "line": 294,
+      "line": 316,
+      "path": "kernel/src/memory.rs"
+    },
+    {
+      "column": 9,
+      "construct_sha256": "123d73704eda2067d2aa597817d88afffdc5c7497a99aad6422616964d013697",
+      "context": "        // with IRQs masked. It publishes no actual references, PTEs or DMA, so\n        // lease/pin retirement is quiescent. Raw reads check the entire poisoned\n        // page before release and the free page before another allocation.\n        unsafe {\n            core::ptr::write_bytes(frame as *mut u8, 0xa5, PAGE_SIZE as usize);\n            for (lease, peer) in leases.iter_mut().zip(peers) {\n                *lease = share_buffer(grant, peer);",
+      "context_start_line": 350,
+      "end_line": 429,
+      "kind": "unsafe_block",
+      "line": 353,
       "path": "kernel/src/memory.rs"
     },
     {

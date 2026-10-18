@@ -98,7 +98,9 @@ and arbitrary firmware mappings have no comparable qualification.
 The bitmap allocator represents up to 8 GiB of managed usable frames in 64 ranges.
 Current paths zero before granting, scrub before reuse, reject selected invalid or
 duplicate releases and roll back tested construction failures. Runtime grants are
-order-0 only, with no adjacency promise; combined metadata measures 591,504 bytes.
+order-0 only, with no adjacency promise; combined metadata measures 591,760 bytes.
+Four global kernel-buffer CPU leases/device pins additionally block release until
+exact-token retirement. Device quiescence and user shared mappings remain open.
 Allocator accesses use scoped local IRQ masking. `mem` reports real managed-frame
 counters.
 
