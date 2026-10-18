@@ -273,11 +273,10 @@ fn prove_socket_capabilities(console: u64) -> bool {
     }
 
     if network_available {
-        let query = [
-            0x47, 0x45, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x07, b'e',
-            b'x', b'a', b'm', b'p', b'l', b'e', 0x03, b'c', b'o', b'm', 0x00, 0x00, 0x01, 0x00,
-            0x01,
-        ];
+        let mut query = [0; genos_shell::dns::QUERY_LEN];
+        if genos_shell::dns::query(genos_shell::dns::RecordType::A, &mut query).is_none() {
+            return false;
+        }
         if runtime::socket_send(udp, &query) != query.len() as u64 {
             return false;
         }
@@ -300,7 +299,9 @@ fn prove_socket_capabilities(console: u64) -> bool {
         let Some(length) = received else {
             return false;
         };
-        if dns_first_a(&buffer[..length]).is_none() {
+        if genos_shell::dns::first_address(&buffer[..length], genos_shell::dns::RecordType::A)
+            .is_none()
+        {
             return false;
         }
         let message = b"asynchronous UDP socket ready";
@@ -839,16 +840,19 @@ fn prove_network(console: u64) -> bool {
         return false;
     }
 
-    let query = [
-        0x47, 0x45, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x07, b'e', b'x',
-        b'a', b'm', b'p', b'l', b'e', 0x03, b'c', b'o', b'm', 0x00, 0x00, 0x01, 0x00, 0x01,
-    ];
+    let mut query = [0; genos_shell::dns::QUERY_LEN];
+    if genos_shell::dns::query(genos_shell::dns::RecordType::A, &mut query).is_none() {
+        return false;
+    }
     let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };
     let dns_len = runtime::udp_exchange(config.dns, 53, &query, buffer);
     if handle_error(dns_len) || dns_len as usize > buffer.len() {
         return true;
     }
-    let Some(_resolved) = dns_first_a(&buffer[..dns_len as usize]) else {
+    let Some(_resolved) = genos_shell::dns::first_address(
+        &buffer[..dns_len as usize],
+        genos_shell::dns::RecordType::A,
+    ) else {
         return true;
     };
     let dns_message = b"network DNS resolved";
@@ -886,63 +890,6 @@ fn prove_network(console: u64) -> bool {
     let diagnostics = b"network diagnostics ready";
     runtime::console_write(console, diagnostics, runtime::CONSOLE_LINE_STATUS)
         == diagnostics.len() as u64
-}
-
-#[cfg(feature = "validation-boot")]
-fn dns_first_a(response: &[u8]) -> Option<u32> {
-    if response.len() < 12
-        || response[0..2] != [0x47, 0x45]
-        || response[2] & 0x80 == 0
-        || u16::from_be_bytes([response[4], response[5]]) != 1
-    {
-        return None;
-    }
-    let answers = u16::from_be_bytes([response[6], response[7]]);
-    let mut cursor = skip_dns_name(response, 12)?.checked_add(4)?;
-    for _ in 0..answers {
-        cursor = skip_dns_name(response, cursor)?;
-        let header_end = cursor
-            .checked_add(10)
-            .filter(|end| *end <= response.len())?;
-        let kind = u16::from_be_bytes([response[cursor], response[cursor + 1]]);
-        let class = u16::from_be_bytes([response[cursor + 2], response[cursor + 3]]);
-        let data_len = usize::from(u16::from_be_bytes([
-            response[cursor + 8],
-            response[cursor + 9],
-        ]));
-        let data_end = header_end
-            .checked_add(data_len)
-            .filter(|end| *end <= response.len())?;
-        if kind == 1 && class == 1 && data_len == 4 {
-            return Some(u32::from_be_bytes(
-                response[header_end..data_end].try_into().ok()?,
-            ));
-        }
-        cursor = data_end;
-    }
-    None
-}
-
-#[cfg(feature = "validation-boot")]
-fn skip_dns_name(packet: &[u8], mut cursor: usize) -> Option<usize> {
-    for _ in 0..128 {
-        let length = *packet.get(cursor)?;
-        cursor += 1;
-        if length == 0 {
-            return Some(cursor);
-        }
-        if length & 0xc0 == 0xc0 {
-            packet.get(cursor)?;
-            return Some(cursor + 1);
-        }
-        if length & 0xc0 != 0 || length > 63 {
-            return None;
-        }
-        cursor = cursor
-            .checked_add(length as usize)
-            .filter(|end| *end <= packet.len())?;
-    }
-    None
 }
 
 #[cfg(feature = "validation-boot")]

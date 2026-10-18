@@ -174,4 +174,10 @@ bounded profile, deterministic regression seeds and remaining requirements.
 Fast retransmit, selective acknowledgments, multiple outbound flights, arbitrary
 segment merging, complete close/TIME-WAIT and long Internet sessions remain open.
 
-IPv6 control traffic now shares the frame-device path; see [the IPv6 contract](IPV6.md). Both modern network boots require its SLAAC/DAD and exact echo markers while retaining the IPv4 socket proofs.
+IPv6 control traffic and one bounded kernel-owned UDP transaction share the
+frame-device path; see [the IPv6 contract](IPV6.md). IPv6 initialization now
+survives DHCP/IPv4 failure, with host frame tests for IPv4-only, IPv6-only and
+dual-stack paths. The shell has an A/AAAA record codec; its live probes still
+request A records. Both modern network boots require SLAAC/DAD and exact echo
+markers while retaining the IPv4 socket proofs. IPv6 userspace socket APIs,
+TCP, live AAAA resolution and native single-family application gates remain open.

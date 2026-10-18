@@ -14,6 +14,9 @@ use crate::{
 };
 
 #[cfg(test)]
+#[path = "network_ipv6_tests.rs"]
+mod ipv6_tests;
+#[cfg(test)]
 #[path = "network_tests.rs"]
 mod tests;
 
@@ -284,6 +287,11 @@ struct NetworkStack {
 }
 
 impl NetworkStack {
+    fn start_ipv6(&mut self) {
+        self.ipv6 = Some(ipv6::Host::new(self.device.mac(), self.control_tick));
+        serial::println("IPV6_AUTOCONFIG_STARTED");
+    }
+
     fn advance_control(&mut self, tick: u64) {
         self.control_tick = tick;
         let Some(host) = self.ipv6.as_mut() else {
@@ -300,6 +308,12 @@ impl NetworkStack {
             self.ipv6_reported = true;
             serial::trace::println("IPV6_SLAAC_READY prefix=ra dad=passed");
             serial::trace::println("IPV6_ICMP_ECHO_OK");
+        }
+        if !self.available {
+            // With no IPv4 route the IPv4 passive/client pumps are idle. Still
+            // service one frame so RA, DAD, ND and UDP can progress on IPv6.
+            let _ = self.receive_ipv4();
+            self.rx.owner = PacketOwner::Free;
         }
     }
 
@@ -2594,47 +2608,48 @@ fn with_network<R>(operation: impl for<'a> FnOnce(&'a mut NetworkStack) -> R) ->
     })
 }
 
-pub fn init() {
-    with_network(|stack| {
-        if stack.init_started {
+impl NetworkStack {
+    fn initialize(&mut self) {
+        if self.init_started {
             reject_network("NETWORK_INIT_REJECTED policy=halt");
         }
-        stack.init_started = true;
-        if !stack.device.discover() {
+        self.init_started = true;
+        if !self.device.discover() {
             serial::println("NETWORK_DEVICE_UNAVAILABLE");
             return;
         }
         serial::print("NETWORK_DEVICE_READY driver=");
-        serial::print(stack.device.driver_name());
+        serial::print(self.device.driver_name());
         serial::print(" transport=");
-        serial::println(stack.device.transport_name());
+        serial::println(self.device.transport_name());
         serial::print("PACKET_OWNERSHIP_READY buffers=");
-        serial::print_u64(stack.device.receive_buffer_count() as u64);
+        serial::print_u64(self.device.receive_buffer_count() as u64);
         serial::println(" states=free,driver,stack");
-        if !stack.configure() {
+        self.start_ipv6();
+        if !self.configure() {
             serial::println("NETWORK_DHCP_FAILED");
             return;
         }
         serial::print("NETWORK_DHCP_READY address=");
-        print_ip(stack.address);
+        print_ip(self.address);
         serial::print(" gateway=");
-        print_ip(stack.gateway);
+        print_ip(self.gateway);
         serial::print(" dns=");
-        print_ip(stack.dns);
+        print_ip(self.dns);
         serial::println("");
         serial::println("ETHERNET_ARP_IPV4_UDP_READY");
-        if stack.ping(stack.gateway) {
+        if self.ping(self.gateway) {
             serial::println("NETWORK_ICMP_ECHO_OK");
         } else {
             serial::println("NETWORK_ICMP_ECHO_FAILED");
-            stack.available = false;
+            self.available = false;
         }
         serial::println("NETWORK_TIMEOUT_POLICY_READY retries=3 bounded_poll=true");
-        if stack.available {
-            stack.ipv6 = Some(ipv6::Host::new(stack.device.mac(), 0));
-            serial::println("IPV6_AUTOCONFIG_STARTED");
-        }
-    })
+    }
+}
+
+pub fn init() {
+    with_network(NetworkStack::initialize)
 }
 
 pub fn advance_control(tick: u64) {

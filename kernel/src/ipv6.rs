@@ -6,6 +6,9 @@ pub const UNSPECIFIED: Address = [0; 16];
 pub const ALL_NODES: Address = [0xff, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1];
 pub const ALL_ROUTERS: Address = [0xff, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2];
 pub const FRAME_CAPACITY: usize = 1518;
+#[path = "ipv6_udp.rs"]
+mod udp;
+pub use udp::{UdpEndpoint, UdpError, UdpProgress, UdpRequest, UDP_CAPACITY};
 const HEADER: usize = 54;
 const TICKS_PER_SECOND: u64 = 100;
 const DAD_TICKS: u64 = TICKS_PER_SECOND;
@@ -359,6 +362,8 @@ pub struct Host {
     attempts: u8,
     pending: bool,
     echo_sent: bool,
+    udp: Option<udp::Exchange>,
+    next_udp_request: u64,
 }
 
 impl Host {
@@ -373,6 +378,8 @@ impl Host {
             attempts: 0,
             pending: true,
             echo_sent: false,
+            udp: None,
+            next_udp_request: 1,
         }
     }
 
@@ -384,6 +391,7 @@ impl Host {
         if output.len() < FRAME_CAPACITY {
             return None;
         }
+        self.expire_udp(tick);
         if !self.pending && tick >= self.deadline {
             match self.state {
                 State::LinkLocalDad => {
@@ -475,7 +483,7 @@ impl Host {
                 ],
             );
         }
-        None
+        self.poll_udp(tick, output)
     }
 
     /// Validate before any state change. Neighbor packets use a strict
@@ -493,7 +501,14 @@ impl Host {
         {
             return None;
         }
-        if packet.source_mac == self.mac || packet.next_header != 58 || !valid_transport(&packet) {
+        if packet.source_mac == self.mac || !valid_transport(&packet) {
+            return None;
+        }
+        if packet.next_header == 17 {
+            self.receive_udp(&packet, tick);
+            return None;
+        }
+        if packet.next_header != 58 {
             return None;
         }
         let body = packet.payload;

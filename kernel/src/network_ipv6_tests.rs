@@ -1,0 +1,250 @@
+//! Exercise the actual shared device pump with IPv4 disabled and enabled.
+use super::*;
+use std::{vec, vec::Vec};
+
+const ROUTER: ipv6::Address = [0xfe, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2];
+const ROUTER_MAC: [u8; 6] = [2, 0, 0, 0, 0, 2];
+
+fn advertisement() -> Vec<u8> {
+    let mut body = [0; 56];
+    body[0] = 134;
+    body[6..8].copy_from_slice(&1800u16.to_be_bytes());
+    body[16..18].copy_from_slice(&[1, 1]);
+    body[18..24].copy_from_slice(&ROUTER_MAC);
+    body[24..28].copy_from_slice(&[3, 4, 64, 0xc0]);
+    body[28..32].copy_from_slice(&3600u32.to_be_bytes());
+    body[32..36].copy_from_slice(&1800u32.to_be_bytes());
+    body[40..42].copy_from_slice(&[0xfd, 0x42]);
+    icmp(ROUTER, ipv6::ALL_NODES, 255, &body)
+}
+
+fn icmp(source: ipv6::Address, target: ipv6::Address, hop: u8, body: &[u8]) -> Vec<u8> {
+    let mut frame = vec![0; MAX_FRAME];
+    let destination = if ipv6::is_multicast(target) {
+        ipv6::multicast_mac(target)
+    } else {
+        NetworkDevice::new().mac()
+    };
+    let len = ipv6::write_icmp(
+        &mut frame,
+        ROUTER_MAC,
+        destination,
+        source,
+        target,
+        hop,
+        body,
+    )
+    .unwrap();
+    frame.truncate(len);
+    frame
+}
+
+fn configured(ipv4: bool) -> NetworkStack {
+    let mut stack = NetworkStack::new();
+    stack.available = ipv4;
+    if ipv4 {
+        stack.address = [10, 0, 0, 1];
+    }
+    stack.start_ipv6();
+    stack.advance_control(0);
+    stack.advance_control(100);
+    let mut invalid = advertisement();
+    invalid[21] = 64;
+    stack.device.incoming.push_back(invalid);
+    stack.advance_control(101);
+    if ipv4 {
+        stack.pump_passive_rx(101);
+    }
+    assert_eq!(
+        stack.ipv6.as_ref().unwrap().state,
+        ipv6::State::RouterSolicitation
+    );
+    stack.device.incoming.push_back(advertisement());
+    stack.advance_control(102);
+    if ipv4 {
+        stack.pump_passive_rx(102);
+    }
+    assert_eq!(stack.ipv6.as_ref().unwrap().state, ipv6::State::GlobalDad);
+    stack.advance_control(103);
+    stack.advance_control(203);
+    assert_eq!(stack.ipv6.as_ref().unwrap().state, ipv6::State::Ready);
+    stack
+}
+
+fn udp_response(stack: &NetworkStack, data: &[u8]) -> Vec<u8> {
+    // Build a wire response from the emitted request, not from private UDP
+    // operation fields; checksum covers the reversed pseudo-header and ports.
+    let request = ipv6::parse_frame(stack.device.outgoing.last().unwrap()).unwrap();
+    assert_eq!(request.next_header, 17);
+    let mut frame = vec![0; 62 + data.len()];
+    frame[..6].copy_from_slice(&stack.device.mac());
+    frame[6..12].copy_from_slice(&ROUTER_MAC);
+    frame[12..14].copy_from_slice(&[0x86, 0xdd]);
+    frame[14] = 0x60;
+    frame[18..20].copy_from_slice(&((8 + data.len()) as u16).to_be_bytes());
+    frame[20] = 17;
+    frame[21] = 64;
+    frame[22..38].copy_from_slice(&request.destination);
+    frame[38..54].copy_from_slice(&request.source);
+    frame[54..56].copy_from_slice(&request.payload[2..4]);
+    frame[56..58].copy_from_slice(&request.payload[..2]);
+    frame[58..60].copy_from_slice(&((8 + data.len()) as u16).to_be_bytes());
+    frame[62..].copy_from_slice(data);
+    let checksum = ipv6::transport_checksum(request.destination, request.source, 17, &frame[54..]);
+    frame[60..62].copy_from_slice(&(if checksum == 0 { 0xffff } else { checksum }).to_be_bytes());
+    frame
+}
+
+#[test]
+fn ipv6_only_initialization_continues_after_bounded_dhcp_failure() {
+    let mut stack = NetworkStack::new();
+    // Execute the production initialization path. This memory device has no
+    // DHCP server, so every bounded IPv4 configuration attempt exhausts.
+    stack.initialize();
+    assert!(stack.init_started);
+    assert!(!stack.available);
+    assert_eq!(stack.address, [0; 4]);
+    assert_eq!(
+        stack.ipv6.as_ref().unwrap().state,
+        ipv6::State::LinkLocalDad
+    );
+    assert_eq!(stack.device.outgoing.len(), RETRIES);
+    stack.advance_control(0);
+    stack.advance_control(100);
+    stack.device.incoming.push_back(advertisement());
+    stack.advance_control(101);
+    stack.advance_control(102);
+    stack.advance_control(202);
+    assert_eq!(stack.ipv6.as_ref().unwrap().state, ipv6::State::Ready);
+    assert!(!stack.available);
+}
+
+#[test]
+fn ipv6_only_and_dual_stack_deliver_udp_through_the_real_frame_pump() {
+    for ipv4 in [false, true] {
+        let mut stack = configured(ipv4);
+        let remote = ipv6::UdpEndpoint {
+            address: ROUTER,
+            port: 5353,
+        };
+        let id = stack
+            .ipv6
+            .as_mut()
+            .unwrap()
+            .start_udp(remote, b"request", 204)
+            .unwrap();
+        stack.advance_control(204);
+        let reply = udp_response(&stack, b"response");
+        stack.device.incoming.push_back(reply);
+        stack.advance_control(205);
+        if ipv4 {
+            stack.pump_passive_rx(205);
+        }
+        let ipv6::UdpProgress::Complete { bytes, len } =
+            stack.ipv6.as_mut().unwrap().udp_progress(id).unwrap()
+        else {
+            panic!("missing IPv6 response; ipv4={ipv4}")
+        };
+        assert_eq!(&bytes[..len], b"response");
+        assert!(stack.rx.owner == PacketOwner::Free);
+        assert_eq!(stack.available, ipv4);
+        assert_eq!(stack.address, if ipv4 { [10, 0, 0, 1] } else { [0; 4] });
+        let host = stack.ipv6.as_ref().unwrap();
+        let address = host.route.unwrap().address;
+        // IPv6 control packets remain routable after application completion.
+        stack
+            .device
+            .incoming
+            .push_back(icmp(ROUTER, address, 64, &[128, 0, 0, 0, 1, 2, 3, 4]));
+        stack.advance_control(206);
+        if ipv4 {
+            stack.pump_passive_rx(206);
+        }
+        let reply = ipv6::parse_frame(stack.device.outgoing.last().unwrap()).unwrap();
+        assert_eq!(reply.payload[0], 129);
+        assert!(ipv6::valid_transport(&reply));
+    }
+}
+
+#[test]
+fn ipv4_only_discovery_timeout_preserves_ipv4_and_device_failure_retires_udp() {
+    let mut stack = NetworkStack::new();
+    stack.available = true;
+    stack.address = [10, 0, 0, 1];
+    stack.start_ipv6();
+    for tick in [0, 100, 500, 900, 1300] {
+        stack.advance_control(tick);
+    }
+    assert_eq!(stack.ipv6.as_ref().unwrap().state, ipv6::State::Unavailable);
+    assert!(stack.available);
+    assert!(stack.start_udp_async([10, 0, 0, 2], 53, b"IPv4", 1301));
+    assert!(matches!(
+        stack.poll_udp_async(1301),
+        AsyncUdpProgress::Pending
+    ));
+    let arp = stack.device.outgoing.last().unwrap();
+    assert_eq!(&arp[12..14], &[0x08, 0x06]);
+    assert_eq!(&arp[20..22], &[0, 1]);
+    assert_eq!(&arp[28..32], &stack.address);
+    assert_eq!(&arp[38..42], &[10, 0, 0, 2]);
+    let mut arp = vec![0; 42];
+    arp[..6].copy_from_slice(&stack.device.mac());
+    arp[6..12].copy_from_slice(&ROUTER_MAC);
+    arp[12..22].copy_from_slice(&[8, 6, 0, 1, 8, 0, 6, 4, 0, 2]);
+    arp[22..28].copy_from_slice(&ROUTER_MAC);
+    arp[28..32].copy_from_slice(&[10, 0, 0, 2]);
+    arp[32..38].copy_from_slice(&stack.device.mac());
+    arp[38..42].copy_from_slice(&stack.address);
+    stack.device.incoming.push_back(arp);
+    assert!(matches!(
+        stack.poll_udp_async(1302),
+        AsyncUdpProgress::Pending
+    ));
+    let request = parse_ipv4_frame(stack.device.outgoing.last().unwrap()).unwrap();
+    let request = parse_udp(request.payload).unwrap();
+    assert_eq!(request.payload, b"IPv4");
+    let local_port = request.source_port;
+    let mut sender = NetworkStack::new();
+    sender
+        .send_udp_raw(
+            stack.device.mac(),
+            [10, 0, 0, 2],
+            stack.address,
+            53,
+            local_port,
+            b"IPv4 response",
+        )
+        .unwrap();
+    stack
+        .device
+        .incoming
+        .push_back(sender.device.outgoing.pop().unwrap());
+    let AsyncUdpProgress::Complete { bytes, len } = stack.poll_udp_async(1303) else {
+        panic!()
+    };
+    assert_eq!(&bytes[..len], b"IPv4 response");
+    assert!(stack.async_udp.is_none());
+    stack = configured(false);
+    let id = stack
+        .ipv6
+        .as_mut()
+        .unwrap()
+        .start_udp(
+            ipv6::UdpEndpoint {
+                address: ROUTER,
+                port: 53,
+            },
+            b"x",
+            204,
+        )
+        .unwrap();
+    stack.device.fail_transmit = true;
+    stack.advance_control(204);
+    stack.advance_control(205);
+    assert_eq!(stack.ipv6.as_ref().unwrap().state, ipv6::State::Unavailable);
+    assert_eq!(
+        stack.ipv6.as_mut().unwrap().udp_progress(id),
+        Ok(ipv6::UdpProgress::Failed)
+    );
+    assert!(stack.rx.owner == PacketOwner::Free);
+}
