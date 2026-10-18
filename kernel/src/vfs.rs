@@ -196,13 +196,59 @@ impl RamVfs {
         {
             return Err(VfsError::NotEmpty);
         }
+        self.remove_index(index);
+        Ok(())
+    }
+
+    /// Rename one file without allocating a node or copying then deleting its
+    /// payload. Validate everything before changing either name. Persistence
+    /// still requires the caller's scoped mutation/commit transaction.
+    pub fn rename_file(
+        &mut self,
+        source: &str,
+        target: &str,
+        replace: bool,
+    ) -> Result<(), VfsError> {
+        let source_index = self.find_index(source).ok_or(VfsError::NotFound)?;
+        if self.nodes[source_index].kind != NodeKind::File {
+            return Err(VfsError::IsDirectory);
+        }
+        if !crate::path_policy::valid_absolute_path(target) || target == "/" {
+            return Err(VfsError::InvalidPath);
+        }
+        let slash = target.rfind('/').ok_or(VfsError::InvalidPath)?;
+        let parent = if slash == 0 { "/" } else { &target[..slash] };
+        match self.find(parent) {
+            Some(node) if node.kind == NodeKind::Directory => {}
+            Some(_) => return Err(VfsError::NotDirectory),
+            None => return Err(VfsError::NotFound),
+        }
+        if let Some(target_index) = self.find_index(target) {
+            if target_index != source_index {
+                if self.nodes[target_index].kind != NodeKind::File {
+                    return Err(VfsError::IsDirectory);
+                }
+                if !replace {
+                    return Err(VfsError::Exists);
+                }
+                self.nodes[target_index] = self.nodes[source_index];
+                self.nodes[target_index].path = FixedText::from_str(target);
+                self.remove_index(source_index);
+                return Ok(());
+            }
+        }
+        self.nodes[source_index].path = FixedText::from_str(target);
+        Ok(())
+    }
+
+    fn remove_index(&mut self, index: usize) {
         let mut i = index + 1;
         while i < self.len {
             self.nodes[i - 1] = self.nodes[i];
             i += 1;
         }
         self.len -= 1;
-        Ok(())
+        self.nodes[self.len] = VfsNode::empty();
     }
 
     pub fn stat(&self, path: &str) -> Result<FixedText, VfsError> {
