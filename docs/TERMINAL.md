@@ -182,7 +182,10 @@ continues to prove the lower-level mechanisms with detailed serial evidence.
 
 [C3 component work](PIPELINES.md) includes a separately tested bounded syntax
 plan and cooperative executor. They are not wired into this interactive shell;
-the command contract above remains the supported interface.
+the command contract above remains the supported interface. The separate
+[bounded scripting component](SCRIPTING.md) executes variables, status branches,
+loops and file-loading/startup policy through a host adapter. It is also not
+wired into interactive dispatch or guest startup; no `source` command is enabled.
 
 ## Directory command local evidence (C2 partial)
 

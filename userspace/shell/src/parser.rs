@@ -213,6 +213,50 @@ fn parse_exit_code(input: &[u8]) -> Option<u8> {
     })
 }
 
+// Script expansion is separate from interactive classification.
+#[cfg(any(test, feature = "scripting"))]
+impl ParsedLine {
+    pub(crate) fn script_word(&self, index: usize) -> &[u8] {
+        let (start, end) = self.words[index];
+        &self.bytes[start..end]
+    }
+
+    pub(crate) fn count(&self) -> usize {
+        self.count
+    }
+
+    // Substitution preserves argument boundaries: variable bytes are data and
+    // never become quotes, escapes, extra arguments or a new command verb.
+    pub(crate) fn substitute<'a>(
+        &self,
+        mut lookup: impl FnMut(&[u8]) -> Result<&'a [u8], ()>,
+    ) -> Result<Self, ()> {
+        let mut result = Self::new(b"").map_err(|_| ())?;
+        for index in 0..self.count {
+            let word = self.script_word(index);
+            let bytes = if index != 0 && word.starts_with(b"${") && word.ends_with(b"}") {
+                lookup(&word[2..word.len() - 1])?
+            } else {
+                word
+            };
+            let separator = usize::from(index != 0);
+            if result.len + separator + bytes.len() > INPUT_CAPACITY {
+                return Err(());
+            }
+            if separator != 0 {
+                result.bytes[result.len] = b' ';
+                result.len += 1;
+            }
+            result.words[index].0 = result.len;
+            result.bytes[result.len..result.len + bytes.len()].copy_from_slice(bytes);
+            result.len += bytes.len();
+            result.words[index].1 = result.len;
+            result.count += 1;
+        }
+        Ok(result)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
