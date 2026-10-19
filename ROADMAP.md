@@ -762,7 +762,15 @@ thresholds supplied by a standard or proof that no defects remain.
 
 - [ ] R1, S1/S2 and C1–C4 pass; publish the exact supported storage/network/encoding/security profile and all excluded capabilities.
 - [ ] Demonstrate an end-to-end workflow: boot, edit/cancel commands, create a project, edit/save/reopen files, launch native programs, pipe data, cancel a stuck workload, recover the shell, reboot and verify durable bytes.
+  Partial: [bounded automated workflow](docs/CONSOLE_WORKFLOW.md) drives normal
+  QEMU commands, native launches, held-job cancellation, shell replacement and
+  exact saved-byte readback after a host stop/fresh boot. Native pipelines and
+  guest-initiated reboot remain missing; this does not close the criterion.
 - [ ] Exercise at least eight application processes plus the shell within the 512 MiB reference workload; publish actual configurable quotas. This is a workload floor, not an architectural ceiling.
+  The bounded workflow exercises eight sequential native utilities; only three
+  child jobs plus the shell fit concurrently. Actual compile-time policy limits
+  and their source constants are [published](docs/CONSOLE_WORKFLOW.md). Eight
+  concurrent applications and runtime-selectable quotas remain unimplemented.
 - [ ] Complete 1000 fresh boots; at least 10000 launch/exit/fault/kill/reap cycles in sustained runs; and a 72-hour mixed terminal/storage/process workload on one boot.
 - [ ] Require zero unexplained reset, hang, mixed committed state, authority leak or post-warmup unbounded resource growth. Use exact resource baselines and bounded-cache explanations, not aggregate “looks stable” logs.
 - [ ] Run the storage failure/recovery matrix independently of normal workloads, plus the applicable network/device matrix. Successful writes survive remount under the stated device fault model.

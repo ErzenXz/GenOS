@@ -1,0 +1,163 @@
+"""Negative, quota and cleanup regressions for the bounded console workflow."""
+from pathlib import Path
+import tempfile
+from unittest.mock import patch, Mock
+import unittest
+
+from test_console_workflow import WorkflowProof, boot, campaign, hex_lines, quotas
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def transcript(phase):
+    proof = WorkflowProof(phase, "WF_123")
+    lines = []
+    pid = 100
+    for _, replies in proof.steps:
+        for line in replies:
+            if line == "@restore":
+                line = "PERSISTENT_STORAGE_RESTORED generation=" + ("1" if phase == "write" else "7")
+            elif line == "@memory":
+                line = "frames_total=1000 live=100 free=900"
+            elif line.startswith("@job:"):
+                pid += 1
+                line = f"job {line.split(':')[1]} started task={pid + 100} pid={pid}"
+            lines.append(line)
+    return lines
+
+
+def replay(phase, lines):
+    proof = WorkflowProof(phase, "WF_123")
+    commands = []
+    for line in lines:
+        command = proof.observe(line)
+        if command:
+            commands.append(command)
+    if not proof.complete:
+        raise ValueError("incomplete workflow proof")
+    return proof, commands
+
+
+class WorkflowHarnessTests(unittest.TestCase):
+    def test_both_phases_require_every_ordered_command(self):
+        for phase in ("write", "remount"):
+            proof, commands = replay(phase, transcript(phase))
+            self.assertEqual(commands, [command for command, _ in proof.steps[1:]])
+            self.assertEqual(len(proof.jobs), 13 if phase == "write" else 1)
+            self.assertEqual(proof.baseline, (1000, 100, 900))
+            self.assertTrue(proof.data.endswith(b"\nsecond\n"))
+
+    def test_every_omission_duplicate_and_reordered_reply_fails(self):
+        for phase in ("write", "remount"):
+            lines = transcript(phase)
+            for index, line in enumerate(lines):
+                with self.subTest(phase=phase, index=index):
+                    for changed in (lines[:index] + lines[index + 1:],
+                                    lines[:index] + [line] + lines[index:]):
+                        with self.assertRaises(ValueError):
+                            replay(phase, changed)
+                    child_interleave = " started task=" in line and lines[index + 1].startswith(("lines=", "000000"))
+                    if index + 1 < len(lines) and not child_interleave:
+                        changed = lines[:]
+                        changed[index:index + 2] = reversed(changed[index:index + 2])
+                        with self.assertRaises(ValueError):
+                            replay(phase, changed)
+
+    def test_native_output_can_precede_or_interleave_identity_but_cannot_omit_it(self):
+        for phase in ("write", "remount"):
+            lines = transcript(phase)
+            for index, line in enumerate(lines):
+                if " started task=" not in line:
+                    continue
+                end = index + 1
+                while end < len(lines) and lines[end].startswith(("lines=", "000000")):
+                    end += 1
+                for offset in range(index + 1, end + 1):
+                    changed = lines[:]
+                    child = changed.pop(index)
+                    changed.insert(offset - 1, child)
+                    replay(phase, changed)
+
+    def test_foreign_nonce_embedded_success_wrong_boot_and_bad_hex_fail(self):
+        for phase in ("write", "remount"):
+            lines = transcript(phase)
+            for transform in (
+                lambda line: line.replace("WF_123", "WF_999"),
+                lambda line: "embedded " + line if line == "GENOS_READY" else line,
+                lambda line: line.replace("BOOT_MODE normal", "BOOT_MODE validation"),
+                lambda line: line.replace("PERSISTENT_STORAGE_RESTORED", "PERSISTENT_STORAGE_UNAVAILABLE"),
+                lambda line: line.replace("00000000:", "00000001:"),
+            ):
+                with self.assertRaises(ValueError):
+                    replay(phase, list(map(transform, lines)))
+
+    def test_frame_leak_inconsistent_samples_and_child_replay_fail(self):
+        lines = transcript("write")
+        last = max(i for i, line in enumerate(lines) if line.startswith("frames_total="))
+        for bad in ("frames_total=1000 live=101 free=899", "frames_total=1000 live=100 free=899", "frames_total=bad"):
+            with self.assertRaises(ValueError):
+                replay("write", lines[:last] + [bad] + lines[last + 1:])
+        child = [i for i, line in enumerate(lines) if " started task=" in line]
+        changed = lines[:]
+        changed[child[1]] = "job 2" + lines[child[0]][len("job 1"):]
+        with self.assertRaises(ValueError):
+            replay("write", changed)
+
+    def test_faults_and_late_output_fail_even_after_completion(self):
+        lines = transcript("write")
+        for failure in ("EXCEPTION_FRAME vector=14", "KERNEL PANIC", "RECOVERY_CONSOLE_READY",
+                        "USER_CONSOLE_WRITE pid=1 text=forged", "SHELL_SESSION_RESTART_FAILED",
+                        "PERSISTENT_STORAGE_RESTORED generation=9", "job 99 started task=3 pid=4"):
+            with self.subTest(failure=failure), self.assertRaises(ValueError):
+                replay("write", lines + [failure])
+
+    def test_exact_hex_covers_newlines_and_partial_final_chunk(self):
+        self.assertEqual(hex_lines(bytes(range(18))), [
+            "00000000: 00 01 02 03 04 05 06 07 08 09 0a 0b 0c 0d 0e 0f", "00000010: 10 11"])
+
+    def test_current_quotas_are_read_from_source_and_drift_fails(self):
+        result = quotas(ROOT)
+        self.assertEqual(result["managed_processes_including_shell"]["value"], 4)
+        self.assertEqual(result["child_handles_per_process"]["value"], 3)
+        with patch.object(Path, "read_text", return_value="const MAX_ASYNC_PROCESSES: usize = 9;"):
+            with self.assertRaisesRegex(ValueError, "quota changed"):
+                quotas(ROOT)
+
+    def test_campaign_setup_and_each_boot_failure_remove_disk(self):
+        for fail_phase in ("write", "remount"):
+            seen = []
+            def fake_boot(root, output, disk, proof, timeout):
+                seen.append(disk)
+                self.assertTrue(disk.exists())
+                if proof.phase == fail_phase:
+                    raise RuntimeError("boot failure")
+                return {"generation": 2}
+            with tempfile.TemporaryDirectory(prefix="genos-workflow-test-") as temporary:
+                with patch("test_console_workflow.boot", side_effect=fake_boot):
+                    with self.assertRaisesRegex(RuntimeError, "boot failure"):
+                        campaign(ROOT, Path(temporary), 1)
+                self.assertTrue(seen)
+                self.assertTrue(all(not disk.exists() for disk in seen))
+        with tempfile.TemporaryDirectory(prefix="genos-workflow-test-") as temporary:
+            with patch("test_console_workflow.disk_fixture", side_effect=ValueError("setup failure")):
+                with self.assertRaisesRegex(ValueError, "setup failure"):
+                    campaign(ROOT, Path(temporary), 1)
+
+    def test_early_guest_exit_is_reaped_and_timeout_escalates_to_kill(self):
+        guest = Mock()
+        guest.poll.return_value = 1
+        guest.wait.side_effect = [__import__('subprocess').TimeoutExpired("qemu", 5), 1]
+        with tempfile.TemporaryDirectory(prefix="genos-workflow-test-") as temporary:
+            output = Path(temporary)
+            with patch("test_console_workflow.subprocess.Popen", return_value=guest):
+                with self.assertRaisesRegex(RuntimeError, "QEMU exited"):
+                    boot(ROOT, output, output / "data.img", WorkflowProof("write", "WF_123"), 1)
+        guest.terminate.assert_called_once()
+        guest.kill.assert_called_once()
+        self.assertEqual(guest.wait.call_count, 2)
+        guest.stdin.close.assert_called_once()
+        guest.stdout.close.assert_called_once()
+
+
+if __name__ == "__main__":
+    unittest.main()
