@@ -706,12 +706,20 @@ choices, not prerequisites for GenOS's own launch/stream model.
   **Partial, local evidence:** normal exit, actual UD2 shell fault/replacement,
   restart exhaustion and real replacement-allocation failure reach usable commands
   or inspection/export. Absent storage/NIC fixtures reject remount and retain
-  usable session data. Parser cancellation/overflow and production storage host
-  faults cover bounded failure cleanup. Optional-service/configuration failures,
-  failed-flush-to-command recovery and interrupted guest restore/repair remain
-  open. Full `cargo xtask test` passed on clean `ec33eac`, including both recovery
-  gates, 613 host Rust tests and all 52 CPU protection probes. [Exact retained
-  manifests, logs and limits](docs/SERIAL_RECOVERY.md#october-19-retained-close-out-slice).
+  usable session data. `cargo xtask test-session-failures` adds normal-kernel UD2
+  exhaustion, absent-controller shell use and a QEMU-injected final ATA flush
+  error with unknown-outcome quarantine, denied mutations and usable commands.
+  Clean `ecf837f` passed those three cases; manifests and serial logs are retained
+  under `build/session-failure-evidence/`. Host tests combine interrupted repair/
+  final-flush failures with read-only commands, exact exports and bounded parser
+  cleanup without further I/O; offline restore tests interrupt real child processes.
+  Native optional-service failure, damaged guest startup configuration and
+  interrupted guest media-recovery integration remain open. Full `cargo xtask test`
+  passed separately on clean `ec33eac` (both recovery gates, 613 host Rust tests and
+  all 52 CPU protection probes) and `8ce0c67` (expanded failure gate); these are
+  historical branch runs, not merged-source qualification. See the
+  [failure checklist](docs/SERIAL_RECOVERY.md#c4-failure-acceptance-checklist) and
+  [retained manifests, logs and limits](docs/SERIAL_RECOVERY.md#october-19-retained-close-out-slice).
 - [x] Keep QEMU host controls separate from guest shutdown. Exiting the emulator is not a guest durability guarantee.
   [Terminal instructions](docs/TERMINAL.md) identify Control+A then `x`, window close, QMP quit and harness termination as host stops without durability semantics. The malformed-ELF harness separately requires a QMP `guest-shutdown` event; guest session shutdown and draining remain open in the first C4 item.
 
