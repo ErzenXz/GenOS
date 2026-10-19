@@ -1,4 +1,4 @@
-# Ordinary IRQ execution scopes and sampled masked work
+# Interrupt-shared state and sampled masked work
 
 This records the F5.1 interrupt-shared-state audit and the partial F5.2 latency
 work for the one admitted BSP. Qualification below is specific to this policy;
@@ -183,13 +183,13 @@ close-out campaign below must qualify the changed adapters before F5.1 closes.
 | `Clock`, logical/raw ticks and IRQ counts in `cpu::BSP.interrupts` | Clock rank, masked `ScopedCell`; diagnostic counts are atomics | Tick-clock and IRQ-guard fixtures; nested IF preservation |
 | PS/2 decoder, mouse packet, pointer/bounds and fixed event queue | Input rank, masked `ScopedCell`; every observation uses the same adapter | Input QMP delayed-byte fixture; overflow/drop host tests |
 | Published `UserProcess`, captured frame and pending timer fault | Process rank, masked `ContextSlot`, stationary owner suspended until root retirement/unpublication | Scope/cell/slot tests, real syscall reentry, invalid timer cleanup in both IF states |
-| Process xstate/selectors and trampoline return pointers | Assembly pointers derive from that same stationary process; read/write outside Rust borrow, IF clear outside Ring 3; cleared on nonlocal exit | CPU-state preemption/isolation and entry/return fixtures; no IRQ calls the coordinator |
+| Process xstate/selectors and trampoline return pointers | Assembly pointers derive from that same stationary process; read/write outside Rust borrow, IF clear outside Ring 3; xstate/selector pointers cleared on exit, dormant return RSP/RIP used only by the active trampoline | CPU-state preemption/isolation and entry/return fixtures; no IRQ calls the coordinator |
 | Kernel/active root metadata | Atomic `CpuPaging`; switches masked and published only after hardware readback; IRQ only reads active-root value | CPU paging tests and mismatched-readback refusal |
 | VirtIO readiness/epoch and device IRQ statistics | Atomic publish/load only; MSI-X never borrows DMA rings or protocol/driver state | Existing deterministic network matrix and source call graph |
 | PIC command/mask ports and APIC EOI | Sole admitted BSP; fixed port/register operations with IF clear; PIC init admitted once; no borrowed value or lock | Admission, unexpected-PIC policy tests and normal/network boots |
 | GDT/IDT, TSS configuration, guarded stack storage | One boot writer before publication; IDT sealed; hardware/assembly owns live stack bytes, no ordinary Rust stack-buffer references | Admission and stack guards; existing frame/config layout tests |
 | Five live TSS IST slots; `genos_entry_active/parent/config` | Config written once before LIDT. Assembly claims active before Rust, redirects five slots, restores five tops before clearing active last. Nested entry never borrows Rust state and halts | Real IRQ #PF/NMI/#MC and same-IST tests; terminal UART exhaustion |
-| Execution ranks and validation latency counters | Atomic metadata in BSP record; non-waiting scope guards; metric reads/resets require IF clear outside IRQ | Full rank capacity/unwind tests; real callback samples |
+| Execution ranks and validation latency counters | Atomic metadata in BSP record; non-waiting scope guards; `irq_latency` reads/resets require IF clear outside IRQ; masked callback metric requires IF clear | Full rank capacity/unwind tests; real callback samples |
 | Memory, network, storage and coordinator-owned scheduler/VFS/device objects | Memory masked; network/storage scopes refuse ordinary IRQ access. No ordinary IRQ reaches scheduler/VFS/protocol/DMA mutation; those actions remain coordinator owned | Denied-scope PIT fixtures, adapter host tests and full system matrix |
 | UART | No shared Rust value/lock. Returning IRQ paths perform no UART I/O. Terminal diagnostics use bounded polling and never resume the interrupted writer | Invalid-timer fixture counts every attempted Rust UART byte during IRQ; terminal exhaustion fixture |
 

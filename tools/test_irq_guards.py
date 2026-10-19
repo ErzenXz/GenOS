@@ -325,8 +325,10 @@ fn irq_guard_heap_program() -> u8 {
     let address = runtime::heap_map(32);
     if address != 0x400000010000 { return 1; }
     if runtime::heap_map(1) != runtime::ERROR_UNAVAILABLE { return 2; }
-    if runtime::heap_unmap(address + 1, 32) != runtime::ERROR_INVALID_ARGUMENT { return 3; }
-    if runtime::heap_unmap(address, 32) != 0 { return 4; }
+    // SAFETY: this fixture has created no references or accesses to the range.
+    // The first malformed request must be denied without altering ownership.
+    if unsafe { runtime::heap_unmap(address + 1, 32) } != runtime::ERROR_INVALID_ARGUMENT { return 3; }
+    if unsafe { runtime::heap_unmap(address, 32) } != 0 { return 4; }
     0
 }
 '''
