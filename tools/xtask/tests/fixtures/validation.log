@@ -32,10 +32,10 @@ USER_ISOLATION_OK
 USERMODE_READY
 USER_FAULT_TERMINATED pid=122 vector=16 error=0x0 rip=0x4000000010a4 cr2=0x0
 USER_FAULT_TERMINATED pid=122 vector=16 error=0x0 rip=0x4000000010a4 cr2=0x0
-USER_XSTATE_OK processes=6 rounds=2 components=x87,mmx,xmm0-15,mxcsr syscalls=direct,yield faults=4 fresh=6 reclaimed=true
-USER_XSTATE_PHASES_OK x87_min=2 mmx_min=2 pending_min=1 faults=ud,mf
-USER_XSTATE_PREEMPTIONS count=26
-USER_CPU_CONTEXT_OK processes=6 selectors=ds,es,fs,gs bases=zero pending_mf=2 fresh=6 reclaimed=true
+USER_XSTATE_OK processes=8 rounds=2 components=x87,mmx,xmm0-15,mxcsr syscalls=direct,yield faults=6 fresh=8 reclaimed=true
+USER_XSTATE_PHASES_OK x87_min=2 mmx_min=2 pending_min=1 faults=x87-ud,mmx-ud,mf mxcsr_status=private
+USER_XSTATE_PREEMPTIONS count=30
+USER_CPU_CONTEXT_OK processes=8 selectors=ds,es,fs,gs bases=zero pending_mf=2 fresh=8 reclaimed=true
 USER_ELF_LAUNCH_OK pid=4 preemptions=1
 RAMFS_TEMP_CLEAN_OK
 RAMFS_TEMP_READY path=/TMP/SESSION.TXT

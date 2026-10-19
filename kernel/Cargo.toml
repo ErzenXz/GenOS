@@ -31,3 +31,6 @@ validation-boot = []
 network-test-faults = ["validation-boot"]
 # Explicit validation images only: inject failures before physical allocation.
 memory-test-faults = ["validation-boot"]
+
+# Strict nonzero x87 metadata qualification; a TCG limitation is a failed run.
+xstate-metadata-test = ["validation-boot"]

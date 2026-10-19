@@ -156,7 +156,7 @@ See [terminal commands](TERMINAL.md) for the current interactive scope.
 
 Normal readiness requires exact, ordered boot-memory validation and bounded
 CPU-state-policy records before `GENOS_READY`. Aggregate validation additionally
-requires the six-process/two-round XSTATE proof and at least twelve preemptions;
+requires the eight-process/two-round XSTATE proof and at least thirty preemptions;
 missing, duplicated, embedded and wrong-phase records fail the host parser.
 
 The standalone exception harness archives the exact committed source, patches

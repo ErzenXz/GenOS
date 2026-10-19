@@ -189,14 +189,14 @@
       "sha256": "ec8973101f0b2787559b05a3a9d627bb4b7908e79e3474029c83f99204c5d106"
     },
     {
-      "lines": 88,
-      "path": "kernel/src/exception/tests.rs",
-      "sha256": "bc17ba74dda45f5a263574536ca666a2461620e346b1f57bc05e696ec67fc12a"
-    },
-    {
       "lines": 94,
       "path": "kernel/src/exception.rs",
       "sha256": "f26417b584df5088e24817016a379848c77f5b463ea466f497c61824948b2b86"
+    },
+    {
+      "lines": 88,
+      "path": "kernel/src/exception/tests.rs",
+      "sha256": "bc17ba74dda45f5a263574536ca666a2461620e346b1f57bc05e696ec67fc12a"
     },
     {
       "lines": 386,
@@ -619,19 +619,19 @@
       "sha256": "889f0664c4cb6a8da621d099d21ddeb3a5d5562697c5ee249beaf141183f863d"
     },
     {
-      "lines": 175,
+      "lines": 229,
       "path": "kernel/src/xstate.rs",
-      "sha256": "bdd9265920d297983a5d41f44e87b009fcc5f6787e73f73ea861e36cb084ea27"
+      "sha256": "0747f2abdeff1b0dfdac25f434a12a4daec3e15b7bb691d7c2a4e35fcf7d8a9e"
     },
     {
-      "lines": 150,
+      "lines": 162,
       "path": "kernel/src/xstate_probe.S",
-      "sha256": "fe933f6a0d97e08f3471fa01dacbf4d8e969b9f9fc89732fdad2997d19431bd6"
+      "sha256": "491baad4fa90ba83cf311b12f0f645b5864557fdb3709b122e6fc4bfa9cacdb4"
     },
     {
-      "lines": 261,
+      "lines": 312,
       "path": "kernel/src/xstate_probe.rs",
-      "sha256": "7991ca17459cd360186b5704126e8c1ab41993f9aa113e1edcc4c05d923650c4"
+      "sha256": "1f729ddd57206760ad850a84dc2ca2d6142d0ce6ffbc234f59d5d3d80f9c1d04"
     },
     {
       "lines": 26,
@@ -679,19 +679,19 @@
       "sha256": "b2b043c4837def1f4aeb1b9c46925bb9490cc9083eddb726c77b8bc9ece02941"
     },
     {
-      "lines": 109,
+      "lines": 123,
       "path": "tools/xtask/src/cpu_evidence.rs",
-      "sha256": "789001b9577c48f50f68c3971d9978645cdf2db1c14bd6857d0c7827dc5b8179"
+      "sha256": "c040f1975a0c18098c209ea1f7e48772ef2678a6a0d4ed3f2f5b9451764329cf"
     },
     {
-      "lines": 1042,
+      "lines": 1073,
       "path": "tools/xtask/src/evidence_contract.rs",
-      "sha256": "215aeef7d38033a9dd0a190a05b082e60dbced6e2ec56b9f79ff33ca84b2ab75"
+      "sha256": "cd6d998ca66fcc0a44cc79c7f37082f57857b4229593d279bdaa68373fec569f"
     },
     {
-      "lines": 2579,
+      "lines": 2637,
       "path": "tools/xtask/src/main.rs",
-      "sha256": "a5264cac4a25c33bbbfdc636cfd00c99baa4db6a101fa695ab64fe8f877b48d9"
+      "sha256": "b8f18fc31a4a936de5602971c9eb6b8d0a977f077d1f2eec1ce8113b0d6f8252"
     },
     {
       "lines": 809,
@@ -4295,10 +4295,10 @@
     },
     {
       "column": 1,
-      "construct_sha256": "fe933f6a0d97e08f3471fa01dacbf4d8e969b9f9fc89732fdad2997d19431bd6",
+      "construct_sha256": "491baad4fa90ba83cf311b12f0f645b5864557fdb3709b122e6fc4bfa9cacdb4",
       "context": "// A self-contained ELF fixture. Only the production ELF loader executes these\n// bytes, mapped at USER_CODE in Ring 3; the kernel never calls this code.\n.pushsection .rodata\n.balign 16\n.global genos_xstate_probe_elf\ngenos_xstate_probe_elf:\n    .byte 0x7f, 0x45, 0x4c, 0x46, 2, 1, 1",
       "context_start_line": 1,
-      "end_line": 150,
+      "end_line": 162,
       "kind": "assembly_file",
       "line": 1,
       "path": "kernel/src/xstate_probe.S"
@@ -4346,11 +4346,11 @@
     {
       "column": 16,
       "construct_sha256": "3e6764a4818ce4b9998c734545f31bbe9afe6183548196c6eaf8d46be9f06409",
-      "context": "    // SAFETY: run_slice returned to kernel mappings with this process inactive;\n    // its data page is live and private until the unconditional reclamation.\n    // The fixture uses only these bounded offsets inside that page.\n    let data = unsafe { core::slice::from_raw_parts(process.data_frame as *const u8, 4096) };\n    let completion = if seed & 1 == 1 {\n        process.event == ProcessEvent::Fault\n            && process.fault_vector == 16",
-      "context_start_line": 183,
-      "end_line": 186,
+      "context": "    // SAFETY: run_slice returned to kernel mappings with this process inactive;\n    // its data page is live and private until the unconditional reclamation.\n    // The fixture uses only these bounded offsets inside that page.\n    let data = unsafe { core::slice::from_raw_parts(process.data_frame as *const u8, 4096) };\n    let x87_fault = seed & 16 != 0;\n    let completion = if x87_fault {\n        process.event == ProcessEvent::Fault",
+      "context_start_line": 191,
+      "end_line": 194,
       "kind": "unsafe_block",
-      "line": 186,
+      "line": 194,
       "path": "kernel/src/xstate_probe.rs"
     },
     {

@@ -2724,3 +2724,25 @@ reversion is warranted. The C2 file-tool and C3 pipeline/job items remain unchec
 with explicit Partial notes. Stale scripting branch artifact references were
 replaced with this retained campaign; focused file-tool branch evidence is now
 clearly distinguished from merged acceptance. No remote CI result is claimed.
+
+
+## October 19 F1.2 close-out audit
+
+The [complete acceptance checklist](CPU_STATE.md#f12-acceptance-checklist-and-evidence-map)
+maps F1.2 to implementation and evidence. The audit found that the former six
+peers replaced their x87 payload with MMX before every terminal fault. Two new
+x87-live #UD peers close that payload gap. Eight fresh/reused images now cross
+at least thirty phase-relative preemptions; the four-peer allocation sweep adds
+failure after three constructed peers. Existing direct/yield, pending #MF,
+selector, byte-corruption, parser-negative and cleanup checks remain required.
+Private masked MXCSR status bits are nonzero as well as rounding controls.
+
+The new strict `test-xstate-metadata` command adds distinct nonzero FOP/FIP/FDP
+patterns through the same real boundaries. On pinned QEMU 11.1.2 TCG these
+fields read back zero and the oracle rejects the run. No failing comparison,
+original test or budget is removed. The new validation-only feature separates
+this additional qualification from the existing payload gate. F1.2 remains
+**Blocked:** a backend preserving those architectural fields, such as x86 KVM,
+is unavailable on this macOS arm64 host. Historical #XM hardware proofs do not
+establish this new nonzero-metadata criterion. Exact clean-commit run evidence
+will be appended after execution.

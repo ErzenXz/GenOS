@@ -48,6 +48,7 @@ fn main() {
     let result = match command.as_str() {
         "build" => build(),
         "build-test" => build_validation(),
+        "build-xstate-metadata" => build_mode(BuildMode::Validation, Some("xstate-metadata-test")),
         "build-release" => build_mode(BuildMode::Release, None),
         "test-release" => test_normal_boots(),
         "reference-check" => find_ovmf_code().and_then(|firmware| reference_vm::check(&firmware)),
@@ -69,6 +70,7 @@ fn main() {
         },
         "test-sdk" => test_sdk(),
         "test-memory" => test_memory(),
+        "test-xstate-metadata" => test_xstate_metadata(),
         "test-protections" => test_protections(),
         "test-serial" => test_serial(),
         "test-recovery" => test_recovery(),
@@ -191,6 +193,7 @@ fn build_mode(mode: BuildMode, fault: Option<&str>) -> Result<(), String> {
     let features = match fault {
         Some("network-test-faults") => "validation-boot,network-test-faults",
         Some("memory-test-faults") => "validation-boot,memory-test-faults",
+        Some("xstate-metadata-test") => "validation-boot,xstate-metadata-test",
         Some(_) => return Err("unknown validation fault mode".to_string()),
         None => "validation-boot",
     };
@@ -712,6 +715,23 @@ fn test_protections() -> Result<(), String> {
     Ok(())
 }
 
+// Deliberately separate from the passing TCG payload lane: this qualification
+// never converts absent metadata preservation into a skipped or passing proof.
+fn test_xstate_metadata() -> Result<(), String> {
+    let result = (|| {
+        build_mode(BuildMode::Validation, Some("xstate-metadata-test"))?;
+        ensure_test_data_image(false)?;
+        smoke_qemu_phase(
+            Path::new("build/serial-xstate-metadata.log"),
+            Path::new(TEST_DATA_IMAGE),
+            false,
+            &["USER_XSTATE_METADATA_OK fields=fop,fip,fdp phases=x87,mmx fault=x87-ud reused=true reclaimed=true"],
+            false,
+        )
+    })();
+    restore_production_after(result)
+}
+
 fn test_memory() -> Result<(), String> {
     build_validation()?;
     ensure_test_data_image(false)?;
@@ -743,7 +763,7 @@ fn test_memory() -> Result<(), String> {
             "USER_HEAP_ROLLBACK_READY allocation_points=32 foreign=denied double=denied reused=zero reclaimed=true cpu=remapped roots=isolated denied=intact",
                 "NATIVE_IMAGE_PREFLIGHT_OK malformed=1 allocation_budget=0 invalid_layout=true valid_oom=true frames_unchanged=true",
                 "MEMORY_ROLLBACK_READY allocation_points=10 leaked_frames=0",
-                "USER_XSTATE_ROLLBACK_OK partial=0,1,2 reclaimed=true",
+                "USER_XSTATE_ROLLBACK_OK partial=0,1,2,3 reclaimed=true",
                 "STORED_PROGRAM_ROLLBACK name=head allocation_points=10 frames_unchanged=true",
                 "STORED_PROGRAM_ROLLBACK name=wc allocation_points=10 frames_unchanged=true",
                 "STORED_PROGRAM_ROLLBACK name=hex allocation_points=10 frames_unchanged=true",

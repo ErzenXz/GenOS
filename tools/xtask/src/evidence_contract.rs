@@ -519,7 +519,7 @@ impl<'a> Contract<'a> {
             "USER_HEAP_ROLLBACK_READY allocation_points=32 foreign=denied double=denied reused=zero reclaimed=true cpu=remapped roots=isolated denied=intact",
             "NATIVE_IMAGE_PREFLIGHT_OK malformed=1 allocation_budget=0 invalid_layout=true valid_oom=true frames_unchanged=true",
             "MEMORY_ROLLBACK_READY allocation_points=10 leaked_frames=0",
-            "USER_XSTATE_ROLLBACK_OK partial=0,1,2 reclaimed=true",
+            "USER_XSTATE_ROLLBACK_OK partial=0,1,2,3 reclaimed=true",
             "NATIVE_SPAWN_PHYSICAL_ROLLBACK allocation_points=10 frames_unchanged=true",
             "NATIVE_SPAWN_PHYSICAL_READY cycles=32 rejected=4 restored=true frames_unchanged=true",
         ], &required, &positions)?;
@@ -938,7 +938,7 @@ mod tests {
             "USER_HEAP_ROLLBACK_READY allocation_points=32 foreign=denied double=denied reused=zero reclaimed=true cpu=remapped roots=isolated denied=intact",
             "NATIVE_IMAGE_PREFLIGHT_OK malformed=1 allocation_budget=0 invalid_layout=true valid_oom=true frames_unchanged=true",
             "MEMORY_ROLLBACK_READY allocation_points=10 leaked_frames=0",
-            "USER_XSTATE_ROLLBACK_OK partial=0,1,2 reclaimed=true",
+            "USER_XSTATE_ROLLBACK_OK partial=0,1,2,3 reclaimed=true",
             "NATIVE_SPAWN_PHYSICAL_ROLLBACK allocation_points=10 frames_unchanged=true",
             "NATIVE_SPAWN_PHYSICAL_READY cycles=32 rejected=4 restored=true frames_unchanged=true",
         ];
