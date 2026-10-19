@@ -2343,7 +2343,18 @@ sources. The repository-wide inventory check still reports unrelated inherited
 source/context drift; it also fails on an immutable archive of starting commit
 `40a46f4198e2d4c787e77b418dd936c4f2524b18`. The base/current logs and exact remaining
 paths are retained alongside the scoped review. Unrelated entries were preserved.
-Clean-commit full-suite execution is recorded separately below when completed.
+The first clean-commit `cargo xtask test` on `d338bed` passed all host tests but
+failed the unchanged 30-second serial-input deadline before issuing its shell
+challenge. The guest was still performing ordinary shell storage work, without
+a fault marker. A focused `cargo xtask test-serial` retry also expired during
+process-generation work. Both failures are retained at
+`build/f3-close-evidence/attempt1-full-test.{log,json}`, `serial-retry.log` and
+validation runs `1792419377185353000` / `1792419464795800000`. No environmental
+cause is established by those logs alone. The tiny volatile access adapter and
+helper are now always inlined to remove added debug call layers while preserving
+all bounds checks/access ordering; five native page-table tests and strict
+memory-validation-target Clippy still pass. The full gate must be rerun on that
+committed adjustment, without increasing any deadline.
 
 
 ## October 19 phase-local XSTATE qualification (F1.2 partial)

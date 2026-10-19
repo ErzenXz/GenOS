@@ -11,6 +11,7 @@ pub const ADDRESS_MASK: u64 = 0x000f_ffff_ffff_f000;
 /// `table` points to 512 initialized, aligned, live u64 entries. The caller
 /// protects the table lifetime and excludes software topology mutation. Hardware
 /// accessed/dirty updates are allowed; this does not provide SMP synchronization.
+#[inline(always)]
 pub unsafe fn read_entry(table: *const u64, slot: usize) -> u64 {
     assert!(slot < 512);
     // SAFETY: the caller establishes live table storage; the index is bounded
@@ -23,6 +24,7 @@ pub unsafe fn read_entry(table: *const u64, slot: usize) -> u64 {
 /// # Safety
 /// As for read_entry, with software mutation authority for this entry. The caller
 /// must publish initialized children first and retire translations before reuse.
+#[inline(always)]
 pub unsafe fn write_entry(table: *mut u64, slot: usize, entry: u64) {
     assert!(slot < 512);
     // SAFETY: live writable storage and mutation authority are caller obligations;

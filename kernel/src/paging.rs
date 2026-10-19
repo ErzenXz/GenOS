@@ -1024,12 +1024,14 @@ unsafe fn release_user_table(owner: Owner, physical: u64, level: u8, base: u64) 
 /// Caller validates live identity-mapped table storage and holds the BSP's
 /// topology authority. Hardware may update A/D flags even with interrupts off;
 /// return a copied entry rather than any reference to the table allocation.
+#[inline(always)]
 unsafe fn read_entry(physical: u64, slot: usize) -> u64 {
     kernel::page_table::read_entry(physical as *const u64, slot)
 }
 
 /// As above, with entry mutation authority. Publication, invalidation and
 /// unlink-before-release remain the caller's ordering obligations.
+#[inline(always)]
 unsafe fn write_entry(physical: u64, slot: usize, entry: u64) {
     kernel::page_table::write_entry(physical as *mut u64, slot, entry);
 }
