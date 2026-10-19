@@ -9,6 +9,10 @@ mod xstate_probe;
 mod streams;
 use streams::{stream_owner, PendingStreamWait, Pool as StreamPool};
 
+#[path = "service_process.rs"]
+mod service_process;
+pub use service_process::{ServiceRecipe, SERVICE_OWNER};
+
 #[cfg(feature = "validation-boot")]
 #[path = "stream_probe.rs"]
 mod stream_probe;
@@ -1249,6 +1253,10 @@ pub struct ProcessManager {
     slot_incarnations: [u64; MAX_ASYNC_PROCESSES],
     schedule: CpuScheduler<MAX_ASYNC_PROCESSES>,
     streams: StreamPool,
+    service_recipes: [Option<ServiceRecipe>; 3],
+    service_reserved: bool,
+    service_groups: [Option<service_process::Group>; 3],
+    next_service_task_id: Option<u32>,
 }
 
 impl ProcessManager {
@@ -1262,6 +1270,10 @@ impl ProcessManager {
             slot_incarnations: [0; MAX_ASYNC_PROCESSES],
             schedule: CpuScheduler::new(),
             streams: StreamPool::new(),
+            service_recipes: [None; 3],
+            service_reserved: false,
+            service_groups: [None; 3],
+            next_service_task_id: Some(0x8000_0000),
         }
     }
 
@@ -1567,11 +1579,12 @@ impl ProcessManager {
     }
 
     pub fn spawn_shell(&mut self, task_id: u32) -> Result<u8, LaunchError> {
-        let slot = self
-            .slots
-            .iter()
-            .position(Option::is_none)
-            .ok_or(LaunchError::ProcessTableFull)?;
+        let slot = if !self.service_reserved {
+            self.slots.iter().position(Option::is_none)
+        } else {
+            self.slots[0].is_none().then_some(0)
+        }
+        .ok_or(LaunchError::ProcessTableFull)?;
         let elf_bytes = shell_elf()?;
         let pid = self.allocate_pid()?;
         let key = self.allocate_key(slot)?;
@@ -8401,3 +8414,22 @@ pub use stored_program_probe::run as run_stored_program_probe;
 mod native_spawn_probe;
 #[cfg(feature = "memory-test-faults")]
 pub use native_spawn_probe::run as run_native_spawn_probe;
+
+#[cfg(feature = "validation-boot")]
+#[path = "service_probe.rs"]
+mod service_probe;
+
+#[cfg(feature = "validation-boot")]
+pub fn run_service_probe() -> bool {
+    service_probe::run()
+}
+
+#[cfg(feature = "memory-test-faults")]
+pub fn run_service_rollback_probe() -> bool {
+    service_probe::run_rollback()
+}
+
+#[cfg(feature = "validation-boot")]
+pub fn service_probe_image() -> &'static [u8] {
+    service_probe::image()
+}

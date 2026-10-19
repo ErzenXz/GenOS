@@ -89,6 +89,7 @@ USER_SESSION_FAULT_RESTART_OK cases=1
 SUPERVISOR_CLEANUP_READY
 USER_FILE_EMPTY_IO_OK authority=true requests=0 reclaimed=true
 USER_STREAMS_READY partial=true copy_atomic=true waits=true canceled=true peers=true exhausted=true reclaimed=true
+USER_SERVICE_GROUPS_READY ring3=true storm=bounded discovery=revoked peers=preserved authority=isolated reclaimed=true
 USER_PROCESS_KILLED owner=27 pid=28 code=137
 USER_PROCESS_REAPED owner=27 pid=28
 USER_STORED_PROGRAM_LAUNCHED owner=27 pid=30 handle=0xd100000000000601 mode=normal
@@ -132,6 +133,7 @@ USER_SHELL_HISTORY_OK
 USER_SHELL_READY
 USER_CONSOLE_TRANSCRIPT_OK commands=2
 USER_CONSOLE_HEADLESS_OK
+USER_SERVICE_CONSOLE_READY storms=1 restarts=3 commands=live peer=preserved reclaimed=true
 TASKS_READY
 SCHED_READY
 RUNTIME_COORDINATOR_READY

@@ -149,6 +149,7 @@ pub fn run_terminal(_boot_info: &'static BootInfo, mut runtime: RuntimeCoordinat
 fn run_serial_recovery(runtime: &mut RuntimeCoordinator) -> ! {
     use kernel::recovery_console::{InputEcho, RecoveryConsole};
 
+    runtime.stop_services();
     // Irreversible handoff: no further runtime dispatch. The only device work
     // admitted here is an explicit read-only snapshot mount, never a commit.
     // The fresh decoder cannot inherit partial normal-shell input/history.

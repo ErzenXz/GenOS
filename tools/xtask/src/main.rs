@@ -773,6 +773,10 @@ fn test_memory() -> Result<(), String> {
                 "STORED_PROGRAM_CLEANUP_READY images=3 invalid=denied stale=denied rights=denied full=denied canceled=denied frames_unchanged=true",
                 "NATIVE_SPAWN_PHYSICAL_ROLLBACK allocation_points=10 frames_unchanged=true",
                 "NATIVE_SPAWN_PHYSICAL_READY cycles=32 rejected=4 restored=true frames_unchanged=true",
+                "USER_SERVICE_GROUPS_READY ring3=true storm=bounded discovery=revoked peers=preserved authority=isolated reclaimed=true",
+                "USER_SERVICE_ROLLBACK_READY members=2 allocation_points=20 reclaimed=true",
+                "USER_SERVICE_CONSOLE_READY storms=1 restarts=3 commands=live peer=preserved reclaimed=true",
+                "USER_SERVICE_CONSOLE_PRESSURE_READY allocation=denied console=live peer=preserved reclaimed=true",
                 "USER_FILE_EMPTY_IO_OK authority=true requests=0 reclaimed=true",
                 "USER_STREAMS_READY partial=true copy_atomic=true waits=true canceled=true peers=true exhausted=true reclaimed=true",
                 "USER_SHELL_READY",
@@ -2216,7 +2220,7 @@ mod tests {
             .expect("runtime VFS completion is bounded");
         let vfs_completion = &runtime[vfs_start..vfs_end];
         let active_gate = vfs_completion
-            .find("if !self.processes.vfs_request_active(request)")
+            .find("if !self.services.backend_mut().vfs_request_active(request)")
             .expect("stale VFS gate exists");
         let mutation_dispatch = vfs_completion
             .find("let completion = match request")
