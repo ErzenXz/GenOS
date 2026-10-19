@@ -460,9 +460,14 @@ references, not an automatic filesystem selection. See [storage/platform researc
   per-file quota, with zero-progress exhaustion, namespace exhaustion/reuse and
   before/after device-failure recovery tests. Ring 3 probes cover short counts,
   independent live-file cursors, handle exhaustion before file creation and
-  close/truncate/remove reuse. See [storage contract](docs/STORAGE.md#bounded-file-stream-quota-slice-s22).
+  close/truncate/remove reuse. Empty handle I/O now validates authority and returns
+  zero without a request, cursor change or device I/O, including at capacity.
+  The [criterion checklist](docs/STORAGE.md#s22-acceptance-checklist) maps retained
+  tests and the remaining implementation gaps; C1 supplies bounded byte streams.
   The 512-byte file, 32-node and 64-byte path limits remain; large capacity,
-  provider integration, per-owner quotas and reference-VM budget measurements remain open.
+  provider integration, per-owner data/namespace quotas and reference-VM budget
+  measurements remain open. This is Partial, with no unavailable external
+  dependency claimed. See the [storage contract](docs/STORAGE.md#bounded-file-stream-quota-slice-s22).
 - [ ] **S2.3:** implement atomic replacement/rename, metadata and filename policy, backup/export/restore, versioned migration and interrupted-migration recovery. Keep a read-only path for old GFS2 data.
   **Partial:** offline `backup-data`/`export-data` preserve a validated GFS2 v3
   image byte-for-byte; `restore-data` creates a separate read-only recovery image.

@@ -72,11 +72,21 @@ pub fn run(
     }
     // Open before extension: its cached size is zero, but reads see live bytes.
     let reader = open_file(PATH);
-    let spare = open_file(PATH);
+    let spare = open_file_with_rights(PATH, runtime::FILE_RIGHT_WRITE);
     if !valid(reader)
         || !valid(spare)
+        || read_handle(reader, &mut []) != 0
+        || write_handle(writer, &[]) != 0
+        || read_handle(spare, &mut []) != runtime::ERROR_INVALID_ARGUMENT
+        || write_handle(reader, &[]) != runtime::ERROR_INVALID_ARGUMENT
+        || read_handle(parent, &mut []) != runtime::ERROR_INVALID_ARGUMENT
+        || write_handle(parent, &[]) != runtime::ERROR_INVALID_ARGUMENT
+        || read_handle(console, &mut []) != runtime::ERROR_INVALID_ARGUMENT
+        || write_handle(console, &[]) != runtime::ERROR_INVALID_ARGUMENT
         || open_file_with_rights(OVERFLOW, RIGHTS) != runtime::ERROR_UNAVAILABLE
         || close_handle(spare) != 0
+        || read_handle(spare, &mut []) != runtime::ERROR_INVALID_ARGUMENT
+        || write_handle(spare, &[]) != runtime::ERROR_INVALID_ARGUMENT
         || open_file(OVERFLOW) != runtime::ERROR_UNAVAILABLE
     {
         return false;
@@ -104,7 +114,9 @@ pub fn run(
         || close_handle(fresh) != 0
         || close_handle(reader) != 0
         || read_handle(reader, buffer) != runtime::ERROR_INVALID_ARGUMENT
+        || read_handle(reader, &mut []) != runtime::ERROR_INVALID_ARGUMENT
         || close_handle(writer) != 0
+        || write_handle(writer, &[]) != runtime::ERROR_INVALID_ARGUMENT
         || remove_path(parent, b"Q") != 0
     {
         return false;
@@ -134,6 +146,8 @@ fn transfer(
     if write_handle(writer, b"xyz") != 2
         || !position(writer, 512, stat)
         || stat.size != 512
+        || write_handle(writer, &[]) != 0
+        || !position(writer, 512, stat)
         || write_handle(writer, b"z") != runtime::ERROR_UNAVAILABLE
         || !position(writer, 512, stat)
         || stat.size != 512
@@ -152,9 +166,12 @@ fn transfer(
         }
     }
     if read_handle(reader, buffer) != 0
+        || read_handle(reader, &mut []) != 0
         || read_handle(reader, buffer) != 0
         || !position(reader, 512, stat)
         || truncate_handle(writer) != 0
+        || write_handle(writer, &[]) != 0
+        || read_handle(reader, &mut []) != 0
         || read_handle(reader, buffer) != 0
         || !position(reader, 512, stat)
         || !position(writer, 0, stat)

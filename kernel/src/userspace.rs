@@ -2045,7 +2045,7 @@ impl ProcessManager {
                         }
                         if text.as_str() == "file quota ready" {
                             crate::serial::trace::println(
-                                "USER_FILE_QUOTA_STREAM_OK bytes=512 short=2 handles=4 cleanup=complete",
+                                "USER_FILE_QUOTA_STREAM_OK bytes=512 short=2 handles=4 empty=checked cleanup=complete",
                             );
                         }
                         if text.as_str() == "durable file restored read-only" {
@@ -3939,6 +3939,14 @@ impl ProcessManager {
             managed.state = ManagedState::Ready;
             return None;
         };
+        // Empty I/O checks exact handle authority but neither touches user
+        // memory nor allocates a request. In particular it cannot move a peer's
+        // cursor or consume the last request identifier at EOF.
+        if capacity == 0 {
+            managed.process.context.rax = 0;
+            managed.state = ManagedState::Ready;
+            return None;
+        }
         let Some(request_id) = managed.allocate_request_id() else {
             managed.process.context.rax = syscall::error_code(syscall::SyscallError::Unavailable);
             managed.state = ManagedState::Ready;
@@ -4037,7 +4045,6 @@ impl ProcessManager {
                 capability.kind == USER_FILE_KIND_REGULAR
                     && capability.rights & USER_FILE_RIGHT_WRITE != 0
                     && is_user_writable_path(capability.path.as_str())
-                    && !data.is_empty()
             })
         else {
             managed.process.context.rax =
@@ -4048,6 +4055,13 @@ impl ProcessManager {
             crate::serial::trace::println("");
             return None;
         };
+        // An empty write is not a durability checkpoint. Complete it before
+        // coordinator admission, even at capacity, without snapshot/device I/O.
+        if data.is_empty() {
+            managed.process.context.rax = 0;
+            managed.state = ManagedState::Ready;
+            return None;
+        }
         let Some(request_id) = managed.allocate_request_id() else {
             managed.process.context.rax = syscall::error_code(syscall::SyscallError::Unavailable);
             managed.state = ManagedState::Ready;
@@ -5773,6 +5787,67 @@ fn run_directory_scope_probe(vfs: &RamVfs) {
     manager.wait(task + 2).unwrap();
 }
 
+fn run_empty_file_io_probe(manager: &mut ProcessManager, index: usize) {
+    let mut handles = [0; FILE_HANDLE_CAPACITY];
+    let before_id = {
+        let owner = manager.slots[index].as_mut().unwrap();
+        for handle in &mut handles {
+            *handle = owner
+                .allocate_file_handle(
+                    FixedText::from_str("/USER/Q"),
+                    FileOpenInfo {
+                        size: kernel::vfs::MAX_FILE_BYTES as u64,
+                        kind: USER_FILE_KIND_REGULAR,
+                    },
+                    USER_FILE_RIGHT_READ | USER_FILE_RIGHT_WRITE,
+                    None,
+                )
+                .unwrap_or_else(|| fail("USER_FILE_EMPTY_SETUP_FAILED"));
+            owner
+                .file_handle_mut(*handle, USER_FILE_RIGHT_WRITE)
+                .unwrap()
+                .offset = kernel::vfs::MAX_FILE_BYTES as u64;
+        }
+        owner.allocate_request_id().unwrap()
+    };
+    for handle in handles {
+        for address in [0, 1, u64::MAX] {
+            if manager
+                .block_file_handle_read(index, handle, address, 0)
+                .is_some()
+                || manager.slots[index].as_ref().unwrap().process.context.rax != 0
+                || manager
+                    .block_file_handle_write(index, handle, FileWriteBuffer::empty())
+                    .is_some()
+                || manager.slots[index].as_ref().unwrap().process.context.rax != 0
+            {
+                fail("USER_FILE_EMPTY_REQUEST_PUBLISHED");
+            }
+        }
+    }
+    let owner = manager.slots[index].as_mut().unwrap();
+    if owner.allocate_request_id() != Some(before_id + 1)
+        || owner.pending_file_read.is_some()
+        || owner.pending_file_write.is_some()
+        || owner.state != ManagedState::Ready
+        || owner.blocked_on != BlockReason::None
+        || owner.file_handles.iter().flatten().any(|file| {
+            file.offset != kernel::vfs::MAX_FILE_BYTES as u64
+                || file.size != kernel::vfs::MAX_FILE_BYTES as u64
+        })
+    {
+        fail("USER_FILE_EMPTY_RESOURCE_CHANGED");
+    }
+    for handle in handles {
+        if !owner.close_file_handle(handle) {
+            fail("USER_FILE_EMPTY_CLEANUP_FAILED");
+        }
+    }
+    if owner.file_handles.iter().any(Option::is_some) {
+        fail("USER_FILE_EMPTY_SLOT_LEAKED");
+    }
+}
+
 pub fn run_lifecycle_probe(vfs: &mut RamVfs) {
     run_directory_scope_probe(vfs);
     /// Upper bound on the polls a single-process stage spends waiting for its
@@ -5797,6 +5872,8 @@ pub fn run_lifecycle_probe(vfs: &mut RamVfs) {
     if manager.spawn_init(NORMAL_TASK, false).is_err() {
         fail("USER_ASYNC_SPAWN_FAILED");
     }
+    let index = manager.slots.iter().position(Option::is_some).unwrap();
+    run_empty_file_io_probe(&mut manager, index);
     let mut outputs = OutputLatch::new();
     let mut saw_ready = false;
     let mut async_exit = None;
@@ -7295,7 +7372,9 @@ fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProcess) -> u64 {
             output_address,
             output_capacity,
         }) => {
-            if valid_user_data_buffer(process, output_address, output_capacity) {
+            if output_capacity == 0
+                || valid_user_data_buffer(process, output_address, output_capacity)
+            {
                 frame.rax = 0;
                 process.context = *frame;
                 process.event = ProcessEvent::ReadHandle {
@@ -7354,7 +7433,12 @@ fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProcess) -> u64 {
             input_address,
             input_length,
         }) => {
-            if let Some(data) = copy_user_bytes(process, input_address, input_length) {
+            let data = if input_length == 0 {
+                Some(FileWriteBuffer::empty())
+            } else {
+                copy_user_bytes(process, input_address, input_length)
+            };
+            if let Some(data) = data {
                 frame.rax = 0;
                 process.context = *frame;
                 process.event = ProcessEvent::WriteHandle { handle, data };

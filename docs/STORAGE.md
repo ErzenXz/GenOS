@@ -363,7 +363,12 @@ The existing file-handle write path now accepts the largest prefix fitting the
 512-byte per-file quota. For example, a three-byte write at offset 510 returns
 2 and writes only its first two bytes. A subsequent nonempty write at offset
 512 fails with no mutation. At the VFS layer a zero-length write at a valid
-offset returns zero; the current syscall admission rejects empty writes.
+offset returns zero. Empty handle reads/writes also return zero after checking
+the exact regular-file authority and corresponding right. They ignore the
+buffer address, preserve offset/observed size, and publish no pending request,
+request ID, VFS mutation or device I/O, even at capacity or past a peer-truncated
+EOF. Empty writes are not durability checkpoints, including on a quarantined
+volume. Directory, wrong-rights, foreign and stale handles remain invalid.
 Overwrites remain possible at capacity. Offsets past EOF (including arithmetic
 extremes) are rejected, so this does not create sparse files. Whole-file `write`
 and `append` remain all-or-error. Reads already return the available prefix and
@@ -405,11 +410,12 @@ through power cut and remount and preservation of unrelated files. This is an
 additional test, not an expansion of the retained 606-image corpus above.
 
 The writable phases of `cargo xtask test` additionally require the exact Ring 3
-`USER_FILE_QUOTA_STREAM_OK bytes=512 short=2 handles=4 cleanup=complete` proof.
+`USER_FILE_QUOTA_STREAM_OK bytes=512 short=2 handles=4 empty=checked cleanup=complete` proof.
 The production syscall/coordinator path writes 510 bytes, acknowledges two of
 three requested bytes, rejects further growth, and verifies every byte through a
 reader opened while the file was empty. It checks independent offsets, repeated
-EOF, truncate/reuse without rewinding a peer, stale-handle rejection and removal
+EOF, authority-checked empty I/O, truncate/reuse without rewinding a peer,
+stale-handle rejection and removal
 of both fixture files. A fifth writable open must fail without creating its path;
 closing a slot permits a subsequent explicit create. The host inspector rejects
 leftover fixture files in the selected snapshot. Evidence-parser tests reject
@@ -417,10 +423,46 @@ omitted, forged, duplicated and wrong-phase quota proofs. These probes share
 syscall setup to fit the unchanged eight-page executable/one-page data budgets.
 
 S2.2 remains partial: 1 MiB files, 1024 entries, 255-byte complete paths, the
-selected provider, per-owner data/namespace budgets, general streams and
-reference-VM memory/latency measurements remain open. The host fault
+selected provider, per-owner data/namespace budgets and reference-VM memory/latency
+measurements remain open. General bounded byte streams now have the separate
+[C1 implementation and evidence](STREAMS.md#acceptance-checklist-and-retained-evidence). The host fault
 model retains the existing device assumptions and is not physical power-loss
 qualification. Reverting this slice restores all-or-error quota-boundary writes;
 existing disk images need no migration. Reverting the cursor/admission fixes
 restores the repeated-read and failed-open creation defects covered by the guest
 probe; it does not change the on-disk representation.
+
+## S2.2 acceptance checklist
+
+**Partial, implemented with local evidence only for the checked rows.** This
+checklist enumerates the complete S2.2 roadmap sentence and its existing partial
+remainder. The pinned provider's applicable integration gates come from
+[ADR-0008](adr/0008-bounded-littlefs-growth.md#evidence-required-by-s22s23).
+Permanent tests/fixtures are retained source inputs; the execution record below
+identifies which ran on this close-out slice. Historical runs referenced by C1
+retain their own source/profile identity. No existing small-capacity proof is
+counted as a large-capacity result.
+
+| Criterion | Retained evidence or exact remaining work |
+| --- | --- |
+| [ ] Larger files: at least 1 MiB | `vfs::MAX_FILE_BYTES` remains 512; no retained 1 MiB guest create/read/reopen test. Implement provider-backed chunked I/O without whole-file stack/RAM copies, then exercise exact bytes, quota exhaustion, failed growth, truncate/remove reuse and remount. |
+| [ ] Larger directories: 1024 namespace entries | `vfs::MAX_NODES` remains 32, shared with root/system/session nodes. Implement bounded provider enumeration and entry accounting; retain 1024-entry traversal/churn, denial of entry 1025 and slot reclamation. |
+| [ ] Complete paths of 255 bytes | `USER_PATH_MAX` and VFS remain 64; `FixedText` is only 160 bytes. Replace the path representation through ABI/navigation/handles/provider and independent checker; test exact 255-byte acceptance, 256-byte rejection without truncation, nested parents and full namespace. |
+| [x] Bounded byte streams | `stream::tests` admission/rollback, short I/O, wrapped bytes, transfers larger than the queue, EOF/backpressure, cancellation and owner cleanup; Ring 3 `stream_probe.rs`/`.S` and exact `USER_STREAMS_READY` gate. See [C1 checklist](STREAMS.md#acceptance-checklist-and-retained-evidence). These are transport streams; they do not supply large persistent files. |
+| [x] Explicit current file/namespace/handle quotas with exhaustion and cleanup | Constants and compile-time snapshot bounds; `vfs::tests::{short_writes_exhaust_and_reclaim_file_quota,namespace_quota_denial_preserves_files_and_remove_reclaims_slot}`; `file_quota_probe.rs` fifth-open denial before creation and close/truncate/remove reuse. Limits remain 512 bytes/file, 32 nodes, 64-byte paths, four file handles/process and twenty registry entries/process. |
+| [ ] Per-owner data/namespace budgets for the growth profile | Current limits are global policy plus process handle limits. Persistent bytes have no owner accounting/reservation or quota-reporting ABI. Define owner lifetime and admission/reclamation across create, overwrite, remove, failed commit and process exit; implement and test before advertising these budgets. |
+| [x] Partial file I/O with exact progress, failure and EOF semantics | `vfs::tests::every_file_cursor_preserves_binary_prefix_and_reports_quota_progress` checks all 513 offsets and six request lengths (3078 cases), binary bytes, zero progress and remove/reuse. `storage_under_test::commit_tests::quota_short_write_acknowledgement_and_recovery_are_complete_snapshots` checks successful prefixes and 176 before/after I/O faults; `file_quota_probe.rs` verifies actual Ring 3 510+2-byte writes, live independent cursors, repeated EOF and stale denial. |
+| [x] Empty file I/O checks authority without consuming resources | `syscall::tests::empty_file_io_ignores_addresses_but_preserves_shape_and_handle_admission` covers null/extreme addresses and malformed shapes. Production-manager `run_empty_file_io_probe` uses every file slot at file capacity with null/extreme addresses and checks unchanged cursor/size, no pending request or consumed ID and exact slot cleanup. Ring 3 quota probe checks read/write-only, directory/console/stale handles, empty I/O at capacity and past peer-truncated EOF. The strengthened quota marker and parser fixture require `empty=checked`; the legacy proof fails `quota_proof_requires_empty_io_checks`. |
+| [ ] Selected growth-provider integration with bounded storage work | No pinned littlefs C source, static-cache wrapper or sector adapter is integrated. Implement checked callbacks, `LFS_NO_MALLOC`, stable owned caches/handles, operation budget, sync/quarantine and no-commit error disposal; retain freestanding compilation, wrapper review, exhaustion and exit/fault/kill cleanup. |
+| [ ] Recovery and independent inspection for the larger provider | Current GFS2 production fault tests and independent parser qualify only the legacy format. Repeat callback faults, torn/reordered/lost sectors, full-volume and second-recovery interruption on the selected provider; retain raw images and agreement with an independent decoder. S2.3 separately owns migration/activation/export/downgrade acceptance. |
+| [ ] Validate resource/performance budgets before freezing C5 | ADR caps (64 KiB provider/handle state, 32 MiB aggregate data, depth 32 and sector-command bound) are proposed, not measurements. Run the ADR workload matrix on fresh/50%/90%-occupied volumes; retain source/profile, sector/flush counts, useful bytes/amplification, peak owned RAM, stack high-water and operation/recovery latency including adverse random overwrite. No C5 growth budget is frozen by current 512-byte proofs. |
+
+The remaining rows require implementation and local VM/host qualification. No
+physical machine, independent human reviewer or multi-day run is required to
+execute this scoped S2.2 work, so it is **Partial**, not **Blocked** on an external
+dependency. The legacy snapshot implementation cannot be enlarged by changing
+constants: its payload arrays, rollback copies, path representations and two
+20 KiB slots are incompatible with the candidate capacities. This slice adds no
+dependency, unsafe block, capacity increase, media-format or ABI version change.
+Rollback selects the previous kernel/runtime/application bundle; empty handle
+calls then return the prior argument error. No disk migration is needed.
