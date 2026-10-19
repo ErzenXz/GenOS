@@ -66,6 +66,7 @@ class WorkflowProof:
         self.baseline = None
         self.jobs = set()
         self.generation = None
+        self.awaiting_job = False
 
         def add(command, replies):
             if isinstance(command, str):
@@ -128,7 +129,8 @@ class WorkflowProof:
                 "BOOTLOADER_PANIC", "RECOVERY_CONSOLE_READY", "_FAILED", "USER_CONSOLE_WRITE",
                 "BOOT_MODE validation", "userspace lifecycle error")):
             raise ValueError("guest failure or wrong policy: " + line)
-        expected = None if self.complete else self.steps[self.step][1][self.reply]
+        replies = [] if self.complete else self.steps[self.step][1]
+        expected = replies[self.reply] if self.reply < len(replies) else None
         matched = line == expected
         if expected == "@restore" and line.startswith("PERSISTENT_STORAGE_"):
             match = re.fullmatch(r"PERSISTENT_STORAGE_RESTORED generation=([1-9][0-9]*)", line)
@@ -145,20 +147,36 @@ class WorkflowProof:
                 raise ValueError("frame leak/inconsistent accounting")
             self.baseline = sample
             matched = True
-        if expected and expected.startswith("@job:") and line.startswith("job "):
-            job = expected.split(":")[1]
-            match = re.fullmatch(r"job " + job + r" started task=([1-9][0-9]*) pid=([1-9][0-9]*)", line)
-            if match is None or tuple(match.groups()) in self.jobs:
-                raise ValueError("wrong/duplicate child identity")
-            self.jobs.add(tuple(match.groups()))
-            matched = True
+        # A spawned child can run before launch_job prints its announcement.
+        # Require the identity exactly once and ordered stdout independently;
+        # neither can complete this command without the other.
+        native = not self.complete and self.steps[self.step][1][0].startswith("@job:")
+        if native:
+            replies = self.steps[self.step][1]
+            if self.reply == 0:
+                self.reply = 1
+                self.awaiting_job = True
+            expected = replies[self.reply] if self.reply < len(replies) else "@child-identity"
+            matched = False
+            if line.startswith("job "):
+                job = replies[0].split(":")[1]
+                match = re.fullmatch(r"job " + job + r" started task=([1-9][0-9]*) pid=([1-9][0-9]*)", line)
+                if match is None or not self.awaiting_job or tuple(match.groups()) in self.jobs:
+                    raise ValueError("wrong/duplicate child identity")
+                self.jobs.add(tuple(match.groups()))
+                self.awaiting_job = False
+                matched = True
+            elif self.reply < len(replies) and line == expected:
+                self.reply += 1
+                matched = True
         if not matched:
             if (line in self.reserved and not (self.step == 0 and line == BANNER)
                     or line.startswith(("WF_", "frames_total=", "job ", "reaped job ", "000000", "lines=", "PERSISTENT_STORAGE_", "SHELL_SESSION_", "BOOT_MODE ", "GENOS_READY", "NORMAL_SHELL_READY"))):
                 raise ValueError(f"unordered workflow evidence: {line!r}; expected {expected!r}")
             return None
-        self.reply += 1
-        if self.reply == len(self.steps[self.step][1]):
+        if not native:
+            self.reply += 1
+        if self.reply == len(self.steps[self.step][1]) and not self.awaiting_job:
             self.step += 1
             self.reply = 0
             if not self.complete:
@@ -221,6 +239,9 @@ def boot(root: Path, evidence: Path, disk: Path, proof: WorkflowProof, timeout: 
             except subprocess.TimeoutExpired:
                 guest.kill()
                 guest.wait(timeout=5)
+            finally:
+                guest.stdin.close()
+                guest.stdout.close()
 
 
 def campaign(root: Path, evidence: Path, timeout: int) -> dict:
@@ -235,9 +256,17 @@ def campaign(root: Path, evidence: Path, timeout: int) -> dict:
             output = evidence / phase
             output.mkdir()
             proof = WorkflowProof(phase, nonce)
-            result["phases"][phase] = boot(root, output, disk, proof, timeout)
-            result[phase + "_disk_sha256"] = digest(disk)
+            result["phases"][phase] = {"status": "incomplete"}
             (evidence / "progress.json").write_text(json.dumps(result, indent=2) + "\n")
+            try:
+                result["phases"][phase] = boot(root, output, disk, proof, timeout) | {"status": "passed"}
+                result[phase + "_disk_sha256"] = digest(disk)
+            except Exception as error:
+                result["phases"][phase] = {"status": "failed", "failure": str(error),
+                    "step": proof.step, "reply": proof.reply}
+                raise
+            finally:
+                (evidence / "progress.json").write_text(json.dumps(result, indent=2) + "\n")
         if result["phases"]["remount"]["generation"] <= 1:
             raise ValueError("fresh boot did not recover a new snapshot")
         if result["write_disk_sha256"] != result["remount_disk_sha256"]:

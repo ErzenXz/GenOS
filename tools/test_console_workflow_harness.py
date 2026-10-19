@@ -56,11 +56,27 @@ class WorkflowHarnessTests(unittest.TestCase):
                                     lines[:index] + [line] + lines[index:]):
                         with self.assertRaises(ValueError):
                             replay(phase, changed)
-                    if index + 1 < len(lines):
+                    child_interleave = " started task=" in line and lines[index + 1].startswith(("lines=", "000000"))
+                    if index + 1 < len(lines) and not child_interleave:
                         changed = lines[:]
                         changed[index:index + 2] = reversed(changed[index:index + 2])
                         with self.assertRaises(ValueError):
                             replay(phase, changed)
+
+    def test_native_output_can_precede_or_interleave_identity_but_cannot_omit_it(self):
+        for phase in ("write", "remount"):
+            lines = transcript(phase)
+            for index, line in enumerate(lines):
+                if " started task=" not in line:
+                    continue
+                end = index + 1
+                while end < len(lines) and lines[end].startswith(("lines=", "000000")):
+                    end += 1
+                for offset in range(index + 1, end + 1):
+                    changed = lines[:]
+                    child = changed.pop(index)
+                    changed.insert(offset - 1, child)
+                    replay(phase, changed)
 
     def test_foreign_nonce_embedded_success_wrong_boot_and_bad_hex_fail(self):
         for phase in ("write", "remount"):
@@ -139,6 +155,8 @@ class WorkflowHarnessTests(unittest.TestCase):
         guest.terminate.assert_called_once()
         guest.kill.assert_called_once()
         self.assertEqual(guest.wait.call_count, 2)
+        guest.stdin.close.assert_called_once()
+        guest.stdout.close.assert_called_once()
 
 
 if __name__ == "__main__":

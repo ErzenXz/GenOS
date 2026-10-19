@@ -28,7 +28,8 @@ storage; this is not a physical power-loss experiment. The independent
 [storage failure matrix](STORAGE.md) remains required.
 
 `tools/test_console_workflow_harness.py` rejects every omitted, duplicated or
-adjacent-reordered response in both phases, foreign nonces, embedded boot markers,
+incorrectly ordered response in both phases (child identity and stdout may
+interleave), foreign nonces, embedded boot markers,
 wrong policy/snapshot, malformed hexadecimal output, reused child identities,
 inconsistent/leaked frame samples, late faults and unexpected late evidence.
 It also checks quota drift, disk cleanup on setup/either-boot failure, and VM
