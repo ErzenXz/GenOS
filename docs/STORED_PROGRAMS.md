@@ -1,4 +1,4 @@
-# Storage-installed native utilities (C1 bounded slice)
+# Storage-installed native utilities (C1)
 
 Normal and validation images install three independently linked SDK programs in
 `INITRD.GRD`, which the bootloader reads from the boot disk. Each has its own
@@ -102,6 +102,79 @@ This is a small adapter to the running process manager. It does **not** integrat
 streams, multi-argument/environment and caller-selected budgets remain separate
 work. File opening remains the existing directory-scoped API, and output remains
 the existing console-record API. The broader C1 spawn/stream gate stays open.
+
+## Acceptance checklist and evidence
+
+This checklist expands the complete C1 item: “Launch at least three independently
+built useful programs from storage. Test invalid ELF/ABI, every construction
+failure, stale/wrong-rights handles and cleanup of all intermediate resources.”
+The checklist applies to the installed immutable boot-disk storage profile above.
+The separate capability-explicit spawn item still owns coordinator integration;
+execution from mutable files is not required by this item.
+
+- [ ] **At least three independently built useful programs.** `tools/xtask/src/programs.rs::build`
+  exports HEAD, WC and HEX separately through `sdk::build_external_source`, each
+  with its own local ABI/runtime, Cargo workspace, offline compilation and ELF.
+  `programs::tests::utilities_process_empty_and_chunked_files` and
+  `head_emits_lines_blanks_wrapped_records_and_unterminated_tail` check useful
+  output, chunk boundaries, empty input and final unterminated lines.
+- [ ] **Launch those programs from storage.** `write_initrd` installs the three
+  APP envelopes; the UEFI bootloader reads the initrd from the boot disk.
+  `normal_boot::COMMANDS` drives real shell HEAD/WC/HEX launches in normal debug
+  and release images, requires exact output from `/USER/NATIVE.TXT`, and reaps
+  each with status 0. It also checks relative input paths and multiline HEAD.
+- [ ] **Invalid ELF and ABI.** `stored_program::tests::envelope_and_whole_elf_admission`
+  checks truncated/malformed envelopes, incompatible ABI/layout/features and
+  malformed/W+X ELF. Complete-container tests reject malformed tails and ambiguous
+  names. `stored_program_probe::run` rejects BADELF/BADABI before handle/frame
+  publication; normal debug/release shell transcripts require the distinct
+  unavailable/unsupported-ABI replies and continue with valid launches.
+- [ ] **Every construction failure for this adapter.** The matrix below maps
+  each fallible construction boundary to retained tests. Each utility traverses
+  all ten physical allocation cutoffs and the late startup-copy, slot-full,
+  incarnation-exhaustion and handle-publication failures in the real manager.
+- [ ] **Stale and wrong-rights handles.** `stored_program` host tests require both
+  exact owner metadata and a correctly typed EXECUTE-right registry entry, reject
+  closed/reused/foreign handles and nonwrapping generation exhaustion.
+  `stored_program_probe::run` checks stale/foreign/wrong-kind handles, executable
+  right 0, lifecycle right 0, close during pending launch, forged completions,
+  replay and canceled/reused parents through the running manager.
+- [ ] **Cleanup of all intermediate resources, including exhaustion.** The real
+  probe checks no unpublished child or process handle survives failure, pending
+  requests clear and the parent becomes ready, exact allocated frames return,
+  and owner registry/metadata remain consistent. All allocation cutoffs also
+  check active-process and handle counts. Kill/reap checks failed status copy-out,
+  retry and stale control; final owner cleanup clears executable metadata and
+  restores frame/active-process baselines. Utility host tests require input close
+  on read/write/close and oversized-read errors; normal transcripts require exact
+  final allocator recovery after successful and failed commands.
+
+### Construction failure matrix
+
+| Boundary | Retained regression |
+| --- | --- |
+| Image/container/version admission | `stored_program` host tests; BADELF/BADABI/missing-name manager and shell probes |
+| Executable metadata/registry capacity | `table_exhaustion_preserves_every_entry_and_reuse_denies_stale`, `registry_exhaustion_and_bad_image_publish_nothing`; real executable-table exhaustion |
+| Executable/process handle generations and request IDs | `stored_program::tests::generation_exhaustion_never_wraps_or_reissues`, `process_handle` generation/collision tests and `request::tests::exhausted_sequence_never_wraps_or_reuses_an_id` |
+| No task grant or no free process slot at completion | Stored probe passes `None`, then independently fills slots after admission while the owner's process-handle pool stays empty |
+| Slot incarnation exhaustion | Stored probe sets the next slot to its terminal incarnation; launch fails without issuing an identity or allocating frames |
+| Root/page-table/ELF/guarded-stack construction | `test-memory` injects cutoffs 0–9 for each actual HEAD/WC/HEX ELF; cutoff 10 succeeds and is reclaimed |
+| Startup argument copy into complete private process | Stored probe uses the production completion/copy path with the unmapped stack guard as destination; no child/handle is published |
+| Child process-handle publication | Stored probe fills the unified registry after admission; the fully built private address space is reclaimed |
+| Closed executable, mismatched/replayed/canceled completion | Stored probe denies each, preserves the valid pending request after forgery, and denies old owner incarnations |
+| Exit/fault/kill and terminal status copy-out | Shared supervisor cleanup probes cover exit/fault/kill; stored probe kills/reaps each image, preserves authority on failed copy-out and denies stale handles after retry |
+
+PID exhaustion is unreachable with this adapter's four process slots and 255
+nonzero PID candidates. After immutable ELF admission, mapping addresses and
+permissions come only from the validated plan; recoverable physical allocation
+failures are injected at every actual boundary. No recoverable allocation occurs
+between successful process-handle publication and child-slot publication.
+
+The new failure markers are required independently for HEAD, WC and HEX by
+`cargo xtask test-memory`: `STORED_PROGRAM_FAILURES name=... startup=denied
+slots=denied incarnation=denied frames_unchanged=true`. Existing required
+`STORED_PROGRAM_ROLLBACK` and `STORED_PROGRAM_CLEANUP_READY` records remain.
+Checklist completion awaits the clean committed-source run recorded below.
 
 ## Retained local verification
 

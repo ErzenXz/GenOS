@@ -2639,6 +2639,17 @@ impl ProcessManager {
         request: ProcessLaunchRequest,
         task_id: Option<u32>,
     ) -> Result<ProcessLaunchCompletion, LaunchError> {
+        self.complete_process_launch_at(request, task_id, paging::USER_STACK_TOP - 80)
+    }
+
+    // Keep the production copy/rollback path shared with validation's invalid
+    // destination probe. No caller-provided syscall value selects this address.
+    fn complete_process_launch_at(
+        &mut self,
+        request: ProcessLaunchRequest,
+        task_id: Option<u32>,
+        argument_address: u64,
+    ) -> Result<ProcessLaunchCompletion, LaunchError> {
         let owner_index = self
             .slots
             .iter()
@@ -2696,7 +2707,7 @@ impl ProcessManager {
             private.build(pid, token, &plan).ok()?;
             let process = private.process.as_mut()?;
             if let Some(argument) = request.argument {
-                let address = paging::USER_STACK_TOP - 80;
+                let address = argument_address;
                 if !paging::copy_to_user(process.space, address, argument.as_str().as_bytes()) {
                     return None;
                 }
