@@ -1,36 +1,25 @@
 // Legacy PS/2 input remains compiled while the console is serial-first.
 // One admitted BSP owns the state; NMI/emergency entries cannot call this module.
 
-use core::ptr::NonNull;
-use kernel::context_slot::ContextSlot;
 use kernel::input::{InputEvent, MouseState};
 use kernel::input_state::InputState;
+use kernel::scoped_cell::ScopedCell;
 
 use crate::arch;
 
-static mut STATE: InputState = InputState::new();
-static ACCESS: ContextSlot<InputState> = ContextSlot::new();
+// IRQ-shared: both controller handlers and coordinator observations use this cell.
+static STATE: ScopedCell<InputState> = ScopedCell::new(InputState::new());
 const POLL_BYTE_BUDGET: usize = 8;
 
 // Private callbacks are bounded, never enable IRQs or switch contexts, and
-// return owned values. Publication and borrow guards drop before IF restores.
+// return owned values. The owned cell borrow drops before IF restores.
 fn with_input<R>(access: impl for<'a> FnOnce(&'a mut InputState) -> R) -> R {
     arch::without_interrupts(|| {
         crate::arch::with_execution_scope(kernel::execution_state::Scope::Input, || {
-            let pointer = NonNull::new(core::ptr::addr_of_mut!(STATE)).unwrap();
-            // SAFETY: BSP admission excludes other CPUs; local IRQs are masked.
-            // STATE is permanent/stationary and has no owner reference or external
-            // access. Only this private adapter creates a reference. Emergency/NMI
-            // entries do not enter Rust input paths. ContextSlot refuses nested
-            // publication/access before dereference, and HRTB prevents borrow escape.
-            let result = unsafe { ACCESS.run(pointer, || ACCESS.with_current(access)) };
-            match result {
-                Ok(Ok(Some(value))) => value,
-                _ => {
-                    crate::serial::println("INPUT_ACCESS_REJECTED policy=halt");
-                    arch::halt_loop();
-                }
-            }
+            STATE.try_with(access).unwrap_or_else(|_| {
+                crate::serial::println("INPUT_ACCESS_REJECTED policy=halt");
+                arch::halt_loop();
+            })
         })
     })
 }

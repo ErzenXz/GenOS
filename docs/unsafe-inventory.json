@@ -4,8 +4,9 @@
     "assembly_file": 3,
     "global_asm_macro": 4,
     "naked_asm_macro": 1,
+    "static_mut": 16,
     "unsafe_attribute": 1,
-    "unsafe_block": 277,
+    "unsafe_block": 275,
     "unsafe_extern": 7,
     "unsafe_fn": 74,
     "unsafe_impl": 4,
@@ -233,9 +234,9 @@
       "sha256": "ac44ca5489b90041ed34d3b72215a86daf8c70d80bac359ff903d13b8d9458c0"
     },
     {
-      "lines": 167,
+      "lines": 156,
       "path": "kernel/src/input_hw.rs",
-      "sha256": "8d5dce6da38594816897ec9164be0cb23f90b815aaa2c1c047ebadab52254b7f"
+      "sha256": "5128e21e13bd4d837728670466fb80b95b1746fcaa2f3f46145e47ae31429ffc"
     },
     {
       "lines": 212,
@@ -283,9 +284,9 @@
       "sha256": "93bb0bfa66e96f83e7d95dca060aef976c868322e6564bc8ba5234e13c81da17"
     },
     {
-      "lines": 118,
+      "lines": 120,
       "path": "kernel/src/lib.rs",
-      "sha256": "2150c63566b9ae8f5d3887b3f7a573bb86f3026e064c186aa69cfd0358247640"
+      "sha256": "1e3519f13d8c39dac65e140570c7a319fe2f1500d3640c258e7e9a70abdbbc2f"
     },
     {
       "lines": 316,
@@ -293,9 +294,9 @@
       "sha256": "1f411dfdc3070be017bf7a48e50ca1d796ed301165c6ce28fa9da382a950c7cc"
     },
     {
-      "lines": 433,
+      "lines": 426,
       "path": "kernel/src/memory.rs",
-      "sha256": "15f705dad821886e58dd3c3ade4998bc60f49e91951d25e793f2d7e656faf594"
+      "sha256": "e2e7fb9af38bd3774b9705ed6632873783673c774fe4fd01b38c6cc907915d8a"
     },
     {
       "lines": 106,
@@ -441,6 +442,11 @@
       "lines": 190,
       "path": "kernel/src/scoped_cell.rs",
       "sha256": "a3e490cd17ae68db45acc80b39f66b2a8abf9047e01fa5a24bbebe2a8444a356"
+    },
+    {
+      "lines": 159,
+      "path": "kernel/src/scoped_state_tests.rs",
+      "sha256": "189bf51feb63ec74803ebcc2ea8122cd6b933e85114f15a512bb08e5e43de5fc"
     },
     {
       "lines": 74,
@@ -918,6 +924,16 @@
       "path": "kernel/src/arch.rs"
     },
     {
+      "column": 1,
+      "construct_sha256": "869fa32f191304c6224081dec86444cfe618601f09ae1cd176baf63855c54519",
+      "context": "// Reserved by the kernel ELF's BSS segment; the frame allocator never grants\n// these pages to applications. Admission happens before this shared stack is used.\nconst BOOT_STACK_SIZE: usize = 2 * 1024 * 1024;\nstatic mut BOOT_STACK: GuardedStack<BOOT_STACK_SIZE> = GuardedStack::new();\n\n/// Transfer the admitted BSP from its small firmware entry frame to kernel storage.\n///",
+      "context_start_line": 60,
+      "end_line": 63,
+      "kind": "static_mut",
+      "line": 63,
+      "path": "kernel/src/arch.rs"
+    },
+    {
       "column": 3,
       "construct_sha256": "c9887f3c4bc02e445686733c7ae1a086ccd29ba96ed9dca13fe838de6274073e",
       "context": "/// No second entrant may use this stack. The SysV64 arguments arrive in RDI/RSI;\n/// RDI survives unchanged and CALL establishes the required 16-byte alignment.\n/// This transfer never returns and creates no references to the mutable stack.\n#[unsafe(naked)]\npub unsafe extern \"sysv64\" fn enter_boot_stack(\n    _boot_info: &'static genos_abi::BootInfo,\n    _entry: extern \"sysv64\" fn(&'static genos_abi::BootInfo) -> !,",
@@ -959,12 +975,112 @@
     },
     {
       "column": 1,
+      "construct_sha256": "c577d6d199a4d957c9d5f5a8144b1b539e2cd759b4d23dd83311bcf31ecc7825",
+      "context": "\n// The atomic BSP entry/table gates own these objects with IF clear. The IDT\n// has its own page and becomes CPU-enforced read-only after IRQ installation.\nstatic mut IDT: Idt = Idt([IdtEntry::missing(); 256]);\nstatic mut GDT: [u64; 7] = [0; 7];\nstatic mut TSS: TaskStateSegment = TaskStateSegment::new();\nstatic mut INTERRUPT_STACK: GuardedStack<INTERRUPT_STACK_SIZE> = GuardedStack::new();",
+      "context_start_line": 184,
+      "end_line": 187,
+      "kind": "static_mut",
+      "line": 187,
+      "path": "kernel/src/arch.rs"
+    },
+    {
+      "column": 1,
+      "construct_sha256": "731f65c5f281211938ebc3cef2ffee8f5889a1a84dc6899e7fdf4d9f2936c92b",
+      "context": "// The atomic BSP entry/table gates own these objects with IF clear. The IDT\n// has its own page and becomes CPU-enforced read-only after IRQ installation.\nstatic mut IDT: Idt = Idt([IdtEntry::missing(); 256]);\nstatic mut GDT: [u64; 7] = [0; 7];\nstatic mut TSS: TaskStateSegment = TaskStateSegment::new();\nstatic mut INTERRUPT_STACK: GuardedStack<INTERRUPT_STACK_SIZE> = GuardedStack::new();\nstatic mut PRIVILEGE_STACK: GuardedStack<PRIVILEGE_STACK_SIZE> = GuardedStack::new();",
+      "context_start_line": 185,
+      "end_line": 188,
+      "kind": "static_mut",
+      "line": 188,
+      "path": "kernel/src/arch.rs"
+    },
+    {
+      "column": 1,
+      "construct_sha256": "b72948256f6be46b79e909a89659bbc5ed0817a2bb311d0342e349b5e73cb1d1",
+      "context": "// has its own page and becomes CPU-enforced read-only after IRQ installation.\nstatic mut IDT: Idt = Idt([IdtEntry::missing(); 256]);\nstatic mut GDT: [u64; 7] = [0; 7];\nstatic mut TSS: TaskStateSegment = TaskStateSegment::new();\nstatic mut INTERRUPT_STACK: GuardedStack<INTERRUPT_STACK_SIZE> = GuardedStack::new();\nstatic mut PRIVILEGE_STACK: GuardedStack<PRIVILEGE_STACK_SIZE> = GuardedStack::new();\nstatic mut DOUBLE_FAULT_STACK: GuardedStack<EMERGENCY_STACK_SIZE> = GuardedStack::new();",
+      "context_start_line": 186,
+      "end_line": 189,
+      "kind": "static_mut",
+      "line": 189,
+      "path": "kernel/src/arch.rs"
+    },
+    {
+      "column": 1,
+      "construct_sha256": "8c3aa6b9a32105dda49f2edc1603a4f8d0c053d537a51ae52ff409bbafa455c8",
+      "context": "static mut IDT: Idt = Idt([IdtEntry::missing(); 256]);\nstatic mut GDT: [u64; 7] = [0; 7];\nstatic mut TSS: TaskStateSegment = TaskStateSegment::new();\nstatic mut INTERRUPT_STACK: GuardedStack<INTERRUPT_STACK_SIZE> = GuardedStack::new();\nstatic mut PRIVILEGE_STACK: GuardedStack<PRIVILEGE_STACK_SIZE> = GuardedStack::new();\nstatic mut DOUBLE_FAULT_STACK: GuardedStack<EMERGENCY_STACK_SIZE> = GuardedStack::new();\nstatic mut NMI_STACK: GuardedStack<EMERGENCY_STACK_SIZE> = GuardedStack::new();",
+      "context_start_line": 187,
+      "end_line": 190,
+      "kind": "static_mut",
+      "line": 190,
+      "path": "kernel/src/arch.rs"
+    },
+    {
+      "column": 1,
+      "construct_sha256": "1732c419d2ec4acecbc9a4eda4216f2b2b1abcfcf6b627916028ab3c73d5d76f",
+      "context": "static mut GDT: [u64; 7] = [0; 7];\nstatic mut TSS: TaskStateSegment = TaskStateSegment::new();\nstatic mut INTERRUPT_STACK: GuardedStack<INTERRUPT_STACK_SIZE> = GuardedStack::new();\nstatic mut PRIVILEGE_STACK: GuardedStack<PRIVILEGE_STACK_SIZE> = GuardedStack::new();\nstatic mut DOUBLE_FAULT_STACK: GuardedStack<EMERGENCY_STACK_SIZE> = GuardedStack::new();\nstatic mut NMI_STACK: GuardedStack<EMERGENCY_STACK_SIZE> = GuardedStack::new();\nstatic mut MACHINE_CHECK_STACK: GuardedStack<EMERGENCY_STACK_SIZE> = GuardedStack::new();",
+      "context_start_line": 188,
+      "end_line": 191,
+      "kind": "static_mut",
+      "line": 191,
+      "path": "kernel/src/arch.rs"
+    },
+    {
+      "column": 1,
+      "construct_sha256": "136b795ff3a682f7559427236bb5ff720fa426b23344b353087f8a015da54310",
+      "context": "static mut TSS: TaskStateSegment = TaskStateSegment::new();\nstatic mut INTERRUPT_STACK: GuardedStack<INTERRUPT_STACK_SIZE> = GuardedStack::new();\nstatic mut PRIVILEGE_STACK: GuardedStack<PRIVILEGE_STACK_SIZE> = GuardedStack::new();\nstatic mut DOUBLE_FAULT_STACK: GuardedStack<EMERGENCY_STACK_SIZE> = GuardedStack::new();\nstatic mut NMI_STACK: GuardedStack<EMERGENCY_STACK_SIZE> = GuardedStack::new();\nstatic mut MACHINE_CHECK_STACK: GuardedStack<EMERGENCY_STACK_SIZE> = GuardedStack::new();\nstatic mut DEBUG_STACK: GuardedStack<EMERGENCY_STACK_SIZE> = GuardedStack::new();",
+      "context_start_line": 189,
+      "end_line": 192,
+      "kind": "static_mut",
+      "line": 192,
+      "path": "kernel/src/arch.rs"
+    },
+    {
+      "column": 1,
+      "construct_sha256": "df051f8453bd4e5585ce18db02f1be7073b6c4d3174d051ccfe3178101ee9f8a",
+      "context": "static mut INTERRUPT_STACK: GuardedStack<INTERRUPT_STACK_SIZE> = GuardedStack::new();\nstatic mut PRIVILEGE_STACK: GuardedStack<PRIVILEGE_STACK_SIZE> = GuardedStack::new();\nstatic mut DOUBLE_FAULT_STACK: GuardedStack<EMERGENCY_STACK_SIZE> = GuardedStack::new();\nstatic mut NMI_STACK: GuardedStack<EMERGENCY_STACK_SIZE> = GuardedStack::new();\nstatic mut MACHINE_CHECK_STACK: GuardedStack<EMERGENCY_STACK_SIZE> = GuardedStack::new();\nstatic mut DEBUG_STACK: GuardedStack<EMERGENCY_STACK_SIZE> = GuardedStack::new();\n",
+      "context_start_line": 190,
+      "end_line": 193,
+      "kind": "static_mut",
+      "line": 193,
+      "path": "kernel/src/arch.rs"
+    },
+    {
+      "column": 1,
+      "construct_sha256": "93f4b482a6425adf7496263931fd2d98d7e5e6481dced996f6e911266d0f160d",
+      "context": "static mut PRIVILEGE_STACK: GuardedStack<PRIVILEGE_STACK_SIZE> = GuardedStack::new();\nstatic mut DOUBLE_FAULT_STACK: GuardedStack<EMERGENCY_STACK_SIZE> = GuardedStack::new();\nstatic mut NMI_STACK: GuardedStack<EMERGENCY_STACK_SIZE> = GuardedStack::new();\nstatic mut MACHINE_CHECK_STACK: GuardedStack<EMERGENCY_STACK_SIZE> = GuardedStack::new();\nstatic mut DEBUG_STACK: GuardedStack<EMERGENCY_STACK_SIZE> = GuardedStack::new();\n\nunsafe extern \"C\" {",
+      "context_start_line": 191,
+      "end_line": 194,
+      "kind": "static_mut",
+      "line": 194,
+      "path": "kernel/src/arch.rs"
+    },
+    {
+      "column": 1,
+      "construct_sha256": "29ba4642d5d19cc19766c9757efb04a4ca7451524f17071c6113904263bcb394",
+      "context": "static mut DOUBLE_FAULT_STACK: GuardedStack<EMERGENCY_STACK_SIZE> = GuardedStack::new();\nstatic mut NMI_STACK: GuardedStack<EMERGENCY_STACK_SIZE> = GuardedStack::new();\nstatic mut MACHINE_CHECK_STACK: GuardedStack<EMERGENCY_STACK_SIZE> = GuardedStack::new();\nstatic mut DEBUG_STACK: GuardedStack<EMERGENCY_STACK_SIZE> = GuardedStack::new();\n\nunsafe extern \"C\" {\n    static mut genos_entry_config: kernel::exception::EntryConfig;",
+      "context_start_line": 192,
+      "end_line": 195,
+      "kind": "static_mut",
+      "line": 195,
+      "path": "kernel/src/arch.rs"
+    },
+    {
+      "column": 1,
       "construct_sha256": "659f322dcc4a55b8721e021de71a053c60f8c47e8a0a59197967af4e6498801f",
       "context": "static mut MACHINE_CHECK_STACK: GuardedStack<EMERGENCY_STACK_SIZE> = GuardedStack::new();\nstatic mut DEBUG_STACK: GuardedStack<EMERGENCY_STACK_SIZE> = GuardedStack::new();\n\nunsafe extern \"C\" {\n    static mut genos_entry_config: kernel::exception::EntryConfig;\n}\n",
       "context_start_line": 194,
       "end_line": 199,
       "kind": "unsafe_extern",
       "line": 197,
+      "path": "kernel/src/arch.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "ea588f9ae953342db023d154bd81f44f1adc812fa7ca56c2805f9c82d061b138",
+      "context": "static mut DEBUG_STACK: GuardedStack<EMERGENCY_STACK_SIZE> = GuardedStack::new();\n\nunsafe extern \"C\" {\n    static mut genos_entry_config: kernel::exception::EntryConfig;\n}\n\n/// These addresses describe reserved storage, without referencing its unmapped",
+      "context_start_line": 195,
+      "end_line": 198,
+      "kind": "static_mut",
+      "line": 198,
       "path": "kernel/src/arch.rs"
     },
     {
@@ -1908,83 +2024,73 @@
       "path": "kernel/src/entry_guard.S"
     },
     {
-      "column": 26,
-      "construct_sha256": "fdaf38a93db3730ae54706d35e15d7971c244ce1002b4e9e3acdf6982288b740",
-      "context": "            // access. Only this private adapter creates a reference. Emergency/NMI\n            // entries do not enter Rust input paths. ContextSlot refuses nested\n            // publication/access before dereference, and HRTB prevents borrow escape.\n            let result = unsafe { ACCESS.run(pointer, || ACCESS.with_current(access)) };\n            match result {\n                Ok(Ok(Some(value))) => value,\n                _ => {",
-      "context_start_line": 23,
-      "end_line": 26,
-      "kind": "unsafe_block",
-      "line": 26,
-      "path": "kernel/src/input_hw.rs"
-    },
-    {
       "column": 5,
       "construct_sha256": "64b4199ef6840158839283b60a4ba15688d199297ba9a4b2df41d149642ff3ee",
       "context": "    with_input(|state| state.configure_pointer(width, height));\n    // SAFETY: the BSP owns PS/2 configuration with IF clear, and no state borrow\n    // is held during these bounded controller/ACK waits. This is not runtime IRQ work.\n    unsafe { enable_ps2_mouse() };\n}\n\n// Read at most one ready byte. IRQ callers cannot consume the other device's",
-      "context_start_line": 50,
-      "end_line": 53,
+      "context_start_line": 39,
+      "end_line": 42,
       "kind": "unsafe_block",
-      "line": 53,
+      "line": 42,
       "path": "kernel/src/input_hw.rs"
     },
     {
       "column": 5,
       "construct_sha256": "9f7e337ce074c3007ed53146c95a5b6a11ae575b31988ca50f842c760f50a35b",
       "context": "fn read_controller(mouse: Option<bool>) -> Option<(u8, u8)> {\n    // SAFETY: callers hold the private masked input scope on the admitted BSP.\n    // These byte ports belong to the legacy PS/2 controller; no blocking wait.\n    unsafe {\n        let status = arch::inb(0x64);\n        if status & 1 == 0 || mouse.is_some_and(|mouse| mouse != (status & 0x20 != 0)) {\n            None",
-      "context_start_line": 58,
-      "end_line": 68,
+      "context_start_line": 47,
+      "end_line": 57,
       "kind": "unsafe_block",
-      "line": 61,
+      "line": 50,
       "path": "kernel/src/input_hw.rs"
     },
     {
       "column": 1,
       "construct_sha256": "80b9ad13b41cda496ef5072ab5e0e0b1ecb5c241c9afcc4a44a2b2c8e13b9e17",
       "context": "}\n\n#[allow(dead_code)]\nunsafe fn enable_ps2_mouse() {\n    wait_write();\n    arch::outb(0x64, 0xa8);\n    wait_write();",
-      "context_start_line": 119,
-      "end_line": 137,
+      "context_start_line": 108,
+      "end_line": 126,
       "kind": "unsafe_fn",
-      "line": 122,
+      "line": 111,
       "path": "kernel/src/input_hw.rs"
     },
     {
       "column": 1,
       "construct_sha256": "934de42d48a9f8dd7e2813444fceff0fdb0fc0a024dff4568f707f150d9e19a0",
       "context": "}\n\n#[allow(dead_code)]\nunsafe fn mouse_write(byte: u8) {\n    wait_write();\n    arch::outb(0x64, 0xd4);\n    wait_write();",
-      "context_start_line": 137,
-      "end_line": 145,
+      "context_start_line": 126,
+      "end_line": 134,
       "kind": "unsafe_fn",
-      "line": 140,
+      "line": 129,
       "path": "kernel/src/input_hw.rs"
     },
     {
       "column": 1,
       "construct_sha256": "6c9afb38129d7488fcd176ae18327ffbcebc60e6600ca2104f523c7ac4bd01c6",
       "context": "}\n\n#[allow(dead_code)]\nunsafe fn mouse_read_ack() -> u8 {\n    wait_read();\n    arch::inb(0x60)\n}",
-      "context_start_line": 145,
-      "end_line": 151,
+      "context_start_line": 134,
+      "end_line": 140,
       "kind": "unsafe_fn",
-      "line": 148,
+      "line": 137,
       "path": "kernel/src/input_hw.rs"
     },
     {
       "column": 1,
       "construct_sha256": "b5516aaa98d252436c9449e89413dcdb151298a909e84b044c496f79d5a1ea9e",
       "context": "}\n\n#[allow(dead_code)]\nunsafe fn wait_write() {\n    let mut spins = 100_000;\n    while spins > 0 && arch::inb(0x64) & 0x02 != 0 {\n        spins -= 1;",
-      "context_start_line": 151,
-      "end_line": 159,
+      "context_start_line": 140,
+      "end_line": 148,
       "kind": "unsafe_fn",
-      "line": 154,
+      "line": 143,
       "path": "kernel/src/input_hw.rs"
     },
     {
       "column": 1,
       "construct_sha256": "cee53fa56d1ab610755eaa897df5cae19481fe73439f84c6c516f4a39c3ee9b9",
       "context": "}\n\n#[allow(dead_code)]\nunsafe fn wait_read() {\n    let mut spins = 100_000;\n    while spins > 0 && arch::inb(0x64) & 0x01 == 0 {\n        spins -= 1;",
-      "context_start_line": 159,
-      "end_line": 167,
+      "context_start_line": 148,
+      "end_line": 156,
       "kind": "unsafe_fn",
-      "line": 162,
+      "line": 151,
       "path": "kernel/src/input_hw.rs"
     },
     {
@@ -2151,60 +2257,60 @@
       "column": 9,
       "construct_sha256": "c310339d010c2c279dec79e3d8bdc635ba9247882638991d300a61bbe205ffc0",
       "context": "    pub fn halt_loop() -> ! {\n        panic!(\"unexpected privileged halt in host test\")\n    }\n    pub unsafe fn inb(_: u16) -> u8 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inw(_: u16) -> u16 {",
-      "context_start_line": 89,
-      "end_line": 94,
+      "context_start_line": 91,
+      "end_line": 96,
       "kind": "unsafe_fn",
-      "line": 92,
+      "line": 94,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "17c7b12b790576fd937eb7f726ddfd58cd1f981940ec1fb7386e9d0084b8af7f",
       "context": "    pub unsafe fn inb(_: u16) -> u8 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inw(_: u16) -> u16 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inl(_: u16) -> u32 {",
-      "context_start_line": 92,
-      "end_line": 97,
+      "context_start_line": 94,
+      "end_line": 99,
       "kind": "unsafe_fn",
-      "line": 95,
+      "line": 97,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "3f568f289ddbf53aced0e01a8c08b8663d90f40db51a5e1be26743d1cdb1909d",
       "context": "    pub unsafe fn inw(_: u16) -> u16 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inl(_: u16) -> u32 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outb(_: u16, _: u8) {",
-      "context_start_line": 95,
-      "end_line": 100,
+      "context_start_line": 97,
+      "end_line": 102,
       "kind": "unsafe_fn",
-      "line": 98,
+      "line": 100,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "00dea65152448b96d0d5ddf452abeaf12431daf027379b4aebfe7ac7e715a65b",
       "context": "    pub unsafe fn inl(_: u16) -> u32 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outb(_: u16, _: u8) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outw(_: u16, _: u16) {",
-      "context_start_line": 98,
-      "end_line": 103,
+      "context_start_line": 100,
+      "end_line": 105,
       "kind": "unsafe_fn",
-      "line": 101,
+      "line": 103,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "1a6c18dc0212beeffb26ec78ecbc3d296d3fd9d71a685cb427653cb62ab59fa2",
       "context": "    pub unsafe fn outb(_: u16, _: u8) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outw(_: u16, _: u16) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outl(_: u16, _: u32) {",
-      "context_start_line": 101,
-      "end_line": 106,
+      "context_start_line": 103,
+      "end_line": 108,
       "kind": "unsafe_fn",
-      "line": 104,
+      "line": 106,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "238b04576c64e3b2b07a66a69a9a15c9f6c008fa62d62f5039892dedddb70d60",
       "context": "    pub unsafe fn outw(_: u16, _: u16) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outl(_: u16, _: u32) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n}",
-      "context_start_line": 104,
-      "end_line": 109,
+      "context_start_line": 106,
+      "end_line": 111,
       "kind": "unsafe_fn",
-      "line": 107,
+      "line": 109,
       "path": "kernel/src/lib.rs"
     },
     {
@@ -2228,113 +2334,103 @@
       "path": "kernel/src/main.rs"
     },
     {
-      "column": 26,
-      "construct_sha256": "f9be183013655b9703dbfaf4b6b39feb136728c4af7c34a69677fe0582e4d835",
-      "context": "            // STATE is permanent/stationary, with no owner reference or other access.\n            // Emergency/NMI entries cannot enter memory Rust code. The slot refuses\n            // reentry before dereference, and the HRTB prevents a state borrow escaping.\n            let result = unsafe { ACCESS.run(pointer, || ACCESS.with_current(operation)) };\n            match result {\n                Ok(Ok(Some(value))) => value,\n                _ => reject(\"MEMORY_ACCESS_REJECTED policy=halt\"),",
-      "context_start_line": 41,
-      "end_line": 44,
-      "kind": "unsafe_block",
-      "line": 44,
-      "path": "kernel/src/memory.rs"
-    },
-    {
       "column": 9,
       "construct_sha256": "50a8decb8b4e67177b20c8ce71b4c2660372c680c2f6fd12d1baf37538938ab2",
       "context": "        // SAFETY: the bitmap just granted this usable, aligned page exclusively.\n        // Firmware/retained supervisor identity mappings cover managed RAM.\n        // It is zeroed before any caller can publish a user or table mapping.\n        unsafe {\n            core::ptr::write_bytes(frame as *mut u8, 0, PAGE_SIZE as usize);\n        }\n        Some(grant)",
-      "context_start_line": 133,
-      "end_line": 138,
+      "context_start_line": 126,
+      "end_line": 131,
       "kind": "unsafe_block",
-      "line": 136,
+      "line": 129,
       "path": "kernel/src/memory.rs"
     },
     {
       "column": 5,
       "construct_sha256": "a8cf70ca34f95e008f3951d82552760c3b33149ad5656ce09c18832a38e10440",
       "context": "/// # Safety\n/// The grant holder must retire Rust references, hardware translations and any\n/// device access before release. Possession of an address is not authority.\npub unsafe fn free_frame(grant: Grant) -> bool {\n    with_memory(|allocator, grants| {\n        grants.release(grant, |frame| {\n            allocator.free_frame_with(frame, |frame| {",
-      "context_start_line": 150,
-      "end_line": 166,
+      "context_start_line": 143,
+      "end_line": 159,
       "kind": "unsafe_fn",
-      "line": 153,
+      "line": 146,
       "path": "kernel/src/memory.rs"
     },
     {
       "column": 28,
       "construct_sha256": "6abf10e13660a9fee46d43b60619e021a9f1539d1d3cc4deca32676c94563ee3",
       "context": "                // SAFETY: ledger identity and the live bitmap were validated before\n                // entering this callback. Caller retired users; the BSP owns this\n                // page with IRQs masked and a retained supervisor identity mapping.\n                let page = unsafe { &mut *(frame as *mut [u8; PAGE_SIZE as usize]) };\n                scrub_page(page);\n                true\n            })",
-      "context_start_line": 157,
-      "end_line": 160,
+      "context_start_line": 150,
+      "end_line": 153,
       "kind": "unsafe_block",
-      "line": 160,
+      "line": 153,
       "path": "kernel/src/memory.rs"
     },
     {
       "column": 5,
       "construct_sha256": "e15a6b5710075c4f0cd7baef096fff993e84757797f31d9f1894ac3201e04d25",
       "context": "/// # Safety\n/// The exact PTE must be removed and translations retired before this call.\n/// No DMA or other aliases may still reference this exclusively mapped frame.\npub unsafe fn retire_mapping(owner: Owner, frame: u64, address: u64) -> Option<Grant> {\n    with_memory(|_, grants| grants.retire(owner, frame, address))\n}\n// Available to future dynamic-buffer consumers; current device storage is permanent.",
-      "context_start_line": 186,
-      "end_line": 191,
+      "context_start_line": 179,
+      "end_line": 184,
       "kind": "unsafe_fn",
-      "line": 189,
+      "line": 182,
       "path": "kernel/src/memory.rs"
     },
     {
       "column": 5,
       "construct_sha256": "2a8b286bc3704352c5dc8575e41a95d43b524d4ab8d005b7af0a09323c9ae44e",
       "context": "/// a timeout/completion alone does not prove that DMA has stopped. No CPU/device\n/// access under the retired token may follow. The BSP masks IRQs during mutation.\n#[allow(dead_code)]\npub unsafe fn retire_buffer_use(token: BufferUse, peer: Owner) -> bool {\n    with_memory(|_, grants| grants.retire_buffer_use(token, peer))\n}\npub fn owner_frames(owner: Owner) -> usize {",
-      "context_start_line": 208,
-      "end_line": 213,
+      "context_start_line": 201,
+      "end_line": 206,
       "kind": "unsafe_fn",
-      "line": 211,
+      "line": 204,
       "path": "kernel/src/memory.rs"
     },
     {
       "column": 53,
       "construct_sha256": "d12d1c5feb625f0be98029f20a11832f9c1dc9732f12234e1a90a0e9191455dd",
       "context": "        // IRQs stay masked throughout poisoning, release, inspection and reuse.\n        // The post-release reads deliberately inspect the free page before any\n        // allocator caller can acquire it, proving release-time scrubbing.\n        let (initial_zero, poison_intact, erased) = unsafe {\n            let initial_zero = (0..PAGE_SIZE)\n                .all(|offset| core::ptr::read_volatile((frame + offset) as *const u8) == 0);\n            for offset in 0..PAGE_SIZE {",
-      "context_start_line": 280,
-      "end_line": 298,
+      "context_start_line": 273,
+      "end_line": 291,
       "kind": "unsafe_block",
-      "line": 283,
+      "line": 276,
       "path": "kernel/src/memory.rs"
     },
     {
       "column": 29,
       "construct_sha256": "72698f0c2f2715ab545b835ea20b0d82281e4d1145522e8a1f943b4a354cf3fe",
       "context": "        };\n        // SAFETY: this probe owns the original identity; a retired grant is\n        // deliberately retried to check rejection before any physical access.\n        let double_denied = unsafe { !free_frame(grant) };\n        let Some(fresh) = alloc_frame(Owner::KERNEL, Kind::User) else {\n            return false;\n        };",
-      "context_start_line": 298,
-      "end_line": 301,
+      "context_start_line": 291,
+      "end_line": 294,
       "kind": "unsafe_block",
-      "line": 301,
+      "line": 294,
       "path": "kernel/src/memory.rs"
     },
     {
       "column": 42,
       "construct_sha256": "b60aab4c0b500eccdfefd40b89ea067498488d990e496366364194898d98fa06",
       "context": "        let reused = fresh.address();\n        // SAFETY: this fresh identity owns the complete page. Check zeroing,\n        // then poison it so stale release would observably damage its new owner.\n        let (reuse_zero, stale_denied) = unsafe {\n            let zero = (0..PAGE_SIZE)\n                .all(|offset| core::ptr::read_volatile((reused + offset) as *const u8) == 0);\n            core::ptr::write_bytes(reused as *mut u8, 0x5a, PAGE_SIZE as usize);",
-      "context_start_line": 305,
-      "end_line": 316,
+      "context_start_line": 298,
+      "end_line": 309,
       "kind": "unsafe_block",
-      "line": 308,
+      "line": 301,
       "path": "kernel/src/memory.rs"
     },
     {
       "column": 24,
       "construct_sha256": "a595aef82c6164713f7ab015f55d246f03967b97000e45dcabce3925d109f339",
       "context": "            (zero, denied)\n        };\n        // SAFETY: the new grant is owned only by this probe and is not mapped to a user.\n        let returned = unsafe { free_frame(fresh) };\n        initial_zero\n            && poison_intact\n            && erased",
-      "context_start_line": 315,
-      "end_line": 318,
+      "context_start_line": 308,
+      "end_line": 311,
       "kind": "unsafe_block",
-      "line": 318,
+      "line": 311,
       "path": "kernel/src/memory.rs"
     },
     {
       "column": 9,
       "construct_sha256": "123d73704eda2067d2aa597817d88afffdc5c7497a99aad6422616964d013697",
       "context": "        // with IRQs masked. It publishes no actual references, PTEs or DMA, so\n        // lease/pin retirement is quiescent. Raw reads check the entire poisoned\n        // page before release and the free page before another allocation.\n        unsafe {\n            core::ptr::write_bytes(frame as *mut u8, 0xa5, PAGE_SIZE as usize);\n            for (lease, peer) in leases.iter_mut().zip(peers) {\n                *lease = share_buffer(grant, peer);",
-      "context_start_line": 352,
-      "end_line": 431,
+      "context_start_line": 345,
+      "end_line": 424,
       "kind": "unsafe_block",
-      "line": 355,
+      "line": 348,
       "path": "kernel/src/memory.rs"
     },
     {
@@ -3958,6 +4054,16 @@
       "path": "tools/coverage-fuzz/src/main.rs"
     },
     {
+      "column": 1,
+      "construct_sha256": "8b77473a1dfe49e438b43875350d68e937879fdf3ea9e0c0b1af9c983661501e",
+      "context": "\n#[used]\n#[link_section = \".data.process\"]\nstatic mut DATA: ProcessData = ProcessData {\n    header: runtime::UserProcessHeader::empty(),\n    probe: ProbeData {\n        before: [0; 512],",
+      "context_start_line": 27,
+      "end_line": 42,
+      "kind": "static_mut",
+      "line": 30,
+      "path": "tools/fixtures/memory_snapshot.rs"
+    },
+    {
       "column": 5,
       "construct_sha256": "6a438749e58b2c744e7e68654a127305b19492e5a26d2ed30ff8d12099b22b01",
       "context": "pub extern \"C\" fn _start(console: u64, supervisor: u64) -> ! {\n    // SAFETY: this sole process entry initializes only its header token; the\n    // kernel updates the disjoint preemption word when returning to Ring 3.\n    unsafe {\n        write_volatile(addr_of_mut!(DATA.header.token), console);\n    }\n    // SAFETY: this single-threaded fixture owns the separate probe payload.",
@@ -3976,6 +4082,16 @@
       "kind": "unsafe_block",
       "line": 266,
       "path": "tools/fixtures/memory_snapshot.rs"
+    },
+    {
+      "column": 1,
+      "construct_sha256": "0cdf0476f73fae312d58e33506f74e266de1de8e9b30af33c1d094e821288a08",
+      "context": "\n#[used]\n#[link_section = \".data.process\"]\nstatic mut PROCESS_DATA: ProcessData = ProcessData {\n    header: runtime::UserProcessHeader::empty(),\n    system_info: runtime::UserSystemInfo::empty(),\n    file_stat: runtime::UserFileStat::empty(),",
+      "context_start_line": 82,
+      "end_line": 92,
+      "kind": "static_mut",
+      "line": 85,
+      "path": "userspace/init/src/main.rs"
     },
     {
       "column": 5,
@@ -4096,6 +4212,26 @@
       "kind": "unsafe_block",
       "line": 450,
       "path": "userspace/init/src/main.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "4d6cb4b2011c818b22a6708965fc6d06094b2eed3e9a843d113a8bf77e9e3816",
+      "context": "\n    #[used]\n    #[link_section = \".data.process\"]\n    static mut PROCESS: runtime::UserProcessHeader = runtime::UserProcessHeader::empty();\n    // Kernel file copyout accepts the mapped data page, not the user stack.\n    static mut INPUT: [u8; 80] = [0; 80];\n",
+      "context_start_line": 169,
+      "end_line": 172,
+      "kind": "static_mut",
+      "line": 172,
+      "path": "userspace/programs/common.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "12809d1e84e538c744dcc1169e9cf06917bc4b7d4f85ec55e95d2d919a80fcfb",
+      "context": "    #[link_section = \".data.process\"]\n    static mut PROCESS: runtime::UserProcessHeader = runtime::UserProcessHeader::empty();\n    // Kernel file copyout accepts the mapped data page, not the user stack.\n    static mut INPUT: [u8; 80] = [0; 80];\n\n    struct NativeIo;\n    impl Io for NativeIo {",
+      "context_start_line": 171,
+      "end_line": 174,
+      "kind": "static_mut",
+      "line": 174,
+      "path": "userspace/programs/common.rs"
     },
     {
       "column": 26,
@@ -4766,6 +4902,16 @@
       "kind": "unsafe_block",
       "line": 638,
       "path": "userspace/runtime/src/lib.rs"
+    },
+    {
+      "column": 1,
+      "construct_sha256": "f36681518fe71826e2d6a9c0ced6d47813d29dfb67adc320dbae8cce0f7826fc",
+      "context": "\n#[used]\n#[link_section = \".data.process\"]\nstatic mut DATA: ShellData = ShellData {\n    header: runtime::UserProcessHeader::empty(),\n    event: runtime::UserInputEvent::empty(),\n    system_info: runtime::UserSystemInfo::empty(),",
+      "context_start_line": 91,
+      "end_line": 107,
+      "kind": "static_mut",
+      "line": 94,
+      "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 5,

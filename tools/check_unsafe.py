@@ -178,6 +178,25 @@ def classify_unsafe(tokens: list[Token], index: int) -> str:
     return "unsafe_extern" if following and following[0] == "extern" else "unsafe_keyword"
 
 
+def static_mut_end(tokens: list[Token], index: int) -> int:
+    """Hash through the declaration semicolon, including every initializer group.
+
+    This only validates lexical termination/balance, not Rust declaration syntax.
+    In particular, macro metavariables remain ordinary tokens in the inventory.
+    """
+    pairs = {"{": "}", "(": ")", "[": "]"}
+    stack = []
+    for token in tokens[index + 2:]:
+        if token.text in pairs:
+            stack.append(pairs[token.text])
+        elif token.text in pairs.values():
+            if not stack or token.text != stack.pop():
+                raise ValueError(f"unbalanced static mut declaration at offset {token.start}")
+        elif token.text == ";" and not stack:
+            return token.end
+    raise ValueError(f"unterminated static mut declaration at offset {tokens[index].start}")
+
+
 def inventory_source(relative: str, source: str) -> list[dict]:
     tokens = rust_tokens(source)
     lines = source.splitlines()
@@ -187,9 +206,13 @@ def inventory_source(relative: str, source: str) -> list[dict]:
             kind = classify_unsafe(tokens, index)
         elif token.text in {"asm", "global_asm", "naked_asm"} and index + 1 < len(tokens) and tokens[index + 1].text == "!":
             kind = f"{token.text}_macro"
+        elif (token.text == "static" and index + 1 < len(tokens)
+              and tokens[index + 1].text == "mut"
+              and (index == 0 or tokens[index - 1].text != "'")):
+            kind = "static_mut"
         else:
             continue
-        end = construct_end(tokens, index)
+        end = static_mut_end(tokens, index) if kind == "static_mut" else construct_end(tokens, index)
         line = source.count("\n", 0, token.start) + 1
         end_line = source.count("\n", 0, end) + 1
         context_start = max(1, line - CONTEXT_LINES)

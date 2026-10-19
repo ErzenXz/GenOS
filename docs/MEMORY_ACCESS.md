@@ -6,10 +6,10 @@ The bitmap and ledger are not copied onto a kernel stack. Their capacities,
 grant identities, quotas, mapping pins and zero/scrub semantics are unchanged.
 
 One admitted BSP owns this object. A private `with_state` adapter masks ordinary
-IRQs before publishing its original pointer through `ContextSlot`. Only the
-slot's higher-ranked callback creates the mutable reference. No external owner
-reference or direct access to the fields exists. Borrow and publication guards
-both end before the caller's previous IF is restored. All allocator/ledger
+IRQs before borrowing its owned `ScopedCell<MemoryState>`. The cell privately
+owns storage and creates a mutable reference only after exclusive admission. Its
+higher-ranked callback cannot return that borrow. No raw global pointer is
+published, and the borrow guard ends before the caller's previous IF is restored. All allocator/ledger
 observations and validation fault configuration use this same boundary.
 
 Initialization requires IF clear and may begin once. It validates the firmware
@@ -34,7 +34,8 @@ bitmap's scrub callback; callers must retire references, translations, mappings
 and device use first. Scoped metadata access does not discharge those unsafe
 release obligations. See [local TLB retirement](TLB_RETIREMENT.md).
 
-This is single-BSP exclusion, not an SMP lock. IRQ masking cannot exclude NMI,
+The cell excludes competing Rust value borrows, but the hardware adapter still
+requires one admitted BSP; this migration does not enable SMP. IRQ masking cannot exclude NMI,
 machine-check, synchronous faults or DMA; emergency paths cannot enter this
 Rust adapter. Ordinary IRQ handlers do not allocate/reclaim memory. Process
 entry may call memory with IF already clear; memory never dispatches process
@@ -66,13 +67,16 @@ diff, serial logs, raw pre-start QMP commands/events and final running status in
   live and zeroed; poisoning/release must scrub it and restore the frame baseline.
   A nested masked scope also verifies disabled/enabled caller IF preservation.
 
-The fixtures preserve the production slot, phase checks, allocator, ledger,
+The fixtures preserve the production cell, phase checks, allocator, ledger,
 zeroing, scrubbing, IRQ handler, PIC acknowledgement and entry assembly.
 Malformed, missing, duplicated, reordered or wrong-reason proof, partial
 continuation, CPU faults, reset/stop/exit and deadlines fail. The four refusals
 are software denial evidence, and the allocation case covers one delayed
 keyboard schedule. They do not establish exhaustive interrupt nesting, physical
-device qualification, SMP or complete memory lifetime safety. The reused slot
-and pure allocator/ledger tests run under pinned Miri; privileged adapter and
+device qualification, SMP or complete memory lifetime safety. The reused cell
+and selected pure allocator/ledger tests run under pinned Miri; privileged adapter and
 physical memory operations are outside interpreter scope. Executed commits and
 results are recorded in [VERIFICATION.md](VERIFICATION.md).
+
+The owned-storage migration and its exact local test commit are recorded in the
+[F4.2 inventory evidence](UNSAFE_INVENTORY.md#local-evidence-for-the-owned-storage-migration).

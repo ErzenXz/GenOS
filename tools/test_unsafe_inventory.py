@@ -53,6 +53,73 @@ class UnsafeInventoryTests(unittest.TestCase):
         second = self.sites("unsafe fn f(a: &[u8]) -> [u8; 1] { changed(a); }")
         self.assertNotEqual(first[0]["construct_sha256"], second[0]["construct_sha256"])
 
+    def test_static_mut_includes_cfg_extern_and_macro_definitions(self):
+        source = '''#[cfg(any())]
+        pub(crate) static /* ownership */ mut r#state: [u8; 2] = [0; 2];
+        extern "C" { pub static mut EXTERNAL: u8; }
+        macro_rules! state { ($name:ident) => {
+            static mut $name: u8 = 0;
+        }; }
+        static IMMUTABLE: u8 = 0;
+        fn f(a: &'static mut u8) {}'''
+        sites = self.sites(source)
+        self.assertEqual([site["kind"] for site in sites], ["static_mut"] * 3)
+        self.assertEqual([site["line"] for site in sites], [2, 3, 5])
+
+    def test_static_mut_comments_literals_and_raw_keywords_are_not_code(self):
+        source = r'''// static mut COMMENT: u8 = 0;
+        /* static mut NESTED: u8 = 0; /* static mut HIDDEN: u8; */ */
+        let a = "static mut STRING: u8 = 0;";
+        let b = br##"static mut RAW: u8 = 0;"##;
+        let r#static = 0; r#static mut VALUE;
+        static r#mut VALUE: u8 = 0;
+        static mut r#unsafe: u8 = 0;'''
+        sites = self.sites(source)
+        self.assertEqual([site["kind"] for site in sites], ["static_mut"])
+        self.assertEqual(sites[0]["line"], 7)
+
+    def test_static_mut_hash_includes_complete_initializer_and_terminator(self):
+        declaration = '''static mut STATE: [u8; { 2 }] = {
+            let seed = [0; 2]; seed
+        }.map(|value| { value + 1 });'''
+        site = self.sites(declaration)[0]
+        self.assertEqual(site["construct_sha256"], inventory.digest(declaration))
+        self.assertEqual(site["end_line"], 3)
+        changed = declaration.replace("value + 1", "value + 2")
+        self.assertNotEqual(site["construct_sha256"], self.sites(changed)[0]["construct_sha256"])
+
+    def test_unterminated_or_unbalanced_static_mut_fails_closed(self):
+        for source in [
+            "static mut VALUE: u8 = 0",
+            "extern { static mut VALUE: u8 }",
+            "static mut VALUE: [u8; 2] = [0; 2",
+            "static mut VALUE: u8 = { (0] };",
+            "static mut VALUE: u8 = { 0 }; static mut OTHER: u8",
+        ]:
+            with self.subTest(source=source), self.assertRaises(ValueError):
+                self.sites(source)
+
+    def test_static_mut_same_count_change_and_removal_require_review(self):
+        with tempfile.TemporaryDirectory() as directory, contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            root = Path(directory)
+            source = root / "main.rs"
+            source.write_text("static mut VALUE: u8 = { 0 } + 1;\n")
+            args = ["--root", directory]
+            self.assertEqual(inventory.main(args + ["--write-baseline"]), 0)
+            baseline = root / "docs" / "unsafe-inventory.json"
+            original = baseline.read_bytes()
+            before = inventory.build_inventory(root)
+            self.assertEqual(before["counts"], {"static_mut": 1})
+            source.write_text("static mut VALUE: u8 = { 0 } + 2;\n")
+            after = inventory.build_inventory(root)
+            self.assertEqual(before["counts"], after["counts"])
+            self.assertNotEqual(before["sites"][0]["construct_sha256"], after["sites"][0]["construct_sha256"])
+            self.assertEqual(inventory.main(args + ["--diff"]), 1)
+            self.assertEqual(baseline.read_bytes(), original)
+            source.write_text("static VALUE: u8 = 2;\n")
+            self.assertEqual(inventory.main(args + ["--check"]), 1)
+            self.assertEqual(baseline.read_bytes(), original)
+
     def test_unterminated_lexical_regions_fail_closed(self):
         for source in ['/* unsafe {}', 'let x = r##"unsafe {}"#;', 'let x = "unsafe {};', 'unsafe {']:
             with self.subTest(source=source), self.assertRaises(ValueError):
