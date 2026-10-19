@@ -74,6 +74,7 @@ pub const FULL: &[&str] = &[
     "SUPERVISOR_CLEANUP_READY",
     "USER_PROCESS_KILLED",
     "USER_PROCESS_REAPED",
+    "USER_STORED_PROGRAM_LAUNCHED",
     "STORED_PROGRAM_CLEANUP_READY images=3 invalid=denied stale=denied rights=denied full=denied canceled=denied frames_unchanged=true",
     "USER_ROLLBACK_FULL_TABLE_OK",
     "USER_ROLLBACK_LAUNCH_REFUSED_OK",
@@ -189,6 +190,7 @@ pub const WITHOUT_HTTP: &[&str] = &[
 ];
 
 const REPEATED: &[&str] = &[
+    "USER_STORED_PROGRAM_LAUNCHED",
     "USER_ELF_LOADED",
     "USER_FAULT_TERMINATED",
     "USER_PROCESS_LAUNCHED",
@@ -232,6 +234,7 @@ fn template(marker: &str) -> String {
         "USER_HANDLE_TRUNCATE_OK" | "USER_SOCKET_WAIT_BLOCK" | "USER_SOCKET_WAIT_WAKE"
         | "USER_SOCKET_WAIT_TIMEOUT" | "USER_SOCKET_UDP_TIMEOUT" | "USER_SOCKET_TCP_ERROR" => "pid={pid}",
         "USER_PROCESS_LAUNCHED" => "owner={pid} pid={pid} handle={hex} mode=hold",
+        "USER_STORED_PROGRAM_LAUNCHED" => "owner={pid} pid={pid} handle={hex} mode=normal",
         "USER_PROCESS_STATUS" => "owner={pid} target={pid}",
         "USER_PROCESS_KILLED" => "owner={pid} pid={pid} code=137",
         "USER_PROCESS_REAPED" => "owner={pid} pid={pid}",
@@ -436,6 +439,12 @@ impl<'a> Contract<'a> {
             }
             let terminal = matches!(*marker, "IRQ_TICK_OK" | "TERMINAL_IDLE_OK");
             for position in found {
+                if self.full && *marker == "USER_STORED_PROGRAM_LAUNCHED"
+                    && (!locate("SUPERVISOR_CLEANUP_READY").is_some_and(|start| *position > start)
+                        || locate("STORED_PROGRAM_CLEANUP_READY images=3 invalid=denied stale=denied rights=denied full=denied canceled=denied frames_unchanged=true")
+                            .is_some_and(|end| *position >= end)) {
+                    return Err("stored-program launch outside its construction phase".into());
+                }
                 if !policy.is_some_and(|start| *position > start)
                     || (terminal && !ready.is_some_and(|start| *position > start))
                     || (!terminal && ready.is_some_and(|end| *position >= end))
@@ -711,6 +720,22 @@ mod tests {
     const VALIDATION: &str = include_str!("../tests/fixtures/validation.log");
     const NETWORK_LOG: &str = include_str!("../tests/fixtures/network.log");
     const WITHOUT_HTTP_LOG: &str = include_str!("../tests/fixtures/without-http.log");
+
+    #[test]
+    fn stored_launches_have_a_separate_strict_shape_and_phase() {
+        assert!(Contract::phase(&[], true).assess(&VALIDATION.replace(
+            "USER_STORED_PROGRAM_LAUNCHED owner=27 pid=30 handle=0xd100000000000601 mode=normal",
+            "USER_STORED_PROGRAM_LAUNCHED owner=27 pid=30 handle=0xd100000000000601 mode=hold")).is_err());
+        assert!(Contract::phase(&[], true).assess(&VALIDATION.replace(
+            "USER_STORED_PROGRAM_LAUNCHED owner=27 pid=30 handle=0xd100000000000601 mode=normal",
+            "USER_PROCESS_LAUNCHED owner=27 pid=30 handle=0xd100000000000601 mode=normal")).is_err());
+        let record =
+            "USER_STORED_PROGRAM_LAUNCHED owner=27 pid=30 handle=0xd100000000000601 mode=normal\n";
+        let without = VALIDATION.replace(record, "");
+        assert!(Contract::phase(&[], true)
+            .assess(&without.replace("GENOS_READY", &format!("{record}GENOS_READY")))
+            .is_err());
+    }
 
     #[test]
     fn captured_record_shapes_complete_each_contract() {

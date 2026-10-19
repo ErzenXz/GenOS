@@ -2619,7 +2619,11 @@ impl ProcessManager {
             .map(|(_, handle)| handle)
             .unwrap_or_else(|| syscall::error_code(syscall::SyscallError::Unavailable));
         if let Some((pid, handle)) = launch {
-            crate::serial::trace::print("USER_PROCESS_LAUNCHED owner=");
+            crate::serial::trace::print(if request.argument.is_some() {
+                "USER_STORED_PROGRAM_LAUNCHED owner="
+            } else {
+                "USER_PROCESS_LAUNCHED owner="
+            });
             crate::serial::trace::print_u64(request.owner_pid as u64);
             crate::serial::trace::print(" pid=");
             crate::serial::trace::print_u64(pid as u64);
