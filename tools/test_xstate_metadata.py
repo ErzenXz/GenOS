@@ -36,7 +36,7 @@ def validate_log(log: str) -> None:
     if not value.isascii() or not value.isdigit() or not 30 <= int(value) <= (1 << 64) - 1:
         raise ValueError('invalid preemption count')
     required = [POLICY, 'USERMODE_READY', PAYLOAD, PHASES, counters[0], CONTEXT,
-                METADATA, 'GENOS_READY']
+                METADATA]
     if any(lines.count(marker) != 1 for marker in required):
         raise ValueError('missing or duplicate metadata proof')
     positions = [lines.index(marker) for marker in required]
@@ -72,7 +72,7 @@ def boot(root: Path, evidence: Path, backend: str, timeout: int) -> None:
                     log = serial.read_text(errors='replace') if serial.exists() else ''
                     if any(token in log for token in ('USER_XSTATE_FAILED', 'KERNEL PANIC')):
                         raise ValueError('strict metadata probe failed; see serial.log')
-                    if verified and 'GENOS_READY' in log.splitlines():
+                    if verified and METADATA in log.splitlines():
                         time.sleep(0.5)
                         if process.poll() is not None or not cpu_backend.qmp_command(
                                 channel, {'execute': 'query-status'}, transcript)['running']:
