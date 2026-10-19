@@ -19,9 +19,10 @@ The image also installs `C2-NAMED.APP`, a second name for the real WC ELF, as a
 normal-boot general-dispatch regression fixture. Its name is absent from shell
 verbs/completion and kernel program selectors. The [C2 checklist](TERMINAL.md#c2-command-execution-acceptance-checklist)
 maps the command criterion separately from the broader C1 gate.
-Clean `cf141aa` debug/release and allocation-failure gates pass; the linked
-close-out record also retains aggregate-suite VM deadline failures and the
-starting-source control. It does not claim a full-suite pass on that revision.
+For that separate C2 criterion, clean `cf141aa` debug/release and allocation-failure
+gates pass; the linked C2 checklist's close-out record also retains aggregate-suite
+VM deadline failures and the starting-source control. It does not claim a
+full-suite pass on that revision.
 
 For example, `write /USER/WORDS.TXT 'one two'` followed by `wc /USER/WORDS.TXT`
 prints `lines=0 words=2 bytes=7`. The command also records a job; `ps`, `kill JOB`
@@ -179,6 +180,12 @@ All six criteria have retained local evidence from the clean committed-source
 
 ## Retained local verification
 
+The [clean merged-source full run and criterion audit](VERIFICATION.md#october-19-aoapaq-merged-acceptance-and-roadmap-audit)
+on `f89c9bd` supplies fresh passing evidence for every criterion above. The
+historical branch paths and hashes below identify their original checkout;
+those old close-out files are absent here and were not reverified. Current
+acceptance uses the new memory and normal debug/release manifests and serial logs.
+
 Host tests cover complete-container truncation, late-invalid/ambiguous entries,
 ABI/layout/features, malformed/W+X ELF, executable and registry exhaustion,
 non-wrapping generations, stale/foreign/wrong-kind/wrong-rights authority,
@@ -248,7 +255,7 @@ harness tests and both live recovery fixtures also passed, followed by seven
 scripting-harness tests and all ten normal/validation scripting cases. No tests,
 budgets or required markers were weakened or skipped.
 
-Retained local evidence:
+Historical branch evidence (absent from this merge checkout):
 
 - Complete output: `build/c1-programs-qualification/full-test.log`, SHA-256
   `fb793308f4611d1517d1b23ff6cc48762fa687432610b26c4abc91f3de19975b`.

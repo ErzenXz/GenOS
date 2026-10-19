@@ -2811,3 +2811,73 @@ changes at the starting commit; its exact drift and output are retained in the
 tracked index. Those records were left unchanged. Rollback uses a matched older
 kernel/userspace bundle; there is no format migration. No remote CI, physical
 CPU or release-level advancement is claimed.
+
+## October 19 AO/AP/AQ merged acceptance and roadmap audit
+
+`cargo xtask test` **passed, exit 0**, on clean merged HEAD
+`f89c9bdf630ae45fa2a68bb5b5af8348c737ad3b` after AO-close-f1.2,
+AP-close-c1-programs and AQ-close-c1-supervise. The full run used Rust 1.97.0,
+QEMU 11.1.2 and the matching `genos-q35-tcg-v4` environment, with the four
+declared CPU feature variants for protection probes. It passed on the first
+attempt; no test, assertion, marker, deadline or budget was changed or skipped.
+No runtime fix was needed. The follow-up changes documentation only; this is
+the exact tested implementation commit, not a claim of a subsequent full run.
+
+Results include 646 Rust host tests (24 ABI, 507 kernel, 40 shell, 75 xtask),
+storage persistence/recovery/failure and both network variants, standalone SDK
+execution, physical allocation rollback, all 52 exact-address CPU protection
+probes, normal debug/release command campaigns, serial recovery, all three
+session-failure cases, both live session-recovery fixtures and all ten
+normal/validation scripting cases. The 16 protection, ten session-recovery
+and seven scripting Python harness regressions also pass.
+
+### Checkbox audit
+
+The diff from `1221cb7f6768d884ef46111394706e8b8eba7baf` changes exactly two
+roadmap checkboxes from `[ ]` to `[x]`. Both were checked against executable
+test assertions and fresh passing results, rather than accepting branch
+close-out prose or parser fixtures as runtime evidence:
+
+| Item and every stated criterion | Source tests and fresh evidence |
+| --- | --- |
+| Three independently built useful programs, launched from storage | `programs::build` exports/builds HEAD, WC and HEX independently and offline; utility host tests exercise useful output and I/O failures. `normal_boot::COMMANDS` launches all three through the actual stored APP/ELF path in debug/release and checks exact output, exit/reap and final frame recovery. |
+| Invalid ELF/ABI, every construction failure, stale/wrong-rights handles, cleanup of all intermediate resources | `stored_program` host tests plus `stored_program_probe::run` cover admission, exact executable/lifecycle authority, forgery/cancellation/reuse, capacity, generations, task/slot denial, late startup-copy and handle-publication failure. The memory run checks all ten physical cutoffs for each image, parent readiness, exact frame/process/handle baselines, unpublished rollback and retryable reap copy-out. See the complete [construction matrix](STORED_PROGRAMS.md#construction-failure-matrix). |
+| Supervised process groups and service discovery | `service_probe::case` runs independently owned two-member Ring 3 groups through real exit/fault/clean termination, typed endpoint discovery/delegation, wrong/stale recipient denial, revocation and shell replacement. The memory run requires the exact group proof and all 20 two-member physical cutoffs. |
+| Restart budgets and recovery-console availability | All eight `restart::tests` and seven `supervision::tests` pass. Real manager/runtime tests enforce bounded retries/backoff and exhaustion. `service_console_probe` requires commands during a storm, after exhaustion and under physical allocation denial. The session allocation-failure fixture separately proves usable allocator-free recovery after shell replacement OOM. |
+| Failed service or restart storm must preserve unrelated authority | Real group/runtime probes preserve exact peer identities, endpoint generations, sender/message values and live console capabilities across failure, retries, exhaustion and shell replacement; cleanup rejects late pending work after slot reuse. Host tests also preserve unrelated stream bytes and authority. See the [full supervision checklist](SERVICE_SUPERVISION.md#acceptance-checklist). |
+
+Every criterion has retained local passing evidence, so neither checkbox was
+reopened. This supports the documented immutable boot-disk program and fixed
+kernel-service contracts, not full explicit-spawn integration, mutable-file
+execution, userspace service-management syscalls or broader C1/SEC1 closure.
+F1.2 remains unchecked and blocked on nonzero FOP/FIP/FDP qualification; this
+default payload-gate pass does not turn its separately failing strict metadata
+criterion into a pass.
+
+### Fresh retained local artifacts
+
+Historical branch artifact paths absent from this checkout were not treated as
+current evidence. This run's manifests identify clean `f89c9bd`:
+
+- Complete output: `build/ao-ap-aq-merged-full-test.log`, SHA-256
+  `afedf944758707cb21ec3002c89b7aa7aae38e210e2bd3b3caee3d667dd54325`.
+- Index: `build/ao-ap-aq-merged-evidence-index.json`, SHA-256
+  `5d367714f82fe5776a13a0e920083396bae6ddb3f0e595d93c463f86d9c96bc7`.
+  It records 94 fresh passed manifests and hashes of retained manifest/log/text
+  artifacts. Aggregate manifests are included; this is not 94 independent cases.
+  Earlier same-commit component runs are excluded by the first full-run ID.
+- Real construction, authority, cleanup, storm and allocation-denial serial:
+  `build/validation-evidence/1792437514158083000/serial-memory/`.
+- Actual command campaigns:
+  `build/normal-evidence/1792438146641061000/normal-debug/` and
+  `build/normal-evidence/1792438221110650000/release/`.
+- Actual shell failure/OOM and usable recovery:
+  `build/session-recovery-evidence/1792438395803184000/{cpu-fault,allocation-failure}/`.
+- All ten scripting cases:
+  `build/scripting-evidence/1792438433541782000/{normal,validation}/`.
+
+The roadmap summary now agrees with `tools/console_progress.py`: 58/100,
+including 41/60 kernel foundations, 6/8 storage, 11/19 applications/terminal and
+0/13 console qualification. Stale storage-launch and optional-service notes
+were reconciled while their remaining broader criteria stay open. This is local
+acceptance; no remote CI or release-level promotion is claimed.

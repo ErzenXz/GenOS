@@ -105,6 +105,12 @@ kernel-foundation criteria. Full F1 qualification and independent reproduction r
 On October 19, the scoped C1 owned-heap and compatibility criterion brings the
 audited count to **53/100**: **41/60** kernel foundations, **6/8** bounded storage,
 **6/19** applications and terminal, and **0/13** console qualification.
+After the October 19 console batches, the current audited count is **58/100**:
+**41/60** kernel foundations, **6/8** bounded storage, **11/19** applications and
+terminal, and **0/13** console qualification. The latest batch closes the two
+scoped C1 installed-program and supervision items; its [clean merged-source test
+and criterion audit](docs/VERIFICATION.md#october-19-aoapaq-merged-acceptance-and-roadmap-audit)
+retain fresh evidence. F1.2 remains blocked and unchecked.
 
 Current bounds matter: 4 managed asynchronous process slots including the shell;
 20 unified handles per process including 4 file and 4 socket handles; 32 VFS nodes;
@@ -175,6 +181,8 @@ must not deepen a known ownership or isolation violation.
 - [x] Eight original user/kernel exception cases and six page-protection probes are reported as passing; BSP/reentry checks and the owned boot-stack fix are implemented.
 - [x] Checked UEFI byte decoding and kernel handoff admission reject descriptor truncation/capacity, overflow, overlap and unretained boot/kernel/initrd memory. See [MEMORY.md](docs/MEMORY.md) for the trusted-pointer boundary and rejection fixtures.
 - [x] The [bounded eager CPU-state policy](docs/CPU_STATE.md) preserves x87/MMX/XMM0–15/MXCSR, initializes fresh process state, disables OSXSAVE/PKE and enforces soft-float kernel compilation. A real Ring 3 fixture covers six processes, direct/yield syscalls, preemption, fault/reuse and exact frame reclamation.
+  The latest fixture extends that evidence to eight fresh/reused images;
+  nonzero x87 metadata qualification remains F1.2.
 - [x] The [kernel ELF load plan](docs/KERNEL_ELF.md) validates the whole image before allocation/copy; six malformed-image VM cases prove rejection before kernel entry and explicit QMP guest shutdown.
 - [x] Seven kernel stacks have fourteen inaccessible guards with boot-time mapping readback; four selected CPU faults prove exact guard addresses and deliberate containment.
 - [ ] **F1.1:** validate complete BootInfo and firmware maps: descriptor count/stride/version, checked ranges, map growth, stale exit keys, overlap and reserved kernel/firmware/device memory. Capacity exhaustion must not silently truncate.
@@ -553,7 +561,7 @@ it cannot be used to market untrusted-network or sensitive-data readiness.
 
 ## Stage 7 — Stable application and service platform
 
-**Status: SDK demonstration, bounded installed native utilities and runtime byte streams delivered; console platform partial. Capability-explicit spawn still awaits complete runtime integration. R2/R3 are the immediate product path.**
+**Status: SDK demonstration, bounded installed native utilities, runtime byte streams and kernel service supervision delivered; console platform partial. Capability-explicit spawn still awaits complete runtime integration. R2/R3 are the immediate product path.**
 
 ### C1 — Native application, memory and stream contracts
 
@@ -581,7 +589,8 @@ it cannot be used to market untrusted-network or sensitive-data readiness.
   Host regressions, all 32 real allocation-failure positions, foreign/unowned
   and double unmap, zeroed reuse and Ring 3 exit cleanup pass on `6dc52d6`.
   Compatibility is experimental and exact-version; boot/SDK ELF still has no
-  trusted version note. General storage launch and sustained pressure remain open.
+  trusted version note. Mutable-storage executable loading, full explicit-spawn
+  integration and sustained pressure remain open.
 - [x] Add bounded streams with partial I/O, readiness, EOF, broken-peer errors, cancellation and close. Keep structured message/handle transfer separate where useful.
   **Implemented, local evidence:**
   The [stream acceptance matrix](docs/STREAMS.md#acceptance-checklist-and-retained-evidence)
@@ -607,7 +616,9 @@ it cannot be used to market untrusted-network or sensitive-data readiness.
   retains 94 manifests, checked artifact hashes and exact serial pointers.
   This closes the installed boot-disk program criterion. Full explicit-spawn
   coordinator integration and mutable-file loading remain separate work; no
-  remote CI or broader C1 qualification is claimed.
+  remote CI or broader C1 qualification is claimed. The [fresh merged-source
+  audit](docs/VERIFICATION.md#october-19-aoapaq-merged-acceptance-and-roadmap-audit)
+  verifies every criterion on clean `f89c9bd` with retained passing tests.
 - [x] Define supervised process groups, service discovery, restart budgets and recovery-console availability; a failed service or restart storm must not destroy unrelated authority.
   **Implemented, local evidence:** the [acceptance checklist](docs/SERVICE_SUPERVISION.md#acceptance-checklist)
   maps every criterion to retained tests and run artifacts. A real process-manager
@@ -620,6 +631,8 @@ it cannot be used to market untrusted-network or sensitive-data readiness.
   [run keys and hashes](docs/SERVICE_SUPERVISION.md#retained-run-index) include
   normal images and actual shell-OOM recovery. This fixed kernel service contract
   adds no userspace management syscall; broader authority policy remains separate.
+  The [fresh merged-source audit](docs/VERIFICATION.md#october-19-aoapaq-merged-acceptance-and-roadmap-audit)
+  verifies every criterion on clean `f89c9bd` with retained passing tests.
 
 Static native ELF programs are the starting point. POSIX conformance, `fork`, a C
 library, shared libraries and dynamic linking are optional later compatibility
@@ -725,8 +738,10 @@ choices, not prerequisites for GenOS's own launch/stream model.
   manifests and serial logs under `build/session-failure-evidence/`. Host tests
   combine interrupted repair/final-flush failures with read-only commands, exact exports and bounded parser
   cleanup without further I/O; offline restore tests interrupt real child processes.
-  Native optional-service failure, damaged guest startup configuration and
-  interrupted guest media-recovery integration remain open. Full `cargo xtask test`
+  C1 now proves native optional-service exit/fault and restart storms with peer
+  authority and live console preservation; see [service supervision](docs/SERVICE_SUPERVISION.md#acceptance-checklist).
+  Damaged guest startup configuration and interrupted guest media-recovery
+  integration remain open. Full `cargo xtask test`
   passed separately on clean `ec33eac` (both recovery gates, 613 host Rust tests and
   all 52 CPU protection probes) and `8ce0c67` (expanded failure gate); these are
   historical branch runs. The complete suite also passed on clean merged

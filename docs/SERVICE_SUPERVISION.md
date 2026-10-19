@@ -1,8 +1,9 @@
 # Service supervision (C1)
 
 **Implemented, local evidence:** all acceptance rows below have retained local
-proof on the fixed kernel service contract and reference VM. No C1 criterion
-requires an external dependency. This is not an Integrated or release-level claim.
+proof on the fixed kernel service contract and reference VM. No criterion in this
+supervision item requires an external dependency. This is not an Integrated or
+release-level claim.
 
 The production coordinator in `kernel/src/supervision.rs` now owns the running
 `ProcessManager` through its backend in `kernel/src/service_process.rs`.
@@ -107,6 +108,11 @@ denied before effects. Reversed time does no backend work. Deadline overflow and
 ID exhaustion fail closed without revoking unrelated running groups.
 
 ## Local evidence and remaining integration
+
+The [clean merged-source full run and criterion audit](VERIFICATION.md#october-19-aoapaq-merged-acceptance-and-roadmap-audit)
+on `f89c9bd` now supplies fresh retained evidence for every acceptance row. Its
+memory, normal-image and actual shell-OOM recovery artifacts supersede the
+unavailable historical artifacts below for current local verification.
 
 - `cargo test --offline -p kernel --lib supervision::tests`: seven lifecycle,
   stream/handle authority, exhaustion and cleanup regressions.

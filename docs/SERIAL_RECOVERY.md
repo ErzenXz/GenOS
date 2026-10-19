@@ -119,7 +119,7 @@ dependency prevents implementing its remaining guest behavior here.
 | [ ] Authorized guest repair | Offline conservative `repair-data` exists; no guest authorization protocol or repair command. |
 | [x] Failed shell returns to usable state | Normal nonzero exit/restart; session fixture executes four actual Ring 3 UD2 faults, checks a usable replacement after the first and inspection after finite exhaustion. |
 | [x] Replacement exhaustion/allocation failure returns to usable state | Budget host tests and QEMU exhaustion; allocation fixture enables the existing real frame-allocation seam at replacement, then reads/exports session data in recovery. |
-| [ ] Failed optional service returns to usable state | Backend-model cleanup tests exist; no real optional-service runtime failure fixture. |
+| [x] Failed optional service returns to usable state | C1's real Ring 3 exit/fault and restart-storm fixtures preserve peer authority and usable console commands, including allocation denial; see [service supervision](SERVICE_SUPERVISION.md#acceptance-checklist). |
 | [ ] Damaged configuration returns to usable state | Fallback requires no config; no guest startup/configuration execution or damaged-config integration fixture. |
 | [x] Unavailable device returns to usable inspection | Session fixtures boot without storage/NIC, reject remount as unavailable, then inspect/export `/TMP` and answer a fresh nonce command. This covers absent-device behavior, not hot removal/timeouts. |
 | [x] Failed flush returns to usable documented state | Production commit/quarantine host tests cover final-flush failure and failed acknowledgements; `test-session-failures` injects final ATA flush EIO and requires usable normal-shell commands with unknown-outcome quarantine and mutations denied. This covers startup flush failure; entry into the fallback recovery console is not claimed. |
@@ -211,14 +211,15 @@ its failure contract.
 
 The failure matrix below adds CPU-fault-to-command, absent-device and real ATA
 flush-error integration. These retained branch runs do not qualify the merged
-source; optional-service, damaged guest configuration and interrupted guest
-media-recovery integration remain open.
+source. The later [C1 merged-source audit](VERIFICATION.md#october-19-aoapaq-merged-acceptance-and-roadmap-audit)
+qualifies optional-service failure; damaged guest configuration and interrupted
+guest media-recovery integration remain open.
 
 ## C4 failure acceptance checklist
 
 This checklist covers the third C4 bullet in [Stage 7](../ROADMAP.md#c4--session-shutdown-and-recovery),
 including its previous remaining integration criteria. **Status: Partial.**
-The item remains unchecked because three native integration criteria still lack
+The item remains unchecked because two native integration criteria still lack
 implementation/evidence. There is no physical-machine, reviewer or wall-clock
 dependency here; the missing work is the runtime integration stated below.
 Host component tests are retained evidence for their named boundaries, rather
@@ -235,14 +236,14 @@ than substitutes for guest service/configuration/media-recovery execution.
   dispatcher and runtime handoff; it does not qualify every CPU fault or runtime
   shell-allocation failure. The separate `test-session-recovery` allocation
   fixture covers that failure. Retained targeted run: `ShellFault` below.
-- [ ] **Failed optional service, returning to usable commands.** Seven
-  `kernel/src/supervision.rs` tests cover crash storms, every partial start failure,
-  exhaustion, stream reclamation, retained peer bytes and console/lifecycle handle
-  authority; output is `build/c4-service-targeted.log`. The component has no
-  process-manager/runtime adapter, independently owned Ring 3 service group or
-  active boot service to fail. Remaining: that adapter and a real service failure,
-  bounded retry/cleanup, surviving peer and continuously usable shell/recovery
-  transcript. See [service integration](SERVICE_SUPERVISION.md#local-evidence-and-remaining-integration).
+- [x] **Failed optional service, returning to usable commands.** C1 now has a
+  real process-manager/runtime adapter and independently owned Ring 3 groups.
+  `service_probe` covers exit/fault, bounded retries, cleanup and surviving peer
+  authority/queued messages. `service_console_probe` drives actual shell commands
+  during the storm, after exhaustion and under allocation denial. The clean
+  `f89c9bd` full gate passes, including existing allocator-free recovery fixtures;
+  see [fresh evidence](VERIFICATION.md#october-19-aoapaq-merged-acceptance-and-roadmap-audit)
+  and the [service acceptance checklist](SERVICE_SUPERVISION.md#acceptance-checklist).
 - [ ] **Damaged configuration, returning to usable commands.** Fourteen
   `userspace/shell/src/script.rs` tests include an actual malformed host startup
   file followed by a fresh successful invocation, admission before effects,
