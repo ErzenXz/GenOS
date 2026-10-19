@@ -454,12 +454,12 @@ Network methods and specification revisions: [network/hardware research](docs/re
 
 ## Stage 5.5 — IPv6 dual stack
 
-**Status: control-plane foundation delivered; application/host completeness planned.**
+**Status: partial; control-plane and bounded kernel UDP/AAAA foundations have local evidence; application/host completeness remains open.**
 
 - [x] Advertised-prefix configuration, DAD, selected neighbor/control validation and router echo have reference evidence.
-- [ ] **N2.1:** add IPv6 socket addressing/demultiplexing, UDP/TCP applications, DNS AAAA, address selection and IPv6-only initialization.
+- [ ] **N2.1 — Partial:** kernel-owned IPv6 UDP endpoints/exact demultiplexing, bounded retries/cleanup, single-interface source selection, IPv4-independent IPv6 initialization and an A/AAAA DNS codec have host evidence. Remaining: IPv6 userspace socket ABI and UDP/TCP applications, live AAAA resolution/configuration, general neighbor routing and broader address-selection policy. See [bounded contract](docs/IPV6.md).
 - [ ] **N2.2:** complete supported neighbor/reachability, router/route lifetime, extension/fragment policy, ICMPv6 error and path-MTU behavior against the declared node profile.
-- [ ] **N2.3:** test IPv4-only, IPv6-only and dual-stack networks, malformed input, expiry/conflict/recovery and preservation of existing IPv4 behavior.
+- [ ] **N2.3 — Partial:** actual frame/state-machine host tests cover IPv4-only, IPv6-only and dual-stack setup/UDP, exhausted DHCP initialization, malformed input, deadline/route expiry, cancellation, port exhaustion and IPv4 preservation; existing DAD/conflict tests remain. Native single-family boots and IPv6 userspace application/expiry/conflict/recovery matrices remain open. See [evidence scope](docs/IPV6.md#evidence-and-remaining-work).
 - [ ] **N2.4:** publish privacy/address-identifier policy; extend DHCPv6/RDNSS/multi-router behavior where the selected supported network requires it.
 
 A router echo does not close these gates. `net` is a configuration diagnostic,
