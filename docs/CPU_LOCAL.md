@@ -214,6 +214,38 @@ The latter retains source/fixture/image hashes, serial and live QMP evidence in
 request cancellation and real device completion, broad interrupt stress, raw
 assembly state and complete latency budgets remain open under F5.3/F5.4.
 
+Local evidence on clean `6883a97` (implementation `61128ba`, 2026-10-19):
+
+- `cargo xtask test` passed, including 428 kernel tests, 59 xtask tests,
+  validation/network/SDK/memory/protection fixtures and normal/release/recovery
+  boots. Full output is `build/f53-percpu-evidence/xtask-test-followup.log`;
+  the normal and validation evidence directories retain per-boot manifests.
+- Five CPU-local tests passed with strict-provenance Miri on pinned
+  `nightly-2026-09-21`, seed 1. All 196 Python tests passed. Logs are retained in
+  `build/f53-percpu-evidence/` with the tested commit in their names.
+- The delayed-allocation fixture passed in
+  `build/irq-guards-evidence/1792373353397522000/delayed-allocation/`: two IF
+  phases, 64 allocations, 2,000,000 fixed masked spins, zero serviced masked
+  PIT IRQs, three subsequent PIT IRQs and all ownership/cleanup flags true.
+  This is one bounded schedule, not a latency bound or proof of an exact pending
+  PIT edge. The manifest records the matching `genos-q35-tcg-v4` profile,
+  Rust 1.97.0, QEMU 11.1.2, firmware and fixture/image hashes, serial and QMP.
+- Four-vCPU BSP admission, real nested IRQ page-fault containment, syscall
+  reentrant-borrow denial and falsified CR3-observation refusal passed. Their
+  campaigns are `build/bsp-evidence/1792373374787553000/quad/`,
+  `build/fault-containment-evidence/1792373387616732000/irq-pf/`,
+  `build/fault-containment-evidence/1792373422250315000/syscall-borrow/` and
+  `build/cpu-paging-evidence/1792373399832815000/`.
+
+The first `61128ba` campaign failed an xtask source-wiring assertion naming the
+old scheduler field and the new fixture's incorrect buffer address-lookup
+expectation. `6883a97` updates the wiring assertion to the new wait cursor path
+and requires buffer address lookup to stay denied while the sealed token is live.
+Both failed logs and the failed IRQ manifest remain retained. An additional
+`cargo clippy -p kernel --lib --tests -- -D warnings` attempt reports the existing
+`drop_non_drop` lint in `permanent_dma.rs:102`; that test is unchanged by this
+slice. Standard library and validation/release binary Clippy checks pass.
+
 Rollback restores the earlier independent runtime statics and two scheduler
 cursors with the complete prior kernel image. No userspace ABI, persistent format
 or reference CPU-count policy changes; there is no live state migration.
