@@ -26,6 +26,20 @@ pub enum Kind {
 
 /// Copies retain the same authority, not a second allocation. Every operation
 /// revalidates the identity; old copies cannot authorize reuse of a slot/frame.
+/// Safe callers cannot construct authority from a physical address:
+///
+/// ```compile_fail
+/// use kernel::frame_grant::Grant;
+/// let forged = Grant { address: 0x1000 };
+/// ```
+///
+/// Nor can an address stand in for a grant at the release boundary:
+///
+/// ```compile_fail
+/// use kernel::frame_grant::Ledger;
+/// let mut ledger = Ledger::<1>::new();
+/// ledger.release(0x1000, |_| true);
+/// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Grant {
     address: u64,

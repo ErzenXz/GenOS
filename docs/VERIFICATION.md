@@ -2304,6 +2304,47 @@ shared mappings, dynamic-driver adoption and hardware quiescence, raw-reference
 auditing and SMP retirement remain open. This evidence commit changes only docs;
 the executable source is the tested implementation commit above.
 
+### F3.1/F3.2 close-out audit continuation
+
+The [acceptance checklist](FRAME_GRANTS.md#f31f32-acceptance-checklist-and-retained-evidence)
+enumerates both roadmap items and their explicit remaining-work paragraphs.
+Both remain **Partial**: user shared mappings, dynamic-driver adoption/real
+device quiescence, complete raw-reference/direct-alias retirement and device
+isolation have no complete local proof. These are missing software/qualification,
+not an unavailable independent reviewer or multi-day dependency. SMP remains
+outside the admitted-BSP profile and requires its future shootdown protocol.
+
+The bounded audit found unrestricted static table references on paths where the
+MMU may update A/D flags. Paging now uses bounded volatile entry reads/writes
+through the production pure helper, with copied entry values and parent/slot
+rollback records. Clone rollback also unlinks each edge before releasing its
+child. No allocation, metadata, descriptor, ABI or image budget changes.
+
+Targeted local execution passed five page-table tests natively and under pinned
+`nightly-2026-09-21` Miri with strict provenance/seed 1, 15 grant tests, 15 bitmap
+tests, 15 compile-fail documentation tests (including two address-only grant
+forgeries), both kernel-library and memory-validation-target strict Clippy,
+formatting, Markdown links, two pure-harness tests and the frozen roadmap audit.
+The parent-edge invariant runs at every clone cutoff and successful destruction.
+Removing the unlink in a disposable source copy makes that regression fail at
+the owned-parent assertion; original source passes. Local logs and command/hash
+records are retained in `build/f3-close-evidence/`.
+
+The first Miri attempt could not create its default external sysroot cache under
+the workspace sandbox. A disposable writable sysroot completed setup and all
+five interpreted tests; it was deleted afterward. Both attempt logs remain.
+No undefined-behavior check was disabled and no native fallback counted as Miri.
+
+Unsafe review covers only `frame_grant.rs`, `page_table.rs` and `paging.rs`:
+private grant fields and compile-fail examples, bounded live raw entry access,
+MMU flag-update tolerance without Rust references, parent/slot lifetimes and
+unlink/invalidation/release ordering. The scoped inventory entries match those
+sources. The repository-wide inventory check still reports unrelated inherited
+source/context drift; it also fails on an immutable archive of starting commit
+`40a46f4198e2d4c787e77b418dd936c4f2524b18`. The base/current logs and exact remaining
+paths are retained alongside the scoped review. Unrelated entries were preserved.
+Clean-commit full-suite execution is recorded separately below when completed.
+
 
 ## October 19 phase-local XSTATE qualification (F1.2 partial)
 

@@ -5,6 +5,31 @@ pub const USER: u64 = 4;
 pub const HUGE: u64 = 128;
 pub const ADDRESS_MASK: u64 = 0x000f_ffff_ffff_f000;
 
+/// Read one entry without borrowing a table that the MMU can update.
+///
+/// # Safety
+/// `table` points to 512 initialized, aligned, live u64 entries. The caller
+/// protects the table lifetime and excludes software topology mutation. Hardware
+/// accessed/dirty updates are allowed; this does not provide SMP synchronization.
+pub unsafe fn read_entry(table: *const u64, slot: usize) -> u64 {
+    assert!(slot < 512);
+    // SAFETY: the caller establishes live table storage; the index is bounded
+    // before pointer arithmetic. No Rust reference to hardware-owned bytes forms.
+    unsafe { core::ptr::read_volatile(table.add(slot)) }
+}
+
+/// Write one entry without creating an escaping mutable table reference.
+///
+/// # Safety
+/// As for read_entry, with software mutation authority for this entry. The caller
+/// must publish initialized children first and retire translations before reuse.
+pub unsafe fn write_entry(table: *mut u64, slot: usize, entry: u64) {
+    assert!(slot < 512);
+    // SAFETY: live writable storage and mutation authority are caller obligations;
+    // the checked index keeps this volatile access within the table allocation.
+    unsafe { core::ptr::write_volatile(table.add(slot), entry) }
+}
+
 /// Table IDs accepted by read/write must refer to live, uniquely owned table
 /// storage. Allocation supplies a zeroed table; release accepts allocations
 /// from this instance only. A clone caller guarantees the source tree is valid.
@@ -95,6 +120,8 @@ pub unsafe fn release_clone(memory: &mut impl TableMemory, root: u64, level: u8)
         for slot in 0..512 {
             let entry = memory.read(root, slot);
             if entry & PRESENT != 0 && !(level <= 3 && entry & HUGE != 0) {
+                // Revoke the parent's edge before its child can be reclaimed.
+                memory.write(root, slot, 0);
                 release_clone(memory, entry & ADDRESS_MASK, level - 1);
             }
         }
@@ -131,8 +158,50 @@ mod tests {
             self.tables.get_mut(&table).unwrap()[slot] = entry;
         }
         fn release(&mut self, table: u64) {
+            // No still-owned table may retain an edge into reclaimed storage.
+            for parent in &self.owned {
+                assert!(self.tables[parent]
+                    .iter()
+                    .all(|entry| entry & PRESENT == 0 || entry & ADDRESS_MASK != table));
+            }
             assert!(self.owned.remove(&table));
             self.tables.remove(&table).unwrap();
+        }
+    }
+    #[test]
+    fn volatile_entries_preserve_neighbors_and_observe_updates() {
+        let mut entries = [0u64; 512];
+        let pointer = entries.as_mut_ptr();
+        // SAFETY: this fixture owns the live aligned array until all raw accesses
+        // finish. Sequential writes simulate MMU flags without a host data race.
+        unsafe {
+            for slot in 0..512 {
+                write_entry(pointer, slot, (slot as u64 + 1) << 12 | PRESENT);
+            }
+            for slot in 0..512 {
+                let original = (slot as u64 + 1) << 12 | PRESENT;
+                assert_eq!(read_entry(pointer, slot), original);
+                pointer.add(slot).write_volatile(original | 0x60);
+                assert_eq!(read_entry(pointer, slot), original | 0x60);
+                write_entry(pointer, slot, 0);
+            }
+        }
+        assert_eq!(entries, [0; 512]);
+    }
+
+    #[test]
+    fn invalid_entry_indices_fail_before_pointer_access() {
+        for slot in [512, usize::MAX] {
+            // SAFETY: deliberately invalid pointers must never be accessed: the
+            // index assertion precedes pointer arithmetic or a volatile access.
+            assert!(
+                std::panic::catch_unwind(|| unsafe { read_entry(core::ptr::null(), slot) })
+                    .is_err()
+            );
+            assert!(std::panic::catch_unwind(|| unsafe {
+                write_entry(core::ptr::null_mut(), slot, u64::MAX)
+            })
+            .is_err());
         }
     }
     fn source() -> Memory {
