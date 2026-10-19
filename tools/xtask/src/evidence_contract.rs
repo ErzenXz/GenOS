@@ -516,6 +516,8 @@ impl<'a> Contract<'a> {
             "NATIVE_IMAGE_PREFLIGHT_OK malformed=1 allocation_budget=0 invalid_layout=true valid_oom=true frames_unchanged=true",
             "MEMORY_ROLLBACK_READY allocation_points=10 leaked_frames=0",
             "USER_XSTATE_ROLLBACK_OK partial=0,1,2 reclaimed=true",
+            "NATIVE_SPAWN_PHYSICAL_ROLLBACK allocation_points=10 frames_unchanged=true",
+            "NATIVE_SPAWN_PHYSICAL_READY cycles=32 rejected=4 restored=true frames_unchanged=true",
         ], &required, &positions)?;
         if self.network {
             for chain in [
@@ -905,6 +907,8 @@ mod tests {
             "NATIVE_IMAGE_PREFLIGHT_OK malformed=1 allocation_budget=0 invalid_layout=true valid_oom=true frames_unchanged=true",
             "MEMORY_ROLLBACK_READY allocation_points=10 leaked_frames=0",
             "USER_XSTATE_ROLLBACK_OK partial=0,1,2 reclaimed=true",
+            "NATIVE_SPAWN_PHYSICAL_ROLLBACK allocation_points=10 frames_unchanged=true",
+            "NATIVE_SPAWN_PHYSICAL_READY cycles=32 rejected=4 restored=true frames_unchanged=true",
         ];
         let log = VALIDATION.replace(
             "USERMODE_READY\n",

@@ -293,7 +293,7 @@ fn every_private_construction_cutoff_releases_partial_resources_without_moving_s
 
 #[test]
 fn invalid_elf_abi_and_authority_reject_before_backend_construction() {
-    for case in 0..12 {
+    for case in 0..14 {
         let mut bytes = image();
         let mut fixture = Fixture::new();
         let mut request = fixture.request();
@@ -330,6 +330,16 @@ fn invalid_elf_abi_and_authority_reject_before_backend_construction() {
                 .parent
                 .register(EXEC, HandleKind::File, RIGHT_EXECUTE));
         }
+        if matches!(case, 12 | 13) {
+            assert!(fixture.parent.unregister(CWD, HandleKind::File));
+            if case == 13 {
+                assert!(fixture.parent.register(
+                    CWD,
+                    HandleKind::Executable,
+                    genos_abi::USER_FILE_RIGHT_READ
+                ));
+            }
+        }
         let mut context = fixture.context(&bytes);
         if case == 2 {
             context.executable.abi += 1;
@@ -345,9 +355,20 @@ fn invalid_elf_abi_and_authority_reject_before_backend_construction() {
         }
         let result = context
             .construct::<_, (), 4>(&request, (), |_, _| panic!("built rejected case {case}"));
-        assert!(result.is_err(), "case {case}");
+        assert!(
+            matches!(
+                (case, &result),
+                (0 | 1, Err(Error::Image(_)))
+                    | (2 | 3, Err(Error::UnsupportedAbi))
+                    | (4..=13, Err(Error::Authority))
+            ),
+            "case {case}"
+        );
         drop(result);
-        assert_eq!(fixture.parent.len(), if case == 6 { 5 } else { 6 });
+        assert_eq!(
+            fixture.parent.len(),
+            if matches!(case, 6 | 12) { 5 } else { 6 }
+        );
         assert_eq!(fixture.streams.live_streams(), 3);
         fixture.streams.close_owner(&mut fixture.parent, PARENT);
         fixture.streams.close_owner(&mut fixture.peers, PEER);
@@ -557,4 +578,88 @@ fn closed_reused_stream_identifiers_cannot_grant_the_replacement_endpoint() {
         .construct::<_, (), 4>(&request, (), |_, _| panic!("built stale endpoint"))
         .is_err());
     fixture.unchanged();
+}
+
+#[test]
+fn maximum_string_counts_preserve_argument_bytes_and_environment_order() {
+    let bytes = image();
+    let mut fixture = Fixture::new();
+    let arguments: [&[u8]; STRING_CAPACITY] = [
+        b"app",
+        b"",
+        b"\xff\xfe",
+        b"two words",
+        b"a",
+        b"b",
+        b"c",
+        b"d",
+    ];
+    let environment: [&[u8]; STRING_CAPACITY] = [
+        b"KEY=first",
+        b"EMPTY=",
+        b"KEY=second",
+        b"BINARY=\xff\xfe",
+        b"_A1=x=y",
+        b"B=b",
+        b"C=c",
+        b"D=d",
+    ];
+    let mut request = fixture.request();
+    request.arguments = &arguments;
+    request.environment = Some(&environment);
+    let child: Child<'_, _, 4> = fixture
+        .context(&bytes)
+        .construct(&request, (), |plan, _| {
+            assert_eq!(plan.strings.arguments().len(), STRING_CAPACITY);
+            assert_eq!(plan.strings.environment().unwrap().len(), STRING_CAPACITY);
+            Ok::<_, ()>(())
+        })
+        .unwrap()
+        .publish();
+    assert_eq!(
+        child
+            .plan()
+            .strings
+            .arguments()
+            .collect::<std::vec::Vec<_>>(),
+        arguments
+    );
+    assert_eq!(
+        child
+            .plan()
+            .strings
+            .environment()
+            .unwrap()
+            .collect::<std::vec::Vec<_>>(),
+        environment
+    );
+    child.close(&mut fixture.streams);
+    fixture.streams.close_owner(&mut fixture.peers, PEER);
+    assert_eq!(fixture.streams.live_streams(), 0);
+    assert_eq!(fixture.parent.len(), 3);
+}
+
+#[test]
+fn backend_panic_reclaims_each_partial_reservation_without_moving_streams() {
+    let bytes = image();
+    for cutoff in 0..=4 {
+        let mut fixture = Fixture::new();
+        let request = fixture.request();
+        let live = Rc::new(Cell::new(0));
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let _pending = fixture.context(&bytes).construct::<_, (), 4>(
+                &request,
+                Reservations::new(&live),
+                |_, guard| {
+                    for _ in 0..cutoff {
+                        guard.acquire();
+                    }
+                    panic!("backend panic after {cutoff} reservations");
+                },
+            );
+        }));
+        assert!(result.is_err(), "cutoff {cutoff}");
+        assert_eq!(live.get(), 0, "cutoff {cutoff}");
+        fixture.unchanged();
+    }
 }

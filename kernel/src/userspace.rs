@@ -318,6 +318,45 @@ enum ProcessBuildError {
     Paging,
 }
 
+/// Own a fully built but unpublished address space through every fallible
+/// startup/authority step. Partial paging construction is rolled back by the
+/// builder; once it succeeds this guard owns reclamation until publication.
+struct PrivateProcess {
+    process: Option<UserProcess>,
+}
+
+impl PrivateProcess {
+    fn new() -> Self {
+        Self { process: None }
+    }
+
+    fn build(
+        &mut self,
+        pid: u8,
+        token: u64,
+        plan: &ImagePlan<'_>,
+    ) -> Result<(), ProcessBuildError> {
+        assert!(
+            self.process.is_none(),
+            "private process already constructed"
+        );
+        self.process = Some(build_process_from_plan(pid, token, plan)?);
+        Ok(())
+    }
+
+    fn publish(mut self) -> UserProcess {
+        self.process.take().expect("private process must be built")
+    }
+}
+
+impl Drop for PrivateProcess {
+    fn drop(&mut self) {
+        if let Some(process) = self.process.as_mut() {
+            reclaim_process(process).expect("private process rollback leaked frames");
+        }
+    }
+}
+
 #[derive(Clone, Copy)]
 pub struct LaunchResult {
     pub pid: u8,
@@ -2576,11 +2615,13 @@ impl ProcessManager {
             } else {
                 user_elf().ok()?
             };
-            let mut process = build_process(pid, token, bytes).ok()?;
+            let plan = ImagePlan::parse(bytes).ok()?;
+            let mut private = PrivateProcess::new();
+            private.build(pid, token, &plan).ok()?;
+            let process = private.process.as_mut()?;
             if let Some(argument) = request.argument {
                 let address = paging::USER_STACK_TOP - 80;
                 if !paging::copy_to_user(process.space, address, argument.as_str().as_bytes()) {
-                    reclaim_process(&mut process).expect("startup copy failure leaked frames");
                     return None;
                 }
                 // A C ABI entry sees RSP == 8 mod 16, as after a call. The
@@ -2594,13 +2635,10 @@ impl ProcessManager {
                 let owner = self.slots[owner_index].as_mut()?;
                 owner.allocate_process_handle(key)
             };
-            let Some(handle) = handle else {
-                reclaim_process(&mut process).expect("failed process handle leaked child frames");
-                return None;
-            };
+            let handle = handle?;
             let owner_key = self.slots[owner_index].as_ref()?.key;
             let scope = self.slots[owner_index].as_ref()?.directory_scope;
-            let mut child = ManagedProcess::new(key, task_id, Some(owner_key), process);
+            let mut child = ManagedProcess::new(key, task_id, Some(owner_key), private.publish());
             child.directory_scope = scope;
             self.slots[child_slot] = Some(child);
             DYNAMIC_PROCESSES.fetch_add(1, Ordering::AcqRel);
@@ -6758,8 +6796,16 @@ fn build_process(pid: u8, token: u64, elf_bytes: &[u8]) -> Result<UserProcess, P
         ImageError::InvalidElf => ProcessBuildError::InvalidElf,
         ImageError::InvalidLayout => ProcessBuildError::InvalidLayout,
     })?;
+    build_process_from_plan(pid, token, &plan)
+}
+
+fn build_process_from_plan(
+    pid: u8,
+    token: u64,
+    plan: &ImagePlan<'_>,
+) -> Result<UserProcess, ProcessBuildError> {
     let space = paging::create_user_address_space().map_err(|_| ProcessBuildError::Paging)?;
-    let loaded = match load_elf(space, &plan) {
+    let loaded = match load_elf(space, plan) {
         Ok(loaded) => loaded,
         Err(error) => {
             paging::destroy_user_address_space(space).expect("partial ELF reclaim failed");
@@ -8027,3 +8073,9 @@ fn copy_program_text(process: &UserProcess, address: u64, length: u64) -> Option
 mod stored_program_probe;
 #[cfg(feature = "validation-boot")]
 pub use stored_program_probe::run as run_stored_program_probe;
+
+#[cfg(feature = "memory-test-faults")]
+#[path = "native_spawn_probe.rs"]
+mod native_spawn_probe;
+#[cfg(feature = "memory-test-faults")]
+pub use native_spawn_probe::run as run_native_spawn_probe;
