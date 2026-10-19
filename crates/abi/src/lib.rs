@@ -69,10 +69,29 @@ pub const USER_SYSCALL_HEAP_UNMAP: u64 = 53;
 /// Additive storage-program extension: immutable initrd executable handles.
 pub const USER_SYSCALL_EXECUTABLE_OPEN: u64 = 54;
 pub const USER_SYSCALL_NATIVE_SPAWN: u64 = 55;
+/// Optional, additive ABI 19 byte streams; close through call 15.
+pub const USER_SYSCALL_STREAM_CREATE: u64 = 56;
+pub const USER_SYSCALL_STREAM_READ: u64 = 57;
+pub const USER_SYSCALL_STREAM_WRITE: u64 = 58;
+pub const USER_SYSCALL_STREAM_WAIT: u64 = 59;
+pub const USER_SYSCALL_STREAM_CANCEL: u64 = 60;
+pub const USER_SYSCALL_STREAM_GRANT: u64 = 61;
+pub const USER_FEATURE_STREAMS: u64 = 4;
+pub const USER_STREAM_IO_MAX: usize = 128;
+pub const USER_STREAM_CAPACITY: usize = 8;
+pub const USER_STREAM_BUFFER_CAPACITY: usize = 32;
+pub const USER_STREAM_HANDLE_CAPACITY: u64 = 4;
+pub const USER_STREAM_WAIT_MAX_TICKS: u64 = 10_000;
+pub const USER_STREAM_PENDING: u64 = 0;
+pub const USER_STREAM_READY: u64 = 1;
+pub const USER_STREAM_EOF: u64 = 2;
+pub const USER_STREAM_BROKEN_PEER: u64 = 3;
+pub const USER_STREAM_CLOSED: u64 = 4;
 pub const USER_FEATURE_STORED_PROGRAMS: u64 = 2;
 /// Optional, additive ABI 19 extension. Check before using calls 52–53.
 pub const USER_FEATURE_OWNED_HEAP: u64 = 1;
-pub const USER_FEATURES: u64 = USER_FEATURE_OWNED_HEAP | USER_FEATURE_STORED_PROGRAMS;
+pub const USER_FEATURES: u64 =
+    USER_FEATURE_OWNED_HEAP | USER_FEATURE_STORED_PROGRAMS | USER_FEATURE_STREAMS;
 pub const USER_HEAP_PAGE_CAPACITY: u64 = 32;
 pub const USER_CONSOLE_LINE_OUTPUT: u64 = 0;
 pub const USER_CONSOLE_LINE_PROMPT: u64 = 1;
@@ -165,6 +184,24 @@ pub const USER_ERROR_UNAVAILABLE: u64 = u64::MAX - 2;
 pub const USER_ERROR_WOULD_BLOCK: u64 = u64::MAX - 3;
 pub const USER_ERROR_TIMED_OUT: u64 = u64::MAX - 4;
 pub const USER_ERROR_UNSUPPORTED_VERSION: u64 = u64::MAX - 5;
+pub const USER_ERROR_BROKEN_PEER: u64 = u64::MAX - 6;
+pub const USER_ERROR_CANCELED: u64 = u64::MAX - 7;
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct UserStreamPair {
+    pub reader: u64,
+    pub writer: u64,
+}
+
+impl UserStreamPair {
+    pub const fn empty() -> Self {
+        Self {
+            reader: 0,
+            writer: 0,
+        }
+    }
+}
 pub const USER_PAGE_SIZE: u64 = 4096;
 pub const USER_TIMER_HZ: u64 = 100;
 pub const USER_PING_REPLY: u64 = 0x4745_4e4f_535f_4f4b;
