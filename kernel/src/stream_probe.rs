@@ -25,7 +25,13 @@ pub(super) fn run() -> bool {
     let baseline = memory::allocated_frames();
     let active = super::active_process_count();
     let mut manager = ProcessManager::new();
-    let mut passed = install(&mut manager, image, 0, 0);
+    let mut passed = file_empty_io(&mut manager, image);
+    passed &= cleanup(&mut manager);
+    passed &= memory::allocated_frames() == baseline && super::active_process_count() == active;
+    if passed {
+        crate::serial::println("USER_FILE_EMPTY_IO_OK authority=true requests=0 reclaimed=true");
+        passed = install(&mut manager, image, 0, 0);
+    }
     if passed {
         passed = finish(&mut manager, 0);
     }
@@ -61,6 +67,63 @@ pub(super) fn run() -> bool {
         crate::serial::println("USER_STREAMS_FAILED");
     }
     passed
+}
+
+fn file_empty_io(manager: &mut ProcessManager, image: &[u8]) -> bool {
+    use genos_abi::{
+        USER_ERROR_INVALID_ARGUMENT as INVALID, USER_FILE_KIND_DIRECTORY, USER_FILE_KIND_REGULAR,
+        USER_FILE_RIGHT_READ as READ, USER_FILE_RIGHT_WRITE as WRITE,
+    };
+    if !install(manager, image, 0, 7) {
+        return false;
+    }
+    let mut cases = [(0, INVALID, INVALID); 8];
+    let owner = manager.slots[0].as_mut().unwrap();
+    // Close/reuse the first slot so the last matrix row contains a real stale
+    // token while all four file slots are occupied again.
+    let info = super::FileOpenInfo {
+        size: kernel::vfs::MAX_FILE_BYTES as u64,
+        kind: USER_FILE_KIND_REGULAR,
+    };
+    let path = kernel::console_text::FixedText::from_str("/USER/Q");
+    let stale = owner.allocate_file_handle(path, info, READ, None).unwrap();
+    assert!(owner.close_file_handle(stale));
+    for (index, rights, kind, read, write) in [
+        (0, READ | WRITE, USER_FILE_KIND_REGULAR, 0, 0),
+        (1, READ, USER_FILE_KIND_REGULAR, 0, INVALID),
+        (2, WRITE, USER_FILE_KIND_REGULAR, INVALID, 0),
+        (3, READ, USER_FILE_KIND_DIRECTORY, INVALID, INVALID),
+    ] {
+        let handle = owner
+            .allocate_file_handle(path, super::FileOpenInfo { kind, ..info }, rights, None)
+            .unwrap();
+        let file = owner.file_handle_mut(handle, rights).unwrap();
+        file.offset = info.size;
+        cases[index] = (handle, read, write);
+    }
+    // A real non-file registry entry, a foreign PID token, zero and stale.
+    assert!(owner.handles.register(
+        0x55,
+        kernel::capability::HandleKind::Console,
+        super::HANDLE_RIGHT_USE
+    ));
+    cases[4].0 = 0x55;
+    cases[5].0 = cases[0].0 ^ (1 << 56);
+    cases[7].0 = stale;
+    let before = owner.allocate_request_id().unwrap();
+    for (index, (handle, read, write)) in cases.into_iter().enumerate() {
+        put(manager, 0, 128 + index as u64 * 24, handle);
+        put(manager, 0, 136 + index as u64 * 24, read);
+        put(manager, 0, 144 + index as u64 * 24, write);
+    }
+    let passed = finish(manager, 0);
+    let owner = manager.slots[0].as_mut().unwrap();
+    passed
+        && owner.allocate_request_id() == Some(before + 1)
+        && owner.pending_file_read.is_none()
+        && owner.pending_file_write.is_none()
+        && owner.file_handles.iter().all(Option::is_none)
+        && owner.handles.is_empty()
 }
 
 fn install(manager: &mut ProcessManager, image: &[u8], index: usize, mode: u64) -> bool {

@@ -72,6 +72,7 @@ pub const FULL: &[&str] = &[
     "USER_SUPERVISOR_PENDING_CANCEL_OK",
     "USER_SESSION_FAULT_RESTART_OK cases=1",
     "SUPERVISOR_CLEANUP_READY",
+    "USER_FILE_EMPTY_IO_OK authority=true requests=0 reclaimed=true",
     "USER_STREAMS_READY partial=true copy_atomic=true waits=true canceled=true peers=true exhausted=true reclaimed=true",
     "USER_PROCESS_KILLED",
     "USER_PROCESS_REAPED",
@@ -748,6 +749,21 @@ mod tests {
             (Contract::network(true), WITHOUT_HTTP_LOG),
         ] {
             assert_eq!(contract.assess(log), Ok(true));
+        }
+    }
+
+    #[test]
+    fn empty_file_io_requires_complete_authority_and_cleanup_proof() {
+        let contract = Contract::phase(&[], true);
+        for bad in [
+            "USER_FILE_EMPTY_IO_OK authority=true requests=0",
+            "USER_FILE_EMPTY_IO_OK authority=true requests=1 reclaimed=true",
+        ] {
+            let log = VALIDATION.replace(
+                "USER_FILE_EMPTY_IO_OK authority=true requests=0 reclaimed=true",
+                bad,
+            );
+            assert_ne!(contract.assess(&log), Ok(true));
         }
     }
 

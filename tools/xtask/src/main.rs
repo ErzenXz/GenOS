@@ -713,6 +713,7 @@ fn test_memory() -> Result<(), String> {
                 "STORED_PROGRAM_CLEANUP_READY images=3 invalid=denied stale=denied rights=denied full=denied canceled=denied frames_unchanged=true",
                 "NATIVE_SPAWN_PHYSICAL_ROLLBACK allocation_points=10 frames_unchanged=true",
                 "NATIVE_SPAWN_PHYSICAL_READY cycles=32 rejected=4 restored=true frames_unchanged=true",
+                "USER_FILE_EMPTY_IO_OK authority=true requests=0 reclaimed=true",
                 "USER_STREAMS_READY partial=true copy_atomic=true waits=true canceled=true peers=true exhausted=true reclaimed=true",
                 "USER_SHELL_READY",
                 "GENOS_READY",

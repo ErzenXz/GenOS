@@ -471,8 +471,8 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
         }
         SYSCALL_READ_HANDLE
             if args[0] != 0
-                && args[1] != 0
-                && (1..=genos_abi::USER_FILE_READ_MAX as u64).contains(&args[2])
+                && (args[2] == 0 || args[1] != 0)
+                && args[2] <= genos_abi::USER_FILE_READ_MAX as u64
                 && args[3..] == [0; 3] =>
         {
             Ok(SyscallAction::ReadHandle {
@@ -511,8 +511,8 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
         }
         SYSCALL_WRITE_HANDLE
             if args[0] != 0
-                && args[1] != 0
-                && (1..=genos_abi::USER_FILE_WRITE_MAX as u64).contains(&args[2])
+                && (args[2] == 0 || args[1] != 0)
+                && args[2] <= genos_abi::USER_FILE_WRITE_MAX as u64
                 && args[3..] == [0; 3] =>
         {
             Ok(SyscallAction::WriteHandle {
@@ -1116,6 +1116,43 @@ mod tests {
             (SYSCALL_HEAP_UNMAP, [1, 1, 1, 0, 0, 0]),
         ] {
             assert_eq!(dispatch(number, args), Err(SyscallError::InvalidArgument));
+        }
+    }
+
+    #[test]
+    fn empty_file_io_ignores_addresses_but_preserves_shape_and_handle_admission() {
+        for address in [0, 1, u64::MAX] {
+            assert_eq!(
+                dispatch(SYSCALL_READ_HANDLE, [7, address, 0, 0, 0, 0]),
+                Ok(SyscallAction::ReadHandle {
+                    handle: 7,
+                    output_address: address,
+                    output_capacity: 0,
+                })
+            );
+            assert_eq!(
+                dispatch(SYSCALL_WRITE_HANDLE, [7, address, 0, 0, 0, 0]),
+                Ok(SyscallAction::WriteHandle {
+                    handle: 7,
+                    input_address: address,
+                    input_length: 0,
+                })
+            );
+        }
+        for (number, limit) in [
+            (SYSCALL_READ_HANDLE, genos_abi::USER_FILE_READ_MAX),
+            (SYSCALL_WRITE_HANDLE, genos_abi::USER_FILE_WRITE_MAX),
+        ] {
+            for args in [
+                [0; 6],
+                [7, 0, 1, 0, 0, 0],
+                [7, 1, limit as u64 + 1, 0, 0, 0],
+                [7, 0, 0, 1, 0, 0],
+                [7, 0, 0, 0, 1, 0],
+                [7, 0, 0, 0, 0, 1],
+            ] {
+                assert_eq!(dispatch(number, args), Err(SyscallError::InvalidArgument));
+            }
         }
     }
 

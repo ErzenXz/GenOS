@@ -446,6 +446,8 @@ pub fn open_file_with_rights(path: &[u8], rights: u64) -> u64 {
     }
 }
 
+/// Read the available prefix and advance only by the returned byte count.
+/// Empty output checks read authority, returns zero and leaves the cursor alone.
 pub fn read_handle(handle: u64, output: &mut [u8]) -> u64 {
     unsafe {
         syscall(
@@ -478,6 +480,9 @@ pub fn stat_handle(handle: u64, stat: &mut UserFileStat) -> u64 {
     }
 }
 
+/// Write the prefix admitted by the file quota. A positive count acknowledges
+/// that prefix's synchronous commit. Empty input checks write authority and
+/// returns zero without a storage operation; it is not a durability checkpoint.
 pub fn write_handle(handle: u64, input: &[u8]) -> u64 {
     unsafe {
         syscall(

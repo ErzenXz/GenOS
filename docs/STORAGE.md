@@ -363,8 +363,13 @@ The existing file-handle write path now accepts the largest prefix fitting the
 512-byte per-file quota. For example, a three-byte write at offset 510 returns
 2 and writes only its first two bytes. A subsequent nonempty write at offset
 512 fails with no mutation. At the VFS layer a zero-length write at a valid
-offset returns zero; the current syscall admission rejects empty writes.
-Overwrites remain possible at capacity. Offsets past EOF (including arithmetic
+offset returns zero. Empty handle reads/writes also return zero after checking
+the exact regular-file authority and corresponding right. They ignore the
+buffer address, preserve offset/observed size, and publish no pending request,
+request ID, VFS mutation or device I/O, even at capacity or past a peer-truncated
+EOF. Empty writes are not durability checkpoints, including on a quarantined
+volume. Directory, wrong-rights, foreign and stale handles remain invalid.
+Overwrites remain possible at capacity. Nonempty writes past EOF (including arithmetic
 extremes) are rejected, so this does not create sparse files. Whole-file `write`
 and `append` remain all-or-error. Reads already return the available prefix and
 zero at EOF. Handle offsets advance only by the successfully acknowledged count.
@@ -417,10 +422,110 @@ omitted, forged, duplicated and wrong-phase quota proofs. These probes share
 syscall setup to fit the unchanged eight-page executable/one-page data budgets.
 
 S2.2 remains partial: 1 MiB files, 1024 entries, 255-byte complete paths, the
-selected provider, per-owner data/namespace budgets, general streams and
-reference-VM memory/latency measurements remain open. The host fault
+selected provider, per-owner data/namespace budgets and reference-VM memory/latency
+measurements remain open. General bounded byte streams now have the separate
+[C1 implementation and evidence](STREAMS.md#acceptance-checklist-and-retained-evidence). The host fault
 model retains the existing device assumptions and is not physical power-loss
-qualification. Reverting this slice restores all-or-error quota-boundary writes;
-existing disk images need no migration. Reverting the cursor/admission fixes
+qualification. Reverting the earlier short-write change restores all-or-error
+quota-boundary writes; existing disk images need no migration. Reverting the cursor/admission fixes
 restores the repeated-read and failed-open creation defects covered by the guest
 probe; it does not change the on-disk representation.
+
+## S2.2 acceptance checklist
+
+**Partial, implemented with local evidence only for the checked rows.** This
+checklist enumerates the complete S2.2 roadmap sentence and its existing partial
+remainder. The pinned provider's applicable integration gates come from
+[ADR-0008](adr/0008-bounded-littlefs-growth.md#evidence-required-by-s22s23).
+Permanent tests/fixtures are retained source inputs; the execution record below
+identifies which ran on this close-out slice. Historical runs referenced by C1
+retain their own source/profile identity. No existing small-capacity proof is
+counted as a large-capacity result.
+
+| Criterion | Retained evidence or exact remaining work |
+| --- | --- |
+| [ ] Larger files: at least 1 MiB | `vfs::MAX_FILE_BYTES` remains 512; no retained 1 MiB guest create/read/reopen test. Implement provider-backed chunked I/O without whole-file stack/RAM copies, then exercise exact bytes, quota exhaustion, failed growth, truncate/remove reuse and remount. |
+| [ ] Larger directories: 1024 namespace entries | `vfs::MAX_NODES` remains 32, shared with root/system/session nodes. Implement bounded provider enumeration and entry accounting; retain 1024-entry traversal/churn, denial of entry 1025 and slot reclamation. |
+| [ ] Complete paths of 255 bytes | `USER_PATH_MAX` and VFS remain 64; `FixedText` is only 160 bytes. Replace the path representation through ABI/navigation/handles/provider and independent checker; test exact 255-byte acceptance, 256-byte rejection without truncation, nested parents and full namespace. |
+| [x] Bounded byte streams | `stream::tests` admission/rollback, short I/O, wrapped bytes, transfers larger than the queue, EOF/backpressure, cancellation and owner cleanup; Ring 3 `stream_probe.rs`/`.S` and exact `USER_STREAMS_READY` gate. See [C1 checklist](STREAMS.md#acceptance-checklist-and-retained-evidence). These are transport streams; they do not supply large persistent files. |
+| [x] Explicit current file/namespace/handle quotas with exhaustion and cleanup | Constants and compile-time snapshot bounds; `vfs::tests::{short_writes_exhaust_and_reclaim_file_quota,namespace_quota_denial_preserves_files_and_remove_reclaims_slot}`; `file_quota_probe.rs` fifth-open denial before creation and close/truncate/remove reuse. Limits remain 512 bytes/file, 32 nodes, 64-byte paths, four file handles/process and twenty registry entries/process. |
+| [ ] Per-owner data/namespace budgets for the growth profile | Current limits are global policy plus process handle limits. Persistent bytes have no owner accounting/reservation or quota-reporting ABI. Define owner lifetime and admission/reclamation across create, overwrite, remove, failed commit and process exit; implement and test before advertising these budgets. |
+| [x] Partial file I/O with exact progress, failure and EOF semantics | `vfs::tests::every_file_cursor_preserves_binary_prefix_and_reports_quota_progress` checks all 513 offsets and six request lengths (3078 cases), binary bytes, zero progress and remove/reuse. `storage_under_test::commit_tests::quota_short_write_acknowledgement_and_recovery_are_complete_snapshots` checks successful prefixes and 176 before/after I/O faults; `file_quota_probe.rs` verifies actual Ring 3 510+2-byte writes, live independent cursors, repeated EOF and stale denial. |
+| [x] Empty file I/O checks authority without consuming resources | `syscall::tests::empty_file_io_ignores_addresses_but_preserves_shape_and_handle_admission` covers null/extreme addresses and malformed shapes. Production-manager `run_empty_file_io_probe` uses every file slot at file capacity with null/extreme addresses and checks unchanged cursor/size, no pending request or consumed ID and exact slot cleanup. The validation-only Ring 3 file matrix in `stream_probe.rs`/`.S` checks all four file slots, read/write-only, directory/console/foreign/zero/stale handles and null/extreme addresses (54 calls), then normal exit and exact frame/active-process reclamation. The full validation and memory gates require `USER_FILE_EMPTY_IO_OK authority=true requests=0 reclaimed=true`; the parser rejects incomplete or nonzero-request proofs. |
+| [ ] Selected growth-provider integration with bounded storage work | No pinned littlefs C source, static-cache wrapper or sector adapter is integrated. Implement checked callbacks, `LFS_NO_MALLOC`, stable owned caches/handles, operation budget, sync/quarantine and no-commit error disposal; retain freestanding compilation, wrapper review, exhaustion and exit/fault/kill cleanup. |
+| [ ] Recovery and independent inspection for the larger provider | Current GFS2 production fault tests and independent parser qualify only the legacy format. Repeat callback faults, torn/reordered/lost sectors, full-volume and second-recovery interruption on the selected provider; retain raw images and agreement with an independent decoder. S2.3 separately owns migration/activation/export/downgrade acceptance. |
+| [ ] Validate resource/performance budgets before freezing C5 | ADR caps (64 KiB provider/handle state, 32 MiB aggregate data, depth 32 and sector-command bound) are proposed, not measurements. Run the ADR workload matrix on fresh/50%/90%-occupied volumes; retain source/profile, sector/flush counts, useful bytes/amplification, peak owned RAM, stack high-water and operation/recovery latency including adverse random overwrite. No C5 growth budget is frozen by current 512-byte proofs. |
+
+The remaining rows require implementation and local VM/host qualification. No
+physical machine, independent human reviewer or multi-day run is required to
+execute this scoped S2.2 work, so it is **Partial**, not **Blocked** on an external
+dependency. The legacy snapshot implementation cannot be enlarged by changing
+constants: its payload arrays, rollback copies, path representations and two
+20 KiB slots are incompatible with the candidate capacities. This slice adds no
+dependency, unsafe block, capacity increase, media-format or ABI version change.
+Rollback selects the previous kernel/runtime/application bundle; empty handle
+calls then return the prior argument error. No disk migration is needed.
+
+### October 19 S2.2 close-out execution record
+
+The tested implementation is clean commit
+`9a673b5e808a01e0bf7ce62ed43fe9f3ee37461f`, based on
+`40a46f4198e2d4c787e77b418dd936c4f2524b18`. The later evidence-only commit changes
+no executable source. These are local reference-VM results with Rust 1.97.0,
+QEMU 11.1.2 and the pinned firmware; protection tests use their four explicit
+CPU-feature profiles. There is no remote or physical-device qualification.
+
+| Command | Result and retained local evidence |
+| --- | --- |
+| Host portion of `cargo xtask test` | Passed: 24 ABI, 491 kernel, 37 shell and 73 xtask tests (625 total). Aggregate output is `build/s22-closeout-evidence/full-test-9a673b5-final.log`. |
+| Full validation boot | Passed with the exact empty-file-I/O and C1 stream proofs plus fresh serial challenge: `build/validation-evidence/1792419910851168000/serial/`. Fresh-volume quota/write/readback boots passed too. |
+| `cargo xtask test-serial` | Passed unchanged: `build/validation-evidence/1792419812909000000/serial-input/`, ready at 26,344 ms and complete at 27,868 ms. The earlier failed narrow run is retained separately. |
+| `cargo xtask test-memory` | Passed, including empty I/O, streams, physical allocation rollback and cleanup: `build/validation-evidence/1792420380387639000/serial-memory/`. |
+| `cargo xtask test-protections` | Passed: 16 harness regressions and all 52 exact-address CPU probes across four feature profiles. Output is `build/s22-closeout-evidence/test-protections.log`; individual manifests/logs remain under `build/exception-evidence/`. |
+| `cargo xtask test-sdk` | Passed: `build/validation-evidence/1792420343960207000/serial-sdk/`. |
+| `cargo xtask test-release` and `cargo xtask test-recovery` | Passed normal debug, release and read-only recovery: `build/normal-evidence/1792420958364812000/normal-debug/`, `1792421039519222000/release/` and `1792421100677094000/recovery/`. |
+| `cargo xtask test-session-recovery` | Passed both actual CPU-fault and replacement-allocation failure fixtures, plus ten harness regressions: `build/session-recovery-evidence/1792421187067291000/`. |
+| `cargo xtask test-network` final unchanged run | Passed both cases: `build/validation-evidence/1792421606198488000/network/` and `1792421639579697000/network-without-http/`. Prior failures remain retained below. |
+| `python3 tools/test_storage_faults.py` | Passed independent decoding of 2,101 raw images: the prior 606-image corpus, 1,300 file-tool cases and 195 seeded-recovery images. Manifest, raw inputs and decoder logs are at `build/storage-fault-evidence/1792421394897790000/`. This reruns existing GFS2 coverage and does not qualify a larger provider. |
+| Formatting, strict validation kernel-binary Clippy, Markdown links and kernel dependencies | Passed; command output and exact arguments are retained in `build/s22-closeout-evidence/` and `final-targeted-results.json`. |
+| Complete `cargo xtask test` | **Failed** at existing wall-clock deadlines. No complete aggregate pass is claimed for this slice. |
+
+Three complete-suite attempts on the unchanged implementation passed the host
+portion but stopped at serial liveness bounds: two at the 30,000 ms serial-input
+deadline, and one at the 60,000 ms full-validation deadline after late readiness
+at 49,755 ms. The untouched starting commit's full-suite control also stopped at
+the same 30,000 ms serial-input deadline, during progressing generation-stress
+work: `build/validation-evidence/1792420196566522000/serial-input/` and
+`build/s22-closeout-evidence/baseline-40a46f4-full.log`. Both standalone baseline
+serial controls passed (27,296 and 29,032 ms), as did the unchanged implementation
+control above. The sampled host load averages reached 20.77/17.46/15.34; these
+observations support host timing variability, not a controlled performance result.
+The commits are retained under the task's environmental-failure exception. Full
+aggregate qualification remains unpassed; no deadline, iteration count or proof
+requirement was relaxed.
+
+The first network attempt passed its positive fixture, but the no-server boot
+received a 65-byte TCP response and failed its strict negative proof. This is
+consistent with the previously documented shared-port interference, without a
+retained listener witness establishing its origin. A retry reached the guest
+listener after the host fixture's unchanged 45-second trigger wait expired,
+returning `sending on a closed channel`. The untouched baseline network control
+and the final unchanged implementation run both passed. All failed logs/manifests
+remain indexed; network transport and fixture port/timing/negative-proof policies
+are unchanged.
+
+Initial implementation commit `a5d531f` failed the shell's existing eight-page
+linker assertion. Follow-up `9a673b5` moves the new authority matrix into the
+existing validation-only ELF fixture, preserving the original shell assertions
+and page limits. The failed aggregate log is retained as
+`build/s22-closeout-evidence/genos-s22-full-a5d531f.log`.
+
+`build/s22-closeout-evidence/evidence-index.json` indexes 99 manifests (including
+aggregate/profile manifests and baseline controls, not 99 independent cases) and
+hashes the command logs/results. Its SHA-256 is
+`1b817a3eb3a4c3b517236479e25d7f5e0808dc5051236057ad1aa4eca2ec3df8`.
+The implementation has 86 passing and six failed indexed manifests; baseline
+controls have six passing and one failed manifest. Missing large-file,
+namespace/path-capacity, owner-budget and measurement criteria above remain
+unchecked. Neither the passing bounded proofs nor the environmental exception
+closes S2.2.

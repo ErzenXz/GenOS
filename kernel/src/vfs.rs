@@ -530,6 +530,38 @@ mod tests {
     }
 
     #[test]
+    fn every_file_cursor_preserves_binary_prefix_and_reports_quota_progress() {
+        let original = core::array::from_fn::<_, MAX_FILE_BYTES, _>(|i| (i % 251) as u8);
+        let input = [0xff; MAX_FILE_BYTES + 1];
+        let mut vfs = RamVfs::new();
+        vfs.init_root();
+        for start in 0..=MAX_FILE_BYTES {
+            for requested in [0, 1, 2, 127, 128, MAX_FILE_BYTES + 1] {
+                vfs.write("/file", &original).unwrap();
+                let result = vfs.write_at("/file", start, &input[..requested]);
+                let remaining = MAX_FILE_BYTES - start;
+                if remaining == 0 && requested != 0 {
+                    assert_eq!(result, Err(VfsError::NoSpace));
+                    assert_eq!(vfs.read("/file").unwrap(), original);
+                } else {
+                    let count = result.unwrap();
+                    assert_eq!(count, requested.min(remaining));
+                    let bytes = vfs.read("/file").unwrap();
+                    assert_eq!(&bytes[..start], &original[..start]);
+                    assert_eq!(&bytes[start..start + count], &input[..count]);
+                    assert_eq!(&bytes[start + count..], &original[start + count..]);
+                }
+                assert_eq!(vfs.count(), 2);
+            }
+        }
+        vfs.remove("/file").unwrap();
+        assert_eq!(vfs.count(), 1);
+        vfs.touch("/file").unwrap();
+        assert_eq!(vfs.read("/file").unwrap(), b"");
+        assert_eq!(vfs.write_at("/file", 0, &input), Ok(MAX_FILE_BYTES));
+    }
+
+    #[test]
     fn namespace_quota_denial_preserves_files_and_remove_reclaims_slot() {
         let mut vfs = RamVfs::new();
         vfs.init_root();
