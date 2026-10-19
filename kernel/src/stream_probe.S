@@ -183,9 +183,11 @@ local:
     jne fail
     cmp dword ptr [rbx + 512], 0x12345678
     jne fail
-    // Invalid copy-in cannot publish bytes even though space is available.
+    // This span passes syscall shape/overflow checks and handle admission, but
+    // crosses the live data page into an unmapped page. Failed copy-in must not
+    // publish even its readable prefix while stream space is available.
     mov rdi, r13
-    mov rsi, -1
+    lea rsi, [rbx + 4090]
     mov edx, 7
     stream_syscall 58
     cmp rax, -2

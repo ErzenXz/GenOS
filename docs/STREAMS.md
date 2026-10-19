@@ -1,5 +1,9 @@
 # Bounded byte streams (C1)
 
+**Blocked: reference-host CPU availability for the unchanged full-suite
+wall-clock gates.** The stream proofs pass; the required complete suite has
+not completed. See the execution record below.
+
 The stream item covers bounded byte transport, partial I/O, readiness, EOF,
 broken-peer errors, cancellation and close. Structured endpoint messages remain
 separate; a byte stream never interprets its payload as a message or capability.
@@ -17,20 +21,21 @@ scheduler or Ring 3 behavior.
 
 | Criterion | Evidence |
 | --- | --- |
-| [x] Bounded streams, admission, exhaustion and failed-construction rollback | `kernel/src/stream.rs`: `local_creation_is_atomic_bounded_and_reclaims_both_ends` and `local_admission_collisions_zero_budgets_and_identifier_exhaustion_roll_back`, `exhaustion_rolls_back_both_registries_and_never_wraps_identifiers`; VM `stream_probe::pool_exhaustion` and local syscall fixture check owner/global/registry ceilings and recovery. |
+| [x] Bounded streams, admission, exhaustion and failed-construction rollback | `kernel/src/stream.rs`: `local_creation_is_atomic_bounded_and_reclaims_both_ends` and `local_admission_collisions_zero_budgets_and_identifier_exhaustion_roll_back`, `exhaustion_rolls_back_both_registries_and_never_wraps_identifiers`; host tests cover registry rollback; VM `stream_probe::pool_exhaustion` and the local syscall fixture check owner/global ceilings and recovery. |
 | [x] Partial byte I/O, wrap, backpressure and exact bytes | Host `partial_io_wraparound_and_backpressure_preserve_exact_bytes`, `repeated_transfer_larger_than_buffer_and_cleanup_is_lossless`; Ring 3 fixture performs 32/7/25-byte partial transfers and full/empty `WouldBlock`. |
 | [x] Level readiness and scheduler parking/wake | Host `waits_are_exact_one_shot_cancelable_and_recheck_readiness`; `stream_probe::lifecycle` parks actual Ring 3 callers and wakes them for bytes, space and terminal peer states. `userspace_stream::wake_stream_waiters` retires each pending request before making its process runnable. |
-| [x] Drained EOF | Host `writer_death_drains_bytes_before_eof_and_wakes_empty_reader`; Ring 3 close/drain/EOF and real-manager exit/fault/kill cases. |
+| [x] Drained EOF | Host `writer_death_drains_bytes_before_eof_and_wakes_empty_reader`; Ring 3 terminal EOF and real-manager empty-reader exit/fault/kill cases; buffered drain after writer death is the host proof. |
 | [x] Broken-peer errors | Host `reader_death_wakes_full_writer_with_broken_peer_and_reclaims`; Ring 3 nonempty write returns the distinct broken-peer error, and parked full writers wake after peer exit/fault/kill. |
 | [x] Cancellation, timeout and one-shot completion | Host exact-token cancel/replay tests; Ring 3 cancellation through a typed process capability and bounded timeout; runtime clears pending state before returning `Canceled`/`TimedOut`, with no user pointer retained. |
-| [x] Handle close, close while parked and stale reuse | Host `close_while_blocked_retires_wait_and_reuse_never_revives_it`; VM local close while waiting, subsequent wake and slot reuse; repeated cancellation cannot complete a newer request. |
+| [x] Handle close, close while parked and stale reuse | Host `close_while_blocked_retires_wait_and_reuse_never_revives_it`; VM local close while waiting and subsequent wake, plus stale-handle denial after later creation. The host test proves stream-slot/token reuse denial; stale internal tokens cannot retire a newer registration. Public cancellation deliberately targets the current wait. |
 | [x] Versioned syscall/runtime exposure, persistent pool and running creation/grant policy | ABI layout and syscall shape/feature tests; runtime result decoding test; real Ring 3 calls 56–61 and 15; manager-owned pool and exclusive process-capability grant. |
 | [x] Process-manager exit/fault/kill and supervised cleanup | `ManagedProcess::revoke_resources` closes owned ends before clearing the registry on both terminal and supervised-child paths; VM cases check exact allocated-frame/active-process baselines, empty pool and authoritative registries. |
 | [x] User-copy failure atomicity | Host `copy_failure_preserves_wrapped_prefix_and_eof_until_successful_scrub`, `copy_authority_and_backpressure_are_checked_before_callback`; Ring 3 invalid/cross-hole copy-in/copy-out and create buffers leave queued bytes/authority intact. Stack and owned-heap output buffers have positive proofs. |
 | [x] Keep structured message/handle transfer separate | `endpoint.rs` retains its message protocol; `stream.rs` carries bytes only. Explicit exclusive grant is a distinct syscall, never payload parsing. Move tests preserve bytes and revoke the donor; runtime grant/cancel deny stale/foreign/wrong-rights authority. |
 
-The clean-commit full-suite execution record below identifies the source/profile
-to which these bounded local proofs apply.
+The execution record below identifies the tested source/profile and the
+remaining full-suite dependency. A checked proof row does not claim that the
+full-suite gate passed.
 
 ## Application interface and budgets
 

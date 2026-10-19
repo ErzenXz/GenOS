@@ -569,15 +569,17 @@ it cannot be used to market untrusted-network or sensitive-data readiness.
   and double unmap, zeroed reuse and Ring 3 exit cleanup pass on `6dc52d6`.
   Compatibility is experimental and exact-version; boot/SDK ELF still has no
   trusted version note. General storage launch and sustained pressure remain open.
-- [x] Add bounded streams with partial I/O, readiness, EOF, broken-peer errors, cancellation and close. Keep structured message/handle transfer separate where useful.
-  **Implemented, local evidence:** the [stream acceptance matrix](docs/STREAMS.md#acceptance-checklist-and-retained-evidence)
+- [ ] Add bounded streams with partial I/O, readiness, EOF, broken-peer errors, cancellation and close. Keep structured message/handle transfer separate where useful.
+  **Blocked: reference-host CPU availability for the unchanged full-suite wall-clock gates.**
+  The [stream acceptance matrix](docs/STREAMS.md#acceptance-checklist-and-retained-evidence)
   maps every criterion to host regressions and the required `USER_STREAMS_READY`
   Ring 3 proof. ABI 19 optional calls 56–61 expose bounded creation, copy-atomic
   partial I/O, scheduler readiness, typed exclusive grants and cancellation;
   process exit/fault/kill and supervised cleanup revoke ends before registry
   clearing. Exhaustion, invalid buffers/authority, close while parked and stale
   reuse have retained tests and exact resource baselines. The linked contract
-  records the committed-source full-suite result. Spawn stdio integration and
+  records committed-source attempts and a clean original-baseline control that
+  also missed the serial deadline; no full-suite pass is claimed. Spawn stdio integration and
   shell pipeline/prompt-return workflows remain separate C1/C3 criteria.
 - [ ] Launch at least three independently built useful programs from storage. Test invalid ELF/ABI, every construction failure, stale/wrong-rights handles and cleanup of all intermediate resources.
   **Partial, local evidence:** [storage-installed SDK utilities](docs/STORED_PROGRAMS.md)

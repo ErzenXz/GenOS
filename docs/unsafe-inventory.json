@@ -544,9 +544,9 @@
       "sha256": "4044eb6a03ad5fce32b11dfe52ca6280603e718163df74087b5f1675db6cfac2"
     },
     {
-      "lines": 288,
+      "lines": 290,
       "path": "kernel/src/stream_probe.S",
-      "sha256": "d7a5d53afaac93b14667ccd3b31ad289e1677f24a961f166f67de603cbf7a142"
+      "sha256": "a753e5821fa8874b93805e6110a1bca11467a7ec25e731a442446b039c364fe7"
     },
     {
       "lines": 402,
@@ -3925,10 +3925,10 @@
     },
     {
       "column": 1,
-      "construct_sha256": "d7a5d53afaac93b14667ccd3b31ad289e1677f24a961f166f67de603cbf7a142",
+      "construct_sha256": "a753e5821fa8874b93805e6110a1bca11467a7ec25e731a442446b039c364fe7",
       "context": ".macro stream_syscall number\n    xor r8d, r8d\n    xor r9d, r9d\n    xor r10d, r10d\n    .if \\number != 57 && \\number != 58\n        xor edx, edx\n    .endif",
       "context_start_line": 1,
-      "end_line": 288,
+      "end_line": 290,
       "kind": "assembly_file",
       "line": 1,
       "path": "kernel/src/stream_probe.S"
