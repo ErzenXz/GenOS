@@ -26,6 +26,10 @@ from test_exception_entry import FRAME, firmware_path, replace_once, require_cle
 
 CASES = ("cpu-fault", "allocation-failure")
 BANNER = "GenOS shell - type help to list commands."
+BOOT_EXCEPTIONS = (
+    "EXCEPTION_NESTING_READY policy=halt terminal=double-fault ist_slots=5",
+    "EXCEPTION_ENTRY_READY vectors=256 fatal_ist=dedicated",
+)
 CFG = '#[cfg(feature = "memory-test-faults")]\n'
 
 
@@ -70,7 +74,7 @@ class SessionProof:
             raise ValueError("invalid session proof case or nonce")
         self.case = case
         self.steps: list[tuple[str | None, list[str]]] = [
-            (None, ["BOOT_MODE normal", "PERSISTENT_STORAGE_UNAVAILABLE", "GENOS_READY", "NORMAL_SHELL_READY"])]
+            (None, ["BOOT_MODE normal", *BOOT_EXCEPTIONS, "PERSISTENT_STORAGE_UNAVAILABLE", "GENOS_READY", "NORMAL_SHELL_READY"])]
         if case == "cpu-fault":
             self.steps += [
                 ("mem", ["genos> mem", "@memory", "consistent=yes"]),

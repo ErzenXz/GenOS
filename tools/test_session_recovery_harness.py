@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from test_session_recovery import CASES, SessionProof, patch_fixture
+from test_session_recovery import BOOT_EXCEPTIONS, CASES, SessionProof, patch_fixture
 
 ROOT = Path(__file__).resolve().parents[1]
 FRAME = ("EXCEPTION_FRAME vector=6 cpl=3 error=0x0 rip=0x400000001234 "
@@ -114,6 +114,23 @@ class SessionRecoveryHarnessTests(unittest.TestCase):
                     self.assertEqual((root / "kernel/src/memory.rs").read_text().count('#[cfg(feature = "memory-test-faults")]'), 3)
                 with self.assertRaises(ValueError):
                     patch_fixture(root, case)
+
+    def test_architecture_readiness_is_required_once_during_boot(self):
+        for case in CASES:
+            lines = transcript(case)
+            for marker in BOOT_EXCEPTIONS:
+                index = lines.index(marker)
+                self.assertLess(index, lines.index("GENOS_READY"))
+                for changed in (lines[:index] + [marker] + lines[index:],
+                                lines[:index] + lines[index + 1:] + [marker],
+                                lines[:index] + [marker + " forged"] + lines[index + 1:]):
+                    with self.subTest(case=case, marker=marker), self.assertRaises(ValueError):
+                        replay(case, changed)
+            proof = SessionProof(case, "TEST_NONCE")
+            for line in ("GenOS kernel entered", "BOOT_MODE normal", "BOOT_MEMORY_MAP_VALIDATED",
+                         "CPU_MACHINE_CHECK_READY available=1 policy=halt", BOOT_EXCEPTIONS[0],
+                         "IRQ_HARDWARE_ON", BOOT_EXCEPTIONS[1]):
+                self.assertIsNone(proof.observe(line))
 
     def test_unknown_case_is_rejected_before_file_access(self):
         with self.assertRaises(ValueError):
