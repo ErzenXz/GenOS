@@ -75,7 +75,7 @@ own implementation decision and tests.
 | Boot and exceptions | UEFI map/handoff and kernel ELF admission; BSP/reentry guard; 2 MiB owned kernel stack; normalized exceptions; fourteen stack guard pages and measured usage; protected IDT | Exhaustive firmware map/exit retries, nested/return-fault qualification or complete CPU-state qualification |
 | Page protection | NX/WP and supported SMEP/SMAP; user mapping and linked kernel section permissions; reference-profile physical alias sealing | Every mapping/device profile, DMA lifetime or arbitrary firmware topology |
 | Memory | Owner/generation grants, pinned user mappings, bounded kernel-buffer CPU leases/device pins, rollback, RAM hygiene, local translation retirement, bounded owner quotas, scoped IRQ access and per-open `mem` snapshots | User shared mappings, driver adoption/device quiescence, raw kernel-reference retirement or complete synchronization |
-| Processes and authority | Ring 3, preemption, private eager x87/MMX/SSE state, typed handles, exact deferred request identity, lifecycle cleanup | General spawn/heap/streams, tailored namespaces, full CPU-state qualification or stable application compatibility |
+| Processes and authority | Ring 3, preemption, private eager x87/MMX/SSE state, typed handles, exact deferred request identity, bounded owned heap, exact ABI/layout/feature negotiation, lifecycle cleanup | General spawn/streams, sustained heap pressure, tailored namespaces, full CPU-state qualification or stable application compatibility |
 | Modules | Host-tested endpoint, pathname, CPU context, scheduler, native image admission and process-handle modules; lexical unsafe inventory | Complete decomposition, caller-invariant audit or automatic semantic safety proof |
 | Terminal | Quiet normal session; bounded editing and quoting; kernel-owned working directories and relative paths; session replacement; file/job commands and `mem` | Pipelines, general launch, full foreground job control or guest shutdown |
 | Storage | Bounded GFS2 snapshots, ATA/PCI discovery, host inspection/repair, uncertain-commit write quarantine, atomic RAM mount, offline backup/read-only restore and a 1,906-image fault corpus | General filesystem capacity, live reconciliation, physical power-loss qualification or production data safety |
@@ -102,10 +102,14 @@ kernel-foundation criteria. The four strict CPU/IRET probes now pass on an expli
 KVM CPU variant. On October 13, PR #9 merged after all eighty required checks
 passed, closing F0.1 and bringing the count to **52/100**, including **41/60**
 kernel-foundation criteria. Full F1 qualification and independent reproduction remain open.
+On October 19, the scoped C1 owned-heap and compatibility criterion brings the
+audited count to **53/100**: **41/60** kernel foundations, **6/8** bounded storage,
+**6/19** applications and terminal, and **0/13** console qualification.
 
 Current bounds matter: 4 managed asynchronous process slots including the shell;
 20 unified handles per process including 4 file and 4 socket handles; 32 VFS nodes;
 512-byte files; 64-byte paths; 80-byte console writes; 128-byte socket queues;
+32 heap pages per process within the existing 64-frame owner quota;
 4 global passive slots with a 2-slot per-owner ceiling; 8192 live dynamic frame grants
 (32 MiB including tables), with bitmap address coverage of up to 8 GiB across 64 ranges. These are current limits, not the final product design.
 
@@ -228,6 +232,8 @@ these remaining CPU-state and hardware obligations.
   Runtime grants are order-0 only, with no adjacency promise; firmware boot allocations and admitted runtime regions have separate owners. Metadata measures 591,760 bytes; usable coverage is bounded to 8 GiB/64 regions and live grants to 8192. Contiguous DMA allocation is not advertised.
 - [x] **F3.4:** audit existing constructors/destructors and failure boundaries, including page-table splitting, partial ELF load and handles. Recoverable failure must leave no leaked authority or frame. Apply the same gate when C1 later introduces heap/mapping growth; R1 does not require that later application feature.
   [Construction audit](docs/CONSTRUCTION_FAILURES.md) maps publication and rollback for supervisor splits, user roots/pages, partial ELF/stack, process/file/socket handles and bounded RAM VFS nodes. Failed teardown now halts instead of returning a recoverable error with live authority. All ten process allocation cutoffs, the network/SDK lanes, six exact-address CPU faults and strict clean-source reference boots passed on the audited code. A separate 30-second no-HTTP validation timing miss remains retained and is not concealed by the passing targeted rerun; broader F6/F7 reliability gates remain open.
+  C1 now implements [owned heap growth](docs/USER_HEAP.md); the same rollback
+  gate covers all 32 real heap allocation-failure positions and exit cleanup.
 - [x] **F3.5:** add bounded memory-pressure behavior, per-owner accounting and a coherent per-open or versioned-retry diagnostic snapshot; `/MEMORY.STATUS` must stay coherent across partial reads.
   Each non-kernel owner has a 64-frame quota including tables, with 256 ledger entries reserved from user admission. Denial preserves other owners and rolls back partial construction; two production pressure cycles and interleaved Ring 3 report reads prove bounded behavior. No swapping/OOM victim policy is implied.
 
@@ -642,7 +648,7 @@ thresholds supplied by a standard or proof that no defects remain.
 
 ## Stage 8 — Modern hardware, SMP, and power management
 
-**Status: planned expansion; no physical hardware or SMP claim today.** These are
+**Status: partial modern VM network profile; block/console, physical hardware and SMP expansion remain planned.** These are
 separate profiles, not a demand to implement every device before the first VM console.
 
 - [ ] **H-VM:** define modern VirtIO block/network/console profiles and device interfaces. Pin a reviewed specification revision and negotiated features; legacy ATA/PIC paths remain explicitly labeled until replaced and proven.
