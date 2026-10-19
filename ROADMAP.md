@@ -569,14 +569,16 @@ it cannot be used to market untrusted-network or sensitive-data readiness.
   and double unmap, zeroed reuse and Ring 3 exit cleanup pass on `6dc52d6`.
   Compatibility is experimental and exact-version; boot/SDK ELF still has no
   trusted version note. General storage launch and sustained pressure remain open.
-- [ ] Add bounded streams with partial I/O, readiness, EOF, broken-peer errors, cancellation and close. Keep structured message/handle transfer separate where useful.
-  **Partial, local host evidence:** the [bounded stream component](docs/STREAMS.md)
-  implements typed handle admission, partial byte I/O, level readiness, exact
-  cancelable waits, drained EOF, broken-peer errors and owner/handle close.
-  Retained host regressions cover exhaustion, rollback, peer cleanup, close while
-  waiting and stale reuse. Syscall/runtime exposure, process-manager cleanup and
-  scheduler wake integration, user-copy failure tests and Ring 3/QEMU lifecycle
-  proofs remain open; this component is not yet an application pipe API.
+- [x] Add bounded streams with partial I/O, readiness, EOF, broken-peer errors, cancellation and close. Keep structured message/handle transfer separate where useful.
+  **Implemented, local evidence:** the [stream acceptance matrix](docs/STREAMS.md#acceptance-checklist-and-retained-evidence)
+  maps every criterion to host regressions and the required `USER_STREAMS_READY`
+  Ring 3 proof. ABI 19 optional calls 56–61 expose bounded creation, copy-atomic
+  partial I/O, scheduler readiness, typed exclusive grants and cancellation;
+  process exit/fault/kill and supervised cleanup revoke ends before registry
+  clearing. Exhaustion, invalid buffers/authority, close while parked and stale
+  reuse have retained tests and exact resource baselines. The linked contract
+  records the committed-source full-suite result. Spawn stdio integration and
+  shell pipeline/prompt-return workflows remain separate C1/C3 criteria.
 - [ ] Launch at least three independently built useful programs from storage. Test invalid ELF/ABI, every construction failure, stale/wrong-rights handles and cleanup of all intermediate resources.
   **Partial, local evidence:** [storage-installed SDK utilities](docs/STORED_PROGRAMS.md)
   provide independently exported/offline-built `head`, `wc` and `hex`, installed

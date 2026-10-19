@@ -702,6 +702,8 @@ fn stream_unit(value: u64) -> Result<(), StreamError> {
 /// Requires the optional FEATURE_STREAMS extension. Both ends belong to the caller.
 pub fn stream_create() -> Result<UserStreamPair, StreamError> {
     let mut pair = UserStreamPair::empty();
+    // SAFETY: the exclusively borrowed stack pair stays live until the synchronous
+    // copy-out returns; the kernel validates its exact size and mapped range.
     let result = unsafe {
         syscall(
             genos_abi::USER_SYSCALL_STREAM_CREATE,
@@ -721,6 +723,8 @@ pub fn stream_create() -> Result<UserStreamPair, StreamError> {
 
 /// Returns a partial count; zero means EOF for a nonempty buffer.
 pub fn stream_read(handle: u64, output: &mut [u8]) -> Result<usize, StreamError> {
+    // SAFETY: the exclusive output slice stays live until the synchronous copy-out
+    // returns; the kernel validates capacity, mapped range and stream authority.
     let value = unsafe {
         syscall(
             genos_abi::USER_SYSCALL_STREAM_READ,
@@ -739,6 +743,8 @@ pub fn stream_read(handle: u64, output: &mut [u8]) -> Result<usize, StreamError>
 
 /// Publishes only the returned prefix. A full live stream returns WouldBlock.
 pub fn stream_write(handle: u64, bytes: &[u8]) -> Result<usize, StreamError> {
+    // SAFETY: the immutable input slice remains readable until synchronous copy-in
+    // returns; the kernel validates length, mapped range and stream authority.
     let value = unsafe {
         syscall(
             genos_abi::USER_SYSCALL_STREAM_WRITE,
@@ -770,6 +776,8 @@ fn stream_readiness(value: u64) -> Result<StreamReadiness, StreamError> {
 
 /// Zero ticks polls; positive ticks bound a cancelable scheduler wait.
 pub fn stream_wait(handle: u64, timeout_ticks: u64) -> Result<StreamReadiness, StreamError> {
+    // SAFETY: only scalar values cross the syscall boundary; the kernel validates
+    // the caller-owned capabilities and retains no user pointers.
     let value = unsafe {
         syscall(
             genos_abi::USER_SYSCALL_STREAM_WAIT,
@@ -781,6 +789,8 @@ pub fn stream_wait(handle: u64, timeout_ticks: u64) -> Result<StreamReadiness, S
 
 /// Cancel the active stream wait of a child named by a Process capability.
 pub fn stream_cancel(process_handle: u64) -> Result<(), StreamError> {
+    // SAFETY: only scalar values cross the syscall boundary; the kernel validates
+    // the caller-owned capabilities and retains no user pointers.
     let value = unsafe {
         syscall(
             genos_abi::USER_SYSCALL_STREAM_CANCEL,
@@ -792,6 +802,8 @@ pub fn stream_cancel(process_handle: u64) -> Result<(), StreamError> {
 
 /// Move exclusive stream authority into a child; the opaque value is unchanged.
 pub fn stream_grant(process_handle: u64, handle: u64) -> Result<(), StreamError> {
+    // SAFETY: only scalar values cross the syscall boundary; the kernel validates
+    // the caller-owned capabilities and retains no user pointers.
     let value = unsafe {
         syscall(
             genos_abi::USER_SYSCALL_STREAM_GRANT,

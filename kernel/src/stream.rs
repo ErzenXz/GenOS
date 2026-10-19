@@ -14,6 +14,7 @@ pub enum StreamError {
     BrokenPeer,
     Busy,
     InvalidWait,
+    CopyFailed,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -130,6 +131,53 @@ impl<const P: usize, const B: usize> StreamPool<P, B> {
         Ok((read, write))
     }
 
+    /// Create both ends in one registry. They remain distinct, exclusive handles
+    /// and can later be moved to peers without aliasing either end.
+    pub fn create_local<const N: usize>(
+        &mut self,
+        owner: u64,
+        registry: &mut HandleTable<N>,
+    ) -> Result<(u64, u64), StreamError> {
+        let slot = self
+            .pipes
+            .iter()
+            .position(Option::is_none)
+            .ok_or(StreamError::Exhausted)?;
+        if B == 0 || self.next_handle > (1u64 << 56) - 2 {
+            return Err(StreamError::Exhausted);
+        }
+        let read = (0xea << 56) | self.next_handle;
+        let write = read + 1;
+        self.next_handle += 2;
+        if !registry.register(read, kind(0), 1) {
+            return Err(StreamError::Exhausted);
+        }
+        if !registry.register(write, kind(1), 1) {
+            assert!(registry.unregister(read, kind(0)));
+            return Err(StreamError::Exhausted);
+        }
+        self.pipes[slot] = Some(Pipe {
+            ends: [
+                End {
+                    handle: read,
+                    owner,
+                    open: true,
+                    wait: None,
+                },
+                End {
+                    handle: write,
+                    owner,
+                    open: true,
+                    wait: None,
+                },
+            ],
+            bytes: [0; B],
+            head: 0,
+            len: 0,
+        });
+        Ok((read, write))
+    }
+
     fn locate<const N: usize>(
         &self,
         registry: &HandleTable<N>,
@@ -159,20 +207,43 @@ impl<const P: usize, const B: usize> StreamPool<P, B> {
         handle: u64,
         output: &mut [u8],
     ) -> Result<usize, StreamError> {
+        self.read_copy(registry, owner, handle, output.len(), |bytes| {
+            output[..bytes.len()].copy_from_slice(bytes);
+            true
+        })
+    }
+
+    /// Offer one contiguous bounded prefix to a copy-out operation. No queued
+    /// byte is consumed unless the copy succeeds. The callback may partially
+    /// modify its own destination on failure; a retry sees the same stream bytes.
+    pub fn read_copy<const N: usize>(
+        &mut self,
+        registry: &HandleTable<N>,
+        owner: u64,
+        handle: u64,
+        capacity: usize,
+        copy: impl FnOnce(&[u8]) -> bool,
+    ) -> Result<usize, StreamError> {
         let (slot, end) = self.locate(registry, owner, handle)?;
         if end != 0 {
             return Err(StreamError::InvalidHandle);
         }
         let pipe = self.pipes[slot].as_mut().unwrap();
-        if output.is_empty() {
+        if capacity == 0 {
             return Ok(0);
         }
         if pipe.len == 0 && pipe.ends[1].open {
             return Err(StreamError::WouldBlock);
         }
-        let count = output.len().min(pipe.len);
-        for byte in &mut output[..count] {
-            *byte = pipe.bytes[pipe.head];
+        let count = capacity.min(pipe.len);
+        let mut bytes = [0; B];
+        for (offset, byte) in bytes[..count].iter_mut().enumerate() {
+            *byte = pipe.bytes[(pipe.head + offset) % B];
+        }
+        if !copy(&bytes[..count]) {
+            return Err(StreamError::CopyFailed);
+        }
+        for _ in 0..count {
             pipe.bytes[pipe.head] = 0;
             pipe.head = (pipe.head + 1) % B;
             pipe.len -= 1;
@@ -340,6 +411,29 @@ impl<const P: usize, const B: usize> StreamPool<P, B> {
             .any(|pipe| pipe.ends.iter().any(|end| end.open && end.owner == owner))
     }
 
+    pub fn owner_end_count(&self, owner: u64) -> usize {
+        self.pipes
+            .iter()
+            .flatten()
+            .flat_map(|pipe| pipe.ends.iter())
+            .filter(|end| end.open && end.owner == owner)
+            .count()
+    }
+
+    /// Validate pool-owned authority before the caller combines this count with
+    /// other handle kinds to check its unified registry's exact total.
+    pub fn owner_registry_is_consistent<const N: usize>(
+        &self,
+        registry: &HandleTable<N>,
+        owner: u64,
+    ) -> bool {
+        self.pipes.iter().flatten().all(|pipe| {
+            pipe.ends.iter().enumerate().all(|(index, end)| {
+                !end.open || end.owner != owner || registry.allows(end.handle, kind(index), 1)
+            })
+        })
+    }
+
     /// Preflight an exclusive endpoint move. Active waits must be completed or
     /// canceled first. Duplicate grants are rejected rather than aliased.
     pub fn validate_move<const R: usize, const W: usize>(
@@ -401,6 +495,161 @@ mod tests {
         let mut writer = Registry::new();
         let (r, w) = pool.create((11, &mut reader), (22, &mut writer)).unwrap();
         (pool, reader, writer, r, w)
+    }
+
+    #[test]
+    fn local_creation_is_atomic_bounded_and_reclaims_both_ends() {
+        let mut pool = Pool::new();
+        let mut narrow = HandleTable::<1>::new();
+        assert_eq!(
+            pool.create_local(11, &mut narrow),
+            Err(StreamError::Exhausted)
+        );
+        assert!(narrow.is_empty());
+        assert_eq!(pool.live_streams(), 0);
+        assert_eq!(pool.owner_end_count(11), 0);
+
+        let mut registry = Registry::new();
+        let (read, write) = pool.create_local(11, &mut registry).unwrap();
+        assert_eq!(pool.owner_end_count(11), 2);
+        assert_eq!(pool.owner_end_count(22), 0);
+        assert!(pool.owner_registry_is_consistent(&registry, 11));
+        pool.write(&registry, 11, write, b"abc").unwrap();
+        assert_eq!(pool.read(&registry, 11, read, &mut [0; 2]), Ok(2));
+        let wait = pool.wait(&registry, 11, read).unwrap();
+        pool.close_owner(&mut registry, 11);
+        assert_eq!(pool.poll(&registry, wait), Ok(Readiness::Closed));
+        assert_eq!(pool.owner_end_count(11), 0);
+        assert_eq!(pool.live_streams(), 0);
+        assert!(registry.is_empty());
+
+        let (next_read, _) = pool.create_local(11, &mut registry).unwrap();
+        assert_ne!(next_read, read);
+        assert_eq!(
+            pool.read(&registry, 11, read, &mut [0]),
+            Err(StreamError::InvalidHandle)
+        );
+        pool.create_local(22, &mut registry).unwrap();
+        assert_eq!(
+            pool.create_local(11, &mut registry),
+            Err(StreamError::Exhausted)
+        );
+        assert_eq!(registry.len(), 4);
+        pool.close_owner(&mut registry, 11);
+        pool.close_owner(&mut registry, 22);
+        assert!(registry.is_empty());
+        assert_eq!(pool.live_streams(), 0);
+    }
+
+    #[test]
+    fn local_admission_collisions_zero_budgets_and_identifier_exhaustion_roll_back() {
+        let mut pool = Pool::new();
+        let mut registry = Registry::new();
+        let first = (0xea << 56) | 1;
+        assert!(registry.register(first + 1, HandleKind::File, 1));
+        assert_eq!(
+            pool.create_local(11, &mut registry),
+            Err(StreamError::Exhausted)
+        );
+        assert_eq!(registry.len(), 1);
+        assert!(!registry.contains(first));
+        assert!(registry.allows(first + 1, HandleKind::File, 1));
+        assert_eq!(pool.live_streams(), 0);
+        registry.clear();
+        pool.next_handle = (1u64 << 56) - 2;
+        pool.create_local(11, &mut registry).unwrap();
+        pool.close_owner(&mut registry, 11);
+        assert_eq!(
+            pool.create_local(11, &mut registry),
+            Err(StreamError::Exhausted)
+        );
+        assert!(registry.is_empty());
+        assert_eq!(
+            StreamPool::<0, 4>::new().create_local(11, &mut registry),
+            Err(StreamError::Exhausted)
+        );
+        assert_eq!(
+            StreamPool::<1, 0>::new().create_local(11, &mut registry),
+            Err(StreamError::Exhausted)
+        );
+        assert_eq!(pool.live_streams(), 0);
+        assert!(registry.is_empty());
+    }
+
+    #[test]
+    fn copy_failure_preserves_wrapped_prefix_and_eof_until_successful_scrub() {
+        let (mut pool, reader, mut writer, r, w) = pair();
+        pool.write(&writer, 22, w, b"abcd").unwrap();
+        pool.read(&reader, 11, r, &mut [0; 3]).unwrap();
+        pool.write(&writer, 22, w, b"efg").unwrap();
+        pool.close_owner(&mut writer, 22);
+        let snapshot = pool.pipes[0].as_ref().unwrap().bytes;
+        assert_eq!(
+            pool.read_copy(&reader, 11, r, 3, |bytes| {
+                assert_eq!(bytes, b"def");
+                false
+            }),
+            Err(StreamError::CopyFailed)
+        );
+        let pipe = pool.pipes[0].as_ref().unwrap();
+        assert_eq!(pipe.bytes, snapshot);
+        assert_eq!((pipe.head, pipe.len), (3, 4));
+        assert_eq!(pool.readiness(&reader, 11, r), Ok(Readiness::Ready));
+        assert_eq!(
+            pool.read_copy(&reader, 11, r, 3, |bytes| {
+                assert_eq!(bytes, b"def");
+                true
+            }),
+            Ok(3)
+        );
+        assert_eq!(pool.pipes[0].as_ref().unwrap().bytes, [0, 0, b'g', 0]);
+        assert_eq!(
+            pool.read_copy(&reader, 11, r, 8, |bytes| {
+                assert_eq!(bytes, b"g");
+                false
+            }),
+            Err(StreamError::CopyFailed)
+        );
+        let mut output = [99; 4];
+        assert_eq!(pool.read(&reader, 11, r, &mut output), Ok(1));
+        assert_eq!(output, [b'g', 99, 99, 99]);
+        assert_eq!(pool.pipes[0].as_ref().unwrap().bytes, [0; 4]);
+        assert_eq!(pool.readiness(&reader, 11, r), Ok(Readiness::Eof));
+        assert_eq!(
+            pool.read_copy(&reader, 11, r, 8, |bytes| bytes.is_empty()),
+            Ok(0)
+        );
+    }
+
+    #[test]
+    fn copy_authority_and_backpressure_are_checked_before_callback() {
+        let (mut pool, mut reader, writer, r, w) = pair();
+        assert_eq!(
+            pool.read_copy(&reader, 11, r, 1, |_| panic!("empty live stream")),
+            Err(StreamError::WouldBlock)
+        );
+        assert_eq!(
+            pool.read_copy(&reader, 11, r, 0, |_| panic!("zero capacity")),
+            Ok(0)
+        );
+        for (owner, handle) in [(22, r), (11, w), (11, 0)] {
+            assert_eq!(
+                pool.read_copy(&reader, owner, handle, 1, |_| panic!("denied authority")),
+                Err(StreamError::InvalidHandle)
+            );
+        }
+        assert!(reader.unregister(r, HandleKind::StreamRead));
+        assert!(!pool.owner_registry_is_consistent(&reader, 11));
+        assert!(reader.register(r, HandleKind::StreamRead, 0));
+        assert!(!pool.owner_registry_is_consistent(&reader, 11));
+        assert_eq!(
+            pool.read_copy(&reader, 11, r, 1, |_| panic!("wrong rights")),
+            Err(StreamError::InvalidHandle)
+        );
+        assert!(reader.unregister(r, HandleKind::StreamRead));
+        assert!(reader.register(r, HandleKind::StreamRead, 1));
+        assert!(pool.owner_registry_is_consistent(&reader, 11));
+        assert!(pool.owner_registry_is_consistent(&writer, 22));
     }
 
     #[test]

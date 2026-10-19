@@ -111,3 +111,19 @@ coordinator's explicit streams/environment/budgets integration open, as recorded
 in C1. Rollback uses a complete matched boot/SDK bundle; no persistent user-data
 format changes. Host tests, physical allocation cutoffs and normal shell
 transcripts are the local evidence boundaries.
+
+## C1 bounded stream interface (2026-10-19)
+
+The [stream contract and acceptance matrix](../STREAMS.md) add optional feature
+value 4 and calls 56–61. One manager-owned fixed pool supplies exclusive typed
+ends, copy-atomic partial byte I/O and exact readiness requests without retained
+user pointers. Grant/cancel requires existing typed process authority and a live
+target incarnation. Creation admits both ends locally; a separate exclusive move
+revokes the donor. This keeps byte payloads independent of structured endpoint
+messages and avoids ambient PID grants or endpoint duplication. Close and
+exit/fault/kill revoke the same pool authority before clearing registries.
+Readiness is bounded and cancelable; it does not itself read or write bytes.
+The reference-VM fixture and host negative/exhaustion/cleanup tests are linked
+from the contract. Spawn startup/stdio and shell pipelines remain separate work.
+Rollback still requires the complete matched bundle and process restart, with
+no on-disk change or live stream migration.

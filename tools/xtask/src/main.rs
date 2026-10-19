@@ -674,6 +674,7 @@ fn test_memory() -> Result<(), String> {
                 "STORED_PROGRAM_ROLLBACK name=wc allocation_points=10 frames_unchanged=true",
                 "STORED_PROGRAM_ROLLBACK name=hex allocation_points=10 frames_unchanged=true",
                 "STORED_PROGRAM_CLEANUP_READY images=3 invalid=denied stale=denied rights=denied full=denied canceled=denied frames_unchanged=true",
+                "USER_STREAMS_READY partial=true copy_atomic=true waits=true canceled=true peers=true exhausted=true reclaimed=true",
                 "USER_SHELL_READY",
                 "GENOS_READY",
             ],
