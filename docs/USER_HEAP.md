@@ -83,3 +83,14 @@ separate from the older SDK greeting marker.
 
 These are bounded local proofs. Version-tagged image admission, general storage
 launch and sustained multi-process heap-pressure qualification remain open.
+
+Retained local runs on clean `6dc52d6178f0e80b346a7fb151c4e3929283de70`
+(2026-10-19, `genos-q35-tcg-v4`, reference environment matched) passed:
+
+- `cargo xtask test-sdk`: `build/validation-evidence/1792371955987983000/serial-sdk/`;
+  serial SHA-256 `2bc2d8b80496afc8c0459dcf6edfa372169bcdca38a52169af63db1c5d40482c`.
+- `cargo xtask test-memory`: `build/validation-evidence/1792371985936980000/serial-memory/`.
+
+Each directory retains its manifest, serial transcript and QEMU stderr. The full
+suite is required on the committed final change; these two runs establish only
+their named heap, paging and SDK paths, with no remote-check claim.
