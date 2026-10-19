@@ -54,6 +54,25 @@ placement implements the admitted coherent x86 contract; broader visibility
 qualification remains open. Retained command logs and exact clean-commit full
 suite results are recorded under `build/hdma-evidence/` for this worktree.
 
+Clean implementation commit `9b1904576915fc584dff42b3301a2f2fb93e01e5` passed
+`cargo xtask test` on 2026-10-19 in 504.13 seconds, with a clean tree before and
+after: 461 kernel, 35 shell and 67 build-tool host tests, the validation/storage
+and deterministic network VM matrix, SDK execution, allocation rollback, six
+protection probes, normal debug/release and recovery boots. The command log and
+hashed result manifest are retained at
+`build/hdma-evidence/9b1904576915fc584dff42b3301a2f2fb93e01e5/`.
+Removing the idle TX admission check makes the retained regression fail at the
+unsolicited-completion assertion (`build/hdma-evidence/idle-tx-mutation.log`).
+Production library/kernel Clippy, formatting and Markdown links also passed.
+
+The generated unsafe inventory updates only this item's source entries. Its
+remaining repository-wide drift reproduces on the starting commit
+`7ce0e7e0111e58a70c939368a46f25273b31ced1`; unrelated entries remain unchanged
+rather than being treated as reviewed here. Baseline and current diff logs are
+retained in `build/hdma-evidence/`. The existing permanent-claim drop test now
+ends the token's scope with the same assertions, removing the inherited
+`drop_non_drop` test lint without suppressing it.
+
 ## Remaining criteria and rollback
 
 H-DMA stays unchecked. Live device stop/reset/restart/removal needs a terminal

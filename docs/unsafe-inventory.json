@@ -189,14 +189,14 @@
       "sha256": "ec8973101f0b2787559b05a3a9d627bb4b7908e79e3474029c83f99204c5d106"
     },
     {
-      "lines": 94,
-      "path": "kernel/src/exception.rs",
-      "sha256": "f26417b584df5088e24817016a379848c77f5b463ea466f497c61824948b2b86"
-    },
-    {
       "lines": 88,
       "path": "kernel/src/exception/tests.rs",
       "sha256": "bc17ba74dda45f5a263574536ca666a2461620e346b1f57bc05e696ec67fc12a"
+    },
+    {
+      "lines": 94,
+      "path": "kernel/src/exception.rs",
+      "sha256": "f26417b584df5088e24817016a379848c77f5b463ea466f497c61824948b2b86"
     },
     {
       "lines": 325,
@@ -364,9 +364,9 @@
       "sha256": "d6369af772712a8c5dc5c30c6c619efa7787a64379269d0f1c3394309009bef8"
     },
     {
-      "lines": 209,
+      "lines": 210,
       "path": "kernel/src/permanent_dma.rs",
-      "sha256": "856c1ba46d1d2e133dbc7d60a9d7e75af3889e4a30016c888f32e4b3286b6659"
+      "sha256": "67e29178fcce1255a16626f191ffd8a2a27c8dcc477d433e4fb229208dabce1a"
     },
     {
       "lines": 620,
@@ -3634,43 +3634,43 @@
       "path": "kernel/src/permanent_dma.rs"
     },
     {
-      "column": 9,
-      "construct_sha256": "6adbad8f7ec5ce3d313b7c6f4ac3cc52f34afbe1227346161ccbcdcf0e36acec",
-      "context": "        static MEMORY: PermanentDma<u32> = PermanentDma::new(7);\n        let mut claim = MEMORY.try_claim().unwrap();\n        // SAFETY: this test holds the only claim; no device/thread accesses T.\n        unsafe {\n            claim.as_mut_ptr().write_volatile(9);\n            assert_eq!(claim.as_mut_ptr().read_volatile(), 9);\n        }",
-      "context_start_line": 94,
-      "end_line": 100,
+      "column": 13,
+      "construct_sha256": "cc6bd77a4e86e2194c0d79b44145ac384bf7cec046862d2407c1ba243378a7ec",
+      "context": "        {\n            let mut claim = MEMORY.try_claim().unwrap();\n            // SAFETY: this test holds the only claim; no device/thread accesses T.\n            unsafe {\n                claim.as_mut_ptr().write_volatile(9);\n                assert_eq!(claim.as_mut_ptr().read_volatile(), 9);\n            }",
+      "context_start_line": 95,
+      "end_line": 101,
       "kind": "unsafe_block",
-      "line": 97,
+      "line": 98,
       "path": "kernel/src/permanent_dma.rs"
     },
     {
       "column": 9,
       "construct_sha256": "acd3c33c09737d6f1d254500efa0b0ff0e53bc3b68f1229e97cdd70e6528172e",
       "context": "        assert_ne!(a, b);\n        // SAFETY: distinct static allocations and their sole claims; offsets\n        // are inside initialized arrays. No external device accesses them.\n        unsafe {\n            core::ptr::addr_of_mut!((*a).0)\n                .cast::<u8>()\n                .add(4095)",
-      "context_start_line": 129,
-      "end_line": 155,
+      "context_start_line": 130,
+      "end_line": 156,
       "kind": "unsafe_block",
-      "line": 132,
+      "line": 133,
       "path": "kernel/src/permanent_dma.rs"
     },
     {
       "column": 9,
       "construct_sha256": "1fabdfb9a94988cceeb2e031893d27acc136db08093455cba5b58027ce1c4248",
       "context": "        assert_eq!(winners.len(), 1);\n        let claim = &mut winners[0];\n        // SAFETY: all contenders joined, one token exists and no device owns T.\n        unsafe {\n            (*claim.as_mut_ptr()).set(23);\n            assert_eq!((*claim.as_mut_ptr()).get(), 23);\n        }",
-      "context_start_line": 175,
-      "end_line": 181,
+      "context_start_line": 176,
+      "end_line": 182,
       "kind": "unsafe_block",
-      "line": 178,
+      "line": 179,
       "path": "kernel/src/permanent_dma.rs"
     },
     {
       "column": 9,
       "construct_sha256": "df6c2e6b62fd866050ef353342058f8341cb83f741b74a311407998f70c987f0",
       "context": "        static MEMORY: PermanentDma<[u8; 32]> = PermanentDma::new([0; 32]);\n        let mut claim = MEMORY.try_claim().unwrap();\n        // SAFETY: sole CPU owner, initialized static array, no DMA or aliases.\n        unsafe {\n            claim.as_mut_ptr().write([0xa5; 32]);\n            for _ in 0..64 {\n                assert!(matches!(MEMORY.try_claim(), Err(AlreadyClaimed)));",
-      "context_start_line": 186,
-      "end_line": 195,
+      "context_start_line": 187,
+      "end_line": 196,
       "kind": "unsafe_block",
-      "line": 189,
+      "line": 190,
       "path": "kernel/src/permanent_dma.rs"
     },
     {
