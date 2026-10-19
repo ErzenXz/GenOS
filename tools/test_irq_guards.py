@@ -102,8 +102,10 @@ DELAYED_ALLOCATION = '''    let baseline = memory::allocated_frames();
                         serial::println("IRQ_GUARD_FAILED allocation"); arch::halt_loop();
                     };
                     allocations += 1;
+                    // Address lookup cannot recreate buffer authority, even
+                    // while this exact sealed allocation token remains live.
                     ownership &= memory::is_live(grant)
-                        && memory::find_grant(memory::Owner::KERNEL, grant.address(), memory::Kind::Buffer) == Some(grant)
+                        && memory::find_grant(memory::Owner::KERNEL, grant.address(), memory::Kind::Buffer).is_none()
                         && memory::owner_frames(memory::Owner::KERNEL) == owner_baseline + 1
                         && memory::allocated_frames() == baseline + 1;
                     nested &= !arch::interrupts_enabled();

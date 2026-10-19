@@ -2434,7 +2434,13 @@ mod tests {
         assert!(runtime.contains("passive_owner_count"));
         assert!(runtime.contains("TCP_PASSIVE_OWNER_BUDGET_REFUSED"));
         assert!(userspace.contains("SOCKET_WAIT_WAKE_BUDGET: usize = 2"));
-        assert!(userspace.contains("socket_wait_schedule: RoundRobin<MAX_ASYNC_PROCESSES>"));
+        let cpu_local = include_str!("../../../kernel/src/cpu_local.rs");
+        assert!(userspace.contains("schedule: CpuScheduler<MAX_ASYNC_PROCESSES>"));
+        assert!(userspace.contains("self.schedule.wait_scan()"));
+        assert!(userspace.contains("self.schedule.wait_selected(index)"));
+        assert!(cpu_local.contains("wait: RoundRobin<N>"));
+        assert!(cpu_local.contains("self.wait.scan()"));
+        assert!(cpu_local.contains("self.wait.selected(index)"));
         assert!(userspace.contains("BlockReason::Socket"));
         assert!(abi.contains("USER_ABI_VERSION: u64 = 19"));
         assert!(abi.contains("USER_SYSCALL_SOCKET_WAIT: u64 = 48"));
