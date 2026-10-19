@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Enforce the kernel's presentation/authority dependency direction."""
+"""Enforce kernel presentation and process-handle dependency directions."""
 
 from pathlib import Path
 import re
@@ -10,11 +10,20 @@ SOURCE = ROOT / "kernel/src"
 COMPOSITION = {"main.rs", "lib.rs", "shell.rs"}
 PRESENTATION = re.compile(r"\b(?:display|shell)\s*::|::\s*(?:display|shell)\b|\bDisplayManager\b")
 AUTHORITY = re.compile(
-    r"\b(?:runtime|storage|userspace|network|network_device|paging|memory|ramfs|socket)\s*::"
-    r"|::\s*(?:runtime|storage|userspace|network|network_device|paging|memory|ramfs|socket)\b"
+    r"\b(?:runtime|storage|userspace|process_handle|network|network_device|paging|memory|ramfs|socket)\s*::"
+    r"|::\s*(?:runtime|storage|userspace|process_handle|network|network_device|paging|memory|ramfs|socket)\b"
 )
 MUTABLE_AUTHORITY = re.compile(
-    r"&\s*mut\s+(?:RamVfs|TaskRegistry|ProcessManager|RuntimeCoordinator|PersistentFs|SocketSet)\b"
+    r"&\s*mut\s+(?:RamVfs|TaskRegistry|ProcessManager|RuntimeCoordinator|PersistentFs|SocketSet|ProcessHandles|GenerationSequence)\b"
+)
+
+# This leaf module may use the shared capability registry and ABI constants, but
+# process actions, mapping, scheduling and I/O remain with their coordinators.
+# Deliberately conservative word matching also catches grouped/aliased imports.
+PROCESS_HANDLE_COORDINATION = re.compile(
+    r"\b(?:userspace|runtime|paging|memory|physmem|network|network_device|storage"
+    r"|scheduler|syscall|native_image|cpu_context|user_copy|vfs|ramfs|socket|endpoint"
+    r"|ProcessManager|AddressSpace|UserProcess|RuntimeCoordinator)\b"
 )
 
 
@@ -23,6 +32,8 @@ def violations(path: Path, source: str) -> list[str]:
     relative = path.as_posix()
     if relative.startswith("kernel/src/display/"):
         forbidden = (AUTHORITY, MUTABLE_AUTHORITY)
+    elif relative == "kernel/src/process_handle.rs":
+        forbidden = (PRESENTATION, PROCESS_HANDLE_COORDINATION)
     elif relative.startswith("kernel/src/") and path.name not in COMPOSITION:
         forbidden = (PRESENTATION,)
     else:
@@ -47,5 +58,5 @@ if __name__ == "__main__":
     if errors:
         for error in errors:
             print(error)
-        raise SystemExit("kernel presentation/authority dependency violation")
-    print("Kernel presentation/authority dependency direction passed")
+        raise SystemExit("kernel dependency direction violation")
+    print("Kernel dependency directions passed")
