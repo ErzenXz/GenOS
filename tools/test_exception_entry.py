@@ -67,16 +67,16 @@ def instruction(fault: str, mode: str) -> str:
                 f'paging::map_user_page(space, paging::USER_CODE, frame, {str(fault == "direct-nx").lower()}, {str(fault == "alias-rx").lower()}).expect("probe map"); '
                 + target_marker('frame.address()') + access)
     if fault in {"nx-heap", "heap-unmapped"}:
-        prepare = ('let heap = runtime::heap_map(1); assert_eq!(heap, 0x400000010000); '
+        prepare = ('let heap = runtime::heap_map(1); if heap != 0x400000010000 { return 253; } '
                    'core::ptr::write_volatile(heap as *mut u8, 0xc3); '
-                   'assert_eq!(core::ptr::read_volatile(heap as *const u8), 0xc3); ')
+                   'if core::ptr::read_volatile(heap as *const u8) != 0xc3 { return 253; } ')
         if fault == "heap-unmapped":
-            return prepare + ('assert_eq!(runtime::heap_unmap(heap, 1), 0); '
-                              'assert_eq!(runtime::heap_map(1), heap); '
-                              'assert_eq!(core::ptr::read_volatile(heap as *const u8), 0); '
+            return prepare + ('if runtime::heap_unmap(heap, 1) != 0 { return 253; } '
+                              'if runtime::heap_map(1) != heap { return 253; } '
+                              'if core::ptr::read_volatile(heap as *const u8) != 0 { return 253; } '
                               'core::ptr::write_volatile(heap as *mut u8, 0x5a); '
-                              'assert_eq!(core::ptr::read_volatile(heap as *const u8), 0x5a); '
-                              'assert_eq!(runtime::heap_unmap(heap, 1), 0); '
+                              'if core::ptr::read_volatile(heap as *const u8) != 0x5a { return 253; } '
+                              'if runtime::heap_unmap(heap, 1) != 0 { return 253; } '
                               'core::ptr::write_volatile(heap as *mut u8, 0x5a);')
         return prepare + 'core::arch::asm!("call {target}", target = in(reg) heap, clobber_abi("C"));'
     if fault == "user-text-write":
@@ -381,6 +381,13 @@ def main() -> None:
     try:
         manifest["cpu_backend_preflight"] = cpu_backend.preflight(options.cpu_backend)
         manifest.update(environment(firmware_path(), source, backend=options.cpu_backend))
+        if options.cpu_backend == "tcg":
+            actual_cpu = cpu_variant(options.feature_profile)
+            if actual_cpu != manifest["cpu_model"]:
+                manifest["reference_mismatches"].append("cpu_variant")
+                manifest["reference_environment_match"] = False
+                manifest["execution_profile"] = f"genos-q35-tcg-v4-protection-{options.feature_profile}"
+            manifest["cpu_model"] = actual_cpu
         manifest.update({"commit": commit, "source_clean": True,
                          "rust": command_output(["rustc", "-Vv"], source),
                          "qemu": command_output(["qemu-system-x86_64", "--version"], source)})
