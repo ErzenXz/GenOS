@@ -680,14 +680,15 @@ choices, not prerequisites for GenOS's own launch/stream model.
   stale IDs, exhaustion, failed-launch rollback and repeated cleanup. Active shell
   `jobs`/`fg`/`bg`, authenticated process/terminal integration, Ctrl-C routing and
   real QEMU prompt-return evidence remain open.
-- [ ] Add a small documented scripting language, startup/configuration handling and actionable errors. Do not advertise shell syntax without the corresponding execution semantics.
-  **Partial:** the [acceptance checklist](docs/SCRIPTING.md#acceptance-checklist-and-retained-evidence)
-  maps the full bounded language, active `source`/startup adapters, real command
-  statuses and path/line diagnostics to retained host tests and guest fixtures.
-  Guest source reads stage through the ABI page; source handles close before
-  execution. Shell-only PIC/static linking and LTO fit the unchanged eight-page
-  RX budget with every validation probe retained. Committed guest acceptance
-  and the full system gate remain to be retained before closing this item.
+- [x] Add a small documented scripting language, startup/configuration handling and actionable errors. Do not advertise shell syntax without the corresponding execution semantics.
+  **Implemented, local evidence:** the [criterion checklist](docs/SCRIPTING.md#acceptance-checklist-and-retained-evidence)
+  maps the full bounded language, active `source`, optional startup/cwd
+  configuration, actual command statuses and path/line errors to host tests and
+  ten normal/validation QEMU cases at `ea97ddd`. Retained manifests/transcripts:
+  `build/scripting-evidence/1792428571012662000/`. Cases include malformed and
+  unreadable startup, startup runtime failure, line/work exhaustion, repeated
+  handle cleanup, exact frame recovery and subsequent prompt commands. Both
+  static shell images fit the unchanged RX/RW budgets with all probes retained.
 
 ### C4 — Session, shutdown and recovery
 

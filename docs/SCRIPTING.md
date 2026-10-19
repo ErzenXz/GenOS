@@ -9,11 +9,12 @@ validation probes (when enabled) and before its readiness banner. The same
 
 `run(host, source)` parses the whole source before invoking any command. It
 executes sequential lines, local variables, status conditionals and counted
-loops. `run_file(host, path, optional)` copies bounded source bytes into an invocation-local snapshot and
-attempts to close its handle before parsing or executing. `run_startup(host)`
+loops. `run_file(host, path, optional)` copies bounded source bytes into an
+invocation-local snapshot and attempts to close its handle before parsing or executing. `run_startup(host)`
 uses `/USER/STARTUP.SH` with optional-file policy. Only a distinct `Missing`
 open result is ignored; permission/storage/open, read, close, syntax and runtime
-errors are returned. The shell displays source path, line and error message, then returns to input.
+errors are returned. The shell displays source path, line and error message,
+then returns to input.
 Startup failure still reaches the readiness banner and usable commands. A
 nonzero command status is diagnosed and can select an `else` branch; interactive
 `source` reports the final `script status=N`. This does not add an interactive
@@ -30,7 +31,8 @@ node, stream or persistent mutation. It cannot roll back effects of commands
 that completed before a runtime error.
 
 Command classification forwards the existing parser's `echo`, `cat`, `touch`,
-`write`, `append`, `pwd` and `cd` variants to the host. The shell adapter executes their real VFS, console and working-directory
+`write`, `append`, `pwd` and `cd` variants to the host. The shell adapter
+executes their real VFS, console and working-directory
 syscalls using its existing capabilities. Reads/cwd copy-out stage through the
 mapped ABI data page before copying into interpreter storage. Command statuses
 include read/write/close and console failures. The loader closes the source
@@ -44,7 +46,8 @@ one-based source line and continue, so the following `if` can handle failure.
 `false` deliberately returns 1 without a diagnostic. The final command status
 is returned on completion. Interpreter errors stop immediately with an `Error`
 containing a kind, one-based line and actionable message; line zero identifies
-a load error before source lines are available. The shell prints the source path alongside errors, including failed commands.
+a load error before source lines are available. The shell prints the source
+path alongside errors, including failed commands.
 
 ## Executed grammar
 
@@ -141,25 +144,31 @@ No cancellation of scheduler-blocked jobs is promised by this sequential languag
 ## Acceptance checklist and retained evidence
 
 This checklist enumerates the complete C3 scripting item, independently of C3's
-pipeline/job items. Status is pending the committed guest acceptance run.
+pipeline/job items. **Implemented, local evidence:** all ten normal/validation
+cases passed at `ea97ddd52695feef5e05ea0cfab6b1cb28f0146c` on profile
+`genos-q35-tcg-v4`, Rust 1.97.0, QEMU 11.1.2 and the pinned firmware.
+Retained campaign: `build/scripting-evidence/1792428571012662000/`; each
+`{normal,validation}/{session,startup,syntax,unreadable,startup-runtime}/`
+contains `manifest.json`, `serial.log`, `fixtures.json` and the QEMU command.
+The command summary is `build/c3-scripting-tests.log`.
 
-- [ ] **Small documented scripting language:** the grammar above is implemented
+- [x] **Small documented scripting language:** the grammar above is implemented
   by `script::run`; `sequential_comments_quotes_variables_and_crlf_execute`,
   `status_branches_repeat_zero_and_nested_blocks_have_execution_semantics` and
   `expansions_are_data_and_preserve_path_and_text_argument_boundaries` retain
   host semantics. `tools/test_scripting.py` session fixtures exercise the same
   engine with actual Ring 3 echo/cat/touch/write/append/pwd/cd, local variables,
   status branches, comments and counted loops.
-- [ ] **Startup/configuration handling:** `run_startup`, its host-file test
+- [x] **Startup/configuration handling:** `run_startup`, its host-file test
   `actual_host_files_execute_and_startup_failure_allows_a_fresh_invocation`,
   and guest `session` (absent startup), `startup` (lowercase filename, cwd and
-  subsequent relative file use), `syntax`, `unreadable` and `startup-runtime` fixtures cover the
-  policies above. Both boot policies use the production startup adapter.
-- [ ] **Actionable errors:** host parse/load/runtime tests retain line/kind
+  subsequent relative file use), `syntax`, `unreadable` and `startup-runtime`
+  fixtures cover the policies above. Both boot policies use the production startup adapter.
+- [x] **Actionable errors:** host parse/load/runtime tests retain line/kind
   assertions. Guest syntax, undefined-variable, line/work-exhaustion, nonexistent
   path, directory-read and failed-command cases require exact path/line/message
   records, handled nonzero command status and a subsequent nonce echo/pwd.
-- [ ] **Advertise syntax only with execution semantics:** interactive parser
+- [x] **Advertise syntax only with execution semantics:** interactive parser
   test `source_requires_one_path_and_never_falls_through_to_launch` admits
   exactly one source path; `recursive_source_and_session_exit_are_rejected_before_effects`
   and existing all-source admission tests reject unsupported execution before
@@ -173,9 +182,10 @@ loads with balanced handle ownership. Guest session fixtures execute twelve
 successful loads plus failure/recovery loads with only four file handles,
 require unchanged frame accounting and admit exactly 512 source bytes. A 513-byte
 guest VFS file is unavailable under the existing 512-byte file limit; source
-overflow remains covered by the host loader test. Six harness tests reject
+overflow remains covered by the host loader test. Seven harness tests reject
 omitted/duplicate/reordered/forged responses, wrong nonces/policies, memory leaks,
-faults and effects before full-source admission.
+faults and effects before full-source admission; an early VM setup error also
+removes the disposable data image.
 
 Reproduce host evidence with `cargo test --offline -p genos-shell --lib` and
 `python3 -m unittest discover -s tools -p test_scripting_harness.py`. Commit first,
@@ -184,6 +194,11 @@ QEMU gate retains per-mode/case `serial.log`, fixture sources, command and manif
 with exact source commit, environment identity, image/shell/fixture/log hashes,
 frame baseline and pass/fail result under `build/scripting-evidence/`. Disposable
 data images are deleted after each case. No remote CI result is claimed.
+
+The retained shell layouts were 18,984 RX / 1,744 RW bytes (normal) and
+30,408 RX / 1,744 RW bytes (validation). The full-system gate's source identity
+and output are recorded in `build/c3-full-test-commit.txt` and
+`build/c3-full-tests.log` when running the committed close-out change.
 
 ## Build placement, compatibility and rollback
 

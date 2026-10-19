@@ -200,18 +200,18 @@ def boot(root: Path, evidence: Path, mode: str, case: str, timeout: int) -> dict
     files = sources(case, nonce)
     image = disk_fixture(files)
     disk = evidence / "data.img"
-    disk.write_bytes(image)
-    profile = load_profile(root)
-    args = qemu_args(root=root) + ["-drive", f"if=pflash,format=raw,readonly=on,file={firmware_path()}",
-        "-drive", profile["boot_drive"] + ",file=build/genos.img", "-device", profile["storage_controller"],
-        "-drive", f"if=none,id=genos-data,format=raw,file={disk}", "-device", profile["storage_device"],
-        "-net", "none", "-display", "none", "-monitor", "none", "-serial", "stdio", "-no-reboot"]
-    (evidence / "qemu-command.json").write_text(json.dumps(args, indent=2) + "\n")
-    (evidence / "fixtures.json").write_text(json.dumps({name: None if data is None else data.decode() for name, data in files.items()}, indent=2) + "\n")
-    proof = Proof(mode, case, nonce)
-    queue = Queue()
-    started = time.monotonic()
     try:
+        disk.write_bytes(image)
+        profile = load_profile(root)
+        args = qemu_args(root=root) + ["-drive", f"if=pflash,format=raw,readonly=on,file={firmware_path()}",
+            "-drive", profile["boot_drive"] + ",file=build/genos.img", "-device", profile["storage_controller"],
+            "-drive", f"if=none,id=genos-data,format=raw,file={disk}", "-device", profile["storage_device"],
+            "-net", "none", "-display", "none", "-monitor", "none", "-serial", "stdio", "-no-reboot"]
+        (evidence / "qemu-command.json").write_text(json.dumps(args, indent=2) + "\n")
+        (evidence / "fixtures.json").write_text(json.dumps({name: None if data is None else data.decode() for name, data in files.items()}, indent=2) + "\n")
+        proof = Proof(mode, case, nonce)
+        queue = Queue()
+        started = time.monotonic()
         with (evidence / "serial.log").open("w") as serial, (evidence / "qemu.log").open("wb") as stderr:
             process = subprocess.Popen(args, cwd=root, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=stderr)
             def reader():

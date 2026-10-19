@@ -1,8 +1,11 @@
 """Failure/omission tests for the ordered scripting acceptance proof."""
 import struct
+from pathlib import Path
+import tempfile
+from unittest.mock import patch
 import unittest
 
-from test_scripting import CASES, Proof, disk_fixture, sources
+from test_scripting import CASES, Proof, boot, disk_fixture, sources
 
 
 def transcript(mode, case):
@@ -83,6 +86,14 @@ class ScriptingHarnessTests(unittest.TestCase):
         index = next(i for i, line in enumerate(lines) if line.startswith("USER_SHELL_SPAWN")) + 1
         with self.assertRaises(ValueError):
             replay("validation", "startup", lines[:index] + ["EXCEPTION_FRAME vector=14"] + lines[index:])
+
+    def test_vm_setup_failure_removes_the_disposable_disk(self):
+        with tempfile.TemporaryDirectory(prefix="genos-script-setup-") as temporary:
+            evidence = Path(temporary)
+            with patch("test_scripting.qemu_args", side_effect=ValueError("setup failure")):
+                with self.assertRaisesRegex(ValueError, "setup failure"):
+                    boot(Path(__file__).resolve().parents[1], evidence, "normal", "session", 1)
+            self.assertFalse((evidence / "data.img").exists())
 
     def test_fixtures_match_bounded_snapshot_contract(self):
         for case in CASES:
