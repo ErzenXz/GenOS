@@ -15,11 +15,13 @@ const PIC_EOI: u8 = 0x20;
 const PIC_READ_ISR: u8 = 0x0b;
 const ENABLE_HARDWARE_INTERRUPTS: bool = true;
 
-static TICKS: AtomicU64 = AtomicU64::new(0);
-static CLOCK: ScopedCell<Clock> = ScopedCell::new(Clock::new());
-static KEYBOARD_IRQS: AtomicU64 = AtomicU64::new(0);
-static MOUSE_IRQS: AtomicU64 = AtomicU64::new(0);
-static NETWORK_IRQS: AtomicU64 = AtomicU64::new(0);
+// Aliases name fields in the one admitted CPU record, not independent state.
+// Existing adapters continue to own masking, execution scope and borrow checks.
+static TICKS: &AtomicU64 = &crate::cpu::BSP.interrupts.ticks;
+static CLOCK: &ScopedCell<Clock> = &crate::cpu::BSP.interrupts.clock;
+static KEYBOARD_IRQS: &AtomicU64 = &crate::cpu::BSP.interrupts.keyboard_irqs;
+static MOUSE_IRQS: &AtomicU64 = &crate::cpu::BSP.interrupts.mouse_irqs;
+static NETWORK_IRQS: &AtomicU64 = &crate::cpu::BSP.interrupts.network_irqs;
 
 #[allow(dead_code)]
 #[derive(Clone, Copy)]

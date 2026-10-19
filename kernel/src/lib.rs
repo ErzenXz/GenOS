@@ -9,6 +9,7 @@ pub mod capability;
 pub mod console_text;
 pub mod context_slot;
 pub mod cpu_context;
+pub mod cpu_local;
 pub mod cpu_paging;
 pub mod dhcp;
 pub mod diagnostic_counter;

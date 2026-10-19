@@ -122,8 +122,10 @@ partial reads and metadata retain that captured version until close/revocation.
 
 Other process, address-space, scheduler, runtime and device state still needs a full
 ownership/context audit. Local IRQ masking does not protect NMIs or other CPUs.
-Per-CPU state, lock-order enforcement and acknowledged cross-CPU TLB retirement are
-not implemented; SMP remains disabled. **Roadmap:** F3, F5, H-SMP.
+One [BSP runtime record and owned scheduler companion](CPU_LOCAL.md#bsp-runtime-record)
+group the scoped Rust CPU-local objects. Architecture entry/return state, complete
+lock-order coverage and acknowledged cross-CPU TLB retirement remain open;
+SMP remains disabled. **Roadmap:** F3, F5, H-SMP.
 
 ## Module and unsafe-code review
 

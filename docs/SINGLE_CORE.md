@@ -100,18 +100,19 @@ within it. They are not a claim that every shared global has been audited.
 
 The [execution-scope hierarchy](IRQ_GUARDS.md) covers network, storage, memory,
 input and clock adapters, with separate ordinary-IRQ ranks and non-waiting
-context refusal. It does not cover every mutable object. Scheduler-local state
-and remaining runtime/device globals still require explicit ownership, IRQ-safe
-access and per-CPU abstractions. Before a second CPU can run, GenOS needs a reviewed AP
+context refusal. It does not cover every mutable object. The Rust CPU-local
+runtime objects now share a [BSP record and owned scheduler companion](CPU_LOCAL.md#bsp-runtime-record).
+Remaining architecture assembly and runtime/device globals still require explicit
+ownership, IRQ-safe access and per-CPU abstractions. Before a second CPU can run, GenOS needs a reviewed AP
 startup/parking protocol, per-CPU GDT/TSS/stacks and process state, IRQ-safe
 synchronization and lock ordering, address-space sharing rules, TLB
 shootdowns and delayed/nested interrupt stress proofs. None is implied by
 the admission gate. See [known limitations](KNOWN_LIMITATIONS.md).
 
-The current process binding and paging metadata now have
+The current process binding, paging metadata and ordinary IRQ state now have
 [scoped CPU-local interfaces](CPU_LOCAL.md). Before another CPU can enter, each
-CPU needs its own record plus the reviewed scheduler/interrupt state and shared
-retirement protocol. The standalone metadata atomics do not enable kernel SMP.
+CPU needs its own runtime record, scheduler companion, architecture entry state
+and reviewed shared retirement protocol. Metadata atomics do not enable kernel SMP.
 
 ## Reproducible checks
 

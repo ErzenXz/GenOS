@@ -16,11 +16,12 @@ compile_error!("kernel Rust must use the x86_64-unknown-none soft-float target w
 
 static BOOT_CLAIM: BootClaim = BootClaim::new();
 static STACK_GUARDS_READY: AtomicBool = AtomicBool::new(false);
-static EXECUTION: ExecutionState = ExecutionState::new();
+static EXECUTION: &ExecutionState = &crate::cpu::BSP.execution;
 #[cfg(feature = "validation-boot")]
-static MASKED_SAMPLES: core::sync::atomic::AtomicU64 = core::sync::atomic::AtomicU64::new(0);
+static MASKED_SAMPLES: &core::sync::atomic::AtomicU64 = &crate::cpu::BSP.interrupts.masked_samples;
 #[cfg(feature = "validation-boot")]
-static MASKED_MAX_CYCLES: core::sync::atomic::AtomicU64 = core::sync::atomic::AtomicU64::new(0);
+static MASKED_MAX_CYCLES: &core::sync::atomic::AtomicU64 =
+    &crate::cpu::BSP.interrupts.masked_max_cycles;
 const IA32_APIC_BASE: u32 = 0x1b;
 
 /// First operation at the kernel entry point, before UART, tables or memory.

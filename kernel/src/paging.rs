@@ -19,7 +19,7 @@ const USER_PML4_INDEX: usize = 128;
 
 // This admitted BSP owns one CPU-local record. IRQ exclusion spans hardware
 // changes and their read-back publication; emergency entry never mutates it.
-static CPU_PAGING: kernel::cpu_paging::CpuPaging = kernel::cpu_paging::CpuPaging::new();
+static CPU_PAGING: &kernel::cpu_paging::CpuPaging = &crate::cpu::BSP.paging;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct AddressSpace {

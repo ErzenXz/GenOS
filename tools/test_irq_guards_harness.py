@@ -12,13 +12,18 @@ PREFIX = ["BOOT_MODE validation", "BOOT_MEMORY_MAP_VALIDATED",
 WORKLOAD_RESULT = ("IRQ_GUARD_RESULT samples=384 max_cycles=5000 irqs=3"
                    " if_enabled=1 if_disabled=1 reclaimed=1 nested=1")
 
+DELAYED_RESULT = ("IRQ_GUARD_DELAYED_RESULT phases=2 allocations=64 masked_spins=2000000"
+                  " masked_irqs=0 irqs=3 if_enabled=1 if_disabled=1 reclaimed=1 nested=1"
+                  " ownership=1 consistent=1")
+
 
 def good(case):
     suffix = (["USER_ELF_LOADED pid=2 root=0x1000",
                "USER_FAULT_TERMINATED pid=2 vector=13 error=0x0 rip=0x400000 cr2=0x0",
                "USER_FRAMES_RECLAIMED pid=2 frames=8", COPY_RESULT]
               if case == "preempt-copy-failure" else
-              [WORKLOAD_RESULT] if case == "workload" else [HALTS[case]])
+              [WORKLOAD_RESULT] if case == "workload" else
+              [DELAYED_RESULT] if case == "delayed-allocation" else [HALTS[case]])
     return "\n".join([*PREFIX, f"IRQ_GUARD_WINDOW case={case}", *suffix, ""])
 
 
@@ -49,6 +54,20 @@ class IrqGuardsHarnessTests(unittest.TestCase):
                          ("reclaimed=1", "reclaimed=0"), ("nested=1", "nested=0")]:
             with self.subTest(old=old), self.assertRaises(ValueError):
                 validate_log(good("workload").replace(old, new), "workload")
+
+    def test_delayed_allocation_requires_exact_work_masking_progress_and_ownership(self):
+        for old, new in [("phases=2", "phases=1"), ("allocations=64", "allocations=63"),
+                         ("allocations=64", "allocations=65"),
+                         ("masked_spins=2000000", "masked_spins=1999999"),
+                         ("masked_irqs=0", "masked_irqs=1"), (" irqs=3", " irqs=2"),
+                         (" irqs=3", " irqs=0"),
+                         *[(flag + "=1", flag + "=0") for flag in
+                           ("if_enabled", "if_disabled", "reclaimed", "nested", "ownership", "consistent")]]:
+            with self.subTest(old=old, new=new), self.assertRaises(ValueError):
+                validate_log(good("delayed-allocation").replace(old, new), "delayed-allocation")
+        for progress in (4, 20):
+            validate_log(good("delayed-allocation").replace(" irqs=3", f" irqs={progress}"),
+                         "delayed-allocation")
 
     def test_faults_wrong_case_and_extra_refusals_never_pass(self):
         for case in CASES:
@@ -106,6 +125,17 @@ class IrqGuardsHarnessTests(unittest.TestCase):
                     self.assertIn("with_clock(|_| { let _ = crate::network::config(); });", irq)
                 else:
                     self.assertEqual(irq, originals["interrupts.rs"])
+                if case == "delayed-allocation":
+                    main = (root / "kernel/src/main.rs").read_text()
+                    self.assertIn("for (phase, caller_enabled) in [true, false]", main)
+                    self.assertIn("for _ in 0..32", main)
+                    self.assertIn("for _ in 0..1_000_000 { core::hint::spin_loop(); }", main)
+                    self.assertIn("masked_irqs += interrupts::hardware_ticks().saturating_sub(before)", main)
+                    self.assertIn("memory::find_grant(memory::Owner::KERNEL", main)
+                    self.assertIn("memory::owner_frames(memory::Owner::KERNEL) == owner_baseline", main)
+                    self.assertIn("memory::report().is_ok_and", main)
+                    self.assertEqual((root / "kernel/src/userspace.rs").read_text(), originals["userspace.rs"])
+                    self.assertEqual((root / "kernel/src/storage.rs").read_text(), originals["storage.rs"])
                 if case == "preempt-copy-failure":
                     user = (root / "kernel/src/userspace.rs").read_text()
                     self.assertIn("u64::MAX, // Fixture:", user)
