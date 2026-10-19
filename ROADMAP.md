@@ -76,7 +76,7 @@ own implementation decision and tests.
 | Page protection | NX/WP and supported SMEP/SMAP; user mapping and linked kernel section permissions; reference-profile physical alias sealing | Every mapping/device profile, DMA lifetime or arbitrary firmware topology |
 | Memory | Owner/generation grants, pinned user mappings, bounded kernel-buffer CPU leases/device pins, rollback, RAM hygiene, local translation retirement, bounded owner quotas, scoped IRQ access and per-open `mem` snapshots | User shared mappings, driver adoption/device quiescence, raw kernel-reference retirement or complete synchronization |
 | Processes and authority | Ring 3, preemption, private eager x87/MMX/SSE state, typed handles, exact deferred request identity, lifecycle cleanup | General spawn/heap/streams, tailored namespaces, full CPU-state qualification or stable application compatibility |
-| Modules | Host-tested endpoint and pathname policy modules; lexical unsafe inventory | Complete decomposition, caller-invariant audit or automatic semantic safety proof |
+| Modules | Host-tested endpoint, pathname, CPU context, scheduler, native image admission and process-handle modules; lexical unsafe inventory | Complete decomposition, caller-invariant audit or automatic semantic safety proof |
 | Terminal | Quiet normal session; bounded editing and quoting; kernel-owned working directories and relative paths; session replacement; file/job commands and `mem` | Pipelines, general launch, full foreground job control or guest shutdown |
 | Storage | Bounded GFS2 snapshots, ATA/PCI discovery, host inspection/repair, uncertain-commit write quarantine, atomic RAM mount, offline backup/read-only restore and a 1,906-image fault corpus | General filesystem capacity, live reconciliation, physical power-loss qualification or production data safety |
 | Network | Modern VirtIO/MSI-X, IPv4, bounded concurrent TCP, socket waits and fault tests | General Internet TCP behavior, multi-process fairness at scale, arbitrary streams or secure traffic |
@@ -237,7 +237,7 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
 
 ### F4 — Kernel ownership and decomposition
 
-**Owner:** each subsystem maintainer. **Status:** endpoint/path, CPU/scheduler and native image admission seams extracted; wider decomposition open.
+**Owner:** each subsystem maintainer. **Status:** endpoint/path, CPU/scheduler, native image admission and typed process-handle seams extracted; wider decomposition open.
 
 - [x] Endpoint authority and canonical pathname policy execute in host-tested modules; a lexical unsafe/assembly inventory retains source context.
 - [ ] **F4.1:** split process state, CPU context, scheduler policy, ELF loading, user-copy, lifecycle, syscalls and remaining typed handles into modules with clear failure/cleanup interfaces.
@@ -285,7 +285,7 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
   Neutral text/geometry types replaced authority-module imports from display; a checked dependency rule rejects forbidden imports and mutable authority borrows in presentation. The normal reference boot passed on `3e55272`; [module contract](docs/MODULE_DEPENDENCIES.md). This does not close F4.2/F4.4.
 - [ ] **F4.4:** review caller obligations, aliasing, synchronization, assembly clobbers and failure containment at every unsafe boundary, including unsafe Send/Sync. Inventory presence alone does not close this review.
 - [x] **F4.5:** document ABI, scheduler, interrupt, storage and driver decisions, compatibility and rollback; remove or migrate dormant tests so they really compile against production modules.
-  [ADRs 0009–0012](docs/adr/README.md) record the current ABI, single-BSP scheduler/interrupt, driver and GFS2 trade-offs with failure and rollback boundaries; [COMPATIBILITY.md](docs/COMPATIBILITY.md) tracks public formats. A [test-wiring guard](tools/test_kernel_test_wiring.py) proves all 48 named standalone exception/IPv6/network/storage tests compile through production modules. The new ADRs remain Proposed and do not close F4.1/F4.2/F4.4 or release review.
+  [ADRs 0009–0012](docs/adr/README.md) record the current ABI, single-BSP scheduler/interrupt, driver and GFS2 trade-offs with failure and rollback boundaries; [COMPATIBILITY.md](docs/COMPATIBILITY.md) tracks public formats. A [test-wiring guard](tools/test_kernel_test_wiring.py) checks every standalone kernel test file and proves its named tests compile through production modules, including exception, file/job/recovery, IPv6/network/storage and native spawn tests. The new ADRs remain Proposed and do not close F4.1/F4.2/F4.4 or release review.
 
 ### F5 — Explicit single-core and concurrency model
 
@@ -475,7 +475,7 @@ not evidence of Internet or TLS connectivity.
 **Status: partial SEC1/SEC2 slice; other gates planned beyond current capability/protection foundations. Required before corresponding hardened, sensitive-data or network claims.**
 
 - [ ] **SEC1:** define attacker/firmware/device/CPU assumptions; audit cross-process, filesystem, service and network authority. Native spawn should grant only explicit capabilities.
-  Partial: [threat model and bounded source audit](docs/SECURITY.md) document those boundaries; deferred socket requests bind the exact peer/port/payload with negative and cleanup tests. Ambient file opens, socket creation and endpoint discovery remain; explicit spawn/delegation and broader hostile-workload review are open.
+  Partial: [threat model and bounded source audit](docs/SECURITY.md) document those boundaries; deferred socket requests bind the exact peer/port/payload with negative and cleanup tests. Ambient file opens, socket creation and endpoint discovery remain. C1 has a host-tested capability-explicit spawn coordinator; runtime spawn/delegation integration and broader hostile-workload review are open.
 - [ ] **SEC2:** provide cryptographic entropy/reseed policy, local user/service/session identity where supported, permissions, attenuated delegation, sandbox profiles and resource limits.
   Partial: CPU-seeded, bounded RustCrypto ChaCha20 entropy and [seeding/reseed policy](docs/SECURITY.md#cpu-seeded-cryptographic-entropy) implement unavailable-source, retry/health failure and quota cleanup tests. Clean `53fb651` passed the complete `cargo xtask test`; three additional emulated entropy CPU variants passed. User/service/session identity, permission/delegation/sandbox policy, crypto consumer migration and physical-source qualification remain open.
 - [ ] **SEC3:** integrate maintained reviewed TLS 1.3/crypto in userspace after streams, entropy, trust and time exist. Test hostname/path/signature/expiry failures; no plaintext downgrade for credentials, updates or personal data.
@@ -489,7 +489,7 @@ it cannot be used to market untrusted-network or sensitive-data readiness.
 
 ## Stage 7 — Stable application and service platform
 
-**Status: SDK demonstration delivered; console platform planned. R2/R3 are the immediate product path.**
+**Status: SDK demonstration delivered; console platform partial, with host-tested spawn and stream components awaiting runtime integration. R2/R3 are the immediate product path.**
 
 ### C1 — Native application, memory and stream contracts
 
