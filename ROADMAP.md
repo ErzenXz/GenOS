@@ -559,6 +559,17 @@ it cannot be used to market untrusted-network or sensitive-data readiness.
   transcripts and allocator recovery; artifacts and profile are in the linked
   contract. No remote check is claimed.
 - [ ] Define supervised process groups, service discovery, restart budgets and recovery-console availability; a failed service or restart storm must not destroy unrelated authority.
+  **Partial, local host evidence:** the [service-group coordinator](docs/SERVICE_SUPERVISION.md)
+  implements owner-incarnation-scoped discovery, unpublished failed starts,
+  group cleanup, reserved member admission, rolling-window restart limits and
+  capped exponential backoff. Host regressions exercise crash loops, budget and
+  identifier exhaustion, every partial stream/handle construction cutoff, clean
+  stop and unrelated authority/queued-byte preservation. It is a library
+  component with a trusted backend contract, not a running service manager.
+  Real process-group construction/ownership, endpoint capability delegation,
+  runtime/scheduler integration, physical shell-resource reservation and Ring 3
+  failure/storm/recovery-console availability proofs remain open. The existing
+  shell restart/recovery path is unchanged.
 
 Static native ELF programs are the starting point. POSIX conformance, `fork`, a C
 library, shared libraries and dynamic linking are optional later compatibility
