@@ -545,7 +545,7 @@ it cannot be used to market untrusted-network or sensitive-data readiness.
 
 ## Stage 7 — Stable application and service platform
 
-**Status: SDK demonstration and bounded installed native utilities delivered; console platform partial, with host-tested capability-explicit spawn and stream components awaiting runtime integration. R2/R3 are the immediate product path.**
+**Status: SDK demonstration, bounded installed native utilities and runtime byte streams delivered; console platform partial. Capability-explicit spawn still awaits complete runtime integration. R2/R3 are the immediate product path.**
 
 ### C1 — Native application, memory and stream contracts
 
@@ -561,12 +561,11 @@ it cannot be used to market untrusted-network or sensitive-data readiness.
   shares the private construction guard.
   Complete-request syscall/startup delivery, trusted manager object resolution,
   slot/handle publication with stream grants, coordinator integration with the
-  persistent pool/lifecycle hooks and
-  Ring 3 proofs remain open. The active launch paths still use the bounded stored
-  adapter; this item stays unchecked. Full-gate execution is **Blocked: host
-  timing/capacity**; the starting-commit control also hits the unchanged VM
-  deadline. The linked execution record retains all failed attempts and passing
-  targeted gates.
+  persistent pool/lifecycle hooks and Ring 3 proofs remain open. The active
+  launch paths still use the bounded stored adapter; this item stays unchecked.
+  The [merged-source full suite](docs/VERIFICATION.md#october-19-acadae-merged-acceptance-and-roadmap-audit)
+  passes on clean `7126668`, including the physical rollback probe. Earlier
+  branch deadline failures remain historical evidence, not a current gate blocker.
 - [x] Add owned userspace heap/mapping growth and bounded accounting; publish an ABI/image compatibility policy and deterministic unsupported-version errors.
   **Implemented, local evidence:** [owned heap](docs/USER_HEAP.md) adds map/unmap
   calls, a 32-page per-process ledger under the existing 64-frame owner quota,
@@ -575,19 +574,19 @@ it cannot be used to market untrusted-network or sensitive-data readiness.
   and double unmap, zeroed reuse and Ring 3 exit cleanup pass on `6dc52d6`.
   Compatibility is experimental and exact-version; boot/SDK ELF still has no
   trusted version note. General storage launch and sustained pressure remain open.
-- [ ] Add bounded streams with partial I/O, readiness, EOF, broken-peer errors, cancellation and close. Keep structured message/handle transfer separate where useful.
-  **Blocked: reference-host CPU availability for the unchanged full-suite wall-clock gates.**
+- [x] Add bounded streams with partial I/O, readiness, EOF, broken-peer errors, cancellation and close. Keep structured message/handle transfer separate where useful.
+  **Implemented, local evidence:**
   The [stream acceptance matrix](docs/STREAMS.md#acceptance-checklist-and-retained-evidence)
   maps every criterion to host regressions and the required `USER_STREAMS_READY`
   Ring 3 proof. ABI 19 optional calls 56–61 expose bounded creation, copy-atomic
   partial I/O, scheduler readiness, typed exclusive grants and cancellation;
   process exit/fault/kill and supervised cleanup revoke ends before registry
   clearing. Exhaustion, invalid buffers/authority, close while parked and stale
-  reuse have retained tests and exact resource baselines. The linked contract
-  records committed-source attempts and a clean original-baseline control that
-  also missed the serial deadline; no full-suite pass is claimed. Spawn stdio
-  integration and shell pipeline/prompt-return workflows remain separate C1/C3
-  criteria.
+  reuse have retained tests and exact resource baselines. The complete
+  [merged-source suite and criterion audit](docs/VERIFICATION.md#october-19-acadae-merged-acceptance-and-roadmap-audit)
+  pass on clean `7126668`, including the real Ring 3 stream fixture. Structured
+  endpoint messages remain separate. Spawn stdio integration and shell
+  pipeline/prompt-return workflows remain separate C1/C3 criteria.
 - [ ] Launch at least three independently built useful programs from storage. Test invalid ELF/ABI, every construction failure, stale/wrong-rights handles and cleanup of all intermediate resources.
   **Partial, local evidence:** [storage-installed SDK utilities](docs/STORED_PROGRAMS.md)
   provide independently exported/offline-built `head`, `wc` and `hex`, installed
@@ -626,18 +625,17 @@ choices, not prerequisites for GenOS's own launch/stream model.
   The serial decoder, Ring 3 editor and plain command classifier are separate production modules; keyboard delivery checks the console owner. Host tests and [ten committed-source QEMU editing cases](docs/VERIFICATION.md#september-23-terminal-input-gate) cover the named controls, bounded paste and failure cases. This remains a limited ASCII shell, not full job control or POSIX syntax.
 - [x] Add `cd`, `pwd`, relative paths, quoting/escaping, general named launch and exit-status reporting. Enforce directory confinement below the shell; text normalization is not authority.
   **Implemented, local evidence:** the [C2 acceptance checklist](docs/TERMINAL.md#c2-command-execution-acceptance-checklist)
-  maps every criterion to host tests and clean `cf141aa` debug/release transcripts
-  plus allocation-failure/cleanup evidence. Kernel-owned root/cwd and validated
-  directory capabilities enforce traversal independently of quoting. Arbitrary
+  maps every criterion to host tests and fresh clean `7126668` debug/release
+  transcripts plus allocation-failure/cleanup evidence. Kernel-owned root/cwd
+  and validated directory capabilities enforce traversal independently of quoting. Arbitrary
   immutable installed APP names support `NAME PATH` and `run NAME PATH`, one
   path argument, built-in precedence and child statuses; an unlisted installed
   name exercises launch, rejection, exhaustion, reaping and exact frame recovery.
   Mutable-storage ELF loading and executable search paths remain broader
   [application-platform work](docs/STORED_PROGRAMS.md), not claimed here.
-  The full suite was attempted on the clean commit; inherited 30-second VM
-  startup deadlines prevented aggregate completion. The checklist retains the
-  failures, passing narrow gates and starting-commit control; no full-suite or
-  remote-check pass is claimed for this revision.
+  The complete [merged-source suite and skeptical audit](docs/VERIFICATION.md#october-19-acadae-merged-acceptance-and-roadmap-audit)
+  pass with retained local manifests and transcripts. Earlier deadline failures
+  remain recorded; no remote-check pass is claimed.
 - [x] Define encoding, filename comparison and safe display of control bytes. Data display must not inject terminal controls, alter pending input or execute commands; prompt ownership must remain clear after background output. A limited initial encoding profile must be documented.
   [TERMINAL.md](docs/TERMINAL.md) defines printable ASCII and case-insensitive ASCII filenames. Console admission and the final serial data sink replace controls/non-ASCII; a committed-source [interleaving fixture](tools/test_terminal_interleave.py) proves an ESC/CR background payload cannot clear the screen or submit a partly typed command, and that the prompt is redrawn before Enter.
 - [ ] Build copy, atomic move/rename, text viewing/editing and diagnostics around real storage/stream interfaces. Add `ping`/DNS tools when a reviewed network interface exists; the ABI's existing test `ping` is not ICMP.

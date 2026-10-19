@@ -6,6 +6,11 @@ and an unpublished construction transaction. It uses the production
 kernel library component; the running process manager and ABI 19 do not call it.
 C1 remains unchecked. There is no new syscall or application startup layout.
 
+The [merged-source full suite](VERIFICATION.md#october-19-acadae-merged-acceptance-and-roadmap-audit)
+passes on clean `7126668`, including the real physical rollback probe. This
+supersedes the historical branch full-gate blocker below; the complete-request
+runtime integration gaps remain open.
+
 A request names an executable handle, up to eight argument byte strings, an
 optional environment of up to eight `KEY=VALUE` byte strings, a working-directory
 handle, three stream endpoints and a budget. Arguments can be empty or contain

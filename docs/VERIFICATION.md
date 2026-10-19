@@ -2410,3 +2410,87 @@ source identities and hashes; its SHA-256 is
 `e633c781b210b92ea9f1079efd25c27bbcd8f53ef63c365640996bd740b3cbe3`.
 `SHA256SUMS` also covers the retained control and failure artifacts. This
 documentation commit changes no executable source from the tested commit.
+
+## October 19 AC/AD/AE merged acceptance and roadmap audit
+
+The complete `cargo xtask test` passed (exit 0) on clean merged source
+`71266684eebee1b0634405c892e9f05e4e920f04`, containing AC-close-c1-spawn,
+AD-close-c1-streams and AE-close-c2-cd. No executable source, test, assertion,
+marker, deadline or observation window was changed during qualification.
+The run passed 605 host Rust tests, 16 protection-harness regressions, all ten
+validation/storage/network/SDK/memory boots, all 52 exact-address protection
+probes across four CPU feature profiles, and normal debug/release and recovery
+boots. The validation and normal manifests match `genos-q35-tcg-v4`; protection
+manifests identify their explicit CPU feature variants. All 65 manifests report
+passed and the same clean source commit.
+
+Two earlier full attempts failed unchanged timing gates: serial-input at
+30,000 ms and deep serial at 60,000 ms. Two isolated merged-source serial
+attempts also failed. A clean isolated pre-batch `22fcdc1` serial control failed
+the same 30,000 ms deadline even earlier in boot. On unchanged merged source,
+storage-create readiness varied from 23,769 to 55,804 ms; the successful full
+run's serial-input lane completed in 21,228 ms. Host load averages during the
+investigation were roughly 14–26. These observations support variable host
+contention rather than a demonstrated semantic merge defect; they are not a
+controlled performance comparison. Review of the shared construction, registry
+and cleanup paths found no concrete merge bug. The third full attempt passed
+without changing source or scheduling policy. Failed attempts remain failed in
+their retained manifests.
+
+### Retained merged-source evidence
+
+`build/batch-ac-ad-ae-qualification/evidence-index.json` records paths and
+SHA-256 hashes for the complete passing run, earlier failures, fresh narrow
+normal passes and baseline control. It indexes ten passing validation manifests,
+52 passing protection manifests and three passing normal/recovery manifests.
+The baseline checkout and its 335.5 MiB of rebuildable output were removed;
+its command log and failure artifacts remain in this qualification directory.
+No build artifact is committed.
+
+| Proof | Retained artifact |
+| --- | --- |
+| Complete passing command output | `build/batch-ac-ad-ae-qualification/full-test-3.log` |
+| Earlier full failure output | `build/batch-ac-ad-ae-qualification/full-test-2.log` |
+| Clean pre-batch serial control | `build/batch-ac-ad-ae-qualification/base-control/1792413360294945000/serial-input/` |
+| Full validation, including directory-manager and stream fixtures | `build/validation-evidence/1792413891328845000/serial/` |
+| Serial-input round trip | `build/validation-evidence/1792413931461603000/serial-input/` |
+| Physical spawn rollback, stream lifecycle and allocation cutoffs | `build/validation-evidence/1792414109889027000/serial-memory/` |
+| Normal debug command transcript | `build/normal-evidence/1792414587044875000/normal-debug/` |
+| Normal release command transcript | `build/normal-evidence/1792414649221269000/release/` |
+| Recovery transcript | `build/normal-evidence/1792414710836198000/recovery/` |
+
+The passing full-output SHA-256 is
+`ad6bc7497a4ab8baa93f7c3b0419aab956fd37f175d8e0e1e1867458c7ed365e`;
+the index SHA-256 is
+`01df9102866c28db7678c8a7b64fb4a3d52a3c8621c69c369a95f104548da2a6`.
+
+### Skeptical roadmap closure audit
+
+Diffing `ROADMAP.md` against pre-batch
+`22fcdc194864def7b4dcd57d16292b16de24b6ed` initially identifies exactly one
+new checked item: C2 command execution. Its historical branch artifact paths
+were absent locally, so this audit uses fresh passing evidence above. Every
+criterion has retained production-facing tests; C2 stays checked. The stream
+item's historical aggregate-gate blocker is now resolved. Its separately audited
+criteria below justify checking it as part of this qualification. No item needs
+reverting to Partial. These are bounded local proofs, not remote or physical
+hardware qualification.
+
+| Roadmap criterion | Actual retained test and passing execution |
+| --- | --- |
+| C2 `cd`, `pwd`, relative paths | `userspace/shell/src/parser.rs` directory-command tests; `kernel/src/path_policy.rs` real-VFS traversal tests; `run_directory_scope_probe` in `kernel/src/userspace.rs` checks directory-handle adoption, failed cwd changes, copy-out, inheritance and stale authority. Full validation passes; both normal transcripts exercise relative file operations and session cwd reset. |
+| C2 quoting and escaping | Parser tests decode adjacent quoted fragments/empty words and reject unterminated quotes/trailing escapes and exceeded bounds. Both normal transcripts visibly verify quoted/escaped writes, read-back and nonmutation after rejected input. |
+| C2 general named launch | `tools/xtask/src/programs.rs` installs `C2-NAMED.APP`, absent from shell verbs. Both `normal_boot.rs` transcripts launch that mixed-case quoted name with a relative argument; explicit `run NAME PATH`, built-in precedence, invalid name/ELF/ABI, repeated failed construction, job exhaustion and subsequent successful launch are asserted. Lookup is over arbitrary immutable installed names; search paths, multiple arguments and mutable ELF loading remain outside this closure. |
+| C2 exit-status reporting | Both normal transcripts require `wait` statuses 0, 2 and 137 and reject live/reaped jobs. The full memory gate also passes `stored_program_probe.rs` stale-control and failed-reap-copyout tests. `ps` renders terminated statuses; no shell status variable is claimed. |
+| C2 confinement below the shell; normalization is not authority | `path_policy.rs` tests a narrower `/USER` root, prefix confusion and traversal-before-normalization. Parser tests preserve quoted parent components for kernel checks. The real-manager directory probe rejects forged/stale/wrong-kind/wrong-rights handles; both normal transcripts reject root/intermediate escapes with unchanged cwd/content. The transcript harness requires exact final frame recovery. |
+| C1 bounded streams and partial I/O | `stream.rs` tests admission/rollback/exhaustion, exact wrapped bytes and transfers larger than the buffer. Actual Ring 3 assertions in `stream_probe.S` require a 40-byte write to return 32, backpressure and 7/25-byte reads, plus copy-failure atomicity. Full validation and memory gates require the exact successful stream marker. |
+| C1 stream readiness | `waits_are_exact_one_shot_cancelable_and_recheck_readiness` tests token semantics; `stream_probe.rs::lifecycle` first requires real parked Ring 3 callers, then verifies data/space and terminal wakes. Both gates pass. |
+| C1 stream EOF and broken-peer errors | `writer_death_drains_bytes_before_eof_and_wakes_empty_reader` asserts queued-byte draining; `reader_death_wakes_full_writer_with_broken_peer_and_reclaims` asserts the opposite terminal case. Ring 3 checks EOF readiness/read-zero and the distinct broken-peer write error; exit/fault/kill scenarios verify both terminal wake directions. |
+| C1 stream cancellation and close | Real syscall 60 cancels a parked waiter and rejects replay; the assembly asserts the canceled result. Host tests enforce exact one-shot cancellation and stale-token denial. Actual close/reuse, close while parked, exhausted-pool readmission and stale-handle checks pass, with exact frame/process/stream baselines after each lifecycle scenario. |
+| C1 structured message/handle transfer stays separate | `endpoint.rs` retains the structured message protocol and host tests. `stream.rs` transports raw bounded bytes; explicit grants use a separate syscall and typed registry authority. Transfer tests assert donor revocation and byte preservation, rather than interpreting payloads as capabilities. |
+
+Native capability-explicit spawn remains unchecked: physical rollback now has
+passing merged evidence, but complete-request syscall/startup delivery, trusted
+manager registration, slot/handle publication with stdio grants and coordinator
+lifecycle integration still lack the required end-to-end implementation/proofs.
+This documentation commit changes no executable source from the passing commit.

@@ -1,8 +1,9 @@
 # Bounded byte streams (C1)
 
-**Blocked: reference-host CPU availability for the unchanged full-suite
-wall-clock gates.** The stream proofs pass; the required complete suite has
-not completed. See the execution record below.
+**Implemented, local reference-VM evidence.** The complete merged-source
+`cargo xtask test` passes on clean `7126668`, including the real Ring 3 stream
+proofs. The [merged acceptance and criterion audit](VERIFICATION.md#october-19-acadae-merged-acceptance-and-roadmap-audit)
+retains current artifacts and supersedes the historical full-suite blocker below.
 
 The stream item covers bounded byte transport, partial I/O, readiness, EOF,
 broken-peer errors, cancellation and close. Structured endpoint messages remain
@@ -34,8 +35,8 @@ scheduler or Ring 3 behavior.
 | [x] Keep structured message/handle transfer separate | `endpoint.rs` retains its message protocol; `stream.rs` carries bytes only. Explicit exclusive grant is a distinct syscall, never payload parsing. Move tests preserve bytes and revoke the donor; runtime grant/cancel deny stale/foreign/wrong-rights authority. |
 
 The execution record below identifies the tested source/profile and the
-remaining full-suite dependency. A checked proof row does not claim that the
-full-suite gate passed.
+historical full-suite dependency. The later merged acceptance record establishes
+the full-suite pass; a checked proof row alone does not establish it.
 
 ## Application interface and budgets
 
@@ -135,7 +136,7 @@ Network socket streams remain separate and do not acquire TCP guarantees here.
 Rollback selects the complete previous kernel/runtime/app bundle and restarts
 processes; no live handle or stream state migrates, and no disk format changes.
 
-## October 19 execution record and close-out blocker
+## October 19 historical branch execution record and close-out blocker
 
 The final executable source is clean commit
 `825fe18f5c226368e0db6faa65c9aa7b6e08d78c`. Its reference-VM manifests match

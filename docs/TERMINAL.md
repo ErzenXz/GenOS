@@ -250,7 +250,18 @@ caller-selected budgets. This checklist does not close that gate or all of C2.
 The direct-name syntax changes no ABI or storage format. Rebuilding the previous
 shell restores explicit `run NAME PATH` behavior; stored images need no migration.
 
-### October 19 close-out evidence
+### October 19 merged-source acceptance
+
+The [merged-source full suite and skeptical criterion audit](VERIFICATION.md#october-19-acadae-merged-acceptance-and-roadmap-audit)
+pass on clean `7126668`. Current retained normal debug/release transcripts are
+`build/normal-evidence/1792414587044875000/normal-debug/` and
+`build/normal-evidence/1792414649221269000/release/`; the full memory proof is
+`build/validation-evidence/1792414109889027000/serial-memory/`.
+Every checklist criterion above has passing retained tests. The older branch
+index and cited normal transcripts are absent in this checkout; paths below
+are historical reports. The merged record supplies fresh local evidence.
+
+### October 19 historical branch close-out report
 
 Clean committed implementation `cf141aaa85a6e63bbef568c1f8605f594188dcbd`
 passed `cargo xtask test-release` (both normal debug and release images),
