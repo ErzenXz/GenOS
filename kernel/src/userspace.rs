@@ -8074,8 +8074,8 @@ mod stored_program_probe;
 #[cfg(feature = "validation-boot")]
 pub use stored_program_probe::run as run_stored_program_probe;
 
-#[cfg(feature = "validation-boot")]
+#[cfg(feature = "memory-test-faults")]
 #[path = "native_spawn_probe.rs"]
 mod native_spawn_probe;
-#[cfg(feature = "validation-boot")]
+#[cfg(feature = "memory-test-faults")]
 pub use native_spawn_probe::run as run_native_spawn_probe;

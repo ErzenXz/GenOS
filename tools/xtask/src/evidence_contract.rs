@@ -76,7 +76,6 @@ pub const FULL: &[&str] = &[
     "USER_PROCESS_REAPED",
     "USER_STORED_PROGRAM_LAUNCHED",
     "STORED_PROGRAM_CLEANUP_READY images=3 invalid=denied stale=denied rights=denied full=denied canceled=denied frames_unchanged=true",
-    "NATIVE_SPAWN_PHYSICAL_READY cycles=32 rejected=4 restored=true frames_unchanged=true",
     "USER_ROLLBACK_FULL_TABLE_OK",
     "USER_ROLLBACK_LAUNCH_REFUSED_OK",
     "USER_ROLLBACK_COPYOUT_OK",
@@ -912,9 +911,6 @@ mod tests {
             "NATIVE_SPAWN_PHYSICAL_READY cycles=32 rejected=4 restored=true frames_unchanged=true",
         ];
         let log = VALIDATION.replace(
-            "NATIVE_SPAWN_PHYSICAL_READY cycles=32 rejected=4 restored=true frames_unchanged=true\n",
-            "",
-        ).replace(
             "USERMODE_READY\n",
             &format!("{}\nUSERMODE_READY\n", markers.join("\n")),
         );

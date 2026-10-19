@@ -150,7 +150,7 @@ ownership. This is an internal refactor of the existing adapter, not a change
 to call 55 or its inherited directory/console behavior.
 
 `kernel/src/native_spawn_probe.rs` uses this same guard and real mapper as the
-coordinator backend in validation images. It loads the installed `wc` ELF from
+coordinator backend in memory-validation images. It loads the installed `wc` ELF from
 the boot storage container, supplies private trusted executable/directory
 metadata and real stream/handle tables, and checks:
 
@@ -167,9 +167,9 @@ The probe publishes only a coordinator bundle; it never enters Ring 3, installs
 a process slot, grants a task or calls the scheduler. Its temporary private
 registries do not prove manager object resolution or a persistent stream pool.
 
-The full validation contract requires the exact unique marker
+The memory-validation contract requires the exact unique marker
 `NATIVE_SPAWN_PHYSICAL_READY cycles=32 rejected=4 restored=true frames_unchanged=true`.
-`cargo xtask test-memory` additionally requires
+`cargo xtask test-memory` also requires
 `NATIVE_SPAWN_PHYSICAL_ROLLBACK allocation_points=10 frames_unchanged=true`
 before it. Contract regressions reject omitted, duplicated, forged and reordered
 proofs. Production-image checking rejects either probe marker.
@@ -180,8 +180,21 @@ The development `cargo xtask test-memory` run passed with both physical markers
 in `build/serial-memory.log`; command output is retained in
 `build/c1-spawn-memory.log` and run-specific serial/manifests in
 `build/validation-evidence/`. This was a working-tree run, not a clean-commit
-qualification. The full committed-source gate has not yet run on this change.
-No remote result is claimed.
+qualification.
+
+The first clean-commit full run on `d0f5a32` passed all host suites and the
+fresh-volume/full-validation boots, then exhausted the unchanged 30-second
+serial-input deadline before readiness. Its command output remains in
+`build/c1-spawn-full-test-first.log`, and its failure manifest/serial are in
+`build/validation-evidence/1792411271229554000/serial-input/`. The failure
+reached the generation-stress probe rather than an error/panic marker. This is
+not a successful full gate.
+
+The follow-up runs the new 32-cycle physical probe only under
+`memory-test-faults`, where the complete suite already requires its exact
+markers. It adds no repeated construction workload to ordinary validation
+serial boots; no existing proof, timeout or budget is changed. No remote result
+is claimed.
 
 ## Retained local tests and remaining work
 
