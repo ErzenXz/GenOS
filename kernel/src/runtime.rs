@@ -11,7 +11,6 @@ use kernel::{
 use crate::{network, serial, storage, userspace};
 
 const MAX_RUNTIME_EVENTS: usize = 4;
-const PASSIVE_TCP_PER_PROCESS_BUDGET: usize = 2;
 pub const SHELL_TASK_ID: u32 = 0x100;
 static VFS_ROLLBACK: ScopedCell<VfsSnapshot> = ScopedCell::new(VfsSnapshot::new());
 
@@ -734,38 +733,6 @@ impl RuntimeCoordinator {
             .position(|entry| entry.is_some_and(|handshake| handshake.tuple == tuple))
     }
 
-    fn passive_owner_count(&self, listener: userspace::UserTcpListener) -> usize {
-        let handshake_count = self
-            .tcp_handshakes
-            .iter()
-            .flatten()
-            .filter(|state| {
-                state.listener.owner_slot == listener.owner_slot
-                    && state.listener.owner_instance == listener.owner_instance
-            })
-            .count();
-        let stream_count = self
-            .tcp_streams
-            .iter()
-            .flatten()
-            .filter(|state| {
-                state.stream.map_or_else(
-                    || {
-                        state.listener.is_some_and(|owner| {
-                            owner.owner_slot == listener.owner_slot
-                                && owner.owner_instance == listener.owner_instance
-                        })
-                    },
-                    |owner| {
-                        owner.owner_slot == listener.owner_slot
-                            && owner.owner_instance == listener.owner_instance
-                    },
-                )
-            })
-            .count();
-        handshake_count.saturating_add(stream_count)
-    }
-
     fn stream_index(&self, peer: kernel::socket::TcpServerPeer) -> Option<usize> {
         self.tcp_streams
             .iter()
@@ -790,16 +757,18 @@ impl RuntimeCoordinator {
                     network::reject_tcp_syn(syn);
                     return;
                 };
-                if self.passive_owner_count(listener) >= PASSIVE_TCP_PER_PROCESS_BUDGET {
-                    network::reject_tcp_syn(syn);
-                    serial::trace::println("TCP_PASSIVE_OWNER_BUDGET_REFUSED");
-                    return;
-                }
                 let Some(free) = self.tcp_handshakes.iter().position(Option::is_none) else {
                     network::reject_tcp_syn(syn);
                     return;
                 };
-                if network::start_tcp_passive(syn, tick) {
+                if network::start_tcp_passive(
+                    syn,
+                    kernel::socket::SocketOwner {
+                        slot: listener.owner_slot,
+                        incarnation: listener.owner_instance,
+                    },
+                    tick,
+                ) {
                     self.tcp_handshakes[free] = Some(PassiveHandshakeState {
                         tuple: network::PassiveTcpFailure {
                             target: syn.target,
@@ -824,7 +793,15 @@ impl RuntimeCoordinator {
                     .and_then(|index| self.tcp_handshakes[index].take())
                     .map(|handshake| handshake.listener);
                 if listener.is_some_and(|listener| {
-                    if !network::start_tcp_passive_stream(peer, early, tick) {
+                    if !network::start_tcp_passive_stream(
+                        peer,
+                        early,
+                        kernel::socket::SocketOwner {
+                            slot: listener.owner_slot,
+                            incarnation: listener.owner_instance,
+                        },
+                        tick,
+                    ) {
                         return false;
                     }
                     let Some(free) = self.tcp_streams.iter().position(Option::is_none) else {

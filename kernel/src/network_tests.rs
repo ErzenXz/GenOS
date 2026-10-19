@@ -1,5 +1,16 @@
 use super::*;
 
+const OWNER: SocketOwner = SocketOwner {
+    slot: 0,
+    incarnation: 1,
+};
+fn owner_for_slot(slot: usize) -> SocketOwner {
+    SocketOwner {
+        slot: (slot / PASSIVE_TCP_PER_OWNER_BUDGET) as u8,
+        incarnation: 1,
+    }
+}
+
 fn peer(port: u16) -> TcpServerPeer {
     TcpServerPeer {
         target: u32::from_be_bytes([10, 0, 0, 2]),
@@ -21,7 +32,7 @@ fn stack() -> NetworkStack {
 fn connected() -> (NetworkStack, TcpServerPeer) {
     let mut stack = stack();
     let peer = peer(40000);
-    assert!(stack.start_tcp_passive_stream(peer, EarlyStreamData::empty(), 0));
+    assert!(stack.start_tcp_passive_stream(peer, EarlyStreamData::empty(), OWNER, 0));
     (stack, peer)
 }
 
@@ -204,7 +215,7 @@ fn slow_reader_does_not_stop_outbound_retransmissions() {
 fn cancellation_and_reset_leave_sibling_stream_usable() {
     let (mut stack, first) = connected();
     let second = peer(40001);
-    assert!(stack.start_tcp_passive_stream(second, EarlyStreamData::empty(), 0));
+    assert!(stack.start_tcp_passive_stream(second, EarlyStreamData::empty(), OWNER, 0));
     assert!(stack.start_tcp_passive_stream_send(first, b"cancel", 1));
     stack.cancel_tcp_passive_stream(first);
     assert_eq!(last_tcp(&stack).flags, 0x14);
@@ -240,7 +251,7 @@ fn sequence_wrap_preserves_order_and_exact_send_completion() {
     let mut peer = peer(40000);
     peer.remote_sequence = u32::MAX - 2;
     peer.local_sequence = u32::MAX - 1;
-    assert!(stack.start_tcp_passive_stream(peer, EarlyStreamData::empty(), 0));
+    assert!(stack.start_tcp_passive_stream(peer, EarlyStreamData::empty(), OWNER, 0));
     packet(
         &mut stack,
         peer,
@@ -305,12 +316,23 @@ fn stream_capacity_exhaustion_is_bounded_and_reusable() {
         assert!(stack.start_tcp_passive_stream(
             peer(40000 + offset as u16),
             EarlyStreamData::empty(),
+            owner_for_slot(offset),
             0
         ));
     }
-    assert!(!stack.start_tcp_passive_stream(peer(50000), EarlyStreamData::empty(), 0));
+    assert!(!stack.start_tcp_passive_stream(
+        peer(50000),
+        EarlyStreamData::empty(),
+        SocketOwner { slot: 9, ..OWNER },
+        0
+    ));
     stack.cancel_tcp_passive_stream(peer(40002));
-    assert!(stack.start_tcp_passive_stream(peer(50000), EarlyStreamData::empty(), 1));
+    assert!(stack.start_tcp_passive_stream(
+        peer(50000),
+        EarlyStreamData::empty(),
+        owner_for_slot(2),
+        1
+    ));
 }
 
 #[test]
@@ -356,7 +378,7 @@ fn partial_ack_retransmits_only_suffix_across_wrap_and_wire_faults() {
         let mut stack = stack();
         let mut peer = peer(40000);
         peer.local_sequence = initial;
-        assert!(stack.start_tcp_passive_stream(peer, EarlyStreamData::empty(), 0));
+        assert!(stack.start_tcp_passive_stream(peer, EarlyStreamData::empty(), OWNER, 0));
         assert!(stack.start_tcp_passive_stream_send(peer, b"abcdef", 1));
         packet(
             &mut stack,
@@ -466,7 +488,7 @@ fn partial_ack_cannot_ack_unsent_bytes_or_postpone_with_duplicates() {
 fn partial_ack_preserves_retry_budget_and_cleans_up() {
     let (mut stack, first) = connected();
     let second = peer(40001);
-    assert!(stack.start_tcp_passive_stream(second, EarlyStreamData::empty(), 0));
+    assert!(stack.start_tcp_passive_stream(second, EarlyStreamData::empty(), OWNER, 0));
     assert!(stack.start_tcp_passive_stream_send(first, b"abcdef", 1));
     for attempt in 1..RETRIES {
         let deadline = op(&stack).deadline;
@@ -492,7 +514,7 @@ fn partial_ack_preserves_retry_budget_and_cleans_up() {
     );
     assert!(stack.stream_slot(first).is_none());
     assert!(stack.stream_slot(second).is_some());
-    assert!(stack.start_tcp_passive_stream(first, EarlyStreamData::empty(), deadline + 1));
+    assert!(stack.start_tcp_passive_stream(first, EarlyStreamData::empty(), OWNER, deadline + 1));
     let index = stack.stream_slot(first).unwrap();
     let reused = stack.passive_streams[index].unwrap();
     assert_eq!(reused.send_len, 0);
@@ -528,13 +550,22 @@ fn partial_ack_cancellation_and_transmit_failure_release_slots() {
             assert!(stack.start_tcp_passive_stream(
                 self::peer(41000 + offset as u16),
                 EarlyStreamData::empty(),
+                owner_for_slot(offset),
                 4
             ));
         }
-        assert!(!stack.start_tcp_passive_stream(self::peer(50000), EarlyStreamData::empty(), 4));
+        assert!(!stack.start_tcp_passive_stream(
+            self::peer(50000),
+            EarlyStreamData::empty(),
+            SocketOwner { slot: 9, ..OWNER },
+            4
+        ));
         for offset in 0..PASSIVE_TCP_STREAM_SLOTS {
             stack.cancel_tcp_passive_stream(self::peer(41000 + offset as u16));
         }
         assert!(stack.passive_streams.iter().all(Option::is_none));
     }
 }
+
+#[path = "network_fairness_tests.rs"]
+mod fairness;

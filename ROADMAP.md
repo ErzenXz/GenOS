@@ -475,7 +475,20 @@ references, not an automatic filesystem selection. See [storage/platform researc
   complete close/TIME-WAIT and RFC RTT/congestion behavior remain open. See the
   [profile evidence and replay commands](docs/TCP_REQUIREMENTS.md).
 - [ ] **N1.3:** prove fairness across different process owners, not only clients of one listener; stalled/malicious peers must stay inside per-owner memory, work, retry and lifetime budgets.
+  **Partial, local host evidence:** transport admission now enforces the combined
+  two-handshake/stream ceiling by exact process slot/incarnation. Two-owner wire
+  and socket-queue scripts exercise saturated application/receive storage,
+  round-robin service, retry/idle expiry, reset, exhaustion, rollback and reuse.
+  Duplicate SYNs cannot add transmissions or extend scheduled retries. Live
+  multi-process Ring 3 evidence, ingress scheduling under floods and active-client
+  fairness during continuous passive service remain open.
 - [ ] **N1.4:** use scripted wire/application/timing cases, packet capture and retained failure seeds. Include loss, delay, corruption, duplicate ACK/data, slow readers, peer death and exhaustion.
+  **Partial, local host evidence:** retained seeds `0x5413_0001`/`0x5413_0002`
+  combine wire packets, application backpressure and explicit scheduler ticks;
+  optional Ethernet PCAPs include a reproduced pre-fix duplicate-SYN failure.
+  These supplement the earlier partial-ACK scripts; broad generated schedules,
+  on-device multi-owner captures and longer mixed-pressure campaigns remain open.
+  See [replay commands and evidence](docs/TCP_REQUIREMENTS.md#cross-owner-budget-scripts-n13n14).
 - [ ] **N1.5:** establish throughput/latency/CPU/memory/queue baselines before multiqueue, offloads, larger windows or alternative congestion algorithms become defaults.
 
 Network methods and specification revisions: [network/hardware research](docs/research/2026-09-network-hardware.md).

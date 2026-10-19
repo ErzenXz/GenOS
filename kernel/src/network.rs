@@ -5,7 +5,7 @@ use kernel::{
     dhcp::{parse as parse_dhcp, DhcpConfig},
     ipv6,
     net::{self, parse_ipv4_frame, parse_tcp, parse_udp},
-    socket::TcpServerPeer,
+    socket::{SocketOwner, TcpServerPeer},
 };
 
 use crate::{
@@ -38,6 +38,7 @@ const PASSIVE_TCP_MAX_CWND: usize = PASSIVE_TCP_MSS * 8;
 const PASSIVE_TCP_REORDER_SLOTS: usize = 1;
 const PASSIVE_TCP_RECEIVE_CAPACITY: usize =
     PASSIVE_TCP_STREAM_BUFFER_CAPACITY * (1 + PASSIVE_TCP_REORDER_SLOTS);
+const PASSIVE_TCP_PER_OWNER_BUDGET: usize = 2;
 pub const PASSIVE_TCP_HANDSHAKE_SLOTS: usize = 4;
 pub const PASSIVE_TCP_STREAM_SLOTS: usize = 4;
 
@@ -120,6 +121,7 @@ pub struct PassiveTcpSyn {
 
 #[derive(Clone, Copy)]
 struct PassiveTcpOperation {
+    owner: SocketOwner,
     target: [u8; 4],
     remote_port: u16,
     local_port: u16,
@@ -185,6 +187,7 @@ struct PassiveSegment {
 
 #[derive(Clone, Copy)]
 struct PassiveTcpStreamOperation {
+    owner: SocketOwner,
     peer: TcpServerPeer,
     remote_sequence: u32,
     local_sequence: u32,
@@ -1268,12 +1271,9 @@ impl NetworkStack {
             && segment.sequence == operation.remote_sequence
             && segment.len == 0
         {
-            if self.send_passive_syn_ack(operation).is_none() {
-                operation.failed = true;
-            } else {
-                operation.deadline = tick.saturating_add(PASSIVE_TCP_RETRY_TICKS);
-            }
-            self.passive_tcp[index] = Some(operation);
+            // Duplicate SYNs share the scheduled SYN-ACK retransmission.
+            // They cannot spend extra device work or extend this reservation's
+            // deadline without consuming the bounded retry budget.
             return;
         }
         // The final handshake acknowledgment, optionally carrying the peer's
@@ -1388,7 +1388,25 @@ impl NetworkStack {
         }
     }
 
-    fn start_tcp_passive(&mut self, syn: PassiveTcpSyn, tick: u64) -> bool {
+    fn passive_owner_count(&self, owner: SocketOwner) -> usize {
+        self.passive_tcp
+            .iter()
+            .flatten()
+            .filter(|op| op.owner == owner)
+            .count()
+            + self
+                .passive_streams
+                .iter()
+                .flatten()
+                .filter(|op| op.owner == owner)
+                .count()
+    }
+
+    fn start_tcp_passive(&mut self, syn: PassiveTcpSyn, owner: SocketOwner, tick: u64) -> bool {
+        if self.passive_owner_count(owner) >= PASSIVE_TCP_PER_OWNER_BUDGET {
+            serial::trace::println("TCP_PASSIVE_OWNER_BUDGET_REFUSED");
+            return false;
+        }
         if !self.available
             || self.async_udp.is_some()
             || self.async_tcp.is_some()
@@ -1412,6 +1430,7 @@ impl NetworkStack {
             return false;
         };
         let operation = PassiveTcpOperation {
+            owner,
             target,
             remote_port: syn.remote_port,
             local_port: syn.local_port,
@@ -1486,8 +1505,13 @@ impl NetworkStack {
         &mut self,
         peer: TcpServerPeer,
         early: EarlyStreamData,
+        owner: SocketOwner,
         tick: u64,
     ) -> bool {
+        if self.passive_owner_count(owner) >= PASSIVE_TCP_PER_OWNER_BUDGET {
+            serial::trace::println("TCP_PASSIVE_OWNER_BUDGET_REFUSED");
+            return false;
+        }
         if !self.available
             || self.async_udp.is_some()
             || self.async_tcp.is_some()
@@ -1507,6 +1531,7 @@ impl NetworkStack {
         let mut receive = [0; PASSIVE_TCP_STREAM_BUFFER_CAPACITY];
         receive[..early.len].copy_from_slice(&early.bytes[..early.len]);
         self.passive_streams[index] = Some(PassiveTcpStreamOperation {
+            owner,
             peer,
             remote_sequence: peer
                 .remote_sequence
@@ -2701,8 +2726,8 @@ pub fn poll_tcp_passive(tick: u64) -> PassiveTcpProgress {
     with_network(|stack| stack.poll_tcp_passive(tick))
 }
 
-pub fn start_tcp_passive(syn: PassiveTcpSyn, tick: u64) -> bool {
-    with_network(|stack| stack.start_tcp_passive(syn, tick))
+pub fn start_tcp_passive(syn: PassiveTcpSyn, owner: SocketOwner, tick: u64) -> bool {
+    with_network(|stack| stack.start_tcp_passive(syn, owner, tick))
 }
 
 pub fn reject_tcp_syn(syn: PassiveTcpSyn) {
@@ -2727,8 +2752,13 @@ pub fn tcp_passive_active() -> bool {
     with_network(|stack| stack.passive_tcp.iter().any(Option::is_some))
 }
 
-pub fn start_tcp_passive_stream(peer: TcpServerPeer, early: EarlyStreamData, tick: u64) -> bool {
-    with_network(|stack| stack.start_tcp_passive_stream(peer, early, tick))
+pub fn start_tcp_passive_stream(
+    peer: TcpServerPeer,
+    early: EarlyStreamData,
+    owner: SocketOwner,
+    tick: u64,
+) -> bool {
+    with_network(|stack| stack.start_tcp_passive_stream(peer, early, owner, tick))
 }
 
 pub fn poll_tcp_passive_stream(tick: u64) -> PassiveTcpStreamProgress {

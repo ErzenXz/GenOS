@@ -1,6 +1,6 @@
 # Bounded passive TCP requirement-to-test matrix
 
-N1.1 and N1.2 remain **Partial** under the [roadmap status language](../ROADMAP.md#status-language).
+N1.1 through N1.4 remain **Partial** under the [roadmap status language](../ROADMAP.md#status-language).
 This matrix tracks the declared IPv4 accepted-stream profile in
 [Networking](NETWORKING.md), not every requirement in RFC 9293 Appendix B.
 An exhaustive requirement-ID audit, including active-open and compatibility
@@ -22,8 +22,8 @@ References: [RFC 9293](https://www.rfc-editor.org/rfc/rfc9293.html),
 Sections below identify the source rules; they do not imply that all rules in
 each section are covered. Code owners are functions, not individual developers.
 All test names below are in [network_tests.rs](../kernel/src/network_tests.rs)
-unless identified otherwise. The host wire suite passes locally (20 tests, including four new partial-ACK
-regressions). Clean-tree full-suite evidence is recorded below.
+unless identified otherwise. The current host transport suite passes locally (24 passive TCP tests plus
+three IPv6 tests). Clean-tree full-suite evidence is recorded below.
 
 | Requirement / reference | Code owner in [network.rs](../kernel/src/network.rs) | Positive and negative regression cases | Scope and remaining criteria |
 | --- | --- | --- | --- |
@@ -86,3 +86,59 @@ tests retain their concrete packet bytes, sequence values and scheduler ticks.
 No ABI, storage format, transport slot or buffer budget changes. Rolling back
 the implementing change restores the prior whole-flight-only ACK behavior;
 there is no on-disk migration.
+
+
+## Cross-owner budget scripts (N1.3/N1.4)
+
+The transport now enforces the two-slot ceiling over both handshake and stream
+arrays, keyed by exact process slot/incarnation. `RuntimeCoordinator` supplies
+that identity from the validated listener. This relocates the existing admission
+contract into the state machine under test; it does not add owner identities
+from packet fields or change the socket ABI. See
+[the ownership decision](adr/0018-passive-tcp-owner-budgets.md).
+
+All four tests below are in
+[network_fairness_tests.rs](../kernel/src/network_fairness_tests.rs), compiled
+against the production transport and `SocketSet`. The script drives application
+queue transfers; it does not compile the live coordinator or run Ring 3 processes.
+Distinct owners have distinct listener ports in the application script.
+
+| Local contract / code owner | Retained scripted regression | Bound exercised and remaining scope |
+| --- | --- | --- |
+| Aggregate owner memory admission: `passive_owner_count`, both `start_tcp_passive*` functions | `owner_limits_combine_handshakes_streams_and_distinguish_incarnations`; `handshake_exhaustion_and_establishment_transfer_preserve_owner_budget` | Two reservations total per exact owner across listeners and both arrays; four slots in each global array. Wrong incarnation cannot spend another owner's count. Denial performs no transmit; transmit failure, cancellation, exhaustion and establishment transfer preserve/release counts. Process/capability identity validation still needs live multi-owner evidence. |
+| Duplicate-SYN work/retry/lifetime: `handle_handshake_segment`, `poll_tcp_passive` | `duplicate_syn_flood_cannot_extend_retries_or_block_another_owner`, seed `0x5413_0001` | Two attacker handshakes each receive eight duplicates per tick while another owner completes handshake/send despite a corrupt ACK and duplicate ACK. Each attacker gets exactly three scheduled SYN-ACKs and releases at tick 75; slots can be reused. CPU time and ingress admission under arbitrary floods are not measured. |
+| Slow application / dead peer / fair stream visits: `poll_tcp_passive_stream`, `SocketSet` queues | `slow_readers_cannot_starve_other_owner_retry_exhaustion_or_cleanup`, seed `0x5413_0002` | Four streams across two owners each fill a 128-byte application receive queue and 256-byte transport receive storage. Overflow fails without overwrite. Every unread event is visited within four polls; another owner's lost send exhausts after two retransmits, exact RST releases its sibling, duplicate data cannot extend the stopped readers' tick-202 idle expiry. Queued/in-flight sends, owner cleanup and all four slot reuses are exercised. Useful ongoing traffic may refresh idle expiry; this is not an absolute session-age bound. |
+
+Replay and retain the host log and Ethernet captures from the worktree root:
+
+```sh
+mkdir -p build
+GENOS_TCP_CAPTURE_DIR="$PWD/build" cargo test -p kernel network_transport -- --nocapture > build/tcp-fairness-host.log 2>&1
+```
+
+The capture hook runs on test failure too. Files are
+`build/tcp-fairness-54130001.pcap` and `build/tcp-fairness-54130002.pcap`.
+They contain the script's delivered and transmitted Ethernet frames with synthetic
+one-second timestamps per scheduler tick, not wall-clock latency or NIC captures.
+Packet bytes, sequence numbers, queue actions and ticks are retained in source;
+these seeds identify fixed scripts, not discovered random fuzz inputs.
+
+Local result (2026-10-19): all 27 transport tests and all 67 xtask unit tests pass;
+formatting and diff whitespace checks pass. Restoring only the former duplicate-SYN
+handler in the otherwise owner-aware implementation makes seed `0x5413_0001`
+fail at `duplicate SYN extended lifetime`. That negative-control log is retained
+in `build/tcp-fairness-before-fix.log`, with its PCAP under
+`build/tcp-fairness-before-fix/`. The fixed scripts/log/captures are retained
+under `build/`. Full clean-commit validation is recorded after execution below.
+
+Remaining N1.3/N1.4 criteria include live multi-process scheduling/coordinator
+mapping, owner-aware ingress work scheduling, active-client fairness during
+continuous passive service, on-device multi-owner capture, generated adversarial
+schedules and longer mixed-pressure campaigns. The shared receive pump processes
+bounded frames per call but does not guarantee a packet share per owner. Passive
+sessions can still defer unrelated active UDP/TCP work. These gaps keep both
+roadmap items open.
+
+Rollback restores coordinator-owned counting and the former duplicate-SYN behavior;
+there is no storage or ABI migration. Retain the scripts when changing admission
+or timers so the former lifetime failure remains reproducible.

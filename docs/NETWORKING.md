@@ -174,6 +174,29 @@ bounded profile, deterministic regression seeds and remaining requirements.
 Fast retransmit, selective acknowledgments, multiple outbound flights, arbitrary
 segment merging, complete close/TIME-WAIT and long Internet sessions remain open.
 
+Passive transport slots now retain the exact `SocketOwner` (process slot and
+incarnation) supplied by the coordinator's validated listener. Both handshake and
+stream admission count both arrays against the same two-slot owner ceiling;
+multiple listener ports do not grant extra reservations. Establishment removes
+the handshake reservation before admitting its stream in the same coordinator
+call. Cancellation, timeout, reset and failed construction release that count
+with the slot. The transport owns this check instead of a second coordinator
+ledger; no ABI or buffer/slot capacities change.
+
+A duplicate SYN does not immediately resend SYN-ACK or move its deadline. It
+shares the original scheduled retries: at most three transmissions, with expiry
+at 75 scheduler ticks from admission when polling proceeds each tick. Unread
+receive events rotate across at most four stream poll calls, including timer
+work; stalled queues do not bypass retry/idle cleanup. The two-owner host scripts
+and opt-in Ethernet captures are specified in the
+[TCP matrix](TCP_REQUIREMENTS.md#cross-owner-budget-scripts-n13n14). These tests
+exercise real transport and socket queues, with application transfers driven by
+the script. They do not execute process scheduling or the live coordinator.
+Sustained ingress floods can still consume the shared receive path, and active
+client requests remain deferred while passive service is present. Useful ongoing
+traffic can refresh idle lifetime; no absolute session lifetime is claimed.
+
+
 IPv6 control traffic and one bounded kernel-owned UDP transaction share the
 frame-device path; see [the IPv6 contract](IPV6.md). IPv6 initialization now
 survives DHCP/IPv4 failure, with host frame tests for IPv4-only, IPv6-only and

@@ -2436,9 +2436,16 @@ mod tests {
         assert!(protocol.contains("parse_arp_reply"));
         assert!(protocol.contains("passive_tcp_handshake_requires_exact_bounded_packets"));
         assert!(protocol.contains("malformed_packets_are_rejected_without_indexing_past_bounds"));
-        assert!(runtime.contains("PASSIVE_TCP_PER_PROCESS_BUDGET: usize = 2"));
-        assert!(runtime.contains("passive_owner_count"));
-        assert!(runtime.contains("TCP_PASSIVE_OWNER_BUDGET_REFUSED"));
+        assert!(driver.contains("PASSIVE_TCP_PER_OWNER_BUDGET: usize = 2"));
+        assert_eq!(
+            driver
+                .matches("self.passive_owner_count(owner) >= PASSIVE_TCP_PER_OWNER_BUDGET")
+                .count(),
+            2
+        );
+        assert!(driver.contains("TCP_PASSIVE_OWNER_BUDGET_REFUSED"));
+        assert!(runtime.contains("slot: listener.owner_slot"));
+        assert!(runtime.contains("incarnation: listener.owner_instance"));
         assert!(userspace.contains("SOCKET_WAIT_WAKE_BUDGET: usize = 2"));
         let cpu_local = include_str!("../../../kernel/src/cpu_local.rs");
         assert!(userspace.contains("schedule: CpuScheduler<MAX_ASYNC_PROCESSES>"));
