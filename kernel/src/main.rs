@@ -96,6 +96,12 @@ extern "sysv64" fn kernel_main(boot_info: &'static BootInfo) -> ! {
     // Enable interrupts before DHCP so the boot networking proof exercises the
     // same completion path as the runtime instead of silently polling.
     interrupts::enable();
+    let mut entropy_probe = zeroize::Zeroizing::new([0; 32]);
+    serial::println(if kernel::entropy::fill(&mut *entropy_probe).is_ok() {
+        "ENTROPY_READY source=cpu csprng=chacha20"
+    } else {
+        "ENTROPY_UNAVAILABLE secrets=unsupported"
+    });
     network::init();
     let initrd = ramfs::RamFs::from_initrd(boot_info.initrd.base, boot_info.initrd.size);
     let Some(init_program) = initrd.find("INIT.ELF") else {

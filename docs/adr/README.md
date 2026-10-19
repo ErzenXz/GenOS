@@ -57,5 +57,6 @@ Do not silently rewrite an accepted ADR to make history appear cleaner. Small co
 | 0015 | [Monotonic logical clock](0015-monotonic-logical-clock.md) | Proposed |
 
 | 0016 | [Bounded kernel-buffer use grants](0016-bounded-buffer-use-grants.md) | Accepted for the bounded kernel-buffer interface |
+| 0017 | [CPU-seeded entropy](0017-cpu-seeded-entropy.md) | Proposed |
 
 Add accepted ADRs to this index in the same pull request.

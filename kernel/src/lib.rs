@@ -15,6 +15,7 @@ pub mod diagnostic_counter;
 pub mod display;
 pub mod elf;
 pub mod endpoint;
+pub mod entropy;
 pub mod exception;
 pub mod execution_state;
 pub mod file_snapshot;

@@ -218,9 +218,15 @@ Wi-Fi or audio platform. Existing legacy devices remain explicit development/rec
 paths; one VirtIO NIC does not make the whole VM modern-only.
 
 User/service identity, filesystem ownership/permissions beyond the current coarse
-policy, attenuated delegation, CSPRNG, reviewed trust/time/TLS, signed package/update
+policy, attenuated delegation, reviewed trust/time/TLS, signed package/update
 activation, key rotation and security maintenance are future gates. A compromised
 process must not gain unrelated resources merely through a global pathname or PID.
+The [bounded threat model and authority audit](SECURITY.md) now record current
+ambient file/socket/endpoint authority and a deferred socket request-binding fix.
+CPU-seeded ChaCha20 entropy exists with fallible seed/reseed and health checks;
+the reference CPU has no random instruction source. Consumer migration, physical
+source qualification and independent integration review remain open. This does
+not establish sensitive-data readiness.
 
 A compositor, GPU platform, graphical applications and accessibility/UI qualification
 remain deferred. They do not gate a console-only product, but graphics may not bypass
