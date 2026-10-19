@@ -155,3 +155,74 @@ and their fixture call sites together. No disk migration is involved. Physical p
 [TLB_RETIREMENT.md](TLB_RETIREMENT.md). The kernel rejects extra firmware aliases,
 freezes bootstrap topology, and denies later user aliases/reprotection. CPU
 qualification results remain separate from these implementation contracts.
+
+## F3.1/F3.2 acceptance checklist and retained evidence
+
+This checklist expands the complete current F3.1/F3.2 roadmap text, including its
+remaining-work paragraphs. **Partial, local evidence:** neither item is closed.
+An unchecked software criterion needs implementation, not external permission;
+it is not labeled Blocked. The supported profile admits one BSP. Future SMP
+shootdowns are specified separately and do not run on this profile.
+
+The source tests below are retained in git. Fresh command logs and hashed result
+manifests for this close-out slice are retained in `build/f3-close-evidence/`.
+The tracked [result summary](F3_CLOSE_OUT_EVIDENCE.json) records the exact tested
+source and both successful and failed commands; it does not claim a full-suite pass.
+Earlier branch logs cited in VERIFICATION.md are historical; they were not
+present in this fresh worktree and are not treated as fresh execution evidence.
+
+### F3.1 — Owner identity, sharing and pinned buffers
+
+| Criterion | Status and retained evidence |
+| --- | --- |
+| Grants carry enforceable owner identity. | [x] `frame_grant::tests::owner_kind_slot_and_address_forgery_cannot_release` rejects foreign owners before the physical callback; `mapping_pins_deny_release_and_aliases_until_exact_retirement` checks foreign mapping/retirement. `paging::run_ownership_probe` exercises the real adapter. |
+| Grants carry allocation identity; stale reuse cannot regain authority. | [x] `reuse_rejects_stale_grant_before_memory_access`, `identity_counters_never_wrap` and `device_pin_is_exclusive_and_stale_pin_cannot_retire_repin` cover slot/address/use reuse and nonwrapping generations. Real-memory ownership and buffer probes poison reused pages and reject old tokens. |
+| A physical address alone cannot authorize release. | [x] Two retained `Grant` compile-fail examples reject field construction and passing an integer to `Ledger::release`. `buffer_uses_reject_foreign_owner_kind_and_mapped_frames` denies address recovery of buffer authority; owner/kind/slot/address forgery tests deny physical preparation. |
+| Define explicit sharing. | [x] The kernel-only lease policy above fixes ownership, peer identity, aliasing obligations, four-use capacity, exact retirement and denial behavior. `shared_buffer_requires_each_exact_lease_before_release` and both capacity tests cover admission, replay and cleanup. This is the bounded sharing policy, not completion of the next row. |
+| User shared mappings (explicit remaining criterion in the roadmap). | [ ] No shared user-page grant, cross-root mapping authority, process/peer revocation, quota policy or corresponding host/VM teardown/rollback proof exists. Current code denies aliases. |
+| Define pinned device buffers. | [x] Exclusive `BufferUse` device tokens prevent release and CPU sharing until exact-token retirement. `device_pin_is_exclusive_and_stale_pin_cannot_retire_repin`, global-capacity and byte-preservation tests, plus `FRAME_BUFFER_USE_READY`, cover the simulated pin policy. No hardware quiescence is inferred. |
+| Dynamic-driver adoption (explicit remaining criterion in the roadmap). | [ ] No driver consumes dynamic frame-buffer pins. Existing VirtIO storage uses an irreversible permanent claim. Adoption requires a device stop/quiescence protocol and actual device failure/late-completion tests before dynamic retirement can authorize reuse. |
+
+### F3.2 — Retirement before scrub and reuse
+
+| Criterion | Status and retained evidence |
+| --- | --- |
+| Retire references before scrubbing/reuse. | [ ] The bounded dynamic-page caller audit below covers present allocation/release sites and removes unrestricted table references. It does not enforce arbitrary kernel raw-pointer/reference retirement or provide dynamic-buffer CPU borrows. A complete raw-reference/direct-alias lifetime review remains required. |
+| Retire user mappings before scrubbing/reuse. | [x] `paging::{unmap_heap_page,destroy_user_address_space,release_user_table}` require inactive exact roots, prevalidate private ownership, unlink entries, restore retired supervisor aliases, then retire pins and release. `FRAME_OWNERSHIP_READY`, all ten construction cutoffs and the 32-cutoff heap probe exercise denial, rollback and cleanup. |
+| Retire translations before scrubbing/reuse. | [x] [TLB_RETIREMENT.md](TLB_RETIREMENT.md) specifies CR3 switch/readback with PCID/PGE disabled. `TLB_RETIREMENT_READY` reads the same VA in two roots and after physical reuse; the heap probe performs real same-VA loads after rejected unmap/remap. Active/stale root operations are denied. SMP is outside this admitted-BSP evidence. |
+| Retire device use before scrubbing/reuse. | [ ] Exact-token pin retirement is implemented and simulated, but its unsafe caller must establish real hardware quiescence and retire device translations. No dynamic driver/hardware retirement proof exists. The current permanent VirtIO allocation never becomes free or reusable after failure; that retention is not a quiescence proof. |
+| Wrong-owner release preserves allocation state and bytes. | [x] Owner/kind/slot/address forgery tests use a panicking physical callback; real ownership probe verifies foreign denial, both roots and poisoned bytes. Diagnostic denial counters may increase. |
+| Stale-generation release preserves allocation state and bytes. | [x] Grant/use reuse tests reject stale tokens before preparation; `denied_buffer_releases_preserve_bitmap_identity_and_every_byte` checks all bytes, live bitmap identity and eventual cleanup. Real hygiene/ownership/buffer probes repeat physical reuse. |
+| Duplicate release preserves allocation state and bytes. | [x] `reuse_rejects_stale_grant_before_memory_access` denies duplicate free; hygiene and ownership probes check duplicate/stale release before and after physical reuse. Duplicate lease/pin retirement cannot remove another live use. |
+| Aliased release preserves allocation state and bytes. | [x] User aliases are rejected rather than supported. `mapping_pins_deny_release_and_aliases_until_exact_retirement` rejects the second alias and pinned release before preparation; the real ownership probe preserves poisoned bytes and existing mappings after alias denial. This does not close user sharing. |
+| Pinned release preserves allocation state and bytes. | [x] User mapping pins and all outstanding buffer uses block release before the scrub callback. Byte/bitmap tests and `FRAME_BUFFER_USE_READY` cover multiple leases, exclusive pins, wrong-peer retirement, re-leasing, capacity exhaustion and exact final scrub/reclamation. |
+| Refuse active/stale-root construction/teardown; unlink before release. | [x] Ownership/heap probes cover active-root denial and stale-root reuse. `page_table::tests::every_allocation_failure_restores_the_exact_source_and_frame_set` now also checks no still-owned parent points into a released table at every allocation cutoff. Removing clone unlink makes that retained regression fail. |
+| TX timeout/malformed completion cannot authorize another buffer/descriptor write. | [x] Production-driver host tests and the [TX ownership tests](TX_QUEUE_OWNERSHIP.md) retain quarantine, malformed/unsolicited/late completion and denied-reuse cases. No DMA reset/release authority is inferred. |
+| Validate every RX batch ID, duplicate and backing extent before copy/repost; retain IRQ readiness during draining. | [x] [RX ownership tests](RX_QUEUE_OWNERSHIP.md) and `network_device_under_test` cover invalid prefixes, every duplicate-position pair, malformed extents and IRQ/lost-IRQ readiness. These host fixtures do not establish device isolation. |
+| Device isolation (explicit remaining criterion in the roadmap). | [ ] Descriptor validation cannot contain a device that ignores descriptors. No IOMMU enforcement or hostile-device isolation qualification exists; the current profile trusts the device. See [H-IOMMU and hardware dependencies](../ROADMAP.md#stage-8--modern-hardware-smp-and-power-management). |
+| SMP retirement (explicit future profile extension in the roadmap). | [ ] [The required acknowledged shootdown protocol](TLB_RETIREMENT.md#required-contract-before-enabling-smp) is specified, but concurrent mutation, delayed/stale acknowledgements and cross-CPU reuse are unimplemented and untested. AP admission stays disabled; the current BSP evidence does not qualify SMP. |
+
+### Bounded dynamic-page reference audit
+
+The October 19 continuation audits these production consumers; it is not a
+whole-kernel unsafe-code review. All physical page/table pointers remain trusted
+Ring 0 accesses. None of these interfaces makes IRQ masking an SMP lock.
+
+| Consumer / release path | Reference and retirement boundary |
+| --- | --- |
+| `memory::{alloc_frame,free_frame}` | Zeroing ends before grant publication. Release checks exact live identity and every mapping/use pin before constructing its scoped scrub borrow; the borrow ends before bitmap reuse. |
+| `paging::{create_user_address_space,map_user_page_inner,protect_kernel_page}` | Potentially active/shared entry access uses copied volatile values, not `&'static` table arrays. Rollback retains parent identity/slot values, revokes edges, retires any published supervisor split translations, then releases children. |
+| `page_table::{clone_supervisor,release_clone}` / `paging::PhysicalTables` | Volatile raw entry operations tolerate MMU A/D writes without Rust table references. Clone rollback now unlinks each parent edge before releasing its child; only new table allocations are reclaimed. |
+| `paging::{user_page,copy_from_user,copy_to_user}` | Whole-range grant/pin validation and byte access share one IRQ-masked BSP scope. Only copied bytes/addresses escape; no user-reference borrow survives return. |
+| `paging::{unmap_heap_page,destroy_user_address_space,release_user_table}` | Inactive-root admission and complete owner-tree validation precede mutation. Private inactive tree scans use copied raw loads only after root/translation retirement excludes hardware writers; shared supervisor access stays volatile. Raw entry values are copied before unlink/free. Supervisor aliases regain write authority only after user retirement; pin retirement precedes scrub. |
+| `userspace::{load_elf,build_process_from_plan,reclaim_process}` | ELF copy completes before mapping publication. Failed ELF/stack mapping releases only its unpublished leaf; partial construction destroys the inactive tree. Reclaim switches to the kernel root before destruction. Stored `data_frame` addresses are compared for isolation, not dereferenced. |
+| `memory` / `paging` validation probes | Deliberate free-page reads occur only while IF is clear, before another allocation; stale tokens deliberately reach denial paths. Simulated pins publish no device DMA. These test-only raw reads do not license production free-page access. |
+
+The entry tests cover all 512 entries, neighbor preservation, sequential
+external A/D changes, independent inactive copies and index rejection before pointer access. They do not prove
+CPU TLB or DMA behavior. The exact VM ownership/translation/rollback markers
+remain required by `cargo xtask test-memory`; no new marker replaces them.
+
+Compatibility is unchanged: no ABI, storage or image migration. Rollback must
+revert the paging entry adapter, pure entry helpers and their tests together.
+The broader remaining rows above keep F3.1/F3.2 unchecked.

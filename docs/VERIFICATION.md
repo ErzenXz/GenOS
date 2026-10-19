@@ -2304,6 +2304,126 @@ shared mappings, dynamic-driver adoption and hardware quiescence, raw-reference
 auditing and SMP retirement remain open. This evidence commit changes only docs;
 the executable source is the tested implementation commit above.
 
+### F3.1/F3.2 close-out audit continuation
+
+The [acceptance checklist](FRAME_GRANTS.md#f31f32-acceptance-checklist-and-retained-evidence)
+enumerates both roadmap items and their explicit remaining-work paragraphs.
+Both remain **Partial**: user shared mappings, dynamic-driver adoption/real
+device quiescence, complete raw-reference/direct-alias retirement and device
+isolation have no complete local proof. These are missing software/qualification,
+not an unavailable independent reviewer or multi-day dependency. SMP remains
+outside the admitted-BSP profile and requires its future shootdown protocol.
+
+The bounded audit found unrestricted static table references on paths where the
+MMU may update A/D flags. Paging now uses bounded volatile entry reads/writes
+through the production pure helper, with copied entry values and parent/slot
+rollback records. Clone rollback also unlinks each edge before releasing its
+child. No allocation, metadata, descriptor, ABI or image budget changes.
+
+Targeted local execution passed five page-table tests natively and under pinned
+`nightly-2026-09-21` Miri with strict provenance/seed 1, 15 grant tests, 15 bitmap
+tests, 15 compile-fail documentation tests (including two address-only grant
+forgeries), both kernel-library and memory-validation-target strict Clippy,
+formatting, Markdown links, two pure-harness tests and the frozen roadmap audit.
+The parent-edge invariant runs at every clone cutoff and successful destruction.
+Removing the unlink in a disposable source copy makes that regression fail at
+the owned-parent assertion; original source passes. Local logs and command/hash
+records are retained in `build/f3-close-evidence/`.
+
+The first Miri attempt could not create its default external sysroot cache under
+the workspace sandbox. A disposable writable sysroot completed setup and all
+five interpreted tests; it was deleted afterward. Both attempt logs remain.
+No undefined-behavior check was disabled and no native fallback counted as Miri.
+
+Unsafe review covers only `frame_grant.rs`, `page_table.rs` and `paging.rs`:
+private grant fields and compile-fail examples, bounded live raw entry access,
+MMU flag-update tolerance without Rust references, parent/slot lifetimes and
+unlink/invalidation/release ordering. The scoped inventory entries match those
+sources. The repository-wide inventory check still reports unrelated inherited
+source/context drift; it also fails on an immutable archive of starting commit
+`40a46f4198e2d4c787e77b418dd936c4f2524b18`. The base/current logs and exact remaining
+paths are retained alongside the scoped review. Unrelated entries were preserved.
+The first clean-commit `cargo xtask test` on `d338bed` passed all host tests but
+failed the unchanged 30-second serial-input deadline before issuing its shell
+challenge. The guest was still performing ordinary shell storage work, without
+a fault marker. A focused `cargo xtask test-serial` retry also expired during
+process-generation work. Both failures are retained at
+`build/f3-close-evidence/attempt1-full-test.{log,json}`, `serial-retry.log` and
+validation runs `1792419377185353000` / `1792419464795800000`. No environmental
+cause is established by those logs alone. The tiny volatile access adapter and
+helper are now always inlined to remove added debug call layers while preserving
+all bounds checks/access ordering; five native page-table tests and strict
+memory-validation-target Clippy still pass. The full gate must be rerun on that
+committed adjustment, without increasing any deadline.
+
+Clean adjustment `1637bd9` also failed: normal serial boot reached `GENOS_READY`
+at 47,721 ms but expired at its unchanged 60-second deadline without the challenge
+response (`build/validation-evidence/1792419603683285000/serial/`). Its full result
+is retained as `attempt2-full-test.{log,json}`. The untouched clean starting
+commit passed a focused serial comparison, whereas the adjusted branch again
+missed that gate (`baseline-serial.{log,json}`, `serial-inline-retry.log`). Host
+load varied; those results do not justify declaring the failure unrelated.
+
+Private inactive-tree validation/teardown now uses copied raw entry values after
+the existing live/inactive-root admission and CR3 retirement; hardware cannot
+write these owner-private entries. Potentially active/shared tables retain
+volatile accesses. This preserves the no-table-reference boundary without the
+volatile-call overhead on every empty private slot. Six native page-table tests,
+strict memory-validation-target Clippy and the focused serial gate passed
+(`serial-inactive-entry.log`, validation run `1792419875277448000`). The peer
+review checked both call sites and recursive paths against BSP, owner, root,
+translation and DMA lifetime requirements. The full unchanged gate remains
+required on the next clean implementation commit.
+
+#### Final retained results for this bounded slice
+
+Clean implementation `bc4857dc42c48409d0a0031087828bda554de941` passed
+`cargo xtask test-memory` (66.90 seconds), all six page-table cases under pinned
+Miri, and the full run's 625 host Rust tests (492 kernel, 37 shell, 72 build tool
+and 24 ABI unit/integration/documentation cases). The memory VM retains the exact
+ownership/buffer-use/translation records, all 32 heap allocation cutoffs, all ten
+process-construction cutoffs and exact frame recovery at
+`build/validation-evidence/1792420425307434000/serial-memory/`.
+
+The remaining full-suite components were executed separately on that same clean
+commit: `test-sdk`, `test-protections` (all 52 exact-address CPU cases across four
+feature profiles), `test-release` (normal debug and release), `test-recovery`
+(including shell fault/missing disk/failed flush) and `test-session-recovery`
+(CPU fault and replacement allocation failure) all passed. Their command, source,
+elapsed-time and log-hash records are in `build/f3-close-evidence/remaining-gates.json`.
+Every command retained a clean tree. This is component evidence, not a single
+passing full suite.
+
+`cargo xtask test` on that commit **did not pass**: after six successful
+storage/serial phases, the network guest reached readiness and completed passive
+stream/DNS proofs, but required HTTP proofs were absent at the unchanged
+120-second deadline. That failure is retained in
+`attempt3-full-test.{log,json}` (log SHA-256
+`f614d93d5d2c62d72ac57f57be8361815ca208e09afae6183d136705bdc41957`)
+and `build/validation-evidence/1792420154053932000/network/`.
+The unchanged commit subsequently passed that deterministic HTTP/concurrent-stream
+fixture, but its no-HTTP variant expired at the unchanged 30-second deadline.
+Untouched clean starting commit `40a46f4198e2d4c787e77b418dd936c4f2524b18`
+also passed HTTP and failed that same no-HTTP deadline, with no F3 changes:
+`baseline-network2.{log,json}` and
+`build/validation-evidence/1792420721705925000/network-without-http/`.
+A separate baseline attempt could not bind the shared fixed fixture port 18080
+(`baseline-network.{log,json}`). No specific cause of the earlier HTTP timeout
+is asserted from these observations. The current shared-host qualification
+remains nonpassing; no deadline or assertion was weakened.
+
+The commits are retained under the task's environmental-failure exception:
+the no-HTTP deadline failure reproduces independently of this change, the HTTP
+fixture passed on unchanged source, and every other full-suite component passed
+separately. An isolated run meeting the existing budgets is still required for
+a whole-suite pass. The [tracked result summary](F3_CLOSE_OUT_EVIDENCE.json)
+retains source identities, command outcomes and log hashes. Temporary sysroots,
+mutation fixtures and baseline archives were deleted by their scoped temporary
+directories; no user data or shared caches were removed. The inherited
+14-source unsafe-inventory drift remains nonpassing and separate from the three
+reviewed source entries, which match. F3.1/F3.2 remain unchecked for the missing
+criteria in their checklist, independently of this test-environment limitation.
+
 
 ## October 19 phase-local XSTATE qualification (F1.2 partial)
 
