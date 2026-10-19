@@ -132,8 +132,10 @@ settling interval must show HLT at that CLI/HLT loop, RCX zero, and the nested
 #PF/IRQ vector/parent registers; QEMU must remain running. Serial silence alone
 does not pass. The dedicated helper rejects altered loop budgets or stop code,
 and host tests reject missing, malformed, duplicate or incorrect observations.
-This tests bounded output abandonment, not UART recovery. Fresh clean-source
-VM evidence for these expanded cases is pending.
+This tests bounded output abandonment, not UART recovery. All six added VM
+cases pass on clean `a6eefa4`; the complete TCG matrix retains 24 passes and
+the two existing IRET qualification failures. Exact source, artifacts and limits
+are recorded in the [October 19 qualification](F14_RETURN_QUALIFICATION.md).
 
 Build logs, fixture diffs, hashes, commands, QMP transcripts and success/failure
 manifests remain under `build/fault-containment-evidence`. Configured CI jobs do

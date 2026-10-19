@@ -9,8 +9,12 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 CASES = {
     "kernel/src/exception/tests.rs": "exception::tests",
+    "kernel/src/file_tools_tests.rs": "file_tools::tests",
     "kernel/src/ipv6_tests.rs": "ipv6::tests",
+    "kernel/src/jobs_tests.rs": "jobs::tests",
+    "kernel/src/network_ipv6_tests.rs": "network_transport::network::ipv6_tests",
     "kernel/src/network_tests.rs": "network_transport::network::tests",
+    "kernel/src/recovery_console_tests.rs": "recovery_console::tests",
     "kernel/src/storage_tests.rs": "storage_under_test::commit_tests",
 }
 
