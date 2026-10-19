@@ -1,0 +1,169 @@
+{
+  "roadmap_item": "F1.2",
+  "status": "Blocked",
+  "baseline_commit": "1221cb7f6768d884ef46111394706e8b8eba7baf",
+  "kernel_implementation_commit": "c4e1dd08fd8525d712f63067b828cf420c553a7a",
+  "standalone_runner_commit": "27c7b9022c77e041147a17919b4b79c3263efd2e",
+  "full_suite": {
+    "command": "cargo xtask test",
+    "exit_code": 0,
+    "source_clean": true,
+    "commit": "c4e1dd08fd8525d712f63067b828cf420c553a7a",
+    "log": {
+      "path": "build/f12-close-out/full-c4e1dd0.log",
+      "sha256": "0dca137442e8afcce360b203bd728f58bc31d9234d6be9dd139c6dc3bf47c3b9"
+    },
+    "manifest_index": {
+      "path": "build/f12-close-out/full-suite-manifests.json",
+      "sha256": "84a17cdd4fb7d0d724e099d515d66de71af00f1ca0d05cdd36fd17a856d421fc"
+    },
+    "retained_manifests": 91,
+    "protection_cases": 52,
+    "scripting_cases": 10,
+    "memory_manifest": {
+      "path": "build/validation-evidence/1792432792704740000/serial-memory/manifest.txt",
+      "sha256": "fbc90b9bdd8093c4ec561c3d460c68998be0254eae04cb07f6092dd052552f3c"
+    }
+  },
+  "runner_followup_scope": "Only the standalone Python metadata runner and its host regressions change after the full-suite commit; kernel, xtask, ABI, userspace, bootloader and Cargo inputs are identical.",
+  "targeted_checks": [
+    {
+      "command": "cargo test -p kernel --lib --features xstate-metadata-test xstate",
+      "result": "6 passed",
+      "log": {
+        "path": "build/f12-close-out/metadata-host.log",
+        "sha256": "9bd4c876fcdeeed533c6020eec6390c759aa2109eff466b11ce7b0beb8505bdb"
+      }
+    },
+    {
+      "command": "python3 -m unittest discover -s tools -p test_xstate_metadata_harness.py",
+      "result": "3 passed",
+      "log": {
+        "path": "build/f12-close-out/metadata-harness.log",
+        "sha256": "921b60a7fd52e978fbb551cacd29df2d6708879400278e1fcc70fceeb0c6f8e0"
+      }
+    },
+    {
+      "command": "cargo clippy -p kernel --bin kernel --features validation-boot,xstate-metadata-test --target x86_64-unknown-none -- -D warnings",
+      "result": "passed",
+      "log": {
+        "path": "build/f12-close-out/kernel-clippy.log",
+        "sha256": "887d71afb1986396baed3675a482fb155d3418c1da3922e9e555d6a34da2be31"
+      }
+    },
+    {
+      "command": "cargo clippy -p xtask -- -D warnings",
+      "result": "passed",
+      "log": {
+        "path": "build/f12-close-out/xtask-clippy.log",
+        "sha256": "6e4741b035778f86e085ac880e042c28dfb34d7bcfc98d92eb2a8c8b1cf4681e"
+      }
+    },
+    {
+      "command": "CPU backend / CPU-feature / exception Python harness regressions",
+      "result": "9 / 8 / 16 passed",
+      "log": {
+        "path": "build/f12-close-out/aux-harness.log",
+        "sha256": "2f283866d1ecf36ae3b658ba52f28ade773bc99a7dc499057a0eb1cb75943425"
+      }
+    },
+    {
+      "command": "cargo fmt --all -- --check; python3 tools/check_docs.py; python3 tools/console_progress.py",
+      "result": "passed; checklist remains 56/100 with F1.2 unchecked"
+    }
+  ],
+  "strict_metadata_tcg": {
+    "command": "python3 tools/test_xstate_metadata.py --cpu-backend tcg",
+    "exit_code": 1,
+    "commit": "27c7b9022c77e041147a17919b4b79c3263efd2e",
+    "manifest": {
+      "path": "build/xstate-metadata-evidence/1792433732369330000/manifest.json",
+      "sha256": "542369c8d9b950a6493d7b574cf853593709e8f2f7c67040c038cc49addce061"
+    },
+    "serial": {
+      "path": "build/xstate-metadata-evidence/1792433732369330000/serial.log",
+      "sha256": "fab6c3b7e94144f7d95264d6873e1513edd1e87fea4f2499a3d55d3ce3b86c0a"
+    },
+    "log": {
+      "path": "build/f12-close-out/metadata-tcg-27c7b90.log",
+      "sha256": "b2409a7fa657c3cde8283d0065474d7c325316c9e8e502d662973144b2c3e366"
+    },
+    "observed": "All four peers read zero FIP/FDP in the immediate save with loaded_preemptions=0; frame and active-process baselines restored after failure."
+  },
+  "strict_metadata_xtask": {
+    "command": "cargo xtask test-xstate-metadata",
+    "exit_code": 1,
+    "commit": "27c7b9022c77e041147a17919b4b79c3263efd2e",
+    "manifest": {
+      "path": "build/validation-evidence/1792433803388439000/serial-xstate-metadata/manifest.txt",
+      "sha256": "954c44fc9cc1f17aa8903cfb054f6077ef5e9d1848e737aff45efceea76ba9b8"
+    },
+    "log": {
+      "path": "build/f12-close-out/metadata-xtask-27c7b90.log",
+      "sha256": "d3fe34a0c59be7aa12bad7850cae1c9fd6643f095ecf0046233b261a277c0f41"
+    },
+    "result": "Same metadata failure; production image restored successfully."
+  },
+  "strict_metadata_kvm": {
+    "command": "python3 tools/test_xstate_metadata.py --cpu-backend kvm",
+    "exit_code": 1,
+    "commit": "27c7b9022c77e041147a17919b4b79c3263efd2e",
+    "manifest": {
+      "path": "build/xstate-metadata-evidence/1792433733618626000/manifest.json",
+      "sha256": "2971762cb846960656c87f83f247d1ba91ea738ffc81adc61baf714d09c0b4c8"
+    },
+    "log": {
+      "path": "build/f12-close-out/metadata-kvm-27c7b90.log",
+      "sha256": "b005ad667fd46cb467fb5d18af9ad502cb954021295d31fd6e389e5f2ba1c378"
+    },
+    "failure": "KVM qualification requires Linux x86_64",
+    "host": {
+      "system": "Darwin",
+      "node": "Erzens-MacBook-Pro.local",
+      "release": "27.0.0",
+      "version": "Darwin Kernel Version 27.0.0: Tue Aug 11 21:20:40 PDT 2026; root:xnu-13432.1.9~1/RELEASE_ARM64_T6020",
+      "machine": "arm64",
+      "processor": "arm"
+    }
+  },
+  "unsafe_inventory": {
+    "scoped_records_match": true,
+    "global_status": "inherited unrelated drift",
+    "log": {
+      "path": "build/f12-close-out/unsafe-inherited.log",
+      "sha256": "c20cd2b6a3e163f20c9e168c5e0c069b2a8b88869ae170cf9780dbc49e42918a"
+    },
+    "remaining_drift": [
+      "CHANGED source/context: crates/abi/src/lib.rs",
+      "ADDED source: kernel/src/file_tool_command.rs",
+      "ADDED source: kernel/src/file_tool_command_tests.rs",
+      "ADDED source: kernel/src/file_tool_probe.rs",
+      "CHANGED source/context: kernel/src/jobs.rs",
+      "CHANGED source/context: kernel/src/jobs_tests.rs",
+      "CHANGED source/context: kernel/src/lib.rs",
+      "CHANGED source/context: kernel/src/pipeline.rs",
+      "CHANGED source/context: kernel/src/runtime.rs",
+      "CHANGED source/context: kernel/src/storage_tests.rs",
+      "CHANGED source/context: kernel/src/stream_probe.S",
+      "CHANGED source/context: kernel/src/stream_probe.rs",
+      "CHANGED source/context: kernel/src/syscall.rs",
+      "CHANGED source/context: kernel/src/userspace.rs",
+      "CHANGED source/context: kernel/src/vfs.rs",
+      "CHANGED source/context: tools/xtask/src/normal_boot.rs",
+      "CHANGED source/context: userspace/runtime/src/lib.rs",
+      "CHANGED source/context: userspace/shell/src/editor.rs",
+      "CHANGED source/context: userspace/shell/src/main.rs",
+      "CHANGED source/context: userspace/shell/src/parser.rs",
+      "CHANGED source/context: userspace/shell/src/script.rs",
+      "ADDED source: userspace/shell/src/traps.rs",
+      "unsafe_block: 302 -> 305 (+3)"
+    ]
+  },
+  "remaining_acceptance": [
+    "Run the strict nonzero FOP/FIP/FDP probe on a backend that preserves those architectural fields, retaining preemption, direct/yield syscall, x87/MMX fault, reuse and cleanup evidence. No comparison may be dropped or zero-only metadata accepted."
+  ],
+  "excluded_claims": [
+    "No physical-machine, larger-ISA, nonzero TLS, debugger, SMP or exhaustive floating-point/flag qualification.",
+    "No new remote CI execution or Integrated status."
+  ]
+}

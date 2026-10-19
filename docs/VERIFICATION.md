@@ -2744,5 +2744,70 @@ original test or budget is removed. The new validation-only feature separates
 this additional qualification from the existing payload gate. F1.2 remains
 **Blocked:** a backend preserving those architectural fields, such as x86 KVM,
 is unavailable on this macOS arm64 host. Historical #XM hardware proofs do not
-establish this new nonzero-metadata criterion. Exact clean-commit run evidence
-will be appended after execution.
+establish this new nonzero-metadata criterion.
+
+### Executed local evidence
+
+The full regression gate passed on clean implementation commit
+`c4e1dd08fd8525d712f63067b828cf420c553a7a`. The reviewed follow-up
+`27c7b9022c77e041147a17919b4b79c3263efd2e` changes only the standalone Python
+metadata runner and its host regressions: it completes at the metadata cleanup
+proof, before unrelated VFS/runtime startup. Kernel, xtask, ABI, bootloader,
+userspace and Cargo inputs are identical across those commits. No full-suite
+result on the follow-up is implied; its changed runner was tested separately.
+Both use Rust 1.97.0, QEMU 11.1.2 and the matching `genos-q35-tcg-v4` preflight.
+
+- `cargo xtask test`: **passed** on clean `c4e1dd0`. This includes 507 kernel
+  host tests, 74 xtask tests, storage/network/serial phases, standalone SDK,
+  memory rollback, all 52 protection probes across four feature profiles,
+  normal debug/release/recovery, two session-recovery cases and ten scripting
+  cases. Output is retained in `build/f12-close-out/full-c4e1dd0.log`, SHA-256
+  `0dca137442e8afcce360b203bd728f58bc31d9234d6be9dd139c6dc3bf47c3b9`.
+  `build/f12-close-out/full-suite-manifests.json` indexes 91 retained manifests.
+  The memory proof is
+  `build/validation-evidence/1792432792704740000/serial-memory/manifest.txt`:
+  eight fresh/reused images, six selected faults, 30 preemptions and
+  `USER_XSTATE_ROLLBACK_OK partial=0,1,2,3 reclaimed=true`.
+- Strict-feature host XSTATE tests: **6 passed** on `27c7b90`; standalone
+  metadata harness regressions: **3 passed**, including completion before
+  later boot. CPU-backend/CPU-feature/exception Python regressions passed
+  **9/8/16**. Strict kernel-binary metadata-feature and xtask Clippy, formatting,
+  Markdown links and the unchanged 56/100 progress audit pass.
+- `python3 tools/test_xstate_metadata.py --cpu-backend tcg`: **failed**, exit 1,
+  on clean `27c7b90`. Its manifest is
+  `build/xstate-metadata-evidence/1792433732369330000/manifest.json`.
+  All four peers report `loaded=0 loaded_preemptions=0`: the immediate
+  FXRSTOR64/FXSAVE64 snapshot, before the first syscall or preemption, contains
+  zero FIP/FDP instead of the distinct nonzero pattern. The final source/log/
+  image identities and QMP TCG readback are retained. After all four peers are
+  reclaimed the exact record is
+  `USER_XSTATE_FAILURE_CLEANUP frames_restored=1 active_restored=1`, followed by
+  `USER_XSTATE_FAILED`; neither is accepted as success.
+- `cargo xtask test-xstate-metadata`: **failed**, exit 1, on the same clean
+  source with the same strict comparisons. The manifest is
+  `build/validation-evidence/1792433803388439000/serial-xstate-metadata/manifest.txt`.
+  The command successfully restores the production image after the failed run.
+- `python3 tools/test_xstate_metadata.py --cpu-backend kvm`: **failed** at
+  preflight, exit 1, on clean `27c7b90`: `KVM qualification requires Linux x86_64`.
+  `build/xstate-metadata-evidence/1792433733618626000/manifest.json` retains
+  this unavailable dependency without attempting a fallback or build.
+
+The [tracked evidence index](F12_CLOSE_OUT_EVIDENCE.json) records command
+outcomes, exact commits, manifest/log hashes, scope and remaining action.
+The structural log fixtures in xtask were updated to the stronger record shape;
+they are parser inputs, not a substitute for the live manifests above.
+The immediate user snapshot fails before its first syscall, with zero recorded
+PIT preemptions. No kernel comparison or existing test/budget was weakened to
+hide this environment limitation.
+F1.2 remains **Blocked** until a backend preserving nonzero FOP/FIP/FDP passes
+that unchanged strict criterion, including reuse and cleanup.
+
+Unsafe/assembly review covers the new Ring 3 in-place snapshot (aligned offset
+512, wholly inside the owned data page), fourth-peer #UD before MMX replacement,
+phase counters and unconditional reclaim before failure reporting. No new unsafe
+site or production ABI is introduced. Scoped lexical inventory records match.
+The global inventory checker remains nonpassing for inherited, unrelated source
+changes at the starting commit; its exact drift and output are retained in the
+tracked index. Those records were left unchanged. Rollback uses a matched older
+kernel/userspace bundle; there is no format migration. No remote CI, physical
+CPU or release-level advancement is claimed.

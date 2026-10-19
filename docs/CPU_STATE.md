@@ -325,7 +325,10 @@ The existing #XM TCG failures and historical KVM successes above remain distinct
 fault-delivery evidence. No F1.2 completion is claimed from zero-only metadata.
 
 Close-out run identities, hashes, failed manifests and remaining action are in
-[the verification ledger](VERIFICATION.md#october-19-f12-close-out-audit).
+[the verification ledger](VERIFICATION.md#october-19-f12-close-out-audit) and
+[tracked evidence index](F12_CLOSE_OUT_EVIDENCE.json). The full payload gate
+passed on clean `c4e1dd0`; the strict metadata runs on clean `27c7b90` retain
+failure rather than closing this last criterion.
 Reproduce on the explicit hardware variant with:
 
 ```sh
