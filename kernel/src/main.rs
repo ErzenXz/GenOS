@@ -146,6 +146,7 @@ extern "sysv64" fn kernel_main(boot_info: &'static BootInfo) -> ! {
         if !paging::run_pressure_probe()
             || !paging::run_user_copy_probe()
             || !paging::run_translation_probe()
+            || !paging::run_heap_probe()
         {
             serial::println("MEMORY_AUTHORITY_FAILED");
             arch::halt_loop();
@@ -154,6 +155,7 @@ extern "sysv64" fn kernel_main(boot_info: &'static BootInfo) -> ! {
         serial::println("USER_COPY_READY bounded=true permissions=true atomic=true stale=denied");
         serial::println("TLB_RETIREMENT_READY switched=true reused=true reclaimed=true");
         serial::println("IRQ_CRITICAL_SECTION_READY nested=preserved outer=restored");
+        serial::println("USER_HEAP_ROLLBACK_READY allocation_points=32 foreign=denied double=denied reused=zero reclaimed=true");
     }
     #[cfg(feature = "memory-test-faults")]
     if !userspace::run_memory_rollback_probe(init_program.data) {

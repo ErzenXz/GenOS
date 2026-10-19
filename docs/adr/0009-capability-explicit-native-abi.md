@@ -42,7 +42,7 @@ inheritance, copy-on-write, descriptor and cancellation semantics before
 GenOS can account for its current handles and frames. The selected explicit
 interface makes a small static application possible now and exposes denial
 and cleanup as testable operations. It also limits application breadth:
-general named spawn, argument/environment passing, heap growth, streams and
+general named spawn, argument/environment passing, streams and
 service supervision remain C1 work, not hidden semantics of `run init`.
 
 ## Failure and compatibility
@@ -82,3 +82,15 @@ an unpublished guard restores parent authority on abandonment. The declaration
 of executable ABI/layout is trusted kernel resolver metadata, not an ELF note or
 user assertion. This component changes no public ABI. The running init/shell
 manager, physical builder, syscall/startup and lifecycle integration remain open.
+
+## C1 optional owned heap (2026-10-19)
+
+The [owned-heap contract](../USER_HEAP.md) adds calls 51–53 without changing
+existing ABI 19 records or image layout 2. Call 51 checks exact versions and
+required optional features with a distinct unsupported-version error; callers
+must reject an unknown call on older kernels. The bounded anonymous RW/NX arena
+uses per-process ownership and the existing frame-owner ceiling. Map rollback,
+individual unmap and whole-process teardown preserve frame accounting. This
+chooses a simple eager arena over demand paging or allocator semantics.
+Rollback remains a complete matched bundle; heap state does not migrate.
+Boot/SDK ELF still lacks version metadata for pre-execution ABI rejection.

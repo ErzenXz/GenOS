@@ -91,6 +91,11 @@ active command list and editing limits are in [TERMINAL.md](TERMINAL.md).
 
 ## ABI version 19
 
+The optional [owned-heap extension](USER_HEAP.md) adds call 51 (exact ABI/image
+layout/feature compatibility check), 52 (map 1–32 zeroed RW/NX pages) and 53
+(unmap an owned heap range). It retains existing calls and structures. Heap
+buffers use the same bounded, owner-checked copy paths as the fixed data page.
+
 The syscall number is passed in `rax`. Scalar arguments use `rdi`, `rsi`, `rdx`, `r10`, `r8`, and `r9`. Results are returned in `rax`.
 
 | Number | Runtime function | Arguments | Result |

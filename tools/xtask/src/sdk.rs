@@ -44,6 +44,40 @@ pub extern "C" fn _start() -> ! {
     if runtime::abi_version() != runtime::ABI_VERSION {
         runtime::exit(78);
     }
+    if runtime::check_compatibility(runtime::ABI_VERSION, 2, runtime::FEATURE_OWNED_HEAP) != 0
+        || runtime::check_compatibility(0, 2, 0) != runtime::ERROR_UNSUPPORTED_VERSION
+        || runtime::check_compatibility(runtime::ABI_VERSION, 0, 0) != runtime::ERROR_UNSUPPORTED_VERSION
+        || runtime::check_compatibility(runtime::ABI_VERSION, 2, 1 << 63) != runtime::ERROR_UNSUPPORTED_VERSION
+    { runtime::exit(78); }
+    let heap = runtime::heap_map(runtime::HEAP_PAGE_CAPACITY);
+    if heap >= runtime::ERROR_UNAVAILABLE { runtime::exit(2); }
+    // SAFETY: these pages were just mapped by this process and remain owned.
+    // No references survive the unmap calls below; all accesses are volatile.
+    unsafe {
+        for offset in 0..runtime::HEAP_PAGE_CAPACITY * 4096 {
+            if core::ptr::read_volatile((heap + offset) as *const u8) != 0 { runtime::exit(3); }
+        }
+        core::ptr::write_volatile(heap as *mut u64, 0x1234);
+        core::ptr::write_volatile((heap + 32 * 4096 - 8) as *mut u64, 0x5678);
+        if core::ptr::read_volatile(heap as *const u64) != 0x1234
+            || core::ptr::read_volatile((heap + 32 * 4096 - 8) as *const u64) != 0x5678
+            || runtime::heap_map(1) != runtime::ERROR_UNAVAILABLE
+            || runtime::heap_unmap(runtime::STACK_GUARD, 1) != runtime::ERROR_INVALID_ARGUMENT
+            || runtime::heap_unmap(heap - 4096, 1) != runtime::ERROR_INVALID_ARGUMENT
+            || runtime::heap_unmap(heap, 32) != 0
+            || runtime::heap_unmap(heap, 1) != runtime::ERROR_INVALID_ARGUMENT
+            || runtime::report_u64(heap as *const u64) != runtime::ERROR_INVALID_ARGUMENT
+        { runtime::exit(4); }
+    }
+    let reused = runtime::heap_map(1);
+    if reused != heap { runtime::exit(5); }
+    // SAFETY: the address has been mapped again and is freshly zeroed. Leave
+    // it owned until process exit so the kernel must reclaim a live heap leaf.
+    unsafe {
+        if core::ptr::read_volatile(reused as *const u64) != 0 { runtime::exit(6); }
+        core::ptr::write_volatile(reused as *mut u8, b'H');
+        if runtime::write(core::slice::from_raw_parts(reused as *const u8, 1)) != 1 { runtime::exit(7); }
+    }
     let text = b"Hello from the standalone GenOS SDK";
     if runtime::write(text) != text.len() as u64 { runtime::exit(1); }
     runtime::exit(0)
