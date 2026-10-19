@@ -49,6 +49,10 @@ pub struct InterruptLocal {
     pub masked_samples: AtomicU64,
     #[cfg(feature = "validation-boot")]
     pub masked_max_cycles: AtomicU64,
+    #[cfg(feature = "validation-boot")]
+    pub irq_samples: AtomicU64,
+    #[cfg(feature = "validation-boot")]
+    pub irq_max_cycles: AtomicU64,
 }
 
 impl InterruptLocal {
@@ -63,6 +67,10 @@ impl InterruptLocal {
             masked_samples: AtomicU64::new(0),
             #[cfg(feature = "validation-boot")]
             masked_max_cycles: AtomicU64::new(0),
+            #[cfg(feature = "validation-boot")]
+            irq_samples: AtomicU64::new(0),
+            #[cfg(feature = "validation-boot")]
+            irq_max_cycles: AtomicU64::new(0),
         }
     }
 }

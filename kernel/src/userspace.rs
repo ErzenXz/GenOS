@@ -282,6 +282,7 @@ pub(crate) struct UserProcess {
     space: paging::AddressSpace,
     heap: kernel::user_heap::Heap,
     pending_heap: Option<SyscallAction>,
+    pending_timer_fault: bool,
     context: UserContext,
     xstate: kernel::xstate::State,
     segments: kernel::segments::State,
@@ -6915,6 +6916,7 @@ fn build_process_from_plan(
         fault_address: 0,
         completion_order: 0,
         preemption_armed: false,
+        pending_timer_fault: false,
         elf_segments: loaded.segment_count,
         elf_pages: loaded.page_count,
         executable_start: loaded.executable_start,
@@ -6979,8 +6981,12 @@ fn run_slice(process: &mut UserProcess) {
         })
     }
     .expect("nested process dispatch");
+    if restore_interrupts {
+        arch::enable_interrupts();
+    }
     // Heap syscalls suspend with a saved return frame. Complete only after
-    // CURRENT_PROCESS is unpublished and the private CR3 has been retired.
+    // CURRENT_PROCESS is unpublished, the private CR3 has been retired and
+    // caller IF is restored. Paging adapters mask their own bounded operations.
     // Every launch path (including the external SDK runner) uses this boundary.
     if let Some(operation) = process.pending_heap.take() {
         let mut backend = paging::UserHeapBackend(process.space);
@@ -6996,8 +7002,11 @@ fn run_slice(process: &mut UserProcess) {
             kernel::user_heap::Error::Unavailable => genos_abi::USER_ERROR_UNAVAILABLE,
         });
     }
-    if restore_interrupts {
-        arch::enable_interrupts();
+    // An invalid timer return publishes only fixed-size state in IRQ context.
+    // UART diagnostics and fault accounting belong to the resumed coordinator.
+    if core::mem::take(&mut process.pending_timer_fault) {
+        crate::serial::println("USER_RETURN_REJECTED origin=user policy=terminate");
+        terminate_process_fault(process, 13, 0, process.context.rip, 0);
     }
     // IRQ work only captures the frame and publishes a preemption. Validate
     // mappings/copy the ABI counter and emit tracing after entry ownership and
@@ -7027,8 +7036,9 @@ pub(crate) fn timer_preempt(frame: *mut UserContext) -> bool {
             return false;
         }
         if !valid_user_frame(frame, process) {
-            crate::serial::println("USER_RETURN_REJECTED origin=user policy=terminate");
-            terminate_process_fault(process, 13, 0, frame.rip, 0);
+            process.context = *frame;
+            process.event = ProcessEvent::Fault;
+            process.pending_timer_fault = true;
             return true;
         }
 
@@ -7850,14 +7860,16 @@ fn with_current_process<R>(access: impl for<'a> FnOnce(&'a mut UserProcess) -> R
         !arch::interrupts_enabled(),
         "current-process access requires IF clear"
     );
-    // SAFETY: the only callers are ordinary interrupt/syscall entry adapters on
-    // the admitted BSP. The gate clears IF and assembly excludes nested Rust
-    // entries. run_slice keeps the published process live and suspends its owner
-    // borrow; xstate assembly has finished before Rust and resumes after it.
-    // No callback switches context/enables IF or returns a process reference.
-    unsafe { CURRENT_PROCESS.with_current(access) }.unwrap_or_else(|_| {
-        crate::serial::println("CPU_LOCAL_ACCESS_REJECTED policy=halt");
-        arch::halt_loop();
+    arch::with_execution_scope(kernel::execution_state::Scope::Process, || {
+        // SAFETY: the only callers are ordinary interrupt/syscall entry adapters on
+        // the admitted BSP. The gate clears IF and assembly excludes nested Rust
+        // entries. run_slice keeps the published process live and suspends its owner
+        // borrow; xstate assembly has finished before Rust and resumes after it.
+        // No callback switches context/enables IF or returns a process reference.
+        unsafe { CURRENT_PROCESS.with_current(access) }.unwrap_or_else(|_| {
+            crate::serial::println("CPU_LOCAL_ACCESS_REJECTED policy=halt");
+            arch::halt_loop();
+        })
     })
 }
 

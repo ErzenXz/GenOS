@@ -10,17 +10,18 @@
 use core::sync::atomic::{AtomicU16, Ordering};
 
 const IRQ: u16 = 1 << 15;
-const IRQ_SHIFT: u32 = 5;
-const RANKS: u16 = 0b1_1111;
+const IRQ_SHIFT: u32 = 6;
+const RANKS: u16 = 0b11_1111;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[repr(u32)]
 pub enum Scope {
-    Network = 0,
-    Storage = 1,
-    Memory = 2,
-    Input = 3,
-    Clock = 4,
+    Process = 0,
+    Network = 1,
+    Storage = 2,
+    Memory = 3,
+    Input = 4,
+    Clock = 5,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -42,6 +43,12 @@ impl ExecutionState {
         }
     }
 
+    /// Observe the current ordinary IRQ scope without acquiring or waiting.
+    /// Hardware entry and emergency exclusion remain the adapter's obligations.
+    pub fn in_irq(&self) -> bool {
+        self.state.load(Ordering::Acquire) & IRQ != 0
+    }
+
     /// Admit only strictly increasing ranks within the current context.
     /// Failure never executes the callback or changes policy state. Acquisition
     /// makes one CAS attempt; contention is rejected rather than retried.
@@ -53,10 +60,15 @@ impl ExecutionState {
     ) -> Result<R, Rejected> {
         let previous = self.state.load(Ordering::Acquire);
         let in_irq = previous & IRQ != 0;
-        if in_irq && !matches!(scope, Scope::Input | Scope::Clock) {
+        if in_irq && !matches!(scope, Scope::Process | Scope::Input | Scope::Clock) {
             return Err(Rejected::Context);
         }
-        if !masked && matches!(scope, Scope::Memory | Scope::Input | Scope::Clock) {
+        if !masked
+            && matches!(
+                scope,
+                Scope::Process | Scope::Memory | Scope::Input | Scope::Clock
+            )
+        {
             return Err(Rejected::Mask);
         }
         let shift = if in_irq { IRQ_SHIFT } else { 0 };
@@ -128,7 +140,8 @@ impl Drop for Release<'_> {
 mod tests {
     use super::*;
 
-    const SCOPES: [Scope; 5] = [
+    const SCOPES: [Scope; 6] = [
+        Scope::Process,
         Scope::Network,
         Scope::Storage,
         Scope::Memory,
@@ -138,6 +151,7 @@ mod tests {
 
     fn empty(state: &ExecutionState) {
         assert_eq!(state.state.load(Ordering::Relaxed), 0);
+        assert!(!state.in_irq());
     }
 
     #[test]
@@ -174,6 +188,31 @@ mod tests {
                         Err(Rejected::Order)
                     );
                 }
+                assert_eq!(
+                    state.try_irq(true, || {
+                        assert!(state.in_irq());
+                        assert_eq!(
+                            state.try_with(Scope::Process, true, || {
+                                state.try_with(Scope::Input, true, || {
+                                    state.try_with(Scope::Clock, true, || {
+                                        assert_eq!(
+                                            state.state.load(Ordering::Relaxed),
+                                            RANKS
+                                                | IRQ
+                                                | (1 << IRQ_SHIFT)
+                                                | (1 << (IRQ_SHIFT + Scope::Input as u32))
+                                                | (1 << (IRQ_SHIFT + Scope::Clock as u32))
+                                        );
+                                    })
+                                })
+                            }),
+                            Ok(Ok(Ok(())))
+                        );
+                    }),
+                    Ok(())
+                );
+                assert!(!state.in_irq());
+                assert_eq!(state.state.load(Ordering::Relaxed), RANKS);
             } else {
                 assert_eq!(
                     state.try_with(SCOPES[depth], true, || nest(state, depth + 1)),
@@ -221,19 +260,37 @@ mod tests {
                                 );
                             }
                             assert_eq!(
-                                state.try_with(Scope::Input, true, || {
-                                    assert_eq!(state.try_with(Scope::Clock, true, || 9), Ok(9));
+                                state.try_with(Scope::Process, true, || {
+                                    for denied in [Scope::Network, Scope::Storage, Scope::Memory] {
+                                        assert_eq!(
+                                            state.try_with(denied, true, || panic!(
+                                                "IRQ process escape"
+                                            )),
+                                            Err(Rejected::Context)
+                                        );
+                                    }
+                                    assert_eq!(
+                                        state.try_with(Scope::Input, true, || {
+                                            assert_eq!(
+                                                state.try_with(Scope::Clock, true, || 9),
+                                                Ok(9)
+                                            );
+                                        }),
+                                        Ok(())
+                                    );
                                 }),
                                 Ok(())
                             );
                             assert_eq!(
                                 state.try_with(Scope::Clock, true, || {
-                                    assert_eq!(
-                                        state.try_with(Scope::Input, true, || panic!(
-                                            "inverse IRQ rank"
-                                        )),
-                                        Err(Rejected::Order)
-                                    );
+                                    for lower in [Scope::Process, Scope::Input] {
+                                        assert_eq!(
+                                            state.try_with(lower, true, || panic!(
+                                                "inverse IRQ rank"
+                                            )),
+                                            Err(Rejected::Order)
+                                        );
+                                    }
                                 }),
                                 Ok(())
                             );
@@ -254,11 +311,13 @@ mod tests {
         let state = ExecutionState::new();
         assert_eq!(
             state.try_irq(true, || {
+                assert!(state.in_irq());
                 assert_eq!(
                     state.try_irq(true, || panic!("nested IRQ")),
                     Err(Rejected::Context)
                 );
-                for scope in [Scope::Input, Scope::Clock] {
+                assert!(state.in_irq());
+                for scope in [Scope::Process, Scope::Input, Scope::Clock] {
                     assert_eq!(
                         state.try_with(scope, false, || panic!("unmasked IRQ scope")),
                         Err(Rejected::Mask)
@@ -286,8 +345,10 @@ mod tests {
             state.try_with(Scope::Storage, true, || {
                 let result = std::panic::catch_unwind(|| {
                     let _ = state.try_irq(true, || {
-                        let _ = state.try_with(Scope::Input, true, || {
-                            let _ = state.try_with(Scope::Clock, true, || panic!("unwind"));
+                        let _ = state.try_with(Scope::Process, true, || {
+                            let _ = state.try_with(Scope::Input, true, || {
+                                let _ = state.try_with(Scope::Clock, true, || panic!("unwind"));
+                            });
                         });
                     });
                 });

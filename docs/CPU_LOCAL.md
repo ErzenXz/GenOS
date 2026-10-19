@@ -21,8 +21,8 @@ those fields before and after Rust entry callbacks, never during a Rust mutable
 borrow. The GPR/return frame resides separately on the IRQ/privilege TSS stack.
 
 Timer preemption, process-local fault termination and syscall entry call the
-private `with_current_process` adapter. It unconditionally requires IF clear,
-then asks the slot for a higher-ranked callback borrow. A second access is
+private `with_current_process` adapter. It unconditionally requires IF clear
+and the Process execution rank before asking the slot for a higher-ranked callback borrow. A second access is
 refused before dereference and reports `CPU_LOCAL_ACCESS_REJECTED policy=halt`.
 The private guard releases the borrow before the adapter returns to assembly.
 Callbacks return owned values, may not enable interrupts or dispatch another
@@ -34,8 +34,9 @@ increments the kernel counter. After the trampoline returns, `run_slice` restore
 the kernel root, unpublishes the binding and restores prior IF before validating
 and copying the ABI counter to the process's user mapping and tracing its first
 preemption. A failed copy terminates that same process through the existing fault
-path before the coordinator handles its event. Invalid-frame IRQ diagnostics
-still execute in entry context; see the scoped limits in [IRQ guards](IRQ_GUARDS.md).
+path before the coordinator handles its event. Invalid timer frames publish a
+pending fault consumed after coordinator resumption and caller IF restoration; see the audit and remaining latency
+criteria in [IRQ guards](IRQ_GUARDS.md).
 
 An empty slot gives timer/fault callers `false` and retains the existing missing
 process syscall result. A duplicate publication is a fatal kernel invariant
@@ -70,8 +71,9 @@ Rust callbacks. The complete unsafe inventory still needs its wider caller audit
 Before SMP, each admitted CPU needs its own runtime record and scheduler
 companion plus independently reviewed synchronization. The current
 slot is a reusable boundary for that work, not a second-CPU implementation.
-Other coordinator/device globals, assembly return pointers,
-lock order and masked-duration qualification remain open. See
+The [single-BSP interrupt-sharing and order audit](IRQ_GUARDS.md) is now
+locally qualified. Wider coordinator/device ownership, per-CPU assembly return
+state and masked-duration qualification remain open. See
 [SINGLE_CORE.md](SINGLE_CORE.md), [FAULT_CONTAINMENT.md](FAULT_CONTAINMENT.md) and
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 

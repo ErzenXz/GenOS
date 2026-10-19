@@ -319,29 +319,27 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
 
 - [x] Non-BSP/repeated entry is rejected; one/four-vCPU reference tests still admit one kernel CPU.
 - [x] IRQ rules and scoped allocator access exist; nested IF preservation has a real CPU probe.
-- [ ] **F5.1:** guard all state shared with interrupts, and assert allowed execution context and lock order in debug/validation builds. No handler may wait on a lock held by the interrupted context.
-  [Interrupt startup admission](docs/INTERRUPT_ADMISSION.md) now fills the full
-  IDT once and removes later setters. Architecture/controller completion phases
-  reject premature or repeated controller setup and early enablement; four real
-  VM refusal fixtures and the existing BSP suite passed. Complete IRQ-context
-  and lock-order coverage, emergency TSS mutation and mutable-state review
-  remain open.
-  Partial: [execution scopes](docs/IRQ_GUARDS.md) now check ordinary IRQ context,
-  required masking and strict network → storage → memory → input → clock order
-  before those adapters borrow state. IRQs may enter only input/clock scopes;
-  admission never waits. Seven host tests cover rank capacity, denied contexts,
-  unwind cleanup and interrupted-owner preservation. Three real-PIT context
-  refusals and a clock-to-network rank inversion passed locally on `7afc04d`.
-  Remaining objects, emergency assembly mutation and complete delayed/nested
-  qualification stay open.
+- [x] **F5.1:** guard all state shared with interrupts, and assert allowed execution context and lock order in debug/validation builds. No handler may wait on a lock held by the interrupted context.
+  Implemented, local evidence: the [acceptance checklist and state audit](docs/IRQ_GUARDS.md#acceptance-checklist-and-state-audit)
+  enumerate ordinary IRQ, process, device/port, startup and emergency TSS owners.
+  Six ranked scopes check context/order before borrows and refuse without waiting;
+  seven host tests cover all 36 rank pairs, capacity and cleanup. Ten real IRQ
+  fixtures pass on `162f3c2`, with separate delayed keyboard/allocator,
+  nested IRQ/NMI/#MC, same-IST, syscall-reentry, UART-exhaustion and four startup
+  refusal campaigns. [Retained results](docs/IRQ_GUARDS.md#close-out-retained-results)
+  give exact commits, manifests and limits. Terminal nesting halts; this does not
+  close F4.4, per-CPU conversion or latency qualification.
 - [ ] **F5.2:** bound IRQ work and masked duration; move blocking/expensive device work to coordinators. Record worst observed latency under the declared workload.
-  Partial: successful timer preemption now defers user-counter mapping/copy and
-  tracing until coordinator resumption. Validation builds record scoped masked
-  callback maxima in TSC cycles; a 128-cycle allocation/input/clock workload on
-  `7afc04d` observed 3,472,000 cycles over 384 intervals with PIT progress, IF
-  preservation and exact reclamation. A failed deferred-copy fixture reclaimed
-  all ten process frames. Raw CLI/entry/IRET spans, error-path UART work,
-  complete workload coverage and evidence-based duration budgets remain open.
+  Partial: timer success and invalid-frame rejection now defer copy/trace/fault
+  diagnostics to coordinator resumption; deferred heap transactions start after
+  caller IF restoration. Two-phase real timer/heap fixtures prove zero IRQ UART
+  attempts, operation IF, exhaustion/denial and exact reclamation. On `162f3c2`,
+  384 allocation/input/clock callback samples observed a maximum of 1,985,000 TSC
+  cycles; six returning Rust IRQ samples observed 146,000 cycles. These sampled
+  intervals exclude assembly/IRET tails and are not duration budgets. The
+  [criterion checklist](docs/IRQ_GUARDS.md#f52) leaves raw CLI/entry/IRET spans,
+  masked syscall/teardown work, mixed storage/network/process measurement,
+  adversarial completion/cancellation schedules and evidence-based budgets open.
 - [ ] **F5.3:** put current process/address space/scheduler-local/interrupt-local state behind a per-CPU-ready interface, while retaining exactly one active CPU in R1.
   A [scoped current-process binding](docs/CPU_LOCAL.md) now replaces the raw global
   mutable-reference helper. CPU-local paging metadata now replaces raw root/seal
