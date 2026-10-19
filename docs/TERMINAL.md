@@ -40,6 +40,7 @@ redirection are not interpreted. The initial working directory and namespace roo
 | `help` | Bounded usage lines for every available command |
 | `head PATH`, `wc PATH`, `hex PATH` | Launch independently built [storage utilities](STORED_PROGRAMS.md); track/reap them as jobs |
 | `run NAME PATH` | Launch a named immutable installed APP with one path argument |
+| `NAME PATH` | Resolve any other valid name in the installed APP namespace; built-ins take precedence |
 | `exit [CODE]` | Exit this shell (default status 0, decimal 0–255); stop its jobs and start a fresh shell within the boot-local restart budget |
 | `clear` | Clear the serial screen and move the cursor home |
 | `uname` | Version, architecture and experimental ABI |
@@ -167,8 +168,8 @@ memory profiler. See [the memory contract](MEMORY.md).
 
 ## Scope
 
-This remains an experimental console OS, not a complete everyday shell. General
-program launch, pipelines, redirection,
+This remains an experimental console OS, not a complete everyday shell. Mutable
+storage executable loading, executable search paths, pipelines, redirection,
 interactive job control, broader terminal escape compatibility and a supported shutdown
 interface remain future work. The graphical UI remains deferred behind foundation
 correctness. Familiar command names describe their documented operations; they do
@@ -187,7 +188,130 @@ the command contract above remains the supported interface. The separate
 loops and file-loading/startup policy through a host adapter. It is also not
 wired into interactive dispatch or guest startup; no `source` command is enabled.
 
-## Directory command local evidence (C2 partial)
+## C2 command execution acceptance checklist
+
+The C2 command-execution sentence requires the following behaviors. The scope is
+the documented ASCII/80-byte shell, kernel-owned root/cwd and immutable installed
+APP namespace. `NAME PATH` and `run NAME PATH` use arbitrary installed names, not
+a kernel or shell program whitelist. Names are 1–16 ASCII letters, digits, `_`
+or `-`, compared case-insensitively by the kernel. Built-ins retain precedence
+and their invalid syntax never falls through to external execution. Each launch
+passes exactly one path argument; Tab still completes only built-ins.
+
+- [x] **`cd`:** validated directory-handle adoption, default `/`, failed changes
+  preserve cwd. Evidence: `parser::tests::directory_commands_preserve_paths_for_kernel_resolution`,
+  `run_directory_scope_probe` in `kernel/src/userspace.rs`, and `cd`/`pwd`
+  steps in `tools/xtask/src/normal_boot.rs`.
+- [x] **`pwd`:** reports kernel-owned cwd, including after navigation and fresh
+  shell replacement. Evidence: the same real-manager probe (including short and
+  unmapped copy-out rejection) and normal transcript session-reset steps.
+- [x] **Relative paths:** read/write/append/stat/list/create/remove resolve from
+  cwd, children inherit its scope, removed cwd fails. Evidence: `path_policy`
+  host tests, `run_directory_scope_probe` and normal directory/native steps.
+- [x] **Quoting:** single/double quotes, adjacent fragments and empty words;
+  unterminated quotes reject before mutation. Evidence:
+  `parser::tests::quotes_and_escapes_decode_before_command_classification`,
+  `malformed_words_fail_before_dispatch_and_leave_no_parser_state` and the
+  normal transcript's quoted write/read-back and rejected replacement.
+- [x] **Escaping:** escaped bytes preserve argument boundaries, trailing escapes
+  reject. Evidence: those parser tests, exact/exceeded line and word-budget
+  regressions, and visible escaped-space/trailing-backslash transcript steps.
+- [x] **General named launch:** direct arbitrary installed names and explicit
+  `run NAME PATH`. Production dispatch and the retained fixture now include
+  `C2-NAMED.APP`, a WC ELF installed under a name absent from shell verbs.
+  Evidence: parser raw-name/arity tests, kernel name/bounds tests and clean
+  normal debug/release steps for mixed-case quoted name, relative argument,
+  invalid ELF/ABI/missing name, job exhaustion, five failed spawns (more than
+  the executable-handle capacity), subsequent success and exact frame recovery.
+- [x] **Exit-status reporting:** `wait` exposes success (0), I/O failure (2) and
+  killed (137), rejects live/reaped jobs and reclaims slots. Evidence: normal
+  job/native transcript steps and `stored_program_probe` failed-reap-copyout,
+  kill/reap/stale-control checks. `ps` also renders terminated codes; no `$?`
+  or built-in status variable is promised.
+- [x] **Directory confinement below the shell:** root/cwd are kernel-owned;
+  adopting cwd requires a live owned READ directory capability. Evidence:
+  `path_policy` tests with a narrower `/USER` root, prefix-confusion and traversal
+  failures; real-manager forged/stale/wrong-kind/wrong-rights handle tests,
+  child inheritance and full cleanup.
+- [x] **Text normalization is not authority:** quoted `..` reaches the kernel
+  unchanged; traversal checks each existing directory and rejects root escapes
+  even followed by re-entry. Evidence:
+  `parser::tests::quoted_parent_components_reach_the_authority_layer_unchanged`,
+  real-VFS `path_policy` regressions and normal quoted/root/intermediate-path
+  rejection steps with unchanged cwd/file contents.
+
+The historical C2 partial note also listed mutable-storage executable loading and
+executable search paths. Those broader loading/discovery capabilities remain open;
+the original C2 sentence does not require them. Installed-name lookup uses the
+single immutable boot container regardless of cwd, never a writable file shadowing
+a built-in or installed image. The broader [C1 application contract](STORED_PROGRAMS.md)
+still lacks mutable ELF loading, multi-argument/environment/stdio integration and
+caller-selected budgets. This checklist does not close that gate or all of C2.
+The direct-name syntax changes no ABI or storage format. Rebuilding the previous
+shell restores explicit `run NAME PATH` behavior; stored images need no migration.
+
+### October 19 close-out evidence
+
+Clean committed implementation `cf141aaa85a6e63bbef568c1f8605f594188dcbd`
+passed `cargo xtask test-release` (both normal debug and release images),
+`cargo xtask test-memory` and `cargo xtask test-serial` on the matching
+`genos-q35-tcg-v4` environment (Rust 1.97.0, QEMU 11.1.2 and the pinned firmware).
+All host suites passed in the aggregate attempts: 470 kernel library tests,
+37 shell tests, 67 xtask tests and the ABI suites. Formatting, strict Clippy for
+the changed targets, documentation links and dependency-direction checks pass.
+Temporary directories were kept under this worktree with
+`TMPDIR="$PWD/build/c2-tmp"`; no remote check is claimed.
+
+Retained local proof:
+
+| Gate | Artifact |
+| --- | --- |
+| Clean normal debug | `build/normal-evidence/1792411539328171000/normal-debug/{manifest.txt,serial.log}` |
+| Clean normal release | `build/normal-evidence/1792411607422741000/release/{manifest.txt,serial.log}` |
+| Ten physical allocation cutoffs for each utility; ownership/exhaustion/cleanup | `build/validation-evidence/1792411833599647000/serial-memory/` |
+| Narrow serial round trip (24,881 ms) | `build/validation-evidence/1792411345554328000/serial-input/` |
+| Starting-source `22fcdc1` serial control (28,643 ms) | `build/validation-evidence/1792411892161042000/serial-input/` |
+| Aggregate test output, including successful host/storage/main-network gates | `build/c2-close-full-test.log` |
+| Artifact index with source/profile identities and hashes | `build/c2-close-evidence-index.json` |
+
+The complete `cargo xtask test` **did not pass** in this environment. Three clean
+attempts exceeded the unchanged 30,000 ms serial-input deadline; one completed
+its nonce exchange but lacked time for the required settling interval. The final
+attempt passed that gate in 27,820 ms, then exceeded the unchanged 30,000 ms
+`network-without-http` deadline before the input challenge. Its serial tail
+shows the existing boot-time init lifecycle probe; the generic command dispatcher
+had not processed an interactive command. These results are consistent with the
+[starting revision's recorded timing failures](VERIFICATION.md#october-19-post-batch-serial-timeout-investigation),
+the unchanged-code narrow pass and the starting-source control near the same
+deadline. This evidence points to host timing variability as the environmental
+limitation; no test,
+marker, settling interval or deadline was weakened. Later aggregate SDK/CPU/
+recovery phases were not reached, and no aggregate green result is claimed.
+The assigned behavior checklist closes using its passing narrow evidence under
+the task's environmental-failure exception.
+
+Failure evidence remains at `build/validation-evidence/1792411296326479000/serial-input/`,
+`1792411492952605000/serial-input/`, `1792411765266847000/serial-input/` and
+`1792412237022603000/network-without-http/`, with earlier outputs in
+`build/c2-close-full-timeout*.log`. The initial `b053d80` full attempt failed the
+validation shell's eight-page link budget (output:
+`build/c2-close-full-initial-failed.log`); `cf141aa` shares dispatch and delegates
+name validation to the existing kernel boundary. The actual validation link now
+uses 32,742/32,768 executable bytes (26 spare), with the original limit retained.
+
+The optional lexical unsafe inventory check already fails on starting source
+`22fcdc1` because its shared baseline predates other merged changes. Comparing
+generated inventories of that source and this implementation shows identical
+unsafe sites/counts; no baseline was replaced. The control and comparison are
+retained as `build/c2-baseline-unsafe-check.log` and
+`build/c2-{baseline,current}-unsafe.json`.
+
+The full-test output SHA-256 is
+`bd38953765913c4bf3a8cb3f97b60a78cf8de417a3fd764878d6478373f9a8fe`;
+the evidence-index SHA-256 is
+`1d9d0faa63a45606d36d2495bc264c528ee32505f42fa415eb8733fba5a40d20`.
+
+## Directory command local evidence (historical C2 partial)
 
 `cargo xtask test` passed on clean source `d33488c` with the pinned QEMU 11.1.2
 reference environment. The retained aggregate log is
@@ -207,5 +331,6 @@ adoption, forged navigation completions, child scope inheritance and teardown.
 The normal transcripts exercise real `cd`/`pwd`, relative read/write/append/stat/
 list/create/remove, escape rejection without mutation, temporary-handle cleanup,
 a removed cwd, recovery through absolute `cd`, and fresh cwd after session restart.
-The retained quoting and child-status tests also pass. General named executable
-launch remains open; this evidence does not close the combined C2 criterion.
+The retained quoting and child-status tests also pass. On that historical source,
+general named executable launch remained open; the current close-out evidence
+and scoped checklist are above.

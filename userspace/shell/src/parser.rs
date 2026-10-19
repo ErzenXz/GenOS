@@ -150,12 +150,12 @@ impl ParsedLine {
         let argument = (self.count == 2).then(|| self.word(1));
         // Share byte comparison across verbs instead of expanding a separate
         // branch tree per spelling inside the fixed-size native shell image.
-        let Some(opcode) = COMMAND_WORDS
+        // Unknown verbs share installed-program dispatch with the utility
+        // shortcuts. Invalid built-in syntax never falls through to launch.
+        let opcode = COMMAND_WORDS
             .split(|byte| *byte == 0)
             .position(|candidate| candidate == verb)
-        else {
-            return Command::Unknown;
-        };
+            .unwrap_or(24);
         match (opcode, self.count, argument) {
             (0, 1, _) => Command::Help,
             (1, 1, _) => Command::Uname,
@@ -190,7 +190,9 @@ impl ParsedLine {
                 program: self.word(1),
                 argument: self.word(2),
             },
-            (19..=21, 2, Some(path)) => Command::Run {
+            // As with explicit `run`, the kernel validates name spelling and
+            // bounds before publishing executable authority.
+            (19..=21 | 24, 2, Some(path)) => Command::Run {
                 program: verb,
                 argument: path,
             },
@@ -472,6 +474,66 @@ mod tests {
             b"run init other",
         ] {
             assert_eq!(ParsedLine::new(input).unwrap().command(), Command::Unknown);
+        }
+    }
+
+    #[test]
+    fn arbitrary_installed_names_do_not_require_a_shell_command_entry() {
+        for name in [b"custom".as_slice(), b"C2-NAMED", b"0123456789_-abcd"] {
+            assert!(!COMMAND_WORDS
+                .split(|byte| *byte == 0)
+                .any(|word| word == name));
+            let mut input = name.to_vec();
+            input.extend_from_slice(br#" 'relative path'"#);
+            let parsed = ParsedLine::new(&input).unwrap();
+            assert_eq!(
+                parsed.command(),
+                Command::Run {
+                    program: name,
+                    argument: b"relative path"
+                }
+            );
+        }
+        for input in [
+            b"custom".as_slice(),
+            b"custom a b",
+            b"pwd a",
+            b"cd a b",
+            b"run init other",
+        ] {
+            assert_eq!(ParsedLine::new(input).unwrap().command(), Command::Unknown);
+        }
+        let parsed = ParsedLine::new(br#"custom """#).unwrap();
+        assert_eq!(
+            parsed.command(),
+            Command::Run {
+                program: b"custom",
+                argument: b""
+            }
+        );
+    }
+
+    #[test]
+    fn external_name_spelling_reaches_kernel_admission_without_normalization() {
+        for name in [
+            b"".as_slice(),
+            b"../custom",
+            b"/custom",
+            b"custom.app",
+            b"bad name",
+            b"abcdefghijklmnopq",
+        ] {
+            let mut input = b"'".to_vec();
+            input.extend_from_slice(name);
+            input.extend_from_slice(b"' a");
+            let parsed = ParsedLine::new(&input).unwrap();
+            assert_eq!(
+                parsed.command(),
+                Command::Run {
+                    program: name,
+                    argument: b"a"
+                }
+            );
         }
     }
 }

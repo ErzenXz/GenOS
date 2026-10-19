@@ -624,19 +624,20 @@ choices, not prerequisites for GenOS's own launch/stream model.
 - [x] Normal output is quiet; `help` respects the 80-byte ABI limit; `clear`, files/jobs and `mem` have visible transcript tests.
 - [x] Separate byte/escape decoding, bounded line editing, shell parsing and foreground input ownership. Cover cursor/delete/home/end, history, completion, cancellation, paste, long input and invalid/incomplete sequences.
   The serial decoder, Ring 3 editor and plain command classifier are separate production modules; keyboard delivery checks the console owner. Host tests and [ten committed-source QEMU editing cases](docs/VERIFICATION.md#september-23-terminal-input-gate) cover the named controls, bounded paste and failure cases. This remains a limited ASCII shell, not full job control or POSIX syntax.
-- [ ] Add `cd`, `pwd`, relative paths, quoting/escaping, general named launch and exit-status reporting. Enforce directory confinement below the shell; text normalization is not authority.
-  **Partial:** bounded quoting/escaping, child exit-status reporting in `ps`/`wait`,
-  `cd`, `pwd` and working-directory-relative file/namespace commands are implemented.
-  ABI 19 retains root/cwd state in the kernel, changes cwd only through a validated
-  directory capability, and checks VFS traversal below that root. Host tests cover
-  malformed input, bounds and scoped escape denial; normal-boot transcript checks
-  cover relative operations, invalid directories, `..` escapes, handle cleanup,
-  job exhaustion/reaping and session cwd reset. The bounded installed-program
-  adapter adds `head`, `wc`, `hex` and `run NAME PATH`; `run init [hold]` retains
-  the separate built-in lifecycle probe. Mutable-storage executable loading and
-  executable search paths remain open; see [STORED_PROGRAMS.md](docs/STORED_PROGRAMS.md).
-  See [TERMINAL.md](docs/TERMINAL.md#directory-command-local-evidence-c2-partial)
-  for limits and the passing full-suite evidence on clean `d33488c`.
+- [x] Add `cd`, `pwd`, relative paths, quoting/escaping, general named launch and exit-status reporting. Enforce directory confinement below the shell; text normalization is not authority.
+  **Implemented, local evidence:** the [C2 acceptance checklist](docs/TERMINAL.md#c2-command-execution-acceptance-checklist)
+  maps every criterion to host tests and clean `cf141aa` debug/release transcripts
+  plus allocation-failure/cleanup evidence. Kernel-owned root/cwd and validated
+  directory capabilities enforce traversal independently of quoting. Arbitrary
+  immutable installed APP names support `NAME PATH` and `run NAME PATH`, one
+  path argument, built-in precedence and child statuses; an unlisted installed
+  name exercises launch, rejection, exhaustion, reaping and exact frame recovery.
+  Mutable-storage ELF loading and executable search paths remain broader
+  [application-platform work](docs/STORED_PROGRAMS.md), not claimed here.
+  The full suite was attempted on the clean commit; inherited 30-second VM
+  startup deadlines prevented aggregate completion. The checklist retains the
+  failures, passing narrow gates and starting-commit control; no full-suite or
+  remote-check pass is claimed for this revision.
 - [x] Define encoding, filename comparison and safe display of control bytes. Data display must not inject terminal controls, alter pending input or execute commands; prompt ownership must remain clear after background output. A limited initial encoding profile must be documented.
   [TERMINAL.md](docs/TERMINAL.md) defines printable ASCII and case-insensitive ASCII filenames. Console admission and the final serial data sink replace controls/non-ASCII; a committed-source [interleaving fixture](tools/test_terminal_interleave.py) proves an ESC/CR background payload cannot clear the screen or submit a partly typed command, and that the prompt is redrawn before Enter.
 - [ ] Build copy, atomic move/rename, text viewing/editing and diagnostics around real storage/stream interfaces. Add `ping`/DNS tools when a reviewed network interface exists; the ABI's existing test `ping` is not ICMP.

@@ -153,7 +153,9 @@ a three-attempt boot-local budget and stops its owned jobs. Exhaustion or failed
 replacement halts the serial path; actual fault-to-usable-command qualification,
 ordered power control, service stopping and storage drain remain open.
 
-The general application/console platform is still missing: named launch from storage,
+The shell launches arbitrary immutable installed APP names with one path argument;
+see the [C2 acceptance scope and evidence](TERMINAL.md#c2-command-execution-acceptance-checklist).
+The general application/console platform is still missing: mutable-storage ELF loading,
 arguments/environment and tailored directory/stdio authority, userspace heap/mapping
 growth, composable streams, service discovery/supervision, stable SDK compatibility,
 broader terminal encoding/escape coverage, redirection, pipelines,
@@ -166,10 +168,10 @@ scheduler does not establish fairness/priority behavior for broad workloads, quo
 priority inversion or multicore scaling. Full POSIX, fork and dynamic linking are
 possible later design choices, not requirements to copy another OS. **Roadmap:** C1–C5.
 
-At the C2 directory-scope source `d33488c`, the linked validation shell uses
-32,274 of its 32,768 executable bytes (494 bytes spare) under its size-optimized
-build; the normal shell uses 19,522 bytes. Further validation growth needs shared
-or separate test programs within explicit image budgets. Clippy alone does not
+At the C2 close-out source `cf141aa`, the linked validation shell uses
+32,742 of its 32,768 executable bytes (26 bytes spare) under its size-optimized
+build. Further validation growth needs shared or separate test programs within
+explicit image budgets. Clippy alone does not
 establish that an executable fits; actual linking remains required.
 
 ## Storage integrity and scale

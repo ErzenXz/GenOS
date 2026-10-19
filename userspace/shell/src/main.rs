@@ -25,7 +25,7 @@ const HELP: &[&[u8]] = &[
     b"Files: ls [PATH] | cat PATH | stat PATH | touch PATH",
     b"Write: write PATH TEXT | append PATH TEXT",
     b"Paths: pwd | cd [PATH] | mkdir PATH | rm PATH",
-    b"Programs: head/wc/hex PATH; run NAME PATH; run init [hold]",
+    b"Programs: NAME PATH or run NAME PATH; run init [hold]",
     b"Jobs: ps | kill/wait JOB",
     b"Use /USER/... for files; JOB is the number shown by run or ps.",
 ];
