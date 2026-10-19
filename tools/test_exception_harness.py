@@ -1,8 +1,10 @@
 """Host-only regression tests for the fault probe's fail-closed evidence parser."""
 import unittest
+import hashlib
+import json
 
 from test_exception_entry import (FEATURE_PROFILES, USER_READY, apply_cpu_variant, cpu_variant, patch_fixture,
-                                  protection_cases, replace_once, validate_log, require_clean_source)
+                                  protection_cases, replace_once, run_profile_boots, validate_log, require_clean_source)
 from unittest.mock import patch
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -23,6 +25,61 @@ def valid_log(mode="user", vector=6, error=0, cr2=0):
 
 
 class EvidenceTests(unittest.TestCase):
+    def test_profile_boots_reuse_identity_and_retain_failures_without_stopping_matrix(self):
+        for matrix in (False, True):
+            with self.subTest(matrix=matrix), TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                evidence = root / "evidence"
+                evidence.mkdir()
+                profiles = list(FEATURE_PROFILES) if matrix else ["smap"]
+                manifest = {"feature_profile": "all" if matrix else "smap",
+                            "mode": "user", "fault": "nx-heap", "status": "incomplete",
+                            "commit": "source-commit", "fixture_sha256": "fixture-hash",
+                            "image_sha256": "shared-image-hash", "source_clean": True}
+                environment = {"reference_profile": "reference",
+                               "execution_profile": "reference", "cpu_model": cpu_variant("both"),
+                               "reference_environment_match": False,
+                               "reference_mismatches": ["firmware_sha256"]}
+                calls = []
+                def fake_boot(source, directory, mode, fault, timeout, *, backend, feature_profile):
+                    self.assertEqual((source, mode, fault, timeout, backend),
+                                     (root, "user", "nx-heap", 123, "tcg"))
+                    calls.append(feature_profile)
+                    for name in ("serial.log", "qemu.log", "qmp.json", "qemu-command.json"):
+                        (directory / name).write_text(f"{feature_profile}:{name}\n")
+                    if feature_profile == "smep":
+                        raise TimeoutError("deliberate middle-profile failure")
+                with patch("test_exception_entry.boot", side_effect=fake_boot), \
+                        patch("test_exception_entry.subprocess.run", side_effect=AssertionError("unexpected build")):
+                    if matrix:
+                        with self.assertRaisesRegex(RuntimeError, "smep"):
+                            run_profile_boots(root, evidence, manifest, profiles, environment, 123, "tcg")
+                    else:
+                        run_profile_boots(root, evidence, manifest, profiles, environment, 123, "tcg")
+                self.assertEqual(calls, profiles)
+                self.assertEqual(environment["reference_mismatches"], ["firmware_sha256"])
+                for profile in profiles:
+                    directory = evidence / profile if matrix else evidence
+                    case = json.loads((directory / "manifest.json").read_text()) if matrix else manifest
+                    self.assertEqual(case["feature_profile"], profile)
+                    self.assertEqual(case["status"], "failed" if profile == "smep" else "passed")
+                    self.assertEqual(case["cpu_model"], cpu_variant(profile))
+                    self.assertEqual(case["execution_profile"], "reference" if profile == "both"
+                                     else f"reference-protection-{profile}")
+                    self.assertEqual(case["reference_mismatches"], ["firmware_sha256"] if profile == "both"
+                                     else ["firmware_sha256", "cpu_variant"])
+                    for key in ("commit", "fixture_sha256", "image_sha256", "source_clean"):
+                        self.assertEqual(case[key], manifest[key])
+                    for name in ("serial.log", "qemu.log", "qmp.json", "qemu-command.json"):
+                        self.assertEqual(case[name + "_sha256"], hashlib.sha256((directory / name).read_bytes()).hexdigest())
+                    if matrix:
+                        self.assertEqual(case["build_evidence"], "..")
+                    else:
+                        self.assertFalse((evidence / profile).exists())
+                if matrix:
+                    self.assertIn("TimeoutError", json.loads((evidence / "smep/manifest.json").read_text())["failure"])
+                    self.assertEqual(manifest["profiles"], profiles)
+
     def test_variant_manifest_records_actual_execution_and_preserves_mismatches(self):
         for profile in FEATURE_PROFILES:
             for existing in ([], ["firmware_sha256"]):

@@ -215,7 +215,8 @@ these remaining CPU-state and hardware obligations.
   failed W+X/foreign publication and sealed protection-change probes across
   four SMEP/SMAP combinations. The memory probe reads same-VA heap mappings
   across two roots after denial/remap, retaining exhaustion and exact cleanup
-  checks. Local VM execution is pending on the committed implementation.
+  checks. Targeted heap/alias/protection-change VM fixtures and the memory
+  campaign passed locally; the complete matrix is pending on the final harness.
   Remaining: all kernel guard/section and loader/device/firmware mapping
   families across profiles, missing-NX access exclusion and hardware beyond
   the single-BSP QEMU contract; this item stays open.

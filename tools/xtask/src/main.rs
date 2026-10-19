@@ -567,70 +567,69 @@ fn test_protections() -> Result<(), String> {
     }
     let mut manifests = String::new();
     let mut probes = 0;
-    for profile in ["base", "smep", "smap", "both"] {
-        for (mode, fault) in [
-            ("user", "nx-data"),
-            ("user", "nx-stack"),
-            ("user", "nx-heap"),
-            ("user", "heap-unmapped"),
-            ("user", "user-text-write"),
-            ("user", "user-guard"),
-            ("kernel", "wp"),
-            ("kernel", "kernel-text"),
-            ("kernel", "smep"),
-            ("kernel", "smap"),
-            ("kernel", "alias-rx"),
-            ("kernel", "alias-ro"),
-            ("kernel", "direct-nx"),
-            ("kernel", "failed-protect"),
-        ] {
+    for (mode, fault) in [
+        ("user", "nx-data"),
+        ("user", "nx-stack"),
+        ("user", "nx-heap"),
+        ("user", "heap-unmapped"),
+        ("user", "user-text-write"),
+        ("user", "user-guard"),
+        ("kernel", "wp"),
+        ("kernel", "kernel-text"),
+        ("kernel", "smep"),
+        ("kernel", "smap"),
+        ("kernel", "alias-rx"),
+        ("kernel", "alias-ro"),
+        ("kernel", "direct-nx"),
+        ("kernel", "failed-protect"),
+    ] {
+        let run_id = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_err(|e| e.to_string())?
+            .as_nanos()
+            .to_string();
+        let status = Command::new("python3")
+            .args([
+                "tools/test_exception_entry.py",
+                "--mode",
+                mode,
+                "--fault",
+                fault,
+                "--run-id",
+                &run_id,
+                "--feature-profile",
+                "all",
+            ])
+            .status()
+            .map_err(|e| format!("failed to run protection probe: {e}"))?;
+        let evidence = PathBuf::from(format!("build/exception-evidence/{mode}-{fault}/{run_id}"));
+        // Use the exact invocation's evidence, never a previous successful
+        // run's files if this invocation failed before creating its directory.
+        for profile in ["base", "smep", "smap", "both"] {
             if (fault == "smep" && !["smep", "both"].contains(&profile))
                 || (fault == "smap" && !["smap", "both"].contains(&profile))
             {
                 continue;
             }
-            let run_id = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map_err(|e| e.to_string())?
-                .as_nanos()
-                .to_string();
-            let status = Command::new("python3")
-                .args([
-                    "tools/test_exception_entry.py",
-                    "--mode",
-                    mode,
-                    "--fault",
-                    fault,
-                    "--run-id",
-                    &run_id,
-                    "--feature-profile",
-                    profile,
-                ])
-                .status()
-                .map_err(|e| format!("failed to run protection probe: {e}"))?;
-            let evidence =
-                PathBuf::from(format!("build/exception-evidence/{mode}-{fault}/{run_id}"));
-            // Use the exact invocation's evidence, never a previous successful
-            // run's files if this invocation failed before creating its directory.
             let copied = fs::copy(
-                evidence.join("serial.log"),
+                evidence.join(profile).join("serial.log"),
                 format!("build/serial-protection-{profile}-{mode}-{fault}.log"),
             );
             if status.success() {
                 copied.map_err(|e| format!("missing protection serial evidence: {e}"))?;
             }
-            if let Ok(manifest) = fs::read_to_string(evidence.join("manifest.json")) {
+            if let Ok(manifest) = fs::read_to_string(evidence.join(profile).join("manifest.json")) {
                 manifests.push_str(&manifest);
                 manifests.push('\n');
             } else if status.success() {
                 return Err("missing protection manifest".to_string());
             }
-            fs::write("build/serial-protection-manifests.log", &manifests)
-                .map_err(|e| e.to_string())?;
-            if !status.success() {
-                return Err(format!("protection probe failed: {profile}/{mode}/{fault}"));
-            }
             probes += 1;
+        }
+        fs::write("build/serial-protection-manifests.log", &manifests)
+            .map_err(|e| e.to_string())?;
+        if !status.success() {
+            return Err(format!("protection probe failed: {mode}/{fault}"));
         }
     }
     println!(

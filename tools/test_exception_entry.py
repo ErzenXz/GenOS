@@ -8,6 +8,7 @@ Run from a full checkout with the repository's normal build dependencies.
 from __future__ import annotations
 
 import argparse
+from copy import deepcopy
 import difflib
 import hashlib
 import io
@@ -378,6 +379,43 @@ def require_clean_source(source: Path) -> str:
     return command_output(["git", "rev-parse", "HEAD"], source)
 
 
+def run_profile_boots(root: Path, evidence: Path, manifest: dict, profiles: list[str],
+                      environment_info: dict, timeout: int, backend: str) -> None:
+    matrix = manifest["feature_profile"] == "all"
+    failed = {}
+    for profile in profiles:
+        directory = evidence / profile if matrix else evidence
+        directory.mkdir(exist_ok=True)
+        case = {**deepcopy(manifest), **deepcopy(environment_info),
+                "feature_profile": profile, "status": "incomplete"}
+        if backend == "tcg":
+            apply_cpu_variant(case, profile)
+        case["cpu_variant"] = case["cpu_model"]
+        try:
+            boot(root, directory, manifest["mode"], manifest["fault"], timeout,
+                 backend=backend, feature_profile=profile)
+            case["status"] = "passed"
+        except Exception as error:
+            case.update(status="failed", failure=f"{type(error).__name__}: {error}")
+            failed[profile] = case["failure"]
+        finally:
+            for name in ("serial.log", "qemu.log", "qmp.json", "qemu-command.json"):
+                artifact = directory / name
+                if artifact.is_file():
+                    case[name + "_sha256"] = hashlib.sha256(artifact.read_bytes()).hexdigest()
+            if matrix:
+                case.pop("build_environment", None)
+                case["build_evidence"] = ".."
+                (directory / "manifest.json").write_text(json.dumps(case, indent=2) + "\n")
+            else:
+                manifest.update(case)
+    if matrix:
+        manifest["profiles"] = profiles
+    if failed:
+        manifest["profile_failures"] = failed
+        raise RuntimeError("CPU access profiles failed: " + ",".join(failed))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=("user", "kernel"), required=True)
@@ -385,12 +423,17 @@ def main() -> None:
     parser.add_argument("--timeout", type=int, default=120)
     parser.add_argument("--cpu-backend", choices=("tcg", "kvm"), default="tcg")
     parser.add_argument("--run-id", default=None)
-    parser.add_argument("--feature-profile", choices=FEATURE_PROFILES, default="both")
+    parser.add_argument("--feature-profile", choices=[*FEATURE_PROFILES, "all"], default="both")
     options = parser.parse_args()
     if options.run_id is not None and (not options.run_id.isascii() or not options.run_id.isdigit() or len(options.run_id) > 32):
         parser.error("run-id must be 1–32 ASCII digits")
-    if options.fault in PROTECTIONS and (options.mode, options.fault) not in protection_cases(options.feature_profile):
+    profiles = list(FEATURE_PROFILES) if options.feature_profile == "all" else [options.feature_profile]
+    profiles = [profile for profile in profiles if options.fault not in PROTECTIONS
+                or (options.mode, options.fault) in protection_cases(profile)]
+    if not profiles:
         parser.error("this protection probe is not defined for the selected privilege level")
+    if options.cpu_backend != "tcg" and profiles != ["both"]:
+        parser.error("mixed protection profiles require the TCG variant")
     source = Path(__file__).resolve().parents[1]
     commit = require_clean_source(source)
     archive = subprocess.run(["git", "archive", "--format=tar", commit], cwd=source,
@@ -398,13 +441,14 @@ def main() -> None:
     evidence = source / "build" / "exception-evidence" / f"{options.mode}-{options.fault}" / (options.run_id or str(time.time_ns()))
     evidence.mkdir(parents=True, exist_ok=False)
     manifest = {"mode": options.mode, "fault": options.fault, "status": "incomplete",
-                "cpu_backend": options.cpu_backend, "feature_profile": options.feature_profile,
-                "cpu_variant": cpu_variant(options.feature_profile) if options.cpu_backend == "tcg" else "reference-kvm"}
+                "cpu_backend": options.cpu_backend, "feature_profile": options.feature_profile}
     try:
         manifest["cpu_backend_preflight"] = cpu_backend.preflight(options.cpu_backend)
-        manifest.update(environment(firmware_path(), source, backend=options.cpu_backend))
-        if options.cpu_backend == "tcg":
-            apply_cpu_variant(manifest, options.feature_profile)
+        environment_info = environment(firmware_path(), source, backend=options.cpu_backend)
+        if options.feature_profile == "all":
+            manifest["build_environment"] = environment_info
+        else:
+            manifest.update(environment_info)
         manifest.update({"commit": commit, "source_clean": True,
                          "rust": command_output(["rustc", "-Vv"], source),
                          "qemu": command_output(["qemu-system-x86_64", "--version"], source)})
@@ -421,7 +465,8 @@ def main() -> None:
                                stderr=subprocess.STDOUT, check=True, timeout=600)
             image = root / "build/genos.img"
             manifest["image_sha256"] = hashlib.sha256(image.read_bytes()).hexdigest()
-            boot(root, evidence, options.mode, options.fault, options.timeout, backend=options.cpu_backend, feature_profile=options.feature_profile)
+            run_profile_boots(root, evidence, manifest, profiles, environment_info,
+                              options.timeout, options.cpu_backend)
             manifest["status"] = "passed"
     except Exception as error:
         manifest.update(status="failed", failure=f"{type(error).__name__}: {error}")

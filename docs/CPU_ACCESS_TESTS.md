@@ -5,6 +5,10 @@ CPU feature admission, normalized exception entry and process cleanup.
 `cargo xtask test-protections` runs 52 isolated faults: twelve common cases in
 four QEMU `qemu64-v1` variants (SMEP/SMAP both off, SMEP only, SMAP only, both
 on), plus SMEP execution and SMAP reads in each applicable enabled variant.
+Each of the fourteen fault fixtures builds once; `--feature-profile all` boots
+that immutable image in a fresh VM for each applicable profile. Separate child
+manifests and serial/QMP/command logs retain each result, including failures;
+build/fixture/image identity is shared explicitly, with no retained VM state.
 NX and supervisor WP remain required in every variant. Disabled optional
 features do not count as a passed denial. The existing missing-feature admission
 suite remains separate; this matrix does not boot without NX.
@@ -51,7 +55,9 @@ contract in [memory access](MEMORY_ACCESS.md).
 ## Evidence and open scope
 
 Targeted host heap, evidence-contract and Python harness tests pass locally.
-Guest matrix and full-suite execution are pending on the committed source.
+Heap NX (`758558d`), heap unmap/remap, RX alias and failed supervisor protection
+change fixtures (`b85641a`) passed, as did the full memory rollback campaign on
+`b85641a`. Complete matrix/full-suite execution is pending on the final harness.
 No remote CI result is claimed.
 
 F2.3 remains partial: this is not every kernel section/guard, temporary loader,
