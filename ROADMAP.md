@@ -651,7 +651,7 @@ choices, not prerequisites for GenOS's own launch/stream model.
 
 - [ ] Implement redirection and multi-stage pipelines after C1 streams; define pipeline exit status and partial-failure cleanup.
   **Partial, local host evidence:** the [criterion checklist](docs/PIPELINES.md#acceptance-checklist-and-retained-evidence)
-  implement up to four stages over C1 streams, bounded syntax admission,
+  maps components implementing up to four stages over C1 streams, bounded syntax admission,
   source/sink redirection adapters, last-stage status and setup/cancel/drop
   cleanup. Host tests retain slow/early-exit transfers exceeding each pipe,
   partial-I/O/error cases, four-stage capacity/exhaustion and failed startup at

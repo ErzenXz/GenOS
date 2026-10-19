@@ -166,12 +166,37 @@ required by these two items. Their status remains **Partial**, not **Blocked**.
 The close-out component slice adds per-stage termination and four-stage
 capacity/full-pipe regressions. Targeted execution passed 14 kernel tests
 matching `pipeline` (including one job-controller test) and both shell pipeline
-parser tests. Strict kernel-library/test Clippy and the required committed-source
-full suite are recorded here after completion; no application workflow or full
-C3 completion is inferred from these commands.
+parser tests. Strict kernel-library/test Clippy, formatting, Markdown links and
+kernel dependency checks passed. No application workflow or full C3 completion
+is inferred from these commands.
+
+The complete `cargo xtask test` passed (exit 0) on clean source
+`f75f9feb8dd75369f368e749e75969adc9914ef5`, including all 609 host Rust tests,
+16 protection-harness tests, ten validation workflows, 52 individual CPU
+protection runs across the declared feature profiles, and normal debug/release
+and recovery boots. Each manifest records this same clean commit and a passed
+result. Fourteen additional protection-group summary manifests also passed.
+Validation/normal boots matched `genos-q35-tcg-v4`; protection manifests retain
+their explicit CPU variants. No existing test, marker, budget or deadline was
+removed, skipped or relaxed. The later documentation-only commit changes no
+executable source from this tested commit.
+
+Retained local command output is
+`build/c3-pipeline-qualification/full-test.log`, SHA-256
+`97fd1042b2a0e52d7cc94491da84adfd9e1dc1bee0a59347fc53750c1b176070`.
+`build/c3-pipeline-qualification/evidence-index.json` records every manifest and
+the paths/hashes of retained serial logs, commands and fixture patches under
+`build/validation-evidence/`, `build/exception-evidence/` and
+`build/normal-evidence/`. Its SHA-256 is
+`f5cb8b7b495d96fe7bc361f066a2e368b79746121ac18691efdcd71dc13a5a95`.
+These system boots check regressions in the existing runtime; they do not
+execute the missing shell-pipeline workflows. Generated target output, exported
+SDK workspaces, initrd and VM images were removed after verification; the
+regression sources, evidence and fixture patches remain. No remote run is claimed.
 
 Remaining: shared userspace/runtime placement or native spawn integration,
-actual VFS redirect backend and rights/error mapping, C1 syscalls and grants,
+actual VFS redirect backend and rights/error mapping, integration with existing
+C1 syscalls and grants,
 process scheduler parking/wake, process death and blocked-wait cancellation,
 interactive dispatch, exit-status display, and QEMU transcripts proving transfers,
 partial-launch rollback and a subsequent prompt command without deadlock.
