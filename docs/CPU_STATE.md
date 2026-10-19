@@ -116,6 +116,10 @@ Kernel-origin faults halt, and supported process-local faults terminate only
 the current process. The [entry ownership guard](FAULT_CONTAINMENT.md) now
 halts nested entries and #DF in assembly before Rust or CPU-state helpers.
 Native return flags are validated before admission and on syscall/timer capture.
+Return RIP/RSP must independently lie below `2^47`, even if mapping bounds are
+malformed; the current native loader already supplies fixed low-address bounds.
+Bad-SS IRET and noncanonical-stack cleanup fixtures are described in
+[FAULT_CONTAINMENT.md](FAULT_CONTAINMENT.md).
 Kernel stacks have [dedicated guard pages](KERNEL_STACKS.md). This policy does not
 provide nonzero TLS bases, debugger APIs, SMP state ownership, or physical-CPU
 qualification. The internal selector image changes no public ABI or file format;

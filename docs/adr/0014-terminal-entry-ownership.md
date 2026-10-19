@@ -73,9 +73,13 @@ machine state recoverable.
 
 Host tests check frame/configuration offsets and every RFLAGS bit. Harness
 tests reject altered fault identity, terminal location, phase, missing/duplicate
-records and false software-as-hardware reports. Nineteen immutable-source VM
+records and false software-as-hardware reports. Twenty-six immutable-source VM
 fixtures cover active nesting, real #DF, failed return words, NMI re-entry,
-actual #MC injection and native-state denial/cleanup. Full boot/reference and
+actual #MC injection, native-state denial/cleanup and terminal UART exhaustion.
+The explicit exhaustion fixture alone forces the terminal UART status busy
+after real port reads, preserving the polling loop and halt instructions.
+The [October 19 qualification](../F14_RETURN_QUALIFICATION.md) retains its
+register observations and the two existing TCG IRET failures. Full boot/reference and
 stack-guard regressions remain required for the changed assembly boundary.
 
 Implementation, source inventory and contracts form a reviewable local series.

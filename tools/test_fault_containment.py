@@ -21,6 +21,7 @@ import tempfile
 import time
 
 import cpu_backend
+import terminal_uart_fixture
 from reference_vm import environment, load_profile, qemu_args
 from test_exception_entry import FRAME, USER_READY, firmware_path, replace_once, require_clean_source
 from test_exception_entry import patch_fixture as exception_fixture
@@ -31,14 +32,21 @@ NESTED = {'irq-pf': (14, 32, 2, 'irq'), 'syscall-gp': (13, 128, 0x38, 'privilege
           'exception-pf': (14, 14, 2, 'irq'), 'irq-nmi': (2, 32, 0, 'irq'),
           'irq-mce': (18, 32, 0, 'irq'), 'mce-gp': (13, 18, 0x38, 'machine-check'),
           'nmi-iret': (13, 2, 0x38, 'nmi'), 'nmi-reentry': (2, 2, 0, 'nmi')}
-RETURNS = {'initial-cs': (13, 0x38), 'initial-rip': (13, 0),
-           'syscall-cs': (13, 0x38), 'irq-cs': (13, 0x38)}
+RETURNS = {'initial-cs': (13, 0x38), 'initial-rip': (13, 0), 'initial-ss': (13, 0x38),
+           'syscall-cs': (13, 0x38), 'irq-cs': (13, 0x38),
+           'syscall-ss': (13, 0x38), 'irq-ss': (13, 0x38)}
 SOFTWARE_KERNEL = {
     'initial-flags': ('rflags: 0x202,', 'rflags: 2,'),
+    'initial-rip-reject': ('rip: entry,', 'rip: 0x0000800000000000,'),
     'initial-rsp-reject': ('rsp: stack_top,', 'rsp: 0x0000800000000000,'),
     'initial-ss-reject': ('ss: crate::segments::USER_DATA as u64,', 'ss: 0x10,'),
 }
-CASES = [*NESTED, *RETURNS, 'double-fault', *SOFTWARE_KERNEL, 'user-nt', 'nmi-idle', 'mce-idle', 'syscall-borrow']
+SOFTWARE_USER = {
+    'user-nt': 'core::arch::asm!("pushfq", "or qword ptr [rsp], 0x4000", "popfq"); let _ = runtime::ping();',
+    'user-rsp': 'core::arch::asm!("mov r11, rsp", "mov rsp, 0x0000800000000000", "xor eax, eax", "int 0x80", "mov rsp, r11", out("r11") _, out("rax") _);',
+}
+UART_EXHAUSTION = 'irq-uart-exhaustion'
+CASES = [*NESTED, *RETURNS, 'double-fault', *SOFTWARE_KERNEL, *SOFTWARE_USER, 'nmi-idle', 'mce-idle', 'syscall-borrow', UART_EXHAUSTION]
 BORROW_HALT = 'CPU_LOCAL_ACCESS_REJECTED policy=halt'
 READY = 'EXCEPTION_NESTING_READY policy=halt terminal=double-fault ist_slots=5'
 TERMINAL = re.compile(r'^EXCEPTION_TERMINAL kind=(nested|double-fault) vector=0x([0-9a-f]+)'
@@ -52,17 +60,24 @@ WAIT = 'crate::arch::halt_loop();'
 
 def patch_fixture(root: Path, case: str) -> str:
     paths = ['kernel/src/main.rs', 'kernel/src/userspace.rs', 'kernel/src/cpu_context.rs', 'kernel/src/interrupts.rs',
-             'kernel/src/interrupt_entry.S', 'userspace/init/src/main.rs']
+             'kernel/src/interrupt_entry.S', 'kernel/src/entry_guard.S', 'userspace/init/src/main.rs']
     before = {name: (root / name).read_text() for name in paths}
 
     def edit(name, old, new):
         path = root / name
         path.write_text(replace_once(path.read_text(), old, new))
 
-    if case == 'user-nt':
+    if case in SOFTWARE_USER:
         exception_fixture(root, 'user', 'gp')
         edit('userspace/init/src/main.rs', 'core::arch::asm!("cli", options(nostack));',
-             'core::arch::asm!("pushfq", "or qword ptr [rsp], 0x4000", "popfq"); let _ = runtime::ping();')
+             SOFTWARE_USER[case])
+    if case == UART_EXHAUSTION:
+        path = root / 'kernel/src/entry_guard.S'
+        path.write_text(terminal_uart_fixture.patch_assembly(path.read_text()))
+        edit('kernel/src/interrupts.rs', '    TICKS.fetch_add(1, Ordering::Relaxed);',
+             '    TICKS.fetch_add(1, Ordering::Relaxed);\n'
+             f'    crate::serial::println("ENTRY_WINDOW case={case}");\n    unsafe {{ {PF} }}\n'
+             '    crate::serial::println("ENTRY_PROBE_RETURNED");')
     if case in SOFTWARE_KERNEL:
         edit('kernel/src/cpu_context.rs', *SOFTWARE_KERNEL[case])
     if case == 'syscall-borrow':
@@ -100,18 +115,21 @@ def patch_fixture(root: Path, case: str) -> str:
     if case in RETURNS:
         path = 'kernel/src/userspace.rs'
         if case.startswith('initial-'):
-            if case == 'initial-cs':
-                edit(path, 'push qword ptr [rbx + {ctx_cs}]',
-                     'push qword ptr [rbx + {ctx_cs}]\n    mov qword ptr [rsp], 0x3b')
+            if case in {'initial-cs', 'initial-ss'}:
+                field = 'cs' if case == 'initial-cs' else 'ss'
+                edit(path, f'push qword ptr [rbx + {{ctx_{field}}}]',
+                     f'push qword ptr [rbx + {{ctx_{field}}}]\n    mov qword ptr [rsp], 0x3b')
             else:
                 edit(path, 'push qword ptr [rbx + {ctx_rip}]',
                      'push qword ptr [rbx + {ctx_rip}]\n    movabs rax, 0x0000800000000000\n    mov [rsp], rax')
             edit(path, '    mov rbx, [rbx + {ctx_rbx}]\n    iretq',
                  '    mov rbx, [rbx + {ctx_rbx}]\n    .global genos_probe_iret\ngenos_probe_iret:\n    iretq')
-        elif case == 'syscall-cs':
-            edit(path, '    pop rax\n    iretq', '    pop rax\n    mov qword ptr [rsp + 8], 0x3b\n    .global genos_probe_iret\ngenos_probe_iret:\n    iretq')
+        elif case.startswith('syscall-'):
+            offset = 8 if case.endswith('-cs') else 32
+            edit(path, '    pop rax\n    iretq', f'    pop rax\n    mov qword ptr [rsp + {offset}], 0x3b\n    .global genos_probe_iret\ngenos_probe_iret:\n    iretq')
         else:
-            corruption = '    mov qword ptr [rsp + 8], 0x3b\n'
+            offset = 8 if case.endswith('-cs') else 32
+            corruption = f'    mov qword ptr [rsp + {offset}], 0x3b\n'
             edit('kernel/src/interrupt_entry.S', '    genos_pop_regs\n    iretq\n\n.global genos_irq1_stub',
                  '    genos_pop_regs\n' + corruption + '    .global genos_probe_iret\ngenos_probe_iret:\n    iretq\n\n.global genos_irq1_stub')
 
@@ -131,6 +149,11 @@ def patch_fixture(root: Path, case: str) -> str:
         prelude += '''    unsafe extern "C" { static genos_probe_iret: u8; }
     serial::print("ENTRY_RETURN_SITE rip=0x");
     serial::print_hex(core::ptr::addr_of!(genos_probe_iret) as u64); serial::println("");
+'''
+    if case == UART_EXHAUSTION:
+        prelude += '''    unsafe extern "C" { static genos_terminal_stop: u8; }
+    serial::print("ENTRY_TERMINAL_STOP rip=0x");
+    serial::print_hex(core::ptr::addr_of!(genos_terminal_stop) as u64); serial::println("");
 '''
     prelude += f'    serial::println("ENTRY_CASE_ARMED case={case}");\n'
     if case in {'nmi-idle', 'mce-idle', 'nmi-iret', 'nmi-reentry', 'mce-gp'}:
@@ -156,6 +179,32 @@ def validate_log(log: str, case: str) -> None:
     lines = log.splitlines()
     required = ['CPU_MACHINE_CHECK_READY available=1 policy=halt', READY, 'KERNEL_STACK_GUARDS_READY stacks=7 guards=14 bytes=4096',
                 'IDT_READONLY_READY', f'ENTRY_CASE_ARMED case={case}']
+    # Reserved evidence records must be complete lines from this case. Merely
+    # counting regex matches would silently ignore malformed or prefixed records,
+    # and could accept a software denial followed by a CPU fatal-halt record.
+    record_rules = {
+        'CPU_MACHINE_CHECK_READY': re.escape(required[0]),
+        'EXCEPTION_NESTING_READY': re.escape(READY),
+        'KERNEL_STACK_GUARDS_READY': re.escape(required[2]),
+        'IDT_READONLY_READY': re.escape('IDT_READONLY_READY'),
+        'STACK_GUARD_REGION': REGION.pattern,
+        'ENTRY_CASE_ARMED': re.escape(required[-1]),
+        'ENTRY_PROBE_RETURNED': None,
+        'ENTRY_WINDOW': re.escape(f'ENTRY_WINDOW case={case}') if case in NESTED or case in {'syscall-borrow', UART_EXHAUSTION} else None,
+        'ENTRY_TERMINAL_STOP': r'ENTRY_TERMINAL_STOP rip=0x[0-9a-f]+' if case == UART_EXHAUSTION else None,
+        'ENTRY_RETURN_SITE': r'ENTRY_RETURN_SITE rip=0x[0-9a-f]+' if case in RETURNS else None,
+        'ENTRY_NMI_UNBLOCKED': re.escape('ENTRY_NMI_UNBLOCKED') if case == 'nmi-reentry' else None,
+        'EXCEPTION_FRAME': FRAME.pattern if case in RETURNS or case in {'nmi-idle', 'mce-idle', 'exception-pf', 'mce-gp', 'nmi-iret', 'nmi-reentry'} else None,
+        'EXCEPTION_TERMINAL': r'(?:' + TERMINAL.pattern + r'|EXCEPTION_TERMINAL_HALT)' if case in NESTED or case == 'double-fault' else None,
+        'EXCEPTION_FATAL_HALT': re.escape('EXCEPTION_FATAL_HALT') if case in RETURNS or case in {'nmi-idle', 'mce-idle'} else None,
+        'USER_RETURN_REJECTED': re.escape('USER_RETURN_REJECTED origin=' + ('kernel policy=halt' if case in SOFTWARE_KERNEL else 'user policy=terminate')) if case in SOFTWARE_KERNEL or case in SOFTWARE_USER else None,
+        'CPU_LOCAL_ACCESS_REJECTED': re.escape(BORROW_HALT) if case == 'syscall-borrow' else None,
+        'USER_FAULT_TERMINATED': r'USER_FAULT_TERMINATED pid=1 vector=13 error=0x0 rip=0x[0-9a-f]+ cr2=0x0' if case in SOFTWARE_USER else None,
+    }
+    for line in lines:
+        for marker, pattern in record_rules.items():
+            if marker in line and (pattern is None or re.fullmatch(pattern, line) is None):
+                raise ValueError('unexpected or malformed reserved containment record: ' + marker)
     if any(lines.count(line) != 1 for line in required) or [lines.index(line) for line in required] != sorted(lines.index(line) for line in required):
         raise ValueError('missing, duplicate or wrong-phase containment admission')
     if 'ENTRY_PROBE_RETURNED' in lines or any('KERNEL PANIC' in line or '_FAILED' in line for line in lines):
@@ -172,7 +221,7 @@ def validate_log(log: str, case: str) -> None:
     terminals = TERMINAL.findall(log)
     frames = FRAME.findall(log)
     armed = lines.index(required[-1])
-    if case != 'user-nt' and any(marker in lines for marker in ['GENOS_READY', 'USERMODE_READY']):
+    if case not in SOFTWARE_USER and any(marker in lines for marker in ['GENOS_READY', 'USERMODE_READY']):
         raise ValueError('fatal containment admitted applications')
     if any(not lines.index('IDT_READONLY_READY') < lines.index(match.group(0)) < armed for match in REGION.finditer(log)):
         raise ValueError('stack geometry in the wrong phase')
@@ -180,7 +229,14 @@ def validate_log(log: str, case: str) -> None:
         raise ValueError('malformed terminal record')
     if any(lines.index(match.group(0)) <= armed for match in [*TERMINAL.finditer(log), *FRAME.finditer(log)]):
         raise ValueError('fault before arming')
-    if case == 'syscall-borrow':
+    if case == UART_EXHAUSTION:
+        sites = re.findall(r'^ENTRY_TERMINAL_STOP rip=0x([0-9a-f]+)$', log, re.MULTILINE)
+        window = f'ENTRY_WINDOW case={case}'
+        if (len(sites) != 1 or not int(sites[0], 16) or lines.count(window) != 1
+                or not lines.index('IDT_READONLY_READY') < lines.index('ENTRY_TERMINAL_STOP rip=0x' + sites[0]) < armed < lines.index(window)
+                or frames or terminals):
+            raise ValueError('missing UART exhaustion stop site or active IRQ window')
+    elif case == 'syscall-borrow':
         window = 'ENTRY_WINDOW case=syscall-borrow'
         if (lines.count(window) != 1 or lines.count(BORROW_HALT) != 1
                 or sum(window in line for line in lines) != 1
@@ -239,7 +295,7 @@ def validate_log(log: str, case: str) -> None:
             raise ValueError('expected one first-level kernel fault and explicit halt')
         vector, cpl = map(int, frames[0][:2])
         error, rip, cs, flags, rsp, ss, cr2 = [int(value, 16) for value in frames[0][2:]]
-        if (vector, error) != identity or cpl != 0 or cs != 8 or ss != (0 if case in {'syscall-cs', 'irq-cs'} else 0x10) or not rip or not rsp or cr2 != 0 or not flags & 2:
+        if (vector, error) != identity or cpl != 0 or cs != 8 or ss != (0 if case.startswith(('syscall-', 'irq-')) else 0x10) or not rip or not rsp or cr2 != 0 or not flags & 2:
             raise ValueError('wrong return/event fault frame')
         if case in RETURNS:
             sites = re.findall(r'^ENTRY_RETURN_SITE rip=0x([0-9a-f]+)$', log, re.MULTILINE)
@@ -251,7 +307,7 @@ def validate_log(log: str, case: str) -> None:
         marker = 'USER_RETURN_REJECTED origin=' + ('kernel policy=halt' if case in SOFTWARE_KERNEL else 'user policy=terminate')
         if lines.count(marker) != 1 or lines.index(marker) <= armed or frames or terminals:
             raise ValueError('missing software return-state denial or fabricated CPU fault')
-        if case == 'user-nt':
+        if case in SOFTWARE_USER:
             terminated = re.findall(r'^USER_FAULT_TERMINATED pid=1 vector=13 error=0x0 rip=0x[0-9a-f]+ cr2=0x0$', log, re.MULTILINE)
             if len(terminated) != 1 or any(lines.count(marker) != 1 for marker in USER_READY):
                 raise ValueError('return-state denial lacks exact process cleanup/isolation')
@@ -312,6 +368,25 @@ def boot(root: Path, evidence: Path, case: str, timeout: int, backend: str = 'tc
                     cpu_backend.verify_accelerator(backend, command({'execute': 'query-kvm'}))
                     accelerator_verified = True
                 log = serial.read_text(errors='replace') if serial.exists() else ''
+                if case == UART_EXHAUSTION and f'ENTRY_WINDOW case={case}' in log:
+                    sites = re.findall(r'^ENTRY_TERMINAL_STOP rip=0x([0-9a-f]+)$', log, re.MULTILINE)
+                    if len(sites) != 1:
+                        raise ValueError('UART exhaustion fixture lacks its stop address')
+                    registers = command({'execute': 'human-monitor-command', 'arguments': {'command-line': 'info registers'}})
+                    (evidence / 'registers.log').write_text(registers)
+                    try:
+                        terminal_uart_fixture.validate_registers(registers, int(sites[0], 16))
+                    except ValueError:
+                        time.sleep(.05)
+                        continue
+                    time.sleep(.5)
+                    if process.poll() is not None or not command({'execute': 'query-status'})['running']:
+                        raise RuntimeError('UART exhaustion reset/exited/stopped the guest')
+                    registers = command({'execute': 'human-monitor-command', 'arguments': {'command-line': 'info registers'}})
+                    terminal_uart_fixture.validate_registers(registers, int(sites[0], 16))
+                    (evidence / 'registers.log').write_text(registers)
+                    validate_log(serial.read_text(errors='replace'), case)
+                    return
                 trigger = f'ENTRY_WINDOW case={case}' if case in {'irq-nmi', 'irq-mce'} else f'ENTRY_CASE_ARMED case={case}'
                 if injected == 0 and trigger in log and case in {'nmi-idle', 'irq-nmi', 'nmi-iret', 'nmi-reentry', 'mce-idle', 'irq-mce', 'mce-gp'}:
                     request = {'execute': 'inject-nmi'} if 'nmi' in case else {'execute': 'human-monitor-command', 'arguments': {'command-line': 'mce 0 0 0xb200000000000000 0x5 0x0 0x0'}}
@@ -322,7 +397,7 @@ def boot(root: Path, evidence: Path, case: str, timeout: int, backend: str = 'tc
                 if injected == 1 and ((case == 'nmi-iret' and 'EXCEPTION_TERMINAL_HALT' in log)
                                       or (case == 'nmi-reentry' and 'ENTRY_NMI_UNBLOCKED' in log)):
                     command({'execute': 'inject-nmi'}); injected = 2
-                marker = (BORROW_HALT if case == 'syscall-borrow' else 'USERMODE_READY' if case == 'user-nt' else 'USER_RETURN_REJECTED origin=kernel policy=halt' if case in SOFTWARE_KERNEL
+                marker = (BORROW_HALT if case == 'syscall-borrow' else 'USERMODE_READY' if case in SOFTWARE_USER else 'USER_RETURN_REJECTED origin=kernel policy=halt' if case in SOFTWARE_KERNEL
                           else 'EXCEPTION_TERMINAL_HALT' if case in NESTED or case == 'double-fault' else 'EXCEPTION_FATAL_HALT')
                 complete = log.count(marker) >= (2 if case == 'nmi-iret' else 1)
                 if complete:
@@ -364,7 +439,8 @@ def main() -> None:
         manifest = {'case': case, 'commit': commit, 'source_clean': True, 'status': 'incomplete',
                     'cpu_backend': options.cpu_backend,
                     'scope': ('software scoped current-process borrow denial' if case == 'syscall-borrow'
-                              else 'software return-state denial' if case in SOFTWARE_KERNEL or case == 'user-nt'
+                              else 'assembly terminal UART exhaustion; forced busy readback' if case == UART_EXHAUSTION
+                              else 'software return-state denial' if case in SOFTWARE_KERNEL or case in SOFTWARE_USER
                               else 'real CPU faults; QMP NMI and HMP machine-check injection where named')}
         try:
             manifest['cpu_backend_preflight'] = cpu_backend.preflight(options.cpu_backend)
@@ -385,7 +461,7 @@ def main() -> None:
             manifest.update(status='failed', failure=f'{type(error).__name__}: {error}')
             failures.append(case)
         finally:
-            for name in ['serial.log', 'qemu.log', 'build.log', 'qmp.json', 'qemu-command.json']:
+            for name in ['serial.log', 'qemu.log', 'build.log', 'qmp.json', 'qemu-command.json', 'registers.log']:
                 path = evidence / name
                 if path.exists():
                     manifest[name + '_sha256'] = hashlib.sha256(path.read_bytes()).hexdigest()

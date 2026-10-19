@@ -70,11 +70,15 @@ impl UserContext {
         }
     }
 
-    /// Preserve the current native policy: executable end and stack bottom
-    /// are excluded, while the empty stack's top is a valid initial RSP.
+    /// The admitted four-level profile uses only the low canonical half. Check
+    /// this independently of trusted mapping bounds so malformed bounds cannot
+    /// admit a noncanonical or supervisor-half return. Executable end and stack
+    /// bottom are excluded; the empty stack's top is a valid initial RSP.
     pub const fn valid_return(&self, bounds: ReturnBounds) -> bool {
         self.cs == USER_CODE_SELECTOR as u64
             && self.ss == crate::segments::USER_DATA as u64
+            && self.rip < (1 << 47)
+            && self.rsp < (1 << 47)
             && self.rip >= bounds.executable_start
             && self.rip < bounds.executable_end
             && self.rsp > bounds.stack_bottom
@@ -190,6 +194,44 @@ mod tests {
             },
         ] {
             assert!(!initial().valid_return(bounds));
+        }
+    }
+
+    #[test]
+    fn canonicality_does_not_depend_on_well_formed_mapping_bounds() {
+        let bounds = ReturnBounds {
+            executable_start: 0,
+            executable_end: u64::MAX,
+            stack_bottom: 0,
+            stack_top: u64::MAX,
+        };
+        for (address, admitted) in [
+            ((1 << 47) - 1, true),
+            (1 << 47, false),
+            ((1 << 48) - 1, false),
+            (1 << 48, false),
+            (0xffff_7fff_ffff_ffff, false),
+            (0xffff_8000_0000_0000, false),
+            (u64::MAX, false),
+        ] {
+            assert_eq!(
+                UserContext {
+                    rip: address,
+                    ..initial()
+                }
+                .valid_return(bounds),
+                admitted,
+                "RIP {address:#x}"
+            );
+            assert_eq!(
+                UserContext {
+                    rsp: address,
+                    ..initial()
+                }
+                .valid_return(bounds),
+                admitted,
+                "RSP {address:#x}"
+            );
         }
     }
 
