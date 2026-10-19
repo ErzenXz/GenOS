@@ -647,14 +647,15 @@ choices, not prerequisites for GenOS's own launch/stream model.
 - [x] Define encoding, filename comparison and safe display of control bytes. Data display must not inject terminal controls, alter pending input or execute commands; prompt ownership must remain clear after background output. A limited initial encoding profile must be documented.
   [TERMINAL.md](docs/TERMINAL.md) defines printable ASCII and case-insensitive ASCII filenames. Console admission and the final serial data sink replace controls/non-ASCII; a committed-source [interleaving fixture](tools/test_terminal_interleave.py) proves an ESC/CR background payload cannot clear the screen or submit a partly typed command, and that the prompt is redrawn before Enter.
 - [ ] Build copy, atomic move/rename, text viewing/editing and diagnostics around real storage/stream interfaces. Add `ping`/DNS tools when a reviewed network interface exists; the ABI's existing test `ping` is not ICMP.
-  **Partial:** the [criterion checklist and file-tool contract](docs/FILE_TOOLS.md#acceptance-checklist-and-retained-evidence)
+  **Partial, local evidence:** the [criterion checklist and file-tool contract](docs/FILE_TOOLS.md#acceptance-checklist-and-retained-evidence)
   map copy, atomic file rename/replace, ASCII line editing, sanitized viewing and
   diagnostics to retained host/storage evidence. Ring 3 `cp`/`mv`/line commands
   now use exact deferred requests, process directory scope and one snapshot
-  commit. New committed-source guest evidence is pending. Interactive DNS
-  tooling over existing UDP and a reviewed userspace ICMP interface/real `ping`
-  tool remain open; ABI call 0 is still a constant-reply test.
-
+  commit. The [clean committed-source full suite and debug/release transcripts](docs/FILE_TOOLS.md#current-implementation-verification)
+  pass on `cfe5ad5`; 1,560 file-tool fault cases retain rollback/remount evidence.
+  Copy-source/display limits are explicit. Interactive DNS tooling over existing
+  UDP and a reviewed userspace ICMP interface/real `ping` tool remain open; ABI
+  call 0 is still a constant-reply test.
 
 ### C3 — Composable jobs and scripts
 

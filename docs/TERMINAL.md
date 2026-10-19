@@ -358,7 +358,10 @@ renames/replaces a file. `edit PATH LINE TEXT`, `addline PATH TEXT` and
 replacement or appended line. Lines are one-based, files are at most 512 bytes,
 and editing requires printable ASCII/LF. These commands save through one storage
 commit, report failure instead of a short destination, and use normal cwd/root
-resolution. See [contracts and criterion evidence](FILE_TOOLS.md).
+resolution. Copy reads stored VFS bytes: copying `/MEMORY.STATUS` gives the boot
+report, while `mem`/`cat` request fresh per-open diagnostics. Existing `cat`
+rendering omits blank records and wraps long ones; line editing counts actual
+file lines. See [contracts and criterion evidence](FILE_TOOLS.md).
 
 Interactive DNS and ICMP `ping` remain open as specified in the file-tool
 checklist. ABI call 0 still returns a constant; it sends no network packet.
