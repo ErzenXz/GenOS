@@ -110,7 +110,8 @@ Current bounds matter: 4 managed asynchronous process slots including the shell;
 20 unified handles per process including 4 file and 4 socket handles; 32 VFS nodes;
 512-byte files; 64-byte paths; 80-byte console writes; 128-byte socket queues;
 32 heap pages per process within the existing 64-frame owner quota;
-4 global passive slots with a 2-slot per-owner ceiling; 8192 live dynamic frame grants
+4 global passive handshake slots and 4 stream slots, with a combined 2-slot
+per-owner ceiling; 8192 live dynamic frame grants
 (32 MiB including tables), with bitmap address coverage of up to 8 GiB across 64 ranges. These are current limits, not the final product design.
 
 ## Immediate priority: foundation correctness gate
