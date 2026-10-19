@@ -60,4 +60,6 @@ Do not silently rewrite an accepted ADR to make history appear cleaner. Small co
 | 0017 | [CPU-seeded entropy](0017-cpu-seeded-entropy.md) | Proposed |
 | 0018 | [Bounded file tools](0018-bounded-file-tools.md) | Implemented; local evidence in FILE_TOOLS.md |
 
+| 0020 | [Bounded console network diagnostics](0020-bounded-console-network-diagnostics.md) | Implemented; local evidence in FILE_TOOLS.md |
+
 Add accepted ADRs to this index in the same pull request.

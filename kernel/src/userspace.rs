@@ -20,6 +20,9 @@ mod stream_probe;
 #[cfg(feature = "validation-boot")]
 #[path = "file_tool_probe.rs"]
 mod file_tool_probe;
+#[cfg(feature = "validation-boot")]
+#[path = "socket_request_probe.rs"]
+mod socket_request_probe;
 
 use genos_abi::{
     UserChannelMessage, UserDirectoryEntry, UserFileStat, UserInputEvent, UserNetworkConfig,
@@ -435,6 +438,7 @@ pub enum AsyncOperation {
     PathRemove,
     UdpSocketExchange,
     TcpSocketExchange,
+    IcmpSocketExchange,
 }
 
 #[derive(Clone, Copy, Eq, PartialEq)]
@@ -486,6 +490,7 @@ impl UserSocketRequest {
             operation: match self.protocol {
                 SocketProtocol::Udp => AsyncOperation::UdpSocketExchange,
                 SocketProtocol::TcpStream => AsyncOperation::TcpSocketExchange,
+                SocketProtocol::IcmpEcho => AsyncOperation::IcmpSocketExchange,
             },
         }
     }
@@ -2245,6 +2250,7 @@ impl ProcessManager {
         data.len = len;
         crate::serial::trace::print(match protocol {
             SocketProtocol::Udp => "USER_SOCKET_UDP_QUEUED pid=",
+            SocketProtocol::IcmpEcho => "USER_SOCKET_ICMP_QUEUED pid=",
             SocketProtocol::TcpStream => "USER_SOCKET_TCP_QUEUED pid=",
         });
         crate::serial::trace::print_u64(managed.process.pid as u64);
@@ -4986,6 +4992,7 @@ impl ProcessManager {
                     .map_err(|_| LaunchError::InvalidResult)?;
                 crate::serial::trace::print(match request.protocol {
                     SocketProtocol::Udp => "USER_SOCKET_UDP_COMPLETE pid=",
+                    SocketProtocol::IcmpEcho => "USER_SOCKET_ICMP_COMPLETE pid=",
                     SocketProtocol::TcpStream => "USER_SOCKET_TCP_COMPLETE pid=",
                 });
                 crate::serial::trace::print_u64(managed.process.pid as u64);
@@ -5000,6 +5007,7 @@ impl ProcessManager {
                     .map_err(|_| LaunchError::InvalidResult)?;
                 crate::serial::trace::print(match request.protocol {
                     SocketProtocol::Udp => "USER_SOCKET_UDP_TIMEOUT pid=",
+                    SocketProtocol::IcmpEcho => "USER_SOCKET_ICMP_TIMEOUT pid=",
                     SocketProtocol::TcpStream => "USER_SOCKET_TCP_ERROR pid=",
                 });
                 crate::serial::trace::print_u64(managed.process.pid as u64);
@@ -5997,6 +6005,8 @@ fn run_empty_file_io_probe(manager: &mut ProcessManager, index: usize) {
 pub fn run_lifecycle_probe(vfs: &mut RamVfs) {
     #[cfg(feature = "validation-boot")]
     file_tool_probe::run();
+    #[cfg(feature = "validation-boot")]
+    socket_request_probe::run();
     run_directory_scope_probe(vfs);
     /// Upper bound on the polls a single-process stage spends waiting for its
     /// next observation, so an extra preemption cannot strand the stage.

@@ -799,6 +799,7 @@ impl RuntimeCoordinator {
             self.socket_transport_started = false;
             serial::trace::println(match request.protocol {
                 SocketProtocol::Udp => "USER_SOCKET_STALE_REQUEST_DROPPED protocol=udp",
+                SocketProtocol::IcmpEcho => "USER_SOCKET_STALE_REQUEST_DROPPED protocol=icmp",
                 SocketProtocol::TcpStream => "USER_SOCKET_STALE_REQUEST_DROPPED protocol=tcp",
             });
             return;
@@ -819,6 +820,9 @@ impl RuntimeCoordinator {
                     request.data.as_slice(),
                     tick,
                 ),
+                SocketProtocol::IcmpEcho => {
+                    network::start_icmp_async(request.target, request.data.as_slice(), tick)
+                }
                 SocketProtocol::TcpStream => network::start_tcp_async(
                     request.target,
                     request.port,
@@ -841,11 +845,21 @@ impl RuntimeCoordinator {
             self.socket_transport_started = true;
             serial::trace::println(match request.protocol {
                 SocketProtocol::Udp => "USER_SOCKET_TRANSPORT_STARTED protocol=udp",
+                SocketProtocol::IcmpEcho => "USER_SOCKET_TRANSPORT_STARTED protocol=icmp",
                 SocketProtocol::TcpStream => "USER_SOCKET_TRANSPORT_STARTED protocol=tcp",
             });
         }
         let progress = match request.protocol {
             SocketProtocol::Udp => match network::poll_udp_async(tick) {
+                network::AsyncUdpProgress::Idle | network::AsyncUdpProgress::Failed => {
+                    SocketTransportProgress::Failed
+                }
+                network::AsyncUdpProgress::Pending => SocketTransportProgress::Pending,
+                network::AsyncUdpProgress::Complete { bytes, len } => {
+                    SocketTransportProgress::Complete { bytes, len }
+                }
+            },
+            SocketProtocol::IcmpEcho => match network::poll_icmp_async(tick) {
                 network::AsyncUdpProgress::Idle | network::AsyncUdpProgress::Failed => {
                     SocketTransportProgress::Failed
                 }
@@ -878,6 +892,7 @@ impl RuntimeCoordinator {
                     self.last_completed_socket_identity = Some(identity);
                     serial::trace::println(match request.protocol {
                         SocketProtocol::Udp => "USER_SOCKET_TRANSPORT_COMPLETE protocol=udp",
+                        SocketProtocol::IcmpEcho => "USER_SOCKET_TRANSPORT_COMPLETE protocol=icmp",
                         SocketProtocol::TcpStream => "USER_SOCKET_TRANSPORT_COMPLETE protocol=tcp",
                     });
                     batch.push(RuntimeEvent::Process(update));

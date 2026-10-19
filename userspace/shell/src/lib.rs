@@ -3,6 +3,7 @@
 #[cfg(test)]
 extern crate std;
 
+pub mod diagnostics;
 pub mod dns;
 pub mod editor;
 pub mod parser;

@@ -32,6 +32,7 @@ const READY: &[u8] = b"SHELL.ELF ready - filesystem, network, and process contro
 const READY: &[u8] = b"GenOS shell - type help to list commands.";
 const HELP: &[&[u8]] = &[
     b"Commands: help clear uname net mem",
+    b"Network: ping IPV4 | dns NAME [SERVER_IPV4 PORT]",
     b"Text: echo TEXT (quotes/backslash escapes)",
     b"Scripts: source PATH; optional startup /USER/STARTUP.SH",
     b"Session: exit [0..255] (restart; stops jobs)",
@@ -992,6 +993,8 @@ fn execute(console: u64, supervisor: u64) {
             let _ = runtime::console_write(console, UNAME, runtime::CONSOLE_LINE_OUTPUT);
         }
         Command::Net => network_status(console),
+        Command::Ping(target) => network_tool(console, Some(target), b"", None),
+        Command::Dns { hostname, server } => network_tool(console, None, hostname, server),
         Command::Mem => {
             print_file(console, b"/MEMORY.STATUS");
         }
@@ -1206,6 +1209,94 @@ fn run_script(console: u64, path: &[u8], startup: bool) {
         append_u64(&mut output, &mut len, result.unwrap_or(1) as u64);
         let _ = runtime::console_write(console, &output[..len], runtime::CONSOLE_LINE_STATUS);
     }
+}
+
+/// The shell owns these ABI-page fields exclusively until the synchronous
+/// command finishes. The shared exchange adapter closes on every outcome.
+fn network_tool(
+    console: u64,
+    ping: Option<&[u8]>,
+    hostname: &[u8],
+    server: Option<(&[u8], &[u8])>,
+) {
+    use genos_shell::{diagnostics, dns};
+    // SAFETY: one shell thread owns the ABI data page; neither field is used by
+    // another command while this command is waiting on its owned socket.
+    let (config, buffer) = unsafe {
+        (
+            &mut *addr_of_mut!(DATA.network_config),
+            &mut *addr_of_mut!(DATA.file_buffer),
+        )
+    };
+    let endpoint = if let Some(target) = ping {
+        diagnostics::ipv4(target).map(|address| (address, runtime::ICMP_ECHO_PORT))
+    } else if let Some((address, port)) = server {
+        diagnostics::ipv4(address).zip(diagnostics::port(port))
+    } else {
+        Some((0, 53))
+    };
+    let message: &[u8] = if let Some((mut address, port)) = endpoint {
+        if ping.is_none() && dns::query_name(hostname, 1, dns::RecordType::A, buffer).is_none() {
+            b"dns invalid hostname"
+        } else if runtime::network_config(config)
+            != core::mem::size_of::<runtime::UserNetworkConfig>() as u64
+        {
+            b"network unavailable"
+        } else if ping.is_some() {
+            let payload = b"GENOS-C2-ECHO";
+            buffer[..payload.len()].copy_from_slice(payload);
+            if dns::exchange(
+                runtime::SOCKET_PROTOCOL_ICMP_ECHO,
+                address,
+                port,
+                payload.len(),
+                buffer,
+            ) == Ok(payload.len())
+                && &buffer[..payload.len()] == payload
+            {
+                b"ping reply"
+            } else {
+                b"ping no reply"
+            }
+        } else {
+            if address == 0 {
+                address = config.dns;
+            }
+            // Wrapping shell-local transaction tags distinguish consecutive
+            // commands; they are not DNS authentication or a source of entropy.
+            static mut QUERY_ID: u16 = 0;
+            // SAFETY: only this single shell thread accesses QUERY_ID.
+            let id = unsafe {
+                QUERY_ID = QUERY_ID.wrapping_add(1);
+                QUERY_ID
+            };
+            match dns::lookup_at(address, port, hostname, id, dns::RecordType::A, buffer) {
+                Ok(answer) => {
+                    let mut output = [0; LINE_CAPACITY];
+                    let mut len = 0;
+                    append(&mut output, &mut len, b"dns A ");
+                    for (index, byte) in answer.bytes[..4].iter().enumerate() {
+                        if index != 0 {
+                            append(&mut output, &mut len, b".");
+                        }
+                        append_u64(&mut output, &mut len, u64::from(*byte));
+                    }
+                    let _ = runtime::console_write(
+                        console,
+                        &output[..len],
+                        runtime::CONSOLE_LINE_OUTPUT,
+                    );
+                    return;
+                }
+                Err(dns::LookupError::InvalidName) => b"dns invalid hostname",
+                Err(dns::LookupError::MalformedResponse) => b"dns invalid response",
+                Err(_) => b"dns no response",
+            }
+        }
+    } else {
+        b"invalid network endpoint"
+    };
+    let _ = runtime::console_write(console, message, runtime::CONSOLE_LINE_STATUS);
 }
 
 fn network_status(console: u64) {

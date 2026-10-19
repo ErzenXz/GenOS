@@ -18,6 +18,7 @@ pub const FORBIDDEN: &[&str] = &[
     "USER_SERVICE_CONSOLE_READY",
     "USER_SERVICE_CONSOLE_PRESSURE_READY",
     "USER_FILE_TOOLS_OK",
+    "USER_SOCKET_REQUEST_AUTHORITY_OK",
     "USER_FILE_TOOLS_CANCEL_OK",
     "USER_XSTATE_OK",
     "USER_XSTATE_PHASES_OK",
@@ -34,12 +35,20 @@ enum Reply {
     Prefix(&'static str),
     Lines(&'static [&'static str]),
     Network,
+    Nic(&'static str, &'static str),
 }
 impl Reply {
     fn text(self, network: bool) -> &'static str {
         match self {
             Self::Exact(text) | Self::Prefix(text) => text,
             Self::Lines(lines) => lines.last().copied().unwrap_or(""),
+            Self::Nic(online, offline) => {
+                if network {
+                    online
+                } else {
+                    offline
+                }
+            }
             Self::Network if network => "network online - DHCP configuration available",
             Self::Network => "network unavailable",
         }
@@ -87,6 +96,40 @@ const STEPS: &[(&str, Reply)] = &[
     ("cat '/..'\r", Reply::Exact("file unavailable")),
     ("echo recovered\r", Reply::Exact("recovered")),
     ("net\r", Reply::Network),
+    ("ping invalid\r", Reply::Exact("invalid network endpoint")),
+    ("dns bad..name\r", Reply::Exact("dns invalid hostname")),
+    (
+        "dns genos.test 10.0.2.2 65536\r",
+        Reply::Exact("invalid network endpoint"),
+    ),
+    (
+        "ping 10.0.2.2\r",
+        Reply::Nic("ping reply", "network unavailable"),
+    ),
+    (
+        "dns genos.test 10.0.2.2 18082\r",
+        Reply::Nic("dns A 192.0.2.42", "network unavailable"),
+    ),
+    (
+        "dns wrong.test 10.0.2.2 18082\r",
+        Reply::Nic("dns invalid response", "network unavailable"),
+    ),
+    (
+        "dns silent.test 10.0.2.2 18082\r",
+        Reply::Nic("dns no response", "network unavailable"),
+    ),
+    (
+        "ping 192.0.2.1\r",
+        Reply::Nic("ping no reply", "network unavailable"),
+    ),
+    (
+        "dns genos.test 10.0.2.2 18082\r",
+        Reply::Nic("dns A 192.0.2.42", "network unavailable"),
+    ),
+    (
+        "ping 10.0.2.2\r",
+        Reply::Nic("ping reply", "network unavailable"),
+    ),
     ("mem\r", Reply::Exact("consistent=yes")),
     (
         "write /MEMORY.STATUS invalid\r",
@@ -662,7 +705,7 @@ mod tests {
             feed_memory(&mut proof, command);
             feed_prefix(&mut proof, response);
             assert_eq!(proof.observe("unrelated or stale response").unwrap(), None);
-            if matches!(response, Reply::Network) {
+            if matches!(response, Reply::Network | Reply::Nic(_, _)) {
                 assert_eq!(proof.observe(response.text(true)).unwrap(), None);
             }
             proof.observe(response.text(false)).unwrap();

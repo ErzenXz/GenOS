@@ -41,11 +41,11 @@ bytes. The line editor still counts actual LF-delimited file lines, including
 empty lines. Blank-record display fidelity remains open.
 
 
-Network diagnostics remain open. The existing process-owned UDP interface is
-sufficient to build DNS tooling, and a private boot-only kernel helper sends
-ICMP echo, but neither is currently a user-facing `dns`/ICMP `ping` command.
-ABI call 0 returns a constant. These are remaining implementation/review criteria,
-not an unavailable-hardware or independent-human-review blocker.
+The shell also dispatches `dns NAME [SERVER_IPV4 PORT]` over owned UDP and
+`ping IPV4` over owned ICMP echo sockets. The [bounded protocol decision](adr/0020-bounded-console-network-diagnostics.md)
+records the interface, budgets, source review, cancellation and compatibility.
+ABI call 0 still returns a constant. Interactive guest execution evidence for
+this close-out is pending; the item remains Partial until that gate passes.
 
 ## Acceptance checklist and retained evidence
 
@@ -79,17 +79,19 @@ Historical evidence is identified separately.
   `/STORAGE.STATUS` report file metadata, per-open allocator samples, network
   configuration and explicit persistent quarantine/acknowledgement state.
   Current normal transcripts and the storage fault corpus retain these proofs.
-- [ ] **Conditional DNS tool:** implement a bounded hostname/query/response
-  command over the existing owned UDP interface, with malformed-packet, timeout,
-  quota and cleanup tests and NIC/no-NIC guest transcripts. Current
-  `userspace/shell/src/dns.rs` handles the validation `example.com` query only;
-  it is not an interactive DNS tool.
-- [ ] **Conditional ICMP ping:** no reviewed userspace ICMP interface exists.
-  `kernel/src/socket.rs` admits only UDP/TCP and the boot-only kernel echo helper
-  is not an application interface. Establish that interface and its review,
-  packet/time budgets, cancellation and guest tool evidence before offering
-  ICMP. This is remaining implementation/review work, not a physical-hardware
-  or multi-day-run blocker.
+- [ ] **Conditional DNS tool:** bounded arbitrary ASCII hostname/question/answer
+  codec and owned UDP command implemented in `userspace/shell/src/dns.rs`.
+  Nine codec/transport-seam tests pass, including malformed/truncated/foreign
+  responses, hostname/packet exhaustion, open failure, timeout and all acquired
+  handle cleanup paths. `tools/xtask/src/dns_fixture.rs` and `normal_boot.rs`
+  require deterministic guest success, wrong transaction, timeout and reuse;
+  execution evidence is pending.
+- [ ] **Conditional ICMP ping:** socket protocol 3, exact owner/request routing
+  and bounded real `NetworkStack` echo transport are implemented. Production
+  packet/SocketSet tests cover forged/truncated/foreign packets, phase deadlines,
+  transmit failure, cancellation, stale replies, socket/tag exhaustion and reuse.
+  Scoped read-only source review found no blocker; this is not independent human
+  review. Normal NIC/no-NIC `ping` execution evidence is pending.
 
 
 ## Copy and publication
@@ -267,8 +269,9 @@ Earlier failed full-suite attempts are retained in
 order). Follow-up commits fix each issue. All original tests and budgets remain;
 the successful run above requires the new exact markers at their actual phases.
 
-Network tooling and the explicitly described source/display limits remain open,
-so the original C2 item stays **Partial**, not Blocked or complete.
+The preceding campaign left network tooling open. This close-out adds it;
+its fresh committed-source execution record will determine C2 completion.
+The explicitly bounded copy-source and display profiles remain documented.
 
 ## Historical component-only evidence
 

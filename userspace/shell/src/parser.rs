@@ -6,6 +6,11 @@ pub enum Command<'a> {
     Help,
     Uname,
     Net,
+    Ping(&'a [u8]),
+    Dns {
+        hostname: &'a [u8],
+        server: Option<(&'a [u8], &'a [u8])>,
+    },
     Mem,
     Clear,
     Pwd,
@@ -48,7 +53,7 @@ pub const INPUT_CAPACITY: usize = 80;
 pub const WORD_CAPACITY: usize = 16;
 
 /// NUL-separated spellings shared with terminal completion.
-pub const COMMAND_WORDS: &[u8] = b"help\0uname\0net\0mem\0clear\0pwd\0cd\0exit\0ps\0ls\0echo\0cat\0stat\0touch\0mkdir\0rm\0write\0append\0run\0head\0wc\0hex\0kill\0wait\0cp\0mv\0edit\0addline\0delline\0source\0";
+pub const COMMAND_WORDS: &[u8] = b"help\0uname\0net\0mem\0clear\0pwd\0cd\0exit\0ps\0ls\0echo\0cat\0stat\0touch\0mkdir\0rm\0write\0append\0run\0head\0wc\0hex\0kill\0wait\0cp\0mv\0edit\0addline\0delline\0source\0ping\0dns\0";
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ParseError {
@@ -162,8 +167,8 @@ impl ParsedLine {
         let opcode = COMMAND_WORDS
             .split(|byte| *byte == 0)
             .position(|candidate| candidate == verb)
-            .unwrap_or(30);
-        const ARITY: [(u8, u8); 31] = [
+            .unwrap_or(32);
+        const ARITY: [(u8, u8); 33] = [
             (1, 1),
             (1, 1),
             (1, 1),
@@ -194,6 +199,8 @@ impl ParsedLine {
             (3, 16),
             (3, 3),
             (2, 2), // source
+            (2, 2), // ping
+            (2, 4), // dns; either one hostname or hostname/server/port
             (2, 2), // installed program
         ];
         let (minimum, maximum) = ARITY[opcode];
@@ -246,7 +253,7 @@ impl ParsedLine {
                     Command::Unknown
                 }
             }
-            19..=21 | 30 => Command::Run {
+            19..=21 | 32 => Command::Run {
                 program: verb,
                 argument: self.word(1),
             },
@@ -254,6 +261,11 @@ impl ParsedLine {
             23 => Command::Wait(self.word(1)),
             24..=28 => self.file_tool_command(opcode),
             29 => Command::Source(self.word(1)),
+            30 => Command::Ping(self.word(1)),
+            31 if self.count != 3 => Command::Dns {
+                hostname: self.word(1),
+                server: (self.count == 4).then(|| (self.word(2), self.word(3))),
+            },
             _ => Command::Unknown,
         }
     }
@@ -357,6 +369,39 @@ impl ParsedLine {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn network_tools_require_exact_bounded_arguments() {
+        assert_eq!(
+            ParsedLine::new(b"ping 10.0.2.2").unwrap().command(),
+            Command::Ping(b"10.0.2.2")
+        );
+        assert_eq!(
+            ParsedLine::new(b"dns genos.test").unwrap().command(),
+            Command::Dns {
+                hostname: b"genos.test",
+                server: None
+            }
+        );
+        assert_eq!(
+            ParsedLine::new(b"dns genos.test 10.0.2.2 18082")
+                .unwrap()
+                .command(),
+            Command::Dns {
+                hostname: b"genos.test",
+                server: Some((b"10.0.2.2", b"18082"))
+            }
+        );
+        for line in [
+            b"ping".as_slice(),
+            b"ping a b",
+            b"dns",
+            b"dns a b",
+            b"dns a b c d",
+        ] {
+            assert_eq!(ParsedLine::new(line).unwrap().command(), Command::Unknown);
+        }
+    }
 
     #[test]
     fn source_requires_one_path_and_never_falls_through_to_launch() {

@@ -119,6 +119,9 @@ pub const USER_SOCKET_HANDLE_CAPACITY: u64 = 4;
 pub const USER_SOCKET_BUFFER_CAPACITY: u64 = 128;
 pub const USER_SOCKET_PROTOCOL_UDP: u64 = 1;
 pub const USER_SOCKET_PROTOCOL_TCP_STREAM: u64 = 2;
+/// Bounded IPv4 echo transactions; connect uses the reserved port sentinel 1.
+pub const USER_SOCKET_PROTOCOL_ICMP_ECHO: u64 = 3;
+pub const USER_ICMP_ECHO_PORT: u16 = 1;
 pub const USER_SOCKET_STATE_OPEN: u64 = 1;
 pub const USER_SOCKET_STATE_CONNECTING: u64 = 2;
 pub const USER_SOCKET_STATE_ESTABLISHED: u64 = 3;

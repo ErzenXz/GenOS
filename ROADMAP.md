@@ -666,9 +666,10 @@ choices, not prerequisites for GenOS's own launch/stream model.
   commit. The [branch full suite and debug/release transcripts](docs/FILE_TOOLS.md#current-implementation-verification)
   passed on `cfe5ad5`; the [merged full suite](docs/VERIFICATION.md#october-19-alaman-merged-acceptance-and-roadmap-audit)
   passes on `6be6680`. The 1,560 file-tool fault cases retain rollback/remount evidence.
-  Copy-source/display limits are explicit. Interactive DNS tooling over existing
-  UDP and a reviewed userspace ICMP interface/real `ping` tool remain open; ABI
-  call 0 is still a constant-reply test.
+  Copy-source/display limits are explicit. Bounded interactive DNS over owned
+  UDP and a source-reviewed owned ICMP echo interface/real `ping` tool now have
+  negative, exhaustion and cleanup tests; fresh committed-source guest evidence
+  is pending. ABI call 0 remains a constant-reply test.
 
 ### C3 — Composable jobs and scripts
 

@@ -61,6 +61,20 @@ struct AsyncUdpOperation {
     deadline: u64,
 }
 
+/// Echo packets carry a never-reused (within this boot) 32-bit identifier/sequence.
+/// Admission stops at exhaustion rather than letting delayed replies match reuse.
+#[derive(Clone, Copy)]
+struct AsyncIcmpOperation {
+    target: [u8; 4],
+    next_hop: [u8; 4],
+    tag: u32,
+    request: [u8; ASYNC_UDP_BUFFER_CAPACITY],
+    request_len: usize,
+    phase: AsyncUdpPhase,
+    attempts: usize,
+    deadline: u64,
+}
+
 pub enum AsyncUdpProgress {
     Idle,
     Pending,
@@ -266,6 +280,8 @@ struct NetworkStack {
     ipv6: Option<ipv6::Host>,
     control_tick: u64,
     ipv6_reported: bool,
+    async_icmp: Option<AsyncIcmpOperation>,
+    next_icmp_tag: u32,
     async_udp: Option<AsyncUdpOperation>,
     async_tcp: Option<AsyncTcpOperation>,
     passive_tcp: [Option<PassiveTcpOperation>; PASSIVE_TCP_HANDSHAKE_SLOTS],
@@ -354,6 +370,8 @@ impl NetworkStack {
             ipv6: None,
             control_tick: 0,
             ipv6_reported: false,
+            async_icmp: None,
+            next_icmp_tag: 1,
             async_udp: None,
             async_tcp: None,
             passive_tcp: [None; PASSIVE_TCP_HANDSHAKE_SLOTS],
@@ -706,8 +724,120 @@ impl NetworkStack {
             || self.passive_streams.iter().any(Option::is_some)
     }
 
+    fn cancel_socket_async(&mut self) {
+        self.async_icmp = None;
+        self.async_udp = None;
+        self.async_tcp = None;
+    }
+
+    fn start_icmp_async(&mut self, target: [u8; 4], request: &[u8], tick: u64) -> bool {
+        if !self.available
+            || self.async_icmp.is_some()
+            || self.async_udp.is_some()
+            || self.async_tcp.is_some()
+            || self.passive_service_active()
+            || target == [0; 4]
+            || target == [255; 4]
+            || target[0] >= 224
+            || request.is_empty()
+            || request.len() > ASYNC_UDP_BUFFER_CAPACITY
+            || self.next_icmp_tag == 0
+        {
+            return false;
+        }
+        let tag = self.next_icmp_tag;
+        self.next_icmp_tag = tag.checked_add(1).unwrap_or(0);
+        let mut bytes = [0; ASYNC_UDP_BUFFER_CAPACITY];
+        bytes[..request.len()].copy_from_slice(request);
+        self.async_icmp = Some(AsyncIcmpOperation {
+            target,
+            next_hop: self.route_next_hop(target),
+            tag,
+            request: bytes,
+            request_len: request.len(),
+            phase: AsyncUdpPhase::Resolve,
+            attempts: 0,
+            deadline: tick,
+        });
+        true
+    }
+
+    fn send_icmp_echo(&mut self, operation: &AsyncIcmpOperation, mac: [u8; 6]) -> bool {
+        let mut packet = [0; 8 + ASYNC_UDP_BUFFER_CAPACITY];
+        let len = 8 + operation.request_len;
+        packet[0] = 8;
+        packet[4..8].copy_from_slice(&operation.tag.to_be_bytes());
+        packet[8..len].copy_from_slice(&operation.request[..operation.request_len]);
+        let checksum = net::checksum(&packet[..len]);
+        packet[2..4].copy_from_slice(&checksum.to_be_bytes());
+        self.send_ipv4(mac, operation.target, 1, &packet[..len])
+    }
+
+    /// One received frame per coordinator pass; three transmissions per ARP/echo
+    /// phase with 25-tick deadlines. Malformed traffic never extends a deadline.
+    fn poll_icmp_async(&mut self, tick: u64) -> AsyncUdpProgress {
+        let Some(mut operation) = self.async_icmp.take() else {
+            return AsyncUdpProgress::Idle;
+        };
+        if tick >= operation.deadline && operation.attempts >= RETRIES {
+            return AsyncUdpProgress::Failed;
+        }
+        if self.receive_ipv4() {
+            let frame = &self.rx.bytes[..self.rx.len];
+            match operation.phase {
+                AsyncUdpPhase::Resolve => {
+                    if let Some(mac) = net::parse_arp_reply(frame, operation.next_hop, self.address)
+                    {
+                        self.rx.owner = PacketOwner::Free;
+                        if !self.send_icmp_echo(&operation, mac) {
+                            return AsyncUdpProgress::Failed;
+                        }
+                        operation.phase = AsyncUdpPhase::Response { mac };
+                        operation.attempts = 1;
+                        operation.deadline = tick.saturating_add(ASYNC_UDP_RETRY_TICKS);
+                    }
+                }
+                AsyncUdpPhase::Response { .. } => {
+                    let matched = parse_ipv4_frame(frame).is_some_and(|ip| {
+                        ip.protocol == 1
+                            && ip.source == operation.target
+                            && ip.destination == self.address
+                            && ip.payload.len() == 8 + operation.request_len
+                            && ip.payload[0] == 0
+                            && ip.payload[1] == 0
+                            && net::checksum(ip.payload) == 0
+                            && ip.payload[4..8] == operation.tag.to_be_bytes()
+                            && ip.payload[8..] == operation.request[..operation.request_len]
+                    });
+                    if matched {
+                        self.rx.owner = PacketOwner::Free;
+                        return AsyncUdpProgress::Complete {
+                            bytes: operation.request,
+                            len: operation.request_len,
+                        };
+                    }
+                }
+            }
+            self.rx.owner = PacketOwner::Free;
+        }
+        if tick >= operation.deadline {
+            let sent = match operation.phase {
+                AsyncUdpPhase::Resolve => self.send_arp_request(operation.next_hop),
+                AsyncUdpPhase::Response { mac } => self.send_icmp_echo(&operation, mac),
+            };
+            if !sent {
+                return AsyncUdpProgress::Failed;
+            }
+            operation.attempts += 1;
+            operation.deadline = tick.saturating_add(ASYNC_UDP_RETRY_TICKS);
+        }
+        self.async_icmp = Some(operation);
+        AsyncUdpProgress::Pending
+    }
+
     fn start_udp_async(&mut self, target: [u8; 4], port: u16, request: &[u8], tick: u64) -> bool {
         if !self.available
+            || self.async_icmp.is_some()
             || self.async_udp.is_some()
             || self.async_tcp.is_some()
             || self.passive_service_active()
@@ -831,6 +961,7 @@ impl NetworkStack {
 
     fn start_tcp_async(&mut self, target: [u8; 4], port: u16, request: &[u8], tick: u64) -> bool {
         if !self.available
+            || self.async_icmp.is_some()
             || self.async_udp.is_some()
             || self.async_tcp.is_some()
             || self.passive_service_active()
@@ -1408,6 +1539,7 @@ impl NetworkStack {
             return false;
         }
         if !self.available
+            || self.async_icmp.is_some()
             || self.async_udp.is_some()
             || self.async_tcp.is_some()
             || syn.target == 0
@@ -1513,6 +1645,7 @@ impl NetworkStack {
             return false;
         }
         if !self.available
+            || self.async_icmp.is_some()
             || self.async_udp.is_some()
             || self.async_tcp.is_some()
             || early.len > PASSIVE_TCP_STREAM_BUFFER_CAPACITY
@@ -2805,10 +2938,17 @@ pub fn cancel_tcp_passive_stream(peer: TcpServerPeer) {
     })
 }
 
+pub fn start_icmp_async(target: u32, request: &[u8], tick: u64) -> bool {
+    with_network(|stack| stack.start_icmp_async(target.to_be_bytes(), request, tick))
+}
+
+pub fn poll_icmp_async(tick: u64) -> AsyncUdpProgress {
+    with_network(|stack| stack.poll_icmp_async(tick))
+}
+
 pub fn cancel_socket_async() {
     with_network(|stack| {
-        stack.async_udp = None;
-        stack.async_tcp = None;
+        stack.cancel_socket_async();
     })
 }
 

@@ -12,6 +12,7 @@ use std::{
 };
 
 mod cpu_evidence;
+mod dns_fixture;
 mod evidence_contract;
 mod normal_boot;
 mod programs;
@@ -495,6 +496,11 @@ fn smoke_interactive_qemu(
     } else {
         command.args(["-net", "none"]);
     }
+    let dns_fixture = if mode == BuildMode::Release {
+        Some(dns_fixture::Fixture::start()?)
+    } else {
+        None
+    };
     let environment = reference_vm::environment(&firmware)?;
     manifest.push_str(&environment.report);
     manifest.push_str(&format!(
@@ -630,6 +636,15 @@ fn smoke_interactive_qemu(
         reference_vm::sha256(&evidence.join("serial.log"))?,
         reference_vm::sha256(&evidence.join("qemu.log"))?
     ));
+    if let Some(fixture) = dns_fixture {
+        match fixture.finish() {
+            Ok(count) if count >= 3 => manifest.push_str(&format!("dns_fixture_replies={count}\n")),
+            result => {
+                passed = false;
+                failure = Some(format!("missing local DNS wire witness: {result:?}"));
+            }
+        }
+    }
     let outcome = if passed { "passed" } else { "failed" };
     manifest = manifest.replacen("status=incomplete\n", &format!("status={outcome}\n"), 1);
     if !passed {

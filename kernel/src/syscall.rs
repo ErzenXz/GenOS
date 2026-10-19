@@ -773,7 +773,9 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
         SYSCALL_SOCKET_OPEN
             if matches!(
                 args[0],
-                genos_abi::USER_SOCKET_PROTOCOL_UDP | genos_abi::USER_SOCKET_PROTOCOL_TCP_STREAM
+                genos_abi::USER_SOCKET_PROTOCOL_UDP
+                    | genos_abi::USER_SOCKET_PROTOCOL_TCP_STREAM
+                    | genos_abi::USER_SOCKET_PROTOCOL_ICMP_ECHO
             ) && args[1..] == [0; 5] =>
         {
             Ok(SyscallAction::SocketOpen { protocol: args[0] })
@@ -1495,6 +1497,15 @@ mod tests {
             })
         );
         assert_eq!(
+            dispatch(
+                SYSCALL_SOCKET_OPEN,
+                [genos_abi::USER_SOCKET_PROTOCOL_ICMP_ECHO, 0, 0, 0, 0, 0]
+            ),
+            Ok(SyscallAction::SocketOpen {
+                protocol: genos_abi::USER_SOCKET_PROTOCOL_ICMP_ECHO
+            })
+        );
+        assert_eq!(
             dispatch(SYSCALL_SOCKET_OPEN, [1, 0, 0, 0, 0, 0]),
             Ok(SyscallAction::SocketOpen { protocol: 1 })
         );
@@ -1672,7 +1683,7 @@ mod tests {
             Err(SyscallError::InvalidArgument)
         );
         assert_eq!(
-            dispatch(SYSCALL_SOCKET_OPEN, [3, 0, 0, 0, 0, 0]),
+            dispatch(SYSCALL_SOCKET_OPEN, [4, 0, 0, 0, 0, 0]),
             Err(SyscallError::InvalidArgument)
         );
         assert_eq!(
