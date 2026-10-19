@@ -1,10 +1,96 @@
-# Bounded file-tool components (C2 partial)
+# Bounded file tools (C2)
 
-`kernel::file_tools` supplies host-tested components over the production
-`RamVfs` and C1 byte-stream interface. They are not dispatched by the interactive
-shell or exposed through syscalls. Existing `cat`, `write`, `append`, `stat` and
-`mem` commands retain their documented behavior in [TERMINAL.md](TERMINAL.md).
-No new console command or application ABI is advertised by this slice.
+The interactive Ring 3 shell now dispatches `cp SOURCE TARGET`,
+`mv SOURCE TARGET`, `edit PATH LINE TEXT`, `addline PATH TEXT` and
+`delline PATH LINE`. These are bounded file operations, with one-based lines,
+printable ASCII/LF editing, 512-byte files and the existing 32-node namespace.
+`mv` replaces an existing file; directory moves are unsupported. Copy can read
+stored VFS file bytes admitted by the process directory scope; every destination and every
+move source must be below `/USER`. `cat`, `stat`, `mem`, `net` and
+`cat /STORAGE.STATUS` provide viewing and diagnostics.
+
+Call 62, negotiated with optional ABI 19 feature `USER_FEATURE_FILE_TOOLS` (8),
+copies and validates all arguments before parking the process. The coordinator
+checks the exact owner incarnation, request ID, scope and command before any
+mutation, resolves every original traversal component against the VFS, then
+runs `file_tool_command::Command::apply` in the scoped snapshot/commit adapter.
+One parked request per process and one executing coordinator command bound
+staging; no heap allocation, temporary namespace node or extra handle is used.
+Copy needs at most 17 32-byte reads including the EOF probe. Process death before
+dispatch cancels publication; once admitted by the coordinator, the bounded
+operation completes without scheduling another process. There is no mid-commit
+cancel/undo guarantee. One-shot line editing reads the latest file and publishes
+in the same dispatch, so it retains no stale editor session or conflict window.
+
+Successful moves revoke all source/destination path capabilities across all
+processes, including case-only aliases. Failed saves retain both capabilities.
+Copy/edit preserve path capabilities and their offsets, like existing writes;
+they observe replacement bytes on subsequent reads. Open handles have no inode
+identity. See the [ABI decision](adr/0018-bounded-file-tools.md).
+
+Copy reads stored VFS bytes, rather than opening a process file capability.
+Consequently `cp /MEMORY.STATUS ...` copies the boot-seeded report; `mem` and
+`cat /MEMORY.STATUS` request fresh per-open samples. Copy is unsuitable for
+capturing current memory diagnostics. Unifying synthetic per-open sources with
+handle-based copy remains open. The generic stream component is exercised over
+real `StreamPool` queues, but this shell command accepts named VFS files only.
+
+Viewing is sanitized bounded display. Existing `cat` rendering omits blank
+records and wraps long records; it does not preserve exact text layout or raw
+bytes. The line editor still counts actual LF-delimited file lines, including
+empty lines. Blank-record display fidelity remains open.
+
+
+Network diagnostics remain open. The existing process-owned UDP interface is
+sufficient to build DNS tooling, and a private boot-only kernel helper sends
+ICMP echo, but neither is currently a user-facing `dns`/ICMP `ping` command.
+ABI call 0 returns a constant. These are remaining implementation/review criteria,
+not an unavailable-hardware or independent-human-review blocker.
+
+## Acceptance checklist and retained evidence
+
+This enumerates the whole roadmap sentence, including its conditional network
+clause. The current implementation passed the [committed-source gate below](#current-implementation-verification).
+Historical evidence is identified separately.
+
+- [x] **Copy around real storage/stream interfaces:** `file_tools_tests` exercises
+  real VFS reads and seven-byte `StreamPool` queues, partial reads, EOF,
+  `WouldBlock`, cancellation, terminal failures and owner cleanup/reuse.
+  `file_tool_command_tests` adds the production command adapter, cwd/root checks,
+  file/node exhaustion and failed-publication preservation. Active Ring 3
+  dispatch and read-back pass in both current normal debug/release transcripts.
+- [x] **Atomic file move/rename:** real `RamVfs::rename_file` replaces without an
+  extra node, including at full namespace capacity. Existing component tests
+  cover node order, same-file/case aliases, invalid parents and non-files. The
+  storage fault test covers old-or-new remount and acknowledged RAM rollback.
+  New `file_tool_probe` checks exact requests, failed-completion handle retention,
+  cross-process revocation, stale generations, kill/reuse and frame recovery;
+  both guest markers are required and retained in the current validation run;
+  normal transcripts also exercise move/replace, read-back and source removal.
+- [x] **Text viewing:** `TextView` covers all 256 data bytes. Active `cat` reads
+  owned file handles and console admission sanitizes data. Historical terminal
+  interleaving evidence is in [TERMINAL.md](TERMINAL.md).
+- [x] **Text editing:** component tests cover replace/delete/append, terminators,
+  invalid text/lines, discard and overflow. The production adapter additionally
+  rejects binary files and preserves the full namespace on failed edits.
+  Current normal debug/release transcripts exercise every line operation,
+  empty replacement, failed-line preservation and subsequent successful reuse.
+- [x] **Diagnostics through real interfaces:** existing `stat`, `mem`, `net` and
+  `/STORAGE.STATUS` report file metadata, per-open allocator samples, network
+  configuration and explicit persistent quarantine/acknowledgement state.
+  Current normal transcripts and the storage fault corpus retain these proofs.
+- [ ] **Conditional DNS tool:** implement a bounded hostname/query/response
+  command over the existing owned UDP interface, with malformed-packet, timeout,
+  quota and cleanup tests and NIC/no-NIC guest transcripts. Current
+  `userspace/shell/src/dns.rs` handles the validation `example.com` query only;
+  it is not an interactive DNS tool.
+- [ ] **Conditional ICMP ping:** no reviewed userspace ICMP interface exists.
+  `kernel/src/socket.rs` admits only UDP/TCP and the boot-only kernel echo helper
+  is not an application interface. Establish that interface and its review,
+  packet/time budgets, cancellation and guest tool evidence before offering
+  ICMP. This is remaining implementation/review work, not a physical-hardware
+  or multi-day-run blocker.
+
 
 ## Copy and publication
 
@@ -23,8 +109,8 @@ discards its private buffer. Neither path creates a temporary VFS node, truncate
 an existing destination or owns a handle. The caller retains ownership of stream
 handles and readiness registrations and must close/cancel them on its normal
 cleanup path. Stream input already consumed is not rewound. Each job contains a
-fixed 512-byte buffer; admission/accounting for multiple runtime jobs is still
-required before exposing this component to processes.
+fixed 512-byte buffer. The integrated file command serializes staging in the
+coordinator; arbitrary process-visible streaming copy jobs are not exposed.
 
 After releasing the immutable source borrow, `FileBuffer::write_to` replaces or
 creates a whole bounded RAM file. Existing destination bytes survive validation
@@ -61,8 +147,9 @@ the new line with LF. Invalid text, missing lines and quota errors preserve the
 entire editing buffer. Discarding the editor leaves the VFS unchanged. Its
 finished `FileBuffer` uses the same whole-file mutation/commit path as copy;
 no truncate-then-write save is needed at this file bound. It does not detect
-other writers between opening an editor and publication: conflict policy remains
-part of future runtime integration.
+other writers between opening an editor and publication. The integrated
+one-shot commands avoid this window by reading and publishing in the same
+coordinator dispatch.
 
 ## Viewing and diagnostics
 
@@ -74,7 +161,7 @@ are not disk free-space, storage health or a durability acknowledgement. The
 existing `/STORAGE.STATUS` and [storage contract](STORAGE.md) describe quarantine
 and uncertain commits separately.
 
-## Local verification and remaining integration
+## Component verification
 
 Ten component tests cover real seven-byte stream queues, short reads, drained
 EOF, `WouldBlock`, owner cleanup and reuse, cancellation at each copy chunk,
@@ -98,15 +185,87 @@ cargo test -p kernel --lib file_tools
 python3 tools/test_storage_faults.py
 ```
 
-Shell/syscall dispatch, process namespace/handle admission, source and destination
-handle identity after rename, editor conflict policy, scheduler cancellation and
-per-process staging quotas still require implementation. Real Ring 3/QEMU
-copy/move/editor workflows, interactive editor commands and reviewed ping/DNS
-tools remain open. Host component tests do not close the C2 roadmap criterion.
-This change adds no unsafe code, external dependency, on-disk format or ABI change;
-rollback is removal of the component and its unused VFS rename entry point.
+The new command adapter uses the same copy/move fault cases and adds 260
+single-line-edit cases without removing the original multi-edit cases: 1,560
+file-tool images within the current 2,361-image corpus. The harness hashes both
+new adapter sources. The independent decoder checks each resulting image.
 
-## Retained local evidence
+The additive syscall changes no on-disk format or existing call semantics.
+Rebuild kernel/runtime/shell together; older applications remain compatible.
+Rollback removes the optional feature and new commands; saved files remain
+ordinary GFS2 files. The shell checks feature compatibility before using call 62.
+
+## Current implementation verification
+
+`cargo xtask test` passed on clean implementation commit
+`cfe5ad50b582fdffcbe44558d944cfaff71b97ef`. The complete command output is
+`build/c2-close-full-test-ordered.log`. It includes 500 kernel library tests,
+38 shell library tests, 74 xtask tests and ABI checks; actual guest storage,
+network, SDK, allocation rollback, user/kernel protection probes, normal
+console, recovery and session-restart acceptance all pass. The later evidence
+update changes documentation only; no exact-head remote check is claimed.
+
+Current retained evidence pointers:
+
+- **Interactive storage/line tools and diagnostics:**
+  `build/normal-evidence/1792429915708960000/normal-debug/` and
+  `build/normal-evidence/1792430000171986000/release/` contain passed manifests
+  and hashed `serial.log` transcripts. Both identify clean `cfe5ad5`, the pinned
+  reference profile, image/firmware hashes and complete QEMU invocation.
+  `tools/xtask/src/normal_boot.rs` requires each echoed command and its own exact
+  response, including rejected mutations and unchanged read-back.
+- **Manager ownership/revocation/reuse:**
+  `kernel/src/file_tool_probe.rs` emits exactly
+  `USER_FILE_TOOLS_OK identity=exact cancel=clean move=revoke frames=reclaimed`.
+  The exact owner, request, scope and all command fields are tampered separately;
+  failed completion preserves handles, successful move revokes both names across
+  two owners, slot/generation reuse rejects old handles, and kill/reap restores
+  frame counts. This does not inject request-ID counter exhaustion; the shared
+  `request::tests::exhausted_sequence_never_wraps_or_reuses_an_id` tests that
+  counter on the host.
+- **Actual coordinator cancellation before publication:**
+  `kernel/src/runtime.rs` submits an already killed/reaped command to the real
+  `complete_vfs_request` entry and requires no VFS hash, completion counter,
+  batch or frame change. Its marker is
+  `USER_FILE_TOOLS_CANCEL_OK coordinator=stale-drop`. Both markers appear in
+  `build/validation-evidence/1792429199396471000/serial-persistence-create/`
+  and `build/validation-evidence/1792429217620482000/serial/`.
+- **Interrupted copy/move/editor publication:**
+  `build/storage-fault-evidence/1792428984212830000/manifest.json` records passed
+  independent decoding of 2,361 images, including exactly 1,560 file-tool cases.
+  It identifies clean `1c97264`; all hashed corpus sources still match `cfe5ad5`.
+  `build/c2-close-storage-test.log` retains the command result. The unchanged
+  original multi-edit cases remain alongside the new production line-edit cases.
+
+Focused tests, formatting, strict Clippy for the kernel library and validation
+kernel plus normal/validation shell, Markdown links, kernel dependency directions
+and the frozen console checklist audit pass. The validation shell and init still
+link within the unchanged eight-page and one-page RX budgets. Frequent trap
+wrappers are outlined only in the shell; other applications retain their original
+runtime code generation.
+
+The global lexical unsafe inventory check is **not** green: its baseline already
+predates starting `cc81b36` for `stream_probe.S`, `stream_probe.rs`, `vfs.rs` and
+`tools/xtask/src/main.rs`, and it also needs the C2 source/context update.
+`build/c2-close-unsafe-starting-context.log` records those pre-existing mismatches;
+`build/c2-close-unsafe-diff.log` retains the complete current diff. The single new
+unsafe block is the runtime syscall wrapper: inputs stay borrowed through the
+trap, both ranges are copied into owned kernel buffers before parking, and an
+empty argument never dereferences its pointer. A separate scoped read-only review
+found no issue in that boundary. The shared inventory baseline was not silently
+regenerated in this item worktree; coordinated baseline refresh remains open.
+
+Earlier failed full-suite attempts are retained in
+`build/c2-close-full-test.log` (init RX overflow from shared wrapper outlining),
+`build/c2-close-full-test-retry.log` (lexical runtime-call wiring regression), and
+`build/c2-close-full-test-final.log` (new proof markers declared in the wrong boot
+order). Follow-up commits fix each issue. All original tests and budgets remain;
+the successful run above requires the new exact markers at their actual phases.
+
+Network tooling and the explicitly described source/display limits remain open,
+so the original C2 item stays **Partial**, not Blocked or complete.
+
+## Historical component-only evidence
 
 `cargo xtask test` passed on clean implementation commit
 `bffa2fb15c68190e0dfa36b5a282bd6aaa5e60ec`; the complete output is

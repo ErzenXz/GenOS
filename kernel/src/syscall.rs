@@ -57,6 +57,14 @@ pub use genos_abi::{
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SyscallAction {
+    FileTool {
+        operation: u64,
+        source_address: u64,
+        source_length: u64,
+        argument_address: u64,
+        argument_length: u64,
+        line: u64,
+    },
     Return(u64),
     StreamCreate {
         address: u64,
@@ -683,6 +691,22 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
                 output_length: args[2],
             })
         }
+        genos_abi::USER_SYSCALL_FILE_TOOL
+            if args[0] <= genos_abi::USER_FILE_TOOL_DELETE
+                && args[1] != 0
+                && (1..=genos_abi::USER_PATH_MAX as u64).contains(&args[2])
+                && (args[4] == 0 || args[3] != 0)
+                && args[4] <= genos_abi::USER_CONSOLE_TEXT_MAX as u64 =>
+        {
+            Ok(SyscallAction::FileTool {
+                operation: args[0],
+                source_address: args[1],
+                source_length: args[2],
+                argument_address: args[3],
+                argument_length: args[4],
+                line: args[5],
+            })
+        }
         SYSCALL_CREATE_DIRECTORY
             if args[0] != 0
                 && args[1] != 0
@@ -859,6 +883,7 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
             Ok(SyscallAction::SocketClose { handle: args[0] })
         }
         SYSCALL_PING
+        | genos_abi::USER_SYSCALL_FILE_TOOL
         | SYSCALL_CHECK_COMPATIBILITY
         | SYSCALL_STREAM_CREATE
         | SYSCALL_STREAM_READ
@@ -948,6 +973,49 @@ pub fn validate_user_buffer(address: u64, length: u64, range_start: u64, range_s
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn file_tool_syscall_bounds_copied_ranges_and_negotiates_its_feature() {
+        use genos_abi::{USER_FEATURE_FILE_TOOLS, USER_SYSCALL_FILE_TOOL};
+        assert_eq!(
+            dispatch(
+                SYSCALL_CHECK_COMPATIBILITY,
+                [
+                    USER_ABI_VERSION,
+                    genos_abi::USER_IMAGE_LAYOUT_VERSION,
+                    USER_FEATURE_FILE_TOOLS,
+                    0,
+                    0,
+                    0
+                ]
+            ),
+            Ok(SyscallAction::Return(0))
+        );
+        assert_eq!(
+            dispatch(USER_SYSCALL_FILE_TOOL, [0, 0x1000, 64, 0x2000, 64, 0]),
+            Ok(SyscallAction::FileTool {
+                operation: 0,
+                source_address: 0x1000,
+                source_length: 64,
+                argument_address: 0x2000,
+                argument_length: 64,
+                line: 0,
+            })
+        );
+        for args in [
+            [5, 1, 1, 2, 1, 0],
+            [0, 0, 1, 2, 1, 0],
+            [0, 1, 0, 2, 1, 0],
+            [0, 1, 65, 2, 1, 0],
+            [0, 1, 1, 0, 1, 0],
+            [0, 1, 1, 2, 81, 0],
+        ] {
+            assert_eq!(
+                dispatch(USER_SYSCALL_FILE_TOOL, args),
+                Err(SyscallError::InvalidArgument)
+            );
+        }
+    }
 
     #[test]
     fn stream_extension_validates_shape_and_feature_negotiation() {
@@ -1059,7 +1127,7 @@ mod tests {
                 [
                     USER_ABI_VERSION,
                     genos_abi::USER_IMAGE_LAYOUT_VERSION,
-                    8,
+                    16,
                     0,
                     0,
                     0

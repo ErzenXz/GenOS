@@ -12,7 +12,7 @@ pub use genos_abi::{
     USER_CONSOLE_LINE_STATUS as CONSOLE_LINE_STATUS, USER_CONSOLE_TEXT_MAX as CONSOLE_TEXT_MAX,
     USER_DIRECTORY_NAME_MAX as DIRECTORY_NAME_MAX,
     USER_ENDPOINT_HANDLE_CAPACITY as ENDPOINT_HANDLE_CAPACITY,
-    USER_ENDPOINT_QUEUE_CAPACITY as ENDPOINT_QUEUE_CAPACITY,
+    USER_ENDPOINT_QUEUE_CAPACITY as ENDPOINT_QUEUE_CAPACITY, USER_ERROR_CANCELED as ERROR_CANCELED,
     USER_ERROR_INVALID_ARGUMENT as ERROR_INVALID_ARGUMENT, USER_ERROR_TIMED_OUT as ERROR_TIMED_OUT,
     USER_ERROR_UNAVAILABLE as ERROR_UNAVAILABLE, USER_ERROR_WOULD_BLOCK as ERROR_WOULD_BLOCK,
     USER_EXECUTABLE_PAGE_CAPACITY as EXECUTABLE_PAGE_CAPACITY,
@@ -67,6 +67,32 @@ pub use genos_abi::{
     USER_SOCKET_WAIT_MAX_TICKS as SOCKET_WAIT_MAX_TICKS, USER_TIMER_HZ as TIMER_HZ,
 };
 pub const STACK_GUARD: u64 = 0x0000_4000_0000_b000;
+pub use genos_abi::{
+    USER_FEATURE_FILE_TOOLS as FEATURE_FILE_TOOLS, USER_FILE_TOOL_APPEND as FILE_TOOL_APPEND,
+    USER_FILE_TOOL_COPY as FILE_TOOL_COPY, USER_FILE_TOOL_DELETE as FILE_TOOL_DELETE,
+    USER_FILE_TOOL_MOVE as FILE_TOOL_MOVE, USER_FILE_TOOL_REPLACE as FILE_TOOL_REPLACE,
+};
+
+/// One bounded file operation and save acknowledgement. Check FEATURE_FILE_TOOLS
+/// first. Move replaces files atomically; old source/destination handles revoke.
+/// Edit line numbers are one-based; append uses line zero. Empty text is valid.
+pub fn file_tool(operation: u64, source: &[u8], argument: &[u8], line: u64) -> u64 {
+    // SAFETY: inputs remain borrowed for the synchronous trap; the kernel copies
+    // and validates both complete ranges before parking this process.
+    unsafe {
+        syscall(
+            genos_abi::USER_SYSCALL_FILE_TOOL,
+            [
+                operation,
+                source.as_ptr() as u64,
+                source.len() as u64,
+                argument.as_ptr() as u64,
+                argument.len() as u64,
+                line,
+            ],
+        )
+    }
+}
 pub use genos_abi::{
     USER_ERROR_UNSUPPORTED_VERSION as ERROR_UNSUPPORTED_VERSION,
     USER_FEATURE_OWNED_HEAP as FEATURE_OWNED_HEAP, USER_HEAP_PAGE_CAPACITY as HEAP_PAGE_CAPACITY,

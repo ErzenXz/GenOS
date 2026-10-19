@@ -16,6 +16,7 @@ import time
 
 
 SOURCES = ("kernel/src/storage.rs", "kernel/src/storage_tests.rs", "kernel/src/vfs.rs",
+           "kernel/src/file_tool_command.rs", "kernel/src/file_tool_command_tests.rs",
            "kernel/src/file_tools.rs", "kernel/src/file_tools_tests.rs", "kernel/src/vfs_snapshot.rs",
            "kernel/src/path_policy.rs", "tools/xtask/src/main.rs", "tools/test_storage_faults.py")
 
@@ -45,7 +46,7 @@ def main() -> None:
         if count < 606:
             raise ValueError(f"incomplete fault corpus: {count} images")
         file_tool_count = 0
-        for mutation in ("CopyNew", "CopyReplace", "MoveNew", "MoveReplace", "Edit"):
+        for mutation in ("CopyNew", "CopyReplace", "MoveNew", "MoveReplace", "Edit", "CommandEdit"):
             for write_through in ("false", "true"):
                 # One success, 44 before/after failures and 41 torn writes.
                 cases = len(list(corpus.glob(f"file-tool-{mutation}-{write_through}-*.img")))

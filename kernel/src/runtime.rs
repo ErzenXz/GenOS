@@ -147,6 +147,26 @@ impl RuntimeCoordinator {
             last_completed_lifecycle_identity: None,
             last_completed_socket_identity: None,
         };
+        #[cfg(feature = "validation-boot")]
+        {
+            let frames = crate::memory::allocated_frames();
+            let before = file_tool_probe_hash(&coordinator.vfs);
+            coordinator.pending_vfs_request =
+                Some(coordinator.processes.canceled_file_tool_probe(0x10df));
+            let mut batch = RuntimeBatch::new();
+            // Exercise the actual publication entry, not just manager lookup.
+            coordinator.complete_vfs_request(0, &mut batch);
+            if file_tool_probe_hash(&coordinator.vfs) != before
+                || coordinator.pending_vfs_request.is_some()
+                || coordinator.completed_vfs_requests != 0
+                || batch.len != 0
+                || crate::memory::allocated_frames() != frames
+            {
+                serial::println("USER_FILE_TOOLS_CANCEL_FAILED");
+                crate::arch::halt_loop();
+            }
+            serial::println("USER_FILE_TOOLS_CANCEL_OK coordinator=stale-drop");
+        }
         coordinator.refresh_task_snapshot();
         coordinator
     }
@@ -471,6 +491,17 @@ impl RuntimeCoordinator {
 
         self.tasks.mark_running(self.ids.vfs, tick);
         let completion = match request {
+            userspace::UserVfsRequest::FileTool(request) => {
+                // File commands publish only under /USER. Deny before staging
+                // or mutation when the persistent mount refuses new saves.
+                let effect = if self.persistent_fs.read_only() {
+                    None
+                } else {
+                    self.mutate_vfs(|vfs| request.command.apply(vfs, request.scope))
+                };
+                batch.vfs_changed |= effect.is_some();
+                self.processes.complete_file_tool(request, effect)
+            }
             userspace::UserVfsRequest::Open(request) => {
                 let writable = request.rights & genos_abi::USER_FILE_RIGHT_WRITE != 0;
                 let manageable = request.rights & genos_abi::USER_FILE_RIGHT_MANAGE != 0;
@@ -1056,4 +1087,21 @@ impl RuntimeCoordinator {
         self.processes.append_task_snapshots(&mut snapshot);
         self.task_snapshot = snapshot;
     }
+}
+
+#[cfg(feature = "validation-boot")]
+fn file_tool_probe_hash(vfs: &RamVfs) -> u64 {
+    // A comparison of all names/kinds/payloads, never a trust/integrity digest.
+    let mut hash = 0xcbf2_9ce4_8422_2325u64;
+    for node in vfs.list_root() {
+        for byte in node
+            .path()
+            .bytes()
+            .chain([0, node.kind() as u8])
+            .chain(node.data().iter().copied())
+        {
+            hash = (hash ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3);
+        }
+    }
+    hash
 }

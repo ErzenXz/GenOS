@@ -159,6 +159,15 @@ The syscall number is passed in `rax`. Scalar arguments use `rdi`, `rsi`, `rdx`,
 | 50 | `working_directory` | writable output address/capacity | copies cwd without NUL and returns byte length; undersized/unmapped output fails |
 | 54 | `executable_open` | name address/length, 1–16 ASCII name bytes | admits an immutable stored APP and returns a process-owned executable handle; invalid image/version and full tables fail before publication |
 | 55 | `native_spawn` | lifecycle handle, executable handle, argument address/length | copies one printable path of 1–64 bytes, constructs privately, and returns a process handle; canceled/stale authority or failed construction publishes no child |
+| 62 | `file_tool` (optional feature 8) | operation, source address/length, argument address/length, one-based line or zero | copies complete printable input, parks exact owner/request, resolves real VFS traversal within process scope, stages copy/edit or renames files, and returns `0` only after one acknowledged commit; failure preserves the acknowledged RAM view and may quarantine storage |
+
+[File-tool contracts and evidence](FILE_TOOLS.md) specify operations 0 copy,
+1 move/replace, 2 replace line, 3 append line and 4 delete line. Source paths are
+1–64 bytes, destination paths 1–64, edit text 0–80. Copy/move/append use line zero;
+replace/delete use 1–512; delete takes empty text. Empty text does not dereference
+its address. All mutations are below `/USER`; move revokes both path handles
+across processes only after success. This additive extension keeps ABI 19 and
+the image layout unchanged; negotiate `USER_FEATURE_FILE_TOOLS` first.
 
 The output path validates the whole range against the userspace window, translates every byte through the owning address space, rejects unmapped holes, and replaces control or non-ASCII bytes before the shell sees them. The application uses runtime functions instead of handwritten assembly. Cooperative yield remains available for ABI compatibility, but the execution proof relies on timer preemption.
 

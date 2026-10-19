@@ -76,6 +76,14 @@ pub const USER_SYSCALL_STREAM_WRITE: u64 = 58;
 pub const USER_SYSCALL_STREAM_WAIT: u64 = 59;
 pub const USER_SYSCALL_STREAM_CANCEL: u64 = 60;
 pub const USER_SYSCALL_STREAM_GRANT: u64 = 61;
+/// Optional additive ABI 19 extension: one bounded, atomic file publication.
+pub const USER_SYSCALL_FILE_TOOL: u64 = 62;
+pub const USER_FEATURE_FILE_TOOLS: u64 = 8;
+pub const USER_FILE_TOOL_COPY: u64 = 0;
+pub const USER_FILE_TOOL_MOVE: u64 = 1;
+pub const USER_FILE_TOOL_REPLACE: u64 = 2;
+pub const USER_FILE_TOOL_APPEND: u64 = 3;
+pub const USER_FILE_TOOL_DELETE: u64 = 4;
 pub const USER_FEATURE_STREAMS: u64 = 4;
 pub const USER_STREAM_IO_MAX: usize = 128;
 pub const USER_STREAM_CAPACITY: usize = 8;
@@ -90,8 +98,10 @@ pub const USER_STREAM_CLOSED: u64 = 4;
 pub const USER_FEATURE_STORED_PROGRAMS: u64 = 2;
 /// Optional, additive ABI 19 extension. Check before using calls 52–53.
 pub const USER_FEATURE_OWNED_HEAP: u64 = 1;
-pub const USER_FEATURES: u64 =
-    USER_FEATURE_OWNED_HEAP | USER_FEATURE_STORED_PROGRAMS | USER_FEATURE_STREAMS;
+pub const USER_FEATURES: u64 = USER_FEATURE_OWNED_HEAP
+    | USER_FEATURE_STORED_PROGRAMS
+    | USER_FEATURE_STREAMS
+    | USER_FEATURE_FILE_TOOLS;
 pub const USER_HEAP_PAGE_CAPACITY: u64 = 32;
 pub const USER_CONSOLE_LINE_OUTPUT: u64 = 0;
 pub const USER_CONSOLE_LINE_PROMPT: u64 = 1;

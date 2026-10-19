@@ -1358,37 +1358,40 @@ enum FileToolMutation {
     MoveNew,
     MoveReplace,
     Edit,
+    CommandEdit,
 }
 
 impl FileToolMutation {
     fn apply(self, vfs: &mut RamVfs) {
-        use crate::file_tools::{CopyJob, FileReader, TextEditor};
-        const TARGET: &str = "/USER/TOOL.TXT";
-        match self {
-            Self::CopyNew | Self::CopyReplace => {
-                let mut reader = FileReader::open(vfs, PERSISTENT_PATH).unwrap();
-                let mut job = CopyJob::new();
-                for _ in 0..=512 / 32 {
-                    if job.poll(|out| reader.read(out)).unwrap().complete {
-                        break;
-                    }
-                }
-                let target = if matches!(self, Self::CopyReplace) {
-                    KEEP_PATH
-                } else {
-                    TARGET
-                };
-                job.finish().unwrap().write_to(vfs, target).unwrap();
-            }
-            Self::MoveNew => vfs.rename_file(PERSISTENT_PATH, TARGET, false).unwrap(),
-            Self::MoveReplace => vfs.rename_file(PERSISTENT_PATH, KEEP_PATH, true).unwrap(),
-            Self::Edit => {
-                let mut editor = TextEditor::open(vfs, PERSISTENT_PATH).unwrap();
-                editor.replace_line(1, b"edited").unwrap();
-                editor.append_line(b"second").unwrap();
-                editor.finish().write_to(vfs, PERSISTENT_PATH).unwrap();
-            }
+        if matches!(self, Self::Edit) {
+            let mut editor = crate::file_tools::TextEditor::open(vfs, PERSISTENT_PATH).unwrap();
+            editor.replace_line(1, b"edited").unwrap();
+            editor.append_line(b"second").unwrap();
+            editor.finish().write_to(vfs, PERSISTENT_PATH).unwrap();
+            return;
         }
+        use crate::{
+            console_text::FixedText, file_tool_command::Command, path_policy::DirectoryScope,
+        };
+        use genos_abi::{USER_FILE_TOOL_COPY, USER_FILE_TOOL_MOVE, USER_FILE_TOOL_REPLACE};
+        let (operation, target, line) = match self {
+            Self::CopyNew => (USER_FILE_TOOL_COPY, "/USER/TOOL.TXT", 0),
+            Self::CopyReplace => (USER_FILE_TOOL_COPY, KEEP_PATH, 0),
+            Self::MoveNew => (USER_FILE_TOOL_MOVE, "/USER/TOOL.TXT", 0),
+            Self::MoveReplace => (USER_FILE_TOOL_MOVE, KEEP_PATH, 0),
+            Self::CommandEdit => (USER_FILE_TOOL_REPLACE, "edited", 1),
+            Self::Edit => unreachable!(),
+        };
+        let command = Command::from_bytes(
+            operation,
+            PERSISTENT_PATH.as_bytes(),
+            target.as_bytes(),
+            line,
+        )
+        .unwrap();
+        command
+            .apply(vfs, DirectoryScope::new(FixedText::from_str("/")).unwrap())
+            .unwrap();
     }
 
     fn assert_view(self, vfs: &RamVfs, published: bool) {
@@ -1400,6 +1403,8 @@ impl FileToolMutation {
                 Err(VfsError::NotFound)
             } else if published && matches!(self, Self::Edit) {
                 Ok(&b"edited\nsecond\n"[..])
+            } else if published && matches!(self, Self::CommandEdit) {
+                Ok(&b"edited"[..])
             } else {
                 Ok(&[b'b'; 512][..])
             }
@@ -1446,6 +1451,7 @@ fn file_tools_commit_faults_keep_complete_old_or_new_namespace_without_lost_move
         FileToolMutation::MoveNew,
         FileToolMutation::MoveReplace,
         FileToolMutation::Edit,
+        FileToolMutation::CommandEdit,
     ] {
         for write_through in [false, true] {
             let original = baseline(write_through);

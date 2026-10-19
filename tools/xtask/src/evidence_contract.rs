@@ -34,6 +34,7 @@ pub const FULL: &[&str] = &[
     "PERSISTENT_STORAGE_READY",
     "BLOCK_CACHE_HIT_OK",
     "VFS_READY",
+    "USER_FILE_TOOLS_OK identity=exact cancel=clean move=revoke frames=reclaimed",
     "USER_ASYNC_EXIT_OK",
     "USER_OUTPUT_ASYNC_OK",
     "USER_KILL_OK",
@@ -88,6 +89,7 @@ pub const FULL: &[&str] = &[
     "USER_STALE_PROCESS_HANDLE_REJECTED_OK",
     "PROCESS_GENERATION_STRESS_READY",
     "SCHED_DISPATCH_BENCH_OK",
+    "USER_FILE_TOOLS_CANCEL_OK coordinator=stale-drop",
     "USER_DIRECTORY_READ_OK",
     "USER_STORAGE_STATUS_VISIBLE_OK",
     "USER_RAMFS_TEMP_APP_OK",
@@ -764,6 +766,19 @@ mod tests {
                 bad,
             );
             assert_ne!(contract.assess(&log), Ok(true));
+        }
+    }
+
+    #[test]
+    fn file_tools_require_exact_identity_cancellation_and_reclamation_proof() {
+        let contract = Contract::phase(&[], true);
+        let marker = "USER_FILE_TOOLS_OK identity=exact cancel=clean move=revoke frames=reclaimed";
+        for bad in [
+            "",
+            "USER_FILE_TOOLS_OK",
+            "USER_FILE_TOOLS_OK identity=exact cancel=clean move=revoke frames=leaked",
+        ] {
+            assert_ne!(contract.assess(&VALIDATION.replace(marker, bad)), Ok(true));
         }
     }
 

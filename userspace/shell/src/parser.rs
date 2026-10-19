@@ -15,6 +15,12 @@ pub enum Command<'a> {
     Ls(&'a [u8]),
     Cat(&'a [u8]),
     Stat(&'a [u8]),
+    FileTool {
+        operation: u64,
+        path: &'a [u8],
+        argument: &'a [u8],
+        line: u64,
+    },
     Touch(&'a [u8]),
     Write {
         path: &'a [u8],
@@ -41,7 +47,7 @@ pub const INPUT_CAPACITY: usize = 80;
 pub const WORD_CAPACITY: usize = 16;
 
 /// NUL-separated spellings shared with terminal completion.
-pub const COMMAND_WORDS: &[u8] = b"help\0uname\0net\0mem\0clear\0pwd\0cd\0exit\0ps\0ls\0echo\0cat\0stat\0touch\0mkdir\0rm\0write\0append\0run\0head\0wc\0hex\0kill\0wait\0";
+pub const COMMAND_WORDS: &[u8] = b"help\0uname\0net\0mem\0clear\0pwd\0cd\0exit\0ps\0ls\0echo\0cat\0stat\0touch\0mkdir\0rm\0write\0append\0run\0head\0wc\0hex\0kill\0wait\0cp\0mv\0edit\0addline\0delline\0";
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ParseError {
@@ -155,52 +161,138 @@ impl ParsedLine {
         let opcode = COMMAND_WORDS
             .split(|byte| *byte == 0)
             .position(|candidate| candidate == verb)
-            .unwrap_or(24);
-        match (opcode, self.count, argument) {
-            (0, 1, _) => Command::Help,
-            (1, 1, _) => Command::Uname,
-            (2, 1, _) => Command::Net,
-            (3, 1, _) => Command::Mem,
-            (4, 1, _) => Command::Clear,
-            (5, 1, _) => Command::Pwd,
-            (6, 1, _) => Command::Cd(b"/"),
-            (6, 2, Some(path)) => Command::Cd(path),
-            (7, 1, _) => Command::Exit(0),
-            (7, 2, Some(code)) => parse_exit_code(code).map_or(Command::Unknown, Command::Exit),
-            (8, 1, _) => Command::Ps,
-            (9, 1, _) => Command::Ls(b"."),
-            (10, 1, _) => Command::Echo(b""),
-            (10, _, _) => Command::Echo(self.text(1)),
-            (9, 2, Some(path)) => Command::Ls(path),
-            (11, 2, Some(path)) => Command::Cat(path),
-            (12, 2, Some(path)) => Command::Stat(path),
-            (13, 2, Some(path)) => Command::Touch(path),
-            (14, 2, Some(path)) => Command::Mkdir(path),
-            (15, 2, Some(path)) => Command::Remove(path),
-            (16 | 17, _, _) if self.count >= 2 => Command::Write {
+            .unwrap_or(29);
+        const ARITY: [(u8, u8); 30] = [
+            (1, 1),
+            (1, 1),
+            (1, 1),
+            (1, 1),
+            (1, 1),
+            (1, 1),
+            (1, 2),
+            (1, 2),
+            (1, 1),
+            (1, 2),
+            (1, 16),
+            (2, 2),
+            (2, 2),
+            (2, 2),
+            (2, 2),
+            (2, 2),
+            (2, 16),
+            (2, 16),
+            (2, 3),
+            (2, 2),
+            (2, 2),
+            (2, 2),
+            (2, 2),
+            (2, 2),
+            (3, 3),
+            (3, 3),
+            (4, 16),
+            (3, 16),
+            (3, 3),
+            (2, 2),
+        ];
+        let (minimum, maximum) = ARITY[opcode];
+        if self.count < usize::from(minimum) || self.count > usize::from(maximum) {
+            return Command::Unknown;
+        }
+        match opcode {
+            0 => Command::Help,
+            1 => Command::Uname,
+            2 => Command::Net,
+            3 => Command::Mem,
+            4 => Command::Clear,
+            5 => Command::Pwd,
+            6 => Command::Cd(argument.unwrap_or(b"/")),
+            7 => {
+                if let Some(code) = argument {
+                    parse_exit_code(code).map_or(Command::Unknown, Command::Exit)
+                } else {
+                    Command::Exit(0)
+                }
+            }
+            8 => Command::Ps,
+            9 => Command::Ls(argument.unwrap_or(b".")),
+            10 => Command::Echo(if self.count == 1 { b"" } else { self.text(1) }),
+            11 => Command::Cat(self.word(1)),
+            12 => Command::Stat(self.word(1)),
+            13 => Command::Touch(self.word(1)),
+            14 => Command::Mkdir(self.word(1)),
+            15 => Command::Remove(self.word(1)),
+            16 | 17 => Command::Write {
                 path: self.word(1),
                 text: if self.count >= 3 { self.text(2) } else { b"" },
                 append: opcode == 17,
             },
-            (18, 2, Some(b"init")) => Command::RunInit { hold: false },
-            (18, 3, _) if self.word(1) == b"init" && self.word(2) == b"hold" => {
-                Command::RunInit { hold: true }
+            18 => {
+                if self.word(1) == b"init" {
+                    if self.count == 2 {
+                        Command::RunInit { hold: false }
+                    } else if self.word(2) == b"hold" {
+                        Command::RunInit { hold: true }
+                    } else {
+                        Command::Unknown
+                    }
+                } else if self.count == 3 {
+                    Command::Run {
+                        program: self.word(1),
+                        argument: self.word(2),
+                    }
+                } else {
+                    Command::Unknown
+                }
             }
-            (18, 3, _) if self.word(1) != b"init" => Command::Run {
-                program: self.word(1),
-                argument: self.word(2),
-            },
-            // As with explicit `run`, the kernel validates name spelling and
-            // bounds before publishing executable authority.
-            (19..=21 | 24, 2, Some(path)) => Command::Run {
+            19..=21 | 29 => Command::Run {
                 program: verb,
-                argument: path,
+                argument: self.word(1),
             },
-            (22, 2, Some(id)) => Command::Kill(id),
-            (23, 2, Some(id)) => Command::Wait(id),
+            22 => Command::Kill(self.word(1)),
+            23 => Command::Wait(self.word(1)),
+            24..=28 => self.file_tool_command(opcode),
             _ => Command::Unknown,
         }
     }
+
+    #[inline(never)]
+    fn file_tool_command(&self, opcode: usize) -> Command<'_> {
+        let line = if matches!(opcode, 26 | 28) {
+            let Some(line) = parse_line_number(self.word(2)) else {
+                return Command::Unknown;
+            };
+            line
+        } else {
+            0
+        };
+        let argument = match opcode {
+            24 | 25 => self.word(2),
+            26 => self.text(3),
+            27 => self.text(2),
+            _ => b"",
+        };
+        // The five admitted command opcodes follow the ABI operation order.
+        Command::FileTool {
+            operation: (opcode - 24) as u64,
+            path: self.word(1),
+            argument,
+            line,
+        }
+    }
+}
+
+fn parse_line_number(input: &[u8]) -> Option<u64> {
+    if input.is_empty() {
+        return None;
+    }
+    let mut value = 0u64;
+    for &byte in input {
+        if !byte.is_ascii_digit() {
+            return None;
+        }
+        value = value.checked_mul(10)?.checked_add(u64::from(byte - b'0'))?;
+    }
+    (1..=512).contains(&value).then_some(value)
 }
 
 fn parse_exit_code(input: &[u8]) -> Option<u8> {
@@ -262,6 +354,74 @@ impl ParsedLine {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn file_tools_preserve_arguments_and_reject_invalid_builtin_syntax() {
+        for (input, operation, path, argument, line) in [
+            (
+                b"cp './A' ../B".as_slice(),
+                genos_user_runtime::FILE_TOOL_COPY,
+                b"./A".as_slice(),
+                b"../B".as_slice(),
+                0,
+            ),
+            (b"mv A B", genos_user_runtime::FILE_TOOL_MOVE, b"A", b"B", 0),
+            (
+                b"edit A 512 two  words",
+                genos_user_runtime::FILE_TOOL_REPLACE,
+                b"A",
+                b"two  words",
+                512,
+            ),
+            (
+                b"edit A 1 \"\"",
+                genos_user_runtime::FILE_TOOL_REPLACE,
+                b"A",
+                b"",
+                1,
+            ),
+            (
+                b"addline A 'new text'",
+                genos_user_runtime::FILE_TOOL_APPEND,
+                b"A",
+                b"new text",
+                0,
+            ),
+            (
+                b"delline A 2",
+                genos_user_runtime::FILE_TOOL_DELETE,
+                b"A",
+                b"",
+                2,
+            ),
+        ] {
+            assert_eq!(
+                ParsedLine::new(input).unwrap().command(),
+                Command::FileTool {
+                    operation,
+                    path,
+                    argument,
+                    line
+                }
+            );
+        }
+        for input in [
+            b"cp".as_slice(),
+            b"cp A",
+            b"cp A B C",
+            b"mv A",
+            b"edit A 0 x",
+            b"edit A 513 x",
+            b"edit A -1 x",
+            b"edit A 18446744073709551616 x",
+            b"edit A 1",
+            b"addline A",
+            b"delline A 1 x",
+            b"delline A x",
+        ] {
+            assert_eq!(ParsedLine::new(input).unwrap().command(), Command::Unknown);
+        }
+    }
 
     #[test]
     fn directory_commands_preserve_paths_for_kernel_resolution() {
