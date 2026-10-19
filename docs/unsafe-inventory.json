@@ -1,13 +1,13 @@
 {
   "counts": {
     "asm_macro": 67,
-    "assembly_file": 3,
-    "global_asm_macro": 4,
+    "assembly_file": 4,
+    "global_asm_macro": 5,
     "naked_asm_macro": 1,
     "static_mut": 16,
     "unsafe_attribute": 1,
-    "unsafe_block": 281,
-    "unsafe_extern": 7,
+    "unsafe_block": 294,
+    "unsafe_extern": 8,
     "unsafe_fn": 74,
     "unsafe_impl": 4,
     "unsafe_trait": 1
@@ -49,9 +49,9 @@
       "sha256": "c071cf682c869c15815ad97d7cf873b51566431de52c6ade53389b1bef280cc7"
     },
     {
-      "lines": 511,
+      "lines": 548,
       "path": "crates/abi/src/lib.rs",
-      "sha256": "4c7613a1698f7f0741ca525386976650f373fe1d5ac04e6334a8776da189f20c"
+      "sha256": "db085d72992ea391b3915cc10605c22f5d2e5b0e67488536c828818505912c39"
     },
     {
       "lines": 16,
@@ -59,9 +59,9 @@
       "sha256": "270bb1ed51e84c7dfa1796e289dfec49ea97b91347f26a0d38524cd0fb383381"
     },
     {
-      "lines": 252,
+      "lines": 299,
       "path": "crates/abi/tests/user_abi.rs",
-      "sha256": "09ce295cce0a8756527a71b08512d83af60fde4dfb95a21d02a571a994ecca76"
+      "sha256": "c390207494d6b80eb931d0b16c87664c5abff764c627874e190ac46b9f0f8cd9"
     },
     {
       "lines": 6,
@@ -259,19 +259,29 @@
       "sha256": "d886d06089edc9bbdc6ff44e06ce83618badf5dfc6b6d8a397cbd1d78ba46ab1"
     },
     {
-      "lines": 649,
+      "lines": 665,
       "path": "kernel/src/ipv6.rs",
-      "sha256": "bd0099435dd27255c177a4adf1a309fbce3d173dc826e750938ed9e34b9b9aa5"
+      "sha256": "2106f8b392a89256eec3cc60dbe560d32087c97fe3855456b36a653a7f8d4a61"
     },
     {
-      "lines": 542,
+      "lines": 168,
+      "path": "kernel/src/ipv6_neighbor.rs",
+      "sha256": "a9d578648ea9f3d6e05024f267ddcc8063263d67c61f17d99f67b4213addca02"
+    },
+    {
+      "lines": 327,
+      "path": "kernel/src/ipv6_neighbor_tests.rs",
+      "sha256": "f097b677154050a152380babcbf05b33898d453538f8bf11617ebe80ac89aa03"
+    },
+    {
+      "lines": 545,
       "path": "kernel/src/ipv6_tests.rs",
-      "sha256": "62cdc15d9f2030a40cf5b6c158e24dd9d23c2003949f623a90d27513f4c4158e"
+      "sha256": "9b9b582af67b3581afb18ace054f9c3190e61a98080e6989a05e5613280f3a77"
     },
     {
-      "lines": 269,
+      "lines": 275,
       "path": "kernel/src/ipv6_udp.rs",
-      "sha256": "ea4e0852e327e747a361323859c6dfbde3da889713e9a5d55de8b9e0d33f9ffd"
+      "sha256": "fad22183c23b372118d8c8e694e646eb8f0e7adfbf6694b7f5ced06938dfb6ac"
     },
     {
       "lines": 256,
@@ -284,14 +294,14 @@
       "sha256": "93bb0bfa66e96f83e7d95dca060aef976c868322e6564bc8ba5234e13c81da17"
     },
     {
-      "lines": 120,
+      "lines": 122,
       "path": "kernel/src/lib.rs",
-      "sha256": "1e3519f13d8c39dac65e140570c7a319fe2f1500d3640c258e7e9a70abdbbc2f"
+      "sha256": "8d529de238057063ec3dcf391895eeebf957c9c06a9cb08874c056a405cd7136"
     },
     {
-      "lines": 316,
+      "lines": 320,
       "path": "kernel/src/main.rs",
-      "sha256": "1f411dfdc3070be017bf7a48e50ca1d796ed301165c6ce28fa9da382a950c7cc"
+      "sha256": "3934a28fd3df5e47cd46d7329a21e7e293135777066474eea60f400cb4d37fac"
     },
     {
       "lines": 426,
@@ -314,9 +324,14 @@
       "sha256": "cdb57728f05ae5667d424561658d1b1960851d33232eb4d6a1136888394d7e72"
     },
     {
-      "lines": 560,
+      "lines": 306,
+      "path": "kernel/src/native_spawn_probe.rs",
+      "sha256": "c924e625d871de760382c398005930fb18d3fa0c3da438411f557426b272dab9"
+    },
+    {
+      "lines": 665,
       "path": "kernel/src/native_spawn_tests.rs",
-      "sha256": "2ffa9d0e28e309b97adef216774b1bafde545013e3241da69ac14fdf9fca6902"
+      "sha256": "700c90e030a963ebc8ed0e3d1fa302e9886498fa37e8a2e936cf21ae4f0a82ff"
     },
     {
       "lines": 348,
@@ -324,9 +339,9 @@
       "sha256": "8ad459ff0711df7e8462db22fddeb1107b904f8d57404966d1c7f6f0ae2e7a4d"
     },
     {
-      "lines": 2844,
+      "lines": 2874,
       "path": "kernel/src/network.rs",
-      "sha256": "eed95cde5cf2c049956457c02a235a5e4586066b5de1123ff1659c90a33afaf3"
+      "sha256": "9a3e8599a85e3a32636f38e52ba9ca72f864fa4aa1de81d37b26ce6b55ccf849"
     },
     {
       "lines": 1864,
@@ -334,14 +349,19 @@
       "sha256": "7b497bcf17a99e0995f86bc69ec7352ed949bcbc0b5d2bdbbb382ca2ecbe27d4"
     },
     {
+      "lines": 483,
+      "path": "kernel/src/network_fairness_tests.rs",
+      "sha256": "5233067bfbe42cde08082e350a8e6dd5e12c5143470e76076359af7c3370970e"
+    },
+    {
       "lines": 250,
       "path": "kernel/src/network_ipv6_tests.rs",
       "sha256": "2b6108d043b60d256158992c48c1df7ebdcc35e8a50d1bb3f2beec76df3ed3b0"
     },
     {
-      "lines": 540,
+      "lines": 571,
       "path": "kernel/src/network_tests.rs",
-      "sha256": "31819d087e948b6eaa72a3c74ae6f2c2c343228e8dd24eb1028e5ab180e21ea6"
+      "sha256": "ee4d53d73eef62a39972abdcfd50fff2b1b0494b39290b8bc9673b2e151a49d5"
     },
     {
       "lines": 113,
@@ -354,9 +374,9 @@
       "sha256": "7efef05af2c37d99b5bbf65c573305b7681b45fe32dcba7b6250aab1ae1a5cdd"
     },
     {
-      "lines": 1376,
+      "lines": 1407,
       "path": "kernel/src/paging.rs",
-      "sha256": "f46b3204b3302c7a9b5323896991f6cab4c61f98c5f0d46e9657d136e8013b2b"
+      "sha256": "aec032082724acca16803763dbec9fff31bc3c3c6fb3c85dafdbb1c48e99d5c3"
     },
     {
       "lines": 304,
@@ -419,14 +439,19 @@
       "sha256": "d6de719fb3070e239bb0aae8abbe8e80133c308e916cdb50b84020b5b783a25b"
     },
     {
+      "lines": 294,
+      "path": "kernel/src/restart.rs",
+      "sha256": "4afe1c2d595955c51d19ea0e194a23767ac27e2e72a34957d2cee4e7793892e9"
+    },
+    {
       "lines": 110,
       "path": "kernel/src/rtc.rs",
       "sha256": "2427baec1715521d04df4aacc1e1f1bd6e2f6c4e8f7b25ec279993109c5eb8a7"
     },
     {
-      "lines": 1076,
+      "lines": 1053,
       "path": "kernel/src/runtime.rs",
-      "sha256": "158f8c16e9a7cdd57515513632d0efda23a948b7866886f4e670b9757dc14017"
+      "sha256": "f9fd23dcff1af524d8fdbec89cfd19e69e3018544ca89b6383005d55fe0edd71"
     },
     {
       "lines": 254,
@@ -519,14 +544,29 @@
       "sha256": "0e3df8c1e295b86b6968ec2ecd04ef48fec4ff75a6a31eba0a4e1738e140cb3e"
     },
     {
-      "lines": 752,
+      "lines": 1001,
       "path": "kernel/src/stream.rs",
-      "sha256": "50ed90d5fd837ebc55442e87ecb18a1c7b6918ca683bb13e9b7795195e8a0f79"
+      "sha256": "4044eb6a03ad5fce32b11dfe52ca6280603e718163df74087b5f1675db6cfac2"
     },
     {
-      "lines": 1466,
+      "lines": 290,
+      "path": "kernel/src/stream_probe.S",
+      "sha256": "a753e5821fa8874b93805e6110a1bca11467a7ec25e731a442446b039c364fe7"
+    },
+    {
+      "lines": 402,
+      "path": "kernel/src/stream_probe.rs",
+      "sha256": "4f87abcf2dcdad0f83fb79db8c2063e5bc986bf65bf39c671091d56c85ec0814"
+    },
+    {
+      "lines": 771,
+      "path": "kernel/src/supervision.rs",
+      "sha256": "67914139d47dde414b0a815383d74fc39c5155aae92f70429b752e896b987dd6"
+    },
+    {
+      "lines": 1676,
       "path": "kernel/src/syscall.rs",
-      "sha256": "df7066dfa8964c0013d7ac7ff69964e6dab573f1abe69e4c8c12884e510a5e27"
+      "sha256": "1672fb45cccf8e6cdc96720002d0bae12742e283deccc758bc348b8bd836248b"
     },
     {
       "lines": 719,
@@ -554,9 +594,14 @@
       "sha256": "a7ff92dd20c4cda869b7a4d9ecf560cdf1537759aaa44ef0885c16ae6d7616d9"
     },
     {
-      "lines": 8029,
+      "lines": 8139,
       "path": "kernel/src/userspace.rs",
-      "sha256": "600aa9abeeb944e3cb8e4965087c00738d2135ef8b98d32b770bc491b89f2177"
+      "sha256": "71d824c999ac30de243eecb8947906fdd16e91f6339e4c957d03bc71b7c58b5e"
+    },
+    {
+      "lines": 351,
+      "path": "kernel/src/userspace_stream.rs",
+      "sha256": "648908e138c228d8a0a197798e3d040e3cb4a4f591660da02dcda3450345e991"
     },
     {
       "lines": 570,
@@ -626,7 +671,7 @@
     {
       "lines": 75,
       "path": "tools/parser-stress/tests/cli.rs",
-      "sha256": "62521c3d3274ed77af59b42afb7c97ab32f184a8a220f35ce1aaf19148be839a"
+      "sha256": "6c381ee0c8e88181413ed773575104c0cdc9fbc8266f048842325ddbd92ff731"
     },
     {
       "lines": 85,
@@ -639,19 +684,19 @@
       "sha256": "789001b9577c48f50f68c3971d9978645cdf2db1c14bd6857d0c7827dc5b8179"
     },
     {
-      "lines": 1037,
+      "lines": 1042,
       "path": "tools/xtask/src/evidence_contract.rs",
-      "sha256": "5b144a36dc082295ad8da85f93f0a7d55d4c16960f720d8b98527c1a9c1537b1"
+      "sha256": "215aeef7d38033a9dd0a190a05b082e60dbced6e2ec56b9f79ff33ca84b2ab75"
     },
     {
-      "lines": 2494,
+      "lines": 2542,
       "path": "tools/xtask/src/main.rs",
-      "sha256": "e20ff8c79c61d0d83cd76dc92f85a96c33254065c282fe4e9c1e45251faac82d"
+      "sha256": "aa1c7a9715cc2aea7a186693d24e3cb50008da5c40eefd91c6c2b74ffccaa0e3"
     },
     {
-      "lines": 771,
+      "lines": 772,
       "path": "tools/xtask/src/normal_boot.rs",
-      "sha256": "ff0e560cf0dc1b0ea378e9b4e30844885051c6c63f5e478cf1881ef69e4df9a8"
+      "sha256": "1709a25b519ec67400216c807849e100ff4bcc23eba1f3df207e026aa979a492"
     },
     {
       "lines": 293,
@@ -714,9 +759,9 @@
       "sha256": "9b91a39612c5ddbc2a27dfd0ac5f344efd3d0e806a8dc671e0464b62484de44b"
     },
     {
-      "lines": 651,
+      "lines": 852,
       "path": "userspace/runtime/src/lib.rs",
-      "sha256": "ab3b038e8e18fe7ab29fd7b1d39c82702eb65640d80d2c64b070cf4bc51b007d"
+      "sha256": "a0db85f9e61e810e98d072df7803153965acf647a5e7d17f436486cae2223d6b"
     },
     {
       "lines": 9,
@@ -2257,60 +2302,60 @@
       "column": 9,
       "construct_sha256": "c310339d010c2c279dec79e3d8bdc635ba9247882638991d300a61bbe205ffc0",
       "context": "    pub fn halt_loop() -> ! {\n        panic!(\"unexpected privileged halt in host test\")\n    }\n    pub unsafe fn inb(_: u16) -> u8 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inw(_: u16) -> u16 {",
-      "context_start_line": 91,
-      "end_line": 96,
+      "context_start_line": 93,
+      "end_line": 98,
       "kind": "unsafe_fn",
-      "line": 94,
+      "line": 96,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "17c7b12b790576fd937eb7f726ddfd58cd1f981940ec1fb7386e9d0084b8af7f",
       "context": "    pub unsafe fn inb(_: u16) -> u8 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inw(_: u16) -> u16 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inl(_: u16) -> u32 {",
-      "context_start_line": 94,
-      "end_line": 99,
+      "context_start_line": 96,
+      "end_line": 101,
       "kind": "unsafe_fn",
-      "line": 97,
+      "line": 99,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "3f568f289ddbf53aced0e01a8c08b8663d90f40db51a5e1be26743d1cdb1909d",
       "context": "    pub unsafe fn inw(_: u16) -> u16 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inl(_: u16) -> u32 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outb(_: u16, _: u8) {",
-      "context_start_line": 97,
-      "end_line": 102,
+      "context_start_line": 99,
+      "end_line": 104,
       "kind": "unsafe_fn",
-      "line": 100,
+      "line": 102,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "00dea65152448b96d0d5ddf452abeaf12431daf027379b4aebfe7ac7e715a65b",
       "context": "    pub unsafe fn inl(_: u16) -> u32 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outb(_: u16, _: u8) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outw(_: u16, _: u16) {",
-      "context_start_line": 100,
-      "end_line": 105,
+      "context_start_line": 102,
+      "end_line": 107,
       "kind": "unsafe_fn",
-      "line": 103,
+      "line": 105,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "1a6c18dc0212beeffb26ec78ecbc3d296d3fd9d71a685cb427653cb62ab59fa2",
       "context": "    pub unsafe fn outb(_: u16, _: u8) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outw(_: u16, _: u16) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outl(_: u16, _: u32) {",
-      "context_start_line": 103,
-      "end_line": 108,
+      "context_start_line": 105,
+      "end_line": 110,
       "kind": "unsafe_fn",
-      "line": 106,
+      "line": 108,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "238b04576c64e3b2b07a66a69a9a15c9f6c008fa62d62f5039892dedddb70d60",
       "context": "    pub unsafe fn outw(_: u16, _: u16) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outl(_: u16, _: u32) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n}",
-      "context_start_line": 106,
-      "end_line": 111,
+      "context_start_line": 108,
+      "end_line": 113,
       "kind": "unsafe_fn",
-      "line": 109,
+      "line": 111,
       "path": "kernel/src/lib.rs"
     },
     {
@@ -3584,43 +3629,73 @@
       "path": "kernel/src/paging.rs"
     },
     {
-      "column": 5,
-      "construct_sha256": "113bda91c96de5f695d949f0bf12ac5cc181942e54b5bc3e36e9b661f7bde345",
-      "context": "    // SAFETY: fixtures below activate a live root with a known user byte. The\n    // BSP masks IRQs; this bounded read temporarily sets AC for the SMAP-enabled\n    // profile and restores all flags before returning. No user reference escapes.\n    unsafe fn read_user_byte(address: u64) -> u8 {\n        let value: u32;\n        asm!(\"pushfq\", \"pop {saved}\", \"mov {access}, {saved}\", \"or {access}, 0x40000\",\n            \"push {access}\", \"popfq\", \"movzx {value:e}, byte ptr [{address}]\",",
-      "context_start_line": 1316,
-      "end_line": 1326,
+      "column": 1,
+      "construct_sha256": "630f8f59dd2008ccd2e32a0fffb43bb85fa31b0e426500f28965b3e1820b94ef",
+      "context": "/// readable user byte. AC is bounded to the read and all flags are restored;\n/// no reference escapes and a missing translation deliberately faults the CPU.\n#[cfg(feature = \"memory-test-faults\")]\nunsafe fn read_user_byte(address: u64) -> u8 {\n    let value: u32;\n    asm!(\"pushfq\", \"pop {saved}\", \"mov {access}, {saved}\", \"or {access}, 0x40000\",\n        \"push {access}\", \"popfq\", \"movzx {value:e}, byte ptr [{address}]\",",
+      "context_start_line": 1241,
+      "end_line": 1251,
       "kind": "unsafe_fn",
-      "line": 1319,
+      "line": 1244,
       "path": "kernel/src/paging.rs"
     },
     {
-      "column": 9,
-      "construct_sha256": "61b41ade64c5b5ee0df5332e557df0e59c838cb342a6cacb666af56341a356c5",
-      "context": "    // profile and restores all flags before returning. No user reference escapes.\n    unsafe fn read_user_byte(address: u64) -> u8 {\n        let value: u32;\n        asm!(\"pushfq\", \"pop {saved}\", \"mov {access}, {saved}\", \"or {access}, 0x40000\",\n            \"push {access}\", \"popfq\", \"movzx {value:e}, byte ptr [{address}]\",\n            \"push {saved}\", \"popfq\", saved = out(reg) _, access = out(reg) _,\n            value = lateout(reg) value, address = in(reg) address, options(preserves_flags));",
-      "context_start_line": 1318,
-      "end_line": 1324,
+      "column": 5,
+      "construct_sha256": "c88920f0f3611fb55a343b68b64ec5917ea6929ec5e998db2e2ab9ee1a7bda42",
+      "context": "#[cfg(feature = \"memory-test-faults\")]\nunsafe fn read_user_byte(address: u64) -> u8 {\n    let value: u32;\n    asm!(\"pushfq\", \"pop {saved}\", \"mov {access}, {saved}\", \"or {access}, 0x40000\",\n        \"push {access}\", \"popfq\", \"movzx {value:e}, byte ptr [{address}]\",\n        \"push {saved}\", \"popfq\", saved = out(reg) _, access = out(reg) _,\n        value = lateout(reg) value, address = in(reg) address, options(preserves_flags));",
+      "context_start_line": 1243,
+      "end_line": 1249,
       "kind": "asm_macro",
-      "line": 1321,
+      "line": 1246,
+      "path": "kernel/src/paging.rs"
+    },
+    {
+      "column": 20,
+      "construct_sha256": "23e84607b635167669e479ee137a851bdddec22b000f5ce07c2966ebc578b6d2",
+      "context": "        activate(first);\n        // SAFETY: the probe owns the live heap mapping and masks IRQs. Warm\n        // its translation before denial/unmap; verify denied mutation keeps it.\n        let warm = unsafe { read_user_byte(BASE) } == 0xa5;\n        let active_denied = unmap_heap_page(first, BASE) == Err(PagingError::ActiveAddressSpace);\n        // SAFETY: active-root denial cannot remove the still-owned mapping.\n        let denied_intact = unsafe { read_user_byte(BASE) } == 0xa5;",
+      "context_start_line": 1297,
+      "end_line": 1300,
+      "kind": "unsafe_block",
+      "line": 1300,
+      "path": "kernel/src/paging.rs"
+    },
+    {
+      "column": 29,
+      "construct_sha256": "23e84607b635167669e479ee137a851bdddec22b000f5ce07c2966ebc578b6d2",
+      "context": "        let warm = unsafe { read_user_byte(BASE) } == 0xa5;\n        let active_denied = unmap_heap_page(first, BASE) == Err(PagingError::ActiveAddressSpace);\n        // SAFETY: active-root denial cannot remove the still-owned mapping.\n        let denied_intact = unsafe { read_user_byte(BASE) } == 0xa5;\n        activate_kernel();\n        let mut byte = [0];\n        if !warm",
+      "context_start_line": 1300,
+      "end_line": 1303,
+      "kind": "unsafe_block",
+      "line": 1303,
+      "path": "kernel/src/paging.rs"
+    },
+    {
+      "column": 27,
+      "construct_sha256": "23e84607b635167669e479ee137a851bdddec22b000f5ce07c2966ebc578b6d2",
+      "context": "            activate(space);\n            // SAFETY: both heap ledgers own the exact active mapping; local\n            // IRQ exclusion and bounded AC access follow read_user_byte.\n            let matches = unsafe { read_user_byte(BASE) } == expected;\n            activate_kernel();\n            if !matches {\n                return false;",
+      "context_start_line": 1328,
+      "end_line": 1331,
+      "kind": "unsafe_block",
+      "line": 1331,
       "path": "kernel/src/paging.rs"
     },
     {
       "column": 16,
       "construct_sha256": "6a9eb93a3abced018f065659d59e508d44a4f511f6ced6d63234933935b33a2e",
       "context": "        for (space, expected) in [(first, 0xa1), (other, 0xb2), (first, 0xa1)] {\n            activate(space);\n            // SAFETY: exact fixture mapping and AC/IRQ contract above.\n            if unsafe { read_user_byte(USER_DATA) } != expected {\n                return false;\n            }\n        }",
-      "context_start_line": 1345,
-      "end_line": 1348,
+      "context_start_line": 1376,
+      "end_line": 1379,
       "kind": "unsafe_block",
-      "line": 1348,
+      "line": 1379,
       "path": "kernel/src/paging.rs"
     },
     {
       "column": 24,
       "construct_sha256": "6a9eb93a3abced018f065659d59e508d44a4f511f6ced6d63234933935b33a2e",
       "context": "        }\n        activate(reused);\n        // SAFETY: exact live replacement mapping, never a stale grant.\n        let replaced = unsafe { read_user_byte(USER_DATA) } == 0xc3;\n        activate_kernel();\n        replaced\n            && destroy_user_address_space(reused).is_ok()",
-      "context_start_line": 1366,
-      "end_line": 1369,
+      "context_start_line": 1397,
+      "end_line": 1400,
       "kind": "unsafe_block",
-      "line": 1369,
+      "line": 1400,
       "path": "kernel/src/paging.rs"
     },
     {
@@ -3854,183 +3929,253 @@
       "path": "kernel/src/storage.rs"
     },
     {
+      "column": 1,
+      "construct_sha256": "a753e5821fa8874b93805e6110a1bca11467a7ec25e731a442446b039c364fe7",
+      "context": ".macro stream_syscall number\n    xor r8d, r8d\n    xor r9d, r9d\n    xor r10d, r10d\n    .if \\number != 57 && \\number != 58\n        xor edx, edx\n    .endif",
+      "context_start_line": 1,
+      "end_line": 290,
+      "kind": "assembly_file",
+      "line": 1,
+      "path": "kernel/src/stream_probe.S"
+    },
+    {
+      "column": 1,
+      "construct_sha256": "cbcfa830f10416766d36e404a6d6cdbe5db46d234659d9fcd70e1310a1feb7c8",
+      "context": "use super::{build_process, ManagedProcess, ManagedState, ProcessManager};\nuse crate::{memory, paging};\n\nglobal_asm!(\n    include_str!(\"stream_probe.S\"),\n    user_code = const paging::USER_CODE,\n    user_data = const paging::USER_DATA,",
+      "context_start_line": 5,
+      "end_line": 12,
+      "kind": "global_asm_macro",
+      "line": 8,
+      "path": "kernel/src/stream_probe.rs"
+    },
+    {
+      "column": 1,
+      "construct_sha256": "e87a195b0c6c960224ca9ad98e168fa01677a7439b73e923558cd050eca2f905",
+      "context": "    user_data = const paging::USER_DATA,\n);\n\nunsafe extern \"C\" {\n    static genos_stream_probe_elf: u8;\n    static genos_stream_probe_elf_end: u8;\n}",
+      "context_start_line": 11,
+      "end_line": 17,
+      "kind": "unsafe_extern",
+      "line": 14,
+      "path": "kernel/src/stream_probe.rs"
+    },
+    {
+      "column": 17,
+      "construct_sha256": "2289fdeeaf1378b1d3aac23ad8db3a4c6ea53234fa32c4c2814c8451261251b9",
+      "context": "    let end = core::ptr::addr_of!(genos_stream_probe_elf_end);\n    // SAFETY: linked ordered symbols enclose immutable kernel-lifetime ELF bytes.\n    // The production loader validates them before any user execution.\n    let image = unsafe { core::slice::from_raw_parts(begin, end as usize - begin as usize) };\n    let baseline = memory::allocated_frames();\n    let active = super::active_process_count();\n    let mut manager = ProcessManager::new();",
+      "context_start_line": 21,
+      "end_line": 24,
+      "kind": "unsafe_block",
+      "line": 24,
+      "path": "kernel/src/stream_probe.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "c315896d5bcd07d661499e722e9ff632f9f7d4fe6d97b8e42fa496d8fe24fb15",
+      "context": "    assert!(offset <= 4096 - 8);\n    // SAFETY: inactive fixture owns its private live data frame. The checked\n    // eight-byte interval is within the page, with no concurrent user access.\n    unsafe { core::ptr::write_unaligned((process.data_frame + offset) as *mut u64, value) };\n}\n\nfn finish(manager: &mut ProcessManager, index: usize) -> bool {",
+      "context_start_line": 79,
+      "end_line": 82,
+      "kind": "unsafe_block",
+      "line": 82,
+      "path": "kernel/src/stream_probe.rs"
+    },
+    {
+      "column": 25,
+      "construct_sha256": "c146e9be579f9e9c4550208accc0d9ea9ec238dee182b8a60867e0629c0405e3",
+      "context": "    let process = &manager.slots[0].as_ref().unwrap().process;\n    // SAFETY: create succeeded and wrote exactly these sixteen private data\n    // bytes while Ring 3 was inactive; the process owns the frame until cleanup.\n    let (read, write) = unsafe {\n        (\n            core::ptr::read_unaligned((process.data_frame + 128) as *const u64),\n            core::ptr::read_unaligned((process.data_frame + 136) as *const u64),",
+      "context_start_line": 136,
+      "end_line": 144,
+      "kind": "unsafe_block",
+      "line": 139,
+      "path": "kernel/src/stream_probe.rs"
+    },
+    {
+      "column": 27,
+      "construct_sha256": "8b718a9d38a5fef2e93a17300f51ddc07dc39fc614a4b63acf91a414818f65f3",
+      "context": "                let frame = manager.slots[0].as_ref().unwrap().process.data_frame;\n                // SAFETY: successful creation wrote this private inactive page;\n                // the eight-byte read stays within its live owned frame.\n                *reader = unsafe { core::ptr::read_unaligned((frame + 128) as *const u64) };\n            }\n        }\n    }",
+      "context_start_line": 318,
+      "end_line": 321,
+      "kind": "unsafe_block",
+      "line": 321,
+      "path": "kernel/src/stream_probe.rs"
+    },
+    {
       "column": 29,
       "construct_sha256": "fe3c67f2a642ca920ca0bd07db860e11290edecbd4538d33bf626ab8d5aff2ff",
       "context": "                    queued_send: status.queued_send as u64,\n                    queued_receive: status.queued_receive as u64,\n                };\n                let bytes = unsafe {\n                    core::slice::from_raw_parts(\n                        core::ptr::from_ref(&status).cast::<u8>(),\n                        core::mem::size_of::<UserSocketStatus>(),",
-      "context_start_line": 2347,
-      "end_line": 2355,
+      "context_start_line": 2423,
+      "end_line": 2431,
       "kind": "unsafe_block",
-      "line": 2350,
+      "line": 2426,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 33,
       "construct_sha256": "07ad3750ae8cfdfcd8d74d5633eae93dabb717364113fb540ec3957ec5ee45d2",
       "context": "                    entry.size = info.size;\n                    entry.name_length = name.len() as u64;\n                    entry.name[..name.len()].copy_from_slice(name);\n                    let bytes = unsafe {\n                        core::slice::from_raw_parts(\n                            core::ptr::addr_of!(entry).cast::<u8>(),\n                            core::mem::size_of::<UserDirectoryEntry>(),",
-      "context_start_line": 2981,
-      "end_line": 2989,
+      "context_start_line": 3056,
+      "end_line": 3064,
       "kind": "unsafe_block",
-      "line": 2984,
+      "line": 3059,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 21,
       "construct_sha256": "82861082af2167042927b49e242128a137b1a5a53421fc474865ec7f3a02a510",
       "context": "            return Err(LaunchError::InvalidResult);\n        }\n        let event = input.to_user_event();\n        let bytes = unsafe {\n            core::slice::from_raw_parts(\n                core::ptr::addr_of!(event).cast::<u8>(),\n                core::mem::size_of::<UserInputEvent>(),",
-      "context_start_line": 3589,
-      "end_line": 3597,
+      "context_start_line": 3664,
+      "end_line": 3672,
       "kind": "unsafe_block",
-      "line": 3592,
+      "line": 3667,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 25,
       "construct_sha256": "87ecc97ca918ce699cac443d5a424e743b596b96b2a0ca686a0db088eb2a22b5",
       "context": "                rights: capability.rights,\n            });\n        let copied = stat.is_some_and(|stat| {\n            let bytes = unsafe {\n                core::slice::from_raw_parts(\n                    core::ptr::addr_of!(stat).cast::<u8>(),\n                    core::mem::size_of::<UserFileStat>(),",
-      "context_start_line": 3912,
-      "end_line": 3920,
+      "context_start_line": 3987,
+      "end_line": 3995,
       "kind": "unsafe_block",
-      "line": 3915,
+      "line": 3990,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 5,
       "construct_sha256": "de56fdd1748a31c30f23e86806333e71337ff780ed7992d9ce519557739688b8",
       "context": "}\n\nfn user_process_status_bytes(status: &UserProcessStatus) -> &[u8] {\n    unsafe {\n        core::slice::from_raw_parts(\n            core::ptr::from_ref(status).cast::<u8>(),\n            core::mem::size_of::<UserProcessStatus>(),",
-      "context_start_line": 4840,
-      "end_line": 4848,
+      "context_start_line": 4915,
+      "end_line": 4923,
       "kind": "unsafe_block",
-      "line": 4843,
+      "line": 4918,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 1,
       "construct_sha256": "19bb8143efe69b8c060cc0c2487dc9f886d8d41d94fdea1c7b0827b2445fe798",
       "context": "    }\n}\n\nglobal_asm!(\n    r#\"\n    .global genos_enter_user_context\ngenos_enter_user_context:",
-      "context_start_line": 4848,
-      "end_line": 5048,
+      "context_start_line": 4923,
+      "end_line": 5123,
       "kind": "global_asm_macro",
-      "line": 4851,
+      "line": 4926,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 1,
       "construct_sha256": "3214e432fbac85df78c6596922775b49147fa215361c7ea050c1764bc8290b2e",
       "context": "    kernel_data = const 0x10,\n);\n\nunsafe extern \"C\" {\n    fn genos_enter_user_context(\n        context: *const UserContext,\n        xstate: *mut kernel::xstate::State,",
-      "context_start_line": 5047,
-      "end_line": 5057,
+      "context_start_line": 5122,
+      "end_line": 5132,
       "kind": "unsafe_extern",
-      "line": 5050,
+      "line": 5125,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 29,
       "construct_sha256": "7105bd854c1001e7f949bf6f9f55f225a21cc2eed5788df010c6b5e4ea23acdd",
       "context": "    fn genos_syscall_stub();\n}\n\npub fn syscall_handler() -> unsafe extern \"C\" fn() {\n    genos_syscall_stub\n}\n",
-      "context_start_line": 5056,
-      "end_line": 5061,
+      "context_start_line": 5131,
+      "end_line": 5136,
       "kind": "unsafe_fn",
-      "line": 5059,
+      "line": 5134,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 13,
       "construct_sha256": "01b1e4d9a9b69276d7a79823069678f966923e414a8ccc27775c966ef3ad4ed5",
       "context": "            // inactive address space and has no published mapping, user, Rust\n            // reference or device alias. Copy precedes mapping publication.\n            // A later failure frees this leaf or destroys the partial root.\n            unsafe {\n                core::ptr::copy_nonoverlapping(\n                    page.file_bytes().as_ptr(),\n                    frame.address() as *mut u8,",
-      "context_start_line": 6711,
-      "end_line": 6720,
+      "context_start_line": 6795,
+      "end_line": 6804,
       "kind": "unsafe_block",
-      "line": 6714,
+      "line": 6798,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 17,
       "construct_sha256": "8cf459abc9a606b039474399786b252ac1ab049ae364809925ce81f334952799",
       "context": "            // SAFETY: mapping failed before publishing this new image-page\n            // grant. The constructor is its sole owner and has no live user.\n            assert!(\n                unsafe { memory::free_frame(frame) },\n                \"failed ELF map retained frame\"\n            );\n            return Err(ProcessBuildError::Paging);",
-      "context_start_line": 6731,
-      "end_line": 6734,
+      "context_start_line": 6815,
+      "end_line": 6818,
       "kind": "unsafe_block",
-      "line": 6734,
+      "line": 6818,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 17,
       "construct_sha256": "115ebd1bcaf880b808e28b54c5ca45bf4e8f857bbebb555b44443af5218371aa",
       "context": "            // SAFETY: this newly allocated stack page was never published;\n            // the failed constructor still owns it exclusively.\n            assert!(\n                unsafe { memory::free_frame(stack_frame) },\n                \"failed stack map retained frame\"\n            );\n            paging::destroy_user_address_space(space).expect(\"failed stack map reclaim failed\");",
-      "context_start_line": 6786,
-      "end_line": 6789,
+      "context_start_line": 6878,
+      "end_line": 6881,
       "kind": "unsafe_block",
-      "line": 6789,
+      "line": 6881,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 5,
       "construct_sha256": "fb1c5650af2e6917d10fd3e3b559e0bd2d20f8c56daef8699daf34a09679b931",
       "context": "    // those callbacks use the slot's checked, non-escaping mutable borrow. The\n    // assembly entry guard halts nested/emergency entries before another Rust\n    // callback. Root restoration precedes unpublication and IF restoration.\n    unsafe {\n        CURRENT_PROCESS.run(process_pointer, || {\n            paging::activate(space);\n            // All field pointers derive from the same original process pointer;",
-      "context_start_line": 6873,
-      "end_line": 6888,
+      "context_start_line": 6965,
+      "end_line": 6980,
       "kind": "unsafe_block",
-      "line": 6876,
+      "line": 6968,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 21,
       "construct_sha256": "9a85270d40a4be6774bae5de5a9b01e2b689b3ff81020e650597b14c0ccdf993",
       "context": "        // SAFETY: IRQ assembly owns the complete saved GPR/return frame on its\n        // disjoint TSS stack. Its borrow ends before assembly restores the frame;\n        // the current process lives in the suspended coordinator's storage.\n        let frame = unsafe { &mut *frame };\n        if !process.preemption_armed {\n            return false;\n        }",
-      "context_start_line": 6930,
-      "end_line": 6933,
+      "context_start_line": 7022,
+      "end_line": 7025,
       "kind": "unsafe_block",
-      "line": 6933,
+      "line": 7025,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 17,
       "construct_sha256": "9a85270d40a4be6774bae5de5a9b01e2b689b3ff81020e650597b14c0ccdf993",
       "context": "    // SAFETY: the interrupt gate owns this complete, aligned saved frame on the\n    // privilege stack. Entry ownership excludes nested Rust, and process storage\n    // is disjoint. The frame borrow ends before assembly restore/nonlocal exit.\n    let frame = unsafe { &mut *frame };\n    with_current_process(|process| dispatch_syscall(frame, process)).unwrap_or_else(|| {\n        crate::serial::trace::println(\"USER_PROCESS_MISSING\");\n        1",
-      "context_start_line": 6983,
-      "end_line": 6986,
+      "context_start_line": 7075,
+      "end_line": 7078,
       "kind": "unsafe_block",
-      "line": 6986,
+      "line": 7078,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 25,
       "construct_sha256": "9124d97c8c61e594c310c9638b19e1f6f785442ca9ec42d26b73f5e952a79530",
       "context": "                socket_buffer_capacity: USER_SOCKET_BUFFER_CAPACITY,\n                socket_status_size: core::mem::size_of::<UserSocketStatus>() as u64,\n            };\n            let bytes = unsafe {\n                core::slice::from_raw_parts(\n                    core::ptr::addr_of!(info).cast::<u8>(),\n                    core::mem::size_of::<UserSystemInfo>(),",
-      "context_start_line": 7107,
-      "end_line": 7115,
+      "context_start_line": 7211,
+      "end_line": 7219,
       "kind": "unsafe_block",
-      "line": 7110,
+      "line": 7214,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 33,
       "construct_sha256": "06631acf0a569978cd6bf44f89628a406b0b3a1d307bec8f67622797147db9a2",
       "context": "            });\n            frame.rax = result\n                .filter(|config| {\n                    let bytes = unsafe {\n                        core::slice::from_raw_parts(\n                            core::ptr::from_ref(config).cast::<u8>(),\n                            core::mem::size_of::<UserNetworkConfig>(),",
-      "context_start_line": 7306,
-      "end_line": 7314,
+      "context_start_line": 7410,
+      "end_line": 7418,
       "kind": "unsafe_block",
-      "line": 7309,
+      "line": 7413,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 5,
       "construct_sha256": "98384fcaf00edc724dae187ecd01b995ae500246c87f2fa8edb6d25c195c022a",
       "context": "    // entries. run_slice keeps the published process live and suspends its owner\n    // borrow; xstate assembly has finished before Rust and resumes after it.\n    // No callback switches context/enables IF or returns a process reference.\n    unsafe { CURRENT_PROCESS.with_current(access) }.unwrap_or_else(|_| {\n        crate::serial::println(\"CPU_LOCAL_ACCESS_REJECTED policy=halt\");\n        arch::halt_loop();\n    })",
-      "context_start_line": 7751,
-      "end_line": 7754,
+      "context_start_line": 7855,
+      "end_line": 7858,
       "kind": "unsafe_block",
-      "line": 7754,
+      "line": 7858,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 5,
       "construct_sha256": "3e9a5561a7918f56cd09f3ed60eba0c18c94fb637e82c0325eac5579331a2f0a",
       "context": "}\n\nfn channel_message_bytes(message: &UserChannelMessage) -> &[u8] {\n    unsafe {\n        core::slice::from_raw_parts(\n            core::ptr::from_ref(message).cast::<u8>(),\n            core::mem::size_of::<UserChannelMessage>(),",
-      "context_start_line": 7896,
-      "end_line": 7904,
+      "context_start_line": 8000,
+      "end_line": 8008,
       "kind": "unsafe_block",
-      "line": 7899,
+      "line": 8003,
       "path": "kernel/src/userspace.rs"
     },
     {
@@ -4961,6 +5106,66 @@
       "end_line": 650,
       "kind": "unsafe_block",
       "line": 638,
+      "path": "userspace/runtime/src/lib.rs"
+    },
+    {
+      "column": 18,
+      "construct_sha256": "7409fe34479c2c060e36c7302a3ab47a72d10ab681cfeb07770237ec582d5f29",
+      "context": "    let mut pair = UserStreamPair::empty();\n    // SAFETY: the exclusively borrowed stack pair stays live until the synchronous\n    // copy-out returns; the kernel validates its exact size and mapped range.\n    let result = unsafe {\n        syscall(\n            genos_abi::USER_SYSCALL_STREAM_CREATE,\n            [",
+      "context_start_line": 704,
+      "end_line": 719,
+      "kind": "unsafe_block",
+      "line": 707,
+      "path": "userspace/runtime/src/lib.rs"
+    },
+    {
+      "column": 17,
+      "construct_sha256": "e3067d80d94aa888747d9d1f868009a75761a3ec19df8f96795abc678e6fcc3f",
+      "context": "pub fn stream_read(handle: u64, output: &mut [u8]) -> Result<usize, StreamError> {\n    // SAFETY: the exclusive output slice stays live until the synchronous copy-out\n    // returns; the kernel validates capacity, mapped range and stream authority.\n    let value = unsafe {\n        syscall(\n            genos_abi::USER_SYSCALL_STREAM_READ,\n            [",
+      "context_start_line": 725,
+      "end_line": 740,
+      "kind": "unsafe_block",
+      "line": 728,
+      "path": "userspace/runtime/src/lib.rs"
+    },
+    {
+      "column": 17,
+      "construct_sha256": "4c01e057f3df01a00f41d8ef29324f72f3e098055bd6bc63d2ee8c1a39d03351",
+      "context": "pub fn stream_write(handle: u64, bytes: &[u8]) -> Result<usize, StreamError> {\n    // SAFETY: the immutable input slice remains readable until synchronous copy-in\n    // returns; the kernel validates length, mapped range and stream authority.\n    let value = unsafe {\n        syscall(\n            genos_abi::USER_SYSCALL_STREAM_WRITE,\n            [handle, bytes.as_ptr() as u64, bytes.len() as u64, 0, 0, 0],",
+      "context_start_line": 745,
+      "end_line": 753,
+      "kind": "unsafe_block",
+      "line": 748,
+      "path": "userspace/runtime/src/lib.rs"
+    },
+    {
+      "column": 17,
+      "construct_sha256": "8ad43b760f97d93425806398aa4be94712efd2641457b42c2d2358c0575b9945",
+      "context": "pub fn stream_wait(handle: u64, timeout_ticks: u64) -> Result<StreamReadiness, StreamError> {\n    // SAFETY: only scalar values cross the syscall boundary; the kernel validates\n    // the caller-owned capabilities and retains no user pointers.\n    let value = unsafe {\n        syscall(\n            genos_abi::USER_SYSCALL_STREAM_WAIT,\n            [handle, timeout_ticks, 0, 0, 0, 0],",
+      "context_start_line": 778,
+      "end_line": 786,
+      "kind": "unsafe_block",
+      "line": 781,
+      "path": "userspace/runtime/src/lib.rs"
+    },
+    {
+      "column": 17,
+      "construct_sha256": "50dae9d86683d9db8ffb74ddfdb44906e495f77abd49aaeb1cbe9a5623959e3f",
+      "context": "pub fn stream_cancel(process_handle: u64) -> Result<(), StreamError> {\n    // SAFETY: only scalar values cross the syscall boundary; the kernel validates\n    // the caller-owned capabilities and retains no user pointers.\n    let value = unsafe {\n        syscall(\n            genos_abi::USER_SYSCALL_STREAM_CANCEL,\n            [process_handle, 0, 0, 0, 0, 0],",
+      "context_start_line": 791,
+      "end_line": 799,
+      "kind": "unsafe_block",
+      "line": 794,
+      "path": "userspace/runtime/src/lib.rs"
+    },
+    {
+      "column": 17,
+      "construct_sha256": "54f55be0a991d9aea1709743fc495849b9a1fde921818989ad17070769a7be6c",
+      "context": "pub fn stream_grant(process_handle: u64, handle: u64) -> Result<(), StreamError> {\n    // SAFETY: only scalar values cross the syscall boundary; the kernel validates\n    // the caller-owned capabilities and retains no user pointers.\n    let value = unsafe {\n        syscall(\n            genos_abi::USER_SYSCALL_STREAM_GRANT,\n            [process_handle, handle, 0, 0, 0, 0],",
+      "context_start_line": 804,
+      "end_line": 812,
+      "kind": "unsafe_block",
+      "line": 807,
       "path": "userspace/runtime/src/lib.rs"
     },
     {

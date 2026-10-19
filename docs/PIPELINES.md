@@ -3,7 +3,8 @@
 The active Ring 3 shell still dispatches plain commands. Pipeline syntax and
 file redirection are not enabled there. C3 remains unchecked. This slice provides
 an executable lifecycle component and syntax admission, building on the C1
-[stream pool](STREAMS.md); it does not complete C1's missing application boundary.
+[stream pool](STREAMS.md); pipeline integration with C1's application interface
+remains open.
 
 `kernel/src/pipeline.rs` owns a `StreamPool<3, 32>` and at most four cooperative
 stages. It allocates all connecting pipes before starting any stage. Each stage

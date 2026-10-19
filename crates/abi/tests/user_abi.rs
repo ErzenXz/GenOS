@@ -250,3 +250,50 @@ fn working_directory_syscalls_have_distinct_numbers() {
     assert_eq!(genos_abi::USER_SYSCALL_SET_WORKING_DIRECTORY, 49);
     assert_eq!(genos_abi::USER_SYSCALL_WORKING_DIRECTORY, 50);
 }
+
+#[test]
+fn stream_extension_layout_and_wire_values_are_stable() {
+    use genos_abi::*;
+    assert_eq!(USER_ABI_VERSION, 19);
+    assert_eq!(USER_FEATURE_STREAMS, 4);
+    assert_ne!(USER_FEATURES & USER_FEATURE_STREAMS, 0);
+    assert_eq!(
+        [
+            USER_SYSCALL_STREAM_CREATE,
+            USER_SYSCALL_STREAM_READ,
+            USER_SYSCALL_STREAM_WRITE,
+            USER_SYSCALL_STREAM_WAIT,
+            USER_SYSCALL_STREAM_CANCEL,
+            USER_SYSCALL_STREAM_GRANT
+        ],
+        [56, 57, 58, 59, 60, 61]
+    );
+    assert_eq!(core::mem::size_of::<UserStreamPair>(), 16);
+    assert_eq!(core::mem::align_of::<UserStreamPair>(), 8);
+    assert_eq!(core::mem::offset_of!(UserStreamPair, reader), 0);
+    assert_eq!(core::mem::offset_of!(UserStreamPair, writer), 8);
+    assert_eq!(
+        UserStreamPair::empty(),
+        UserStreamPair {
+            reader: 0,
+            writer: 0
+        }
+    );
+    assert_eq!(
+        [
+            USER_STREAM_PENDING,
+            USER_STREAM_READY,
+            USER_STREAM_EOF,
+            USER_STREAM_BROKEN_PEER,
+            USER_STREAM_CLOSED
+        ],
+        [0, 1, 2, 3, 4]
+    );
+    assert_eq!(USER_ERROR_BROKEN_PEER, u64::MAX - 6);
+    assert_eq!(USER_ERROR_CANCELED, u64::MAX - 7);
+    assert_eq!(USER_STREAM_IO_MAX, 128);
+    assert_eq!(USER_STREAM_CAPACITY, 8);
+    assert_eq!(USER_STREAM_BUFFER_CAPACITY, 32);
+    assert_eq!(USER_STREAM_HANDLE_CAPACITY, 4);
+    assert_eq!(USER_STREAM_WAIT_MAX_TICKS, 10_000);
+}

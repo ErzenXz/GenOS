@@ -649,3 +649,204 @@ pub fn native_spawn(supervisor: u64, executable: u64, argument: &[u8]) -> u64 {
         )
     }
 }
+
+pub use genos_abi::{
+    UserStreamPair, USER_FEATURE_STREAMS as FEATURE_STREAMS,
+    USER_STREAM_BUFFER_CAPACITY as STREAM_BUFFER_CAPACITY,
+    USER_STREAM_HANDLE_CAPACITY as STREAM_HANDLE_CAPACITY, USER_STREAM_IO_MAX as STREAM_IO_MAX,
+    USER_STREAM_WAIT_MAX_TICKS as STREAM_WAIT_MAX_TICKS,
+};
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum StreamError {
+    InvalidArgument,
+    Unavailable,
+    WouldBlock,
+    TimedOut,
+    BrokenPeer,
+    Canceled,
+    Unexpected(u64),
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum StreamReadiness {
+    Pending,
+    Ready,
+    Eof,
+    BrokenPeer,
+    Closed,
+}
+
+fn stream_result(value: u64) -> Result<u64, StreamError> {
+    match value {
+        genos_abi::USER_ERROR_INVALID_ARGUMENT => Err(StreamError::InvalidArgument),
+        genos_abi::USER_ERROR_UNAVAILABLE => Err(StreamError::Unavailable),
+        genos_abi::USER_ERROR_WOULD_BLOCK => Err(StreamError::WouldBlock),
+        genos_abi::USER_ERROR_TIMED_OUT => Err(StreamError::TimedOut),
+        genos_abi::USER_ERROR_BROKEN_PEER => Err(StreamError::BrokenPeer),
+        genos_abi::USER_ERROR_CANCELED => Err(StreamError::Canceled),
+        genos_abi::USER_ERROR_UNKNOWN_SYSCALL | genos_abi::USER_ERROR_UNSUPPORTED_VERSION => {
+            Err(StreamError::Unexpected(value))
+        }
+        _ => Ok(value),
+    }
+}
+
+fn stream_unit(value: u64) -> Result<(), StreamError> {
+    match stream_result(value)? {
+        0 => Ok(()),
+        other => Err(StreamError::Unexpected(other)),
+    }
+}
+
+/// Requires the optional FEATURE_STREAMS extension. Both ends belong to the caller.
+pub fn stream_create() -> Result<UserStreamPair, StreamError> {
+    let mut pair = UserStreamPair::empty();
+    // SAFETY: the exclusively borrowed stack pair stays live until the synchronous
+    // copy-out returns; the kernel validates its exact size and mapped range.
+    let result = unsafe {
+        syscall(
+            genos_abi::USER_SYSCALL_STREAM_CREATE,
+            [
+                &mut pair as *mut UserStreamPair as u64,
+                core::mem::size_of::<UserStreamPair>() as u64,
+                0,
+                0,
+                0,
+                0,
+            ],
+        )
+    };
+    stream_unit(result)?;
+    Ok(pair)
+}
+
+/// Returns a partial count; zero means EOF for a nonempty buffer.
+pub fn stream_read(handle: u64, output: &mut [u8]) -> Result<usize, StreamError> {
+    // SAFETY: the exclusive output slice stays live until the synchronous copy-out
+    // returns; the kernel validates capacity, mapped range and stream authority.
+    let value = unsafe {
+        syscall(
+            genos_abi::USER_SYSCALL_STREAM_READ,
+            [
+                handle,
+                output.as_mut_ptr() as u64,
+                output.len() as u64,
+                0,
+                0,
+                0,
+            ],
+        )
+    };
+    stream_count(value, output.len())
+}
+
+/// Publishes only the returned prefix. A full live stream returns WouldBlock.
+pub fn stream_write(handle: u64, bytes: &[u8]) -> Result<usize, StreamError> {
+    // SAFETY: the immutable input slice remains readable until synchronous copy-in
+    // returns; the kernel validates length, mapped range and stream authority.
+    let value = unsafe {
+        syscall(
+            genos_abi::USER_SYSCALL_STREAM_WRITE,
+            [handle, bytes.as_ptr() as u64, bytes.len() as u64, 0, 0, 0],
+        )
+    };
+    stream_count(value, bytes.len())
+}
+
+fn stream_count(value: u64, capacity: usize) -> Result<usize, StreamError> {
+    let count = stream_result(value)?;
+    if count <= capacity as u64 {
+        Ok(count as usize)
+    } else {
+        Err(StreamError::Unexpected(count))
+    }
+}
+
+fn stream_readiness(value: u64) -> Result<StreamReadiness, StreamError> {
+    match stream_result(value)? {
+        genos_abi::USER_STREAM_PENDING => Ok(StreamReadiness::Pending),
+        genos_abi::USER_STREAM_READY => Ok(StreamReadiness::Ready),
+        genos_abi::USER_STREAM_EOF => Ok(StreamReadiness::Eof),
+        genos_abi::USER_STREAM_BROKEN_PEER => Ok(StreamReadiness::BrokenPeer),
+        genos_abi::USER_STREAM_CLOSED => Ok(StreamReadiness::Closed),
+        other => Err(StreamError::Unexpected(other)),
+    }
+}
+
+/// Zero ticks polls; positive ticks bound a cancelable scheduler wait.
+pub fn stream_wait(handle: u64, timeout_ticks: u64) -> Result<StreamReadiness, StreamError> {
+    // SAFETY: only scalar values cross the syscall boundary; the kernel validates
+    // the caller-owned capabilities and retains no user pointers.
+    let value = unsafe {
+        syscall(
+            genos_abi::USER_SYSCALL_STREAM_WAIT,
+            [handle, timeout_ticks, 0, 0, 0, 0],
+        )
+    };
+    stream_readiness(value)
+}
+
+/// Cancel the active stream wait of a child named by a Process capability.
+pub fn stream_cancel(process_handle: u64) -> Result<(), StreamError> {
+    // SAFETY: only scalar values cross the syscall boundary; the kernel validates
+    // the caller-owned capabilities and retains no user pointers.
+    let value = unsafe {
+        syscall(
+            genos_abi::USER_SYSCALL_STREAM_CANCEL,
+            [process_handle, 0, 0, 0, 0, 0],
+        )
+    };
+    stream_unit(value)
+}
+
+/// Move exclusive stream authority into a child; the opaque value is unchanged.
+pub fn stream_grant(process_handle: u64, handle: u64) -> Result<(), StreamError> {
+    // SAFETY: only scalar values cross the syscall boundary; the kernel validates
+    // the caller-owned capabilities and retains no user pointers.
+    let value = unsafe {
+        syscall(
+            genos_abi::USER_SYSCALL_STREAM_GRANT,
+            [process_handle, handle, 0, 0, 0, 0],
+        )
+    };
+    stream_unit(value)
+}
+
+pub fn stream_close(handle: u64) -> Result<(), StreamError> {
+    stream_unit(close_handle(handle))
+}
+
+#[cfg(test)]
+mod stream_tests {
+    use super::*;
+
+    #[test]
+    fn stream_results_preserve_errors_and_bound_counts() {
+        for (raw, error) in [
+            (
+                genos_abi::USER_ERROR_INVALID_ARGUMENT,
+                StreamError::InvalidArgument,
+            ),
+            (genos_abi::USER_ERROR_UNAVAILABLE, StreamError::Unavailable),
+            (genos_abi::USER_ERROR_WOULD_BLOCK, StreamError::WouldBlock),
+            (genos_abi::USER_ERROR_TIMED_OUT, StreamError::TimedOut),
+            (genos_abi::USER_ERROR_BROKEN_PEER, StreamError::BrokenPeer),
+            (genos_abi::USER_ERROR_CANCELED, StreamError::Canceled),
+        ] {
+            assert_eq!(stream_count(raw, 128), Err(error));
+            assert_eq!(stream_readiness(raw), Err(error));
+            assert_eq!(stream_unit(raw), Err(error));
+        }
+        assert_eq!(stream_count(0, 0), Ok(0));
+        assert_eq!(stream_count(32, 128), Ok(32));
+        assert_eq!(stream_count(129, 128), Err(StreamError::Unexpected(129)));
+        assert_eq!(stream_unit(1), Err(StreamError::Unexpected(1)));
+        assert_eq!(stream_readiness(0), Ok(StreamReadiness::Pending));
+        assert_eq!(stream_readiness(1), Ok(StreamReadiness::Ready));
+        assert_eq!(stream_readiness(2), Ok(StreamReadiness::Eof));
+        assert_eq!(stream_readiness(3), Ok(StreamReadiness::BrokenPeer));
+        assert_eq!(stream_readiness(4), Ok(StreamReadiness::Closed));
+        assert_eq!(stream_readiness(5), Err(StreamError::Unexpected(5)));
+    }
+}

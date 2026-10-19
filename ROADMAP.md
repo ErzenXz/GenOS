@@ -560,7 +560,8 @@ it cannot be used to market untrusted-network or sensitive-data readiness.
   cycles. `test-memory` passes on clean `702c53e`; the running stored adapter
   shares the private construction guard.
   Complete-request syscall/startup delivery, trusted manager object resolution,
-  slot/handle publication with stream grants, persistent pool/lifecycle hooks and
+  slot/handle publication with stream grants, coordinator integration with the
+  persistent pool/lifecycle hooks and
   Ring 3 proofs remain open. The active launch paths still use the bounded stored
   adapter; this item stays unchecked. Full-gate execution is **Blocked: host
   timing/capacity**; the starting-commit control also hits the unchanged VM
@@ -575,13 +576,18 @@ it cannot be used to market untrusted-network or sensitive-data readiness.
   Compatibility is experimental and exact-version; boot/SDK ELF still has no
   trusted version note. General storage launch and sustained pressure remain open.
 - [ ] Add bounded streams with partial I/O, readiness, EOF, broken-peer errors, cancellation and close. Keep structured message/handle transfer separate where useful.
-  **Partial, local host evidence:** the [bounded stream component](docs/STREAMS.md)
-  implements typed handle admission, partial byte I/O, level readiness, exact
-  cancelable waits, drained EOF, broken-peer errors and owner/handle close.
-  Retained host regressions cover exhaustion, rollback, peer cleanup, close while
-  waiting and stale reuse. Syscall/runtime exposure, process-manager cleanup and
-  scheduler wake integration, user-copy failure tests and Ring 3/QEMU lifecycle
-  proofs remain open; this component is not yet an application pipe API.
+  **Blocked: reference-host CPU availability for the unchanged full-suite wall-clock gates.**
+  The [stream acceptance matrix](docs/STREAMS.md#acceptance-checklist-and-retained-evidence)
+  maps every criterion to host regressions and the required `USER_STREAMS_READY`
+  Ring 3 proof. ABI 19 optional calls 56–61 expose bounded creation, copy-atomic
+  partial I/O, scheduler readiness, typed exclusive grants and cancellation;
+  process exit/fault/kill and supervised cleanup revoke ends before registry
+  clearing. Exhaustion, invalid buffers/authority, close while parked and stale
+  reuse have retained tests and exact resource baselines. The linked contract
+  records committed-source attempts and a clean original-baseline control that
+  also missed the serial deadline; no full-suite pass is claimed. Spawn stdio
+  integration and shell pipeline/prompt-return workflows remain separate C1/C3
+  criteria.
 - [ ] Launch at least three independently built useful programs from storage. Test invalid ELF/ABI, every construction failure, stale/wrong-rights handles and cleanup of all intermediate resources.
   **Partial, local evidence:** [storage-installed SDK utilities](docs/STORED_PROGRAMS.md)
   provide independently exported/offline-built `head`, `wc` and `hex`, installed

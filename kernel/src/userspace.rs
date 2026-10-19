@@ -5,6 +5,14 @@ use core::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
 #[path = "xstate_probe.rs"]
 mod xstate_probe;
 
+#[path = "userspace_stream.rs"]
+mod streams;
+use streams::{stream_owner, PendingStreamWait, Pool as StreamPool};
+
+#[cfg(feature = "validation-boot")]
+#[path = "stream_probe.rs"]
+mod stream_probe;
+
 use genos_abi::{
     UserChannelMessage, UserDirectoryEntry, UserFileStat, UserInputEvent, UserNetworkConfig,
     UserProcessHeader, UserProcessStatus, UserSocketStatus, UserSystemInfo, USER_ABI_VERSION,
@@ -120,6 +128,7 @@ pub(crate) use kernel::cpu_context::{
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum ProcessEvent {
     None,
+    Stream(SyscallAction),
     Yield,
     Preempt,
     Sleep(u64),
@@ -759,6 +768,7 @@ struct ManagedProcess {
     executables: kernel::stored_program::Handles,
     pending_input: Option<PendingInput>,
     pending_socket_wait: Option<PendingSocketWait>,
+    pending_stream_wait: Option<PendingStreamWait>,
     process: UserProcess,
 }
 
@@ -884,6 +894,7 @@ struct FileCapability {
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum BlockReason {
     None,
+    Stream,
     Endpoint,
     Child(ProcessKey),
     FileOpen,
@@ -951,6 +962,7 @@ impl ManagedProcess {
             executables: kernel::stored_program::Handles::new(),
             pending_input: None,
             pending_socket_wait: None,
+            pending_stream_wait: None,
             process,
         }
     }
@@ -1062,7 +1074,9 @@ impl ManagedProcess {
         self.process_handles.close(handle, &mut self.handles)
     }
 
-    fn revoke_resources(&mut self) {
+    fn revoke_resources(&mut self, streams: &mut StreamPool) {
+        streams.close_owner(&mut self.handles, stream_owner(self.key));
+        self.pending_stream_wait = None;
         self.sockets.close_owner(SocketOwner {
             slot: self.key.slot,
             incarnation: self.key.incarnation,
@@ -1086,8 +1100,9 @@ impl ManagedProcess {
         self.process.lifecycle_handle = 0;
     }
 
-    fn handle_table_is_consistent(&self) -> bool {
+    fn handle_table_is_consistent(&self, streams: &StreamPool) -> bool {
         let expected = self.executables.len()
+            + streams.owner_end_count(stream_owner(self.key))
             + self.file_handles.iter().flatten().count()
             + self.endpoints.len()
             + self.process_handles.len()
@@ -1097,7 +1112,10 @@ impl ManagedProcess {
             })
             + usize::from(self.process.console_handle != 0)
             + usize::from(self.process.lifecycle_handle != 0);
-        if self.handles.len() != expected || !self.executables.is_consistent(&self.handles) {
+        if self.handles.len() != expected
+            || !self.executables.is_consistent(&self.handles)
+            || !streams.owner_registry_is_consistent(&self.handles, stream_owner(self.key))
+        {
             return false;
         }
         if self.process.console_handle != 0
@@ -1190,6 +1208,7 @@ impl ManagedProcess {
             && self.pending_process_launch.is_none()
             && self.pending_input.is_none()
             && self.pending_socket_wait.is_none()
+            && self.pending_stream_wait.is_none()
             && self.process.console_handle == 0
             && self.process.lifecycle_handle == 0
     }
@@ -1199,6 +1218,7 @@ pub struct ProcessManager {
     slots: [Option<ManagedProcess>; MAX_ASYNC_PROCESSES],
     slot_incarnations: [u64; MAX_ASYNC_PROCESSES],
     schedule: CpuScheduler<MAX_ASYNC_PROCESSES>,
+    streams: StreamPool,
 }
 
 impl ProcessManager {
@@ -1207,6 +1227,7 @@ impl ProcessManager {
             slots: [const { None }; MAX_ASYNC_PROCESSES],
             slot_incarnations: [0; MAX_ASYNC_PROCESSES],
             schedule: CpuScheduler::new(),
+            streams: StreamPool::new(),
         }
     }
 
@@ -1214,7 +1235,7 @@ impl ProcessManager {
         self.slots
             .iter()
             .flatten()
-            .all(ManagedProcess::handle_table_is_consistent)
+            .all(|managed| managed.handle_table_is_consistent(&self.streams))
     }
 
     pub fn tcp_listener(&self, port: u16) -> Option<UserTcpListener> {
@@ -1486,6 +1507,7 @@ impl ProcessManager {
     fn allocate_key(&mut self, slot: usize) -> Result<ProcessKey, LaunchError> {
         let incarnation = self.slot_incarnations[slot]
             .checked_add(1)
+            .filter(|incarnation| *incarnation <= u64::MAX >> 8)
             .ok_or(LaunchError::ProcessTableFull)?;
         self.slot_incarnations[slot] = incarnation;
         Ok(ProcessKey {
@@ -1743,6 +1765,7 @@ impl ProcessManager {
     }
 
     pub fn poll(&mut self, tick: u64) -> Option<ProcessUpdate> {
+        self.wake_stream_waiters(tick);
         self.wake_socket_waiters(tick);
         self.wake_sleepers(tick);
         for index in self.schedule.scan() {
@@ -1762,6 +1785,7 @@ impl ProcessManager {
             let mut lifecycle_request = None;
             let mut console = None;
             match event {
+                ProcessEvent::Stream(action) => self.complete_stream_action(index, action, tick),
                 ProcessEvent::Yield => {
                     TOTAL_YIELDS.fetch_add(1, Ordering::AcqRel);
                 }
@@ -1815,12 +1839,25 @@ impl ProcessManager {
                     length,
                 } => self.complete_file_stat(index, handle, address, length),
                 ProcessEvent::CloseHandle(handle) => {
-                    let managed = self.slots[index].as_mut().expect("selected process exists");
-                    if managed.executables.close(handle, &mut managed.handles) {
-                        managed.process.context.rax = 0;
-                        managed.state = ManagedState::Ready;
+                    if self.slots[index].as_ref().is_some_and(|managed| {
+                        managed
+                            .handles
+                            .allows(handle, HandleKind::StreamRead, HANDLE_RIGHT_USE)
+                            || managed.handles.allows(
+                                handle,
+                                HandleKind::StreamWrite,
+                                HANDLE_RIGHT_USE,
+                            )
+                    }) {
+                        self.complete_stream_close(index, handle);
                     } else {
-                        self.complete_file_close(index, handle);
+                        let managed = self.slots[index].as_mut().expect("selected process exists");
+                        if managed.executables.close(handle, &mut managed.handles) {
+                            managed.process.context.rax = 0;
+                            managed.state = ManagedState::Ready;
+                        } else {
+                            self.complete_file_close(index, handle);
+                        }
                     }
                 }
                 ProcessEvent::ExecutableOpen(name) => {
@@ -4419,7 +4456,7 @@ impl ProcessManager {
                     COMPLETION_SEQUENCE.fetch_add(1, Ordering::AcqRel) + 1;
             }
             managed.state = state;
-            managed.revoke_resources();
+            managed.revoke_resources(&mut self.streams);
             reclaim_process(&mut managed.process).expect("terminal process reclaim failed");
             (
                 TerminalRecord {
@@ -4461,7 +4498,7 @@ impl ProcessManager {
                     managed.process.exit_code = 137;
                     managed.state = ManagedState::Killed;
                 }
-                managed.revoke_resources();
+                managed.revoke_resources(&mut self.streams);
                 reclaim_process(&mut managed.process).expect("supervised child reclaim failed");
                 self.slots[index] = None;
                 cleaned += 1;
@@ -5144,6 +5181,7 @@ pub fn run_probe(elf_bytes: &'static [u8]) {
                 ProcessEvent::Yield | ProcessEvent::Preempt => {}
                 ProcessEvent::Exit | ProcessEvent::Fault => live -= 1,
                 ProcessEvent::Sleep(_)
+                | ProcessEvent::Stream(_)
                 | ProcessEvent::WaitChild(_)
                 | ProcessEvent::ReadFile { .. }
                 | ProcessEvent::SetWorkingDirectory(_)
@@ -6292,6 +6330,13 @@ pub fn run_supervisor_cleanup_probe() {
     crate::serial::trace::println("USER_SESSION_FAULT_RESTART_OK cases=1");
 }
 
+#[cfg(feature = "validation-boot")]
+pub fn run_stream_probe() {
+    if !stream_probe::run() {
+        fail("USER_STREAMS_FAILED");
+    }
+}
+
 pub fn run_transactional_rollback_probe() {
     let active_before = active_process_count();
     let reclaimed_before = reclaimed_frame_count();
@@ -6544,7 +6589,8 @@ pub fn run_process_generation_stress_probe() {
         }
         if manager.slots.iter().flatten().count() != 1
             || manager.slots[owner_index].as_ref().is_none_or(|owner| {
-                owner.process_capability(handle).is_some() || !owner.handle_table_is_consistent()
+                owner.process_capability(handle).is_some()
+                    || !owner.handle_table_is_consistent(&manager.streams)
             })
         {
             fail("USER_GENERATION_STRESS_REAP_LEAKED");
@@ -7052,6 +7098,18 @@ fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProcess) -> u64 {
         frame.rdi, frame.rsi, frame.rdx, frame.r10, frame.r8, frame.r9,
     ];
     match syscall::dispatch(number, args) {
+        Ok(
+            action @ (SyscallAction::StreamCreate { .. }
+            | SyscallAction::StreamRead { .. }
+            | SyscallAction::StreamWrite { .. }
+            | SyscallAction::StreamWait { .. }
+            | SyscallAction::StreamCancel { .. }
+            | SyscallAction::StreamGrant { .. }),
+        ) => {
+            process.context = *frame;
+            process.event = ProcessEvent::Stream(action);
+            1
+        }
         Ok(operation @ (SyscallAction::HeapMap { .. } | SyscallAction::HeapUnmap { .. })) => {
             process.context = *frame;
             process.pending_heap = Some(operation);

@@ -123,7 +123,8 @@ meets the existing VM deadlines; see the local execution record below.
   checks. The late invalid-stderr matrix and
   `closed_reused_stream_identifiers_cannot_grant_the_replacement_endpoint` retain
   all-or-nothing transfer and stale-reuse evidence. Stdio startup delivery and
-  stream syscalls/lifecycle integration remain open for all three endpoints.
+  coordinator stdio integration with stream syscalls and lifecycle hooks remain
+  open for all three endpoints.
 - [x] **Initial resource budget defined.** `Budget` bounds mapped image/stack
   leaf pages, three initial handles and copied startup bytes against kernel
   ceilings. String/budget tests and

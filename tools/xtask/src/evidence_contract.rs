@@ -72,6 +72,7 @@ pub const FULL: &[&str] = &[
     "USER_SUPERVISOR_PENDING_CANCEL_OK",
     "USER_SESSION_FAULT_RESTART_OK cases=1",
     "SUPERVISOR_CLEANUP_READY",
+    "USER_STREAMS_READY partial=true copy_atomic=true waits=true canceled=true peers=true exhausted=true reclaimed=true",
     "USER_PROCESS_KILLED",
     "USER_PROCESS_REAPED",
     "USER_STORED_PROGRAM_LAUNCHED",
