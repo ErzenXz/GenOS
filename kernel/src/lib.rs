@@ -36,6 +36,7 @@ pub mod permanent_dma;
 pub mod physmem;
 pub mod pipeline;
 pub mod pipeline_redirect;
+pub mod process_handle;
 pub mod protection;
 pub mod recovery;
 pub mod recovery_console;

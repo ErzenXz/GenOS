@@ -19,6 +19,32 @@ class KernelDependencyTests(unittest.TestCase):
         self.assertTrue(dependency.violations(path, "fn draw(vfs: &mut RamVfs) {}"))
         self.assertEqual(dependency.violations(path, "fn draw(vfs: &RamVfs) {}"), [])
 
+    def test_process_handles_cannot_gain_coordinator_authority(self):
+        path = Path("kernel/src/process_handle.rs")
+        for source in [
+            "use crate::userspace::ProcessManager;",
+            "use crate::{paging::{AddressSpace}, capability::HandleTable};",
+            "use crate::{memory as allocator, scheduler};",
+            "kernel::network::poll();",
+            "fn allocate(manager: &mut ProcessManager) {}",
+            "use crate::syscall;",
+            "crate::display::draw();",
+        ]:
+            with self.subTest(source=source):
+                self.assertTrue(dependency.violations(path, source))
+        self.assertEqual(dependency.violations(path, "use crate::capability::HandleTable;"), [])
+        self.assertEqual(dependency.violations(path, "use genos_abi::USER_PROCESS_HANDLE_CAPACITY;"), [])
+
+    def test_renderer_cannot_gain_process_handle_authority(self):
+        path = Path("kernel/src/display/manager.rs")
+        for source in [
+            "use crate::{process_handle::{ProcessHandles}};",
+            "fn draw(handles: &mut ProcessHandles) {}",
+            "fn draw(generations: &mut GenerationSequence) {}",
+        ]:
+            with self.subTest(source=source):
+                self.assertTrue(dependency.violations(path, source))
+
 
 if __name__ == "__main__":
     unittest.main()

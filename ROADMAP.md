@@ -246,12 +246,15 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
   admission now lives in `native_image`, with a bounded immutable plan validated
   before root allocation and exercised by parser stress/allocation injection.
   Bounds and active-root authority stay with the process coordinator; mapping,
-  construction, lifecycle, syscall coordination and remaining handles are still open. See the
+  construction, lifecycle, syscall coordination and remaining file handles are still open. See the
   [module contract](docs/MODULE_DEPENDENCIES.md#cpu-context-and-bounded-scheduling).
   The [current-process slot](docs/CPU_LOCAL.md) now scopes entry borrows and
   separates syscall entry from action handling. Typed publish-once INIT/shell
   slices now replace raw global address/length pairs and validate both images
-  before publication; wider process decomposition remains open.
+  before publication. Typed process-handle allocation, lookup, close and metadata
+  revocation now live in host-tested `process_handle`, with unchanged shared-registry
+  and generation semantics; target liveness and child rollback remain coordinator-owned.
+  Wider process decomposition remains open.
 - [ ] **F4.2:** classify every mutable object as boot-only, coordinator-owned, IRQ-shared or emergency-safe; replace raw global mutation with scoped access that cannot leak mutable borrows.
   [PS/2 input state](docs/INPUT_OWNERSHIP.md) now groups six raw globals behind
   one scoped IRQ/coordinator adapter, including read observations. A real delayed

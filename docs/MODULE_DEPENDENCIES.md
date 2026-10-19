@@ -54,7 +54,7 @@ overflow boundaries. This is policy evidence, not whole-system fairness or an
 IRQ latency qualification.
 
 These are scoped F4.1 extractions. Process construction, ELF mapping, lifecycle,
-syscall coordination, typed process/file handles
+syscall coordination and typed file handles
 still need their own decomposition and ownership review. The current-process
 binding now has a [scoped slot and explicit adapter contract](CPU_LOCAL.md);
 the wider shared-state audit remains open.
@@ -85,3 +85,38 @@ INIT and shell registration both validate admission before publishing. Each
 launch still builds its own validated plan and inactive root. No paging, scheduler,
 mutable process or executable authority is granted by the publication interface.
 See [the ownership contract](CPU_LOCAL.md#immutable-boot-images).
+
+
+## Typed process handles
+
+`kernel::process_handle` owns the fixed process-capability metadata table, exact
+handle encoding and boot-lifetime generation allocator. `ManagedProcess` owns one
+`ProcessHandles` table and the shared `HandleTable`; the composition root retains
+one `GenerationSequence` shared by every owner. A `ProcessKey` is a slot and
+incarnation value, not proof that the target is live. Status, kill and reap still
+check that exact key against the coordinator's current slot before acting.
+
+Allocation finds metadata capacity first, reserves a generation, registers
+Process/use authority, then publishes metadata. Full metadata consumes no
+generation. Registry rejection spends the reserved generation but changes neither
+table. The existing 48-bit exhaustion boundary is preserved: `MAX - 1` is the
+last issued generation and `MAX` refuses further allocation without wrapping.
+Close removes metadata only after registry revocation succeeds. Owner teardown
+clears the shared registry before clearing subsystem metadata. Failed child
+publication still reclaims the built child in `complete_process_launch`; a failed
+reap copy-out still retains both child and handle in the coordinator.
+
+Six host tests exercise production allocation/lookup/close code, every one-bit
+handle mutation, owner separation, slot reuse, metadata and registry exhaustion,
+registration collision, wrong-kind/rights denial, failed revocation, owner cleanup
+and sticky generation exhaustion. The existing VM rollback and 257-launch
+process-generation probes exercise the lifecycle adapter. The dependency checker
+also rejects process-handle dependencies on lifecycle, paging, scheduling,
+syscalls and I/O coordinators, including grouped/aliased references, and forbids
+presentation from acquiring this module's authority. This is a conservative
+source rule, not an unsafe-code or complete call-graph audit.
+
+This F4.1 slice changes no ABI, capacity, error code or cleanup ordering. Revert
+the module and its coordinator adapter together to roll back; no data migration
+is needed. Process construction, lifecycle coordination, syscall coordination,
+copy adapters and typed file-handle ownership remain open.

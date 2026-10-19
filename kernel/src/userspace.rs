@@ -27,6 +27,10 @@ use kernel::{
     file_snapshot::FileSnapshots,
     input::{InputEvent, KeyEvent, MouseButtons},
     native_image::{Error as ImageError, Plan as ImagePlan},
+    process_handle::{
+        GenerationSequence, ProcessCapability, ProcessHandles, ProcessKey,
+        CAPACITY as PROCESS_HANDLE_CAPACITY,
+    },
     request::RequestSequence,
     scheduler::RoundRobin,
     socket::{
@@ -101,7 +105,7 @@ static ENDPOINT_WAKES: AtomicU64 = AtomicU64::new(0);
 static NEXT_DYNAMIC_PID: AtomicU8 = AtomicU8::new(4);
 static NEXT_CONSOLE_GENERATION: AtomicU64 = AtomicU64::new(1);
 static NEXT_LIFECYCLE_GENERATION: AtomicU64 = AtomicU64::new(1);
-static NEXT_PROCESS_HANDLE_GENERATION: AtomicU64 = AtomicU64::new(1);
+static PROCESS_HANDLE_GENERATIONS: GenerationSequence = GenerationSequence::new();
 // Immutable boot-lifetime slices; replacement is rejected after publication.
 static INIT_IMAGE: kernel::boot_image::ImageSlot = kernel::boot_image::ImageSlot::new();
 static SHELL_IMAGE: kernel::boot_image::ImageSlot = kernel::boot_image::ImageSlot::new();
@@ -702,16 +706,10 @@ struct ManagedProcess {
     pending_directory_read: Option<PendingDirectoryRead>,
     pending_namespace_mutation: Option<PendingNamespaceMutation>,
     pending_process_launch: Option<PendingProcessLaunch>,
-    process_handles: [Option<ProcessCapability>; PROCESS_HANDLE_CAPACITY],
+    process_handles: ProcessHandles,
     pending_input: Option<PendingInput>,
     pending_socket_wait: Option<PendingSocketWait>,
     process: UserProcess,
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-struct ProcessKey {
-    slot: u8,
-    incarnation: u64,
 }
 
 fn socket_owner(managed: &ManagedProcess) -> SocketOwner {
@@ -731,16 +729,6 @@ fn socket_error_code(error: SocketError) -> u64 {
             syscall::error_code(syscall::SyscallError::Unavailable)
         }
     }
-}
-
-const PROCESS_HANDLE_CAPACITY: usize = USER_PROCESS_HANDLE_CAPACITY as usize;
-const PROCESS_HANDLE_TAG: u64 = 0xd1 << 56;
-const PROCESS_HANDLE_GENERATION_MAX: u64 = (1u64 << 48) - 1;
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-struct ProcessCapability {
-    handle: u64,
-    target: ProcessKey,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -908,7 +896,7 @@ impl ManagedProcess {
             pending_directory_read: None,
             pending_namespace_mutation: None,
             pending_process_launch: None,
-            process_handles: [None; PROCESS_HANDLE_CAPACITY],
+            process_handles: ProcessHandles::new(),
             pending_input: None,
             pending_socket_wait: None,
             process,
@@ -1010,54 +998,16 @@ impl ManagedProcess {
     }
 
     fn allocate_process_handle(&mut self, target: ProcessKey) -> Option<u64> {
-        let slot = self.process_handles.iter().position(Option::is_none)?;
-        let generation = NEXT_PROCESS_HANDLE_GENERATION
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
-                (current < PROCESS_HANDLE_GENERATION_MAX).then_some(current + 1)
-            })
-            .ok()?;
-        if generation == 0 || generation > PROCESS_HANDLE_GENERATION_MAX {
-            return None;
-        }
-        let handle = PROCESS_HANDLE_TAG | (generation << 8) | (slot as u64 + 1);
-        if !self
-            .handles
-            .register(handle, HandleKind::Process, HANDLE_RIGHT_USE)
-        {
-            return None;
-        }
-        self.process_handles[slot] = Some(ProcessCapability { handle, target });
-        Some(handle)
+        self.process_handles
+            .allocate(target, &PROCESS_HANDLE_GENERATIONS, &mut self.handles)
     }
 
     fn process_capability(&self, handle: u64) -> Option<ProcessCapability> {
-        if handle & (0xff << 56) != PROCESS_HANDLE_TAG
-            || !self
-                .handles
-                .allows(handle, HandleKind::Process, HANDLE_RIGHT_USE)
-        {
-            return None;
-        }
-        self.process_handles
-            .iter()
-            .flatten()
-            .find(|capability| capability.handle == handle)
-            .copied()
+        self.process_handles.get(handle, &self.handles)
     }
 
     fn close_process_handle(&mut self, handle: u64) -> bool {
-        let Some(slot) = self
-            .process_handles
-            .iter()
-            .position(|entry| entry.is_some_and(|capability| capability.handle == handle))
-        else {
-            return false;
-        };
-        if !self.handles.unregister(handle, HandleKind::Process) {
-            return false;
-        }
-        self.process_handles[slot] = None;
-        true
+        self.process_handles.close(handle, &mut self.handles)
     }
 
     fn revoke_resources(&mut self) {
@@ -1076,7 +1026,7 @@ impl ManagedProcess {
         self.pending_directory_read = None;
         self.pending_namespace_mutation = None;
         self.pending_process_launch = None;
-        self.process_handles = [None; PROCESS_HANDLE_CAPACITY];
+        self.process_handles.clear();
         self.pending_input = None;
         self.pending_socket_wait = None;
         self.process.console_handle = 0;
@@ -1086,7 +1036,7 @@ impl ManagedProcess {
     fn handle_table_is_consistent(&self) -> bool {
         let expected = self.file_handles.iter().flatten().count()
             + self.endpoints.len()
-            + self.process_handles.iter().flatten().count()
+            + self.process_handles.len()
             + self.sockets.len_owner(SocketOwner {
                 slot: self.key.slot,
                 incarnation: self.key.incarnation,
@@ -1163,14 +1113,7 @@ impl ManagedProcess {
         }) {
             return false;
         }
-        !self.process_handles.iter().flatten().any(|capability| {
-            !self
-                .handles
-                .allows(capability.handle, HandleKind::Process, HANDLE_RIGHT_USE)
-                || self
-                    .handles
-                    .allows(capability.handle, HandleKind::Lifecycle, HANDLE_RIGHT_USE)
-        })
+        self.process_handles.registry_is_consistent(&self.handles)
     }
 
     fn resources_are_revoked(&self) -> bool {
@@ -1182,7 +1125,7 @@ impl ManagedProcess {
                 slot: self.key.slot,
                 incarnation: self.key.incarnation,
             }) == 0
-            && self.process_handles.iter().all(Option::is_none)
+            && self.process_handles.is_empty()
             && self.pending_file_open.is_none()
             && self.pending_file_read.is_none()
             && self.pending_file_write.is_none()
@@ -2472,7 +2415,7 @@ impl ProcessManager {
             .allows(supervisor, HandleKind::Lifecycle, HANDLE_RIGHT_USE)
             || image != USER_PROCESS_IMAGE_INIT
             || !matches!(mode, USER_PROCESS_MODE_NORMAL | USER_PROCESS_MODE_HOLD)
-            || !managed.process_handles.iter().any(Option::is_none)
+            || !managed.process_handles.has_capacity()
         {
             managed.process.context.rax =
                 syscall::error_code(syscall::SyscallError::InvalidArgument);
