@@ -2045,7 +2045,7 @@ impl ProcessManager {
                         }
                         if text.as_str() == "file quota ready" {
                             crate::serial::trace::println(
-                                "USER_FILE_QUOTA_STREAM_OK bytes=512 short=2 handles=4 empty=checked cleanup=complete",
+                                "USER_FILE_QUOTA_STREAM_OK bytes=512 short=2 handles=4 cleanup=complete",
                             );
                         }
                         if text.as_str() == "durable file restored read-only" {

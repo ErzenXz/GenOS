@@ -41,6 +41,8 @@ genos_stream_code:
     je waiter
     cmp edi, 6
     je cancel
+    cmp edi, 7
+    je file_empty
     cmp edi, 3
     je fail
     cmp edi, 4
@@ -48,6 +50,64 @@ genos_stream_code:
 hold:
     stream_syscall 3
     jmp hold
+// S2.2 file authority matrix. Empty I/O must ignore null/extreme pointers,
+// including while every file slot is occupied. The kernel supplies exact owned,
+// wrong-rights/type, foreign and stale handles with expected results.
+file_empty:
+    mov ebp, 20
+    lea r12, [rbx + 128]
+    mov r13d, 8
+file_empty_case:
+    xor r14d, r14d
+file_empty_address:
+    mov rdi, [r12]
+    mov rsi, r14
+    xor edx, edx
+    // Unlike stream_syscall, preserve the deliberately invalid address.
+    xor r8d, r8d
+    xor r9d, r9d
+    xor r10d, r10d
+    mov eax, 13
+    int 0x80
+    cmp rax, [r12 + 8]
+    jne fail
+    mov rdi, [r12]
+    mov rsi, r14
+    xor edx, edx
+    xor r8d, r8d
+    xor r9d, r9d
+    xor r10d, r10d
+    mov eax, 17
+    int 0x80
+    cmp rax, [r12 + 16]
+    jne fail
+    // Test addresses 0, 1 and u64::MAX without dereferencing any of them.
+    test r14, r14
+    jnz file_empty_last
+    inc r14
+    jmp file_empty_address
+file_empty_last:
+    cmp r14, 1
+    jne file_empty_next
+    mov r14, -1
+    jmp file_empty_address
+file_empty_next:
+    add r12, 24
+    dec r13
+    jnz file_empty_case
+    // Close the read/write file, then repeat the same calls on its stale token.
+    cmp ebp, 21
+    je done
+    mov ebp, 21
+    mov rdi, [rbx + 128]
+    stream_syscall 15
+    test rax, rax
+    jne fail
+    mov qword ptr [rbx + 136], -2
+    mov qword ptr [rbx + 144], -2
+    lea r12, [rbx + 128]
+    mov r13d, 1
+    jmp file_empty_case
 cancel:
     mov rdi, [rbx + 64]
     stream_syscall 60

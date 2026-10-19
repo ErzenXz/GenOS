@@ -72,6 +72,7 @@ pub const FULL: &[&str] = &[
     "USER_SUPERVISOR_PENDING_CANCEL_OK",
     "USER_SESSION_FAULT_RESTART_OK cases=1",
     "SUPERVISOR_CLEANUP_READY",
+    "USER_FILE_EMPTY_IO_OK authority=true requests=0 reclaimed=true",
     "USER_STREAMS_READY partial=true copy_atomic=true waits=true canceled=true peers=true exhausted=true reclaimed=true",
     "USER_PROCESS_KILLED",
     "USER_PROCESS_REAPED",
@@ -92,7 +93,7 @@ pub const FULL: &[&str] = &[
     "USER_RAMFS_TEMP_APP_OK",
     "USER_HANDLE_TRUNCATE_OK",
     "USER_DURABLE_RESTORE_OK",
-    "USER_FILE_QUOTA_STREAM_OK bytes=512 short=2 handles=4 empty=checked cleanup=complete",
+    "USER_FILE_QUOTA_STREAM_OK bytes=512 short=2 handles=4 cleanup=complete",
     "USER_SOCKET_LISTENER_CAPABILITY_READY abi=18",
     "USER_SOCKET_CAPABILITY_READY abi=18",
     "USER_PROCESS_STATUS",
@@ -462,7 +463,7 @@ impl<'a> Contract<'a> {
             for position in truncates.iter().skip(1) {
                 if locate("USER_DURABLE_RESTORE_OK").is_some_and(|start| *position <= start)
                     || locate(
-                        "USER_FILE_QUOTA_STREAM_OK bytes=512 short=2 handles=4 empty=checked cleanup=complete",
+                        "USER_FILE_QUOTA_STREAM_OK bytes=512 short=2 handles=4 cleanup=complete",
                     )
                     .is_some_and(|end| *position >= end)
                     || lines[*position] != lines[truncates[0]]
@@ -752,13 +753,18 @@ mod tests {
     }
 
     #[test]
-    fn quota_proof_requires_empty_io_checks() {
+    fn empty_file_io_requires_complete_authority_and_cleanup_proof() {
         let contract = Contract::phase(&[], true);
-        let legacy = VALIDATION.replace(
-            "USER_FILE_QUOTA_STREAM_OK bytes=512 short=2 handles=4 empty=checked cleanup=complete",
-            "USER_FILE_QUOTA_STREAM_OK bytes=512 short=2 handles=4 cleanup=complete",
-        );
-        assert_ne!(contract.assess(&legacy), Ok(true));
+        for bad in [
+            "USER_FILE_EMPTY_IO_OK authority=true requests=0",
+            "USER_FILE_EMPTY_IO_OK authority=true requests=1 reclaimed=true",
+        ] {
+            let log = VALIDATION.replace(
+                "USER_FILE_EMPTY_IO_OK authority=true requests=0 reclaimed=true",
+                bad,
+            );
+            assert_ne!(contract.assess(&log), Ok(true));
+        }
     }
 
     #[test]
