@@ -77,3 +77,6 @@ device qualification, SMP or complete memory lifetime safety. The reused cell
 and selected pure allocator/ledger tests run under pinned Miri; privileged adapter and
 physical memory operations are outside interpreter scope. Executed commits and
 results are recorded in [VERIFICATION.md](VERIFICATION.md).
+
+The owned-storage migration and its exact local test commit are recorded in the
+[F4.2 inventory evidence](UNSAFE_INVENTORY.md#local-evidence-for-the-owned-storage-migration).

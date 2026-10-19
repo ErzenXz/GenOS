@@ -68,3 +68,6 @@ CPU faults, reset/stop/exit or a deadline failure are rejected. This is one
 delayed keyboard IRQ schedule, not mouse-device, exhaustive nesting, SMP,
 allocator/device-completion or whole F4/F5 qualification. Executed commits and
 results belong in [VERIFICATION.md](VERIFICATION.md).
+
+The owned-storage migration and its exact local test commit are recorded in the
+[F4.2 inventory evidence](UNSAFE_INVENTORY.md#local-evidence-for-the-owned-storage-migration).

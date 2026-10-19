@@ -274,7 +274,9 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
   record remaining architecture/assembly globals and inventory `static mut`
   declarations explicitly. Scoped allocator/input exhaustion, reentry and cleanup
   tests cover the bounded migration; architecture backing, DMA and the complete
-  caller-invariant audit remain open.
+  caller-invariant audit remain open. Full `cargo xtask test` and the five memory
+  access/one input IRQ VM fixtures passed on clean `c2f30c6`; retained local
+  evidence is linked from the ownership map.
   The [physical memory adapter](docs/MEMORY_ACCESS.md) now scopes bitmap,
   grant-ledger and allocation-fault state together, with one-time initialization,
   phase/reentry refusal and a real delayed-IRQ allocation fixture. Remaining

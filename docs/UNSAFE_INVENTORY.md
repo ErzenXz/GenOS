@@ -104,7 +104,8 @@ not a completed caller-invariant or hardware concurrency review.
 | `network_device::{VIRTIO_INTERRUPT_EPOCH,VIRTIO_INTERRUPT_PENDING}` | IRQ-shared; atomic readiness publication. |
 | `network_device` telemetry from `VIRTIO_RX_INTERRUPT_COMPLETIONS` through `VIRTIO_QUEUE_NOTIFICATIONS` | Coordinator-owned; atomic observations/accounting; IRQ handler publishes only epoch/pending. |
 | `network_device::VIRTIO_DMA` | Coordinator-owned CPU claim through `PermanentDma`, with concurrent device DMA. Scoped CPU access does not retire device ownership. |
-| `arch::{BOOT_CLAIM,STACK_GUARDS_READY,IDT,GDT}` | Boot-only mutation/publication; IDT/GDT remain raw backing and CPU table readers persist. |
+| `arch::{BOOT_CLAIM,STACK_GUARDS_READY,IDT}` | Boot-only mutation/publication; IDT remains raw backing and CPU table readers persist. |
+| `arch::GDT` | Boot-only Rust initialization; CPU descriptor accessed/busy-bit writes also occur. Raw backing and hardware readers/writers require the remaining architecture review. |
 | `arch::{BOOT_STACK,INTERRUPT_STACK,PRIVILEGE_STACK}` | Coordinator-owned active stack backing after boot setup; hardware/RSP access, not ordinary callback-owned Rust values. Raw backing review remains. |
 | `arch::{DOUBLE_FAULT_STACK,NMI_STACK,MACHINE_CHECK_STACK,DEBUG_STACK,TSS}` | Emergency-safe role required; dedicated raw stacks and TSS IST fields shared with entry assembly. TSS initialization is boot-only, but entry rewrites IST fields, so TSS is not wholly boot-only. Full review remains. |
 | `entry_guard.S::{genos_entry_config,genos_entry_parent,genos_entry_active}` | Boot-only config publication (also declared extern in `arch`); emergency-safe assembly guard role for parent/active state. Raw assembly ownership remains. |
@@ -126,3 +127,23 @@ reject escaped borrows and non-Send shared storage. VM memory/input fixtures
 exercise the actual adapters and IRQ retirement separately. The full F4.2 gate
 remains open for architecture/assembly scoped ownership, DMA lifetime and the
 complete unsafe caller-invariant review. No SMP or emergency Rust access is added.
+
+### Local evidence for the owned-storage migration
+
+On clean implementation commit `c2f30c6`, `cargo xtask test` passed, including
+438 kernel host tests, the validation VM matrix, SDK execution, physical allocation
+rollback, six protection probes, normal debug/release and recovery boots.
+All five `test_memory_access.py` cases and `test_input_irq.py` passed on that same
+commit. Their retained manifests identify the source/archive/image and exact IRQ
+or refusal proof; the full command log and result manifest are in
+`build/f42-scoped-evidence/c2f30c6/`. Memory fixtures are in
+`build/memory-access-evidence/1792376337341859000/` and input evidence is in
+`build/input-irq-evidence/1792376337341725000/`.
+
+The three new host composition tests, seven cell tests, two compile-fail cases,
+16 unsafe-scanner tests, ten memory/input harness tests and two test-wiring tests
+passed. Kernel library and validation/fault-feature target Clippy passed with
+warnings denied; formatting, Markdown links and the reviewed inventory check
+passed. The baseline records two fewer unsafe blocks and explicitly lists 16
+raw mutable declarations repository-wide, 11 of them architecture declarations
+in the kernel. These counts measure lexical source, not safety or gate completion.
