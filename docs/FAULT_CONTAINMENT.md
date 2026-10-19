@@ -67,7 +67,8 @@ contract.
 ## Native user return state
 
 Before publishing a process for a slice, and when accepting a syscall/timer
-frame, the kernel requires exact native CS/SS, an executable RIP, an RSP inside
+frame, the kernel requires exact native CS/SS, low canonical RIP/RSP for the
+four-level profile (independently of mapping bounds), an executable RIP, an RSP inside
 the owned user stack, and the admitted RFLAGS mask `0x00250fd7`. Bit 1 and IF
 must be set. IOPL, NT, VM, VIF/VIP and reserved bits are rejected. Arithmetic
 flags, TF, DF, RF, AC and ID remain admitted; this is not exhaustive testing of
@@ -89,16 +90,18 @@ python3 -m unittest discover -s tools -p test_fault_containment_harness.py
 python3 tools/test_fault_containment.py
 ```
 
-The immutable-source harness has twenty cases: scoped syscall borrow denial, nested IRQ #PF, syscall #GP,
+The immutable-source harness has twenty-six cases: scoped syscall borrow denial, nested IRQ #PF, syscall #GP,
 same-IST #PF, IRQ NMI/#MC, #MC-handler #GP, failed NMI IRET plus second NMI;
-four corrupt initial/syscall/IRQ returns; a successful IRET control with NMI re-entry; real #DF; initial flag/RSP/SS denial; user NT
-denial with cleanup; and first NMI/#MC. External events use QEMU's documented
+seven corrupt initial/syscall/IRQ returns (CS, SS and initial RIP); a successful IRET control with NMI re-entry; real #DF; initial flag/RIP/RSP/SS denial; user NT
+and noncanonical RSP denial with cleanup; first NMI/#MC; and terminal UART
+exhaustion. External events use QEMU's documented
 [QMP NMI](https://www.qemu.org/docs/master/interop/qemu-qmp-ref.html#command-inject-nmi)
 and [monitor machine-check injection](https://www.qemu.org/docs/master/system/monitor.html).
 
 The guard, classification, return validator and cleanup remain production
 code. The fixtures alter only deliberate fault sites, barriers, return words
-and the #GP gate used to provoke a real #DF. Evidence checks exact fault/parent
+and the #GP gate used to provoke a real #DF, except for the explicit UART
+exhaustion fixture described below. Evidence checks exact fault/parent
 identity, stack geometry, active-window ordering, return instruction address,
 explicit halt and a still-running guest after containment. Reset, exit, paused
 guest, missing/duplicate/forged records or resumed dispatch fail qualification.
@@ -118,6 +121,19 @@ The strict CI `initial-rip` and `nmi-iret` checks now select the explicit
 to execute the host CPU's return semantics. Their fault sites and validators
 are unchanged; accelerator preflight and QMP readback are additionally required.
 The earlier TCG failures remain retained and are not passing reference evidence.
+Both strict cases passed on that named variant at `818a5b1`, as recorded in the
+[October 13 evidence](VERIFICATION.md#october-13-hardware-cpu-exception-and-return-qualification).
+
+The `irq-uart-exhaustion` fixture raises a real nested #PF in the IRQ handler,
+then forces only the terminal UART status bit busy after each real port read.
+It retains the assembly's exact 65,536-poll loop and exports its stop address.
+No diagnostic byte can be sent. Two QMP register observations separated by a
+settling interval must show HLT at that CLI/HLT loop, RCX zero, and the nested
+#PF/IRQ vector/parent registers; QEMU must remain running. Serial silence alone
+does not pass. The dedicated helper rejects altered loop budgets or stop code,
+and host tests reject missing, malformed, duplicate or incorrect observations.
+This tests bounded output abandonment, not UART recovery. Fresh clean-source
+VM evidence for these expanded cases is pending.
 
 Build logs, fixture diffs, hashes, commands, QMP transcripts and success/failure
 manifests remain under `build/fault-containment-evidence`. Configured CI jobs do
