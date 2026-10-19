@@ -1,6 +1,8 @@
 //! Normal-kernel failure acceptance. Only the disposable boot image is patched.
 use super::*;
 
+const NESTING_READY: &str = "EXCEPTION_NESTING_READY policy=halt terminal=double-fault ist_slots=5";
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Case {
     ShellFault,
@@ -127,7 +129,7 @@ struct Proof {
 
 impl Proof {
     fn new(case: Case, challenge: &str, entry: u64) -> Self {
-        let mut boot = vec!["BOOT_MODE normal".into()];
+        let mut boot = vec!["BOOT_MODE normal".into(), NESTING_READY.into()];
         if case == Case::MissingDisk {
             boot.push("PCI_STORAGE_CONTROLLER_UNAVAILABLE".into());
             boot.push("PERSISTENT_STORAGE_UNAVAILABLE".into());
@@ -193,7 +195,10 @@ impl Proof {
 
     fn observe(&mut self, line: &str) -> Result<Option<&str>, String> {
         let frame = line.starts_with("EXCEPTION_FRAME");
-        if line.contains("EXCEPTION") && (!frame || !self.valid_fault(line)) {
+        if line != NESTING_READY
+            && line.contains("EXCEPTION")
+            && (!frame || !self.valid_fault(line))
+        {
             return Err(format!("unexpected CPU fault: {line}"));
         }
         if [
