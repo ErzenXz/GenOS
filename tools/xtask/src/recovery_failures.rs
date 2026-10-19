@@ -131,6 +131,7 @@ struct Proof {
     step: usize,
     reply: usize,
     entry: u64,
+    case: Case,
 }
 
 impl Proof {
@@ -145,6 +146,7 @@ impl Proof {
             boot.push("PERSISTENT_STORAGE_UNAVAILABLE".into());
         }
         if case == Case::FailedFlush {
+            boot.push("ATA_COMMAND_ERROR phase=complete status=0x41 error=0x4".into());
             boot.push("PERSISTENT_STORAGE_QUARANTINED outcome=unknown".into());
             boot.push("PERSISTENT_STORAGE_UNAVAILABLE".into());
         }
@@ -216,11 +218,27 @@ impl Proof {
             step: 0,
             reply: 0,
             entry,
+            case,
         }
     }
 
     fn observe(&mut self, line: &str) -> Result<Option<&str>, String> {
         let frame = line.starts_with("EXCEPTION_FRAME");
+        if (frame && self.case != Case::ShellFault)
+            || (self.case == Case::ShellFault && line == "NORMAL_SHELL_READY")
+            || (self.case != Case::ShellFault
+                && [
+                    "PERSISTENT_STORAGE_CREATED",
+                    "PERSISTENT_STORAGE_RESTORED",
+                    "PERSISTENT_STORAGE_READY",
+                ]
+                .iter()
+                .any(|marker| line.contains(marker)))
+        {
+            return Err(format!(
+                "unexpected success or fault in failure case: {line}"
+            ));
+        }
         if ![NESTING_READY, ENTRY_READY].contains(&line)
             && line.contains("EXCEPTION")
             && (!frame || !self.valid_fault(line))
@@ -510,6 +528,19 @@ mod tests {
         }
         assert!(proof.observe(&frame).is_err());
         assert!(proof.observe("EXCEPTION_FATAL_HALT").is_err());
+        for case in [Case::MissingDisk, Case::FailedFlush] {
+            for bad in [
+                frame.as_str(),
+                "PERSISTENT_STORAGE_READY",
+                "PERSISTENT_STORAGE_CREATED files=2 generation=1",
+                "PERSISTENT_STORAGE_RESTORED generation=1",
+            ] {
+                assert!(Proof::new(case, "fresh", 0).observe(bad).is_err());
+            }
+        }
+        assert!(Proof::new(Case::ShellFault, "fresh", 0x400000001000)
+            .observe("NORMAL_SHELL_READY")
+            .is_err());
     }
 
     #[test]
