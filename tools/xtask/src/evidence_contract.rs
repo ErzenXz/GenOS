@@ -73,6 +73,7 @@ pub const FULL: &[&str] = &[
     "USER_SUPERVISOR_PENDING_CANCEL_OK",
     "USER_SESSION_FAULT_RESTART_OK cases=1",
     "SUPERVISOR_CLEANUP_READY",
+    "USER_SERVICE_GROUPS_READY ring3=true storm=bounded discovery=revoked peers=preserved authority=isolated reclaimed=true",
     "USER_FILE_EMPTY_IO_OK authority=true requests=0 reclaimed=true",
     "USER_STREAMS_READY partial=true copy_atomic=true waits=true canceled=true peers=true exhausted=true reclaimed=true",
     "USER_PROCESS_KILLED",
@@ -105,6 +106,7 @@ pub const FULL: &[&str] = &[
     "USER_SHELL_READY",
     "USER_CONSOLE_TRANSCRIPT_OK commands=2",
     "USER_CONSOLE_HEADLESS_OK",
+    "USER_SERVICE_CONSOLE_READY storms=1 restarts=3 commands=live peer=preserved reclaimed=true",
     "TASKS_READY",
     "SCHED_READY",
     "RUNTIME_COORDINATOR_READY",
@@ -726,6 +728,27 @@ mod tests {
     const VALIDATION: &str = include_str!("../tests/fixtures/validation.log");
     const NETWORK_LOG: &str = include_str!("../tests/fixtures/network.log");
     const WITHOUT_HTTP_LOG: &str = include_str!("../tests/fixtures/without-http.log");
+
+    #[test]
+    fn service_group_proof_requires_every_exact_boundary() {
+        let marker = "USER_SERVICE_GROUPS_READY ring3=true storm=bounded discovery=revoked peers=preserved authority=isolated reclaimed=true";
+        let contract = Contract::phase(&[], true);
+        for field in [
+            "ring3=true",
+            "storm=bounded",
+            "discovery=revoked",
+            "peers=preserved",
+            "authority=isolated",
+            "reclaimed=true",
+        ] {
+            assert!(contract
+                .assess(&VALIDATION.replace(marker, &marker.replace(field, "omitted=false")))
+                .is_err());
+        }
+        assert!(contract
+            .assess(&VALIDATION.replace(marker, &format!("USER_OUTPUT text={marker}")))
+            .is_err());
+    }
 
     #[test]
     fn stored_launches_have_a_separate_strict_shape_and_phase() {

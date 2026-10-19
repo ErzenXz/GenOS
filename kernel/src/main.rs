@@ -214,6 +214,16 @@ extern "sysv64" fn kernel_main(boot_info: &'static BootInfo) -> ! {
         #[cfg(feature = "validation-boot")]
         userspace::run_stream_probe();
         #[cfg(feature = "validation-boot")]
+        if !userspace::run_service_probe() {
+            serial::println("USER_SERVICE_GROUPS_FAILED");
+            arch::halt_loop();
+        }
+        #[cfg(feature = "memory-test-faults")]
+        if !userspace::run_service_rollback_probe() {
+            serial::println("USER_SERVICE_ROLLBACK_FAILED");
+            arch::halt_loop();
+        }
+        #[cfg(feature = "validation-boot")]
         userspace::run_stored_program_probe();
         #[cfg(feature = "memory-test-faults")]
         userspace::run_native_spawn_probe();
@@ -281,6 +291,11 @@ extern "sysv64" fn kernel_main(boot_info: &'static BootInfo) -> ! {
         }
         if !runtime.async_request_identity_is_authoritative() {
             serial::println("ASYNC_REQUEST_IDENTITY_FAILED");
+            arch::halt_loop();
+        }
+        #[cfg(feature = "validation-boot")]
+        if !runtime.run_service_console_probe() {
+            serial::println("USER_SERVICE_CONSOLE_FAILED");
             arch::halt_loop();
         }
     }

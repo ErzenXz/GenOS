@@ -124,6 +124,20 @@ impl<B: Backend> Supervisor<B> {
         }
     }
 
+    /// Trusted coordinator access for ordinary process dispatch. Callers must
+    /// preserve the backend's group ownership and serialization invariants.
+    pub fn backend(&self) -> &B {
+        &self.backend
+    }
+
+    pub fn backend_mut(&mut self) -> &mut B {
+        &mut self.backend
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.records.iter().all(Option::is_none)
+    }
+
     /// Admission has no backend side effects. Names are private to the exact
     /// owner incarnation; two owners can register the same name independently.
     pub fn register(

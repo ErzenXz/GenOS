@@ -1,13 +1,12 @@
 # ADR 0018: Bounded service-group coordination
 
-Status: Proposed
+Status: Accepted (fixed kernel-managed reference contract)
 
 ## Context
 
 C1 needs service failure containment, discovery and restart control while retaining
-a useful console. The current shell owns its launched children and cleans them
-all up on termination; it is not an independent service manager. Native spawn and
-streams also have bounded library components awaiting process-manager integration.
+a useful console. Shell-owned jobs are cleaned up on shell termination, so service
+groups require independent ownership and exact-incarnation cleanup.
 
 ## Decision
 
@@ -20,9 +19,14 @@ carry no endpoint or lifecycle authority.
 Use on-failure whole-group restart, a rolling window of at most eight retry
 reservations and capped exponential delay. Count failed replacement construction;
 do not refund successful starts. Zero exit and explicit stop suppress retries.
-Perform one backend action per rotating step, with bounded cleanup. Keep console
-resources outside the optional-service table and require the eventual backend to
-reserve them in the actual process/frame/handle allocators.
+Perform one backend action per rotating step, with bounded cleanup. Runtime owns
+the real process-manager backend and steps it after ordinary process dispatch,
+using hardware monotonic time. Trusted boot recipes bind immutable ELF images;
+members have no parent, console or lifecycle authority. Reserve process slot zero
+for the already allocated live shell, preserving its private frames and handles.
+If shell reconstruction fails, bounded recovery buffers use the existing mapped
+kernel stack without a process slot or allocation. A separate allocator reserve
+guaranteeing a new shell under global OOM is outside this contract.
 
 ## Alternatives and consequences
 
@@ -30,13 +34,15 @@ Putting services under shell-child ownership would couple their lifetime to shel
 replacement. Unbounded retries could monopolize allocation/dispatch. A simple
 fixed-window counter would allow twice the configured restarts at a boundary.
 A general dependency graph is deferred; this slice has no ordering dependencies,
-cross-owner discovery, endpoint delegation or userspace configuration language.
+cross-owner discovery or userspace configuration language. Named discovery can
+delegate only a typed send capability after exact group/recipient checks. The
+existing ambient PID connection syscall remains a separate limitation.
 
-The backend is trusted and must synchronously revoke/reap entire groups, including
-failed partial starts. Host tests exercise the coordinator with actual stream and
-handle tables, but do not establish physical resource reservation or shell liveness.
-IDs must never be mixed between supervisor objects. Explicit integration and
-Ring 3 proofs are required before closing C1.
+The backend synchronously revokes/reaps whole groups, including failed partial
+starts. Runtime retains its supervisor across shell replacement. IDs must never
+be mixed between supervisor objects. Host policy tests and real Ring 3 group,
+rollback and console-dispatch fixtures cover this reference contract; the
+criterion checklist and retained run identities are in the service document.
 
 ## Failure, migration and verification
 
@@ -47,5 +53,7 @@ deadline overflow and ID exhaustion fail closed. Retained tests and exact
 remaining integration criteria are documented in
 [SERVICE_SUPERVISION.md](../SERVICE_SUPERVISION.md).
 
-This library adds no syscall, boot behavior or persistent format. Rollback removes
-the modules and exports; no data or application migration is required.
+No syscall or persistent format changes. The normal boot recipe table is empty;
+trusted kernel boot policy can configure services. Rollback removes backend,
+configuration and dispatch integration; no data or application migration is
+required.
