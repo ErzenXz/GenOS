@@ -2356,3 +2356,57 @@ not exhaustive FP/status/flag interaction coverage, an actual #XM qualification
 on this TCG version, broader CPU/firmware admission, nonzero TLS/debug APIs, SMP
 or physical-hardware qualification. The previously retained #XM failures and
 separate KVM evidence remain historical results; this run does not replace them.
+
+
+## October 19 post-batch serial timeout investigation
+
+Clean merged source `09ccac1a14720e7addc5318b69fd68c61426cba8` contains
+Z-f2.3-cpuaccess, AA-n2.2-ipv6nd and AB-hdma (merge commits `f8641ad`,
+`a172c56`, `09ccac1`). The reported full-suite failure is retained at
+`build/validation-evidence/1792409827090719000/serial-input/`. Its manifest
+records readiness at 28,818 ms of the existing 30,000 ms total deadline,
+leaving 1,182 ms for `uname`, the fresh nonce round trip and the mandatory
+500 ms post-response observation. Both commands completed with the exact
+visible and diagnostic responses from the same Ring 3 process; QEMU stderr
+is empty. `response=true` reports the nonce proof, not completion of that
+observation window. The run correctly failed its wall-clock liveness bound.
+
+The evidence supports load-induced flakiness rather than a merged-batch
+regression. The validation harness and serial command are unchanged from
+pre-batch `7ce0e7e`. The serial lane uses `-net none`, so the added DMA and
+IPv6 paths are inactive. The new CPU heap probes require
+`memory-test-faults`, which the serial lane does not enable. Review of the
+merge diffs found no conflicting boot/validation behavior. Unchanged HEAD
+and an isolated clean pre-batch control both passed the original deadline
+on the same matching `genos-q35-tcg-v4` environment (Rust 1.97.0, QEMU 11.1.2):
+
+| Run | Source | Ready (ms) | Complete (ms) | Result |
+|---|---|---:|---:|---|
+| Reported full-suite serial lane | `09ccac1` | 28,818 | — | Deadline exhausted |
+| `cargo xtask test-serial` rerun | `09ccac1` | 15,402 | 16,901 | Passed |
+| Isolated `cargo xtask test-serial` control | `7ce0e7e` | 14,086 | 15,573 | Passed |
+| New full-suite serial lane | `09ccac1` | 14,203 | 15,591 | Passed |
+
+These are diagnostic observations under variable host load, not a controlled
+performance benchmark. The successful runs needed about 1.5 seconds after
+readiness, exceeding the failed run's remaining budget. No kernel or harness
+change, deadline increase, retry policy, or evidence relaxation was needed.
+
+The complete `cargo xtask test` then passed (exit 0) on clean `09ccac1`:
+595 host Rust tests, 16 protection-harness regressions, storage and serial
+acceptance, both network variants, standalone SDK execution, memory rollback,
+all 52 exact-address CPU protection probes across four feature profiles,
+and normal debug/release and recovery boots. All ten validation, 52 CPU-profile
+and three normal/recovery manifests report success for the tested source.
+
+Retained evidence is under `build/post-batch-timeout-qualification/`:
+`original-timeout/`, `head-serial-rerun/`, `base-serial-control/` and
+`full-suite-serial/` preserve the corresponding manifests and serial/QEMU logs;
+the baseline command/build output is `base-serial-control.log`.
+`full-test.log` has SHA-256
+`3d1094ad8b6d269f9926d6952499960158b0cd2bf88a6b9064ecdee8e968255b`.
+`full-evidence-index.json` lists the complete suite's individual manifests,
+source identities and hashes; its SHA-256 is
+`e633c781b210b92ea9f1079efd25c27bbcd8f53ef63c365640996bd740b3cbe3`.
+`SHA256SUMS` also covers the retained control and failure artifacts. This
+documentation commit changes no executable source from the tested commit.
