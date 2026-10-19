@@ -10,6 +10,8 @@ use genos_shell::{
 };
 use genos_user_runtime as runtime;
 
+mod traps;
+
 #[cfg(feature = "validation-boot")]
 mod file_quota_probe;
 
@@ -125,7 +127,7 @@ pub extern "C" fn _start(console: u64, supervisor: u64) -> ! {
     }
     #[cfg(feature = "validation-boot")]
     run_startup_validation(console, supervisor);
-    if runtime::console_write(console, READY, runtime::CONSOLE_LINE_STATUS) != READY.len() as u64 {
+    if traps::console_write(console, READY, runtime::CONSOLE_LINE_STATUS) != READY.len() as u64 {
         runtime::exit(254);
     }
 
@@ -255,23 +257,22 @@ fn run_startup_validation(console: u64, supervisor: u64) {
 #[cfg(feature = "validation-boot")]
 fn prove_socket_capabilities(console: u64) -> bool {
     let config = unsafe { &mut *addr_of_mut!(DATA.network_config) };
-    let network_available = match runtime::network_config(config) {
+    let network_available = match traps::network_config(config) {
         runtime::ERROR_UNAVAILABLE => false,
         length if length == core::mem::size_of::<runtime::UserNetworkConfig>() as u64 => true,
         _ => return false,
     };
     let udp = runtime::socket_open(runtime::SOCKET_PROTOCOL_UDP);
     let udp_target = if network_available { config.dns } else { 1 };
-    if handle_error(udp) || runtime::socket_connect(udp, udp_target, 53) != 0 {
+    if handle_error(udp) || traps::socket_connect(udp, udp_target, 53) != 0 {
         return false;
     }
     let status = unsafe { &mut *addr_of_mut!(DATA.socket_status) };
-    if runtime::socket_status(udp, status)
-        != core::mem::size_of::<runtime::UserSocketStatus>() as u64
+    if traps::socket_status(udp, status) != core::mem::size_of::<runtime::UserSocketStatus>() as u64
         || status.protocol != runtime::SOCKET_PROTOCOL_UDP
         || status.state != runtime::SOCKET_STATE_ESTABLISHED
         || status.readiness & runtime::SOCKET_READY_CONNECTED == 0
-        || runtime::socket_status(udp ^ (1 << 8), status) != runtime::ERROR_INVALID_ARGUMENT
+        || traps::socket_status(udp ^ (1 << 8), status) != runtime::ERROR_INVALID_ARGUMENT
     {
         return false;
     }
@@ -287,7 +288,7 @@ fn prove_socket_capabilities(console: u64) -> bool {
         let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };
         let mut received = None;
         for _ in 0..200 {
-            let result = runtime::socket_receive(udp, buffer);
+            let result = traps::socket_receive(udp, buffer);
             if result == runtime::ERROR_WOULD_BLOCK {
                 if runtime::sleep(1) != 0 {
                     return false;
@@ -309,14 +310,14 @@ fn prove_socket_capabilities(console: u64) -> bool {
             return false;
         }
         let message = b"asynchronous UDP socket ready";
-        if runtime::console_write(console, message, runtime::CONSOLE_LINE_STATUS)
+        if traps::console_write(console, message, runtime::CONSOLE_LINE_STATUS)
             != message.len() as u64
         {
             return false;
         }
     }
     if runtime::socket_close(udp) != 0
-        || runtime::socket_status(udp, status) != runtime::ERROR_INVALID_ARGUMENT
+        || traps::socket_status(udp, status) != runtime::ERROR_INVALID_ARGUMENT
     {
         return false;
     }
@@ -335,7 +336,7 @@ fn prove_socket_capabilities(console: u64) -> bool {
         return false;
     }
     let message = b"nonblocking socket capabilities ready";
-    runtime::console_write(console, message, runtime::CONSOLE_LINE_STATUS) == message.len() as u64
+    traps::console_write(console, message, runtime::CONSOLE_LINE_STATUS) == message.len() as u64
 }
 
 #[cfg(feature = "validation-boot")]
@@ -347,14 +348,14 @@ fn prove_listener_authority(console: u64, status: &mut runtime::UserSocketStatus
             != runtime::ERROR_INVALID_ARGUMENT
         || runtime::socket_bind(listener ^ (1 << 8), PORT) != runtime::ERROR_INVALID_ARGUMENT
         || runtime::socket_bind(listener, PORT) != 0
-        || runtime::socket_status(listener, status)
+        || traps::socket_status(listener, status)
             != core::mem::size_of::<runtime::UserSocketStatus>() as u64
         || status.state != runtime::SOCKET_STATE_BOUND
         || status.readiness & runtime::SOCKET_READY_WRITABLE != 0
         || runtime::socket_listen(listener, runtime::SOCKET_LISTENER_BACKLOG_CAPACITY + 1)
             != runtime::ERROR_INVALID_ARGUMENT
         || runtime::socket_listen(listener, runtime::SOCKET_LISTENER_BACKLOG_CAPACITY) != 0
-        || runtime::socket_status(listener, status)
+        || traps::socket_status(listener, status)
             != core::mem::size_of::<runtime::UserSocketStatus>() as u64
         || status.state != runtime::SOCKET_STATE_LISTENING
         || status.readiness & (runtime::SOCKET_READY_READABLE | runtime::SOCKET_READY_ACCEPT) != 0
@@ -383,7 +384,7 @@ fn prove_listener_authority(console: u64, status: &mut runtime::UserSocketStatus
         return false;
     }
     let message = b"listener capability authority ready";
-    runtime::console_write(console, message, runtime::CONSOLE_LINE_STATUS) == message.len() as u64
+    traps::console_write(console, message, runtime::CONSOLE_LINE_STATUS) == message.len() as u64
 }
 
 #[cfg(feature = "validation-boot")]
@@ -399,7 +400,7 @@ fn prove_passive_tcp_accept(console: u64, status: &mut runtime::UserSocketStatus
     if handle_error(listener)
         || runtime::socket_bind(listener, PORT) != 0
         || runtime::socket_listen(listener, runtime::SOCKET_LISTENER_BACKLOG_CAPACITY) != 0
-        || runtime::socket_wait(
+        || traps::socket_wait(
             listener,
             runtime::SOCKET_READY_ACCEPT | runtime::SOCKET_READY_ERROR,
             1,
@@ -408,7 +409,7 @@ fn prove_passive_tcp_accept(console: u64, status: &mut runtime::UserSocketStatus
         return false;
     }
     let listening = b"passive TCP listener ready";
-    if runtime::console_write(console, listening, runtime::CONSOLE_LINE_STATUS)
+    if traps::console_write(console, listening, runtime::CONSOLE_LINE_STATUS)
         != listening.len() as u64
     {
         return false;
@@ -434,7 +435,7 @@ fn prove_passive_tcp_accept(console: u64, status: &mut runtime::UserSocketStatus
             let handle = runtime::socket_accept(listener);
             if handle != runtime::ERROR_WOULD_BLOCK && handle != runtime::ERROR_UNAVAILABLE {
                 if handle_error(handle)
-                    || runtime::socket_status(handle, status)
+                    || traps::socket_status(handle, status)
                         != core::mem::size_of::<runtime::UserSocketStatus>() as u64
                     || status.protocol != runtime::SOCKET_PROTOCOL_TCP_STREAM
                     || !matches!(
@@ -444,7 +445,7 @@ fn prove_passive_tcp_accept(console: u64, status: &mut runtime::UserSocketStatus
                 {
                     return false;
                 }
-                if runtime::socket_wait(
+                if traps::socket_wait(
                     handle,
                     runtime::SOCKET_READY_WRITABLE | runtime::SOCKET_READY_ERROR,
                     1,
@@ -457,7 +458,7 @@ fn prove_passive_tcp_accept(console: u64, status: &mut runtime::UserSocketStatus
                 accepted_total += 1;
                 if accepted_total == 1 {
                     let message = b"passive TCP accept ready";
-                    if runtime::console_write(console, message, runtime::CONSOLE_LINE_STATUS)
+                    if traps::console_write(console, message, runtime::CONSOLE_LINE_STATUS)
                         != message.len() as u64
                     {
                         return false;
@@ -469,7 +470,7 @@ fn prove_passive_tcp_accept(console: u64, status: &mut runtime::UserSocketStatus
             let Some((handle, phase, exchanges)) = *entry else {
                 continue;
             };
-            if runtime::socket_status(handle, status)
+            if traps::socket_status(handle, status)
                 != core::mem::size_of::<runtime::UserSocketStatus>() as u64
             {
                 return false;
@@ -487,7 +488,7 @@ fn prove_passive_tcp_accept(console: u64, status: &mut runtime::UserSocketStatus
                 PHASE_RECEIVE => {
                     let file_buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };
                     let input = &mut file_buffer[..runtime::SOCKET_BUFFER_CAPACITY as usize];
-                    let result = runtime::socket_receive(handle, input);
+                    let result = traps::socket_receive(handle, input);
                     if result == runtime::ERROR_WOULD_BLOCK {
                         if status.state == runtime::SOCKET_STATE_READ_CLOSED {
                             if runtime::socket_shutdown(handle, runtime::SOCKET_SHUTDOWN_WRITE) != 0
@@ -571,7 +572,7 @@ fn prove_passive_tcp_accept(console: u64, status: &mut runtime::UserSocketStatus
                 break;
             }
         }
-        let waited = runtime::socket_wait(wait_target, wait_mask, 2);
+        let waited = traps::socket_wait(wait_target, wait_mask, 2);
         if handle_error(waited) && waited != runtime::ERROR_TIMED_OUT {
             return false;
         }
@@ -593,20 +594,19 @@ fn prove_passive_tcp_accept(console: u64, status: &mut runtime::UserSocketStatus
         return false;
     }
     let message = b"passive TCP stream ready";
-    if runtime::console_write(console, message, runtime::CONSOLE_LINE_STATUS)
-        != message.len() as u64
+    if traps::console_write(console, message, runtime::CONSOLE_LINE_STATUS) != message.len() as u64
     {
         return false;
     }
     let readiness = b"socket readiness wait ready";
-    if runtime::console_write(console, readiness, runtime::CONSOLE_LINE_STATUS)
+    if traps::console_write(console, readiness, runtime::CONSOLE_LINE_STATUS)
         != readiness.len() as u64
     {
         return false;
     }
     if completed >= MAX_CLIENTS {
         let message = b"concurrent passive TCP streams ready";
-        return runtime::console_write(console, message, runtime::CONSOLE_LINE_STATUS)
+        return traps::console_write(console, message, runtime::CONSOLE_LINE_STATUS)
             == message.len() as u64;
     }
     true
@@ -621,8 +621,8 @@ fn prove_async_tcp(
     let tcp = runtime::socket_open(runtime::SOCKET_PROTOCOL_TCP_STREAM);
     let target = config.map_or(0x0a00_0202, |config| config.gateway);
     if handle_error(tcp)
-        || runtime::socket_connect(tcp, target, 18080) != 0
-        || runtime::socket_status(tcp, status)
+        || traps::socket_connect(tcp, target, 18080) != 0
+        || traps::socket_status(tcp, status)
             != core::mem::size_of::<runtime::UserSocketStatus>() as u64
         || !matches!(
             status.state,
@@ -642,7 +642,7 @@ fn prove_async_tcp(
     let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };
     let mut completed = false;
     for _ in 0..160 {
-        let result = runtime::socket_receive(tcp, buffer);
+        let result = traps::socket_receive(tcp, buffer);
         if result != runtime::ERROR_WOULD_BLOCK {
             if handle_error(result)
                 || result as usize > buffer.len()
@@ -654,7 +654,7 @@ fn prove_async_tcp(
             completed = true;
             break;
         }
-        if runtime::socket_status(tcp, status)
+        if traps::socket_status(tcp, status)
             != core::mem::size_of::<runtime::UserSocketStatus>() as u64
         {
             return false;
@@ -671,7 +671,7 @@ fn prove_async_tcp(
     }
     if completed {
         let message = b"asynchronous TCP socket ready";
-        if runtime::console_write(console, message, runtime::CONSOLE_LINE_STATUS)
+        if traps::console_write(console, message, runtime::CONSOLE_LINE_STATUS)
             != message.len() as u64
         {
             return false;
@@ -680,14 +680,14 @@ fn prove_async_tcp(
 
     let refused = runtime::socket_open(runtime::SOCKET_PROTOCOL_TCP_STREAM);
     if handle_error(refused)
-        || runtime::socket_connect(refused, config.gateway, 1) != 0
+        || traps::socket_connect(refused, config.gateway, 1) != 0
         || runtime::socket_send(refused, b"refused") != 7
     {
         return false;
     }
     let mut failed = false;
     for _ in 0..100 {
-        if runtime::socket_status(refused, status)
+        if traps::socket_status(refused, status)
             != core::mem::size_of::<runtime::UserSocketStatus>() as u64
         {
             return false;
@@ -708,11 +708,11 @@ fn prove_async_tcp(
     canceled_target[3] = 253;
     let canceled = runtime::socket_open(runtime::SOCKET_PROTOCOL_TCP_STREAM);
     if handle_error(canceled)
-        || runtime::socket_connect(canceled, u32::from_be_bytes(canceled_target), 9) != 0
+        || traps::socket_connect(canceled, u32::from_be_bytes(canceled_target), 9) != 0
         || runtime::socket_send(canceled, b"cancel") != 6
         || runtime::socket_shutdown(canceled, runtime::SOCKET_SHUTDOWN_WRITE) != 0
         || runtime::sleep(1) != 0
-        || runtime::socket_status(canceled, status)
+        || traps::socket_status(canceled, status)
             != core::mem::size_of::<runtime::UserSocketStatus>() as u64
         || status.state != runtime::SOCKET_STATE_WRITE_CLOSED
         || status.queued_send != 0
@@ -730,14 +730,14 @@ fn prove_socket_timeout_and_cancellation(
 ) -> bool {
     let timeout = runtime::socket_open(runtime::SOCKET_PROTOCOL_UDP);
     if handle_error(timeout)
-        || runtime::socket_connect(timeout, config.gateway, 1) != 0
+        || traps::socket_connect(timeout, config.gateway, 1) != 0
         || runtime::socket_send(timeout, b"timeout") != 7
     {
         return false;
     }
     let mut timed_out = false;
     for _ in 0..160 {
-        if runtime::socket_status(timeout, status)
+        if traps::socket_status(timeout, status)
             != core::mem::size_of::<runtime::UserSocketStatus>() as u64
         {
             return false;
@@ -758,11 +758,11 @@ fn prove_socket_timeout_and_cancellation(
     canceled_target[3] = 254;
     let canceled = runtime::socket_open(runtime::SOCKET_PROTOCOL_UDP);
     if handle_error(canceled)
-        || runtime::socket_connect(canceled, u32::from_be_bytes(canceled_target), 9) != 0
+        || traps::socket_connect(canceled, u32::from_be_bytes(canceled_target), 9) != 0
         || runtime::socket_send(canceled, b"cancel") != 6
         || runtime::socket_shutdown(canceled, runtime::SOCKET_SHUTDOWN_WRITE) != 0
         || runtime::sleep(1) != 0
-        || runtime::socket_status(canceled, status)
+        || traps::socket_status(canceled, status)
             != core::mem::size_of::<runtime::UserSocketStatus>() as u64
         || status.state != runtime::SOCKET_STATE_WRITE_CLOSED
         || status.queued_send != 0
@@ -775,7 +775,7 @@ fn prove_socket_timeout_and_cancellation(
 
 #[cfg(feature = "validation-boot")]
 fn prove_storage_status(console: u64) -> Option<StorageMode> {
-    if runtime::open_file_with_rights(
+    if traps::open_file_with_rights(
         b"/STORAGE.STATUS",
         runtime::FILE_RIGHT_READ | runtime::FILE_RIGHT_WRITE,
     ) != runtime::ERROR_INVALID_ARGUMENT
@@ -787,7 +787,7 @@ fn prove_storage_status(console: u64) -> Option<StorageMode> {
         return None;
     }
     let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };
-    let read = runtime::read_handle(handle, buffer) as usize;
+    let read = traps::read_handle(handle, buffer) as usize;
     if read > buffer.len() || runtime::close_handle(handle) != 0 {
         return None;
     }
@@ -799,8 +799,7 @@ fn prove_storage_status(console: u64) -> Option<StorageMode> {
         StorageMode::Unavailable => b"storage failure visible",
         StorageMode::Quarantined => b"storage write quarantine visible",
     };
-    if runtime::console_write(console, message, runtime::CONSOLE_LINE_STATUS)
-        != message.len() as u64
+    if traps::console_write(console, message, runtime::CONSOLE_LINE_STATUS) != message.len() as u64
     {
         return None;
     }
@@ -809,7 +808,7 @@ fn prove_storage_status(console: u64) -> Option<StorageMode> {
         return None;
     }
     let message = b"RAMFS temp visible";
-    (runtime::console_write(console, message, runtime::CONSOLE_LINE_STATUS) == message.len() as u64)
+    (traps::console_write(console, message, runtime::CONSOLE_LINE_STATUS) == message.len() as u64)
         .then_some(storage_mode)
 }
 
@@ -825,7 +824,7 @@ fn prove_session_file_readable() -> bool {
     // SAFETY: this single-threaded startup probe exclusively borrows its
     // process-local scratch buffer until the synchronous read completes.
     let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };
-    let read = runtime::read_handle(temp, buffer) as usize;
+    let read = traps::read_handle(temp, buffer) as usize;
     let preserved = read <= buffer.len() && &buffer[..read] == b"session-only RAM data";
     let closed = runtime::close_handle(temp) == 0;
     preserved && closed
@@ -834,7 +833,7 @@ fn prove_session_file_readable() -> bool {
 #[cfg(feature = "validation-boot")]
 fn prove_network(console: u64) -> bool {
     let config = unsafe { &mut *addr_of_mut!(DATA.network_config) };
-    let configured = runtime::network_config(config);
+    let configured = traps::network_config(config);
     if configured == runtime::ERROR_UNAVAILABLE {
         return true;
     }
@@ -862,7 +861,7 @@ fn prove_network(console: u64) -> bool {
         return true;
     };
     let dns_message = b"network DNS resolved";
-    if runtime::console_write(console, dns_message, runtime::CONSOLE_LINE_STATUS)
+    if traps::console_write(console, dns_message, runtime::CONSOLE_LINE_STATUS)
         != dns_message.len() as u64
     {
         return false;
@@ -878,7 +877,7 @@ fn prove_network(console: u64) -> bool {
         return true;
     }
     let http_message = b"network HTTP complete";
-    if runtime::console_write(console, http_message, runtime::CONSOLE_LINE_STATUS)
+    if traps::console_write(console, http_message, runtime::CONSOLE_LINE_STATUS)
         != http_message.len() as u64
     {
         return false;
@@ -888,13 +887,13 @@ fn prove_network(console: u64) -> bool {
         return false;
     }
     let timeout_message = b"network timeout handled";
-    if runtime::console_write(console, timeout_message, runtime::CONSOLE_LINE_STATUS)
+    if traps::console_write(console, timeout_message, runtime::CONSOLE_LINE_STATUS)
         != timeout_message.len() as u64
     {
         return false;
     }
     let diagnostics = b"network diagnostics ready";
-    runtime::console_write(console, diagnostics, runtime::CONSOLE_LINE_STATUS)
+    traps::console_write(console, diagnostics, runtime::CONSOLE_LINE_STATUS)
         == diagnostics.len() as u64
 }
 
@@ -945,7 +944,7 @@ fn execute(console: u64, supervisor: u64) {
         for (target, source) in prompt[3..].iter_mut().zip(line.iter().take(copy)) {
             *target = *source;
         }
-        let _ = runtime::console_write(console, &prompt[..3 + copy], runtime::CONSOLE_LINE_PROMPT);
+        let _ = traps::console_write(console, &prompt[..3 + copy], runtime::CONSOLE_LINE_PROMPT);
     }
     let parsed = match parser::ParsedLine::new(line) {
         Ok(parsed) => parsed,
@@ -956,7 +955,7 @@ fn execute(console: u64, supervisor: u64) {
                 }
                 _ => b"command exceeds parser limits",
             };
-            let _ = runtime::console_write(console, message, runtime::CONSOLE_LINE_ERROR);
+            let _ = traps::console_write(console, message, runtime::CONSOLE_LINE_ERROR);
             editor.clear_line();
             return;
         }
@@ -966,7 +965,7 @@ fn execute(console: u64, supervisor: u64) {
         Command::Exit(code) => runtime::exit(code),
         Command::Help => {
             for line in HELP {
-                if runtime::console_write(console, line, runtime::CONSOLE_LINE_OUTPUT)
+                if traps::console_write(console, line, runtime::CONSOLE_LINE_OUTPUT)
                     != line.len() as u64
                 {
                     break;
@@ -974,7 +973,7 @@ fn execute(console: u64, supervisor: u64) {
             }
         }
         Command::Uname => {
-            let _ = runtime::console_write(console, UNAME, runtime::CONSOLE_LINE_OUTPUT);
+            let _ = traps::console_write(console, UNAME, runtime::CONSOLE_LINE_OUTPUT);
         }
         Command::Net => network_status(console),
         Command::Mem => print_file(console, b"/MEMORY.STATUS"),
@@ -982,7 +981,7 @@ fn execute(console: u64, supervisor: u64) {
             let _ = runtime::console_clear(console);
         }
         Command::Echo(text) => {
-            let _ = runtime::console_write(console, text, runtime::CONSOLE_LINE_OUTPUT);
+            let _ = traps::console_write(console, text, runtime::CONSOLE_LINE_OUTPUT);
         }
         Command::Pwd => print_working_directory(console),
         Command::Cd(path) => change_directory(console, path),
@@ -1011,7 +1010,7 @@ fn execute(console: u64, supervisor: u64) {
             } else {
                 runtime::CONSOLE_LINE_ERROR
             };
-            let _ = runtime::console_write(console, message, kind);
+            let _ = traps::console_write(console, message, kind);
         }
         Command::Touch(path) => touch_file(console, path),
         Command::Write { path, text, append } => {
@@ -1021,7 +1020,7 @@ fn execute(console: u64, supervisor: u64) {
                 } else {
                     b"usage: write /USER/FILE TEXT"
                 };
-                let _ = runtime::console_write(console, usage, runtime::CONSOLE_LINE_ERROR);
+                let _ = traps::console_write(console, usage, runtime::CONSOLE_LINE_ERROR);
             } else {
                 change_file(console, path, text, !append);
             }
@@ -1048,7 +1047,7 @@ fn execute(console: u64, supervisor: u64) {
         Command::Kill(id) => control_job(console, id, false),
         Command::Wait(id) => control_job(console, id, true),
         Command::Unknown => {
-            let _ = runtime::console_write(console, UNKNOWN, runtime::CONSOLE_LINE_ERROR);
+            let _ = traps::console_write(console, UNKNOWN, runtime::CONSOLE_LINE_ERROR);
         }
     }
     editor.clear_line();
@@ -1056,13 +1055,13 @@ fn execute(console: u64, supervisor: u64) {
 
 fn network_status(console: u64) {
     let config = unsafe { &mut *addr_of_mut!(DATA.network_config) };
-    let result = runtime::network_config(config);
+    let result = traps::network_config(config);
     let message: &[u8] = if result == core::mem::size_of::<runtime::UserNetworkConfig>() as u64 {
         b"network online - DHCP configuration available"
     } else {
         b"network unavailable"
     };
-    let _ = runtime::console_write(console, message, runtime::CONSOLE_LINE_OUTPUT);
+    let _ = traps::console_write(console, message, runtime::CONSOLE_LINE_OUTPUT);
 }
 
 #[cfg(feature = "validation-boot")]
@@ -1082,18 +1081,18 @@ fn prove_process_control(supervisor: u64) -> bool {
         runtime::PROCESS_MODE_HOLD,
     );
     if handle_error(handle)
-        || runtime::process_status(handle ^ 1, status) != runtime::ERROR_INVALID_ARGUMENT
-        || runtime::process_status(handle, status) != process_status_size()
+        || traps::process_status(handle ^ 1, status) != runtime::ERROR_INVALID_ARGUMENT
+        || traps::process_status(handle, status) != process_status_size()
         || status.state == runtime::PROCESS_EXITED
         || status.state == runtime::PROCESS_FAULTED
         || status.state == runtime::PROCESS_KILLED
         || runtime::process_reap(handle, status) != runtime::ERROR_UNAVAILABLE
         || runtime::process_kill(handle) != 0
-        || runtime::process_status(handle, status) != process_status_size()
+        || traps::process_status(handle, status) != process_status_size()
         || status.state != runtime::PROCESS_KILLED
         || status.exit_code != 137
         || runtime::process_reap(handle, status) != process_status_size()
-        || runtime::process_status(handle, status) != runtime::ERROR_INVALID_ARGUMENT
+        || traps::process_status(handle, status) != runtime::ERROR_INVALID_ARGUMENT
     {
         return false;
     }
@@ -1104,7 +1103,7 @@ fn launch_job(console: u64, supervisor: u64, mode: u64, native: Option<(&[u8], &
     let jobs = unsafe { read_volatile(addr_of!(DATA.jobs)) };
     let slot = jobs.iter().position(|job| job.id == 0);
     let Some(slot) = slot else {
-        let _ = runtime::console_write(console, b"job table full", runtime::CONSOLE_LINE_ERROR);
+        let _ = traps::console_write(console, b"job table full", runtime::CONSOLE_LINE_ERROR);
         return;
     };
     let handle = if let Some((program, argument)) = native {
@@ -1115,7 +1114,7 @@ fn launch_job(console: u64, supervisor: u64, mode: u64, native: Option<(&[u8], &
             } else {
                 b"program unavailable"
             };
-            let _ = runtime::console_write(console, message, runtime::CONSOLE_LINE_ERROR);
+            let _ = traps::console_write(console, message, runtime::CONSOLE_LINE_ERROR);
             return;
         }
         let result = runtime::native_spawn(supervisor, executable, argument);
@@ -1125,7 +1124,7 @@ fn launch_job(console: u64, supervisor: u64, mode: u64, native: Option<(&[u8], &
         runtime::process_launch(supervisor, runtime::PROCESS_IMAGE_INIT, mode)
     };
     if handle_error(handle) {
-        let _ = runtime::console_write(
+        let _ = traps::console_write(
             console,
             b"process launch failed",
             runtime::CONSOLE_LINE_ERROR,
@@ -1142,7 +1141,7 @@ fn launch_job(console: u64, supervisor: u64, mode: u64, native: Option<(&[u8], &
     let mut len = 0usize;
     append(&mut output, &mut len, b"job ");
     append_u64(&mut output, &mut len, id);
-    if runtime::process_status(handle, status) == process_status_size() {
+    if traps::process_status(handle, status) == process_status_size() {
         append(&mut output, &mut len, b" started task=");
         append_u64(&mut output, &mut len, status.task_id);
         append(&mut output, &mut len, b" pid=");
@@ -1150,7 +1149,7 @@ fn launch_job(console: u64, supervisor: u64, mode: u64, native: Option<(&[u8], &
     } else {
         append(&mut output, &mut len, b" started");
     }
-    let _ = runtime::console_write(console, &output[..len], runtime::CONSOLE_LINE_STATUS);
+    let _ = traps::console_write(console, &output[..len], runtime::CONSOLE_LINE_STATUS);
 }
 
 fn list_jobs(console: u64) {
@@ -1159,7 +1158,7 @@ fn list_jobs(console: u64) {
     for job in jobs.iter().filter(|job| job.id != 0) {
         any = true;
         let status = unsafe { &mut *addr_of_mut!(DATA.process_status) };
-        let result = runtime::process_status(job.handle, status);
+        let result = traps::process_status(job.handle, status);
         let mut output = [0u8; LINE_CAPACITY];
         let mut len = 0usize;
         append(&mut output, &mut len, b"job ");
@@ -1175,22 +1174,22 @@ fn list_jobs(console: u64) {
         } else {
             append(&mut output, &mut len, b" unavailable");
         }
-        let _ = runtime::console_write(console, &output[..len], runtime::CONSOLE_LINE_OUTPUT);
+        let _ = traps::console_write(console, &output[..len], runtime::CONSOLE_LINE_OUTPUT);
     }
     if !any {
-        let _ = runtime::console_write(console, b"no jobs", runtime::CONSOLE_LINE_OUTPUT);
+        let _ = traps::console_write(console, b"no jobs", runtime::CONSOLE_LINE_OUTPUT);
     }
 }
 
 fn control_job(console: u64, argument: &[u8], reap: bool) {
     let Some(id) = parse_u64(argument) else {
-        let _ = runtime::console_write(console, b"job id required", runtime::CONSOLE_LINE_ERROR);
+        let _ = traps::console_write(console, b"job id required", runtime::CONSOLE_LINE_ERROR);
         return;
     };
     let jobs = unsafe { read_volatile(addr_of!(DATA.jobs)) };
     let slot = jobs.iter().position(|job| job.id == id);
     let Some(slot) = slot else {
-        let _ = runtime::console_write(console, b"job not found", runtime::CONSOLE_LINE_ERROR);
+        let _ = traps::console_write(console, b"job not found", runtime::CONSOLE_LINE_ERROR);
         return;
     };
     let handle = unsafe { DATA.jobs[slot].handle };
@@ -1210,7 +1209,7 @@ fn control_job(console: u64, argument: &[u8], reap: bool) {
         append(&mut output, &mut len, b" ");
         append(&mut output, &mut len, process_state(status.state));
         append_exit_status(&mut output, &mut len, status);
-        let _ = runtime::console_write(console, &output[..len], runtime::CONSOLE_LINE_STATUS);
+        let _ = traps::console_write(console, &output[..len], runtime::CONSOLE_LINE_STATUS);
     } else if !reap && result == 0 {
         write_job_result(console, b"killed job ", id, runtime::CONSOLE_LINE_STATUS);
     } else if result == runtime::ERROR_UNAVAILABLE {
@@ -1219,9 +1218,9 @@ fn control_job(console: u64, argument: &[u8], reap: bool) {
         } else {
             b"job already finished"
         };
-        let _ = runtime::console_write(console, text, runtime::CONSOLE_LINE_ERROR);
+        let _ = traps::console_write(console, text, runtime::CONSOLE_LINE_ERROR);
     } else {
-        let _ = runtime::console_write(console, b"job control failed", runtime::CONSOLE_LINE_ERROR);
+        let _ = traps::console_write(console, b"job control failed", runtime::CONSOLE_LINE_ERROR);
     }
 }
 
@@ -1230,7 +1229,7 @@ fn write_job_result(console: u64, prefix: &[u8], id: u64, kind: u64) {
     let mut len = 0usize;
     append(&mut output, &mut len, prefix);
     append_u64(&mut output, &mut len, id);
-    let _ = runtime::console_write(console, &output[..len], kind);
+    let _ = traps::console_write(console, &output[..len], kind);
 }
 
 // Exit codes are meaningful only after termination; live jobs retain their
@@ -1354,7 +1353,7 @@ fn prove_file_mutation(console: u64) -> bool {
     };
     verified
         && closed
-        && runtime::console_write(console, message, runtime::CONSOLE_LINE_STATUS)
+        && traps::console_write(console, message, runtime::CONSOLE_LINE_STATUS)
             == message.len() as u64
 }
 
@@ -1403,7 +1402,7 @@ fn prove_storage_denial(console: u64, require_empty: bool) -> bool {
         && (!require_empty
             || file_quota_probe::open_file(MUTATION_PROOF_PATH) == runtime::ERROR_UNAVAILABLE)
         && prove_session_file_readable()
-        && runtime::console_write(console, message, runtime::CONSOLE_LINE_STATUS)
+        && traps::console_write(console, message, runtime::CONSOLE_LINE_STATUS)
             == message.len() as u64
 }
 
@@ -1433,7 +1432,7 @@ fn prove_read_only_storage(console: u64) -> bool {
     let message = b"durable file restored read-only";
     writable == runtime::ERROR_UNAVAILABLE
         && manageable == runtime::ERROR_UNAVAILABLE
-        && runtime::console_write(console, message, runtime::CONSOLE_LINE_STATUS)
+        && traps::console_write(console, message, runtime::CONSOLE_LINE_STATUS)
             == message.len() as u64
 }
 
@@ -1469,13 +1468,13 @@ fn stat_path(console: u64, path: &[u8]) {
         runtime::open_file(path)
     };
     if handle_error(handle) {
-        let _ = runtime::console_write(console, FILE_ERROR, runtime::CONSOLE_LINE_ERROR);
+        let _ = traps::console_write(console, FILE_ERROR, runtime::CONSOLE_LINE_ERROR);
         return;
     }
     let stat = unsafe { &mut *addr_of_mut!(DATA.file_stat) };
-    if runtime::stat_handle(handle, stat) != core::mem::size_of::<runtime::UserFileStat>() as u64 {
+    if traps::stat_handle(handle, stat) != core::mem::size_of::<runtime::UserFileStat>() as u64 {
         let _ = runtime::close_handle(handle);
-        let _ = runtime::console_write(console, FILE_ERROR, runtime::CONSOLE_LINE_ERROR);
+        let _ = traps::console_write(console, FILE_ERROR, runtime::CONSOLE_LINE_ERROR);
         return;
     }
     let mut output = [0u8; LINE_CAPACITY];
@@ -1494,23 +1493,23 @@ fn stat_path(console: u64, path: &[u8]) {
     append(&mut output, &mut len, b" B");
     let closed = runtime::close_handle(handle) == 0;
     if closed {
-        let _ = runtime::console_write(console, &output[..len], runtime::CONSOLE_LINE_OUTPUT);
+        let _ = traps::console_write(console, &output[..len], runtime::CONSOLE_LINE_OUTPUT);
     } else {
-        let _ = runtime::console_write(console, FILE_ERROR, runtime::CONSOLE_LINE_ERROR);
+        let _ = traps::console_write(console, FILE_ERROR, runtime::CONSOLE_LINE_ERROR);
     }
 }
 
 fn mutate_namespace(console: u64, path: &[u8], create: bool) {
     let Some((parent_path, name)) = split_parent(path) else {
-        let _ = runtime::console_write(console, MUTATION_ERROR, runtime::CONSOLE_LINE_ERROR);
+        let _ = traps::console_write(console, MUTATION_ERROR, runtime::CONSOLE_LINE_ERROR);
         return;
     };
-    let parent = runtime::open_file_with_rights(
+    let parent = traps::open_file_with_rights(
         parent_path,
         runtime::FILE_RIGHT_READ | runtime::FILE_RIGHT_MANAGE,
     );
     if handle_error(parent) {
-        let _ = runtime::console_write(console, MUTATION_ERROR, runtime::CONSOLE_LINE_ERROR);
+        let _ = traps::console_write(console, MUTATION_ERROR, runtime::CONSOLE_LINE_ERROR);
         return;
     }
     let result = if create {
@@ -1525,9 +1524,9 @@ fn mutate_namespace(console: u64, path: &[u8], create: bool) {
         } else {
             b"path removed"
         };
-        let _ = runtime::console_write(console, status, runtime::CONSOLE_LINE_STATUS);
+        let _ = traps::console_write(console, status, runtime::CONSOLE_LINE_STATUS);
     } else {
-        let _ = runtime::console_write(console, MUTATION_ERROR, runtime::CONSOLE_LINE_ERROR);
+        let _ = traps::console_write(console, MUTATION_ERROR, runtime::CONSOLE_LINE_ERROR);
     }
 }
 
@@ -1551,12 +1550,12 @@ fn touch_file(console: u64, path: &[u8]) {
     let handle = if path.is_empty() {
         runtime::ERROR_INVALID_ARGUMENT
     } else {
-        runtime::open_file_with_rights(path, runtime::FILE_RIGHT_READ | runtime::FILE_RIGHT_WRITE)
+        traps::open_file_with_rights(path, runtime::FILE_RIGHT_READ | runtime::FILE_RIGHT_WRITE)
     };
     if handle_error(handle) || runtime::close_handle(handle) != 0 {
-        let _ = runtime::console_write(console, MUTATION_ERROR, runtime::CONSOLE_LINE_ERROR);
+        let _ = traps::console_write(console, MUTATION_ERROR, runtime::CONSOLE_LINE_ERROR);
     } else {
-        let _ = runtime::console_write(console, b"file touched", runtime::CONSOLE_LINE_STATUS);
+        let _ = traps::console_write(console, b"file touched", runtime::CONSOLE_LINE_STATUS);
     }
 }
 
@@ -1564,10 +1563,10 @@ fn change_file(console: u64, path: &[u8], text: &[u8], truncate: bool) {
     let handle = if path.is_empty() {
         runtime::ERROR_INVALID_ARGUMENT
     } else {
-        runtime::open_file_with_rights(path, runtime::FILE_RIGHT_READ | runtime::FILE_RIGHT_WRITE)
+        traps::open_file_with_rights(path, runtime::FILE_RIGHT_READ | runtime::FILE_RIGHT_WRITE)
     };
     if handle_error(handle) {
-        let _ = runtime::console_write(console, MUTATION_ERROR, runtime::CONSOLE_LINE_ERROR);
+        let _ = traps::console_write(console, MUTATION_ERROR, runtime::CONSOLE_LINE_ERROR);
         return;
     }
     let prepared = if truncate {
@@ -1575,7 +1574,7 @@ fn change_file(console: u64, path: &[u8], text: &[u8], truncate: bool) {
     } else {
         advance_to_end(handle)
     };
-    let written = prepared && runtime::write_handle(handle, text) == text.len() as u64;
+    let written = prepared && traps::write_handle(handle, text) == text.len() as u64;
     let closed = runtime::close_handle(handle) == 0;
     if written && closed {
         let status = if truncate {
@@ -1583,16 +1582,16 @@ fn change_file(console: u64, path: &[u8], text: &[u8], truncate: bool) {
         } else {
             b"file appended" as &[u8]
         };
-        let _ = runtime::console_write(console, status, runtime::CONSOLE_LINE_STATUS);
+        let _ = traps::console_write(console, status, runtime::CONSOLE_LINE_STATUS);
     } else {
-        let _ = runtime::console_write(console, FILE_ERROR, runtime::CONSOLE_LINE_ERROR);
+        let _ = traps::console_write(console, FILE_ERROR, runtime::CONSOLE_LINE_ERROR);
     }
 }
 
 fn advance_to_end(handle: u64) -> bool {
     loop {
         let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };
-        let count = runtime::read_handle(handle, buffer);
+        let count = traps::read_handle(handle, buffer);
         if handle_error(count) {
             return false;
         }
@@ -1604,12 +1603,12 @@ fn advance_to_end(handle: u64) -> bool {
 
 fn list_directory(console: u64, path: &[u8]) {
     if path.is_empty() {
-        let _ = runtime::console_write(console, DIRECTORY_ERROR, runtime::CONSOLE_LINE_ERROR);
+        let _ = traps::console_write(console, DIRECTORY_ERROR, runtime::CONSOLE_LINE_ERROR);
         return;
     }
     let handle = runtime::open_file(path);
     if handle_error(handle) {
-        let _ = runtime::console_write(console, DIRECTORY_ERROR, runtime::CONSOLE_LINE_ERROR);
+        let _ = traps::console_write(console, DIRECTORY_ERROR, runtime::CONSOLE_LINE_ERROR);
         return;
     }
     let mut cursor = 0u64;
@@ -1623,7 +1622,7 @@ fn list_directory(console: u64, path: &[u8]) {
             || entry.name_length == 0
             || entry.name_length as usize > runtime::DIRECTORY_NAME_MAX
         {
-            let _ = runtime::console_write(console, DIRECTORY_ERROR, runtime::CONSOLE_LINE_ERROR);
+            let _ = traps::console_write(console, DIRECTORY_ERROR, runtime::CONSOLE_LINE_ERROR);
             break;
         }
         let mut output = [0u8; LINE_CAPACITY];
@@ -1640,7 +1639,7 @@ fn list_directory(console: u64, path: &[u8]) {
             append_u64(&mut output, &mut len, entry.size);
             append(&mut output, &mut len, b" B");
         }
-        let _ = runtime::console_write(console, &output[..len], runtime::CONSOLE_LINE_OUTPUT);
+        let _ = traps::console_write(console, &output[..len], runtime::CONSOLE_LINE_OUTPUT);
         cursor = cursor.saturating_add(1);
     }
     let _ = runtime::close_handle(handle);
@@ -1648,26 +1647,26 @@ fn list_directory(console: u64, path: &[u8]) {
 
 fn print_file(console: u64, path: &[u8]) {
     if path.is_empty() {
-        let _ = runtime::console_write(console, FILE_ERROR, runtime::CONSOLE_LINE_ERROR);
+        let _ = traps::console_write(console, FILE_ERROR, runtime::CONSOLE_LINE_ERROR);
         return;
     }
     let handle = runtime::open_file(path);
     if handle_error(handle) {
-        let _ = runtime::console_write(console, FILE_ERROR, runtime::CONSOLE_LINE_ERROR);
+        let _ = traps::console_write(console, FILE_ERROR, runtime::CONSOLE_LINE_ERROR);
         return;
     }
     let mut output = [0u8; LINE_CAPACITY];
     let mut output_len = 0usize;
     loop {
         let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };
-        let count = runtime::read_handle(handle, buffer);
+        let count = traps::read_handle(handle, buffer);
         if count == runtime::ERROR_INVALID_ARGUMENT || count == runtime::ERROR_UNAVAILABLE {
-            let _ = runtime::console_write(console, FILE_ERROR, runtime::CONSOLE_LINE_ERROR);
+            let _ = traps::console_write(console, FILE_ERROR, runtime::CONSOLE_LINE_ERROR);
             break;
         }
         if count == 0 {
             if output_len != 0 {
-                let _ = runtime::console_write(
+                let _ = traps::console_write(
                     console,
                     &output[..output_len],
                     runtime::CONSOLE_LINE_OUTPUT,
@@ -1678,7 +1677,7 @@ fn print_file(console: u64, path: &[u8]) {
         for byte in buffer.iter().take(count as usize) {
             if *byte == b'\n' || output_len == output.len() {
                 if output_len != 0 {
-                    let _ = runtime::console_write(
+                    let _ = traps::console_write(
                         console,
                         &output[..output_len],
                         runtime::CONSOLE_LINE_OUTPUT,
@@ -1703,7 +1702,7 @@ fn handle_error(value: u64) -> bool {
 fn change_directory(console: u64, path: &[u8]) {
     let handle = runtime::open_file(path);
     if handle_error(handle) {
-        let _ = runtime::console_write(console, DIRECTORY_ERROR, runtime::CONSOLE_LINE_ERROR);
+        let _ = traps::console_write(console, DIRECTORY_ERROR, runtime::CONSOLE_LINE_ERROR);
         return;
     }
     let changed = runtime::set_working_directory(handle) == 0;
@@ -1711,7 +1710,7 @@ fn change_directory(console: u64, path: &[u8]) {
     if changed && closed {
         print_working_directory(console);
     } else {
-        let _ = runtime::console_write(console, DIRECTORY_ERROR, runtime::CONSOLE_LINE_ERROR);
+        let _ = traps::console_write(console, DIRECTORY_ERROR, runtime::CONSOLE_LINE_ERROR);
     }
 }
 
@@ -1721,9 +1720,9 @@ fn print_working_directory(console: u64) {
     let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };
     let count = runtime::working_directory(&mut buffer[..runtime::PATH_MAX]);
     if count == 0 || count > runtime::PATH_MAX as u64 {
-        let _ = runtime::console_write(console, DIRECTORY_ERROR, runtime::CONSOLE_LINE_ERROR);
+        let _ = traps::console_write(console, DIRECTORY_ERROR, runtime::CONSOLE_LINE_ERROR);
     } else {
-        let _ = runtime::console_write(
+        let _ = traps::console_write(
             console,
             &buffer[..count as usize],
             runtime::CONSOLE_LINE_OUTPUT,

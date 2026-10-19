@@ -231,8 +231,6 @@ pub fn close_endpoint(handle: u64) -> u64 {
     unsafe { syscall(SYSCALL_CLOSE_ENDPOINT, [handle, 0, 0, 0, 0, 0]) }
 }
 
-// Share frequent trap wrappers to keep the native shell within its fixed RX budget.
-#[inline(never)]
 pub fn console_write(handle: u64, bytes: &[u8], kind: u64) -> u64 {
     unsafe {
         syscall(
@@ -293,7 +291,6 @@ pub fn system_info(info: &mut UserSystemInfo) -> u64 {
     }
 }
 
-#[inline(never)]
 pub fn network_config(config: &mut UserNetworkConfig) -> u64 {
     unsafe {
         syscall(
@@ -346,7 +343,6 @@ pub fn socket_open(protocol: u64) -> u64 {
     unsafe { syscall(SYSCALL_SOCKET_OPEN, [protocol, 0, 0, 0, 0, 0]) }
 }
 
-#[inline(never)]
 pub fn socket_connect(handle: u64, target: u32, port: u16) -> u64 {
     unsafe {
         syscall(
@@ -377,7 +373,6 @@ pub fn socket_send(handle: u64, bytes: &[u8]) -> u64 {
     }
 }
 
-#[inline(never)]
 pub fn socket_receive(handle: u64, output: &mut [u8]) -> u64 {
     unsafe {
         syscall(
@@ -394,7 +389,6 @@ pub fn socket_receive(handle: u64, output: &mut [u8]) -> u64 {
     }
 }
 
-#[inline(never)]
 pub fn socket_status(handle: u64, status: &mut UserSocketStatus) -> u64 {
     unsafe {
         syscall(
@@ -411,7 +405,6 @@ pub fn socket_status(handle: u64, status: &mut UserSocketStatus) -> u64 {
     }
 }
 
-#[inline(never)]
 pub fn socket_wait(handle: u64, readiness: u64, timeout_ticks: u64) -> u64 {
     unsafe {
         syscall(
@@ -470,7 +463,6 @@ pub fn open_file(path: &[u8]) -> u64 {
     }
 }
 
-#[inline(never)]
 pub fn open_file_with_rights(path: &[u8], rights: u64) -> u64 {
     unsafe {
         syscall(
@@ -482,7 +474,6 @@ pub fn open_file_with_rights(path: &[u8], rights: u64) -> u64 {
 
 /// Read the available prefix and advance only by the returned byte count.
 /// Empty output checks read authority, returns zero and leaves the cursor alone.
-#[inline(never)]
 pub fn read_handle(handle: u64, output: &mut [u8]) -> u64 {
     unsafe {
         syscall(
@@ -499,7 +490,6 @@ pub fn read_handle(handle: u64, output: &mut [u8]) -> u64 {
     }
 }
 
-#[inline(never)]
 pub fn stat_handle(handle: u64, stat: &mut UserFileStat) -> u64 {
     unsafe {
         syscall(
@@ -519,7 +509,6 @@ pub fn stat_handle(handle: u64, stat: &mut UserFileStat) -> u64 {
 /// Write the prefix admitted by the file quota. A positive count acknowledges
 /// that prefix's synchronous commit. Empty input checks write authority and
 /// returns zero without a storage operation; it is not a durability checkpoint.
-#[inline(never)]
 pub fn write_handle(handle: u64, input: &[u8]) -> u64 {
     unsafe {
         syscall(
@@ -555,7 +544,6 @@ pub fn process_launch(supervisor: u64, image: u64, mode: u64) -> u64 {
     unsafe { syscall(SYSCALL_PROCESS_LAUNCH, [supervisor, image, mode, 0, 0, 0]) }
 }
 
-#[inline(never)]
 pub fn process_status(handle: u64, status: &mut UserProcessStatus) -> u64 {
     unsafe {
         syscall(
