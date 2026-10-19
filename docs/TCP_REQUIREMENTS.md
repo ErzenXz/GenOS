@@ -129,7 +129,18 @@ handler in the otherwise owner-aware implementation makes seed `0x5413_0001`
 fail at `duplicate SYN extended lifetime`. That negative-control log is retained
 in `build/tcp-fairness-before-fix.log`, with its PCAP under
 `build/tcp-fairness-before-fix/`. The fixed scripts/log/captures are retained
-under `build/`. Full clean-commit validation is recorded after execution below.
+under `build/`.
+
+`cargo xtask test` passed on clean implementation commit `88001c7`
+(2026-10-19): 439 kernel host tests, 67 xtask tests, ABI/shell unit tests,
+storage and terminal phases, deterministic and production VirtIO networking,
+standalone SDK, allocation rollback, all six CPU protection probes, normal
+debug/release boots and recovery. Full output is retained in
+`build/tcp-fairness-full-test.log`; phase logs and clean-source manifests are
+under `build/validation-evidence/` and `build/normal-evidence/`.
+`cargo clippy -p kernel --lib -- -D warnings` also passed, with output in
+`build/tcp-fairness-clippy.log`. This evidence paragraph follows in a
+documentation-only commit; no live multi-process network test is claimed.
 
 Remaining N1.3/N1.4 criteria include live multi-process scheduling/coordinator
 mapping, owner-aware ingress work scheduling, active-client fairness during
