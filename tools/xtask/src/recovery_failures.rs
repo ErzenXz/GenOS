@@ -2,17 +2,23 @@
 use super::*;
 
 const NESTING_READY: &str = "EXCEPTION_NESTING_READY policy=halt terminal=double-fault ist_slots=5";
+const ENTRY_READY: &str = "EXCEPTION_ENTRY_READY vectors=256 fatal_ist=dedicated";
+
+// Fail the third guest flush (snapshot publication), after invalidation and
+// payload flushes. Retained beside the run manifest for deterministic replay.
+const FLUSH_FAILURE: &str = "[set-state]\nevent = \"flush_to_disk\"\nstate = \"1\"\nnew_state = \"2\"\n\n[set-state]\nevent = \"flush_to_disk\"\nstate = \"2\"\nnew_state = \"3\"\n\n[inject-error]\nevent = \"flush_to_disk\"\nstate = \"3\"\nerrno = \"5\"\nonce = \"on\"\nimmediately = \"off\"\n";
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Case {
     ShellFault,
     MissingDisk,
+    FailedFlush,
 }
 
 pub fn run() -> Result<(), String> {
     let commit = reference_vm::clean_source()?;
     // Always restore the ordinary image, including after a failed assertion.
-    let result = [Case::ShellFault, Case::MissingDisk]
+    let result = [Case::ShellFault, Case::MissingDisk, Case::FailedFlush]
         .into_iter()
         .try_for_each(|case| run_case(case, &commit));
     let restored = create_image_for(BuildMode::Normal);
@@ -129,9 +135,17 @@ struct Proof {
 
 impl Proof {
     fn new(case: Case, challenge: &str, entry: u64) -> Self {
-        let mut boot = vec!["BOOT_MODE normal".into(), NESTING_READY.into()];
+        let mut boot = vec![
+            "BOOT_MODE normal".into(),
+            NESTING_READY.into(),
+            ENTRY_READY.into(),
+        ];
         if case == Case::MissingDisk {
             boot.push("PCI_STORAGE_CONTROLLER_UNAVAILABLE".into());
+            boot.push("PERSISTENT_STORAGE_UNAVAILABLE".into());
+        }
+        if case == Case::FailedFlush {
+            boot.push("PERSISTENT_STORAGE_QUARANTINED outcome=unknown".into());
             boot.push("PERSISTENT_STORAGE_UNAVAILABLE".into());
         }
         boot.push("GENOS_READY".into());
@@ -176,7 +190,19 @@ impl Proof {
             );
             command("help", &["recovery: help status ls cat /PATH export /PATH"]);
         } else {
-            command("cat /STORAGE.STATUS", &["state=error"]);
+            command(
+                "cat /STORAGE.STATUS",
+                if case == Case::FailedFlush {
+                    &[
+                        "state=readonly",
+                        "commit=unknown",
+                        "view=last-acknowledged",
+                        "recovery=remount",
+                    ]
+                } else {
+                    &["state=error"]
+                },
+            );
             command(
                 "touch /USER/DENIED.TXT",
                 &["file change denied; use /USER/FILE"],
@@ -195,7 +221,7 @@ impl Proof {
 
     fn observe(&mut self, line: &str) -> Result<Option<&str>, String> {
         let frame = line.starts_with("EXCEPTION_FRAME");
-        if line != NESTING_READY
+        if ![NESTING_READY, ENTRY_READY].contains(&line)
             && line.contains("EXCEPTION")
             && (!frame || !self.valid_fault(line))
         {
@@ -318,9 +344,16 @@ fn run_case(case: Case, commit: &str) -> Result<(), String> {
             "{},file={IMAGE}",
             reference_vm::profile()?.get("boot_drive")
         ));
-    if case == Case::ShellFault {
+    if case != Case::MissingDisk {
         let data = Path::new("build/genos-data-session-failure-test.img");
         write_partitioned_image(data, false)?;
+        let backing = if case == Case::FailedFlush {
+            let config = evidence.join("blkdebug.conf");
+            fs::write(&config, FLUSH_FAILURE).map_err(|e| e.to_string())?;
+            format!("blkdebug:{}:{}", config.display(), data.display())
+        } else {
+            data.display().to_string()
+        };
         command
             .args([
                 "-device",
@@ -329,7 +362,7 @@ fn run_case(case: Case, commit: &str) -> Result<(), String> {
             ])
             .arg(format!(
                 "if=none,id=genos-data,format=raw,cache=writeback,file={}",
-                data.display()
+                backing
             ))
             .args(["-device", reference_vm::profile()?.get("storage_device")]);
     }
@@ -429,7 +462,7 @@ mod tests {
 
     #[test]
     fn every_failure_response_requires_exact_order_and_live_challenge() {
-        for case in [Case::ShellFault, Case::MissingDisk] {
+        for case in [Case::ShellFault, Case::MissingDisk, Case::FailedFlush] {
             let lines = valid(&Proof::new(case, "C4-fresh", 0x400000001000));
             let mut proof = Proof::new(case, "C4-fresh", 0x400000001000);
             for line in &lines {
