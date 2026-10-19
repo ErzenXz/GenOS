@@ -112,34 +112,34 @@ The checklist applies to the installed immutable boot-disk storage profile above
 The separate capability-explicit spawn item still owns coordinator integration;
 execution from mutable files is not required by this item.
 
-- [ ] **At least three independently built useful programs.** `tools/xtask/src/programs.rs::build`
+- [x] **At least three independently built useful programs.** `tools/xtask/src/programs.rs::build`
   exports HEAD, WC and HEX separately through `sdk::build_external_source`, each
   with its own local ABI/runtime, Cargo workspace, offline compilation and ELF.
   `programs::tests::utilities_process_empty_and_chunked_files` and
   `head_emits_lines_blanks_wrapped_records_and_unterminated_tail` check useful
   output, chunk boundaries, empty input and final unterminated lines.
-- [ ] **Launch those programs from storage.** `write_initrd` installs the three
+- [x] **Launch those programs from storage.** `write_initrd` installs the three
   APP envelopes; the UEFI bootloader reads the initrd from the boot disk.
   `normal_boot::COMMANDS` drives real shell HEAD/WC/HEX launches in normal debug
   and release images, requires exact output from `/USER/NATIVE.TXT`, and reaps
   each with status 0. It also checks relative input paths and multiline HEAD.
-- [ ] **Invalid ELF and ABI.** `stored_program::tests::envelope_and_whole_elf_admission`
+- [x] **Invalid ELF and ABI.** `stored_program::tests::envelope_and_whole_elf_admission`
   checks truncated/malformed envelopes, incompatible ABI/layout/features and
   malformed/W+X ELF. Complete-container tests reject malformed tails and ambiguous
   names. `stored_program_probe::run` rejects BADELF/BADABI before handle/frame
   publication; normal debug/release shell transcripts require the distinct
   unavailable/unsupported-ABI replies and continue with valid launches.
-- [ ] **Every construction failure for this adapter.** The matrix below maps
+- [x] **Every construction failure for this adapter.** The matrix below maps
   each fallible construction boundary to retained tests. Each utility traverses
   all ten physical allocation cutoffs and the late startup-copy, slot-full,
   incarnation-exhaustion and handle-publication failures in the real manager.
-- [ ] **Stale and wrong-rights handles.** `stored_program` host tests require both
+- [x] **Stale and wrong-rights handles.** `stored_program` host tests require both
   exact owner metadata and a correctly typed EXECUTE-right registry entry, reject
   closed/reused/foreign handles and nonwrapping generation exhaustion.
   `stored_program_probe::run` checks stale/foreign/wrong-kind handles, executable
   right 0, lifecycle right 0, close during pending launch, forged completions,
   replay and canceled/reused parents through the running manager.
-- [ ] **Cleanup of all intermediate resources, including exhaustion.** The real
+- [x] **Cleanup of all intermediate resources, including exhaustion.** The real
   probe checks no unpublished child or process handle survives failure, pending
   requests clear and the parent becomes ready, exact allocated frames return,
   and owner registry/metadata remain consistent. All allocation cutoffs also
@@ -174,7 +174,8 @@ The new failure markers are required independently for HEAD, WC and HEX by
 `cargo xtask test-memory`: `STORED_PROGRAM_FAILURES name=... startup=denied
 slots=denied incarnation=denied frames_unchanged=true`. Existing required
 `STORED_PROGRAM_ROLLBACK` and `STORED_PROGRAM_CLEANUP_READY` records remain.
-Checklist completion awaits the clean committed-source run recorded below.
+All six criteria have retained local evidence from the clean committed-source
+[close-out run](#october-19-c1-close-out). No criterion in this item remains open.
 
 ## Retained local verification
 
@@ -202,7 +203,10 @@ the retained manifests; the full gate is required before handing off this change
 execution evidence is claimed here.
 
 
-### October 19 local result
+### Earlier bounded-slice result
+
+This is the earlier branch record; its artifact paths identify that checkout.
+The fresh worktree evidence is recorded in the close-out section below.
 
 `cargo xtask test` passed on clean committed source
 `de8f837dfaf586a3e80a4f8c996a4e3f83927c2e` using the matching
@@ -224,3 +228,59 @@ Clippy for changed targets, dependency direction, documentation links and the
 reviewed lexical unsafe inventory also pass. This is local evidence; no remote
 check or broader C1 qualification is claimed. The later documentation-only
 follow-up records this tested implementation revision.
+
+## October 19 C1 close-out
+
+**Implemented, local evidence.** The complete `cargo xtask test` passed (exit 0)
+on clean committed source `d79a63fdfd4948e6774a96ec4abcfc272ffe204b` using the
+matching `genos-q35-tcg-v4` environment. This documentation-only close-out changes
+no executable source from that tested commit. All six checklist criteria above
+are complete for the immutable boot-disk application profile; no external
+hardware, reviewer or wall-clock dependency blocks this item.
+
+The run passed 644 host Rust tests, storage/serial and both network variants,
+standalone SDK execution, all thirty stored-utility physical construction
+cutoffs, the added direct completion-failure probes, 16 protection-harness tests
+and all 52 live CPU protection probes. Normal debug/release command campaigns,
+recovery-console operations, all three session-failure cases, ten session-recovery
+harness tests and both live recovery fixtures also passed, followed by seven
+scripting-harness tests and all ten normal/validation scripting cases. No tests,
+budgets or required markers were weakened or skipped.
+
+Retained local evidence:
+
+- Complete output: `build/c1-programs-qualification/full-test.log`, SHA-256
+  `fb793308f4611d1517d1b23ff6cc48762fa687432610b26c4abc91f3de19975b`.
+- Index: `build/c1-programs-qualification/evidence-index.json`, SHA-256
+  `b09bb35aae72d1149e5eb5aef2d1bd02b8b6fa06818ac4d0f15f272f219c9b40`.
+  All 94 manifests identify clean `d79a63f` and passed status (aggregate/profile
+  manifests are included, so this is not 94 independent cases). The 304 recorded
+  hashes of retained artifacts were checked against their files. The index also
+  records the three distinct utility ELF hashes. Build-image hashes remain
+  identity records where the harness removes temporary image copies.
+- Real construction/cleanup serial and manifest:
+  `build/validation-evidence/1792432493161102000/serial-memory/`.
+  It requires `STORED_PROGRAM_FAILURES` and ten-cutoff rollback records for each
+  of HEAD, WC and HEX, plus the unchanged cleanup record.
+- Actual normal command serial and manifests:
+  `build/normal-evidence/1792432967383523000/normal-debug/` and
+  `build/normal-evidence/1792433060475332000/release/`.
+  Both require the three programs' exact output, invalid ELF/ABI rejection,
+  successful exit/reap and final allocator recovery.
+
+Targeted development checks also passed: seven stored-program/ABI host tests,
+six utility host tests, `cargo xtask test-memory`, formatting, strict Clippy for
+xtask and the validation/memory-fault kernel binary, dependency directions and
+Markdown links. The repository-wide lexical unsafe inventory check reports
+source-context drift already present at the starting commit, plus changed probe
+context. No unsafe construct in the three changed Rust files differs from
+`1221cb7`; the stale inventory baseline was not rewritten as part of this item.
+
+The test seam is private: production completion always supplies the fixed startup
+stack address, and syscall input cannot choose the validation destination. The
+application ABI, APP format and normal launch behavior are unchanged. Revert the
+source and required-marker changes together to roll back the additional checks.
+Full explicit-spawn coordinator integration, mutable-file executable loading,
+signed packages, long-duration qualification and remote CI acceptance remain
+separate work; this checkbox does not close the containing C1 gate or promote
+the release level.
