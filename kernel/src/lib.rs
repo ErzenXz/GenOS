@@ -72,6 +72,8 @@ extern crate self as kernel;
 #[path = "network_transport_tests.rs"]
 mod network_transport;
 #[cfg(test)]
+mod scoped_state_tests;
+#[cfg(test)]
 use network_transport::{network_device, serial};
 
 #[cfg(test)]

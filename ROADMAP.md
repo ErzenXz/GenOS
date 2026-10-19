@@ -268,6 +268,13 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
   one scoped IRQ/coordinator adapter, including read observations. A real delayed
   keyboard delivery fixture exercises borrow retirement and caller IF preservation;
   wider global classification and ownership remain open.
+  Partial: memory and input now own their storage in `ScopedCell`, removing
+  both remaining subsystem `static mut STATE` declarations and unsafe pointer
+  publication. [The ownership map and unsafe checks](docs/UNSAFE_INVENTORY.md#mutable-kernel-globals-f42)
+  record remaining architecture/assembly globals and inventory `static mut`
+  declarations explicitly. Scoped allocator/input exhaustion, reentry and cleanup
+  tests cover the bounded migration; architecture backing, DMA and the complete
+  caller-invariant audit remain open.
   The [physical memory adapter](docs/MEMORY_ACCESS.md) now scopes bitmap,
   grant-ledger and allocation-fault state together, with one-time initialization,
   phase/reentry refusal and a real delayed-IRQ allocation fixture. Remaining

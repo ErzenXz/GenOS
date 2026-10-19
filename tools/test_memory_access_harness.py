@@ -68,7 +68,9 @@ class MemoryAccessHarnessTests(unittest.TestCase):
                 patch = patch_fixture(root, case)
                 updated = (root / 'kernel/src/memory.rs').read_text()
                 self.assertIn(before[:before.index('pub fn alloc_frame(')], updated)
-                self.assertIn('ACCESS.run(pointer, || ACCESS.with_current(operation))', updated)
+                self.assertIn('.try_with(operation)', updated)
+                self.assertIn('static STATE: ScopedCell<MemoryState>', updated)
+                self.assertNotIn('static mut STATE', updated)
                 self.assertIn('.allocate(owner, kind, || state.allocator.alloc_frame())?;', updated)
                 if case == 'irq-deferred':
                     grant = updated.index('let frame = grant.address();')

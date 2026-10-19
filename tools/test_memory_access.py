@@ -2,7 +2,7 @@
 """Exercise production memory phase/borrow refusal and allocation IRQ exclusion.
 
 Immutable fixtures change only call sites or insert a bounded allocation window.
-They preserve initialization, ContextSlot, admission, zeroing, scrubbing and IRQs.
+They preserve initialization, ScopedCell, admission, zeroing, scrubbing and IRQs.
 """
 from __future__ import annotations
 

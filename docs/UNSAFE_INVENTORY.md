@@ -1,7 +1,8 @@
 # Unsafe source inventory
 
 `tools/check_unsafe.py` inventories lexical Rust `unsafe` blocks, functions, impls,
-traits, extern blocks, attributes, and otherwise unclassified unsafe keywords.
+traits, extern blocks, attributes, otherwise unclassified unsafe keywords, and
+`static mut` declarations (including extern declarations and macro bodies).
 It also records `asm!`, `global_asm!`, `naked_asm!`, and standalone `.s`, `.S`, and
 `.asm` files. It uses only Python's standard library.
 
@@ -47,7 +48,10 @@ update because full-file context is deliberately retained by its digest.
 The scanner skips nested comments and ordinary, byte, C, and raw strings. Character
 literals, lifetimes, raw identifiers, and escaped delimiters have regression tests.
 Unterminated strings/comments and unbalanced inventoried constructs fail closed.
-All source `cfg` branches and Rust macro definitions are included. Rust macros are
+All source `cfg` branches and Rust macro definitions are included. `static_mut`
+sites cover the complete declaration through its terminating semicolon, including
+nested initializer groups. Missing termination or unbalanced groups fail closed.
+Lifetimes such as `&'static mut T` are not declarations. Rust macros are
 not expanded, so macro-generated unsafe operations and assembly emitted by build
 scripts cannot be inferred from this inventory. Assembly files are counted once
 per file, rather than pretending that an instruction count measures safety.
@@ -68,3 +72,57 @@ protected invariants, and it does not mark any site as reviewed. The F4 requirem
 to document those obligations and invariants for every unsafe boundary remains
 open until a human-readable safety review actually records them. Such a review
 must examine the complete source and callers, not just the nearby context excerpt.
+
+## Mutable kernel globals (F4.2)
+
+**Partial, local implementation:** physical-memory coordinator state and IRQ-shared
+PS/2 state now own their storage through `ScopedCell`; neither adapter publishes
+a raw pointer or uses `static mut`. The reused cell's private `UnsafeCell` and
+acquire/release flag establish exclusive Rust access; its higher-ranked callback
+prevents safe mutable-borrow escape. Neither adapter introduces an unsafe block
+or a new Send/Sync implementation. Both retain IRQ masking, execution-scope
+admission, fatal refusal markers, initialization policy and owned return values.
+See [memory](MEMORY_ACCESS.md), [input](INPUT_OWNERSHIP.md) and the
+[cell contract](COORDINATOR_ACCESS.md).
+
+The following source map assigns ownership roles to production kernel globals,
+including interior-mutable objects and aliases into `cpu::BSP`. It excludes test
+statics and immutable linker symbols. Grouped names mean all declarations in the
+named block; aliases are not additional objects. These are current access roles,
+not a completed caller-invariant or hardware concurrency review.
+
+| Object / source | Class and access boundary |
+| --- | --- |
+| `memory::STATE` | Coordinator-owned; owned cell, masked private callback; ordinary IRQ and emergency callers forbidden. |
+| `input_hw::STATE` | IRQ-shared; owned cell, masked private callback for coordinator and PS/2 handlers. |
+| `network::NETWORK`, `storage::STORAGE`, `runtime::VFS_ROLLBACK`, `entropy::ENTROPY` | Coordinator-owned; owned cells with non-waiting scoped access. |
+| `userspace` counters/flags from `PROBE_PASSED` through `PROCESS_HANDLE_GENERATIONS`; `stored_program::NEXT_GENERATION` | Coordinator-owned; atomic counters, diagnostic counters and generation sequences, including ordinary process-entry accounting; no mutable-reference API. |
+| `userspace::{PROGRAM_STORAGE,INIT_IMAGE,SHELL_IMAGE}` | Boot-only publication through `ImageSlot`, then immutable slices. |
+| `cpu::BSP.current_process`, `.paging` (aliases `CURRENT_PROCESS`, `CPU_PAGING`) | Coordinator-owned; scoped process publication and paging phase/root admission. Raw process/assembly caller obligations remain. |
+| `cpu::BSP.execution` (`arch::EXECUTION`) | IRQ-shared; atomic execution/IRQ scope admission, emergency callers forbidden. |
+| `cpu::BSP.interrupts` (clock, tick/IRQ counters, validation masked-time counters; aliases in `interrupts`/`arch`) | IRQ-shared; masked scoped clock plus atomics; no mutable counter references. |
+| `network_device::{VIRTIO_INTERRUPT_EPOCH,VIRTIO_INTERRUPT_PENDING}` | IRQ-shared; atomic readiness publication. |
+| `network_device` telemetry from `VIRTIO_RX_INTERRUPT_COMPLETIONS` through `VIRTIO_QUEUE_NOTIFICATIONS` | Coordinator-owned; atomic observations/accounting; IRQ handler publishes only epoch/pending. |
+| `network_device::VIRTIO_DMA` | Coordinator-owned CPU claim through `PermanentDma`, with concurrent device DMA. Scoped CPU access does not retire device ownership. |
+| `arch::{BOOT_CLAIM,STACK_GUARDS_READY,IDT,GDT}` | Boot-only mutation/publication; IDT/GDT remain raw backing and CPU table readers persist. |
+| `arch::{BOOT_STACK,INTERRUPT_STACK,PRIVILEGE_STACK}` | Coordinator-owned active stack backing after boot setup; hardware/RSP access, not ordinary callback-owned Rust values. Raw backing review remains. |
+| `arch::{DOUBLE_FAULT_STACK,NMI_STACK,MACHINE_CHECK_STACK,DEBUG_STACK,TSS}` | Emergency-safe role required; dedicated raw stacks and TSS IST fields shared with entry assembly. TSS initialization is boot-only, but entry rewrites IST fields, so TSS is not wholly boot-only. Full review remains. |
+| `entry_guard.S::{genos_entry_config,genos_entry_parent,genos_entry_active}` | Boot-only config publication (also declared extern in `arch`); emergency-safe assembly guard role for parent/active state. Raw assembly ownership remains. |
+| `userspace` inline assembly `genos_user_{return_rsp,return_rip,xstate,segments}` | Coordinator-owned entry/return backing for one active BSP process; assembly-only mutation and raw field pointers need the remaining entry/return audit. |
+
+The remaining raw Rust declarations are architecture tables/stacks and extern
+entry configuration. The lexical `static_mut` category now exposes each in the
+JSON baseline and rejects additions, removals or changed declarations until an
+explicit baseline review. Assembly remains inventoried as whole files/macros;
+this scanner does not infer assembly data declarations, interior mutability or
+ownership classes. Reclassifying a global requires source/caller review and an
+update to this map; the scanner cannot enforce that semantic decision.
+
+Host integration tests in `scoped_state_tests` exercise the production cell with
+input queue overflow/drain/reuse and allocator/ledger exhaustion, denied nested
+access, release/scrubbing and stale-grant rejection. They use bounded metadata
+and simulated page bytes, not privileged I/O. Existing compile-fail cell tests
+reject escaped borrows and non-Send shared storage. VM memory/input fixtures
+exercise the actual adapters and IRQ retirement separately. The full F4.2 gate
+remains open for architecture/assembly scoped ownership, DMA lifetime and the
+complete unsafe caller-invariant review. No SMP or emergency Rust access is added.

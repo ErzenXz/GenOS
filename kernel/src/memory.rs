@@ -2,6 +2,7 @@ use genos_abi::{BootInfo, MemoryRegionKind};
 pub use kernel::frame_grant::{BufferUse, Grant, Kind, Owner};
 use kernel::frame_grant::{Ledger, GRANT_CAPACITY};
 use kernel::physmem::{scrub_page, FrameAllocator, KERNEL_BITMAP_WORDS, PAGE_SIZE};
+use kernel::scoped_cell::ScopedCell;
 
 // Permanent in-place storage avoids copying the bitmap/ledger onto a stack.
 // The admitted BSP owns it; only with_state creates references to it.
@@ -14,16 +15,15 @@ struct MemoryState {
     fail_after: Option<usize>,
 }
 
-static mut STATE: MemoryState = MemoryState {
+// Coordinator-owned; IRQ-masked scopes also serialize entry-time callers.
+static STATE: ScopedCell<MemoryState> = ScopedCell::new(MemoryState {
     allocator: FrameAllocator::new(),
     grants: Ledger::new(),
     boot_started: false,
     ready: false,
     #[cfg(feature = "memory-test-faults")]
     fail_after: None,
-};
-static ACCESS: kernel::context_slot::ContextSlot<MemoryState> =
-    kernel::context_slot::ContextSlot::new();
+});
 
 fn reject(message: &str) -> ! {
     crate::arch::disable_interrupts();
@@ -32,20 +32,13 @@ fn reject(message: &str) -> ! {
 }
 
 // Private, non-escaping callbacks cannot enable interrupts, switch contexts or
-// reenter memory. Both slot guards retire before prior IF is restored.
+// reenter memory. The owned cell borrow retires before prior IF is restored.
 fn with_state<R>(operation: impl for<'a> FnOnce(&'a mut MemoryState) -> R) -> R {
     crate::arch::without_interrupts(|| {
         crate::arch::with_execution_scope(kernel::execution_state::Scope::Memory, || {
-            let pointer = core::ptr::NonNull::new(core::ptr::addr_of_mut!(STATE)).unwrap();
-            // SAFETY: BSP admission excludes other CPUs; local IRQs are masked.
-            // STATE is permanent/stationary, with no owner reference or other access.
-            // Emergency/NMI entries cannot enter memory Rust code. The slot refuses
-            // reentry before dereference, and the HRTB prevents a state borrow escaping.
-            let result = unsafe { ACCESS.run(pointer, || ACCESS.with_current(operation)) };
-            match result {
-                Ok(Ok(Some(value))) => value,
-                _ => reject("MEMORY_ACCESS_REJECTED policy=halt"),
-            }
+            STATE
+                .try_with(operation)
+                .unwrap_or_else(|_| reject("MEMORY_ACCESS_REJECTED policy=halt"))
         })
     })
 }
