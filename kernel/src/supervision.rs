@@ -1,4 +1,4 @@
-//! Bounded service-group lifecycle. Not connected to the process manager or ABI.
+//! Bounded service-group lifecycle with an explicit serialized backend.
 use crate::{
     process_handle::ProcessKey,
     restart::{Budget, Decision, Policy},
@@ -44,7 +44,8 @@ pub enum Progress {
 /// the first member exit/fault. stop synchronously cancels requests, revokes
 /// handles, kills/reaps all members and releases partial construction resources;
 /// it is infallible, including after failed start. No callback may reenter this
-/// supervisor. These obligations need real-manager proofs when integrated.
+/// supervisor. The running manager's proofs are in SERVICE_SUPERVISION.md;
+/// another adapter must establish these obligations independently.
 pub trait Backend {
     fn start(
         &mut self,
