@@ -534,6 +534,17 @@ it cannot be used to market untrusted-network or sensitive-data readiness.
   scheduler wake integration, user-copy failure tests and Ring 3/QEMU lifecycle
   proofs remain open; this component is not yet an application pipe API.
 - [ ] Launch at least three independently built useful programs from storage. Test invalid ELF/ABI, every construction failure, stale/wrong-rights handles and cleanup of all intermediate resources.
+  **Partial, local evidence:** [storage-installed SDK utilities](docs/STORED_PROGRAMS.md)
+  provide independently exported/offline-built `head`, `wc` and `hex`, installed
+  in the boot-disk initrd and launched by name through executable/lifecycle
+  handles. Versioned APP envelopes reject invalid ELF/ABI before allocation.
+  Host regressions and real-manager QEMU checks cover stale/foreign/wrong-rights
+  authority, table exhaustion, cancellation, failed reap copy-out and exact frame
+  recovery at all ten physical construction allocations for each image.
+  The bounded adapter copies one path argument and inherits directory scope;
+  integration with C1's explicit stdio/environment/budget coordinator and
+  mutable-storage executable loading remain open. Normal shell transcript and
+  full committed-source evidence are recorded in the linked contract.
 - [ ] Define supervised process groups, service discovery, restart budgets and recovery-console availability; a failed service or restart storm must not destroy unrelated authority.
 
 Static native ELF programs are the starting point. POSIX conformance, `fork`, a C

@@ -38,6 +38,8 @@ redirection are not interpreted. The initial working directory and namespace roo
 | Command | Behavior |
 | --- | --- |
 | `help` | Bounded usage lines for every available command |
+| `head PATH`, `wc PATH`, `hex PATH` | Launch independently built [storage utilities](STORED_PROGRAMS.md); track/reap them as jobs |
+| `run NAME PATH` | Launch a named immutable installed APP with one path argument |
 | `exit [CODE]` | Exit this shell (default status 0, decimal 0–255); stop its jobs and start a fresh shell within the boot-local restart budget |
 | `clear` | Clear the serial screen and move the cursor home |
 | `uname` | Version, architecture and experimental ABI |

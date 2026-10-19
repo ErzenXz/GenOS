@@ -23,6 +23,10 @@ pub enum Command<'a> {
     },
     Mkdir(&'a [u8]),
     Remove(&'a [u8]),
+    Run {
+        program: &'a [u8],
+        argument: &'a [u8],
+    },
     RunInit {
         hold: bool,
     },
@@ -35,6 +39,9 @@ pub enum Command<'a> {
 /// Input and decoded storage match the terminal's 80-byte command budget.
 pub const INPUT_CAPACITY: usize = 80;
 pub const WORD_CAPACITY: usize = 16;
+
+/// NUL-separated spellings shared with terminal completion.
+pub const COMMAND_WORDS: &[u8] = b"help\0uname\0net\0mem\0clear\0pwd\0cd\0exit\0ps\0ls\0echo\0cat\0stat\0touch\0mkdir\0rm\0write\0append\0run\0head\0wc\0hex\0kill\0wait\0";
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ParseError {
@@ -141,40 +148,54 @@ impl ParsedLine {
         }
         let verb = self.word(0);
         let argument = (self.count == 2).then(|| self.word(1));
-        match (verb, self.count, argument) {
-            (b"help", 1, _) => Command::Help,
-            (b"uname", 1, _) => Command::Uname,
-            (b"net", 1, _) => Command::Net,
-            (b"mem", 1, _) => Command::Mem,
-            (b"clear", 1, _) => Command::Clear,
-            (b"pwd", 1, _) => Command::Pwd,
-            (b"cd", 1, _) => Command::Cd(b"/"),
-            (b"cd", 2, Some(path)) => Command::Cd(path),
-            (b"exit", 1, _) => Command::Exit(0),
-            (b"exit", 2, Some(code)) => {
-                parse_exit_code(code).map_or(Command::Unknown, Command::Exit)
-            }
-            (b"ps", 1, _) => Command::Ps,
-            (b"ls", 1, _) => Command::Ls(b"."),
-            (b"echo", 1, _) => Command::Echo(b""),
-            (b"echo", _, _) => Command::Echo(self.text(1)),
-            (b"ls", 2, Some(path)) => Command::Ls(path),
-            (b"cat", 2, Some(path)) => Command::Cat(path),
-            (b"stat", 2, Some(path)) => Command::Stat(path),
-            (b"touch", 2, Some(path)) => Command::Touch(path),
-            (b"mkdir", 2, Some(path)) => Command::Mkdir(path),
-            (b"rm", 2, Some(path)) => Command::Remove(path),
-            (b"write" | b"append", _, _) if self.count >= 2 => Command::Write {
+        // Share byte comparison across verbs instead of expanding a separate
+        // branch tree per spelling inside the fixed-size native shell image.
+        let Some(opcode) = COMMAND_WORDS
+            .split(|byte| *byte == 0)
+            .position(|candidate| candidate == verb)
+        else {
+            return Command::Unknown;
+        };
+        match (opcode, self.count, argument) {
+            (0, 1, _) => Command::Help,
+            (1, 1, _) => Command::Uname,
+            (2, 1, _) => Command::Net,
+            (3, 1, _) => Command::Mem,
+            (4, 1, _) => Command::Clear,
+            (5, 1, _) => Command::Pwd,
+            (6, 1, _) => Command::Cd(b"/"),
+            (6, 2, Some(path)) => Command::Cd(path),
+            (7, 1, _) => Command::Exit(0),
+            (7, 2, Some(code)) => parse_exit_code(code).map_or(Command::Unknown, Command::Exit),
+            (8, 1, _) => Command::Ps,
+            (9, 1, _) => Command::Ls(b"."),
+            (10, 1, _) => Command::Echo(b""),
+            (10, _, _) => Command::Echo(self.text(1)),
+            (9, 2, Some(path)) => Command::Ls(path),
+            (11, 2, Some(path)) => Command::Cat(path),
+            (12, 2, Some(path)) => Command::Stat(path),
+            (13, 2, Some(path)) => Command::Touch(path),
+            (14, 2, Some(path)) => Command::Mkdir(path),
+            (15, 2, Some(path)) => Command::Remove(path),
+            (16 | 17, _, _) if self.count >= 2 => Command::Write {
                 path: self.word(1),
                 text: if self.count >= 3 { self.text(2) } else { b"" },
-                append: verb == b"append",
+                append: opcode == 17,
             },
-            (b"run", 2, Some(b"init")) => Command::RunInit { hold: false },
-            (b"run", 3, _) if self.word(1) == b"init" && self.word(2) == b"hold" => {
+            (18, 2, Some(b"init")) => Command::RunInit { hold: false },
+            (18, 3, _) if self.word(1) == b"init" && self.word(2) == b"hold" => {
                 Command::RunInit { hold: true }
             }
-            (b"kill", 2, Some(id)) => Command::Kill(id),
-            (b"wait", 2, Some(id)) => Command::Wait(id),
+            (18, 3, _) if self.word(1) != b"init" => Command::Run {
+                program: self.word(1),
+                argument: self.word(2),
+            },
+            (19..=21, 2, Some(path)) => Command::Run {
+                program: verb,
+                argument: path,
+            },
+            (22, 2, Some(id)) => Command::Kill(id),
+            (23, 2, Some(id)) => Command::Wait(id),
             _ => Command::Unknown,
         }
     }
@@ -376,5 +397,37 @@ mod tests {
             ParseError::InvalidByte
         );
         assert_eq!(ParsedLine::new(b"").unwrap().command(), Command::Empty);
+    }
+    #[test]
+    fn storage_launch_preserves_one_quoted_argument_and_rejects_extra_words() {
+        for name in [b"head".as_slice(), b"wc", b"hex"] {
+            let mut input = std::vec::Vec::from(name);
+            input.extend_from_slice(b" '/USER/two words'");
+            let parsed = ParsedLine::new(&input).unwrap();
+            assert_eq!(
+                parsed.command(),
+                Command::Run {
+                    program: name,
+                    argument: b"/USER/two words"
+                }
+            );
+        }
+        let parsed = ParsedLine::new(b"run custom 'relative path'").unwrap();
+        assert_eq!(
+            parsed.command(),
+            Command::Run {
+                program: b"custom",
+                argument: b"relative path"
+            }
+        );
+        for input in [
+            b"wc".as_slice(),
+            b"head a b",
+            b"run wc",
+            b"run wc a b",
+            b"run init other",
+        ] {
+            assert_eq!(ParsedLine::new(input).unwrap().command(), Command::Unknown);
+        }
     }
 }

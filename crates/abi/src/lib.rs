@@ -66,9 +66,13 @@ pub const USER_SYSCALL_WORKING_DIRECTORY: u64 = 50;
 pub const USER_SYSCALL_CHECK_COMPATIBILITY: u64 = 51;
 pub const USER_SYSCALL_HEAP_MAP: u64 = 52;
 pub const USER_SYSCALL_HEAP_UNMAP: u64 = 53;
+/// Additive storage-program extension: immutable initrd executable handles.
+pub const USER_SYSCALL_EXECUTABLE_OPEN: u64 = 54;
+pub const USER_SYSCALL_NATIVE_SPAWN: u64 = 55;
+pub const USER_FEATURE_STORED_PROGRAMS: u64 = 2;
 /// Optional, additive ABI 19 extension. Check before using calls 52–53.
 pub const USER_FEATURE_OWNED_HEAP: u64 = 1;
-pub const USER_FEATURES: u64 = USER_FEATURE_OWNED_HEAP;
+pub const USER_FEATURES: u64 = USER_FEATURE_OWNED_HEAP | USER_FEATURE_STORED_PROGRAMS;
 pub const USER_HEAP_PAGE_CAPACITY: u64 = 32;
 pub const USER_CONSOLE_LINE_OUTPUT: u64 = 0;
 pub const USER_CONSOLE_LINE_PROMPT: u64 = 1;

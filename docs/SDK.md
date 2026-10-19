@@ -34,4 +34,11 @@ From the GenOS checkout, `cargo xtask test-sdk` exports to a fresh system tempor
 
 `cargo xtask test` includes this gate. Ordinary `cargo xtask build` images omit the SDK test application. On completion, the test rebuilds the normal production image. The external source workspace is retained and its path printed for inspection.
 
-This establishes external build and isolated execution. General named application launch from the shell, manifests, signed packages, repository distribution, and a stable SDK release process remain roadmap work. Do not replace `INIT.ELF` with an arbitrary application: it is still used by the kernel's lifecycle acceptance probes.
+Normal images also install three [storage-backed SDK utilities](STORED_PROGRAMS.md):
+`head PATH`, `wc PATH` and `hex PATH` (also `run NAME PATH`). Each builds in its
+own exported workspace and launches through executable/lifecycle handles. Their
+versioned APP envelope enables pre-execution ABI/layout rejection. This bounded
+one-argument launch uses console records and inherited directory scope; full
+capability-explicit stdio/arguments/environment/budgets, mutable-storage ELF
+loading, signed packages, repository distribution and a stable SDK release
+process remain roadmap work. Do not replace `INIT.ELF` with an arbitrary application: it is still used by the kernel's lifecycle acceptance probes.

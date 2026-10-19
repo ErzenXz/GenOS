@@ -164,9 +164,17 @@ pub fn build_external_example() -> Result<(PathBuf, Vec<u8>), String> {
         .map_err(|e| e.to_string())?
         .as_nanos();
     let directory = std::env::temp_dir().join(format!("genos-sdk-{}-{unique}", std::process::id()));
-    new_app(&directory)?;
+    let elf = build_external_source(&directory, APP_SOURCE)?;
+    // Ring 3 boot validation uses the real ELF parser, mapper and cleanup.
+    Ok((directory, elf))
+}
+
+/// Export fresh ABI/runtime sources and build one independent offline workspace.
+pub fn build_external_source(destination: &Path, source: &str) -> Result<Vec<u8>, String> {
+    new_app(destination)?;
+    fs::write(destination.join("src/main.rs"), source).map_err(|e| e.to_string())?;
     let status = Command::new("cargo")
-        .current_dir(&directory)
+        .current_dir(destination)
         .env_remove("CARGO_TARGET_DIR")
         .env_remove("RUSTFLAGS")
         .env_remove("CARGO_ENCODED_RUSTFLAGS")
@@ -176,14 +184,11 @@ pub fn build_external_example() -> Result<(PathBuf, Vec<u8>), String> {
     if !status.success() {
         return Err(format!(
             "standalone SDK build failed; retained {}",
-            directory.display()
+            destination.display()
         ));
     }
-    let elf = fs::read(directory.join("target/x86_64-unknown-none/release/genos-app"))
-        .map_err(|e| e.to_string())?;
-    // Ring 3 boot validation uses the kernel's real ELF parser and mapper,
-    // capability boundary, output syscall, exit, and frame reclamation.
-    Ok((directory, elf))
+    fs::read(destination.join("target/x86_64-unknown-none/release/genos-app"))
+        .map_err(|e| e.to_string())
 }
 
 #[cfg(test)]

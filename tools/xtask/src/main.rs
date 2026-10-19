@@ -14,6 +14,7 @@ use std::{
 mod cpu_evidence;
 mod evidence_contract;
 mod normal_boot;
+mod programs;
 mod recovery_boot;
 mod reference_vm;
 mod sdk;
@@ -633,6 +634,10 @@ fn test_memory() -> Result<(), String> {
                 "NATIVE_IMAGE_PREFLIGHT_OK malformed=1 allocation_budget=0 invalid_layout=true valid_oom=true frames_unchanged=true",
                 "MEMORY_ROLLBACK_READY allocation_points=10 leaked_frames=0",
                 "USER_XSTATE_ROLLBACK_OK partial=0,1,2 reclaimed=true",
+                "STORED_PROGRAM_ROLLBACK name=head allocation_points=10 frames_unchanged=true",
+                "STORED_PROGRAM_ROLLBACK name=wc allocation_points=10 frames_unchanged=true",
+                "STORED_PROGRAM_ROLLBACK name=hex allocation_points=10 frames_unchanged=true",
+                "STORED_PROGRAM_CLEANUP_READY images=3 invalid=denied stale=denied rights=denied full=denied canceled=denied frames_unchanged=true",
                 "USER_SHELL_READY",
                 "GENOS_READY",
             ],
@@ -899,6 +904,7 @@ fn write_initrd_with_sdk(path: &Path, sdk_elf: Option<Vec<u8>>) -> Result<(), St
         ("INIT.ELF", user_init),
         ("SHELL.ELF", user_shell),
     ];
+    files.extend(programs::build()?);
     if let Some(elf) = sdk_elf {
         files.push(("SDK.ELF", elf));
     }

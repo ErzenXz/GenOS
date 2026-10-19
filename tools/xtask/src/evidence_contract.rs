@@ -74,6 +74,7 @@ pub const FULL: &[&str] = &[
     "SUPERVISOR_CLEANUP_READY",
     "USER_PROCESS_KILLED",
     "USER_PROCESS_REAPED",
+    "STORED_PROGRAM_CLEANUP_READY images=3 invalid=denied stale=denied rights=denied full=denied canceled=denied frames_unchanged=true",
     "USER_ROLLBACK_FULL_TABLE_OK",
     "USER_ROLLBACK_LAUNCH_REFUSED_OK",
     "USER_ROLLBACK_COPYOUT_OK",

@@ -104,6 +104,10 @@ extern "sysv64" fn kernel_main(boot_info: &'static BootInfo) -> ! {
     });
     network::init();
     let initrd = ramfs::RamFs::from_initrd(boot_info.initrd.base, boot_info.initrd.size);
+    if !userspace::register_program_storage(initrd.bytes()) {
+        serial::println("PROGRAM_STORAGE_FAILED");
+        arch::halt_loop();
+    }
     let Some(init_program) = initrd.find("INIT.ELF") else {
         serial::println("USER_ELF_MISSING");
         arch::halt_loop();
@@ -184,7 +188,11 @@ extern "sysv64" fn kernel_main(boot_info: &'static BootInfo) -> ! {
     }
     let _ = vfs.mkdir("/USER");
     for file in initrd.iter() {
-        if file.name != "INIT.ELF" && file.name != "SHELL.ELF" && file.name != "SDK.ELF" {
+        if !file.name.ends_with(".APP")
+            && file.name != "INIT.ELF"
+            && file.name != "SHELL.ELF"
+            && file.name != "SDK.ELF"
+        {
             vfs.seed_file(file.name, file.data);
         }
     }
@@ -202,6 +210,8 @@ extern "sysv64" fn kernel_main(boot_info: &'static BootInfo) -> ! {
         let _ = vfs.remove("/USER/APP.TXT");
         userspace::run_supervisor_cleanup_probe();
         serial::println("SUPERVISOR_CLEANUP_READY");
+        #[cfg(feature = "validation-boot")]
+        userspace::run_stored_program_probe();
         userspace::run_transactional_rollback_probe();
         serial::println("RUNTIME_ROLLBACK_READY");
         userspace::run_process_generation_stress_probe();

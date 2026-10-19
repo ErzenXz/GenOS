@@ -92,8 +92,10 @@ Remaining: trusted executable/directory registration in the running manager;
 a versioned copy-in syscall and runtime startup record; physical construction
 adapter with exact slot/frame/handle-budget fault injection; scheduler publication
 and cancellation; process-wide lifecycle hooks; storage executable loading;
-Ring 3 negative/exhaustion/cleanup proofs; and three independently built useful
-storage applications. Existing fixed init/shell launches retain their documented
+Ring 3 negative/exhaustion/cleanup proofs; and integration of the independently built
+[storage utilities](STORED_PROGRAMS.md) with this coordinator's explicit stream
+contract. Those utilities now use a bounded adapter to the running manager.
+Existing fixed init/shell launches retain their documented
 behavior and do not acquire this coordinator's contract. Rollback removes this
 internal component and its handle kind; no public ABI or disk-format migration
 is required.

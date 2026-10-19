@@ -38,6 +38,10 @@ impl<'a> RamFs<'a> {
         self.count
     }
 
+    pub fn bytes(&self) -> &'a [u8] {
+        self.bytes
+    }
+
     pub fn iter(&self) -> RamFsIter<'a> {
         RamFsIter {
             bytes: self.bytes,
