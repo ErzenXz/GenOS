@@ -12,32 +12,19 @@ pub enum RecordType {
     Aaaa = 28,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Address {
-    V4([u8; 4]),
-    V6([u8; 16]),
-}
-
 /// A short output leaves the caller's buffer untouched.
+#[inline]
 pub fn query(kind: RecordType, output: &mut [u8]) -> Option<usize> {
     let output = output.get_mut(..QUERY_LEN)?;
-    output.fill(0);
-    output[..2].copy_from_slice(&ID);
-    output[2] = 1; // Recursion desired.
-    output[5] = 1;
-    output[12..25].copy_from_slice(NAME);
+    output.copy_from_slice(b"GE\x01\0\0\x01\0\0\0\0\0\0\x07example\x03com\0\0\x01\0\x01");
     output[26] = kind as u8;
-    output[28] = 1;
     Some(QUERY_LEN)
 }
 
+#[inline]
 fn word(packet: &[u8], offset: usize) -> Option<u16> {
-    Some(u16::from_be_bytes(
-        packet
-            .get(offset..offset.checked_add(2)?)?
-            .try_into()
-            .ok()?,
-    ))
+    let bytes = packet.get(offset..)?.get(..2)?;
+    Some(u16::from_be_bytes([bytes[0], bytes[1]]))
 }
 
 // Decode no more than 128 labels/pointers and 255 expanded bytes. Backward-only
@@ -78,8 +65,10 @@ fn name(packet: &[u8], start: usize) -> Option<(usize, bool)> {
     None
 }
 
-/// Return a matching direct answer only after validating all declared records.
-pub fn first_address(packet: &[u8], kind: RecordType) -> Option<Address> {
+/// Borrow the four A or sixteen AAAA address bytes only after validating all
+/// declared records. The caller retains ownership of the complete packet.
+#[inline]
+pub fn first_address(packet: &[u8], kind: RecordType) -> Option<&[u8]> {
     if packet.len() > 512
         || packet.get(..2)? != ID
         || word(packet, 2)? & 0xfa0f != 0x8000
@@ -112,12 +101,15 @@ pub fn first_address(packet: &[u8], kind: RecordType) -> Option<Address> {
         cursor = start.checked_add(length)?;
         let data = packet.get(start..cursor)?;
         if record < answers && matches && record_type == kind as u16 && class == 1 {
-            let address = match kind {
-                RecordType::A => Address::V4(data.try_into().ok()?),
-                RecordType::Aaaa => Address::V6(data.try_into().ok()?),
+            let expected_length = match kind {
+                RecordType::A => 4,
+                RecordType::Aaaa => 16,
             };
+            if data.len() != expected_length {
+                return None;
+            }
             if result.is_none() {
-                result = Some(address);
+                result = Some(data);
             }
         }
     }
@@ -176,16 +168,12 @@ mod tests {
 
     #[test]
     fn accepts_a_and_aaaa_and_rejects_every_truncation() {
-        for (kind, data, expected) in [
-            (
-                RecordType::A,
-                &[10, 0, 2, 2][..],
-                Address::V4([10, 0, 2, 2]),
-            ),
-            (RecordType::Aaaa, &[0x20; 16][..], Address::V6([0x20; 16])),
+        for (kind, data) in [
+            (RecordType::A, &[10, 0, 2, 2][..]),
+            (RecordType::Aaaa, &[0x20; 16][..]),
         ] {
             let packet = response(kind, data);
-            assert_eq!(first_address(&packet, kind), Some(expected));
+            assert_eq!(first_address(&packet, kind), Some(data));
             for end in 0..packet.len() {
                 assert_eq!(first_address(&packet[..end], kind), None, "prefix {end}");
             }
@@ -241,7 +229,7 @@ mod tests {
         packet[30] = b'E';
         assert_eq!(
             first_address(&packet, RecordType::Aaaa),
-            Some(Address::V6([0x20; 16]))
+            Some(&[0x20; 16][..])
         );
         packet[30] = b'z';
         assert_eq!(first_address(&packet, RecordType::Aaaa), None);
@@ -271,7 +259,7 @@ mod tests {
         assert_eq!(first_address(&packet, RecordType::A), None);
         assert_eq!(
             first_address(&valid, RecordType::A),
-            Some(Address::V4([10, 0, 2, 2]))
+            Some(&[10, 0, 2, 2][..])
         );
     }
 }
