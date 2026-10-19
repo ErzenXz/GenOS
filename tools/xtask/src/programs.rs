@@ -64,6 +64,12 @@ pub fn build() -> Result<Vec<(&'static str, Vec<u8>)>, String> {
         if images.is_empty() {
             images.push(("BADABI.APP", envelope(&elf, 0)));
         }
+        // A differently named installed image proves normal-boot dispatch is
+        // independent of the shell's built-in/completion table. Reuse WC's
+        // real SDK ELF; no extra kernel or shell program selector is added.
+        if directory == "wc" {
+            images.push(("C2-NAMED.APP", envelope(&elf, 19)));
+        }
         images.push((name, envelope(&elf, 19)));
     }
     images.push(("BADELF.APP", envelope(b"invalid ELF", 19)));

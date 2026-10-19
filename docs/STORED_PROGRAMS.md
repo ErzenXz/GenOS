@@ -13,6 +13,12 @@ the SDK's one-page RX/one-page RW linker assertions and guarded kernel stack.
 | `wc PATH` | Newline, ASCII-whitespace-delimited word and byte counts, including unterminated final words |
 | `hex PATH` | Hexadecimal offsets and at most sixteen bytes per output row |
 | `run NAME PATH` | Open a named installed executable and launch it with one path argument |
+| `NAME PATH` | Launch any valid installed name absent from the built-in command table |
+
+The image also installs `C2-NAMED.APP`, a second name for the real WC ELF, as a
+normal-boot general-dispatch regression fixture. Its name is absent from shell
+verbs/completion and kernel program selectors. The [C2 checklist](TERMINAL.md#c2-command-execution-acceptance-checklist)
+maps the command criterion separately from the broader C1 gate.
 
 For example, `write /USER/WORDS.TXT 'one two'` followed by `wc /USER/WORDS.TXT`
 prints `lines=0 words=2 bytes=7`. The command also records a job; `ps`, `kill JOB`

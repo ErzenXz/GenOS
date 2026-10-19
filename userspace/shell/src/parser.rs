@@ -154,7 +154,16 @@ impl ParsedLine {
             .split(|byte| *byte == 0)
             .position(|candidate| candidate == verb)
         else {
-            return Command::Unknown;
+            // Installed names are resolved by the kernel, independently of
+            // this built-in/completion list. Never reinterpret bad built-in
+            // syntax as an external launch.
+            return match argument {
+                Some(path) if valid_program_name(verb) => Command::Run {
+                    program: verb,
+                    argument: path,
+                },
+                _ => Command::Unknown,
+            };
         };
         match (opcode, self.count, argument) {
             (0, 1, _) => Command::Help,
@@ -199,6 +208,14 @@ impl ParsedLine {
             _ => Command::Unknown,
         }
     }
+}
+
+fn valid_program_name(name: &[u8]) -> bool {
+    !name.is_empty()
+        && name.len() <= 16
+        && name
+            .iter()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
 }
 
 fn parse_exit_code(input: &[u8]) -> Option<u8> {
@@ -473,5 +490,47 @@ mod tests {
         ] {
             assert_eq!(ParsedLine::new(input).unwrap().command(), Command::Unknown);
         }
+    }
+
+    #[test]
+    fn arbitrary_installed_names_do_not_require_a_shell_command_entry() {
+        for name in [b"custom".as_slice(), b"C2-NAMED", b"0123456789_-abcd"] {
+            assert!(!COMMAND_WORDS
+                .split(|byte| *byte == 0)
+                .any(|word| word == name));
+            let mut input = name.to_vec();
+            input.extend_from_slice(br#" 'relative path'"#);
+            let parsed = ParsedLine::new(&input).unwrap();
+            assert_eq!(
+                parsed.command(),
+                Command::Run {
+                    program: name,
+                    argument: b"relative path"
+                }
+            );
+        }
+        for input in [
+            b"custom".as_slice(),
+            b"custom a b",
+            b"'' a",
+            b"../custom a",
+            b"/custom a",
+            b"custom.app a",
+            b"'bad name' a",
+            b"abcdefghijklmnopq a",
+            b"pwd a",
+            b"cd a b",
+            b"run init other",
+        ] {
+            assert_eq!(ParsedLine::new(input).unwrap().command(), Command::Unknown);
+        }
+        let parsed = ParsedLine::new(br#"custom """#).unwrap();
+        assert_eq!(
+            parsed.command(),
+            Command::Run {
+                program: b"custom",
+                argument: b""
+            }
+        );
     }
 }
