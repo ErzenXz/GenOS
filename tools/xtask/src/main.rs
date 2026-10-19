@@ -76,6 +76,7 @@ fn main() {
         "test-recovery" => test_recovery(),
         "test-session-recovery" => test_session_recovery(),
         "test-scripting" => test_scripting(),
+        "test-console-workflow" => test_console_workflow(),
         "test-session-failures" => test_session_failures(),
         "bench" => benchmark(),
         "inspect-data" => inspect_data_command(),
@@ -267,7 +268,34 @@ fn test() -> Result<(), String> {
     test_normal_boots()?;
     test_recovery()?;
     test_session_recovery()?;
-    test_scripting()
+    test_scripting()?;
+    test_console_workflow()
+}
+
+fn test_console_workflow() -> Result<(), String> {
+    for arguments in [
+        vec![
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tools",
+            "-p",
+            "test_console_workflow_harness.py",
+        ],
+        vec!["tools/test_console_workflow.py"],
+    ] {
+        let status = Command::new("python3")
+            .args(arguments)
+            .status()
+            .map_err(|error| format!("failed to run console workflow gate: {error}"))?;
+        if !status.success() {
+            return Err(
+                "console workflow gate failed; see build/console-workflow-evidence/".into(),
+            );
+        }
+    }
+    Ok(())
 }
 
 fn test_scripting() -> Result<(), String> {
