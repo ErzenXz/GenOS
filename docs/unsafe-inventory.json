@@ -83,9 +83,9 @@
       "sha256": "a3d6fed6c590308b90150ea9176d6990919a69dd23602e46cf76a4db095073f0"
     },
     {
-      "lines": 139,
+      "lines": 147,
       "path": "kernel/src/capability.rs",
-      "sha256": "f6e996819e7316e29b953dfa8c256ace65e45c58661cc0be0d8360239ef34466"
+      "sha256": "03d11246095406e29d5c6706f9f2221ee03bcd345833c2eb81e310acc0a8122e"
     },
     {
       "lines": 129,
@@ -173,14 +173,14 @@
       "sha256": "ec8973101f0b2787559b05a3a9d627bb4b7908e79e3474029c83f99204c5d106"
     },
     {
-      "lines": 88,
-      "path": "kernel/src/exception/tests.rs",
-      "sha256": "bc17ba74dda45f5a263574536ca666a2461620e346b1f57bc05e696ec67fc12a"
-    },
-    {
       "lines": 94,
       "path": "kernel/src/exception.rs",
       "sha256": "f26417b584df5088e24817016a379848c77f5b463ea466f497c61824948b2b86"
+    },
+    {
+      "lines": 88,
+      "path": "kernel/src/exception/tests.rs",
+      "sha256": "bc17ba74dda45f5a263574536ca666a2461620e346b1f57bc05e696ec67fc12a"
     },
     {
       "lines": 325,
@@ -263,9 +263,9 @@
       "sha256": "93bb0bfa66e96f83e7d95dca060aef976c868322e6564bc8ba5234e13c81da17"
     },
     {
-      "lines": 112,
+      "lines": 113,
       "path": "kernel/src/lib.rs",
-      "sha256": "8d69903d2ee4dc9611f7d82c77f63c9590ae47bbfac188cf62064be55d2aab7c"
+      "sha256": "f148ce27e359df2b2851c50ff3836643b2534ff9de224d16ec143db769793702"
     },
     {
       "lines": 303,
@@ -286,6 +286,16 @@
       "lines": 359,
       "path": "kernel/src/native_image.rs",
       "sha256": "ff89f0c928e0586a948b6aa23fc7eebb3e40ab1b9b8a1172db14f3748df4efaf"
+    },
+    {
+      "lines": 325,
+      "path": "kernel/src/native_spawn.rs",
+      "sha256": "cdb57728f05ae5667d424561658d1b1960851d33232eb4d6a1136888394d7e72"
+    },
+    {
+      "lines": 560,
+      "path": "kernel/src/native_spawn_tests.rs",
+      "sha256": "2ffa9d0e28e309b97adef216774b1bafde545013e3241da69ac14fdf9fca6902"
     },
     {
       "lines": 348,
@@ -458,9 +468,9 @@
       "sha256": "2faee9c9fd20e331c97516362862bd0675a2b2226465c8394b921c24a2413e79"
     },
     {
-      "lines": 589,
+      "lines": 752,
       "path": "kernel/src/stream.rs",
-      "sha256": "02d2d77c18952728373a0973416f42a996add9e0cff33b006d37e1f9bace3110"
+      "sha256": "50ed90d5fd837ebc55442e87ecb18a1c7b6918ca683bb13e9b7795195e8a0f79"
     },
     {
       "lines": 1296,
@@ -2041,60 +2051,60 @@
       "column": 9,
       "construct_sha256": "c310339d010c2c279dec79e3d8bdc635ba9247882638991d300a61bbe205ffc0",
       "context": "    pub fn halt_loop() -> ! {\n        panic!(\"unexpected privileged halt in host test\")\n    }\n    pub unsafe fn inb(_: u16) -> u8 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inw(_: u16) -> u16 {",
-      "context_start_line": 83,
-      "end_line": 88,
+      "context_start_line": 84,
+      "end_line": 89,
       "kind": "unsafe_fn",
-      "line": 86,
+      "line": 87,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "17c7b12b790576fd937eb7f726ddfd58cd1f981940ec1fb7386e9d0084b8af7f",
       "context": "    pub unsafe fn inb(_: u16) -> u8 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inw(_: u16) -> u16 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inl(_: u16) -> u32 {",
-      "context_start_line": 86,
-      "end_line": 91,
+      "context_start_line": 87,
+      "end_line": 92,
       "kind": "unsafe_fn",
-      "line": 89,
+      "line": 90,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "3f568f289ddbf53aced0e01a8c08b8663d90f40db51a5e1be26743d1cdb1909d",
       "context": "    pub unsafe fn inw(_: u16) -> u16 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inl(_: u16) -> u32 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outb(_: u16, _: u8) {",
-      "context_start_line": 89,
-      "end_line": 94,
+      "context_start_line": 90,
+      "end_line": 95,
       "kind": "unsafe_fn",
-      "line": 92,
+      "line": 93,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "00dea65152448b96d0d5ddf452abeaf12431daf027379b4aebfe7ac7e715a65b",
       "context": "    pub unsafe fn inl(_: u16) -> u32 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outb(_: u16, _: u8) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outw(_: u16, _: u16) {",
-      "context_start_line": 92,
-      "end_line": 97,
+      "context_start_line": 93,
+      "end_line": 98,
       "kind": "unsafe_fn",
-      "line": 95,
+      "line": 96,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "1a6c18dc0212beeffb26ec78ecbc3d296d3fd9d71a685cb427653cb62ab59fa2",
       "context": "    pub unsafe fn outb(_: u16, _: u8) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outw(_: u16, _: u16) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outl(_: u16, _: u32) {",
-      "context_start_line": 95,
-      "end_line": 100,
+      "context_start_line": 96,
+      "end_line": 101,
       "kind": "unsafe_fn",
-      "line": 98,
+      "line": 99,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "238b04576c64e3b2b07a66a69a9a15c9f6c008fa62d62f5039892dedddb70d60",
       "context": "    pub unsafe fn outw(_: u16, _: u16) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outl(_: u16, _: u32) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n}",
-      "context_start_line": 98,
-      "end_line": 103,
+      "context_start_line": 99,
+      "end_line": 104,
       "kind": "unsafe_fn",
-      "line": 101,
+      "line": 102,
       "path": "kernel/src/lib.rs"
     },
     {

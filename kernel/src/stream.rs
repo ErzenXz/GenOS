@@ -332,6 +332,61 @@ impl<const P: usize, const B: usize> StreamPool<P, B> {
     pub fn live_streams(&self) -> usize {
         self.pipes.iter().flatten().count()
     }
+
+    pub fn has_owner(&self, owner: u64) -> bool {
+        self.pipes
+            .iter()
+            .flatten()
+            .any(|pipe| pipe.ends.iter().any(|end| end.open && end.owner == owner))
+    }
+
+    /// Preflight an exclusive endpoint move. Active waits must be completed or
+    /// canceled first. Duplicate grants are rejected rather than aliased.
+    pub fn validate_move<const R: usize, const W: usize>(
+        &self,
+        source: (u64, &HandleTable<R>),
+        target: (u64, &HandleTable<W>),
+        grants: &[(u64, HandleKind)],
+    ) -> Result<(), StreamError> {
+        if source.0 == target.0 {
+            return Err(StreamError::InvalidOwner);
+        }
+        if grants.len() > W - target.1.len() {
+            return Err(StreamError::Exhausted);
+        }
+        for (index, &(handle, expected)) in grants.iter().enumerate() {
+            let (slot, end) = self.locate(source.1, source.0, handle)?;
+            if kind(end) != expected
+                || grants[..index].iter().any(|grant| grant.0 == handle)
+                || target.1.contains(handle)
+            {
+                return Err(StreamError::InvalidHandle);
+            }
+            if self.pipes[slot].as_ref().unwrap().ends[end].wait.is_some() {
+                return Err(StreamError::Busy);
+            }
+        }
+        Ok(())
+    }
+
+    /// Move a batch atomically, retaining queued bytes and peer authority. The
+    /// mutable pool/tables serialize validation and commit; no fallible step
+    /// remains after preflight. No endpoint or identifier is allocated here.
+    pub fn move_ends<const R: usize, const W: usize>(
+        &mut self,
+        source: (u64, &mut HandleTable<R>),
+        target: (u64, &mut HandleTable<W>),
+        grants: &[(u64, HandleKind)],
+    ) -> Result<(), StreamError> {
+        self.validate_move((source.0, source.1), (target.0, target.1), grants)?;
+        for &(handle, expected) in grants {
+            let (slot, end) = self.locate(source.1, source.0, handle).unwrap();
+            assert!(target.1.register(handle, expected, 1));
+            assert!(source.1.unregister(handle, expected));
+            self.pipes[slot].as_mut().unwrap().ends[end].owner = target.0;
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]
@@ -346,6 +401,114 @@ mod tests {
         let mut writer = Registry::new();
         let (r, w) = pool.create((11, &mut reader), (22, &mut writer)).unwrap();
         (pool, reader, writer, r, w)
+    }
+
+    #[test]
+    fn endpoint_moves_preserve_bytes_revoke_donor_and_close_old_wait_tokens() {
+        let (mut pool, mut reader, mut writer, r, w) = pair();
+        let mut child = Registry::new();
+        let wait = pool.wait(&reader, 11, r).unwrap();
+        assert!(pool.cancel(&reader, wait));
+        pool.write(&writer, 22, w, b"abcd").unwrap();
+        pool.move_ends(
+            (11, &mut reader),
+            (33, &mut child),
+            &[(r, HandleKind::StreamRead)],
+        )
+        .unwrap();
+        assert!(reader.is_empty());
+        assert_eq!(pool.poll(&reader, wait), Ok(Readiness::Closed));
+        assert_eq!(pool.poll(&child, wait), Ok(Readiness::Closed));
+        assert!(!pool.cancel(&child, wait));
+        let child_wait = pool.wait(&child, 33, r).unwrap();
+        assert!(!pool.cancel(&child, wait));
+        assert_eq!(pool.poll(&child, child_wait), Ok(Readiness::Ready));
+        pool.move_ends(
+            (33, &mut child),
+            (11, &mut reader),
+            &[(r, HandleKind::StreamRead)],
+        )
+        .unwrap();
+        let new_wait = pool.wait(&reader, 11, r).unwrap();
+        assert_eq!(pool.poll(&reader, wait), Err(StreamError::InvalidWait));
+        assert!(!pool.cancel(&reader, wait));
+        assert!(pool.cancel(&reader, new_wait));
+        pool.move_ends(
+            (11, &mut reader),
+            (33, &mut child),
+            &[(r, HandleKind::StreamRead)],
+        )
+        .unwrap();
+        let mut out = [0; 4];
+        assert_eq!(
+            pool.read(&child, 11, r, &mut out),
+            Err(StreamError::InvalidHandle)
+        );
+        assert_eq!(pool.read(&child, 33, r, &mut out), Ok(4));
+        assert_eq!(&out, b"abcd");
+        pool.close_owner(&mut child, 33);
+        assert_eq!(
+            pool.write(&writer, 22, w, b"x"),
+            Err(StreamError::BrokenPeer)
+        );
+        pool.close_owner(&mut writer, 22);
+        assert_eq!(pool.live_streams(), 0);
+    }
+
+    #[test]
+    fn batch_move_exhaustion_collision_and_late_invalid_grants_leave_all_authority() {
+        let (mut pool, mut reader, mut writer, r, w) = pair();
+        let mut full = HandleTable::<0>::new();
+        assert_eq!(
+            pool.move_ends(
+                (11, &mut reader),
+                (33, &mut full),
+                &[(r, HandleKind::StreamRead)]
+            ),
+            Err(StreamError::Exhausted)
+        );
+        let mut occupied = HandleTable::<1>::new();
+        assert!(occupied.register(123, HandleKind::Console, 1));
+        assert_eq!(
+            pool.move_ends(
+                (11, &mut reader),
+                (33, &mut occupied),
+                &[(r, HandleKind::StreamRead)]
+            ),
+            Err(StreamError::Exhausted)
+        );
+        assert_eq!(occupied.len(), 1);
+        assert!(occupied.allows(123, HandleKind::Console, 1));
+        let mut target = Registry::new();
+        assert!(target.register(r, HandleKind::Console, 0));
+        assert_eq!(
+            pool.move_ends(
+                (11, &mut reader),
+                (33, &mut target),
+                &[(r, HandleKind::StreamRead)]
+            ),
+            Err(StreamError::InvalidHandle)
+        );
+        assert_eq!(target.len(), 1);
+        assert!(target.unregister(r, HandleKind::Console));
+        for grants in [
+            [(r, HandleKind::StreamRead), (w, HandleKind::StreamWrite)],
+            [(r, HandleKind::StreamRead), (r, HandleKind::StreamRead)],
+        ] {
+            assert_eq!(
+                pool.move_ends((11, &mut reader), (33, &mut target), &grants),
+                Err(StreamError::InvalidHandle)
+            );
+            assert!(target.is_empty());
+            assert_eq!(reader.len(), 1);
+        }
+        pool.write(&writer, 22, w, b"ok").unwrap();
+        let mut bytes = [0; 2];
+        assert_eq!(pool.read(&reader, 11, r, &mut bytes), Ok(2));
+        assert_eq!(&bytes, b"ok");
+        pool.close_owner(&mut reader, 11);
+        pool.close_owner(&mut writer, 22);
+        assert_eq!(pool.live_streams(), 0);
     }
 
     #[test]

@@ -2,7 +2,7 @@
 
 `kernel/src/stream.rs` implements an allocation-free unidirectional byte-stream
 pool over `HandleTable`. It is a kernel library component, not yet reachable
-through ABI 18 or instantiated in the process manager. C1 remains unchecked.
+through ABI 19 or instantiated in the process manager. C1 remains unchecked.
 Structured endpoint messages and handle transfer are separate contracts.
 
 Each `StreamPool<P, B>` reserves at most P streams of B bytes, one reader and
@@ -19,9 +19,14 @@ are rejected before registration. If either registry or the pool is full, no
 stream or partial handle authority remains. Handle identifiers use reserved tag
 `0xea`, monotonically advance across reuse, and reject exhaustion before wrap.
 Failed admission can consume identifiers but never live capacity. Wait request
-identifiers also reject overflow. The API currently creates ends directly in
-two registries; it does not duplicate, delegate or transfer handles, or create
-both ends in a single registry.
+identifiers also reject overflow. The API creates ends directly in two registries.
+`move_ends` also supports an
+atomic exclusive batch move to another incarnation/registry. It preflights every
+handle, direction, use right, owner, pending wait, duplicate and destination slot
+before mutation. A rejected move preserves all registries and queued bytes;
+success preserves bytes and peer authority and revokes the donor. Active waits
+must be completed or canceled first. No identifiers are allocated by a move.
+There is no duplication, endpoint aliasing or creation of both ends in one registry.
 
 Reads and writes validate owner, exact handle, type and rights before I/O.
 Nonempty operations return the available byte count, potentially smaller than
@@ -53,16 +58,19 @@ EOF or broken peer through its own wait. The stream slot is freed after both
 ends close; an open peer deliberately retains the slot. Closed or consumed bytes
 are cleared, and a reused slot starts empty.
 
-`cargo test --offline -p kernel --lib stream::tests` runs eight retained tests:
+`cargo test --offline -p kernel --lib stream::tests` runs ten retained tests:
 partial I/O and ring wrap; exact waits, cancellation and readiness recheck;
 writer death with buffered drain and blocked-reader EOF; reader death with
 blocked-writer broken-peer result; local close while waiting and stale reuse;
 wrong registry/owner/type/rights/direction; stream/registry/zero-budget/identifier
 exhaustion and rollback; and 64 cycles of 100-byte transfers through a four-byte
-buffer with partial-write retry, a slow reader and exact cleanup.
+buffer with partial-write retry, a slow reader and exact cleanup. Two additional
+tests cover exclusive moves, batch exhaustion/collision/late rejection, retained
+bytes, donor revocation and old wait-token denial.
 
 Remaining C1 stream criteria: versioned syscall/runtime exposure, a persistent
-process-manager-owned pool and admitted budgets, creation/grant policy, user-copy
+process-manager-owned pool and admitted budgets, running creation/grant policy,
+user-copy
 failure atomicity, scheduler parking/wake and cancellation completion, lifecycle
 hook wiring, and real Ring 3/QEMU exhaustion/peer-death/close-while-blocked proofs.
 Host readiness polling here does not establish scheduler liveness or pipeline
@@ -73,3 +81,6 @@ public ABI; no migration is required.
 The [C3 cooperative executor](PIPELINES.md) now consumes this exact stream pool
 for bounded multi-stage and redirection-adapter host proofs. It does not add a
 stream syscall or wire the active shell.
+
+The [native spawn coordinator](NATIVE_SPAWN.md) uses these exclusive moves for
+explicit stdio grants and unpublished-construction rollback. It remains a kernel component tested on the host with no active process-manager or syscall wiring.

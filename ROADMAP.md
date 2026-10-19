@@ -490,6 +490,15 @@ it cannot be used to market untrusted-network or sensitive-data readiness.
 
 - [x] An SDK example builds outside the repository, checks ABI compatibility, executes in Ring 3 and is reclaimed.
 - [ ] Define native capability-explicit spawn with executable reference, arguments, optional environment, working-directory authority, stdin/stdout/stderr and resource budget. Validate the whole request before making the child runnable.
+  **Partial, local host evidence:** the [native spawn coordinator](docs/NATIVE_SPAWN.md)
+  admits the complete request using the real image planner, typed registries and
+  bounded streams before private construction. Atomic exclusive stdio moves,
+  owned startup bytes, explicit directory scope, initial resource ceilings and
+  unpublished-drop rollback have retained negative/exhaustion/cleanup tests.
+  The backend reservation fixture does not prove physical-frame cleanup.
+  Syscall/startup ABI, trusted object registration, paging/slot construction,
+  scheduler publication and lifecycle wiring, storage launch and Ring 3 proofs
+  remain open; the running init/shell launch path does not use this component.
 - [ ] Add owned userspace heap/mapping growth and bounded accounting; publish an ABI/image compatibility policy and deterministic unsupported-version errors.
 - [ ] Add bounded streams with partial I/O, readiness, EOF, broken-peer errors, cancellation and close. Keep structured message/handle transfer separate where useful.
   **Partial, local host evidence:** the [bounded stream component](docs/STREAMS.md)
