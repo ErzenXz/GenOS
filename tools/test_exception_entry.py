@@ -24,7 +24,9 @@ import cpu_backend
 from reference_vm import environment, load_profile, qemu_args
 
 VECTORS = {"de": 0, "ud": 6, "gp": 13, "pf": 14, "mf": 16, "xm": 19}
-PROTECTIONS = {"nx-data", "nx-stack", "wp", "kernel-text", "smep", "smap"}
+FEATURE_PROFILES = {"base": (0, 0), "smep": (1, 0), "smap": (0, 1), "both": (1, 1)}
+USER_PROTECTIONS = {"nx-data", "nx-stack", "nx-heap", "heap-unmapped", "user-text-write", "user-guard"}
+PROTECTIONS = USER_PROTECTIONS | {"wp", "kernel-text", "smep", "smap", "failed-protect"}
 ALIAS_PROTECTIONS = {"alias-rx", "alias-ro", "direct-nx"}
 PROTECTIONS |= ALIAS_PROTECTIONS
 VECTORS.update({fault: 14 for fault in PROTECTIONS})
@@ -51,10 +53,44 @@ def instruction(fault: str, mode: str) -> str:
         access = ('core::arch::asm!("call {target}", target = in(reg) frame.address(), clobber_abi("C"));'
                   if fault == "direct-nx" else 'core::ptr::write_volatile(frame.address() as *mut u8, 0);')
         return ('let space = paging::create_user_address_space().expect("probe root"); '
+                'let other = paging::create_user_address_space().expect("foreign root"); '
                 'let frame = paging::allocate_zeroed_frame(space).expect("probe frame"); '
                 'core::ptr::write_bytes(frame.address() as *mut u8, 0xc3, 4096); '
+                'assert_eq!(core::ptr::read_volatile(frame.address() as *const u8), 0xc3); '
+                'let before = memory::allocated_frames(); '
+                'assert_eq!(paging::map_user_page(space, paging::USER_CODE, frame, true, true), Err(paging::PagingError::InvalidAddress)); '
+                'assert_eq!(paging::map_user_page(other, paging::USER_CODE, frame, true, false), Err(paging::PagingError::InvalidAddress)); '
+                'assert_eq!(memory::allocated_frames(), before); '
+                'assert_eq!(core::ptr::read_volatile(frame.address() as *const u8), 0xc3); '
+                'paging::destroy_user_address_space(other).expect("foreign root cleanup"); '
+                'serial::println("CPU_ALIAS_DENIALS_READY wx=true foreign=true unchanged=true"); '
                 f'paging::map_user_page(space, paging::USER_CODE, frame, {str(fault == "direct-nx").lower()}, {str(fault == "alias-rx").lower()}).expect("probe map"); '
                 + target_marker('frame.address()') + access)
+    if fault in {"nx-heap", "heap-unmapped"}:
+        prepare = ('let heap = runtime::heap_map(1); assert_eq!(heap, 0x400000010000); '
+                   'core::ptr::write_volatile(heap as *mut u8, 0xc3); '
+                   'assert_eq!(core::ptr::read_volatile(heap as *const u8), 0xc3); ')
+        if fault == "heap-unmapped":
+            return prepare + ('assert_eq!(runtime::heap_unmap(heap, 1), 0); '
+                              'assert_eq!(runtime::heap_map(1), heap); '
+                              'assert_eq!(core::ptr::read_volatile(heap as *const u8), 0); '
+                              'core::ptr::write_volatile(heap as *mut u8, 0x5a); '
+                              'assert_eq!(core::ptr::read_volatile(heap as *const u8), 0x5a); '
+                              'assert_eq!(runtime::heap_unmap(heap, 1), 0); '
+                              'core::ptr::write_volatile(heap as *mut u8, 0x5a);')
+        return prepare + 'core::arch::asm!("call {target}", target = in(reg) heap, clobber_abi("C"));'
+    if fault == "user-text-write":
+        return 'core::ptr::write_volatile(0x400000001000 as *mut u8, 0);'
+    if fault == "user-guard":
+        return GUARD_WRITE
+    if fault == "failed-protect":
+        return ('let target = arch::init as *const () as u64; '
+                'let before = memory::allocated_frames(); '
+                'assert_eq!(paging::protect_kernel_page(target & !4095, true, true), Err(paging::PagingError::InvalidAddress)); '
+                'assert_eq!(paging::protect_kernel_page(target & !4095, true, false), Err(paging::PagingError::InvalidAddress)); '
+                'assert_eq!(memory::allocated_frames(), before); '
+                'serial::println("CPU_PROTECTION_CHANGE_DENIED unchanged=true"); '
+                + target_marker('target') + 'core::ptr::write_volatile(target as *mut u8, 0);')
     if fault == "nx-data":
         return 'core::arch::asm!("call {target}", target = in(reg) core::ptr::addr_of!(PROCESS_DATA), clobber_abi("C"));'
     if fault == "nx-stack":
@@ -115,9 +151,9 @@ def patch_fixture(root: Path, mode: str, fault: str) -> str:
         changes["kernel/src/userspace.rs"] += [
             ("const FAULT_EXIT_CODE: u8 = 128 + 14;", f"const FAULT_EXIT_CODE: u8 = 128 + {vector};"),
             ("faulting.fault_vector == 14", f"faulting.fault_vector == {vector}"),
-            ("faulting.fault_error == 0x6", f"faulting.fault_error == {0x15 if fault.startswith('nx-') else 0}"),
+            ("faulting.fault_error == 0x6", f"faulting.fault_error == {0x15 if fault.startswith('nx-') else 6 if fault in {'heap-unmapped', 'user-guard'} else 7 if fault == 'user-text-write' else 0}"),
             ("faulting.fault_address == paging::USER_STACK_GUARD",
-             "faulting.fault_address == " + ({"nx-data": "paging::USER_DATA", "nx-stack": "paging::USER_STACK_BOTTOM"}.get(fault, "0"))),
+             "faulting.fault_address == " + ({"nx-data": "paging::USER_DATA", "nx-stack": "paging::USER_STACK_BOTTOM", "nx-heap": "kernel::user_heap::BASE", "heap-unmapped": "kernel::user_heap::BASE", "user-text-write": "paging::USER_CODE", "user-guard": "paging::USER_STACK_GUARD"}.get(fault, "0"))),
         ]
     if mode == "kernel":
         anchor = '    // The modern VirtIO network path uses MSI-X for normal RX/TX completion.' if fault in PROTECTIONS else "    interrupts::init();"
@@ -141,7 +177,19 @@ def patch_fixture(root: Path, mode: str, fault: str) -> str:
     return "".join(patches)
 
 
-def validate_log(log: str, mode: str, fault: str) -> None:
+def cpu_variant(feature_profile: str) -> str:
+    smep, smap = FEATURE_PROFILES[feature_profile]
+    return f'qemu64-v1,smep={"on" if smep else "off"},smap={"on" if smap else "off"}'
+
+
+def protection_cases(feature_profile: str) -> list[tuple[str, str]]:
+    smep, smap = FEATURE_PROFILES[feature_profile]
+    return [("user" if fault in USER_PROTECTIONS else "kernel", fault)
+            for fault in sorted(PROTECTIONS)
+            if (fault != "smep" or smep) and (fault != "smap" or smap)]
+
+
+def validate_log(log: str, mode: str, fault: str, feature_profile: str = "both") -> None:
     log = log.replace("\r", "")
     frames = FRAME.findall(log)
     if len(frames) != 1:
@@ -157,6 +205,7 @@ def validate_log(log: str, mode: str, fault: str) -> None:
                       "pf": 6 if mode == "user" else 2, "nx-data": 0x15, "nx-stack": 0x15,
                       "wp": 3, "kernel-text": 3, "smep": 0x11, "smap": 1,
                       "alias-rx": 3, "alias-ro": 3, "direct-nx": 0x11,
+                      "nx-heap": 0x15, "heap-unmapped": 6, "user-text-write": 7, "user-guard": 6, "failed-protect": 3,
                       "mf": 0, "xm": 0}[fault]
     if error != expected_error or (VECTORS[fault] != 14 and cr2 != 0):
         raise ValueError("wrong normalized error code or fault address policy")
@@ -168,20 +217,31 @@ def validate_log(log: str, mode: str, fault: str) -> None:
     if lines.count(entry) != 1 or lines.index(entry) >= lines.index(frame_line):
         raise ValueError("normalized entry must be installed exactly once before the fault")
     if fault in PROTECTIONS:
-        for marker in ("CPU_PROTECTIONS_READY nx=1 wp=1 smep=1 smap=1", "IDT_READONLY_READY"):
+        if (mode, fault) not in protection_cases(feature_profile):
+            raise ValueError("protection probe requires a feature disabled in this profile")
+        smep, smap = FEATURE_PROFILES[feature_profile]
+        for marker in (f"CPU_PROTECTIONS_READY nx=1 wp=1 smep={smep} smap={smap}", "IDT_READONLY_READY"):
             if lines.count(marker) != 1 or lines.index(marker) >= lines.index(frame_line):
                 raise ValueError("CPU protections must be enabled exactly once before the fault")
+        for marker in (["CPU_ALIAS_DENIALS_READY wx=true foreign=true unchanged=true"] if fault in ALIAS_PROTECTIONS else
+                       ["CPU_PROTECTION_CHANGE_DENIED unchanged=true"] if fault == "failed-protect" else []):
+            if lines.count(marker) != 1 or lines.index(marker) >= lines.index(frame_line):
+                raise ValueError("missing, duplicated or late failed protection proof")
         if fault in ALIAS_PROTECTIONS:
             marker = "PHYSICAL_ALIAS_POLICY_READY identity=only user_alias=sealed direct=nx"
             if lines.count(marker) != 1 or lines.index(marker) >= lines.index(frame_line):
                 raise ValueError("physical alias policy must precede the fault")
         if mode == "user":
-            expected_address = {"nx-data": 0x400000002000, "nx-stack": 0x40000000c000}[fault]
+            expected_address = {"nx-data": 0x400000002000, "nx-stack": 0x40000000c000, "nx-heap": 0x400000010000, "heap-unmapped": 0x400000010000, "user-text-write": 0x400000001000, "user-guard": 0x40000000b000}[fault]
         else:
             targets = re.findall(r"^CPU_PROTECTION_PROBE_TARGET address=0x([0-9a-fA-F]+)$", log, re.MULTILINE)
             if len(targets) != 1:
                 raise ValueError("missing or duplicate intended protection fault address")
             target_line = "CPU_PROTECTION_PROBE_TARGET address=0x" + targets[0]
+            denial = ("CPU_ALIAS_DENIALS_READY wx=true foreign=true unchanged=true" if fault in ALIAS_PROTECTIONS else
+                      "CPU_PROTECTION_CHANGE_DENIED unchanged=true" if fault == "failed-protect" else None)
+            if denial and lines.index(denial) >= lines.index(target_line):
+                raise ValueError("failed protection proof must precede the intended fault target")
             if lines.index(target_line) >= lines.index(frame_line):
                 raise ValueError("intended fault target was announced after the fault")
             expected_address = int(targets[0], 16)
@@ -228,14 +288,19 @@ def firmware_path() -> Path:
 
 
 def boot(root: Path, evidence: Path, mode: str, fault: str, timeout: int,
-         backend: str = "tcg") -> list[str]:
+         backend: str = "tcg", feature_profile: str = "both") -> list[str]:
     log_path = evidence / "serial.log"
     profile = load_profile(root)
     # Evidence directories can exceed AF_UNIX's path limit on macOS.
     temporary_channel = tempfile.TemporaryDirectory(prefix="genos-qmp-", dir="/tmp")
     channel = Path(temporary_channel.name) / "qmp.sock"
     transcript = []
-    args = qemu_args(root=root, backend=backend) + [
+    args = qemu_args(root=root, backend=backend)
+    if backend == "tcg":
+        args[args.index("-cpu") + 1] = cpu_variant(feature_profile)
+    elif feature_profile != "both":
+        raise ValueError("mixed protection profiles require the TCG variant")
+    args += [
             "-drive", f"if=pflash,format=raw,readonly=on,file={firmware_path()}",
             "-drive", profile["boot_drive"] + ",file=build/genos.img", "-net", "none",
             "-display", "none", "-monitor", "none", "-serial", f"file:{log_path}",
@@ -263,7 +328,7 @@ def boot(root: Path, evidence: Path, mode: str, fault: str, timeout: int,
                     if (process.poll() is not None
                             or not cpu_backend.qmp_command(channel, {"execute": "query-status"}, transcript)["running"]):
                         raise RuntimeError("QEMU reset/exited after the apparent success marker")
-                    validate_log(log_path.read_text(errors="replace"), mode, fault)
+                    validate_log(log_path.read_text(errors="replace"), mode, fault, feature_profile)
                     return args
                 time.sleep(0.05)
             raise TimeoutError(f"no {marker} within {timeout}s; see {log_path}")
@@ -298,11 +363,11 @@ def main() -> None:
     parser.add_argument("--timeout", type=int, default=120)
     parser.add_argument("--cpu-backend", choices=("tcg", "kvm"), default="tcg")
     parser.add_argument("--run-id", default=None)
+    parser.add_argument("--feature-profile", choices=FEATURE_PROFILES, default="both")
     options = parser.parse_args()
     if options.run_id is not None and (not options.run_id.isascii() or not options.run_id.isdigit() or len(options.run_id) > 32):
         parser.error("run-id must be 1–32 ASCII digits")
-    if (options.fault in {"nx-data", "nx-stack"} and options.mode != "user") or (
-            options.fault in PROTECTIONS - {"nx-data", "nx-stack"} and options.mode != "kernel"):
+    if options.fault in PROTECTIONS and (options.mode, options.fault) not in protection_cases(options.feature_profile):
         parser.error("this protection probe is not defined for the selected privilege level")
     source = Path(__file__).resolve().parents[1]
     commit = require_clean_source(source)
@@ -311,7 +376,8 @@ def main() -> None:
     evidence = source / "build" / "exception-evidence" / f"{options.mode}-{options.fault}" / (options.run_id or str(time.time_ns()))
     evidence.mkdir(parents=True, exist_ok=False)
     manifest = {"mode": options.mode, "fault": options.fault, "status": "incomplete",
-                "cpu_backend": options.cpu_backend}
+                "cpu_backend": options.cpu_backend, "feature_profile": options.feature_profile,
+                "cpu_variant": cpu_variant(options.feature_profile) if options.cpu_backend == "tcg" else "reference-kvm"}
     try:
         manifest["cpu_backend_preflight"] = cpu_backend.preflight(options.cpu_backend)
         manifest.update(environment(firmware_path(), source, backend=options.cpu_backend))
@@ -331,7 +397,7 @@ def main() -> None:
                                stderr=subprocess.STDOUT, check=True, timeout=600)
             image = root / "build/genos.img"
             manifest["image_sha256"] = hashlib.sha256(image.read_bytes()).hexdigest()
-            boot(root, evidence, options.mode, options.fault, options.timeout, backend=options.cpu_backend)
+            boot(root, evidence, options.mode, options.fault, options.timeout, backend=options.cpu_backend, feature_profile=options.feature_profile)
             manifest["status"] = "passed"
     except Exception as error:
         manifest.update(status="failed", failure=f"{type(error).__name__}: {error}")

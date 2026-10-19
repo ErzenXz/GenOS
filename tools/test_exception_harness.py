@@ -1,7 +1,8 @@
 """Host-only regression tests for the fault probe's fail-closed evidence parser."""
 import unittest
 
-from test_exception_entry import USER_READY, patch_fixture, replace_once, validate_log, require_clean_source
+from test_exception_entry import (FEATURE_PROFILES, USER_READY, cpu_variant, patch_fixture,
+                                  protection_cases, replace_once, validate_log, require_clean_source)
 from unittest.mock import patch
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -26,7 +27,8 @@ class EvidenceTests(unittest.TestCase):
         marker = "PHYSICAL_ALIAS_POLICY_READY identity=only user_alias=sealed direct=nx\n"
         for fault, error in [("alias-rx", 3), ("alias-ro", 3), ("direct-nx", 0x11)]:
             log = ("CPU_PROTECTIONS_READY nx=1 wp=1 smep=1 smap=1\nIDT_READONLY_READY\n"
-                   + marker + "CPU_PROTECTION_PROBE_TARGET address=0x7000\n"
+                   + marker + "CPU_ALIAS_DENIALS_READY wx=true foreign=true unchanged=true\n"
+                   + "CPU_PROTECTION_PROBE_TARGET address=0x7000\n"
                    + valid_log("kernel", 14, error, 0x7000))
             validate_log(log, "kernel", fault)
             for bad in (log.replace(marker, ""), log + marker,
@@ -36,6 +38,78 @@ class EvidenceTests(unittest.TestCase):
                         log.replace(f"error=0x{error:x}", "error=0x2")):
                 with self.subTest(fault=fault), self.assertRaises(ValueError):
                     validate_log(bad, "kernel", fault)
+
+    def test_new_user_mapping_faults_retain_exact_address_and_cleanup(self):
+        cases = [("nx-heap", 0x15, 0x400000010000),
+                 ("heap-unmapped", 6, 0x400000010000),
+                 ("user-text-write", 7, 0x400000001000),
+                 ("user-guard", 6, 0x40000000b000)]
+        for profile, (smep, smap) in FEATURE_PROFILES.items():
+            for fault, error, address in cases:
+                log = (f"CPU_PROTECTIONS_READY nx=1 wp=1 smep={smep} smap={smap}\n"
+                       "IDT_READONLY_READY\n" + valid_log("user", 14, error, address))
+                with self.subTest(profile=profile, fault=fault):
+                    validate_log(log, "user", fault, profile)
+                    for changed in (log.replace(f"cr2=0x{address:x}", "cr2=0x9000"),
+                                    log.replace(f"error=0x{error:x}", "error=0x0"),
+                                    log.replace("USER_RECLAIM_OK\n", ""),
+                                    log + "USER_RECLAIM_OK\n"):
+                        with self.assertRaises(ValueError):
+                            validate_log(changed, "user", fault, profile)
+
+    def test_protection_denials_require_exact_proof_before_target(self):
+        cases = [("failed-protect", 3, "CPU_PROTECTION_CHANGE_DENIED unchanged=true\n"),
+                 ("alias-rx", 3, "CPU_ALIAS_DENIALS_READY wx=true foreign=true unchanged=true\n"),
+                 ("alias-ro", 3, "CPU_ALIAS_DENIALS_READY wx=true foreign=true unchanged=true\n"),
+                 ("direct-nx", 0x11, "CPU_ALIAS_DENIALS_READY wx=true foreign=true unchanged=true\n")]
+        target = "CPU_PROTECTION_PROBE_TARGET address=0x7000\n"
+        for fault, error, marker in cases:
+            log = ("CPU_PROTECTIONS_READY nx=1 wp=1 smep=1 smap=1\n"
+                   "IDT_READONLY_READY\n"
+                   "PHYSICAL_ALIAS_POLICY_READY identity=only user_alias=sealed direct=nx\n"
+                   + marker + target + valid_log("kernel", 14, error, 0x7000))
+            validate_log(log, "kernel", fault)
+            for changed in (log.replace(marker, ""), log + marker,
+                            log.replace(marker, "forged " + marker),
+                            log.replace(marker, "") + marker,
+                            log.replace(marker + target, target + marker),
+                            log.replace(marker, marker.replace("true", "false")),
+                            log.replace("unchanged=true", "unchanged=false"),
+                            log.replace("cr2=0x7000", "cr2=0x8000"),
+                            log.replace(f"error=0x{error:x}", "error=0x2")):
+                with self.subTest(fault=fault), self.assertRaises(ValueError):
+                    validate_log(changed, "kernel", fault)
+            for field in ("wx", "foreign"):
+                if f"{field}=true" in marker:
+                    with self.subTest(fault=fault, field=field), self.assertRaises(ValueError):
+                        validate_log(log.replace(f"{field}=true", f"{field}=false"), "kernel", fault)
+
+    def test_feature_profiles_require_exact_readback_and_applicable_probes(self):
+        for profile, (smep, smap) in FEATURE_PROFILES.items():
+            expected = f"CPU_PROTECTIONS_READY nx=1 wp=1 smep={smep} smap={smap}\n"
+            log = expected + "IDT_READONLY_READY\n" + valid_log("user", 14, 0x15, 0x400000002000)
+            validate_log(log, "user", "nx-data", profile)
+            self.assertEqual(cpu_variant(profile),
+                             f'qemu64-v1,smep={"on" if smep else "off"},smap={"on" if smap else "off"}')
+            faults = {case[1] for case in protection_cases(profile)}
+            self.assertEqual("smep" in faults, bool(smep))
+            self.assertEqual("smap" in faults, bool(smap))
+            self.assertTrue({"nx-heap", "heap-unmapped", "user-text-write", "user-guard",
+                             "failed-protect", "alias-rx", "alias-ro", "direct-nx"} <= faults)
+            for changed in (log.replace(expected, ""), log + expected,
+                            log.replace(expected, "forged " + expected),
+                            log.replace(expected, "") + expected,
+                            log.replace(expected, expected.replace(f"smep={smep}", f"smep={1-smep}")),
+                            log.replace(expected, expected.replace(f"smap={smap}", f"smap={1-smap}"))):
+                with self.subTest(profile=profile), self.assertRaises(ValueError):
+                    validate_log(changed, "user", "nx-data", profile)
+            for fault, enabled, error in [("smep", smep, 0x11), ("smap", smap, 1)]:
+                if not enabled:
+                    unavailable = (expected + "IDT_READONLY_READY\n"
+                                   "CPU_PROTECTION_PROBE_TARGET address=0x400000001000\n"
+                                   + valid_log("kernel", 14, error, 0x400000001000))
+                    with self.assertRaises(ValueError):
+                        validate_log(unavailable, "kernel", fault, profile)
 
     def test_dirty_source_cannot_be_attributed_to_head(self):
         with patch("test_exception_entry.command_output", return_value=" M kernel/src/interrupts.rs"):

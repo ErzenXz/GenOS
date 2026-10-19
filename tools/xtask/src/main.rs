@@ -550,55 +550,92 @@ fn smoke_interactive_qemu(
 fn test_protections() -> Result<(), String> {
     // Existing build-and-boot CI runs this entry point and retains serial*.log.
     // Expand the suite here without changing workflow definitions or grants.
+    let host_status = Command::new("python3")
+        .args([
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tools",
+            "-p",
+            "test_exception_harness.py",
+        ])
+        .status()
+        .map_err(|e| format!("failed to run protection harness tests: {e}"))?;
+    if !host_status.success() {
+        return Err("protection harness tests failed".to_string());
+    }
     let mut manifests = String::new();
-    for (mode, fault) in [
-        ("user", "nx-data"),
-        ("user", "nx-stack"),
-        ("kernel", "wp"),
-        ("kernel", "kernel-text"),
-        ("kernel", "smep"),
-        ("kernel", "smap"),
-    ] {
-        let run_id = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_err(|e| e.to_string())?
-            .as_nanos()
-            .to_string();
-        let status = Command::new("python3")
-            .args([
-                "tools/test_exception_entry.py",
-                "--mode",
-                mode,
-                "--fault",
-                fault,
-                "--run-id",
-                &run_id,
-            ])
-            .status()
-            .map_err(|e| format!("failed to run protection probe: {e}"))?;
-        let evidence = PathBuf::from(format!("build/exception-evidence/{mode}-{fault}/{run_id}"));
-        // Use the exact invocation's evidence, never a previous successful
-        // run's files if this invocation failed before creating its directory.
-        let copied = fs::copy(
-            evidence.join("serial.log"),
-            format!("build/serial-protection-{mode}-{fault}.log"),
-        );
-        if status.success() {
-            copied.map_err(|e| format!("missing protection serial evidence: {e}"))?;
-        }
-        if let Ok(manifest) = fs::read_to_string(evidence.join("manifest.json")) {
-            manifests.push_str(&manifest);
-            manifests.push('\n');
-        } else if status.success() {
-            return Err("missing protection manifest".to_string());
-        }
-        fs::write("build/serial-protection-manifests.log", &manifests)
-            .map_err(|e| e.to_string())?;
-        if !status.success() {
-            return Err(format!("protection probe failed: {mode}/{fault}"));
+    let mut probes = 0;
+    for profile in ["base", "smep", "smap", "both"] {
+        for (mode, fault) in [
+            ("user", "nx-data"),
+            ("user", "nx-stack"),
+            ("user", "nx-heap"),
+            ("user", "heap-unmapped"),
+            ("user", "user-text-write"),
+            ("user", "user-guard"),
+            ("kernel", "wp"),
+            ("kernel", "kernel-text"),
+            ("kernel", "smep"),
+            ("kernel", "smap"),
+            ("kernel", "alias-rx"),
+            ("kernel", "alias-ro"),
+            ("kernel", "direct-nx"),
+            ("kernel", "failed-protect"),
+        ] {
+            if (fault == "smep" && !["smep", "both"].contains(&profile))
+                || (fault == "smap" && !["smap", "both"].contains(&profile))
+            {
+                continue;
+            }
+            let run_id = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_err(|e| e.to_string())?
+                .as_nanos()
+                .to_string();
+            let status = Command::new("python3")
+                .args([
+                    "tools/test_exception_entry.py",
+                    "--mode",
+                    mode,
+                    "--fault",
+                    fault,
+                    "--run-id",
+                    &run_id,
+                    "--feature-profile",
+                    profile,
+                ])
+                .status()
+                .map_err(|e| format!("failed to run protection probe: {e}"))?;
+            let evidence =
+                PathBuf::from(format!("build/exception-evidence/{mode}-{fault}/{run_id}"));
+            // Use the exact invocation's evidence, never a previous successful
+            // run's files if this invocation failed before creating its directory.
+            let copied = fs::copy(
+                evidence.join("serial.log"),
+                format!("build/serial-protection-{profile}-{mode}-{fault}.log"),
+            );
+            if status.success() {
+                copied.map_err(|e| format!("missing protection serial evidence: {e}"))?;
+            }
+            if let Ok(manifest) = fs::read_to_string(evidence.join("manifest.json")) {
+                manifests.push_str(&manifest);
+                manifests.push('\n');
+            } else if status.success() {
+                return Err("missing protection manifest".to_string());
+            }
+            fs::write("build/serial-protection-manifests.log", &manifests)
+                .map_err(|e| e.to_string())?;
+            if !status.success() {
+                return Err(format!("protection probe failed: {profile}/{mode}/{fault}"));
+            }
+            probes += 1;
         }
     }
-    println!("all six exact-address CPU protection probes passed");
+    println!(
+        "all {probes} exact-address CPU protection probes passed across four feature profiles"
+    );
     Ok(())
 }
 
@@ -630,7 +667,7 @@ fn test_memory() -> Result<(), String> {
                 "USER_COPY_READY bounded=true permissions=true atomic=true stale=denied",
                 "TLB_RETIREMENT_READY switched=true reused=true reclaimed=true",
                 "IRQ_CRITICAL_SECTION_READY nested=preserved outer=restored",
-            "USER_HEAP_ROLLBACK_READY allocation_points=32 foreign=denied double=denied reused=zero reclaimed=true",
+            "USER_HEAP_ROLLBACK_READY allocation_points=32 foreign=denied double=denied reused=zero reclaimed=true cpu=remapped roots=isolated denied=intact",
                 "NATIVE_IMAGE_PREFLIGHT_OK malformed=1 allocation_budget=0 invalid_layout=true valid_oom=true frames_unchanged=true",
                 "MEMORY_ROLLBACK_READY allocation_points=10 leaked_frames=0",
                 "USER_XSTATE_ROLLBACK_OK partial=0,1,2 reclaimed=true",

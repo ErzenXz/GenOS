@@ -1,0 +1,62 @@
+# Bounded CPU mapping-access matrix
+
+This F2.3 slice exercises actual x86 accesses using the production mapper,
+CPU feature admission, normalized exception entry and process cleanup.
+`cargo xtask test-protections` runs 52 isolated faults: twelve common cases in
+four QEMU `qemu64-v1` variants (SMEP/SMAP both off, SMEP only, SMAP only, both
+on), plus SMEP execution and SMAP reads in each applicable enabled variant.
+NX and supervisor WP remain required in every variant. Disabled optional
+features do not count as a passed denial. The existing missing-feature admission
+suite remains separate; this matrix does not boot without NX.
+
+The common cases are user data/stack/heap NX, user text writes, user stack-guard
+writes, writes after heap unmap, supervisor IDT/text writes, RX/RO frame alias
+writes, supervisor direct-map execution and a write after refused supervisor
+protection changes. The heap fixture warms a writable translation, unmaps,
+remaps the same address, requires zeroed bytes through a real CPU load, writes
+and reads replacement bytes, unmaps again, then attempts the exact forbidden
+store. The NX heap fixture leaves its allocation live at fault for production
+fault cleanup to reclaim.
+
+Alias fixtures warm the supervisor alias before publishing its user leaf.
+They first require W+X and foreign-owner publication to fail without allocating
+or changing sentinel bytes, then publish the allowed RX/RO/RW-NX mapping and
+perform the forbidden CPU access. The sealed-protection fixture requires W+X
+and writable reprotection requests to fail without allocation, then writes the
+original protected text mapping. This covers the existing refusal contract;
+it does not introduce a runtime reprotection API.
+
+Each fault requires exact vector, CPL, error bits and CR2, exact feature
+readback, and ordered unique proof. User faults must retain normal peer
+completion and frame reclamation. Supervisor faults deliberately halt rather
+than recover. Per-run manifests, source/fixture/image hashes, serial/QEMU logs,
+QMP accelerator/status observations and commands remain under
+`build/exception-evidence/`. Profile-specific serial copies and the aggregate
+manifests are `build/serial-protection-*`. Host negative tests reject missing,
+duplicated, forged, reordered and wrong-profile/address/error/cleanup proof;
+the matrix command runs those tests before guest fixtures.
+
+`cargo xtask test-memory` separately extends the real heap rollback probe:
+32 injected allocation cutoffs and arena exhaustion remain mandatory. It warms
+the heap translation, checks CPU bytes after denied active-root unmap, then
+unmaps/remaps through the production backend. CPU loads at the same virtual
+address distinguish zeroed replacement backing from a second root's sentinel
+and verify the first root again. Both roots retain live heap leaves for full
+teardown and exact allocator-baseline restoration. The exact heap proof includes
+`cpu=remapped roots=isolated denied=intact`. This uses the bounded validation AC
+read window documented in [translation retirement](TLB_RETIREMENT.md), with IRQs
+masked and flags restored; production user copies retain their physical-alias
+contract in [memory access](MEMORY_ACCESS.md).
+
+## Evidence and open scope
+
+Targeted host heap, evidence-contract and Python harness tests pass locally.
+Guest matrix and full-suite execution are pending on the committed source.
+No remote CI result is claimed.
+
+F2.3 remains partial: this is not every kernel section/guard, temporary loader,
+huge-page topology, firmware/MMIO/device mapping or physical CPU profile.
+The existing stack-guard and missing-feature suites are not relabeled as this
+four-profile matrix. General shared user aliases, runtime executable heap or
+reprotection, PCID/global retention and SMP are outside the implemented mapping
+contract. Re-run admission/guard suites when changing those contracts.

@@ -160,7 +160,7 @@ extern "sysv64" fn kernel_main(boot_info: &'static BootInfo) -> ! {
         serial::println("USER_COPY_READY bounded=true permissions=true atomic=true stale=denied");
         serial::println("TLB_RETIREMENT_READY switched=true reused=true reclaimed=true");
         serial::println("IRQ_CRITICAL_SECTION_READY nested=preserved outer=restored");
-        serial::println("USER_HEAP_ROLLBACK_READY allocation_points=32 foreign=denied double=denied reused=zero reclaimed=true");
+        serial::println("USER_HEAP_ROLLBACK_READY allocation_points=32 foreign=denied double=denied reused=zero reclaimed=true cpu=remapped roots=isolated denied=intact");
     }
     #[cfg(feature = "memory-test-faults")]
     if !userspace::run_memory_rollback_probe(init_program.data) {
