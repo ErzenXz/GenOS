@@ -17,6 +17,7 @@ CASES = {
     "kernel/src/network_tests.rs": "network_transport::network::tests",
     "kernel/src/recovery_console_tests.rs": "recovery_console::tests",
     "kernel/src/storage_tests.rs": "storage_under_test::commit_tests",
+    "kernel/src/storage_schedule_tests.rs": "storage_under_test::commit_tests::schedules",
 }
 
 
