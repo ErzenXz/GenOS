@@ -72,3 +72,13 @@ The [userspace contract](../USERSPACE.md) and [shared ABI](../../crates/abi/src/
 are the implementation references. This ADR does not establish a stable
 binary support period, hostile-application security audit, dynamic loader or
 general stream/launch contract.
+
+## C1 internal construction slice (2026-10-19)
+
+The [native spawn coordinator](../NATIVE_SPAWN.md) now admits explicit executable,
+startup strings, directory, stream and initial-budget inputs before invoking a
+private builder. Exclusive stream moves preserve the pool's single-owner policy;
+an unpublished guard restores parent authority on abandonment. The declaration
+of executable ABI/layout is trusted kernel resolver metadata, not an ELF note or
+user assertion. This component changes no public ABI. The running init/shell
+manager, physical builder, syscall/startup and lifecycle integration remain open.

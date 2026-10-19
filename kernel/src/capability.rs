@@ -9,6 +9,7 @@ pub enum HandleKind {
     Socket,
     StreamRead,
     StreamWrite,
+    Executable,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -71,6 +72,13 @@ impl<const N: usize> HandleTable<N> {
 
     pub fn len(&self) -> usize {
         self.entries.iter().flatten().count()
+    }
+
+    pub fn contains(&self, handle: u64) -> bool {
+        self.entries
+            .iter()
+            .flatten()
+            .any(|entry| entry.handle == handle)
     }
 
     pub fn has_capacity(&self) -> bool {
