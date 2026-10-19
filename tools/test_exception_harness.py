@@ -1,7 +1,7 @@
 """Host-only regression tests for the fault probe's fail-closed evidence parser."""
 import unittest
 
-from test_exception_entry import (FEATURE_PROFILES, USER_READY, cpu_variant, patch_fixture,
+from test_exception_entry import (FEATURE_PROFILES, USER_READY, apply_cpu_variant, cpu_variant, patch_fixture,
                                   protection_cases, replace_once, validate_log, require_clean_source)
 from unittest.mock import patch
 from pathlib import Path
@@ -23,6 +23,59 @@ def valid_log(mode="user", vector=6, error=0, cr2=0):
 
 
 class EvidenceTests(unittest.TestCase):
+    def test_variant_manifest_records_actual_execution_and_preserves_mismatches(self):
+        for profile in FEATURE_PROFILES:
+            for existing in ([], ["firmware_sha256"]):
+                manifest = {"reference_profile": "genos-q35-tcg-v4",
+                            "execution_profile": "genos-q35-tcg-v4",
+                            "cpu_model": cpu_variant("both"),
+                            "reference_environment_match": not existing,
+                            "reference_mismatches": list(existing)}
+                apply_cpu_variant(manifest, profile)
+                self.assertEqual(manifest["cpu_model"], cpu_variant(profile))
+                self.assertEqual(manifest["execution_profile"], "genos-q35-tcg-v4" if profile == "both"
+                                 else f"genos-q35-tcg-v4-protection-{profile}")
+                self.assertEqual(manifest["reference_mismatches"], existing if profile == "both"
+                                 else [*existing, "cpu_variant"])
+                self.assertEqual(manifest["reference_environment_match"], profile == "both" and not existing)
+
+    def test_heap_fixtures_preserve_production_checks_and_linker_budget(self):
+        checks = ("(6..=48).contains(&switches)\n"
+                  "(1..=16).contains(&faulting.preemptions)\n"
+                  "faulting.completion_order == 1\n"
+                  "faulting.yields == 0\n"
+                  "(1..=16).contains(&process.preemptions)\n"
+                  "process.completion_order > faulting.completion_order\n")
+        original = ("if !xstate_probe::run() {\n}\n"
+                    "const FAULT_EXIT_CODE: u8 = 128 + 14;\n"
+                    "faulting.fault_vector == 14\n"
+                    "faulting.fault_error == 0x6\n"
+                    "faulting.fault_address == paging::USER_STACK_GUARD\n" + checks)
+        for fault, error in [("nx-heap", "21"), ("heap-unmapped", "6")]:
+            with self.subTest(fault=fault), TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                init = root / "userspace/init/src/main.rs"
+                kernel = root / "kernel/src/userspace.rs"
+                linker = root / "userspace/init/linker.ld"
+                init.parent.mkdir(parents=True)
+                kernel.parent.mkdir(parents=True)
+                init.write_text("while unsafe { read_volatile(addr_of!(PROCESS_DATA.header.preemptions)) } == 0 {\n}\n"
+                                "write_volatile(runtime::STACK_GUARD as *mut u64, token);\n")
+                kernel.write_text(original)
+                linker.write_text('ASSERT(SIZEOF(.text) <= 4096, "init text budget");\n')
+                cargo = root / "Cargo.toml"
+                cargo.write_text('[profile.userspace.package.genos-shell]\nopt-level = "z"\n')
+                fixture = patch_fixture(root, "user", fault)
+                self.assertIn('[profile.userspace.package.genos-init]\nopt-level = "z"', cargo.read_text())
+                self.assertEqual(linker.read_text(), 'ASSERT(SIZEOF(.text) <= 4096, "init text budget");\n')
+                self.assertNotIn("linker.ld", fixture)
+                self.assertIn("if matches!(token >> TOKEN_MODE_SHIFT, 1 | 2) { 8 } else { 1 }", init.read_text())
+                expected = original.replace("if !xstate_probe::run() {", "if false /* isolated exception fixture */ {")
+                expected = expected.replace("faulting.fault_error == 0x6", f"faulting.fault_error == {error}")
+                expected = expected.replace("faulting.fault_address == paging::USER_STACK_GUARD",
+                                            "faulting.fault_address == kernel::user_heap::BASE")
+                self.assertEqual(kernel.read_text(), expected)
+
     def test_physical_alias_faults_cannot_pass_without_sealing_or_exact_target(self):
         marker = "PHYSICAL_ALIAS_POLICY_READY identity=only user_alias=sealed direct=nx\n"
         for fault, error in [("alias-rx", 3), ("alias-ro", 3), ("direct-nx", 0x11)]:

@@ -195,6 +195,15 @@ def cpu_variant(feature_profile: str) -> str:
     return f'qemu64-v1,smep={"on" if smep else "off"},smap={"on" if smap else "off"}'
 
 
+def apply_cpu_variant(manifest: dict, feature_profile: str) -> None:
+    actual_cpu = cpu_variant(feature_profile)
+    if actual_cpu != manifest["cpu_model"]:
+        manifest["reference_mismatches"].append("cpu_variant")
+        manifest["reference_environment_match"] = False
+        manifest["execution_profile"] = f"{manifest['reference_profile']}-protection-{feature_profile}"
+    manifest["cpu_model"] = actual_cpu
+
+
 def protection_cases(feature_profile: str) -> list[tuple[str, str]]:
     smep, smap = FEATURE_PROFILES[feature_profile]
     return [("user" if fault in USER_PROTECTIONS else "kernel", fault)
@@ -395,12 +404,7 @@ def main() -> None:
         manifest["cpu_backend_preflight"] = cpu_backend.preflight(options.cpu_backend)
         manifest.update(environment(firmware_path(), source, backend=options.cpu_backend))
         if options.cpu_backend == "tcg":
-            actual_cpu = cpu_variant(options.feature_profile)
-            if actual_cpu != manifest["cpu_model"]:
-                manifest["reference_mismatches"].append("cpu_variant")
-                manifest["reference_environment_match"] = False
-                manifest["execution_profile"] = f"genos-q35-tcg-v4-protection-{options.feature_profile}"
-            manifest["cpu_model"] = actual_cpu
+            apply_cpu_variant(manifest, options.feature_profile)
         manifest.update({"commit": commit, "source_clean": True,
                          "rust": command_output(["rustc", "-Vv"], source),
                          "qemu": command_output(["qemu-system-x86_64", "--version"], source)})
