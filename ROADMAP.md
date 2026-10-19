@@ -77,11 +77,11 @@ own implementation decision and tests.
 | Memory | Owner/generation grants, pinned user mappings, bounded kernel-buffer CPU leases/device pins, rollback, RAM hygiene, local translation retirement, bounded owner quotas, scoped IRQ access and per-open `mem` snapshots | User shared mappings, driver adoption/device quiescence, raw kernel-reference retirement or complete synchronization |
 | Processes and authority | Ring 3, preemption, private eager x87/MMX/SSE state, typed handles, exact deferred request identity, bounded owned heap, exact ABI/layout/feature negotiation, lifecycle cleanup | General spawn/streams, sustained heap pressure, tailored namespaces, full CPU-state qualification or stable application compatibility |
 | Modules | Host-tested endpoint, pathname, CPU context, scheduler, native image admission and process-handle modules; lexical unsafe inventory | Complete decomposition, caller-invariant audit or automatic semantic safety proof |
-| Terminal | Quiet normal session; bounded editing and quoting; kernel-owned working directories and relative paths; session replacement; file/job commands and `mem` | Pipelines, general launch, full foreground job control or guest shutdown |
+| Terminal | Quiet normal session; bounded editing and quoting; kernel-owned working directories and relative paths; session replacement; file/job commands, installed native utilities and `mem` | Pipelines, mutable-storage executable launch/search paths, full foreground job control or guest shutdown |
 | Storage | Bounded GFS2 snapshots, ATA/PCI discovery, host inspection/repair, uncertain-commit write quarantine, atomic RAM mount, offline backup/read-only restore and a 1,906-image fault corpus | General filesystem capacity, live reconciliation, physical power-loss qualification or production data safety |
 | Network | Modern VirtIO/MSI-X, IPv4, bounded concurrent TCP, socket waits and fault tests | General Internet TCP behavior, multi-process fairness at scale, arbitrary streams or secure traffic |
 | IPv6 | SLAAC, DAD, neighbor/control parsing and router echo in the reference network; host-tested bounded kernel UDP, IPv4-independent initialization and A/AAAA codec | IPv6 userspace sockets, live AAAA resolution, native IPv6-only boot or complete host conformance |
-| SDK | A separately built native ELF executes and is reclaimed; ABI mismatch handling exists | General named launch, packages or a maintained ABI/SDK compatibility promise |
+| SDK | A separately built native ELF executes and is reclaimed; three independently built storage-installed utilities launch by name with exact APP-envelope compatibility checks | Mutable-storage executable launch, packages or a maintained ABI/SDK compatibility promise |
 | Verification | Host tests, parser CLI/mutation tests, scoped QEMU suites, negative harness tests and retained per-run evidence | All-green candidate CI, current-head repeated-boot qualification, sustained qualification, whole-kernel verification or real-hardware support |
 
 Evidence, test totals and exact commits: [VERIFICATION.md](docs/VERIFICATION.md).
@@ -512,7 +512,7 @@ it cannot be used to market untrusted-network or sensitive-data readiness.
 
 ## Stage 7 — Stable application and service platform
 
-**Status: SDK demonstration delivered; console platform partial, with host-tested spawn and stream components awaiting runtime integration. R2/R3 are the immediate product path.**
+**Status: SDK demonstration and bounded installed native utilities delivered; console platform partial, with host-tested capability-explicit spawn and stream components awaiting runtime integration. R2/R3 are the immediate product path.**
 
 ### C1 — Native application, memory and stream contracts
 
@@ -524,9 +524,10 @@ it cannot be used to market untrusted-network or sensitive-data readiness.
   owned startup bytes, explicit directory scope, initial resource ceilings and
   unpublished-drop rollback have retained negative/exhaustion/cleanup tests.
   The backend reservation fixture does not prove physical-frame cleanup.
-  Syscall/startup ABI, trusted object registration, paging/slot construction,
-  scheduler publication and lifecycle wiring, storage launch and Ring 3 proofs
-  remain open; the running init/shell launch path does not use this component.
+  Integration of this coordinator with the syscall/startup ABI, trusted object
+  registration, paging/slot construction, scheduler publication, lifecycle and
+  storage launch remains open, along with its Ring 3 proofs. The running
+  init/shell and bounded stored-program launch paths do not use this component.
 - [x] Add owned userspace heap/mapping growth and bounded accounting; publish an ABI/image compatibility policy and deterministic unsupported-version errors.
   **Implemented, local evidence:** [owned heap](docs/USER_HEAP.md) adds map/unmap
   calls, a 32-page per-process ledger under the existing 64-frame owner quota,
@@ -575,8 +576,10 @@ choices, not prerequisites for GenOS's own launch/stream model.
   directory capability, and checks VFS traversal below that root. Host tests cover
   malformed input, bounds and scoped escape denial; normal-boot transcript checks
   cover relative operations, invalid directories, `..` escapes, handle cleanup,
-  job exhaustion/reaping and session cwd reset. General named executable launch
-  remains open; `run init [hold]` still selects only the built-in example.
+  job exhaustion/reaping and session cwd reset. The bounded installed-program
+  adapter adds `head`, `wc`, `hex` and `run NAME PATH`; `run init [hold]` retains
+  the separate built-in lifecycle probe. Mutable-storage executable loading and
+  executable search paths remain open; see [STORED_PROGRAMS.md](docs/STORED_PROGRAMS.md).
   See [TERMINAL.md](docs/TERMINAL.md#directory-command-local-evidence-c2-partial)
   for limits and the passing full-suite evidence on clean `d33488c`.
 - [x] Define encoding, filename comparison and safe display of control bytes. Data display must not inject terminal controls, alter pending input or execute commands; prompt ownership must remain clear after background output. A limited initial encoding profile must be documented.
