@@ -190,7 +190,7 @@ impl NetworkDevice {
 }
 
 #[repr(C)]
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 struct VirtqDescriptor {
     address: u64,
     length: u32,
@@ -206,6 +206,28 @@ impl VirtqDescriptor {
             flags: 0,
             next: 0,
         }
+    }
+
+    // Fixed backing extents and directions for this non-chained profile.
+    fn receive(address: u64) -> Self {
+        Self {
+            address,
+            length: VIRTIO_BUFFER_BYTES as u32,
+            flags: VIRTQ_DESC_F_WRITE,
+            next: 0,
+        }
+    }
+
+    fn transmit(address: u64, length: usize) -> Option<Self> {
+        if !(VIRTIO_NET_HEADER_BYTES..=VIRTIO_BUFFER_BYTES).contains(&length) {
+            return None;
+        }
+        Some(Self {
+            address,
+            length: length as u32,
+            flags: 0,
+            next: 0,
+        })
     }
 }
 
@@ -429,6 +451,9 @@ impl CommonConfig for PciCommonConfig {
 pub struct VirtioNet {
     dma: DmaClaim<VirtioDmaMemory>,
     init_started: bool,
+    startup: virtio_profile::Startup,
+    #[cfg(test)]
+    tx_completion_on_notify: Option<(u16, VirtqUsedElement, bool)>,
     ready: bool,
     common: u64,
     rx_notify: u64,
@@ -446,6 +471,9 @@ impl VirtioNet {
         Self {
             dma,
             init_started: false,
+            startup: virtio_profile::Startup::new(),
+            #[cfg(test)]
+            tx_completion_on_notify: None,
             ready: false,
             common: 0,
             rx_notify: 0,
@@ -522,12 +550,7 @@ impl VirtioNet {
         for index in 0..VIRTQUEUE_SIZE {
             write_volatile(
                 addr_of_mut!((*queue).descriptors[index]),
-                VirtqDescriptor {
-                    address: buffers.add(index) as u64,
-                    length: VIRTIO_BUFFER_BYTES as u32,
-                    flags: VIRTQ_DESC_F_WRITE,
-                    next: 0,
-                },
+                VirtqDescriptor::receive(buffers.add(index) as u64),
             );
             write_volatile(addr_of_mut!((*queue).available.ring[index]), index as u16);
         }
@@ -572,7 +595,9 @@ impl FrameDevice for VirtioNet {
         // any later failure retains all exposed memory without reclamation.
         unsafe {
             let memory = self.dma.as_mut_ptr();
-            if virtio_profile::negotiate(&mut PciCommonConfig(self.common), VIRTIO_RESET_POLL_LIMIT)
+            if self
+                .startup
+                .negotiate(&mut PciCommonConfig(self.common), VIRTIO_RESET_POLL_LIMIT)
                 .is_err()
             {
                 return self.fail();
@@ -663,11 +688,26 @@ impl FrameDevice for VirtioNet {
         if total_length > VIRTIO_BUFFER_BYTES {
             return false;
         }
+        // An idle queue cannot have unconsumed completions. Check before
+        // reserving/writing, so an unsolicited old completion cannot retire a
+        // new publication and permit CPU reuse of a device-owned buffer.
+        // SAFETY: sole CPU owner, permanent queue; this reads only device state.
+        let used = unsafe { read_volatile(addr_of!((*self.dma.as_mut_ptr()).tx_queue.used.index)) };
+        fence(Ordering::Acquire);
+        if used != self.tx.used_index() {
+            self.tx.quarantine();
+            serial::println("VIRTIO_NET_TX_UNSOLICITED_COMPLETION queue=quarantined");
+            return false;
+        }
         // Reserve before the first buffer/descriptor write. Neither a timeout
         // nor a malformed completion can authorize another publication.
         let Ok(publication) = self.tx.begin() else {
             return false;
         };
+        // SAFETY: the permanent claim serializes CPU access. Reservation grants
+        // CPU writes until release publication; completion is read only after
+        // the used-index acquire. Invalid/unknown outcomes retain the allocation
+        // and quarantine both data paths before any subsequent buffer mutation.
         unsafe {
             let queue = addr_of_mut!((*self.dma.as_mut_ptr()).tx_queue);
             let mut observed_interrupt = VIRTIO_INTERRUPT_EPOCH.load(Ordering::Acquire);
@@ -680,12 +720,7 @@ impl FrameDevice for VirtioNet {
             );
             write_volatile(
                 addr_of_mut!((*queue).descriptors[0]),
-                VirtqDescriptor {
-                    address: buffer as u64,
-                    length: total_length as u32,
-                    flags: 0,
-                    next: 0,
-                },
+                VirtqDescriptor::transmit(buffer as u64, total_length).unwrap(),
             );
             write_volatile(
                 addr_of_mut!((*queue).available.ring[publication.ring_slot]),
@@ -697,6 +732,21 @@ impl FrameDevice for VirtioNet {
                 publication.available_index,
             );
             Self::notify(self.tx_notify, VIRTIO_TX_QUEUE);
+            // Single-threaded host fixture injects device state only AFTER the
+            // actual publication. No volatile host-memory data race is needed.
+            #[cfg(test)]
+            if let Some((used, element, interrupt)) = self.tx_completion_on_notify.take() {
+                write_volatile(
+                    addr_of_mut!(
+                        (*queue).used.ring[self.tx.used_index() as usize % VIRTQUEUE_SIZE]
+                    ),
+                    element,
+                );
+                write_volatile(addr_of_mut!((*queue).used.index), used);
+                if interrupt {
+                    record_virtio_interrupt();
+                }
+            }
             for spin in 0..VIRTIO_POLL_LIMIT {
                 let interrupt = VIRTIO_INTERRUPT_EPOCH.load(Ordering::Acquire);
                 let interrupt_driven = interrupt != observed_interrupt;
@@ -710,8 +760,10 @@ impl FrameDevice for VirtioNet {
                 } else {
                     VIRTIO_RECOVERY_POLLS.fetch_add(1, Ordering::Relaxed);
                 }
-                fence(Ordering::Acquire);
                 let used = read_volatile(addr_of!((*queue).used.index));
+                // Order completion records and later CPU reuse AFTER observing
+                // the device's completion publication, just as on RX.
+                fence(Ordering::Acquire);
                 if used != self.tx.used_index() {
                     let element = read_volatile(addr_of!(
                         (*queue).used.ring[self.tx.used_index() as usize % VIRTQUEUE_SIZE]
@@ -739,6 +791,10 @@ impl FrameDevice for VirtioNet {
         if !self.ready || self.rx.is_quarantined() || self.tx.is_quarantined() {
             return false;
         }
+        // SAFETY: exclusive CPU claim and permanent coherent backing. The used
+        // index is acquired before inspecting a bounded immutable completion
+        // batch and exact writable descriptors. Copy precedes release repost;
+        // any invalid admission returns without copying or relinquishing DMA.
         unsafe {
             let queue = addr_of_mut!((*self.dma.as_mut_ptr()).rx_queue);
             let pending = self.rx.pending();
@@ -780,6 +836,21 @@ impl FrameDevice for VirtioNet {
                 if self.rx.admit(used_index, &entries[..count]).is_err() {
                     serial::println("VIRTIO_NET_RX_INVALID_COMPLETION queue=quarantined");
                     return self.fail();
+                }
+                let buffers = addr_of!((*self.dma.as_mut_ptr()).rx_buffers.0)
+                    as *const [u8; VIRTIO_BUFFER_BYTES];
+                for entry in &entries[..count] {
+                    // Batch admission established this ID is in bounds. Never
+                    // follow device-supplied addresses: require the exact fixed
+                    // writable extent, with no chains/indirection, before copy
+                    // or repost of even the first completed buffer.
+                    let id = entry.descriptor as usize;
+                    let descriptor = read_volatile(addr_of!((*queue).descriptors[id]));
+                    if descriptor != VirtqDescriptor::receive(buffers.add(id) as u64) {
+                        self.rx.quarantine();
+                        serial::println("VIRTIO_NET_RX_INVALID_DESCRIPTOR queue=quarantined");
+                        return self.fail();
+                    }
                 }
                 self.rx_batch_interrupt = notified;
             }
@@ -1287,6 +1358,64 @@ mod completion_tests {
     }
 
     #[test]
+    fn descriptor_construction_preserves_backing_extent_and_access_direction() {
+        let rx = VirtqDescriptor::receive(0x1000);
+        assert_eq!(rx.length, VIRTIO_BUFFER_BYTES as u32);
+        assert_eq!(rx.flags, VIRTQ_DESC_F_WRITE);
+        assert_eq!(rx.next, 0);
+        for length in [
+            0,
+            VIRTIO_NET_HEADER_BYTES - 1,
+            VIRTIO_BUFFER_BYTES + 1,
+            usize::MAX,
+        ] {
+            assert_eq!(VirtqDescriptor::transmit(0x2000, length), None);
+        }
+        for length in [VIRTIO_NET_HEADER_BYTES, 72, VIRTIO_BUFFER_BYTES] {
+            let tx = VirtqDescriptor::transmit(0x2000, length).unwrap();
+            assert_eq!(tx.address, 0x2000);
+            assert_eq!(tx.length, length as u32);
+            assert_eq!(tx.flags, 0);
+            assert_eq!(tx.next, 0);
+        }
+    }
+
+    #[test]
+    fn repeated_initialization_cannot_touch_exposed_dma_or_reset_registers() {
+        let mut device = host_device();
+        device.init_started = true;
+        // A second init must hit the driver refusal before PCI I/O or even a
+        // common-config access. Borrowed RAM records any config mutation.
+        let mut common = [0x5555_5555_5555_5555u64; 7];
+        device.common = common.as_mut_ptr() as u64;
+        // SAFETY: exclusive permanently live fixture; no device is attached.
+        unsafe {
+            let memory = device.dma.as_mut_ptr();
+            (*memory).tx_buffer.0.fill(0x55);
+            (*memory).rx_buffers.0[7].fill(0x66);
+            (*memory).rx_queue.available.index = 8;
+            (*memory).tx_queue.available.index = 3;
+            for ready in [false, true] {
+                device.ready = ready;
+                for _ in 0..2 {
+                    let error =
+                        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| device.init()))
+                            .expect_err("reinitialization must halt before I/O");
+                    assert_eq!(
+                        error.downcast_ref::<&str>(),
+                        Some(&"unexpected privileged IRQ control in host test")
+                    );
+                    assert_eq!((*memory).tx_buffer.0, [0x55; VIRTIO_BUFFER_BYTES]);
+                    assert_eq!((*memory).rx_buffers.0[7], [0x66; VIRTIO_BUFFER_BYTES]);
+                    assert_eq!((*memory).rx_queue.available.index, 8);
+                    assert_eq!((*memory).tx_queue.available.index, 3);
+                    assert_eq!(common, [0x5555_5555_5555_5555u64; 7]);
+                }
+            }
+        }
+    }
+
+    #[test]
     fn unavailable_or_failed_device_preserves_dma_and_denies_reclaim() {
         let storage = std::boxed::Box::leak(std::boxed::Box::new(PermanentDma::new(
             VirtioDmaMemory::new(),
@@ -1323,6 +1452,48 @@ mod completion_tests {
         assert_eq!(packet.bytes, [0xaa; MAX_FRAME]);
         assert_eq!(packet.len, 7);
         assert!(packet.owner == PacketOwner::Stack);
+        assert!(storage.try_claim().is_err());
+    }
+
+    #[test]
+    fn unknown_reset_and_late_zero_do_not_authorize_dma_reuse() {
+        let mut common = [0u64; 7]; // Aligned, initialized 56-byte MMIO stand-in.
+        let storage = std::boxed::Box::leak(std::boxed::Box::new(PermanentDma::new(
+            VirtioDmaMemory::new(),
+        )));
+        {
+            let mut device = VirtioNet::new(storage.try_claim().unwrap());
+            let mut config = PciCommonConfig(common.as_mut_ptr() as u64);
+            let mut packet = PacketBuffer::empty();
+            // SAFETY: sole claim, live RAM common config, no device/privileged I/O.
+            unsafe {
+                let memory = device.dma.as_mut_ptr();
+                (*memory).tx_buffer.0.fill(0x55);
+                (*memory).rx_buffers.0[7].fill(0x66);
+                (*memory).rx_queue.available.index = 8;
+                (*memory).tx_queue.available.index = 3;
+                assert_eq!(
+                    device.startup.negotiate(&mut config, 0),
+                    Err(virtio_profile::InitError::ResetTimeout)
+                );
+                // FAILED is not completion; a late zero is not a new startup grant.
+                assert_eq!(config.status(), VIRTIO_STATUS_FAILED);
+                config.set_status(0);
+                for _ in 0..32 {
+                    assert_eq!(
+                        device.startup.negotiate(&mut config, 4),
+                        Err(virtio_profile::InitError::AlreadyAttempted)
+                    );
+                    assert!(!device.transmit(&[0x99; 60]));
+                    assert!(!device.receive(&mut packet));
+                    assert_eq!(config.status(), 0);
+                    assert_eq!((*memory).tx_buffer.0, [0x55; VIRTIO_BUFFER_BYTES]);
+                    assert_eq!((*memory).rx_buffers.0[7], [0x66; VIRTIO_BUFFER_BYTES]);
+                    assert_eq!((*memory).rx_queue.available.index, 8);
+                    assert_eq!((*memory).tx_queue.available.index, 3);
+                }
+            }
+        }
         assert!(storage.try_claim().is_err());
     }
 
@@ -1404,6 +1575,34 @@ mod completion_tests {
         assert_eq!(VIRTIO_RX_INTERRUPT_COMPLETIONS.load(Ordering::Relaxed), 5);
         assert_eq!(VIRTIO_RECOVERY_COMPLETIONS.load(Ordering::Relaxed), 0);
         assert!(!device.receive(&mut packet));
+        // With no IRQ, bounded recovery eventually observes the same ownership
+        // transition. No caller bytes or queue entries change before its budget.
+        unsafe {
+            let queue = addr_of_mut!((*device.dma.as_mut_ptr()).rx_queue);
+            (*queue).used.ring[5] = VirtqUsedElement { id: 1, length: 72 };
+            (*queue).used.index = 6;
+            let buffers = addr_of_mut!((*device.dma.as_mut_ptr()).rx_buffers.0);
+            (&mut (*buffers)[1])[VIRTIO_NET_HEADER_BYTES..VIRTIO_NET_HEADER_BYTES + 60].fill(6);
+        }
+        VIRTIO_INTERRUPT_PENDING.store(false, Ordering::Release);
+        device.rx_idle_checks = 0;
+        let notifications_before = VIRTIO_QUEUE_NOTIFICATIONS.load(Ordering::Relaxed);
+        let packet_before = packet;
+        for _ in 1..VIRTIO_RECOVERY_POLL_INTERVAL {
+            assert!(!device.receive(&mut packet));
+        }
+        assert_eq!(packet.bytes, packet_before.bytes);
+        assert_eq!(packet.len, packet_before.len);
+        assert_eq!(
+            VIRTIO_QUEUE_NOTIFICATIONS.load(Ordering::Relaxed),
+            notifications_before
+        );
+        assert!(device.receive(&mut packet));
+        assert_eq!(packet.bytes[0], 6);
+        assert_eq!(device.rx.used_index(), 6);
+        assert_eq!(VIRTIO_RECOVERY_COMPLETIONS.load(Ordering::Relaxed), 1);
+        assert_eq!(VIRTIO_RX_INTERRUPT_COMPLETIONS.load(Ordering::Relaxed), 5);
+        assert!(!device.receive(&mut packet));
         // The same contract holds when the 16-bit used index wraps.
         device.rx = RxBatch::new(u16::MAX);
         // SAFETY: exclusively owned fixture queue, as above.
@@ -1479,6 +1678,58 @@ mod completion_tests {
             assert_eq!(VIRTIO_RX_FRAMES.load(Ordering::Relaxed), frames_before);
         }
 
+        // Descriptor metadata must retain the admitted backing address, full
+        // writable extent and no chaining/indirection. Corruption in the second
+        // completion rejects the valid first one without copying or reposting.
+        for corruption in 0..5 {
+            let mut device = host_device();
+            device.rx_notify = addr_of_mut!(notification) as u64;
+            let notifications_before = VIRTIO_QUEUE_NOTIFICATIONS.load(Ordering::Relaxed);
+            let frames_before = VIRTIO_RX_FRAMES.load(Ordering::Relaxed);
+            // SAFETY: exclusive fixture allocation; corruption never controls a
+            // dereference and the production path must reject before any copy.
+            unsafe {
+                let queue = addr_of_mut!((*device.dma.as_mut_ptr()).rx_queue);
+                device.prepare_receive_queue();
+                let good = (*queue).descriptors[1];
+                let mut bad = good;
+                match corruption {
+                    0 => bad.address = u64::MAX,
+                    1 => bad.length = VIRTIO_BUFFER_BYTES as u32 + 1,
+                    2 => bad.flags = 0,      // Device-readable RX is forbidden.
+                    3 => bad.flags |= 1 | 4, // Chained/indirect are not negotiated.
+                    _ => bad.next = 1,
+                }
+                (*queue).descriptors[1] = bad;
+                (*queue).used.ring[0] = VirtqUsedElement { id: 0, length: 72 };
+                (*queue).used.ring[1] = VirtqUsedElement { id: 1, length: 72 };
+                (*queue).used.index = 2;
+                let available_before = (*queue).available.ring;
+                VIRTIO_INTERRUPT_PENDING.store(true, Ordering::Release);
+                assert!(!device.receive(&mut packet));
+                assert!(device.rx.is_quarantined());
+                assert_eq!(device.rx.used_index(), 0);
+                assert_eq!((*queue).available.index, VIRTQUEUE_SIZE as u16);
+                assert_eq!((*queue).available.ring, available_before);
+                // Repair plus repeated entries cannot undo quarantine.
+                (*queue).descriptors[1] = good;
+                for _ in 0..2 {
+                    assert!(!device.receive(&mut packet));
+                    assert!(!device.transmit(&[0x99; 60]));
+                }
+                assert_eq!((*queue).available.index, VIRTQUEUE_SIZE as u16);
+                assert_eq!((*queue).available.ring, available_before);
+            }
+            assert_eq!(packet.bytes, [0xaa; MAX_FRAME]);
+            assert_eq!(packet.len, 7);
+            assert!(packet.owner == PacketOwner::Stack);
+            assert_eq!(
+                VIRTIO_QUEUE_NOTIFICATIONS.load(Ordering::Relaxed),
+                notifications_before
+            );
+            assert_eq!(VIRTIO_RX_FRAMES.load(Ordering::Relaxed), frames_before);
+        }
+
         // An oversized packet inside a valid DMA extent retains the existing
         // drop/repost policy, preserving caller bytes without quarantining RX.
         for length in [1531, VIRTIO_BUFFER_BYTES as u32] {
@@ -1508,25 +1759,76 @@ mod completion_tests {
             );
         }
 
+        // Used advances while TX is idle cannot acknowledge a future packet.
+        // Reject before the first buffer, descriptor, available-ring or notify
+        // write, and retain that denial after the device restores its index.
+        for used in [1, 2, VIRTQUEUE_SIZE as u16, u16::MAX] {
+            let mut device = host_device();
+            device.tx_notify = addr_of_mut!(notification) as u64;
+            let notifications_before = VIRTIO_QUEUE_NOTIFICATIONS.load(Ordering::Relaxed);
+            let frames_before = VIRTIO_TX_FRAMES.load(Ordering::Relaxed);
+            // SAFETY: fixture owns the permanent memory, with no hardware DMA.
+            unsafe {
+                let memory = device.dma.as_mut_ptr();
+                (*memory).tx_buffer.0.fill(0x55);
+                let queue = addr_of_mut!((*memory).tx_queue);
+                let descriptor_before = (*queue).descriptors[0];
+                let available_before = (*queue).available.ring;
+                (*queue).used.index = used;
+                (*queue).used.ring[0] = VirtqUsedElement { id: 0, length: 0 };
+                assert!(!device.transmit(&[0x99; 60]));
+                assert!(device.tx.is_quarantined());
+                assert_eq!(device.tx.used_index(), 0);
+                (*queue).used.index = 0;
+                assert!(!device.transmit(&[0x99; 60]));
+                assert!(!device.receive(&mut packet));
+                assert_eq!((*memory).tx_buffer.0, [0x55; VIRTIO_BUFFER_BYTES]);
+                assert_eq!((*queue).descriptors[0], descriptor_before);
+                assert_eq!((*queue).available.index, 0);
+                assert_eq!((*queue).available.ring, available_before);
+            }
+            assert_eq!(
+                VIRTIO_QUEUE_NOTIFICATIONS.load(Ordering::Relaxed),
+                notifications_before
+            );
+            assert_eq!(VIRTIO_TX_FRAMES.load(Ordering::Relaxed), frames_before);
+        }
+
         // Exercise the production TX path, including its real polling timeout.
         // Queue/buffer storage is still exclusive to this single host fixture;
         // notification targets borrowed RAM, and no MMIO/PIO or DMA executes.
-        for (used, id, success) in [(1, 0, true), (1, 1, false), (2, 0, false), (0, 0, false)] {
+        for (used, id, interrupt, success) in [
+            (1, 0, false, true), // Lost IRQ: bounded recovery, not fabricated retirement.
+            (1, 0, true, true),
+            (1, 1, true, false),
+            (2, 0, false, false),
+            (0, 0, false, false),
+        ] {
             let mut device = host_device();
             device.tx_notify = addr_of_mut!(notification) as u64;
             unsafe {
                 let queue = addr_of_mut!((*device.dma.as_mut_ptr()).tx_queue);
                 queue.write(VirtqueueMemory::empty());
-                (*queue).used.index = used;
-                (*queue).used.ring[0] = VirtqUsedElement { id, length: 0 };
+                device.tx_completion_on_notify =
+                    Some((used, VirtqUsedElement { id, length: 0 }, interrupt));
             }
             let tx_before = VIRTIO_TX_FRAMES.load(Ordering::Relaxed);
+            let irq_before = VIRTIO_TX_INTERRUPT_COMPLETIONS.load(Ordering::Relaxed);
+            let recovery_before = VIRTIO_RECOVERY_COMPLETIONS.load(Ordering::Relaxed);
             assert_eq!(device.transmit(&[0x45; 60]), success);
             assert_eq!(device.tx.is_quarantined(), !success);
             assert_eq!(device.tx.used_index(), u16::from(success));
             assert_eq!(
                 VIRTIO_TX_FRAMES.load(Ordering::Relaxed),
                 tx_before + u64::from(success)
+            );
+            assert_eq!(
+                VIRTIO_TX_INTERRUPT_COMPLETIONS.load(Ordering::Relaxed),
+                irq_before + u64::from(success && interrupt)
+            );
+            assert_eq!(
+                VIRTIO_RECOVERY_COMPLETIONS.load(Ordering::Relaxed),
+                recovery_before + u64::from(success && !interrupt)
             );
             if !success {
                 // Timeout or corrupt completion does not retire DMA ownership.

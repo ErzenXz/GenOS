@@ -37,8 +37,10 @@ software timeout, token drop or FAILED status does not establish DMA quiescence.
 The memory is never freed, scrubbed or returned for reuse after failure. This is
 CPU ownership and lifetime enforcement, not a physical-memory capability, mapping
 proof, cache-coherence guarantee, hostile-device defense or IOMMU isolation.
-PCI/MMIO admission, physical address translation, reset/removal, DMA directions,
-interrupt timing and SMP still need broader qualification. F3.2, F4.2/F4.4,
+[DMA ownership](DMA_OWNERSHIP.md) now checks fixed descriptor directions/extents,
+TX completion visibility ordering and one-shot reset admission. PCI/MMIO admission,
+physical address translation, live reset/removal, hardware visibility, interrupt
+timing and SMP still need broader qualification. F3.2, F4.2/F4.4,
 F6.4 and H-DMA remain open.
 
 ## Evidence

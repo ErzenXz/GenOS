@@ -729,7 +729,7 @@ separate profiles, not a demand to implement every device before the first VM co
   failed-device permanent-DMA preservation. Notification writes are bounded by
   their capability. Live reset/restart/removal, broader PCI/BAR admission and
   block/console profiles remain open; ATA PIO and PIC remain legacy paths.
-- [ ] **H-DMA:** enforce DMA buffer lifetime, access direction, visibility and reset quiescence. Unknown reset completion cannot authorize reuse. Test malformed descriptors, used indices, coalesced/lost interrupts and repeated reset.
+- [ ] **H-DMA (partial):** existing VirtIO-net permanent lifetime/quarantine now adds fixed-direction descriptor checks, idle TX used-index admission, completion acquire ordering and one-shot startup reset admission. Local host tests cover malformed descriptors/indices, coalesced/lost interrupts and repeated reset denial, including late zero after unknown reset. See [DMA ownership](docs/DMA_OWNERSHIP.md). Live reset/restart/removal, faulted device-DMA visibility/quiescence and physical/noncoherent platform qualification remain open.
 - [ ] **H-PC:** choose one physical x86_64 machine after a discovery report; implement its ACPI/APIC/MSI-X, storage and input path, with NVMe/xHCI as target interfaces. Record firmware and device revisions, timeout/flush/reset and recovery outcomes.
 - [ ] **H-SMP:** only after F5, implement AP startup/parking, per-CPU tables/stacks/state, run queues, synchronization and acknowledged TLB shootdowns. Test simultaneous mapping/lifecycle changes and delayed acknowledgements before page reuse.
 - [ ] **H-IOMMU:** implement and verify the selected DMA-isolation policy before claiming containment against untrusted devices; document trusted-device assumptions until then.

@@ -24,22 +24,44 @@ pub trait CommonConfig {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum InitError {
+    AlreadyAttempted,
     ResetTimeout,
     MissingFeatures,
     UnexpectedFeatures,
     FeaturesRejected,
 }
 
-/// Complete reset before negotiating, and return before any queue publication.
-/// Unknown offered bits are declined; selected bits must match the exact profile.
-/// On failure set FAILED, without freeing, clearing or reusing DMA allocations.
-pub fn negotiate(config: &mut impl CommonConfig, reset_polls: usize) -> Result<(), InitError> {
-    let result = negotiate_inner(config, reset_polls);
-    if result.is_err() {
-        let status = config.status();
-        config.set_status(status | FAILED);
+/// One startup attempt per DMA owner. A later zero status cannot turn an
+/// unknown reset outcome into permission to reconstruct exposed queues.
+#[derive(Default)]
+pub struct Startup {
+    attempted: bool,
+}
+
+impl Startup {
+    pub const fn new() -> Self {
+        Self { attempted: false }
     }
-    result
+
+    /// Complete reset before negotiating, and return before queue publication.
+    /// Failure retains the attempt and all DMA allocations. Repeated calls do
+    /// no configuration I/O, including after a late reset completion.
+    pub fn negotiate(
+        &mut self,
+        config: &mut impl CommonConfig,
+        reset_polls: usize,
+    ) -> Result<(), InitError> {
+        if self.attempted {
+            return Err(InitError::AlreadyAttempted);
+        }
+        self.attempted = true;
+        let result = negotiate_inner(config, reset_polls);
+        if result.is_err() {
+            let status = config.status();
+            config.set_status(status | FAILED);
+        }
+        result
+    }
 }
 
 fn negotiate_inner(config: &mut impl CommonConfig, reset_polls: usize) -> Result<(), InitError> {
@@ -155,7 +177,7 @@ mod tests {
                 let mut device = Device::new();
                 device.offered = offered;
                 device.reset_delay = delay;
-                assert_eq!(negotiate(&mut device, 4), Ok(()));
+                assert_eq!(Startup::new().negotiate(&mut device, 4), Ok(()));
                 assert_eq!(device.selected, NET_FEATURES);
                 assert_eq!(device.writes, [0, 1, 3, 11]);
                 assert_eq!(device.reads, delay + 2);
@@ -169,7 +191,10 @@ mod tests {
         for budget in [0, 1, 4] {
             let mut device = Device::new();
             device.reset_delay = usize::MAX;
-            assert_eq!(negotiate(&mut device, budget), Err(InitError::ResetTimeout));
+            assert_eq!(
+                Startup::new().negotiate(&mut device, budget),
+                Err(InitError::ResetTimeout)
+            );
             assert_eq!(device.reads, budget + 1); // Includes FAILED read/modify/write.
             assert_eq!(device.feature_writes, 0);
             assert_eq!(device.writes.len(), 2);
@@ -178,11 +203,42 @@ mod tests {
     }
 
     #[test]
+    fn repeated_reset_never_retries_after_success_failure_or_late_zero() {
+        for budget in [0, 1, 4] {
+            for delay in [0, usize::MAX] {
+                let mut device = Device::new();
+                device.reset_delay = delay;
+                let mut startup = Startup::new();
+                let result = startup.negotiate(&mut device, budget);
+                assert_eq!(result.is_ok(), budget != 0 && delay == 0);
+                // Even a late observed reset does not re-arm this DMA owner.
+                device.status = 0;
+                device.reset_delay = 0;
+                let reads = device.reads;
+                let writes = device.writes.clone();
+                let feature_writes = device.feature_writes;
+                for _ in 0..32 {
+                    assert_eq!(
+                        startup.negotiate(&mut device, 4),
+                        Err(InitError::AlreadyAttempted)
+                    );
+                }
+                assert_eq!(device.reads, reads);
+                assert_eq!(device.writes, writes);
+                assert_eq!(device.feature_writes, feature_writes);
+            }
+        }
+    }
+
+    #[test]
     fn missing_required_features_fail_before_selection() {
         for offered in [0, 1 << 5, 1 << 32] {
             let mut device = Device::new();
             device.offered = offered;
-            assert_eq!(negotiate(&mut device, 1), Err(InitError::MissingFeatures));
+            assert_eq!(
+                Startup::new().negotiate(&mut device, 1),
+                Err(InitError::MissingFeatures)
+            );
             assert_eq!(device.feature_writes, 0);
             assert_eq!(device.writes, [0, 1, 3, 3 | FAILED]);
         }
@@ -194,7 +250,7 @@ mod tests {
             let mut device = Device::new();
             device.corrupt = 1 << bit;
             assert_eq!(
-                negotiate(&mut device, 1),
+                Startup::new().negotiate(&mut device, 1),
                 Err(InitError::UnexpectedFeatures)
             );
             assert_eq!(device.writes, [0, 1, 3, 3 | FAILED]);
@@ -206,7 +262,10 @@ mod tests {
         for status in [0, 3, 11 | 64, 11 | FAILED, 11 | DRIVER_OK, 11 | 16] {
             let mut device = Device::new();
             device.rejected_status = Some(status);
-            assert_eq!(negotiate(&mut device, 1), Err(InitError::FeaturesRejected));
+            assert_eq!(
+                Startup::new().negotiate(&mut device, 1),
+                Err(InitError::FeaturesRejected)
+            );
             assert_eq!(device.writes, [0, 1, 3, 11, status | FAILED]);
         }
     }

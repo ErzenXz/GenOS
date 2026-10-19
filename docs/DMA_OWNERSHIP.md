@@ -1,0 +1,69 @@
+# Existing-device DMA ownership (H-DMA partial)
+
+This slice applies to `genos-virtio-net-pci-v1`: coherent identity-mapped x86_64,
+one CPU coordinator, trusted VirtIO device, two eight-entry split queues. The
+existing ATA and NE2000 paths transfer host bytes through PIO; NE2000's remote-DMA
+registers address onboard NIC RAM, not bus-master host buffers. No VirtIO block,
+USB, graphics or other bus-master driver is added.
+
+The [permanent claim](PERMANENT_DMA.md) retains queue/buffer storage through
+failure, drop and unknown reset completion. `virtio_profile::Startup` now retains
+one reset/negotiation attempt per driver owner. Zero/exhausted reset budgets and
+negotiation failures consume that attempt. A late zero status cannot authorize
+another negotiation, queue reconstruction or reuse. The outer initialization
+refusal still precedes discovery and register access. No live reset, restart,
+removal, buffer freeing or scrub/reclaim API exists.
+
+RX descriptors have fixed addresses, full 2048-byte backing extents, WRITE set,
+and no chain/indirection/next fields. After validating the complete used prefix,
+the driver checks each descriptor against that exact expected metadata before
+copying any packet or reposting any buffer. It never follows a supplied address.
+Corruption quarantines the whole batch. TX constructs a bounded device-readable
+unlinked descriptor. These checks enforce the driver's admitted descriptor
+contract; they cannot prevent a device from ignoring that contract.
+
+TX also rejects an advanced used index while idle, before reservation, CPU
+buffer writes, descriptor writes or notification. Previously the driver could
+accept a preexisting bogus completion as retirement of its next publication.
+Publication orders bytes/descriptors/ring entries before available.index with a
+release fence; notification retains the existing full fence. Completion observes
+used.index **before** the acquire fence, then reads the completion record and
+permits reuse only after exact counter/ID validation. RX uses the same acquire
+observation and copy-before-release-repost discipline. Interrupts supply readiness,
+never completion authority. A bounded recovery poll covers a lost interrupt.
+
+## Local evidence
+
+- `cargo test -p kernel --lib virtio_profile`: seven tests cover reset budget
+  exhaustion, delayed completion, feature/status rejection and 32 denied repeat
+  attempts after success/failure/late zero without additional config accesses.
+- `cargo test -p kernel --lib network_device_under_test`: five production-adapter
+  tests include fixed descriptor construction/bounds, irreversible claim failure,
+  repeated initialization refusal before I/O, reset-budget exhaustion plus late
+  zero with unchanged DMA bytes/rings, and the combined RX/TX completion fixture.
+  The latter covers each corrupted RX descriptor field after a valid prefix,
+  malformed IDs/extents/indices, duplicate IDs, wrap, coalescing, IRQ arrival while
+  draining, lost IRQ recovery, unsolicited idle TX completion, post-publication
+  valid/corrupt completions, timeout, late completion and denied later reuse.
+
+The completion fixture uses independent permanently live RAM allocations and
+single-threaded injection after the actual TX publication, with and without IRQ
+readiness. It avoids concurrent volatile host-memory races. It does not execute
+hardware DMA, and cannot establish cache or bus ordering. The reviewed acquire
+placement implements the admitted coherent x86 contract; broader visibility
+qualification remains open. Retained command logs and exact clean-commit full
+suite results are recorded under `build/hdma-evidence/` for this worktree.
+
+## Remaining criteria and rollback
+
+H-DMA stays unchecked. Live device stop/reset/restart/removal needs a terminal
+quiescence protocol and faulted device execution proving that timeout, FAILED,
+late completion and unknown reset never authorize reuse. Hardware visibility,
+PCI BAR/mapping provenance, physical-address admission, noncoherent DMA/cache
+maintenance, IOMMU isolation and SMP require separate qualification. The existing
+permanent quarantine policy intentionally retains all allocations instead of
+claiming those capabilities.
+
+Rollback reverts the driver/profile and associated tests together; no disk,
+packet protocol or application ABI migration is needed. No remote CI or physical
+machine result is claimed by the host fixtures.

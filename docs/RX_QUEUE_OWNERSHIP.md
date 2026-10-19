@@ -75,3 +75,11 @@ VirtIO ownership. A malicious device can ignore descriptors or write after
 completion; this change supplies no IOMMU isolation. The [permanent allocation claim](PERMANENT_DMA.md) now removes raw DMA globals
 and makes discovery irreversible. PCI/MMIO admission, reset/removal, SMP and
 broader interrupt timing still need review. F3.2, F4.2/F4.4, F6.4 and H-DMA remain open.
+
+The [H-DMA partial slice](DMA_OWNERSHIP.md) additionally checks every admitted
+completion's descriptor against its fixed buffer address, full 2048-byte writable
+extent and zero chain/indirection fields before the first copy or repost. A
+metadata mismatch quarantines the whole batch. The production fixture corrupts
+each descriptor field after a valid prefix and checks unchanged packet/ring
+state and denied later entry. It also verifies that a lost IRQ leaves packet
+bytes and notifications unchanged until the bounded recovery poll drains it.
