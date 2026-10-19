@@ -80,7 +80,7 @@ own implementation decision and tests.
 | Terminal | Quiet normal session; bounded editing and quoting; kernel-owned working directories and relative paths; session replacement; file/job commands and `mem` | Pipelines, general launch, full foreground job control or guest shutdown |
 | Storage | Bounded GFS2 snapshots, ATA/PCI discovery, host inspection/repair, uncertain-commit write quarantine, atomic RAM mount, offline backup/read-only restore and a 1,906-image fault corpus | General filesystem capacity, live reconciliation, physical power-loss qualification or production data safety |
 | Network | Modern VirtIO/MSI-X, IPv4, bounded concurrent TCP, socket waits and fault tests | General Internet TCP behavior, multi-process fairness at scale, arbitrary streams or secure traffic |
-| IPv6 | SLAAC, DAD, neighbor/control parsing and router echo in the reference network | IPv6 application sockets, AAAA, IPv6-only boot or complete host conformance |
+| IPv6 | SLAAC, DAD, neighbor/control parsing and router echo in the reference network; host-tested bounded kernel UDP, IPv4-independent initialization and A/AAAA codec | IPv6 userspace sockets, live AAAA resolution, native IPv6-only boot or complete host conformance |
 | SDK | A separately built native ELF executes and is reclaimed; ABI mismatch handling exists | General named launch, packages or a maintained ABI/SDK compatibility promise |
 | Verification | Host tests, parser CLI/mutation tests, scoped QEMU suites, negative harness tests and retained per-run evidence | All-green candidate CI, current-head repeated-boot qualification, sustained qualification, whole-kernel verification or real-hardware support |
 
