@@ -24,6 +24,8 @@ const HELP: &[&[u8]] = &[
     b"Session: exit [0..255] (restart; stops jobs)",
     b"Files: ls [PATH] | cat PATH | stat PATH | touch PATH",
     b"Write: write PATH TEXT | append PATH TEXT",
+    b"Tools: cp SOURCE TARGET | mv SOURCE TARGET (replace files)",
+    b"Lines: edit PATH LINE TEXT | addline PATH TEXT | delline PATH LINE",
     b"Paths: pwd | cd [PATH] | mkdir PATH | rm PATH",
     b"Programs: NAME PATH or run NAME PATH; run init [hold]",
     b"Jobs: ps | kill/wait JOB",
@@ -176,6 +178,8 @@ pub extern "C" fn _start(console: u64, supervisor: u64) -> ! {
 }
 
 #[cfg(feature = "validation-boot")]
+#[cold]
+#[inline(never)]
 fn run_startup_validation(console: u64, supervisor: u64) {
     // SAFETY: the kernel updates the aligned preemption counter in this process
     // header on timer return; volatile reads observe it without creating a
@@ -505,7 +509,9 @@ fn prove_passive_tcp_accept(console: u64, status: &mut runtime::UserSocketStatus
                     // Answer in place: GENOS_PING<suffix> becomes
                     // GENOS_PONG<suffix>, so each client can verify its own
                     // stream's exact response.
-                    input[..RESPONSE_PREFIX.len()].copy_from_slice(RESPONSE_PREFIX);
+                    for (target, source) in input.iter_mut().zip(RESPONSE_PREFIX) {
+                        *target = *source;
+                    }
                     if runtime::socket_send(handle, &input[..length]) != length as u64 {
                         return false;
                     }
@@ -920,11 +926,14 @@ fn prove_history() -> bool {
     newest && oldest && forward && cleared
 }
 
+#[inline(never)]
 fn execute(console: u64, supervisor: u64) {
     let editor = unsafe { &mut *addr_of_mut!(DATA.editor) };
     let len = editor.line().len();
     let mut command = [0u8; LINE_CAPACITY];
-    command[..len].copy_from_slice(editor.line());
+    for (target, source) in command.iter_mut().zip(editor.line()) {
+        *target = *source;
+    }
     let line = &command[..len];
     if len != 0 {
         editor.remember();
@@ -933,7 +942,9 @@ fn execute(console: u64, supervisor: u64) {
         prompt[1] = b'>';
         prompt[2] = b' ';
         let copy = len.min(LINE_CAPACITY - 3);
-        prompt[3..3 + copy].copy_from_slice(&line[..copy]);
+        for (target, source) in prompt[3..].iter_mut().zip(line.iter().take(copy)) {
+            *target = *source;
+        }
         let _ = runtime::console_write(console, &prompt[..3 + copy], runtime::CONSOLE_LINE_PROMPT);
     }
     let parsed = match parser::ParsedLine::new(line) {
@@ -978,6 +989,30 @@ fn execute(console: u64, supervisor: u64) {
         Command::Ls(path) => list_directory(console, path),
         Command::Cat(path) => print_file(console, path),
         Command::Stat(path) => stat_path(console, path),
+        Command::FileTool {
+            operation,
+            path,
+            argument,
+            line,
+        } => {
+            let supported = runtime::check_compatibility(
+                runtime::ABI_VERSION,
+                runtime::IMAGE_LAYOUT_VERSION,
+                runtime::FEATURE_FILE_TOOLS,
+            ) == 0;
+            let succeeded = supported && runtime::file_tool(operation, path, argument, line) == 0;
+            let message: &[u8] = if succeeded {
+                b"file tool saved"
+            } else {
+                b"file tool failed; unchanged or storage quarantined"
+            };
+            let kind = if succeeded {
+                runtime::CONSOLE_LINE_STATUS
+            } else {
+                runtime::CONSOLE_LINE_ERROR
+            };
+            let _ = runtime::console_write(console, message, kind);
+        }
         Command::Touch(path) => touch_file(console, path),
         Command::Write { path, text, append } => {
             if path.is_empty() || text.is_empty() {
@@ -1593,7 +1628,9 @@ fn list_directory(console: u64, path: &[u8]) {
         }
         let mut output = [0u8; LINE_CAPACITY];
         let name_len = entry.name_length as usize;
-        output[..name_len].copy_from_slice(&entry.name[..name_len]);
+        for (target, source) in output.iter_mut().zip(entry.name.iter().take(name_len)) {
+            *target = *source;
+        }
         let mut len = name_len;
         if entry.kind == runtime::FILE_KIND_DIRECTORY && len < output.len() {
             output[len] = b'/';

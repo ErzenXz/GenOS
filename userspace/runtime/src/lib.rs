@@ -12,7 +12,7 @@ pub use genos_abi::{
     USER_CONSOLE_LINE_STATUS as CONSOLE_LINE_STATUS, USER_CONSOLE_TEXT_MAX as CONSOLE_TEXT_MAX,
     USER_DIRECTORY_NAME_MAX as DIRECTORY_NAME_MAX,
     USER_ENDPOINT_HANDLE_CAPACITY as ENDPOINT_HANDLE_CAPACITY,
-    USER_ENDPOINT_QUEUE_CAPACITY as ENDPOINT_QUEUE_CAPACITY,
+    USER_ENDPOINT_QUEUE_CAPACITY as ENDPOINT_QUEUE_CAPACITY, USER_ERROR_CANCELED as ERROR_CANCELED,
     USER_ERROR_INVALID_ARGUMENT as ERROR_INVALID_ARGUMENT, USER_ERROR_TIMED_OUT as ERROR_TIMED_OUT,
     USER_ERROR_UNAVAILABLE as ERROR_UNAVAILABLE, USER_ERROR_WOULD_BLOCK as ERROR_WOULD_BLOCK,
     USER_EXECUTABLE_PAGE_CAPACITY as EXECUTABLE_PAGE_CAPACITY,
@@ -67,6 +67,32 @@ pub use genos_abi::{
     USER_SOCKET_WAIT_MAX_TICKS as SOCKET_WAIT_MAX_TICKS, USER_TIMER_HZ as TIMER_HZ,
 };
 pub const STACK_GUARD: u64 = 0x0000_4000_0000_b000;
+pub use genos_abi::{
+    USER_FEATURE_FILE_TOOLS as FEATURE_FILE_TOOLS, USER_FILE_TOOL_APPEND as FILE_TOOL_APPEND,
+    USER_FILE_TOOL_COPY as FILE_TOOL_COPY, USER_FILE_TOOL_DELETE as FILE_TOOL_DELETE,
+    USER_FILE_TOOL_MOVE as FILE_TOOL_MOVE, USER_FILE_TOOL_REPLACE as FILE_TOOL_REPLACE,
+};
+
+/// One bounded file operation and save acknowledgement. Check FEATURE_FILE_TOOLS
+/// first. Move replaces files atomically; old source/destination handles revoke.
+/// Edit line numbers are one-based; append uses line zero. Empty text is valid.
+pub fn file_tool(operation: u64, source: &[u8], argument: &[u8], line: u64) -> u64 {
+    // SAFETY: inputs remain borrowed for the synchronous trap; the kernel copies
+    // and validates both complete ranges before parking this process.
+    unsafe {
+        syscall(
+            genos_abi::USER_SYSCALL_FILE_TOOL,
+            [
+                operation,
+                source.as_ptr() as u64,
+                source.len() as u64,
+                argument.as_ptr() as u64,
+                argument.len() as u64,
+                line,
+            ],
+        )
+    }
+}
 pub use genos_abi::{
     USER_ERROR_UNSUPPORTED_VERSION as ERROR_UNSUPPORTED_VERSION,
     USER_FEATURE_OWNED_HEAP as FEATURE_OWNED_HEAP, USER_HEAP_PAGE_CAPACITY as HEAP_PAGE_CAPACITY,
@@ -205,6 +231,8 @@ pub fn close_endpoint(handle: u64) -> u64 {
     unsafe { syscall(SYSCALL_CLOSE_ENDPOINT, [handle, 0, 0, 0, 0, 0]) }
 }
 
+// Share frequent trap wrappers to keep the native shell within its fixed RX budget.
+#[inline(never)]
 pub fn console_write(handle: u64, bytes: &[u8], kind: u64) -> u64 {
     unsafe {
         syscall(
@@ -265,6 +293,7 @@ pub fn system_info(info: &mut UserSystemInfo) -> u64 {
     }
 }
 
+#[inline(never)]
 pub fn network_config(config: &mut UserNetworkConfig) -> u64 {
     unsafe {
         syscall(
@@ -317,6 +346,7 @@ pub fn socket_open(protocol: u64) -> u64 {
     unsafe { syscall(SYSCALL_SOCKET_OPEN, [protocol, 0, 0, 0, 0, 0]) }
 }
 
+#[inline(never)]
 pub fn socket_connect(handle: u64, target: u32, port: u16) -> u64 {
     unsafe {
         syscall(
@@ -347,6 +377,7 @@ pub fn socket_send(handle: u64, bytes: &[u8]) -> u64 {
     }
 }
 
+#[inline(never)]
 pub fn socket_receive(handle: u64, output: &mut [u8]) -> u64 {
     unsafe {
         syscall(
@@ -363,6 +394,7 @@ pub fn socket_receive(handle: u64, output: &mut [u8]) -> u64 {
     }
 }
 
+#[inline(never)]
 pub fn socket_status(handle: u64, status: &mut UserSocketStatus) -> u64 {
     unsafe {
         syscall(
@@ -379,6 +411,7 @@ pub fn socket_status(handle: u64, status: &mut UserSocketStatus) -> u64 {
     }
 }
 
+#[inline(never)]
 pub fn socket_wait(handle: u64, readiness: u64, timeout_ticks: u64) -> u64 {
     unsafe {
         syscall(
@@ -437,6 +470,7 @@ pub fn open_file(path: &[u8]) -> u64 {
     }
 }
 
+#[inline(never)]
 pub fn open_file_with_rights(path: &[u8], rights: u64) -> u64 {
     unsafe {
         syscall(
@@ -448,6 +482,7 @@ pub fn open_file_with_rights(path: &[u8], rights: u64) -> u64 {
 
 /// Read the available prefix and advance only by the returned byte count.
 /// Empty output checks read authority, returns zero and leaves the cursor alone.
+#[inline(never)]
 pub fn read_handle(handle: u64, output: &mut [u8]) -> u64 {
     unsafe {
         syscall(
@@ -464,6 +499,7 @@ pub fn read_handle(handle: u64, output: &mut [u8]) -> u64 {
     }
 }
 
+#[inline(never)]
 pub fn stat_handle(handle: u64, stat: &mut UserFileStat) -> u64 {
     unsafe {
         syscall(
@@ -483,6 +519,7 @@ pub fn stat_handle(handle: u64, stat: &mut UserFileStat) -> u64 {
 /// Write the prefix admitted by the file quota. A positive count acknowledges
 /// that prefix's synchronous commit. Empty input checks write authority and
 /// returns zero without a storage operation; it is not a durability checkpoint.
+#[inline(never)]
 pub fn write_handle(handle: u64, input: &[u8]) -> u64 {
     unsafe {
         syscall(
@@ -518,6 +555,7 @@ pub fn process_launch(supervisor: u64, image: u64, mode: u64) -> u64 {
     unsafe { syscall(SYSCALL_PROCESS_LAUNCH, [supervisor, image, mode, 0, 0, 0]) }
 }
 
+#[inline(never)]
 pub fn process_status(handle: u64, status: &mut UserProcessStatus) -> u64 {
     unsafe {
         syscall(

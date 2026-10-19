@@ -101,7 +101,11 @@ impl<const N: usize, const H: usize> Editor<N, H> {
             return false;
         }
         self.line = [0; N];
-        self.line[..text.len()].copy_from_slice(text);
+        // Admission above proves the whole input fits. Iteration keeps the
+        // bounded native shell from linking slice-length formatting machinery.
+        for (target, source) in self.line.iter_mut().zip(text) {
+            *target = *source;
+        }
         self.len = text.len();
         self.cursor = self.len;
         true

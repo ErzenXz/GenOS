@@ -73,6 +73,8 @@ pub const FULL: &[&str] = &[
     "USER_SESSION_FAULT_RESTART_OK cases=1",
     "SUPERVISOR_CLEANUP_READY",
     "USER_FILE_EMPTY_IO_OK authority=true requests=0 reclaimed=true",
+    "USER_FILE_TOOLS_OK identity=exact cancel=clean move=revoke frames=reclaimed",
+    "USER_FILE_TOOLS_CANCEL_OK coordinator=stale-drop",
     "USER_STREAMS_READY partial=true copy_atomic=true waits=true canceled=true peers=true exhausted=true reclaimed=true",
     "USER_PROCESS_KILLED",
     "USER_PROCESS_REAPED",
@@ -764,6 +766,19 @@ mod tests {
                 bad,
             );
             assert_ne!(contract.assess(&log), Ok(true));
+        }
+    }
+
+    #[test]
+    fn file_tools_require_exact_identity_cancellation_and_reclamation_proof() {
+        let contract = Contract::phase(&[], true);
+        let marker = "USER_FILE_TOOLS_OK identity=exact cancel=clean move=revoke frames=reclaimed";
+        for bad in [
+            "",
+            "USER_FILE_TOOLS_OK",
+            "USER_FILE_TOOLS_OK identity=exact cancel=clean move=revoke frames=leaked",
+        ] {
+            assert_ne!(contract.assess(&VALIDATION.replace(marker, bad)), Ok(true));
         }
     }
 

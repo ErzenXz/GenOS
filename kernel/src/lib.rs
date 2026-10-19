@@ -20,6 +20,7 @@ pub mod entropy;
 pub mod exception;
 pub mod execution_state;
 pub mod file_snapshot;
+pub mod file_tool_command;
 pub mod file_tools;
 pub mod frame_grant;
 pub mod geometry;

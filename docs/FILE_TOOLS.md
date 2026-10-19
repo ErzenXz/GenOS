@@ -1,10 +1,81 @@
-# Bounded file-tool components (C2 partial)
+# Bounded file tools (C2)
 
-`kernel::file_tools` supplies host-tested components over the production
-`RamVfs` and C1 byte-stream interface. They are not dispatched by the interactive
-shell or exposed through syscalls. Existing `cat`, `write`, `append`, `stat` and
-`mem` commands retain their documented behavior in [TERMINAL.md](TERMINAL.md).
-No new console command or application ABI is advertised by this slice.
+The interactive Ring 3 shell now dispatches `cp SOURCE TARGET`,
+`mv SOURCE TARGET`, `edit PATH LINE TEXT`, `addline PATH TEXT` and
+`delline PATH LINE`. These are bounded file operations, with one-based lines,
+printable ASCII/LF editing, 512-byte files and the existing 32-node namespace.
+`mv` replaces an existing file; directory moves are unsupported. Copy can read
+any file admitted by the process directory scope; every destination and every
+move source must be below `/USER`. `cat`, `stat`, `mem`, `net` and
+`cat /STORAGE.STATUS` provide viewing and diagnostics.
+
+Call 62, negotiated with optional ABI 19 feature `USER_FEATURE_FILE_TOOLS` (8),
+copies and validates all arguments before parking the process. The coordinator
+checks the exact owner incarnation, request ID, scope and command before any
+mutation, resolves every original traversal component against the VFS, then
+runs `file_tool_command::Command::apply` in the scoped snapshot/commit adapter.
+One parked request per process and one executing coordinator command bound
+staging; no heap allocation, temporary namespace node or extra handle is used.
+Copy needs at most 17 32-byte reads including the EOF probe. Process death before
+dispatch cancels publication; once admitted by the coordinator, the bounded
+operation completes without scheduling another process. There is no mid-commit
+cancel/undo guarantee. One-shot line editing reads the latest file and publishes
+in the same dispatch, so it retains no stale editor session or conflict window.
+
+Successful moves revoke all source/destination path capabilities across all
+processes, including case-only aliases. Failed saves retain both capabilities.
+Copy/edit preserve path capabilities and their offsets, like existing writes;
+they observe replacement bytes on subsequent reads. Open handles have no inode
+identity. See the [ABI decision](adr/0018-bounded-file-tools.md).
+
+Network diagnostics remain open. The existing process-owned UDP interface is
+sufficient to build DNS tooling, and a private boot-only kernel helper sends
+ICMP echo, but neither is currently a user-facing `dns`/ICMP `ping` command.
+ABI call 0 returns a constant. These are remaining implementation/review criteria,
+not an unavailable-hardware or independent-human-review blocker.
+
+## Acceptance checklist and retained evidence
+
+This enumerates the whole roadmap sentence, including its conditional network
+clause. Existing evidence is historical unless the tested commit is identified.
+New production guest workflows require the committed-source gate below.
+
+- [x] **Copy around real storage/stream interfaces:** `file_tools_tests` exercises
+  real VFS reads and seven-byte `StreamPool` queues, partial reads, EOF,
+  `WouldBlock`, cancellation, terminal failures and owner cleanup/reuse.
+  `file_tool_command_tests` adds the production command adapter, cwd/root checks,
+  file/node exhaustion and failed-publication preservation. Active Ring 3
+  dispatch is implemented; its new normal transcript is awaiting execution.
+- [x] **Atomic file move/rename:** real `RamVfs::rename_file` replaces without an
+  extra node, including at full namespace capacity. Existing component tests
+  cover node order, same-file/case aliases, invalid parents and non-files. The
+  storage fault test covers old-or-new remount and acknowledged RAM rollback.
+  New `file_tool_probe` checks exact requests, failed-completion handle retention,
+  cross-process revocation, stale generations, kill/reuse and frame recovery;
+  committed guest execution is awaiting verification.
+- [x] **Text viewing:** `TextView` covers all 256 data bytes. Active `cat` reads
+  owned file handles and console admission sanitizes data. Historical terminal
+  interleaving evidence is in [TERMINAL.md](TERMINAL.md).
+- [x] **Text editing:** component tests cover replace/delete/append, terminators,
+  invalid text/lines, discard and overflow. The production adapter additionally
+  rejects binary files and preserves the full namespace on failed edits.
+  New Ring 3 normal transcript steps are awaiting execution.
+- [x] **Diagnostics through real interfaces:** existing `stat`, `mem`, `net` and
+  `/STORAGE.STATUS` report file metadata, per-open allocator samples, network
+  configuration and explicit persistent quarantine/acknowledgement state.
+  Existing normal transcript and storage fault tests retain their proofs.
+- [ ] **Conditional DNS tool:** implement a bounded hostname/query/response
+  command over the existing owned UDP interface, with malformed-packet, timeout,
+  quota and cleanup tests and NIC/no-NIC guest transcripts. Current
+  `userspace/shell/src/dns.rs` handles the validation `example.com` query only;
+  it is not an interactive DNS tool.
+- [ ] **Conditional ICMP ping:** no reviewed userspace ICMP interface exists.
+  `kernel/src/socket.rs` admits only UDP/TCP and the boot-only kernel echo helper
+  is not an application interface. Establish that interface and its review,
+  packet/time budgets, cancellation and guest tool evidence before offering
+  ICMP. This is remaining implementation/review work, not a physical-hardware
+  or multi-day-run blocker.
+
 
 ## Copy and publication
 
@@ -23,8 +94,8 @@ discards its private buffer. Neither path creates a temporary VFS node, truncate
 an existing destination or owns a handle. The caller retains ownership of stream
 handles and readiness registrations and must close/cancel them on its normal
 cleanup path. Stream input already consumed is not rewound. Each job contains a
-fixed 512-byte buffer; admission/accounting for multiple runtime jobs is still
-required before exposing this component to processes.
+fixed 512-byte buffer. The integrated file command serializes staging in the
+coordinator; arbitrary process-visible streaming copy jobs are not exposed.
 
 After releasing the immutable source borrow, `FileBuffer::write_to` replaces or
 creates a whole bounded RAM file. Existing destination bytes survive validation
@@ -61,8 +132,9 @@ the new line with LF. Invalid text, missing lines and quota errors preserve the
 entire editing buffer. Discarding the editor leaves the VFS unchanged. Its
 finished `FileBuffer` uses the same whole-file mutation/commit path as copy;
 no truncate-then-write save is needed at this file bound. It does not detect
-other writers between opening an editor and publication: conflict policy remains
-part of future runtime integration.
+other writers between opening an editor and publication. The integrated
+one-shot commands avoid this window by reading and publishing in the same
+coordinator dispatch.
 
 ## Viewing and diagnostics
 
@@ -74,7 +146,7 @@ are not disk free-space, storage health or a durability acknowledgement. The
 existing `/STORAGE.STATUS` and [storage contract](STORAGE.md) describe quarantine
 and uncertain commits separately.
 
-## Local verification and remaining integration
+## Component verification
 
 Ten component tests cover real seven-byte stream queues, short reads, drained
 EOF, `WouldBlock`, owner cleanup and reuse, cancellation at each copy chunk,
@@ -98,15 +170,27 @@ cargo test -p kernel --lib file_tools
 python3 tools/test_storage_faults.py
 ```
 
-Shell/syscall dispatch, process namespace/handle admission, source and destination
-handle identity after rename, editor conflict policy, scheduler cancellation and
-per-process staging quotas still require implementation. Real Ring 3/QEMU
-copy/move/editor workflows, interactive editor commands and reviewed ping/DNS
-tools remain open. Host component tests do not close the C2 roadmap criterion.
-This change adds no unsafe code, external dependency, on-disk format or ABI change;
-rollback is removal of the component and its unused VFS rename entry point.
+The new command adapter uses the same copy/move fault cases and adds 260
+single-line-edit cases without removing the original multi-edit cases: 1,560
+file-tool images plus the original 606-image corpus. The harness hashes both
+new adapter sources. The independent decoder checks each resulting image.
 
-## Retained local evidence
+The additive syscall changes no on-disk format or existing call semantics.
+Rebuild kernel/runtime/shell together; older applications remain compatible.
+Rollback removes the optional feature and new commands; saved files remain
+ordinary GFS2 files. The shell checks feature compatibility before using call 62.
+
+## Current implementation verification
+
+Focused file-tool tests, all shell library tests, xtask contract tests and strict
+Clippy for kernel library plus validation kernel/shell targets pass locally.
+The validation shell links at 32,215 bytes of text/rodata (limit 32,768); bounded
+copy loops and shared syscall/command wrappers retain the eight-page bound.
+Full committed-source QEMU verification and the expanded independent storage
+corpus are pending. Network tools remain planned, so the original item stays
+Partial even after file-command verification.
+
+## Historical component-only evidence
 
 `cargo xtask test` passed on clean implementation commit
 `bffa2fb15c68190e0dfa36b5a282bd6aaa5e60ec`; the complete output is

@@ -13,6 +13,10 @@ use streams::{stream_owner, PendingStreamWait, Pool as StreamPool};
 #[path = "stream_probe.rs"]
 mod stream_probe;
 
+#[cfg(feature = "validation-boot")]
+#[path = "file_tool_probe.rs"]
+mod file_tool_probe;
+
 use genos_abi::{
     UserChannelMessage, UserDirectoryEntry, UserFileStat, UserInputEvent, UserNetworkConfig,
     UserProcessHeader, UserProcessStatus, UserSocketStatus, UserSystemInfo, USER_ABI_VERSION,
@@ -128,6 +132,7 @@ pub(crate) use kernel::cpu_context::{
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum ProcessEvent {
     None,
+    FileTool(kernel::file_tool_command::Command),
     Stream(SyscallAction),
     Yield,
     Preempt,
@@ -415,6 +420,7 @@ pub enum UserLifecycleRequest {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum AsyncOperation {
+    FileTool,
     ProcessLaunch,
     FileOpen,
     FileRead,
@@ -528,6 +534,7 @@ pub enum ConsoleUpdate {
 
 #[derive(Clone, Copy)]
 pub enum UserVfsRequest {
+    FileTool(FileToolRequest),
     Open(FileOpenRequest),
     Read(FileReadRequest),
     Write(FileWriteRequest),
@@ -537,9 +544,26 @@ pub enum UserVfsRequest {
     RemovePath(NamespaceMutationRequest),
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct FileToolRequest {
+    pub request_id: u64,
+    pub owner_slot: u8,
+    pub owner_instance: u64,
+    pub task_id: u32,
+    pub pid: u8,
+    pub scope: DirectoryScope,
+    pub command: kernel::file_tool_command::Command,
+}
+
 impl UserVfsRequest {
     pub const fn identity(self) -> AsyncRequestIdentity {
         match self {
+            Self::FileTool(request) => AsyncRequestIdentity {
+                request_id: request.request_id,
+                owner_slot: request.owner_slot,
+                owner_instance: request.owner_instance,
+                operation: AsyncOperation::FileTool,
+            },
             Self::Open(request) => AsyncRequestIdentity {
                 request_id: request.request_id,
                 owner_slot: request.owner_slot,
@@ -764,6 +788,7 @@ struct ManagedProcess {
     pending_file_truncate: Option<PendingFileTruncate>,
     pending_directory_read: Option<PendingDirectoryRead>,
     pending_namespace_mutation: Option<PendingNamespaceMutation>,
+    pending_file_tool: Option<FileToolRequest>,
     pending_process_launch: Option<PendingProcessLaunch>,
     process_handles: ProcessHandles,
     executables: kernel::stored_program::Handles,
@@ -895,6 +920,7 @@ struct FileCapability {
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum BlockReason {
     None,
+    FileTool,
     Stream,
     Endpoint,
     Child(ProcessKey),
@@ -958,6 +984,7 @@ impl ManagedProcess {
             pending_file_truncate: None,
             pending_directory_read: None,
             pending_namespace_mutation: None,
+            pending_file_tool: None,
             pending_process_launch: None,
             process_handles: ProcessHandles::new(),
             executables: kernel::stored_program::Handles::new(),
@@ -1092,6 +1119,7 @@ impl ManagedProcess {
         self.pending_file_truncate = None;
         self.pending_directory_read = None;
         self.pending_namespace_mutation = None;
+        self.pending_file_tool = None;
         self.pending_process_launch = None;
         self.process_handles.clear();
         self.executables.clear();
@@ -1206,6 +1234,7 @@ impl ManagedProcess {
             && self.pending_file_truncate.is_none()
             && self.pending_directory_read.is_none()
             && self.pending_namespace_mutation.is_none()
+            && self.pending_file_tool.is_none()
             && self.pending_process_launch.is_none()
             && self.pending_input.is_none()
             && self.pending_socket_wait.is_none()
@@ -1223,6 +1252,10 @@ pub struct ProcessManager {
 }
 
 impl ProcessManager {
+    #[cfg(feature = "validation-boot")]
+    pub fn canceled_file_tool_probe(&mut self, task: u32) -> UserVfsRequest {
+        file_tool_probe::canceled(self, task)
+    }
     pub const fn new() -> Self {
         Self {
             slots: [const { None }; MAX_ASYNC_PROCESSES],
@@ -1893,6 +1926,11 @@ impl ProcessManager {
                     vfs_request = self
                         .block_file_handle_write(index, handle, data)
                         .map(UserVfsRequest::Write);
+                }
+                ProcessEvent::FileTool(command) => {
+                    vfs_request = self
+                        .block_file_tool(index, command)
+                        .map(UserVfsRequest::FileTool);
                 }
                 ProcessEvent::TruncateHandle { handle } => {
                     vfs_request = self
@@ -3084,6 +3122,75 @@ impl ProcessManager {
         crate::serial::trace::print("USER_DIRECTORY_READ_WAKE pid=");
         crate::serial::trace::print_u64(managed.process.pid as u64);
         crate::serial::trace::println("");
+        Ok(process_update(managed))
+    }
+
+    fn block_file_tool(
+        &mut self,
+        index: usize,
+        command: kernel::file_tool_command::Command,
+    ) -> Option<FileToolRequest> {
+        let managed = self.slots[index].as_mut().expect("selected process exists");
+        let Some(request_id) = managed.allocate_request_id() else {
+            managed.process.context.rax = syscall::error_code(syscall::SyscallError::Unavailable);
+            managed.state = ManagedState::Ready;
+            return None;
+        };
+        // One request per parked process, no heap allocation or retained stream
+        // handles. The coordinator uses one bounded staging buffer at a time.
+        let request = FileToolRequest {
+            request_id,
+            owner_slot: managed.key.slot,
+            owner_instance: managed.key.incarnation,
+            task_id: managed.task_id,
+            pid: managed.process.pid,
+            scope: managed.directory_scope,
+            command,
+        };
+        managed.pending_file_tool = Some(request);
+        managed.blocked_on = BlockReason::FileTool;
+        managed.state = ManagedState::Waiting;
+        Some(request)
+    }
+
+    pub fn complete_file_tool(
+        &mut self,
+        request: FileToolRequest,
+        effect: Option<kernel::file_tool_command::Effect>,
+    ) -> Result<ProcessUpdate, LaunchError> {
+        if !self.vfs_request_active(UserVfsRequest::FileTool(request)) {
+            return Err(LaunchError::InvalidResult);
+        }
+        // Path capabilities have no inode identity. Revoke both old and replaced
+        // names after a successful move, across all processes. A failed commit
+        // keeps both handles and bytes unchanged. Copy/edit preserve path handles.
+        if let Some(effect) = effect.filter(|effect| effect.moved) {
+            for managed in self.slots.iter_mut().flatten() {
+                for entry in managed.file_handles.iter_mut() {
+                    if entry.is_some_and(|capability| {
+                        paths_equal(capability.path.as_str(), effect.source.as_str())
+                            || paths_equal(capability.path.as_str(), effect.target.as_str())
+                    }) {
+                        let handle = entry.expect("matched file capability").handle;
+                        let removed = managed.handles.unregister(handle, HandleKind::File);
+                        debug_assert!(removed);
+                        managed.file_snapshots.remove(handle);
+                        *entry = None;
+                    }
+                }
+            }
+        }
+        let managed = self.slots[request.owner_slot as usize]
+            .as_mut()
+            .expect("active owner");
+        managed.pending_file_tool = None;
+        managed.blocked_on = BlockReason::None;
+        managed.state = ManagedState::Ready;
+        managed.process.context.rax = if effect.is_some() {
+            0
+        } else {
+            syscall::error_code(syscall::SyscallError::Unavailable)
+        };
         Ok(process_update(managed))
     }
 
@@ -4686,6 +4793,14 @@ impl ProcessManager {
                 return false;
             }
             match request {
+                UserVfsRequest::FileTool(request) => {
+                    managed.key.slot == request.owner_slot
+                        && managed.key.incarnation == request.owner_instance
+                        && managed.task_id == request.task_id
+                        && managed.process.pid == request.pid
+                        && managed.blocked_on == BlockReason::FileTool
+                        && managed.pending_file_tool == Some(request)
+                }
                 UserVfsRequest::Open(request) => {
                     managed.key.slot == request.owner_slot
                         && managed.key.incarnation == request.owner_instance
@@ -5207,6 +5322,7 @@ pub fn run_probe(elf_bytes: &'static [u8]) {
                 | ProcessEvent::StatHandle { .. }
                 | ProcessEvent::CloseHandle(_)
                 | ProcessEvent::WriteHandle { .. }
+                | ProcessEvent::FileTool(_)
                 | ProcessEvent::TruncateHandle { .. }
                 | ProcessEvent::CreateDirectory { .. }
                 | ProcessEvent::RemovePath { .. }
@@ -5850,6 +5966,8 @@ fn run_empty_file_io_probe(manager: &mut ProcessManager, index: usize) {
 }
 
 pub fn run_lifecycle_probe(vfs: &mut RamVfs) {
+    #[cfg(feature = "validation-boot")]
+    file_tool_probe::run();
     run_directory_scope_probe(vfs);
     /// Upper bound on the polls a single-process stage spends waiting for its
     /// next observation, so an extra preemption cannot strand the stage.
@@ -6140,6 +6258,7 @@ pub fn run_lifecycle_probe(vfs: &mut RamVfs) {
                     }
                 }
                 UserVfsRequest::Write(_) => fail("USER_UNEXPECTED_FILE_WRITE"),
+                UserVfsRequest::FileTool(_) => fail("USER_UNEXPECTED_FILE_TOOL"),
                 UserVfsRequest::Truncate(_) => fail("USER_UNEXPECTED_FILE_TRUNCATE"),
                 UserVfsRequest::ReadDirectory(_) => fail("USER_UNEXPECTED_DIRECTORY_READ"),
                 UserVfsRequest::CreateDirectory(_) => fail("USER_UNEXPECTED_DIRECTORY_CREATE"),
@@ -6288,6 +6407,7 @@ pub fn run_lifecycle_probe(vfs: &mut RamVfs) {
                         fail("USER_FILE_WRITE_READBACK_FAILED");
                     }
                 }
+                UserVfsRequest::FileTool(_) => fail("USER_UNEXPECTED_FILE_TOOL"),
                 UserVfsRequest::Truncate(_) => fail("USER_UNEXPECTED_FILE_TRUNCATE"),
                 UserVfsRequest::ReadDirectory(_) => fail("USER_UNEXPECTED_DIRECTORY_READ"),
                 UserVfsRequest::CreateDirectory(_) => fail("USER_UNEXPECTED_DIRECTORY_CREATE"),
@@ -7452,6 +7572,38 @@ fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProcess) -> u64 {
                 frame.rax = 0;
                 process.context = *frame;
                 process.event = ProcessEvent::WriteHandle { handle, data };
+                1
+            } else {
+                frame.rax = syscall::error_code(syscall::SyscallError::InvalidArgument);
+                0
+            }
+        }
+        Ok(SyscallAction::FileTool {
+            operation,
+            source_address,
+            source_length,
+            argument_address,
+            argument_length,
+            line,
+        }) => {
+            let source = copy_user_bytes(process, source_address, source_length);
+            let argument = if argument_length == 0 {
+                Some(FileWriteBuffer::empty())
+            } else {
+                copy_user_bytes(process, argument_address, argument_length)
+            };
+            let command = source.zip(argument).and_then(|(source, argument)| {
+                kernel::file_tool_command::Command::from_bytes(
+                    operation,
+                    source.as_slice(),
+                    argument.as_slice(),
+                    line,
+                )
+            });
+            if let Some(command) = command {
+                frame.rax = 0;
+                process.context = *frame;
+                process.event = ProcessEvent::FileTool(command);
                 1
             } else {
                 frame.rax = syscall::error_code(syscall::SyscallError::InvalidArgument);
