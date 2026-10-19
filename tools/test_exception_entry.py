@@ -155,6 +155,14 @@ def patch_fixture(root: Path, mode: str, fault: str) -> str:
             ("faulting.fault_address == paging::USER_STACK_GUARD",
              "faulting.fault_address == " + ({"nx-data": "paging::USER_DATA", "nx-stack": "paging::USER_STACK_BOTTOM", "nx-heap": "kernel::user_heap::BASE", "heap-unmapped": "kernel::user_heap::BASE", "user-text-write": "paging::USER_CODE", "user-guard": "paging::USER_STACK_GUARD"}.get(fault, "0"))),
         ]
+    if mode == "user" and fault in {"nx-heap", "heap-unmapped"}:
+        # Heap syscalls resume through the real coordinator. Keep healthy peers
+        # spinning for eight actual timer preemptions so the original strict
+        # fault-first/zero-yield/16-preemption/48-switch checks remain unchanged.
+        changes["userspace/init/src/main.rs"].append((
+            "while unsafe { read_volatile(addr_of!(PROCESS_DATA.header.preemptions)) } == 0 {",
+            "while unsafe { read_volatile(addr_of!(PROCESS_DATA.header.preemptions)) } < "
+            "if matches!(token >> TOKEN_MODE_SHIFT, 1 | 2) { 8 } else { 1 } {"))
     if mode == "kernel":
         anchor = '    // The modern VirtIO network path uses MSI-X for normal RX/TX completion.' if fault in PROTECTIONS else "    interrupts::init();"
         probe = ((anchor + '\n' if fault not in PROTECTIONS else '') +
