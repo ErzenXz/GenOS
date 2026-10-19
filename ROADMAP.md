@@ -462,8 +462,10 @@ references, not an automatic filesystem selection. See [storage/platform researc
   independent live-file cursors, handle exhaustion before file creation and
   close/truncate/remove reuse. Empty handle I/O now validates authority and returns
   zero without a request, cursor change or device I/O, including at capacity.
-  The [criterion checklist](docs/STORAGE.md#s22-acceptance-checklist) maps retained
-  tests and the remaining implementation gaps; C1 supplies bounded byte streams.
+  The [criterion checklist](docs/STORAGE.md#s22-acceptance-checklist) and
+  [local execution record](docs/STORAGE.md#october-19-s22-close-out-execution-record)
+  map retained tests and remaining implementation gaps; C1 supplies bounded byte
+  streams.
   The 512-byte file, 32-node and 64-byte path limits remain; large capacity,
   provider integration, per-owner data/namespace quotas and reference-VM budget
   measurements remain open. This is Partial, with no unavailable external

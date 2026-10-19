@@ -369,7 +369,7 @@ buffer address, preserve offset/observed size, and publish no pending request,
 request ID, VFS mutation or device I/O, even at capacity or past a peer-truncated
 EOF. Empty writes are not durability checkpoints, including on a quarantined
 volume. Directory, wrong-rights, foreign and stale handles remain invalid.
-Overwrites remain possible at capacity. Offsets past EOF (including arithmetic
+Overwrites remain possible at capacity. Nonempty writes past EOF (including arithmetic
 extremes) are rejected, so this does not create sparse files. Whole-file `write`
 and `append` remain all-or-error. Reads already return the available prefix and
 zero at EOF. Handle offsets advance only by the successfully acknowledged count.
@@ -426,8 +426,8 @@ selected provider, per-owner data/namespace budgets and reference-VM memory/late
 measurements remain open. General bounded byte streams now have the separate
 [C1 implementation and evidence](STREAMS.md#acceptance-checklist-and-retained-evidence). The host fault
 model retains the existing device assumptions and is not physical power-loss
-qualification. Reverting this slice restores all-or-error quota-boundary writes;
-existing disk images need no migration. Reverting the cursor/admission fixes
+qualification. Reverting the earlier short-write change restores all-or-error
+quota-boundary writes; existing disk images need no migration. Reverting the cursor/admission fixes
 restores the repeated-read and failed-open creation defects covered by the guest
 probe; it does not change the on-disk representation.
 
@@ -465,3 +465,67 @@ constants: its payload arrays, rollback copies, path representations and two
 dependency, unsafe block, capacity increase, media-format or ABI version change.
 Rollback selects the previous kernel/runtime/application bundle; empty handle
 calls then return the prior argument error. No disk migration is needed.
+
+### October 19 S2.2 close-out execution record
+
+The tested implementation is clean commit
+`9a673b5e808a01e0bf7ce62ed43fe9f3ee37461f`, based on
+`40a46f4198e2d4c787e77b418dd936c4f2524b18`. The later evidence-only commit changes
+no executable source. These are local reference-VM results with Rust 1.97.0,
+QEMU 11.1.2 and the pinned firmware; protection tests use their four explicit
+CPU-feature profiles. There is no remote or physical-device qualification.
+
+| Command | Result and retained local evidence |
+| --- | --- |
+| Host portion of `cargo xtask test` | Passed: 24 ABI, 491 kernel, 37 shell and 73 xtask tests (625 total). Aggregate output is `build/s22-closeout-evidence/full-test-9a673b5-final.log`. |
+| Full validation boot | Passed with the exact empty-file-I/O and C1 stream proofs plus fresh serial challenge: `build/validation-evidence/1792419910851168000/serial/`. Fresh-volume quota/write/readback boots passed too. |
+| `cargo xtask test-serial` | Passed unchanged: `build/validation-evidence/1792419812909000000/serial-input/`, ready at 26,344 ms and complete at 27,868 ms. The earlier failed narrow run is retained separately. |
+| `cargo xtask test-memory` | Passed, including empty I/O, streams, physical allocation rollback and cleanup: `build/validation-evidence/1792420380387639000/serial-memory/`. |
+| `cargo xtask test-protections` | Passed: 16 harness regressions and all 52 exact-address CPU probes across four feature profiles. Output is `build/s22-closeout-evidence/test-protections.log`; individual manifests/logs remain under `build/exception-evidence/`. |
+| `cargo xtask test-sdk` | Passed: `build/validation-evidence/1792420343960207000/serial-sdk/`. |
+| `cargo xtask test-release` and `cargo xtask test-recovery` | Passed normal debug, release and read-only recovery: `build/normal-evidence/1792420958364812000/normal-debug/`, `1792421039519222000/release/` and `1792421100677094000/recovery/`. |
+| `cargo xtask test-session-recovery` | Passed both actual CPU-fault and replacement-allocation failure fixtures, plus ten harness regressions: `build/session-recovery-evidence/1792421187067291000/`. |
+| `cargo xtask test-network` final unchanged run | Passed both cases: `build/validation-evidence/1792421606198488000/network/` and `1792421639579697000/network-without-http/`. Prior failures remain retained below. |
+| `python3 tools/test_storage_faults.py` | Passed independent decoding of 2,101 raw images: the prior 606-image corpus, 1,300 file-tool cases and 195 seeded-recovery images. Manifest, raw inputs and decoder logs are at `build/storage-fault-evidence/1792421394897790000/`. This reruns existing GFS2 coverage and does not qualify a larger provider. |
+| Formatting, strict validation kernel-binary Clippy, Markdown links and kernel dependencies | Passed; command output and exact arguments are retained in `build/s22-closeout-evidence/` and `final-targeted-results.json`. |
+| Complete `cargo xtask test` | **Failed** at existing wall-clock deadlines. No complete aggregate pass is claimed for this slice. |
+
+Three complete-suite attempts on the unchanged implementation passed the host
+portion but stopped at serial liveness bounds: two at the 30,000 ms serial-input
+deadline, and one at the 60,000 ms full-validation deadline after late readiness
+at 49,755 ms. The untouched starting commit's full-suite control also stopped at
+the same 30,000 ms serial-input deadline, during progressing generation-stress
+work: `build/validation-evidence/1792420196566522000/serial-input/` and
+`build/s22-closeout-evidence/baseline-40a46f4-full.log`. Both standalone baseline
+serial controls passed (27,296 and 29,032 ms), as did the unchanged implementation
+control above. The sampled host load averages reached 20.77/17.46/15.34; these
+observations support host timing variability, not a controlled performance result.
+The commits are retained under the task's environmental-failure exception. Full
+aggregate qualification remains unpassed; no deadline, iteration count or proof
+requirement was relaxed.
+
+The first network attempt passed its positive fixture, but the no-server boot
+received a 65-byte TCP response and failed its strict negative proof. This is
+consistent with the previously documented shared-port interference, without a
+retained listener witness establishing its origin. A retry reached the guest
+listener after the host fixture's unchanged 45-second trigger wait expired,
+returning `sending on a closed channel`. The untouched baseline network control
+and the final unchanged implementation run both passed. All failed logs/manifests
+remain indexed; network transport and fixture port/timing/negative-proof policies
+are unchanged.
+
+Initial implementation commit `a5d531f` failed the shell's existing eight-page
+linker assertion. Follow-up `9a673b5` moves the new authority matrix into the
+existing validation-only ELF fixture, preserving the original shell assertions
+and page limits. The failed aggregate log is retained as
+`build/s22-closeout-evidence/genos-s22-full-a5d531f.log`.
+
+`build/s22-closeout-evidence/evidence-index.json` indexes 99 manifests (including
+aggregate/profile manifests and baseline controls, not 99 independent cases) and
+hashes the command logs/results. Its SHA-256 is
+`1b817a3eb3a4c3b517236479e25d7f5e0808dc5051236057ad1aa4eca2ec3df8`.
+The implementation has 86 passing and six failed indexed manifests; baseline
+controls have six passing and one failed manifest. Missing large-file,
+namespace/path-capacity, owner-budget and measurement criteria above remain
+unchecked. Neither the passing bounded proofs nor the environmental exception
+closes S2.2.
