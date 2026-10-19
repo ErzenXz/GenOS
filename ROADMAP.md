@@ -543,8 +543,10 @@ it cannot be used to market untrusted-network or sensitive-data readiness.
   recovery at all ten physical construction allocations for each image.
   The bounded adapter copies one path argument and inherits directory scope;
   integration with C1's explicit stdio/environment/budget coordinator and
-  mutable-storage executable loading remain open. Normal shell transcript and
-  full committed-source evidence are recorded in the linked contract.
+  mutable-storage executable loading remain open. The full `cargo xtask test`
+  passed on clean `de8f837`, including normal debug/release named-launch
+  transcripts and allocator recovery; artifacts and profile are in the linked
+  contract. No remote check is claimed.
 - [ ] Define supervised process groups, service discovery, restart budgets and recovery-console availability; a failed service or restart storm must not destroy unrelated authority.
 
 Static native ELF programs are the starting point. POSIX conformance, `fork`, a C

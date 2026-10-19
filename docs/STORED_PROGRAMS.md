@@ -118,3 +118,27 @@ normal evidence manifests distinguish working-tree development runs from clean
 committed-source runs. Local results and tested commits are reported alongside
 the retained manifests; the full gate is required before handing off this change. No remote CI, long-duration pressure or mutable-disk ELF
 execution evidence is claimed here.
+
+
+### October 19 local result
+
+`cargo xtask test` passed on clean committed source
+`de8f837dfaf586a3e80a4f8c996a4e3f83927c2e` using the matching
+`genos-q35-tcg-v4` reference environment. The run includes host tests, storage
+and network variants, standalone SDK execution, all three ten-position physical
+construction cutoffs, six CPU protection probes, normal debug/release commands
+and recovery-console operations. The normal transcripts require ordered
+multiline HEAD output and exact final allocator recovery. The initial full run
+on `f159700` failed because native `mode=normal` reused the held-init evidence
+record; the follow-up introduces a separate typed/phase-checked native record
+without relaxing the held-init grammar.
+
+Local artifacts: `build/c1-full-test.log`, `build/serial-memory.log`,
+`build/serial-normal-debug.log`, `build/serial-release.log`,
+`build/serial-recovery.log`, `build/normal-*-manifest.txt`, and unique
+`build/validation-evidence/*` manifests/serial. These identify commit, clean
+status, image/serial hashes and the reference environment. Formatting, strict
+Clippy for changed targets, dependency direction, documentation links and the
+reviewed lexical unsafe inventory also pass. This is local evidence; no remote
+check or broader C1 qualification is claimed. The later documentation-only
+follow-up records this tested implementation revision.

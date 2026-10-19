@@ -71,6 +71,14 @@ distinct error before allocation. Kernel/runtime/linker/apps remain one rollback
 bundle; boot/SDK ELF has no trusted version note for pre-execution ABI rejection.
 The dated fixed snapshot below predates this extension.
 
+## C1 stored-program addendum (2026-10-19)
+
+[STORED_PROGRAMS.md](STORED_PROGRAMS.md) specifies the `GAPP0001` envelope,
+exact ABI/layout/required-feature admission and additive ABI 19 calls 54–55.
+The experimental boot-storage utility bundle must be rebuilt/rolled back with
+the kernel/runtime. Existing boot ELFs and persistent user-data formats are
+unchanged. This is not a signed package format or stable binary support period.
+
 ## Manual update and rollback procedure
 
 1. Stop the guest and any host process writing its data image. Record the current
