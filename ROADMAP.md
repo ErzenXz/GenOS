@@ -563,7 +563,7 @@ it cannot be used to market untrusted-network or sensitive-data readiness.
   implements owner-incarnation-scoped discovery, unpublished failed starts,
   group cleanup, reserved member admission, rolling-window restart limits and
   capped exponential backoff. Host regressions exercise crash loops, budget and
-  identifier exhaustion, every partial stream/handle construction cutoff, clean
+  identifier exhaustion, every partial stream-pair construction cutoff, clean
   stop and unrelated authority/queued-byte preservation. It is a library
   component with a trusted backend contract, not a running service manager.
   Real process-group construction/ownership, endpoint capability delegation,

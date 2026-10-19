@@ -642,6 +642,37 @@ mod tests {
     }
 
     #[test]
+    fn running_remove_and_backoff_stop_withdraw_discovery_and_cancel_retries() {
+        let (mut supervisor, audit) = fixture();
+        let id = supervisor.register(OWNER, b"service", 3, policy()).unwrap();
+        supervisor.step(0).unwrap();
+        let removed = supervisor.discover(OWNER, b"service").unwrap();
+        supervisor.remove(OWNER, id).unwrap();
+        assert!(!supervisor.resolve(OWNER, removed));
+        assert_eq!(supervisor.state(OWNER, id), Err(Error::UnknownService));
+        clean(&audit.borrow());
+
+        let id = supervisor.register(OWNER, b"service", 3, policy()).unwrap();
+        audit.borrow_mut().exit = Some((id, 7));
+        supervisor.step(0).unwrap(); // initial start
+        supervisor.step(0).unwrap(); // first crash
+        supervisor.step(0).unwrap(); // first replacement reserves a retry
+        supervisor.step(0).unwrap(); // replacement crashes
+        supervisor.step(1).unwrap(); // retry denied until tick 10
+        assert_eq!(supervisor.state(OWNER, id), Ok(State::Waiting));
+        assert_eq!(supervisor.discover(OWNER, b"service"), None);
+        assert_eq!(audit.borrow().starts.len(), 3);
+        supervisor.stop(OWNER, id).unwrap();
+        for tick in 1..200 {
+            supervisor.step(tick).unwrap();
+        }
+        assert_eq!(audit.borrow().starts.len(), 3);
+        assert_eq!(supervisor.state(OWNER, id), Ok(State::Stopped));
+        drop(supervisor);
+        clean(&audit.borrow());
+    }
+
+    #[test]
     fn invalid_admission_and_reserved_capacity_never_start_or_evict_groups() {
         let (mut supervisor, audit) = fixture();
         for name in [b"".as_slice(), b"UPPER", b"a/b", b"a\0b", &[b'a'; 25]] {

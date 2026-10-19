@@ -82,14 +82,15 @@ new budget and therefore requires trusted management authority.
 
 ## Local evidence and remaining integration
 
-`cargo test --offline -p kernel --lib supervision::tests` runs six regressions.
+`cargo test --offline -p kernel --lib supervision::tests` runs seven regressions.
 The backend fixture constructs actual `StreamPool` and typed `HandleTable`
 resources; it deliberately retains failed partial constructions for coordinator
 cleanup. Failure is injected before each of three stream allocations and after
 the last allocation. Tests retain another group's exact queued bytes and
 discovery token during a storm, verify the two console/lifecycle handles remain
 valid, and check zero leaked streams and once-only cleanup on clean exit,
-explicit stop, owner cleanup and Drop. Other cases cover scoped/duplicate names,
+explicit stop (including during backoff), running removal, owner cleanup and
+Drop. Other cases cover scoped/duplicate names,
 wrong/stale owners, member/table exhaustion, stale discovery after restart and
 record reuse, monotonic IDs, reversed time and generation exhaustion.
 
@@ -99,6 +100,16 @@ immutable denials, invalid/full policy limits and timestamp/deadline overflow.
 These are host proofs of the production library state machines and real stream
 metadata cleanup. The fixture does not allocate physical process frames, execute
 Ring 3 services or connect a physical console.
+
+The full `cargo xtask test` passed on clean `0a1436a` on October 19, 2026:
+449 kernel, 35 shell and 67 xtask host tests, validation storage/network,
+SDK/memory, all six CPU protection cases, normal debug/release console acceptance
+and serial recovery. Aggregate output is retained at
+`build/c1-supervise-initial-test.log`; per-run source/image/serial identities and
+the matching `genos-q35-tcg-v4` profile are retained under
+`build/validation-evidence/`, `build/exception-evidence/` and
+`build/normal-evidence/`. The follow-up backoff-stop/running-remove regression
+adds one kernel test. This is local evidence, without a remote CI claim.
 
 Remaining criteria are a process-manager backend that reserves shell resources,
 independent group ownership rather than shell-child ownership, exact terminal
