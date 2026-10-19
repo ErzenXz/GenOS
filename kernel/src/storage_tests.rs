@@ -220,6 +220,215 @@ fn production_mount(disk: &mut Disk) -> (PersistentBootState, PersistentFs, RamV
     (state, fs, vfs)
 }
 
+fn readonly_remount(
+    fs: &mut PersistentFs,
+    vfs: &mut RamVfs,
+    disk: &mut impl BlockIo,
+) -> ReadOnlyRemountOutcome {
+    let mut candidate = contents(b'z');
+    let outcome = fs.remount_read_only_with(vfs, disk, &mut [0; SLOT_BYTES], &mut candidate);
+    assert_eq!(candidate.count(), 0, "partial recovery scratch is cleared");
+    assert!(fs.read_only());
+    assert!(fs
+        .cache
+        .entries
+        .iter()
+        .all(|entry| !entry.valid && !entry.dirty));
+    outcome
+}
+
+#[test]
+fn readonly_remount_selects_media_atomically_and_never_replays_quarantined_cache() {
+    let mut disk = baseline(false);
+    let source = disk.media.clone();
+    let mut fs = mounted_fs();
+    fs.quarantine = Some(CommitFailure::Unknown);
+    fs.cache
+        .write(120, &[0xff; SECTOR_BYTES], &mut disk)
+        .unwrap();
+    let mut vfs = contents(b'x');
+    vfs.write("/USER/STALE", b"unacknowledged").unwrap();
+    vfs.write("/TMP/LOCAL", b"preserve session data").unwrap();
+    for _ in 0..4 {
+        assert_eq!(
+            readonly_remount(&mut fs, &mut vfs, &mut disk),
+            ReadOnlyRemountOutcome::Mounted { generation: 2 }
+        );
+        assert_contents(&vfs, b'b');
+        assert!(vfs.find("/USER/STALE").is_none());
+        assert_eq!(vfs.read("/TMP/LOCAL"), Ok(&b"preserve session data"[..]));
+        assert_eq!(
+            vfs.read(STATUS_PATH),
+            Ok(&b"state=readonly\nview=recovered-media"[..])
+        );
+        assert_eq!(fs.quarantine, None);
+        assert_eq!(
+            fs.commit_with(&vfs, &mut disk, &mut [0; SLOT_BYTES]),
+            CommitOutcome::Rejected
+        );
+        assert!(
+            disk.operations.is_empty(),
+            "recovery performs no write or flush"
+        );
+        assert_eq!(disk.media, source);
+    }
+}
+
+#[test]
+fn readonly_remount_rejects_blank_corrupt_unavailable_and_each_failed_sector_without_mutation() {
+    let healthy = baseline(false);
+    let mut cases = vec![(Disk::new(false), ReadOnlyRemountOutcome::InvalidSnapshot)];
+    let mut corrupt = healthy.clone();
+    corrupt.media[2][0] ^= 1;
+    corrupt.media[42][0] ^= 1;
+    corrupt.power_cut();
+    cases.push((corrupt, ReadOnlyRemountOutcome::InvalidSnapshot));
+    let mut absent = healthy.clone();
+    absent.media[0][450] = 0;
+    absent.power_cut();
+    cases.push((absent, ReadOnlyRemountOutcome::Unavailable));
+    // MBR, every slot sector, and failures that partially overwrite read output.
+    for lba in 0..=81 {
+        if lba == 1 {
+            continue;
+        }
+        let mut failed = healthy.clone();
+        failed.read_failure.push(lba);
+        cases.push((failed, ReadOnlyRemountOutcome::IoFailure));
+    }
+    for (mut disk, expected) in cases {
+        let media = disk.media.clone();
+        let mut fs = mounted_fs();
+        fs.quarantine = Some(CommitFailure::Unknown);
+        fs.cache
+            .write(120, &[0xff; SECTOR_BYTES], &mut disk)
+            .unwrap();
+        let mut vfs = contents(b'x');
+        for _ in 0..2 {
+            assert_eq!(readonly_remount(&mut fs, &mut vfs, &mut disk), expected);
+            assert_contents(&vfs, b'x');
+            assert_eq!(vfs.read(STATUS_PATH), Ok(&b"state=healthy"[..]));
+            assert_eq!(fs.quarantine, Some(CommitFailure::Unknown));
+            assert!(disk.operations.is_empty());
+            assert_eq!(disk.media, media);
+        }
+    }
+}
+
+#[test]
+fn readonly_remount_keeps_old_namespace_on_capacity_exhaustion_then_can_retry() {
+    let mut disk = baseline(false);
+    let mut fs = mounted_fs();
+    let mut vfs = namespace();
+    while vfs.count() < kernel::vfs::MAX_NODES {
+        vfs.write(&std::format!("/TMP/F{}", vfs.count()), b"keep")
+            .unwrap();
+    }
+    assert_eq!(
+        readonly_remount(&mut fs, &mut vfs, &mut disk),
+        ReadOnlyRemountOutcome::NamespaceFull
+    );
+    assert_eq!(vfs.count(), kernel::vfs::MAX_NODES);
+    assert!(vfs.find(PERSISTENT_PATH).is_none());
+    let last = std::format!("/TMP/F{}", kernel::vfs::MAX_NODES - 1);
+    vfs.remove(&last).unwrap();
+    let next = std::format!("/TMP/F{}", kernel::vfs::MAX_NODES - 2);
+    vfs.remove(&next).unwrap();
+    assert_eq!(
+        readonly_remount(&mut fs, &mut vfs, &mut disk),
+        ReadOnlyRemountOutcome::Mounted { generation: 2 }
+    );
+    assert_contents(&vfs, b'b');
+    assert!(disk.operations.is_empty());
+}
+
+#[test]
+fn readonly_remount_recovers_older_valid_slot_and_admits_exhausted_generation_readonly() {
+    let mut disk = baseline(false);
+    // A corrupt newer generation cannot hide the complete older snapshot.
+    disk.media[42][0] ^= 1;
+    disk.power_cut();
+    let mut fs = mounted_fs();
+    let mut vfs = contents(b'x');
+    assert_eq!(
+        readonly_remount(&mut fs, &mut vfs, &mut disk),
+        ReadOnlyRemountOutcome::Mounted { generation: 1 }
+    );
+    assert_contents(&vfs, b'a');
+    // A maximum generation needs neither increment nor repair for inspection.
+    let mut snapshot = [0; SLOT_BYTES];
+    encode_snapshot(&contents(b'm'), u64::MAX, &mut snapshot).unwrap();
+    snapshot[7] = RECORD_COMMITTED;
+    snapshot[RECORD_CHECKSUM_OFFSET..RECORD_CHECKSUM_OFFSET + 4].fill(0);
+    let sum = checksum(&snapshot);
+    snapshot[RECORD_CHECKSUM_OFFSET..RECORD_CHECKSUM_OFFSET + 4]
+        .copy_from_slice(&sum.to_le_bytes());
+    for (sector, bytes) in snapshot.chunks_exact(SECTOR_BYTES).enumerate() {
+        disk.media[42 + sector].copy_from_slice(bytes);
+    }
+    disk.power_cut();
+    assert_eq!(
+        readonly_remount(&mut fs, &mut vfs, &mut disk),
+        ReadOnlyRemountOutcome::Mounted {
+            generation: u64::MAX
+        }
+    );
+    assert_contents(&vfs, b'm');
+    assert_eq!(
+        fs.commit_with(&vfs, &mut disk, &mut snapshot),
+        CommitOutcome::Rejected
+    );
+    assert!(disk.operations.is_empty());
+}
+
+#[test]
+fn readonly_remount_selected_reread_failure_keeps_prior_ram_and_retries_cleanly() {
+    struct ReadFailure {
+        disk: Disk,
+        reads: usize,
+        fail_at: usize,
+    }
+    impl BlockIo for ReadFailure {
+        fn read(&mut self, lba: u32, output: &mut [u8; SECTOR_BYTES]) -> Result<(), StorageError> {
+            let count = self.reads;
+            self.reads += 1;
+            if count == self.fail_at {
+                output[..128].fill(0xdd);
+                Err(StorageError::Device)
+            } else {
+                self.disk.read(lba, output)
+            }
+        }
+        fn write(&mut self, _: u32, _: &[u8; SECTOR_BYTES]) -> Result<(), StorageError> {
+            panic!("read-only remount issued write")
+        }
+        fn flush(&mut self) -> Result<(), StorageError> {
+            panic!("read-only remount issued flush")
+        }
+    }
+    // One MBR read plus both forty-sector scans precedes selected reread.
+    for fail_at in 81..121 {
+        let mut io = ReadFailure {
+            disk: baseline(false),
+            reads: 0,
+            fail_at,
+        };
+        let mut fs = mounted_fs();
+        let mut vfs = contents(b'x');
+        assert_eq!(
+            readonly_remount(&mut fs, &mut vfs, &mut io),
+            ReadOnlyRemountOutcome::IoFailure
+        );
+        assert_contents(&vfs, b'x');
+        io.fail_at = usize::MAX;
+        assert_eq!(
+            readonly_remount(&mut fs, &mut vfs, &mut io),
+            ReadOnlyRemountOutcome::Mounted { generation: 2 }
+        );
+        assert_contents(&vfs, b'b');
+    }
+}
+
 fn retain_case(name: &str, disk: &Disk, fs: &PersistentFs, vfs: &RamVfs) {
     let Some(directory) = std::env::var_os("GENOS_STORAGE_CORPUS") else {
         return;

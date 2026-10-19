@@ -210,6 +210,12 @@ impl RuntimeCoordinator {
         self.processes.console_input_ready()
     }
 
+    /// Serial fallback only: normal dispatch never resumes after the handoff.
+    /// The storage owner seals write authority even if remount fails.
+    pub fn recovery_mount_read_only(&mut self) -> storage::ReadOnlyRemountOutcome {
+        self.persistent_fs.remount_read_only(&mut self.vfs)
+    }
+
     pub fn run_headless_boot_probe(&mut self, max_steps: u16) -> bool {
         let initial_vfs = self.completed_vfs_requests;
         let initial_lifecycle = self.completed_lifecycle_launches;

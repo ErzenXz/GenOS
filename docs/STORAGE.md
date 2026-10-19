@@ -94,7 +94,11 @@ faults, and retains the runner's image/source/environment hashes and fresh seria
 nonce in `build/storage-startup-evidence/`. This covers failed fresh-volume creation;
 it does not reproduce or fix the cause of a physical ATA timeout.
 
-There is no in-place reconciliation, retry, or unquarantine command. A fresh boot
+The shell-independent [serial recovery console](SERIAL_RECOVERY.md) now offers
+`mount readonly`: it discards cache without replay, rereads existing media and
+atomically replaces persistent RAM files only after full validation. Writes stay
+denied; this does not retry a commit, repair media or acknowledge durability.
+There is no writable remount or in-place reconciliation command. A fresh boot
 with a reset/quiescent device discards the old kernel cache, reads the slots again,
 and selects the highest valid generation. This can reveal a complete mutation
 whose earlier caller received failure. Applications must inspect the recovered

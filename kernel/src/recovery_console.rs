@@ -1,6 +1,6 @@
-//! Shell-independent, read-only inspection of the mounted RAM namespace.
-//! This never accesses media or acknowledges durability. In quarantine the
-//! files are the last acknowledged view, which can differ from recovered media.
+//! Shell-independent inspection with an explicit read-only media-mount request.
+//! The parser has no device authority. Its caller performs a requested remount
+//! and reports success before the console labels the view as recovered media.
 
 use crate::{
     console_text::{terminal_data_byte, FixedText},
@@ -17,6 +17,7 @@ pub enum InputEcho {
     Char(u8),
     Erase,
     Prompt,
+    MountReadOnly,
 }
 
 pub struct RecoveryConsole {
@@ -25,6 +26,7 @@ pub struct RecoveryConsole {
     len: usize,
     overflow: bool,
     last_was_cr: bool,
+    media_view: bool,
 }
 
 impl Default for RecoveryConsole {
@@ -41,12 +43,19 @@ impl RecoveryConsole {
             len: 0,
             overflow: false,
             last_was_cr: false,
+            media_view: false,
         }
     }
 
     pub fn expire(&mut self, tick: u64, emit: impl FnMut(&str)) -> InputEcho {
         let key = self.keys.expire(tick);
         self.key(key, None, emit)
+    }
+
+    /// Only call after the storage owner has atomically installed a validated
+    /// media snapshot. A failed remount preserves the previously labelled view.
+    pub fn mounted_read_only(&mut self) {
+        self.media_view = true;
     }
 
     pub fn feed(&mut self, byte: u8, tick: u64, vfs: &RamVfs, emit: impl FnMut(&str)) -> InputEcho {
@@ -68,14 +77,15 @@ impl RecoveryConsole {
         match key {
             Some(KeyEvent::Enter) => {
                 emit("");
+                let command = core::str::from_utf8(&self.line[..self.len]).unwrap_or("");
+                if !self.overflow && command.trim_matches(' ') == "mount readonly" {
+                    self.clear();
+                    return InputEcho::MountReadOnly;
+                }
                 if self.overflow {
                     emit("recovery line rejected: limit=80");
                 } else if let Some(vfs) = vfs {
-                    inspect(
-                        vfs,
-                        core::str::from_utf8(&self.line[..self.len]).unwrap_or(""),
-                        emit,
-                    );
+                    inspect_view(vfs, command, self.media_view, emit);
                 }
                 self.clear();
                 InputEcho::Prompt
@@ -115,6 +125,10 @@ impl RecoveryConsole {
 /// All authority is an immutable VFS borrow. No handles, allocation, service
 /// dispatch, normal-shell parser, configuration, or device commands are used.
 pub fn inspect(vfs: &RamVfs, command: &str, mut emit: impl FnMut(&str)) {
+    inspect_view(vfs, command, false, &mut emit);
+}
+
+fn inspect_view(vfs: &RamVfs, command: &str, media_view: bool, mut emit: impl FnMut(&str)) {
     if command.len() > LINE_BYTES || !command.bytes().all(|byte| (0x20..=0x7e).contains(&byte)) {
         emit("recovery command rejected; type help");
         return;
@@ -123,10 +137,14 @@ pub fn inspect(vfs: &RamVfs, command: &str, mut emit: impl FnMut(&str)) {
     match command {
         "help" => {
             emit("recovery: help status ls cat /PATH export /PATH");
-            emit("read-only mounted RAM view; no remount or durability acknowledgement");
+            emit("mount readonly: recover media snapshot; no writes or durability acknowledgement");
         }
         "status" => {
-            emit("recovery view=mounted-ram access=readonly");
+            emit(if media_view {
+                "recovery view=media-snapshot access=readonly"
+            } else {
+                "recovery view=mounted-ram access=readonly"
+            });
             match vfs.read("/STORAGE.STATUS") {
                 Ok(bytes) => text_lines(bytes, &mut emit),
                 Err(_) => emit("storage status unavailable"),

@@ -47,6 +47,35 @@ const STEPS: &[(&str, &[&str])] = &[
         ],
     ),
     (
+        "mount rw\r",
+        &["recovery> mount rw", "recovery command rejected; type help"],
+    ),
+    (
+        "mount readonly\r",
+        &[
+            "recovery> mount readonly",
+            "RECOVERY_MOUNT_READONLY_OK generation=1",
+        ],
+    ),
+    (
+        "status\r",
+        &[
+            "recovery> status",
+            "recovery view=media-snapshot access=readonly",
+            "state=readonly",
+            "view=recovered-media",
+        ],
+    ),
+    (
+        "export /USER/NORMAL.TXT\r",
+        &[
+            "recovery> export /USER/NORMAL.TXT",
+            "RECOVERY_EXPORT_BEGIN bytes=14",
+            "hex=4e4f524d414c5f424f4f545f4f4b",
+            "RECOVERY_EXPORT_END",
+        ],
+    ),
+    (
         "write /USER/NORMAL.TXT damaged\r",
         &[
             "recovery> write /USER/NORMAL.TXT damaged",
@@ -96,7 +125,7 @@ const STEPS: &[(&str, &[&str])] = &[
         &[
             "recovery> help",
             "recovery: help status ls cat /PATH export /PATH",
-            "read-only mounted RAM view; no remount or durability acknowledgement",
+            "mount readonly: recover media snapshot; no writes or durability acknowledgement",
         ],
     ),
 ];
@@ -118,6 +147,24 @@ impl Transcript {
     }
 
     pub fn observe(&mut self, line: &str) -> Result<Option<&'static str>, String> {
+        // Keep the raw generation in the retained serial log, but compare a
+        // validated positive u64 as one ordered proof event.
+        let line =
+            if let Some(generation) = line.strip_prefix("RECOVERY_MOUNT_READONLY_OK generation=") {
+                if generation.is_empty()
+                    || !generation.bytes().all(|byte| byte.is_ascii_digit())
+                    || generation
+                        .parse::<u64>()
+                        .ok()
+                        .filter(|value| *value > 0)
+                        .is_none()
+                {
+                    return Err("malformed recovery mount generation".into());
+                }
+                "RECOVERY_MOUNT_READONLY_OK generation=1"
+            } else {
+                line
+            };
         if [
             "KERNEL PANIC",
             "EXCEPTION_FATAL_HALT",
@@ -228,5 +275,32 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn remount_proof_requires_a_positive_bounded_generation_in_order() {
+        for value in ["", "0", "-1", "+1", "1 ", "x", "18446744073709551616"] {
+            let mut proof = Transcript::default();
+            proof.start().unwrap();
+            assert!(proof
+                .observe(&format!("RECOVERY_MOUNT_READONLY_OK generation={value}"))
+                .is_err());
+        }
+        let mut proof = Transcript::default();
+        proof.start().unwrap();
+        assert!(proof
+            .observe("RECOVERY_MOUNT_READONLY_OK generation=18446744073709551615")
+            .is_err());
+        for (_, replies) in STEPS {
+            for reply in *replies {
+                let reply = if reply.starts_with("RECOVERY_MOUNT_READONLY_OK") {
+                    "RECOVERY_MOUNT_READONLY_OK generation=18446744073709551615"
+                } else {
+                    reply
+                };
+                proof.observe(reply).unwrap();
+            }
+        }
+        assert!(proof.complete());
     }
 }

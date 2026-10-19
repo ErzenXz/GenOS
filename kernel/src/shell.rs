@@ -138,7 +138,7 @@ pub fn run_terminal(_boot_info: &'static BootInfo, mut runtime: RuntimeCoordinat
         }
         if !runtime.console_process_active() {
             serial::print("\x1b[?2004l\n");
-            run_serial_recovery(runtime.vfs());
+            run_serial_recovery(&mut runtime);
         }
 
         runtime.finish_iteration(handled_event, tick);
@@ -146,10 +146,11 @@ pub fn run_terminal(_boot_info: &'static BootInfo, mut runtime: RuntimeCoordinat
     }
 }
 
-fn run_serial_recovery(vfs: &kernel::vfs::RamVfs) -> ! {
+fn run_serial_recovery(runtime: &mut RuntimeCoordinator) -> ! {
     use kernel::recovery_console::{InputEcho, RecoveryConsole};
 
-    // Irreversible handoff: no further runtime dispatch or device mutations.
+    // Irreversible handoff: no further runtime dispatch. The only device work
+    // admitted here is an explicit read-only snapshot mount, never a commit.
     // The fresh decoder cannot inherit partial normal-shell input/history.
     let mut console = RecoveryConsole::new();
     serial::println("RECOVERY_CONSOLE_READY");
@@ -165,11 +166,38 @@ fn run_serial_recovery(vfs: &kernel::vfs::RamVfs) -> ! {
             let Some(byte) = serial::read_byte() else {
                 break;
             };
-            match console.feed(byte, tick, vfs, serial::println_data) {
+            match console.feed(byte, tick, runtime.vfs(), serial::println_data) {
                 InputEcho::None => {}
                 InputEcho::Char(byte) => serial::echo_byte(byte),
                 InputEcho::Erase => serial::print("\x08 \x08"),
                 InputEcho::Prompt => serial::print("recovery> "),
+                InputEcho::MountReadOnly => {
+                    use crate::storage::ReadOnlyRemountOutcome;
+                    match runtime.recovery_mount_read_only() {
+                        ReadOnlyRemountOutcome::Mounted { generation } => {
+                            console.mounted_read_only();
+                            serial::print("RECOVERY_MOUNT_READONLY_OK generation=");
+                            serial::print_u64(generation);
+                            serial::println("");
+                        }
+                        outcome => serial::println(match outcome {
+                            ReadOnlyRemountOutcome::Unavailable => {
+                                "recovery mount unavailable; prior view retained"
+                            }
+                            ReadOnlyRemountOutcome::InvalidSnapshot => {
+                                "recovery mount invalid snapshot; prior view retained"
+                            }
+                            ReadOnlyRemountOutcome::IoFailure => {
+                                "recovery mount I/O failure; prior view retained"
+                            }
+                            ReadOnlyRemountOutcome::NamespaceFull => {
+                                "recovery mount namespace full; prior view retained"
+                            }
+                            ReadOnlyRemountOutcome::Mounted { .. } => unreachable!(),
+                        }),
+                    }
+                    serial::print("recovery> ");
+                }
             }
         }
         core::hint::spin_loop();
