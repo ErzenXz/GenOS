@@ -29,8 +29,9 @@ reinitialization operation. There is no unsafe Send implementation. All raw
 pointer dereferences still require valid allocation bounds, access ordering and
 CPU/device ownership; obtaining a pointer does not make those operations safe.
 
-Initialization retains the existing device reset/status protocol before queue
-clearing. [TX quarantine](TX_QUEUE_OWNERSHIP.md) and
+Initialization uses the [pinned modern network profile](VIRTIO_PROFILE.md):
+bounded startup reset and exact feature admission precede queue clearing.
+A reset timeout or negotiation failure never authorizes DMA reuse. [TX quarantine](TX_QUEUE_OWNERSHIP.md) and
 [RX batch admission](RX_QUEUE_OWNERSHIP.md) retain their failure policies. A
 software timeout, token drop or FAILED status does not establish DMA quiescence.
 The memory is never freed, scrubbed or returned for reuse after failure. This is
