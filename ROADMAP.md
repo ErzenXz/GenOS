@@ -557,11 +557,15 @@ it cannot be used to market untrusted-network or sensitive-data readiness.
   atomic stdio moves, owned startup bytes, explicit scope and initial budgets.
   Its real paging backend probe adds every physical allocation cutoff, late
   startup-copy failure, unpublished rollback and 32 exact reclamation/peer-close
-  cycles. The running stored adapter shares the private construction guard.
+  cycles. `test-memory` passes on clean `702c53e`; the running stored adapter
+  shares the private construction guard.
   Complete-request syscall/startup delivery, trusted manager object resolution,
   slot/handle publication with stream grants, persistent pool/lifecycle hooks and
   Ring 3 proofs remain open. The active launch paths still use the bounded stored
-  adapter; this item stays unchecked and has no external dependency blocker.
+  adapter; this item stays unchecked. Full-gate execution is **Blocked: host
+  timing/capacity**; the starting-commit control also hits the unchanged VM
+  deadline. The linked execution record retains all failed attempts and passing
+  targeted gates.
 - [x] Add owned userspace heap/mapping growth and bounded accounting; publish an ABI/image compatibility policy and deterministic unsupported-version errors.
   **Implemented, local evidence:** [owned heap](docs/USER_HEAP.md) adds map/unmap
   calls, a 32-page per-process ledger under the existing 64-frame owner quota,

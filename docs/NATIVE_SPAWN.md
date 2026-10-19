@@ -80,8 +80,9 @@ This checklist covers every field and the publication requirement in the Stage 7
 C1 spawn item. A checked definition below is scoped to the kernel component; the
 application interface and complete-request publication gate remain unchecked.
 The existing call 55 is the narrower [stored-program adapter](STORED_PROGRAMS.md),
-not this complete request. No external hardware, reviewer or wall-clock
-dependency blocks the remaining work; it requires implementation.
+not this complete request. The implementation gaps require code, not physical
+hardware or an independent review. A full-gate rerun also requires a host that
+meets the existing VM deadlines; see the local execution record below.
 
 - [ ] **Native capability-explicit spawn available to applications.**
   `Request` and `Context::construct` define the kernel contract. Missing:
@@ -176,25 +177,62 @@ proofs. Production-image checking rejects either probe marker.
 
 ## Local execution record
 
-The development `cargo xtask test-memory` run passed with both physical markers
-in `build/serial-memory.log`; command output is retained in
-`build/c1-spawn-memory.log` and run-specific serial/manifests in
-`build/validation-evidence/`. This was a working-tree run, not a clean-commit
-qualification.
+The tested implementation is clean commit
+`702c53e83fc4402d3685a49a4f5849b7215df3a6` on the matching
+`genos-q35-tcg-v4` environment. The later evidence-only commit changes no
+executable source. **The complete `cargo xtask test` has not passed here.**
 
-The first clean-commit full run on `d0f5a32` passed all host suites and the
-fresh-volume/full-validation boots, then exhausted the unchanged 30-second
-serial-input deadline before readiness. Its command output remains in
-`build/c1-spawn-full-test-first.log`, and its failure manifest/serial are in
-`build/validation-evidence/1792411271229554000/serial-input/`. The failure
-reached the generation-stress probe rather than an error/panic marker. This is
-not a successful full gate.
+The retained archive is `/private/tmp/genos-c1-spawn-evidence-g1009y5x/`.
+Paths below are relative to that archive, which preserves the harness's original
+`build/` layout. `SHA256-index.json` hashes the retained text evidence, and
+`verification-results.json` summarizes the source, control and gate results.
+Generated images, exported SDK workspaces and compiler output were removed after
+archiving; the persistent `build/genos-data.img` was preserved. These temporary
+local artifacts are for handoff, not published or remote CI evidence.
 
-The follow-up runs the new 32-cycle physical probe only under
-`memory-test-faults`, where the complete suite already requires its exact
-markers. It adds no repeated construction workload to ordinary validation
-serial boots; no existing proof, timeout or budget is changed. No remote result
-is claimed.
+| Check | Result and retained evidence |
+| --- | --- |
+| Host suites, including eleven coordinator tests | 597 tests passed in `c1-spawn-full-test-fourth.log`; an earlier attempt separately failed on host disk exhaustion. |
+| Committed-source physical memory gate | `CARGO_INCREMENTAL=0 cargo xtask test-memory` passed; `c1-spawn-memory-committed.log` and `validation-evidence/1792411862961634000/serial-memory/manifest.txt` retain the ten cutoffs, 32 cycles, image/serial hashes and clean source. |
+| Independently built SDK / Ring 3 execution | `test-sdk` passed; `c1-spawn-test-sdk.log` and `validation-evidence/1792411912613874000/serial-sdk/manifest.txt`. This is the existing SDK interface, not complete-request startup. |
+| CPU protection | `test-protections` passed all 16 harness regressions and 52 exact-address probes across four feature profiles; `c1-spawn-test-protections.log`, `exception-evidence/` and `serial-protection-manifests.log`. |
+| Normal debug/release and recovery | `test-release` and `test-recovery` passed; matching `c1-spawn-test-*.log`, `normal-evidence/` and normal manifests retain source/profile/serial identity. |
+| Formatting, strict Clippy for changed targets, dependency directions and Markdown links | Passed. The lexical unsafe inventory is already stale at the starting source: twelve existing file digests differ. It was not refreshed across unrelated changes. `c1-spawn-unsafe-review.txt` compares every changed Rust file to `22fcdc1`: lexical unsafe constructs and nearby safety context are unchanged; the new probe has no unsafe sites. |
+
+**Full-gate execution — Blocked: a host that meets the unchanged VM timing and
+storage requirements.** Four attempts are retained without claiming a pass:
+
+- `d0f5a32`: all host suites and fresh-volume/full-validation boots passed, then
+  serial input exhausted its 30-second deadline before readiness. See
+  `c1-spawn-full-test-first.log` and
+  `validation-evidence/1792411271229554000/serial-input/`.
+- `702c53e`: a fresh-volume write hit `ATA_COMMAND_TIMEOUT phase=complete`,
+  quarantined the volume and failed the gate. See `c1-spawn-full-test-second.log`
+  and `validation-evidence/1792411370714793000/serial-persistence-create/`.
+- The next unchanged-source attempt failed an existing host storage-transfer test
+  with `No space left on device`; `c1-spawn-full-test-third.log` retains it.
+  The host then had about 746 MiB available. Only generated compiler output was
+  cleared; later host free space rose above 90 GiB.
+- With nonincremental compilation, all 597 host tests, storage variants, serial
+  input and the deterministic network variant passed. The no-HTTP network boot
+  then exhausted its unchanged 30-second deadline during generation stress,
+  before readiness. See `c1-spawn-full-test-fourth.log` and
+  `validation-evidence/1792411706252798000/network-without-http/`.
+
+A clean control on the original starting commit
+`22fcdc194864def7b4dcd57d16292b16de24b6ed` also exhausted the same 30-second
+serial-input deadline during generation stress, before readiness. The source
+branch was then restored. `c1-spawn-baseline-serial.log` and
+`validation-evidence/1792411793810595000/serial-input/` retain that control on the
+same matching profile. This reproduces the timing failure without this patch;
+it does not qualify the full suite. Commits are retained under the task's
+explicit exception for environmental failures.
+
+The new 32-cycle physical probe runs only under `memory-test-faults`, where the
+complete suite still requires its exact markers. It adds no repeated construction
+workload to ordinary serial/network validation boots. No pre-existing test,
+proof, timeout or budget was removed or relaxed. Full-gate reproduction remains
+open in addition to the application integration criteria above.
 
 ## Retained local tests and remaining work
 
