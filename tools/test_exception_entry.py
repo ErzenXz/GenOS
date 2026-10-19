@@ -159,6 +159,11 @@ def patch_fixture(root: Path, mode: str, fault: str) -> str:
         # Heap syscalls resume through the real coordinator. Keep healthy peers
         # spinning for eight actual timer preemptions so the original strict
         # fault-first/zero-yield/16-preemption/48-switch checks remain unchanged.
+        # The additional syscall sequence uses size optimization, as the shell
+        # already does. Preserve init's one-page linker budget and layout.
+        changes["Cargo.toml"] = [("[profile.userspace.package.genos-shell]",
+                                  '[profile.userspace.package.genos-init]\nopt-level = "z"\n\n'
+                                  "[profile.userspace.package.genos-shell]")]
         changes["userspace/init/src/main.rs"].append((
             "while unsafe { read_volatile(addr_of!(PROCESS_DATA.header.preemptions)) } == 0 {",
             "while unsafe { read_volatile(addr_of!(PROCESS_DATA.header.preemptions)) } < "
