@@ -326,13 +326,23 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
   A [scoped current-process binding](docs/CPU_LOCAL.md) now replaces the raw global
   mutable-reference helper. CPU-local paging metadata now replaces raw root/seal
   globals, with irreversible bootstrap admission and hardware CR3 readback before
-  publishing root switches. Scheduler and interrupt-local ownership still need
-  the complete per-CPU boundary; no SMP support is implied.
+  publishing root switches. The complete per-CPU boundary still needs architecture
+  entry/return ownership and a full caller audit; no SMP support is implied.
   The [logical tick clock](docs/TICK_CLOCK.md) now scopes fallback and IRQ updates
   together. A retained real-PIT counterexample observed 3 → 1 on prior main;
   the corrected fixture observes 3 → 4 → 6 with caller IF preserved. Remaining
-  scheduler/interrupt-local objects and masked-latency qualification stay open.
+  architecture-local objects and masked-latency qualification stay open.
+  Partial: one [BSP runtime record](docs/CPU_LOCAL.md#bsp-runtime-record) now
+  groups current-process, paging, execution-scope, clock and IRQ accounting state;
+  a manager-owned CPU scheduler companion groups dispatch/wakeup cursors without
+  publishing its movable process array. Architecture tables/stacks and assembly
+  entry/return state remain BSP-specific and need review before this item closes.
 - [ ] **F5.4:** test delayed/nested interrupt delivery during allocation, context changes, request cancellation and device completion, with forward progress and ownership checks.
+  Partial: deterministic host schedules combine production CPU-local ownership,
+  allocation, cancellation and completion policies. A real-PIT allocation fixture
+  tests delayed delivery, nested masking, ownership and reclamation. Hardware
+  context/cancellation/device schedule coverage and broader stress remain open;
+  [scope and local evidence](docs/CPU_LOCAL.md#bsp-runtime-record).
 - [x] **F5.5:** define local TLB retirement now and the future acknowledged cross-CPU shootdown contract. Actual SMP implementation belongs to Stage 8 and cannot be enabled early.
   [The local ordering and future acknowledgment contract](docs/TLB_RETIREMENT.md) documents disabled PCID/global retention, conservative invalidation/CR3 switches and real-CPU root/reuse tests. AP admission remains disabled; no cross-CPU shootdown code is claimed.
 

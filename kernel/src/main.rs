@@ -2,6 +2,7 @@
 #![no_main]
 
 mod arch;
+mod cpu;
 mod input_hw;
 mod interrupts;
 mod memory;

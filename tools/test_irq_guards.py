@@ -28,9 +28,12 @@ HALTS = {
     "irq-memory": "MEMORY_ACCESS_REJECTED policy=halt",
     "rank-inversion": "NETWORK_ACCESS_REJECTED policy=halt",
 }
-CASES = (*HALTS, "workload", "preempt-copy-failure")
+CASES = (*HALTS, "workload", "preempt-copy-failure", "delayed-allocation")
 RESULT = re.compile(r"^IRQ_GUARD_RESULT samples=(\d+) max_cycles=(\d+) irqs=(\d+)"
                     r" if_enabled=1 if_disabled=1 reclaimed=1 nested=1$", re.MULTILINE)
+DELAYED_RESULT = re.compile(r"^IRQ_GUARD_DELAYED_RESULT phases=2 allocations=64 masked_spins=2000000"
+                            r" masked_irqs=0 irqs=(\d+) if_enabled=1 if_disabled=1"
+                            r" reclaimed=1 nested=1 ownership=1 consistent=1$", re.MULTILINE)
 COPY_RESULT = "IRQ_GUARD_COPY_RESULT denied=1 faulted=1 reclaimed=1 if_restored=1"
 COPY_FAULT = re.compile(r"^USER_FAULT_TERMINATED pid=2 vector=13 error=0x0 rip=0x[0-9a-f]+ cr2=0x0$")
 ANCHOR = "    network::init();"
@@ -79,6 +82,74 @@ WORKLOAD = '''    let baseline = memory::allocated_frames();
         (" nested=", u64::from(nested))] { serial::print(label); serial::print_u64(value); }
     serial::println(""); arch::halt_loop();
 '''
+# Deliberately delay ordinary PIT delivery inside nested production IRQ scopes.
+# Fixed iteration budgets are not an elapsed-time or interrupt-latency claim.
+DELAYED_ALLOCATION = '''    let baseline = memory::allocated_frames();
+    let owner_baseline = memory::owner_frames(memory::Owner::KERNEL);
+    let mut preserved = [true; 2];
+    let mut nested = true;
+    let mut ownership = true;
+    let mut masked_irqs = 0;
+    let mut allocations = 0;
+    for (phase, caller_enabled) in [true, false].into_iter().enumerate() {
+        if caller_enabled { arch::enable_interrupts(); } else { arch::disable_interrupts(); }
+        arch::without_interrupts(|| {
+            nested &= !arch::interrupts_enabled();
+            let before = interrupts::hardware_ticks();
+            arch::without_interrupts(|| {
+                for _ in 0..32 {
+                    let Some(grant) = memory::alloc_frame(memory::Owner::KERNEL, memory::Kind::Buffer) else {
+                        serial::println("IRQ_GUARD_FAILED allocation"); arch::halt_loop();
+                    };
+                    allocations += 1;
+                    // Address lookup cannot recreate buffer authority, even
+                    // while this exact sealed allocation token remains live.
+                    ownership &= memory::is_live(grant)
+                        && memory::find_grant(memory::Owner::KERNEL, grant.address(), memory::Kind::Buffer).is_none()
+                        && memory::owner_frames(memory::Owner::KERNEL) == owner_baseline + 1
+                        && memory::allocated_frames() == baseline + 1;
+                    nested &= !arch::interrupts_enabled();
+                    // SAFETY: this BSP fixture owns the unpublished grant; there
+                    // are no references, user mappings or DMA users to retire.
+                    if !unsafe { memory::free_frame(grant) } {
+                        serial::println("IRQ_GUARD_FAILED release"); arch::halt_loop();
+                    }
+                    ownership &= !memory::is_live(grant)
+                        && memory::find_grant(memory::Owner::KERNEL, grant.address(), memory::Kind::Buffer).is_none()
+                        && memory::owner_frames(memory::Owner::KERNEL) == owner_baseline
+                        && memory::allocated_frames() == baseline;
+                    nested &= !arch::interrupts_enabled();
+                }
+                for _ in 0..1_000_000 { core::hint::spin_loop(); }
+                nested &= !arch::interrupts_enabled();
+            });
+            nested &= !arch::interrupts_enabled();
+            masked_irqs += interrupts::hardware_ticks().saturating_sub(before);
+        });
+        preserved[phase] &= arch::interrupts_enabled() == caller_enabled;
+    }
+    let first_irq = interrupts::hardware_ticks();
+    arch::enable_interrupts();
+    for _ in 0..100_000_000 {
+        if interrupts::hardware_ticks().saturating_sub(first_irq) >= 3 { break; }
+        core::hint::spin_loop();
+    }
+    arch::disable_interrupts();
+    let irqs = interrupts::hardware_ticks().saturating_sub(first_irq);
+    let reclaimed = memory::allocated_frames() == baseline
+        && memory::owner_frames(memory::Owner::KERNEL) == owner_baseline;
+    let consistent = memory::report().is_ok_and(|report|
+        report.as_bytes().windows(b"consistent=yes\\n".len()).any(|part| part == b"consistent=yes\\n"));
+    serial::print("IRQ_GUARD_DELAYED_RESULT phases=2");
+    for (label, value) in [(" allocations=", allocations), (" masked_spins=", 2_000_000),
+        (" masked_irqs=", masked_irqs), (" irqs=", irqs),
+        (" if_enabled=", u64::from(preserved[0])), (" if_disabled=", u64::from(preserved[1])),
+        (" reclaimed=", u64::from(reclaimed)), (" nested=", u64::from(nested)),
+        (" ownership=", u64::from(ownership)), (" consistent=", u64::from(consistent))] {
+        serial::print(label); serial::print_u64(value);
+    }
+    serial::println(""); arch::halt_loop();
+'''
 COPY_PROBE = '''
 pub fn run_preempt_copy_probe(elf_bytes: &[u8]) {
     let enabled = arch::interrupts_enabled();
@@ -125,6 +196,8 @@ def patch_fixture(root: Path, case: str) -> str:
     returned = '    serial::println("IRQ_GUARD_FAILED returned"); arch::halt_loop();\n'
     if case == "workload":
         after[main] = replace_once(after[main], ANCHOR, window + WORKLOAD + ANCHOR)
+    elif case == "delayed-allocation":
+        after[main] = replace_once(after[main], ANCHOR, window + DELAYED_ALLOCATION + ANCHOR)
     elif case == "preempt-copy-failure":
         anchor = '    if cfg!(feature = "validation-boot") {\n        userspace::run_probe(init_program.data);'
         after[main] = replace_once(after[main], anchor,
@@ -187,6 +260,13 @@ def validate_log(log: str, case: str) -> None:
         if samples != 384 or maximum == 0 or irqs < 3:
             raise ValueError("incorrect workload accounting or no real IRQ progress")
         final = RESULT.search(normalized).group(0)
+    elif case == "delayed-allocation":
+        matches = DELAYED_RESULT.findall(normalized)
+        if len(matches) != 1 or sum("IRQ_GUARD_DELAYED_RESULT" in line for line in lines) != 1:
+            raise ValueError("missing, malformed or repeated delayed-allocation result")
+        if int(matches[0]) < 3:
+            raise ValueError("no real IRQ progress after delayed allocation")
+        final = DELAYED_RESULT.search(normalized).group(0)
     elif case == "preempt-copy-failure":
         final = COPY_RESULT
         if sum("IRQ_GUARD_COPY_RESULT" in line for line in lines) != 1:
@@ -261,7 +341,8 @@ def main() -> None:
                                    stderr=subprocess.STDOUT, check=True, timeout=600)
                 manifest["image_sha256"] = hashlib.sha256((root / "build/genos.img").read_bytes()).hexdigest()
                 marker = ("IRQ_GUARD_RESULT" if case == "workload" else
-                          "IRQ_GUARD_COPY_RESULT" if case == "preempt-copy-failure" else HALTS[case])
+                          "IRQ_GUARD_COPY_RESULT" if case == "preempt-copy-failure" else
+                          "IRQ_GUARD_DELAYED_RESULT" if case == "delayed-allocation" else HALTS[case])
                 boot(root, evidence, options.timeout, halt_marker=marker,
                      validate_serial=lambda log: validate_log(log, case))
                 manifest["status"] = "passed"

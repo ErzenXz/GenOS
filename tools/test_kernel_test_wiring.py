@@ -8,6 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = {
+    "kernel/src/cpu_local_tests.rs": "cpu_local::tests",
     "kernel/src/exception/tests.rs": "exception::tests",
     "kernel/src/file_tools_tests.rs": "file_tools::tests",
     "kernel/src/ipv6_tests.rs": "ipv6::tests",

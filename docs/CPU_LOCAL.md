@@ -67,8 +67,8 @@ is no new unsafe `Send`/`Sync` implementation. The BSP admission gate and assemb
 nested-entry guard remain required. Emergency/NMI/#MC paths cannot enter these
 Rust callbacks. The complete unsafe inventory still needs its wider caller audit.
 
-Before SMP, each admitted CPU needs its own process slot and paging record plus scheduler,
-interrupt-local state and independently reviewed synchronization. The current
+Before SMP, each admitted CPU needs its own runtime record and scheduler
+companion plus independently reviewed synchronization. The current
 slot is a reusable boundary for that work, not a second-CPU implementation.
 Other coordinator/device globals, assembly return pointers,
 lock order and masked-duration qualification remain open. See
@@ -156,5 +156,96 @@ paused VM, duplicate or malformed proof fails. QMP is subscribed before starting
 the VM and records final running status after refusal. Success/failure hashes,
 serial, command and QMP wire evidence remain in `build/cpu-paging-evidence/`.
 This fixture proves software refusal of a falsified sample, not an actual MMU
-failure or complete hardware qualification. Scheduler/interrupt-local state and
-the wider F4.2/F5 audit remain open.
+failure or complete hardware qualification. The wider F4.2/F5 audit remains open.
+
+## BSP runtime record
+
+`kernel::cpu_local::CpuLocal<P>` groups the process publication slot, paging
+metadata, execution-scope tracker and interrupt-local clock/counters. The binary's
+private `cpu::BSP` is the single runtime selection point. Existing adapter names
+are references to its fields, so masking, borrow refusal, root admission and
+entry behavior remain at their existing boundaries. Validation-only masked-work
+samples also belong to this record. No new unsafe operation or Send/Sync
+implementation is introduced by the record. Its public fields retain their
+individual contracts; record construction does not grant CPU or hardware access.
+
+`CpuScheduler<N>` is the owned scheduler companion in `ProcessManager`. It groups
+dispatch and socket-wakeup cursors, returning bounded owned scan snapshots. It
+does not publish the manager's movable process array, retain references to it or
+grant process/handle authority. Keeping it inline preserves fresh cursors for
+each validation manager. Ordinary IRQs never borrow scheduler state; selection
+and process cleanup remain coordinator work. Invalid indices preserve ordering.
+
+Unsafe review for this slice:
+
+- Production pointer dereferences, assembly, entry exclusion and callback
+  lifetimes are unchanged. Adapter aliases now point into permanent BSP storage;
+  they still require one admitted CPU and their existing IF/borrow checks.
+- The new host publication test uses stationary local process storage on one
+  thread and suspends owner access until the publication guard retires. Nested
+  denial callbacks never dereference a second pointer.
+- The allocation fixture releases only its unpublished, unpinned kernel grant.
+  The checked unsafe inventory adds one host-test block and no production unsafe
+  site; updating its hashes/locations does not close the wider caller audit.
+
+Exactly one CPU still passes BSP admission. There is no CPU index, AP accessor,
+startup path, shared run queue or cross-CPU retirement implementation. GDT/TSS,
+guarded stacks, assembly entry ownership/configuration and trampoline return
+pointers remain architecture-specific BSP state. These require their own
+per-CPU conversion and caller audit before F5.3 can close. Device/protocol objects
+remain owned by their coordinators rather than being copied into the CPU record.
+
+The host integration tests in `cpu_local_tests.rs` compose production policy
+objects under deterministic schedules. They exercise allocation exhaustion and
+release, context/root changes, reentry denial, cancellation/stale identity and
+device completion ownership. These are synchronous host schedules, not actual
+interrupt delivery, MMU execution or DMA. The `delayed-allocation` IRQ-guard
+fixture separately holds IF clear across real allocation/release and nested
+masking, checks ownership and exact reclamation, then requires real PIT progress
+after restoring IF. A fixed masked spin delays service; it does not measure an
+exact pending edge or establish a latency bound. Nested hardware entry retains
+the existing fatal containment policy, rather than becoming recoverable service.
+
+Reproduce with `cargo test -p kernel --lib cpu_local`,
+`python3 -m unittest discover -s tools -p test_irq_guards_harness.py` and, from
+clean committed source, `python3 tools/test_irq_guards.py --case delayed-allocation`.
+The latter retains source/fixture/image hashes, serial and live QMP evidence in
+`build/irq-guards-evidence/`. Hardware schedules spanning context publication,
+request cancellation and real device completion, broad interrupt stress, raw
+assembly state and complete latency budgets remain open under F5.3/F5.4.
+
+Local evidence on clean `6883a97` (implementation `61128ba`, 2026-10-19):
+
+- `cargo xtask test` passed, including 428 kernel tests, 59 xtask tests,
+  validation/network/SDK/memory/protection fixtures and normal/release/recovery
+  boots. Full output is `build/f53-percpu-evidence/xtask-test-followup.log`;
+  the normal and validation evidence directories retain per-boot manifests.
+- Five CPU-local tests passed with strict-provenance Miri on pinned
+  `nightly-2026-09-21`, seed 1. All 196 Python tests passed. Logs are retained in
+  `build/f53-percpu-evidence/` with the tested commit in their names.
+- The delayed-allocation fixture passed in
+  `build/irq-guards-evidence/1792373353397522000/delayed-allocation/`: two IF
+  phases, 64 allocations, 2,000,000 fixed masked spins, zero serviced masked
+  PIT IRQs, three subsequent PIT IRQs and all ownership/cleanup flags true.
+  This is one bounded schedule, not a latency bound or proof of an exact pending
+  PIT edge. The manifest records the matching `genos-q35-tcg-v4` profile,
+  Rust 1.97.0, QEMU 11.1.2, firmware and fixture/image hashes, serial and QMP.
+- Four-vCPU BSP admission, real nested IRQ page-fault containment, syscall
+  reentrant-borrow denial and falsified CR3-observation refusal passed. Their
+  campaigns are `build/bsp-evidence/1792373374787553000/quad/`,
+  `build/fault-containment-evidence/1792373387616732000/irq-pf/`,
+  `build/fault-containment-evidence/1792373422250315000/syscall-borrow/` and
+  `build/cpu-paging-evidence/1792373399832815000/`.
+
+The first `61128ba` campaign failed an xtask source-wiring assertion naming the
+old scheduler field and the new fixture's incorrect buffer address-lookup
+expectation. `6883a97` updates the wiring assertion to the new wait cursor path
+and requires buffer address lookup to stay denied while the sealed token is live.
+Both failed logs and the failed IRQ manifest remain retained. An additional
+`cargo clippy -p kernel --lib --tests -- -D warnings` attempt reports the existing
+`drop_non_drop` lint in `permanent_dma.rs:102`; that test is unchanged by this
+slice. Standard library and validation/release binary Clippy checks pass.
+
+Rollback restores the earlier independent runtime statics and two scheduler
+cursors with the complete prior kernel image. No userspace ABI, persistent format
+or reference CPU-count policy changes; there is no live state migration.

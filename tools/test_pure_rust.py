@@ -36,6 +36,7 @@ SUITES = [
     ("scoped_cell", "kernel", "scoped_cell::tests", 7, []),
     ("input_state", "kernel", "input_state::tests", 6, []),
     ("cpu_paging", "kernel", "cpu_paging::tests", 7, []),
+    ("cpu_local", "kernel", "cpu_local::tests", 5, []),
     ("boot_image", "kernel", "boot_image::tests", 5, []),
     ("context_slot", "kernel", "context_slot::tests", 7, []),
     ("capability", "kernel", "capability::tests", 3, []),

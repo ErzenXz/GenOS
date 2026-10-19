@@ -23,6 +23,7 @@ use kernel::{
     capability::{HandleKind, HandleTable},
     console_text::{FixedText, LineKind},
     context_slot::ContextSlot,
+    cpu_local::CpuScheduler,
     endpoint::{EndpointRole, EndpointState, PendingReceive, QueueResult},
     file_snapshot::FileSnapshots,
     input::{InputEvent, KeyEvent, MouseButtons},
@@ -32,7 +33,6 @@ use kernel::{
         CAPACITY as PROCESS_HANDLE_CAPACITY,
     },
     request::RequestSequence,
-    scheduler::RoundRobin,
     socket::{
         local_port_is_available, SocketError, SocketOwner, SocketProtocol, SocketSet, TcpServerPeer,
     },
@@ -111,7 +111,7 @@ static PROGRAM_STORAGE: kernel::boot_image::ImageSlot = kernel::boot_image::Imag
 static INIT_IMAGE: kernel::boot_image::ImageSlot = kernel::boot_image::ImageSlot::new();
 static SHELL_IMAGE: kernel::boot_image::ImageSlot = kernel::boot_image::ImageSlot::new();
 // The admitted BSP owns publication; callbacks may borrow only with IF clear.
-static CURRENT_PROCESS: ContextSlot<UserProcess> = ContextSlot::new();
+static CURRENT_PROCESS: &ContextSlot<UserProcess> = &crate::cpu::BSP.current_process;
 
 pub(crate) use kernel::cpu_context::{
     UserContext, USER_CONTEXT_CS_OFFSET, USER_CONTEXT_RIP_OFFSET, USER_CONTEXT_RSP_OFFSET,
@@ -268,7 +268,7 @@ enum ProcessEvent {
     Fault,
 }
 
-struct UserProcess {
+pub(crate) struct UserProcess {
     pid: u8,
     space: paging::AddressSpace,
     heap: kernel::user_heap::Heap,
@@ -1159,8 +1159,7 @@ impl ManagedProcess {
 pub struct ProcessManager {
     slots: [Option<ManagedProcess>; MAX_ASYNC_PROCESSES],
     slot_incarnations: [u64; MAX_ASYNC_PROCESSES],
-    schedule: RoundRobin<MAX_ASYNC_PROCESSES>,
-    socket_wait_schedule: RoundRobin<MAX_ASYNC_PROCESSES>,
+    schedule: CpuScheduler<MAX_ASYNC_PROCESSES>,
 }
 
 impl ProcessManager {
@@ -1168,8 +1167,7 @@ impl ProcessManager {
         Self {
             slots: [const { None }; MAX_ASYNC_PROCESSES],
             slot_incarnations: [0; MAX_ASYNC_PROCESSES],
-            schedule: RoundRobin::new(),
-            socket_wait_schedule: RoundRobin::new(),
+            schedule: CpuScheduler::new(),
         }
     }
 
@@ -2822,7 +2820,7 @@ impl ProcessManager {
     fn wake_socket_waiters(&mut self, tick: u64) {
         let mut woke = 0usize;
         let mut last_woken = None;
-        for index in self.socket_wait_schedule.scan() {
+        for index in self.schedule.wait_scan() {
             if woke >= SOCKET_WAIT_WAKE_BUDGET {
                 break;
             }
@@ -2859,7 +2857,7 @@ impl ProcessManager {
             crate::serial::trace::println("");
         }
         if let Some(index) = last_woken {
-            assert!(self.socket_wait_schedule.selected(index));
+            assert!(self.schedule.wait_selected(index));
         }
     }
 
