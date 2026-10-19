@@ -29,6 +29,11 @@ genos_xstate_probe_code:
     // x87/SSE pattern. Kernel validation compares only architectural fields.
     fxsave64 [rbx + 1024]
     fxrstor64 [rbx + 512]
+    // Reuse the input buffer for an immediate hardware round trip, before
+    // the first syscall. No later fixture instruction needs that input image.
+    fxsave64 [rbx + 512]
+    mov rax, [rbx + 8]
+    mov [rbx + 240], rax
     mov ds, [rbx + 96]
     mov es, [rbx + 98]
     mov fs, [rbx + 100]
@@ -66,6 +71,13 @@ genos_xstate_probe_code:
     mov [rbx + 74], es
     mov [rbx + 76], fs
     mov [rbx + 78], gs
+    // The fourth peer faults before MMX can replace the x87 payload. Its final
+    // kernel capture must still contain all eight 80-bit x87 values/metadata.
+    test r12b, 16
+    jz 7f
+    mov qword ptr [rbx + 2560], 1
+    ud2
+7:
     // Exercise all eight MMX aliases with values different from x87. Their
     // reserved upper sixteen saved bits are not part of this phase's oracle.
     movq mm0, [rbx + 128]

@@ -48,11 +48,12 @@ impl State {
         &self.0
     }
 
-    #[cfg(feature = "validation-boot")]
+    #[cfg(any(test, feature = "validation-boot"))]
     pub fn probe_pattern(seed: u64) -> Self {
         let mut image = Self::initial();
         image.0[1] |= ((seed % 3 + 1) as u8) << 2; // distinct x87 rounding
         image.0[4] = 0xff; // all eight x87 registers non-empty
+        image.0[24] |= (seed as u8 & 0x3f) | 1; // masked SSE exception status
         image.0[25] |= ((seed % 3 + 1) as u8) << 5; // distinct SSE rounding
         for slot in 0..8 {
             let start = 32 + slot * 16;
@@ -65,10 +66,22 @@ impl State {
             image.0[start..start + 8].copy_from_slice(&(seed + slot as u64).to_le_bytes());
             image.0[start + 8..start + 16].copy_from_slice(&(!(seed + slot as u64)).to_le_bytes());
         }
+        if cfg!(feature = "xstate-metadata-test") {
+            image.set_probe_metadata(seed);
+        }
         image
     }
 
-    #[cfg(feature = "validation-boot")]
+    #[cfg(any(test, feature = "validation-boot"))]
+    fn set_probe_metadata(&mut self, seed: u64) {
+        // The strict hardware qualification must preserve nonzero metadata;
+        // TCG's zero-only result cannot satisfy this separate oracle.
+        self.0[6..8].copy_from_slice(&(0x500 | seed as u16).to_le_bytes());
+        self.0[8..16].copy_from_slice(&(0x4000_0000_1000 + seed * 16).to_le_bytes());
+        self.0[16..24].copy_from_slice(&(0x4000_0000_3000 + seed * 16).to_le_bytes());
+    }
+
+    #[cfg(any(test, feature = "validation-boot"))]
     pub fn probe_mmx_pattern(seed: u64) -> Self {
         let mut image = Self::probe_pattern(seed);
         // Distinct integer values prove the MMX phase was captured, instead
@@ -131,6 +144,12 @@ mod tests {
         assert!(!configured(CR0_REQUIRED, CR4_REQUIRED | CR4_FSGSBASE, 0));
         assert!(!configured(CR0_REQUIRED, CR4_REQUIRED, EFER_FFXSR));
         assert!(!configured(CR0_REQUIRED, CR4_REQUIRED, EFER_SCE));
+        for bit in [1 << 1, 1 << 5] {
+            assert!(!configured(CR0_REQUIRED & !bit, CR4_REQUIRED, 0));
+        }
+        for bit in [1 << 9, 1 << 10] {
+            assert!(!configured(CR0_REQUIRED, CR4_REQUIRED & !bit, 0));
+        }
     }
 
     #[test]
@@ -155,6 +174,41 @@ mod tests {
                 || (32..160).contains(&index) && (index - 32) % 16 < 10
                 || (160..416).contains(&index);
             assert_eq!(state.matches_saved(&saved), !is_state, "byte {index}");
+        }
+    }
+
+    #[test]
+    fn probe_metadata_is_nonzero_private_and_compared_at_every_boundary() {
+        for seed in [2, 4, 7, 16, 10, 12, 15, 24] {
+            let mut state = State::probe_pattern(seed);
+            let mut mmx = State::probe_mmx_pattern(seed);
+            state.set_probe_metadata(seed);
+            mmx.set_probe_metadata(seed);
+            assert_eq!(
+                u16::from_le_bytes(state.0[6..8].try_into().unwrap()),
+                0x500 | seed as u16
+            );
+            assert_eq!(
+                u64::from_le_bytes(state.0[8..16].try_into().unwrap()),
+                0x4000_0000_1000 + seed * 16
+            );
+            assert_eq!(
+                u64::from_le_bytes(state.0[16..24].try_into().unwrap()),
+                0x4000_0000_3000 + seed * 16
+            );
+            assert_ne!(state.0[24] & 0x3f, 0);
+            assert_eq!(&state.0[6..28], &mmx.0[6..28]);
+            for index in 6..28 {
+                let mut corrupted = *state.bytes();
+                corrupted[index] ^= 1;
+                assert!(!state.matches_saved(&corrupted), "seed {seed} byte {index}");
+                assert!(!state.matches_saved_mmx(&corrupted));
+            }
+            for length in [0, STATE_BYTES - 1, STATE_BYTES + 1] {
+                let truncated = std::vec![0; length];
+                assert!(!state.matches_saved(&truncated));
+                assert!(!state.matches_saved_mmx(&truncated));
+            }
         }
     }
 

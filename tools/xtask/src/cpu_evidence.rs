@@ -15,10 +15,10 @@ pub const BOOT_SEQUENCE: &[&str] = &[
     "PHYSICAL_ALIAS_POLICY_READY identity=only user_alias=sealed direct=nx",
     "IRQ_HARDWARE_ON",
 ];
-const PROBE: &str = "USER_XSTATE_OK processes=6 rounds=2 components=x87,mmx,xmm0-15,mxcsr syscalls=direct,yield faults=4 fresh=6 reclaimed=true";
-const PHASES: &str = "USER_XSTATE_PHASES_OK x87_min=2 mmx_min=2 pending_min=1 faults=ud,mf";
+const PROBE: &str = "USER_XSTATE_OK processes=8 rounds=2 components=x87,mmx,xmm0-15,mxcsr syscalls=direct,yield faults=6 fresh=8 reclaimed=true";
+const PHASES: &str = "USER_XSTATE_PHASES_OK x87_min=2 mmx_min=2 pending_min=1 faults=x87-ud,mmx-ud,mf mxcsr_status=private";
 const PREEMPTIONS: &str = "USER_XSTATE_PREEMPTIONS count=";
-const CONTEXT: &str = "USER_CPU_CONTEXT_OK processes=6 selectors=ds,es,fs,gs bases=zero pending_mf=2 fresh=6 reclaimed=true";
+const CONTEXT: &str = "USER_CPU_CONTEXT_OK processes=8 selectors=ds,es,fs,gs bases=zero pending_mf=2 fresh=8 reclaimed=true";
 
 pub fn validation_ready(output: &str) -> bool {
     let lines: Vec<_> = output.lines().collect();
@@ -56,7 +56,7 @@ pub fn validation_ready(output: &str) -> bool {
         })
         .collect();
     samples.len() == 1
-        && samples[0].1.as_ref().is_ok_and(|count| *count >= 26)
+        && samples[0].1.as_ref().is_ok_and(|count| *count >= 30)
         && probe < samples[0].0
         && exact(CONTEXT).is_some_and(|context| context > samples[0].0)
 }
@@ -73,7 +73,7 @@ mod tests {
                 "USERMODE_READY",
                 PROBE,
                 PHASES,
-                "USER_XSTATE_PREEMPTIONS count=26",
+                "USER_XSTATE_PREEMPTIONS count=30",
                 CONTEXT,
             ])
             .collect();
@@ -97,12 +97,26 @@ mod tests {
             swapped.swap(index, index + 1);
             assert!(!validation_ready(&swapped.join("\n")));
         }
-        for field in ["x87_min=2", "mmx_min=2", "pending_min=1", "faults=ud,mf"] {
+        for field in [
+            "x87_min=2",
+            "mmx_min=2",
+            "pending_min=1",
+            "faults=x87-ud,mmx-ud,mf",
+            "mxcsr_status=private",
+        ] {
             assert!(!validation_ready(&good.replace(field, "forged=false")));
         }
-        for count in ["0", "14", "25", "26 suffix", "18446744073709551616"] {
+        for count in [
+            "0",
+            "14",
+            "25",
+            "26",
+            "29",
+            "30 suffix",
+            "18446744073709551616",
+        ] {
             assert!(!validation_ready(
-                &good.replace("count=26", &format!("count={count}"))
+                &good.replace("count=30", &format!("count={count}"))
             ));
         }
     }
