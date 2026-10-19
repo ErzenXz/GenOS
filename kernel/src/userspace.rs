@@ -3104,7 +3104,12 @@ impl ProcessManager {
                     if pending.length as usize == bytes.len()
                         && copy_to_user_data(&managed.process, pending.address, bytes)
                     {
-                        crate::serial::trace::println("USER_DIRECTORY_READ_OK");
+                        // The boot proof is the shell's first root entry, not
+                        // every entry consumed by startup/configuration scans.
+                        // Per-operation BLOCK/WAKE diagnostics remain below.
+                        if request.path.as_str() == "/" && request.cursor == 0 {
+                            crate::serial::trace::println("USER_DIRECTORY_READ_OK");
+                        }
                         pending.length
                     } else {
                         syscall::error_code(syscall::SyscallError::InvalidArgument)

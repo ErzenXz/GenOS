@@ -7,6 +7,7 @@ use core::ptr::{addr_of, addr_of_mut, read_volatile, write_volatile};
 use genos_shell::{
     editor::Editor,
     parser::{self, Command},
+    script::{self, ErrorKind, Host},
 };
 mod traps;
 
@@ -32,6 +33,7 @@ const READY: &[u8] = b"GenOS shell - type help to list commands.";
 const HELP: &[&[u8]] = &[
     b"Commands: help clear uname net mem",
     b"Text: echo TEXT (quotes/backslash escapes)",
+    b"Scripts: source PATH; optional startup /USER/STARTUP.SH",
     b"Session: exit [0..255] (restart; stops jobs)",
     b"Files: ls [PATH] | cat PATH | stat PATH | touch PATH",
     b"Write: write PATH TEXT | append PATH TEXT",
@@ -136,6 +138,7 @@ pub extern "C" fn _start(console: u64, supervisor: u64) -> ! {
     }
     #[cfg(feature = "validation-boot")]
     run_startup_validation(console, supervisor);
+    run_script(console, script::STARTUP_PATH, true);
     if runtime::console_write(console, READY, runtime::CONSOLE_LINE_STATUS) != READY.len() as u64 {
         runtime::exit(254);
     }
@@ -975,6 +978,7 @@ fn execute(console: u64, supervisor: u64) {
     match parsed.command() {
         Command::Empty => {}
         Command::Exit(code) => runtime::exit(code),
+        Command::Source(path) => run_script(console, path, false),
         Command::Help => {
             for line in HELP {
                 if runtime::console_write(console, line, runtime::CONSOLE_LINE_OUTPUT)
@@ -988,17 +992,25 @@ fn execute(console: u64, supervisor: u64) {
             let _ = runtime::console_write(console, UNAME, runtime::CONSOLE_LINE_OUTPUT);
         }
         Command::Net => network_status(console),
-        Command::Mem => print_file(console, b"/MEMORY.STATUS"),
+        Command::Mem => {
+            print_file(console, b"/MEMORY.STATUS");
+        }
         Command::Clear => {
             let _ = runtime::console_clear(console);
         }
         Command::Echo(text) => {
             let _ = runtime::console_write(console, text, runtime::CONSOLE_LINE_OUTPUT);
         }
-        Command::Pwd => print_working_directory(console),
-        Command::Cd(path) => change_directory(console, path),
+        Command::Pwd => {
+            print_working_directory(console);
+        }
+        Command::Cd(path) => {
+            change_directory(console, path);
+        }
         Command::Ls(path) => list_directory(console, path),
-        Command::Cat(path) => print_file(console, path),
+        Command::Cat(path) => {
+            print_file(console, path);
+        }
         Command::Stat(path) => stat_path(console, path),
         Command::FileTool {
             operation,
@@ -1024,7 +1036,9 @@ fn execute(console: u64, supervisor: u64) {
             };
             let _ = runtime::console_write(console, message, kind);
         }
-        Command::Touch(path) => touch_file(console, path),
+        Command::Touch(path) => {
+            touch_file(console, path);
+        }
         Command::Write { path, text, append } => {
             if path.is_empty() || text.is_empty() {
                 let usage: &[u8] = if append {
@@ -1063,6 +1077,135 @@ fn execute(console: u64, supervisor: u64) {
         }
     }
     editor.clear_line();
+}
+
+struct ScriptHost<'a> {
+    console: u64,
+    path: &'a [u8],
+}
+
+impl Host for ScriptHost<'_> {
+    fn open(&mut self, path: &[u8]) -> Result<u64, ErrorKind> {
+        // The ABI intentionally does not distinguish missing from exhaustion.
+        // Establish optional startup absence by a successful directory scan.
+        if path.eq_ignore_ascii_case(script::STARTUP_PATH) {
+            let directory = runtime::open_file(b"/USER");
+            if handle_error(directory) {
+                return Err(ErrorKind::Open);
+            }
+            let found = (|| {
+                for cursor in 0..=64 {
+                    // SAFETY: the shell thread exclusively owns the ABI-page
+                    // entry for this synchronous syscall; no reference escapes.
+                    let entry = unsafe { &mut *addr_of_mut!(DATA.directory_entry) };
+                    let count = runtime::read_directory(directory, cursor, entry);
+                    if count == 0 {
+                        return Ok(false);
+                    }
+                    if count != core::mem::size_of::<runtime::UserDirectoryEntry>() as u64
+                        || entry.name_length == 0
+                        || entry.name_length > runtime::DIRECTORY_NAME_MAX as u64
+                    {
+                        return Err(ErrorKind::Read);
+                    }
+                    if entry.name[..entry.name_length as usize].eq_ignore_ascii_case(b"STARTUP.SH")
+                    {
+                        return Ok(true);
+                    }
+                }
+                Err(ErrorKind::Read)
+            })();
+            let closed = runtime::close_handle(directory);
+            if closed != 0 {
+                return Err(ErrorKind::Close);
+            }
+            if !found? {
+                return Err(ErrorKind::Missing);
+            }
+        }
+        let handle = runtime::open_file(path);
+        if handle_error(handle) {
+            Err(ErrorKind::Open)
+        } else {
+            Ok(handle)
+        }
+    }
+
+    fn read(&mut self, handle: u64, bytes: &mut [u8]) -> Result<usize, ErrorKind> {
+        // SAFETY: exclusive synchronous access to the mapped ABI copy-out page.
+        // Interpreter snapshots live on the stack and cannot receive syscalls.
+        let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };
+        let count = runtime::read_handle(handle, buffer);
+        if count > bytes.len() as u64 || count > buffer.len() as u64 {
+            return Err(ErrorKind::Read);
+        }
+        let count = count as usize;
+        bytes[..count].copy_from_slice(&buffer[..count]);
+        Ok(count)
+    }
+
+    fn close(&mut self, handle: u64) -> Result<(), ErrorKind> {
+        if runtime::close_handle(handle) == 0 {
+            Ok(())
+        } else {
+            Err(ErrorKind::Close)
+        }
+    }
+
+    fn command(&mut self, command: Command<'_>) -> u8 {
+        match command {
+            Command::Echo(text) => u8::from(
+                runtime::console_write(self.console, text, runtime::CONSOLE_LINE_OUTPUT)
+                    != text.len() as u64,
+            ),
+            Command::Pwd => print_working_directory(self.console),
+            Command::Cd(path) => change_directory(self.console, path),
+            Command::Cat(path) => print_file(self.console, path),
+            Command::Touch(path) => touch_file(self.console, path),
+            Command::Write { path, text, append } => change_file(self.console, path, text, !append),
+            _ => 1,
+        }
+    }
+
+    fn failed_command(&mut self, line: usize) {
+        let _ = runtime::console_write(self.console, self.path, runtime::CONSOLE_LINE_ERROR);
+        script_error(
+            self.console,
+            script::Error {
+                line,
+                kind: ErrorKind::Command,
+            },
+        );
+    }
+}
+
+fn script_error(console: u64, error: script::Error) {
+    let mut output = [0; LINE_CAPACITY];
+    let mut len = 0;
+    append(&mut output, &mut len, b"script line ");
+    append_u64(&mut output, &mut len, error.line as u64);
+    append(&mut output, &mut len, b": ");
+    append(&mut output, &mut len, error.kind.message());
+    let _ = runtime::console_write(console, &output[..len], runtime::CONSOLE_LINE_ERROR);
+}
+
+fn run_script(console: u64, path: &[u8], startup: bool) {
+    let mut host = ScriptHost { console, path };
+    let result = if startup {
+        script::run_startup(&mut host)
+    } else {
+        script::run_file(&mut host, path, false)
+    };
+    if let Err(error) = result {
+        let _ = runtime::console_write(console, path, runtime::CONSOLE_LINE_ERROR);
+        script_error(console, error);
+    } else if !startup {
+        let mut output = [0; LINE_CAPACITY];
+        let mut len = 0;
+        append(&mut output, &mut len, b"script status=");
+        append_u64(&mut output, &mut len, result.unwrap_or(1) as u64);
+        let _ = runtime::console_write(console, &output[..len], runtime::CONSOLE_LINE_STATUS);
+    }
 }
 
 fn network_status(console: u64) {
@@ -1558,7 +1701,7 @@ fn split_parent(path: &[u8]) -> Option<(&[u8], &[u8])> {
     Some((parent, name))
 }
 
-fn touch_file(console: u64, path: &[u8]) {
+fn touch_file(console: u64, path: &[u8]) -> u8 {
     let handle = if path.is_empty() {
         runtime::ERROR_INVALID_ARGUMENT
     } else {
@@ -1566,12 +1709,15 @@ fn touch_file(console: u64, path: &[u8]) {
     };
     if handle_error(handle) || runtime::close_handle(handle) != 0 {
         let _ = runtime::console_write(console, MUTATION_ERROR, runtime::CONSOLE_LINE_ERROR);
+        1
     } else {
-        let _ = runtime::console_write(console, b"file touched", runtime::CONSOLE_LINE_STATUS);
+        u8::from(
+            runtime::console_write(console, b"file touched", runtime::CONSOLE_LINE_STATUS) != 12,
+        )
     }
 }
 
-fn change_file(console: u64, path: &[u8], text: &[u8], truncate: bool) {
+fn change_file(console: u64, path: &[u8], text: &[u8], truncate: bool) -> u8 {
     let handle = if path.is_empty() {
         runtime::ERROR_INVALID_ARGUMENT
     } else {
@@ -1579,7 +1725,7 @@ fn change_file(console: u64, path: &[u8], text: &[u8], truncate: bool) {
     };
     if handle_error(handle) {
         let _ = runtime::console_write(console, MUTATION_ERROR, runtime::CONSOLE_LINE_ERROR);
-        return;
+        return 1;
     }
     let prepared = if truncate {
         runtime::truncate_handle(handle) == 0
@@ -1594,14 +1740,18 @@ fn change_file(console: u64, path: &[u8], text: &[u8], truncate: bool) {
         } else {
             b"file appended" as &[u8]
         };
-        let _ = runtime::console_write(console, status, runtime::CONSOLE_LINE_STATUS);
+        u8::from(
+            runtime::console_write(console, status, runtime::CONSOLE_LINE_STATUS)
+                != status.len() as u64,
+        )
     } else {
         let _ = runtime::console_write(console, FILE_ERROR, runtime::CONSOLE_LINE_ERROR);
+        1
     }
 }
 
 fn advance_to_end(handle: u64) -> bool {
-    loop {
+    for _ in 0..=64 {
         let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };
         let count = runtime::read_handle(handle, buffer);
         if handle_error(count) {
@@ -1611,6 +1761,7 @@ fn advance_to_end(handle: u64) -> bool {
             return true;
         }
     }
+    false
 }
 
 fn list_directory(console: u64, path: &[u8]) {
@@ -1657,88 +1808,99 @@ fn list_directory(console: u64, path: &[u8]) {
     let _ = runtime::close_handle(handle);
 }
 
-fn print_file(console: u64, path: &[u8]) {
-    if path.is_empty() {
-        let _ = runtime::console_write(console, FILE_ERROR, runtime::CONSOLE_LINE_ERROR);
-        return;
-    }
+fn print_file(console: u64, path: &[u8]) -> u8 {
     let handle = runtime::open_file(path);
     if handle_error(handle) {
         let _ = runtime::console_write(console, FILE_ERROR, runtime::CONSOLE_LINE_ERROR);
-        return;
+        return 1;
     }
     let mut output = [0u8; LINE_CAPACITY];
-    let mut output_len = 0usize;
-    loop {
+    let mut length = 0;
+    let mut status = 0;
+    // GenOS files are bounded; the extra read establishes EOF at the limit.
+    for iteration in 0..=64 {
+        // SAFETY: the shell thread exclusively owns this ABI-page copy-out buffer.
         let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };
         let count = runtime::read_handle(handle, buffer);
-        if count == runtime::ERROR_INVALID_ARGUMENT || count == runtime::ERROR_UNAVAILABLE {
-            let _ = runtime::console_write(console, FILE_ERROR, runtime::CONSOLE_LINE_ERROR);
+        if count > buffer.len() as u64 || (iteration == 64 && count != 0) {
+            status = 1;
             break;
         }
+        for &byte in &buffer[..count as usize] {
+            if byte == b'\n' || length == output.len() {
+                if length != 0 {
+                    status |= u8::from(
+                        runtime::console_write(
+                            console,
+                            &output[..length],
+                            runtime::CONSOLE_LINE_OUTPUT,
+                        ) != length as u64,
+                    );
+                    length = 0;
+                }
+                if byte == b'\n' {
+                    continue;
+                }
+            }
+            output[length] = byte;
+            length += 1;
+        }
         if count == 0 {
-            if output_len != 0 {
-                let _ = runtime::console_write(
-                    console,
-                    &output[..output_len],
-                    runtime::CONSOLE_LINE_OUTPUT,
+            if length != 0 {
+                status |= u8::from(
+                    runtime::console_write(
+                        console,
+                        &output[..length],
+                        runtime::CONSOLE_LINE_OUTPUT,
+                    ) != length as u64,
                 );
             }
             break;
         }
-        for byte in buffer.iter().take(count as usize) {
-            if *byte == b'\n' || output_len == output.len() {
-                if output_len != 0 {
-                    let _ = runtime::console_write(
-                        console,
-                        &output[..output_len],
-                        runtime::CONSOLE_LINE_OUTPUT,
-                    );
-                    output_len = 0;
-                }
-                if *byte == b'\n' {
-                    continue;
-                }
-            }
-            output[output_len] = *byte;
-            output_len += 1;
-        }
     }
-    let _ = runtime::close_handle(handle);
+    status |= u8::from(runtime::close_handle(handle) != 0);
+    if status != 0 {
+        let _ = runtime::console_write(console, FILE_ERROR, runtime::CONSOLE_LINE_ERROR);
+    }
+    status
 }
 
 fn handle_error(value: u64) -> bool {
     value >= runtime::ERROR_UNSUPPORTED_VERSION
 }
 
-fn change_directory(console: u64, path: &[u8]) {
+fn change_directory(console: u64, path: &[u8]) -> u8 {
     let handle = runtime::open_file(path);
     if handle_error(handle) {
         let _ = runtime::console_write(console, DIRECTORY_ERROR, runtime::CONSOLE_LINE_ERROR);
-        return;
+        return 1;
     }
     let changed = runtime::set_working_directory(handle) == 0;
     let closed = runtime::close_handle(handle) == 0;
     if changed && closed {
-        print_working_directory(console);
+        print_working_directory(console)
     } else {
         let _ = runtime::console_write(console, DIRECTORY_ERROR, runtime::CONSOLE_LINE_ERROR);
+        1
     }
 }
 
-fn print_working_directory(console: u64) {
+fn print_working_directory(console: u64) -> u8 {
     // SAFETY: the single shell thread owns this fixed buffer in its mapped ABI
     // data page; no other reference lives across this synchronous syscall.
     let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };
     let count = runtime::working_directory(&mut buffer[..runtime::PATH_MAX]);
     if count == 0 || count > runtime::PATH_MAX as u64 {
         let _ = runtime::console_write(console, DIRECTORY_ERROR, runtime::CONSOLE_LINE_ERROR);
+        1
     } else {
-        let _ = runtime::console_write(
-            console,
-            &buffer[..count as usize],
-            runtime::CONSOLE_LINE_OUTPUT,
-        );
+        u8::from(
+            runtime::console_write(
+                console,
+                &buffer[..count as usize],
+                runtime::CONSOLE_LINE_OUTPUT,
+            ) != count,
+        )
     }
 }
 

@@ -10,6 +10,7 @@ pub enum Command<'a> {
     Clear,
     Pwd,
     Cd(&'a [u8]),
+    Source(&'a [u8]),
     Exit(u8),
     Echo(&'a [u8]),
     Ls(&'a [u8]),
@@ -47,7 +48,7 @@ pub const INPUT_CAPACITY: usize = 80;
 pub const WORD_CAPACITY: usize = 16;
 
 /// NUL-separated spellings shared with terminal completion.
-pub const COMMAND_WORDS: &[u8] = b"help\0uname\0net\0mem\0clear\0pwd\0cd\0exit\0ps\0ls\0echo\0cat\0stat\0touch\0mkdir\0rm\0write\0append\0run\0head\0wc\0hex\0kill\0wait\0cp\0mv\0edit\0addline\0delline\0";
+pub const COMMAND_WORDS: &[u8] = b"help\0uname\0net\0mem\0clear\0pwd\0cd\0exit\0ps\0ls\0echo\0cat\0stat\0touch\0mkdir\0rm\0write\0append\0run\0head\0wc\0hex\0kill\0wait\0cp\0mv\0edit\0addline\0delline\0source\0";
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ParseError {
@@ -161,8 +162,8 @@ impl ParsedLine {
         let opcode = COMMAND_WORDS
             .split(|byte| *byte == 0)
             .position(|candidate| candidate == verb)
-            .unwrap_or(29);
-        const ARITY: [(u8, u8); 30] = [
+            .unwrap_or(30);
+        const ARITY: [(u8, u8); 31] = [
             (1, 1),
             (1, 1),
             (1, 1),
@@ -192,7 +193,8 @@ impl ParsedLine {
             (4, 16),
             (3, 16),
             (3, 3),
-            (2, 2),
+            (2, 2), // source
+            (2, 2), // installed program
         ];
         let (minimum, maximum) = ARITY[opcode];
         if self.count < usize::from(minimum) || self.count > usize::from(maximum) {
@@ -244,13 +246,14 @@ impl ParsedLine {
                     Command::Unknown
                 }
             }
-            19..=21 | 29 => Command::Run {
+            19..=21 | 30 => Command::Run {
                 program: verb,
                 argument: self.word(1),
             },
             22 => Command::Kill(self.word(1)),
             23 => Command::Wait(self.word(1)),
             24..=28 => self.file_tool_command(opcode),
+            29 => Command::Source(self.word(1)),
             _ => Command::Unknown,
         }
     }
@@ -354,6 +357,17 @@ impl ParsedLine {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn source_requires_one_path_and_never_falls_through_to_launch() {
+        assert_eq!(
+            ParsedLine::new(b"source '/USER/A B.SH'").unwrap().command(),
+            Command::Source(b"/USER/A B.SH")
+        );
+        for line in [b"source" as &[u8], b"source one two"] {
+            assert_eq!(ParsedLine::new(line).unwrap().command(), Command::Unknown);
+        }
+    }
 
     #[test]
     fn file_tools_preserve_arguments_and_reject_invalid_builtin_syntax() {

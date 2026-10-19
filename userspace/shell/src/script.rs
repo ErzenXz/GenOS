@@ -55,7 +55,7 @@ pub struct Error {
     pub kind: ErrorKind,
 }
 
-/// Reads must make bounded progress or return EOF/error. A future runtime
+/// Reads must make bounded progress or return EOF/error. The runtime
 /// adapter must stage syscall copy-outs in its mapped ABI data buffer. Every successful
 /// open gets exactly one close attempt, including failed reads and exhaustion.
 pub trait Host {
@@ -66,7 +66,7 @@ pub trait Host {
     fn failed_command(&mut self, line: usize);
 }
 
-/// Configuration-file policy for a future session adapter. Variables are local
+/// Configuration-file policy used by the session adapter. Variables are local
 /// to this invocation; only effects implemented by the host survive it.
 pub fn run_startup(host: &mut impl Host) -> Result<u8, Error> {
     run_file(host, STARTUP_PATH, true)
@@ -451,6 +451,24 @@ mod tests {
     fn fails(source: &[u8], line: usize, kind: ErrorKind) {
         let mut host = TestHost::default();
         assert_eq!(run(&mut host, source), Err(Error { line, kind }));
+    }
+
+    #[test]
+    fn recursive_source_and_session_exit_are_rejected_before_effects() {
+        for source in [
+            b"echo before\nsource /USER/X.SH" as &[u8],
+            b"echo before\nexit 0",
+        ] {
+            let mut host = TestHost::default();
+            assert_eq!(
+                run(&mut host, source),
+                Err(Error {
+                    line: 2,
+                    kind: ErrorKind::Parse
+                })
+            );
+            assert!(host.output.is_empty());
+        }
     }
 
     #[test]

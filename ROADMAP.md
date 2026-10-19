@@ -684,16 +684,15 @@ choices, not prerequisites for GenOS's own launch/stream model.
   owners, stale controls, exact/exceeded capacities and repeated cleanup. Active
   shell `jobs`/`fg`/`bg`, authenticated process/terminal integration, Ctrl-C routing
   and real QEMU prompt-return/resource-baseline evidence remain open.
-- [ ] Add a small documented scripting language, startup/configuration handling and actionable errors. Do not advertise shell syntax without the corresponding execution semantics.
-  **Partial, local host evidence:** the [bounded scripting component](docs/SCRIPTING.md)
-  executes sequential commands, local variables, exit-status conditionals,
-  counted loops and comments, with full-source admission, line-numbered errors,
-  file snapshot loading/close and optional startup-file policy. Fourteen host
-  tests cover execution, real host files, parse/runtime failures, exact/exceeded
-  limits and repeated cleanup. Active shell/status/syscall integration, guest
-  startup configuration and prompt-recovery transcripts remain open; validation
-  image code placement must fit the unchanged eight-page RX budget. No new
-  interactive syntax or guest startup execution is advertised.
+- [x] Add a small documented scripting language, startup/configuration handling and actionable errors. Do not advertise shell syntax without the corresponding execution semantics.
+  **Implemented, local evidence:** the [criterion checklist](docs/SCRIPTING.md#acceptance-checklist-and-retained-evidence)
+  maps the full bounded language, active `source`, optional startup/cwd
+  configuration, actual command statuses and path/line errors to host tests and
+  ten normal/validation QEMU cases at `ea97ddd`. Retained manifests/transcripts:
+  `build/scripting-evidence/1792428571012662000/`. Cases include malformed and
+  unreadable startup, startup runtime failure, line/work exhaustion, repeated
+  handle cleanup, exact frame recovery and subsequent prompt commands. Both
+  static shell images fit the unchanged RX/RW budgets with all probes retained.
 
 ### C4 — Session, shutdown and recovery
 
