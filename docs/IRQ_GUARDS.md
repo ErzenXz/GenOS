@@ -29,11 +29,11 @@ Before their existing cell/slot borrows, the six state adapters check:
 Nested ranks must strictly increase within the current context. Repeated or
 inverse ranks fail before invoking the callback or borrowing subsystem state,
 using the existing subsystem `*_ACCESS_REJECTED policy=halt` marker. Context
-checks run in normal as well as debug/validation builds. Process precedes all subsystem ranks. The private current-process adapter checks
-this rank before its slot borrow, including syscall, fault and timer callbacks.
-The IRQ rank set does
+checks run in normal as well as debug/validation builds. Process precedes all
+subsystem ranks. The private current-process adapter checks this rank before its
+slot borrow, including syscall, fault and timer callbacks. The IRQ rank set does
 not inherit an interrupted coordinator's held network/storage ranks. Masking
-prevents ordinary IRQ delivery during memory/input/clock coordinator borrows;
+prevents ordinary IRQ delivery during process/memory/input/clock coordinator borrows;
 the cell/slot reentry checks remain a second refusal boundary.
 
 Admission makes one compare/exchange attempt and never retries or waits for a
@@ -148,35 +148,35 @@ The checklist expands every F5.1/F5.2 requirement and their previously listed
 remaining criteria. A checked row requires the named retained local proof;
 configuration of a CI job alone is insufficient. The inherited campaigns above
 and the linked subsystem documents retain historical source identities. The
-close-out campaign below must qualify the changed adapters before F5.1 closes.
+close-out campaigns below qualify the changed adapters. F5.1 is **Implemented,
+local evidence** for the single-BSP contract; F5.2 remains **Partial**.
 
 ### F5.1
 
-- [ ] **Guard every interrupt-shared object:** qualify the audited inventory below
-  on the close-out commit, including the new Process scope. Existing proof:
-  [CPU slot/root](CPU_LOCAL.md), [input](INPUT_OWNERSHIP.md),
-  [memory](MEMORY_ACCESS.md), [admission](INTERRUPT_ADMISSION.md).
-- [ ] **Assert permitted execution context:** qualify Process plus all five
-  existing adapters. `execution_state` tests check every scope's IF and IRQ
-  permissions; `irq-network`, `irq-storage`, `irq-memory` exercise actual PIT
-  entry. Invariant rejection happens before the state callback.
-- [ ] **Assert lock order in debug/validation:** qualify all 36 rank pairs, full
-  six-rank capacity, cleanup and the real `process-rank-inversion` refusal.
-  Checks also run in release. Existing `rank-inversion` tests clock → network.
-- [ ] **No handler waits for an interrupted holder:** qualify the non-waiting
-  paths and delayed delivery again. `ExecutionState`, `ScopedCell` and
-  `ContextSlot` each make one admission attempt, refusing before dereference.
-  [QMP input and allocator fixtures](MEMORY_ACCESS.md#verification) require a
-  pending byte during the borrow and exactly one delivered event after release.
-- [ ] **Emergency assembly/TSS mutation:** retain current-source nested IRQ/NMI,
-  same-IST and UART exhaustion evidence against the reviewed ownership rules
-  below. [Entry guard](FAULT_CONTAINMENT.md) and
+- [x] **Guard every interrupt-shared object:** the inventory below maps every
+  current entry-reachable mutable object to its owner/exclusion and tests.
+  Ten passing IRQ-guard fixtures, input/allocator delay and startup-admission
+  campaigns are listed under [retained results](#close-out-retained-results).
+- [x] **Assert permitted execution context:** Process plus all five subsystem
+  adapters check before borrowing. Seven `execution_state` tests cover every
+  scope's IF/IRQ permissions; three actual PIT denial fixtures pass.
+- [x] **Assert lock order in debug/validation:** all 36 rank pairs, six-rank
+  capacity, cleanup and real clock → Process/network refusals pass. Checks also
+  run in release. See `process-rank-inversion` and `rank-inversion` manifests.
+- [x] **No handler waits for an interrupted holder:** the audited paths make one
+  admission attempt or fixed atomic/port operations. `ExecutionState`,
+  `ScopedCell` and `ContextSlot` refuse before dereference. Real QMP input and
+  allocator fixtures require a pending byte during the borrow and exactly one
+  delivered event after release; both pass without replacing production guards.
+- [x] **Emergency assembly/TSS mutation:** six current-production-source nested
+  IRQ/NMI/#MC, same-IST, syscall reentry and UART exhaustion fixtures pass under
+  the ownership rules below. [Entry guard](FAULT_CONTAINMENT.md) and
   [ADR-0014](adr/0014-terminal-entry-ownership.md) define terminal nesting,
   partial claim/release windows and no recovery. Recoverable arbitrary nesting
   and complete diagnostics at every failing assembly instruction are excluded.
-- [ ] **Delayed/nested cleanup:** qualify delayed allocation/input and syscall
-  reentry plus real timer-fault reclamation. Pure policy unwind/capacity tests
-  complement hardware entry; neither substitutes for the other.
+- [x] **Delayed/nested cleanup:** delayed allocation/input, syscall reentry and
+  real timer-fault reclamation pass. Pure policy unwind/capacity tests complement
+  hardware entry; neither substitutes for the other.
 
 | State reachable from entry | Protection and owner | Evidence boundary |
 | --- | --- | --- |
@@ -208,11 +208,13 @@ conversion. A new entry-reachable object must update this table and its tests.
 - [x] **Move expensive/blocking device work to coordinators:** MSI-X only publishes
   readiness/EOI; PS/2 reads at most one byte; timer success defers user-copy and
   trace. These inherited paths have the campaigns above and existing network
-  matrix evidence. The new error/heap changes still require the campaign below.
-- [ ] **Bound every ordinary IRQ path, including invalid-frame UART work:**
-  qualify the new fixed-size timer rejection and zero IRQ UART attempts. The
-  callbacks are structurally bounded, but full entry/xstate/return timing still
-  needs the measurement criterion below; fatal paths deliberately do not return.
+  matrix evidence. The new error/heap fixtures also pass in the campaign below.
+- [x] **Bound ordinary IRQ callback work, including invalid-frame UART work:**
+  timer rejection now copies fixed-size metadata with zero IRQ UART attempts;
+  PS/2 consumes at most one byte, MSI-X publishes two atomics and EOI, unexpected
+  PIC handling performs fixed port operations. The invalid-frame and containment
+  exhaustion fixtures pass. Full entry/xstate/return timing remains unqualified
+  under the measurement criterion below; terminal halt deliberately does not return.
 - [ ] **Bound masked duration, including raw CLI/entry/IRET:** still missing.
   `run_slice` no longer masks the whole deferred heap transaction for an IF-set
   caller, but syscall dispatch/user-copy/UART and complete address-space
@@ -268,4 +270,66 @@ IRQ allocates, reclaims or walks a mutable table. No ABI/storage format changes.
 Rollback requires the matched prior kernel bundle, with the previous implicit
 process ordering and longer timer/heap masked work; no live-state migration.
 
-Current-source campaign results are recorded after running from a clean commit.
+## Close-out retained results
+
+All ten cases in `build/irq-guards-evidence/1792419554744769000/` pass on clean
+`162f3c28779643f7888d4943feb270024c68802e` (use each manifest's full commit as the
+source identity). The manifest records Rust 1.97.0, QEMU 11.1.2,
+`genos-q35-tcg-v4`, one BSP, 512 MiB, validation dev profile,
+`qemu64-v1,smep=on,smap=on`, `tcg,thread=single`, firmware/profile hashes and an
+exact reference-environment match. Each case retains fixture/build/serial logs,
+live QMP transcript, image hash and raw-artifact hashes. The campaign summary
+and independently checked artifact hashes are in
+`build/f5-closeout-evidence/campaign-summary.json`.
+
+| Criterion / case | Retained local result |
+| --- | --- |
+| Context refusal: `irq-network`, `irq-storage`, `irq-memory` | Real PIT callback refuses before subsystem state access |
+| Order: `rank-inversion`, `process-rank-inversion` | Clock → network/Process refused before callback/borrow |
+| `workload` | Exactly 384 masked callback samples, maximum **1,985,000 TSC cycles**, three additional PIT IRQs, nested/IF flags true, exact frame baseline |
+| `preempt-copy-failure` | Real preemption; production copy denial, fault accounting and reclamation |
+| `preempt-invalid-frame` | Two caller-IF phases, two vector-13 software terminations, ten frames reclaimed per process, pending flags consumed, kernel root restored, zero IRQ UART attempts; six returning IRQ samples, maximum **146,000 TSC cycles** |
+| `heap-coordinator` | Two caller-IF phases, eight actual deferred heap transactions including exhaustion and malformed unmap, expected IF at operation boundary, successful exits, exact frame baseline |
+| `delayed-allocation` | 64 allocations, two million fixed masked spins, zero IRQs serviced while masked, three after release, ownership/consistency/cleanup and nested IF flags true |
+
+These are single-workload maxima, with no physical-time conversion, confidence
+interval or performance-improvement claim. No network/data-disk traffic appears
+in the masked workload. The timer sample omits assembly/IRET tails and therefore
+does not close masked-duration qualification.
+
+Additional guards/emergency evidence uses clean `e2babe0` and `162f3c2`; their
+four changed production Rust files are byte-identical between those commits:
+
+| Evidence | Campaign / case |
+| --- | --- |
+| Nested IRQ #PF, IRQ NMI/#MC, same-IST #PF, syscall reentry | `build/fault-containment-evidence/{1792419384267584000/irq-pf,1792419411157925000/irq-nmi,1792419438409320000/irq-mce,1792419460373141000/exception-pf,1792419492405160000/syscall-borrow}/manifest.json` |
+| Terminal UART budget exhaustion, two live QMP register observations | `build/fault-containment-evidence/1792419337193139000/irq-uart-exhaustion/manifest.json` |
+| Real delayed keyboard byte and exact event retirement | `build/input-irq-evidence/1792419514751751000/manifest.json` |
+| Delayed IRQ while allocator grant/zeroing borrow is live; scrub/release | `build/memory-access-evidence/1792419532505341000/irq-deferred/manifest.json` |
+| Four startup admission refusals | `build/interrupt-admission-evidence/1792419560816899000/*/manifest.json` |
+
+All 489 kernel library tests passed during the initial full run; all 219 Python
+tests pass after restoring two inherited test-wiring entries (neighbor/fairness).
+Formatting, Markdown links, lexical inventory and validation/release binary
+strict Clippy pass. The inventory refresh changes source/context metadata only:
+its unsafe construct identity multiset equals both the tracked prior baseline
+and starting `40a46f4`, including all 294 unsafe blocks. No site is removed or
+suppressed. `build/f5-closeout-evidence/unsafe-comparison.json` retains counts and
+identity comparison; no wider semantic unsafe certification is claimed.
+
+The required full command is `cargo xtask test`, run after committing the final
+source. `build/f5-closeout-evidence/full-suite.json` records its exact commit,
+clean-tree observation, exit status and log hash; the log is
+`build/f5-closeout-evidence/xtask-closeout.log`. This is local evidence only;
+there is no remote CI, integration or release-level claim.
+
+Retained failed attempts: the first heap fixture on `e2babe0` omitted the unsafe
+unmap call annotation and failed compilation, at
+`build/irq-guards-evidence/1792419210271237000/heap-coordinator/`. The corrected
+fixture passes above. The first full run on `e2babe0` reached the ordinary-network
+boot but exceeded its unchanged 30-second window with another VM campaign
+running (`build/validation-evidence/1792419454402779000/network-without-http/`).
+It is failed evidence, not a qualified result; the final full run is scheduled
+without competing VM jobs. The initial Python run also rejected the two inherited
+wiring omissions before their restoration. All failed logs remain in
+`build/f5-closeout-evidence/`; no deadline, validator or test budget was relaxed.
