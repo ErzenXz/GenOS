@@ -595,20 +595,19 @@ it cannot be used to market untrusted-network or sensitive-data readiness.
   pass on clean `7126668`, including the real Ring 3 stream fixture. Structured
   endpoint messages remain separate. Spawn stdio integration and shell
   pipeline/prompt-return workflows remain separate C1/C3 criteria.
-- [ ] Launch at least three independently built useful programs from storage. Test invalid ELF/ABI, every construction failure, stale/wrong-rights handles and cleanup of all intermediate resources.
-  **Partial, local evidence:** [storage-installed SDK utilities](docs/STORED_PROGRAMS.md)
-  provide independently exported/offline-built `head`, `wc` and `hex`, installed
-  in the boot-disk initrd and launched by name through executable/lifecycle
-  handles. Versioned APP envelopes reject invalid ELF/ABI before allocation.
-  Host regressions and real-manager QEMU checks cover stale/foreign/wrong-rights
-  authority, table exhaustion, cancellation, failed reap copy-out and exact frame
-  recovery at all ten physical construction allocations for each image.
-  The bounded adapter copies one path argument and inherits directory scope;
-  integration with C1's explicit stdio/environment/budget coordinator and
-  mutable-storage executable loading remain open. The full `cargo xtask test`
-  passed on clean `de8f837`, including normal debug/release named-launch
-  transcripts and allocator recovery; artifacts and profile are in the linked
-  contract. No remote check is claimed.
+- [x] Launch at least three independently built useful programs from storage. Test invalid ELF/ABI, every construction failure, stale/wrong-rights handles and cleanup of all intermediate resources.
+  **Implemented, local evidence:** the [criterion checklist and failure matrix](docs/STORED_PROGRAMS.md#acceptance-checklist-and-evidence)
+  map every requirement to retained tests. Independently exported/offline-built
+  HEAD, WC and HEX launch from the boot-disk initrd through executable/lifecycle
+  handles. Actual debug/release commands require exact output and reclamation;
+  invalid ELF/ABI, stale/foreign/wrong-rights authority, exhaustion, canceled and
+  forged completions, all ten physical allocation cutoffs per image, late startup
+  copy failure and unpublished rollback have direct coverage. The full
+  `cargo xtask test` passes on clean `d79a63f`; the [close-out record](docs/STORED_PROGRAMS.md#october-19-c1-close-out)
+  retains 94 manifests, checked artifact hashes and exact serial pointers.
+  This closes the installed boot-disk program criterion. Full explicit-spawn
+  coordinator integration and mutable-file loading remain separate work; no
+  remote CI or broader C1 qualification is claimed.
 - [ ] Define supervised process groups, service discovery, restart budgets and recovery-console availability; a failed service or restart storm must not destroy unrelated authority.
   **Partial, local host evidence:** the [service-group coordinator](docs/SERVICE_SUPERVISION.md)
   implements owner-incarnation-scoped discovery, unpublished failed starts,

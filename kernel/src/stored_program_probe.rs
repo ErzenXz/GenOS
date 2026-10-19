@@ -58,6 +58,16 @@ fn reap(manager: &mut ProcessManager, handle: u64) {
     );
 }
 
+fn failed_launch(manager: &ProcessManager, frames: u64) {
+    let owner = manager.slots[0].as_ref().unwrap();
+    check(owner.process.context.rax == genos_abi::USER_ERROR_UNAVAILABLE);
+    check(owner.pending_process_launch.is_none() && owner.state == ManagedState::Ready);
+    check(owner.blocked_on == BlockReason::None);
+    check(owner.process_handles.is_empty() && owner.handles.len() == 3);
+    check(manager.live_count() == 1 && memory::allocated_frames() == frames);
+    check(manager.unified_handle_table_is_authoritative());
+}
+
 pub fn run() {
     arch::without_interrupts(|| {
         let baseline = memory::allocated_frames();
@@ -180,10 +190,116 @@ pub fn run() {
                         .register(executable, HandleKind::Executable, 1),
                 );
             }
+            // Lifecycle authority needs its USE right independently of the
+            // executable's EXECUTE right.
+            {
+                let owner = manager.slots[0].as_mut().unwrap();
+                check(owner.handles.unregister(supervisor, HandleKind::Lifecycle));
+                check(owner.handles.register(supervisor, HandleKind::Lifecycle, 0));
+            }
+            check(
+                manager
+                    .queue_process_launch(
+                        0,
+                        supervisor,
+                        executable,
+                        USER_PROCESS_MODE_NORMAL,
+                        argument,
+                    )
+                    .is_none(),
+            );
+            {
+                let owner = manager.slots[0].as_mut().unwrap();
+                check(owner.handles.unregister(supervisor, HandleKind::Lifecycle));
+                check(
+                    owner
+                        .handles
+                        .register(supervisor, HandleKind::Lifecycle, HANDLE_RIGHT_USE),
+                );
+            }
+            // A forged completion cannot consume or change the real pending
+            // request. Complete the original once, then deny replay.
+            let request = launch(&mut manager, executable);
+            let mut forged = [request; 4];
+            forged[0].request_id ^= 1;
+            forged[1].image ^= 1;
+            forged[2].mode = USER_PROCESS_MODE_HOLD;
+            forged[3].argument = Some(FixedText::from_str("/OTHER.TXT"));
+            for request in forged {
+                check(
+                    manager
+                        .complete_process_launch(request, Some(CHILD))
+                        .is_err(),
+                );
+                let owner = manager.slots[0].as_ref().unwrap();
+                check(
+                    owner.state == ManagedState::Waiting && owner.pending_process_launch.is_some(),
+                );
+                check(manager.live_count() == 1 && memory::allocated_frames() == owner_frames);
+                check(owner.process_handles.is_empty() && owner.handles.len() == 3);
+            }
+            check(manager.complete_process_launch(request, None).is_ok());
+            failed_launch(&manager, owner_frames);
+            check(
+                manager
+                    .complete_process_launch(request, Some(CHILD))
+                    .is_err(),
+            );
+            failed_launch(&manager, owner_frames);
+
             // No task grant means no construction or child authority.
             let request = launch(&mut manager, executable);
             check(manager.complete_process_launch(request, None).is_ok());
             check(memory::allocated_frames() == owner_frames && manager.live_count() == 1);
+            // Fail the real startup copy after the complete private address
+            // space exists; no child slot or authority may be published.
+            let request = launch(&mut manager, executable);
+            check(
+                manager
+                    .complete_process_launch_at(request, Some(CHILD), paging::USER_STACK_GUARD)
+                    .is_ok(),
+            );
+            failed_launch(&manager, owner_frames);
+
+            // Exhaust the selected slot's non-wrapping incarnation sequence.
+            // Restore only the injected value: no identity was issued here.
+            let incarnation = manager.slot_incarnations[1];
+            manager.slot_incarnations[1] = u64::MAX >> 8;
+            let request = launch(&mut manager, executable);
+            check(
+                manager
+                    .complete_process_launch(request, Some(CHILD))
+                    .is_ok(),
+            );
+            check(manager.slot_incarnations[1] == u64::MAX >> 8);
+            manager.slot_incarnations[1] = incarnation;
+            failed_launch(&manager, owner_frames);
+
+            // A queued request has no reserved child slot. Fill the process
+            // table independently, with the owner's handle pool still empty.
+            let request = launch(&mut manager, executable);
+            for index in 1..MAX_ASYNC_PROCESSES {
+                check(manager.spawn_shell(TASK + 10 + index as u32).is_ok());
+            }
+            let full_frames = memory::allocated_frames();
+            check(
+                manager
+                    .complete_process_launch(request, Some(CHILD))
+                    .is_ok(),
+            );
+            check(memory::allocated_frames() == full_frames);
+            check(manager.live_count() == MAX_ASYNC_PROCESSES);
+            for index in 1..MAX_ASYNC_PROCESSES {
+                let task = TASK + 10 + index as u32;
+                check(manager.kill(task).is_ok() && manager.wait(task).is_ok());
+            }
+            failed_launch(&manager, owner_frames);
+            crate::serial::trace::print("STORED_PROGRAM_FAILURES name=");
+            crate::serial::trace::print(name);
+            crate::serial::trace::println(
+                " startup=denied slots=denied incarnation=denied frames_unchanged=true",
+            );
+
             // Fill the shared registry after admission. Child-handle publication
             // failure must reclaim a fully built, still private address space.
             let request = launch(&mut manager, executable);
@@ -240,6 +356,10 @@ pub fn run() {
                         check(handle == genos_abi::USER_ERROR_UNAVAILABLE);
                     }
                     check(manager.live_count() == 1 && memory::allocated_frames() == owner_frames);
+                    check(active_process_count() == active + 1);
+                    let owner = manager.slots[0].as_ref().unwrap();
+                    check(owner.process_handles.is_empty() && owner.handles.len() == 3);
+                    check(owner.executables.len() == 1);
                     check(manager.unified_handle_table_is_authoritative());
                     if success {
                         break;
