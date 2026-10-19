@@ -215,8 +215,8 @@ these remaining CPU-state and hardware obligations.
   failed W+X/foreign publication and sealed protection-change probes across
   four SMEP/SMAP combinations. The memory probe reads same-VA heap mappings
   across two roots after denial/remap, retaining exhaustion and exact cleanup
-  checks. Targeted heap/alias/protection-change VM fixtures and the memory
-  campaign passed locally; the complete matrix is pending on the final harness.
+  checks. The full local suite and all 52 exact-address faults passed on clean
+  `cefb426`; retained identities and limitations are recorded in the matrix doc.
   Remaining: all kernel guard/section and loader/device/firmware mapping
   families across profiles, missing-NX access exclusion and hardware beyond
   the single-BSP QEMU contract; this item stays open.

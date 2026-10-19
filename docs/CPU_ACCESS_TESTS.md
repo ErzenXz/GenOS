@@ -54,10 +54,31 @@ contract in [memory access](MEMORY_ACCESS.md).
 
 ## Evidence and open scope
 
-Targeted host heap, evidence-contract and Python harness tests pass locally.
-Heap NX (`758558d`), heap unmap/remap, RX alias and failed supervisor protection
-change fixtures (`b85641a`) passed, as did the full memory rollback campaign on
-`b85641a`. Complete matrix/full-suite execution is pending on the final harness.
+On 2026-10-19, `cargo xtask test` passed on clean
+`cefb42613227da8b337ba95edf2877923846ead1`. This includes the Rust host tests,
+storage/network/SDK campaigns, memory allocation cutoffs and reclamation,
+all 52 CPU faults, normal debug/release boot and recovery boot. The retained
+full log is `build/f23-full-matrix.log`, SHA-256
+`933209de5a299d42c63f1cced23ece6a583564881795f6f9b114de891592b254`.
+
+The matrix retained 12 base, 13 SMEP-only, 13 SMAP-only and 14 both-enabled
+passing manifests. An independent artifact check required 52 distinct
+(mode, fault, profile) identities, the same clean source commit, exact serial
+hashes and one shared fixture/image identity per each of fourteen faults.
+`build/f23-matrix-summary.json` records the count and hashes; the aggregate
+`build/serial-protection-manifests.log` SHA-256 is
+`6244bd0f8201748143ff8b7812593a7dded19d03aa9c4d6bd4240e929edfcc30`.
+Individual logs, commands, patches and manifests remain under the per-run
+`build/exception-evidence/` directories. Earlier failed trials remain retained.
+
+Targeted checks also passed: seven heap host tests, eleven evidence-contract
+tests, sixteen exception harness tests, eight CPU-feature harness tests,
+strict Clippy for the validation/memory kernel and xtask, formatting,
+documentation links and the unchanged 53/100 roadmap count. The unsafe-inventory
+check remains stale: nine source entries already differed at starting commit
+`7ce0e7e`, with this item's new source context also requiring refresh. The
+baseline diagnosis is `build/f23-preexisting-inventory.json`; integration must
+refresh the generated inventory without treating it as a semantic safety proof.
 No remote CI result is claimed.
 
 F2.3 remains partial: this is not every kernel section/guard, temporary loader,
