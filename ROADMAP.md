@@ -254,6 +254,8 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
   before publication. Typed process-handle allocation, lookup, close and metadata
   revocation now live in host-tested `process_handle`, with unchanged shared-registry
   and generation semantics; target liveness and child rollback remain coordinator-owned.
+  Full `cargo xtask test` passed on clean `7e05b57`; retained evidence and remaining
+  boundaries are in the [typed-handle contract](docs/MODULE_DEPENDENCIES.md#typed-process-handles).
   Wider process decomposition remains open.
 - [ ] **F4.2:** classify every mutable object as boot-only, coordinator-owned, IRQ-shared or emergency-safe; replace raw global mutation with scoped access that cannot leak mutable borrows.
   [PS/2 input state](docs/INPUT_OWNERSHIP.md) now groups six raw globals behind

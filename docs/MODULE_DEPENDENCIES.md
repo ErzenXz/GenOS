@@ -120,3 +120,27 @@ This F4.1 slice changes no ABI, capacity, error code or cleanup ordering. Revert
 the module and its coordinator adapter together to roll back; no data migration
 is needed. Process construction, lifecycle coordination, syscall coordination,
 copy adapters and typed file-handle ownership remain open.
+
+
+Local evidence on clean implementation commit
+`7e05b57925b1b382e2285bb750a0d8de0c45e15e` (October 19, Rust 1.97.0,
+QEMU 11.1.2, matching `genos-q35-tcg-v4`): `cargo xtask test` passed end to end,
+including 393 kernel host tests and all 19 VM workflows. The VM serial log
+contains the full-table, failed-launch, reap copy-out and cancellation rollback
+records plus the 257-launch stale-process-handle rejection. Storage/input/network,
+standalone SDK, allocation rollback, all six protection faults, normal debug and
+release boots and recovery acceptance passed. The retained full output is
+`build/f4.1-evidence/full-test.log`, SHA-256
+`441177f81811cc0655f6db8bb75e0f6dd4a0496691dc14bc88cca8ceb3442ca1`;
+`build/f4.1-evidence/evidence-index.txt` lists all passed manifests.
+
+The six targeted process-handle tests, five dependency-check tests, production
+dependency scan, strict kernel library/normal/validation-binary Clippy, formatting,
+Markdown links and whitespace checks also passed. Scoped unsafe inventory records
+were refreshed for the three changed Rust files; their 24 unsafe constructs have
+identical kinds and hashes to the starting commit. The repository-wide unsafe
+inventory check still reports inherited IPv6/network/shell source drift, reproduced
+against starting commit `a839037` in
+`build/f4.1-evidence/unsafe-base-drift.log` and retained after this extraction in
+`unsafe-inherited-drift.log` in the same directory. No unrelated inventory records
+were accepted. This evidence update changes documentation only; F4.1 stays partial.
