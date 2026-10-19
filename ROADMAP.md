@@ -210,6 +210,16 @@ these remaining CPU-state and hardware obligations.
 - [x] **F2.2:** centralize user-copy lifetime/range validation and mapping updates behind reviewed interfaces; retire translations before backing storage can be reused.
   A single bounded paging copy interface validates the whole range, owner, root, tables and pins before transfer. Mapping construction requires an inactive root; local retirement precedes unpin/scrub/reuse. DMA/raw-reference lifetime remains F3.2.
 - [ ] **F2.3:** extend actual CPU access tests across every mapping family and feature profile, including stale translations, cross-process aliases and failed protection changes.
+  **Partial:** the [CPU access matrix](docs/CPU_ACCESS_TESTS.md) adds heap NX,
+  warmed unmap/remap and unmapped faults, user-text writes, user guards,
+  failed W+X/foreign publication and sealed protection-change probes across
+  four SMEP/SMAP combinations. The memory probe reads same-VA heap mappings
+  across two roots after denial/remap, retaining exhaustion and exact cleanup
+  checks. The full local suite and all 52 exact-address faults passed on clean
+  `cefb426`; retained identities and limitations are recorded in the matrix doc.
+  Remaining: all kernel guard/section and loader/device/firmware mapping
+  families across profiles, missing-NX access exclusion and hardware beyond
+  the single-BSP QEMU contract; this item stays open.
 
 ### F3 — Transactional physical and virtual memory
 

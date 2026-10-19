@@ -38,6 +38,14 @@ CPU reads at the same user virtual address across two roots and a replacement
 allocation, followed by exact frame reclamation. This complements ownership and
 permission-fault probes; a marker alone is not evidence of hardware conformance.
 
+The [CPU access matrix](CPU_ACCESS_TESTS.md) additionally warms a Ring 3 heap
+translation before real unmap/remap and requires zeroed replacement bytes,
+then a non-present fault after the final unmap, in all four SMEP/SMAP variants.
+The memory rollback probe uses real loads after failed active-root unmap and
+same-VA remap across two roots, retaining all 32 allocation cutoffs, exhaustion
+and exact cleanup. These follow the inactive-root/CR3 ordering above; no active
+mapping mutation or additional invalidation mechanism is introduced.
+
 ## Required contract before enabling SMP
 
 This is a future implementation obligation, not an implemented shootdown driver.

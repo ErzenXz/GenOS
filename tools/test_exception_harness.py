@@ -1,7 +1,10 @@
 """Host-only regression tests for the fault probe's fail-closed evidence parser."""
 import unittest
+import hashlib
+import json
 
-from test_exception_entry import USER_READY, patch_fixture, replace_once, validate_log, require_clean_source
+from test_exception_entry import (FEATURE_PROFILES, USER_READY, apply_cpu_variant, cpu_variant, patch_fixture,
+                                  protection_cases, replace_once, run_profile_boots, validate_log, require_clean_source)
 from unittest.mock import patch
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -22,11 +25,120 @@ def valid_log(mode="user", vector=6, error=0, cr2=0):
 
 
 class EvidenceTests(unittest.TestCase):
+    def test_profile_boots_reuse_identity_and_retain_failures_without_stopping_matrix(self):
+        for matrix in (False, True):
+            with self.subTest(matrix=matrix), TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                evidence = root / "evidence"
+                evidence.mkdir()
+                profiles = list(FEATURE_PROFILES) if matrix else ["smap"]
+                manifest = {"feature_profile": "all" if matrix else "smap",
+                            "mode": "user", "fault": "nx-heap", "status": "incomplete",
+                            "commit": "source-commit", "fixture_sha256": "fixture-hash",
+                            "image_sha256": "shared-image-hash", "source_clean": True}
+                environment = {"reference_profile": "reference",
+                               "execution_profile": "reference", "cpu_model": cpu_variant("both"),
+                               "reference_environment_match": False,
+                               "reference_mismatches": ["firmware_sha256"]}
+                calls = []
+                def fake_boot(source, directory, mode, fault, timeout, *, backend, feature_profile):
+                    self.assertEqual((source, mode, fault, timeout, backend),
+                                     (root, "user", "nx-heap", 123, "tcg"))
+                    calls.append(feature_profile)
+                    for name in ("serial.log", "qemu.log", "qmp.json", "qemu-command.json"):
+                        (directory / name).write_text(f"{feature_profile}:{name}\n")
+                    if feature_profile == "smep":
+                        raise TimeoutError("deliberate middle-profile failure")
+                with patch("test_exception_entry.boot", side_effect=fake_boot), \
+                        patch("test_exception_entry.subprocess.run", side_effect=AssertionError("unexpected build")):
+                    if matrix:
+                        with self.assertRaisesRegex(RuntimeError, "smep"):
+                            run_profile_boots(root, evidence, manifest, profiles, environment, 123, "tcg")
+                    else:
+                        run_profile_boots(root, evidence, manifest, profiles, environment, 123, "tcg")
+                self.assertEqual(calls, profiles)
+                self.assertEqual(environment["reference_mismatches"], ["firmware_sha256"])
+                for profile in profiles:
+                    directory = evidence / profile if matrix else evidence
+                    case = json.loads((directory / "manifest.json").read_text()) if matrix else manifest
+                    self.assertEqual(case["feature_profile"], profile)
+                    self.assertEqual(case["status"], "failed" if profile == "smep" else "passed")
+                    self.assertEqual(case["cpu_model"], cpu_variant(profile))
+                    self.assertEqual(case["execution_profile"], "reference" if profile == "both"
+                                     else f"reference-protection-{profile}")
+                    self.assertEqual(case["reference_mismatches"], ["firmware_sha256"] if profile == "both"
+                                     else ["firmware_sha256", "cpu_variant"])
+                    for key in ("commit", "fixture_sha256", "image_sha256", "source_clean"):
+                        self.assertEqual(case[key], manifest[key])
+                    for name in ("serial.log", "qemu.log", "qmp.json", "qemu-command.json"):
+                        self.assertEqual(case[name + "_sha256"], hashlib.sha256((directory / name).read_bytes()).hexdigest())
+                    if matrix:
+                        self.assertEqual(case["build_evidence"], "..")
+                    else:
+                        self.assertFalse((evidence / profile).exists())
+                if matrix:
+                    self.assertIn("TimeoutError", json.loads((evidence / "smep/manifest.json").read_text())["failure"])
+                    self.assertEqual(manifest["profiles"], profiles)
+
+    def test_variant_manifest_records_actual_execution_and_preserves_mismatches(self):
+        for profile in FEATURE_PROFILES:
+            for existing in ([], ["firmware_sha256"]):
+                manifest = {"reference_profile": "genos-q35-tcg-v4",
+                            "execution_profile": "genos-q35-tcg-v4",
+                            "cpu_model": cpu_variant("both"),
+                            "reference_environment_match": not existing,
+                            "reference_mismatches": list(existing)}
+                apply_cpu_variant(manifest, profile)
+                self.assertEqual(manifest["cpu_model"], cpu_variant(profile))
+                self.assertEqual(manifest["execution_profile"], "genos-q35-tcg-v4" if profile == "both"
+                                 else f"genos-q35-tcg-v4-protection-{profile}")
+                self.assertEqual(manifest["reference_mismatches"], existing if profile == "both"
+                                 else [*existing, "cpu_variant"])
+                self.assertEqual(manifest["reference_environment_match"], profile == "both" and not existing)
+
+    def test_heap_fixtures_preserve_production_checks_and_linker_budget(self):
+        checks = ("(6..=48).contains(&switches)\n"
+                  "(1..=16).contains(&faulting.preemptions)\n"
+                  "faulting.completion_order == 1\n"
+                  "faulting.yields == 0\n"
+                  "(1..=16).contains(&process.preemptions)\n"
+                  "process.completion_order > faulting.completion_order\n")
+        original = ("if !xstate_probe::run() {\n}\n"
+                    "const FAULT_EXIT_CODE: u8 = 128 + 14;\n"
+                    "faulting.fault_vector == 14\n"
+                    "faulting.fault_error == 0x6\n"
+                    "faulting.fault_address == paging::USER_STACK_GUARD\n" + checks)
+        for fault, error in [("nx-heap", "21"), ("heap-unmapped", "6")]:
+            with self.subTest(fault=fault), TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                init = root / "userspace/init/src/main.rs"
+                kernel = root / "kernel/src/userspace.rs"
+                linker = root / "userspace/init/linker.ld"
+                init.parent.mkdir(parents=True)
+                kernel.parent.mkdir(parents=True)
+                init.write_text("while unsafe { read_volatile(addr_of!(PROCESS_DATA.header.preemptions)) } == 0 {\n}\n"
+                                "write_volatile(runtime::STACK_GUARD as *mut u64, token);\n")
+                kernel.write_text(original)
+                linker.write_text('ASSERT(SIZEOF(.text) <= 4096, "init text budget");\n')
+                cargo = root / "Cargo.toml"
+                cargo.write_text('[profile.userspace.package.genos-shell]\nopt-level = "z"\n')
+                fixture = patch_fixture(root, "user", fault)
+                self.assertIn('[profile.userspace.package.genos-init]\nopt-level = "z"', cargo.read_text())
+                self.assertEqual(linker.read_text(), 'ASSERT(SIZEOF(.text) <= 4096, "init text budget");\n')
+                self.assertNotIn("linker.ld", fixture)
+                self.assertIn("if matches!(token >> TOKEN_MODE_SHIFT, 1 | 2) { 8 } else { 1 }", init.read_text())
+                expected = original.replace("if !xstate_probe::run() {", "if false /* isolated exception fixture */ {")
+                expected = expected.replace("faulting.fault_error == 0x6", f"faulting.fault_error == {error}")
+                expected = expected.replace("faulting.fault_address == paging::USER_STACK_GUARD",
+                                            "faulting.fault_address == kernel::user_heap::BASE")
+                self.assertEqual(kernel.read_text(), expected)
+
     def test_physical_alias_faults_cannot_pass_without_sealing_or_exact_target(self):
         marker = "PHYSICAL_ALIAS_POLICY_READY identity=only user_alias=sealed direct=nx\n"
         for fault, error in [("alias-rx", 3), ("alias-ro", 3), ("direct-nx", 0x11)]:
             log = ("CPU_PROTECTIONS_READY nx=1 wp=1 smep=1 smap=1\nIDT_READONLY_READY\n"
-                   + marker + "CPU_PROTECTION_PROBE_TARGET address=0x7000\n"
+                   + marker + "CPU_ALIAS_DENIALS_READY wx=true foreign=true unchanged=true\n"
+                   + "CPU_PROTECTION_PROBE_TARGET address=0x7000\n"
                    + valid_log("kernel", 14, error, 0x7000))
             validate_log(log, "kernel", fault)
             for bad in (log.replace(marker, ""), log + marker,
@@ -36,6 +148,78 @@ class EvidenceTests(unittest.TestCase):
                         log.replace(f"error=0x{error:x}", "error=0x2")):
                 with self.subTest(fault=fault), self.assertRaises(ValueError):
                     validate_log(bad, "kernel", fault)
+
+    def test_new_user_mapping_faults_retain_exact_address_and_cleanup(self):
+        cases = [("nx-heap", 0x15, 0x400000010000),
+                 ("heap-unmapped", 6, 0x400000010000),
+                 ("user-text-write", 7, 0x400000001000),
+                 ("user-guard", 6, 0x40000000b000)]
+        for profile, (smep, smap) in FEATURE_PROFILES.items():
+            for fault, error, address in cases:
+                log = (f"CPU_PROTECTIONS_READY nx=1 wp=1 smep={smep} smap={smap}\n"
+                       "IDT_READONLY_READY\n" + valid_log("user", 14, error, address))
+                with self.subTest(profile=profile, fault=fault):
+                    validate_log(log, "user", fault, profile)
+                    for changed in (log.replace(f"cr2=0x{address:x}", "cr2=0x9000"),
+                                    log.replace(f"error=0x{error:x}", "error=0x0"),
+                                    log.replace("USER_RECLAIM_OK\n", ""),
+                                    log + "USER_RECLAIM_OK\n"):
+                        with self.assertRaises(ValueError):
+                            validate_log(changed, "user", fault, profile)
+
+    def test_protection_denials_require_exact_proof_before_target(self):
+        cases = [("failed-protect", 3, "CPU_PROTECTION_CHANGE_DENIED unchanged=true\n"),
+                 ("alias-rx", 3, "CPU_ALIAS_DENIALS_READY wx=true foreign=true unchanged=true\n"),
+                 ("alias-ro", 3, "CPU_ALIAS_DENIALS_READY wx=true foreign=true unchanged=true\n"),
+                 ("direct-nx", 0x11, "CPU_ALIAS_DENIALS_READY wx=true foreign=true unchanged=true\n")]
+        target = "CPU_PROTECTION_PROBE_TARGET address=0x7000\n"
+        for fault, error, marker in cases:
+            log = ("CPU_PROTECTIONS_READY nx=1 wp=1 smep=1 smap=1\n"
+                   "IDT_READONLY_READY\n"
+                   "PHYSICAL_ALIAS_POLICY_READY identity=only user_alias=sealed direct=nx\n"
+                   + marker + target + valid_log("kernel", 14, error, 0x7000))
+            validate_log(log, "kernel", fault)
+            for changed in (log.replace(marker, ""), log + marker,
+                            log.replace(marker, "forged " + marker),
+                            log.replace(marker, "") + marker,
+                            log.replace(marker + target, target + marker),
+                            log.replace(marker, marker.replace("true", "false")),
+                            log.replace("unchanged=true", "unchanged=false"),
+                            log.replace("cr2=0x7000", "cr2=0x8000"),
+                            log.replace(f"error=0x{error:x}", "error=0x2")):
+                with self.subTest(fault=fault), self.assertRaises(ValueError):
+                    validate_log(changed, "kernel", fault)
+            for field in ("wx", "foreign"):
+                if f"{field}=true" in marker:
+                    with self.subTest(fault=fault, field=field), self.assertRaises(ValueError):
+                        validate_log(log.replace(f"{field}=true", f"{field}=false"), "kernel", fault)
+
+    def test_feature_profiles_require_exact_readback_and_applicable_probes(self):
+        for profile, (smep, smap) in FEATURE_PROFILES.items():
+            expected = f"CPU_PROTECTIONS_READY nx=1 wp=1 smep={smep} smap={smap}\n"
+            log = expected + "IDT_READONLY_READY\n" + valid_log("user", 14, 0x15, 0x400000002000)
+            validate_log(log, "user", "nx-data", profile)
+            self.assertEqual(cpu_variant(profile),
+                             f'qemu64-v1,smep={"on" if smep else "off"},smap={"on" if smap else "off"}')
+            faults = {case[1] for case in protection_cases(profile)}
+            self.assertEqual("smep" in faults, bool(smep))
+            self.assertEqual("smap" in faults, bool(smap))
+            self.assertTrue({"nx-heap", "heap-unmapped", "user-text-write", "user-guard",
+                             "failed-protect", "alias-rx", "alias-ro", "direct-nx"} <= faults)
+            for changed in (log.replace(expected, ""), log + expected,
+                            log.replace(expected, "forged " + expected),
+                            log.replace(expected, "") + expected,
+                            log.replace(expected, expected.replace(f"smep={smep}", f"smep={1-smep}")),
+                            log.replace(expected, expected.replace(f"smap={smap}", f"smap={1-smap}"))):
+                with self.subTest(profile=profile), self.assertRaises(ValueError):
+                    validate_log(changed, "user", "nx-data", profile)
+            for fault, enabled, error in [("smep", smep, 0x11), ("smap", smap, 1)]:
+                if not enabled:
+                    unavailable = (expected + "IDT_READONLY_READY\n"
+                                   "CPU_PROTECTION_PROBE_TARGET address=0x400000001000\n"
+                                   + valid_log("kernel", 14, error, 0x400000001000))
+                    with self.assertRaises(ValueError):
+                        validate_log(unavailable, "kernel", fault, profile)
 
     def test_dirty_source_cannot_be_attributed_to_head(self):
         with patch("test_exception_entry.command_output", return_value=" M kernel/src/interrupts.rs"):

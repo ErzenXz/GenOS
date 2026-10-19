@@ -1234,6 +1234,22 @@ pub fn run_user_copy_probe() -> bool {
     })
 }
 
+/// Read through the actual CPU translation rather than the supervisor alias.
+///
+/// # Safety
+/// The validation caller must mask IRQs and activate a live root containing this
+/// readable user byte. AC is bounded to the read and all flags are restored;
+/// no reference escapes and a missing translation deliberately faults the CPU.
+#[cfg(feature = "memory-test-faults")]
+unsafe fn read_user_byte(address: u64) -> u8 {
+    let value: u32;
+    asm!("pushfq", "pop {saved}", "mov {access}, {saved}", "or {access}, 0x40000",
+        "push {access}", "popfq", "movzx {value:e}, byte ptr [{address}]",
+        "push {saved}", "popfq", saved = out(reg) _, access = out(reg) _,
+        value = lateout(reg) value, address = in(reg) address, options(preserves_flags));
+    value as u8
+}
+
 #[cfg(feature = "memory-test-faults")]
 pub fn run_heap_probe() -> bool {
     use kernel::user_heap::{Error, Heap, BASE};
@@ -1279,10 +1295,17 @@ pub fn run_heap_probe() -> bool {
             return false;
         }
         activate(first);
+        // SAFETY: the probe owns the live heap mapping and masks IRQs. Warm
+        // its translation before denial/unmap; verify denied mutation keeps it.
+        let warm = unsafe { read_user_byte(BASE) } == 0xa5;
         let active_denied = unmap_heap_page(first, BASE) == Err(PagingError::ActiveAddressSpace);
+        // SAFETY: active-root denial cannot remove the still-owned mapping.
+        let denied_intact = unsafe { read_user_byte(BASE) } == 0xa5;
         activate_kernel();
         let mut byte = [0];
-        if !active_denied
+        if !warm
+            || !active_denied
+            || !denied_intact
             || !copy_from_user(first, BASE, &mut byte)
             || byte != [0xa5]
             || heap.unmap(BASE, 32, &mut backend).is_err()
@@ -1291,6 +1314,25 @@ pub fn run_heap_probe() -> bool {
             || heap.map(2, &mut backend) != Ok(BASE)
         {
             return false;
+        }
+        // The original heap translations were warm before production unmap.
+        // Re-enter the same root/VA after remap and require zeroed replacement
+        // bytes through the CPU, while a peer root retains different bytes.
+        let mut other_heap = Heap::new();
+        let mut other_backend = UserHeapBackend(other);
+        if other_heap.map(1, &mut other_backend) != Ok(BASE) || !copy_to_user(other, BASE, &[0xb2])
+        {
+            return false;
+        }
+        for (space, expected) in [(first, 0), (other, 0xb2), (first, 0)] {
+            activate(space);
+            // SAFETY: both heap ledgers own the exact active mapping; local
+            // IRQ exclusion and bounded AC access follow read_user_byte.
+            let matches = unsafe { read_user_byte(BASE) } == expected;
+            activate_kernel();
+            if !matches {
+                return false;
+            }
         }
         let mut zero = [0xff; PAGE_SIZE as usize];
         if !copy_from_user(first, BASE, &mut zero)
@@ -1313,17 +1355,6 @@ pub fn run_heap_probe() -> bool {
 
 #[cfg(feature = "memory-test-faults")]
 pub fn run_translation_probe() -> bool {
-    // SAFETY: fixtures below activate a live root with a known user byte. The
-    // BSP masks IRQs; this bounded read temporarily sets AC for the SMAP-enabled
-    // profile and restores all flags before returning. No user reference escapes.
-    unsafe fn read_user_byte(address: u64) -> u8 {
-        let value: u32;
-        asm!("pushfq", "pop {saved}", "mov {access}, {saved}", "or {access}, 0x40000",
-            "push {access}", "popfq", "movzx {value:e}, byte ptr [{address}]",
-            "push {saved}", "popfq", saved = out(reg) _, access = out(reg) _,
-            value = lateout(reg) value, address = in(reg) address, options(preserves_flags));
-        value as u8
-    }
     crate::arch::without_interrupts(|| {
         let baseline = memory::allocated_frames();
         let Ok(first) = create_user_address_space() else {
