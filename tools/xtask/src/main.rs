@@ -2351,7 +2351,10 @@ mod tests {
             include_str!("evidence_contract.rs")
         );
         let driver = include_str!("../../../kernel/src/network.rs");
-        let device = include_str!("../../../kernel/src/network_device.rs");
+        let device = concat!(
+            include_str!("../../../kernel/src/network_device.rs"),
+            include_str!("../../../kernel/src/virtio_profile.rs")
+        );
         let protocol = include_str!("../../../kernel/src/net.rs");
         let runtime = include_str!("../../../kernel/src/runtime.rs");
         let userspace = include_str!("../../../kernel/src/userspace.rs");

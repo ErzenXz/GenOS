@@ -13,7 +13,7 @@ The protocol stack depends on a frame-device interface providing initialization,
 Device selection is ordered and observable:
 
 1. discover a VirtIO network PCI function;
-2. require its modern vendor capabilities and `VIRTIO_F_VERSION_1`;
+2. require PCI device ID `0x1041`, modern vendor capabilities and `VIRTIO_F_VERSION_1`;
 3. configure it and publish `NETWORK_DEVICE_READY driver=virtio-net-pci transport=modern-pci`;
 4. only if no usable modern device exists, attempt the isolated NE2000 recovery driver and label it `ne2000-pio-legacy-fallback`;
 5. continue booting without networking if neither device exists.
@@ -29,7 +29,8 @@ The kernel scans PCI configuration space for a VirtIO network function, enables 
 - read device features;
 - require and negotiate `VIRTIO_F_VERSION_1` and `VIRTIO_NET_F_MAC`;
 - deliberately decline checksum, segmentation, mergeable-buffer, and other offloads until their contracts exist in the stack;
-- set and verify `FEATURES_OK`;
+- read back exactly those selected bits, rejecting any missing or unexpected selection;
+- set and verify `FEATURES_OK`, rejecting reset requests and unexpected status bits;
 - configure queues and then set `DRIVER_OK`.
 
 RX queue 0 and TX queue 1 are independent eight-entry split virtqueues. Descriptor tables, available rings, used rings, and frame buffers are explicitly aligned and identity-mapped for DMA on the current x86_64 boot contract. Queue publication and consumption use volatile accesses plus release/acquire fences. Notifications use each queue's device-provided notification offset and multiplier.
@@ -38,12 +39,11 @@ Every receive descriptor owns a 2048-byte device-writable buffer. Modern VirtIO'
 
 GenOS programs PCI MSI-X table entry 0 for IDT vector 48 and assigns RX queue 0 and TX queue 1 to that shared vector. The interrupt stub records one readiness epoch and acknowledges the local APIC; it never validates descriptors, copies packets, or changes ownership. The network coordinator performs those operations after observing interrupt readiness. TX consults the used ring after the interrupt epoch advances. RX normally consults it after interrupt readiness, with one recovery inspection per 32,768 receive calls for lost-interrupt recovery. Recovery polls and completions are counted and release-gated. Per-queue vectors, multiple queue pairs, batching, offloads, and physical-device routing remain open.
 
-The implementation was developed against the [VirtIO 1.3 CSD01 text](https://docs.oasis-open.org/virtio/virtio/v1.3/csd01/virtio-v1.3-csd01.html),
-a Committee Specification Draft. This reference is not a conformance claim.
-The [roadmap research](research/2026-09-network-hardware.md) recommends auditing
-negotiated features against a pinned published baseline such as
-[VirtIO 1.2 CS01](https://docs.oasis-open.org/virtio/virtio/v1.2/cs01/virtio-v1.2-cs01.html),
-with draft-specific choices recorded separately. QEMU also recommends VirtIO device models when a guest is not specifically testing historical hardware; see the [QEMU VirtIO documentation](https://www.qemu.org/docs/master/system/devices/virtio/index.html).
+The network profile is now pinned to **VirtIO 1.2 Committee Specification 01,
+2022-07-01**, for the reviewed startup, feature, split-ring and network-header
+subset. [Modern network profile](VIRTIO_PROFILE.md) records the exact bits,
+transport admission, retained tests and remaining lifecycle criteria. The earlier
+1.3 CSD01 reference is historical; this profile uses no draft-only feature.
 
 ## Packet ownership
 

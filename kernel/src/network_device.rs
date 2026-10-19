@@ -8,6 +8,7 @@ use kernel::{
     permanent_dma::{DmaClaim, PermanentDma},
     rx_queue::{RxBatch, RxCompletion, RX_BUFFER_BYTES, RX_HEADER_BYTES, RX_MAX_FRAME},
     tx_queue::{TxQueue, TX_RING_SIZE},
+    virtio_profile::{self, CommonConfig},
 };
 
 pub const MAX_FRAME: usize = RX_MAX_FRAME;
@@ -15,22 +16,13 @@ pub const MAX_FRAME: usize = RX_MAX_FRAME;
 const PCI_CONFIG_ADDRESS: u16 = 0x0cf8;
 const PCI_CONFIG_DATA: u16 = 0x0cfc;
 const PCI_VENDOR_VIRTIO: u16 = 0x1af4;
-const PCI_DEVICE_VIRTIO_NET_TRANSITIONAL: u16 = 0x1000;
-const PCI_DEVICE_VIRTIO_MODERN_MIN: u16 = 0x1040;
-const PCI_DEVICE_VIRTIO_MODERN_MAX: u16 = 0x107f;
 const PCI_CAP_VENDOR_SPECIFIC: u8 = 0x09;
 const PCI_CAP_MSIX: u8 = 0x11;
 const VIRTIO_PCI_CAP_COMMON_CFG: u8 = 1;
 const VIRTIO_PCI_CAP_NOTIFY_CFG: u8 = 2;
 const VIRTIO_PCI_CAP_DEVICE_CFG: u8 = 4;
 
-const VIRTIO_STATUS_ACKNOWLEDGE: u8 = 1;
-const VIRTIO_STATUS_DRIVER: u8 = 2;
-const VIRTIO_STATUS_DRIVER_OK: u8 = 4;
-const VIRTIO_STATUS_FEATURES_OK: u8 = 8;
-const VIRTIO_STATUS_FAILED: u8 = 128;
-const VIRTIO_NET_F_MAC: u32 = 1 << 5;
-const VIRTIO_F_VERSION_1: u32 = 1;
+const VIRTIO_STATUS_FAILED: u8 = virtio_profile::FAILED;
 const VIRTQ_DESC_F_WRITE: u16 = 2;
 // VirtIO 1.x always includes the little-endian num_buffers field. The older
 // 10-byte layout exists only for a legacy interface without mergeable buffers.
@@ -375,6 +367,7 @@ struct VirtioPciRegions {
     common: u64,
     notify: u64,
     notify_multiplier: u32,
+    notify_length: u32,
     device: u64,
 }
 
@@ -384,9 +377,59 @@ struct MsixCapability {
     table: u64,
 }
 
+// Created only after modern PCI common-capability admission. The single driver
+// owner serializes selector/register accesses; no IRQ handler accesses config.
+struct PciCommonConfig(u64);
+
+impl CommonConfig for PciCommonConfig {
+    fn status(&mut self) -> u8 {
+        // SAFETY: admitted common region contains this byte for the driver's lifetime.
+        unsafe { mmio_read_u8(self.0, COMMON_DEVICE_STATUS) }
+    }
+
+    fn set_status(&mut self, value: u8) {
+        // SAFETY: admitted common region and exclusive CPU config ownership, as above.
+        unsafe { mmio_write_u8(self.0, COMMON_DEVICE_STATUS, value) }
+    }
+
+    fn device_features(&mut self) -> u64 {
+        // SAFETY: aligned 32-bit fields in the admitted region. This sole owner
+        // selects both banks; device values are validated by profile negotiation.
+        unsafe {
+            mmio_write_u32(self.0, COMMON_DEVICE_FEATURE_SELECT, 0);
+            let low = mmio_read_u32(self.0, COMMON_DEVICE_FEATURE);
+            mmio_write_u32(self.0, COMMON_DEVICE_FEATURE_SELECT, 1);
+            u64::from(low) | (u64::from(mmio_read_u32(self.0, COMMON_DEVICE_FEATURE)) << 32)
+        }
+    }
+
+    fn driver_features(&mut self) -> u64 {
+        // SAFETY: same admitted aligned fields and serialized bank selection;
+        // negotiation rejects any readback outside the exact selected profile.
+        unsafe {
+            mmio_write_u32(self.0, COMMON_DRIVER_FEATURE_SELECT, 0);
+            let low = mmio_read_u32(self.0, COMMON_DRIVER_FEATURE);
+            mmio_write_u32(self.0, COMMON_DRIVER_FEATURE_SELECT, 1);
+            u64::from(low) | (u64::from(mmio_read_u32(self.0, COMMON_DRIVER_FEATURE)) << 32)
+        }
+    }
+
+    fn set_driver_features(&mut self, value: u64) {
+        // SAFETY: same exclusive region ownership. The profile writes only its
+        // required, offered bits, before FEATURES_OK or queue publication.
+        unsafe {
+            mmio_write_u32(self.0, COMMON_DRIVER_FEATURE_SELECT, 0);
+            mmio_write_u32(self.0, COMMON_DRIVER_FEATURE, value as u32);
+            mmio_write_u32(self.0, COMMON_DRIVER_FEATURE_SELECT, 1);
+            mmio_write_u32(self.0, COMMON_DRIVER_FEATURE, (value >> 32) as u32);
+        }
+    }
+}
+
 pub struct VirtioNet {
     dma: DmaClaim<VirtioDmaMemory>,
     init_started: bool,
+    ready: bool,
     common: u64,
     rx_notify: u64,
     tx_notify: u64,
@@ -403,6 +446,7 @@ impl VirtioNet {
         Self {
             dma,
             init_started: false,
+            ready: false,
             common: 0,
             rx_notify: 0,
             tx_notify: 0,
@@ -415,9 +459,13 @@ impl VirtioNet {
         }
     }
 
-    fn fail(&self) -> bool {
+    fn fail(&mut self) -> bool {
+        self.ready = false;
         if self.common != 0 {
+            // SAFETY: discovery retained this common MMIO region; the sole
+            // coordinator owns config accesses. FAILED does not release DMA.
             let status = unsafe { mmio_read_u8(self.common, COMMON_DEVICE_STATUS) };
+            // SAFETY: same region and serialized access; preserve status bits.
             unsafe {
                 mmio_write_u8(
                     self.common,
@@ -518,41 +566,15 @@ impl FrameDevice for VirtioNet {
         };
         self.common = regions.common;
 
+        // SAFETY: discovery supplies aligned MMIO regions on the trusted,
+        // identity-mapped coherent x86 reference. This sole coordinator owns
+        // the permanent DMA claim. No queue is cleared before reset completes;
+        // any later failure retains all exposed memory without reclamation.
         unsafe {
             let memory = self.dma.as_mut_ptr();
-            mmio_write_u8(self.common, COMMON_DEVICE_STATUS, 0);
-            let mut reset = false;
-            for _ in 0..VIRTIO_RESET_POLL_LIMIT {
-                if mmio_read_u8(self.common, COMMON_DEVICE_STATUS) == 0 {
-                    reset = true;
-                    break;
-                }
-            }
-            if !reset {
-                return self.fail();
-            }
-            mmio_write_u8(
-                self.common,
-                COMMON_DEVICE_STATUS,
-                VIRTIO_STATUS_ACKNOWLEDGE | VIRTIO_STATUS_DRIVER,
-            );
-
-            mmio_write_u32(self.common, COMMON_DEVICE_FEATURE_SELECT, 0);
-            let features_low = mmio_read_u32(self.common, COMMON_DEVICE_FEATURE);
-            mmio_write_u32(self.common, COMMON_DEVICE_FEATURE_SELECT, 1);
-            let features_high = mmio_read_u32(self.common, COMMON_DEVICE_FEATURE);
-            if features_low & VIRTIO_NET_F_MAC == 0 || features_high & VIRTIO_F_VERSION_1 == 0 {
-                return self.fail();
-            }
-
-            mmio_write_u32(self.common, COMMON_DRIVER_FEATURE_SELECT, 0);
-            mmio_write_u32(self.common, COMMON_DRIVER_FEATURE, VIRTIO_NET_F_MAC);
-            mmio_write_u32(self.common, COMMON_DRIVER_FEATURE_SELECT, 1);
-            mmio_write_u32(self.common, COMMON_DRIVER_FEATURE, VIRTIO_F_VERSION_1);
-            let mut status =
-                VIRTIO_STATUS_ACKNOWLEDGE | VIRTIO_STATUS_DRIVER | VIRTIO_STATUS_FEATURES_OK;
-            mmio_write_u8(self.common, COMMON_DEVICE_STATUS, status);
-            if mmio_read_u8(self.common, COMMON_DEVICE_STATUS) & VIRTIO_STATUS_FEATURES_OK == 0 {
+            if virtio_profile::negotiate(&mut PciCommonConfig(self.common), VIRTIO_RESET_POLL_LIMIT)
+                .is_err()
+            {
                 return self.fail();
             }
 
@@ -590,23 +612,34 @@ impl FrameDevice for VirtioNet {
             else {
                 return self.fail();
             };
-            self.rx_notify = regions
-                .notify
-                .checked_add(u64::from(rx_notify_offset) * u64::from(regions.notify_multiplier))
-                .unwrap_or(0);
-            self.tx_notify = regions
-                .notify
-                .checked_add(u64::from(tx_notify_offset) * u64::from(regions.notify_multiplier))
-                .unwrap_or(0);
-            if self.rx_notify == 0 || self.tx_notify == 0 {
+            let Some(rx_notify) = virtio_profile::notification_address(
+                regions.notify,
+                regions.notify_length,
+                regions.notify_multiplier,
+                rx_notify_offset,
+            ) else {
                 return self.fail();
-            }
+            };
+            let Some(tx_notify) = virtio_profile::notification_address(
+                regions.notify,
+                regions.notify_length,
+                regions.notify_multiplier,
+                tx_notify_offset,
+            ) else {
+                return self.fail();
+            };
+            self.rx_notify = rx_notify;
+            self.tx_notify = tx_notify;
 
             self.prepare_receive_queue();
             self.tx = TxQueue::new();
             self.rx_idle_checks = 0;
-            status |= VIRTIO_STATUS_DRIVER_OK;
+            let status = virtio_profile::NEGOTIATED_STATUS | virtio_profile::DRIVER_OK;
             mmio_write_u8(self.common, COMMON_DEVICE_STATUS, status);
+            if mmio_read_u8(self.common, COMMON_DEVICE_STATUS) != status {
+                return self.fail();
+            }
+            self.ready = true;
             Self::notify(self.rx_notify, VIRTIO_RX_QUEUE);
             serial::println("VIRTIO_NET_QUEUES_READY rx=8 tx=8 layout=split");
         }
@@ -618,7 +651,11 @@ impl FrameDevice for VirtioNet {
     }
 
     fn transmit(&mut self, frame: &[u8]) -> bool {
-        if self.rx.is_quarantined() || self.tx.is_quarantined() || frame.len() > MAX_FRAME {
+        if !self.ready
+            || self.rx.is_quarantined()
+            || self.tx.is_quarantined()
+            || frame.len() > MAX_FRAME
+        {
             return false;
         }
         let wire_length = frame.len().max(60);
@@ -699,7 +736,7 @@ impl FrameDevice for VirtioNet {
     }
 
     fn receive(&mut self, packet: &mut PacketBuffer) -> bool {
-        if self.rx.is_quarantined() || self.tx.is_quarantined() {
+        if !self.ready || self.rx.is_quarantined() || self.tx.is_quarantined() {
             return false;
         }
         unsafe {
@@ -804,10 +841,7 @@ fn discover_virtio_net() -> Option<PciLocation> {
                     continue;
                 }
                 let device_id = (id >> 16) as u16;
-                if device_id != PCI_DEVICE_VIRTIO_NET_TRANSITIONAL
-                    && !(PCI_DEVICE_VIRTIO_MODERN_MIN..=PCI_DEVICE_VIRTIO_MODERN_MAX)
-                        .contains(&device_id)
-                {
+                if device_id != virtio_profile::NET_PCI_DEVICE_ID {
                     continue;
                 }
                 if pci_read_u8(location, 0x0b) != 0x02 {
@@ -829,6 +863,7 @@ fn discover_virtio_regions(location: PciLocation) -> Option<VirtioPciRegions> {
     let mut common = None;
     let mut notify = None;
     let mut notify_multiplier = 0;
+    let mut notify_length = 0;
     let mut device = None;
     let mut capability = pci_read_u8(location, 0x34) & 0xfc;
     for _ in 0..48 {
@@ -848,9 +883,14 @@ fn discover_virtio_regions(location: PciLocation) -> Option<VirtioPciRegions> {
                         .and_then(|base| base.checked_add(u64::from(offset)))
                     {
                         match kind {
-                            VIRTIO_PCI_CAP_COMMON_CFG if region_length >= 56 => common = Some(base),
+                            VIRTIO_PCI_CAP_COMMON_CFG
+                                if region_length >= 56 && base.is_multiple_of(8) =>
+                            {
+                                common = Some(base)
+                            }
                             VIRTIO_PCI_CAP_NOTIFY_CFG if length >= 20 => {
                                 notify = Some(base);
+                                notify_length = region_length;
                                 notify_multiplier =
                                     pci_read_u32(location, capability.wrapping_add(16));
                             }
@@ -870,9 +910,10 @@ fn discover_virtio_regions(location: PciLocation) -> Option<VirtioPciRegions> {
         common: common?,
         notify: notify?,
         notify_multiplier,
+        notify_length,
         device: device?,
     };
-    (regions.notify_multiplier != 0).then_some(regions)
+    Some(regions)
 }
 
 fn discover_msix(location: PciLocation) -> Option<MsixCapability> {
@@ -1240,7 +1281,49 @@ mod completion_tests {
         let storage = std::boxed::Box::leak(std::boxed::Box::new(PermanentDma::new(
             VirtioDmaMemory::new(),
         )));
-        VirtioNet::new(storage.try_claim().unwrap())
+        let mut device = VirtioNet::new(storage.try_claim().unwrap());
+        device.ready = true; // Completion fixture starts after successful initialization.
+        device
+    }
+
+    #[test]
+    fn unavailable_or_failed_device_preserves_dma_and_denies_reclaim() {
+        let storage = std::boxed::Box::leak(std::boxed::Box::new(PermanentDma::new(
+            VirtioDmaMemory::new(),
+        )));
+        let mut packet = PacketBuffer::empty();
+        packet.bytes.fill(0xaa);
+        packet.len = 7;
+        packet.owner = PacketOwner::Stack;
+        {
+            let mut device = VirtioNet::new(storage.try_claim().unwrap());
+            // SAFETY: the fixture exclusively owns this permanent allocation; no
+            // hardware uses it. Snapshot initialized fields, without reading padding.
+            unsafe {
+                let memory = device.dma.as_mut_ptr();
+                (*memory).tx_buffer.0.fill(0x55);
+                (*memory).rx_buffers.0[7].fill(0x66);
+                (*memory).rx_queue.available.index = 8;
+                (*memory).tx_queue.available.index = 3;
+                for fail in [false, true] {
+                    if fail {
+                        device.ready = true;
+                        assert!(!device.fail());
+                    }
+                    assert!(!device.transmit(&[0x99; 60]));
+                    assert!(!device.receive(&mut packet));
+                    assert_eq!((*memory).tx_buffer.0, [0x55; VIRTIO_BUFFER_BYTES]);
+                    assert_eq!((*memory).rx_buffers.0[7], [0x66; VIRTIO_BUFFER_BYTES]);
+                    assert_eq!((*memory).rx_queue.available.index, 8);
+                    assert_eq!((*memory).tx_queue.available.index, 3);
+                    assert!(storage.try_claim().is_err());
+                }
+            }
+        }
+        assert_eq!(packet.bytes, [0xaa; MAX_FRAME]);
+        assert_eq!(packet.len, 7);
+        assert!(packet.owner == PacketOwner::Stack);
+        assert!(storage.try_claim().is_err());
     }
 
     #[test]

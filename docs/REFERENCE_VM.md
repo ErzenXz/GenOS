@@ -18,7 +18,7 @@ stable or establish that all roadmap qualification workloads have passed.
 | Data volume | Raw 8 MiB disk; separate `piix3-ide` controller and `ide-hd`, bus 0/unit 0; writeback cache |
 | Console | Serial; acceptance runs have no graphical display or QEMU monitor |
 | Normal debug network | No NIC |
-| Normal release network | Modern VirtIO PCI; fixed MAC `52:54:00:12:34:56`; QEMU user networking |
+| Normal release network | [Modern VirtIO PCI network profile](VIRTIO_PROFILE.md); fixed MAC `52:54:00:12:34:56`; QEMU user networking |
 
 The boot device has explicit priority so firmware does not first search the
 persistent data volume for an EFI application. Boot-image writes, including

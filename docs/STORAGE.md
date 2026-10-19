@@ -4,6 +4,10 @@ GenOS 0.56 has a bounded persistent `/USER/` namespace, PCI controller discovery
 
 `/TMP/SESSION.TXT` remains session RAM and is never serialized. Initrd files at the VFS root also remain outside the persistent volume.
 
+The current ATA PIO path is a **legacy storage profile**. No VirtIO block
+driver is selected or implemented. The [modern VirtIO network profile](VIRTIO_PROFILE.md)
+does not change storage transport, flush semantics or qualify VirtIO block.
+
 ## Block device and partition
 
 The host creates an MBR with signature `55 aa` and one type-`0x7f` partition beginning at LBA 64. Type `0x7e` selects explicit read-only recovery. The kernel reads sector zero through the block cache, scans all four MBR entries, validates the partition type, rejects integer overflow, and requires enough sectors for both filesystem generations before using any partition-relative address.

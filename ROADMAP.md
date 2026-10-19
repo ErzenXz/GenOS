@@ -632,6 +632,14 @@ thresholds supplied by a standard or proof that no defects remain.
 separate profiles, not a demand to implement every device before the first VM console.
 
 - [ ] **H-VM:** define modern VirtIO block/network/console profiles and device interfaces. Pin a reviewed specification revision and negotiated features; legacy ATA/PIC paths remain explicitly labeled until replaced and proven.
+  **Partial, implemented with local host evidence:** the
+  [modern network profile](docs/VIRTIO_PROFILE.md) pins VirtIO 1.2 CS01,
+  PCI ID `0x1041`, MAC/VERSION_1 only and eight-entry split queues. Production
+  startup reset/negotiation has success, refusal, unexpected-selection and poll
+  exhaustion tests; driver tests retain malformed used-index quarantine and
+  failed-device permanent-DMA preservation. Notification writes are bounded by
+  their capability. Live reset/restart/removal, broader PCI/BAR admission and
+  block/console profiles remain open; ATA PIO and PIC remain legacy paths.
 - [ ] **H-DMA:** enforce DMA buffer lifetime, access direction, visibility and reset quiescence. Unknown reset completion cannot authorize reuse. Test malformed descriptors, used indices, coalesced/lost interrupts and repeated reset.
 - [ ] **H-PC:** choose one physical x86_64 machine after a discovery report; implement its ACPI/APIC/MSI-X, storage and input path, with NVMe/xHCI as target interfaces. Record firmware and device revisions, timeout/flush/reset and recovery outcomes.
 - [ ] **H-SMP:** only after F5, implement AP startup/parking, per-CPU tables/stacks/state, run queues, synchronization and acknowledged TLB shootdowns. Test simultaneous mapping/lifecycle changes and delayed acknowledgements before page reuse.
