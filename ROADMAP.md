@@ -709,15 +709,18 @@ choices, not prerequisites for GenOS's own launch/stream model.
   usable session data. `cargo xtask test-session-failures` adds normal-kernel UD2
   exhaustion, absent-controller shell use and a QEMU-injected final ATA flush
   error with unknown-outcome quarantine, denied mutations and usable commands.
-  Clean `ecf837f` passed those three cases; manifests and serial logs are retained
-  under `build/session-failure-evidence/`. Host tests combine interrupted repair/
-  final-flush failures with read-only commands, exact exports and bounded parser
+  Historical clean `ecf837f` passed those three cases; the gate regenerates
+  manifests and serial logs under `build/session-failure-evidence/`. Host tests
+  combine interrupted repair/final-flush failures with read-only commands, exact exports and bounded parser
   cleanup without further I/O; offline restore tests interrupt real child processes.
   Native optional-service failure, damaged guest startup configuration and
   interrupted guest media-recovery integration remain open. Full `cargo xtask test`
   passed separately on clean `ec33eac` (both recovery gates, 613 host Rust tests and
   all 52 CPU protection probes) and `8ce0c67` (expanded failure gate); these are
-  historical branch runs, not merged-source qualification. See the
+  historical branch runs. The complete suite also passed on clean merged
+  `6856d54` (622 host Rust tests, all 52 CPU protection probes and both C4 gates);
+  see the [merged qualification and checkbox audit](docs/VERIFICATION.md#october-19-afagah-merged-acceptance-and-roadmap-audit).
+  These passes leave the missing criteria above open. See the
   [failure checklist](docs/SERIAL_RECOVERY.md#c4-failure-acceptance-checklist) and
   [retained manifests, logs and limits](docs/SERIAL_RECOVERY.md#october-19-retained-close-out-slice).
 - [x] Keep QEMU host controls separate from guest shutdown. Exiting the emulator is not a guest durability guarantee.

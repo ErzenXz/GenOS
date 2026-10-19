@@ -2494,3 +2494,56 @@ passing merged evidence, but complete-request syscall/startup delivery, trusted
 manager registration, slot/handle publication with stdio grants and coordinator
 lifecycle integration still lack the required end-to-end implementation/proofs.
 This documentation commit changes no executable source from the passing commit.
+## October 19 AF/AG/AH merged acceptance and roadmap audit
+
+The complete `cargo xtask test` passed (exit 0) on clean merged source
+`6856d5436d8c71f7ff56c02f59efeb43fe8ad73a`, after AF-close-c3-pipes,
+AG-close-c4-exit and AH-close-c4-failtests. This documentation-only follow-up
+changes no executable source from that tested commit. No tests, deadlines,
+fixtures or acceptance requirements were weakened or skipped.
+
+The run passed 622 host Rust tests, 16 CPU-protection harness regressions,
+all 52 exact-address CPU protection probes across four feature profiles,
+storage/serial and both network variants, SDK execution, physical allocation
+rollback, normal debug/release boots, recovery remount/status/export, all three
+session-failure cases and both session-recovery fixtures (plus their ten harness
+regressions). The three session-failure cases exercise real shell UD2 exhaustion,
+absent-controller shell use and an injected final ATA flush error. Session
+recovery exercises usable replacement after a Ring 3 UD2 and real replacement
+allocation failure into inspection/export.
+
+Retained local evidence:
+
+- Aggregate output: `build/af-ag-ah-qualification/full-test.log`, SHA-256
+  `8e9c058499e30498543142390221cc07514642410efd89c34c259773e86bf827`.
+- Manifest/log/fixture hash index: `build/af-ag-ah-qualification/evidence-index.json`,
+  SHA-256 `f21f6fefe2ef41d6991d8cd98cc90b8cd479e15e85aeebdd233c6828369557cb`.
+  It indexes this invocation's 84 passing manifests, including aggregate and
+  individual CPU-profile manifests; those are not 84 independent test cases.
+- Normal debug, release and recovery: `build/normal-evidence/1792418474310582000/`,
+  `1792418545823844000/` and `1792418608144358000/`, respectively.
+- Session failures: `build/session-failure-evidence/1792418667681363000/ShellFault/`,
+  `1792418671762889000/MissingDisk/` and `1792418678493636000/FailedFlush/`.
+- Both session-recovery fixtures: `build/session-recovery-evidence/1792418685988179000/`.
+
+The first full attempt and a narrow `test-serial` rerun failed the unchanged
+30,000 ms serial-input deadline before readiness/challenge. Their manifests and
+serial logs remain at `build/validation-evidence/1792417679061797000/serial-input/`
+and `1792417724830525000/serial-input/`; narrow aggregate output is
+`build/af-ag-ah-qualification/serial-rerun.log`. Both logs end during progressing
+launch/reclaim/kill/reap work in the unchanged process-generation stress probe,
+with empty QEMU stderr and no panic. Review found no batch change to that probe,
+serial policy or boot ordering. Earlier pre-batch qualification above records
+the same timing failure. The second full attempt passed unchanged, including
+serial-input at `build/validation-evidence/1792417875958404000/serial-input/`.
+Together these observations support host-load timing variability; they do not
+justify a semantic source fix or a relaxed deadline.
+
+The skeptical checkbox audit compared `ROADMAP.md` against
+`b7ad25f2df1e07b37afbc8cdeea95dfb8b472db3`: **zero checkboxes changed to `[x]`**.
+The changed C3/C4 items remain unchecked with explicit Partial notes; the existing
+checked QEMU-host-controls item is unchanged context. No checkbox reversions
+were required. Historical branch aggregate artifacts named in the C3/C4 documents
+are absent from this worktree; this qualification uses fresh merged-source
+evidence instead. The roadmap now distinguishes historical branch results from
+the merged run and continues to list the missing guest integration criteria.
