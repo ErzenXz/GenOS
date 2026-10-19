@@ -108,11 +108,12 @@ compile-fail checks cover static storage, non-cloneable/non-shared tokens and th
 Send payload bound. Device DMA and reset remain outside this scope; see
 [the allocation boundary](PERMANENT_DMA.md).
 
-The October 19 F3 continuation adds `page_table::tests` (five cases) to the
-configured interpreter scope. A separate local pinned-Miri run passed all five:
+The October 19 F3 continuation adds `page_table::tests` (six cases) to the
+configured interpreter scope. The initial local pinned-Miri run passed five cases:
 volatile raw entry reads/writes, all 512 slots, sequential external flag updates,
 invalid-index rejection and clone success/failure cleanup with parent-edge
-retirement. These additions are beyond the historical 136-test total above.
+retirement. The sixth case adds private inactive entry copies without retaining
+table borrows. These additions are beyond the historical 136-test total above.
 The exact command and its result are retained in `build/f3-close-evidence/`;
 actual page-table/TLB CPU effects remain outside interpreted execution.
 

@@ -208,15 +208,15 @@ Ring 0 accesses. None of these interfaces makes IRQ masking an SMP lock.
 | Consumer / release path | Reference and retirement boundary |
 | --- | --- |
 | `memory::{alloc_frame,free_frame}` | Zeroing ends before grant publication. Release checks exact live identity and every mapping/use pin before constructing its scoped scrub borrow; the borrow ends before bitmap reuse. |
-| `paging::{create_user_address_space,map_user_page_inner,protect_kernel_page}` | Entry access uses copied volatile values, not `&'static` table arrays. Rollback retains parent identity/slot values, revokes edges, retires any published supervisor split translations, then releases children. |
+| `paging::{create_user_address_space,map_user_page_inner,protect_kernel_page}` | Potentially active/shared entry access uses copied volatile values, not `&'static` table arrays. Rollback retains parent identity/slot values, revokes edges, retires any published supervisor split translations, then releases children. |
 | `page_table::{clone_supervisor,release_clone}` / `paging::PhysicalTables` | Volatile raw entry operations tolerate MMU A/D writes without Rust table references. Clone rollback now unlinks each parent edge before releasing its child; only new table allocations are reclaimed. |
 | `paging::{user_page,copy_from_user,copy_to_user}` | Whole-range grant/pin validation and byte access share one IRQ-masked BSP scope. Only copied bytes/addresses escape; no user-reference borrow survives return. |
-| `paging::{unmap_heap_page,destroy_user_address_space,release_user_table}` | Inactive-root admission and complete owner-tree validation precede mutation. Raw entry values are copied before unlink/free. Supervisor aliases regain write authority only after user retirement; pin retirement precedes scrub. |
+| `paging::{unmap_heap_page,destroy_user_address_space,release_user_table}` | Inactive-root admission and complete owner-tree validation precede mutation. Private inactive tree scans use copied raw loads only after root/translation retirement excludes hardware writers; shared supervisor access stays volatile. Raw entry values are copied before unlink/free. Supervisor aliases regain write authority only after user retirement; pin retirement precedes scrub. |
 | `userspace::{load_elf,build_process_from_plan,reclaim_process}` | ELF copy completes before mapping publication. Failed ELF/stack mapping releases only its unpublished leaf; partial construction destroys the inactive tree. Reclaim switches to the kernel root before destruction. Stored `data_frame` addresses are compared for isolation, not dereferenced. |
 | `memory` / `paging` validation probes | Deliberate free-page reads occur only while IF is clear, before another allocation; stale tokens deliberately reach denial paths. Simulated pins publish no device DMA. These test-only raw reads do not license production free-page access. |
 
-The volatile-entry tests cover all 512 entries, neighbor preservation, sequential
-external A/D changes and index rejection before pointer access. They do not prove
+The entry tests cover all 512 entries, neighbor preservation, sequential
+external A/D changes, independent inactive copies and index rejection before pointer access. They do not prove
 CPU TLB or DMA behavior. The exact VM ownership/translation/rollback markers
 remain required by `cargo xtask test-memory`; no new marker replaces them.
 

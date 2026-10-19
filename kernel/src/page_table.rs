@@ -19,6 +19,20 @@ pub unsafe fn read_entry(table: *const u64, slot: usize) -> u64 {
     unsafe { core::ptr::read_volatile(table.add(slot)) }
 }
 
+/// Copy an entry from a private inactive table, without borrowing its storage.
+///
+/// # Safety
+/// As for read_entry, but the table must also be unreachable by hardware walks:
+/// its owning root is inactive and prior translations have been retired. No
+/// CPU/device/software writer may access these entries during the operation.
+#[inline(always)]
+pub unsafe fn read_inactive_entry(table: *const u64, slot: usize) -> u64 {
+    assert!(slot < 512);
+    // SAFETY: the caller excludes all writers and keeps this aligned table live.
+    // The checked slot is in bounds; a copied raw load creates no Rust borrow.
+    unsafe { *table.add(slot) }
+}
+
 /// Write one entry without creating an escaping mutable table reference.
 ///
 /// # Safety
@@ -192,6 +206,24 @@ mod tests {
     }
 
     #[test]
+    fn inactive_entries_copy_values_without_retaining_table_borrows() {
+        let mut entries = [0u64; 512];
+        let pointer = entries.as_mut_ptr();
+        // SAFETY: independent fixture RAM has no hardware walkers or other
+        // writers. Every copied result is a value, not a retained table borrow.
+        unsafe {
+            for slot in 0..512 {
+                pointer.add(slot).write((slot as u64 + 1) << 12 | PRESENT);
+                let entry = read_inactive_entry(pointer, slot);
+                pointer.add(slot).write(0);
+                assert_eq!(entry, (slot as u64 + 1) << 12 | PRESENT);
+                assert_eq!(read_inactive_entry(pointer, slot), 0);
+            }
+        }
+        assert_eq!(entries, [0; 512]);
+    }
+
+    #[test]
     fn invalid_entry_indices_fail_before_pointer_access() {
         for slot in [512, usize::MAX] {
             // SAFETY: deliberately invalid pointers must never be accessed: the
@@ -202,6 +234,10 @@ mod tests {
             );
             assert!(std::panic::catch_unwind(|| unsafe {
                 write_entry(core::ptr::null_mut(), slot, u64::MAX)
+            })
+            .is_err());
+            assert!(std::panic::catch_unwind(|| unsafe {
+                read_inactive_entry(core::ptr::null(), slot)
             })
             .is_err());
         }

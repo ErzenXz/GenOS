@@ -33,8 +33,10 @@ Other roots cannot retain translations under the disabled PCID/global policy.
 There is no runtime shared-kernel topology mutation, user aliasing, huge user page,
 user in-place reprotection or kernel alias API after bootstrap sealing.
 
-Table access copies one entry through volatile raw reads/writes; it creates no
-static Rust table references spanning hardware accessed/dirty updates. Clone
+Potentially active/shared table access copies one entry through volatile raw
+reads/writes; it creates no static Rust table references spanning hardware
+accessed/dirty updates. Private inactive-tree validation/teardown uses copied raw
+loads only after root/translation retirement excludes hardware writers. Clone
 rollback unlinks a parent edge before releasing its child even for unpublished
 trees. The [F3 checklist and bounded caller audit](FRAME_GRANTS.md#f31f32-acceptance-checklist-and-retained-evidence)
 record this reference boundary separately from actual CPU invalidation evidence.

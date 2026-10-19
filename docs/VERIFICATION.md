@@ -2356,6 +2356,25 @@ all bounds checks/access ordering; five native page-table tests and strict
 memory-validation-target Clippy still pass. The full gate must be rerun on that
 committed adjustment, without increasing any deadline.
 
+Clean adjustment `1637bd9` also failed: normal serial boot reached `GENOS_READY`
+at 47,721 ms but expired at its unchanged 60-second deadline without the challenge
+response (`build/validation-evidence/1792419603683285000/serial/`). Its full result
+is retained as `attempt2-full-test.{log,json}`. The untouched clean starting
+commit passed a focused serial comparison, whereas the adjusted branch again
+missed that gate (`baseline-serial.{log,json}`, `serial-inline-retry.log`). Host
+load varied; those results do not justify declaring the failure unrelated.
+
+Private inactive-tree validation/teardown now uses copied raw entry values after
+the existing live/inactive-root admission and CR3 retirement; hardware cannot
+write these owner-private entries. Potentially active/shared tables retain
+volatile accesses. This preserves the no-table-reference boundary without the
+volatile-call overhead on every empty private slot. Six native page-table tests,
+strict memory-validation-target Clippy and the focused serial gate passed
+(`serial-inactive-entry.log`, validation run `1792419875277448000`). The peer
+review checked both call sites and recursive paths against BSP, owner, root,
+translation and DMA lifetime requirements. The full unchanged gate remains
+required on the next clean implementation commit.
+
 
 ## October 19 phase-local XSTATE qualification (F1.2 partial)
 

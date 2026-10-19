@@ -970,7 +970,9 @@ unsafe fn validate_user_table(
     }
     let mut frames = 1;
     for slot in 0..ENTRY_COUNT {
-        let entry = read_entry(physical, slot);
+        // The caller admitted an inactive private root after CR3 retirement;
+        // hardware cannot update A/D bits in this exclusively owned user tree.
+        let entry = kernel::page_table::read_inactive_entry(physical as *const u64, slot);
         if entry & PRESENT == 0 {
             continue;
         }
@@ -994,7 +996,9 @@ unsafe fn validate_user_table(
 unsafe fn release_user_table(owner: Owner, physical: u64, level: u8, base: u64) -> u64 {
     let mut released = 0;
     for slot in 0..ENTRY_COUNT {
-        let entry = read_entry(physical, slot);
+        // As for validation: the private tree remains inactive and exclusively
+        // owned until all edges/pins have been retired and its frames released.
+        let entry = kernel::page_table::read_inactive_entry(physical as *const u64, slot);
         if entry & PRESENT == 0 {
             continue;
         }
