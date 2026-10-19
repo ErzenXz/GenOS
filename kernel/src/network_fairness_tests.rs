@@ -1,0 +1,483 @@
+use super::*;
+use kernel::socket::{SocketError, SocketProtocol, SocketSet, SOCKET_BUFFER_CAPACITY};
+use std::vec::Vec;
+
+// Fixed scripts, not random fuzz coverage. Keep the seeds and packet/tick inputs.
+const SYN_FLOOD_SEED: u64 = 0x5413_0001;
+const SLOW_READER_SEED: u64 = 0x5413_0002;
+const OWNER_B: SocketOwner = SocketOwner {
+    slot: 1,
+    incarnation: 7,
+};
+
+struct Script {
+    stack: NetworkStack,
+    seed: u64,
+    frames: Vec<(u64, Vec<u8>)>,
+    transmitted: usize,
+    tick: u64,
+}
+
+impl Script {
+    fn new(seed: u64) -> Self {
+        std::eprintln!("TCP fairness script seed={seed:#x}");
+        Self {
+            stack: stack(),
+            seed,
+            frames: Vec::new(),
+            transmitted: 0,
+            tick: 0,
+        }
+    }
+
+    fn record(&mut self, tick: u64) {
+        self.tick = tick;
+        for frame in &self.stack.device.outgoing[self.transmitted..] {
+            self.frames.push((tick, frame.clone()));
+        }
+        self.transmitted = self.stack.device.outgoing.len();
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn packet(
+        &mut self,
+        peer: TcpServerPeer,
+        seq: u32,
+        ack: u32,
+        flags: u8,
+        window: u16,
+        payload: &[u8],
+        tick: u64,
+    ) {
+        self.record(tick);
+        let frame = wire_frame(&self.stack, peer, seq, ack, flags, window, payload);
+        self.frame(frame, tick);
+    }
+
+    fn frame(&mut self, frame: Vec<u8>, tick: u64) {
+        self.record(tick);
+        self.frames.push((tick, frame.clone()));
+        self.stack.device.incoming.push_back(frame);
+        self.stack.pump_passive_rx(tick);
+        self.record(tick);
+    }
+
+    fn poll(&mut self, tick: u64) -> PassiveTcpStreamProgress {
+        let result = self.stack.poll_tcp_passive_stream(tick);
+        self.record(tick);
+        result
+    }
+}
+
+impl Drop for Script {
+    fn drop(&mut self) {
+        self.record(self.tick);
+        let Some(directory) = std::env::var_os("GENOS_TCP_CAPTURE_DIR") else {
+            return;
+        };
+        // PCAP Ethernet, synthetic one-second timestamps per scheduler tick.
+        // Write on failure too, so the exact delivered/transmitted frames survive.
+        let mut bytes = Vec::from([
+            0xd4, 0xc3, 0xb2, 0xa1, 2, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 0, 0, 1, 0, 0,
+            0,
+        ]);
+        for (tick, frame) in &self.frames {
+            bytes.extend_from_slice(&(*tick as u32).to_le_bytes());
+            bytes.extend_from_slice(&0u32.to_le_bytes());
+            bytes.extend_from_slice(&(frame.len() as u32).to_le_bytes());
+            bytes.extend_from_slice(&(frame.len() as u32).to_le_bytes());
+            bytes.extend_from_slice(frame);
+        }
+        let path = std::path::PathBuf::from(directory);
+        std::fs::create_dir_all(&path).unwrap();
+        std::fs::write(
+            path.join(std::format!("tcp-fairness-{:08x}.pcap", self.seed)),
+            bytes,
+        )
+        .unwrap();
+    }
+}
+
+fn syn(peer: TcpServerPeer) -> PassiveTcpSyn {
+    PassiveTcpSyn {
+        target: peer.target,
+        remote_port: peer.remote_port,
+        local_port: peer.local_port,
+        remote_sequence: peer.remote_sequence.wrapping_sub(1),
+        source_mac: peer.source_mac,
+    }
+}
+
+#[test]
+fn owner_limits_combine_handshakes_streams_and_distinguish_incarnations() {
+    let mut stack = stack();
+    let first = peer(41000);
+    let mut second = peer(41001);
+    second.local_port += 1; // Multiple listeners still share one owner's ceiling.
+    assert!(stack.start_tcp_passive(syn(first), OWNER, 0));
+    assert!(stack.start_tcp_passive_stream(second, EarlyStreamData::empty(), OWNER, 0));
+    let sent = stack.device.outgoing.len();
+    assert!(!stack.start_tcp_passive(syn(peer(41002)), OWNER, 0));
+    assert!(!stack.start_tcp_passive_stream(peer(41002), EarlyStreamData::empty(), OWNER, 0));
+    assert_eq!(
+        stack.device.outgoing.len(),
+        sent,
+        "denial must precede device work"
+    );
+    assert_eq!(stack.passive_owner_count(OWNER), 2);
+
+    let replacement = SocketOwner {
+        incarnation: OWNER.incarnation + 1,
+        ..OWNER
+    };
+    assert!(stack.start_tcp_passive_stream(peer(42000), EarlyStreamData::empty(), replacement, 0));
+    assert!(stack.start_tcp_passive_stream(peer(42001), EarlyStreamData::empty(), replacement, 0));
+    // Four streams globally, independent of the separate handshake array.
+    assert!(stack.start_tcp_passive_stream(peer(43000), EarlyStreamData::empty(), OWNER_B, 0));
+    assert!(!stack.start_tcp_passive_stream(peer(43001), EarlyStreamData::empty(), OWNER_B, 0));
+    stack.cancel_tcp_passive(PassiveTcpFailure {
+        target: first.target,
+        remote_port: first.remote_port,
+        local_port: first.local_port,
+    });
+    stack.cancel_tcp_passive_stream(second);
+    assert_eq!(stack.passive_owner_count(OWNER), 0);
+    assert_eq!(stack.passive_owner_count(replacement), 2);
+    stack.device.fail_transmit = true;
+    assert!(!stack.start_tcp_passive(syn(first), OWNER, 1));
+    assert_eq!(
+        stack.passive_owner_count(OWNER),
+        0,
+        "failed construction rolls back"
+    );
+    stack.device.fail_transmit = false;
+    assert!(stack.start_tcp_passive(syn(first), OWNER, 1));
+    assert!(stack.start_tcp_passive_stream(second, EarlyStreamData::empty(), OWNER, 1));
+}
+
+#[test]
+fn duplicate_syn_flood_cannot_extend_retries_or_block_another_owner() {
+    let mut script = Script::new(SYN_FLOOD_SEED);
+    let attackers = [peer(41000), peer(41001)];
+    for attacker in attackers {
+        assert!(script.stack.start_tcp_passive(syn(attacker), OWNER, 0));
+    }
+    let mut healthy = peer(42000);
+    healthy.local_port += 1;
+    assert!(script.stack.start_tcp_passive(syn(healthy), OWNER_B, 0));
+    script.record(0);
+    let handshake = script.stack.passive_tcp[2].unwrap();
+    healthy.local_sequence = handshake.local_sequence.wrapping_add(1);
+    script.packet(
+        healthy,
+        healthy.remote_sequence,
+        healthy.local_sequence,
+        0x10,
+        256,
+        &[],
+        1,
+    );
+    let PassiveTcpProgress::Established(established, early) = script.stack.poll_tcp_passive(1)
+    else {
+        panic!("seed={SYN_FLOOD_SEED:#x}: second owner handshake starved");
+    };
+    assert_eq!(established, healthy);
+    assert!(script
+        .stack
+        .start_tcp_passive_stream(healthy, early, OWNER_B, 1));
+    assert!(script
+        .stack
+        .start_tcp_passive_stream_send(healthy, b"healthy", 1));
+    script.record(1);
+    let mut corrupt = wire_frame(
+        &script.stack,
+        healthy,
+        healthy.remote_sequence,
+        healthy.local_sequence + 7,
+        0x10,
+        256,
+        &[],
+    );
+    *corrupt.last_mut().unwrap() ^= 0x80;
+    script.frame(corrupt, 2);
+    assert!(!script.stack.passive_streams[0].unwrap().send_completed);
+    script.packet(
+        healthy,
+        healthy.remote_sequence,
+        healthy.local_sequence + 7,
+        0x10,
+        256,
+        &[],
+        2,
+    );
+    assert!(matches!(script.poll(2), PassiveTcpStreamProgress::SendComplete(p) if p == healthy));
+    assert!(script.stack.consume_tcp_passive_stream_send(healthy));
+    let deadline = script.stack.passive_streams[0].unwrap().deadline;
+    script.packet(
+        healthy,
+        healthy.remote_sequence,
+        healthy.local_sequence + 7,
+        0x10,
+        256,
+        &[],
+        2,
+    );
+    assert_eq!(script.stack.passive_streams[0].unwrap().deadline, deadline);
+
+    let mut failures = 0;
+    for tick in 2..=PASSIVE_TCP_RETRY_TICKS * RETRIES as u64 {
+        for attacker in attackers {
+            for _ in 0..8 {
+                script.packet(
+                    attacker,
+                    attacker.remote_sequence - 1,
+                    0,
+                    0x02,
+                    256,
+                    &[],
+                    tick,
+                );
+            }
+        }
+        // Same-tick duplicate SYNs cannot trigger any extra SYN-ACKs.
+        for operation in script.stack.passive_tcp.iter().flatten() {
+            assert!(
+                operation.deadline <= PASSIVE_TCP_RETRY_TICKS * operation.attempts as u64,
+                "seed={SYN_FLOOD_SEED:#x}: duplicate SYN extended lifetime"
+            );
+        }
+        for _ in 0..PASSIVE_TCP_HANDSHAKE_SLOTS {
+            if matches!(
+                script.stack.poll_tcp_passive(tick),
+                PassiveTcpProgress::Failed(_)
+            ) {
+                failures += 1;
+            }
+        }
+        script.record(tick);
+    }
+    assert_eq!(failures, 2);
+    assert_eq!(script.stack.passive_owner_count(OWNER), 0);
+    for attacker in attackers {
+        let transmissions = script
+            .stack
+            .device
+            .outgoing
+            .iter()
+            .filter(|frame| {
+                let ip = parse_ipv4_frame(frame).unwrap();
+                let tcp = parse_tcp(ip.payload).unwrap();
+                tcp.destination_port == attacker.remote_port && tcp.flags == 0x12
+            })
+            .count();
+        assert_eq!(transmissions, RETRIES, "seed={SYN_FLOOD_SEED:#x}");
+        assert!(script.stack.start_tcp_passive(syn(attacker), OWNER, 76));
+    }
+    script.record(76);
+    assert_eq!(script.stack.passive_owner_count(OWNER_B), 1);
+    script.stack.cancel_tcp_passive_stream(healthy);
+    assert_eq!(script.stack.passive_owner_count(OWNER_B), 0);
+}
+
+#[test]
+fn slow_readers_cannot_starve_other_owner_retry_exhaustion_or_cleanup() {
+    let mut script = Script::new(SLOW_READER_SEED);
+    let mut peers = [peer(41000), peer(41001), peer(42000), peer(42001)];
+    for peer in &mut peers[2..] {
+        peer.local_port += 1;
+    }
+    let mut apps = [SocketSet::new(), SocketSet::new()];
+    let mut handles = [0; 4];
+    for (index, peer) in peers.into_iter().enumerate() {
+        let owner = if index < 2 { OWNER } else { OWNER_B };
+        let app = &mut apps[index / 2];
+        let listener = if index % 2 == 0 {
+            let handle = app.open(owner, SocketProtocol::TcpStream).unwrap();
+            app.bind(owner, handle, peer.local_port).unwrap();
+            app.listen(owner, handle, 2).unwrap();
+            handle
+        } else {
+            app.listener_handle(peer.local_port).unwrap()
+        };
+        app.queue_incoming(owner, listener, peer).unwrap();
+        handles[index] = app.accept(owner, listener).unwrap();
+        assert!(script
+            .stack
+            .start_tcp_passive_stream(peer, EarlyStreamData::empty(), owner, 0));
+        app.push_receive(owner, handles[index], &[9; 128]).unwrap();
+    }
+    script.record(0);
+    // Fill both transport receive cells without letting any application drain.
+    for phase in 0..2 {
+        for peer in peers {
+            script.packet(
+                peer,
+                1000 + phase * 128,
+                5000,
+                0x18,
+                256,
+                &[phase as u8 + 1; 128],
+                phase as u64 + 1,
+            );
+        }
+    }
+    for (index, peer) in peers.into_iter().enumerate() {
+        let owner = if index < 2 { OWNER } else { OWNER_B };
+        let app = &mut apps[index / 2];
+        let slot = script.stack.stream_slot(peer).unwrap();
+        let operation = script.stack.passive_streams[slot].unwrap();
+        assert_eq!(operation.receive_len, 128);
+        assert_eq!(operation.deferred.unwrap().len, 128);
+        assert_eq!(receive_window(&operation), 0);
+        assert_eq!(
+            app.push_receive(owner, handles[index], b"overflow"),
+            Err(SocketError::WouldBlock)
+        );
+    }
+    assert!(!script.stack.start_tcp_passive_stream(
+        peer(43000),
+        EarlyStreamData::empty(),
+        OWNER,
+        2
+    ));
+    assert_eq!(script.stack.passive_owner_count(OWNER), 2);
+    assert_eq!(script.stack.passive_owner_count(OWNER_B), 2);
+    apps[1].send(OWNER_B, handles[2], b"lost").unwrap();
+    let mut outgoing = [0; SOCKET_BUFFER_CAPACITY];
+    let len = apps[1]
+        .begin_server_send(OWNER_B, handles[2], 1, &mut outgoing)
+        .unwrap();
+    assert!(script
+        .stack
+        .start_tcp_passive_stream_send(peers[2], &outgoing[..len], 2));
+    apps[1].send(OWNER_B, handles[2], &[3; 124]).unwrap();
+    assert_eq!(
+        apps[1].status(OWNER_B, handles[2]).unwrap().queued_send,
+        128
+    );
+    assert_eq!(
+        apps[1].send(OWNER_B, handles[2], b"overflow"),
+        Err(SocketError::WouldBlock)
+    );
+    // Four permanently unread receive events must all rotate into service.
+    let mut seen = [false; 4];
+    for _ in 0..PASSIVE_TCP_STREAM_SLOTS {
+        let PassiveTcpStreamProgress::Received { peer, len, .. } = script.poll(3) else {
+            panic!("missing receive")
+        };
+        assert_eq!(len, 128);
+        seen[peers.iter().position(|p| *p == peer).unwrap()] = true;
+    }
+    assert!(seen.into_iter().all(|value| value));
+    let mut retries = 0;
+    loop {
+        let index = script.stack.stream_slot(peers[2]).unwrap();
+        let operation = script.stack.passive_streams[index].unwrap();
+        let deadline = operation.deadline;
+        let before = script.stack.device.outgoing.len();
+        let mut failed = false;
+        // Every timer must be visited despite all the unread events.
+        for _ in 0..PASSIVE_TCP_STREAM_SLOTS {
+            if matches!(script.poll(deadline), PassiveTcpStreamProgress::Failed(p) if p == peers[2])
+            {
+                failed = true;
+                break;
+            }
+        }
+        retries += script.stack.device.outgoing[before..]
+            .iter()
+            .filter(|frame| {
+                let ip = parse_ipv4_frame(frame).unwrap();
+                let tcp = parse_tcp(ip.payload).unwrap();
+                tcp.destination_port == peers[2].remote_port && tcp.payload == b"lost"
+            })
+            .count();
+        if failed {
+            break;
+        }
+        assert!(
+            retries < RETRIES,
+            "seed={SLOW_READER_SEED:#x}: retry exhaustion postponed"
+        );
+    }
+    assert_eq!(retries, RETRIES - 1);
+    apps[1].fail(OWNER_B, handles[2]).unwrap();
+    assert_eq!(script.stack.passive_owner_count(OWNER_B), 1);
+    // Peer death/reset releases the sibling without touching the other owner.
+    script.packet(peers[3], 1256, 0, 0x04, 0, &[], 180);
+    let mut reset = false;
+    for _ in 0..PASSIVE_TCP_STREAM_SLOTS {
+        reset |= matches!(script.poll(180), PassiveTcpStreamProgress::Reset(p) if p == peers[3]);
+    }
+    assert!(reset);
+    assert_eq!(script.stack.passive_owner_count(OWNER), 2);
+    assert_eq!(script.stack.passive_owner_count(OWNER_B), 0);
+    // Stalled app data and duplicates cannot refresh the idle deadline forever.
+    for peer in &peers[..2] {
+        script.packet(*peer, 1128, 5000, 0x18, 256, &[2; 128], 201);
+    }
+    for _ in 0..PASSIVE_TCP_STREAM_SLOTS {
+        let _ = script.poll(202);
+    }
+    assert!(script.stack.passive_streams.iter().all(Option::is_none));
+    for (index, owner) in [OWNER, OWNER_B].into_iter().enumerate() {
+        assert_eq!(apps[index].close_owner(owner), 3);
+        assert_eq!(apps[index].len_owner(owner), 0);
+    }
+    for (index, peer) in peers.into_iter().enumerate() {
+        let owner = if index < 2 { OWNER } else { OWNER_B };
+        assert!(script
+            .stack
+            .start_tcp_passive_stream(peer, EarlyStreamData::empty(), owner, 203));
+    }
+    script.record(203);
+    assert_eq!(SOCKET_BUFFER_CAPACITY, 128);
+}
+
+#[test]
+fn handshake_exhaustion_and_establishment_transfer_preserve_owner_budget() {
+    let mut stack = stack();
+    for index in 0..PASSIVE_TCP_HANDSHAKE_SLOTS {
+        assert!(stack.start_tcp_passive(syn(peer(44000 + index as u16)), owner_for_slot(index), 0));
+    }
+    let fresh = SocketOwner {
+        slot: 9,
+        incarnation: 1,
+    };
+    let before = stack.device.outgoing.len();
+    assert!(!stack.start_tcp_passive(syn(peer(45000)), fresh, 0));
+    assert_eq!(stack.device.outgoing.len(), before);
+    assert_eq!(stack.passive_owner_count(fresh), 0);
+    for tick in [25, 50, 75] {
+        for _ in 0..PASSIVE_TCP_HANDSHAKE_SLOTS {
+            let _ = stack.poll_tcp_passive(tick);
+        }
+    }
+    assert!(stack.passive_tcp.iter().all(Option::is_none));
+    let existing = peer(45000);
+    let mut next = peer(45001);
+    assert!(stack.start_tcp_passive_stream(existing, EarlyStreamData::empty(), OWNER, 76));
+    assert!(stack.start_tcp_passive(syn(next), OWNER, 76));
+    assert!(!stack.start_tcp_passive(syn(peer(45002)), OWNER, 76));
+    next.local_sequence = stack.passive_tcp[0].unwrap().local_sequence.wrapping_add(1);
+    packet(
+        &mut stack,
+        next,
+        next.remote_sequence,
+        next.local_sequence,
+        0x10,
+        256,
+        &[],
+        77,
+    );
+    let PassiveTcpProgress::Established(established, early) = stack.poll_tcp_passive(77) else {
+        panic!("handshake did not establish");
+    };
+    assert_eq!(stack.passive_owner_count(OWNER), 1);
+    assert!(stack.start_tcp_passive_stream(established, early, OWNER, 77));
+    assert_eq!(stack.passive_owner_count(OWNER), 2);
+    assert!(!stack.start_tcp_passive_stream(peer(45002), EarlyStreamData::empty(), OWNER, 77));
+    stack.cancel_tcp_passive_stream(existing);
+    stack.cancel_tcp_passive_stream(established);
+    assert_eq!(stack.passive_owner_count(OWNER), 0);
+}
