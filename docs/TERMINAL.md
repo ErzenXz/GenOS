@@ -216,10 +216,10 @@ passes exactly one path argument; Tab still completes only built-ins.
 - [x] **Escaping:** escaped bytes preserve argument boundaries, trailing escapes
   reject. Evidence: those parser tests, exact/exceeded line and word-budget
   regressions, and visible escaped-space/trailing-backslash transcript steps.
-- [ ] **General named launch:** direct arbitrary installed names and explicit
+- [x] **General named launch:** direct arbitrary installed names and explicit
   `run NAME PATH`. Production dispatch and the retained fixture now include
   `C2-NAMED.APP`, a WC ELF installed under a name absent from shell verbs.
-  Evidence pending a clean-commit full run: parser name/arity/bounds tests and
+  Evidence: parser raw-name/arity tests, kernel name/bounds tests and clean
   normal debug/release steps for mixed-case quoted name, relative argument,
   invalid ELF/ABI/missing name, job exhaustion, five failed spawns (more than
   the executable-handle capacity), subsequent success and exact frame recovery.
@@ -250,6 +250,67 @@ caller-selected budgets. This checklist does not close that gate or all of C2.
 The direct-name syntax changes no ABI or storage format. Rebuilding the previous
 shell restores explicit `run NAME PATH` behavior; stored images need no migration.
 
+### October 19 close-out evidence
+
+Clean committed implementation `cf141aaa85a6e63bbef568c1f8605f594188dcbd`
+passed `cargo xtask test-release` (both normal debug and release images),
+`cargo xtask test-memory` and `cargo xtask test-serial` on the matching
+`genos-q35-tcg-v4` environment (Rust 1.97.0, QEMU 11.1.2 and the pinned firmware).
+All host suites passed in the aggregate attempts: 470 kernel library tests,
+37 shell tests, 67 xtask tests and the ABI suites. Formatting, strict Clippy for
+the changed targets, documentation links and dependency-direction checks pass.
+Temporary directories were kept under this worktree with
+`TMPDIR="$PWD/build/c2-tmp"`; no remote check is claimed.
+
+Retained local proof:
+
+| Gate | Artifact |
+| --- | --- |
+| Clean normal debug | `build/normal-evidence/1792411539328171000/normal-debug/{manifest.txt,serial.log}` |
+| Clean normal release | `build/normal-evidence/1792411607422741000/release/{manifest.txt,serial.log}` |
+| Ten physical allocation cutoffs for each utility; ownership/exhaustion/cleanup | `build/validation-evidence/1792411833599647000/serial-memory/` |
+| Narrow serial round trip (24,881 ms) | `build/validation-evidence/1792411345554328000/serial-input/` |
+| Starting-source `22fcdc1` serial control (28,643 ms) | `build/validation-evidence/1792411892161042000/serial-input/` |
+| Aggregate test output, including successful host/storage/main-network gates | `build/c2-close-full-test.log` |
+| Artifact index with source/profile identities and hashes | `build/c2-close-evidence-index.json` |
+
+The complete `cargo xtask test` **did not pass** in this environment. Three clean
+attempts exceeded the unchanged 30,000 ms serial-input deadline; one completed
+its nonce exchange but lacked time for the required settling interval. The final
+attempt passed that gate in 27,820 ms, then exceeded the unchanged 30,000 ms
+`network-without-http` deadline before the input challenge. Its serial tail
+shows the existing boot-time init lifecycle probe; the generic command dispatcher
+had not processed an interactive command. These results are consistent with the
+[starting revision's recorded timing failures](VERIFICATION.md#october-19-post-batch-serial-timeout-investigation),
+the unchanged-code narrow pass and the starting-source control near the same
+deadline. This evidence points to host timing variability as the environmental
+limitation; no test,
+marker, settling interval or deadline was weakened. Later aggregate SDK/CPU/
+recovery phases were not reached, and no aggregate green result is claimed.
+The assigned behavior checklist closes using its passing narrow evidence under
+the task's environmental-failure exception.
+
+Failure evidence remains at `build/validation-evidence/1792411296326479000/serial-input/`,
+`1792411492952605000/serial-input/`, `1792411765266847000/serial-input/` and
+`1792412237022603000/network-without-http/`, with earlier outputs in
+`build/c2-close-full-timeout*.log`. The initial `b053d80` full attempt failed the
+validation shell's eight-page link budget (output:
+`build/c2-close-full-initial-failed.log`); `cf141aa` shares dispatch and delegates
+name validation to the existing kernel boundary. The actual validation link now
+uses 32,742/32,768 executable bytes (26 spare), with the original limit retained.
+
+The optional lexical unsafe inventory check already fails on starting source
+`22fcdc1` because its shared baseline predates other merged changes. Comparing
+generated inventories of that source and this implementation shows identical
+unsafe sites/counts; no baseline was replaced. The control and comparison are
+retained as `build/c2-baseline-unsafe-check.log` and
+`build/c2-{baseline,current}-unsafe.json`.
+
+The full-test output SHA-256 is
+`bd38953765913c4bf3a8cb3f97b60a78cf8de417a3fd764878d6478373f9a8fe`;
+the evidence-index SHA-256 is
+`1d9d0faa63a45606d36d2495bc264c528ee32505f42fa415eb8733fba5a40d20`.
+
 ## Directory command local evidence (historical C2 partial)
 
 `cargo xtask test` passed on clean source `d33488c` with the pinned QEMU 11.1.2
@@ -270,5 +331,6 @@ adoption, forged navigation completions, child scope inheritance and teardown.
 The normal transcripts exercise real `cd`/`pwd`, relative read/write/append/stat/
 list/create/remove, escape rejection without mutation, temporary-handle cleanup,
 a removed cwd, recovery through absolute `cd`, and fresh cwd after session restart.
-The retained quoting and child-status tests also pass. General named executable
-launch remains open; this evidence does not close the combined C2 criterion.
+The retained quoting and child-status tests also pass. On that historical source,
+general named executable launch remained open; the current close-out evidence
+and scoped checklist are above.
