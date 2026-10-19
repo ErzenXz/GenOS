@@ -159,7 +159,10 @@ The general application/console platform is still missing: mutable-storage ELF l
 arguments/environment and tailored directory/stdio authority, userspace heap/mapping
 growth, composable streams, service discovery/supervision, stable SDK compatibility,
 broader terminal encoding/escape coverage, redirection, pipelines,
-foreground cancellation, background job rules, scripting and guest shutdown/recovery.
+foreground cancellation, background job rules and guest shutdown/recovery.
+The [bounded scripting language](SCRIPTING.md) now executes `source`, optional
+startup/cwd configuration and path/line error recovery. Scripts exclude native
+launch, recursive sourcing, session exit and pipeline/redirection syntax.
 
 There are four managed asynchronous process slots including the shell. Each process
 has 20 unified handle slots, with four file and four socket handles. There is one
@@ -170,7 +173,9 @@ possible later design choices, not requirements to copy another OS. **Roadmap:**
 
 At the C2 close-out source `cf141aa`, the linked validation shell uses
 32,742 of its 32,768 executable bytes (26 bytes spare) under its size-optimized
-build. Further validation growth needs shared or separate test programs within
+build. The C3 scripting close-out uses static PIC/LTO shell packaging and retains
+30,408 RX / 1,744 RW bytes with all probes; see the pinned compiler/layout
+constraints in [SCRIPTING.md](SCRIPTING.md#build-placement-compatibility-and-rollback). Further validation growth needs shared or separate test programs within
 explicit image budgets. Clippy alone does not
 establish that an executable fits; actual linking remains required.
 

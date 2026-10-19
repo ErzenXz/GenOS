@@ -216,7 +216,9 @@ types, extra/dynamic segments, relocation sections and violations of the unchang
 32,768-byte RX / 4,096-byte RW budgets in both images. No probe or budget was
 removed. Use xtask for linked images; direct shell build without these flags can
 exceed the validation text ceiling. The full system gate checks existing probes
-against this packaging change.
+against this packaging change. `USER_DIRECTORY_READ_OK` remains scoped to the
+original successful root-entry/cursor-zero probe; startup directory enumeration
+retains per-operation diagnostics and cannot duplicate that boot proof.
 
 The scripting integration changes no ABI or storage format. Rollback removes the
 shell command/startup adapter and its build flags while retaining existing user
