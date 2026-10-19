@@ -292,6 +292,14 @@ const STEPS: &[(&str, Reply)] = &[
     ("missing /README.TXT\r", Reply::Exact("program unavailable")),
     ("badelf /README.TXT\r", Reply::Exact("program unavailable")),
     ("badabi /README.TXT\r", Reply::Exact("unsupported ABI")),
+    (
+        "../c2-named /README.TXT\r",
+        Reply::Exact("program unavailable"),
+    ),
+    (
+        "abcdefghijklmnopq /README.TXT\r",
+        Reply::Exact("program unavailable"),
+    ),
     ("c2-named \"\"\r", Reply::Exact("process launch failed")),
     ("c2-named \"\"\r", Reply::Exact("process launch failed")),
     ("c2-named \"\"\r", Reply::Exact("process launch failed")),

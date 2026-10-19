@@ -150,21 +150,12 @@ impl ParsedLine {
         let argument = (self.count == 2).then(|| self.word(1));
         // Share byte comparison across verbs instead of expanding a separate
         // branch tree per spelling inside the fixed-size native shell image.
-        let Some(opcode) = COMMAND_WORDS
+        // Unknown verbs share installed-program dispatch with the utility
+        // shortcuts. Invalid built-in syntax never falls through to launch.
+        let opcode = COMMAND_WORDS
             .split(|byte| *byte == 0)
             .position(|candidate| candidate == verb)
-        else {
-            // Installed names are resolved by the kernel, independently of
-            // this built-in/completion list. Never reinterpret bad built-in
-            // syntax as an external launch.
-            return match argument {
-                Some(path) if valid_program_name(verb) => Command::Run {
-                    program: verb,
-                    argument: path,
-                },
-                _ => Command::Unknown,
-            };
-        };
+            .unwrap_or(24);
         match (opcode, self.count, argument) {
             (0, 1, _) => Command::Help,
             (1, 1, _) => Command::Uname,
@@ -199,7 +190,9 @@ impl ParsedLine {
                 program: self.word(1),
                 argument: self.word(2),
             },
-            (19..=21, 2, Some(path)) => Command::Run {
+            // As with explicit `run`, the kernel validates name spelling and
+            // bounds before publishing executable authority.
+            (19..=21 | 24, 2, Some(path)) => Command::Run {
                 program: verb,
                 argument: path,
             },
@@ -208,14 +201,6 @@ impl ParsedLine {
             _ => Command::Unknown,
         }
     }
-}
-
-fn valid_program_name(name: &[u8]) -> bool {
-    !name.is_empty()
-        && name.len() <= 16
-        && name
-            .iter()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
 }
 
 fn parse_exit_code(input: &[u8]) -> Option<u8> {
@@ -512,12 +497,6 @@ mod tests {
         for input in [
             b"custom".as_slice(),
             b"custom a b",
-            b"'' a",
-            b"../custom a",
-            b"/custom a",
-            b"custom.app a",
-            b"'bad name' a",
-            b"abcdefghijklmnopq a",
             b"pwd a",
             b"cd a b",
             b"run init other",
@@ -532,5 +511,29 @@ mod tests {
                 argument: b""
             }
         );
+    }
+
+    #[test]
+    fn external_name_spelling_reaches_kernel_admission_without_normalization() {
+        for name in [
+            b"".as_slice(),
+            b"../custom",
+            b"/custom",
+            b"custom.app",
+            b"bad name",
+            b"abcdefghijklmnopq",
+        ] {
+            let mut input = b"'".to_vec();
+            input.extend_from_slice(name);
+            input.extend_from_slice(b"' a");
+            let parsed = ParsedLine::new(&input).unwrap();
+            assert_eq!(
+                parsed.command(),
+                Command::Run {
+                    program: name,
+                    argument: b"a"
+                }
+            );
+        }
     }
 }
