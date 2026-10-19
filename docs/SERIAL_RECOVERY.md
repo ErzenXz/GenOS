@@ -156,6 +156,46 @@ hashes, resource baseline and serial hashes. Disposable fixture build trees are
 removed automatically. These are reference-VM local results, not remote CI or
 hardware qualification.
 
+### October 19 retained close-out slice
+
+Full `cargo xtask test` passed (exit 0) on clean
+`ec33eac5d8db16f62a8e966aa408f33fb8ce39d0`: 613 host Rust tests (24 ABI,
+484 kernel, 37 shell, 68 xtask), 16 protection-harness and 10 session-harness
+regressions, all storage/network/SDK/memory phases, all 52 exact-address CPU
+protection probes across four feature profiles, normal debug/release acceptance,
+serial recovery and both new session fixtures. Normal/validation manifests match
+`genos-q35-tcg-v4`, Rust 1.97.0, QEMU 11.1.2 and the pinned firmware. Strict
+Clippy passed for kernel library/tests, normal and validation kernel binaries,
+and xtask; formatting and Markdown links also passed.
+
+| Result | Exact retained artifact |
+| --- | --- |
+| Complete suite | `build/c4-closeout-full-test.log` |
+| Source/profile/hash index, including earlier failures | `build/c4-closeout-evidence-index.json` |
+| Normal debug acceptance | `build/normal-evidence/1792416654241263000/normal-debug/` |
+| Normal release acceptance | `build/normal-evidence/1792416734067650000/release/` |
+| Exhaustion, real media remount/status/export | `build/normal-evidence/1792416796426553000/recovery/` |
+| Real UD2 faults, usable first replacement, exact first-replacement frame baseline, exhaustion and usable inspection | `build/session-recovery-evidence/1792416855993560000/cpu-fault/` |
+| Actual replacement frame allocation failure, unavailable mount and usable inspection/export | `build/session-recovery-evidence/1792416855993560000/allocation-failure/` |
+
+The index SHA-256 is
+`db8edaab50809cd46de37762e54af76f99388f246a2d3322401371b5a9e603c7`.
+Each QEMU run retains its own serial log and manifest with exact source/image
+identities. Earlier narrow remount/session passes on the same clean commit are
+also indexed; they are separate runs, not substituted evidence for the full run.
+
+Two earlier full attempts failed environmentally: TCP 18080 was already bound
+before the network VM started (`build/c4-closeout-full-test-port-conflict.log`),
+then the unchanged 30,000 ms `network-without-http` deadline expired during the
+existing boot-time lifecycle churn, before any input challenge
+(`build/c4-closeout-full-test-network-timeout.log`). The latter matches the
+[starting-source timing investigation](VERIFICATION.md#october-19-acadae-merged-acceptance-and-roadmap-audit).
+The third attempt passed on unchanged source; no deadline, marker or test was
+weakened. These are variable-host-load observations, not a performance benchmark.
+An initial session-fixture harness rejection of normal exception-readiness records
+was corrected in `ec33eac`, with duplicate/out-of-phase/forgery regressions; its
+failed manifests and `build/c4-session-gate-initial-failure.log` remain retained.
+
 Earlier C4 commits `3a7165b` and `9f91c1b` documented successful local full suites.
 Their `build/` logs are not present in this fresh worktree; the current gates
 regenerate evidence rather than treating those missing files as a current run.

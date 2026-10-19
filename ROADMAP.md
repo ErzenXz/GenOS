@@ -706,7 +706,9 @@ choices, not prerequisites for GenOS's own launch/stream model.
   usable session data. Parser cancellation/overflow and production storage host
   faults cover bounded failure cleanup. Optional-service/configuration failures,
   failed-flush-to-command recovery and interrupted guest restore/repair remain
-  open. `cargo xtask test` includes both recovery gates; [evidence and limits](docs/SERIAL_RECOVERY.md#local-verification).
+  open. Full `cargo xtask test` passed on clean `ec33eac`, including both recovery
+  gates, 613 host Rust tests and all 52 CPU protection probes. [Exact retained
+  manifests, logs and limits](docs/SERIAL_RECOVERY.md#october-19-retained-close-out-slice).
 - [x] Keep QEMU host controls separate from guest shutdown. Exiting the emulator is not a guest durability guarantee.
   [Terminal instructions](docs/TERMINAL.md) identify Control+A then `x`, window close, QMP quit and harness termination as host stops without durability semantics. The malformed-ELF harness separately requires a QMP `guest-shutdown` event; guest session shutdown and draining remain open in the first C4 item.
 
