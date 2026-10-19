@@ -12,6 +12,7 @@ CASES = {
     "kernel/src/file_tools_tests.rs": "file_tools::tests",
     "kernel/src/ipv6_tests.rs": "ipv6::tests",
     "kernel/src/jobs_tests.rs": "jobs::tests",
+    "kernel/src/native_spawn_tests.rs": "native_spawn::tests",
     "kernel/src/network_ipv6_tests.rs": "network_transport::network::ipv6_tests",
     "kernel/src/network_tests.rs": "network_transport::network::tests",
     "kernel/src/recovery_console_tests.rs": "recovery_console::tests",
