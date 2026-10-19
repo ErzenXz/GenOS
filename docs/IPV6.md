@@ -14,7 +14,69 @@ remain open. This is not a complete dual-stack application platform.
 
 The interface performs one DAD solicitation with a one-second wait for each tentative address, then up to three router solicitations four seconds apart. A conflict leaves the interface in `Duplicate` with no usable route. Router and address lifetimes use saturating monotonic deadlines; expiration clears the route and restarts solicitation. Discovery failure is bounded and cannot block the serial terminal. Bootstrap starts after device discovery, before DHCP. Failed DHCP or IPv4 echo no longer disables IPv6. When IPv4 is unavailable, each coordinator control tick services at most one received frame; otherwise the existing shared IPv4 pumps route IPv6 frames to the same host. `network_config` continues to report IPv4 only.
 
-Link-local addresses and the interface half of SLAAC addresses use modified EUI-64 derived from the NIC MAC. This deterministic VM policy exposes a stable interface identifier; privacy addresses and randomized interface identifiers require the later entropy/privacy work.
+## Address identifier and privacy policy
+
+The current experimental profile is one Ethernet interface, one resolved router,
+one /64 autonomous/on-link prefix and one global/ULA address in the reference VM.
+It is a bounded implementation profile, not a complete RFC 8504 IPv6 node.
+Networks requiring general on-link peers, MLD, DHCPv6, RDNSS or multiple routers
+are outside this profile. There is no administrator-selectable privacy mode.
+
+Link-local addresses and the interface half of SLAAC addresses use modified
+EUI-64 derived from the NIC MAC: toggle the universal/local bit and insert
+`ff:fe`. The identifier is stable across prefixes, interface restarts and reboots
+with the same MAC. It exposes MAC-derived identity and enables correlation;
+GenOS offers no address unlinkability or identifier secrecy. DAD checks both
+addresses but does not authenticate them. A conflict enters terminal `Duplicate`
+state, clears the route/neighbor and sends no further DAD/RS traffic until the
+host is reinitialized; it does not choose another identifier automatically.
+
+Opaque stable identifiers and temporary/privacy addresses remain unimplemented,
+including entropy integration, per-network secrets, rotation, persistence and
+multi-address source selection. The current deterministic policy is not the
+opaque-identifier recommendation in [RFC 8064](https://www.rfc-editor.org/rfc/rfc8064).
+It remains explicit for repeatable VM fixtures; it is not a privacy policy for
+general network deployment. Changing the MAC changes the identifier on the next
+host initialization and requires DAD again.
+
+## Single-router reachability and expiry
+
+The RA's source link-layer option creates one resolved STALE entry. The first
+router echo, UDP transmission or echo reply through that MAC enters DELAY for
+500 ticks (five seconds). Idle STALE entries emit no probes. DELAY then enters
+PROBE and sends at most three unicast NS packets, at least 100 ticks apart,
+using the usable link-local source, hop limit 255 and a source-MAC option.
+Poll still emits at most one frame; delayed calls never burst missed probes.
+Short output buffers consume no probe attempts. A checksum-valid solicited NA
+for the known router, addressed to a usable local address, makes it REACHABLE
+for 3,000 ticks; expiry makes it STALE again. Unsolicited same-MAC NAs, ordinary
+UDP, echo traffic and RAs do not confirm forward reachability.
+
+NA hop limit/code/length, target/source/destination and all option extents are
+validated before mutation. A supplied target-MAC option must be unique and
+match the Ethernet source; omission requires the existing MAC. A differing MAC
+without Override changes REACHABLE to STALE but does not replace the entry.
+Override permits replacement; an unsolicited replacement remains STALE.
+Removing the Router flag removes the default route. Pending UDP pins the exact
+next-hop MAC and fails on replacement or route loss; its result remains owned
+by the original token until consumed/canceled. ND remains unauthenticated.
+
+At the deadline after the third unanswered probe the entry and combined route
+are discarded, pending UDP fails and bounded router solicitation restarts.
+Late NAs cannot resurrect the entry. Full poll, validated receive and new UDP
+admission check expiry; read-only source selection rejects an exhausted entry
+at that exact deadline. Address/router expiry also applies during global DAD
+and before NS/echo receive replies, even if receive precedes poll. For this
+slice either lifetime expiring discards the combined address/router state;
+preserving an independently valid address/prefix is remaining work.
+
+ReachableTime is fixed at 30 seconds, DELAY at five seconds and RetransTimer
+at one second. Randomized ReachableTime and RA-advertised timer adoption are
+not implemented. Neither are INCOMPLETE/address-resolution queues, general
+neighbor caching, NS/RA cache updates while configured, live RA lifetime renewal
+or zero-lifetime withdrawal, independent prefix/router lifetimes, multi-router
+selection or Redirect handling. [ADR-0019](adr/0019-single-router-ipv6-reachability.md)
+records the bounded decision and rollback.
 
 ## Validation policy
 
@@ -78,6 +140,16 @@ RDNSS, EDNS queries and DNS-over-TCP fallback remain open.
 
 `cargo test -p kernel --lib` exercises actual wire bytes: every RA truncation, checksum corruption, malformed options/extensions, invalid hop limits and lifetimes, duplicate addresses, invalid multicast advertisements, neighbor replies, exact echo matching, expiration, mandatory UDP checksums, and output bounds.
 
+The N2.2 host regressions cover all four resolved-router states, idle STALE,
+exact DELAY/REACHABLE/probe deadlines, three-probe exhaustion, every short poll
+buffer, late NA rejection, same/different-MAC solicited and unsolicited NAs,
+Override/Router flag behavior, pending UDP ownership/cleanup, every NA truncation,
+checksum-valid malformed options and wrong source/target, expiry-before-receive,
+expiry during global DAD, NS/NA global conflicts, extension ordering/duplicates
+and actual atomic/first/non-first/final fragment frames. These are in-memory
+production-host tests; they do not establish live NUD failure/recovery on a
+physical network. Targeted command: `cargo test -p kernel --lib ipv6`.
+
 The N2.1/N2.3 host tests additionally exercise production initialization with
 all DHCP retries exhausted, IPv6-only and dual-stack shared-device UDP delivery,
 IPv4 UDP after IPv6 discovery exhaustion, source scope/DAD/deprecation, exact
@@ -96,6 +168,7 @@ Normal builds retain the control path but suppress these development trace lines
 Still open: native IPv4-only/IPv6-only application boot gates, IPv6 userspace
 UDP/TCP socket addressing and demultiplexing, live DNS AAAA and RDNSS, dual-stack
 bind/connect policy, broader source selection, route renewal and multi-router
-selection while a route is live, neighbor cache/reachability state, MLD, DHCPv6,
+selection while a route is live, general neighbor resolution/cache, randomized
+and advertised NUD timers, independent router/prefix expiry, MLD, DHCPv6,
 privacy addresses, comprehensive ICMPv6 error handling, PMTU, and physical-network
 validation. TLS 1.3 and authenticated application traffic belong to Stage 6.

@@ -53,7 +53,11 @@ impl Host {
     /// No IPv4-mapped, multicast, loopback or unspecified conversion is implied.
     pub fn select_source(&self, destination: Address, tick: u64) -> Option<Address> {
         let route = self.route?;
-        if self.state != State::Ready || tick >= route.valid_until || tick >= route.router_until {
+        if self.state != State::Ready
+            || tick >= route.valid_until
+            || tick >= route.router_until
+            || self.neighbor_failed(tick)
+        {
             return None;
         }
         if is_link_local(destination) {
@@ -87,6 +91,7 @@ impl Host {
         if bytes.len() > UDP_CAPACITY || self.next_udp_request > 16_384 {
             return Err(UdpError::Capacity);
         }
+        self.advance_lifetimes(tick);
         let source = self
             .select_source(remote.address, tick)
             .ok_or(UdpError::NoRoute)?;
@@ -203,6 +208,7 @@ impl Host {
         )?;
         exchange.attempts += 1;
         exchange.deadline = tick.saturating_add(RETRY_TICKS);
+        self.use_neighbor(tick);
         Some(len)
     }
 
