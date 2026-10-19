@@ -708,14 +708,19 @@ choices, not prerequisites for GenOS's own launch/stream model.
   Full `cargo xtask test` passed on clean `9f91c1b`, including the new recovery
   gate; retained aggregate output is `build/c4-recovery-full-test.log`.
 - [ ] Test a failed shell, failed optional service, damaged configuration, unavailable device, failed flush and interrupted recovery; return to a usable documented state.
-  **Partial:** the normal serial acceptance includes a shell exiting with status 1
-  and a usable fresh shell. Validation extends the fault terminal-transition and
-  stale-authority cleanup probe. The new `cargo xtask test-recovery` exercises
-  actual restart exhaustion into inspection/export and usable commands after
-  rejected or cancelled input. Status fixtures cover unavailable/quarantined
-  views without claiming device fault injection. Actual CPU-fault-to-command,
-  optional-service/configuration/device failures, failed flush and interrupted
-  media recovery integration remain open.
+  **Partial, local evidence:** the [criterion checklist and retained runs](docs/SERIAL_RECOVERY.md#c4-failure-acceptance-checklist)
+  map every requirement. `cargo xtask test-session-failures` now boots the normal
+  kernel with a real UD2-faulting shell through restart exhaustion into usable
+  inspection/export, without a storage controller into a usable shell, and with
+  a QEMU-injected final ATA flush error into visible unknown-outcome quarantine
+  and denied mutations. Clean `ecf837f` passed all three cases; manifests and
+  serial logs are retained under `build/session-failure-evidence/`.
+  Host tests combine repeated interrupted repair/final-flush failures with
+  usable read-only commands, exact exports, cancellation/exhaustion cleanup and
+  no further I/O; offline restore tests interrupt real child processes.
+  Native optional-service failure, damaged guest startup configuration and
+  interrupted guest media-recovery integration remain open. The full
+  `cargo xtask test` includes the expanded `test-recovery` gate.
 - [x] Keep QEMU host controls separate from guest shutdown. Exiting the emulator is not a guest durability guarantee.
   [Terminal instructions](docs/TERMINAL.md) identify Control+A then `x`, window close, QMP quit and harness termination as host stops without durability semantics. The malformed-ELF harness separately requires a QMP `guest-shutdown` event; guest session shutdown and draining remain open in the first C4 item.
 
