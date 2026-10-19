@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from test_irq_guards import CASES, COPY_RESULT, HALTS, patch_fixture, validate_log
+from test_irq_guards import CASES, COPY_RESULT, HALTS, HEAP_RESULT, patch_fixture, validate_log
 
 PREFIX = ["BOOT_MODE validation", "BOOT_MEMORY_MAP_VALIDATED",
           "EXCEPTION_NESTING_READY policy=halt terminal=double-fault ist_slots=5",
@@ -11,6 +11,9 @@ PREFIX = ["BOOT_MODE validation", "BOOT_MEMORY_MAP_VALIDATED",
           "PHYSICAL_ALIAS_POLICY_READY identity=only user_alias=sealed direct=nx", "IRQ_HARDWARE_ON"]
 WORKLOAD_RESULT = ("IRQ_GUARD_RESULT samples=384 max_cycles=5000 irqs=3"
                    " if_enabled=1 if_disabled=1 reclaimed=1 nested=1")
+INVALID_RESULT = ("IRQ_GUARD_INVALID_RESULT phases=2 faults=2 reclaimed=1"
+                  " if_enabled=1 if_disabled=1 pending_cleared=1 kernel_root=1"
+                  " irq_uart=0 samples=4 max_cycles=5000")
 
 DELAYED_RESULT = ("IRQ_GUARD_DELAYED_RESULT phases=2 allocations=64 masked_spins=2000000"
                   " masked_irqs=0 irqs=3 if_enabled=1 if_disabled=1 reclaimed=1 nested=1"
@@ -22,6 +25,13 @@ def good(case):
                "USER_FAULT_TERMINATED pid=2 vector=13 error=0x0 rip=0x400000 cr2=0x0",
                "USER_FRAMES_RECLAIMED pid=2 frames=8", COPY_RESULT]
               if case == "preempt-copy-failure" else
+              [line for pid in (2, 3) for line in
+               (f"USER_ELF_LOADED pid={pid} root=0x1000",
+                "USER_RETURN_REJECTED origin=user policy=terminate",
+                f"USER_FAULT_TERMINATED pid={pid} vector=13 error=0x0 rip=0x400000 cr2=0x0",
+                f"USER_FRAMES_RECLAIMED pid={pid} frames=10")] + [INVALID_RESULT]
+              if case == "preempt-invalid-frame" else
+              [HEAP_RESULT] if case == "heap-coordinator" else
               [WORKLOAD_RESULT] if case == "workload" else
               [DELAYED_RESULT] if case == "delayed-allocation" else [HALTS[case]])
     return "\n".join([*PREFIX, f"IRQ_GUARD_WINDOW case={case}", *suffix, ""])
@@ -97,10 +107,28 @@ class IrqGuardsHarnessTests(unittest.TestCase):
             with self.subTest(flag=flag), self.assertRaises(ValueError):
                 validate_log(log.replace(flag + "=1", flag + "=0"), "preempt-copy-failure")
 
+    def test_invalid_timer_requires_two_real_faults_cleanup_if_and_no_irq_uart(self):
+        log = good("preempt-invalid-frame")
+        for old, new in [("phases=2", "phases=1"), ("faults=2", "faults=1"),
+                         ("samples=4", "samples=1"), ("max_cycles=5000", "max_cycles=0"),
+                         ("irq_uart=0", "irq_uart=1"), ("pid=3", "pid=2"),
+                         ("vector=13", "vector=14"), ("frames=10", "frames=0"),
+                         *[(flag + "=1", flag + "=0") for flag in
+                           ("reclaimed", "if_enabled", "if_disabled", "pending_cleared", "kernel_root")]]:
+            with self.subTest(old=old), self.assertRaises(ValueError):
+                validate_log(log.replace(old, new), "preempt-invalid-frame")
+        lines = log.splitlines()
+        for marker in ("USER_ELF_LOADED", "USER_RETURN_REJECTED", "USER_FAULT_TERMINATED", "USER_FRAMES_RECLAIMED"):
+            line = next(line for line in lines if marker in line)
+            for bad in (log.replace(line + "\n", "", 1), log + line + "\n",
+                        log.replace(line, "embedded " + line, 1)):
+                with self.subTest(marker=marker), self.assertRaises(ValueError):
+                    validate_log(bad, "preempt-invalid-frame")
+
     def test_fixture_preserves_production_guards_and_rejects_reinstall(self):
         source = Path(__file__).resolve().parents[1]
         names = ["main.rs", "interrupts.rs", "storage.rs", "userspace.rs",
-                 "arch.rs", "execution_state.rs", "network.rs", "memory.rs"]
+                 "arch.rs", "execution_state.rs", "network.rs", "memory.rs", "serial.rs"]
         for case in CASES:
             with self.subTest(case=case), tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary)
@@ -109,6 +137,8 @@ class IrqGuardsHarnessTests(unittest.TestCase):
                 for name in names:
                     originals[name] = (source / "kernel/src" / name).read_text()
                     (root / "kernel/src" / name).write_text(originals[name])
+                (root / "userspace/init/src").mkdir(parents=True)
+                (root / "userspace/init/src/main.rs").write_text((source / "userspace/init/src/main.rs").read_text())
                 fixture = patch_fixture(root, case)
                 self.assertIn(f"IRQ_GUARD_WINDOW case={case}", fixture)
                 for name in ("arch.rs", "execution_state.rs", "network.rs", "memory.rs"):
@@ -120,9 +150,11 @@ class IrqGuardsHarnessTests(unittest.TestCase):
                     self.assertIn("let preempted = userspace::timer_preempt(frame);", irq)
                     self.assertIn("unsafe { pic_eoi(0) };", irq)
                     self.assertIn("arm_irq_guard_probe", fixture)
-                elif case == "rank-inversion":
+                elif case in {"rank-inversion", "process-rank-inversion"}:
                     self.assertTrue(irq.startswith(originals["interrupts.rs"]))
-                    self.assertIn("with_clock(|_| { let _ = crate::network::config(); });", irq)
+                    self.assertIn("with_clock(|_| {", irq)
+                    self.assertIn("crate::userspace::run_process_scope_probe();" if case == "process-rank-inversion"
+                                  else "let _ = crate::network::config();", irq)
                 else:
                     self.assertEqual(irq, originals["interrupts.rs"])
                 if case == "delayed-allocation":
@@ -146,8 +178,31 @@ class IrqGuardsHarnessTests(unittest.TestCase):
                     self.assertIn("reclaim_process(&mut process)", user)
                     self.assertIn("process.preemptions > 0", user)
                     self.assertNotIn("paging.rs", fixture)
+                if case == "preempt-invalid-frame":
+                    user = (root / "kernel/src/userspace.rs").read_text()
+                    self.assertIn("frame.rflags |= 1 << 14; // Fixture:", user)
+                    self.assertIn("if !valid_user_frame(frame, process)", user)
+                    self.assertIn("core::mem::take(&mut process.pending_timer_fault)", user)
+                    self.assertIn("for (phase, enabled) in [true, false]", user)
+                    self.assertIn("IRQ_GUARD_UART.fetch_add", (root / "kernel/src/serial.rs").read_text())
+                    self.assertNotIn("paging.rs", fixture)
+                else:
+                    self.assertEqual((root / "kernel/src/serial.rs").read_text(), originals["serial.rs"])
+                if case == "heap-coordinator":
+                    user = (root / "kernel/src/userspace.rs").read_text()
+                    self.assertIn("IRQ_GUARD_HEAP_IF.fetch_and(arch::interrupts_enabled()", user)
+                    self.assertIn("process.heap.map(pages, &mut backend)", user)
+                    self.assertIn("process.heap.unmap(address, pages, &mut backend)", user)
+                    self.assertNotIn("paging.rs", fixture)
                 with self.assertRaises(ValueError):
                     patch_fixture(root, case)
+
+    def test_heap_requires_all_operations_exhaustion_and_restored_operation_if(self):
+        for old, new in [("phases=2", "phases=1"), ("operations=8", "operations=7"),
+                         *[(flag + "=1", flag + "=0") for flag in
+                           ("if_enabled", "if_disabled", "operation_if", "exited", "reclaimed")]]:
+            with self.subTest(old=old), self.assertRaises(ValueError):
+                validate_log(good("heap-coordinator").replace(old, new), "heap-coordinator")
 
     def test_unknown_cases_are_rejected(self):
         with self.assertRaises(ValueError):

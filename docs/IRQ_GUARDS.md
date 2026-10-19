@@ -1,7 +1,8 @@
 # Ordinary IRQ execution scopes and sampled masked work
 
-This is a partial F5.1/F5.2 implementation for the one admitted BSP. It does not
-complete the mutable-state audit, qualify all interrupt latency or enable SMP.
+This records the F5.1 interrupt-shared-state audit and the partial F5.2 latency
+work for the one admitted BSP. Qualification below is specific to this policy;
+it does not qualify SMP or every unsafe boundary.
 
 ## Context and order
 
@@ -14,20 +15,23 @@ guard still owns actual nested/emergency entry containment; the new record does
 not replace it. Syscalls and synchronous exceptions are not ordinary IRQ scopes.
 NMI, machine check and terminal assembly must never call these Rust adapters.
 
-Before their existing cell/slot borrows, the five subsystem adapters check:
+Before their existing cell/slot borrows, the six state adapters check:
 
 | Scope rank | Ordinary coordinator | Ordinary IRQ | Required IF |
 | --- | --- | --- | --- |
-| Network (0) | Allowed | Refused | Preserved |
-| Storage (1) | Allowed | Refused | Preserved |
-| Memory (2) | Allowed | Refused | Clear |
-| Input (3) | Allowed | Allowed | Clear |
-| Clock (4) | Allowed | Allowed | Clear |
+| Process (0) | Allowed | Allowed | Clear |
+| Network (1) | Allowed | Refused | Preserved |
+| Storage (2) | Allowed | Refused | Preserved |
+| Memory (3) | Allowed | Refused | Clear |
+| Input (4) | Allowed | Allowed | Clear |
+| Clock (5) | Allowed | Allowed | Clear |
 
 Nested ranks must strictly increase within the current context. Repeated or
 inverse ranks fail before invoking the callback or borrowing subsystem state,
 using the existing subsystem `*_ACCESS_REJECTED policy=halt` marker. Context
-checks run in normal as well as debug/validation builds. The IRQ rank set does
+checks run in normal as well as debug/validation builds. Process precedes all subsystem ranks. The private current-process adapter checks
+this rank before its slot borrow, including syscall, fault and timer callbacks.
+The IRQ rank set does
 not inherit an interrupted coordinator's held network/storage ranks. Masking
 prevents ordinary IRQ delivery during memory/input/clock coordinator borrows;
 the cell/slot reentry checks remain a second refusal boundary.
@@ -49,8 +53,16 @@ validates/copies the counter into the user's mapping, and emits first-preemption
 tracing. The copy resolves all authority before writing; failure marks the same
 process faulted and its existing owner later reclaims it. There is no allocation,
 page-table walk or successful-preemption UART trace in the timer callback.
-Invalid-frame termination still emits bounded UART diagnostics in IRQ context;
-its worst duration is not qualified here.
+Invalid timer frames now publish the captured context, a Fault event and one
+pending flag. The nonlocal exit prevents a second timer capture for that slice.
+After root restoration, unpublication and caller IF restoration, the coordinator
+consumes the flag exactly once, emits the existing rejection/termination records
+and performs fault accounting. No ordinary returning IRQ path polls the UART.
+Fatal invariant refusal still reports and halts; it has no returning-work budget.
+
+Deferred heap map/unmap transactions also begin after caller IF restoration.
+The per-page paging adapters retain their own masking and ownership checks. An
+IF-clear caller remains clear; no transaction unconditionally enables IRQs.
 
 PS/2 IRQs still consume at most one ready byte, coordinator polling at most eight.
 MSI-X still publishes atomic readiness and acknowledges the APIC. Descriptor
@@ -78,7 +90,7 @@ hardware time; there is no inferred microsecond conversion or frozen budget.
 
 ## Verification and remaining work
 
-Seven host policy tests cover all 25 rank pairs, full rank capacity, every scope's
+Seven host policy tests cover all 36 rank pairs, full rank capacity, every scope's
 IF/context policy, nested-IRQ refusal, interrupted-owner preservation, unwind
 cleanup and repeated reuse. Host network/storage state-machine tests substitute
 CPU adapters and do not count as hardware-entry evidence.
@@ -130,9 +142,130 @@ in its tracked baseline); this change still has 257. The local comparison is
 retained at `build/irq-guards-audit/summary.json`. The unrelated baseline is not
 refreshed, and this review does not certify the wider unsafe boundary.
 
-Still open: all remaining mutable objects and unsafe assembly, complete lock
-order coverage, IRQ budgets including invalid-frame UART handling, raw masked
-spans, mixed storage/network/process workloads, adversarial delayed/nested device
-completion/cancellation schedules and an evidence-based duration budget. Removing
-this change restores the previous comments-only context policy and IRQ copy/trace;
-there is no disk or userspace ABI version change or live state migration.
+## Acceptance checklist and state audit
+
+The checklist expands every F5.1/F5.2 requirement and their previously listed
+remaining criteria. A checked row requires the named retained local proof;
+configuration of a CI job alone is insufficient. The inherited campaigns above
+and the linked subsystem documents retain historical source identities. The
+close-out campaign below must qualify the changed adapters before F5.1 closes.
+
+### F5.1
+
+- [ ] **Guard every interrupt-shared object:** qualify the audited inventory below
+  on the close-out commit, including the new Process scope. Existing proof:
+  [CPU slot/root](CPU_LOCAL.md), [input](INPUT_OWNERSHIP.md),
+  [memory](MEMORY_ACCESS.md), [admission](INTERRUPT_ADMISSION.md).
+- [ ] **Assert permitted execution context:** qualify Process plus all five
+  existing adapters. `execution_state` tests check every scope's IF and IRQ
+  permissions; `irq-network`, `irq-storage`, `irq-memory` exercise actual PIT
+  entry. Invariant rejection happens before the state callback.
+- [ ] **Assert lock order in debug/validation:** qualify all 36 rank pairs, full
+  six-rank capacity, cleanup and the real `process-rank-inversion` refusal.
+  Checks also run in release. Existing `rank-inversion` tests clock → network.
+- [ ] **No handler waits for an interrupted holder:** qualify the non-waiting
+  paths and delayed delivery again. `ExecutionState`, `ScopedCell` and
+  `ContextSlot` each make one admission attempt, refusing before dereference.
+  [QMP input and allocator fixtures](MEMORY_ACCESS.md#verification) require a
+  pending byte during the borrow and exactly one delivered event after release.
+- [ ] **Emergency assembly/TSS mutation:** retain current-source nested IRQ/NMI,
+  same-IST and UART exhaustion evidence against the reviewed ownership rules
+  below. [Entry guard](FAULT_CONTAINMENT.md) and
+  [ADR-0014](adr/0014-terminal-entry-ownership.md) define terminal nesting,
+  partial claim/release windows and no recovery. Recoverable arbitrary nesting
+  and complete diagnostics at every failing assembly instruction are excluded.
+- [ ] **Delayed/nested cleanup:** qualify delayed allocation/input and syscall
+  reentry plus real timer-fault reclamation. Pure policy unwind/capacity tests
+  complement hardware entry; neither substitutes for the other.
+
+| State reachable from entry | Protection and owner | Evidence boundary |
+| --- | --- | --- |
+| `Clock`, logical/raw ticks and IRQ counts in `cpu::BSP.interrupts` | Clock rank, masked `ScopedCell`; diagnostic counts are atomics | Tick-clock and IRQ-guard fixtures; nested IF preservation |
+| PS/2 decoder, mouse packet, pointer/bounds and fixed event queue | Input rank, masked `ScopedCell`; every observation uses the same adapter | Input QMP delayed-byte fixture; overflow/drop host tests |
+| Published `UserProcess`, captured frame and pending timer fault | Process rank, masked `ContextSlot`, stationary owner suspended until root retirement/unpublication | Scope/cell/slot tests, real syscall reentry, invalid timer cleanup in both IF states |
+| Process xstate/selectors and trampoline return pointers | Assembly pointers derive from that same stationary process; read/write outside Rust borrow, IF clear outside Ring 3; cleared on nonlocal exit | CPU-state preemption/isolation and entry/return fixtures; no IRQ calls the coordinator |
+| Kernel/active root metadata | Atomic `CpuPaging`; switches masked and published only after hardware readback; IRQ only reads active-root value | CPU paging tests and mismatched-readback refusal |
+| VirtIO readiness/epoch and device IRQ statistics | Atomic publish/load only; MSI-X never borrows DMA rings or protocol/driver state | Existing deterministic network matrix and source call graph |
+| PIC command/mask ports and APIC EOI | Sole admitted BSP; fixed port/register operations with IF clear; PIC init admitted once; no borrowed value or lock | Admission, unexpected-PIC policy tests and normal/network boots |
+| GDT/IDT, TSS configuration, guarded stack storage | One boot writer before publication; IDT sealed; hardware/assembly owns live stack bytes, no ordinary Rust stack-buffer references | Admission and stack guards; existing frame/config layout tests |
+| Five live TSS IST slots; `genos_entry_active/parent/config` | Config written once before LIDT. Assembly claims active before Rust, redirects five slots, restores five tops before clearing active last. Nested entry never borrows Rust state and halts | Real IRQ #PF/NMI/#MC and same-IST tests; terminal UART exhaustion |
+| Execution ranks and validation latency counters | Atomic metadata in BSP record; non-waiting scope guards; metric reads/resets require IF clear outside IRQ | Full rank capacity/unwind tests; real callback samples |
+| Memory, network, storage and coordinator-owned scheduler/VFS/device objects | Memory masked; network/storage scopes refuse ordinary IRQ access. No ordinary IRQ reaches scheduler/VFS/protocol/DMA mutation; those actions remain coordinator owned | Denied-scope PIT fixtures, adapter host tests and full system matrix |
+| UART | No shared Rust value/lock. Returning IRQ paths perform no UART I/O. Terminal diagnostics use bounded polling and never resume the interrupted writer | Invalid-timer fixture counts every attempted Rust UART byte during IRQ; terminal exhaustion fixture |
+
+This audit follows every production callback in `interrupts.rs`, the generic
+vector dispatcher, `with_current_process`, the xstate/trampoline helpers and
+`entry_guard.S`. Constants/immutable tables need no runtime lock. Other Rust
+mutable globals are not ordinary-IRQ reachable; syscall mutations use the
+Process borrow or coordinator deferral, and synchronous/nested faults obey the
+separate fatal containment contract. There is no spin lock in this call graph.
+Atomics on their own do not grant access to non-atomic objects. This is an
+interrupt-sharing audit, not the broader F4.4 semantic review or F5.3 per-CPU
+conversion. A new entry-reachable object must update this table and its tests.
+
+### F5.2
+
+- [x] **Move expensive/blocking device work to coordinators:** MSI-X only publishes
+  readiness/EOI; PS/2 reads at most one byte; timer success defers user-copy and
+  trace. These inherited paths have the campaigns above and existing network
+  matrix evidence. The new error/heap changes still require the campaign below.
+- [ ] **Bound every ordinary IRQ path, including invalid-frame UART work:**
+  qualify the new fixed-size timer rejection and zero IRQ UART attempts. The
+  callbacks are structurally bounded, but full entry/xstate/return timing still
+  needs the measurement criterion below; fatal paths deliberately do not return.
+- [ ] **Bound masked duration, including raw CLI/entry/IRET:** still missing.
+  `run_slice` no longer masks the whole deferred heap transaction for an IF-set
+  caller, but syscall dispatch/user-copy/UART and complete address-space
+  validation/release still execute masked. These require measured budgets and,
+  where needed, further coordinator deferral or incremental retirement.
+- [ ] **Record worst observed latency under the declared complete workload:**
+  the 384-interval allocation/input/clock result above is retained, but excludes
+  raw spans and network/storage/process work. New validation-only
+  `arch::irq_latency` counts returning Rust callbacks (admission through EOI and
+  scope retirement), sampling TSC immediately before/after. It excludes entry
+  assembly, xstate capture/restore, recorder tail and IRET/trampoline return.
+  Rejected/terminal callbacks do not return a sample. It does not measure pending
+  edge-to-delivery latency or supply a physical-time conversion.
+- [ ] **Cover mixed storage/network/process work and adversarial delayed device
+  completion/cancellation:** existing functional tests cover those subsystems,
+  but no combined complete-span latency campaign is retained.
+- [ ] **Derive and enforce duration budgets from evidence:** no full-span budget
+  exists; a positive callback maximum is an observation, not a bound. Required
+  next evidence includes exceeded-budget rejection tests and worst observed
+  values, with exact source/profile, workload, sample count and raw artifacts.
+
+F5.2 remains **Partial**, with engineering work above rather than an external
+hardware/reviewer/time dependency. No `Blocked:` status is invented. Completing
+it requires a full-span instrument and mixed campaign on the admitted reference
+VM, then measured budgets; a physical machine is only required for a physical
+latency claim. The two strict TCG IRET limitations documented under F1.4 remain
+separate; they are not passing evidence for either item.
+
+## Close-out changes and reproduction
+
+`python3 tools/test_irq_guards.py` now adds `process-rank-inversion`,
+`preempt-invalid-frame` and `heap-coordinator` to the existing seven cases.
+The invalid-frame fixture changes only the NT bit in a real saved timer frame,
+preserving production validation, entry, guards, fault handling and reclaim.
+Two separate processes run with enabled/disabled caller IF. Exact ordered
+rejection/fault/reclaim records, consumed pending flags, kernel root restoration,
+resource baseline, real IRQ samples and zero IRQ UART writes are mandatory.
+The UART instrumentation only counts attempts; it does not suppress I/O.
+The heap fixture executes real Ring 3 map-to-capacity, exhausted map, malformed
+unmap and successful unmap in both IF states, then checks successful exit and
+exact reclamation. Instrumentation samples IF at the actual pending-operation
+boundary. No fixture changes paging, heap ownership logic or guard policy.
+
+Unsafe review: this change adds no production unsafe construct. The existing
+slot dereference is now inside Process admission, retaining its stationary
+owner, single-BSP, masking and emergency exclusions. The timer's existing frame
+borrow ends before nonlocal exit. The copied rejected context is never used for
+IRET; the coordinator marks that process completed. Restoring IF before heap
+work is valid only after kernel CR3 restoration and publication retirement;
+ordinary IRQs cannot borrow its coordinator-owned process or paging mutation.
+Each paging adapter still masks its own table/allocator operations. No ordinary
+IRQ allocates, reclaims or walks a mutable table. No ABI/storage format changes.
+Rollback requires the matched prior kernel bundle, with the previous implicit
+process ordering and longer timer/heap masked work; no live-state migration.
+
+Current-source campaign results are recorded after running from a clean commit.

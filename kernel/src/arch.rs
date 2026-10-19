@@ -746,6 +746,7 @@ pub fn with_execution_scope<R>(scope: Scope, operation: impl FnOnce() -> R) -> R
         .unwrap_or_else(|_| {
             disable_interrupts();
             crate::serial::println(match scope {
+                Scope::Process => "CPU_LOCAL_ACCESS_REJECTED policy=halt",
                 Scope::Network => "NETWORK_ACCESS_REJECTED policy=halt",
                 Scope::Storage => "STORAGE_ACCESS_REJECTED policy=halt",
                 Scope::Memory => "MEMORY_ACCESS_REJECTED policy=halt",
@@ -757,9 +758,50 @@ pub fn with_execution_scope<R>(scope: Scope, operation: impl FnOnce() -> R) -> R
 }
 
 pub fn with_irq_context<R>(operation: impl FnOnce() -> R) -> R {
-    EXECUTION
+    #[cfg(feature = "validation-boot")]
+    let start = timestamp_cycles();
+    let result = EXECUTION
         .try_irq(!interrupts_enabled(), operation)
-        .unwrap_or_else(|_| reject_execution())
+        .unwrap_or_else(|_| reject_execution());
+    #[cfg(feature = "validation-boot")]
+    {
+        let elapsed = timestamp_cycles().wrapping_sub(start);
+        crate::cpu::BSP
+            .interrupts
+            .irq_samples
+            .fetch_add(1, Ordering::Relaxed);
+        crate::cpu::BSP
+            .interrupts
+            .irq_max_cycles
+            .fetch_max(elapsed, Ordering::Relaxed);
+    }
+    result
+}
+
+/// Observation for validation instrumentation, not permission to borrow state.
+#[cfg(feature = "validation-boot")]
+pub fn in_irq_context() -> bool {
+    EXECUTION.in_irq()
+}
+
+/// Sample returning Rust IRQ callbacks, including scope admission/retirement and
+/// device EOI. Assembly entry, xstate and IRET/trampoline tails are excluded.
+/// Read/reset only with IF clear, outside an IRQ callback.
+#[cfg(feature = "validation-boot")]
+#[allow(dead_code)]
+pub fn irq_latency(reset: bool) -> (u64, u64) {
+    if interrupts_enabled() || in_irq_context() {
+        reject_execution();
+    }
+    let state = &crate::cpu::BSP.interrupts;
+    if reset {
+        state.irq_samples.store(0, Ordering::Relaxed);
+        state.irq_max_cycles.store(0, Ordering::Relaxed);
+    }
+    (
+        state.irq_samples.load(Ordering::Relaxed),
+        state.irq_max_cycles.load(Ordering::Relaxed),
+    )
 }
 
 fn reject_execution() -> ! {
