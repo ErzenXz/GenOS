@@ -629,6 +629,7 @@ fn test_memory() -> Result<(), String> {
                 "USER_COPY_READY bounded=true permissions=true atomic=true stale=denied",
                 "TLB_RETIREMENT_READY switched=true reused=true reclaimed=true",
                 "IRQ_CRITICAL_SECTION_READY nested=preserved outer=restored",
+            "USER_HEAP_ROLLBACK_READY allocation_points=32 foreign=denied double=denied reused=zero reclaimed=true",
                 "NATIVE_IMAGE_PREFLIGHT_OK malformed=1 allocation_budget=0 invalid_layout=true valid_oom=true frames_unchanged=true",
                 "MEMORY_ROLLBACK_READY allocation_points=10 leaked_frames=0",
                 "USER_XSTATE_ROLLBACK_OK partial=0,1,2 reclaimed=true",
@@ -657,6 +658,7 @@ fn test_sdk() -> Result<(), String> {
             Path::new(TEST_DATA_IMAGE),
             false,
             &[
+                "SDK_HEAP_READY pages=32 exhaustion=denied unowned=denied double=denied reclaimed=true",
                 "SDK_APPLICATION_READY abi=18 exit=0 reclaimed=true",
                 "USER_SHELL_READY",
                 "GENOS_READY",

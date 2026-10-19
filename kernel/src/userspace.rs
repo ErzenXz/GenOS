@@ -264,6 +264,8 @@ enum ProcessEvent {
 struct UserProcess {
     pid: u8,
     space: paging::AddressSpace,
+    heap: kernel::user_heap::Heap,
+    pending_heap: Option<SyscallAction>,
     context: UserContext,
     xstate: kernel::xstate::State,
     segments: kernel::segments::State,
@@ -5189,6 +5191,7 @@ pub fn launch_init() -> Result<LaunchResult, LaunchError> {
 /// production mapper/syscall path, with bounded slices and unconditional
 /// reclamation. This grants no new shell, VFS, or lifecycle capabilities.
 pub fn run_sdk_probe(elf_bytes: &[u8]) -> bool {
+    let baseline = memory::allocated_frames();
     let pid = NEXT_DYNAMIC_PID.fetch_add(1, Ordering::AcqRel);
     let Ok(mut process) = build_process(pid, TOKEN_DYNAMIC_BASE | u64::from(pid), elf_bytes) else {
         return false;
@@ -5209,9 +5212,14 @@ pub fn run_sdk_probe(elf_bytes: &[u8]) -> bool {
     let passed = process.completed
         && process.event == ProcessEvent::Exit
         && process.exit_code == 0
-        && process.output.as_str() == "Hello from the standalone GenOS SDK";
+        && process.output.as_str() == "Hello from the standalone GenOS SDK"
+        && process.heap.mapped_pages() == 1;
     reclaim_process(&mut process).expect("SDK probe reclaim failed");
+    let passed = passed && memory::allocated_frames() == baseline;
     if passed {
+        crate::serial::trace::println(
+            "SDK_HEAP_READY pages=32 exhaustion=denied unowned=denied double=denied reclaimed=true",
+        );
         crate::serial::trace::println("SDK_APPLICATION_READY abi=18 exit=0 reclaimed=true");
     }
     passed
@@ -6702,6 +6710,8 @@ fn build_process(pid: u8, token: u64, elf_bytes: &[u8]) -> Result<UserProcess, P
     Ok(UserProcess {
         pid,
         space,
+        heap: kernel::user_heap::Heap::new(),
+        pending_heap: None,
         context: UserContext::initial(token, loaded.entry, paging::USER_STACK_TOP),
         xstate: kernel::xstate::State::initial(),
         segments: kernel::segments::State::initial(),
@@ -6781,6 +6791,23 @@ fn run_slice(process: &mut UserProcess) {
         })
     }
     .expect("nested process dispatch");
+    // Heap syscalls suspend with a saved return frame. Complete only after
+    // CURRENT_PROCESS is unpublished and the private CR3 has been retired.
+    // Every launch path (including the external SDK runner) uses this boundary.
+    if let Some(operation) = process.pending_heap.take() {
+        let mut backend = paging::UserHeapBackend(process.space);
+        let result = match operation {
+            SyscallAction::HeapMap { pages } => process.heap.map(pages, &mut backend),
+            SyscallAction::HeapUnmap { address, pages } => {
+                process.heap.unmap(address, pages, &mut backend).map(|()| 0)
+            }
+            _ => unreachable!("only heap operations are deferred here"),
+        };
+        process.context.rax = result.unwrap_or_else(|error| match error {
+            kernel::user_heap::Error::InvalidArgument => genos_abi::USER_ERROR_INVALID_ARGUMENT,
+            kernel::user_heap::Error::Unavailable => genos_abi::USER_ERROR_UNAVAILABLE,
+        });
+    }
     if restore_interrupts {
         arch::enable_interrupts();
     }
@@ -6883,6 +6910,12 @@ fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProcess) -> u64 {
         frame.rdi, frame.rsi, frame.rdx, frame.r10, frame.r8, frame.r9,
     ];
     match syscall::dispatch(number, args) {
+        Ok(operation @ (SyscallAction::HeapMap { .. } | SyscallAction::HeapUnmap { .. })) => {
+            process.context = *frame;
+            process.pending_heap = Some(operation);
+            process.event = ProcessEvent::Yield;
+            1
+        }
         Ok(SyscallAction::Return(value)) => {
             if number == syscall::SYSCALL_PING && value == syscall::PING_REPLY {
                 let count = PING_COUNT.record();
@@ -7605,9 +7638,7 @@ fn valid_return_context(frame: &UserContext, process: &UserProcess) -> bool {
 }
 
 fn copy_user_u64(process: &UserProcess, address: u64, length: u64) -> Option<u64> {
-    if length != 8
-        || !syscall::validate_user_buffer(address, length, paging::USER_DATA, paging::PAGE_SIZE)
-    {
+    if length != 8 || !valid_user_data_buffer(process, address, length) {
         return None;
     }
     let mut bytes = [0; 8];
@@ -7627,12 +7658,13 @@ fn console_line_kind(kind: u64) -> Option<LineKind> {
 fn copy_user_text(process: &UserProcess, address: u64, length: u64) -> Option<FixedText> {
     if length == 0
         || length > 80
-        || !syscall::validate_user_buffer(
-            address,
-            length,
-            paging::USER_CODE,
-            paging::USER_STACK_TOP - paging::USER_CODE,
-        )
+        || !(heap_buffer(address, length)
+            || syscall::validate_user_buffer(
+                address,
+                length,
+                paging::USER_CODE,
+                paging::USER_STACK_TOP - paging::USER_CODE,
+            ))
     {
         return None;
     }
@@ -7651,12 +7683,13 @@ fn copy_user_text(process: &UserProcess, address: u64, length: u64) -> Option<Fi
 fn copy_user_bytes(process: &UserProcess, address: u64, length: u64) -> Option<FileWriteBuffer> {
     if length == 0
         || length > USER_FILE_WRITE_MAX as u64
-        || !syscall::validate_user_buffer(
-            address,
-            length,
-            paging::USER_CODE,
-            paging::USER_STACK_TOP - paging::USER_CODE,
-        )
+        || !(heap_buffer(address, length)
+            || syscall::validate_user_buffer(
+                address,
+                length,
+                paging::USER_CODE,
+                paging::USER_STACK_TOP - paging::USER_CODE,
+            ))
     {
         return None;
     }
@@ -7712,10 +7745,21 @@ fn copy_user_name(process: &UserProcess, address: u64, length: u64) -> Option<Fi
 }
 
 fn valid_user_data_buffer(process: &UserProcess, address: u64, length: u64) -> bool {
-    if !syscall::validate_user_buffer(address, length, paging::USER_DATA, paging::PAGE_SIZE) {
+    if !(heap_buffer(address, length)
+        || syscall::validate_user_buffer(address, length, paging::USER_DATA, paging::PAGE_SIZE))
+    {
         return false;
     }
     paging::valid_user_range(process.space, address, length as usize, true)
+}
+
+fn heap_buffer(address: u64, length: u64) -> bool {
+    syscall::validate_user_buffer(
+        address,
+        length,
+        kernel::user_heap::BASE,
+        genos_abi::USER_HEAP_PAGE_CAPACITY * paging::PAGE_SIZE,
+    )
 }
 
 fn channel_message_bytes(message: &UserChannelMessage) -> &[u8] {
@@ -7728,14 +7772,10 @@ fn channel_message_bytes(message: &UserChannelMessage) -> &[u8] {
 }
 
 fn copy_to_user_data(process: &UserProcess, address: u64, bytes: &[u8]) -> bool {
-    syscall::validate_user_buffer(
-        address,
-        // EOF is a successful zero-byte transfer. Still validate the supplied
-        // data address and let paging reject a stale root without dereference.
-        bytes.len().max(1) as u64,
-        paging::USER_DATA,
-        paging::PAGE_SIZE,
-    ) && paging::copy_to_user(process.space, address, bytes)
+    // EOF is a successful zero-byte transfer. Still validate one byte at the
+    // supplied address, including the exact owner/mapping, before copying.
+    valid_user_data_buffer(process, address, bytes.len().max(1) as u64)
+        && paging::copy_to_user(process.space, address, bytes)
 }
 
 fn verify_processes(processes: &[UserProcess; PROCESS_COUNT], switches: u8) -> bool {

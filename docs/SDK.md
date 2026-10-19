@@ -23,7 +23,10 @@ The executable is `target/x86_64-unknown-none/release/genos-app`. All dependenci
 - A fixed 4 KiB executable page and 4 KiB writable data page for this small template, with linker assertions. The kernel supplies a separate guarded stack and validates W^X and every mapped page.
 - `UserProcessHeader` occupies the first 16 bytes of the writable page. Its fields belong to the kernel.
 - No allocator, C library, dynamic linker, POSIX compatibility, package installation, or automatic network authority is provided by this template.
-- The example writes a bounded greeting through a validated pointer syscall and exits. A panic exits with status 101.
+- The example negotiates the optional [owned-heap extension](USER_HEAP.md),
+  tests bounded map/unmap and zeroed reuse, writes a bounded greeting and exits
+  with a live heap page for exit reclamation. Unsupported ABI/layout/features
+  exit with status 78; a panic exits with status 101.
 
 ## End-to-end verification
 

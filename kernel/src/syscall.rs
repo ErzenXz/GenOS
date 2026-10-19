@@ -1,6 +1,7 @@
 pub use genos_abi::{
     USER_ABI_VERSION, USER_PING_REPLY as PING_REPLY,
     USER_SYSCALL_ABI_VERSION as SYSCALL_ABI_VERSION,
+    USER_SYSCALL_CHECK_COMPATIBILITY as SYSCALL_CHECK_COMPATIBILITY,
     USER_SYSCALL_CLOSE_ENDPOINT as SYSCALL_CLOSE_ENDPOINT,
     USER_SYSCALL_CLOSE_HANDLE as SYSCALL_CLOSE_HANDLE,
     USER_SYSCALL_CONNECT_ENDPOINT as SYSCALL_CONNECT_ENDPOINT,
@@ -9,6 +10,7 @@ pub use genos_abi::{
     USER_SYSCALL_CONSOLE_WRITE as SYSCALL_CONSOLE_WRITE,
     USER_SYSCALL_CREATE_DIRECTORY as SYSCALL_CREATE_DIRECTORY,
     USER_SYSCALL_CREATE_ENDPOINT as SYSCALL_CREATE_ENDPOINT, USER_SYSCALL_EXIT as SYSCALL_EXIT,
+    USER_SYSCALL_HEAP_MAP as SYSCALL_HEAP_MAP, USER_SYSCALL_HEAP_UNMAP as SYSCALL_HEAP_UNMAP,
     USER_SYSCALL_NETWORK_CONFIG as SYSCALL_NETWORK_CONFIG,
     USER_SYSCALL_OPEN_FILE as SYSCALL_OPEN_FILE,
     USER_SYSCALL_OPEN_FILE_WITH_RIGHTS as SYSCALL_OPEN_FILE_WITH_RIGHTS,
@@ -48,6 +50,13 @@ pub use genos_abi::{
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SyscallAction {
     Return(u64),
+    HeapMap {
+        pages: u64,
+    },
+    HeapUnmap {
+        address: u64,
+        pages: u64,
+    },
     Exit(u8),
     Yield,
     Report {
@@ -260,6 +269,7 @@ pub enum SyscallError {
     UnknownNumber,
     InvalidArgument,
     Unavailable,
+    UnsupportedVersion,
 }
 
 const CONSOLE_HANDLE_TAG: u64 = 0xc1 << 56;
@@ -285,6 +295,32 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
     match number {
         SYSCALL_PING if args == [0; 6] => Ok(SyscallAction::Return(PING_REPLY)),
         SYSCALL_ABI_VERSION if args == [0; 6] => Ok(SyscallAction::Return(USER_ABI_VERSION)),
+        SYSCALL_CHECK_COMPATIBILITY if args[3..] == [0; 3] => {
+            if args[0] != USER_ABI_VERSION
+                || args[1] != genos_abi::USER_IMAGE_LAYOUT_VERSION
+                || args[2] & !genos_abi::USER_FEATURES != 0
+            {
+                Err(SyscallError::UnsupportedVersion)
+            } else {
+                Ok(SyscallAction::Return(0))
+            }
+        }
+        SYSCALL_HEAP_MAP
+            if (1..=genos_abi::USER_HEAP_PAGE_CAPACITY).contains(&args[0])
+                && args[1..] == [0; 5] =>
+        {
+            Ok(SyscallAction::HeapMap { pages: args[0] })
+        }
+        SYSCALL_HEAP_UNMAP
+            if args[0] != 0
+                && (1..=genos_abi::USER_HEAP_PAGE_CAPACITY).contains(&args[1])
+                && args[2..] == [0; 4] =>
+        {
+            Ok(SyscallAction::HeapUnmap {
+                address: args[0],
+                pages: args[1],
+            })
+        }
         SYSCALL_EXIT if args[0] <= u8::MAX as u64 && args[1..] == [0; 5] => {
             Ok(SyscallAction::Exit(args[0] as u8))
         }
@@ -705,6 +741,9 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
             Ok(SyscallAction::SocketClose { handle: args[0] })
         }
         SYSCALL_PING
+        | SYSCALL_CHECK_COMPATIBILITY
+        | SYSCALL_HEAP_MAP
+        | SYSCALL_HEAP_UNMAP
         | SYSCALL_ABI_VERSION
         | SYSCALL_EXIT
         | SYSCALL_YIELD
@@ -763,6 +802,7 @@ pub const fn error_code(error: SyscallError) -> u64 {
         SyscallError::UnknownNumber => genos_abi::USER_ERROR_UNKNOWN_SYSCALL,
         SyscallError::InvalidArgument => genos_abi::USER_ERROR_INVALID_ARGUMENT,
         SyscallError::Unavailable => genos_abi::USER_ERROR_UNAVAILABLE,
+        SyscallError::UnsupportedVersion => genos_abi::USER_ERROR_UNSUPPORTED_VERSION,
     }
 }
 
@@ -782,6 +822,51 @@ pub fn validate_user_buffer(address: u64, length: u64, range_start: u64, range_s
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn optional_heap_contract_rejects_unknown_versions_features_and_reserved_arguments() {
+        let abi = genos_abi::USER_ABI_VERSION;
+        let layout = genos_abi::USER_IMAGE_LAYOUT_VERSION;
+        for features in [0, genos_abi::USER_FEATURE_OWNED_HEAP] {
+            assert_eq!(
+                dispatch(
+                    SYSCALL_CHECK_COMPATIBILITY,
+                    [abi, layout, features, 0, 0, 0]
+                ),
+                Ok(SyscallAction::Return(0))
+            );
+        }
+        for args in [
+            [0, layout, 0, 0, 0, 0],
+            [abi + 1, layout, 0, 0, 0, 0],
+            [abi, 0, 0, 0, 0, 0],
+            [abi, layout + 1, 0, 0, 0, 0],
+            [abi, layout, 2, 0, 0, 0],
+        ] {
+            assert_eq!(
+                dispatch(SYSCALL_CHECK_COMPATIBILITY, args),
+                Err(SyscallError::UnsupportedVersion)
+            );
+        }
+        assert_eq!(
+            error_code(SyscallError::UnsupportedVersion),
+            genos_abi::USER_ERROR_UNSUPPORTED_VERSION
+        );
+        assert_eq!(
+            dispatch(SYSCALL_HEAP_MAP, [32, 0, 0, 0, 0, 0]),
+            Ok(SyscallAction::HeapMap { pages: 32 })
+        );
+        for (number, args) in [
+            (SYSCALL_CHECK_COMPATIBILITY, [abi, layout, 0, 1, 0, 0]),
+            (SYSCALL_HEAP_MAP, [0; 6]),
+            (SYSCALL_HEAP_MAP, [33, 0, 0, 0, 0, 0]),
+            (SYSCALL_HEAP_MAP, [1, 1, 0, 0, 0, 0]),
+            (SYSCALL_HEAP_UNMAP, [1, 0, 0, 0, 0, 0]),
+            (SYSCALL_HEAP_UNMAP, [1, 1, 1, 0, 0, 0]),
+        ] {
+            assert_eq!(dispatch(number, args), Err(SyscallError::InvalidArgument));
+        }
+    }
 
     #[test]
     fn directory_syscalls_admit_only_bounded_exact_shapes() {

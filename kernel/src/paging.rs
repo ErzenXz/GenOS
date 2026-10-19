@@ -771,6 +771,73 @@ pub fn allocate_zeroed_frame(space: AddressSpace) -> Result<Grant, PagingError> 
     memory::alloc_frame(space.owner, Kind::User).ok_or(PagingError::OutOfMemory)
 }
 
+/// Adapter for the heap transaction, used only after returning to the kernel
+/// root. The arena shares the already constructed image's first leaf table;
+/// heap operations never allocate or retain additional page-table frames.
+pub struct UserHeapBackend(pub AddressSpace);
+
+impl kernel::user_heap::Backend for UserHeapBackend {
+    fn map_page(&mut self, address: u64) -> Result<(), ()> {
+        crate::arch::without_interrupts(|| {
+            if active_root() == self.0.root
+                || user_page(self.0, USER_DATA, true).is_none()
+                || !heap_page_address(address)
+            {
+                return Err(());
+            }
+            let frame = allocate_zeroed_frame(self.0).map_err(|_| ())?;
+            if map_user_page_inner(self.0, address, frame, true, false).is_err() {
+                // SAFETY: failed publication leaves this newly zeroed grant
+                // exclusively owned and unpinned. IRQs exclude scheduling and
+                // teardown throughout allocation, rollback and release.
+                assert!(unsafe { memory::free_frame(frame) });
+                return Err(());
+            }
+            Ok(())
+        })
+    }
+
+    fn unmap_page(&mut self, address: u64) {
+        unmap_heap_page(self.0, address).expect("heap ledger and private mapping disagree");
+    }
+}
+
+fn heap_page_address(address: u64) -> bool {
+    address.is_multiple_of(PAGE_SIZE)
+        && (kernel::user_heap::BASE
+            ..kernel::user_heap::BASE + genos_abi::USER_HEAP_PAGE_CAPACITY * PAGE_SIZE)
+            .contains(&address)
+}
+
+fn unmap_heap_page(space: AddressSpace, address: u64) -> Result<(), PagingError> {
+    crate::arch::without_interrupts(|| {
+        if active_root() == space.root {
+            return Err(PagingError::ActiveAddressSpace);
+        }
+        if !heap_page_address(address) {
+            return Err(PagingError::InvalidAddress);
+        }
+        let physical = user_page(space, address, true).ok_or(PagingError::MissingMapping)?;
+        // SAFETY: user_page checked every owned table and the exact pinned
+        // leaf. This root is inactive after CR3 retirement on the admitted BSP,
+        // with PCID/PGE disabled. IRQ exclusion prevents user execution or any
+        // competing mutation until the leaf is unlinked, unpinned and scrubbed.
+        // The fixed heap arena leaves its shared image/stack tables alive.
+        unsafe {
+            let mut current = space.root;
+            for shift in [39, 30, 21] {
+                current = table(current)[index(address, shift)] & TABLE_ADDRESS_MASK;
+            }
+            table_mut(current)[index(address, 12)] = 0;
+            set_user_alias_writable(physical, true).expect("owned heap supervisor alias");
+            let grant = memory::retire_mapping(space.owner, physical, address)
+                .expect("validated heap mapping pin");
+            assert!(memory::free_frame(grant), "validated heap ownership");
+        }
+        Ok(())
+    })
+}
+
 pub fn destroy_user_address_space(space: AddressSpace) -> Result<u64, PagingError> {
     crate::arch::without_interrupts(|| {
         if !memory::is_live(space.authority) {
@@ -1164,6 +1231,83 @@ pub fn run_user_copy_probe() -> bool {
             return false;
         }
         true
+    })
+}
+
+#[cfg(feature = "memory-test-faults")]
+pub fn run_heap_probe() -> bool {
+    use kernel::user_heap::{Error, Heap, BASE};
+    crate::arch::without_interrupts(|| {
+        let baseline = memory::allocated_frames();
+        let mut spaces = [None; 2];
+        for slot in &mut spaces {
+            let Ok(space) = create_user_address_space() else {
+                return false;
+            };
+            let Ok(data) = allocate_zeroed_frame(space) else {
+                return false;
+            };
+            if map_user_page(space, USER_DATA, data, true, false).is_err() {
+                return false;
+            }
+            *slot = Some(space);
+        }
+        let [Some(first), Some(other)] = spaces else {
+            return false;
+        };
+        let constructed = memory::allocated_frames();
+        let mut heap = Heap::new();
+        let mut backend = UserHeapBackend(first);
+        for cutoff in 0..32 {
+            memory::fail_after(Some(cutoff));
+            let result = heap.map(32, &mut backend);
+            memory::fail_after(None);
+            if result != Err(Error::Unavailable)
+                || heap.mapped_pages() != 0
+                || memory::allocated_frames() != constructed
+                || translate(first, BASE).is_some()
+            {
+                return false;
+            }
+        }
+        if heap.map(32, &mut backend) != Ok(BASE)
+            || heap.map(1, &mut backend) != Err(Error::Unavailable)
+            || unmap_heap_page(other, BASE) != Err(PagingError::MissingMapping)
+            || unmap_heap_page(first, USER_DATA) != Err(PagingError::InvalidAddress)
+            || !copy_to_user(first, BASE, &[0xa5])
+        {
+            return false;
+        }
+        activate(first);
+        let active_denied = unmap_heap_page(first, BASE) == Err(PagingError::ActiveAddressSpace);
+        activate_kernel();
+        let mut byte = [0];
+        if !active_denied
+            || !copy_from_user(first, BASE, &mut byte)
+            || byte != [0xa5]
+            || heap.unmap(BASE, 32, &mut backend).is_err()
+            || heap.unmap(BASE, 1, &mut backend) != Err(Error::InvalidArgument)
+            || memory::allocated_frames() != constructed
+            || heap.map(2, &mut backend) != Ok(BASE)
+        {
+            return false;
+        }
+        let mut zero = [0xff; PAGE_SIZE as usize];
+        if !copy_from_user(first, BASE, &mut zero)
+            || zero.iter().any(|&byte| byte != 0)
+            || heap.unmap(BASE + PAGE_SIZE, 1, &mut backend).is_err()
+            || !copy_to_user(first, BASE + PAGE_SIZE - 1, &[0x5a])
+            || copy_to_user(first, BASE + PAGE_SIZE - 1, &[0x11, 0x22])
+            || !copy_from_user(first, BASE + PAGE_SIZE - 1, &mut byte)
+            || byte != [0x5a]
+        {
+            return false;
+        }
+        // Deliberately leave one live heap page: the same walker used by exit,
+        // fault and kill must reclaim it along with all roots and tables.
+        destroy_user_address_space(first).is_ok()
+            && destroy_user_address_space(other).is_ok()
+            && memory::allocated_frames() == baseline
     })
 }
 

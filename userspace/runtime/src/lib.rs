@@ -67,6 +67,10 @@ pub use genos_abi::{
     USER_SOCKET_WAIT_MAX_TICKS as SOCKET_WAIT_MAX_TICKS, USER_TIMER_HZ as TIMER_HZ,
 };
 pub const STACK_GUARD: u64 = 0x0000_4000_0000_b000;
+pub use genos_abi::{
+    USER_ERROR_UNSUPPORTED_VERSION as ERROR_UNSUPPORTED_VERSION,
+    USER_FEATURE_OWNED_HEAP as FEATURE_OWNED_HEAP, USER_HEAP_PAGE_CAPACITY as HEAP_PAGE_CAPACITY,
+};
 
 use genos_abi::{
     USER_SYSCALL_ABI_VERSION as SYSCALL_ABI_VERSION,
@@ -119,6 +123,33 @@ pub fn ping() -> u64 {
 
 pub fn abi_version() -> u64 {
     unsafe { syscall(SYSCALL_ABI_VERSION, [0; 6]) }
+}
+
+/// Check the exact ABI/layout and all required optional features before use.
+pub fn check_compatibility(abi: u64, layout: u64, features: u64) -> u64 {
+    unsafe {
+        syscall(
+            genos_abi::USER_SYSCALL_CHECK_COMPATIBILITY,
+            [abi, layout, features, 0, 0, 0],
+        )
+    }
+}
+
+/// Map 1..=32 anonymous zeroed RW/NX pages; return their address or an ABI error.
+pub fn heap_map(pages: u64) -> u64 {
+    unsafe { syscall(genos_abi::USER_SYSCALL_HEAP_MAP, [pages, 0, 0, 0, 0, 0]) }
+}
+
+/// Release a page-aligned range owned by this process's heap.
+///
+/// # Safety
+/// The caller must end every reference and access to the range before unmapping
+/// it. A later allocation may reuse the same virtual address.
+pub unsafe fn heap_unmap(address: u64, pages: u64) -> u64 {
+    syscall(
+        genos_abi::USER_SYSCALL_HEAP_UNMAP,
+        [address, pages, 0, 0, 0, 0],
+    )
 }
 
 pub fn yield_now() -> u64 {

@@ -505,6 +505,12 @@ it cannot be used to market untrusted-network or sensitive-data readiness.
   scheduler publication and lifecycle wiring, storage launch and Ring 3 proofs
   remain open; the running init/shell launch path does not use this component.
 - [ ] Add owned userspace heap/mapping growth and bounded accounting; publish an ABI/image compatibility policy and deterministic unsupported-version errors.
+  **Partial, local host evidence:** [owned heap](docs/USER_HEAP.md) adds map/unmap
+  calls, a 32-page per-process ledger under the existing 64-frame owner quota,
+  rollback and cleanup wiring, plus exact ABI/layout/feature negotiation.
+  Host exhaustion, foreign/unowned and double-unmap regressions pass. Real paging
+  fault and Ring 3 SDK probes are implemented; committed VM evidence is pending.
+  Version-tagged arbitrary image admission and sustained pressure remain open.
 - [ ] Add bounded streams with partial I/O, readiness, EOF, broken-peer errors, cancellation and close. Keep structured message/handle transfer separate where useful.
   **Partial, local host evidence:** the [bounded stream component](docs/STREAMS.md)
   implements typed handle admission, partial byte I/O, level readiness, exact
