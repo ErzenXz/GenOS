@@ -2197,7 +2197,7 @@ mod tests {
             .expect("runtime VFS completion is bounded");
         let vfs_completion = &runtime[vfs_start..vfs_end];
         let active_gate = vfs_completion
-            .find("if !self.processes.vfs_request_active(request)")
+            .find("if !self.services.backend_mut().vfs_request_active(request)")
             .expect("stale VFS gate exists");
         let mutation_dispatch = vfs_completion
             .find("let completion = match request")
