@@ -95,12 +95,15 @@ success does not refill the budget. `SHELL_SESSION_RESTART_EXHAUSTED limit=3` or
 `SHELL_SESSION_RESTART_FAILED policy=stop` reports why replacement stopped. The
 serial path then disables paste mode and enters a shell-independent read-only
 inspection console. Its `recovery>` prompt supports `help`, `status`, `ls`,
-`cat /PATH` and hex `export /PATH` against the frozen mounted RAM namespace.
+`cat /PATH` and hex `export /PATH` against the mounted RAM namespace.
+`mount readonly` can replace `/USER` with a validated read-only media snapshot;
+failed attempts preserve the previous view.
 See [serial recovery](SERIAL_RECOVERY.md) for limits, export framing and the
-offline backup/restore procedure. It cannot remount, repair or restart services.
-Restart qualification covers a nonzero shell
-exit into usable commands; the validation fault-transition test checks replacement
-identity and cleanup without qualifying arbitrary CPU faults or sustained failures.
+offline backup/restore procedure. It cannot repair or restart services.
+Restart qualification includes nonzero exit and a fixture-only real Ring 3 UD2
+fault into usable replacement commands, exact frame reclamation and read-only
+inspection after restart exhaustion or failed replacement allocation. Other CPU
+fault classes and sustained mixed failures remain unqualified.
 
 Writable files belong below `/USER/`. The current file budget is 512 bytes and
 the pathname budget is 64 bytes. Paths are case-insensitive and accept ASCII

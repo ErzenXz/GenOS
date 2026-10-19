@@ -683,39 +683,30 @@ choices, not prerequisites for GenOS's own launch/stream model.
 ### C4 — Session, shutdown and recovery
 
 - [ ] Implement guest `exit`, shell/session restart, shutdown and reboot with privilege checks, bounded service stopping, storage draining and explicit failure outcomes.
-  **Partial:** guest `exit [0..255]` and automatic shell replacement are implemented
-  with a three-attempt boot-local budget. Shell children and pending authority use
-  the existing bounded terminal cleanup; the replacement has fresh process/console/
-  lifecycle identity and a reset serial editor. A retained normal release run
-  (`build/c4-normal.log`, `cargo xtask test-repeat 1`) covers a nonzero shell exit
-  with a live child, usable replacement commands, exact frame baseline and fresh
-  child-process bookkeeping. Host tests cover malformed statuses and budget
-  exhaustion. Shutdown, reboot authority, ordered service/device stopping, storage
-  flush and failed-flush outcomes remain open. Restart exhaustion or allocation
-  failure reports an explicit stop and enters the bounded read-only serial
-  inspection console described below.
-  Full `cargo xtask test` passed on clean `3a7165b`; retained output is
-  `build/c4-full-test-retry.log`. Runtime allocation-failure integration and
-  actual CPU-fault-to-command recovery remain open; restart exhaustion is covered below.
+  **Partial, local evidence:** exit/status parsing and three boot-local shell
+  replacements use exact-instance child/authority cleanup and fresh console,
+  lifecycle/editor/job identity. Normal acceptance checks nonzero exit, live-child
+  cleanup and exact frame baseline; the session-recovery fixture adds actual Ring 3
+  UD2 replacement and real replacement-allocation failure into usable inspection.
+  Power authority, shutdown/reboot, ordered service/device stopping and storage
+  drain/failure outcomes remain open. See the complete [C4 acceptance checklist](docs/SERIAL_RECOVERY.md#acceptance-checklist).
 - [ ] Provide a functional serial recovery parser for inspection, read-only mount/export, backup/restore and authorized repair. Do not depend on graphics or the normal shell surviving.
-  **Partial:** a shell-independent serial fallback now inspects the frozen mounted
-  RAM namespace with `help`, `status`, `ls`, `cat /PATH` and exact hex file export.
-  It has no device/mutation authority and labels its RAM view explicitly. Host
-  tests cover binary/text boundaries, full namespace, malformed/mutating commands,
-  cancellation, line/paste exhaustion and repeated use. Guest read-only remount,
-  whole-volume backup/restore and authorized repair remain open. See the
-  [serial recovery contract](docs/SERIAL_RECOVERY.md) for commands and evidence.
-  Full `cargo xtask test` passed on clean `9f91c1b`, including the new recovery
-  gate; retained aggregate output is `build/c4-recovery-full-test.log`.
+  **Partial, local evidence:** independent `help`, `status`, `ls`, `cat /PATH`,
+  exact hex file export and `mount readonly` now operate after shell failure.
+  Remount seals writes, discards dirty cache without replay, validates and
+  atomically installs a complete media snapshot; failure preserves prior RAM.
+  Host tests cover every scan/reread sector failure, corrupt/blank/unavailable
+  media, namespace exhaustion/retry and repeated cleanup. `test-recovery` covers
+  real remount/status/export. Guest whole-volume backup/restore and authorized
+  repair remain open; offline tools do not satisfy that guest-parser criterion.
 - [ ] Test a failed shell, failed optional service, damaged configuration, unavailable device, failed flush and interrupted recovery; return to a usable documented state.
-  **Partial:** the normal serial acceptance includes a shell exiting with status 1
-  and a usable fresh shell. Validation extends the fault terminal-transition and
-  stale-authority cleanup probe. The new `cargo xtask test-recovery` exercises
-  actual restart exhaustion into inspection/export and usable commands after
-  rejected or cancelled input. Status fixtures cover unavailable/quarantined
-  views without claiming device fault injection. Actual CPU-fault-to-command,
-  optional-service/configuration/device failures, failed flush and interrupted
-  media recovery integration remain open.
+  **Partial, local evidence:** normal exit, actual UD2 shell fault/replacement,
+  restart exhaustion and real replacement-allocation failure reach usable commands
+  or inspection/export. Absent storage/NIC fixtures reject remount and retain
+  usable session data. Parser cancellation/overflow and production storage host
+  faults cover bounded failure cleanup. Optional-service/configuration failures,
+  failed-flush-to-command recovery and interrupted guest restore/repair remain
+  open. `cargo xtask test` includes both recovery gates; [evidence and limits](docs/SERIAL_RECOVERY.md#local-verification).
 - [x] Keep QEMU host controls separate from guest shutdown. Exiting the emulator is not a guest durability guarantee.
   [Terminal instructions](docs/TERMINAL.md) identify Control+A then `x`, window close, QMP quit and harness termination as host stops without durability semantics. The malformed-ELF harness separately requires a QMP `guest-shutdown` event; guest session shutdown and draining remain open in the first C4 item.
 

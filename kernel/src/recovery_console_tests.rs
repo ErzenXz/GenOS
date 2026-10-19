@@ -209,3 +209,62 @@ fn exhausted_paste_is_cancelled_and_tail_is_discarded_until_terminator() {
     assert_eq!(lines.len(), 3);
     assert_eq!(lines[1], "recovery: help status ls cat /PATH export /PATH");
 }
+
+#[test]
+fn readonly_remount_requires_an_exact_admitted_command_and_clears_input() {
+    let vfs = fixture();
+    let before = snapshot(&vfs);
+    let mut console = RecoveryConsole::new();
+    let mut requests = 0;
+    for _ in 0..100 {
+        for &byte in b" mount readonly \r\n" {
+            if console.feed(byte, 1, &vfs, |_| {}) == InputEcho::MountReadOnly {
+                requests += 1;
+            }
+        }
+        assert_eq!(
+            feed(&mut console, &vfs, b"cat /USER/KEEP\r")[1],
+            "acknowledged"
+        );
+    }
+    assert_eq!(requests, 100);
+    assert_eq!(snapshot(&vfs), before);
+    // A request alone cannot relabel the view; storage must acknowledge it.
+    assert_eq!(
+        feed(&mut console, &vfs, b"status\r")[1],
+        "recovery view=mounted-ram access=readonly"
+    );
+    console.mounted_read_only();
+    assert_eq!(
+        feed(&mut console, &vfs, b"status\r")[1],
+        "recovery view=media-snapshot access=readonly"
+    );
+}
+
+#[test]
+fn rejected_cancelled_overflowed_and_pasted_mounts_never_request_device_access() {
+    let vfs = fixture();
+    let mut console = RecoveryConsole::new();
+    let mut rejected = vec![b' '; LINE_BYTES + 1];
+    rejected[..14].copy_from_slice(b"mount readonly");
+    rejected.extend_from_slice(b"\x08\r");
+    for command in [
+        b"mount rw\r".as_slice(),
+        b"mount readonly extra\r",
+        b"mount  readonly\r",
+        b"mount readonly\x03",
+        b"\x1b[200~mount readonly\nstatus\x1b[201~\r",
+        &rejected,
+    ] {
+        for &byte in command {
+            assert_ne!(
+                console.feed(byte, 1, &vfs, |_| {}),
+                InputEcho::MountReadOnly
+            );
+        }
+        assert_eq!(
+            feed(&mut console, &vfs, b"cat /USER/KEEP\r")[1],
+            "acknowledged"
+        );
+    }
+}

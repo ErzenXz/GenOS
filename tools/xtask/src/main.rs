@@ -71,6 +71,7 @@ fn main() {
         "test-protections" => test_protections(),
         "test-serial" => test_serial(),
         "test-recovery" => test_recovery(),
+        "test-session-recovery" => test_session_recovery(),
         "bench" => benchmark(),
         "inspect-data" => inspect_data_command(),
         "check-storage-corpus" => match args.next() {
@@ -247,7 +248,34 @@ fn test() -> Result<(), String> {
     test_memory()?;
     test_protections()?;
     test_normal_boots()?;
-    test_recovery()
+    test_recovery()?;
+    test_session_recovery()
+}
+
+fn test_session_recovery() -> Result<(), String> {
+    for arguments in [
+        vec![
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tools",
+            "-p",
+            "test_session_recovery_harness.py",
+        ],
+        vec!["tools/test_session_recovery.py"],
+    ] {
+        let status = Command::new("python3")
+            .args(arguments)
+            .status()
+            .map_err(|error| format!("failed to run session recovery gate: {error}"))?;
+        if !status.success() {
+            return Err(
+                "session recovery gate failed; see build/session-recovery-evidence/".into(),
+            );
+        }
+    }
+    Ok(())
 }
 
 fn test_serial() -> Result<(), String> {

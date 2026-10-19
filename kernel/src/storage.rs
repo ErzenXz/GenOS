@@ -57,12 +57,14 @@ pub const TEMP_PAYLOAD: &[u8] = b"session-only RAM data";
 
 struct StorageState {
     buffer: [u8; SLOT_BYTES],
+    recovery_candidate: RamVfs,
     io: AtaIo,
     mount_started: bool,
 }
 
 static STORAGE: ScopedCell<StorageState> = ScopedCell::new(StorageState {
     buffer: [0; SLOT_BYTES],
+    recovery_candidate: RamVfs::new(),
     io: AtaIo {
         io_base: 0,
         control_base: 0,
@@ -126,6 +128,16 @@ pub enum CommitOutcome {
     Committed,
     Rejected,
     Failed(CommitFailure),
+}
+
+/// A recovery mount never creates, repairs, flushes or acknowledges a snapshot.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ReadOnlyRemountOutcome {
+    Mounted { generation: u64 },
+    Unavailable,
+    InvalidSnapshot,
+    IoFailure,
+    NamespaceFull,
 }
 
 /// The device seam preserves the same cache and commit ordering in host fault
@@ -317,6 +329,112 @@ pub struct PersistentFs {
 }
 
 impl PersistentFs {
+    /// Irreversibly revoke writable access, then replace only persistent RAM
+    /// files after a complete media read. Failures preserve the prior RAM view.
+    /// The coordinator must have stopped userspace before calling this method.
+    pub fn remount_read_only(&mut self, vfs: &mut RamVfs) -> ReadOnlyRemountOutcome {
+        with_storage(|state| {
+            if state.io.io_base == 0 {
+                self.read_only = true;
+                self.cache.discard();
+                return ReadOnlyRemountOutcome::Unavailable;
+            }
+            self.remount_read_only_with(
+                vfs,
+                &mut state.io,
+                &mut state.buffer,
+                &mut state.recovery_candidate,
+            )
+        })
+    }
+
+    fn remount_read_only_with(
+        &mut self,
+        vfs: &mut RamVfs,
+        io: &mut impl BlockIo,
+        buffer: &mut [u8; SLOT_BYTES],
+        candidate: &mut RamVfs,
+    ) -> ReadOnlyRemountOutcome {
+        self.read_only = true;
+        // Discard before any read: cache eviction must never replay a dirty
+        // entry from the abandoned writable session, including on failure.
+        self.cache.discard();
+        let result = self.read_only_candidate(vfs, io, buffer, candidate);
+        if let ReadOnlyRemountOutcome::Mounted { generation } = result {
+            vfs.copy_from(candidate);
+            self.generation = generation;
+            self.quarantine = None;
+        }
+        // The scratch namespace must not retain partial or previous exports.
+        *candidate = RamVfs::new();
+        self.cache.discard();
+        result
+    }
+
+    fn read_only_candidate(
+        &mut self,
+        vfs: &RamVfs,
+        io: &mut impl BlockIo,
+        buffer: &mut [u8; SLOT_BYTES],
+        candidate: &mut RamVfs,
+    ) -> ReadOnlyRemountOutcome {
+        use ReadOnlyRemountOutcome as Outcome;
+        let mut partition = match discover_partition(&mut self.cache, io) {
+            Ok(partition) => partition,
+            Err(StorageError::Device) => return Outcome::IoFailure,
+            Err(_) => return Outcome::Unavailable,
+        };
+        partition.read_only = true;
+        self.partition = Some(partition);
+        let mut slots = [SlotSummary {
+            generation: None,
+            blank: false,
+            readable: true,
+        }; 2];
+        for (slot, summary) in slots.iter_mut().enumerate() {
+            if self.read_slot_with(slot, buffer, io).is_err() {
+                return Outcome::IoFailure;
+            }
+            summary.generation = validate_snapshot(buffer).ok();
+        }
+        let Some(selected) = newest_valid_slot(&slots) else {
+            return Outcome::InvalidSnapshot;
+        };
+        // Reread from the device rather than accepting cache bytes from an
+        // earlier scan; partial reads cannot expose a partial namespace.
+        self.cache.discard();
+        if self.read_slot_with(selected, buffer, io).is_err() {
+            return Outcome::IoFailure;
+        }
+        let generation = match validate_snapshot(buffer) {
+            Ok(generation) if Some(generation) == slots[selected].generation => generation,
+            _ => return Outcome::InvalidSnapshot,
+        };
+        *candidate = RamVfs::new();
+        if vfs.find("/").is_some() {
+            candidate.init_root();
+        }
+        for node in vfs.list_root() {
+            if kernel::path_policy::is_user_writable_path(node.path()) {
+                continue;
+            }
+            let inserted = match node.kind() {
+                NodeKind::File => candidate.write(node.path(), node.data()),
+                NodeKind::Directory => candidate.mkdir(node.path()),
+            };
+            if inserted.is_err() {
+                return Outcome::NamespaceFull;
+            }
+        }
+        if apply_snapshot_entries(candidate, buffer).is_err()
+            || !seed_status(candidate, b"state=readonly\nview=recovered-media")
+        {
+            return Outcome::NamespaceFull;
+        }
+        self.active_slot = Some(selected);
+        Outcome::Mounted { generation }
+    }
+
     fn unavailable() -> Self {
         Self {
             partition: None,
@@ -906,6 +1024,15 @@ fn apply_snapshot(vfs: &mut RamVfs, snapshot: &[u8; SLOT_BYTES]) -> Result<(), S
         }
         .map_err(|_| StorageError::Vfs)?;
     }
+    apply_snapshot_entries(&mut candidate, snapshot)?;
+    *vfs = candidate;
+    Ok(())
+}
+
+fn apply_snapshot_entries(
+    candidate: &mut RamVfs,
+    snapshot: &[u8; SLOT_BYTES],
+) -> Result<(), StorageError> {
     let used = u32::from_le_bytes(
         snapshot[16..20]
             .try_into()
@@ -924,7 +1051,6 @@ fn apply_snapshot(vfs: &mut RamVfs, snapshot: &[u8; SLOT_BYTES]) -> Result<(), S
         }
         cursor = next;
     }
-    *vfs = candidate;
     Ok(())
 }
 
