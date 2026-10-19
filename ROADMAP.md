@@ -319,23 +319,26 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
 
 - [x] Non-BSP/repeated entry is rejected; one/four-vCPU reference tests still admit one kernel CPU.
 - [x] IRQ rules and scoped allocator access exist; nested IF preservation has a real CPU probe.
-- [x] **F5.1:** guard all state shared with interrupts, and assert allowed execution context and lock order in debug/validation builds. No handler may wait on a lock held by the interrupted context.
-  Implemented, local evidence: the [acceptance checklist and state audit](docs/IRQ_GUARDS.md#acceptance-checklist-and-state-audit)
-  enumerate ordinary IRQ, process, device/port, startup and emergency TSS owners.
-  Six ranked scopes check context/order before borrows and refuse without waiting;
-  seven host tests cover all 36 rank pairs, capacity and cleanup. Ten real IRQ
-  fixtures pass on `162f3c2`, with separate delayed keyboard/allocator,
-  nested IRQ/NMI/#MC, same-IST, syscall-reentry, UART-exhaustion and four startup
-  refusal campaigns. [Retained results](docs/IRQ_GUARDS.md#close-out-retained-results)
-  give exact commits, manifests and limits. Terminal nesting halts; this does not
-  close F4.4, per-CPU conversion or latency qualification.
+- [ ] **F5.1:** guard all state shared with interrupts, and assert allowed execution context and lock order in debug/validation builds. No handler may wait on a lock held by the interrupted context.
+  **Partial:** six ranked adapters check context/order before borrows and refuse
+  without waiting; seven passing host tests cover all 36 rank pairs, capacity
+  and cleanup. The [state audit](docs/IRQ_GUARDS.md#acceptance-checklist-and-state-audit)
+  describes ordinary IRQ, process, device/port, startup and emergency TSS owners.
+  The post-merge audit could not find the cited passing hardware artifacts for
+  production IRQ context/order refusals, emergency/TSS ownership, delayed
+  keyboard/allocator delivery, startup admission and nested cleanup. These
+  campaigns must be rerun and retained before closure; the full system suite
+  does not run those specialized fixtures. See the
+  [evidence availability correction](docs/IRQ_GUARDS.md#post-merge-evidence-availability-audit).
 - [ ] **F5.2:** bound IRQ work and masked duration; move blocking/expensive device work to coordinators. Record worst observed latency under the declared workload.
   Partial: timer success and invalid-frame rejection now defer copy/trace/fault
   diagnostics to coordinator resumption; deferred heap transactions start after
-  caller IF restoration. Two-phase real timer/heap fixtures prove zero IRQ UART
-  attempts, operation IF, exhaustion/denial and exact reclamation. On `162f3c2`,
-  384 allocation/input/clock callback samples observed a maximum of 1,985,000 TSC
-  cycles; six returning Rust IRQ samples observed 146,000 cycles. These sampled
+  caller IF restoration. Historical two-phase timer/heap fixture results report
+  zero IRQ UART attempts, operation IF, exhaustion/denial and exact reclamation.
+  The `162f3c2` campaign reported 384 allocation/input/clock callback samples
+  with a maximum of 1,985,000 TSC cycles and six returning Rust IRQ samples
+  with 146,000 cycles; its cited raw artifacts are unavailable locally and
+  require reproduction. These sampled
   intervals exclude assembly/IRET tails and are not duration budgets. The
   [criterion checklist](docs/IRQ_GUARDS.md#f52) leaves raw CLI/entry/IRET spans,
   masked syscall/teardown work, mixed storage/network/process measurement,

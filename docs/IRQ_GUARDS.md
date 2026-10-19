@@ -148,8 +148,11 @@ The checklist expands every F5.1/F5.2 requirement and their previously listed
 remaining criteria. A checked row requires the named retained local proof;
 configuration of a CI job alone is insufficient. The inherited campaigns above
 and the linked subsystem documents retain historical source identities. The
-close-out campaigns below qualify the changed adapters. F5.1 is **Implemented,
-local evidence** for the single-BSP contract; F5.2 remains **Partial**.
+close-out campaigns below originally claimed to qualify the changed adapters.
+The [post-merge availability audit](#post-merge-evidence-availability-audit)
+could not recover their cited raw artifacts. F5.1 and F5.2 are **Partial**;
+historical checked rows below are not current acceptance evidence where their
+required hardware artifacts are missing.
 
 ### F5.1
 
@@ -272,7 +275,8 @@ process ordering and longer timer/heap masked work; no live-state migration.
 
 ## Close-out retained results
 
-All ten cases in `build/irq-guards-evidence/1792419554744769000/` pass on clean
+The original close-out report states that all ten cases in
+`build/irq-guards-evidence/1792419554744769000/` pass on clean
 `162f3c28779643f7888d4943feb270024c68802e` (use each manifest's full commit as the
 source identity). The manifest records Rust 1.97.0, QEMU 11.1.2,
 `genos-q35-tcg-v4`, one BSP, 512 MiB, validation dev profile,
@@ -333,3 +337,24 @@ It is failed evidence, not a qualified result; the final full run is scheduled
 without competing VM jobs. The initial Python run also rejected the two inherited
 wiring omissions before their restoration. All failed logs remain in
 `build/f5-closeout-evidence/`; no deadline, validator or test budget was relaxed.
+
+## Post-merge evidence availability audit
+
+On merged HEAD `9d5fd7d`, the artifacts cited by the close-out report above are
+not present locally: `build/f5-closeout-evidence/`, the ten-case IRQ campaign
+`1792419554744769000`, and the listed emergency/TSS, delayed-input, allocator and
+startup-admission campaign directories are absent. Their historical results and
+cycle values above are reports, not independently verifiable retained evidence.
+The one available IRQ campaign, `1792375174923103000/delayed-allocation`, has a
+passing manifest but lacks its referenced `build.log`, `qemu.log` and `serial.log`.
+It cannot replace the missing proofs.
+
+The seven `execution_state` host tests pass on the merged source and exercise
+context permissions, all rank pairs, nonwaiting admission and cleanup. They do
+not establish hardware entry, emergency/TSS ownership or delayed/nested behavior.
+`cargo xtask test` runs those host tests and ordinary system integration, but does
+not run the specialized IRQ, containment, input, allocator or admission campaigns.
+F5.1 is therefore reopened: production IRQ context/order refusals, emergency/TSS
+ownership, delayed keyboard/allocator delivery, startup admission and nested
+cleanup need passing campaigns with retained raw logs and matching hashes.
+No implementation failure is inferred solely from unavailable evidence.
