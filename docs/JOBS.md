@@ -129,11 +129,13 @@ recovery gates are regression coverage, not job-control acceptance evidence.
   input exclusively to its foreground members, with authenticated mode changes.
 - [ ] **Background ownership and continued execution.**
   `ctrl_c_stops_full_pipeline_without_polling_and_preserves_background_job`
-  proves background stages continue under `step` after foreground interruption;
+  retains a live background job after foreground interruption;
   `background_mode_owner_death_discards_saved_mode_without_touching_foreground`
-  proves background retirement/completion cannot alter another job's mode or
-  input ownership. Missing: active shell `jobs`/`fg`/`bg` dispatch and a real
-  scheduler workflow that continues background children without input authority.
+  executes a background stage's normal exit under `step` while a different job
+  owns the foreground, and proves background retirement/completion cannot alter
+  that job's mode or input ownership. Missing: active shell `jobs`/`fg`/`bg`
+  dispatch and a real scheduler workflow that continues background children
+  without input authority.
 - [ ] **Whole-pipeline interruption.**
   `ctrl_c_stops_full_pipeline_without_polling_and_preserves_background_job`
   fills the real 32-byte pipe, observes `WouldBlock`, then stops both stages
@@ -189,6 +191,32 @@ The ten targeted `pipeline::tests` also passed, as did strict kernel-library/tes
 Clippy, formatting, Markdown links and kernel dependency checks. The committed
 tests above are retained regression inputs; no job workflow evidence is inferred
 from unrelated boots.
+
+The complete `cargo xtask test` passed (exit 0) on clean implementation commit
+`c801853b57c5c5590ccb21bff118eb3c83f78898`: 634 host Rust tests (24 ABI, 500 kernel,
+37 shell and 73 xtask), 16 protection-harness and ten session-recovery-harness
+tests, ten validation workflows, SDK and physical-allocation rollback checks,
+52 individual CPU protection runs across the four declared feature profiles,
+normal debug/release/recovery boots, three session-failure cases and both actual
+CPU-fault/replacement-allocation session-recovery fixtures. All 84 manifests
+report this same clean commit and a passed result. Normal/validation/session
+boots match `genos-q35-tcg-v4`; protection manifests retain their explicit CPU
+variants. The reference uses QEMU 11.1.2, TCG, one admitted CPU and 512 MiB RAM,
+with Rust 1.97.0; firmware and profile hashes are in the manifests. No existing
+test, marker, budget or deadline was removed, skipped or relaxed.
+
+Retained local output is `build/c3-jobs-qualification/full-test.log`, SHA-256
+`5c56fd1b1dcd42d353425450559abefd28ad5cc085efd0a238fe7ccb6729337c`.
+`build/c3-jobs-qualification/evidence-index.json`, SHA-256
+`8180f944b79e0e874c84488c6db6f5edfc792e1aca42a5fe576b0ecc30d1e07c`,
+indexes all 84 manifests and 437 retained artifacts, including serial logs,
+commands and fixture patches under `build/validation-evidence/`,
+`build/exception-evidence/`, `build/normal-evidence/`,
+`build/session-failure-evidence/` and `build/session-recovery-evidence/`.
+Generated compiler output, SDK workspaces, initrd and images were removed after
+verification. The documentation-only evidence follow-up changes no executable
+source from the tested commit. No remote run or real job-control workflow is
+claimed.
 
 Remaining: C1 native spawn/stream grants and scheduler integration, mapping exact
 process incarnations to jobs, authenticating terminal changes, stage-death and
