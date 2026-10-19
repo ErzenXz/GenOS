@@ -2667,3 +2667,60 @@ were required. Historical branch aggregate artifacts named in the C3/C4 document
 are absent from this worktree; this qualification uses fresh merged-source
 evidence instead. The roadmap now distinguishes historical branch results from
 the merged run and continues to list the missing guest integration criteria.
+
+
+## October 19 AL/AM/AN merged acceptance and roadmap audit
+
+The complete `cargo xtask test` passed (exit 0) on clean merged source
+`6be6680fbde26b2ebea9d571184d9b2738dbb189`, after AL-close-c2-tools,
+AM-close-c3-jobs and AN-close-c3-script. No failures occurred and no code fixes
+were needed. This documentation-only follow-up changes no executable source
+from that tested commit. No tests, fixtures, deadlines or acceptance requirements
+were weakened or skipped.
+
+The run passed 644 host Rust tests, storage/serial and network acceptance, SDK
+execution, physical allocation rollback, 16 protection-harness tests, all 52
+exact-address CPU protection probes across four feature profiles, normal
+debug/release boots and recovery remount/status/export. All three session-failure
+cases, ten session-recovery harness tests, both guest session-recovery fixtures,
+seven scripting-harness tests and all ten normal/validation scripting cases passed.
+
+Retained local evidence:
+
+- Full output: `build/al-am-an-qualification/full-test.log`, SHA-256
+  `ec2d0507afcaa247be20afdf5f1ef6c8dd096c6ea0b3142b86bde9150af89c6b`.
+- Index of this invocation's 94 manifests, including aggregate/profile records
+  (not 94 independent cases): `build/al-am-an-qualification/evidence-index.json`,
+  SHA-256 `27bdb334e3ebf93c8f29906552d56a252fb7b8168b3263ddddccd575473f50cb`.
+- Scripting fixtures, manifests, commands and transcripts:
+  `build/scripting-evidence/1792431717037939000/`.
+- Normal debug, release and recovery campaigns: `build/normal-evidence/1792431429395208000/`,
+  `1792431505706112000/` and `1792431576379952000/`.
+- Both session-recovery fixtures: `build/session-recovery-evidence/1792431664217329000/`.
+
+The skeptical roadmap audit used base
+`cc81b36f757e133055e52854317350cee829cd6f`. Exactly one item became checked:
+C3 scripting. Every criterion has passing tests and retained guest evidence:
+
+- **Small documented language:** `script::tests` execute sequential commands,
+  comments/CRLF/quotes, local variables, data-only substitution, conditionals and
+  nested/zero-count loops. Guest session fixtures execute the production engine
+  and actual echo/cat/touch/write/append/pwd/cd adapters in both boot modes.
+- **Startup/configuration:** host file/startup tests and guest absent-file,
+  lowercase startup/cwd/relative-file use, malformed, unreadable and runtime-error
+  fixtures exercise the documented production startup policy.
+- **Actionable errors:** host parse/load/runtime assertions and guest exact
+  path/line/message proofs cover failed commands, syntax, undefined variables,
+  line/work exhaustion and unavailable paths, followed by usable nonce echo/pwd.
+- **Advertised syntax has execution semantics:** parser tests enforce one source
+  path; whole-source admission rejects recursive source, session exit and
+  unsupported commands before effects. The documented bounded grammar matches
+  the exercised language and explicitly lists unsupported features.
+
+All ten fresh scripting manifests identify clean `6be6680` and passed status.
+Their retained artifact hashes were independently checked, and all ten serial
+logs replayed through the ordered acceptance parser to completion. No checkbox
+reversion is warranted. The C2 file-tool and C3 pipeline/job items remain unchecked
+with explicit Partial notes. Stale scripting branch artifact references were
+replaced with this retained campaign; focused file-tool branch evidence is now
+clearly distinguished from merged acceptance. No remote CI result is claimed.

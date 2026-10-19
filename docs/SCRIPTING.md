@@ -145,13 +145,14 @@ No cancellation of scheduler-blocked jobs is promised by this sequential languag
 
 This checklist enumerates the complete C3 scripting item, independently of C3's
 pipeline/job items. **Implemented, local evidence:** all ten normal/validation
-cases passed at `ea97ddd52695feef5e05ea0cfab6b1cb28f0146c` on profile
+cases passed at clean merged `6be6680fbde26b2ebea9d571184d9b2738dbb189` on profile
 `genos-q35-tcg-v4`, Rust 1.97.0, QEMU 11.1.2 and the pinned firmware.
-Historical branch campaign (local artifacts may not be present in another checkout):
-`build/scripting-evidence/1792428571012662000/`; each
+Retained merged-source campaign:
+`build/scripting-evidence/1792431717037939000/`; each
 `{normal,validation}/{session,startup,syntax,unreadable,startup-runtime}/`
 contains `manifest.json`, `serial.log`, `fixtures.json` and the QEMU command.
-The command summary is `build/c3-scripting-tests.log`.
+The complete suite output is `build/al-am-an-qualification/full-test.log`;
+see the [merged acceptance and skeptical audit](VERIFICATION.md#october-19-alaman-merged-acceptance-and-roadmap-audit).
 
 - [x] **Small documented scripting language:** the grammar above is implemented
   by `script::run`; `sequential_comments_quotes_variables_and_crlf_execute`,
@@ -196,10 +197,10 @@ with exact source commit, environment identity, image/shell/fixture/log hashes,
 frame baseline and pass/fail result under `build/scripting-evidence/`. Disposable
 data images are deleted after each case. No remote CI result is claimed.
 
-The historical `ea97ddd` shell layouts were 18,984 RX / 1,744 RW bytes (normal) and
-30,408 RX / 1,744 RW bytes (validation). The full-system gate's source identity
-and output are recorded in `build/c3-full-test-commit.txt` and
-`build/c3-full-tests.log` when running the committed close-out change.
+The merged `6be6680` shell layouts are 18,728 RX / 1,776 RW bytes (normal) and
+29,784 RX / 1,776 RW bytes (validation), recorded in each case manifest.
+The full-system gate passed on that same clean source; its retained output and
+manifest index are linked in the merged acceptance record above.
 
 ## Build placement, compatibility and rollback
 

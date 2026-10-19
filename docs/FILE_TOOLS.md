@@ -197,6 +197,11 @@ ordinary GFS2 files. The shell checks feature compatibility before using call 62
 
 ## Current implementation verification
 
+The [AL/AM/AN merged full suite](VERIFICATION.md#october-19-alaman-merged-acceptance-and-roadmap-audit)
+passed on clean `6be6680`, including the interactive file-tool acceptance in both
+normal debug and release boots. The branch campaign below remains historical
+evidence for the focused fault matrix.
+
 `cargo xtask test` passed on clean implementation commit
 `cfe5ad50b582fdffcbe44558d944cfaff71b97ef`. The complete command output is
 `build/c2-close-full-test-ordered.log`. It includes 500 kernel library tests,

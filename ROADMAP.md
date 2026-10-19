@@ -651,8 +651,9 @@ choices, not prerequisites for GenOS's own launch/stream model.
   map copy, atomic file rename/replace, ASCII line editing, sanitized viewing and
   diagnostics to retained host/storage evidence. Ring 3 `cp`/`mv`/line commands
   now use exact deferred requests, process directory scope and one snapshot
-  commit. The [clean committed-source full suite and debug/release transcripts](docs/FILE_TOOLS.md#current-implementation-verification)
-  pass on `cfe5ad5`; 1,560 file-tool fault cases retain rollback/remount evidence.
+  commit. The [branch full suite and debug/release transcripts](docs/FILE_TOOLS.md#current-implementation-verification)
+  passed on `cfe5ad5`; the [merged full suite](docs/VERIFICATION.md#october-19-alaman-merged-acceptance-and-roadmap-audit)
+  passes on `6be6680`. The 1,560 file-tool fault cases retain rollback/remount evidence.
   Copy-source/display limits are explicit. Interactive DNS tooling over existing
   UDP and a reviewed userspace ICMP interface/real `ping` tool remain open; ABI
   call 0 is still a constant-reply test.
@@ -688,8 +689,9 @@ choices, not prerequisites for GenOS's own launch/stream model.
   **Implemented, local evidence:** the [criterion checklist](docs/SCRIPTING.md#acceptance-checklist-and-retained-evidence)
   maps the full bounded language, active `source`, optional startup/cwd
   configuration, actual command statuses and path/line errors to host tests and
-  ten normal/validation QEMU cases at `ea97ddd`. Retained manifests/transcripts:
-  `build/scripting-evidence/1792428571012662000/`. Cases include malformed and
+  ten normal/validation QEMU cases at clean merged `6be6680`. Retained manifests/transcripts:
+  `build/scripting-evidence/1792431717037939000/`. The [full suite and skeptical audit](docs/VERIFICATION.md#october-19-alaman-merged-acceptance-and-roadmap-audit)
+  pass on the same source. Cases include malformed and
   unreadable startup, startup runtime failure, line/work exhaustion, repeated
   handle cleanup, exact frame recovery and subsequent prompt commands. Both
   static shell images fit the unchanged RX/RW budgets with all probes retained.
