@@ -7,4 +7,5 @@ pub mod dns;
 pub mod editor;
 pub mod parser;
 pub mod pipeline;
+pub mod script;
 pub mod storage_status;
