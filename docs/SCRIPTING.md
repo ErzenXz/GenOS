@@ -1,7 +1,9 @@
 # Bounded scripting component (C3 partial)
 
 `userspace/shell/src/script.rs` implements a host-tested language engine and
-file-loading policy. It is **not connected to the active Ring 3 shell**: there
+file-loading policy, exported by the shell library's opt-in `scripting` feature
+(and enabled in its host unit tests). Neither boot policy enables it.
+It is **not connected to the active Ring 3 shell**: there
 is no interactive `source` command or automatic guest startup file execution.
 The grammar below describes the executable component API, not additional
 interactive shell syntax. C3's scripting criterion remains unchecked.

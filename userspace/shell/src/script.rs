@@ -140,14 +140,14 @@ fn classify(parsed: &ParsedLine) -> Result<Kind, ErrorKind> {
         return Ok(Kind::Empty);
     }
     let count = parsed.count();
-    match parsed.word(0) {
-        b"set" if count == 3 && identifier(parsed.word(1)) => Ok(Kind::Set),
+    match parsed.script_word(0) {
+        b"set" if count == 3 && identifier(parsed.script_word(1)) => Ok(Kind::Set),
         b"if" if count == 1 => Ok(Kind::If),
         b"else" if count == 1 => Ok(Kind::Else),
         b"end" if count == 1 => Ok(Kind::End),
         b"repeat" if count == 2 => {
             let mut value = 0u8;
-            let word = parsed.word(1);
+            let word = parsed.script_word(1);
             if word.is_empty() || word.len() > 2 {
                 return Err(ErrorKind::Parse);
             }
@@ -210,7 +210,8 @@ pub fn run(host: &mut impl Host, source: &[u8]) -> Result<u8, Error> {
             }
             Kind::Empty
         } else {
-            classify(&ParsedLine::new(text).map_err(|_| fail(ErrorKind::Parse))?).map_err(fail)?
+            let parsed = ParsedLine::new(text).map_err(|_| fail(ErrorKind::Parse))?;
+            classify(&parsed).map_err(fail)?
         };
         lines[count] = Line {
             start: offset,
@@ -303,8 +304,8 @@ pub fn run(host: &mut impl Host, source: &[u8]) -> Result<u8, Error> {
                     })
                     .map_err(|_| fail(ErrorKind::Expansion))?;
                 if matches!(line.kind, Kind::Set) {
-                    let name = expanded.word(1);
-                    let value = expanded.word(2);
+                    let name = expanded.script_word(1);
+                    let value = expanded.script_word(2);
                     if value.len() > VALUE_MAX {
                         return Err(fail(ErrorKind::Variable));
                     }
@@ -315,12 +316,12 @@ pub fn run(host: &mut impl Host, source: &[u8]) -> Result<u8, Error> {
                         .ok_or_else(|| fail(ErrorKind::Variable))?;
                     variables[index] = Variable::new(name, value);
                 } else {
-                    status = match expanded.word(0) {
+                    status = match expanded.script_word(0) {
                         b"true" => 0,
                         b"false" => 1,
                         _ => host.command(expanded.command()),
                     };
-                    if status != 0 && expanded.word(0) != b"false" {
+                    if status != 0 && expanded.script_word(0) != b"false" {
                         host.failed_command(pc + 1);
                     }
                 }
