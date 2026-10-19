@@ -681,15 +681,13 @@ choices, not prerequisites for GenOS's own launch/stream model.
   `jobs`/`fg`/`bg`, authenticated process/terminal integration, Ctrl-C routing and
   real QEMU prompt-return evidence remain open.
 - [ ] Add a small documented scripting language, startup/configuration handling and actionable errors. Do not advertise shell syntax without the corresponding execution semantics.
-  **Partial, local host evidence:** the [bounded scripting component](docs/SCRIPTING.md)
-  executes sequential commands, local variables, exit-status conditionals,
-  counted loops and comments, with full-source admission, line-numbered errors,
-  file snapshot loading/close and optional startup-file policy. Fourteen host
-  tests cover execution, real host files, parse/runtime failures, exact/exceeded
-  limits and repeated cleanup. Active shell/status/syscall integration, guest
-  startup configuration and prompt-recovery transcripts remain open; validation
-  image code placement must fit the unchanged eight-page RX budget. No new
-  interactive syntax or guest startup execution is advertised.
+  **Partial:** the [acceptance checklist](docs/SCRIPTING.md#acceptance-checklist-and-retained-evidence)
+  maps the full bounded language, active `source`/startup adapters, real command
+  statuses and path/line diagnostics to retained host tests and guest fixtures.
+  Guest source reads stage through the ABI page; source handles close before
+  execution. Shell-only PIC/static linking and LTO fit the unchanged eight-page
+  RX budget with every validation probe retained. Committed guest acceptance
+  and the full system gate remain to be retained before closing this item.
 
 ### C4 — Session, shutdown and recovery
 

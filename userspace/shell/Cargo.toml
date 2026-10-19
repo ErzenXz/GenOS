@@ -17,8 +17,8 @@ bench = false
 genos-user-runtime = { path = "../runtime" }
 
 [features]
-default = []
-# Library component only; active shell integration remains ROADMAP C3.
+default = ["scripting"]
+# Bounded interpreter shared by the active shell and host tests.
 scripting = []
 # Startup self-tests are available only in explicitly built validation images.
 validation-boot = []

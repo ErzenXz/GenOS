@@ -10,6 +10,7 @@ pub enum Command<'a> {
     Clear,
     Pwd,
     Cd(&'a [u8]),
+    Source(&'a [u8]),
     Exit(u8),
     Echo(&'a [u8]),
     Ls(&'a [u8]),
@@ -41,7 +42,7 @@ pub const INPUT_CAPACITY: usize = 80;
 pub const WORD_CAPACITY: usize = 16;
 
 /// NUL-separated spellings shared with terminal completion.
-pub const COMMAND_WORDS: &[u8] = b"help\0uname\0net\0mem\0clear\0pwd\0cd\0exit\0ps\0ls\0echo\0cat\0stat\0touch\0mkdir\0rm\0write\0append\0run\0head\0wc\0hex\0kill\0wait\0";
+pub const COMMAND_WORDS: &[u8] = b"help\0uname\0net\0mem\0clear\0pwd\0cd\0exit\0ps\0ls\0echo\0cat\0stat\0touch\0mkdir\0rm\0write\0append\0run\0head\0wc\0hex\0kill\0wait\0source\0";
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ParseError {
@@ -155,7 +156,7 @@ impl ParsedLine {
         let opcode = COMMAND_WORDS
             .split(|byte| *byte == 0)
             .position(|candidate| candidate == verb)
-            .unwrap_or(24);
+            .unwrap_or(25);
         match (opcode, self.count, argument) {
             (0, 1, _) => Command::Help,
             (1, 1, _) => Command::Uname,
@@ -192,12 +193,13 @@ impl ParsedLine {
             },
             // As with explicit `run`, the kernel validates name spelling and
             // bounds before publishing executable authority.
-            (19..=21 | 24, 2, Some(path)) => Command::Run {
+            (19..=21 | 25, 2, Some(path)) => Command::Run {
                 program: verb,
                 argument: path,
             },
             (22, 2, Some(id)) => Command::Kill(id),
             (23, 2, Some(id)) => Command::Wait(id),
+            (24, 2, Some(path)) => Command::Source(path),
             _ => Command::Unknown,
         }
     }
@@ -262,6 +264,17 @@ impl ParsedLine {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn source_requires_one_path_and_never_falls_through_to_launch() {
+        assert_eq!(
+            ParsedLine::new(b"source '/USER/A B.SH'").unwrap().command(),
+            Command::Source(b"/USER/A B.SH")
+        );
+        for line in [b"source" as &[u8], b"source one two"] {
+            assert_eq!(ParsedLine::new(line).unwrap().command(), Command::Unknown);
+        }
+    }
 
     #[test]
     fn directory_commands_preserve_paths_for_kernel_resolution() {

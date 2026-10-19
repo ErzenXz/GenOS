@@ -73,6 +73,7 @@ fn main() {
         "test-serial" => test_serial(),
         "test-recovery" => test_recovery(),
         "test-session-recovery" => test_session_recovery(),
+        "test-scripting" => test_scripting(),
         "test-session-failures" => test_session_failures(),
         "bench" => benchmark(),
         "inspect-data" => inspect_data_command(),
@@ -171,7 +172,18 @@ fn build_mode(mode: BuildMode, fault: Option<&str>) -> Result<(), String> {
     if mode == BuildMode::Validation {
         shell.extend(["--features", "validation-boot"]);
     }
-    cargo(shell)?;
+    // The shell is a fixed-address ET_EXEC with nearby text/data. PIC keeps
+    // references relative; the target core's kernel code model permits LTO.
+    // This is scoped to userspace: the kernel retains its large static model.
+    let status = Command::new("cargo")
+        .args(shell)
+        .env("CARGO_ENCODED_RUSTFLAGS", "-C\x1fforce-frame-pointers=yes\x1f-C\x1fno-redzone=yes\x1f-C\x1frelocation-model=pic\x1f-C\x1fcode-model=kernel\x1f-C\x1flink-arg=-no-pie")
+        .env("CARGO_PROFILE_USERSPACE_LTO", "fat")
+        .status()
+        .map_err(|error| format!("failed to build shell: {error}"))?;
+    if !status.success() {
+        return Err(format!("shell build exited with {status}"));
+    }
     let mut kernel = vec!["build", "-p", "kernel", "--target", "x86_64-unknown-none"];
     if mode == BuildMode::Release {
         kernel.push("--release");
@@ -251,7 +263,32 @@ fn test() -> Result<(), String> {
     test_protections()?;
     test_normal_boots()?;
     test_recovery()?;
-    test_session_recovery()
+    test_session_recovery()?;
+    test_scripting()
+}
+
+fn test_scripting() -> Result<(), String> {
+    for arguments in [
+        vec![
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tools",
+            "-p",
+            "test_scripting_harness.py",
+        ],
+        vec!["tools/test_scripting.py"],
+    ] {
+        let status = Command::new("python3")
+            .args(arguments)
+            .status()
+            .map_err(|error| format!("failed to run scripting gate: {error}"))?;
+        if !status.success() {
+            return Err("scripting gate failed; see build/scripting-evidence/".into());
+        }
+    }
+    Ok(())
 }
 
 fn test_session_recovery() -> Result<(), String> {

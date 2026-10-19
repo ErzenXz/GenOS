@@ -1,23 +1,24 @@
-# Bounded scripting component (C3 partial)
+# Bounded shell scripts (C3)
 
-`userspace/shell/src/script.rs` implements a host-tested language engine and
-file-loading policy, exported by the shell library's opt-in `scripting` feature
-(and enabled in its host unit tests). Neither boot policy enables it.
-It is **not connected to the active Ring 3 shell**: there
-is no interactive `source` command or automatic guest startup file execution.
-The grammar below describes the executable component API, not additional
-interactive shell syntax. C3's scripting criterion remains unchecked.
+The active Ring 3 shell runs `source PATH` in both normal/release and validation
+images. It also runs optional `/USER/STARTUP.SH` once per shell launch, after
+validation probes (when enabled) and before its readiness banner. The same
+`userspace/shell/src/script.rs` engine runs in the retained host tests.
 
 ## Execution contract
 
 `run(host, source)` parses the whole source before invoking any command. It
 executes sequential lines, local variables, status conditionals and counted
-loops. `run_file(host, path, optional)` loads an immutable source snapshot and
+loops. `run_file(host, path, optional)` copies bounded source bytes into an invocation-local snapshot and
 attempts to close its handle before parsing or executing. `run_startup(host)`
 uses `/USER/STARTUP.SH` with optional-file policy. Only a distinct `Missing`
 open result is ignored; permission/storage/open, read, close, syntax and runtime
-errors are returned. The caller decides how to display errors and resume its
-session. Startup failure cannot terminate a session through these APIs.
+errors are returned. The shell displays source path, line and error message, then returns to input.
+Startup failure still reaches the readiness banner and usable commands. A
+nonzero command status is diagnosed and can select an `else` branch; interactive
+`source` reports the final `script status=N`. This does not add an interactive
+status variable. Source bytes stay unchanged during parsing/execution; loading
+does not promise an atomic filesystem version if another process writes the file.
 
 A `Host` supplies bounded open/read/close operations, command execution returning
 an actual unsigned status, and a failed-command diagnostic callback. Every
@@ -29,9 +30,11 @@ node, stream or persistent mutation. It cannot roll back effects of commands
 that completed before a runtime error.
 
 Command classification forwards the existing parser's `echo`, `cat`, `touch`,
-`write`, `append`, `pwd` and `cd` variants to the host. Their filesystem,
-console and working-directory behavior must be supplied by that adapter;
-this component does not grant authority or implement a guest syscall backend.
+`write`, `append`, `pwd` and `cd` variants to the host. The shell adapter executes their real VFS, console and working-directory
+syscalls using its existing capabilities. Reads/cwd copy-out stage through the
+mapped ABI data page before copying into interpreter storage. Command statuses
+include read/write/close and console failures. The loader closes the source
+handle before any command can acquire another file handle.
 `true` and `false` execute inside the engine and return 0 and 1 respectively.
 Other commands, recursive sourcing, process launch and session exit fail parsing.
 
@@ -41,10 +44,9 @@ one-based source line and continue, so the following `if` can handle failure.
 `false` deliberately returns 1 without a diagnostic. The final command status
 is returned on completion. Interpreter errors stop immediately with an `Error`
 containing a kind, one-based line and actionable message; line zero identifies
-a load error before source lines are available. Displaying the source path
-alongside that result remains the session adapter's responsibility.
+a load error before source lines are available. The shell prints the source path alongside errors, including failed commands.
 
-## Component grammar
+## Executed grammar
 
 One instruction occupies one line; blank lines and lines whose first non-space
 byte is `#` are ignored. LF and CRLF are accepted. Inline comments and command
@@ -52,7 +54,7 @@ separators have no special interpretation. Printable ASCII words use the existin
 shell parser's single/double quotes and backslash escapes.
 
 ```text
-# Example component source; host supplies cat/write/echo semantics.
+# Example source file (LF or CRLF).
 set RESULT 'file available'
 cat /USER/INPUT.TXT
 if
@@ -86,7 +88,7 @@ end
   iteration. Syntax is checked even in skipped bodies; variable lookup occurs
   only during execution.
 
-These controls are engine operations with retained execution tests. Pipeline,
+These controls execute in the guest and in the retained host tests. Pipeline,
 redirection, arithmetic, command substitution, expression tests, user functions
 and variable persistence are absent.
 
@@ -110,29 +112,98 @@ and I/O. Read callbacks must return EOF, an error, or positive bounded progress.
 Variables, parse tables and loop state are invocation-local and are discarded
 on completion or error.
 
-`cargo test --offline -p genos-shell --lib script` passes fourteen retained tests.
-They execute branch/loop/status semantics, expansion without argument injection,
-parse rejection before any effects, command failure diagnostics, undefined
-variables, exact and exceeded byte/line/word/name/value/depth/iteration/work
-limits, every selected partial-read failure, invalid read counts, close/open
-errors and 100 repeated loads with balanced handle ownership. A real host-file
-fixture covers absent/successful/malformed startup files and subsequent script
-execution with source handles retired. This is host filesystem evidence, not
-GenOS storage, syscall, prompt-return or durability qualification. Local output
-is retained in `build/c3-targeted-tests.log`.
+## Startup configuration and failure policy
 
-## Remaining integration
+The shell begins at `/`. Startup `cd` changes the session's cwd, and startup
+file writes use the same acknowledged storage rules as interactive commands.
+Variables and status remain local to that invocation. Configuration is explicit
+script execution; there is no additional key/value file or persistent environment.
+A replacement shell begins fresh and reruns startup, so configuration commands
+should tolerate repetition. Startup is bounded to 256 interpreter visits and
+cannot recursively source files or exit the session.
 
-The active shell needs a status-returning command adapter, safe syscall copy-out
-staging in its mapped ABI data page, source-path/line diagnostic display,
-configuration invocation and real guest transcripts for success, failure,
-exhaustion and subsequent prompt recovery. Startup must define session-visible
-configuration state and missing/inaccessible-file policy at the actual ABI.
+The ABI's open error does not distinguish a missing file from resource exhaustion.
+The adapter therefore first opens `/USER`, enumerates at most 65 entries with
+validated copy-out sizes/names, and closes the directory. A successful scan
+without a case-insensitive `STARTUP.SH` match is the only ignored absence.
+Directory open/read/close failures are reported; an existing unreadable file or
+directory named `STARTUP.SH` is an error. A found file is opened with READ only.
+Other `source` open failures are reported, including absent paths. No default
+startup file is installed. Use an editor/host storage fixture to create multiline
+source: interactive backslash escapes do not translate `\n` into a newline.
 
-An integration experiment exceeded the validation shell's existing eight-page
-RX budget (42,760 bytes for a 32,768-byte ceiling); the normal image fit. No
-budget was raised and no validation probes were removed. The attempted wiring
-and compiler experiments are not shipped. Code placement/size must be resolved
-before enabling this engine in both boot policies. The current component does
-not change the ABI or storage format; reverting its module/export and parser
-helpers needs no data migration.
+A command error can leave earlier successful effects in place. Syntax is checked
+across the entire source before effects; runtime variable/work-limit errors stop
+at the failing line. The shell keeps running after either kind. `cat`/append
+EOF scans are bounded to 65 reads, covering the current 512-byte VFS file limit.
+No cancellation of scheduler-blocked jobs is promised by this sequential language.
+
+## Acceptance checklist and retained evidence
+
+This checklist enumerates the complete C3 scripting item, independently of C3's
+pipeline/job items. Status is pending the committed guest acceptance run.
+
+- [ ] **Small documented scripting language:** the grammar above is implemented
+  by `script::run`; `sequential_comments_quotes_variables_and_crlf_execute`,
+  `status_branches_repeat_zero_and_nested_blocks_have_execution_semantics` and
+  `expansions_are_data_and_preserve_path_and_text_argument_boundaries` retain
+  host semantics. `tools/test_scripting.py` session fixtures exercise the same
+  engine with actual Ring 3 echo/cat/touch/write/append/pwd/cd, local variables,
+  status branches, comments and counted loops.
+- [ ] **Startup/configuration handling:** `run_startup`, its host-file test
+  `actual_host_files_execute_and_startup_failure_allows_a_fresh_invocation`,
+  and guest `session` (absent startup), `startup` (lowercase filename, cwd and
+  subsequent relative file use), `syntax`, `unreadable` and `startup-runtime` fixtures cover the
+  policies above. Both boot policies use the production startup adapter.
+- [ ] **Actionable errors:** host parse/load/runtime tests retain line/kind
+  assertions. Guest syntax, undefined-variable, line/work-exhaustion, nonexistent
+  path, directory-read and failed-command cases require exact path/line/message
+  records, handled nonzero command status and a subsequent nonce echo/pwd.
+- [ ] **Advertise syntax only with execution semantics:** interactive parser
+  test `source_requires_one_path_and_never_falls_through_to_launch` admits
+  exactly one source path; `recursive_source_and_session_exit_are_rejected_before_effects`
+  and existing all-source admission tests reject unsupported execution before
+  commands run. The grammar documents literal argument substitution, actual
+  status/loop behavior and absent pipeline/redirection/eval features explicitly.
+
+Additional cleanup/exhaustion evidence: fifteen retained `script::tests` cover
+exact/exceeded byte/line/word/name/value/depth/iteration/work limits, every selected
+partial-read failure, invalid read counts, open/close failures and 100 repeated
+loads with balanced handle ownership. Guest session fixtures execute twelve
+successful loads plus failure/recovery loads with only four file handles,
+require unchanged frame accounting and admit exactly 512 source bytes. A 513-byte
+guest VFS file is unavailable under the existing 512-byte file limit; source
+overflow remains covered by the host loader test. Six harness tests reject
+omitted/duplicate/reordered/forged responses, wrong nonces/policies, memory leaks,
+faults and effects before full-source admission.
+
+Reproduce host evidence with `cargo test --offline -p genos-shell --lib` and
+`python3 -m unittest discover -s tools -p test_scripting_harness.py`. Commit first,
+then run `cargo xtask test-scripting` (also included in `cargo xtask test`). The
+QEMU gate retains per-mode/case `serial.log`, fixture sources, command and manifest
+with exact source commit, environment identity, image/shell/fixture/log hashes,
+frame baseline and pass/fail result under `build/scripting-evidence/`. Disposable
+data images are deleted after each case. No remote CI result is claimed.
+
+## Build placement, compatibility and rollback
+
+`cargo xtask build`, `build-test` and `build-release` scope PIC, the target core's
+kernel code model, fat LTO and `-no-pie` to the shell build/dependencies. The final
+shell remains a statically resolved, fixed-address **ET_EXEC**, with no runtime
+relocations, interpreter or dynamic loader. PIC gives nearby text/data relative
+references; using core's code model permits cross-crate LTO. The kernel keeps its
+large static code model. This is a pinned-compiler packaging choice: the kernel
+code model normally targets negative addresses, while this shell uses a high
+positive address; PIC references and static resolution are checked for this
+compiler/profile, not claimed for arbitrary toolchains.
+`tools/test_scripting.py::elf_layout` rejects other ELF
+types, extra/dynamic segments, relocation sections and violations of the unchanged
+32,768-byte RX / 4,096-byte RW budgets in both images. No probe or budget was
+removed. Use xtask for linked images; direct shell build without these flags can
+exceed the validation text ceiling. The full system gate checks existing probes
+against this packaging change.
+
+The scripting integration changes no ABI or storage format. Rollback removes the
+shell command/startup adapter and its build flags while retaining existing user
+files; a `STARTUP.SH` then becomes inert data. Moving the engine to the old build
+flags without disabling integration can exceed the RX ceiling.

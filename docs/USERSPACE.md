@@ -72,6 +72,10 @@ While the first process still owns the one-shot input channel, a second input-mo
 
 The QEMU smoke test requires markers for structured copy-out, file block/wake, exact content verification, directory copy-out, handle truncation, input block/filter/ownership/wake, sleep/block/wake, owned child wait/wake, message send/receive, endpoint capability, channel fairness, endpoint wake, fan-in ordering, frame reclamation, fault containment, and the long-lived desktop. Recycled roots are visibly reused by later processes in the serial proof.
 
+The shell also executes bounded `source PATH` scripts and optional startup
+configuration at `/USER/STARTUP.SH`. The [scripting contract](SCRIPTING.md) defines
+its grammar, actual command statuses, limits, startup policy and error recovery.
+
 ## Serial shell lifecycle and validation modes
 
 - `run init` asks the runtime coordinator to reserve a user task and construct a fresh process, then stores the returned opaque child handle under a monotonically increasing shell job ID.
