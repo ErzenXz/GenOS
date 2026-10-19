@@ -107,7 +107,7 @@ and recovery, stuck/extreme/repeated words, failure latching, quota exhaustion,
 reseed failure dropping old state, cross-reseed health checks, successful reseed,
 request-size denial and unchanged output on failure. Deterministic injected
 sources test policy rather than proving physical entropy quality. The normal
-reference CPU lacks these random features and should report unavailable;
+reference CPU lacks these random features and reported unavailable;
 physical CPU entropy qualification and VM snapshot handling remain open.
 
 ## Review, migration and remaining gates
@@ -124,8 +124,29 @@ gates. CPU random instructions alone do not establish those properties.
 Local development checks on 2026-10-19: `cargo test -p kernel --lib` passed
 378 tests, including eight entropy and sixteen socket tests; kernel library and
 binary strict Clippy passed for `x86_64-unknown-none`. These deterministic tests
-and target builds are not hardware random-source qualification. Full clean-commit
-system evidence is recorded separately when run.
+and target builds are not hardware random-source qualification.
+
+`cargo xtask test` then passed on clean implementation commit
+`53fb65197951b9de4f839500aadcecea7ea00138`. Its ten validation and three
+normal/recovery manifests all report passed, including network faults, standalone
+SDK execution, allocation rollback, six protection probes, normal debug/release
+and recovery. Local log: `build/sec-full-test.log`, SHA-256
+`281f7fe6b00b7919b67c284d0893fa20e803934d84a782eeb180ef8e56c63c39`.
+Manifests are under `build/validation-evidence` and `build/normal-evidence`.
+
+Three additional TCG CPU variants of the saved validation image passed
+`ENTROPY_READY` and `GENOS_READY`: both instructions on, RDRAND-only and
+RDSEED-only. They change only the reference CPU's `rdrand`/`rdseed` flags;
+the normal reference retains its unavailable behavior. The saved image SHA-256
+is `0a2307e28b726ec29165bdb33a6a9ff944f29df946094cde865bca2dc490977e`;
+commands, image/serial hashes, logs and the bounded local probe script are retained
+in `build/sec-entropy-variant`. These are emulated instruction-path tests, not
+physical entropy-quality evidence or additional admitted reference profiles.
+
+The generated unsafe inventory was already stale at starting commit `29ca305`;
+the separate evidence commit refreshes that inherited source context along with
+the one new entropy instruction block. It makes no semantic safety certification.
+The resulting inventory check and all eleven inventory regression tests passed.
 
 Primary references: [Intel DRNG implementation guide](https://www.intel.com/content/www/us/en/developer/articles/guide/intel-digital-random-number-generator-drng-software-implementation-guide.html),
 [RustCrypto crate security/configuration](https://docs.rs/chacha20/0.10.2/chacha20/),
