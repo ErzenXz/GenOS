@@ -92,14 +92,15 @@ mod tests {
     #[test]
     fn claim_is_exclusive_and_drop_never_releases_it() {
         static MEMORY: PermanentDma<u32> = PermanentDma::new(7);
-        let mut claim = MEMORY.try_claim().unwrap();
-        // SAFETY: this test holds the only claim; no device/thread accesses T.
-        unsafe {
-            claim.as_mut_ptr().write_volatile(9);
-            assert_eq!(claim.as_mut_ptr().read_volatile(), 9);
+        {
+            let mut claim = MEMORY.try_claim().unwrap();
+            // SAFETY: this test holds the only claim; no device/thread accesses T.
+            unsafe {
+                claim.as_mut_ptr().write_volatile(9);
+                assert_eq!(claim.as_mut_ptr().read_volatile(), 9);
+            }
+            assert!(matches!(MEMORY.try_claim(), Err(AlreadyClaimed)));
         }
-        assert!(matches!(MEMORY.try_claim(), Err(AlreadyClaimed)));
-        drop(claim);
         assert!(matches!(MEMORY.try_claim(), Err(AlreadyClaimed)));
     }
 

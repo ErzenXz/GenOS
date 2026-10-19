@@ -24,8 +24,9 @@ receive. `virtio_profile.rs` now owns the startup feature/status contract; the
 production PCI adapter accesses both feature banks using volatile MMIO.
 Unknown offered features do not fail discovery: the driver writes only its
 required subset. Missing requirements, unequal readback, rejected FEATURES_OK
-or an unexpected status fail initialization and set FAILED. Startup reset polls
-at most 100,000 times before failure. This is a sample budget, not a wall-clock
+or an unexpected status fail initialization and set FAILED. A retained `Startup` permits one reset/negotiation attempt per driver owner,
+including after failure or a late zero status; repeated calls do no config I/O.
+Startup reset polls at most 100,000 times before failure. This is a sample budget, not a wall-clock
 guarantee. Queues are not cleared/published until reset and negotiation succeed.
 The driver checks DRIVER_OK readback before its first notification and denies
 TX/RX until ready. Queue notification writes must be aligned, non-overflowing
@@ -64,7 +65,8 @@ faulted startup/reset/feature cases currently have host evidence only.
 
 H-VM remains partial: VirtIO block/console profiles, live reset/restart/removal,
 faulted hardware startup, PCI BAR extent/mapping provenance and capability-chain
-qualification remain open. H-DMA still requires quiescence/direction/visibility
-and repeated-reset evidence; this profile supplies no IOMMU isolation or
+qualification remain open. [H-DMA](DMA_OWNERSHIP.md) now has host evidence for descriptor direction,
+completion ordering, lost IRQs and repeated-reset denial; live quiescence and
+faulted hardware visibility/reset evidence remain open; this profile supplies no IOMMU isolation or
 physical-device qualification. Rollback restores the earlier driver/profile
 together; no disk, application ABI or packet protocol migration is needed.

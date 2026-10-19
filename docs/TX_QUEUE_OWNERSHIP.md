@@ -67,3 +67,12 @@ fix does not close F3.2, F4.2, F4.4, F6.4 or H-DMA, or change the frozen VM prof
 The subsequent [RX batch boundary](RX_QUEUE_OWNERSHIP.md) validates a complete
 captured prefix before any packet copy or descriptor return. It does not add
 DMA isolation or reset/reuse authority.
+
+The [H-DMA partial slice](DMA_OWNERSHIP.md) now reads the idle used index before
+reservation or buffer mutation. Any unsolicited advance quarantines TX; it cannot
+retire a future publication. Completion observation reads used.index, then applies
+acquire ordering before reading the used record or authorizing CPU reuse. TX
+constructs only a bounded device-readable, non-chained descriptor. The host
+fixture injects completions after publication and separately covers IRQ-driven
+and lost-IRQ recovery; preloaded completions are negative cases with unchanged
+buffer/descriptor/available-ring/notification state.
