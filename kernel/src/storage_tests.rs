@@ -295,6 +295,104 @@ fn final_flush_failure_can_mean_old_or_new_media_but_never_acknowledges_success(
 }
 
 #[test]
+fn failed_flush_and_interrupted_repair_leave_usable_readonly_console() {
+    use kernel::recovery_console::{InputEcho, RecoveryConsole};
+    use std::string::String;
+
+    let snapshot = |vfs: &RamVfs| {
+        vfs.list_root()
+            .map(|node| (String::from(node.path()), node.kind(), node.data().to_vec()))
+            .collect::<Vec<_>>()
+    };
+    for effect in [Effect::Before, Effect::After] {
+        let mut disk = baseline(false);
+        // Damage the inactive generation, then interrupt two repair attempts.
+        // Each attempt is a new mount; quarantine never retries in place.
+        disk.media[2][0] ^= 0x80;
+        disk.power_cut();
+        for _ in 0..2 {
+            let (_, mut fs, mut live) = production_mount(&mut disk);
+            let mut acknowledged = RamVfs::new();
+            acknowledged.copy_from(&live);
+            let previous = live.read(PERSISTENT_PATH).unwrap().to_vec();
+            live.write(PERSISTENT_PATH, &[b'n'; 512]).unwrap();
+            disk.operations.clear();
+            disk.failure = Some((43, effect));
+            assert_eq!(
+                fs.sync_with(
+                    &mut live,
+                    |vfs| vfs.copy_from(&acknowledged),
+                    &mut disk,
+                    &mut [0; SLOT_BYTES],
+                ),
+                CommitOutcome::Failed(CommitFailure::Unknown)
+            );
+            let before = snapshot(&live);
+            let operations = disk.operations.clone();
+            let mut console = RecoveryConsole::new();
+            for _ in 0..32 {
+                let mut lines = Vec::<String>::new();
+                // Cancel an unfinished repair command, reject an oversized line,
+                // then inspect/export using the same parser after both errors.
+                let input = [
+                    &b"repair\x03"[..],
+                    &[b'x'; 81],
+                    b"\rstatus\rcat /TMP/SESSION.TXT\rexport /USER/PERSIST.TXT\rrepair\rhelp\r",
+                ]
+                .concat();
+                let mut last = InputEcho::None;
+                for byte in input {
+                    last = console.feed(byte, 1, &live, |line| lines.push(line.into()));
+                }
+                assert_eq!(last, InputEcho::Prompt);
+                for required in [
+                    "^C",
+                    "recovery line rejected: limit=80",
+                    "state=readonly",
+                    "commit=unknown",
+                    "view=last-acknowledged",
+                    "recovery=remount",
+                    "session-only RAM data",
+                    "RECOVERY_EXPORT_BEGIN bytes=512",
+                    "RECOVERY_EXPORT_END",
+                    "recovery command rejected; type help",
+                    "recovery: help status ls cat /PATH export /PATH",
+                ] {
+                    assert!(lines.iter().any(|line| line == required), "{required}");
+                }
+                let hex = lines
+                    .iter()
+                    .filter_map(|line| line.strip_prefix("hex="))
+                    .collect::<String>();
+                let expected = previous
+                    .iter()
+                    .map(|byte| std::format!("{byte:02x}"))
+                    .collect::<String>();
+                assert_eq!(hex, expected);
+            }
+            assert_eq!(snapshot(&live), before);
+            assert_eq!(disk.operations, operations);
+            assert_eq!(
+                fs.commit_with(&live, &mut disk, &mut [0; SLOT_BYTES]),
+                CommitOutcome::Rejected
+            );
+            assert_eq!(disk.operations, operations);
+            disk.power_cut();
+        }
+        let (_, fs, live) = production_mount(&mut disk);
+        assert!(!fs.read_only());
+        assert_contents(
+            &live,
+            if matches!(effect, Effect::After) {
+                b'n'
+            } else {
+                b'b'
+            },
+        );
+    }
+}
+
+#[test]
 fn every_write_and_flush_error_quarantines_without_replaying_dirty_data() {
     for write_through in [false, true] {
         let baseline = baseline(write_through);

@@ -16,6 +16,7 @@ mod evidence_contract;
 mod normal_boot;
 mod programs;
 mod recovery_boot;
+mod recovery_failures;
 mod reference_vm;
 mod sdk;
 mod storage_transfer;
@@ -71,6 +72,7 @@ fn main() {
         "test-protections" => test_protections(),
         "test-serial" => test_serial(),
         "test-recovery" => test_recovery(),
+        "test-session-failures" => test_session_failures(),
         "bench" => benchmark(),
         "inspect-data" => inspect_data_command(),
         "check-storage-corpus" => match args.next() {
@@ -308,7 +310,14 @@ fn smoke_normal_qemu(mode: BuildMode, iteration: Option<usize>) -> Result<(), St
 fn test_recovery() -> Result<(), String> {
     build_mode(BuildMode::Normal, None)?;
     verify_normal_binary(BuildMode::Normal)?;
-    smoke_interactive_qemu(BuildMode::Normal, None, true)
+    smoke_interactive_qemu(BuildMode::Normal, None, true)?;
+    recovery_failures::run()
+}
+
+fn test_session_failures() -> Result<(), String> {
+    build_mode(BuildMode::Normal, None)?;
+    verify_normal_binary(BuildMode::Normal)?;
+    recovery_failures::run()
 }
 
 fn smoke_interactive_qemu(
