@@ -579,8 +579,9 @@ it cannot be used to market untrusted-network or sensitive-data readiness.
   clearing. Exhaustion, invalid buffers/authority, close while parked and stale
   reuse have retained tests and exact resource baselines. The linked contract
   records committed-source attempts and a clean original-baseline control that
-  also missed the serial deadline; no full-suite pass is claimed. Spawn stdio integration and
-  shell pipeline/prompt-return workflows remain separate C1/C3 criteria.
+  also missed the serial deadline; no full-suite pass is claimed. Spawn stdio
+  integration and shell pipeline/prompt-return workflows remain separate C1/C3
+  criteria.
 - [ ] Launch at least three independently built useful programs from storage. Test invalid ELF/ABI, every construction failure, stale/wrong-rights handles and cleanup of all intermediate resources.
   **Partial, local evidence:** [storage-installed SDK utilities](docs/STORED_PROGRAMS.md)
   provide independently exported/offline-built `head`, `wc` and `hex`, installed

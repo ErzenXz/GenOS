@@ -134,3 +134,63 @@ Neither changes this byte-stream contract's defined creation/grant mechanism.
 Network socket streams remain separate and do not acquire TCP guarantees here.
 Rollback selects the complete previous kernel/runtime/app bundle and restarts
 processes; no live handle or stream state migrates, and no disk format changes.
+
+## October 19 execution record and close-out blocker
+
+The final executable source is clean commit
+`825fe18f5c226368e0db6faa65c9aa7b6e08d78c`. Its reference-VM manifests match
+`genos-q35-tcg-v4` (Rust 1.97.0, QEMU 11.1.2, the pinned firmware, one CPU and
+512 MiB). The later evidence-only documentation commit changes no executable
+source. This patch spans the core, ABI, coordinator and fixture because an
+application-visible stream requires all four boundaries; the test fixtures
+account for most new lines. No dependency or capacity budget changed.
+
+| Command/proof on final executable source | Result | Retained local evidence |
+| --- | --- | --- |
+| Host portion of `cargo xtask test` | Passed: 24 ABI, 475 kernel, 35 shell and 67 harness tests | `build/c1-stream-full-test-825fe18.log` |
+| Runtime stream result decoding | Passed: 1 test | `build/c1-stream-runtime-test.log` |
+| `cargo xtask test-memory` | Passed, including strengthened copy-in regression, every stream phase, shell readiness and fresh serial challenge | `build/validation-evidence/1792412178743471000/serial-memory/`; command output `build/c1-stream-memory-final.log` |
+| Full validation boot within `cargo xtask test` | Passed, including the stream aggregate, full observation window and fresh challenge | `build/validation-evidence/1792412311644494000/serial/` |
+| Complete `cargo xtask test` | **Failed** at unchanged 30,000 ms serial-input deadline; later phases were not reached | `build/validation-evidence/1792412352294840000/serial-input/`; command output `build/c1-stream-full-test-825fe18.log` |
+| Clean original-baseline `cargo xtask test-serial` control | **Failed** at the same unchanged 30,000 ms deadline on `22fcdc194864def7b4dcd57d16292b16de24b6ed` | `build/validation-evidence/1792411666280514000/serial-input/`; command output `build/c1-stream-baseline-serial-control.log` |
+
+The final memory transcript SHA-256 is
+`501d7cb5d61739178e056e8ba58c8ab9bd03446a85da1a83431691e7ccc27be2`.
+It completed at 37,918 ms. The successful full validation boot completed at
+40,180 ms; its serial SHA-256 is
+`5bbc25411ecfff2e16d2bf00fcbba3e8b09087baea47ba838bbe1a51a136eaf5`.
+Both manifests record clean source, matching environment and `status=passed`.
+
+Earlier clean `971cda9` full attempts also missed the serial-input deadline,
+or reached readiness at 52,032 ms of the 60,000 ms deep-serial budget, leaving
+less than its mandatory 12,000 ms observation window. The stream aggregate
+passed before these failures. Their failed manifests and command logs remain
+in `build/validation-evidence/` and `build/c1-stream-full-test-*.log`; no failed
+run was relabeled successful. The baseline control also times out without this
+change. Together with the variable unchanged-source timings, this supports an
+environmental deadline blocker; it does not measure stream overhead or establish
+a controlled performance comparison. The earlier
+[post-batch investigation](VERIFICATION.md#october-19-post-batch-serial-timeout-investigation)
+records the same baseline gate's sensitivity to host load.
+
+Strict Clippy passed for the changed ABI/runtime/build-tool targets and the
+validation kernel, whose Rust source is unchanged by the final assembly-test
+hardening. Formatting, documentation links, dependency direction and the lexical
+unsafe inventory pass. The inventory records source context, including preexisting
+baseline drift; it is not an independent semantic unsafe review. The stream core
+and runtime adapter add no unsafe block; the new unsafe sites are bounded user
+wrappers and validation fixture access to its owned inactive data/linked ELF.
+
+`build/c1-stream-evidence-index.json` lists individual manifest and log hashes,
+including the failed development fixture, committed successes, deadline failures
+and baseline control. Its SHA-256 is
+`94fac1f51d85693d5d2dd73fddfce44a2a1a8b45d3b3378702c8ad72213e8114`.
+Rebuildable target directories, exported SDK workspaces and
+VM disk images were removed under the disk-space instructions; required local
+logs/manifests and committed fixture inputs remain. No build output is committed.
+
+**Remaining dependency:** a reference-host execution that completes the complete
+`cargo xtask test` under its existing budgets. Keep the roadmap item unchecked
+until that committed-source result is retained; then update this execution record.
+The scoped reviews found no remaining implementation gap in this stream item.
+No remote, physical-hardware or long-duration result is claimed.
