@@ -1,6 +1,9 @@
 use super::*;
 use std::{vec, vec::Vec};
 
+#[path = "ipv6_neighbor_tests.rs"]
+mod neighbor_tests;
+
 const MAC: [u8; 6] = [0x52, 0x54, 0, 0x12, 0x34, 0x56];
 const ROUTER_MAC: [u8; 6] = [0x52, 0x55, 0, 0, 0, 2];
 const ROUTER: Address = [0xfe, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2];
