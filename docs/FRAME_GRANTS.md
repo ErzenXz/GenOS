@@ -166,6 +166,8 @@ shootdowns are specified separately and do not run on this profile.
 
 The source tests below are retained in git. Fresh command logs and hashed result
 manifests for this close-out slice are retained in `build/f3-close-evidence/`.
+The tracked [result summary](F3_CLOSE_OUT_EVIDENCE.json) records the exact tested
+source and both successful and failed commands; it does not claim a full-suite pass.
 Earlier branch logs cited in VERIFICATION.md are historical; they were not
 present in this fresh worktree and are not treated as fresh execution evidence.
 
@@ -198,6 +200,7 @@ present in this fresh worktree and are not treated as fresh execution evidence.
 | TX timeout/malformed completion cannot authorize another buffer/descriptor write. | [x] Production-driver host tests and the [TX ownership tests](TX_QUEUE_OWNERSHIP.md) retain quarantine, malformed/unsolicited/late completion and denied-reuse cases. No DMA reset/release authority is inferred. |
 | Validate every RX batch ID, duplicate and backing extent before copy/repost; retain IRQ readiness during draining. | [x] [RX ownership tests](RX_QUEUE_OWNERSHIP.md) and `network_device_under_test` cover invalid prefixes, every duplicate-position pair, malformed extents and IRQ/lost-IRQ readiness. These host fixtures do not establish device isolation. |
 | Device isolation (explicit remaining criterion in the roadmap). | [ ] Descriptor validation cannot contain a device that ignores descriptors. No IOMMU enforcement or hostile-device isolation qualification exists; the current profile trusts the device. See [H-IOMMU and hardware dependencies](../ROADMAP.md#stage-8--modern-hardware-smp-and-power-management). |
+| SMP retirement (explicit future profile extension in the roadmap). | [ ] [The required acknowledged shootdown protocol](TLB_RETIREMENT.md#required-contract-before-enabling-smp) is specified, but concurrent mutation, delayed/stale acknowledgements and cross-CPU reuse are unimplemented and untested. AP admission stays disabled; the current BSP evidence does not qualify SMP. |
 
 ### Bounded dynamic-page reference audit
 

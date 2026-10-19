@@ -2375,6 +2375,55 @@ review checked both call sites and recursive paths against BSP, owner, root,
 translation and DMA lifetime requirements. The full unchanged gate remains
 required on the next clean implementation commit.
 
+#### Final retained results for this bounded slice
+
+Clean implementation `bc4857dc42c48409d0a0031087828bda554de941` passed
+`cargo xtask test-memory` (66.90 seconds), all six page-table cases under pinned
+Miri, and the full run's 625 host Rust tests (492 kernel, 37 shell, 72 build tool
+and 24 ABI unit/integration/documentation cases). The memory VM retains the exact
+ownership/buffer-use/translation records, all 32 heap allocation cutoffs, all ten
+process-construction cutoffs and exact frame recovery at
+`build/validation-evidence/1792420425307434000/serial-memory/`.
+
+The remaining full-suite components were executed separately on that same clean
+commit: `test-sdk`, `test-protections` (all 52 exact-address CPU cases across four
+feature profiles), `test-release` (normal debug and release), `test-recovery`
+(including shell fault/missing disk/failed flush) and `test-session-recovery`
+(CPU fault and replacement allocation failure) all passed. Their command, source,
+elapsed-time and log-hash records are in `build/f3-close-evidence/remaining-gates.json`.
+Every command retained a clean tree. This is component evidence, not a single
+passing full suite.
+
+`cargo xtask test` on that commit **did not pass**: after six successful
+storage/serial phases, the network guest reached readiness and completed passive
+stream/DNS proofs, but required HTTP proofs were absent at the unchanged
+120-second deadline. That failure is retained in
+`attempt3-full-test.{log,json}` (log SHA-256
+`f614d93d5d2c62d72ac57f57be8361815ca208e09afae6183d136705bdc41957`)
+and `build/validation-evidence/1792420154053932000/network/`.
+The unchanged commit subsequently passed that deterministic HTTP/concurrent-stream
+fixture, but its no-HTTP variant expired at the unchanged 30-second deadline.
+Untouched clean starting commit `40a46f4198e2d4c787e77b418dd936c4f2524b18`
+also passed HTTP and failed that same no-HTTP deadline, with no F3 changes:
+`baseline-network2.{log,json}` and
+`build/validation-evidence/1792420721705925000/network-without-http/`.
+A separate baseline attempt could not bind the shared fixed fixture port 18080
+(`baseline-network.{log,json}`). No specific cause of the earlier HTTP timeout
+is asserted from these observations. The current shared-host qualification
+remains nonpassing; no deadline or assertion was weakened.
+
+The commits are retained under the task's environmental-failure exception:
+the no-HTTP deadline failure reproduces independently of this change, the HTTP
+fixture passed on unchanged source, and every other full-suite component passed
+separately. An isolated run meeting the existing budgets is still required for
+a whole-suite pass. The [tracked result summary](F3_CLOSE_OUT_EVIDENCE.json)
+retains source identities, command outcomes and log hashes. Temporary sysroots,
+mutation fixtures and baseline archives were deleted by their scoped temporary
+directories; no user data or shared caches were removed. The inherited
+14-source unsafe-inventory drift remains nonpassing and separate from the three
+reviewed source entries, which match. F3.1/F3.2 remain unchecked for the missing
+criteria in their checklist, independently of this test-environment limitation.
+
 
 ## October 19 phase-local XSTATE qualification (F1.2 partial)
 

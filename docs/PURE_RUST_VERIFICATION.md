@@ -116,6 +116,8 @@ retirement. The sixth case adds private inactive entry copies without retaining
 table borrows. These additions are beyond the historical 136-test total above.
 The exact command and its result are retained in `build/f3-close-evidence/`;
 actual page-table/TLB CPU effects remain outside interpreted execution.
+The final clean `bc4857d` run passed all six cases with the same pinned interpreter
+and strict-provenance/seed flags; see `final-page-table-miri.{log,json}` there.
 
 The 20,000-operation randomized allocator stress exceeded the exploratory
 240-second Miri budget. That failure remains evidence, not a pass. It is an
