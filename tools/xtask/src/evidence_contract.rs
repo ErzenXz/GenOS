@@ -76,6 +76,7 @@ pub const FULL: &[&str] = &[
     "USER_PROCESS_REAPED",
     "USER_STORED_PROGRAM_LAUNCHED",
     "STORED_PROGRAM_CLEANUP_READY images=3 invalid=denied stale=denied rights=denied full=denied canceled=denied frames_unchanged=true",
+    "NATIVE_SPAWN_PHYSICAL_READY cycles=32 rejected=4 restored=true frames_unchanged=true",
     "USER_ROLLBACK_FULL_TABLE_OK",
     "USER_ROLLBACK_LAUNCH_REFUSED_OK",
     "USER_ROLLBACK_COPYOUT_OK",
@@ -516,6 +517,8 @@ impl<'a> Contract<'a> {
             "NATIVE_IMAGE_PREFLIGHT_OK malformed=1 allocation_budget=0 invalid_layout=true valid_oom=true frames_unchanged=true",
             "MEMORY_ROLLBACK_READY allocation_points=10 leaked_frames=0",
             "USER_XSTATE_ROLLBACK_OK partial=0,1,2 reclaimed=true",
+            "NATIVE_SPAWN_PHYSICAL_ROLLBACK allocation_points=10 frames_unchanged=true",
+            "NATIVE_SPAWN_PHYSICAL_READY cycles=32 rejected=4 restored=true frames_unchanged=true",
         ], &required, &positions)?;
         if self.network {
             for chain in [
@@ -905,8 +908,13 @@ mod tests {
             "NATIVE_IMAGE_PREFLIGHT_OK malformed=1 allocation_budget=0 invalid_layout=true valid_oom=true frames_unchanged=true",
             "MEMORY_ROLLBACK_READY allocation_points=10 leaked_frames=0",
             "USER_XSTATE_ROLLBACK_OK partial=0,1,2 reclaimed=true",
+            "NATIVE_SPAWN_PHYSICAL_ROLLBACK allocation_points=10 frames_unchanged=true",
+            "NATIVE_SPAWN_PHYSICAL_READY cycles=32 rejected=4 restored=true frames_unchanged=true",
         ];
         let log = VALIDATION.replace(
+            "NATIVE_SPAWN_PHYSICAL_READY cycles=32 rejected=4 restored=true frames_unchanged=true\n",
+            "",
+        ).replace(
             "USERMODE_READY\n",
             &format!("{}\nUSERMODE_READY\n", markers.join("\n")),
         );

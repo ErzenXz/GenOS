@@ -213,6 +213,8 @@ extern "sysv64" fn kernel_main(boot_info: &'static BootInfo) -> ! {
         serial::println("SUPERVISOR_CLEANUP_READY");
         #[cfg(feature = "validation-boot")]
         userspace::run_stored_program_probe();
+        #[cfg(feature = "validation-boot")]
+        userspace::run_native_spawn_probe();
         userspace::run_transactional_rollback_probe();
         serial::println("RUNTIME_ROLLBACK_READY");
         userspace::run_process_generation_stress_probe();

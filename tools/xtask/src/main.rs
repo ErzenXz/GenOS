@@ -674,6 +674,8 @@ fn test_memory() -> Result<(), String> {
                 "STORED_PROGRAM_ROLLBACK name=wc allocation_points=10 frames_unchanged=true",
                 "STORED_PROGRAM_ROLLBACK name=hex allocation_points=10 frames_unchanged=true",
                 "STORED_PROGRAM_CLEANUP_READY images=3 invalid=denied stale=denied rights=denied full=denied canceled=denied frames_unchanged=true",
+                "NATIVE_SPAWN_PHYSICAL_ROLLBACK allocation_points=10 frames_unchanged=true",
+                "NATIVE_SPAWN_PHYSICAL_READY cycles=32 rejected=4 restored=true frames_unchanged=true",
                 "USER_SHELL_READY",
                 "GENOS_READY",
             ],
@@ -823,6 +825,8 @@ fn verify_production_fault_hooks_absent() -> Result<(), String> {
         b"TCP_FAULT_DATA_DROP_INJECTED".as_slice(),
         b"MEMORY_ROLLBACK_READY".as_slice(),
         b"NATIVE_IMAGE_PREFLIGHT_OK".as_slice(),
+        b"NATIVE_SPAWN_PHYSICAL_READY".as_slice(),
+        b"NATIVE_SPAWN_PHYSICAL_ROLLBACK".as_slice(),
         b"TCP_FAULT_REORDER_HELD".as_slice(),
         b"TCP_FAULT_REORDER_RELEASED".as_slice(),
     ] {
