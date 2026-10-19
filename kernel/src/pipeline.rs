@@ -152,6 +152,12 @@ impl<T: Stage, const N: usize> Pipeline<T, N> {
             .or_else(|| self.statuses.last().copied().flatten())
     }
 
+    /// Terminal outcomes by pipeline-local stage index. A finished stage never
+    /// becomes live again; callers must still authenticate external identities.
+    pub fn stage_statuses(&self) -> &[Option<u8>; N] {
+        &self.statuses
+    }
+
     pub fn cancel(&mut self) -> u8 {
         self.terminate(130)
     }

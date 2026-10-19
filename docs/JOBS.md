@@ -31,9 +31,10 @@ cleanup, leaving no job record or terminal change.
 | `launch` | Admit all pipeline resources before assigning foreground input; reject an occupied foreground slot |
 | `fg` | Give a running job input and restore its saved mode; refuse a different foreground owner |
 | `bg` | Return that job's input to the shell, preserving its mode for later `fg`; keep executing it |
-| `step` | Poll every live stage once, including background jobs; return terminal ownership after foreground completion |
+| `step` | Poll every live stage once, including background jobs; reset a retired mode changer's mode and return terminal ownership after foreground completion |
 | `interrupt` | Stop the entire foreground pipeline with status 130; leave background jobs untouched |
 | `kill` | Stop the named whole pipeline with status 137, including a background pipeline |
+| `terminate_stage` | Retire one logical stage without another poll; reset its mode if it was the last mode changer |
 | `reap` | Return the completed status and free its record; refuse running or unknown jobs |
 
 Background execution means continued cooperative work without interactive
@@ -56,16 +57,30 @@ mode/owner setters, including during drop. There is no production serial backend
 yet. Mode snapshots do not claim raw/cooked terminal support in the current ABI.
 
 On foreground acquisition the table saves the exact shell mode. Only the current
-foreground logical job may request a mode change. Backgrounding saves the job
-mode. Backgrounding, foreground completion, interrupt, kill and drop all revoke
-job input before restoring the saved shell mode. A background job's exit/kill
+foreground logical job may request a mode change on behalf of a live stage.
+The last stage to change mode owns that snapshot; a later changer supersedes it.
+Invalid, finished and stale stage/job controls fail without a terminal change.
+Backgrounding saves the job mode only while its mode changer is live.
+Backgrounding, foreground completion, interrupt, kill and drop all revoke job input before restoring the saved shell mode. A background job's exit/kill
 cannot disturb a different foreground owner. Completion means the whole pipeline
 has finished; an individual stage's exit closes its pipe ends but does not by
-itself return the terminal while siblings remain active.
+itself return input while siblings remain active. If that stage was the last
+mode changer, `step` restores the saved shell mode before returning, even if a
+sibling remains permanently pending. `terminate_stage` applies the same policy
+without another poll, including with a full pipe. The job keeps foreground input
+until its remaining stages finish or the owner backgrounds/interrupts it. A
+background mode changer's retirement clears its saved mode without touching a
+different foreground job; a later `fg` uses the then-current shell baseline.
+A job that has never changed mode also uses the current shell baseline on each
+foreground acquisition, rather than reviving an old shell setting.
+
+Stage indices and JobIds are private controller bookkeeping, not authenticated
+process identities. The trusted owner must resolve a real process incarnation
+before calling these operations in a future process-manager adapter.
 
 ## Retained local tests and remaining work
 
-`cargo test --offline -p kernel --lib jobs::tests` runs nine tests covering:
+`cargo test --offline -p kernel --lib jobs::tests` runs fifteen tests covering:
 
 - A real 32-byte pipeline filled by a producer and a permanently pending
   consumer; interruption stops both without another poll, restores shell input
@@ -81,6 +96,15 @@ itself return the terminal while siblings remain active.
 - Exact mode restoration and revoke-before-restore callback order for all four
   raw/echo fixture combinations on completion, backgrounding, kill and drop;
   32 full-pipe drop cycles with exactly-once stage cleanup.
+- Normal exit of either mode-changing stage with a permanently pending sibling,
+  all four raw/echo baseline combinations, and mode reset before the next call.
+- 32 full-pipe stage-death cycles without another poll, invalid/repeated/stale
+  stage controls, preserved sibling execution and exact-once cleanup.
+- Superseded mode-owner death, background owner exit/death and completion while
+  another foreground job keeps its own mode, and changed shell settings between
+  foreground sessions.
+- Minimum/maximum one/four stage and one/four job capacities, rejected startup
+  at capacity, and drop with mixed completed/live records.
 
 `cargo test --offline -p kernel --lib pipeline::tests` additionally retains a
 whole-pipeline kill test proving zero live streams, empty handle registries,
@@ -88,11 +112,89 @@ preserved finished-stage status and exactly-once stop hooks. The backend fixture
 checks controller ownership and mode state; it is not a serial prompt or hardware
 terminal. These host tests do not prove that a real prompt returns in QEMU.
 
+## Acceptance checklist and retained evidence
+
+This checklist expands **only** the Stage 7 C3 item beginning “Add
+foreground/background ownership”. Each unchecked entry is an application/runtime
+criterion, not a missing external qualification. Component evidence is retained
+in `kernel/src/jobs_tests.rs` and uses the production controller, pipeline,
+stream pool and handle tables; its terminal backend is a host fixture. No current
+QEMU fixture dispatches these job operations. The existing normal boot/session
+recovery gates are regression coverage, not job-control acceptance evidence.
+
+- [ ] **Foreground ownership.** `fg_bg_restore_exact_modes_and_deny_background_changes`
+  proves exclusive logical input ownership, repeated foreground acquisition,
+  denial of background mode changes and foreground-busy rejection. Missing:
+  bind exact live process incarnations to a job and route real keyboard/serial
+  input exclusively to its foreground members, with authenticated mode changes.
+- [ ] **Background ownership and continued execution.**
+  `ctrl_c_stops_full_pipeline_without_polling_and_preserves_background_job`
+  proves background stages continue under `step` after foreground interruption;
+  `background_mode_owner_death_discards_saved_mode_without_touching_foreground`
+  proves background retirement/completion cannot alter another job's mode or
+  input ownership. Missing: active shell `jobs`/`fg`/`bg` dispatch and a real
+  scheduler workflow that continues background children without input authority.
+- [ ] **Whole-pipeline interruption.**
+  `ctrl_c_stops_full_pipeline_without_polling_and_preserves_background_job`
+  fills the real 32-byte pipe, observes `WouldBlock`, then stops both stages
+  without another poll, returns 130, restores the fixture terminal and preserves
+  background work. Pipeline test
+  `kill_closes_full_pipes_and_preserves_finished_stage_and_job_status`
+  additionally checks closed streams and empty registries. Missing: route real
+  Ctrl-C independently of a waiting shell, cancel all actual pipeline children
+  (including scheduler-blocked waits), authenticate membership and retain a
+  subsequent prompt command plus process/frame/handle/stream baselines in QEMU.
+- [x] **Bounded retained job records in the controller.**
+  `record_exhaustion_reaping_and_stale_ids_do_not_start_or_target_new_jobs`
+  checks full admission including finished-but-unreaped records, explicit reap,
+  reuse and stale-ID denial. `identifier_exhaustion_never_wraps_or_starts_rejected_work`
+  checks nonwrapping IDs. `invalid_job_and_stage_budgets_fail_admission` rejects
+  zero/excess capacities; `supported_capacity_boundaries_retire_mixed_finished_and_live_jobs_once`
+  exercises both endpoints of the one-to-four job/stage bounds and full rejection
+  without start hooks. `failed_launch_rolls_back_every_attempted_stage_and_keeps_terminal`
+  checks partial launch rollback and no consumed ID/record. Deployment of these
+  records in the active shell/process manager remains part of the open ownership
+  criteria; these are not additional process slots or application capabilities.
+- [ ] **Restore the terminal after a mode-changing process exits.**
+  `every_shell_mode_snapshot_restores_after_revoking_input` covers exact mode
+  snapshots and revoke-before-restore for complete jobs, backgrounding, kill and
+  drop. `mode_changer_exit_restores_baseline_while_siblings_remain_pending`
+  covers either logical stage's normal exit with a permanently pending sibling,
+  all four fixture mode combinations and denied post-exit changes.
+  `unmodified_job_uses_current_shell_mode_on_each_foreground_acquisition`
+  covers a changed shell baseline. Missing: a real mode API/backend and a
+  Ring 3 process exit after changing mode, followed by a usable prompt.
+- [ ] **Restore the terminal after a mode-changing process dies.**
+  `mode_changer_death_with_full_pipe_restores_without_another_poll` retains 32
+  logical death/reuse cycles, invalid/duplicate/stale controls, no extra poll,
+  immediate baseline reset and exact-once stop. `previous_changer_death_cannot_reset_a_live_changers_mode`
+  proves an earlier changer cannot reset its successor's mode. Background
+  owner-death tests prove saved mode cannot be revived after retirement.
+  `drop_stops_live_jobs_once_and_restores_shell_after_mode_change` covers 32
+  whole-table full-pipe cleanup cycles. Missing: route authenticated actual
+  process exit/fault/kill through this policy and retain real terminal/prompt
+  recovery plus exact resource baselines in QEMU. Calling `terminate_stage`
+  with a logical index is not evidence of actual process death.
+
+Status: **Partial, local host evidence**. The remaining dependencies are
+implementation work available in this repository. This item does not require
+physical hardware, an independent reviewer or a multi-day run; it is not marked
+Blocked. The single bounded close-out slice here fixes mode-owner retirement,
+but does not close the roadmap item.
+
+## Local execution record
+
+Targeted `cargo test --offline -p kernel --lib jobs::tests` passed all 15 tests.
+The ten targeted `pipeline::tests` also passed, as did strict kernel-library/test
+Clippy, formatting, Markdown links and kernel dependency checks. The committed
+tests above are retained regression inputs; no job workflow evidence is inferred
+from unrelated boots.
+
 Remaining: C1 native spawn/stream grants and scheduler integration, mapping exact
 process incarnations to jobs, authenticating terminal changes, stage-death and
 mode-owner cleanup in the process manager, a real terminal backend and mode API,
 active shell command/parser integration, Ctrl-C routing even while the shell is
 waiting for a job, and retained Ring 3/QEMU prompt-return and resource-reclamation
 transcripts for stuck/killed pipeline stages. No public ABI or disk format changes.
-Rollback removes this module/export and the pipeline termination extension;
+Rollback removes this module/export and the pipeline termination/status extensions;
 no data migration is needed.

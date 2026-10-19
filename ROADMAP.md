@@ -673,13 +673,15 @@ choices, not prerequisites for GenOS's own launch/stream model.
   and a real QEMU prompt-return proof
   remain open; host completion does not close this criterion.
 - [ ] Add foreground/background ownership, whole-pipeline interruption and bounded job records; restore the terminal when a process exits or dies after changing its mode.
-  **Partial, local host evidence:** the [cooperative job controller](docs/JOBS.md)
-  owns bounded retained records, exclusive foreground input, continuing background
-  jobs, whole-pipeline interrupt/kill and exact terminal-backend mode restoration.
-  Tests cover full-pipe cancellation without another stage poll, peer death,
-  stale IDs, exhaustion, failed-launch rollback and repeated cleanup. Active shell
-  `jobs`/`fg`/`bg`, authenticated process/terminal integration, Ctrl-C routing and
-  real QEMU prompt-return evidence remain open.
+  **Partial, local host evidence:** the [criterion checklist](docs/JOBS.md#acceptance-checklist-and-retained-evidence)
+  maps bounded records, foreground/background ownership, whole-pipeline
+  interruption and terminal restoration to retained controller tests. Mode changes
+  now track the last logical stage to change mode; its exit/death resets the mode
+  even with pending siblings, and background retirement discards stale snapshots.
+  Tests cover full-pipe interruption/death without another poll, superseded mode
+  owners, stale controls, exact/exceeded capacities and repeated cleanup. Active
+  shell `jobs`/`fg`/`bg`, authenticated process/terminal integration, Ctrl-C routing
+  and real QEMU prompt-return/resource-baseline evidence remain open.
 - [ ] Add a small documented scripting language, startup/configuration handling and actionable errors. Do not advertise shell syntax without the corresponding execution semantics.
   **Partial, local host evidence:** the [bounded scripting component](docs/SCRIPTING.md)
   executes sequential commands, local variables, exit-status conditionals,

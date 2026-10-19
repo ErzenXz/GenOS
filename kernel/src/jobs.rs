@@ -1,5 +1,5 @@
 //! Bounded cooperative job ownership. Not wired to the process manager or shell.
-use crate::pipeline::{Pipeline, PipelineError, Stage};
+use crate::pipeline::{Pipeline, PipelineError, Stage, StageTerminationError};
 
 /// Session-local identity, never recycled during a table's lifetime. This is
 /// bookkeeping, not a process capability or an identifier for another table.
@@ -33,6 +33,7 @@ pub enum JobError {
     StillRunning,
     ForegroundBusy,
     NotForeground,
+    Stage(StageTerminationError),
     Pipeline(PipelineError),
 }
 
@@ -47,6 +48,7 @@ struct Record<T: Stage, const N: usize, M: Copy> {
     id: JobId,
     pipeline: Pipeline<T, N>,
     mode: Option<M>,
+    mode_owner: Option<usize>,
 }
 
 /// One to four retained records, each with one to four cooperative stages.
@@ -119,6 +121,7 @@ impl<T: Stage, const N: usize, const J: usize, B: Terminal> JobTable<T, N, J, B>
             id,
             pipeline,
             mode: None,
+            mode_owner: None,
         });
         if foreground {
             self.fg(id)?;
@@ -150,7 +153,8 @@ impl<T: Stage, const N: usize, const J: usize, B: Terminal> JobTable<T, N, J, B>
     fn release_terminal(&mut self) {
         if let Some(id) = self.foreground.take() {
             if let Ok(slot) = self.index(id) {
-                self.records[slot].as_mut().unwrap().mode = Some(self.terminal.mode());
+                let record = self.records[slot].as_mut().unwrap();
+                record.mode = record.mode_owner.map(|_| self.terminal.mode());
             }
             // Revoke input before restoring the shell's exact saved mode.
             self.terminal.set_owner(None);
@@ -175,23 +179,72 @@ impl<T: Stage, const N: usize, const J: usize, B: Terminal> JobTable<T, N, J, B>
         Ok(())
     }
 
-    /// Only the current foreground job may change terminal mode. Job IDs here
-    /// are internal logical identities; a future ABI must authenticate callers.
-    pub fn set_mode(&mut self, id: JobId, mode: B::Mode) -> Result<(), JobError> {
-        self.index(id)?;
+    /// Only a live stage of the foreground job may change terminal mode. The
+    /// last changer owns that mode until it exits, dies or another stage changes
+    /// it. These are logical identities; a future ABI must authenticate callers.
+    pub fn set_mode(&mut self, id: JobId, stage: usize, mode: B::Mode) -> Result<(), JobError> {
+        let slot = self.index(id)?;
+        let record = self.records[slot].as_mut().unwrap();
+        match record.pipeline.stage_statuses().get(stage) {
+            None => return Err(JobError::Stage(StageTerminationError::InvalidStage)),
+            Some(Some(_)) => return Err(JobError::Stage(StageTerminationError::AlreadyFinished)),
+            Some(None) => {}
+        }
         if self.foreground != Some(id) {
             return Err(JobError::NotForeground);
         }
+        record.mode_owner = Some(stage);
         self.terminal.set_mode(mode);
+        Ok(())
+    }
+
+    /// Restore the baseline when the last mode changer retires, even if its
+    /// siblings are still pending. The pipeline retains foreground input until
+    /// it finishes or is backgrounded/interrupted. A dead background mode owner
+    /// must not resurrect its saved mode on the next foreground acquisition.
+    fn restore_retired_mode(&mut self, slot: usize) {
+        let record = self.records[slot].as_mut().unwrap();
+        if record
+            .mode_owner
+            .is_some_and(|stage| record.pipeline.stage_statuses()[stage].is_some())
+        {
+            record.mode_owner = None;
+            record.mode = None;
+            if self.foreground == Some(record.id) && record.pipeline.status().is_none() {
+                self.terminal.set_mode(self.shell_mode.unwrap());
+            }
+        }
+    }
+
+    /// Trusted owner notification of one logical stage's death. Close its pipe
+    /// ends and stop it once without polling again. This does not authenticate
+    /// a PID/process incarnation and is not a userspace control interface.
+    pub fn terminate_stage(&mut self, id: JobId, stage: usize, status: u8) -> Result<(), JobError> {
+        let slot = self.index(id)?;
+        self.records[slot]
+            .as_mut()
+            .unwrap()
+            .pipeline
+            .terminate_stage(stage, status)
+            .map_err(JobError::Stage)?;
+        self.restore_retired_mode(slot);
+        self.release_finished_terminal();
         Ok(())
     }
 
     /// One bounded poll per live stage, including background jobs. The owner
     /// must yield between calls and continue accepting control events separately.
     pub fn step(&mut self) {
-        for record in self.records.iter_mut().flatten() {
-            record.pipeline.step();
+        for slot in 0..J {
+            if let Some(record) = self.records[slot].as_mut() {
+                record.pipeline.step();
+                self.restore_retired_mode(slot);
+            }
         }
+        self.release_finished_terminal();
+    }
+
+    fn release_finished_terminal(&mut self) {
         if let Some(id) = self.foreground {
             let slot = self.index(id).unwrap();
             if self.records[slot]
