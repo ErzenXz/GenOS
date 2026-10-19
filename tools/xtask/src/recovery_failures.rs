@@ -231,6 +231,7 @@ impl Proof {
                     "PERSISTENT_STORAGE_CREATED",
                     "PERSISTENT_STORAGE_RESTORED",
                     "PERSISTENT_STORAGE_READY",
+                    "PERSISTENT_COMMIT_OK",
                 ]
                 .iter()
                 .any(|marker| line.contains(marker)))
@@ -534,6 +535,7 @@ mod tests {
                 "PERSISTENT_STORAGE_READY",
                 "PERSISTENT_STORAGE_CREATED files=2 generation=1",
                 "PERSISTENT_STORAGE_RESTORED generation=1",
+                "PERSISTENT_COMMIT_OK generation=1",
             ] {
                 assert!(Proof::new(case, "fresh", 0).observe(bad).is_err());
             }

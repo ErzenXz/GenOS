@@ -161,9 +161,12 @@ than substitutes for guest service/configuration/media-recovery execution.
   eight backup/restore publication steps, repeats interruptions, preserves the
   source and accepts only absent or complete output. Nine transfer tests passed
   in `build/c4-transfer-targeted.log`. The production storage-seam test
-  `failed_flush_and_interrupted_repair_leave_usable_readonly_console` interrupts
-  repair twice, both before and after final-flush persistence, then drives the
-  real recovery parser 32 times per failure. It checks cancelled/overflow input,
+  `failed_flush_after_damaged_slot_recovery_leaves_usable_readonly_console`
+  starts with a damaged inactive slot and fails two distinct-payload commits,
+  before/after final-flush persistence, driving the real recovery parser 32 times
+  per failure. After a persisted but failed commit, the next mount can have two
+  valid slots; that second attempt is an ordinary commit, not another repair.
+  The test checks cancelled/overflow input,
   unknown status, exact 512-byte export, mutation denial, usable help, unchanged
   namespace and no additional I/O. A fresh mount selects complete bytes.
   The 24 storage tests, including seeded partial-read/repair schedules, passed
@@ -229,3 +232,14 @@ acceptance contract; this accounts for the larger test-only diff.
 
 Reverting this failure runner removes its acceptance cases but changes no guest
 behavior or existing disk. Remote CI execution is not claimed.
+
+Full `cargo xtask test` passed on clean `8ce0c67`: 478 kernel, 37 shell and 71
+xtask host tests; storage/network/SDK/memory phases; all 52 exact-address CPU
+protection probes; normal debug/release acceptance; exit/exhaustion recovery;
+and all three new failure cases. Aggregate output is retained in
+`build/c4-failure-full-test.log`. That run's failure cases are
+`1792416403602964000/ShellFault/`, `1792416407305273000/MissingDisk/` and
+`1792416413239545000/FailedFlush/` under the same evidence root above.
+The follow-up clarifies the host test's commit/recovery distinction and rejects
+stray successful-commit records in quarantined/unavailable cases. It does not
+change guest code or relax evidence requirements.

@@ -295,7 +295,7 @@ fn final_flush_failure_can_mean_old_or_new_media_but_never_acknowledges_success(
 }
 
 #[test]
-fn failed_flush_and_interrupted_repair_leave_usable_readonly_console() {
+fn failed_flush_after_damaged_slot_recovery_leaves_usable_readonly_console() {
     use kernel::recovery_console::{InputEcho, RecoveryConsole};
     use std::string::String;
 
@@ -306,16 +306,27 @@ fn failed_flush_and_interrupted_repair_leave_usable_readonly_console() {
     };
     for effect in [Effect::Before, Effect::After] {
         let mut disk = baseline(false);
-        // Damage the inactive generation, then interrupt two repair attempts.
+        // Recover with a damaged inactive generation, then fail two commits.
+        // A post-persistence error can leave both slots valid for the next mount.
         // Each attempt is a new mount; quarantine never retries in place.
         disk.media[2][0] ^= 0x80;
         disk.power_cut();
-        for _ in 0..2 {
-            let (_, mut fs, mut live) = production_mount(&mut disk);
+        for attempt in 0..2 {
+            let (state, mut fs, mut live) = production_mount(&mut disk);
+            assert_eq!(
+                state,
+                if attempt == 0 || matches!(effect, Effect::Before) {
+                    PersistentBootState::Recovered
+                } else {
+                    PersistentBootState::Restored
+                }
+            );
             let mut acknowledged = RamVfs::new();
             acknowledged.copy_from(&live);
             let previous = live.read(PERSISTENT_PATH).unwrap().to_vec();
-            live.write(PERSISTENT_PATH, &[b'n'; 512]).unwrap();
+            let replacement = if attempt == 0 { b'n' } else { b'r' };
+            assert_ne!(previous, [replacement; 512]);
+            live.write(PERSISTENT_PATH, &[replacement; 512]).unwrap();
             disk.operations.clear();
             disk.failure = Some((43, effect));
             assert_eq!(
@@ -384,7 +395,7 @@ fn failed_flush_and_interrupted_repair_leave_usable_readonly_console() {
         assert_contents(
             &live,
             if matches!(effect, Effect::After) {
-                b'n'
+                b'r'
             } else {
                 b'b'
             },
