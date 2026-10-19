@@ -158,6 +158,48 @@ not collision-free or adversarial integrity. Arbitrary cross-sector damage,
 controller reset, physical power-loss behavior, device firmware and checksum
 collisions remain outside the qualified reference model.
 
+### Seeded recovery schedules (F6.4)
+
+`python3 tools/test_storage_schedules.py --seed 0 --cases 64` runs versioned
+`splitmix64-v1` schedules through the production cache, commit, snapshot rollback
+and mount paths. Each seed starts with a damaged inactive generation, fails a
+repair write or flush, cuts power, fails two selected-snapshot recovery reads
+after partially filling the device output, fails another repair, then completes
+a repair and verifies its acknowledged snapshot after another power cut.
+The generated failures include before/after errors, torn sectors, and partial
+flushes with reversed/rotated write order in writeback or writethrough mode.
+This is a host device model; it does not inject ATA controller resets or real
+physical power loss.
+
+Each failed commit must roll RAM back exactly once, discard its cache, preserve
+the acknowledged generation counters and reject repeated mutations without I/O.
+Failed recovery reads must expose no partial persistent namespace, leave media
+unchanged and preserve session files. Two failed mount attempts are the bounded
+recovery budget in this fixture, not an automatic retry policy in the kernel.
+The final successful repair must drain volatile writes and dirty cache entries
+before the next power cut. Recovered contents must be a complete old or new
+snapshot, including unrelated persistent and session files.
+
+The runner retains a manifest, resolved schedules, executed read/write/flush
+traces and three raw image/result pairs per seed in
+`build/storage-schedule-evidence/`. The independent host decoder must agree with
+every recovered namespace. Missing/extra artifacts, invalid seed/count, command
+failure, timeout or source mutation fail the runner. Failed test traces and the
+single-seed replay command are retained too. The manifest identifies the commit,
+dirty status, source/artifact hashes, generator, environment and commands.
+Replay on that source with the manifest's command; `--seed 0xffffffffffffffff
+--cases 2` also exercises wrapping to seed zero. Seeds are unsigned 64-bit values;
+case counts are bounded to 1–4096, defaulting to 64 consecutive seeds. Direct
+host tests accept decimal `GENOS_STORAGE_SCHEDULE_SEED` and
+`GENOS_STORAGE_SCHEDULE_CASES`. Fixed seed zero's resolved schedule and the
+boundary seeds' identical operation traces guard replay compatibility. No new
+production counterexample was found in the initial 64-seed development run.
+
+F6.4 remains partial: allocation, user-copy, cancellation, packet, IRQ and device
+reset schedules and cross-subsystem recovery failures are not expanded here.
+There is no ABI, on-disk format or release-boot behavior change. Reverting this
+test-only slice removes the seeded lane without changing existing media.
+
 ### ATA and host-cache contract
 
 The reference path uses one selected master, 512-byte LBA28 PIO transfers and

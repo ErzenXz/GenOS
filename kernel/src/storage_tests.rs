@@ -3,6 +3,9 @@
 use super::*;
 use std::{vec, vec::Vec};
 
+#[path = "storage_schedule_tests.rs"]
+mod schedules;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Operation {
     Write(u32),
