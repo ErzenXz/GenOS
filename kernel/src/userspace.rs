@@ -107,6 +107,7 @@ static NEXT_CONSOLE_GENERATION: AtomicU64 = AtomicU64::new(1);
 static NEXT_LIFECYCLE_GENERATION: AtomicU64 = AtomicU64::new(1);
 static PROCESS_HANDLE_GENERATIONS: GenerationSequence = GenerationSequence::new();
 // Immutable boot-lifetime slices; replacement is rejected after publication.
+static PROGRAM_STORAGE: kernel::boot_image::ImageSlot = kernel::boot_image::ImageSlot::new();
 static INIT_IMAGE: kernel::boot_image::ImageSlot = kernel::boot_image::ImageSlot::new();
 static SHELL_IMAGE: kernel::boot_image::ImageSlot = kernel::boot_image::ImageSlot::new();
 // The admitted BSP owns publication; callbacks may borrow only with IF clear.
@@ -168,6 +169,12 @@ enum ProcessEvent {
     RemovePath {
         parent: u64,
         name: FixedText,
+    },
+    ExecutableOpen(FixedText),
+    NativeSpawn {
+        supervisor: u64,
+        executable: u64,
+        argument: FixedText,
     },
     ProcessLaunch {
         supervisor: u64,
@@ -455,6 +462,7 @@ pub struct ProcessLaunchRequest {
     pub owner_pid: u8,
     pub image: u64,
     pub mode: u64,
+    pub argument: Option<FixedText>,
 }
 
 pub struct ProcessLaunchCompletion {
@@ -709,6 +717,7 @@ struct ManagedProcess {
     pending_namespace_mutation: Option<PendingNamespaceMutation>,
     pending_process_launch: Option<PendingProcessLaunch>,
     process_handles: ProcessHandles,
+    executables: kernel::stored_program::Handles,
     pending_input: Option<PendingInput>,
     pending_socket_wait: Option<PendingSocketWait>,
     process: UserProcess,
@@ -738,6 +747,7 @@ struct PendingProcessLaunch {
     request_id: u64,
     image: u64,
     mode: u64,
+    argument: Option<FixedText>,
 }
 
 #[derive(Clone, Copy)]
@@ -899,6 +909,7 @@ impl ManagedProcess {
             pending_namespace_mutation: None,
             pending_process_launch: None,
             process_handles: ProcessHandles::new(),
+            executables: kernel::stored_program::Handles::new(),
             pending_input: None,
             pending_socket_wait: None,
             process,
@@ -1029,6 +1040,7 @@ impl ManagedProcess {
         self.pending_namespace_mutation = None;
         self.pending_process_launch = None;
         self.process_handles.clear();
+        self.executables.clear();
         self.pending_input = None;
         self.pending_socket_wait = None;
         self.process.console_handle = 0;
@@ -1036,7 +1048,8 @@ impl ManagedProcess {
     }
 
     fn handle_table_is_consistent(&self) -> bool {
-        let expected = self.file_handles.iter().flatten().count()
+        let expected = self.executables.len()
+            + self.file_handles.iter().flatten().count()
             + self.endpoints.len()
             + self.process_handles.len()
             + self.sockets.len_owner(SocketOwner {
@@ -1045,7 +1058,7 @@ impl ManagedProcess {
             })
             + usize::from(self.process.console_handle != 0)
             + usize::from(self.process.lifecycle_handle != 0);
-        if self.handles.len() != expected {
+        if self.handles.len() != expected || !self.executables.is_consistent(&self.handles) {
             return false;
         }
         if self.process.console_handle != 0
@@ -1128,6 +1141,7 @@ impl ManagedProcess {
                 incarnation: self.key.incarnation,
             }) == 0
             && self.process_handles.is_empty()
+            && self.executables.is_empty()
             && self.pending_file_open.is_none()
             && self.pending_file_read.is_none()
             && self.pending_file_write.is_none()
@@ -1763,7 +1777,43 @@ impl ProcessManager {
                     address,
                     length,
                 } => self.complete_file_stat(index, handle, address, length),
-                ProcessEvent::CloseHandle(handle) => self.complete_file_close(index, handle),
+                ProcessEvent::CloseHandle(handle) => {
+                    let managed = self.slots[index].as_mut().expect("selected process exists");
+                    if managed.executables.close(handle, &mut managed.handles) {
+                        managed.process.context.rax = 0;
+                        managed.state = ManagedState::Ready;
+                    } else {
+                        self.complete_file_close(index, handle);
+                    }
+                }
+                ProcessEvent::ExecutableOpen(name) => {
+                    let managed = self.slots[index].as_mut().expect("selected process exists");
+                    let result = PROGRAM_STORAGE
+                        .get()
+                        .ok_or(kernel::stored_program::Error::Unavailable)
+                        .and_then(|storage| {
+                            managed
+                                .executables
+                                .open(storage, name.as_str(), &mut managed.handles)
+                        });
+                    managed.process.context.rax = result.unwrap_or_else(stored_program_error);
+                    managed.state = ManagedState::Ready;
+                }
+                ProcessEvent::NativeSpawn {
+                    supervisor,
+                    executable,
+                    argument,
+                } => {
+                    lifecycle_request = self
+                        .queue_process_launch(
+                            index,
+                            supervisor,
+                            executable,
+                            USER_PROCESS_MODE_NORMAL,
+                            Some(argument),
+                        )
+                        .map(UserLifecycleRequest::Launch);
+                }
                 ProcessEvent::WriteHandle { handle, data } => {
                     vfs_request = self
                         .block_file_handle_write(index, handle, data)
@@ -2411,12 +2461,31 @@ impl ProcessManager {
         image: u64,
         mode: u64,
     ) -> Option<ProcessLaunchRequest> {
+        self.queue_process_launch(index, supervisor, image, mode, None)
+    }
+
+    fn queue_process_launch(
+        &mut self,
+        index: usize,
+        supervisor: u64,
+        image: u64,
+        mode: u64,
+        argument: Option<FixedText>,
+    ) -> Option<ProcessLaunchRequest> {
         let managed = self.slots[index].as_mut().expect("selected process exists");
+        let image_valid = if let Some(argument) = argument {
+            !argument.is_empty()
+                && argument.len() <= USER_PATH_MAX
+                && mode == USER_PROCESS_MODE_NORMAL
+                && managed.executables.get(image, &managed.handles).is_ok()
+        } else {
+            image == USER_PROCESS_IMAGE_INIT
+                && matches!(mode, USER_PROCESS_MODE_NORMAL | USER_PROCESS_MODE_HOLD)
+        };
         if !managed
             .handles
             .allows(supervisor, HandleKind::Lifecycle, HANDLE_RIGHT_USE)
-            || image != USER_PROCESS_IMAGE_INIT
-            || !matches!(mode, USER_PROCESS_MODE_NORMAL | USER_PROCESS_MODE_HOLD)
+            || !image_valid
             || !managed.process_handles.has_capacity()
         {
             managed.process.context.rax =
@@ -2438,6 +2507,7 @@ impl ProcessManager {
             request_id,
             image,
             mode,
+            argument,
         });
         Some(ProcessLaunchRequest {
             request_id,
@@ -2447,6 +2517,7 @@ impl ProcessManager {
             owner_pid: managed.process.pid,
             image,
             mode,
+            argument,
         })
     }
 
@@ -2481,6 +2552,7 @@ impl ProcessManager {
         }) || pending.request_id != request.request_id
             || pending.image != request.image
             || pending.mode != request.mode
+            || pending.argument != request.argument
         {
             return Err(LaunchError::InvalidResult);
         }
@@ -2500,7 +2572,26 @@ impl ProcessManager {
                     0
                 }
                 | pid as u64;
-            let mut process = build_process(pid, token, user_elf().ok()?).ok()?;
+            let bytes = if request.argument.is_some() {
+                let owner = self.slots[owner_index].as_ref()?;
+                owner.executables.get(request.image, &owner.handles).ok()?
+            } else {
+                user_elf().ok()?
+            };
+            let mut process = build_process(pid, token, bytes).ok()?;
+            if let Some(argument) = request.argument {
+                let address = paging::USER_STACK_TOP - 80;
+                if !paging::copy_to_user(process.space, address, argument.as_str().as_bytes()) {
+                    reclaim_process(&mut process).expect("startup copy failure leaked frames");
+                    return None;
+                }
+                // A C ABI entry sees RSP == 8 mod 16, as after a call. The
+                // zeroed slot below the owned argument is a non-returning
+                // entry's synthetic return address; Rust's stack grows below it.
+                process.context.rsp = address - 8;
+                process.context.rsi = address;
+                process.context.rdx = argument.len() as u64;
+            }
             let handle = {
                 let owner = self.slots[owner_index].as_mut()?;
                 owner.allocate_process_handle(key)
@@ -2528,7 +2619,11 @@ impl ProcessManager {
             .map(|(_, handle)| handle)
             .unwrap_or_else(|| syscall::error_code(syscall::SyscallError::Unavailable));
         if let Some((pid, handle)) = launch {
-            crate::serial::trace::print("USER_PROCESS_LAUNCHED owner=");
+            crate::serial::trace::print(if request.argument.is_some() {
+                "USER_STORED_PROGRAM_LAUNCHED owner="
+            } else {
+                "USER_PROCESS_LAUNCHED owner="
+            });
             crate::serial::trace::print_u64(request.owner_pid as u64);
             crate::serial::trace::print(" pid=");
             crate::serial::trace::print_u64(pid as u64);
@@ -4595,6 +4690,7 @@ impl ProcessManager {
                             request_id: request.request_id,
                             image: request.image,
                             mode: request.mode,
+                            argument: request.argument,
                         })
             }),
         }
@@ -5025,6 +5121,8 @@ pub fn run_probe(elf_bytes: &'static [u8]) {
                 | ProcessEvent::TruncateHandle { .. }
                 | ProcessEvent::CreateDirectory { .. }
                 | ProcessEvent::RemovePath { .. }
+                | ProcessEvent::ExecutableOpen(_)
+                | ProcessEvent::NativeSpawn { .. }
                 | ProcessEvent::ProcessLaunch { .. }
                 | ProcessEvent::ProcessStatus { .. }
                 | ProcessEvent::ProcessKill { .. }
@@ -7520,6 +7618,43 @@ fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProcess) -> u64 {
                 0
             }
         }
+        Ok(SyscallAction::ExecutableOpen {
+            name_address,
+            name_length,
+        }) => {
+            if let Some(name) = copy_program_text(process, name_address, name_length) {
+                frame.rax = 0;
+                process.context = *frame;
+                process.event = ProcessEvent::ExecutableOpen(name);
+                1
+            } else {
+                frame.rax = syscall::error_code(syscall::SyscallError::InvalidArgument);
+                0
+            }
+        }
+        Ok(SyscallAction::NativeSpawn {
+            supervisor,
+            executable,
+            argument_address,
+            argument_length,
+        }) => {
+            if syscall::lifecycle_capability_valid(process.lifecycle_handle, supervisor) {
+                if let Some(argument) =
+                    copy_program_text(process, argument_address, argument_length)
+                {
+                    frame.rax = 0;
+                    process.context = *frame;
+                    process.event = ProcessEvent::NativeSpawn {
+                        supervisor,
+                        executable,
+                        argument,
+                    };
+                    return 1;
+                }
+            }
+            frame.rax = syscall::error_code(syscall::SyscallError::InvalidArgument);
+            0
+        }
         Ok(SyscallAction::ProcessLaunch {
             supervisor,
             image,
@@ -7853,3 +7988,44 @@ fn fail(marker: &str) -> ! {
     crate::serial::println(marker);
     arch::halt_loop();
 }
+
+pub fn register_program_storage(bytes: &'static [u8]) -> bool {
+    PROGRAM_STORAGE.publish(bytes).is_ok()
+}
+
+fn stored_program_error(error: kernel::stored_program::Error) -> u64 {
+    match error {
+        kernel::stored_program::Error::Invalid => {
+            syscall::error_code(syscall::SyscallError::InvalidArgument)
+        }
+        kernel::stored_program::Error::Unsupported => genos_abi::USER_ERROR_UNSUPPORTED_VERSION,
+        kernel::stored_program::Error::Unavailable => {
+            syscall::error_code(syscall::SyscallError::Unavailable)
+        }
+    }
+}
+
+// Launch bytes are copied exactly or rejected; terminal display substitution
+// must not alter the executable or file selected by a request.
+fn copy_program_text(process: &UserProcess, address: u64, length: u64) -> Option<FixedText> {
+    if length == 0 || length > USER_PATH_MAX as u64 {
+        return None;
+    }
+    let bytes = copy_user_bytes(process, address, length)?;
+    if !bytes
+        .as_slice()
+        .iter()
+        .all(|byte| (0x20..=0x7e).contains(byte))
+    {
+        return None;
+    }
+    Some(FixedText::from_str(
+        core::str::from_utf8(bytes.as_slice()).ok()?,
+    ))
+}
+
+#[cfg(feature = "validation-boot")]
+#[path = "stored_program_probe.rs"]
+mod stored_program_probe;
+#[cfg(feature = "validation-boot")]
+pub use stored_program_probe::run as run_stored_program_probe;

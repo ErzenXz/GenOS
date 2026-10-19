@@ -94,3 +94,20 @@ individual unmap and whole-process teardown preserve frame accounting. This
 chooses a simple eager arena over demand paging or allocator semantics.
 Rollback remains a complete matched bundle; heap state does not migrate.
 Boot/SDK ELF still lacks version metadata for pre-execution ABI rejection.
+
+
+## C1 storage-program adapter (2026-10-19)
+
+The [stored-program contract](../STORED_PROGRAMS.md) adds optional feature value 2,
+calls 54–55 and executable close through call 15 without changing existing ABI
+19 records. A versioned APP envelope declares exact ABI/layout/features before
+ELF admission. Immutable boot-disk bytes avoid mutable-source races and copying
+large binaries into the 512-byte file store. Per-owner executable metadata and
+registry rights must both admit launch; parent request identity is rechecked
+before private construction and publication. The child owns one copied path
+argument and inherits directory scope, with no lifecycle/console-input grant.
+Three independent SDK builds exercise this adapter. It deliberately leaves the
+coordinator's explicit streams/environment/budgets integration open, as recorded
+in C1. Rollback uses a complete matched boot/SDK bundle; no persistent user-data
+format changes. Host tests, physical allocation cutoffs and normal shell
+transcripts are the local evidence boundaries.

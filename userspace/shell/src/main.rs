@@ -20,12 +20,13 @@ const READY: &[u8] = b"SHELL.ELF ready - filesystem, network, and process contro
 const READY: &[u8] = b"GenOS shell - type help to list commands.";
 const HELP: &[&[u8]] = &[
     b"Commands: help clear uname net mem",
-    b"Text: echo TEXT (single/double quotes and backslash escapes)",
-    b"Session: exit [0..255] (restart shell; stops owned jobs)",
+    b"Text: echo TEXT (quotes/backslash escapes)",
+    b"Session: exit [0..255] (restart; stops jobs)",
     b"Files: ls [PATH] | cat PATH | stat PATH | touch PATH",
     b"Write: write PATH TEXT | append PATH TEXT",
     b"Paths: pwd | cd [PATH] | mkdir PATH | rm PATH",
-    b"Programs: run init | run init hold | ps | kill JOB | wait JOB",
+    b"Programs: head/wc/hex PATH; run NAME PATH; run init [hold]",
+    b"Jobs: ps | kill/wait JOB",
     b"Use /USER/... for files; JOB is the number shown by run or ps.",
 ];
 // Console writes have a fixed ABI budget. A growing one-line help string used
@@ -52,8 +53,7 @@ const MUTATION_PROOF_APPEND: &[u8] = b" is ready.";
 const MUTATION_PROOF_EXPECTED: &[u8] = b"Ring 3 shell file mutation is ready.";
 const JOB_CAPACITY: usize = runtime::PROCESS_HANDLE_CAPACITY as usize;
 const HISTORY_CAPACITY: usize = 8;
-const COMMAND_WORDS: &[u8] =
-    b"help\0clear\0uname\0net\0mem\0echo\0ls\0cat\0stat\0touch\0write\0append\0mkdir\0rm\0run\0ps\0kill\0wait\0exit\0pwd\0cd\0";
+const COMMAND_WORDS: &[u8] = parser::COMMAND_WORDS;
 #[cfg(feature = "validation-boot")]
 const NAMESPACE_PROOF_DIRECTORY: &[u8] = b"ABI14";
 
@@ -1001,6 +1001,13 @@ fn execute(console: u64, supervisor: u64) {
             } else {
                 runtime::PROCESS_MODE_NORMAL
             },
+            None,
+        ),
+        Command::Run { program, argument } => launch_job(
+            console,
+            supervisor,
+            runtime::PROCESS_MODE_NORMAL,
+            Some((program, argument)),
         ),
         Command::Ps => list_jobs(console),
         Command::Kill(id) => control_job(console, id, false),
@@ -1058,14 +1065,30 @@ fn prove_process_control(supervisor: u64) -> bool {
     true
 }
 
-fn launch_job(console: u64, supervisor: u64, mode: u64) {
+fn launch_job(console: u64, supervisor: u64, mode: u64, native: Option<(&[u8], &[u8])>) {
     let jobs = unsafe { read_volatile(addr_of!(DATA.jobs)) };
     let slot = jobs.iter().position(|job| job.id == 0);
     let Some(slot) = slot else {
         let _ = runtime::console_write(console, b"job table full", runtime::CONSOLE_LINE_ERROR);
         return;
     };
-    let handle = runtime::process_launch(supervisor, runtime::PROCESS_IMAGE_INIT, mode);
+    let handle = if let Some((program, argument)) = native {
+        let executable = runtime::executable_open(program);
+        if handle_error(executable) {
+            let message: &[u8] = if executable == runtime::ERROR_UNSUPPORTED_VERSION {
+                b"unsupported ABI"
+            } else {
+                b"program unavailable"
+            };
+            let _ = runtime::console_write(console, message, runtime::CONSOLE_LINE_ERROR);
+            return;
+        }
+        let result = runtime::native_spawn(supervisor, executable, argument);
+        let _ = runtime::close_handle(executable);
+        result
+    } else {
+        runtime::process_launch(supervisor, runtime::PROCESS_IMAGE_INIT, mode)
+    };
     if handle_error(handle) {
         let _ = runtime::console_write(
             console,
@@ -1637,7 +1660,7 @@ fn print_file(console: u64, path: &[u8]) {
 }
 
 fn handle_error(value: u64) -> bool {
-    value == runtime::ERROR_INVALID_ARGUMENT || value == runtime::ERROR_UNAVAILABLE
+    value >= runtime::ERROR_UNSUPPORTED_VERSION
 }
 
 fn change_directory(console: u64, path: &[u8]) {

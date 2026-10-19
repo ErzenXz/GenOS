@@ -96,6 +96,12 @@ layout/feature compatibility check), 52 (map 1–32 zeroed RW/NX pages) and 53
 (unmap an owned heap range). It retains existing calls and structures. Heap
 buffers use the same bounded, owner-checked copy paths as the fixed data page.
 
+The optional [stored-program extension](STORED_PROGRAMS.md) adds executable-open
+(54), one-path native spawn (55), executable close through existing call 15,
+and required-feature value 2. It uses immutable boot-storage APP envelopes for
+pre-execution ABI/layout admission. Full explicit stream/environment/budget
+coordinator integration remains open.
+
 The syscall number is passed in `rax`. Scalar arguments use `rdi`, `rsi`, `rdx`, `r10`, `r8`, and `r9`. Results are returned in `rax`.
 
 | Number | Runtime function | Arguments | Result |
@@ -151,6 +157,8 @@ The syscall number is passed in `rax`. Scalar arguments use `rdi`, `rsi`, `rdx`,
 | 48 | `socket_wait` | socket handle, readiness mask, timeout ticks | returns readiness or parks until progress/deadline |
 | 49 | `set_working_directory` | owned READ directory handle | retains that directory as cwd and returns `0`; wrong-kind/stale/forged handles fail |
 | 50 | `working_directory` | writable output address/capacity | copies cwd without NUL and returns byte length; undersized/unmapped output fails |
+| 54 | `executable_open` | name address/length, 1–16 ASCII name bytes | admits an immutable stored APP and returns a process-owned executable handle; invalid image/version and full tables fail before publication |
+| 55 | `native_spawn` | lifecycle handle, executable handle, argument address/length | copies one printable path of 1–64 bytes, constructs privately, and returns a process handle; canceled/stale authority or failed construction publishes no child |
 
 The output path validates the whole range against the userspace window, translates every byte through the owning address space, rejects unmapped holes, and replaces control or non-ASCII bytes before the shell sees them. The application uses runtime functions instead of handwritten assembly. Cooperative yield remains available for ABI compatibility, but the execution proof relies on timer preemption.
 
@@ -281,7 +289,7 @@ limits.
 
 ## Current limitations
 
-- `INIT.ELF` and `SHELL.ELF` are the only packaged userspace programs. Their immutable initrd bytes are registered directly with the loader and not copied into the writable session VFS.
+- Packaged programs include `INIT.ELF`, `SHELL.ELF` and independently SDK-built `HEAD.APP`, `WC.APP` and `HEX.APP`. Immutable initrd executable bytes are not copied into the 512-byte writable file store. [Named launch](STORED_PROGRAMS.md) supports one path argument; mutable-storage ELF loading and the full stream/environment/budget contract remain open.
 - Shell `wait JOB` is observational; blocking semantics are available only to a userspace parent through `wait_child`.
 - The process manager has four slots and the shell can own three job handles. A terminal process occupies one until `wait JOB` reaps it.
 - The recycled-frame pool is intentionally bounded to 256 frames; this milestone does not provide a general coalescing physical-memory allocator.

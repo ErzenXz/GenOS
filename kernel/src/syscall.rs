@@ -9,8 +9,10 @@ pub use genos_abi::{
     USER_SYSCALL_CONSOLE_SET_INPUT as SYSCALL_CONSOLE_SET_INPUT,
     USER_SYSCALL_CONSOLE_WRITE as SYSCALL_CONSOLE_WRITE,
     USER_SYSCALL_CREATE_DIRECTORY as SYSCALL_CREATE_DIRECTORY,
-    USER_SYSCALL_CREATE_ENDPOINT as SYSCALL_CREATE_ENDPOINT, USER_SYSCALL_EXIT as SYSCALL_EXIT,
+    USER_SYSCALL_CREATE_ENDPOINT as SYSCALL_CREATE_ENDPOINT,
+    USER_SYSCALL_EXECUTABLE_OPEN as SYSCALL_EXECUTABLE_OPEN, USER_SYSCALL_EXIT as SYSCALL_EXIT,
     USER_SYSCALL_HEAP_MAP as SYSCALL_HEAP_MAP, USER_SYSCALL_HEAP_UNMAP as SYSCALL_HEAP_UNMAP,
+    USER_SYSCALL_NATIVE_SPAWN as SYSCALL_NATIVE_SPAWN,
     USER_SYSCALL_NETWORK_CONFIG as SYSCALL_NETWORK_CONFIG,
     USER_SYSCALL_OPEN_FILE as SYSCALL_OPEN_FILE,
     USER_SYSCALL_OPEN_FILE_WITH_RIGHTS as SYSCALL_OPEN_FILE_WITH_RIGHTS,
@@ -167,6 +169,16 @@ pub enum SyscallAction {
         cursor: u64,
         output_address: u64,
         output_length: u64,
+    },
+    ExecutableOpen {
+        name_address: u64,
+        name_length: u64,
+    },
+    NativeSpawn {
+        supervisor: u64,
+        executable: u64,
+        argument_address: u64,
+        argument_length: u64,
     },
     ProcessLaunch {
         supervisor: u64,
@@ -523,6 +535,28 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
         SYSCALL_TRUNCATE_HANDLE if args[0] != 0 && args[1..] == [0; 5] => {
             Ok(SyscallAction::TruncateHandle { handle: args[0] })
         }
+        SYSCALL_EXECUTABLE_OPEN
+            if args[0] != 0 && (1..=16).contains(&args[1]) && args[2..] == [0; 4] =>
+        {
+            Ok(SyscallAction::ExecutableOpen {
+                name_address: args[0],
+                name_length: args[1],
+            })
+        }
+        SYSCALL_NATIVE_SPAWN
+            if args[0] != 0
+                && args[1] != 0
+                && args[2] != 0
+                && (1..=genos_abi::USER_PATH_MAX as u64).contains(&args[3])
+                && args[4..] == [0; 2] =>
+        {
+            Ok(SyscallAction::NativeSpawn {
+                supervisor: args[0],
+                executable: args[1],
+                argument_address: args[2],
+                argument_length: args[3],
+            })
+        }
         SYSCALL_PROCESS_LAUNCH
             if args[0] != 0
                 && args[1] == genos_abi::USER_PROCESS_IMAGE_INIT
@@ -744,6 +778,8 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
         | SYSCALL_CHECK_COMPATIBILITY
         | SYSCALL_HEAP_MAP
         | SYSCALL_HEAP_UNMAP
+        | SYSCALL_EXECUTABLE_OPEN
+        | SYSCALL_NATIVE_SPAWN
         | SYSCALL_ABI_VERSION
         | SYSCALL_EXIT
         | SYSCALL_YIELD
@@ -827,7 +863,12 @@ mod tests {
     fn optional_heap_contract_rejects_unknown_versions_features_and_reserved_arguments() {
         let abi = genos_abi::USER_ABI_VERSION;
         let layout = genos_abi::USER_IMAGE_LAYOUT_VERSION;
-        for features in [0, genos_abi::USER_FEATURE_OWNED_HEAP] {
+        for features in [
+            0,
+            genos_abi::USER_FEATURE_OWNED_HEAP,
+            genos_abi::USER_FEATURE_STORED_PROGRAMS,
+            genos_abi::USER_FEATURES,
+        ] {
             assert_eq!(
                 dispatch(
                     SYSCALL_CHECK_COMPATIBILITY,
@@ -841,7 +882,7 @@ mod tests {
             [abi + 1, layout, 0, 0, 0, 0],
             [abi, 0, 0, 0, 0, 0],
             [abi, layout + 1, 0, 0, 0, 0],
-            [abi, layout, 2, 0, 0, 0],
+            [abi, layout, 1 << 63, 0, 0, 0],
         ] {
             assert_eq!(
                 dispatch(SYSCALL_CHECK_COMPATIBILITY, args),
@@ -1377,5 +1418,49 @@ mod tests {
         assert!(!validate_user_buffer(0x4ff9, 8, 0x4000, 0x1000));
         assert!(!validate_user_buffer(u64::MAX - 3, 8, 0x4000, 0x1000));
         assert!(!validate_user_buffer(0x4000, 0, 0x4000, 0x1000));
+    }
+    #[test]
+    fn stored_program_calls_reject_unbounded_and_reserved_shapes() {
+        assert_eq!(
+            dispatch(SYSCALL_EXECUTABLE_OPEN, [0x1000, 2, 0, 0, 0, 0]),
+            Ok(SyscallAction::ExecutableOpen {
+                name_address: 0x1000,
+                name_length: 2
+            })
+        );
+        for args in [
+            [0, 2, 0, 0, 0, 0],
+            [1, 0, 0, 0, 0, 0],
+            [1, 17, 0, 0, 0, 0],
+            [1, 2, 1, 0, 0, 0],
+        ] {
+            assert_eq!(
+                dispatch(SYSCALL_EXECUTABLE_OPEN, args),
+                Err(SyscallError::InvalidArgument)
+            );
+        }
+        assert_eq!(
+            dispatch(SYSCALL_NATIVE_SPAWN, [1, 2, 3, 64, 0, 0]),
+            Ok(SyscallAction::NativeSpawn {
+                supervisor: 1,
+                executable: 2,
+                argument_address: 3,
+                argument_length: 64
+            })
+        );
+        for args in [
+            [0, 2, 3, 1, 0, 0],
+            [1, 0, 3, 1, 0, 0],
+            [1, 2, 0, 1, 0, 0],
+            [1, 2, 3, 0, 0, 0],
+            [1, 2, 3, 65, 0, 0],
+            [1, 2, 3, 1, 1, 0],
+            [1, 2, 3, 1, 0, 1],
+        ] {
+            assert_eq!(
+                dispatch(SYSCALL_NATIVE_SPAWN, args),
+                Err(SyscallError::InvalidArgument)
+            );
+        }
     }
 }

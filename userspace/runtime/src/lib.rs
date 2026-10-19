@@ -619,3 +619,33 @@ pub fn working_directory(output: &mut [u8]) -> u64 {
         )
     }
 }
+
+/// Open a named immutable program installed in INITRD.GRD. Close with close_handle.
+pub fn executable_open(name: &[u8]) -> u64 {
+    // SAFETY: name remains readable for the bounded synchronous copy-in.
+    unsafe {
+        syscall(
+            genos_abi::USER_SYSCALL_EXECUTABLE_OPEN,
+            [name.as_ptr() as u64, name.len() as u64, 0, 0, 0, 0],
+        )
+    }
+}
+
+/// Launch with one nonempty file-path argument and the caller's directory scope.
+/// Returns a process handle for the existing status/kill/reap operations.
+pub fn native_spawn(supervisor: u64, executable: u64, argument: &[u8]) -> u64 {
+    // SAFETY: argument remains readable until the kernel owns its copied bytes.
+    unsafe {
+        syscall(
+            genos_abi::USER_SYSCALL_NATIVE_SPAWN,
+            [
+                supervisor,
+                executable,
+                argument.as_ptr() as u64,
+                argument.len() as u64,
+                0,
+                0,
+            ],
+        )
+    }
+}

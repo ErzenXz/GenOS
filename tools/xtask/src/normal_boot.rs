@@ -17,18 +17,22 @@ pub const FORBIDDEN: &[&str] = &[
     "USER_XSTATE_ROLLBACK_OK",
     "USER_XSTATE_PREEMPTIONS",
     "USER_CPU_CONTEXT_OK",
+    "STORED_PROGRAM_CLEANUP_READY",
+    "STORED_PROGRAM_ROLLBACK",
 ];
 
 #[derive(Clone, Copy)]
 enum Reply {
     Exact(&'static str),
     Prefix(&'static str),
+    Lines(&'static [&'static str]),
     Network,
 }
 impl Reply {
     fn text(self, network: bool) -> &'static str {
         match self {
             Self::Exact(text) | Self::Prefix(text) => text,
+            Self::Lines(lines) => lines.last().copied().unwrap_or(""),
             Self::Network if network => "network online - DHCP configuration available",
             Self::Network => "network unavailable",
         }
@@ -222,6 +226,68 @@ const STEPS: &[(&str, Reply)] = &[
     ),
     ("wait 4\r", Reply::Exact("reaped job 4 exited status=0")),
     ("ps\r", Reply::Exact("no jobs")),
+    (
+        "write /USER/NATIVE.TXT 'one two'\r",
+        Reply::Exact("file written"),
+    ),
+    ("head /USER/NATIVE.TXT\r", Reply::Exact("one two")),
+    (
+        "help\r",
+        Reply::Exact("Use /USER/... for files; JOB is the number shown by run or ps."),
+    ),
+    ("wait 5\r", Reply::Exact("reaped job 5 exited status=0")),
+    (
+        "wc /USER/NATIVE.TXT\r",
+        Reply::Exact("lines=0 words=2 bytes=7"),
+    ),
+    (
+        "help\r",
+        Reply::Exact("Use /USER/... for files; JOB is the number shown by run or ps."),
+    ),
+    ("wait 6\r", Reply::Exact("reaped job 6 exited status=0")),
+    (
+        "run hex /USER/NATIVE.TXT\r",
+        Reply::Exact("00000000: 6f 6e 65 20 74 77 6f"),
+    ),
+    (
+        "help\r",
+        Reply::Exact("Use /USER/... for files; JOB is the number shown by run or ps."),
+    ),
+    ("wait 7\r", Reply::Exact("reaped job 7 exited status=0")),
+    ("cd /USER\r", Reply::Exact("/USER")),
+    ("wc NATIVE.TXT\r", Reply::Exact("lines=0 words=2 bytes=7")),
+    (
+        "help\r",
+        Reply::Exact("Use /USER/... for files; JOB is the number shown by run or ps."),
+    ),
+    ("wait 8\r", Reply::Exact("reaped job 8 exited status=0")),
+    ("cd /\r", Reply::Exact("/")),
+    (
+        "run badelf /README.TXT\r",
+        Reply::Exact("program unavailable"),
+    ),
+    ("run badabi /README.TXT\r", Reply::Exact("unsupported ABI")),
+    (
+        "run missing /README.TXT\r",
+        Reply::Exact("program unavailable"),
+    ),
+    ("run wc /MISSING\r", Reply::Prefix("job 9 started task=")),
+    (
+        "help\r",
+        Reply::Exact("Use /USER/... for files; JOB is the number shown by run or ps."),
+    ),
+    ("wait 9\r", Reply::Exact("reaped job 9 exited status=2")),
+    (
+        "head /README.TXT\r",
+        Reply::Lines(&["Welcome to GenOS.", "This file lives in the V1 RAM disk."]),
+    ),
+    (
+        "help\r",
+        Reply::Exact("Use /USER/... for files; JOB is the number shown by run or ps."),
+    ),
+    ("wait 10\r", Reply::Exact("reaped job 10 exited status=0")),
+    ("ps\r", Reply::Exact("no jobs")),
+    ("mem\r", Reply::Exact("consistent=yes")),
     ("clear\r", Reply::Exact("\x1b[2J\x1b[H")),
     ("echo terminal ready\r", Reply::Exact("terminal ready")),
 ];
@@ -247,6 +313,7 @@ pub struct Transcript {
     shell_ready: bool,
     step: usize,
     command_seen: bool,
+    reply_line: usize,
     network: bool,
     memory_baseline: Option<(u64, u64)>,
     memory_samples: usize,
@@ -354,7 +421,7 @@ impl Transcript {
                         (0, None) => self.memory_baseline = Some((total, live)),
                         (1, Some((expected_total, baseline)))
                             if total == expected_total && live > baseline => {}
-                        (2 | 3, Some((expected_total, baseline)))
+                        (2.., Some((expected_total, baseline)))
                             if total == expected_total && live == baseline => {}
                         _ => {
                             return Err(
@@ -368,12 +435,25 @@ impl Transcript {
                     return Err("missing memory counters before consistency result".into());
                 }
             }
-            if self.command_seen && STEPS[self.step].1.matches(line, self.network) {
+            let matched = if self.command_seen {
+                if let Reply::Lines(lines) = STEPS[self.step].1 {
+                    if lines.get(self.reply_line) == Some(&line) {
+                        self.reply_line += 1;
+                    }
+                    self.reply_line == lines.len()
+                } else {
+                    STEPS[self.step].1.matches(line, self.network)
+                }
+            } else {
+                false
+            };
+            if matched {
                 if STEPS[self.step].0 == "mem\r" {
                     self.memory_samples += 1;
                     self.memory_seen = false;
                 }
                 self.command_seen = false;
+                self.reply_line = 0;
                 self.step += 1;
                 return Ok(STEPS.get(self.step).map(|step| step.0));
             }
@@ -405,6 +485,14 @@ mod tests {
         proof
     }
 
+    fn feed_prefix(proof: &mut Transcript, response: &Reply) {
+        if let Reply::Lines(lines) = response {
+            for line in &lines[..lines.len() - 1] {
+                assert_eq!(proof.observe(line).unwrap(), None);
+            }
+        }
+    }
+
     fn feed_memory(proof: &mut Transcript, command: &str) {
         if command == "mem\r" {
             let live = if proof.memory_samples == 1 { 110 } else { 100 };
@@ -415,6 +503,26 @@ mod tests {
                 ))
                 .unwrap();
         }
+    }
+
+    #[test]
+    fn multiline_application_output_requires_every_record_in_order() {
+        let mut proof = ready(false);
+        proof.step = STEPS
+            .iter()
+            .position(|step| matches!(step.1, Reply::Lines(_)))
+            .unwrap();
+        proof.command_seen = true;
+        let Reply::Lines(lines) = STEPS[proof.step].1 else {
+            unreachable!()
+        };
+        let before = proof.step;
+        assert_eq!(proof.observe(lines[1]).unwrap(), None);
+        assert_eq!(proof.step, before);
+        assert_eq!(proof.observe(lines[0]).unwrap(), None);
+        assert_eq!(proof.step, before);
+        assert!(proof.observe(lines[1]).unwrap().is_some());
+        assert_eq!(proof.step, before + 1);
     }
 
     #[test]
@@ -454,6 +562,7 @@ mod tests {
                 let echo = format!("genos> {}", command.trim_end_matches('\r'));
                 assert_eq!(proof.observe(&echo).unwrap(), None);
                 feed_memory(&mut proof, command);
+                feed_prefix(&mut proof, response);
                 assert_eq!(
                     proof.observe(response.text(network)).unwrap(),
                     STEPS.get(index + 1).map(|s| s.0)
@@ -472,6 +581,7 @@ mod tests {
             let echo = format!("genos> {}", command.trim_end_matches('\r'));
             proof.observe(&echo).unwrap();
             feed_memory(&mut proof, command);
+            feed_prefix(&mut proof, response);
             assert_eq!(proof.observe("unrelated or stale response").unwrap(), None);
             if matches!(response, Reply::Network) {
                 assert_eq!(proof.observe(response.text(true)).unwrap(), None);

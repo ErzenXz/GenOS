@@ -52,6 +52,7 @@ pub mod serial_transport;
 pub mod session;
 pub mod socket;
 pub mod stack;
+pub mod stored_program;
 pub mod stream;
 pub mod syscall;
 pub mod tasks;
