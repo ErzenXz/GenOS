@@ -16,6 +16,12 @@ pub enum PipelineError {
     Start { stage: usize, status: u8 },
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum StageTerminationError {
+    InvalidStage,
+    AlreadyFinished,
+}
+
 /// Stages must do bounded, nonblocking work per poll and retry partial I/O.
 /// `stop` releases external resources, including after a failed `start`.
 pub trait Stage {
@@ -150,6 +156,27 @@ impl<T: Stage, const N: usize> Pipeline<T, N> {
         self.terminate(130)
     }
 
+    /// Retire one stage without polling it again. Its readers lose their writer
+    /// but may drain buffered bytes; its writers observe BrokenPeer. Remaining
+    /// stages still run and the last stage still determines the normal result.
+    /// The caller supplies a pipeline-local index, not a process identity: a
+    /// future process adapter must authenticate death notifications separately.
+    pub fn terminate_stage(
+        &mut self,
+        stage: usize,
+        status: u8,
+    ) -> Result<(), StageTerminationError> {
+        let previous = self
+            .statuses
+            .get(stage)
+            .ok_or(StageTerminationError::InvalidStage)?;
+        if previous.is_some() {
+            return Err(StageTerminationError::AlreadyFinished);
+        }
+        self.finish(stage, status);
+        Ok(())
+    }
+
     /// Stop the whole pipeline without polling a blocked stage again. A caller
     /// can distinguish interruption (130) from kill (137). Finished results are
     /// immutable; every unfinished stage loses its stream authority immediately.
@@ -187,6 +214,7 @@ mod tests {
         offset: usize,
         pending: Option<u8>,
         tick: usize,
+        delay: usize,
         limit: usize,
         failure: bool,
     }
@@ -217,7 +245,7 @@ mod tests {
                     return Progress::Exit(0);
                 }
                 // Slow consumers must allow writers to fill and block repeatedly.
-                if !self.tick.is_multiple_of(5) {
+                if !self.tick.is_multiple_of(self.delay) {
                     return Progress::Pending;
                 }
                 if self.role == 1 {
@@ -260,6 +288,7 @@ mod tests {
             offset: 0,
             pending: None,
             tick: 0,
+            delay: 5,
             limit: usize::MAX,
             failure: false,
         }
@@ -276,7 +305,7 @@ mod tests {
         ]
     }
 
-    fn complete(job: &mut Pipeline<Task, 3>) -> u8 {
+    fn complete<const N: usize>(job: &mut Pipeline<Task, N>) -> u8 {
         for _ in 0..20000 {
             if let Some(status) = job.step() {
                 return status;
@@ -285,7 +314,7 @@ mod tests {
         panic!("pipeline did not return within bounded test deadline");
     }
 
-    fn clean(job: &Pipeline<Task, 3>) {
+    fn clean<const N: usize>(job: &Pipeline<Task, N>) {
         assert_eq!(job.pool.live_streams(), 0);
         assert!(job.registries.iter().all(HandleTable::is_empty));
         assert!(job.stages.iter().all(|t| *t.stopped.borrow() == 1));
@@ -306,6 +335,55 @@ mod tests {
             assert_eq!(job.cancel(), 0);
             clean(&job);
         }
+    }
+
+    fn four_stages() -> [Task; 4] {
+        let [source, relay, sink] = fixture();
+        [
+            source,
+            relay,
+            task(1, Rc::new(RefCell::new(Vec::new()))),
+            sink,
+        ]
+    }
+
+    #[test]
+    fn four_stage_capacity_transfers_and_cancels_with_every_pipe_full() {
+        let stages = four_stages();
+        let expected = stages[0].bytes.borrow().clone();
+        let output = stages[3].bytes.clone();
+        let mut job = Pipeline::new(stages).unwrap();
+        assert_eq!(job.pool.live_streams(), 3);
+        assert_eq!(complete(&mut job), 0);
+        assert_eq!(*output.borrow(), expected);
+        clean(&job);
+
+        let mut stages = four_stages();
+        stages[3].delay = usize::MAX;
+        let mut job = Pipeline::new(stages).unwrap();
+        for _ in 0..400 {
+            assert_eq!(job.step(), None);
+        }
+        assert_eq!(job.stages.each_ref().map(|s| s.offset), [98, 66, 33, 0]);
+        assert_eq!(job.stages[1].pending, Some(65));
+        assert_eq!(job.stages[2].pending, Some(32));
+        // Establish full queues directly; cancellation must not poll them again.
+        for i in 0..3 {
+            assert_eq!(
+                job.pool.write(
+                    &job.registries[i],
+                    (i + 1) as u64,
+                    job.output[i].unwrap(),
+                    &[0],
+                ),
+                Err(StreamError::WouldBlock)
+            );
+        }
+        let polls = job.stages.each_ref().map(|s| s.tick);
+        assert_eq!(job.cancel(), 130);
+        assert_eq!(job.step(), Some(130));
+        assert_eq!(job.stages.each_ref().map(|s| s.tick), polls);
+        clean(&job);
     }
 
     #[test]
@@ -354,11 +432,102 @@ mod tests {
     }
 
     #[test]
+    fn terminated_middle_stage_breaks_full_upstream_and_drains_full_downstream() {
+        let mut stages = fixture();
+        stages[2].delay = usize::MAX;
+        let output = stages[2].bytes.clone();
+        let mut job = Pipeline::new(stages).unwrap();
+        for _ in 0..200 {
+            assert_eq!(job.step(), None);
+        }
+        // Both 32-byte pipes are full, and the relay owns another pending byte.
+        assert_eq!(job.stages[0].offset, 65);
+        assert_eq!(job.stages[1].offset, 33);
+        assert_eq!(job.stages[1].pending, Some(32));
+        assert!(output.borrow().is_empty());
+        let polls = job.stages[1].tick;
+        assert_eq!(job.terminate_stage(1, 137), Ok(()));
+        assert_eq!(job.status(), None);
+        assert!(job.registries[1].is_empty());
+        assert_eq!(*job.stages[1].stopped.borrow(), 1);
+        job.stages[2].delay = 5;
+        assert_eq!(complete(&mut job), 0);
+        assert_eq!(*output.borrow(), (0..32).collect::<Vec<u8>>());
+        assert_eq!(job.statuses, [Some(141), Some(137), Some(0)]);
+        assert_eq!(job.stages[1].tick, polls);
+        clean(&job);
+    }
+
+    #[test]
+    fn terminating_each_stage_returns_and_rejects_invalid_or_repeated_notifications() {
+        for terminated in 0..3 {
+            let mut job = Pipeline::new(fixture()).unwrap();
+            assert_eq!(job.step(), None);
+            assert_eq!(job.step(), None); // full upstream, empty downstream
+            for invalid in [3, usize::MAX] {
+                assert_eq!(
+                    job.terminate_stage(invalid, 99),
+                    Err(StageTerminationError::InvalidStage)
+                );
+            }
+            assert_eq!(job.statuses, [None; 3]);
+            assert_eq!(job.pool.live_streams(), 2);
+            assert!(job.stages.iter().all(|t| *t.stopped.borrow() == 0));
+            let polls = job.stages[terminated].tick;
+            assert_eq!(job.terminate_stage(terminated, 137), Ok(()));
+            assert_eq!(
+                job.terminate_stage(terminated, 99),
+                Err(StageTerminationError::AlreadyFinished)
+            );
+            let result = if terminated == 2 { 137 } else { 0 };
+            assert_eq!(complete(&mut job), result);
+            assert_eq!(job.stages[terminated].tick, polls);
+            assert_eq!(job.statuses[terminated], Some(137));
+            clean(&job);
+            for stage in 0..3 {
+                assert_eq!(
+                    job.terminate_stage(stage, 99),
+                    Err(StageTerminationError::AlreadyFinished)
+                );
+            }
+            assert_eq!(job.cancel(), result);
+            assert_eq!(job.step(), Some(result));
+            clean(&job);
+        }
+    }
+
+    #[test]
+    fn terminating_single_stage_and_canceling_after_partial_death_stop_once() {
+        let mut job = Pipeline::new([task(0, Rc::new(RefCell::new(Vec::new())))]).unwrap();
+        assert_eq!(job.terminate_stage(0, 137), Ok(()));
+        assert_eq!(job.step(), Some(137));
+        assert_eq!(job.cancel(), 137);
+        assert_eq!(job.pool.live_streams(), 0);
+        let stop = job.stages[0].stopped.clone();
+        drop(job);
+        assert_eq!(*stop.borrow(), 1);
+
+        for drop_pending in [false, true] {
+            let mut job = Pipeline::new(fixture()).unwrap();
+            job.step();
+            assert_eq!(job.terminate_stage(1, 139), Ok(()));
+            let stops = job.stages.each_ref().map(|t| t.stopped.clone());
+            if !drop_pending {
+                assert_eq!(job.cancel(), 130);
+                assert_eq!(job.statuses, [Some(130), Some(139), Some(130)]);
+                clean(&job);
+            }
+            drop(job);
+            assert!(stops.iter().all(|s| *s.borrow() == 1));
+        }
+    }
+
+    #[test]
     fn every_partial_start_failure_stops_only_attempted_stages() {
-        for failed in 0..3 {
-            let mut stages = fixture();
+        for failed in 0..4 {
+            let mut stages = four_stages();
             stages[failed].failure = true;
-            let stops = core::array::from_fn::<_, 3, _>(|i| stages[i].stopped.clone());
+            let stops = stages.each_ref().map(|s| s.stopped.clone());
             assert!(matches!(Pipeline::new(stages),
                 Err(PipelineError::Start { stage, status: 9 }) if stage == failed));
             for (i, stop) in stops.iter().enumerate() {

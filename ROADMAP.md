@@ -650,16 +650,19 @@ choices, not prerequisites for GenOS's own launch/stream model.
 ### C3 — Composable jobs and scripts
 
 - [ ] Implement redirection and multi-stage pipelines after C1 streams; define pipeline exit status and partial-failure cleanup.
-  **Partial, local host evidence:** [cooperative pipeline components](docs/PIPELINES.md)
+  **Partial, local host evidence:** the [criterion checklist](docs/PIPELINES.md#acceptance-checklist-and-retained-evidence)
   implement up to four stages over C1 streams, bounded syntax admission,
   source/sink redirection adapters, last-stage status and setup/cancel/drop
   cleanup. Host tests retain slow/early-exit transfers exceeding each pipe,
-  partial-I/O/error cases and stage exhaustion. Active shell dispatch, a real
+  partial-I/O/error cases, four-stage capacity/exhaustion and failed startup at
+  every position. Active shell dispatch, a real
   VFS backend, native spawn/stream grants and scheduler integration remain open.
 - [ ] Prove transfers larger than every pipe buffer with slow/early-exiting consumers, peer death and cancellation while blocked; the prompt must return without deadlock.
-  The component fixtures return within bounded host deadlines after 1,024-byte
-  transfers through 32-byte pipes and cancellation with a full pipe. Process
-  death, scheduler-blocked cancellation and a real QEMU prompt-return proof
+  **Partial, local host evidence:** the [criterion checklist](docs/PIPELINES.md#acceptance-checklist-and-retained-evidence)
+  maps bounded 1,024-byte/32-byte-pipe transfers, cancellation with all three
+  pipes full and single-stage retirement with downstream drain/upstream broken
+  peer to retained tests. Actual process death, scheduler-blocked cancellation
+  and a real QEMU prompt-return proof
   remain open; host completion does not close this criterion.
 - [ ] Add foreground/background ownership, whole-pipeline interruption and bounded job records; restore the terminal when a process exits or dies after changing its mode.
   **Partial, local host evidence:** the [cooperative job controller](docs/JOBS.md)
