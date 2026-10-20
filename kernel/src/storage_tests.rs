@@ -1133,7 +1133,11 @@ fn ata_flush_settles_then_waits_for_real_completion_and_rejects_error_or_timeout
             vec![0x50, 0x58, 0x58, 0x58, 0x58],
             Err(StorageError::Device),
         ),
-        (vec![0x51], Err(StorageError::Device)),
+        // The previous ERR latch permits a new command, but an ERR in that
+        // command's completion still fails. DF never permits submission.
+        (vec![0x51, 0x51], Err(StorageError::Device)),
+        (vec![0x41, 0x80, 0x50], Ok(())),
+        (vec![0x70], Err(StorageError::Device)),
         (vec![0xff], Err(StorageError::Device)),
         (vec![0], Err(StorageError::Device)),
     ] {
@@ -1542,4 +1546,21 @@ fn file_tools_commit_faults_keep_complete_old_or_new_namespace_without_lost_move
             }
         }
     }
+}
+
+#[test]
+fn ata_retry_admission_distinguishes_old_error_from_pending_or_failed_device() {
+    for status in [0x41, 0x50, 0x51] {
+        assert_eq!(ata_command_idle(status), Ok(true));
+    }
+    for status in [0x80, 0x81, 0xa1, 0x58, 0x59, 0x10, 0x01] {
+        assert_eq!(ata_command_idle(status), Ok(false));
+    }
+    for status in [0, 0xff, 0x70, 0x71] {
+        assert_eq!(ata_command_idle(status), Err(StorageError::Device));
+    }
+    // A fresh read/write or flush must still observe a failed completion as
+    // failure; admission is not a successful I/O or durability acknowledgement.
+    assert_eq!(ata_status_ready(0x41, false), Err(StorageError::Device));
+    assert_eq!(ata_status_ready(0x59, true), Err(StorageError::Device));
 }

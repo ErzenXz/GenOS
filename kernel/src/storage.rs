@@ -13,6 +13,7 @@ const ATA_STATUS_ERROR: u8 = 1;
 const ATA_STATUS_DRQ: u8 = 1 << 3;
 const ATA_STATUS_DF: u8 = 1 << 5;
 const ATA_STATUS_BUSY: u8 = 1 << 7;
+const ATA_STATUS_READY: u8 = 1 << 6;
 const ATA_POLL_LIMIT: usize = 1_000_000;
 
 const SECTOR_BYTES: usize = 512;
@@ -1360,7 +1361,7 @@ fn ata_settle(io: &AtaIo) {
 }
 
 fn ata_flush_with(io: &mut impl AtaControl, polls: usize) -> Result<(), StorageError> {
-    wait_status_with(false, io, polls)?;
+    wait_command_idle_with(io, polls)?;
     io.command(ATA_COMMAND_FLUSH);
     io.settle();
     wait_status_with(false, io, polls)
@@ -1370,7 +1371,7 @@ fn select_sector(io: &AtaIo, lba: u32, command: u8) -> Result<(), StorageError> 
     if lba >= 1 << 28 {
         return Err(StorageError::Device);
     }
-    wait_not_busy(io)?;
+    wait_command_idle_with(&mut AtaControlPorts(io), ATA_POLL_LIMIT)?;
     // SAFETY: one BSP owns the discovered IDE channel. Polling mode suppresses
     // device interrupts; selecting the master changes no memory ownership.
     unsafe {
@@ -1389,6 +1390,38 @@ fn select_sector(io: &AtaIo, lba: u32, command: u8) -> Result<(), StorageError> 
     }
     ata_settle(io);
     wait_drq(io)
+}
+
+/// ERR describes the preceding completed command until a new command is
+/// submitted. It must not permanently prevent read-only recovery or an explicit
+/// retry. Never discard BSY/DRQ or DF, and still check ERR on every new command's
+/// data/completion phase with `ata_status_ready`.
+fn ata_command_idle(status: u8) -> Result<bool, StorageError> {
+    if status == 0 || status == u8::MAX {
+        return Err(StorageError::Device);
+    }
+    if status & ATA_STATUS_BUSY != 0 {
+        return Ok(false);
+    }
+    if status & ATA_STATUS_DF != 0 {
+        return Err(StorageError::Device);
+    }
+    Ok(status & (ATA_STATUS_READY | ATA_STATUS_DRQ) == ATA_STATUS_READY)
+}
+
+fn wait_command_idle_with(io: &mut impl AtaControl, polls: usize) -> Result<(), StorageError> {
+    for _ in 0..polls {
+        match ata_command_idle(io.status()) {
+            Ok(true) => return Ok(()),
+            Ok(false) => core::hint::spin_loop(),
+            Err(error) => {
+                serial::println("ATA_COMMAND_ERROR phase=idle");
+                return Err(error);
+            }
+        }
+    }
+    serial::println("ATA_COMMAND_TIMEOUT phase=idle");
+    Err(StorageError::Device)
 }
 
 fn ata_status_ready(status: u8, data_phase: bool) -> Result<bool, StorageError> {
