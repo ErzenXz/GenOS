@@ -20,6 +20,7 @@ mod recovery_boot;
 mod recovery_failures;
 mod reference_vm;
 mod sdk;
+mod storage_selection;
 mod storage_transfer;
 mod validation_run;
 
@@ -64,6 +65,23 @@ fn main() {
             }
         }
         "run" => run(),
+        "run-selected" => match args.next() {
+            Some(path) if args.next().is_none() => run_selected(Path::new(&path)),
+            _ => Err("usage: cargo xtask run-selected SELECTION".into()),
+        },
+        "select-data" => match (args.next(), args.next(), args.next()) {
+            (Some(source), Some(candidate), Some(selection)) if args.next().is_none() => {
+                storage_selection::select(
+                    Path::new(&source),
+                    Path::new(&candidate),
+                    Path::new(&selection),
+                )
+            }
+            _ => Err(
+                "usage: cargo xtask select-data RETAINED_SOURCE READ_ONLY_CANDIDATE SELECTION"
+                    .into(),
+            ),
+        },
         "test" => test(),
         "test-network" => test_network(),
         "new-app" => match args.next() {
@@ -144,6 +162,10 @@ fn build_validation() -> Result<(), String> {
 }
 
 fn build_mode(mode: BuildMode, fault: Option<&str>) -> Result<(), String> {
+    build_mode_for(mode, fault, true)
+}
+
+fn build_mode_for(mode: BuildMode, fault: Option<&str>, default_data: bool) -> Result<(), String> {
     if fault.is_some() && mode != BuildMode::Validation {
         return Err("fault injection requires validation boot".to_string());
     }
@@ -213,7 +235,9 @@ fn build_mode(mode: BuildMode, fault: Option<&str>) -> Result<(), String> {
     cargo(kernel)?;
     write_initrd(Path::new(INITRD))?;
     create_image_for(mode)?;
-    ensure_data_image()?;
+    if default_data {
+        ensure_data_image()?;
+    }
     fs::write(
         "build/image-mode.txt",
         format!(
@@ -228,8 +252,21 @@ fn build_mode(mode: BuildMode, fault: Option<&str>) -> Result<(), String> {
 
 fn run() -> Result<(), String> {
     build_mode(BuildMode::Release, None)?;
+    run_with_data(Path::new(DATA_IMAGE), false)
+}
+
+fn run_selected(selection: &Path) -> Result<(), String> {
+    storage_selection::resolve(selection)?;
+    build_mode_for(BuildMode::Release, None, false)?;
+    // Revalidate after building, immediately before handing the disk to QEMU.
+    let image = storage_selection::resolve(selection)?;
+    run_with_data(&image, true)
+}
+
+fn run_with_data(data: &Path, read_only: bool) -> Result<(), String> {
     let firmware = find_ovmf_code()?;
-    let status = reference_vm::command()?
+    let mut command = reference_vm::command()?;
+    command
         .arg("-drive")
         .arg(format!(
             "if=pflash,format=raw,readonly=on,file={}",
@@ -244,7 +281,11 @@ fn run() -> Result<(), String> {
         .arg(reference_vm::profile()?.get("storage_controller"))
         .arg("-drive")
         .arg(format!(
-            "if=none,id=genos-data,format=raw,cache=writeback,file={DATA_IMAGE}"
+            "if=none,id=genos-data,format=raw,cache=writeback,snapshot={},file={}",
+            if read_only { "on" } else { "off" },
+            data.to_str()
+                .ok_or("data image path is not UTF-8")?
+                .replace(',', ",,")
         ))
         .arg("-device")
         .arg(reference_vm::profile()?.get("storage_device"))
@@ -253,13 +294,22 @@ fn run() -> Result<(), String> {
         .arg("-device")
         .arg(reference_vm::profile()?.get("network_device"))
         .arg("-nographic")
-        .arg("-no-reboot")
-        .status()
-        .map_err(|e| format!("failed to launch qemu: {e}"))?;
-    if status.success() {
-        Ok(())
-    } else {
-        Err(format!("qemu exited with {status}"))
+        .arg("-no-reboot");
+    #[cfg(unix)]
+    {
+        // Preserve the launcher's PID so signals and supervising test cleanup
+        // reach QEMU directly instead of leaving an orphaned child VM.
+        use std::os::unix::process::CommandExt;
+        Err(format!("failed to launch qemu: {}", command.exec()))
+    }
+    #[cfg(not(unix))]
+    {
+        let status = command.status().map_err(|error| error.to_string())?;
+        if status.success() {
+            Ok(())
+        } else {
+            Err(format!("qemu exited with {status}"))
+        }
     }
 }
 
@@ -271,6 +321,7 @@ fn test() -> Result<(), String> {
     build_validation()?;
     ensure_test_data_image(true)?;
     smoke_qemu()?;
+    run_tool("python3", ["tools/test_storage_selection.py"])?;
     test_sdk()?;
     test_memory()?;
     test_protections()?;

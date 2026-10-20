@@ -490,16 +490,22 @@ references, not an automatic filesystem selection. See [storage/platform researc
   measurements remain open. This is Partial, with no unavailable external
   dependency claimed. See the [storage contract](docs/STORAGE.md#bounded-file-stream-quota-slice-s22).
 - [ ] **S2.3:** implement atomic replacement/rename, metadata and filename policy, backup/export/restore, versioned migration and interrupted-migration recovery. Keep a read-only path for old GFS2 data.
-  **Partial:** offline `backup-data`/`export-data` preserve a validated GFS2 v3
-  image byte-for-byte; `restore-data` creates a separate read-only recovery image.
-  New destinations publish only after sync and exact readback, with no overwrite.
-  Host tests cover eight publication checkpoints, repeated process interruption,
-  recovered-snapshot equality, refusal, exhaustion and cleanup. See
-  [storage transfer contract](docs/STORAGE.md#offline-gfs2-backupexport-and-read-only-restore-s23).
-  Bounded VFS atomic replacement/rename and snapshot commit-fault tests also exist
-  through the [C2 file-tool components](docs/FILE_TOOLS.md). Guest command/syscall
-  and authority integration, richer metadata, new-provider migration, interrupted
-  image selection and physical power-loss qualification remain open.
+  **Partial:** GFS2 v3 offline backup/export and read-only restore preserve
+  validated images; C2 implements guest atomic file replacement/rename with
+  authority/revocation and commit-fault tests, and C4 implements logical guest
+  backup/restore. Versioned `select-data`/`run-selected` now bind a retained source
+  and read-only recovery image, compare complete recovered namespaces and publish
+  selection atomically, with repeated process-interruption/refusal/exhaustion tests.
+  The [criterion checklist](docs/STORAGE.md#s23-acceptance-checklist) distinguishes
+  this legacy recovery-selection prerequisite from migration; the
+  [execution record](docs/STORAGE.md#october-20-s23-close-out-execution-record)
+  retains the clean-commit full gate, 2,361 independently checked legacy images
+  and native selected-image boots. Richer persisted
+  metadata, the selected new provider/version and cross-format import/manifest
+  qualification, new-provider interrupted activation and downgrade-refusal
+  evidence remain unimplemented; physical power-loss qualification requires a
+  suitable device/power-cut fixture. Missing provider code keeps this item Partial,
+  not an externally blocked close-out.
 
 ## Stage 5.4E — Concurrent and production-oriented TCP
 
