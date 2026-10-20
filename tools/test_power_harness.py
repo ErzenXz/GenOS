@@ -42,6 +42,8 @@ def messages(case):
                         "data": {"guest": True, "reason": "guest-reset" if reboot else "guest-shutdown"}})
     else:
         records.append({"return": "", "id": DIRTY_ID})
+        records.append({"event": "BLOCK_IO_ERROR", "data": {"device": "genos-data", "nospace": False,
+                        "operation": "write", "action": "report", "reason": "Input/output error"}})
     return records
 
 
@@ -120,6 +122,18 @@ class PowerProofTests(unittest.TestCase):
             for data in ({}, {"offset": True, "qom-path": "/rtc"}, {"offset": 0, "qom-path": "/fake"}):
                 with self.assertRaises(ValueError):
                     validate_qmp(records + [{"event": "RTC_CHANGE", "data": data}], case)
+
+    def test_flush_device_error_requires_exact_device_action_and_single_failure(self):
+        for key, value in (("device", "boot"), ("nospace", True), ("operation", "read"),
+                           ("action", "stop"), ("reason", "different error")):
+            records = messages("failed-flush")
+            records[-1]["data"][key] = value
+            with self.assertRaises(ValueError):
+                validate_qmp(records, "failed-flush")
+        error = messages("failed-flush")[-1]
+        for case in ("shutdown", "reboot", "unavailable"):
+            with self.assertRaises(ValueError):
+                validate_qmp(messages(case) + [error], case)
 
     def test_qmp_omissions_duplicates_reordering_faults_and_ambiguous_records(self):
         for case in CASES:

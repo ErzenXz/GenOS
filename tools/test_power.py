@@ -132,7 +132,7 @@ def validate_qmp(messages: list[dict], case: str) -> list[dict]:
     if len(resumes) != 1 or resumes[0] <= replies[0][0]:
         raise ValueError("missing/duplicate/reordered execution")
     terminal = [(i, m) for i, m in enumerate(messages) if m.get("event") in ("SHUTDOWN", "RESET")]
-    if any("event" in m and m["event"] not in ("RESUME", "RESET", "SHUTDOWN", "RTC_CHANGE") for m in messages):
+    if any("event" in m and m["event"] not in ("RESUME", "RESET", "SHUTDOWN", "RTC_CHANGE", "BLOCK_IO_ERROR") for m in messages):
         raise ValueError("unexpected QEMU stop/fault")
     for record in messages:
         if record.get("event") == "RTC_CHANGE":
@@ -140,6 +140,17 @@ def validate_qmp(messages: list[dict], case: str) -> list[dict]:
             if (not isinstance(data, dict) or type(data.get("offset")) is not int
                     or not isinstance(data.get("qom-path"), str) or not data["qom-path"].endswith("/rtc")):
                 raise ValueError("malformed RTC diagnostic")
+    errors = [(i, m) for i, m in enumerate(messages) if m.get("event") == "BLOCK_IO_ERROR"]
+    if case == "failed-flush":
+        if len(errors) != 1 or errors[0][0] <= replies[-1][0]:
+            raise ValueError("missing, duplicate or premature injected device error")
+        data = errors[0][1].get("data")
+        if (not isinstance(data, dict) or data.get("device") != "genos-data"
+                or data.get("nospace") is not False or data.get("operation") != "write"
+                or data.get("action") != "report" or data.get("reason") != "Input/output error"):
+            raise ValueError("wrong device error outcome")
+    elif errors:
+        raise ValueError("unexpected device error during successful power operation")
     if case == "failed-flush":
         if terminal:
             raise ValueError("failed drain reached platform power operation")
