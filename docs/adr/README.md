@@ -55,6 +55,7 @@ Do not silently rewrite an accepted ADR to make history appear cleaner. Small co
 | 0013 | [Bounded user CPU context](0013-bounded-user-cpu-context.md) | Proposed |
 | 0014 | [Terminal entry ownership](0014-terminal-entry-ownership.md) | Proposed |
 | 0015 | [Monotonic logical clock](0015-monotonic-logical-clock.md) | Proposed |
+| 0021 | [Ordered guest power requests](0021-ordered-guest-power.md) | Accepted for the experimental reference VM |
 
 | 0016 | [Bounded kernel-buffer use grants](0016-bounded-buffer-use-grants.md) | Accepted for the bounded kernel-buffer interface |
 | 0017 | [CPU-seeded entropy](0017-cpu-seeded-entropy.md) | Proposed |
@@ -63,5 +64,3 @@ Do not silently rewrite an accepted ADR to make history appear cleaner. Small co
 | 0020 | [Bounded console network diagnostics](0020-bounded-console-network-diagnostics.md) | Implemented; local evidence in FILE_TOOLS.md |
 
 Add accepted ADRs to this index in the same pull request.
-
-| 0021 | [Ordered guest power requests](0021-ordered-guest-power.md) | Accepted for the experimental reference VM |

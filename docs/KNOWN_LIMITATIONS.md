@@ -150,8 +150,10 @@ The SDK can build an external small ELF and execute it through a test image. The
 is readable in normal mode, has bounded help and serial clearing, and supports the
 commands in [TERMINAL.md](TERMINAL.md). Guest `exit [CODE]` replaces the shell within
 a three-attempt boot-local budget and stops its owned jobs. Exhaustion or failed
-replacement halts the serial path; actual fault-to-usable-command qualification,
-ordered power control, service stopping and storage drain remain open.
+replacement enters independent read-only inspection; native UD2 and replacement
+allocation-failure fixtures retain usable commands. The [ordered power path](GUEST_POWER.md)
+adds supervisor-authorized shutdown/reboot, bounded service/device stopping and
+final storage drain on the reference Q35/ICH9 VM. Other platforms remain unsupported.
 
 The shell launches arbitrary immutable installed APP names with one path argument;
 see the [C2 acceptance scope and evidence](TERMINAL.md#c2-command-execution-acceptance-checklist).
@@ -159,7 +161,7 @@ The general application/console platform is still missing: mutable-storage ELF l
 arguments/environment and tailored directory/stdio authority, userspace heap/mapping
 growth, composable streams, service discovery/supervision, stable SDK compatibility,
 broader terminal encoding/escape coverage, redirection, pipelines,
-foreground cancellation, background job rules and guest shutdown/recovery.
+foreground cancellation, background job rules and guest backup/restore/authorized repair.
 The [bounded scripting language](SCRIPTING.md) now executes `source`, optional
 startup/cwd configuration and path/line error recovery. Scripts exclude native
 launch, recursive sourcing, session exit and pipeline/redirection syntax.

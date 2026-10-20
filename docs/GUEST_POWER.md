@@ -84,14 +84,22 @@ parser and failure-matrix bullets retain their own unfinished criteria in
 
 | Run | Clean source, command and exact retained artifact |
 | --- | --- |
-| P | `8e49f6d`, `cargo xtask test-power`: `build/power-evidence/1792463151753618000/{shutdown,reboot,unavailable,failed-flush}/`; aggregate `build/c4-power-complete.log`. |
-| M | `67ca3f8`, `cargo xtask test-memory`: `build/validation-evidence/1792463696603090000/serial-memory/`; aggregate `build/c4-power-memory-qualified.log`. Both new authority/service records are required, including all exhaustion and frame assertions. |
-| R | `67ca3f8`, `cargo xtask test-recovery`: `build/normal-evidence/1792463737854080000/recovery/`; aggregate `build/c4-power-recovery.log`. Also retains the three existing session-failure cases. |
-| S | `67ca3f8`, `cargo xtask test-session-recovery`: `build/session-recovery-evidence/1792463789022898000/{cpu-fault,allocation-failure}/`; aggregate `build/c4-power-session.log`. |
+| P | Clean `b96291b`, power gate in `cargo xtask test`: `build/power-evidence/1792465240252395000/{shutdown,reboot,unavailable,failed-flush}/`. |
+| M | Same full run, memory gate: `build/validation-evidence/1792464427816275000/serial-memory/`. Both new authority/service records are required, including all exhaustion and frame assertions. |
+| R | Same full run, recovery gate: `build/normal-evidence/1792464903956599000/recovery/`. Also retains the three existing session-failure cases. |
+| S | Same full run, session gate: `build/session-recovery-evidence/1792464954858223000/{cpu-fault,allocation-failure}/`. |
 
-The final committed-tree full-suite log is `build/c4-power-full-test.log`; its
-outcome, exact source and artifact hashes are recorded separately in
-`build/c4-power-evidence-index.json`. Earlier failed attempts remain retained.
+The full `cargo xtask test` passed (exit 0) on clean
+`b96291b111e1e279e0e61e9f59fe83827be6445e`: 690 host Rust tests, all 52 exact-address
+CPU protection probes, storage/network/SDK/memory, normal debug/release, recovery,
+session failure/replacement, scripting, pipelines, power and combined workflow
+gates. Eleven power-harness regressions also pass. The log is
+`build/c4-power-full-test.log`; exact source, outcomes and artifact hashes are in
+`build/c4-power-evidence-index.json`. The documentation follow-up changes no
+Rust/Python/assembly implementation. Earlier targeted passes and failed attempts
+remain retained and indexed. Formatting, strict Clippy, Markdown links, dependency
+direction and lexical inventory checks pass; their output is
+`build/c4-power-static-checks.log`. No remote CI result is claimed.
 P's real EIO fixture dirties only the last unused sector through QMP `qemu-io`,
 verifies every snapshot byte unchanged, then fails the next final flush. This
 avoids QEMU's [clean-generation flush elision](https://github.com/qemu/qemu/blob/v11.1.0/block/io.c)

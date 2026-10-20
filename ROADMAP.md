@@ -721,10 +721,10 @@ choices, not prerequisites for GenOS's own launch/stream model.
   **Implemented, local evidence:** the [criterion checklist](docs/GUEST_POWER.md#acceptance-checklist-and-retained-evidence)
   maps exit/replacement, exact supervisor privilege, bounded service/process
   cleanup, device reset and final storage drain to host and native tests. Clean
-  `8e49f6d` passes four power cases with QMP guest shutdown/reset, guest-written
+  `b96291b` passes the complete `cargo xtask test`, including four power cases with QMP guest shutdown/reset, guest-written
   bytes restored after reboot, absent storage and injected final-flush EIO into
-  usable inspection/export; manifests: `build/power-evidence/1792463151753618000/`.
-  Clean `67ca3f8` passes native authority/service exhaustion and exact-frame
+  usable inspection/export; manifests: `build/power-evidence/1792465240252395000/`.
+  The same source passes native authority/service exhaustion and exact-frame
   cleanup, exit/restart recovery and both UD2/allocation-failure fixtures; exact
   manifests are indexed in the linked checklist. Platform admission is scoped to
   reference Q35/ICH9; unsupported/unresponsive ports and device-reset exhaustion

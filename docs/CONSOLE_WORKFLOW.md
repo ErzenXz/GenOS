@@ -63,9 +63,10 @@ sequential utility processes establish launch/reap reuse, **not** the C5 floor
 of eight applications plus shell concurrently. Interactive native pipelines and
 foreground Ctrl-C workload cancellation are absent: the held workloads are
 canceled using explicit `kill`/`wait`. Command-line Ctrl-C only cancels pending
-input. Guest-initiated reboot, larger concurrent application capacity and the
+input. Guest-initiated reboot within this combined workload, larger concurrent application capacity and the
 remaining C5 prerequisites, sustained mixed workload, measurements and independent
-reproduction remain open. Neither C5 checkbox is checked by this slice.
+reproduction remain open. Separate [C4 power acceptance](GUEST_POWER.md) now covers
+ordered guest reboot and persistence. Neither C5 checkbox is checked by this slice.
 
 ## Local evidence
 

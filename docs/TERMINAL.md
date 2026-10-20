@@ -175,8 +175,9 @@ memory profiler. See [the memory contract](MEMORY.md).
 
 This remains an experimental console OS, not a complete everyday shell. Mutable
 storage executable loading, executable search paths, pipelines, redirection,
-interactive job control, broader terminal escape compatibility and a supported shutdown
-interface remain future work. The graphical UI remains deferred behind foundation
+interactive job control and broader terminal escape compatibility remain future
+work. Shutdown/reboot are limited to the [documented reference power contract](GUEST_POWER.md).
+The graphical UI remains deferred behind foundation
 correctness. Familiar command names describe their documented operations; they do
 not imply Linux/POSIX compatibility.
 

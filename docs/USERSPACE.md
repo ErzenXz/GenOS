@@ -341,7 +341,11 @@ limits.
 - Output is a bounded text syscall, not file-descriptor-based standard I/O.
 - The transition state is single-core and supports one active user process at a time.
 
-The duplicated normal command parser has been removed from the kernel. When `SHELL.ELF` is no longer live, the emergency parser accepts only `help`, `status`, `mem`, `reboot`, and `shutdown`; unit and boot checks reject file, namespace, lifecycle, and ordinary shell commands at that boundary.
+The duplicated normal command parser has been removed from the kernel. When
+`SHELL.ELF` is no longer live, the active [serial recovery parser](SERIAL_RECOVERY.md)
+provides bounded read-only inspection/export/remount and rejects power and lifecycle
+commands. The legacy framebuffer diagnostic parser is separate. Ordered machine
+power requires the normal shell supervisor through call 65.
 
 Boot validation also emits two deliberately scoped scheduler measurements. `SCHED_DISPATCH_BENCH` runs the real round-robin policy for 64 ticks and reports dispatch count plus maximum and average ready-to-dispatch latency. `SCHED_CONTEXT_BENCH` measures 32 real kernel-to-process-to-kernel CR3 switch pairs with serialized TSC reads and reports minimum and average pair cycles. It excludes userspace execution and does not claim end-to-end response latency.
 
