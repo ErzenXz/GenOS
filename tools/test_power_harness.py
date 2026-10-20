@@ -107,6 +107,18 @@ class PowerProofTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate_qmp(records, case)
 
+    def test_rtc_diagnostics_never_replace_guest_power_event(self):
+        diagnostic = {"event": "RTC_CHANGE", "data": {"offset": -1, "qom-path": "/machine/device/rtc"}}
+        for case in CASES:
+            records = messages(case)
+            validate_qmp(records[:4] + [diagnostic] + records[4:], case)
+            if case != "failed-flush":
+                with self.assertRaises(ValueError):
+                    validate_qmp(records[:4] + [diagnostic], case)
+            for data in ({}, {"offset": True, "qom-path": "/rtc"}, {"offset": 0, "qom-path": "/fake"}):
+                with self.assertRaises(ValueError):
+                    validate_qmp(records + [{"event": "RTC_CHANGE", "data": data}], case)
+
     def test_qmp_omissions_duplicates_reordering_faults_and_ambiguous_records(self):
         for case in CASES:
             records = messages(case)
