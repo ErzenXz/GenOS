@@ -529,8 +529,12 @@ pub struct ProcessLaunchRequest {
     pub image: u64,
     pub mode: u64,
     pub argument: Option<FixedText>,
-    pub explicit: Option<genos_abi::UserSpawnRequest>,
+    pub explicit: bool,
 }
+
+// Deferred outboxes carry identity, never a second startup payload. Keep their
+// copy cost within the pre-existing bounded request envelope.
+const _: () = assert!(core::mem::size_of::<ProcessLaunchRequest>() <= 256);
 
 pub struct ProcessLaunchCompletion {
     pub owner: ProcessUpdate,
@@ -2666,7 +2670,7 @@ impl ProcessManager {
             image,
             mode,
             argument,
-            explicit: None,
+            explicit: false,
         })
     }
 
@@ -2675,8 +2679,7 @@ impl ProcessManager {
         request: ProcessLaunchRequest,
         task_id: Option<u32>,
     ) -> Result<ProcessLaunchCompletion, LaunchError> {
-        let startup_address =
-            paging::USER_STACK_TOP - if request.explicit.is_some() { 768 } else { 80 };
+        let startup_address = paging::USER_STACK_TOP - if request.explicit { 768 } else { 80 };
         self.complete_process_launch_at(request, task_id, startup_address)
     }
 
@@ -2715,12 +2718,12 @@ impl ProcessManager {
             || pending.image != request.image
             || pending.mode != request.mode
             || pending.argument != request.argument
-            || pending.explicit != request.explicit
+            || pending.explicit.is_some() != request.explicit
         {
             return Err(LaunchError::InvalidResult);
         }
 
-        if let Some(explicit) = request.explicit {
+        if let Some(explicit) = pending.explicit {
             return self.complete_explicit_spawn(owner_index, explicit, task_id, argument_address);
         }
         let child_slot = self
@@ -4946,14 +4949,13 @@ impl ProcessManager {
                     && managed.state == ManagedState::Waiting
                     && !managed.process.completed
                     && managed.blocked_on == BlockReason::ProcessLaunch
-                    && managed.pending_process_launch
-                        == Some(PendingProcessLaunch {
-                            request_id: request.request_id,
-                            image: request.image,
-                            mode: request.mode,
-                            argument: request.argument,
-                            explicit: request.explicit,
-                        })
+                    && managed.pending_process_launch.is_some_and(|pending| {
+                        pending.request_id == request.request_id
+                            && pending.image == request.image
+                            && pending.mode == request.mode
+                            && pending.argument == request.argument
+                            && pending.explicit.is_some() == request.explicit
+                    })
             }),
         }
     }
@@ -8061,27 +8063,17 @@ fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProcess) -> u64 {
             supervisor,
             address,
             length: _,
-        }) => {
-            let mut bytes = [0; genos_abi::native_spawn::SIZE];
-            if syscall::lifecycle_capability_valid(process.lifecycle_handle, supervisor)
-                && paging::copy_from_user(process.space, address, &mut bytes)
-            {
-                let request = genos_abi::UserSpawnRequest::decode(&bytes);
-                if request.version != genos_abi::native_spawn::VERSION {
-                    frame.rax = genos_abi::USER_ERROR_UNSUPPORTED_VERSION;
-                    return 0;
-                }
-                if request.strings().is_some() {
-                    frame.rax = 0;
-                    process.context = *frame;
-                    process.spawn_request = Some(request);
-                    process.event = ProcessEvent::SpawnExplicit { supervisor };
-                    return 1;
-                }
+        }) => match spawn::copy_request(process, supervisor, address) {
+            Ok(()) => {
+                frame.rax = 0;
+                process.context = *frame;
+                1
             }
-            frame.rax = genos_abi::USER_ERROR_INVALID_ARGUMENT;
-            0
-        }
+            Err(code) => {
+                frame.rax = code;
+                0
+            }
+        },
         Ok(SyscallAction::NativeSpawn {
             supervisor,
             executable,

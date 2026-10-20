@@ -25,6 +25,31 @@ fn error_code(error: native::Error<ProcessBuildError>) -> u64 {
     }
 }
 
+/// Keep the fixed startup buffers off the common syscall/network stack frame.
+#[inline(never)]
+pub(super) fn copy_request(
+    process: &mut UserProcess,
+    supervisor: u64,
+    address: u64,
+) -> Result<(), u64> {
+    let mut bytes = [0; genos_abi::native_spawn::SIZE];
+    if !syscall::lifecycle_capability_valid(process.lifecycle_handle, supervisor)
+        || !paging::copy_from_user(process.space, address, &mut bytes)
+    {
+        return Err(genos_abi::USER_ERROR_INVALID_ARGUMENT);
+    }
+    let request = genos_abi::UserSpawnRequest::decode(&bytes);
+    if request.version != genos_abi::native_spawn::VERSION {
+        return Err(genos_abi::USER_ERROR_UNSUPPORTED_VERSION);
+    }
+    request
+        .strings()
+        .ok_or(genos_abi::USER_ERROR_INVALID_ARGUMENT)?;
+    process.spawn_request = Some(request);
+    process.event = ProcessEvent::SpawnExplicit { supervisor };
+    Ok(())
+}
+
 impl ProcessManager {
     pub(super) fn queue_explicit_spawn(
         &mut self,
@@ -65,7 +90,7 @@ impl ProcessManager {
             image: wire.executable,
             mode: USER_PROCESS_MODE_NORMAL,
             argument: None,
-            explicit: Some(wire),
+            explicit: true,
         })
     }
 

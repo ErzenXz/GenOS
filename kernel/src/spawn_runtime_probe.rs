@@ -303,7 +303,7 @@ pub fn run() {
                     requests += 1;
                     check(manager.lifecycle_request_active(UserLifecycleRequest::Launch(request)));
                     let mut forged = request;
-                    forged.explicit.as_mut().unwrap().stdio[2] ^= 1;
+                    forged.explicit = false;
                     check(
                         manager
                             .complete_process_launch(forged, Some(TASK + 2))
