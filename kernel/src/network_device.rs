@@ -1402,6 +1402,10 @@ fn ne2000_wait_register(port: u16, mask: u8) -> bool {
 }
 
 #[cfg(test)]
+#[path = "device_reset_schedule_tests.rs"]
+mod reset_schedule_tests;
+
+#[cfg(test)]
 mod completion_tests {
     use super::*;
 

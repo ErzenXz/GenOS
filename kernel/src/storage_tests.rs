@@ -6,6 +6,9 @@ use std::{vec, vec::Vec};
 #[path = "storage_schedule_tests.rs"]
 mod schedules;
 
+#[path = "recovery_schedule_tests.rs"]
+mod cross_subsystem_schedules;
+
 #[path = "storage_recovery_tests.rs"]
 mod recovery;
 

@@ -214,8 +214,12 @@ host tests accept decimal `GENOS_STORAGE_SCHEDULE_SEED` and
 boundary seeds' identical operation traces guard replay compatibility. No new
 production counterexample was found in the initial 64-seed development run.
 
-F6.4 remains partial: allocation, user-copy, cancellation, packet, IRQ and device
-reset schedules and cross-subsystem recovery failures are not expanded here.
+The [F6.4 checklist](FAULT_SCHEDULES.md) now includes allocation, user-copy,
+cancellation, packet, IRQ, reset and cross-subsystem schedules. Close-out awaits
+retained committed-source evidence and the full-system run. The cross-subsystem
+fixture transfers a snapshot through bounded streams with failed copies and
+canceled waits, then fails two real recovery publications before success and
+retry-budget exhaustion across all 44 write/flush boundaries in both cache modes.
 There is no ABI, on-disk format or release-boot behavior change. Reverting this
 test-only slice removes the seeded lane without changing existing media.
 

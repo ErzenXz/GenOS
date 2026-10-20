@@ -419,9 +419,11 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
   compose torn writes, partial/reordered flushes, power cuts, two failed recovery
   reads and a second failed repair through production commit/mount code. Bounded
   seed replay retains schedules, operation traces and independently decoded
-  images; fixed seeds and generator output are regression tests. Allocation,
-  user-copy, cancellation, network, IRQ and device-reset schedule expansion and
-  cross-subsystem recovery faults remain open.
+  images; fixed seeds and generator output are regression tests. The remaining
+  allocation, user-copy, cancellation, network, IRQ, device-reset and
+  cross-subsystem schedules now have production-path regression tests; the
+  [criterion checklist](docs/FAULT_SCHEDULES.md) awaits retained committed-source
+  evidence and the full-system run before close-out.
 - [x] **F6.5:** execute the configured 1000-boot lane and retain successes, first failure and source/profile identity. Five earlier local boots do not satisfy it.
   `cargo xtask test-repeat 1000` passed all 1000 fresh normal release boots on clean source `7b8caa9` and profile `genos-q35-tcg-v3`, with one unchanged image SHA-256 `806f6095d7586020a3455547b4e7c23e90a44eaa89d9210e255a0a66f48c1b59`; there was no first failure. Every boot exercised real `uname`, process launch/status/kill/reap and persistent file I/O. All manifests and 2000 serial/QEMU logs were retained under `build/fifty-repeat-evidence/7b8caa9/`; the independent audit rejects missing/duplicate/out-of-order boots and checked every log hash. This is a fresh-boot lane, not F6.6's single-boot 24-hour pressure or C5's 72-hour console workload.
 - [ ] **F6.6:** qualify the existing kernel fixtures with at least 10000 lifecycle cycles and a proposed 24-hour single-boot memory/IPC/I/O pressure run. Record bounded caches, resource baselines, deadlines and coverage gaps. C5 later repeats and extends this with general applications and the complete console workflow; R1 does not depend on those later features.

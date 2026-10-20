@@ -6,7 +6,7 @@
     "naked_asm_macro": 1,
     "static_mut": 19,
     "unsafe_attribute": 1,
-    "unsafe_block": 337,
+    "unsafe_block": 338,
     "unsafe_extern": 10,
     "unsafe_fn": 81,
     "unsafe_impl": 4,
@@ -152,6 +152,11 @@
       "lines": 274,
       "path": "kernel/src/cpu_paging.rs",
       "sha256": "7b75c0fc98361bf6de403bc44654931cc441be962204e90d5b71fd77b33b6212"
+    },
+    {
+      "lines": 115,
+      "path": "kernel/src/device_reset_schedule_tests.rs",
+      "sha256": "17c606e9559041aaabbaf8dd90507370526eb931688173407439a69b39ae3668"
     },
     {
       "lines": 156,
@@ -329,6 +334,11 @@
       "sha256": "fad22183c23b372118d8c8e694e646eb8f0e7adfbf6694b7f5ced06938dfb6ac"
     },
     {
+      "lines": 315,
+      "path": "kernel/src/irq_schedule_tests.rs",
+      "sha256": "b6bccc73f64f85514836a742469c7692ed008c78a367bd9214a10f385fe01a7f"
+    },
+    {
       "lines": 309,
       "path": "kernel/src/jobs.rs",
       "sha256": "4fe1fa4914f15aceae65164013401455eeb4c9ea1d86b379b2c111deef756271"
@@ -339,9 +349,9 @@
       "sha256": "2920873045f4c064aa0f569b4174e75125c8ffd1c6badf64182dc3e1b9f671c0"
     },
     {
-      "lines": 126,
+      "lines": 130,
       "path": "kernel/src/lib.rs",
-      "sha256": "fb34a7ecf02fb299b07809698e67be6d25c60f075b902245cae9e58a6f5769c1"
+      "sha256": "64e3de0fed8840d859212f4040de6bd91ce02dd6fd5322b08a3762fed477b780"
     },
     {
       "lines": 341,
@@ -384,14 +394,14 @@
       "sha256": "8ad459ff0711df7e8462db22fddeb1107b904f8d57404966d1c7f6f0ae2e7a4d"
     },
     {
-      "lines": 3085,
+      "lines": 3089,
       "path": "kernel/src/network.rs",
-      "sha256": "b5922e2f90c1d575f8be243b9180ece39caac6e1478d7598c7397d6ed3b157c1"
+      "sha256": "31228b5b9bc9a2d2632764852849c1c8cbfc4f7a1a91473ab9ec8d635f3241e3"
     },
     {
-      "lines": 2032,
+      "lines": 2036,
       "path": "kernel/src/network_device.rs",
-      "sha256": "bf5352161e611500433723171f61dc48e11c224cb2f9e00de6ffa5685320edb2"
+      "sha256": "45b09458bb131c63a776aa8e39563e0c50fc4a91dcbc29926e5bc30f57b40cc5"
     },
     {
       "lines": 483,
@@ -404,6 +414,11 @@
       "sha256": "2b6108d043b60d256158992c48c1df7ebdcc35e8a50d1bb3f2beec76df3ed3b0"
     },
     {
+      "lines": 412,
+      "path": "kernel/src/network_schedule_tests.rs",
+      "sha256": "422eb66cdfe23109974755c35554a4d6ce71d47ce694574d8f510e9aefac096f"
+    },
+    {
       "lines": 810,
       "path": "kernel/src/network_tests.rs",
       "sha256": "d05ff323e023df45ae2f0acc40304f54337e20def033d45afcf966fc646da066"
@@ -412,6 +427,11 @@
       "lines": 118,
       "path": "kernel/src/network_transport_tests.rs",
       "sha256": "9a774047110ca3a1c079bce6aa5982fc819bc3df20bf7678e5115fab7a1d625c"
+    },
+    {
+      "lines": 305,
+      "path": "kernel/src/ownership_schedule_tests.rs",
+      "sha256": "30c4438b5e72904e42e9f3dd6c0176216ee0931aa48448e53996a8bfc71b64b7"
     },
     {
       "lines": 319,
@@ -487,6 +507,11 @@
       "lines": 416,
       "path": "kernel/src/recovery_console_tests.rs",
       "sha256": "2e5fa6728128f1d9de026bae4001107c36ae1888a7c8c19d1319b0aeecdcf9f3"
+    },
+    {
+      "lines": 141,
+      "path": "kernel/src/recovery_schedule_tests.rs",
+      "sha256": "e264eacff689242d8672eb2dee5b042e015177165270bd9eec5e60afc8e3c53e"
     },
     {
       "lines": 44,
@@ -634,9 +659,9 @@
       "sha256": "c3b99e13363ded8049b34819a25931dc74c8f75b39d5ecc180a4878051f988b5"
     },
     {
-      "lines": 1699,
+      "lines": 1702,
       "path": "kernel/src/storage_tests.rs",
-      "sha256": "d66ca55e97fcd3315973772ea39bc326fceb8786c6f4418f76c61021a068d072"
+      "sha256": "0172b5f2dfd28e7f0aa90ba0002c5f8a64fd65161fbdc0c99a66cd495f7063bf"
     },
     {
       "lines": 388,
@@ -2249,6 +2274,16 @@
       "path": "kernel/src/cpu_local_tests.rs"
     },
     {
+      "column": 17,
+      "construct_sha256": "2be03aee015ddfdd4ceafe8e6b727cc57c9b510d2ed610e77c687a88eaae329b",
+      "context": "                // SAFETY: this test exclusively owns the permanent DMA claim\n                // and live aligned RAM common-config stand-in. No real device\n                // or IRQ accesses either region; only initialized fields are read.\n                unsafe {\n                    let memory = device.dma.as_mut_ptr();\n                    (*memory).tx_buffer.0.fill(seed as u8);\n                    (*memory).rx_buffers.0[7].fill((seed >> 8) as u8);",
+      "context_start_line": 64,
+      "end_line": 99,
+      "kind": "unsafe_block",
+      "line": 67,
+      "path": "kernel/src/device_reset_schedule_tests.rs"
+    },
+    {
       "column": 21,
       "construct_sha256": "8ea4f7b60cdb0404b3a1b73a01c1928a1b5e4b72d5c94d4a1670b5fd013f06ec",
       "context": "                    // SAFETY: this exclusive, aligned element reference retains\n                    // allocation provenance and is live for this write. Volatile\n                    // does not grant synchronization or additional alias rights.\n                    unsafe { core::ptr::write_volatile(pixel, value) };\n                }\n            }\n            Self::Mmio { address, pixels } if index < *pixels => {",
@@ -2532,60 +2567,60 @@
       "column": 9,
       "construct_sha256": "c310339d010c2c279dec79e3d8bdc635ba9247882638991d300a61bbe205ffc0",
       "context": "    pub fn halt_loop() -> ! {\n        panic!(\"unexpected privileged halt in host test\")\n    }\n    pub unsafe fn inb(_: u16) -> u8 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inw(_: u16) -> u16 {",
-      "context_start_line": 97,
-      "end_line": 102,
+      "context_start_line": 101,
+      "end_line": 106,
       "kind": "unsafe_fn",
-      "line": 100,
+      "line": 104,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "17c7b12b790576fd937eb7f726ddfd58cd1f981940ec1fb7386e9d0084b8af7f",
       "context": "    pub unsafe fn inb(_: u16) -> u8 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inw(_: u16) -> u16 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inl(_: u16) -> u32 {",
-      "context_start_line": 100,
-      "end_line": 105,
+      "context_start_line": 104,
+      "end_line": 109,
       "kind": "unsafe_fn",
-      "line": 103,
+      "line": 107,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "3f568f289ddbf53aced0e01a8c08b8663d90f40db51a5e1be26743d1cdb1909d",
       "context": "    pub unsafe fn inw(_: u16) -> u16 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inl(_: u16) -> u32 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outb(_: u16, _: u8) {",
-      "context_start_line": 103,
-      "end_line": 108,
+      "context_start_line": 107,
+      "end_line": 112,
       "kind": "unsafe_fn",
-      "line": 106,
+      "line": 110,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "00dea65152448b96d0d5ddf452abeaf12431daf027379b4aebfe7ac7e715a65b",
       "context": "    pub unsafe fn inl(_: u16) -> u32 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outb(_: u16, _: u8) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outw(_: u16, _: u16) {",
-      "context_start_line": 106,
-      "end_line": 111,
+      "context_start_line": 110,
+      "end_line": 115,
       "kind": "unsafe_fn",
-      "line": 109,
+      "line": 113,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "1a6c18dc0212beeffb26ec78ecbc3d296d3fd9d71a685cb427653cb62ab59fa2",
       "context": "    pub unsafe fn outb(_: u16, _: u8) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outw(_: u16, _: u16) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outl(_: u16, _: u32) {",
-      "context_start_line": 109,
-      "end_line": 114,
+      "context_start_line": 113,
+      "end_line": 118,
       "kind": "unsafe_fn",
-      "line": 112,
+      "line": 116,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "238b04576c64e3b2b07a66a69a9a15c9f6c008fa62d62f5039892dedddb70d60",
       "context": "    pub unsafe fn outw(_: u16, _: u16) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outl(_: u16, _: u32) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n}",
-      "context_start_line": 112,
-      "end_line": 117,
+      "context_start_line": 116,
+      "end_line": 121,
       "kind": "unsafe_fn",
-      "line": 115,
+      "line": 119,
       "path": "kernel/src/lib.rs"
     },
     {
@@ -3022,160 +3057,160 @@
       "column": 17,
       "construct_sha256": "8b3b61c2de65c365332b6cfb3b747358cbd4ae5556bfaa648bba4d25e8deb88f",
       "context": "                let mut device = VirtioNet::new(storage.try_claim().unwrap());\n                device.ready = true;\n                // SAFETY: host-only exclusive permanent DMA fixture, no real device.\n                unsafe {\n                    let memory = device.dma.as_mut_ptr();\n                    (*memory).tx_buffer.0.fill(0x55);\n                    (*memory).rx_queue.available.index = 8;",
-      "context_start_line": 1465,
-      "end_line": 1486,
+      "context_start_line": 1469,
+      "end_line": 1490,
       "kind": "unsafe_block",
-      "line": 1468,
+      "line": 1472,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 9,
       "construct_sha256": "076ee83702a9905ad22b5d516d9a4ac483de1f4a9a4edc43699ef071a4b9cd89",
       "context": "        let mut common = [0x5555_5555_5555_5555u64; 7];\n        device.common = common.as_mut_ptr() as u64;\n        // SAFETY: exclusive permanently live fixture; no device is attached.\n        unsafe {\n            let memory = device.dma.as_mut_ptr();\n            (*memory).tx_buffer.0.fill(0x55);\n            (*memory).rx_buffers.0[7].fill(0x66);",
-      "context_start_line": 1557,
-      "end_line": 1583,
+      "context_start_line": 1561,
+      "end_line": 1587,
       "kind": "unsafe_block",
-      "line": 1560,
+      "line": 1564,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 13,
       "construct_sha256": "57c91aaebfc054c46175b0c1e9d7e49af27d6cd72d689e8638e98a387472c319",
       "context": "            let mut device = VirtioNet::new(storage.try_claim().unwrap());\n            // SAFETY: the fixture exclusively owns this permanent allocation; no\n            // hardware uses it. Snapshot initialized fields, without reading padding.\n            unsafe {\n                let memory = device.dma.as_mut_ptr();\n                (*memory).tx_buffer.0.fill(0x55);\n                (*memory).rx_buffers.0[7].fill(0x66);",
-      "context_start_line": 1596,
-      "end_line": 1618,
+      "context_start_line": 1600,
+      "end_line": 1622,
       "kind": "unsafe_block",
-      "line": 1599,
+      "line": 1603,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 13,
       "construct_sha256": "11e048c52a6e047fde6168119504641ef98f02385e52f17e230274ad80700d0d",
       "context": "            let mut config = PciCommonConfig(common.as_mut_ptr() as u64);\n            let mut packet = PacketBuffer::empty();\n            // SAFETY: sole claim, live RAM common config, no device/privileged I/O.\n            unsafe {\n                let memory = device.dma.as_mut_ptr();\n                (*memory).tx_buffer.0.fill(0x55);\n                (*memory).rx_buffers.0[7].fill(0x66);",
-      "context_start_line": 1634,
-      "end_line": 1663,
+      "context_start_line": 1638,
+      "end_line": 1667,
       "kind": "unsafe_block",
-      "line": 1637,
+      "line": 1641,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 9,
       "construct_sha256": "45ece2562fcd37c8675191ceec33764b1a1a93b3d36637f9ba3bf98bff84b4c9",
       "context": "        device.rx_notify = core::ptr::addr_of_mut!(notification) as u64;\n        // SAFETY: each fixture has its sole permanent claim and no hardware\n        // device owns it. Only this test touches shared driver metrics.\n        unsafe {\n            let queue = addr_of_mut!((*device.dma.as_mut_ptr()).rx_queue);\n            queue.write(VirtqueueMemory::empty());\n            device.prepare_receive_queue();",
-      "context_start_line": 1678,
-      "end_line": 1695,
+      "context_start_line": 1682,
+      "end_line": 1699,
       "kind": "unsafe_block",
-      "line": 1681,
+      "line": 1685,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 9,
       "construct_sha256": "7d94986ab09a0cd623f83ee5d1568d8495eb00e0311ee00dabb4db89e99c3b4d",
       "context": "\n        // Separately admit another two-descriptor batch, then let a new\n        // completion/IRQ arrive after its first buffer was copied/reposted.\n        unsafe {\n            let queue = addr_of_mut!((*device.dma.as_mut_ptr()).rx_queue);\n            (*queue).used.ring[2] = VirtqUsedElement { id: 0, length: 72 };\n            (*queue).used.ring[3] = VirtqUsedElement { id: 1, length: 72 };",
-      "context_start_line": 1710,
-      "end_line": 1721,
+      "context_start_line": 1714,
+      "end_line": 1725,
       "kind": "unsafe_block",
-      "line": 1713,
+      "line": 1717,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 9,
       "construct_sha256": "6cac5ddb695438ffc089af9a28d68c4e6cc20f492dd93f9268044153a957f883",
       "context": "        VIRTIO_INTERRUPT_PENDING.store(true, Ordering::Release);\n        assert!(device.receive(&mut packet));\n        assert_eq!(packet.bytes[0], 3);\n        unsafe {\n            let queue = addr_of_mut!((*device.dma.as_mut_ptr()).rx_queue);\n            (*queue).used.ring[4] = VirtqUsedElement { id: 0, length: 72 };\n            (*queue).used.index = 5;",
-      "context_start_line": 1722,
-      "end_line": 1731,
+      "context_start_line": 1726,
+      "end_line": 1735,
       "kind": "unsafe_block",
-      "line": 1725,
+      "line": 1729,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 9,
       "construct_sha256": "c7ef7e4c3c2ccbbf9e7dce41cfcc9062965958c613ffd907ea0ec380a1dddb84",
       "context": "        assert!(!device.receive(&mut packet));\n        // With no IRQ, bounded recovery eventually observes the same ownership\n        // transition. No caller bytes or queue entries change before its budget.\n        unsafe {\n            let queue = addr_of_mut!((*device.dma.as_mut_ptr()).rx_queue);\n            (*queue).used.ring[5] = VirtqUsedElement { id: 1, length: 72 };\n            (*queue).used.index = 6;",
-      "context_start_line": 1745,
-      "end_line": 1754,
+      "context_start_line": 1749,
+      "end_line": 1758,
       "kind": "unsafe_block",
-      "line": 1748,
+      "line": 1752,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 9,
       "construct_sha256": "f44a4bd736aa69fa5a83312436a5d5a70f56f24e9199f79bc1c99800c89480e7",
       "context": "        // The same contract holds when the 16-bit used index wraps.\n        device.rx = RxBatch::new(u16::MAX);\n        // SAFETY: exclusively owned fixture queue, as above.\n        unsafe {\n            let queue = addr_of_mut!((*device.dma.as_mut_ptr()).rx_queue);\n            (*queue).used.ring[7] = VirtqUsedElement { id: 0, length: 72 };\n            (*queue).used.ring[0] = VirtqUsedElement { id: 1, length: 72 };",
-      "context_start_line": 1774,
-      "end_line": 1782,
+      "context_start_line": 1778,
+      "end_line": 1786,
       "kind": "unsafe_block",
-      "line": 1777,
+      "line": 1781,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 9,
       "construct_sha256": "a8f603db4416f721a6d79f8d098e6fe027a1ab9a9f74fccce43e39b0036f72d8",
       "context": "        assert_eq!(device.rx.used_index(), 1);\n        assert!(!device.receive(&mut packet));\n        // A device cannot claim more completions than it owns descriptors.\n        unsafe {\n            (*addr_of_mut!((*device.dma.as_mut_ptr()).rx_queue))\n                .used\n                .index = 10;",
-      "context_start_line": 1786,
-      "end_line": 1793,
+      "context_start_line": 1790,
+      "end_line": 1797,
       "kind": "unsafe_block",
-      "line": 1789,
+      "line": 1793,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 13,
       "construct_sha256": "87e92ba04c7b8d2c8a12a89034077b6522443beff825a922ab5956a1e35fdc7e",
       "context": "            packet.owner = PacketOwner::Stack;\n            let notifications_before = VIRTIO_QUEUE_NOTIFICATIONS.load(Ordering::Relaxed);\n            let frames_before = VIRTIO_RX_FRAMES.load(Ordering::Relaxed);\n            unsafe {\n                let queue = addr_of_mut!((*device.dma.as_mut_ptr()).rx_queue);\n                queue.write(VirtqueueMemory::empty());\n                device.prepare_receive_queue();",
-      "context_start_line": 1813,
-      "end_line": 1838,
+      "context_start_line": 1817,
+      "end_line": 1842,
       "kind": "unsafe_block",
-      "line": 1816,
+      "line": 1820,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 13,
       "construct_sha256": "849657fa9f5dda8b44a32cd1e666898d1043aff1a604d51f44b0e504c919c95e",
       "context": "            let frames_before = VIRTIO_RX_FRAMES.load(Ordering::Relaxed);\n            // SAFETY: exclusive fixture allocation; corruption never controls a\n            // dereference and the production path must reject before any copy.\n            unsafe {\n                let queue = addr_of_mut!((*device.dma.as_mut_ptr()).rx_queue);\n                device.prepare_receive_queue();\n                let good = (*queue).descriptors[1];",
-      "context_start_line": 1856,
-      "end_line": 1890,
+      "context_start_line": 1860,
+      "end_line": 1894,
       "kind": "unsafe_block",
-      "line": 1859,
+      "line": 1863,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 13,
       "construct_sha256": "0a35a33344efa95c90fc866268c445bef05925a50bab74b2b1b27f307e411abd",
       "context": "            device.rx_notify = addr_of_mut!(notification) as u64;\n            let frames_before = VIRTIO_RX_FRAMES.load(Ordering::Relaxed);\n            let notifications_before = VIRTIO_QUEUE_NOTIFICATIONS.load(Ordering::Relaxed);\n            unsafe {\n                let queue = addr_of_mut!((*device.dma.as_mut_ptr()).rx_queue);\n                queue.write(VirtqueueMemory::empty());\n                device.prepare_receive_queue();",
-      "context_start_line": 1905,
-      "end_line": 1919,
+      "context_start_line": 1909,
+      "end_line": 1923,
       "kind": "unsafe_block",
-      "line": 1908,
+      "line": 1912,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 13,
       "construct_sha256": "9a4335cf4dff84a77cf07bf54695216ca584612ed1924d1d4361f0c555064b8f",
       "context": "            let notifications_before = VIRTIO_QUEUE_NOTIFICATIONS.load(Ordering::Relaxed);\n            let frames_before = VIRTIO_TX_FRAMES.load(Ordering::Relaxed);\n            // SAFETY: fixture owns the permanent memory, with no hardware DMA.\n            unsafe {\n                let memory = device.dma.as_mut_ptr();\n                (*memory).tx_buffer.0.fill(0x55);\n                let queue = addr_of_mut!((*memory).tx_queue);",
-      "context_start_line": 1936,
-      "end_line": 1957,
+      "context_start_line": 1940,
+      "end_line": 1961,
       "kind": "unsafe_block",
-      "line": 1939,
+      "line": 1943,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 13,
       "construct_sha256": "1d5260232d8c393bd32cddb73aa0bcd1e636fff309365a8a811c361b6f85bc40",
       "context": "        ] {\n            let mut device = host_device();\n            device.tx_notify = addr_of_mut!(notification) as u64;\n            unsafe {\n                let queue = addr_of_mut!((*device.dma.as_mut_ptr()).tx_queue);\n                queue.write(VirtqueueMemory::empty());\n                device.tx_completion_on_notify =",
-      "context_start_line": 1974,
-      "end_line": 1982,
+      "context_start_line": 1978,
+      "end_line": 1986,
       "kind": "unsafe_block",
-      "line": 1977,
+      "line": 1981,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 17,
       "construct_sha256": "e15eae76ef08c25f53eb69d3102413e7bacd9290d6b40077a89345b67d837b13",
       "context": "            if !success {\n                // Timeout or corrupt completion does not retire DMA ownership.\n                // A late plausible completion must not undo quarantine either.\n                unsafe {\n                    let queue = addr_of_mut!((*device.dma.as_mut_ptr()).tx_queue);\n                    let buffer_before = addr_of!((*device.dma.as_mut_ptr()).tx_buffer.0).read();\n                    let descriptor_before = (*queue).descriptors[0];",
-      "context_start_line": 2001,
-      "end_line": 2028,
+      "context_start_line": 2005,
+      "end_line": 2032,
       "kind": "unsafe_block",
-      "line": 2004,
+      "line": 2008,
       "path": "kernel/src/network_device.rs"
     },
     {

@@ -3030,6 +3030,10 @@ fn print_ip(address: [u8; 4]) {
 }
 
 #[cfg(test)]
+#[path = "network_schedule_tests.rs"]
+mod schedule_tests;
+
+#[cfg(test)]
 mod power_stop_tests {
     use super::*;
 
