@@ -1,0 +1,20 @@
+RUN python3 tools/test_fault_containment.py --case irq-nmi
+FAULT_CONTAINMENT_OK case=irq-nmi evidence=/Users/erzen/Projects/GenOS-wt/BL-close-f5/build/fault-containment-evidence/1792490150780337000/irq-nmi
+RUN python3 tools/test_fault_containment.py --case irq-mce
+FAULT_CONTAINMENT_OK case=irq-mce evidence=/Users/erzen/Projects/GenOS-wt/BL-close-f5/build/fault-containment-evidence/1792490168284261000/irq-mce
+RUN python3 tools/test_fault_containment.py --case exception-pf
+FAULT_CONTAINMENT_OK case=exception-pf evidence=/Users/erzen/Projects/GenOS-wt/BL-close-f5/build/fault-containment-evidence/1792490184196109000/exception-pf
+RUN python3 tools/test_fault_containment.py --case syscall-borrow
+FAULT_CONTAINMENT_OK case=syscall-borrow evidence=/Users/erzen/Projects/GenOS-wt/BL-close-f5/build/fault-containment-evidence/1792490201694573000/syscall-borrow
+RUN python3 tools/test_fault_containment.py --case irq-uart-exhaustion
+FAULT_CONTAINMENT_OK case=irq-uart-exhaustion evidence=/Users/erzen/Projects/GenOS-wt/BL-close-f5/build/fault-containment-evidence/1792490218706654000/irq-uart-exhaustion
+RUN python3 tools/test_input_irq.py
+INPUT_IRQ_PROBE_OK evidence=/Users/erzen/Projects/GenOS-wt/BL-close-f5/build/input-irq-evidence/1792490234996988000
+RUN python3 tools/test_memory_access.py --case irq-deferred
+MEMORY_ACCESS_OK case=irq-deferred evidence=/Users/erzen/Projects/GenOS-wt/BL-close-f5/build/memory-access-evidence/1792490252212871000/irq-deferred
+RUN python3 tools/test_interrupt_admission.py
+INTERRUPT_ADMISSION_OK case=before-arch evidence=/Users/erzen/Projects/GenOS-wt/BL-close-f5/build/interrupt-admission-evidence/1792490271103061000/before-arch
+INTERRUPT_ADMISSION_OK case=repeat-before-seal evidence=/Users/erzen/Projects/GenOS-wt/BL-close-f5/build/interrupt-admission-evidence/1792490271103061000/repeat-before-seal
+INTERRUPT_ADMISSION_OK case=repeat-after-seal evidence=/Users/erzen/Projects/GenOS-wt/BL-close-f5/build/interrupt-admission-evidence/1792490271103061000/repeat-after-seal
+INTERRUPT_ADMISSION_OK case=enable-before-init evidence=/Users/erzen/Projects/GenOS-wt/BL-close-f5/build/interrupt-admission-evidence/1792490271103061000/enable-before-init
+F5_SPECIALIZED_ALL_PASSED

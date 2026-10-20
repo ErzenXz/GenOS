@@ -1,0 +1,7 @@
+{"QMP": {"version": {"qemu": {"micro": 2, "minor": 1, "major": 11}, "package": ""}, "capabilities": ["oob"]}}
+{"return": {}, "id": "genos-capabilities"}
+{"timestamp": {"seconds": 1792489933, "microseconds": 357479}, "event": "RESUME"}
+{"return": {}, "id": "genos-start"}
+{"timestamp": {"seconds": 1792489934, "microseconds": 289146}, "event": "RTC_CHANGE", "data": {"offset": -1, "qom-path": "/machine/unattached/device[2]/rtc"}}
+{"timestamp": {"seconds": 1792489934, "microseconds": 408369}, "event": "RTC_CHANGE", "data": {"offset": 0, "qom-path": "/machine/unattached/device[2]/rtc"}}
+{"return": {"status": "running", "running": true}, "id": "genos-root-status"}

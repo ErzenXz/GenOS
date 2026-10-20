@@ -1,0 +1,12 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
+
+running 5 tests
+test cpu_local::tests::context_changes_deny_nested_ownership_and_retire_before_next_dispatch ... ok
+test cpu_local::tests::delayed_timer_after_exhausted_allocation_preserves_frames_and_progress ... ok
+test cpu_local::tests::deferred_device_completion_retires_exact_pin_and_timeout_retains_ownership ... ok
+test cpu_local::tests::delayed_delivery_after_receive_cancellation_cannot_reuse_stale_waiter ... ok
+test cpu_local::tests::records_and_scheduler_cursors_are_independent_and_unwind_releases_scopes ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 551 filtered out; finished in 0.00s
+

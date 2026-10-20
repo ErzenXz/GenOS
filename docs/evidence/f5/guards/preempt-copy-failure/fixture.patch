@@ -1,0 +1,51 @@
+--- a/kernel/src/main.rs
++++ b/kernel/src/main.rs
+@@ -168,6 +168,9 @@
+         serial::println("MEMORY_ROLLBACK_FAILED");
+         arch::halt_loop();
+     }
++    serial::println("IRQ_GUARD_WINDOW case=preempt-copy-failure");
++    userspace::run_preempt_copy_probe(init_program.data);
++    serial::println("IRQ_GUARD_FAILED returned"); arch::halt_loop();
+     if cfg!(feature = "validation-boot") {
+         userspace::run_probe(init_program.data);
+         let dynamic_probe = match userspace::launch_init() {
+--- a/kernel/src/userspace.rs
++++ b/kernel/src/userspace.rs
+@@ -7641,7 +7641,7 @@
+     if process.event == ProcessEvent::Preempt {
+         if !paging::copy_to_user(
+             process.space,
+-            paging::USER_DATA + core::mem::offset_of!(UserProcessHeader, preemptions) as u64,
++            u64::MAX, // Fixture: production copy planner must deny this address.
+             &process.preemptions.to_le_bytes(),
+         ) {
+             terminate_process_fault(process, 13, 0, process.context.rip, 0);
+@@ -8917,3 +8917,27 @@
+ #[cfg(feature = "memory-test-faults")]
+ #[path = "spawn_runtime_probe.rs"]
+ mod spawn_runtime_probe;
++
++pub fn run_preempt_copy_probe(elf_bytes: &[u8]) {
++    let enabled = arch::interrupts_enabled();
++    let baseline = memory::allocated_frames();
++    let mut process = require_process(build_process(2, TOKEN_A, elf_bytes));
++    process.preemption_armed = true;
++    for _ in 0..64 {
++        if process.completed { break; }
++        run_slice(&mut process);
++    }
++    let faulted = process.event == ProcessEvent::Fault && process.fault_vector == 13
++        && process.preemptions > 0;
++    let reclaimed = reclaim_process(&mut process).is_ok()
++        && memory::allocated_frames() == baseline;
++    let restored = arch::interrupts_enabled() == enabled;
++    arch::disable_interrupts();
++    crate::serial::print("IRQ_GUARD_COPY_RESULT denied=");
++    crate::serial::print_u64(u64::from(faulted));
++    for (label, value) in [(" faulted=", faulted), (" reclaimed=", reclaimed),
++                            (" if_restored=", restored)] {
++        crate::serial::print(label); crate::serial::print_u64(u64::from(value));
++    }
++    crate::serial::println(""); arch::halt_loop();
++}

@@ -1,0 +1,20 @@
+   Compiling rand_core v0.10.1
+   Compiling cfg-if v1.0.4
+   Compiling kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/BL-close-f5/kernel)
+   Compiling zeroize v1.9.1
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/BL-close-f5/crates/abi)
+   Compiling chacha20 v0.10.2
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.10s
+     Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
+
+running 7 tests
+test execution_state::tests::full_rank_capacity_denies_reentry_without_losing_outer_scopes ... ok
+test execution_state::tests::masking_policy_checks_every_scope_before_callback ... ok
+test execution_state::tests::irq_rejects_nested_entry_repeated_rank_and_unmasked_scope ... ok
+test execution_state::tests::irq_has_independent_ranks_and_rejects_coordinators_and_memory ... ok
+test execution_state::tests::every_rank_pair_obeys_strict_order_and_cleans_up ... ok
+test execution_state::tests::repeated_scopes_and_irq_entries_leave_no_residual_state ... ok
+test execution_state::tests::unwind_releases_irq_and_scopes_preserving_interrupted_owner ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 549 filtered out; finished in 0.00s
+

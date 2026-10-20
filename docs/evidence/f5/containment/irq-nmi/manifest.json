@@ -1,0 +1,29 @@
+{
+  "case": "irq-nmi",
+  "commit": "da5a81862618db0de91fbef7162bb92b7b643398",
+  "source_clean": true,
+  "status": "passed",
+  "cpu_backend": "tcg",
+  "scope": "real CPU faults; QMP NMI and HMP machine-check injection where named",
+  "cpu_backend_preflight": {
+    "cpu_backend": "tcg"
+  },
+  "reference_profile": "genos-q35-tcg-v4",
+  "reference_environment_match": true,
+  "execution_profile": "genos-q35-tcg-v4",
+  "cpu_model": "qemu64-v1,smep=on,smap=on",
+  "accelerator": "tcg,thread=single",
+  "reference_mismatches": [],
+  "firmware_path": "/opt/homebrew/share/qemu/edk2-x86_64-code.fd",
+  "firmware_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+  "profile_sha256": "afac48c0d5072a9684cc950d36bbb53a746a4da591d3431cd7c018750affd3e5",
+  "rust": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6",
+  "qemu": "QEMU emulator version 11.1.2\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers",
+  "fixture_sha256": "df9d4d5e201435bf8e9b95249826d1e9b8a2a04d882e5ef7874a6c9eb1b2d12d",
+  "image_sha256": "21b03f363e3583e2c7ae63edeb52a1b3f79cf81ccf16c313968d14fd83bb2bbe",
+  "serial.log_sha256": "22299a71cdc306ae901f97d710d28441ec6e711f50e6d4bbbd87b80022e749ce",
+  "qemu.log_sha256": "774e88f1f9a928a1feb0724cb1a73a5057512a4bdb378028235e4f4c590694d3",
+  "build.log_sha256": "f4b908172c7d902c90597d0778920a94fe2ee49f26e08d89e39c16210d41bd23",
+  "qmp.json_sha256": "0741684cc6d50e5aae2c6a7c70aada9c4ba2d45cd2575d8ec47d511851d61be3",
+  "qemu-command.json_sha256": "92cd43a06fcb54af684e716fb7abaeeec4dfae682a565a84e1fd25bea803fa2e"
+}

@@ -1,0 +1,4 @@
+{"execute": "qmp_capabilities", "id": "genos-capabilities"}
+{"execute": "cont", "id": "genos-start"}
+{"execute": "input-send-event", "arguments": {"events": [{"type": "key", "data": {"down": true, "key": {"type": "qcode", "data": "a"}}}]}, "id": "genos-input-key"}
+{"execute": "query-status", "id": "genos-root-status"}

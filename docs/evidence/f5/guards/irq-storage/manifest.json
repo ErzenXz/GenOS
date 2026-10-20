@@ -1,0 +1,32 @@
+{
+  "status": "passed",
+  "commit": "e9f25fded9ac1624acf107a7380d4723a1503170",
+  "case": "irq-storage",
+  "source_clean": true,
+  "archive_sha256": "64f6b34d8fa8b7339778f066ae97aef9da24d15c8c8ca61d8c1df74726ff4dc4",
+  "scope": "Exercise production IRQ scope denials and scoped masked-work observations.\n\nThe cycle sample starts after CLI and excludes timestamp/recorder tails, raw\nCLI spans and IRQ entry/return. It is not a complete IRQ latency measurement.\n",
+  "reference_profile": "genos-q35-tcg-v4",
+  "reference_environment_match": true,
+  "execution_profile": "genos-q35-tcg-v4",
+  "cpu_backend": "tcg",
+  "cpu_model": "qemu64-v1,smep=on,smap=on",
+  "accelerator": "tcg,thread=single",
+  "reference_mismatches": [],
+  "firmware_path": "/opt/homebrew/share/qemu/edk2-x86_64-code.fd",
+  "firmware_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+  "profile_sha256": "afac48c0d5072a9684cc950d36bbb53a746a4da591d3431cd7c018750affd3e5",
+  "rust": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6",
+  "qemu": "QEMU emulator version 11.1.2\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers",
+  "fixture_sha256": "9538c3ba916fcd640982450fc4b52b857e048b7a4b0313d427c6d820c4617e64",
+  "image_sha256": "dd8cd472085edc0e3ce7152a1c6c9ef7d2ee564ffd33d212e9ed3b29e1b86b97",
+  "files_sha256": {
+    "build.log": "6435fc9cb43bfaa530adbd4dea1a3002f9cf7300f24b3d430536eb3ea16f08ec",
+    "fixture.patch": "9538c3ba916fcd640982450fc4b52b857e048b7a4b0313d427c6d820c4617e64",
+    "qemu-command.json": "6d39c25156731c822022159eb26754d3db3b60027bce722b462cd0ed18cdf9f3",
+    "qemu.log": "9ad555e49657c9b9e0dcd582dad1f2bfd67d7fd5e369d5f5bbe853d1caa1e650",
+    "qmp-received.jsonl": "a4c99ae5393848515c2ea7415e90fad876539272c319b476447b6f4e757224b6",
+    "qmp-sent.jsonl": "416f23c9564b14264d63a6f89268b7bef32a4828cbc895b3776e692bec67babb",
+    "qmp.json": "06c7fbb2c364608403f6cae59751ec12d467ffb99e822e1bb255e803d873fa7f",
+    "serial.log": "2cfe53dee37b17055033073e3b90ce38ee743b6edfd76f345cfdb3cec790d97d"
+  }
+}

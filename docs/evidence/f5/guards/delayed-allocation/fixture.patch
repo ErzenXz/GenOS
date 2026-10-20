@@ -1,0 +1,75 @@
+--- a/kernel/src/main.rs
++++ b/kernel/src/main.rs
+@@ -104,6 +104,72 @@
+     } else {
+         "ENTROPY_UNAVAILABLE secrets=unsupported"
+     });
++    serial::println("IRQ_GUARD_WINDOW case=delayed-allocation");
++    let baseline = memory::allocated_frames();
++    let owner_baseline = memory::owner_frames(memory::Owner::KERNEL);
++    let mut preserved = [true; 2];
++    let mut nested = true;
++    let mut ownership = true;
++    let mut masked_irqs = 0;
++    let mut allocations = 0;
++    for (phase, caller_enabled) in [true, false].into_iter().enumerate() {
++        if caller_enabled { arch::enable_interrupts(); } else { arch::disable_interrupts(); }
++        arch::without_interrupts(|| {
++            nested &= !arch::interrupts_enabled();
++            let before = interrupts::hardware_ticks();
++            arch::without_interrupts(|| {
++                for _ in 0..32 {
++                    let Some(grant) = memory::alloc_frame(memory::Owner::KERNEL, memory::Kind::Buffer) else {
++                        serial::println("IRQ_GUARD_FAILED allocation"); arch::halt_loop();
++                    };
++                    allocations += 1;
++                    // Address lookup cannot recreate buffer authority, even
++                    // while this exact sealed allocation token remains live.
++                    ownership &= memory::is_live(grant)
++                        && memory::find_grant(memory::Owner::KERNEL, grant.address(), memory::Kind::Buffer).is_none()
++                        && memory::owner_frames(memory::Owner::KERNEL) == owner_baseline + 1
++                        && memory::allocated_frames() == baseline + 1;
++                    nested &= !arch::interrupts_enabled();
++                    // SAFETY: this BSP fixture owns the unpublished grant; there
++                    // are no references, user mappings or DMA users to retire.
++                    if !unsafe { memory::free_frame(grant) } {
++                        serial::println("IRQ_GUARD_FAILED release"); arch::halt_loop();
++                    }
++                    ownership &= !memory::is_live(grant)
++                        && memory::find_grant(memory::Owner::KERNEL, grant.address(), memory::Kind::Buffer).is_none()
++                        && memory::owner_frames(memory::Owner::KERNEL) == owner_baseline
++                        && memory::allocated_frames() == baseline;
++                    nested &= !arch::interrupts_enabled();
++                }
++                for _ in 0..1_000_000 { core::hint::spin_loop(); }
++                nested &= !arch::interrupts_enabled();
++            });
++            nested &= !arch::interrupts_enabled();
++            masked_irqs += interrupts::hardware_ticks().saturating_sub(before);
++        });
++        preserved[phase] &= arch::interrupts_enabled() == caller_enabled;
++    }
++    let first_irq = interrupts::hardware_ticks();
++    arch::enable_interrupts();
++    for _ in 0..100_000_000 {
++        if interrupts::hardware_ticks().saturating_sub(first_irq) >= 3 { break; }
++        core::hint::spin_loop();
++    }
++    arch::disable_interrupts();
++    let irqs = interrupts::hardware_ticks().saturating_sub(first_irq);
++    let reclaimed = memory::allocated_frames() == baseline
++        && memory::owner_frames(memory::Owner::KERNEL) == owner_baseline;
++    let consistent = memory::report().is_ok_and(|report|
++        report.as_bytes().windows(b"consistent=yes\n".len()).any(|part| part == b"consistent=yes\n"));
++    serial::print("IRQ_GUARD_DELAYED_RESULT phases=2");
++    for (label, value) in [(" allocations=", allocations), (" masked_spins=", 2_000_000),
++        (" masked_irqs=", masked_irqs), (" irqs=", irqs),
++        (" if_enabled=", u64::from(preserved[0])), (" if_disabled=", u64::from(preserved[1])),
++        (" reclaimed=", u64::from(reclaimed)), (" nested=", u64::from(nested)),
++        (" ownership=", u64::from(ownership)), (" consistent=", u64::from(consistent))] {
++        serial::print(label); serial::print_u64(value);
++    }
++    serial::println(""); arch::halt_loop();
+     network::init();
+     let initrd = ramfs::RamFs::from_initrd(boot_info.initrd.base, boot_info.initrd.size);
+     if !userspace::register_program_storage(initrd.bytes()) {

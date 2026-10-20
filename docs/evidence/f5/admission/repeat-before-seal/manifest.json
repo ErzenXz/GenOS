@@ -1,0 +1,32 @@
+{
+  "status": "passed",
+  "case": "repeat-before-seal",
+  "commit": "da5a81862618db0de91fbef7162bb92b7b643398",
+  "source_clean": true,
+  "archive_sha256": "07ee31430d4648b3db7cae9969ad6e981b47432cebb798ff25f98e3b1ea15547",
+  "scope": "software boot-phase refusal before IDT/PIC/PIT mutation or STI; no SMP qualification",
+  "reference_profile": "genos-q35-tcg-v4",
+  "reference_environment_match": true,
+  "execution_profile": "genos-q35-tcg-v4",
+  "cpu_backend": "tcg",
+  "cpu_model": "qemu64-v1,smep=on,smap=on",
+  "accelerator": "tcg,thread=single",
+  "reference_mismatches": [],
+  "firmware_path": "/opt/homebrew/share/qemu/edk2-x86_64-code.fd",
+  "firmware_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+  "profile_sha256": "afac48c0d5072a9684cc950d36bbb53a746a4da591d3431cd7c018750affd3e5",
+  "rust": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6",
+  "qemu": "QEMU emulator version 11.1.2\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers",
+  "fixture_sha256": "0fe8ee42983e288f1611b8be80f117e5e18d8bb30012b4391835449865fad7be",
+  "image_sha256": "397b7061e467b26163ecd758abac177f9dd6227a26e604905f4ded861872c89a",
+  "files_sha256": {
+    "build.log": "28800adc32c78db5060b3e4aa65fb4cfffbee0a7e9943f53f05a0cd1b9afc3a2",
+    "fixture.patch": "0fe8ee42983e288f1611b8be80f117e5e18d8bb30012b4391835449865fad7be",
+    "qemu-command.json": "3ca98f651ff0c4792ba2fc3e9fd6a27fac47e99fc0f87304744926914d0a502e",
+    "qemu.log": "adc28071f331d1b823eadc817cb3ebcd17d58a7c9d152ed5ff2b1df6df40bf61",
+    "qmp-received.jsonl": "21f5df6388a4076f15b8dea2f0a62488873e4c6baaf839be2eedebe2910e8262",
+    "qmp-sent.jsonl": "416f23c9564b14264d63a6f89268b7bef32a4828cbc895b3776e692bec67babb",
+    "qmp.json": "f69d50fe56e6acc7b5c732d3b558db87665c0d6f9bd97a309601372e57ee10d6",
+    "serial.log": "887017b1da3f0c6983b36992055cd549d1d01d4278a128c1f577b0cb785dc410"
+  }
+}

@@ -1,0 +1,22 @@
+--- a/kernel/src/main.rs
++++ b/kernel/src/main.rs
+@@ -104,6 +104,9 @@
+     } else {
+         "ENTROPY_UNAVAILABLE secrets=unsupported"
+     });
++    serial::println("IRQ_GUARD_WINDOW case=rank-inversion");
++    interrupts::run_irq_rank_probe();
++    serial::println("IRQ_GUARD_FAILED returned"); arch::halt_loop();
+     network::init();
+     let initrd = ramfs::RamFs::from_initrd(boot_info.initrd.base, boot_info.initrd.size);
+     if !userspace::register_program_storage(initrd.bytes()) {
+--- a/kernel/src/interrupts.rs
++++ b/kernel/src/interrupts.rs
+@@ -303,3 +303,7 @@
+ unsafe fn io_wait() {
+     arch::outb(0x80, 0);
+ }
++
++pub fn run_irq_rank_probe() {
++    with_clock(|_| { let _ = crate::network::config(); });
++}

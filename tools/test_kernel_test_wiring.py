@@ -23,6 +23,8 @@ CASES = {
     "kernel/src/recovery_console_tests.rs": "recovery_console::tests",
     "kernel/src/storage_tests.rs": "storage_under_test::commit_tests",
     "kernel/src/storage_schedule_tests.rs": "storage_under_test::commit_tests::schedules",
+    "kernel/src/storage_recovery_tests.rs": "storage_under_test::commit_tests::recovery",
+    "kernel/src/storage_device_tests.rs": "storage_device::tests",
 }
 
 

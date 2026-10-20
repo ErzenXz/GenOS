@@ -329,30 +329,29 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
 
 ### F5 — Explicit single-core and concurrency model
 
-**Owner:** architecture, scheduler and device coordinators. **Status:** BSP admission and allocator critical sections delivered; global audit incomplete.
+**Owner:** architecture, scheduler and device coordinators. **Status:** F5.1 implemented with retained local evidence; latency, architecture-local state and complete adversarial schedules remain partial.
 
 - [x] Non-BSP/repeated entry is rejected; one/four-vCPU reference tests still admit one kernel CPU.
 - [x] IRQ rules and scoped allocator access exist; nested IF preservation has a real CPU probe.
-- [ ] **F5.1:** guard all state shared with interrupts, and assert allowed execution context and lock order in debug/validation builds. No handler may wait on a lock held by the interrupted context.
-  **Partial:** six ranked adapters check context/order before borrows and refuse
-  without waiting; seven passing host tests cover all 36 rank pairs, capacity
-  and cleanup. The [state audit](docs/IRQ_GUARDS.md#acceptance-checklist-and-state-audit)
-  describes ordinary IRQ, process, device/port, startup and emergency TSS owners.
-  The post-merge audit could not find the cited passing hardware artifacts for
-  production IRQ context/order refusals, emergency/TSS ownership, delayed
-  keyboard/allocator delivery, startup admission and nested cleanup. These
-  campaigns must be rerun and retained before closure; the full system suite
-  does not run those specialized fixtures. See the
-  [evidence availability correction](docs/IRQ_GUARDS.md#post-merge-evidence-availability-audit).
+- [x] **F5.1:** guard all state shared with interrupts, and assert allowed execution context and lock order in debug/validation builds. No handler may wait on a lock held by the interrupted context.
+  **Implemented, local evidence:** six ranked adapters refuse before borrowing;
+  seven host tests cover all 36 rank pairs, capacity and unwind cleanup. All 22
+  specialized guard, emergency/TSS, delayed input/allocator and startup-admission
+  cases were rerun on clean source. Raw logs, fixtures, hashes and live QMP proofs
+  are tracked under `docs/evidence/f5/`, independently of regenerable build output;
+  `python3 tools/retain_f5_evidence.py --verify` replays them. The
+  [criterion map and state audit](docs/IRQ_GUARDS.md#october-20-retained-close-out)
+  identify exact source/profile and each proof. Terminal nested entry still halts;
+  this does not qualify recoverable nesting, SMP or masked-duration budgets.
 - [ ] **F5.2:** bound IRQ work and masked duration; move blocking/expensive device work to coordinators. Record worst observed latency under the declared workload.
   Partial: timer success and invalid-frame rejection now defer copy/trace/fault
   diagnostics to coordinator resumption; deferred heap transactions start after
   caller IF restoration. Historical two-phase timer/heap fixture results report
   zero IRQ UART attempts, operation IF, exhaustion/denial and exact reclamation.
-  The `162f3c2` campaign reported 384 allocation/input/clock callback samples
-  with a maximum of 1,985,000 TSC cycles and six returning Rust IRQ samples
-  with 146,000 cycles; its cited raw artifacts are unavailable locally and
-  require reproduction. These sampled
+  The retained October 20 rerun records 384 allocation/input/clock callback
+  samples, maximum 1,608,000 TSC cycles, in
+  `docs/evidence/f5/guards/workload/`; the invalid-frame case also retains
+  returning Rust IRQ samples. These sampled
   intervals exclude assembly/IRET tails and are not duration budgets. The
   [criterion checklist](docs/IRQ_GUARDS.md#f52) leaves raw CLI/entry/IRET spans,
   masked syscall/teardown work, mixed storage/network/process measurement,
@@ -375,9 +374,14 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
 - [ ] **F5.4:** test delayed/nested interrupt delivery during allocation, context changes, request cancellation and device completion, with forward progress and ownership checks.
   Partial: deterministic host schedules combine production CPU-local ownership,
   allocation, cancellation and completion policies. A real-PIT allocation fixture
-  tests delayed delivery, nested masking, ownership and reclamation. Hardware
-  context/cancellation/device schedule coverage and broader stress remain open;
-  [scope and local evidence](docs/CPU_LOCAL.md#bsp-runtime-record).
+  tests delayed delivery, nested masking, ownership and reclamation. A new
+  [real-PIT cancellation fixture](docs/CPU_LOCAL.md#f53-and-f54-acceptance-checklists)
+  adds two real context preemptions and 36 delayed socket cancellation/stale
+  completion schedules across both caller IF states, with exact reclamation.
+  Raw evidence is tracked in `docs/evidence/f5/cancellation/`. Adversarial
+  context publication/retirement windows, actual device/DMA completion schedules
+  and broader stress remain open. Fixed masking spins do not prove an exact
+  pending PIT edge or a latency bound.
 - [x] **F5.5:** define local TLB retirement now and the future acknowledged cross-CPU shootdown contract. Actual SMP implementation belongs to Stage 8 and cannot be enabled early.
   [The local ordering and future acknowledgment contract](docs/TLB_RETIREMENT.md) documents disabled PCID/global retention, conservative invalidation/CR3 switches and real-CPU root/reuse tests. AP admission remains disabled; no cross-CPU shootdown code is claimed.
 
