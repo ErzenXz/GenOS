@@ -37,6 +37,8 @@ def transcript(mode="normal"):
                 line = "".join(chr(97 + i % 26) for i in range(80, 160))
             elif line == "@running-canceled-waits":
                 line = "pipeline canceled waits=2"
+            elif line == "@running-canceled-stages":
+                line = "pipeline stages=137,137,141"
             elif line == "@fault":
                 line = FAULT
             lines.append(line)
@@ -97,6 +99,15 @@ class PipelineHarnessTests(unittest.TestCase):
         for replacement in ("", "USER_CONSOLE_WRITE pid=54 text="):
             with self.assertRaises(ValueError):
                 replay([line.replace("USER_CONSOLE_WRITE pid=55 text=", replacement) for line in lines], "validation")
+
+    def test_running_cancellation_requires_killed_member_without_success_or_fixture_only_statuses(self):
+        lines = transcript()
+        for replacement in ("pipeline stages=0,137,141", "pipeline stages=141,141,141", "pipeline stages=130,130,130", "pipeline stages=137,137,7"):
+            with self.subTest(replacement=replacement), self.assertRaises(ValueError):
+                replay([replacement if line == "pipeline stages=137,137,141" else line for line in lines])
+        # The pre-existing scheduler-blocked cancellation still forbids 141.
+        with self.assertRaises(ValueError):
+            replay(["pipeline stages=137,137,141" if line == "pipeline stages=137,130,137" else line for line in lines])
 
     def test_disposable_disk_cleanup_on_setup_failure(self):
         with tempfile.TemporaryDirectory(prefix="genos-pipeline-test-") as temporary:

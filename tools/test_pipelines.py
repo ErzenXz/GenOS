@@ -98,7 +98,7 @@ class Proof:
             # A lone Escape expires as an editor Cancel at the prompt. While
             # armed it must leave the pipeline alive through the next chunk.
             self.steps.append((b"\x1b", ["@running-bytes-second"]))
-            scenario(b"\x03", ["@running-canceled-waits", "@canceled-stages", "pipeline status=130"])
+            scenario(b"\x03", ["@running-canceled-waits", "@running-canceled-stages", "pipeline status=130"])
         for position, command in enumerate(("missing | cat | cat", "gen | missing | cat", "gen | cat | missing"), 1):
             scenario(command, [f"pipeline setup failed stage={position}", "pipeline status=125"])
         scenario("gen | cat | cat > /USER/FULL", ["@overflow-stages", "pipeline status=2"])
@@ -169,6 +169,13 @@ class Proof:
         if expected == "@canceled-stages" and line.startswith("pipeline stages="):
             if re.fullmatch(r"pipeline stages=(130|137),(130|137),(130|137)", line) is None:
                 raise ValueError("invalid cancellation stage statuses")
+            matched = True
+        if expected == "@running-canceled-stages" and line.startswith("pipeline stages="):
+            # A runnable stream worker may observe broken peer (141) when
+            # boundary handles close before its controlled kill is dispatched.
+            # Require an actual killed member and forbid successful completion.
+            if re.fullmatch(r"pipeline stages=(130|137|141),(130|137|141),(130|137|141)", line) is None or "137" not in line:
+                raise ValueError("invalid running cancellation stage statuses")
             matched = True
         if expected == "@shell":
             match = re.fullmatch(r"USER_SHELL_SPAWN pid=([1-9][0-9]*) task=256 supervisor=0x[0-9a-f]+", line)
