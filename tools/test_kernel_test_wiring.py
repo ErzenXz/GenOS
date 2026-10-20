@@ -11,6 +11,7 @@ CASES = {
     "kernel/src/scoped_state_tests.rs": "scoped_state_tests",
     "kernel/src/cpu_local_tests.rs": "cpu_local::tests",
     "kernel/src/exception/tests.rs": "exception::tests",
+    "kernel/src/file_tool_command_tests.rs": "file_tool_command::tests",
     "kernel/src/file_tools_tests.rs": "file_tools::tests",
     "kernel/src/ipv6_tests.rs": "ipv6::tests",
     "kernel/src/ipv6_neighbor_tests.rs": "ipv6::tests::neighbor_tests",

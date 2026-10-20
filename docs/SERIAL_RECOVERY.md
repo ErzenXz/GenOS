@@ -65,7 +65,8 @@ Keep the original image. `restore-data` publishes a separate read-only image;
 it does not activate it. Host controls remain [host stops](TERMINAL.md), without
 guest shutdown or flush semantics. Selecting a recovered image requires a new
 boot for an offline restore. Guest whole-volume backup/restore, authorized repair,
-service restart and ordered shutdown remain open C4 work.
+service restart remain open C4 work. The normal shell's separate
+[ordered power path](GUEST_POWER.md) does not grant power authority to recovery.
 
 ## Read-only media remount
 
@@ -104,12 +105,12 @@ dependency prevents implementing its remaining guest behavior here.
 | --- | --- |
 | [x] Guest exit, including malformed statuses | `userspace/shell/src/parser.rs` exit tests; existing process-exit syscall; normal transcript in `tools/xtask/src/normal_boot.rs` exercises nonzero exit with live child. |
 | [x] Shell/session restart and cleanup | `kernel/src/session.rs` finite budget; `kernel/src/userspace.rs` exact-instance cleanup/restart validation; normal transcript checks fresh commands/jobs and exact frame baseline. Session fault fixture checks actual UD2 replacement and frame equality. |
-| [ ] Guest shutdown | No active serial/native shutdown interface or ordered power-off implementation. Legacy framebuffer power-port writes do not qualify. |
-| [ ] Guest reboot | No active serial/native reboot interface or bounded reboot outcome. Legacy reboot loop does not qualify. |
-| [ ] Power privilege checks | No power capability/request exists; exit only affects the caller. Recovery rejects power commands. |
-| [ ] Bounded service stopping | Optional-service supervision is a host-tested backend model (`kernel/src/supervision.rs`), without runtime integration or a global stop protocol. |
-| [ ] Storage draining for power operations | Mutations commit synchronously, but no power drain/quiescence path exists. A read-only remount performs no flush. |
-| [ ] Explicit failure outcomes for complete lifecycle/power path | Exit/restart exhaustion/allocation failure and remount failures are explicit; device-stop/drain/power failures remain unimplemented. |
+| [x] Guest shutdown | Native supervisor-authorized Q35 path, ordered cleanup/drain and QMP guest shutdown. Exact run P in the [power checklist](GUEST_POWER.md#acceptance-checklist-and-retained-evidence). |
+| [x] Guest reboot | Ordered ICH9 reset, QMP guest reset and fresh boot restoring a guest-written nonce. Run P. |
+| [x] Power privilege checks | Exact live boot-console supervisor and typed Lifecycle USE/Console admission; native forged/type/rights/revoked/child/stale denials and full-slot cleanup. Run M. Recovery still rejects power commands. |
+| [x] Bounded service stopping | Production supervisor stop and global teardown; three live native groups exhaust capacity, lose discovery/pending requests and return exact frames over repeated cleanup. Run M. |
+| [x] Storage draining for power operations | Final bounded flush seals mutation admission and refuses quarantine/dirty replay; real ATA EIO and QMP device-error evidence enters usable inspection/export. Host storage fault tests and run P. Read-only remount still performs no flush. |
+| [x] Explicit failure outcomes for complete lifecycle/power path | Stop/reset/drain/platform failures have bounded host seam tests; native final-drain failure and replacement UD2/OOM/exhaustion reach inspection without renewed dispatch. Runs P/R/S. |
 | [x] Functional serial parser independent of shell/graphics | `kernel/src/recovery_console.rs`; host parser cancellation/overflow/paste tests; `cargo xtask test-recovery` and session fixtures enter the production fallback. |
 | [x] Inspection | Host tests for full namespace/text/binary boundaries; ordered QEMU `status`, `ls`, `cat` responses. |
 | [x] Read-only media mount | `PersistentFs::remount_read_only`; production `BlockIo` host fault tests; ordered QEMU remount, status and exact export in `test-recovery`. |
@@ -120,7 +121,7 @@ dependency prevents implementing its remaining guest behavior here.
 | [x] Failed shell returns to usable state | Normal nonzero exit/restart; session fixture executes four actual Ring 3 UD2 faults, checks a usable replacement after the first and inspection after finite exhaustion. |
 | [x] Replacement exhaustion/allocation failure returns to usable state | Budget host tests and QEMU exhaustion; allocation fixture enables the existing real frame-allocation seam at replacement, then reads/exports session data in recovery. |
 | [x] Failed optional service returns to usable state | C1's real Ring 3 exit/fault and restart-storm fixtures preserve peer authority and usable console commands, including allocation denial; see [service supervision](SERVICE_SUPERVISION.md#acceptance-checklist). |
-| [ ] Damaged configuration returns to usable state | Fallback requires no config; no guest startup/configuration execution or damaged-config integration fixture. |
+| [x] Damaged configuration returns to usable state | Active startup adapter and `syntax`, `unreadable` and `startup-runtime` guest fixtures retain subsequent usable prompt evidence in the [C3 scripting checklist](SCRIPTING.md#acceptance-checklist-and-retained-evidence). This is separate retained evidence, not qualification of the current merged source. |
 | [x] Unavailable device returns to usable inspection | Session fixtures boot without storage/NIC, reject remount as unavailable, then inspect/export `/TMP` and answer a fresh nonce command. This covers absent-device behavior, not hot removal/timeouts. |
 | [x] Failed flush returns to usable documented state | Production commit/quarantine host tests cover final-flush failure and failed acknowledgements; `test-session-failures` injects final ATA flush EIO and requires usable normal-shell commands with unknown-outcome quarantine and mutations denied. This covers startup flush failure; entry into the fallback recovery console is not claimed. |
 | [ ] Interrupted recovery returns to usable state | Parser cancellation and all read-sector failures preserve usable RAM; offline transfer has process-interruption tests. Interruption during guest restore/repair remains unimplemented and untested. |
@@ -212,14 +213,14 @@ its failure contract.
 The failure matrix below adds CPU-fault-to-command, absent-device and real ATA
 flush-error integration. These retained branch runs do not qualify the merged
 source. The later [C1 merged-source audit](VERIFICATION.md#october-19-aoapaq-merged-acceptance-and-roadmap-audit)
-qualifies optional-service failure; damaged guest configuration and interrupted
-guest media-recovery integration remain open.
+qualifies optional-service failure. Later [C3 scripting evidence](SCRIPTING.md#acceptance-checklist-and-retained-evidence)
+covers damaged guest configuration; interrupted guest media-recovery integration remains open.
 
 ## C4 failure acceptance checklist
 
 This checklist covers the third C4 bullet in [Stage 7](../ROADMAP.md#c4--session-shutdown-and-recovery),
 including its previous remaining integration criteria. **Status: Partial.**
-The item remains unchecked because two native integration criteria still lack
+The item remains unchecked because interrupted guest media recovery still lacks
 implementation/evidence. There is no physical-machine, reviewer or wall-clock
 dependency here; the missing work is the runtime integration stated below.
 Host component tests are retained evidence for their named boundaries, rather
@@ -244,16 +245,12 @@ than substitutes for guest service/configuration/media-recovery execution.
   `f89c9bd` full gate passes, including existing allocator-free recovery fixtures;
   see [fresh evidence](VERIFICATION.md#october-19-aoapaq-merged-acceptance-and-roadmap-audit)
   and the [service acceptance checklist](SERVICE_SUPERVISION.md#acceptance-checklist).
-- [ ] **Damaged configuration, returning to usable commands.** Fourteen
-  `userspace/shell/src/script.rs` tests include an actual malformed host startup
-  file followed by a fresh successful invocation, admission before effects,
-  every selected read failure, source/work exhaustion and balanced closes.
-  Output is `build/c4-config-targeted.log`. The active shell does not invoke this
-  engine or load a guest startup file. Remaining: guest configuration policy,
-  status/syscall adapter within the unchanged validation image budget, malformed
-  and unreadable guest files and subsequent usable prompt evidence. See
-  [scripting integration](SCRIPTING.md#remaining-integration). Unused initrd
-  `USER.TXT` bytes are not a damaged-configuration recovery proof.
+- [x] **Damaged configuration, returning to usable commands.** The active shell
+  startup/configuration adapter now has guest `syntax`, `unreadable` and
+  `startup-runtime` fixtures with subsequent usable prompt commands, retained on
+  clean `6be6680`; see the [C3 scripting checklist](SCRIPTING.md#acceptance-checklist-and-retained-evidence).
+  These later branch/merged-source runs supersede the earlier host-only scope.
+  They do not qualify this later C3/C4 merge.
 - [x] **Unavailable device, returning to usable commands.** `MissingDisk` omits
   the selected PCI storage controller and data disk, requires
   `PCI_STORAGE_CONTROLLER_UNAVAILABLE` and `PERSISTENT_STORAGE_UNAVAILABLE`, then

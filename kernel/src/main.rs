@@ -9,6 +9,7 @@ mod memory;
 mod network;
 mod network_device;
 mod paging;
+mod power_platform;
 mod ramfs;
 mod rtc;
 mod runtime;

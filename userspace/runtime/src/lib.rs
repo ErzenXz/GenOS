@@ -972,3 +972,20 @@ mod stream_tests {
         assert_eq!(stream_readiness(5), Err(StreamError::Unexpected(5)));
     }
 }
+
+/// Request ordered shutdown (0) or reboot (1). Requires FEATURE_POWER and the
+/// non-delegable local console supervisor capability. An accepted call never
+/// resumes the caller; a denied or malformed request returns an error.
+pub fn power(supervisor: u64, action: u64) -> u64 {
+    // SAFETY: scalar-only trap; no user memory is borrowed or dereferenced.
+    unsafe {
+        syscall(
+            genos_abi::USER_SYSCALL_POWER,
+            [supervisor, action, 0, 0, 0, 0],
+        )
+    }
+}
+pub use genos_abi::{
+    USER_FEATURE_POWER as FEATURE_POWER, USER_POWER_REBOOT as POWER_REBOOT,
+    USER_POWER_SHUTDOWN as POWER_SHUTDOWN,
+};

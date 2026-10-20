@@ -130,6 +130,15 @@ pub enum CommitOutcome {
     Failed(CommitFailure),
 }
 
+/// Final power drain never replays an unacknowledged transaction.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum PowerDrainOutcome {
+    Drained,
+    Unavailable,
+    Quarantined,
+    Failed,
+}
+
 /// A recovery mount never creates, repairs, flushes or acknowledges a snapshot.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ReadOnlyRemountOutcome {
@@ -329,6 +338,52 @@ pub struct PersistentFs {
 }
 
 impl PersistentFs {
+    /// Stop mutation admission before the final bounded device flush. The
+    /// coordinator has already stopped all processes and pending requests.
+    pub fn drain_for_power(&mut self, vfs: &mut RamVfs) -> PowerDrainOutcome {
+        with_storage(|state| {
+            if state.io.io_base == 0 {
+                self.read_only = true;
+                self.cache.discard();
+                return if self.quarantine.is_some() {
+                    PowerDrainOutcome::Quarantined
+                } else {
+                    PowerDrainOutcome::Unavailable
+                };
+            }
+            self.drain_for_power_with(vfs, &mut state.io)
+        })
+    }
+
+    fn drain_for_power_with(
+        &mut self,
+        vfs: &mut RamVfs,
+        io: &mut impl BlockIo,
+    ) -> PowerDrainOutcome {
+        self.read_only = true;
+        // Commits finish synchronously. Dirty cache entries can only belong to
+        // an abandoned transaction, and must never be written by shutdown.
+        let dirty = self
+            .cache
+            .entries
+            .iter()
+            .any(|entry| entry.valid && entry.dirty);
+        self.cache.discard();
+        if self.quarantine.is_some() {
+            self.publish_failure_status(vfs);
+            return PowerDrainOutcome::Quarantined;
+        }
+        if self.partition.is_none() {
+            return PowerDrainOutcome::Unavailable;
+        }
+        if dirty || io.flush().is_err() {
+            self.quarantine = Some(CommitFailure::Unknown);
+            self.publish_failure_status(vfs);
+            return PowerDrainOutcome::Failed;
+        }
+        PowerDrainOutcome::Drained
+    }
+
     /// Irreversibly revoke writable access, then replace only persistent RAM
     /// files after a complete media read. Failures preserve the prior RAM view.
     /// The coordinator must have stopped userspace before calling this method.

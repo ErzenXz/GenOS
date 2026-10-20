@@ -46,6 +46,7 @@ pub enum Command<'a> {
     Kill(&'a [u8]),
     Wait(&'a [u8]),
     Unknown,
+    Power(u64),
 }
 
 /// Input and decoded storage match the terminal's 80-byte command budget.
@@ -53,7 +54,7 @@ pub const INPUT_CAPACITY: usize = 80;
 pub const WORD_CAPACITY: usize = 16;
 
 /// NUL-separated spellings shared with terminal completion.
-pub const COMMAND_WORDS: &[u8] = b"help\0uname\0net\0mem\0clear\0pwd\0cd\0exit\0ps\0ls\0echo\0cat\0stat\0touch\0mkdir\0rm\0write\0append\0run\0head\0wc\0hex\0kill\0wait\0cp\0mv\0edit\0addline\0delline\0source\0ping\0dns\0";
+pub const COMMAND_WORDS: &[u8] = b"help\0uname\0net\0mem\0clear\0pwd\0cd\0exit\0ps\0ls\0echo\0cat\0stat\0touch\0mkdir\0rm\0write\0append\0run\0head\0wc\0hex\0kill\0wait\0cp\0mv\0edit\0addline\0delline\0source\0ping\0dns\0shutdown\0reboot\0";
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ParseError {
@@ -159,16 +160,12 @@ impl ParsedLine {
             return Command::Empty;
         }
         let verb = self.word(0);
-        let argument = (self.count == 2).then(|| self.word(1));
         // Share byte comparison across verbs instead of expanding a separate
         // branch tree per spelling inside the fixed-size native shell image.
         // Unknown verbs share installed-program dispatch with the utility
         // shortcuts. Invalid built-in syntax never falls through to launch.
-        let opcode = COMMAND_WORDS
-            .split(|byte| *byte == 0)
-            .position(|candidate| candidate == verb)
-            .unwrap_or(32);
-        const ARITY: [(u8, u8); 33] = [
+        let opcode = command_opcode(verb);
+        const ARITY: [(u8, u8); 35] = [
             (1, 1),
             (1, 1),
             (1, 1),
@@ -201,13 +198,17 @@ impl ParsedLine {
             (2, 2), // source
             (2, 2), // ping
             (2, 4), // dns; either one hostname or hostname/server/port
+            (1, 1), // shutdown
+            (1, 1), // reboot
             (2, 2), // installed program
         ];
         let (minimum, maximum) = ARITY[opcode];
         if self.count < usize::from(minimum) || self.count > usize::from(maximum) {
             return Command::Unknown;
         }
+        let argument = (self.count == 2).then(|| self.word(1));
         match opcode {
+            32 | 33 => Command::Power((opcode - 32) as u64),
             0 => Command::Help,
             1 => Command::Uname,
             2 => Command::Net,
@@ -253,7 +254,7 @@ impl ParsedLine {
                     Command::Unknown
                 }
             }
-            19..=21 | 32 => Command::Run {
+            19..=21 | 34 => Command::Run {
                 program: verb,
                 argument: self.word(1),
             },
@@ -308,6 +309,16 @@ fn parse_line_number(input: &[u8]) -> Option<u64> {
         value = value.checked_mul(10)?.checked_add(u64::from(byte - b'0'))?;
     }
     (1..=512).contains(&value).then_some(value)
+}
+
+// Keep lookup's iterator/comparison register pressure separate from command
+// construction so the complete native shell fits its fixed executable budget.
+#[inline(never)]
+fn command_opcode(verb: &[u8]) -> usize {
+    COMMAND_WORDS
+        .split(|byte| *byte == 0)
+        .position(|candidate| candidate == verb)
+        .unwrap_or(34)
 }
 
 fn parse_exit_code(input: &[u8]) -> Option<u8> {
@@ -369,6 +380,26 @@ impl ParsedLine {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn power_commands_require_no_arguments() {
+        assert_eq!(
+            ParsedLine::new(b"shutdown").unwrap().command(),
+            Command::Power(0)
+        );
+        assert_eq!(
+            ParsedLine::new(b"reboot").unwrap().command(),
+            Command::Power(1)
+        );
+        for line in [
+            b"shutdown now".as_slice(),
+            b"reboot 0",
+            b"reboot --force",
+            b"shutdown reboot",
+        ] {
+            assert_eq!(ParsedLine::new(line).unwrap().command(), Command::Unknown);
+        }
+    }
 
     #[test]
     fn network_tools_require_exact_bounded_arguments() {

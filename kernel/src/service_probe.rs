@@ -43,7 +43,108 @@ pub(super) fn run() -> bool {
             return false;
         }
     }
+    if !power_stop_case() {
+        return false;
+    }
     crate::serial::println(PROOF);
+    true
+}
+
+// Exercise the same ordered service withdrawal and global slot teardown as
+// the power coordinator without stopping the boot's live devices or console.
+fn power_stop_case() -> bool {
+    let frames = memory::allocated_frames();
+    let active = active_process_count();
+    let mut manager = ProcessManager::new();
+    require!(manager.spawn_shell(SHELL).is_ok());
+    let names: [&'static [u8]; 3] = [b"power-a", b"power-b", b"power-c"];
+    let recipes = names.map(|name| ServiceRecipe {
+        name,
+        elf: image(),
+        token: 0,
+        members: 1,
+    });
+    require!(manager.configure_services(&recipes).is_ok());
+    let shell_key = manager.slots[0].as_ref().unwrap().key;
+    let mut supervisor = Supervisor::new(manager);
+    for name in names {
+        require!(supervisor.register(SERVICE_OWNER, name, 1, POLICY).is_ok());
+    }
+    require!(supervisor
+        .register(SERVICE_OWNER, b"overflow", 1, POLICY)
+        .is_err());
+    for tick in 0..3 {
+        require!(supervisor.step(tick).is_ok());
+    }
+    let instances = names.map(|name| supervisor.discover(SERVICE_OWNER, name).unwrap());
+    let mut sends = [0; 3];
+    for (index, instance) in instances.into_iter().enumerate() {
+        sends[index] = supervisor
+            .backend_mut()
+            .delegate_service_endpoint(instance, shell_key)
+            .unwrap();
+    }
+    for tick in 3..19 {
+        supervisor.backend_mut().poll(tick);
+    }
+    require!(supervisor.backend().live_count() == 4);
+    // Each native member must have crossed Ring 3 and yielded before stop.
+    for member in supervisor.backend().slots[1..].iter().flatten() {
+        require!(member.process.context.rip != paging::USER_CODE);
+    }
+    let slot = supervisor.backend().service_member_keys(instances[2])[0]
+        .unwrap()
+        .slot as usize;
+    let pending = supervisor
+        .backend_mut()
+        .block_file_read(
+            slot,
+            FixedText::from_str("/USER/SERVICE.TXT"),
+            paging::USER_DATA,
+            8,
+        )
+        .unwrap();
+    supervisor.close_owner(SERVICE_OWNER);
+    require!(supervisor.is_empty());
+    require!(supervisor.backend().slots[1..].iter().all(Option::is_none));
+    require!(supervisor
+        .backend()
+        .service_groups
+        .iter()
+        .all(Option::is_none));
+    for instance in instances {
+        require!(!supervisor.resolve(SERVICE_OWNER, instance));
+        require!(supervisor
+            .backend_mut()
+            .delegate_service_endpoint(instance, shell_key)
+            .is_none());
+    }
+    let shell = supervisor.backend().slots[0].as_ref().unwrap();
+    for send in sends {
+        require!(shell
+            .endpoints
+            .send_capability(&shell.handles, send)
+            .is_none());
+    }
+    require!(supervisor
+        .backend_mut()
+        .complete_file_read(pending, Some(b"late"))
+        .is_err());
+    for tick in 3..35 {
+        supervisor.close_owner(SERVICE_OWNER);
+        require!(supervisor.step(tick) == Ok(None));
+        require!(supervisor.backend_mut().stop_all_for_power());
+        require!(supervisor.backend().slots.iter().all(Option::is_none));
+        require!(supervisor.backend().unified_handle_table_is_authoritative());
+        require!(supervisor
+            .backend_mut()
+            .complete_file_read(pending, Some(b"late"))
+            .is_err());
+        require!(memory::allocated_frames() == frames && active_process_count() == active);
+    }
+    drop(supervisor);
+    require!(memory::allocated_frames() == frames && active_process_count() == active);
+    crate::serial::println("USER_POWER_SERVICES_OK groups=3 members=3 capacity=exhausted discovery=revoked pending=cancelled frames=baseline");
     true
 }
 

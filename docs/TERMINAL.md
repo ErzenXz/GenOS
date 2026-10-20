@@ -7,8 +7,9 @@ Start with `make run`. This serial-only QEMU session does not capture the mouse.
 To quit the emulator, press Control+A, release both keys, then press `x`. These
 are host emulator controls, not a guest shutdown command.
 This stops QEMU immediately. It does not wait for guest services, drain the
-device cache or prove that recent file writes survived. The shell has no guest
-`shutdown` or `reboot` command yet; do not treat closing the VM window,
+device cache or prove that recent file writes survived. The shell's guest
+`shutdown` and `reboot` commands use the [ordered power path](GUEST_POWER.md);
+do not treat closing the VM window,
 Control+A then `x`, QMP `quit` or a test harness's `terminate()` as such a
 command. After an unexpected host stop, use the documented storage inspection/
 recovery path before assuming the latest mutation was durable. The explicit
@@ -46,6 +47,7 @@ The initial working directory and namespace root are `/`.
 | `run NAME PATH` | Launch a named immutable installed APP with one path argument |
 | `NAME PATH` | Resolve any other valid name in the installed APP namespace; built-ins take precedence |
 | `exit [CODE]` | Exit this shell (default status 0, decimal 0–255); stop its jobs and start a fresh shell within the boot-local restart budget |
+| `shutdown`, `reboot` | Trusted local console only: stop services/jobs, reset networking, seal and drain storage, then request reference-VM power-off/reset; failure enters read-only inspection |
 | `clear` | Clear the serial screen and move the cursor home |
 | `uname` | Version, architecture and experimental ABI |
 | `echo TEXT` | Print text |
@@ -176,9 +178,9 @@ memory profiler. See [the memory contract](MEMORY.md).
 ## Scope
 
 This remains an experimental console OS, not a complete everyday shell. Mutable
-storage executable loading, executable search paths, pipelines, redirection,
-interactive job control, broader terminal escape compatibility and a supported shutdown
-interface remain future work. The graphical UI remains deferred behind foundation
+storage executable loading, executable search paths, general interactive job control and broader terminal escape compatibility remain future
+work. Shutdown/reboot are limited to the [documented reference power contract](GUEST_POWER.md).
+The graphical UI remains deferred behind foundation
 correctness. Familiar command names describe their documented operations; they do
 not imply Linux/POSIX compatibility.
 
@@ -188,12 +190,13 @@ cleanup, persistent file I/O and clear/redraw behavior. It rejects development
 trace leakage and missing or out-of-order responses. The separate validation suite
 continues to prove the lower-level mechanisms with detailed serial evidence.
 
-[C3 component work](PIPELINES.md) includes a separately tested bounded syntax
-plan and cooperative executor. They are not wired into this interactive shell;
-the command contract above remains the supported interface. The separate
-[bounded scripting component](SCRIPTING.md) executes variables, status branches,
-loops and file-loading/startup policy through a host adapter. It is also not
-wired into interactive dispatch or guest startup; no `source` command is enabled.
+[Native pipelines and redirection](PIPELINES.md) execute through interactive shell
+dispatch within their fixed stage/stream budgets. The separate cooperative executor
+is host-tested. The [bounded scripting language](SCRIPTING.md) executes `source`
+and optional guest startup configuration with variables, status branches and loops;
+its exclusions include native launch and pipeline/redirection syntax. Native Ctrl-C
+interrupts the foreground pipeline; general background ownership and terminal mode
+restoration remain open in [C3 job control](JOBS.md).
 
 ## C2 command execution acceptance checklist
 

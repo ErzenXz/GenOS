@@ -140,6 +140,10 @@ pub(crate) use kernel::cpu_context::{
 
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum ProcessEvent {
+    Power {
+        supervisor: u64,
+        action: syscall::PowerAction,
+    },
     SpawnExplicit {
         supervisor: u64,
     },
@@ -430,6 +434,7 @@ pub struct ProcessUpdate {
     pub vfs_request: Option<UserVfsRequest>,
     pub lifecycle_request: Option<UserLifecycleRequest>,
     pub socket_request: Option<UserSocketRequest>,
+    pub power_request: Option<syscall::PowerAction>,
 }
 
 #[derive(Clone, Copy)]
@@ -949,6 +954,7 @@ struct FileCapability {
 
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum BlockReason {
+    Power,
     None,
     FileTool,
     Stream,
@@ -1860,7 +1866,11 @@ impl ProcessManager {
             let mut vfs_request = None;
             let mut lifecycle_request = None;
             let mut console = None;
+            let mut power_request = None;
             match event {
+                ProcessEvent::Power { supervisor, action } => {
+                    power_request = self.block_power(index, supervisor, action);
+                }
                 ProcessEvent::Stream(action) => self.complete_stream_action(index, action, tick),
                 ProcessEvent::Yield => {
                     TOTAL_YIELDS.fetch_add(1, Ordering::AcqRel);
@@ -2270,9 +2280,55 @@ impl ProcessManager {
                 vfs_request,
                 lifecycle_request,
                 socket_request,
+                power_request,
             });
         }
         None
+    }
+
+    fn block_power(
+        &mut self,
+        index: usize,
+        supervisor: u64,
+        action: syscall::PowerAction,
+    ) -> Option<syscall::PowerAction> {
+        let managed = self.slots.get_mut(index)?.as_mut()?;
+        if managed.process.completed
+            || managed.state != ManagedState::Ready
+            || !managed.console_process
+            || !syscall::lifecycle_capability_valid(managed.process.lifecycle_handle, supervisor)
+            || !managed
+                .handles
+                .allows(supervisor, HandleKind::Lifecycle, HANDLE_RIGHT_USE)
+            || !managed.handles.allows(
+                managed.process.console_handle,
+                HandleKind::Console,
+                HANDLE_RIGHT_USE,
+            )
+        {
+            managed.process.context.rax = genos_abi::USER_ERROR_INVALID_ARGUMENT;
+            return None;
+        }
+        managed.state = ManagedState::Waiting;
+        managed.blocked_on = BlockReason::Power;
+        Some(action)
+    }
+
+    /// Fixed-slot forced teardown. The coordinator has stopped service restart
+    /// and will never dispatch userspace again after invoking this operation.
+    pub fn stop_all_for_power(&mut self) -> bool {
+        for index in 0..self.slots.len() {
+            if self.slots[index].is_none() {
+                continue;
+            }
+            if self
+                .terminate_process_at(index, ManagedState::Killed, Some(137))
+                .is_ok()
+            {
+                self.slots[index] = None;
+            }
+        }
+        self.slots.iter().all(Option::is_none)
     }
 
     fn begin_socket_request(&mut self, index: usize) -> Option<UserSocketRequest> {
@@ -4881,6 +4937,7 @@ impl ProcessManager {
             vfs_request: None,
             lifecycle_request: None,
             socket_request: None,
+            power_request: None,
         };
         Ok(update)
     }
@@ -5234,6 +5291,7 @@ fn process_update(managed: &ManagedProcess) -> ProcessUpdate {
         vfs_request: None,
         lifecycle_request: None,
         socket_request: None,
+        power_request: None,
     }
 }
 
@@ -5545,6 +5603,7 @@ pub fn run_probe(elf_bytes: &'static [u8]) {
                 | ProcessEvent::CloseEndpoint(_)
                 | ProcessEvent::ConsoleWrite { .. }
                 | ProcessEvent::ConsoleSetInput { .. }
+                | ProcessEvent::Power { .. }
                 | ProcessEvent::ConsoleClear(_)
                 | ProcessEvent::ConsoleInterrupt { .. }
                 | ProcessEvent::SocketOpen { .. }
@@ -6725,7 +6784,168 @@ pub fn run_lifecycle_probe(vfs: &mut RamVfs) {
     crate::serial::trace::println("USER_ASYNC_LIFECYCLE_OK");
 }
 
+/// Exercise the real process registry, trap admission and frame owner cleanup.
+fn run_power_authority_probe() {
+    let frames = memory::allocated_frames();
+    let active = active_process_count();
+    let mut manager = ProcessManager::new();
+    manager
+        .spawn_shell(0x1180)
+        .unwrap_or_else(|_| fail("USER_POWER_SPAWN_FAILED"));
+    let index = manager.slots.iter().position(Option::is_some).unwrap();
+    let owner = manager.slots[index].as_ref().unwrap();
+    let supervisor = owner.process.lifecycle_handle;
+    let console = owner.process.console_handle;
+    let action = syscall::PowerAction::Shutdown;
+    for invalid in [0, console, supervisor ^ 1, syscall::lifecycle_handle(0)] {
+        if manager.block_power(index, invalid, action).is_some()
+            || manager.slots[index].as_ref().unwrap().state != ManagedState::Ready
+        {
+            fail("USER_POWER_FORGED_ACCEPTED");
+        }
+    }
+    {
+        let owner = manager.slots[index].as_mut().unwrap();
+        assert!(owner.handles.unregister(supervisor, HandleKind::Lifecycle));
+    }
+    if manager.block_power(index, supervisor, action).is_some() {
+        fail("USER_POWER_REVOKED_ACCEPTED");
+    }
+    {
+        let owner = manager.slots[index].as_mut().unwrap();
+        assert!(owner
+            .handles
+            .register(supervisor, HandleKind::File, HANDLE_RIGHT_USE));
+    }
+    if manager.block_power(index, supervisor, action).is_some() {
+        fail("USER_POWER_WRONG_TYPE_ACCEPTED");
+    }
+    {
+        let owner = manager.slots[index].as_mut().unwrap();
+        assert!(owner.handles.unregister(supervisor, HandleKind::File));
+        assert!(owner.handles.register(supervisor, HandleKind::Lifecycle, 0));
+    }
+    if manager.block_power(index, supervisor, action).is_some() {
+        fail("USER_POWER_WRONG_RIGHTS_ACCEPTED");
+    }
+    {
+        let owner = manager.slots[index].as_mut().unwrap();
+        assert!(owner.handles.unregister(supervisor, HandleKind::Lifecycle));
+        assert!(owner
+            .handles
+            .register(supervisor, HandleKind::Lifecycle, HANDLE_RIGHT_USE));
+    }
+    let launch = manager
+        .block_process_launch(
+            index,
+            supervisor,
+            USER_PROCESS_IMAGE_INIT,
+            USER_PROCESS_MODE_HOLD,
+        )
+        .unwrap_or_else(|| fail("USER_POWER_CHILD_BLOCK_FAILED"));
+    manager
+        .complete_process_launch(launch, Some(0x1181))
+        .unwrap_or_else(|_| fail("USER_POWER_CHILD_FAILED"));
+    let child_index = manager
+        .slots
+        .iter()
+        .position(|slot| slot.as_ref().is_some_and(|child| child.task_id == 0x1181))
+        .unwrap();
+    {
+        let child = manager.slots[child_index].as_mut().unwrap();
+        let mut frame = child.process.context;
+        frame.rax = genos_abi::USER_SYSCALL_POWER;
+        frame.rdi = supervisor;
+        frame.rsi = genos_abi::USER_POWER_SHUTDOWN;
+        frame.rdx = 0;
+        frame.r10 = 0;
+        frame.r8 = 0;
+        frame.r9 = 0;
+        // Exercise the trap dispatcher with its real address-space invariant;
+        // the native harness has not entered this child's root through INT yet.
+        let result = arch::without_interrupts(|| {
+            paging::activate(child.process.space);
+            let result = dispatch_syscall(&mut frame, &mut child.process);
+            paging::activate_kernel();
+            result
+        });
+        if result != 0
+            || frame.rax != genos_abi::USER_ERROR_INVALID_ARGUMENT
+            || child.process.completed
+        {
+            fail("USER_POWER_CHILD_TRAP_ACCEPTED");
+        }
+    }
+    for ordinal in 1..PROCESS_HANDLE_CAPACITY {
+        let launch = manager
+            .block_process_launch(
+                index,
+                supervisor,
+                USER_PROCESS_IMAGE_INIT,
+                USER_PROCESS_MODE_HOLD,
+            )
+            .unwrap_or_else(|| fail("USER_POWER_FULL_BLOCK_FAILED"));
+        manager
+            .complete_process_launch(launch, Some(0x1190 + ordinal as u32))
+            .unwrap_or_else(|_| fail("USER_POWER_FULL_LAUNCH_FAILED"));
+    }
+    let full_frames = memory::allocated_frames();
+    if manager.live_count() != MAX_ASYNC_PROCESSES
+        || manager.spawn_shell(0x119f) != Err(LaunchError::ProcessTableFull)
+        || memory::allocated_frames() != full_frames
+    {
+        fail("USER_POWER_EXHAUSTION_FAILED");
+    }
+    let completed_index = manager
+        .slots
+        .iter()
+        .position(|slot| slot.as_ref().is_some_and(|child| child.task_id == 0x1192))
+        .unwrap();
+    manager
+        .terminate_process_at(completed_index, ManagedState::Exited, Some(0))
+        .unwrap_or_else(|_| fail("USER_POWER_COMPLETED_CHILD_FAILED"));
+    let pending = manager
+        .block_file_read(
+            child_index,
+            FixedText::from_str("/README.TXT"),
+            paging::USER_DATA + 0x200,
+            64,
+        )
+        .unwrap_or_else(|| fail("USER_POWER_PENDING_FAILED"));
+    if manager
+        .block_power(child_index, supervisor, action)
+        .is_some()
+        || manager.block_power(index, supervisor, action) != Some(action)
+        || manager.slots[index].as_ref().unwrap().state != ManagedState::Waiting
+        || manager.slots[index].as_ref().unwrap().blocked_on != BlockReason::Power
+        || manager.block_power(index, supervisor, action).is_some()
+        || !manager.stop_all_for_power()
+        || !manager.stop_all_for_power()
+        || manager.live_count() != 0
+        || manager.vfs_request_active(UserVfsRequest::Read(pending))
+        || active_process_count() != active
+        || memory::allocated_frames() != frames
+    {
+        fail("USER_POWER_CLEANUP_FAILED");
+    }
+    manager
+        .spawn_shell(0x1182)
+        .unwrap_or_else(|_| fail("USER_POWER_REUSE_FAILED"));
+    let index = manager.slots.iter().position(Option::is_some).unwrap();
+    if manager
+        .block_power(index, supervisor, syscall::PowerAction::Reboot)
+        .is_some()
+        || !manager.stop_all_for_power()
+        || active_process_count() != active
+        || memory::allocated_frames() != frames
+    {
+        fail("USER_POWER_STALE_ACCEPTED");
+    }
+    crate::serial::trace::println("USER_POWER_AUTHORITY_OK");
+}
+
 pub fn run_supervisor_cleanup_probe() {
+    run_power_authority_probe();
     run_supervisor_cleanup_case(ManagedState::Exited, 0x1100, 0x1101);
     run_supervisor_cleanup_case(ManagedState::Faulted, 0x1102, 0x1103);
     run_supervisor_cleanup_case(ManagedState::Killed, 0x1104, 0x1105);
@@ -8162,6 +8382,19 @@ fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProcess) -> u64 {
             process.context = *frame;
             process.event = ProcessEvent::ConsoleInterrupt { handle, operation };
             1
+        }
+        Ok(SyscallAction::Power { supervisor, action }) => {
+            if process.console_handle != 0
+                && syscall::lifecycle_capability_valid(process.lifecycle_handle, supervisor)
+            {
+                frame.rax = 0;
+                process.context = *frame;
+                process.event = ProcessEvent::Power { supervisor, action };
+                1
+            } else {
+                frame.rax = genos_abi::USER_ERROR_INVALID_ARGUMENT;
+                0
+            }
         }
         Ok(SyscallAction::ConsoleClear { handle }) => {
             if syscall::console_capability_valid(process.console_handle, handle) {

@@ -321,3 +321,32 @@ fn pipeline_spawn_is_an_additive_noncolliding_extension() {
         0
     );
 }
+
+#[test]
+fn console_interruption_and_power_are_independently_negotiated_extensions() {
+    use genos_abi::*;
+    // Keep the existing console latch ABI stable as power is added.
+    assert_eq!(USER_SYSCALL_CONSOLE_INTERRUPT, 65);
+    assert_eq!(USER_FEATURE_CONSOLE_INTERRUPT, 64);
+    assert_eq!(USER_SYSCALL_POWER, 66);
+    assert_eq!(USER_FEATURE_POWER, 128);
+    assert_ne!(USER_SYSCALL_CONSOLE_INTERRUPT, USER_SYSCALL_POWER);
+    let features = [
+        USER_FEATURE_OWNED_HEAP,
+        USER_FEATURE_STORED_PROGRAMS,
+        USER_FEATURE_STREAMS,
+        USER_FEATURE_FILE_TOOLS,
+        USER_FEATURE_SPAWN_EXPLICIT,
+        USER_FEATURE_PIPELINES,
+        USER_FEATURE_CONSOLE_INTERRUPT,
+        USER_FEATURE_POWER,
+    ];
+    let mut advertised = 0;
+    for feature in features {
+        assert!(feature.is_power_of_two());
+        assert_eq!(advertised & feature, 0);
+        assert_eq!(USER_FEATURES & feature, feature);
+        advertised |= feature;
+    }
+    assert_eq!(USER_FEATURES, advertised);
+}

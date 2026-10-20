@@ -718,14 +718,21 @@ choices, not prerequisites for GenOS's own launch/stream model.
 
 ### C4 — Session, shutdown and recovery
 
-- [ ] Implement guest `exit`, shell/session restart, shutdown and reboot with privilege checks, bounded service stopping, storage draining and explicit failure outcomes.
-  **Partial, local evidence:** exit/status parsing and three boot-local shell
-  replacements use exact-instance child/authority cleanup and fresh console,
-  lifecycle/editor/job identity. Normal acceptance checks nonzero exit, live-child
-  cleanup and exact frame baseline; the session-recovery fixture adds actual Ring 3
-  UD2 replacement and real replacement-allocation failure into usable inspection.
-  Power authority, shutdown/reboot, ordered service/device stopping and storage
-  drain/failure outcomes remain open. See the complete [C4 acceptance checklist](docs/SERIAL_RECOVERY.md#acceptance-checklist).
+- [x] Implement guest `exit`, shell/session restart, shutdown and reboot with privilege checks, bounded service stopping, storage draining and explicit failure outcomes.
+  **Implemented, local evidence:** the [criterion checklist](docs/GUEST_POWER.md#acceptance-checklist-and-retained-evidence)
+  maps exit/replacement, exact supervisor privilege, bounded service/process
+  cleanup, device reset and final storage drain to host and native tests. Clean
+  `b96291b` passes the complete `cargo xtask test`, including four power cases with QMP guest shutdown/reset, guest-written
+  bytes restored after reboot, absent storage and injected final-flush EIO into
+  usable inspection/export; manifests: `build/power-evidence/1792465240252395000/`.
+  The same source passes native authority/service exhaustion and exact-frame
+  cleanup, exit/restart recovery and both UD2/allocation-failure fixtures; exact
+  manifests are indexed in the linked checklist. Platform admission is scoped to
+  reference Q35/ICH9; unsupported/unresponsive ports and device-reset exhaustion
+  have bounded host fault tests. This is retained branch evidence; it does not
+  qualify the later merged native-interruption source. The merged ABI preserves
+  interruption at call 65/feature 64 and assigns power call 66/feature 128; fresh
+  merged verification is separate. Other C4 recovery criteria remain separate.
 - [ ] Provide a functional serial recovery parser for inspection, read-only mount/export, backup/restore and authorized repair. Do not depend on graphics or the normal shell surviving.
   **Partial, local evidence:** independent `help`, `status`, `ls`, `cat /PATH`,
   exact hex file export and `mount readonly` now operate after shell failure.
@@ -748,8 +755,9 @@ choices, not prerequisites for GenOS's own launch/stream model.
   cleanup without further I/O; offline restore tests interrupt real child processes.
   C1 now proves native optional-service exit/fault and restart storms with peer
   authority and live console preservation; see [service supervision](docs/SERVICE_SUPERVISION.md#acceptance-checklist).
-  Damaged guest startup configuration and interrupted guest media-recovery
-  integration remain open. Full `cargo xtask test`
+  Later [C3 scripting evidence](docs/SCRIPTING.md#acceptance-checklist-and-retained-evidence)
+  covers damaged/unreadable startup and subsequent usable commands; interrupted
+  guest media-recovery integration remains open. Full `cargo xtask test`
   passed separately on clean `ec33eac` (both recovery gates, 613 host Rust tests and
   all 52 CPU protection probes) and `8ce0c67` (expanded failure gate); these are
   historical branch runs. The complete suite also passed on clean merged
@@ -759,7 +767,7 @@ choices, not prerequisites for GenOS's own launch/stream model.
   [failure checklist](docs/SERIAL_RECOVERY.md#c4-failure-acceptance-checklist) and
   [retained manifests, logs and limits](docs/SERIAL_RECOVERY.md#october-19-retained-close-out-slice).
 - [x] Keep QEMU host controls separate from guest shutdown. Exiting the emulator is not a guest durability guarantee.
-  [Terminal instructions](docs/TERMINAL.md) identify Control+A then `x`, window close, QMP quit and harness termination as host stops without durability semantics. The malformed-ELF harness separately requires a QMP `guest-shutdown` event; guest session shutdown and draining remain open in the first C4 item.
+  [Terminal instructions](docs/TERMINAL.md) identify Control+A then `x`, window close, QMP quit and harness termination as host stops without durability semantics. The malformed-ELF harness separately requires a QMP `guest-shutdown` event; the first C4 item's [guest power gate](docs/GUEST_POWER.md) additionally requires ordered cleanup/drain and reboot persistence.
 
 ### C5 — Stable console reference acceptance
 

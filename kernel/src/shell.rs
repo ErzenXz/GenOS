@@ -140,6 +140,10 @@ pub fn run_terminal(_boot_info: &'static BootInfo, mut runtime: RuntimeCoordinat
             last_tick = tick;
         }
 
+        if let Some(action) = runtime.take_power_request() {
+            run_guest_power(&mut runtime, action);
+        }
+
         if !initial_prompt_sent && runtime.console_input_ready() {
             // This is emitted only after the real Ring 3 shell has written its
             // banner and armed the existing input capability through syscalls.
@@ -173,6 +177,29 @@ pub fn run_terminal(_boot_info: &'static BootInfo, mut runtime: RuntimeCoordinat
         runtime.finish_iteration(handled_event, tick);
         core::hint::spin_loop();
     }
+}
+
+fn run_guest_power(runtime: &mut RuntimeCoordinator, action: kernel::syscall::PowerAction) -> ! {
+    let reboot = action == kernel::syscall::PowerAction::Reboot;
+    serial::println(if reboot {
+        "POWER_REQUEST action=reboot"
+    } else {
+        "POWER_REQUEST action=shutdown"
+    });
+    if runtime.stop_for_power() {
+        serial::println(if reboot {
+            "POWER_PLATFORM_REQUEST action=reboot"
+        } else {
+            "POWER_PLATFORM_REQUEST action=shutdown"
+        });
+        serial::println(match crate::power_platform::request(reboot) {
+            kernel::power::Failure::Unsupported => "POWER_PLATFORM_UNSUPPORTED policy=recovery",
+            kernel::power::Failure::DidNotStop => "POWER_PLATFORM_TIMEOUT policy=recovery",
+        });
+    }
+    // Failed drains and unsupported/unresponsive platforms preserve inspection.
+    // There is no retry, force operation, new shell or renewed write authority.
+    run_serial_recovery(runtime)
 }
 
 fn run_serial_recovery(runtime: &mut RuntimeCoordinator) -> ! {

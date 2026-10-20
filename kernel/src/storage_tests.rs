@@ -1540,3 +1540,95 @@ fn file_tools_commit_faults_keep_complete_old_or_new_namespace_without_lost_move
         }
     }
 }
+
+#[test]
+fn power_drain_seals_mount_and_flushes_without_writing_or_changing_snapshot() {
+    for readonly in [false, true] {
+        let mut fs = mounted_fs();
+        fs.read_only = readonly;
+        let mut vfs = contents(b'b');
+        let mut disk = baseline(false);
+        for _ in 0..16 {
+            assert_eq!(
+                fs.drain_for_power_with(&mut vfs, &mut disk),
+                PowerDrainOutcome::Drained
+            );
+            assert!(fs.read_only());
+            assert!(fs.cache.entries.iter().all(|e| !e.valid && !e.dirty));
+            assert_eq!(fs.generation, 2);
+        }
+        assert_eq!(disk.operations, vec![Operation::Flush; 16]);
+        assert_eq!(
+            fs.commit_with(&vfs, &mut disk, &mut [0; SLOT_BYTES]),
+            CommitOutcome::Rejected
+        );
+        assert_eq!(disk.operations.len(), 16);
+    }
+}
+
+#[test]
+fn power_drain_failure_quarantines_and_repetition_never_replays() {
+    for effect in [Effect::Before, Effect::After] {
+        let mut fs = mounted_fs();
+        let mut vfs = contents(b'b');
+        let mut disk = baseline(false);
+        disk.failure = Some((0, effect));
+        assert_eq!(
+            fs.drain_for_power_with(&mut vfs, &mut disk),
+            PowerDrainOutcome::Failed
+        );
+        assert_eq!(fs.quarantine, Some(CommitFailure::Unknown));
+        assert!(fs.read_only());
+        let status = vfs.read("/STORAGE.STATUS").unwrap();
+        assert!(status
+            .windows(b"commit=unknown".len())
+            .any(|w| w == b"commit=unknown"));
+        for _ in 0..32 {
+            assert_eq!(
+                fs.drain_for_power_with(&mut vfs, &mut disk),
+                PowerDrainOutcome::Quarantined
+            );
+            assert!(fs.cache.entries.iter().all(|e| !e.valid && !e.dirty));
+        }
+        assert_eq!(disk.operations, vec![Operation::Flush]);
+    }
+}
+
+#[test]
+fn power_drain_unavailable_quarantined_and_dirty_mounts_never_write() {
+    for prior in [
+        None,
+        Some(CommitFailure::NotPublished),
+        Some(CommitFailure::Unknown),
+    ] {
+        let mut fs = mounted_fs();
+        fs.quarantine = prior;
+        fs.cache.entries[0].valid = true;
+        fs.cache.entries[0].dirty = true;
+        let mut vfs = contents(b'b');
+        let mut disk = baseline(false);
+        assert_eq!(
+            fs.drain_for_power_with(&mut vfs, &mut disk),
+            if prior.is_some() {
+                PowerDrainOutcome::Quarantined
+            } else {
+                PowerDrainOutcome::Failed
+            }
+        );
+        assert!(fs.read_only());
+        assert!(fs.cache.entries.iter().all(|e| !e.valid && !e.dirty));
+        assert!(disk.operations.is_empty());
+        if let Some(failure) = prior {
+            assert_eq!(fs.quarantine, Some(failure));
+        }
+    }
+    let mut fs = PersistentFs::unavailable();
+    let mut disk = baseline(false);
+    for _ in 0..32 {
+        assert_eq!(
+            fs.drain_for_power_with(&mut contents(b'b'), &mut disk),
+            PowerDrainOutcome::Unavailable
+        );
+    }
+    assert!(disk.operations.is_empty());
+}

@@ -63,7 +63,7 @@ const HELP: &[&[u8]] = &[
     static_text!(b"Network: ping IPV4 | dns NAME [SERVER_IPV4 PORT]"),
     static_text!(b"Text: echo TEXT (quotes/backslash escapes)"),
     static_text!(b"Scripts: source PATH; optional startup /USER/STARTUP.SH"),
-    static_text!(b"Session: exit [0..255] (restart; stops jobs)"),
+    static_text!(b"Session: exit [0..255] | shutdown | reboot"),
     static_text!(b"Files: ls [PATH] | cat PATH | stat PATH | touch PATH"),
     static_text!(b"Write: write PATH TEXT | append PATH TEXT"),
     static_text!(b"Tools: cp SOURCE TARGET | mv SOURCE TARGET (replace files)"),
@@ -1016,6 +1016,14 @@ fn execute(console: u64, supervisor: u64) {
     match parsed.command() {
         Command::Empty => {}
         Command::Exit(code) => runtime::exit(code),
+        Command::Power(action) => {
+            let _ = runtime::power(supervisor, action);
+            let _ = runtime::console_write(
+                console,
+                static_text!(b"power request denied"),
+                runtime::CONSOLE_LINE_ERROR,
+            );
+        }
         Command::Source(path) => run_script(console, path, false),
         Command::Help => {
             for line in HELP {

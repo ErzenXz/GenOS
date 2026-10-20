@@ -306,6 +306,17 @@ struct NetworkStack {
 }
 
 impl NetworkStack {
+    fn stop_for_power(&mut self) -> bool {
+        self.available = false;
+        self.ipv6 = None;
+        self.cancel_socket_async();
+        self.passive_tcp.fill(None);
+        self.passive_streams.fill(None);
+        self.pending_syns.fill(None);
+        self.rx = PacketBuffer::empty();
+        self.device.stop_for_power()
+    }
+
     fn start_ipv6(&mut self) {
         self.ipv6 = Some(ipv6::Host::new(self.device.mac(), self.control_tick));
         serial::println("IPV6_AUTOCONFIG_STARTED");
@@ -2806,6 +2817,11 @@ impl NetworkStack {
     }
 }
 
+/// Irreversible cancellation: no protocol polling or new device I/O follows.
+pub fn stop_for_power() -> bool {
+    with_network(NetworkStack::stop_for_power)
+}
+
 pub fn init() {
     with_network(NetworkStack::initialize)
 }
@@ -3010,5 +3026,60 @@ fn print_ip(address: [u8; 4]) {
             serial::print(".");
         }
         serial::print_u64(u64::from(byte));
+    }
+}
+
+#[cfg(test)]
+mod power_stop_tests {
+    use super::*;
+
+    #[test]
+    fn power_stop_cancels_active_work_and_denies_repeated_admission() {
+        for passive in [false, true] {
+            let mut stack = NetworkStack::new();
+            stack.available = true;
+            stack.start_ipv6();
+            if passive {
+                let peer = TcpServerPeer {
+                    target: u32::from_be_bytes([10, 0, 0, 2]),
+                    remote_port: 40000,
+                    local_port: 18081,
+                    source_mac: [2; 6],
+                    remote_sequence: 1000,
+                    local_sequence: 5000,
+                };
+                assert!(stack.start_tcp_passive_stream(
+                    peer,
+                    EarlyStreamData::empty(),
+                    SocketOwner {
+                        slot: 0,
+                        incarnation: 1
+                    },
+                    0
+                ));
+            } else {
+                assert!(stack.start_udp_async([10, 0, 0, 2], 1234, b"request", 0));
+            }
+            stack.rx.owner = PacketOwner::Stack;
+            stack.rx.len = 100;
+            let frames = stack.device.outgoing.len();
+            for tick in 0..32 {
+                assert!(stack.stop_for_power());
+                assert!(!stack.available);
+                assert!(stack.ipv6.is_none());
+                assert!(stack.async_icmp.is_none());
+                assert!(stack.async_udp.is_none());
+                assert!(stack.async_tcp.is_none());
+                assert!(stack.passive_tcp.iter().all(Option::is_none));
+                assert!(stack.passive_streams.iter().all(Option::is_none));
+                assert!(stack.pending_syns.iter().all(Option::is_none));
+                assert!(stack.rx.owner == PacketOwner::Free);
+                assert_eq!(stack.rx.len, 0);
+                assert!(!stack.start_udp_async([10, 0, 0, 2], 1234, b"request", tick));
+                assert!(!stack.start_tcp_async([10, 0, 0, 2], 1234, b"request", tick));
+                stack.advance_control(tick);
+                assert_eq!(stack.device.outgoing.len(), frames);
+            }
+        }
     }
 }

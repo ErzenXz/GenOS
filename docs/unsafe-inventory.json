@@ -1,14 +1,14 @@
 {
   "counts": {
-    "asm_macro": 67,
-    "assembly_file": 4,
-    "global_asm_macro": 5,
+    "asm_macro": 68,
+    "assembly_file": 6,
+    "global_asm_macro": 7,
     "naked_asm_macro": 1,
-    "static_mut": 16,
+    "static_mut": 18,
     "unsafe_attribute": 1,
-    "unsafe_block": 302,
-    "unsafe_extern": 8,
-    "unsafe_fn": 77,
+    "unsafe_block": 323,
+    "unsafe_extern": 10,
+    "unsafe_fn": 78,
     "unsafe_impl": 4,
     "unsafe_trait": 1
   },
@@ -49,9 +49,14 @@
       "sha256": "c071cf682c869c15815ad97d7cf873b51566431de52c6ade53389b1bef280cc7"
     },
     {
-      "lines": 548,
+      "lines": 584,
       "path": "crates/abi/src/lib.rs",
-      "sha256": "db085d72992ea391b3915cc10605c22f5d2e5b0e67488536c828818505912c39"
+      "sha256": "44df602cf81014c0ce71e45736be8cceec332304bea9b5fbc7421837329c5b9d"
+    },
+    {
+      "lines": 216,
+      "path": "crates/abi/src/native_spawn.rs",
+      "sha256": "7166a5bc9828951f85219ebf935eb6741bb1b0031ed48f868326b516b60e875f"
     },
     {
       "lines": 16,
@@ -59,9 +64,9 @@
       "sha256": "270bb1ed51e84c7dfa1796e289dfec49ea97b91347f26a0d38524cd0fb383381"
     },
     {
-      "lines": 299,
+      "lines": 352,
       "path": "crates/abi/tests/user_abi.rs",
-      "sha256": "c390207494d6b80eb931d0b16c87664c5abff764c627874e190ac46b9f0f8cd9"
+      "sha256": "7c7d7ba13766e5c877a9b039370350d14d32afcd2f1df25bf179f3bc5f838abd"
     },
     {
       "lines": 6,
@@ -87,6 +92,16 @@
       "lines": 147,
       "path": "kernel/src/capability.rs",
       "sha256": "03d11246095406e29d5c6706f9f2221ee03bcd345833c2eb81e310acc0a8122e"
+    },
+    {
+      "lines": 150,
+      "path": "kernel/src/console_interrupt.rs",
+      "sha256": "61de353a933622ee925156603c4825ffe2e6b63224060a003d26daf193887369"
+    },
+    {
+      "lines": 176,
+      "path": "kernel/src/console_interrupt_probe.rs",
+      "sha256": "12fc4b9befaa3829c5ffbb052377f41e9dc658eedbbde06f2f2ae5a60126bb2b"
     },
     {
       "lines": 129,
@@ -189,14 +204,14 @@
       "sha256": "ec8973101f0b2787559b05a3a9d627bb4b7908e79e3474029c83f99204c5d106"
     },
     {
-      "lines": 94,
-      "path": "kernel/src/exception.rs",
-      "sha256": "f26417b584df5088e24817016a379848c77f5b463ea466f497c61824948b2b86"
-    },
-    {
       "lines": 88,
       "path": "kernel/src/exception/tests.rs",
       "sha256": "bc17ba74dda45f5a263574536ca666a2461620e346b1f57bc05e696ec67fc12a"
+    },
+    {
+      "lines": 94,
+      "path": "kernel/src/exception.rs",
+      "sha256": "f26417b584df5088e24817016a379848c77f5b463ea466f497c61824948b2b86"
     },
     {
       "lines": 386,
@@ -207,6 +222,21 @@
       "lines": 246,
       "path": "kernel/src/file_snapshot.rs",
       "sha256": "f272213d8b03d435e17a423b106914aa1e16758c18afcd35985308b45ec4b836"
+    },
+    {
+      "lines": 145,
+      "path": "kernel/src/file_tool_command.rs",
+      "sha256": "a859aa6c107613305e3e818eb2e6bab947a430650ebec8af381caebd39d10055"
+    },
+    {
+      "lines": 190,
+      "path": "kernel/src/file_tool_command_tests.rs",
+      "sha256": "38201ce53b5356389565bc28d80085617025b19101e91b961bedb666f5eb958e"
+    },
+    {
+      "lines": 147,
+      "path": "kernel/src/file_tool_probe.rs",
+      "sha256": "27a50cfb6eb09d8d42105aa7642d390e43c23ee0d737208cb1168e2828194f75"
     },
     {
       "lines": 308,
@@ -284,24 +314,24 @@
       "sha256": "fad22183c23b372118d8c8e694e646eb8f0e7adfbf6694b7f5ced06938dfb6ac"
     },
     {
-      "lines": 256,
+      "lines": 309,
       "path": "kernel/src/jobs.rs",
-      "sha256": "11567e26be1bb9ba581095e190575441a01d39bbbd16ce9ba8ec4db26675538b"
+      "sha256": "4fe1fa4914f15aceae65164013401455eeb4c9ea1d86b379b2c111deef756271"
     },
     {
-      "lines": 375,
+      "lines": 591,
       "path": "kernel/src/jobs_tests.rs",
-      "sha256": "93bb0bfa66e96f83e7d95dca060aef976c868322e6564bc8ba5234e13c81da17"
+      "sha256": "2920873045f4c064aa0f569b4174e75125c8ffd1c6badf64182dc3e1b9f671c0"
     },
     {
-      "lines": 122,
+      "lines": 125,
       "path": "kernel/src/lib.rs",
-      "sha256": "8d529de238057063ec3dcf391895eeebf957c9c06a9cb08874c056a405cd7136"
+      "sha256": "648c0e601c8a5733d5768ec1fc3971aefc747343571d9aa40552dc5c5a38cd0a"
     },
     {
-      "lines": 320,
+      "lines": 336,
       "path": "kernel/src/main.rs",
-      "sha256": "3934a28fd3df5e47cd46d7329a21e7e293135777066474eea60f400cb4d37fac"
+      "sha256": "b283c0573a8a5853779843b4f4c30ddb272880ffe5deaf1e8c6a1472665419b0"
     },
     {
       "lines": 426,
@@ -314,19 +344,19 @@
       "sha256": "f96e69719d196c32f4da72b7efdf93eaa2fe4b9950b6c551bbe41ce4c7e3e845"
     },
     {
-      "lines": 359,
+      "lines": 376,
       "path": "kernel/src/native_image.rs",
-      "sha256": "ff89f0c928e0586a948b6aa23fc7eebb3e40ab1b9b8a1172db14f3748df4efaf"
+      "sha256": "555e64758dff20df4bedda50366ebbb49db726b998cf4b98a832db43b73c75f3"
     },
     {
-      "lines": 325,
+      "lines": 330,
       "path": "kernel/src/native_spawn.rs",
-      "sha256": "cdb57728f05ae5667d424561658d1b1960851d33232eb4d6a1136888394d7e72"
+      "sha256": "9a95a3a7777de7eca3df51b9372dda1df839ba641efc90ff2caff41cc1a6a7ca"
     },
     {
-      "lines": 306,
+      "lines": 308,
       "path": "kernel/src/native_spawn_probe.rs",
-      "sha256": "c924e625d871de760382c398005930fb18d3fa0c3da438411f557426b272dab9"
+      "sha256": "ea2fd435f864b1b9206d904a10b72767cdd0058353f0a52e68edeb2155991a48"
     },
     {
       "lines": 665,
@@ -339,14 +369,14 @@
       "sha256": "8ad459ff0711df7e8462db22fddeb1107b904f8d57404966d1c7f6f0ae2e7a4d"
     },
     {
-      "lines": 2874,
+      "lines": 3085,
       "path": "kernel/src/network.rs",
-      "sha256": "9a3e8599a85e3a32636f38e52ba9ca72f864fa4aa1de81d37b26ce6b55ccf849"
+      "sha256": "b5922e2f90c1d575f8be243b9180ece39caac6e1478d7598c7397d6ed3b157c1"
     },
     {
-      "lines": 1864,
+      "lines": 2032,
       "path": "kernel/src/network_device.rs",
-      "sha256": "7b497bcf17a99e0995f86bc69ec7352ed949bcbc0b5d2bdbbb382ca2ecbe27d4"
+      "sha256": "bf5352161e611500433723171f61dc48e11c224cb2f9e00de6ffa5685320edb2"
     },
     {
       "lines": 483,
@@ -359,14 +389,14 @@
       "sha256": "2b6108d043b60d256158992c48c1df7ebdcc35e8a50d1bb3f2beec76df3ed3b0"
     },
     {
-      "lines": 571,
+      "lines": 810,
       "path": "kernel/src/network_tests.rs",
-      "sha256": "ee4d53d73eef62a39972abdcfd50fff2b1b0494b39290b8bc9673b2e151a49d5"
+      "sha256": "d05ff323e023df45ae2f0acc40304f54337e20def033d45afcf966fc646da066"
     },
     {
-      "lines": 113,
+      "lines": 118,
       "path": "kernel/src/network_transport_tests.rs",
-      "sha256": "0c063aa7e4fd10c582565bdf01838ed806ccadda351b6f2d1ad0988f04848525"
+      "sha256": "9a774047110ca3a1c079bce6aa5982fc819bc3df20bf7678e5115fab7a1d625c"
     },
     {
       "lines": 319,
@@ -394,14 +424,24 @@
       "sha256": "6e732d80a1c28cbca1526c17f038ef29e3619f69d070e1dd1c36ba70834bea91"
     },
     {
-      "lines": 559,
+      "lines": 565,
       "path": "kernel/src/pipeline.rs",
-      "sha256": "545c56fb51250be099319a3138d1400f8e266aa881bfeb3b062aa02fb7302ae4"
+      "sha256": "76c0c5179b8c4c242d5d2586107cf05b37d2bbfdf80e2cb11c607fa6dc0ad669"
     },
     {
       "lines": 230,
       "path": "kernel/src/pipeline_redirect.rs",
       "sha256": "e0fda295a4b449c59e82adeb6dc11e0c6c1eb7b844c53b62e0ca10eef5bc3179"
+    },
+    {
+      "lines": 120,
+      "path": "kernel/src/power.rs",
+      "sha256": "687d228635c7d8d0d3029991e328f09b89a4f34fe9d1d012a40d02f64e5303e7"
+    },
+    {
+      "lines": 47,
+      "path": "kernel/src/power_platform.rs",
+      "sha256": "1cd5c0d1941391caa9173254b34d8316acbab3fc0e3f4d83d734fc20d3090818"
     },
     {
       "lines": 328,
@@ -449,9 +489,9 @@
       "sha256": "2427baec1715521d04df4aacc1e1f1bd6e2f6c4e8f7b25ec279993109c5eb8a7"
     },
     {
-      "lines": 1059,
+      "lines": 1345,
       "path": "kernel/src/runtime.rs",
-      "sha256": "bcd2a6e388e89a4b0238258669e124755139c2e7631d039883003e9af7726629"
+      "sha256": "60a0ced1ca221391f5ec77dc0566a28da761661afdeea37cc2ec56d07fe185b1"
     },
     {
       "lines": 254,
@@ -459,9 +499,9 @@
       "sha256": "ac8167a11b43b44e67a8c3b886bef585db880f81345c1b6ebeb0efd50e6163d1"
     },
     {
-      "lines": 146,
+      "lines": 190,
       "path": "kernel/src/scheduler.rs",
-      "sha256": "a29908b3b9986a6bb987d594968d7f6d5f9b47b2781760fcc2301e17a4e1348e"
+      "sha256": "2e9b84898b815d7970d3251d2b314cea32245901261f7e5b65687580e4e9b167"
     },
     {
       "lines": 190,
@@ -499,19 +539,54 @@
       "sha256": "b8781029c8e741d3375c47145562ee505ed587c2662738601e2d07d021f36f8e"
     },
     {
+      "lines": 155,
+      "path": "kernel/src/service_console_probe.rs",
+      "sha256": "f21c58fca9d92bdf31ffa7398e6493ffcd8a8d83ceb9602b4a83a2182531cfdd"
+    },
+    {
+      "lines": 57,
+      "path": "kernel/src/service_probe.S",
+      "sha256": "1ce4663b156e2b31a7a1bb19883297fddbea69ede98c58c8740262baad696427"
+    },
+    {
+      "lines": 442,
+      "path": "kernel/src/service_probe.rs",
+      "sha256": "153833cbf36f2faeac9ec35067e2d5f87fbcdc3bfcb66713fe619531b16d3ee7"
+    },
+    {
+      "lines": 233,
+      "path": "kernel/src/service_process.rs",
+      "sha256": "87b632f7059efefddc7347bd9ae9a343ff6dbc928a1bc0ec22d56171c94a4ca7"
+    },
+    {
       "lines": 51,
       "path": "kernel/src/session.rs",
       "sha256": "22415358c05ff573a52a37f3323f12065a2a270419c46dabf0f0fc2e828c1a3c"
     },
     {
-      "lines": 580,
+      "lines": 637,
       "path": "kernel/src/shell.rs",
-      "sha256": "c80ac2b2f49d39ba1854ccc00048ab815d1295a8bf037a9631f9581ec1b4f569"
+      "sha256": "30ea24178be6b8b51266f95906541f56e37d85b9ae620ed4e0e9677deeb35633"
     },
     {
-      "lines": 1705,
+      "lines": 1770,
       "path": "kernel/src/socket.rs",
-      "sha256": "6bfc7a603ce4ba99a1ac2b3614f70c42d1402ce992d51a66ac300ea4854fe98c"
+      "sha256": "6577af11c07c24ef3d765765fd740264952ec4dc433ffa40b6491e0536bead81"
+    },
+    {
+      "lines": 94,
+      "path": "kernel/src/socket_request_probe.rs",
+      "sha256": "c9d8a6f4b8bae1b3a0f50e7541e3234266ce5fe1519a1a98b673e944cfe823f1"
+    },
+    {
+      "lines": 200,
+      "path": "kernel/src/spawn_runtime_probe.S",
+      "sha256": "01bfb30a664d079eccf393e3f353427f2c362f98f39cbf72e2b3c9d364ec9799"
+    },
+    {
+      "lines": 607,
+      "path": "kernel/src/spawn_runtime_probe.rs",
+      "sha256": "51d86d59743ffd5a5de7ee6090e1e10b7952b9f4dd53e0fba28c0104685e2527"
     },
     {
       "lines": 161,
@@ -519,9 +594,9 @@
       "sha256": "c18a18eb2576c3e004154e216ab6c40545b455f7b0b2ba3954e27870571d4694"
     },
     {
-      "lines": 1302,
+      "lines": 1357,
       "path": "kernel/src/storage.rs",
-      "sha256": "5170362dcb23ea4043bf8b3de626c650d57223c9c28081c3d178a13e3d8211ff"
+      "sha256": "c42d6818eb693ea5d8d86b2bb78202f84fa356d14e58d8899b37451e35f545ab"
     },
     {
       "lines": 404,
@@ -529,9 +604,9 @@
       "sha256": "152d5f2c05a1119c6fa43fcd5f8986aee194d2bab9493ef3c8c1899cd5132ea7"
     },
     {
-      "lines": 1536,
+      "lines": 1634,
       "path": "kernel/src/storage_tests.rs",
-      "sha256": "b4be16ce133410cd22c3ae49c2a5a0cfd22457914f7abbd98e3bd4a08fdd8edb"
+      "sha256": "ef386aa6d2e54063766470ee1d45c32b08ed7f15a6016fae339cc79d0fc7d5f9"
     },
     {
       "lines": 388,
@@ -539,9 +614,9 @@
       "sha256": "3fe02d49f4bde2142edda369c2ff86f5681748c3209fe21668f18dda0a9d7666"
     },
     {
-      "lines": 328,
+      "lines": 724,
       "path": "kernel/src/stored_program_probe.rs",
-      "sha256": "0e3df8c1e295b86b6968ec2ecd04ef48fec4ff75a6a31eba0a4e1738e140cb3e"
+      "sha256": "62878068f1c48ec50a699e7bbf9f1f12370b7473dc55d12e4fc4d102567f0e0a"
     },
     {
       "lines": 1001,
@@ -549,24 +624,24 @@
       "sha256": "4044eb6a03ad5fce32b11dfe52ca6280603e718163df74087b5f1675db6cfac2"
     },
     {
-      "lines": 290,
+      "lines": 350,
       "path": "kernel/src/stream_probe.S",
-      "sha256": "a753e5821fa8874b93805e6110a1bca11467a7ec25e731a442446b039c364fe7"
+      "sha256": "9e5b0e56aa64763a44fb3bc5aaa7d2667f63ec1b9db85d140ca183abd5206c3c"
     },
     {
-      "lines": 402,
+      "lines": 465,
       "path": "kernel/src/stream_probe.rs",
-      "sha256": "4f87abcf2dcdad0f83fb79db8c2063e5bc986bf65bf39c671091d56c85ec0814"
+      "sha256": "23ff2473155b53b9399a6ba6679a0abcc30b2bd6d40ce8604f45a1a634559644"
     },
     {
-      "lines": 771,
+      "lines": 786,
       "path": "kernel/src/supervision.rs",
-      "sha256": "67914139d47dde414b0a815383d74fc39c5155aae92f70429b752e896b987dd6"
+      "sha256": "6c8c5e88cccad3d3cb9b861f5d94cc8e8eae1f6914c04731e7a31dfa9f6cd388"
     },
     {
-      "lines": 1676,
+      "lines": 2034,
       "path": "kernel/src/syscall.rs",
-      "sha256": "1672fb45cccf8e6cdc96720002d0bae12742e283deccc758bc348b8bd836248b"
+      "sha256": "1fe3408abc0f908433f3fb93e5bedeafe2e1694844321404a0aad90bf7471773"
     },
     {
       "lines": 719,
@@ -594,9 +669,14 @@
       "sha256": "a7ff92dd20c4cda869b7a4d9ecf560cdf1537759aaa44ef0885c16ae6d7616d9"
     },
     {
-      "lines": 8151,
+      "lines": 8919,
       "path": "kernel/src/userspace.rs",
-      "sha256": "202fa7061a1ae5b1f6c5a4ccc8d6debec17f7f75c4cb3d77a2df85dc544086dc"
+      "sha256": "949666050d2a811ff2f1e2441a663e818663ed7af2ae49456e264f78353a83fc"
+    },
+    {
+      "lines": 227,
+      "path": "kernel/src/userspace_spawn.rs",
+      "sha256": "f509704729ee1f9910b0db4636f74478bee59518ab3cdceabab898b8224baf1b"
     },
     {
       "lines": 351,
@@ -604,9 +684,9 @@
       "sha256": "648908e138c228d8a0a197798e3d040e3cb4a4f591660da02dcda3450345e991"
     },
     {
-      "lines": 570,
+      "lines": 602,
       "path": "kernel/src/vfs.rs",
-      "sha256": "72bb85a268968b3ff4ab7c7de0b95538345d4ae944b5c25842cece3aebe7ca3e"
+      "sha256": "47e520f040e59441f2cfc28fb77412c2a4c21b0305337bc55268e6e51e20b931"
     },
     {
       "lines": 145,
@@ -684,24 +764,29 @@
       "sha256": "c040f1975a0c18098c209ea1f7e48772ef2678a6a0d4ed3f2f5b9451764329cf"
     },
     {
-      "lines": 1073,
+      "lines": 129,
+      "path": "tools/xtask/src/dns_fixture.rs",
+      "sha256": "f22f0eb747b66815be93b8821abfdb553c8f703ec0c9407ab244779d18dcdc85"
+    },
+    {
+      "lines": 1162,
       "path": "tools/xtask/src/evidence_contract.rs",
-      "sha256": "cd6d998ca66fcc0a44cc79c7f37082f57857b4229593d279bdaa68373fec569f"
+      "sha256": "84d9d5f6be3bdf754c63b4770752c4d20cc7281b463d203d8035bb9dd4751860"
     },
     {
-      "lines": 2637,
+      "lines": 2779,
       "path": "tools/xtask/src/main.rs",
-      "sha256": "b8f18fc31a4a936de5602971c9eb6b8d0a977f077d1f2eec1ce8113b0d6f8252"
+      "sha256": "973e31efa56b9a6fd807b97ed133fa860f419153a687509084a438afda67ba55"
     },
     {
-      "lines": 809,
+      "lines": 967,
       "path": "tools/xtask/src/normal_boot.rs",
-      "sha256": "38881d47f52bac63cdea3a2eb2b7459d928c699f5b10c064730de2e65ba27e76"
+      "sha256": "05d9392a056529624685b3c5930c08420ce7a19faba5fbd571320bf8b03bf98c"
     },
     {
-      "lines": 299,
+      "lines": 326,
       "path": "tools/xtask/src/programs.rs",
-      "sha256": "dac3736c3018fbde8356abf23855dd0a881e1e40ade322a288a6f08abcb4754e"
+      "sha256": "6ebe37ab712e65fc45db4d72f479b7273fbd67532c4ceeb5d72127a2a3989221"
     },
     {
       "lines": 306,
@@ -719,9 +804,9 @@
       "sha256": "487d85eb218d78d2ad5b2c042e485a3d7100cd963575eda45389b962ec3ec1bc"
     },
     {
-      "lines": 217,
+      "lines": 221,
       "path": "tools/xtask/src/sdk.rs",
-      "sha256": "110385dd1063b00ccf6dc3c806248d16b34ed28540e39c24f0447ed7ce3190ba"
+      "sha256": "f4d5b86857b6dbb63d54b3b0aff281cc4be55b198127e51cef0f879618b63a17"
     },
     {
       "lines": 642,
@@ -744,29 +829,39 @@
       "sha256": "a479f57ef340579a4c1aac0f19eb6688af5f48f7262321046e007fcb0d07d93c"
     },
     {
-      "lines": 235,
+      "lines": 359,
       "path": "userspace/programs/common.rs",
-      "sha256": "24115959b6b25b4427511c1f6842c2912a3a1f6d84a8d6b14641f482970ec69c"
+      "sha256": "13ec5d0616869739490f75ccc508ef5d1d80f472eebd912521324ccca060ced6"
     },
     {
       "lines": 19,
       "path": "userspace/programs/head.rs",
-      "sha256": "03af220aa846b2be615a5f980dcb23c3d71d79beada6fa92294c1101eb6bbaf7"
+      "sha256": "25d1d0e8036ae675fab652c1d2725783e7da8c50af57f553793c644c59d68d26"
     },
     {
       "lines": 19,
       "path": "userspace/programs/hex.rs",
-      "sha256": "a7de6122035766b331be7e76e6c8321087034912c4917686555d61fbc0c66663"
+      "sha256": "1adcfe7a205762c9ba71ac781ae10eb2cfdd80d2118d61f0f841d3b29ec53148"
+    },
+    {
+      "lines": 90,
+      "path": "userspace/programs/pipe.rs",
+      "sha256": "66432b983bfce275cbf8aa38bfd44256cb3d6dbb60ef567fbaf9f033fda6ca3f"
+    },
+    {
+      "lines": 288,
+      "path": "userspace/programs/pipe_io.rs",
+      "sha256": "c52167ba257922154ee034d7333d7f4ad4b89dbba3c700491213a7ebfabb7cf3"
     },
     {
       "lines": 19,
       "path": "userspace/programs/wc.rs",
-      "sha256": "9b91a39612c5ddbc2a27dfd0ac5f344efd3d0e806a8dc671e0464b62484de44b"
+      "sha256": "31ede604a90f4b907399510121e67d062ade008ca426d87fd95819eb781f0536"
     },
     {
-      "lines": 852,
+      "lines": 991,
       "path": "userspace/runtime/src/lib.rs",
-      "sha256": "a0db85f9e61e810e98d072df7803153965acf647a5e7d17f436486cae2223d6b"
+      "sha256": "728b42b9d3f2e1a5480f1689a43a80ace068cae45891cf8ebe772b20f79f5adc"
     },
     {
       "lines": 9,
@@ -774,14 +869,19 @@
       "sha256": "aa1f09d0ebb535abf8b7ca3276671967e61e20d5974489b0f24f1d12f8b06110"
     },
     {
-      "lines": 265,
-      "path": "userspace/shell/src/dns.rs",
-      "sha256": "2e45ef4e08692683a08251b93ff731fa477b41287b9cfa48325310b50057d4f9"
+      "lines": 79,
+      "path": "userspace/shell/src/diagnostics.rs",
+      "sha256": "bbeb14a9866a7bb993ed12e22aa08f9552299b332a8f07fc5cca8dc18ea009be"
     },
     {
-      "lines": 263,
+      "lines": 703,
+      "path": "userspace/shell/src/dns.rs",
+      "sha256": "47caf8bc4ad514f53a4fa41c125f2566eee1a92f1a2d568b6106b2e9d8619590"
+    },
+    {
+      "lines": 267,
       "path": "userspace/shell/src/editor.rs",
-      "sha256": "95f0cb646f18c0c8f8e82acc8547af3528901ccb37152dedd8e51129e9e86682"
+      "sha256": "dc2a0923ebbb765632efa1b76f4e5863d490945371b035523972ab1ee8361618"
     },
     {
       "lines": 168,
@@ -789,34 +889,54 @@
       "sha256": "f6929306768e6f8105c890c72288641bb58594ee4644975edde9efed2177776c"
     },
     {
-      "lines": 12,
+      "lines": 14,
       "path": "userspace/shell/src/lib.rs",
-      "sha256": "f02c66e5f91765d85c514dd9b69b1d997239cdb83bc47e46814f2631b42eaed6"
+      "sha256": "8f8c52f80e298533ae1e9bae36dd8403d146449e36c2e41e1e0dc1d81f669b8a"
     },
     {
-      "lines": 1732,
+      "lines": 2083,
       "path": "userspace/shell/src/main.rs",
-      "sha256": "911857e2b3dfc1b16a43a5984f6c526bd83c31da4704debeb38e800dcca09662"
+      "sha256": "a086b47f9c50b9c94b13ca5b04e15c4d0b9cc98e1dd5ec100c07a247eb20d9ed"
     },
     {
-      "lines": 539,
+      "lines": 789,
       "path": "userspace/shell/src/parser.rs",
-      "sha256": "8deeffaf67f5ca8d8ebbba102f2d421615333c58c6f9428f6d4565a2f9ef8a5c"
+      "sha256": "dedcc0d9bd4f08cb5598bbbbc3dd7095c1b3c77fb0e40f81e0c7079d2958898b"
     },
     {
-      "lines": 146,
+      "lines": 183,
       "path": "userspace/shell/src/pipeline.rs",
-      "sha256": "ea91fcc44b611ac6da77764bdb06e6464631fa6a491c09fc3fe75bab2ec03495"
+      "sha256": "97cada7572d7d21d47539c979e1cf7efdb1094e36460d77cfe710fbdf582c339"
     },
     {
-      "lines": 806,
+      "lines": 249,
+      "path": "userspace/shell/src/pipeline_native.rs",
+      "sha256": "aa0046ae4d276e27bd54650132ed33cf7ef5ea5b99084876a656c9cbcfefc440"
+    },
+    {
+      "lines": 315,
+      "path": "userspace/shell/src/pipeline_run.rs",
+      "sha256": "4aa1fce9b077074adc9bd6b73b95d9e7954f48780d4585e6afe83e37e386c3d8"
+    },
+    {
+      "lines": 472,
+      "path": "userspace/shell/src/pipeline_run_tests.rs",
+      "sha256": "7b915ea2770b282b81b9b5619f1eb5b18b9ecef40c8a79475a7ea39a6ff03bab"
+    },
+    {
+      "lines": 824,
       "path": "userspace/shell/src/script.rs",
-      "sha256": "1524634dac98ca0cf2ac8a4b527997638b3390d9ade812370eb8311f898bf31e"
+      "sha256": "b3f715fefeef59a54ee34b620eadc0634ae521be1a104c9793a80d4992ee2684"
     },
     {
       "lines": 88,
       "path": "userspace/shell/src/storage_status.rs",
       "sha256": "2e98faadcf49e3558c69e4ec34fbc35475086758befdebc90bd314e013a3125a"
+    },
+    {
+      "lines": 52,
+      "path": "userspace/shell/src/traps.rs",
+      "sha256": "d3253391081852cb6481ab67cbe8945ebecf87214908edb656d48c9815a4db72"
     }
   ],
   "schema_version": 1,
@@ -2307,16 +2427,6 @@
       "column": 9,
       "construct_sha256": "c310339d010c2c279dec79e3d8bdc635ba9247882638991d300a61bbe205ffc0",
       "context": "    pub fn halt_loop() -> ! {\n        panic!(\"unexpected privileged halt in host test\")\n    }\n    pub unsafe fn inb(_: u16) -> u8 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inw(_: u16) -> u16 {",
-      "context_start_line": 93,
-      "end_line": 98,
-      "kind": "unsafe_fn",
-      "line": 96,
-      "path": "kernel/src/lib.rs"
-    },
-    {
-      "column": 9,
-      "construct_sha256": "17c7b12b790576fd937eb7f726ddfd58cd1f981940ec1fb7386e9d0084b8af7f",
-      "context": "    pub unsafe fn inb(_: u16) -> u8 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inw(_: u16) -> u16 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inl(_: u16) -> u32 {",
       "context_start_line": 96,
       "end_line": 101,
       "kind": "unsafe_fn",
@@ -2325,8 +2435,8 @@
     },
     {
       "column": 9,
-      "construct_sha256": "3f568f289ddbf53aced0e01a8c08b8663d90f40db51a5e1be26743d1cdb1909d",
-      "context": "    pub unsafe fn inw(_: u16) -> u16 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inl(_: u16) -> u32 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outb(_: u16, _: u8) {",
+      "construct_sha256": "17c7b12b790576fd937eb7f726ddfd58cd1f981940ec1fb7386e9d0084b8af7f",
+      "context": "    pub unsafe fn inb(_: u16) -> u8 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inw(_: u16) -> u16 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inl(_: u16) -> u32 {",
       "context_start_line": 99,
       "end_line": 104,
       "kind": "unsafe_fn",
@@ -2335,8 +2445,8 @@
     },
     {
       "column": 9,
-      "construct_sha256": "00dea65152448b96d0d5ddf452abeaf12431daf027379b4aebfe7ac7e715a65b",
-      "context": "    pub unsafe fn inl(_: u16) -> u32 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outb(_: u16, _: u8) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outw(_: u16, _: u16) {",
+      "construct_sha256": "3f568f289ddbf53aced0e01a8c08b8663d90f40db51a5e1be26743d1cdb1909d",
+      "context": "    pub unsafe fn inw(_: u16) -> u16 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inl(_: u16) -> u32 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outb(_: u16, _: u8) {",
       "context_start_line": 102,
       "end_line": 107,
       "kind": "unsafe_fn",
@@ -2345,8 +2455,8 @@
     },
     {
       "column": 9,
-      "construct_sha256": "1a6c18dc0212beeffb26ec78ecbc3d296d3fd9d71a685cb427653cb62ab59fa2",
-      "context": "    pub unsafe fn outb(_: u16, _: u8) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outw(_: u16, _: u16) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outl(_: u16, _: u32) {",
+      "construct_sha256": "00dea65152448b96d0d5ddf452abeaf12431daf027379b4aebfe7ac7e715a65b",
+      "context": "    pub unsafe fn inl(_: u16) -> u32 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outb(_: u16, _: u8) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outw(_: u16, _: u16) {",
       "context_start_line": 105,
       "end_line": 110,
       "kind": "unsafe_fn",
@@ -2355,8 +2465,8 @@
     },
     {
       "column": 9,
-      "construct_sha256": "238b04576c64e3b2b07a66a69a9a15c9f6c008fa62d62f5039892dedddb70d60",
-      "context": "    pub unsafe fn outw(_: u16, _: u16) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outl(_: u16, _: u32) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n}",
+      "construct_sha256": "1a6c18dc0212beeffb26ec78ecbc3d296d3fd9d71a685cb427653cb62ab59fa2",
+      "context": "    pub unsafe fn outb(_: u16, _: u8) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outw(_: u16, _: u16) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outl(_: u16, _: u32) {",
       "context_start_line": 108,
       "end_line": 113,
       "kind": "unsafe_fn",
@@ -2364,23 +2474,33 @@
       "path": "kernel/src/lib.rs"
     },
     {
+      "column": 9,
+      "construct_sha256": "238b04576c64e3b2b07a66a69a9a15c9f6c008fa62d62f5039892dedddb70d60",
+      "context": "    pub unsafe fn outw(_: u16, _: u16) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outl(_: u16, _: u32) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n}",
+      "context_start_line": 111,
+      "end_line": 116,
+      "kind": "unsafe_fn",
+      "line": 114,
+      "path": "kernel/src/lib.rs"
+    },
+    {
       "column": 5,
       "construct_sha256": "ecdd5baaf627b0f1dbc1eb34b355ce715c7949c2e7c7818004f8f2e8b626c74d",
       "context": "    }\n    // SAFETY: the boot claim grants this CPU exclusive ownership of the kernel\n    // stack. The immutable BootInfo outlives the non-returning transfer.\n    unsafe { arch::enter_boot_stack(boot_info, kernel_main) }\n}\n\n// Keep the large runtime/VFS frame out of the firmware-stack admission shim.",
-      "context_start_line": 29,
-      "end_line": 32,
+      "context_start_line": 30,
+      "end_line": 33,
       "kind": "unsafe_block",
-      "line": 32,
+      "line": 33,
       "path": "kernel/src/main.rs"
     },
     {
       "column": 5,
       "construct_sha256": "5fc371419d50e735843307056ed217e53c36b5534020f785efc18ad8ef55c831",
       "context": "        \"BOOT_MODE normal\"\n    });\n\n    unsafe extern \"C\" {\n        static __kernel_text_start: u8;\n        static __kernel_data_end: u8;\n    }",
-      "context_start_line": 43,
-      "end_line": 49,
+      "context_start_line": 44,
+      "end_line": 50,
       "kind": "unsafe_extern",
-      "line": 46,
+      "line": 47,
       "path": "kernel/src/main.rs"
     },
     {
@@ -2487,450 +2607,460 @@
       "column": 9,
       "construct_sha256": "c2305149c658716e104b194b62e9615fa831e20b420d3db6edab277e2111918b",
       "context": "impl CommonConfig for PciCommonConfig {\n    fn status(&mut self) -> u8 {\n        // SAFETY: admitted common region contains this byte for the driver's lifetime.\n        unsafe { mmio_read_u8(self.0, COMMON_DEVICE_STATUS) }\n    }\n\n    fn set_status(&mut self, value: u8) {",
-      "context_start_line": 406,
-      "end_line": 409,
+      "context_start_line": 448,
+      "end_line": 451,
       "kind": "unsafe_block",
-      "line": 409,
+      "line": 451,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 9,
       "construct_sha256": "8bc5f88f1dd33428f87455f40a6e4cf6e671119c033d9cd7332a993de569e860",
       "context": "\n    fn set_status(&mut self, value: u8) {\n        // SAFETY: admitted common region and exclusive CPU config ownership, as above.\n        unsafe { mmio_write_u8(self.0, COMMON_DEVICE_STATUS, value) }\n    }\n\n    fn device_features(&mut self) -> u64 {",
-      "context_start_line": 411,
-      "end_line": 414,
+      "context_start_line": 453,
+      "end_line": 456,
       "kind": "unsafe_block",
-      "line": 414,
+      "line": 456,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 9,
       "construct_sha256": "55db4f98ec58506678a40bdf20c26ea145113bb670d350dd4789cb385ac46829",
       "context": "    fn device_features(&mut self) -> u64 {\n        // SAFETY: aligned 32-bit fields in the admitted region. This sole owner\n        // selects both banks; device values are validated by profile negotiation.\n        unsafe {\n            mmio_write_u32(self.0, COMMON_DEVICE_FEATURE_SELECT, 0);\n            let low = mmio_read_u32(self.0, COMMON_DEVICE_FEATURE);\n            mmio_write_u32(self.0, COMMON_DEVICE_FEATURE_SELECT, 1);",
-      "context_start_line": 417,
-      "end_line": 425,
+      "context_start_line": 459,
+      "end_line": 467,
       "kind": "unsafe_block",
-      "line": 420,
+      "line": 462,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 9,
       "construct_sha256": "0a12b08d6b4b694b07bace4822226dd26de572b2de66471718f64f978756d638",
       "context": "    fn driver_features(&mut self) -> u64 {\n        // SAFETY: same admitted aligned fields and serialized bank selection;\n        // negotiation rejects any readback outside the exact selected profile.\n        unsafe {\n            mmio_write_u32(self.0, COMMON_DRIVER_FEATURE_SELECT, 0);\n            let low = mmio_read_u32(self.0, COMMON_DRIVER_FEATURE);\n            mmio_write_u32(self.0, COMMON_DRIVER_FEATURE_SELECT, 1);",
-      "context_start_line": 428,
-      "end_line": 436,
+      "context_start_line": 470,
+      "end_line": 478,
       "kind": "unsafe_block",
-      "line": 431,
+      "line": 473,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 9,
       "construct_sha256": "1cfb8baac4b8bf4f7bef2089830a763fcb1d77ce4e9a67df2903b400a0405d9d",
       "context": "    fn set_driver_features(&mut self, value: u64) {\n        // SAFETY: same exclusive region ownership. The profile writes only its\n        // required, offered bits, before FEATURES_OK or queue publication.\n        unsafe {\n            mmio_write_u32(self.0, COMMON_DRIVER_FEATURE_SELECT, 0);\n            mmio_write_u32(self.0, COMMON_DRIVER_FEATURE, value as u32);\n            mmio_write_u32(self.0, COMMON_DRIVER_FEATURE_SELECT, 1);",
-      "context_start_line": 439,
-      "end_line": 447,
+      "context_start_line": 481,
+      "end_line": 489,
       "kind": "unsafe_block",
-      "line": 442,
+      "line": 484,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 26,
       "construct_sha256": "20d211d2ac77c4e1163dc9de0a3141cc3c6d13d074512a13348d35caf5aa1604",
       "context": "        if self.common != 0 {\n            // SAFETY: discovery retained this common MMIO region; the sole\n            // coordinator owns config accesses. FAILED does not release DMA.\n            let status = unsafe { mmio_read_u8(self.common, COMMON_DEVICE_STATUS) };\n            // SAFETY: same region and serialized access; preserve status bits.\n            unsafe {\n                mmio_write_u8(",
-      "context_start_line": 492,
-      "end_line": 495,
+      "context_start_line": 551,
+      "end_line": 554,
       "kind": "unsafe_block",
-      "line": 495,
+      "line": 554,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 13,
       "construct_sha256": "303e3c564e2353fc7482a2575a974e1102bd10fa97b66964000783017b9a40b2",
       "context": "            // coordinator owns config accesses. FAILED does not release DMA.\n            let status = unsafe { mmio_read_u8(self.common, COMMON_DEVICE_STATUS) };\n            // SAFETY: same region and serialized access; preserve status bits.\n            unsafe {\n                mmio_write_u8(\n                    self.common,\n                    COMMON_DEVICE_STATUS,",
-      "context_start_line": 494,
-      "end_line": 503,
+      "context_start_line": 553,
+      "end_line": 562,
       "kind": "unsafe_block",
-      "line": 497,
+      "line": 556,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 5,
       "construct_sha256": "d730964678b18c32e895c123693e8d9916450b12c2c6455dae029fdb86834449",
       "context": "        false\n    }\n\n    unsafe fn configure_queue(\n        &self,\n        queue_index: u16,\n        memory: *mut VirtqueueMemory,",
-      "context_start_line": 505,
-      "end_line": 544,
+      "context_start_line": 564,
+      "end_line": 603,
       "kind": "unsafe_fn",
-      "line": 508,
+      "line": 567,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 5,
       "construct_sha256": "d23031a4c5a723f579af71dc6dae276a9e13861efebd42ca53b4ee827d04a31e",
       "context": "        Some(notify_offset)\n    }\n\n    unsafe fn prepare_receive_queue(&mut self) {\n        let queue = addr_of_mut!((*self.dma.as_mut_ptr()).rx_queue);\n        let buffers =\n            addr_of_mut!((*self.dma.as_mut_ptr()).rx_buffers.0) as *mut [u8; VIRTIO_BUFFER_BYTES];",
-      "context_start_line": 543,
-      "end_line": 565,
+      "context_start_line": 602,
+      "end_line": 624,
       "kind": "unsafe_fn",
-      "line": 546,
+      "line": 605,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 5,
       "construct_sha256": "8eaa653bd2a9f7c10ed479f653e347fce8063296e1b70ba223b0ef37db7068d8",
       "context": "        self.rx_batch_interrupt = false;\n    }\n\n    unsafe fn notify(address: u64, queue_index: u16) {\n        fence(Ordering::SeqCst);\n        write_volatile(address as *mut u16, queue_index);\n        VIRTIO_QUEUE_NOTIFICATIONS.fetch_add(1, Ordering::Relaxed);",
-      "context_start_line": 564,
-      "end_line": 571,
+      "context_start_line": 623,
+      "end_line": 630,
       "kind": "unsafe_fn",
-      "line": 567,
+      "line": 626,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 9,
       "construct_sha256": "0df83ef16f9cc9d5d9f9bad6f8bae9d2e5938d1ee794d7baa6d9f8554b41eabc",
       "context": "        // identity-mapped coherent x86 reference. This sole coordinator owns\n        // the permanent DMA claim. No queue is cleared before reset completes;\n        // any later failure retains all exposed memory without reclamation.\n        unsafe {\n            let memory = self.dma.as_mut_ptr();\n            if self\n                .startup",
-      "context_start_line": 593,
-      "end_line": 670,
+      "context_start_line": 652,
+      "end_line": 729,
       "kind": "unsafe_block",
-      "line": 596,
+      "line": 655,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 20,
       "construct_sha256": "f6a76f746e52f3d9c52da47824c9b5fd920d2e130de4a5bde702c131fb326500",
       "context": "        // reserving/writing, so an unsolicited old completion cannot retire a\n        // new publication and permit CPU reuse of a device-owned buffer.\n        // SAFETY: sole CPU owner, permanent queue; this reads only device state.\n        let used = unsafe { read_volatile(addr_of!((*self.dma.as_mut_ptr()).tx_queue.used.index)) };\n        fence(Ordering::Acquire);\n        if used != self.tx.used_index() {\n            self.tx.quarantine();",
-      "context_start_line": 692,
-      "end_line": 695,
+      "context_start_line": 751,
+      "end_line": 754,
       "kind": "unsafe_block",
-      "line": 695,
+      "line": 754,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 9,
       "construct_sha256": "1fbd669bace2a0bf0a256febe9e2afd3cb4d9c7d48a425c28f7adfd9f152f36f",
       "context": "        // CPU writes until release publication; completion is read only after\n        // the used-index acquire. Invalid/unknown outcomes retain the allocation\n        // and quarantine both data paths before any subsequent buffer mutation.\n        unsafe {\n            let queue = addr_of_mut!((*self.dma.as_mut_ptr()).tx_queue);\n            let mut observed_interrupt = VIRTIO_INTERRUPT_EPOCH.load(Ordering::Acquire);\n            let buffer = addr_of_mut!((*self.dma.as_mut_ptr()).tx_buffer.0) as *mut u8;",
-      "context_start_line": 708,
-      "end_line": 784,
+      "context_start_line": 767,
+      "end_line": 843,
       "kind": "unsafe_block",
-      "line": 711,
+      "line": 770,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 9,
       "construct_sha256": "3e2633595cea482c64134db081566ce7699584a0e334378dbb2dcabcda9d41dd",
       "context": "        // index is acquired before inspecting a bounded immutable completion\n        // batch and exact writable descriptors. Copy precedes release repost;\n        // any invalid admission returns without copying or relinquishing DMA.\n        unsafe {\n            let queue = addr_of_mut!((*self.dma.as_mut_ptr()).rx_queue);\n            let pending = self.rx.pending();\n            // Preserve new interrupt readiness while draining the admitted",
-      "context_start_line": 795,
-      "end_line": 897,
+      "context_start_line": 854,
+      "end_line": 956,
       "kind": "unsafe_block",
-      "line": 798,
+      "line": 857,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 1,
       "construct_sha256": "2ee31ee5f45f126d2d0710bdf878538913aa4629bfb5201255cf48da5539eafc",
       "context": "    None\n}\n\nunsafe fn configure_msix(location: PciLocation, msix: MsixCapability) -> bool {\n    // Mask the function while the table entry is being programmed. Entry 0 is\n    // shared by the RX and TX queues; the coordinator determines which used\n    // ring actually advanced before reclaiming any descriptor.",
-      "context_start_line": 1014,
-      "end_line": 1039,
+      "context_start_line": 1073,
+      "end_line": 1098,
       "kind": "unsafe_fn",
-      "line": 1017,
+      "line": 1076,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 5,
       "construct_sha256": "9b9fb0a37b350e17a9e226b40cf0a59d1d20a7fc967580bcf97dcec692857417",
       "context": "        | u32::from(location.device) << 11\n        | u32::from(location.function) << 8\n        | u32::from(offset & 0xfc);\n    unsafe {\n        arch::outl(PCI_CONFIG_ADDRESS, address);\n        arch::inl(PCI_CONFIG_DATA)\n    }",
-      "context_start_line": 1074,
-      "end_line": 1080,
+      "context_start_line": 1133,
+      "end_line": 1139,
       "kind": "unsafe_block",
-      "line": 1077,
+      "line": 1136,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 5,
       "construct_sha256": "e6df77d0221046a67acc99f17d50ef095960fec40924a527d0addc5dc1deda00",
       "context": "        | u32::from(location.device) << 11\n        | u32::from(location.function) << 8\n        | u32::from(offset & 0xfc);\n    unsafe {\n        arch::outl(PCI_CONFIG_ADDRESS, address);\n        arch::outl(PCI_CONFIG_DATA, value);\n    }",
-      "context_start_line": 1086,
-      "end_line": 1092,
+      "context_start_line": 1145,
+      "end_line": 1151,
       "kind": "unsafe_block",
-      "line": 1089,
+      "line": 1148,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 1,
       "construct_sha256": "e9e83a8b536ee6519faa114b6f25307a434100740e711f9db99811851d4382eb",
       "context": "    );\n}\n\nunsafe fn mmio_read_u8(base: u64, offset: usize) -> u8 {\n    read_volatile((base + offset as u64) as *const u8)\n}\n",
-      "context_start_line": 1103,
-      "end_line": 1108,
+      "context_start_line": 1162,
+      "end_line": 1167,
       "kind": "unsafe_fn",
-      "line": 1106,
+      "line": 1165,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 1,
       "construct_sha256": "373761bf6d432441e12f94927265a4e6323004fd3c49e87c3e4c86d4865a0dfa",
       "context": "    read_volatile((base + offset as u64) as *const u8)\n}\n\nunsafe fn mmio_read_u16(base: u64, offset: usize) -> u16 {\n    read_volatile((base + offset as u64) as *const u16)\n}\n",
-      "context_start_line": 1107,
-      "end_line": 1112,
+      "context_start_line": 1166,
+      "end_line": 1171,
       "kind": "unsafe_fn",
-      "line": 1110,
+      "line": 1169,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 1,
       "construct_sha256": "35916b450fbc97ad17adc4592cb778bc5a099dfe391047c73e74780a4461f33b",
       "context": "    read_volatile((base + offset as u64) as *const u16)\n}\n\nunsafe fn mmio_read_u32(base: u64, offset: usize) -> u32 {\n    read_volatile((base + offset as u64) as *const u32)\n}\n",
-      "context_start_line": 1111,
-      "end_line": 1116,
+      "context_start_line": 1170,
+      "end_line": 1175,
       "kind": "unsafe_fn",
-      "line": 1114,
+      "line": 1173,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 1,
       "construct_sha256": "c5bf5e9644b9e6ff3509daf175849128b18f8d96b025bd9c408554c9bdd4457f",
       "context": "    read_volatile((base + offset as u64) as *const u32)\n}\n\nunsafe fn mmio_write_u8(base: u64, offset: usize, value: u8) {\n    write_volatile((base + offset as u64) as *mut u8, value);\n}\n",
-      "context_start_line": 1115,
-      "end_line": 1120,
+      "context_start_line": 1174,
+      "end_line": 1179,
       "kind": "unsafe_fn",
-      "line": 1118,
+      "line": 1177,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 1,
       "construct_sha256": "b8435bcf714ac0a31ec5c2fb98d248bd586bd06cf2ccbe6d4b9ae2458a4fa717",
       "context": "    write_volatile((base + offset as u64) as *mut u8, value);\n}\n\nunsafe fn mmio_write_u16(base: u64, offset: usize, value: u16) {\n    write_volatile((base + offset as u64) as *mut u16, value);\n}\n",
-      "context_start_line": 1119,
-      "end_line": 1124,
+      "context_start_line": 1178,
+      "end_line": 1183,
       "kind": "unsafe_fn",
-      "line": 1122,
+      "line": 1181,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 1,
       "construct_sha256": "bd2fba263873c0ab5c1e85f03c0d2fb9b2b2174ad306261ef4cd2ce54316e8c6",
       "context": "    write_volatile((base + offset as u64) as *mut u16, value);\n}\n\nunsafe fn mmio_write_u32(base: u64, offset: usize, value: u32) {\n    write_volatile((base + offset as u64) as *mut u32, value);\n}\n",
-      "context_start_line": 1123,
-      "end_line": 1128,
+      "context_start_line": 1182,
+      "end_line": 1187,
       "kind": "unsafe_fn",
-      "line": 1126,
+      "line": 1185,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 1,
       "construct_sha256": "f915debd93090a431069d0b77c45d1fc5fb46708a876c969438c64a4817c5cea",
       "context": "    write_volatile((base + offset as u64) as *mut u32, value);\n}\n\nunsafe fn mmio_write_u64(base: u64, offset: usize, value: u64) {\n    write_volatile((base + offset as u64) as *mut u64, value);\n}\n",
-      "context_start_line": 1127,
-      "end_line": 1132,
+      "context_start_line": 1186,
+      "end_line": 1191,
       "kind": "unsafe_fn",
-      "line": 1130,
+      "line": 1189,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 24,
       "construct_sha256": "46844d2f71ee5ca4662462eef5fe8e0e42595362b19545c728943f4c7c6e7588",
       "context": "        ne2000_write(NE2000_ISR, 0x40);\n        ne2000_write(NE2000_CR, 0x0a);\n        for index in (0..count).step_by(2) {\n            let word = unsafe { arch::inw(NE2000_DATA_PORT) }.to_le_bytes();\n            if index < output.len() {\n                output[index] = word[0];\n            }",
-      "context_start_line": 1164,
-      "end_line": 1167,
+      "context_start_line": 1223,
+      "end_line": 1226,
       "kind": "unsafe_block",
-      "line": 1167,
+      "line": 1226,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 13,
       "construct_sha256": "7596704153e50ce6fb2c0c31fa160248387ee2a38aad2fca4e49f282b2ff1d70",
       "context": "        for index in (0..count).step_by(2) {\n            let low = input.get(index).copied().unwrap_or(0);\n            let high = input.get(index + 1).copied().unwrap_or(0);\n            unsafe { arch::outw(NE2000_DATA_PORT, u16::from_le_bytes([low, high])) };\n        }\n        ne2000_wait_register(NE2000_ISR, 0x40)\n    }",
-      "context_start_line": 1187,
-      "end_line": 1190,
+      "context_start_line": 1246,
+      "end_line": 1249,
       "kind": "unsafe_block",
-      "line": 1190,
+      "line": 1249,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 21,
       "construct_sha256": "d7ccd53f13a3afaefffea046e8c5daf4826e43b02fd1a3242359f599d3b68381",
       "context": "\nimpl FrameDevice for Ne2000 {\n    fn init(&mut self) -> bool {\n        let reset = unsafe { arch::inb(NE2000_RESET_PORT) };\n        if reset == 0xff {\n            return false;\n        }",
-      "context_start_line": 1209,
-      "end_line": 1212,
+      "context_start_line": 1268,
+      "end_line": 1271,
       "kind": "unsafe_block",
-      "line": 1212,
+      "line": 1271,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 9,
       "construct_sha256": "7238e9e2594a3255e42108c880bc85fba1f145861b09e34fe6be4239d13c611f",
       "context": "        if reset == 0xff {\n            return false;\n        }\n        unsafe { arch::outb(NE2000_RESET_PORT, reset) };\n        if !ne2000_wait_register(NE2000_ISR, 0x80) {\n            return false;\n        }",
-      "context_start_line": 1213,
-      "end_line": 1216,
+      "context_start_line": 1272,
+      "end_line": 1275,
       "kind": "unsafe_block",
-      "line": 1216,
+      "line": 1275,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 5,
       "construct_sha256": "778c96d15d1e55b8d66214b76bff28739942c274276d2f7180caa146e0060c86",
       "context": "}\n\nfn ne2000_write(port: u16, value: u8) {\n    unsafe { arch::outb(port, value) };\n}\n\nfn ne2000_read(port: u16) -> u8 {",
-      "context_start_line": 1326,
-      "end_line": 1329,
+      "context_start_line": 1385,
+      "end_line": 1388,
       "kind": "unsafe_block",
-      "line": 1329,
+      "line": 1388,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 5,
       "construct_sha256": "3d13644024622077f4d2c83f1843e2b8d804dbf53c351a2aff67962181bb6d9e",
       "context": "}\n\nfn ne2000_read(port: u16) -> u8 {\n    unsafe { arch::inb(port) }\n}\n\nfn ne2000_wait_register(port: u16, mask: u8) -> bool {",
-      "context_start_line": 1330,
-      "end_line": 1333,
+      "context_start_line": 1389,
+      "end_line": 1392,
       "kind": "unsafe_block",
-      "line": 1333,
+      "line": 1392,
+      "path": "kernel/src/network_device.rs"
+    },
+    {
+      "column": 17,
+      "construct_sha256": "8b3b61c2de65c365332b6cfb3b747358cbd4ae5556bfaa648bba4d25e8deb88f",
+      "context": "                let mut device = VirtioNet::new(storage.try_claim().unwrap());\n                device.ready = true;\n                // SAFETY: host-only exclusive permanent DMA fixture, no real device.\n                unsafe {\n                    let memory = device.dma.as_mut_ptr();\n                    (*memory).tx_buffer.0.fill(0x55);\n                    (*memory).rx_queue.available.index = 8;",
+      "context_start_line": 1465,
+      "end_line": 1486,
+      "kind": "unsafe_block",
+      "line": 1468,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 9,
       "construct_sha256": "076ee83702a9905ad22b5d516d9a4ac483de1f4a9a4edc43699ef071a4b9cd89",
       "context": "        let mut common = [0x5555_5555_5555_5555u64; 7];\n        device.common = common.as_mut_ptr() as u64;\n        // SAFETY: exclusive permanently live fixture; no device is attached.\n        unsafe {\n            let memory = device.dma.as_mut_ptr();\n            (*memory).tx_buffer.0.fill(0x55);\n            (*memory).rx_buffers.0[7].fill(0x66);",
-      "context_start_line": 1389,
-      "end_line": 1415,
+      "context_start_line": 1557,
+      "end_line": 1583,
       "kind": "unsafe_block",
-      "line": 1392,
+      "line": 1560,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 13,
       "construct_sha256": "57c91aaebfc054c46175b0c1e9d7e49af27d6cd72d689e8638e98a387472c319",
       "context": "            let mut device = VirtioNet::new(storage.try_claim().unwrap());\n            // SAFETY: the fixture exclusively owns this permanent allocation; no\n            // hardware uses it. Snapshot initialized fields, without reading padding.\n            unsafe {\n                let memory = device.dma.as_mut_ptr();\n                (*memory).tx_buffer.0.fill(0x55);\n                (*memory).rx_buffers.0[7].fill(0x66);",
-      "context_start_line": 1428,
-      "end_line": 1450,
+      "context_start_line": 1596,
+      "end_line": 1618,
       "kind": "unsafe_block",
-      "line": 1431,
+      "line": 1599,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 13,
       "construct_sha256": "11e048c52a6e047fde6168119504641ef98f02385e52f17e230274ad80700d0d",
       "context": "            let mut config = PciCommonConfig(common.as_mut_ptr() as u64);\n            let mut packet = PacketBuffer::empty();\n            // SAFETY: sole claim, live RAM common config, no device/privileged I/O.\n            unsafe {\n                let memory = device.dma.as_mut_ptr();\n                (*memory).tx_buffer.0.fill(0x55);\n                (*memory).rx_buffers.0[7].fill(0x66);",
-      "context_start_line": 1466,
-      "end_line": 1495,
+      "context_start_line": 1634,
+      "end_line": 1663,
       "kind": "unsafe_block",
-      "line": 1469,
+      "line": 1637,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 9,
       "construct_sha256": "45ece2562fcd37c8675191ceec33764b1a1a93b3d36637f9ba3bf98bff84b4c9",
       "context": "        device.rx_notify = core::ptr::addr_of_mut!(notification) as u64;\n        // SAFETY: each fixture has its sole permanent claim and no hardware\n        // device owns it. Only this test touches shared driver metrics.\n        unsafe {\n            let queue = addr_of_mut!((*device.dma.as_mut_ptr()).rx_queue);\n            queue.write(VirtqueueMemory::empty());\n            device.prepare_receive_queue();",
-      "context_start_line": 1510,
-      "end_line": 1527,
+      "context_start_line": 1678,
+      "end_line": 1695,
       "kind": "unsafe_block",
-      "line": 1513,
+      "line": 1681,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 9,
       "construct_sha256": "7d94986ab09a0cd623f83ee5d1568d8495eb00e0311ee00dabb4db89e99c3b4d",
       "context": "\n        // Separately admit another two-descriptor batch, then let a new\n        // completion/IRQ arrive after its first buffer was copied/reposted.\n        unsafe {\n            let queue = addr_of_mut!((*device.dma.as_mut_ptr()).rx_queue);\n            (*queue).used.ring[2] = VirtqUsedElement { id: 0, length: 72 };\n            (*queue).used.ring[3] = VirtqUsedElement { id: 1, length: 72 };",
-      "context_start_line": 1542,
-      "end_line": 1553,
+      "context_start_line": 1710,
+      "end_line": 1721,
       "kind": "unsafe_block",
-      "line": 1545,
+      "line": 1713,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 9,
       "construct_sha256": "6cac5ddb695438ffc089af9a28d68c4e6cc20f492dd93f9268044153a957f883",
       "context": "        VIRTIO_INTERRUPT_PENDING.store(true, Ordering::Release);\n        assert!(device.receive(&mut packet));\n        assert_eq!(packet.bytes[0], 3);\n        unsafe {\n            let queue = addr_of_mut!((*device.dma.as_mut_ptr()).rx_queue);\n            (*queue).used.ring[4] = VirtqUsedElement { id: 0, length: 72 };\n            (*queue).used.index = 5;",
-      "context_start_line": 1554,
-      "end_line": 1563,
+      "context_start_line": 1722,
+      "end_line": 1731,
       "kind": "unsafe_block",
-      "line": 1557,
+      "line": 1725,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 9,
       "construct_sha256": "c7ef7e4c3c2ccbbf9e7dce41cfcc9062965958c613ffd907ea0ec380a1dddb84",
       "context": "        assert!(!device.receive(&mut packet));\n        // With no IRQ, bounded recovery eventually observes the same ownership\n        // transition. No caller bytes or queue entries change before its budget.\n        unsafe {\n            let queue = addr_of_mut!((*device.dma.as_mut_ptr()).rx_queue);\n            (*queue).used.ring[5] = VirtqUsedElement { id: 1, length: 72 };\n            (*queue).used.index = 6;",
-      "context_start_line": 1577,
-      "end_line": 1586,
+      "context_start_line": 1745,
+      "end_line": 1754,
       "kind": "unsafe_block",
-      "line": 1580,
+      "line": 1748,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 9,
       "construct_sha256": "f44a4bd736aa69fa5a83312436a5d5a70f56f24e9199f79bc1c99800c89480e7",
       "context": "        // The same contract holds when the 16-bit used index wraps.\n        device.rx = RxBatch::new(u16::MAX);\n        // SAFETY: exclusively owned fixture queue, as above.\n        unsafe {\n            let queue = addr_of_mut!((*device.dma.as_mut_ptr()).rx_queue);\n            (*queue).used.ring[7] = VirtqUsedElement { id: 0, length: 72 };\n            (*queue).used.ring[0] = VirtqUsedElement { id: 1, length: 72 };",
-      "context_start_line": 1606,
-      "end_line": 1614,
+      "context_start_line": 1774,
+      "end_line": 1782,
       "kind": "unsafe_block",
-      "line": 1609,
+      "line": 1777,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 9,
       "construct_sha256": "a8f603db4416f721a6d79f8d098e6fe027a1ab9a9f74fccce43e39b0036f72d8",
       "context": "        assert_eq!(device.rx.used_index(), 1);\n        assert!(!device.receive(&mut packet));\n        // A device cannot claim more completions than it owns descriptors.\n        unsafe {\n            (*addr_of_mut!((*device.dma.as_mut_ptr()).rx_queue))\n                .used\n                .index = 10;",
-      "context_start_line": 1618,
-      "end_line": 1625,
+      "context_start_line": 1786,
+      "end_line": 1793,
       "kind": "unsafe_block",
-      "line": 1621,
+      "line": 1789,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 13,
       "construct_sha256": "87e92ba04c7b8d2c8a12a89034077b6522443beff825a922ab5956a1e35fdc7e",
       "context": "            packet.owner = PacketOwner::Stack;\n            let notifications_before = VIRTIO_QUEUE_NOTIFICATIONS.load(Ordering::Relaxed);\n            let frames_before = VIRTIO_RX_FRAMES.load(Ordering::Relaxed);\n            unsafe {\n                let queue = addr_of_mut!((*device.dma.as_mut_ptr()).rx_queue);\n                queue.write(VirtqueueMemory::empty());\n                device.prepare_receive_queue();",
-      "context_start_line": 1645,
-      "end_line": 1670,
+      "context_start_line": 1813,
+      "end_line": 1838,
       "kind": "unsafe_block",
-      "line": 1648,
+      "line": 1816,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 13,
       "construct_sha256": "849657fa9f5dda8b44a32cd1e666898d1043aff1a604d51f44b0e504c919c95e",
       "context": "            let frames_before = VIRTIO_RX_FRAMES.load(Ordering::Relaxed);\n            // SAFETY: exclusive fixture allocation; corruption never controls a\n            // dereference and the production path must reject before any copy.\n            unsafe {\n                let queue = addr_of_mut!((*device.dma.as_mut_ptr()).rx_queue);\n                device.prepare_receive_queue();\n                let good = (*queue).descriptors[1];",
-      "context_start_line": 1688,
-      "end_line": 1722,
+      "context_start_line": 1856,
+      "end_line": 1890,
       "kind": "unsafe_block",
-      "line": 1691,
+      "line": 1859,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 13,
       "construct_sha256": "0a35a33344efa95c90fc866268c445bef05925a50bab74b2b1b27f307e411abd",
       "context": "            device.rx_notify = addr_of_mut!(notification) as u64;\n            let frames_before = VIRTIO_RX_FRAMES.load(Ordering::Relaxed);\n            let notifications_before = VIRTIO_QUEUE_NOTIFICATIONS.load(Ordering::Relaxed);\n            unsafe {\n                let queue = addr_of_mut!((*device.dma.as_mut_ptr()).rx_queue);\n                queue.write(VirtqueueMemory::empty());\n                device.prepare_receive_queue();",
-      "context_start_line": 1737,
-      "end_line": 1751,
+      "context_start_line": 1905,
+      "end_line": 1919,
       "kind": "unsafe_block",
-      "line": 1740,
+      "line": 1908,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 13,
       "construct_sha256": "9a4335cf4dff84a77cf07bf54695216ca584612ed1924d1d4361f0c555064b8f",
       "context": "            let notifications_before = VIRTIO_QUEUE_NOTIFICATIONS.load(Ordering::Relaxed);\n            let frames_before = VIRTIO_TX_FRAMES.load(Ordering::Relaxed);\n            // SAFETY: fixture owns the permanent memory, with no hardware DMA.\n            unsafe {\n                let memory = device.dma.as_mut_ptr();\n                (*memory).tx_buffer.0.fill(0x55);\n                let queue = addr_of_mut!((*memory).tx_queue);",
-      "context_start_line": 1768,
-      "end_line": 1789,
+      "context_start_line": 1936,
+      "end_line": 1957,
       "kind": "unsafe_block",
-      "line": 1771,
+      "line": 1939,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 13,
       "construct_sha256": "1d5260232d8c393bd32cddb73aa0bcd1e636fff309365a8a811c361b6f85bc40",
       "context": "        ] {\n            let mut device = host_device();\n            device.tx_notify = addr_of_mut!(notification) as u64;\n            unsafe {\n                let queue = addr_of_mut!((*device.dma.as_mut_ptr()).tx_queue);\n                queue.write(VirtqueueMemory::empty());\n                device.tx_completion_on_notify =",
-      "context_start_line": 1806,
-      "end_line": 1814,
+      "context_start_line": 1974,
+      "end_line": 1982,
       "kind": "unsafe_block",
-      "line": 1809,
+      "line": 1977,
       "path": "kernel/src/network_device.rs"
     },
     {
       "column": 17,
       "construct_sha256": "e15eae76ef08c25f53eb69d3102413e7bacd9290d6b40077a89345b67d837b13",
       "context": "            if !success {\n                // Timeout or corrupt completion does not retire DMA ownership.\n                // A late plausible completion must not undo quarantine either.\n                unsafe {\n                    let queue = addr_of_mut!((*device.dma.as_mut_ptr()).tx_queue);\n                    let buffer_before = addr_of!((*device.dma.as_mut_ptr()).tx_buffer.0).read();\n                    let descriptor_before = (*queue).descriptors[0];",
-      "context_start_line": 1833,
-      "end_line": 1860,
+      "context_start_line": 2001,
+      "end_line": 2028,
       "kind": "unsafe_block",
-      "line": 1836,
+      "line": 2004,
       "path": "kernel/src/network_device.rs"
     },
     {
@@ -3874,6 +4004,36 @@
       "path": "kernel/src/physmem.rs"
     },
     {
+      "column": 9,
+      "construct_sha256": "6c744d02e0cd35bda377496f2f89bdda9ab1ecad1add9ae36b16822cf0df896f",
+      "context": "        // all runtime dispatch and device discovery have stopped. These fixed\n        // PCI configuration addresses select only the reference chipset; IRQ\n        // handlers do not use CF8/CFC. Unknown IDs fail before any power write.\n        unsafe {\n            crate::arch::outl(0xcf8, address);\n            crate::arch::inl(0xcfc)\n        }",
+      "context_start_line": 8,
+      "end_line": 14,
+      "kind": "unsafe_block",
+      "line": 11,
+      "path": "kernel/src/power_platform.rs"
+    },
+    {
+      "column": 9,
+      "construct_sha256": "749ce014f949ec9f3c081ff64a77c899cc8573de6a61f5f11a7da1ef18342711",
+      "context": "        // SAFETY: power::request validated the reference chipset, ACPI enable\n        // and mapped PMBASE. Dispatch, services and device activity are stopped;\n        // this single BSP write requests S5 only after a successful storage drain.\n        unsafe { crate::arch::outw(port, value) }\n    }\n    fn write_byte(&mut self, port: u16, value: u8) {\n        // SAFETY: power::request validated ICH9; this sole BSP call writes its",
+      "context_start_line": 26,
+      "end_line": 29,
+      "kind": "unsafe_block",
+      "line": 29,
+      "path": "kernel/src/power_platform.rs"
+    },
+    {
+      "column": 9,
+      "construct_sha256": "bfa0cc28b7a5e4424d6a83b8f1e352bfc7797d99304e8c66f628d014e3a001a4",
+      "context": "    fn write_byte(&mut self, port: u16, value: u8) {\n        // SAFETY: power::request validated ICH9; this sole BSP call writes its\n        // fixed reset register after cleanup/drain. No request is retried.\n        unsafe { crate::arch::outb(port, value) }\n    }\n    fn pause(&mut self) {\n        // Give a virtual platform time to deliver its stop/reset event. The",
+      "context_start_line": 31,
+      "end_line": 34,
+      "kind": "unsafe_block",
+      "line": 34,
+      "path": "kernel/src/power_platform.rs"
+    },
+    {
       "column": 21,
       "construct_sha256": "2cd8f1c480f4a9dd57afe349a0608637b0d2fb66e7fc646ee69a4b96cecaaca8",
       "context": "                count: 0,\n            };\n        }\n        let bytes = unsafe { slice::from_raw_parts(base as *const u8, size as usize) };\n        if bytes.get(0..4) != Some(MAGIC) {\n            return Self {\n                bytes: &[],",
@@ -3944,111 +4104,191 @@
       "path": "kernel/src/serial.rs"
     },
     {
+      "column": 1,
+      "construct_sha256": "1ce4663b156e2b31a7a1bb19883297fddbea69ede98c58c8740262baad696427",
+      "context": "// Validation-only ELF executes real process termination through int 0x80.\n.pushsection .rodata\n.balign 16\n.global genos_service_probe_elf\ngenos_service_probe_elf:\n    .byte 0x7f, 0x45, 0x4c, 0x46, 2, 1, 1\n    .zero 9",
+      "context_start_line": 1,
+      "end_line": 57,
+      "kind": "assembly_file",
+      "line": 1,
+      "path": "kernel/src/service_probe.S"
+    },
+    {
+      "column": 1,
+      "construct_sha256": "0f328e8856615f79c5f63946d8feef4b5ad30e65902e248169339ffdc9337717",
+      "context": "    supervision::{State, Supervisor},\n};\n\nglobal_asm!(include_str!(\"service_probe.S\"), user_code = const paging::USER_CODE, user_data = const paging::USER_DATA);\nunsafe extern \"C\" {\n    static genos_service_probe_elf: u8;\n    static genos_service_probe_elf_end: u8;",
+      "context_start_line": 6,
+      "end_line": 9,
+      "kind": "global_asm_macro",
+      "line": 9,
+      "path": "kernel/src/service_probe.rs"
+    },
+    {
+      "column": 1,
+      "construct_sha256": "e2c35e472ddce5c86f1fa7aad9f6c337a4c590bdf9837ec7b49dcc0ca2380249",
+      "context": "};\n\nglobal_asm!(include_str!(\"service_probe.S\"), user_code = const paging::USER_CODE, user_data = const paging::USER_DATA);\nunsafe extern \"C\" {\n    static genos_service_probe_elf: u8;\n    static genos_service_probe_elf_end: u8;\n}",
+      "context_start_line": 7,
+      "end_line": 13,
+      "kind": "unsafe_extern",
+      "line": 10,
+      "path": "kernel/src/service_probe.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "2289fdeeaf1378b1d3aac23ad8db3a4c6ea53234fa32c4c2814c8451261251b9",
+      "context": "    let end = core::ptr::addr_of!(genos_service_probe_elf_end);\n    // SAFETY: ordered linked symbols enclose immutable kernel-lifetime bytes.\n    // The production ELF loader validates these bytes before process publication.\n    unsafe { core::slice::from_raw_parts(begin, end as usize - begin as usize) }\n}\n\nconst SHELL: u32 = 0x6100;",
+      "context_start_line": 17,
+      "end_line": 20,
+      "kind": "unsafe_block",
+      "line": 20,
+      "path": "kernel/src/service_probe.rs"
+    },
+    {
+      "column": 1,
+      "construct_sha256": "01bfb30a664d079eccf393e3f353427f2c362f98f39cbf72e2b3c9d364ec9799",
+      "context": "// A complete stored APP and Ring 3 parent/child fixture. Only validation links it.\n.macro spawn_call number\n    xor r10d, r10d\n    xor r8d, r8d\n    xor r9d, r9d\n    mov eax, \\number\n    int 0x80",
+      "context_start_line": 1,
+      "end_line": 200,
+      "kind": "assembly_file",
+      "line": 1,
+      "path": "kernel/src/spawn_runtime_probe.S"
+    },
+    {
+      "column": 1,
+      "construct_sha256": "12634a8ca258a3745c8f35b1df41435ec6670f38316a957258bc32d6e538769b",
+      "context": "//! Memory-validation-only full syscall, runnable publication and cleanup proof.\nuse super::*;\n\nglobal_asm!(include_str!(\"spawn_runtime_probe.S\"),\n    user_code = const paging::USER_CODE, user_data = const paging::USER_DATA);\nunsafe extern \"C\" {\n    static genos_spawn_storage: u8;",
+      "context_start_line": 1,
+      "end_line": 5,
+      "kind": "global_asm_macro",
+      "line": 4,
+      "path": "kernel/src/spawn_runtime_probe.rs"
+    },
+    {
+      "column": 1,
+      "construct_sha256": "0ad6a0e68529900c03bbf0ba813fd9bb20c04c9e30de30661e67c84fcbe29080",
+      "context": "\nglobal_asm!(include_str!(\"spawn_runtime_probe.S\"),\n    user_code = const paging::USER_CODE, user_data = const paging::USER_DATA);\nunsafe extern \"C\" {\n    static genos_spawn_storage: u8;\n    static genos_spawn_storage_end: u8;\n    static genos_spawn_elf: u8;",
+      "context_start_line": 3,
+      "end_line": 11,
+      "kind": "unsafe_extern",
+      "line": 6,
+      "path": "kernel/src/spawn_runtime_probe.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "1234048a47ad3ea9f946398e831908b721a036e08d242646ff6ec5368455fcb9",
+      "context": "    let image_end = core::ptr::addr_of!(genos_spawn_elf_end);\n    // SAFETY: linked ordered symbols delimit immutable kernel-lifetime fixture\n    // bytes. Stored-envelope and production ELF admission validate them on use.\n    unsafe {\n        (\n            core::slice::from_raw_parts(storage, storage_end as usize - storage as usize),\n            core::slice::from_raw_parts(image, image_end as usize - image as usize),",
+      "context_start_line": 28,
+      "end_line": 36,
+      "kind": "unsafe_block",
+      "line": 31,
+      "path": "kernel/src/spawn_runtime_probe.rs"
+    },
+    {
       "column": 5,
       "construct_sha256": "9b9fb0a37b350e17a9e226b40cf0a59d1d20a7fc967580bcf97dcec692857417",
       "context": "        | (device as u32) << 11\n        | (function as u32) << 8\n        | u32::from(offset & 0xfc);\n    unsafe {\n        arch::outl(PCI_CONFIG_ADDRESS, address);\n        arch::inl(PCI_CONFIG_DATA)\n    }",
-      "context_start_line": 815,
-      "end_line": 821,
+      "context_start_line": 870,
+      "end_line": 876,
       "kind": "unsafe_block",
-      "line": 818,
+      "line": 873,
       "path": "kernel/src/storage.rs"
     },
     {
       "column": 5,
       "construct_sha256": "e6df77d0221046a67acc99f17d50ef095960fec40924a527d0addc5dc1deda00",
       "context": "        | (device as u32) << 11\n        | (function as u32) << 8\n        | u32::from(offset & 0xfc);\n    unsafe {\n        arch::outl(PCI_CONFIG_ADDRESS, address);\n        arch::outl(PCI_CONFIG_DATA, value);\n    }",
-      "context_start_line": 827,
-      "end_line": 833,
+      "context_start_line": 882,
+      "end_line": 888,
       "kind": "unsafe_block",
-      "line": 830,
+      "line": 885,
       "path": "kernel/src/storage.rs"
     },
     {
       "column": 20,
       "construct_sha256": "b6c2e28b1a512b697b865c2d2605574ae1464e1fe87e45ec36085a6c267c4765",
       "context": ") -> Result<(), StorageError> {\n    select_sector(io, lba, ATA_COMMAND_READ)?;\n    for index in 0..256 {\n        let word = unsafe { arch::inw(ata_port(io, 0)) }.to_le_bytes();\n        sector[index * 2] = word[0];\n        sector[index * 2 + 1] = word[1];\n    }",
-      "context_start_line": 1110,
-      "end_line": 1113,
+      "context_start_line": 1165,
+      "end_line": 1168,
       "kind": "unsafe_block",
-      "line": 1113,
+      "line": 1168,
       "path": "kernel/src/storage.rs"
     },
     {
       "column": 9,
       "construct_sha256": "be0ff1069cb8aa9aa3f1837195abc696b4e51ce4a5c99a228282a3d8b7ba0c2b",
       "context": "fn ata_write_sector(io: &AtaIo, lba: u32, sector: &[u8; SECTOR_BYTES]) -> Result<(), StorageError> {\n    select_sector(io, lba, ATA_COMMAND_WRITE)?;\n    for chunk in sector.chunks_exact(2) {\n        unsafe { arch::outw(ata_port(io, 0), u16::from_le_bytes([chunk[0], chunk[1]])) };\n    }\n    ata_settle(io);\n    wait_not_busy(io)",
-      "context_start_line": 1121,
-      "end_line": 1124,
+      "context_start_line": 1176,
+      "end_line": 1179,
       "kind": "unsafe_block",
-      "line": 1124,
+      "line": 1179,
       "path": "kernel/src/storage.rs"
     },
     {
       "column": 9,
       "construct_sha256": "39fb5b3290e3deb9acbbd6a8e26f746c506be1b7e1ab2fa3d390cf4ba47f7c96",
       "context": "    fn status(&mut self) -> u8 {\n        // SAFETY: the single-BSP storage owner reads the discovered IDE status\n        // port; no other command or interrupt handler accesses this channel.\n        unsafe { arch::inb(ata_port(self.0, 7)) }\n    }\n    fn error(&mut self) -> u8 {\n        // SAFETY: the same exclusively owned controller supplies this error",
-      "context_start_line": 1144,
-      "end_line": 1147,
+      "context_start_line": 1199,
+      "end_line": 1202,
       "kind": "unsafe_block",
-      "line": 1147,
+      "line": 1202,
       "path": "kernel/src/storage.rs"
     },
     {
       "column": 9,
       "construct_sha256": "57668df09e4419fd137d79a80108670d73d892a55c5c87556868dc71179ef9c6",
       "context": "    fn error(&mut self) -> u8 {\n        // SAFETY: the same exclusively owned controller supplies this error\n        // register after status indicated a failed command; no RAM is aliased.\n        unsafe { arch::inb(ata_port(self.0, 1)) }\n    }\n    fn command(&mut self, command: u8) {\n        // SAFETY: the storage owner has observed an idle data phase on this",
-      "context_start_line": 1149,
-      "end_line": 1152,
+      "context_start_line": 1204,
+      "end_line": 1207,
       "kind": "unsafe_block",
-      "line": 1152,
+      "line": 1207,
       "path": "kernel/src/storage.rs"
     },
     {
       "column": 9,
       "construct_sha256": "69e9b0e41c4923ab3ec47571a4b7949ea03e27c6ed7c0b5b2fd6a3aa6019c41b",
       "context": "    fn command(&mut self, command: u8) {\n        // SAFETY: the storage owner has observed an idle data phase on this\n        // discovered controller. Only a bounded supported command is submitted.\n        unsafe { arch::outb(ata_port(self.0, 7), command) };\n    }\n    fn settle(&mut self) {\n        ata_settle(self.0);",
-      "context_start_line": 1154,
-      "end_line": 1157,
+      "context_start_line": 1209,
+      "end_line": 1212,
       "kind": "unsafe_block",
-      "line": 1157,
+      "line": 1212,
       "path": "kernel/src/storage.rs"
     },
     {
       "column": 9,
       "construct_sha256": "a9b28101e81cf6379c8314e8c45282db5b0aafc0d88a01d16cdef6025009797e",
       "context": "    // timing contract) exceed ATA's 400 ns command/selection settling interval.\n    // Ignored reads do not acknowledge IRQs or access memory; one BSP owns I/O.\n    for _ in 0..4 {\n        unsafe { arch::inb(io.control_base) };\n    }\n}\n",
-      "context_start_line": 1167,
-      "end_line": 1170,
+      "context_start_line": 1222,
+      "end_line": 1225,
       "kind": "unsafe_block",
-      "line": 1170,
+      "line": 1225,
       "path": "kernel/src/storage.rs"
     },
     {
       "column": 5,
       "construct_sha256": "1c3568d37ec78c26a09ee4e8a3519cb61e5ac7b0a63206fe913df634ad113fcc",
       "context": "    wait_not_busy(io)?;\n    // SAFETY: one BSP owns the discovered IDE channel. Polling mode suppresses\n    // device interrupts; selecting the master changes no memory ownership.\n    unsafe {\n        arch::outb(io.control_base, 2);\n        arch::outb(ata_port(io, 6), 0xe0 | ((lba >> 24) as u8 & 0x0f));\n    }",
-      "context_start_line": 1185,
-      "end_line": 1191,
+      "context_start_line": 1240,
+      "end_line": 1246,
       "kind": "unsafe_block",
-      "line": 1188,
+      "line": 1243,
       "path": "kernel/src/storage.rs"
     },
     {
       "column": 5,
       "construct_sha256": "53d123d711d1896a0c03dd213641e2fac1f7c90f667e0df01a4d7274f01cdace",
       "context": "    ata_settle(io);\n    // SAFETY: the selected device has settled; these bounded LBA28/count/command\n    // values address one sector on the exclusively owned controller.\n    unsafe {\n        arch::outb(ata_port(io, 2), 1);\n        arch::outb(ata_port(io, 3), lba as u8);\n        arch::outb(ata_port(io, 4), (lba >> 8) as u8);",
-      "context_start_line": 1192,
-      "end_line": 1201,
+      "context_start_line": 1247,
+      "end_line": 1256,
       "kind": "unsafe_block",
-      "line": 1195,
+      "line": 1250,
       "path": "kernel/src/storage.rs"
     },
     {
       "column": 1,
-      "construct_sha256": "a753e5821fa8874b93805e6110a1bca11467a7ec25e731a442446b039c364fe7",
+      "construct_sha256": "9e5b0e56aa64763a44fb3bc5aaa7d2667f63ec1b9db85d140ca183abd5206c3c",
       "context": ".macro stream_syscall number\n    xor r8d, r8d\n    xor r9d, r9d\n    xor r10d, r10d\n    .if \\number != 57 && \\number != 58\n        xor edx, edx\n    .endif",
       "context_start_line": 1,
-      "end_line": 290,
+      "end_line": 350,
       "kind": "assembly_file",
       "line": 1,
       "path": "kernel/src/stream_probe.S"
@@ -4087,210 +4327,210 @@
       "column": 5,
       "construct_sha256": "c315896d5bcd07d661499e722e9ff632f9f7d4fe6d97b8e42fa496d8fe24fb15",
       "context": "    assert!(offset <= 4096 - 8);\n    // SAFETY: inactive fixture owns its private live data frame. The checked\n    // eight-byte interval is within the page, with no concurrent user access.\n    unsafe { core::ptr::write_unaligned((process.data_frame + offset) as *mut u64, value) };\n}\n\nfn finish(manager: &mut ProcessManager, index: usize) -> bool {",
-      "context_start_line": 79,
-      "end_line": 82,
+      "context_start_line": 142,
+      "end_line": 145,
       "kind": "unsafe_block",
-      "line": 82,
+      "line": 145,
       "path": "kernel/src/stream_probe.rs"
     },
     {
       "column": 25,
       "construct_sha256": "c146e9be579f9e9c4550208accc0d9ea9ec238dee182b8a60867e0629c0405e3",
       "context": "    let process = &manager.slots[0].as_ref().unwrap().process;\n    // SAFETY: create succeeded and wrote exactly these sixteen private data\n    // bytes while Ring 3 was inactive; the process owns the frame until cleanup.\n    let (read, write) = unsafe {\n        (\n            core::ptr::read_unaligned((process.data_frame + 128) as *const u64),\n            core::ptr::read_unaligned((process.data_frame + 136) as *const u64),",
-      "context_start_line": 136,
-      "end_line": 144,
+      "context_start_line": 199,
+      "end_line": 207,
       "kind": "unsafe_block",
-      "line": 139,
+      "line": 202,
       "path": "kernel/src/stream_probe.rs"
     },
     {
       "column": 27,
       "construct_sha256": "8b718a9d38a5fef2e93a17300f51ddc07dc39fc614a4b63acf91a414818f65f3",
       "context": "                let frame = manager.slots[0].as_ref().unwrap().process.data_frame;\n                // SAFETY: successful creation wrote this private inactive page;\n                // the eight-byte read stays within its live owned frame.\n                *reader = unsafe { core::ptr::read_unaligned((frame + 128) as *const u64) };\n            }\n        }\n    }",
-      "context_start_line": 318,
-      "end_line": 321,
+      "context_start_line": 381,
+      "end_line": 384,
       "kind": "unsafe_block",
-      "line": 321,
+      "line": 384,
       "path": "kernel/src/stream_probe.rs"
     },
     {
       "column": 29,
       "construct_sha256": "fe3c67f2a642ca920ca0bd07db860e11290edecbd4538d33bf626ab8d5aff2ff",
       "context": "                    queued_send: status.queued_send as u64,\n                    queued_receive: status.queued_receive as u64,\n                };\n                let bytes = unsafe {\n                    core::slice::from_raw_parts(\n                        core::ptr::from_ref(&status).cast::<u8>(),\n                        core::mem::size_of::<UserSocketStatus>(),",
-      "context_start_line": 2424,
-      "end_line": 2432,
+      "context_start_line": 2578,
+      "end_line": 2586,
       "kind": "unsafe_block",
-      "line": 2427,
+      "line": 2581,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 33,
       "construct_sha256": "07ad3750ae8cfdfcd8d74d5633eae93dabb717364113fb540ec3957ec5ee45d2",
       "context": "                    entry.size = info.size;\n                    entry.name_length = name.len() as u64;\n                    entry.name[..name.len()].copy_from_slice(name);\n                    let bytes = unsafe {\n                        core::slice::from_raw_parts(\n                            core::ptr::addr_of!(entry).cast::<u8>(),\n                            core::mem::size_of::<UserDirectoryEntry>(),",
-      "context_start_line": 3057,
-      "end_line": 3065,
+      "context_start_line": 3290,
+      "end_line": 3298,
       "kind": "unsafe_block",
-      "line": 3060,
+      "line": 3293,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 21,
       "construct_sha256": "82861082af2167042927b49e242128a137b1a5a53421fc474865ec7f3a02a510",
       "context": "            return Err(LaunchError::InvalidResult);\n        }\n        let event = input.to_user_event();\n        let bytes = unsafe {\n            core::slice::from_raw_parts(\n                core::ptr::addr_of!(event).cast::<u8>(),\n                core::mem::size_of::<UserInputEvent>(),",
-      "context_start_line": 3665,
-      "end_line": 3673,
+      "context_start_line": 4029,
+      "end_line": 4037,
       "kind": "unsafe_block",
-      "line": 3668,
+      "line": 4032,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 25,
       "construct_sha256": "87ecc97ca918ce699cac443d5a424e743b596b96b2a0ca686a0db088eb2a22b5",
       "context": "                rights: capability.rights,\n            });\n        let copied = stat.is_some_and(|stat| {\n            let bytes = unsafe {\n                core::slice::from_raw_parts(\n                    core::ptr::addr_of!(stat).cast::<u8>(),\n                    core::mem::size_of::<UserFileStat>(),",
-      "context_start_line": 3988,
-      "end_line": 3996,
+      "context_start_line": 4360,
+      "end_line": 4368,
       "kind": "unsafe_block",
-      "line": 3991,
+      "line": 4363,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 5,
       "construct_sha256": "de56fdd1748a31c30f23e86806333e71337ff780ed7992d9ce519557739688b8",
       "context": "}\n\nfn user_process_status_bytes(status: &UserProcessStatus) -> &[u8] {\n    unsafe {\n        core::slice::from_raw_parts(\n            core::ptr::from_ref(status).cast::<u8>(),\n            core::mem::size_of::<UserProcessStatus>(),",
-      "context_start_line": 4916,
-      "end_line": 4924,
+      "context_start_line": 5307,
+      "end_line": 5315,
       "kind": "unsafe_block",
-      "line": 4919,
+      "line": 5310,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 1,
       "construct_sha256": "19bb8143efe69b8c060cc0c2487dc9f886d8d41d94fdea1c7b0827b2445fe798",
       "context": "    }\n}\n\nglobal_asm!(\n    r#\"\n    .global genos_enter_user_context\ngenos_enter_user_context:",
-      "context_start_line": 4924,
-      "end_line": 5124,
+      "context_start_line": 5315,
+      "end_line": 5515,
       "kind": "global_asm_macro",
-      "line": 4927,
+      "line": 5318,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 1,
       "construct_sha256": "3214e432fbac85df78c6596922775b49147fa215361c7ea050c1764bc8290b2e",
       "context": "    kernel_data = const 0x10,\n);\n\nunsafe extern \"C\" {\n    fn genos_enter_user_context(\n        context: *const UserContext,\n        xstate: *mut kernel::xstate::State,",
-      "context_start_line": 5123,
-      "end_line": 5133,
+      "context_start_line": 5514,
+      "end_line": 5524,
       "kind": "unsafe_extern",
-      "line": 5126,
+      "line": 5517,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 29,
       "construct_sha256": "7105bd854c1001e7f949bf6f9f55f225a21cc2eed5788df010c6b5e4ea23acdd",
       "context": "    fn genos_syscall_stub();\n}\n\npub fn syscall_handler() -> unsafe extern \"C\" fn() {\n    genos_syscall_stub\n}\n",
-      "context_start_line": 5132,
-      "end_line": 5137,
+      "context_start_line": 5523,
+      "end_line": 5528,
       "kind": "unsafe_fn",
-      "line": 5135,
+      "line": 5526,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 13,
       "construct_sha256": "01b1e4d9a9b69276d7a79823069678f966923e414a8ccc27775c966ef3ad4ed5",
       "context": "            // inactive address space and has no published mapping, user, Rust\n            // reference or device alias. Copy precedes mapping publication.\n            // A later failure frees this leaf or destroys the partial root.\n            unsafe {\n                core::ptr::copy_nonoverlapping(\n                    page.file_bytes().as_ptr(),\n                    frame.address() as *mut u8,",
-      "context_start_line": 6796,
-      "end_line": 6805,
+      "context_start_line": 7421,
+      "end_line": 7430,
       "kind": "unsafe_block",
-      "line": 6799,
+      "line": 7424,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 17,
       "construct_sha256": "8cf459abc9a606b039474399786b252ac1ab049ae364809925ce81f334952799",
       "context": "            // SAFETY: mapping failed before publishing this new image-page\n            // grant. The constructor is its sole owner and has no live user.\n            assert!(\n                unsafe { memory::free_frame(frame) },\n                \"failed ELF map retained frame\"\n            );\n            return Err(ProcessBuildError::Paging);",
-      "context_start_line": 6816,
-      "end_line": 6819,
+      "context_start_line": 7441,
+      "end_line": 7444,
       "kind": "unsafe_block",
-      "line": 6819,
+      "line": 7444,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 17,
       "construct_sha256": "115ebd1bcaf880b808e28b54c5ca45bf4e8f857bbebb555b44443af5218371aa",
       "context": "            // SAFETY: this newly allocated stack page was never published;\n            // the failed constructor still owns it exclusively.\n            assert!(\n                unsafe { memory::free_frame(stack_frame) },\n                \"failed stack map retained frame\"\n            );\n            paging::destroy_user_address_space(space).expect(\"failed stack map reclaim failed\");",
-      "context_start_line": 6879,
-      "end_line": 6882,
+      "context_start_line": 7504,
+      "end_line": 7507,
       "kind": "unsafe_block",
-      "line": 6882,
+      "line": 7507,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 5,
       "construct_sha256": "fb1c5650af2e6917d10fd3e3b559e0bd2d20f8c56daef8699daf34a09679b931",
       "context": "    // those callbacks use the slot's checked, non-escaping mutable borrow. The\n    // assembly entry guard halts nested/emergency entries before another Rust\n    // callback. Root restoration precedes unpublication and IF restoration.\n    unsafe {\n        CURRENT_PROCESS.run(process_pointer, || {\n            paging::activate(space);\n            // All field pointers derive from the same original process pointer;",
-      "context_start_line": 6967,
-      "end_line": 6982,
+      "context_start_line": 7594,
+      "end_line": 7609,
       "kind": "unsafe_block",
-      "line": 6970,
+      "line": 7597,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 21,
       "construct_sha256": "9a85270d40a4be6774bae5de5a9b01e2b689b3ff81020e650597b14c0ccdf993",
       "context": "        // SAFETY: IRQ assembly owns the complete saved GPR/return frame on its\n        // disjoint TSS stack. Its borrow ends before assembly restores the frame;\n        // the current process lives in the suspended coordinator's storage.\n        let frame = unsafe { &mut *frame };\n        if !process.preemption_armed {\n            return false;\n        }",
-      "context_start_line": 7031,
-      "end_line": 7034,
+      "context_start_line": 7658,
+      "end_line": 7661,
       "kind": "unsafe_block",
-      "line": 7034,
+      "line": 7661,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 17,
       "construct_sha256": "9a85270d40a4be6774bae5de5a9b01e2b689b3ff81020e650597b14c0ccdf993",
       "context": "    // SAFETY: the interrupt gate owns this complete, aligned saved frame on the\n    // privilege stack. Entry ownership excludes nested Rust, and process storage\n    // is disjoint. The frame borrow ends before assembly restore/nonlocal exit.\n    let frame = unsafe { &mut *frame };\n    with_current_process(|process| dispatch_syscall(frame, process)).unwrap_or_else(|| {\n        crate::serial::trace::println(\"USER_PROCESS_MISSING\");\n        1",
-      "context_start_line": 7085,
-      "end_line": 7088,
+      "context_start_line": 7712,
+      "end_line": 7715,
       "kind": "unsafe_block",
-      "line": 7088,
+      "line": 7715,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 25,
       "construct_sha256": "9124d97c8c61e594c310c9638b19e1f6f785442ca9ec42d26b73f5e952a79530",
       "context": "                socket_buffer_capacity: USER_SOCKET_BUFFER_CAPACITY,\n                socket_status_size: core::mem::size_of::<UserSocketStatus>() as u64,\n            };\n            let bytes = unsafe {\n                core::slice::from_raw_parts(\n                    core::ptr::addr_of!(info).cast::<u8>(),\n                    core::mem::size_of::<UserSystemInfo>(),",
-      "context_start_line": 7221,
-      "end_line": 7229,
+      "context_start_line": 7863,
+      "end_line": 7871,
       "kind": "unsafe_block",
-      "line": 7224,
+      "line": 7866,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 33,
       "construct_sha256": "06631acf0a569978cd6bf44f89628a406b0b3a1d307bec8f67622797147db9a2",
       "context": "            });\n            frame.rax = result\n                .filter(|config| {\n                    let bytes = unsafe {\n                        core::slice::from_raw_parts(\n                            core::ptr::from_ref(config).cast::<u8>(),\n                            core::mem::size_of::<UserNetworkConfig>(),",
-      "context_start_line": 7420,
-      "end_line": 7428,
+      "context_start_line": 8101,
+      "end_line": 8109,
       "kind": "unsafe_block",
-      "line": 7423,
+      "line": 8104,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 9,
       "construct_sha256": "98384fcaf00edc724dae187ecd01b995ae500246c87f2fa8edb6d25c195c022a",
       "context": "        // entries. run_slice keeps the published process live and suspends its owner\n        // borrow; xstate assembly has finished before Rust and resumes after it.\n        // No callback switches context/enables IF or returns a process reference.\n        unsafe { CURRENT_PROCESS.with_current(access) }.unwrap_or_else(|_| {\n            crate::serial::println(\"CPU_LOCAL_ACCESS_REJECTED policy=halt\");\n            arch::halt_loop();\n        })",
-      "context_start_line": 7866,
-      "end_line": 7869,
+      "context_start_line": 8608,
+      "end_line": 8611,
       "kind": "unsafe_block",
-      "line": 7869,
+      "line": 8611,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 5,
       "construct_sha256": "3e9a5561a7918f56cd09f3ed60eba0c18c94fb637e82c0325eac5579331a2f0a",
       "context": "}\n\nfn channel_message_bytes(message: &UserChannelMessage) -> &[u8] {\n    unsafe {\n        core::slice::from_raw_parts(\n            core::ptr::from_ref(message).cast::<u8>(),\n            core::mem::size_of::<UserChannelMessage>(),",
-      "context_start_line": 8012,
-      "end_line": 8020,
+      "context_start_line": 8754,
+      "end_line": 8762,
       "kind": "unsafe_block",
-      "line": 8015,
+      "line": 8757,
       "path": "kernel/src/userspace.rs"
     },
     {
@@ -4546,7 +4786,7 @@
     {
       "column": 5,
       "construct_sha256": "12809d1e84e538c744dcc1169e9cf06917bc4b7d4f85ec55e95d2d919a80fcfb",
-      "context": "    #[link_section = \".data.process\"]\n    static mut PROCESS: runtime::UserProcessHeader = runtime::UserProcessHeader::empty();\n    // Kernel file copyout accepts the mapped data page, not the user stack.\n    static mut INPUT: [u8; 80] = [0; 80];\n\n    struct NativeIo;\n    impl Io for NativeIo {",
+      "context": "    #[link_section = \".data.process\"]\n    static mut PROCESS: runtime::UserProcessHeader = runtime::UserProcessHeader::empty();\n    // Kernel file copyout accepts the mapped data page, not the user stack.\n    static mut INPUT: [u8; 80] = [0; 80];\n\n    struct NativeIo {\n        stdout: u64,",
       "context_start_line": 171,
       "end_line": 174,
       "kind": "static_mut",
@@ -4557,46 +4797,56 @@
       "column": 26,
       "construct_sha256": "fa26aa77f741ad2a9fa2e5e93e335dc099216f82ba3e33ee648af7e5be9dac3a",
       "context": "            // SAFETY: INPUT is this single-threaded process's private writable\n            // page. The synchronous syscall completes before the copy; no other\n            // references to this static exist or survive this method.\n            let buffer = unsafe {\n                core::slice::from_raw_parts_mut(core::ptr::addr_of_mut!(INPUT).cast::<u8>(), 80)\n            };\n            let count = runtime::read_handle(handle, buffer);",
-      "context_start_line": 183,
-      "end_line": 188,
+      "context_start_line": 213,
+      "end_line": 218,
       "kind": "unsafe_block",
-      "line": 186,
+      "line": 216,
       "path": "userspace/programs/common.rs"
     },
     {
       "column": 13,
       "construct_sha256": "4532ec8e5fcb3ad9b478a9fb3457e70173ba0094d39950e02eb2405b91ef7ba0",
       "context": "            }\n            // SAFETY: count was bounded by output length, and the kernel read\n            // cannot exceed the 80-byte static buffer supplied above.\n            unsafe {\n                core::ptr::copy_nonoverlapping(buffer.as_ptr(), output.as_mut_ptr(), count as usize)\n            };\n            Some(count as usize)",
-      "context_start_line": 192,
-      "end_line": 197,
+      "context_start_line": 222,
+      "end_line": 227,
       "kind": "unsafe_block",
-      "line": 195,
+      "line": 225,
       "path": "userspace/programs/common.rs"
     },
     {
       "column": 9,
-      "construct_sha256": "b89db4823acc3468696fdfa5eabf74524b4d43b9e6f4ea9cebc792798dd943b3",
-      "context": "    /// Native spawn supplies a readable argument of `length` bytes on the\n    /// process's private stack, valid until exit; no application aliases it.\n    #[inline(always)]\n    pub unsafe fn start(argument: *const u8, length: usize, mode: Mode) -> ! {\n        if runtime::check_compatibility(runtime::ABI_VERSION, runtime::IMAGE_LAYOUT_VERSION, 0) != 0\n        {\n            runtime::exit(78);",
-      "context_start_line": 215,
-      "end_line": 231,
+      "construct_sha256": "088bf93a45e76d7ec4c3b9f5ceebe2b21a2d49510851c3b2d3d9777cbf923ccb",
+      "context": "    /// Native spawn supplies a readable argument of `length` bytes on the\n    /// process's private stack, valid until exit; no application aliases it.\n    #[inline(always)]\n    pub unsafe fn start(token: u64, argument: *const u8, length: usize, mode: Mode) -> ! {\n        if runtime::check_compatibility(runtime::ABI_VERSION, runtime::IMAGE_LAYOUT_VERSION, 0) != 0\n        {\n            runtime::exit(78);",
+      "context_start_line": 248,
+      "end_line": 300,
       "kind": "unsafe_fn",
-      "line": 218,
+      "line": 251,
+      "path": "userspace/programs/common.rs"
+    },
+    {
+      "column": 25,
+      "construct_sha256": "f74ea5e68b6832140dd001d9d580c752675be6f9a0ef8dfbac3d3b764b205c05",
+      "context": "            // SAFETY: this entry convention supplies the complete immutable\n            // startup record in the private stack, which remains mapped until\n            // exit. The runtime validates its version, offsets and bounds.\n            let bytes = unsafe { core::slice::from_raw_parts(argument, length) };\n            let Some(startup) = runtime::spawn_startup(bytes) else {\n                runtime::exit(64);\n            };",
+      "context_start_line": 257,
+      "end_line": 260,
+      "kind": "unsafe_block",
+      "line": 260,
       "path": "userspace/programs/common.rs"
     },
     {
       "column": 9,
       "construct_sha256": "d03b3342554bcbe2294c3a1116d3f11eced6d11b250e9eafc99cd22bb1794057",
-      "context": "        let mut path = [0; 64];\n        // SAFETY: the spawn contract above establishes validity; length was\n        // bounded before reading, and the local copy owns all later accesses.\n        unsafe { core::ptr::copy_nonoverlapping(argument, path.as_mut_ptr(), length) };\n        runtime::exit(run(mode, path.get(..length).unwrap_or(&[]), &mut NativeIo))\n    }\n}",
-      "context_start_line": 226,
-      "end_line": 229,
+      "context": "        let mut path = [0; 64];\n        // SAFETY: the spawn contract above establishes validity; length was\n        // bounded before reading, and the local copy owns all later accesses.\n        unsafe { core::ptr::copy_nonoverlapping(argument, path.as_mut_ptr(), length) };\n        runtime::exit(run(\n            mode,\n            path.get(..length).unwrap_or(&[]),",
+      "context_start_line": 288,
+      "end_line": 291,
       "kind": "unsafe_block",
-      "line": 229,
+      "line": 291,
       "path": "userspace/programs/common.rs"
     },
     {
       "column": 5,
-      "construct_sha256": "d292401187893a0c3285d6375c396f5f6983f4b5083c8c857af277ded315d28d",
-      "context": "/// valid until this process exits.\n#[no_mangle]\n#[link_section = \".text._start\"]\npub unsafe extern \"C\" fn _start(_token: u64, argument: *const u8, length: usize) -> ! {\n    // SAFETY: native spawn supplies the bounded argument on our private stack\n    // and keeps it mapped until exit. start validates length before reading.\n    unsafe { common::start(argument, length, common::Mode::Head) }",
+      "construct_sha256": "7695b141fd262c4d1ed8ee78188e28131b45824d477c802569b9c9f9f293ff01",
+      "context": "/// valid until this process exits.\n#[no_mangle]\n#[link_section = \".text._start\"]\npub unsafe extern \"C\" fn _start(token: u64, argument: *const u8, length: usize) -> ! {\n    // SAFETY: native spawn supplies the bounded argument on our private stack\n    // and keeps it mapped until exit. start validates length before reading.\n    unsafe { common::start(token, argument, length, common::Mode::Head) }",
       "context_start_line": 7,
       "end_line": 14,
       "kind": "unsafe_fn",
@@ -4605,8 +4855,8 @@
     },
     {
       "column": 5,
-      "construct_sha256": "ad12000a95fe370d7351198d9272ebb08e120c5bbb8c9e6857628a3b20bcfbfa",
-      "context": "pub unsafe extern \"C\" fn _start(_token: u64, argument: *const u8, length: usize) -> ! {\n    // SAFETY: native spawn supplies the bounded argument on our private stack\n    // and keeps it mapped until exit. start validates length before reading.\n    unsafe { common::start(argument, length, common::Mode::Head) }\n}\n\n#[panic_handler]",
+      "construct_sha256": "e938a02d5afe07fb3fcf45433c09832d7945398343c337cf43eaeaa14a3cf551",
+      "context": "pub unsafe extern \"C\" fn _start(token: u64, argument: *const u8, length: usize) -> ! {\n    // SAFETY: native spawn supplies the bounded argument on our private stack\n    // and keeps it mapped until exit. start validates length before reading.\n    unsafe { common::start(token, argument, length, common::Mode::Head) }\n}\n\n#[panic_handler]",
       "context_start_line": 10,
       "end_line": 13,
       "kind": "unsafe_block",
@@ -4615,8 +4865,8 @@
     },
     {
       "column": 5,
-      "construct_sha256": "80679308df4ea5dcddd73f032ce9284487c72bbaa4da25a3d11c0afec6bf555c",
-      "context": "/// valid until this process exits.\n#[no_mangle]\n#[link_section = \".text._start\"]\npub unsafe extern \"C\" fn _start(_token: u64, argument: *const u8, length: usize) -> ! {\n    // SAFETY: native spawn supplies the bounded argument on our private stack\n    // and keeps it mapped until exit. start validates length before reading.\n    unsafe { common::start(argument, length, common::Mode::Hex) }",
+      "construct_sha256": "90efeebf35c2720ef560b3cf0e17abd0264c772b2e1cba5bd20bc1ce44573b70",
+      "context": "/// valid until this process exits.\n#[no_mangle]\n#[link_section = \".text._start\"]\npub unsafe extern \"C\" fn _start(token: u64, argument: *const u8, length: usize) -> ! {\n    // SAFETY: native spawn supplies the bounded argument on our private stack\n    // and keeps it mapped until exit. start validates length before reading.\n    unsafe { common::start(token, argument, length, common::Mode::Hex) }",
       "context_start_line": 7,
       "end_line": 14,
       "kind": "unsafe_fn",
@@ -4625,8 +4875,8 @@
     },
     {
       "column": 5,
-      "construct_sha256": "51e20e1ba9055dafecfd1a6dc5e85a6c8c664c2c0dc765ed8aef161733ac91bd",
-      "context": "pub unsafe extern \"C\" fn _start(_token: u64, argument: *const u8, length: usize) -> ! {\n    // SAFETY: native spawn supplies the bounded argument on our private stack\n    // and keeps it mapped until exit. start validates length before reading.\n    unsafe { common::start(argument, length, common::Mode::Hex) }\n}\n\n#[panic_handler]",
+      "construct_sha256": "0922b46b937b8e004df0218cc483fd58e316182d1f5a436ab072f1fd7fc5aa90",
+      "context": "pub unsafe extern \"C\" fn _start(token: u64, argument: *const u8, length: usize) -> ! {\n    // SAFETY: native spawn supplies the bounded argument on our private stack\n    // and keeps it mapped until exit. start validates length before reading.\n    unsafe { common::start(token, argument, length, common::Mode::Hex) }\n}\n\n#[panic_handler]",
       "context_start_line": 10,
       "end_line": 13,
       "kind": "unsafe_block",
@@ -4634,9 +4884,59 @@
       "path": "userspace/programs/hex.rs"
     },
     {
+      "column": 1,
+      "construct_sha256": "4d6cb4b2011c818b22a6708965fc6d06094b2eed3e9a843d113a8bf77e9e3816",
+      "context": "\n#[used]\n#[link_section = \".data.process\"]\nstatic mut PROCESS: runtime::UserProcessHeader = runtime::UserProcessHeader::empty();\n\nstruct Streams {\n    reader: u64,",
+      "context_start_line": 6,
+      "end_line": 9,
+      "kind": "static_mut",
+      "line": 9,
+      "path": "userspace/programs/pipe.rs"
+    },
+    {
+      "column": 9,
+      "construct_sha256": "6b67b66b4deedf73d3a804e9fecbd455a0b46a8ea88b26a555b50d72bd7fb8a5",
+      "context": "    fn fault(&mut self) -> Result<(), Error> {\n        // SAFETY: this deliberately faults only the calling Ring 3 worker;\n        // the process manager owns fault containment and stream reclamation.\n        unsafe {\n            core::arch::asm!(\"ud2\", options(noreturn));\n        }\n    }",
+      "context_start_line": 49,
+      "end_line": 54,
+      "kind": "unsafe_block",
+      "line": 52,
+      "path": "userspace/programs/pipe.rs"
+    },
+    {
+      "column": 25,
+      "construct_sha256": "1450f1e797bf6a614c154f2ab98065b7fdba089bc58760a51bc33ddf55726aba",
+      "context": "        // SAFETY: this deliberately faults only the calling Ring 3 worker;\n        // the process manager owns fault containment and stream reclamation.\n        unsafe {\n            core::arch::asm!(\"ud2\", options(noreturn));\n        }\n    }\n}",
+      "context_start_line": 50,
+      "end_line": 53,
+      "kind": "asm_macro",
+      "line": 53,
+      "path": "userspace/programs/pipe.rs"
+    },
+    {
       "column": 5,
-      "construct_sha256": "51e49550b3c7eff77e5a1578889ec64c17e6eb1a7a71af4728f79484dadd6608",
-      "context": "/// valid until this process exits.\n#[no_mangle]\n#[link_section = \".text._start\"]\npub unsafe extern \"C\" fn _start(_token: u64, argument: *const u8, length: usize) -> ! {\n    // SAFETY: native spawn supplies the bounded argument on our private stack\n    // and keeps it mapped until exit. start validates length before reading.\n    unsafe { common::start(argument, length, common::Mode::Wc) }",
+      "construct_sha256": "dc6b4f711943accc493b1e25b0984f2783de742214a53163b93552ee894e1903",
+      "context": "/// grants the reader/writer before publishing this child as runnable.\n#[no_mangle]\n#[link_section = \".text._start\"]\npub unsafe extern \"C\" fn _start(\n    _token: u64,\n    argument: *const u8,\n    length: usize,",
+      "context_start_line": 60,
+      "end_line": 85,
+      "kind": "unsafe_fn",
+      "line": 63,
+      "path": "userspace/programs/pipe.rs"
+    },
+    {
+      "column": 16,
+      "construct_sha256": "f74ea5e68b6832140dd001d9d580c752675be6f9a0ef8dfbac3d3b764b205c05",
+      "context": "    }\n    // SAFETY: the entry contract establishes this private stack interval;\n    // the checked length is bounded and no reference survives process exit.\n    let mode = unsafe { core::slice::from_raw_parts(argument, length) };\n    runtime::exit(pipe_io::run(mode, &mut Streams { reader, writer }))\n}\n",
+      "context_start_line": 80,
+      "end_line": 83,
+      "kind": "unsafe_block",
+      "line": 83,
+      "path": "userspace/programs/pipe.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "3c5f9906d3d73657e8c171f73b22c7cb940e3c7bc806763c06d1f3fd1bb41278",
+      "context": "/// valid until this process exits.\n#[no_mangle]\n#[link_section = \".text._start\"]\npub unsafe extern \"C\" fn _start(token: u64, argument: *const u8, length: usize) -> ! {\n    // SAFETY: native spawn supplies the bounded argument on our private stack\n    // and keeps it mapped until exit. start validates length before reading.\n    unsafe { common::start(token, argument, length, common::Mode::Wc) }",
       "context_start_line": 7,
       "end_line": 14,
       "kind": "unsafe_fn",
@@ -4645,1063 +4945,1193 @@
     },
     {
       "column": 5,
-      "construct_sha256": "400307a6f2e5cd02cb94c2b5837508a9988f3977f9386a7a57093e8a9babf213",
-      "context": "pub unsafe extern \"C\" fn _start(_token: u64, argument: *const u8, length: usize) -> ! {\n    // SAFETY: native spawn supplies the bounded argument on our private stack\n    // and keeps it mapped until exit. start validates length before reading.\n    unsafe { common::start(argument, length, common::Mode::Wc) }\n}\n\n#[panic_handler]",
+      "construct_sha256": "29983d38f6d51fc6ace66e87d8abf6e74b57a628234d18f5ea6021de79fa05e6",
+      "context": "pub unsafe extern \"C\" fn _start(token: u64, argument: *const u8, length: usize) -> ! {\n    // SAFETY: native spawn supplies the bounded argument on our private stack\n    // and keeps it mapped until exit. start validates length before reading.\n    unsafe { common::start(token, argument, length, common::Mode::Wc) }\n}\n\n#[panic_handler]",
       "context_start_line": 10,
       "end_line": 13,
       "kind": "unsafe_block",
       "line": 13,
       "path": "userspace/programs/wc.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "35b01dddce870380264ec1d4e13bd630f7c3372cb62091f473266039be3bf365",
+      "context": "/// control its latch. Duplicate ARM fails without discarding a pending event.\npub fn console_interrupt(console: u64, operation: u64) -> u64 {\n    // SAFETY: scalar arguments only; kernel authenticates the console capability.\n    unsafe {\n        syscall(\n            genos_abi::USER_SYSCALL_CONSOLE_INTERRUPT,\n            [console, operation, 0, 0, 0, 0],",
+      "context_start_line": 80,
+      "end_line": 88,
+      "kind": "unsafe_block",
+      "line": 83,
+      "path": "userspace/runtime/src/lib.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "dfea2d980eb0f762edf88dd705b428e3352f753231e7d280775f886a1afbea39",
+      "context": "pub fn file_tool(operation: u64, source: &[u8], argument: &[u8], line: u64) -> u64 {\n    // SAFETY: inputs remain borrowed for the synchronous trap; the kernel copies\n    // and validates both complete ranges before parking this process.\n    unsafe {\n        syscall(\n            genos_abi::USER_SYSCALL_FILE_TOOL,\n            [",
+      "context_start_line": 99,
+      "end_line": 114,
+      "kind": "unsafe_block",
+      "line": 102,
+      "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "43c84e574ad3d111a87e144f0e806c04d747f450057cec859c4e60ed70de21e1",
       "context": "};\n\npub fn ping() -> u64 {\n    unsafe { syscall(SYSCALL_PING, [0; 6]) }\n}\n\npub fn abi_version() -> u64 {",
-      "context_start_line": 118,
-      "end_line": 121,
+      "context_start_line": 164,
+      "end_line": 167,
       "kind": "unsafe_block",
-      "line": 121,
+      "line": 167,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "c655a28cbe2b2fc511a4eb42b64c55ad6c40678b6f5fe6903ed6210b2cfc1f8a",
       "context": "}\n\npub fn abi_version() -> u64 {\n    unsafe { syscall(SYSCALL_ABI_VERSION, [0; 6]) }\n}\n\n/// Check the exact ABI/layout and all required optional features before use.",
-      "context_start_line": 122,
-      "end_line": 125,
+      "context_start_line": 168,
+      "end_line": 171,
       "kind": "unsafe_block",
-      "line": 125,
+      "line": 171,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "e9d0b14b29462f4dc7e0cb696d0bd14d0d5b87674388eb8882f2c7a306776bab",
       "context": "\n/// Check the exact ABI/layout and all required optional features before use.\npub fn check_compatibility(abi: u64, layout: u64, features: u64) -> u64 {\n    unsafe {\n        syscall(\n            genos_abi::USER_SYSCALL_CHECK_COMPATIBILITY,\n            [abi, layout, features, 0, 0, 0],",
-      "context_start_line": 127,
-      "end_line": 135,
+      "context_start_line": 173,
+      "end_line": 181,
       "kind": "unsafe_block",
-      "line": 130,
+      "line": 176,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "dd076781ea30c930829b3458f5943f25587d9dce2b99483e28cdc1bb2d3be2fc",
       "context": "\n/// Map 1..=32 anonymous zeroed RW/NX pages; return their address or an ABI error.\npub fn heap_map(pages: u64) -> u64 {\n    unsafe { syscall(genos_abi::USER_SYSCALL_HEAP_MAP, [pages, 0, 0, 0, 0, 0]) }\n}\n\n/// Release a page-aligned range owned by this process's heap.",
-      "context_start_line": 137,
-      "end_line": 140,
+      "context_start_line": 183,
+      "end_line": 186,
       "kind": "unsafe_block",
-      "line": 140,
+      "line": 186,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "5a8769e7a24f9f9df0bf21bf9f416c794b1759ddaf5f8a0ef8da462d4278b64f",
       "context": "/// # Safety\n/// The caller must end every reference and access to the range before unmapping\n/// it. A later allocation may reuse the same virtual address.\npub unsafe fn heap_unmap(address: u64, pages: u64) -> u64 {\n    syscall(\n        genos_abi::USER_SYSCALL_HEAP_UNMAP,\n        [address, pages, 0, 0, 0, 0],",
-      "context_start_line": 145,
-      "end_line": 153,
+      "context_start_line": 191,
+      "end_line": 199,
       "kind": "unsafe_fn",
-      "line": 148,
+      "line": 194,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "2b0521f8ccb8cbf0d6e82ba28914615a9b7894ed02bc5bc154925edc1d7f2fc0",
       "context": "}\n\npub fn yield_now() -> u64 {\n    unsafe { syscall(SYSCALL_YIELD, [0; 6]) }\n}\n\npub fn report_u64(value: *const u64) -> u64 {",
-      "context_start_line": 153,
-      "end_line": 156,
+      "context_start_line": 199,
+      "end_line": 202,
       "kind": "unsafe_block",
-      "line": 156,
+      "line": 202,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "47fa9886a97c116940d71e11e6fbac336d89eb73a954edcb51626379643f7a71",
       "context": "}\n\npub fn report_u64(value: *const u64) -> u64 {\n    unsafe { syscall(SYSCALL_REPORT, [value as u64, 8, 0, 0, 0, 0]) }\n}\n\npub fn write(bytes: &[u8]) -> u64 {",
-      "context_start_line": 157,
-      "end_line": 160,
+      "context_start_line": 203,
+      "end_line": 206,
       "kind": "unsafe_block",
-      "line": 160,
+      "line": 206,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "2fe2aef638cd590495d028d4c10007be380c4dc584a55f15148241d7b97a5c61",
       "context": "}\n\npub fn write(bytes: &[u8]) -> u64 {\n    unsafe {\n        syscall(\n            SYSCALL_WRITE,\n            [bytes.as_ptr() as u64, bytes.len() as u64, 0, 0, 0, 0],",
-      "context_start_line": 161,
-      "end_line": 169,
+      "context_start_line": 207,
+      "end_line": 215,
       "kind": "unsafe_block",
-      "line": 164,
+      "line": 210,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "870678e84cdee0c41c6faa60476984009af92ea287b649e8d4dc40b9d25f3f04",
       "context": "}\n\npub fn sleep(ticks: u64) -> u64 {\n    unsafe { syscall(SYSCALL_SLEEP, [ticks, 0, 0, 0, 0, 0]) }\n}\n\npub fn create_endpoint() -> u64 {",
-      "context_start_line": 170,
-      "end_line": 173,
+      "context_start_line": 216,
+      "end_line": 219,
       "kind": "unsafe_block",
-      "line": 173,
+      "line": 219,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "d757e18d959a5bfed9084eb149e9ea50732ea530671d35066ffff2a9447a5ed5",
       "context": "}\n\npub fn create_endpoint() -> u64 {\n    unsafe { syscall(SYSCALL_CREATE_ENDPOINT, [0; 6]) }\n}\n\npub fn connect_endpoint(pid: u8) -> u64 {",
-      "context_start_line": 174,
-      "end_line": 177,
+      "context_start_line": 220,
+      "end_line": 223,
       "kind": "unsafe_block",
-      "line": 177,
+      "line": 223,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "d102e140c3803f3816ac6c719b9234ac5eefcf8e563ccadb365866e3eb160054",
       "context": "}\n\npub fn connect_endpoint(pid: u8) -> u64 {\n    unsafe { syscall(SYSCALL_CONNECT_ENDPOINT, [pid as u64, 0, 0, 0, 0, 0]) }\n}\n\npub fn send_endpoint(handle: u64, value: u64) -> u64 {",
-      "context_start_line": 178,
-      "end_line": 181,
+      "context_start_line": 224,
+      "end_line": 227,
       "kind": "unsafe_block",
-      "line": 181,
+      "line": 227,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "34cbc36094bf54891225f1412d9cebf88745bd5a6dc4efedda9565fb4e158743",
       "context": "}\n\npub fn send_endpoint(handle: u64, value: u64) -> u64 {\n    unsafe { syscall(SYSCALL_SEND_ENDPOINT, [handle, value, 0, 0, 0, 0]) }\n}\n\npub fn receive_endpoint(handle: u64, message: &mut UserChannelMessage) -> u64 {",
-      "context_start_line": 182,
-      "end_line": 185,
+      "context_start_line": 228,
+      "end_line": 231,
       "kind": "unsafe_block",
-      "line": 185,
+      "line": 231,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "cb3db3f0cf575d962dc26dfbe831cb30e0343d334bac8c5709905bcf7144f4dc",
       "context": "}\n\npub fn receive_endpoint(handle: u64, message: &mut UserChannelMessage) -> u64 {\n    unsafe {\n        syscall(\n            SYSCALL_RECEIVE_ENDPOINT,\n            [",
-      "context_start_line": 186,
-      "end_line": 201,
+      "context_start_line": 232,
+      "end_line": 247,
       "kind": "unsafe_block",
-      "line": 189,
+      "line": 235,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "a03958a1a318d095a9b4682aeaf8dc701153c5fac79dbe4c7dc885b4e9c33217",
       "context": "}\n\npub fn close_endpoint(handle: u64) -> u64 {\n    unsafe { syscall(SYSCALL_CLOSE_ENDPOINT, [handle, 0, 0, 0, 0, 0]) }\n}\n\npub fn console_write(handle: u64, bytes: &[u8], kind: u64) -> u64 {",
-      "context_start_line": 202,
-      "end_line": 205,
+      "context_start_line": 248,
+      "end_line": 251,
       "kind": "unsafe_block",
-      "line": 205,
+      "line": 251,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "1cf6f67d241d9dfa1fd6b081ad6cc1789f23fe6a08ae1e65514ca9ffef8a6032",
       "context": "}\n\npub fn console_write(handle: u64, bytes: &[u8], kind: u64) -> u64 {\n    unsafe {\n        syscall(\n            SYSCALL_CONSOLE_WRITE,\n            [",
-      "context_start_line": 206,
-      "end_line": 221,
+      "context_start_line": 252,
+      "end_line": 267,
       "kind": "unsafe_block",
-      "line": 209,
+      "line": 255,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "8eace04306d1641109dda237ba67bc0824c587962e132bfa62ad9f3412c99d2f",
       "context": "}\n\npub fn console_set_input(handle: u64, bytes: &[u8]) -> u64 {\n    unsafe {\n        syscall(\n            SYSCALL_CONSOLE_SET_INPUT,\n            [",
-      "context_start_line": 222,
-      "end_line": 241,
+      "context_start_line": 268,
+      "end_line": 287,
       "kind": "unsafe_block",
-      "line": 225,
+      "line": 271,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "e1c312e429258e699a9d4e360c0b8b906bed0855621a08256060ef2dfdd24c76",
       "context": "}\n\npub fn console_clear(handle: u64) -> u64 {\n    unsafe { syscall(SYSCALL_CONSOLE_CLEAR, [handle, 0, 0, 0, 0, 0]) }\n}\n\npub fn wait_child(pid: u8) -> u64 {",
-      "context_start_line": 242,
-      "end_line": 245,
+      "context_start_line": 288,
+      "end_line": 291,
       "kind": "unsafe_block",
-      "line": 245,
+      "line": 291,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "e3d9b5362e1cb4bc27dbb908b6418ec34a229e0123cdb59437fd1788081a420c",
       "context": "}\n\npub fn wait_child(pid: u8) -> u64 {\n    unsafe { syscall(SYSCALL_WAIT_CHILD, [pid as u64, 0, 0, 0, 0, 0]) }\n}\n\npub fn system_info(info: &mut UserSystemInfo) -> u64 {",
-      "context_start_line": 246,
-      "end_line": 249,
+      "context_start_line": 292,
+      "end_line": 295,
       "kind": "unsafe_block",
-      "line": 249,
+      "line": 295,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "e654e7aa50eba45ba847152783a6ac200a24eb3a3f8f21dec56381ed238f7bc0",
       "context": "}\n\npub fn system_info(info: &mut UserSystemInfo) -> u64 {\n    unsafe {\n        syscall(\n            SYSCALL_SYSTEM_INFO,\n            [",
-      "context_start_line": 250,
-      "end_line": 265,
+      "context_start_line": 296,
+      "end_line": 311,
       "kind": "unsafe_block",
-      "line": 253,
+      "line": 299,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "3b7660235492ed498da3d62b72d94cb3ff42a35fb65089ecab8e5d51ca8e7d62",
       "context": "}\n\npub fn network_config(config: &mut UserNetworkConfig) -> u64 {\n    unsafe {\n        syscall(\n            SYSCALL_NETWORK_CONFIG,\n            [",
-      "context_start_line": 266,
-      "end_line": 281,
+      "context_start_line": 312,
+      "end_line": 327,
       "kind": "unsafe_block",
-      "line": 269,
+      "line": 315,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "00eb28599f3f160f93c2ce77d49f1e44b7da05a1acd05e8da2c06103d5f4dc92",
       "context": "}\n\npub fn udp_exchange(target: u32, port: u16, request: &[u8], response: &mut [u8]) -> u64 {\n    unsafe {\n        syscall(\n            SYSCALL_UDP_EXCHANGE,\n            [",
-      "context_start_line": 282,
-      "end_line": 297,
+      "context_start_line": 328,
+      "end_line": 343,
       "kind": "unsafe_block",
-      "line": 285,
+      "line": 331,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "1287d3a574eab5d2ba7e6c2d29e7c810b976c3c80f836b5b92d78857c5bace09",
       "context": "}\n\npub fn tcp_exchange(target: u32, port: u16, request: &[u8], response: &mut [u8]) -> u64 {\n    unsafe {\n        syscall(\n            SYSCALL_TCP_EXCHANGE,\n            [",
-      "context_start_line": 298,
-      "end_line": 313,
+      "context_start_line": 344,
+      "end_line": 359,
       "kind": "unsafe_block",
-      "line": 301,
+      "line": 347,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "3b69f83420dfcb026a3d8f2a830921710d817fbf3de716b4bc1ec180a81e35df",
       "context": "}\n\npub fn socket_open(protocol: u64) -> u64 {\n    unsafe { syscall(SYSCALL_SOCKET_OPEN, [protocol, 0, 0, 0, 0, 0]) }\n}\n\npub fn socket_connect(handle: u64, target: u32, port: u16) -> u64 {",
-      "context_start_line": 314,
-      "end_line": 317,
+      "context_start_line": 360,
+      "end_line": 363,
       "kind": "unsafe_block",
-      "line": 317,
+      "line": 363,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "c1b532f7dc0507b280e362aadcf0dfeeca0db491c0bd9acaeed5e55e876fc2fc",
       "context": "}\n\npub fn socket_connect(handle: u64, target: u32, port: u16) -> u64 {\n    unsafe {\n        syscall(\n            SYSCALL_SOCKET_CONNECT,\n            [handle, target as u64, port as u64, 0, 0, 0],",
-      "context_start_line": 318,
-      "end_line": 326,
-      "kind": "unsafe_block",
-      "line": 321,
-      "path": "userspace/runtime/src/lib.rs"
-    },
-    {
-      "column": 5,
-      "construct_sha256": "8fb1475e8eed3e02caf92fb94a07c81f23d592a49eac9e9f2a96f67d0d17ce6b",
-      "context": "}\n\npub fn socket_bind(handle: u64, port: u16) -> u64 {\n    unsafe { syscall(SYSCALL_SOCKET_BIND, [handle, port as u64, 0, 0, 0, 0]) }\n}\n\npub fn socket_listen(handle: u64, backlog: u64) -> u64 {",
-      "context_start_line": 327,
-      "end_line": 330,
-      "kind": "unsafe_block",
-      "line": 330,
-      "path": "userspace/runtime/src/lib.rs"
-    },
-    {
-      "column": 5,
-      "construct_sha256": "e36975a66dcf57610a9dd8269d6ec964d2533d00d10244b207c3accd24310b52",
-      "context": "}\n\npub fn socket_listen(handle: u64, backlog: u64) -> u64 {\n    unsafe { syscall(SYSCALL_SOCKET_LISTEN, [handle, backlog, 0, 0, 0, 0]) }\n}\n\npub fn socket_accept(handle: u64) -> u64 {",
-      "context_start_line": 331,
-      "end_line": 334,
-      "kind": "unsafe_block",
-      "line": 334,
-      "path": "userspace/runtime/src/lib.rs"
-    },
-    {
-      "column": 5,
-      "construct_sha256": "718dcbdb1c38c55921ee9081c66ff1694a5b9c36388fa00ce9038ba5bbbdf3fd",
-      "context": "}\n\npub fn socket_accept(handle: u64) -> u64 {\n    unsafe { syscall(SYSCALL_SOCKET_ACCEPT, [handle, 0, 0, 0, 0, 0]) }\n}\n\npub fn socket_send(handle: u64, bytes: &[u8]) -> u64 {",
-      "context_start_line": 335,
-      "end_line": 338,
-      "kind": "unsafe_block",
-      "line": 338,
-      "path": "userspace/runtime/src/lib.rs"
-    },
-    {
-      "column": 5,
-      "construct_sha256": "4061486d26baa0b883b3939846b673eb5804d83d47e8f6e96da39b71a5833836",
-      "context": "}\n\npub fn socket_send(handle: u64, bytes: &[u8]) -> u64 {\n    unsafe {\n        syscall(\n            SYSCALL_SOCKET_SEND,\n            [handle, bytes.as_ptr() as u64, bytes.len() as u64, 0, 0, 0],",
-      "context_start_line": 339,
-      "end_line": 347,
-      "kind": "unsafe_block",
-      "line": 342,
-      "path": "userspace/runtime/src/lib.rs"
-    },
-    {
-      "column": 5,
-      "construct_sha256": "8f278a69e7985215381d61a207248787be3f4c3617695090cf05d97f1e8984ba",
-      "context": "}\n\npub fn socket_receive(handle: u64, output: &mut [u8]) -> u64 {\n    unsafe {\n        syscall(\n            SYSCALL_SOCKET_RECEIVE,\n            [",
-      "context_start_line": 348,
-      "end_line": 363,
-      "kind": "unsafe_block",
-      "line": 351,
-      "path": "userspace/runtime/src/lib.rs"
-    },
-    {
-      "column": 5,
-      "construct_sha256": "da4936aea49e472ec2aa5626913369c190ed31b1814a642cc1500a0286ea7942",
-      "context": "}\n\npub fn socket_status(handle: u64, status: &mut UserSocketStatus) -> u64 {\n    unsafe {\n        syscall(\n            SYSCALL_SOCKET_STATUS,\n            [",
       "context_start_line": 364,
-      "end_line": 379,
+      "end_line": 372,
       "kind": "unsafe_block",
       "line": 367,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
+      "construct_sha256": "8fb1475e8eed3e02caf92fb94a07c81f23d592a49eac9e9f2a96f67d0d17ce6b",
+      "context": "}\n\npub fn socket_bind(handle: u64, port: u16) -> u64 {\n    unsafe { syscall(SYSCALL_SOCKET_BIND, [handle, port as u64, 0, 0, 0, 0]) }\n}\n\npub fn socket_listen(handle: u64, backlog: u64) -> u64 {",
+      "context_start_line": 373,
+      "end_line": 376,
+      "kind": "unsafe_block",
+      "line": 376,
+      "path": "userspace/runtime/src/lib.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "e36975a66dcf57610a9dd8269d6ec964d2533d00d10244b207c3accd24310b52",
+      "context": "}\n\npub fn socket_listen(handle: u64, backlog: u64) -> u64 {\n    unsafe { syscall(SYSCALL_SOCKET_LISTEN, [handle, backlog, 0, 0, 0, 0]) }\n}\n\npub fn socket_accept(handle: u64) -> u64 {",
+      "context_start_line": 377,
+      "end_line": 380,
+      "kind": "unsafe_block",
+      "line": 380,
+      "path": "userspace/runtime/src/lib.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "718dcbdb1c38c55921ee9081c66ff1694a5b9c36388fa00ce9038ba5bbbdf3fd",
+      "context": "}\n\npub fn socket_accept(handle: u64) -> u64 {\n    unsafe { syscall(SYSCALL_SOCKET_ACCEPT, [handle, 0, 0, 0, 0, 0]) }\n}\n\npub fn socket_send(handle: u64, bytes: &[u8]) -> u64 {",
+      "context_start_line": 381,
+      "end_line": 384,
+      "kind": "unsafe_block",
+      "line": 384,
+      "path": "userspace/runtime/src/lib.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "4061486d26baa0b883b3939846b673eb5804d83d47e8f6e96da39b71a5833836",
+      "context": "}\n\npub fn socket_send(handle: u64, bytes: &[u8]) -> u64 {\n    unsafe {\n        syscall(\n            SYSCALL_SOCKET_SEND,\n            [handle, bytes.as_ptr() as u64, bytes.len() as u64, 0, 0, 0],",
+      "context_start_line": 385,
+      "end_line": 393,
+      "kind": "unsafe_block",
+      "line": 388,
+      "path": "userspace/runtime/src/lib.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "8f278a69e7985215381d61a207248787be3f4c3617695090cf05d97f1e8984ba",
+      "context": "}\n\npub fn socket_receive(handle: u64, output: &mut [u8]) -> u64 {\n    unsafe {\n        syscall(\n            SYSCALL_SOCKET_RECEIVE,\n            [",
+      "context_start_line": 394,
+      "end_line": 409,
+      "kind": "unsafe_block",
+      "line": 397,
+      "path": "userspace/runtime/src/lib.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "da4936aea49e472ec2aa5626913369c190ed31b1814a642cc1500a0286ea7942",
+      "context": "}\n\npub fn socket_status(handle: u64, status: &mut UserSocketStatus) -> u64 {\n    unsafe {\n        syscall(\n            SYSCALL_SOCKET_STATUS,\n            [",
+      "context_start_line": 410,
+      "end_line": 425,
+      "kind": "unsafe_block",
+      "line": 413,
+      "path": "userspace/runtime/src/lib.rs"
+    },
+    {
+      "column": 5,
       "construct_sha256": "a9dbfb03ebcc3779cd935cdbb61d0aab10cb659bbc4a5acd71819e323fb92188",
       "context": "}\n\npub fn socket_wait(handle: u64, readiness: u64, timeout_ticks: u64) -> u64 {\n    unsafe {\n        syscall(\n            SYSCALL_SOCKET_WAIT,\n            [handle, readiness, timeout_ticks, 0, 0, 0],",
-      "context_start_line": 380,
-      "end_line": 388,
+      "context_start_line": 426,
+      "end_line": 434,
       "kind": "unsafe_block",
-      "line": 383,
+      "line": 429,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "ff336bac05844671c484b4dafcf1f52bdcd7d62f1c577e43235b6e7ef78b82a7",
       "context": "}\n\npub fn socket_shutdown(handle: u64, direction: u64) -> u64 {\n    unsafe { syscall(SYSCALL_SOCKET_SHUTDOWN, [handle, direction, 0, 0, 0, 0]) }\n}\n\npub fn socket_close(handle: u64) -> u64 {",
-      "context_start_line": 389,
-      "end_line": 392,
+      "context_start_line": 435,
+      "end_line": 438,
       "kind": "unsafe_block",
-      "line": 392,
+      "line": 438,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "b860d4dd2d8b651cb6310a2e9b292ebaa9912a255e8107e379be46833113c0b9",
       "context": "}\n\npub fn socket_close(handle: u64) -> u64 {\n    unsafe { syscall(SYSCALL_SOCKET_CLOSE, [handle, 0, 0, 0, 0, 0]) }\n}\n\npub fn read_file(path: &[u8], output: &mut [u8]) -> u64 {",
-      "context_start_line": 393,
-      "end_line": 396,
+      "context_start_line": 439,
+      "end_line": 442,
       "kind": "unsafe_block",
-      "line": 396,
+      "line": 442,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "ede9f6f38a777dde28b48718d896c641547a486b665ba3d7aa8f809d6cd0fec1",
       "context": "}\n\npub fn read_file(path: &[u8], output: &mut [u8]) -> u64 {\n    unsafe {\n        syscall(\n            SYSCALL_READ_FILE,\n            [",
-      "context_start_line": 397,
-      "end_line": 412,
+      "context_start_line": 443,
+      "end_line": 458,
       "kind": "unsafe_block",
-      "line": 400,
+      "line": 446,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "811089ef2ebf6f0a4d9c00e0e6dc2edd71ffead8ec67148fc63bd80535c696f4",
       "context": "}\n\npub fn read_directory(handle: u64, cursor: u64, entry: &mut UserDirectoryEntry) -> u64 {\n    unsafe {\n        syscall(\n            SYSCALL_READ_DIRECTORY,\n            [",
-      "context_start_line": 413,
-      "end_line": 428,
+      "context_start_line": 459,
+      "end_line": 474,
       "kind": "unsafe_block",
-      "line": 416,
+      "line": 462,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "3a5253b44a0241cbc1af77569746ff276efb903727bf80ad1d8c37e213d18088",
       "context": "}\n\npub fn open_file(path: &[u8]) -> u64 {\n    unsafe {\n        syscall(\n            SYSCALL_OPEN_FILE,\n            [path.as_ptr() as u64, path.len() as u64, 0, 0, 0, 0],",
-      "context_start_line": 429,
-      "end_line": 437,
+      "context_start_line": 475,
+      "end_line": 483,
       "kind": "unsafe_block",
-      "line": 432,
+      "line": 478,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "a044c43ae8a179def5d64af8c8afa0db636417eb6d118bed50569113e7bae7f4",
       "context": "}\n\npub fn open_file_with_rights(path: &[u8], rights: u64) -> u64 {\n    unsafe {\n        syscall(\n            SYSCALL_OPEN_FILE_WITH_RIGHTS,\n            [path.as_ptr() as u64, path.len() as u64, rights, 0, 0, 0],",
-      "context_start_line": 438,
-      "end_line": 446,
+      "context_start_line": 484,
+      "end_line": 492,
       "kind": "unsafe_block",
-      "line": 441,
+      "line": 487,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "4f8665e59c3192332ba0f1194c6c60d42d834b3353ae8ad57f43430755ecb749",
-      "context": "}\n\npub fn read_handle(handle: u64, output: &mut [u8]) -> u64 {\n    unsafe {\n        syscall(\n            SYSCALL_READ_HANDLE,\n            [",
-      "context_start_line": 447,
-      "end_line": 462,
+      "context": "/// Read the available prefix and advance only by the returned byte count.\n/// Empty output checks read authority, returns zero and leaves the cursor alone.\npub fn read_handle(handle: u64, output: &mut [u8]) -> u64 {\n    unsafe {\n        syscall(\n            SYSCALL_READ_HANDLE,\n            [",
+      "context_start_line": 495,
+      "end_line": 510,
       "kind": "unsafe_block",
-      "line": 450,
+      "line": 498,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "bbe098f62e74212282b3b4032e57c88bbf348fd4ad00db36ba28b6bd9a07235a",
       "context": "}\n\npub fn stat_handle(handle: u64, stat: &mut UserFileStat) -> u64 {\n    unsafe {\n        syscall(\n            SYSCALL_STAT_HANDLE,\n            [",
-      "context_start_line": 463,
-      "end_line": 478,
+      "context_start_line": 511,
+      "end_line": 526,
       "kind": "unsafe_block",
-      "line": 466,
+      "line": 514,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "79fa918c24f40cf87485c79fc51760f3e13145f0bfbc4ce6bd24fd7a066161b2",
-      "context": "}\n\npub fn write_handle(handle: u64, input: &[u8]) -> u64 {\n    unsafe {\n        syscall(\n            SYSCALL_WRITE_HANDLE,\n            [handle, input.as_ptr() as u64, input.len() as u64, 0, 0, 0],",
-      "context_start_line": 479,
-      "end_line": 487,
-      "kind": "unsafe_block",
-      "line": 482,
-      "path": "userspace/runtime/src/lib.rs"
-    },
-    {
-      "column": 5,
-      "construct_sha256": "56e0cf4449e94d62e85abe2aeece2a9854e0f3270999ddebb67d7d409d546b8e",
-      "context": "}\n\npub fn truncate_handle(handle: u64) -> u64 {\n    unsafe { syscall(SYSCALL_TRUNCATE_HANDLE, [handle, 0, 0, 0, 0, 0]) }\n}\n\npub fn create_directory(parent: u64, name: &[u8]) -> u64 {",
-      "context_start_line": 488,
-      "end_line": 491,
-      "kind": "unsafe_block",
-      "line": 491,
-      "path": "userspace/runtime/src/lib.rs"
-    },
-    {
-      "column": 5,
-      "construct_sha256": "ab34fa3589c539ddcdeea81e16783ff0f76903a945dbc5f08968fb97e3d6b111",
-      "context": "}\n\npub fn create_directory(parent: u64, name: &[u8]) -> u64 {\n    unsafe {\n        syscall(\n            SYSCALL_CREATE_DIRECTORY,\n            [parent, name.as_ptr() as u64, name.len() as u64, 0, 0, 0],",
-      "context_start_line": 492,
-      "end_line": 500,
-      "kind": "unsafe_block",
-      "line": 495,
-      "path": "userspace/runtime/src/lib.rs"
-    },
-    {
-      "column": 5,
-      "construct_sha256": "5953914ac36856cf31d755c1003c7fac41cafd063535c26a19d8a94299c39825",
-      "context": "}\n\npub fn remove_path(parent: u64, name: &[u8]) -> u64 {\n    unsafe {\n        syscall(\n            SYSCALL_REMOVE_PATH,\n            [parent, name.as_ptr() as u64, name.len() as u64, 0, 0, 0],",
-      "context_start_line": 501,
-      "end_line": 509,
-      "kind": "unsafe_block",
-      "line": 504,
-      "path": "userspace/runtime/src/lib.rs"
-    },
-    {
-      "column": 5,
-      "construct_sha256": "349e92bbbfb022f5a1384b7adc098b2d0be517c7e085b0fb4a7fdfac2d5c3fae",
-      "context": "}\n\npub fn process_launch(supervisor: u64, image: u64, mode: u64) -> u64 {\n    unsafe { syscall(SYSCALL_PROCESS_LAUNCH, [supervisor, image, mode, 0, 0, 0]) }\n}\n\npub fn process_status(handle: u64, status: &mut UserProcessStatus) -> u64 {",
-      "context_start_line": 510,
-      "end_line": 513,
-      "kind": "unsafe_block",
-      "line": 513,
-      "path": "userspace/runtime/src/lib.rs"
-    },
-    {
-      "column": 5,
-      "construct_sha256": "5dfc5ee53474b319a6a44b1b0dac9a1c4b9e84402d52ed35b1dc46355b439aa4",
-      "context": "}\n\npub fn process_status(handle: u64, status: &mut UserProcessStatus) -> u64 {\n    unsafe {\n        syscall(\n            SYSCALL_PROCESS_STATUS,\n            [",
-      "context_start_line": 514,
-      "end_line": 529,
-      "kind": "unsafe_block",
-      "line": 517,
-      "path": "userspace/runtime/src/lib.rs"
-    },
-    {
-      "column": 5,
-      "construct_sha256": "470ca844135531a6a83e2ea11819dd882f98e566120176fbb873a7967850d915",
-      "context": "}\n\npub fn process_kill(handle: u64) -> u64 {\n    unsafe { syscall(SYSCALL_PROCESS_KILL, [handle, 0, 0, 0, 0, 0]) }\n}\n\npub fn process_reap(handle: u64, status: &mut UserProcessStatus) -> u64 {",
+      "context": "/// that prefix's synchronous commit. Empty input checks write authority and\n/// returns zero without a storage operation; it is not a durability checkpoint.\npub fn write_handle(handle: u64, input: &[u8]) -> u64 {\n    unsafe {\n        syscall(\n            SYSCALL_WRITE_HANDLE,\n            [handle, input.as_ptr() as u64, input.len() as u64, 0, 0, 0],",
       "context_start_line": 530,
-      "end_line": 533,
+      "end_line": 538,
       "kind": "unsafe_block",
       "line": 533,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
+      "construct_sha256": "56e0cf4449e94d62e85abe2aeece2a9854e0f3270999ddebb67d7d409d546b8e",
+      "context": "}\n\npub fn truncate_handle(handle: u64) -> u64 {\n    unsafe { syscall(SYSCALL_TRUNCATE_HANDLE, [handle, 0, 0, 0, 0, 0]) }\n}\n\npub fn create_directory(parent: u64, name: &[u8]) -> u64 {",
+      "context_start_line": 539,
+      "end_line": 542,
+      "kind": "unsafe_block",
+      "line": 542,
+      "path": "userspace/runtime/src/lib.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "ab34fa3589c539ddcdeea81e16783ff0f76903a945dbc5f08968fb97e3d6b111",
+      "context": "}\n\npub fn create_directory(parent: u64, name: &[u8]) -> u64 {\n    unsafe {\n        syscall(\n            SYSCALL_CREATE_DIRECTORY,\n            [parent, name.as_ptr() as u64, name.len() as u64, 0, 0, 0],",
+      "context_start_line": 543,
+      "end_line": 551,
+      "kind": "unsafe_block",
+      "line": 546,
+      "path": "userspace/runtime/src/lib.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "5953914ac36856cf31d755c1003c7fac41cafd063535c26a19d8a94299c39825",
+      "context": "}\n\npub fn remove_path(parent: u64, name: &[u8]) -> u64 {\n    unsafe {\n        syscall(\n            SYSCALL_REMOVE_PATH,\n            [parent, name.as_ptr() as u64, name.len() as u64, 0, 0, 0],",
+      "context_start_line": 552,
+      "end_line": 560,
+      "kind": "unsafe_block",
+      "line": 555,
+      "path": "userspace/runtime/src/lib.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "349e92bbbfb022f5a1384b7adc098b2d0be517c7e085b0fb4a7fdfac2d5c3fae",
+      "context": "}\n\npub fn process_launch(supervisor: u64, image: u64, mode: u64) -> u64 {\n    unsafe { syscall(SYSCALL_PROCESS_LAUNCH, [supervisor, image, mode, 0, 0, 0]) }\n}\n\npub fn process_status(handle: u64, status: &mut UserProcessStatus) -> u64 {",
+      "context_start_line": 561,
+      "end_line": 564,
+      "kind": "unsafe_block",
+      "line": 564,
+      "path": "userspace/runtime/src/lib.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "5dfc5ee53474b319a6a44b1b0dac9a1c4b9e84402d52ed35b1dc46355b439aa4",
+      "context": "}\n\npub fn process_status(handle: u64, status: &mut UserProcessStatus) -> u64 {\n    unsafe {\n        syscall(\n            SYSCALL_PROCESS_STATUS,\n            [",
+      "context_start_line": 565,
+      "end_line": 580,
+      "kind": "unsafe_block",
+      "line": 568,
+      "path": "userspace/runtime/src/lib.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "470ca844135531a6a83e2ea11819dd882f98e566120176fbb873a7967850d915",
+      "context": "}\n\npub fn process_kill(handle: u64) -> u64 {\n    unsafe { syscall(SYSCALL_PROCESS_KILL, [handle, 0, 0, 0, 0, 0]) }\n}\n\npub fn process_reap(handle: u64, status: &mut UserProcessStatus) -> u64 {",
+      "context_start_line": 581,
+      "end_line": 584,
+      "kind": "unsafe_block",
+      "line": 584,
+      "path": "userspace/runtime/src/lib.rs"
+    },
+    {
+      "column": 5,
       "construct_sha256": "7fc42c5b22d653ed2aae5be8d9046368858e836fa20e9a205aff99e1e58e28e3",
       "context": "}\n\npub fn process_reap(handle: u64, status: &mut UserProcessStatus) -> u64 {\n    unsafe {\n        syscall(\n            SYSCALL_PROCESS_REAP,\n            [",
-      "context_start_line": 534,
-      "end_line": 549,
+      "context_start_line": 585,
+      "end_line": 600,
       "kind": "unsafe_block",
-      "line": 537,
+      "line": 588,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "5411fcc34afb0f6e3b1b7086c0d7248bb7ffc58fc9294a6636a2e69637678d52",
       "context": "}\n\npub fn close_handle(handle: u64) -> u64 {\n    unsafe { syscall(SYSCALL_CLOSE_HANDLE, [handle, 0, 0, 0, 0, 0]) }\n}\n\npub fn wait_input(event: &mut UserInputEvent, mask: u64) -> u64 {",
-      "context_start_line": 550,
-      "end_line": 553,
+      "context_start_line": 601,
+      "end_line": 604,
       "kind": "unsafe_block",
-      "line": 553,
+      "line": 604,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "13a01d74e04cf4a2918faf8b7578cb47c5cbdf33c4a2ce111c36f7e39bfc2c9e",
       "context": "}\n\npub fn wait_input(event: &mut UserInputEvent, mask: u64) -> u64 {\n    unsafe {\n        syscall(\n            SYSCALL_WAIT_INPUT,\n            [",
-      "context_start_line": 554,
-      "end_line": 569,
+      "context_start_line": 605,
+      "end_line": 620,
       "kind": "unsafe_block",
-      "line": 557,
+      "line": 608,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "20be812d22f86dea32c3d9d65b5485207ab4604b7dc0c7c5b38448c4e4f70dd3",
       "context": "}\n\npub fn exit(status: u8) -> ! {\n    unsafe {\n        let _ = syscall(SYSCALL_EXIT, [status as u64, 0, 0, 0, 0, 0]);\n    }\n    loop {",
-      "context_start_line": 570,
-      "end_line": 575,
+      "context_start_line": 621,
+      "end_line": 626,
       "kind": "unsafe_block",
-      "line": 573,
+      "line": 624,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 1,
       "construct_sha256": "13d6faa1c6092835e63abe8435d718d8715073c02582f32bf27dd7f3762833ac",
       "context": "}\n\n#[cfg(target_arch = \"x86_64\")]\nunsafe fn syscall(number: u64, args: [u64; 6]) -> u64 {\n    let mut result = number;\n    asm!(\n        \"int 0x80\",",
-      "context_start_line": 579,
-      "end_line": 595,
+      "context_start_line": 630,
+      "end_line": 646,
       "kind": "unsafe_fn",
-      "line": 582,
+      "line": 633,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "9d56c9294c3895394c6de413c378f4d27d114ada8df8edfe780af3ded3b7ad2a",
       "context": "#[cfg(target_arch = \"x86_64\")]\nunsafe fn syscall(number: u64, args: [u64; 6]) -> u64 {\n    let mut result = number;\n    asm!(\n        \"int 0x80\",\n        inlateout(\"rax\") result,\n        in(\"rdi\") args[0],",
-      "context_start_line": 581,
-      "end_line": 593,
+      "context_start_line": 632,
+      "end_line": 644,
       "kind": "asm_macro",
-      "line": 584,
+      "line": 635,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 1,
       "construct_sha256": "58d790033122f7537542b5f5c567ecc0d1b5db07d1a4877716baaab9c8830125",
       "context": "}\n\n#[cfg(not(target_arch = \"x86_64\"))]\nunsafe fn syscall(_number: u64, _args: [u64; 6]) -> u64 {\n    u64::MAX\n}\n",
-      "context_start_line": 595,
-      "end_line": 600,
+      "context_start_line": 646,
+      "end_line": 651,
       "kind": "unsafe_fn",
-      "line": 598,
+      "line": 649,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "92422a159131fde535d7c227f1f7d4779f70f117878732fc68058b22e1fd3caa",
       "context": "pub fn set_working_directory(handle: u64) -> u64 {\n    // SAFETY: only scalar values cross the synchronous syscall boundary; the\n    // kernel validates the caller-owned handle kind, rights and generation.\n    unsafe { syscall(SYSCALL_SET_WORKING_DIRECTORY, [handle, 0, 0, 0, 0, 0]) }\n}\n\n/// Copy the canonical working directory without a terminating NUL.",
-      "context_start_line": 604,
-      "end_line": 607,
+      "context_start_line": 655,
+      "end_line": 658,
       "kind": "unsafe_block",
-      "line": 607,
+      "line": 658,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "c1e7b40b97aff8df7454af0a5f88c496096de570a6c920a30c24492df2081e09",
       "context": "pub fn working_directory(output: &mut [u8]) -> u64 {\n    // SAFETY: the exclusive output slice stays live until the syscall returns.\n    // The kernel validates the entire mapped range and capacity before copying.\n    unsafe {\n        syscall(\n            SYSCALL_WORKING_DIRECTORY,\n            [output.as_mut_ptr() as u64, output.len() as u64, 0, 0, 0, 0],",
-      "context_start_line": 612,
-      "end_line": 620,
+      "context_start_line": 663,
+      "end_line": 671,
       "kind": "unsafe_block",
-      "line": 615,
+      "line": 666,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "1f4341444435f491551f1111268203e425d31513cf3d0d8d1d6eb8d9f2e9aa8c",
       "context": "/// Open a named immutable program installed in INITRD.GRD. Close with close_handle.\npub fn executable_open(name: &[u8]) -> u64 {\n    // SAFETY: name remains readable for the bounded synchronous copy-in.\n    unsafe {\n        syscall(\n            genos_abi::USER_SYSCALL_EXECUTABLE_OPEN,\n            [name.as_ptr() as u64, name.len() as u64, 0, 0, 0, 0],",
-      "context_start_line": 623,
-      "end_line": 631,
+      "context_start_line": 674,
+      "end_line": 682,
       "kind": "unsafe_block",
-      "line": 626,
+      "line": 677,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "5e87195943b14dd09d1a625a3e927b9252f9cb82695e207fd8cbf7507dba34dd",
       "context": "/// Returns a process handle for the existing status/kill/reap operations.\npub fn native_spawn(supervisor: u64, executable: u64, argument: &[u8]) -> u64 {\n    // SAFETY: argument remains readable until the kernel owns its copied bytes.\n    unsafe {\n        syscall(\n            genos_abi::USER_SYSCALL_NATIVE_SPAWN,\n            [",
-      "context_start_line": 635,
-      "end_line": 650,
+      "context_start_line": 686,
+      "end_line": 701,
       "kind": "unsafe_block",
-      "line": 638,
+      "line": 689,
+      "path": "userspace/runtime/src/lib.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "ba4840a7ae38302ff296658fe27c7b96a7bdaf3b99fcf17f5397cedd1b7eb730",
+      "context": "    let bytes = request.encode();\n    // SAFETY: the complete pointer-free wire record stays readable throughout\n    // synchronous copy-in. The kernel owns it before deferring construction.\n    unsafe {\n        syscall(\n            genos_abi::USER_SYSCALL_SPAWN_EXPLICIT,\n            [",
+      "context_start_line": 709,
+      "end_line": 724,
+      "kind": "unsafe_block",
+      "line": 712,
+      "path": "userspace/runtime/src/lib.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "70dc8e9c1cbcc54beec5ace5fb21b468ba4c76999af073595a1fa540b7cd48dd",
+      "context": "    writer: u64,\n) -> u64 {\n    // SAFETY: argument stays readable until synchronous owned copy-in completes.\n    unsafe {\n        syscall(\n            genos_abi::USER_SYSCALL_PIPELINE_SPAWN,\n            [",
+      "context_start_line": 744,
+      "end_line": 759,
+      "kind": "unsafe_block",
+      "line": 747,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 18,
       "construct_sha256": "7409fe34479c2c060e36c7302a3ab47a72d10ab681cfeb07770237ec582d5f29",
       "context": "    let mut pair = UserStreamPair::empty();\n    // SAFETY: the exclusively borrowed stack pair stays live until the synchronous\n    // copy-out returns; the kernel validates its exact size and mapped range.\n    let result = unsafe {\n        syscall(\n            genos_abi::USER_SYSCALL_STREAM_CREATE,\n            [",
-      "context_start_line": 704,
-      "end_line": 719,
+      "context_start_line": 813,
+      "end_line": 828,
       "kind": "unsafe_block",
-      "line": 707,
+      "line": 816,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 17,
       "construct_sha256": "e3067d80d94aa888747d9d1f868009a75761a3ec19df8f96795abc678e6fcc3f",
       "context": "pub fn stream_read(handle: u64, output: &mut [u8]) -> Result<usize, StreamError> {\n    // SAFETY: the exclusive output slice stays live until the synchronous copy-out\n    // returns; the kernel validates capacity, mapped range and stream authority.\n    let value = unsafe {\n        syscall(\n            genos_abi::USER_SYSCALL_STREAM_READ,\n            [",
-      "context_start_line": 725,
-      "end_line": 740,
+      "context_start_line": 834,
+      "end_line": 849,
       "kind": "unsafe_block",
-      "line": 728,
+      "line": 837,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 17,
       "construct_sha256": "4c01e057f3df01a00f41d8ef29324f72f3e098055bd6bc63d2ee8c1a39d03351",
       "context": "pub fn stream_write(handle: u64, bytes: &[u8]) -> Result<usize, StreamError> {\n    // SAFETY: the immutable input slice remains readable until synchronous copy-in\n    // returns; the kernel validates length, mapped range and stream authority.\n    let value = unsafe {\n        syscall(\n            genos_abi::USER_SYSCALL_STREAM_WRITE,\n            [handle, bytes.as_ptr() as u64, bytes.len() as u64, 0, 0, 0],",
-      "context_start_line": 745,
-      "end_line": 753,
+      "context_start_line": 854,
+      "end_line": 862,
       "kind": "unsafe_block",
-      "line": 748,
+      "line": 857,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 17,
       "construct_sha256": "8ad43b760f97d93425806398aa4be94712efd2641457b42c2d2358c0575b9945",
       "context": "pub fn stream_wait(handle: u64, timeout_ticks: u64) -> Result<StreamReadiness, StreamError> {\n    // SAFETY: only scalar values cross the syscall boundary; the kernel validates\n    // the caller-owned capabilities and retains no user pointers.\n    let value = unsafe {\n        syscall(\n            genos_abi::USER_SYSCALL_STREAM_WAIT,\n            [handle, timeout_ticks, 0, 0, 0, 0],",
-      "context_start_line": 778,
-      "end_line": 786,
+      "context_start_line": 887,
+      "end_line": 895,
       "kind": "unsafe_block",
-      "line": 781,
+      "line": 890,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 17,
       "construct_sha256": "50dae9d86683d9db8ffb74ddfdb44906e495f77abd49aaeb1cbe9a5623959e3f",
       "context": "pub fn stream_cancel(process_handle: u64) -> Result<(), StreamError> {\n    // SAFETY: only scalar values cross the syscall boundary; the kernel validates\n    // the caller-owned capabilities and retains no user pointers.\n    let value = unsafe {\n        syscall(\n            genos_abi::USER_SYSCALL_STREAM_CANCEL,\n            [process_handle, 0, 0, 0, 0, 0],",
-      "context_start_line": 791,
-      "end_line": 799,
+      "context_start_line": 900,
+      "end_line": 908,
       "kind": "unsafe_block",
-      "line": 794,
+      "line": 903,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 17,
       "construct_sha256": "54f55be0a991d9aea1709743fc495849b9a1fde921818989ad17070769a7be6c",
       "context": "pub fn stream_grant(process_handle: u64, handle: u64) -> Result<(), StreamError> {\n    // SAFETY: only scalar values cross the syscall boundary; the kernel validates\n    // the caller-owned capabilities and retains no user pointers.\n    let value = unsafe {\n        syscall(\n            genos_abi::USER_SYSCALL_STREAM_GRANT,\n            [process_handle, handle, 0, 0, 0, 0],",
-      "context_start_line": 804,
-      "end_line": 812,
+      "context_start_line": 913,
+      "end_line": 921,
       "kind": "unsafe_block",
-      "line": 807,
+      "line": 916,
+      "path": "userspace/runtime/src/lib.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "8e10533340cbf281b92d4cfe2c8ff3fde7b5452857d3e4aa6f6d525d35894808",
+      "context": "/// resumes the caller; a denied or malformed request returns an error.\npub fn power(supervisor: u64, action: u64) -> u64 {\n    // SAFETY: scalar-only trap; no user memory is borrowed or dereferenced.\n    unsafe {\n        syscall(\n            genos_abi::USER_SYSCALL_POWER,\n            [supervisor, action, 0, 0, 0, 0],",
+      "context_start_line": 978,
+      "end_line": 986,
+      "kind": "unsafe_block",
+      "line": 981,
       "path": "userspace/runtime/src/lib.rs"
     },
     {
       "column": 1,
       "construct_sha256": "f36681518fe71826e2d6a9c0ced6d47813d29dfb67adc320dbae8cce0f7826fc",
       "context": "\n#[used]\n#[link_section = \".data.process\"]\nstatic mut DATA: ShellData = ShellData {\n    header: runtime::UserProcessHeader::empty(),\n    event: runtime::UserInputEvent::empty(),\n    system_info: runtime::UserSystemInfo::empty(),",
-      "context_start_line": 91,
-      "end_line": 107,
+      "context_start_line": 136,
+      "end_line": 152,
       "kind": "static_mut",
-      "line": 94,
+      "line": 139,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 5,
       "construct_sha256": "6a438749e58b2c744e7e68654a127305b19492e5a26d2ed30ff8d12099b22b01",
       "context": "\n#[no_mangle]\npub extern \"C\" fn _start(console: u64, supervisor: u64) -> ! {\n    unsafe {\n        write_volatile(addr_of_mut!(DATA.header.token), console);\n    }\n    if runtime::ping() != runtime::PING_REPLY || runtime::abi_version() != runtime::ABI_VERSION {",
-      "context_start_line": 108,
-      "end_line": 113,
+      "context_start_line": 153,
+      "end_line": 158,
       "kind": "unsafe_block",
-      "line": 111,
+      "line": 156,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 16,
       "construct_sha256": "9f02ea7a2cdaf7acf2d612667afb5beadf2174c514e93fc917b220120396762e",
       "context": "    if runtime::ping() != runtime::PING_REPLY || runtime::abi_version() != runtime::ABI_VERSION {\n        runtime::exit(255);\n    }\n    let info = unsafe { &mut *addr_of_mut!(DATA.system_info) };\n    if runtime::system_info(info) != core::mem::size_of::<runtime::UserSystemInfo>() as u64\n        || info.image_layout_version != runtime::IMAGE_LAYOUT_VERSION\n        || info.executable_page_capacity != runtime::EXECUTABLE_PAGE_CAPACITY",
-      "context_start_line": 114,
-      "end_line": 117,
+      "context_start_line": 159,
+      "end_line": 162,
       "kind": "unsafe_block",
-      "line": 117,
+      "line": 162,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 21,
       "construct_sha256": "2f6aef38d9c7be4c8cafcdfff0e7f1b05de282045d10c5a5208121f6c25d47e5",
       "context": "    }\n\n    loop {\n        let event = unsafe { &mut *addr_of_mut!(DATA.event) };\n        if runtime::wait_input(event, runtime::INPUT_MASK_KEYBOARD)\n            != core::mem::size_of::<runtime::UserInputEvent>() as u64\n        {",
-      "context_start_line": 128,
-      "end_line": 131,
+      "context_start_line": 174,
+      "end_line": 177,
       "kind": "unsafe_block",
-      "line": 131,
+      "line": 177,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 26,
       "construct_sha256": "881e325bd7e57ae4f087ae77e294b243c42acb38236f1d43674842e1846da2de",
       "context": "        if event.code == runtime::KEY_ENTER {\n            execute(console, supervisor);\n        } else {\n            let editor = unsafe { &mut *addr_of_mut!(DATA.editor) };\n            match event.code {\n                runtime::KEY_CHAR if (0x20..=0x7e).contains(&event.value0) => {\n                    editor.insert(event.value0 as u8);",
-      "context_start_line": 140,
-      "end_line": 143,
+      "context_start_line": 186,
+      "end_line": 189,
       "kind": "unsafe_block",
-      "line": 143,
+      "line": 189,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 20,
       "construct_sha256": "5ff09e38f926dfed8f93a58315e9e117834dcd18acf25a5cca49b39774c064a1",
       "context": "                _ => continue,\n            }\n        }\n        let line = unsafe { (&*addr_of!(DATA.editor)).line() };\n        if runtime::console_set_input(console, line) != line.len() as u64 {\n            runtime::exit(252);\n        }",
-      "context_start_line": 168,
-      "end_line": 171,
+      "context_start_line": 214,
+      "end_line": 217,
       "kind": "unsafe_block",
-      "line": 171,
+      "line": 217,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 11,
       "construct_sha256": "db837173c8eceec233591522bf0de812603ef97a1bceaa74ec7066cec02ce819",
       "context": "    // SAFETY: the kernel updates the aligned preemption counter in this process\n    // header on timer return; volatile reads observe it without creating a\n    // mutable alias. Only the validation image deliberately waits for a tick.\n    while unsafe { read_volatile(addr_of!(DATA.header.preemptions)) } == 0 {\n        core::hint::spin_loop();\n    }\n    let root = runtime::open_file(b\"/\");",
-      "context_start_line": 180,
-      "end_line": 183,
+      "context_start_line": 228,
+      "end_line": 231,
       "kind": "unsafe_block",
-      "line": 183,
+      "line": 231,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 17,
       "construct_sha256": "adfe84fd63799b0eaac409d6b94b535efba0aef3233e2943b4c8777b0cf9243a",
       "context": "    if handle_error(root) {\n        runtime::exit(249);\n    }\n    let entry = unsafe { &mut *addr_of_mut!(DATA.directory_entry) };\n    if runtime::read_directory(root, 0, entry)\n        != core::mem::size_of::<runtime::UserDirectoryEntry>() as u64\n        || runtime::close_handle(root) != 0",
-      "context_start_line": 187,
-      "end_line": 190,
+      "context_start_line": 235,
+      "end_line": 238,
       "kind": "unsafe_block",
-      "line": 190,
+      "line": 238,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 34,
       "construct_sha256": "2df2b1d4c8b510742ac0369ad4cebb3cf13fe1dd89a167a936828f906738f54f",
       "context": "            // SAFETY: single-threaded startup owns these disjoint output\n            // fields. Timer returns update only the separate process header;\n            // neither reference escapes the synchronous quota probe.\n            let (buffer, stat) = unsafe {\n                (\n                    &mut *addr_of_mut!(DATA.file_buffer),\n                    &mut *addr_of_mut!(DATA.file_stat),",
-      "context_start_line": 220,
-      "end_line": 228,
+      "context_start_line": 268,
+      "end_line": 276,
       "kind": "unsafe_block",
-      "line": 223,
+      "line": 271,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 18,
       "construct_sha256": "1ef1736fd577dcaf2bef291493115e0c4b5e6b418504ed9c90d5e63318541fbd",
       "context": "\n#[cfg(feature = \"validation-boot\")]\nfn prove_socket_capabilities(console: u64) -> bool {\n    let config = unsafe { &mut *addr_of_mut!(DATA.network_config) };\n    let network_available = match runtime::network_config(config) {\n        runtime::ERROR_UNAVAILABLE => false,\n        length if length == core::mem::size_of::<runtime::UserNetworkConfig>() as u64 => true,",
-      "context_start_line": 250,
-      "end_line": 253,
+      "context_start_line": 298,
+      "end_line": 301,
       "kind": "unsafe_block",
-      "line": 253,
+      "line": 301,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 18,
       "construct_sha256": "1ce2db8cea8b31e94afa9eba78b50f7d49942f87f2b0d2e22b0d29ea2cef7b4b",
       "context": "    if handle_error(udp) || runtime::socket_connect(udp, udp_target, 53) != 0 {\n        return false;\n    }\n    let status = unsafe { &mut *addr_of_mut!(DATA.socket_status) };\n    if runtime::socket_status(udp, status)\n        != core::mem::size_of::<runtime::UserSocketStatus>() as u64\n        || status.protocol != runtime::SOCKET_PROTOCOL_UDP",
-      "context_start_line": 261,
-      "end_line": 264,
+      "context_start_line": 309,
+      "end_line": 312,
       "kind": "unsafe_block",
-      "line": 264,
+      "line": 312,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 22,
       "construct_sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
       "context": "        if runtime::socket_send(udp, &query) != query.len() as u64 {\n            return false;\n        }\n        let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };\n        let mut received = None;\n        for _ in 0..200 {\n            let result = runtime::socket_receive(udp, buffer);",
-      "context_start_line": 280,
-      "end_line": 283,
+      "context_start_line": 328,
+      "end_line": 331,
       "kind": "unsafe_block",
-      "line": 283,
+      "line": 331,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 39,
       "construct_sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
       "context": "            }\n            match phase {\n                PHASE_RECEIVE => {\n                    let file_buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };\n                    let input = &mut file_buffer[..runtime::SOCKET_BUFFER_CAPACITY as usize];\n                    let result = runtime::socket_receive(handle, input);\n                    if result == runtime::ERROR_WOULD_BLOCK {",
-      "context_start_line": 481,
-      "end_line": 484,
+      "context_start_line": 530,
+      "end_line": 533,
       "kind": "unsafe_block",
-      "line": 484,
+      "line": 533,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 18,
       "construct_sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
       "context": "    if runtime::socket_send(tcp, request) != request.len() as u64 {\n        return false;\n    }\n    let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };\n    let mut completed = false;\n    for _ in 0..160 {\n        let result = runtime::socket_receive(tcp, buffer);",
-      "context_start_line": 633,
-      "end_line": 636,
+      "context_start_line": 684,
+      "end_line": 687,
       "kind": "unsafe_block",
-      "line": 636,
+      "line": 687,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 18,
       "construct_sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
       "context": "    if handle_error(handle) {\n        return None;\n    }\n    let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };\n    let read = runtime::read_handle(handle, buffer) as usize;\n    if read > buffer.len() || runtime::close_handle(handle) != 0 {\n        return None;",
-      "context_start_line": 780,
-      "end_line": 783,
+      "context_start_line": 832,
+      "end_line": 835,
       "kind": "unsafe_block",
-      "line": 783,
+      "line": 835,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 18,
       "construct_sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
-      "context": "    }\n    // SAFETY: this single-threaded startup probe exclusively borrows its\n    // process-local scratch buffer until the synchronous read completes.\n    let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };\n    let read = runtime::read_handle(temp, buffer) as usize;\n    let preserved = read <= buffer.len() && &buffer[..read] == b\"session-only RAM data\";\n    let closed = runtime::close_handle(temp) == 0;",
-      "context_start_line": 818,
-      "end_line": 821,
+      "context": "    }\n    // SAFETY: this single-threaded startup probe exclusively borrows its\n    // process-local scratch buffer until the synchronous read completes.\n    let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };\n    let read = runtime::read_handle(temp, buffer) as usize;\n    let preserved =\n        read <= buffer.len() && &buffer[..read] == static_text!(b\"session-only RAM data\");",
+      "context_start_line": 870,
+      "end_line": 873,
       "kind": "unsafe_block",
-      "line": 821,
+      "line": 873,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 18,
       "construct_sha256": "1ef1736fd577dcaf2bef291493115e0c4b5e6b418504ed9c90d5e63318541fbd",
       "context": "\n#[cfg(feature = \"validation-boot\")]\nfn prove_network(console: u64) -> bool {\n    let config = unsafe { &mut *addr_of_mut!(DATA.network_config) };\n    let configured = runtime::network_config(config);\n    if configured == runtime::ERROR_UNAVAILABLE {\n        return true;",
-      "context_start_line": 827,
-      "end_line": 830,
+      "context_start_line": 880,
+      "end_line": 883,
       "kind": "unsafe_block",
-      "line": 830,
+      "line": 883,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 18,
       "construct_sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
       "context": "    if genos_shell::dns::query(genos_shell::dns::RecordType::A, &mut query).is_none() {\n        return false;\n    }\n    let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };\n    let dns_len = runtime::udp_exchange(config.dns, 53, &query, buffer);\n    if handle_error(dns_len) || dns_len as usize > buffer.len() {\n        return true;",
-      "context_start_line": 844,
-      "end_line": 847,
+      "context_start_line": 897,
+      "end_line": 900,
       "kind": "unsafe_block",
-      "line": 847,
+      "line": 900,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 18,
       "construct_sha256": "881e325bd7e57ae4f087ae77e294b243c42acb38236f1d43674842e1846da2de",
-      "context": "}\n\nfn execute(console: u64, supervisor: u64) {\n    let editor = unsafe { &mut *addr_of_mut!(DATA.editor) };\n    let len = editor.line().len();\n    let mut command = [0u8; LINE_CAPACITY];\n    command[..len].copy_from_slice(editor.line());",
-      "context_start_line": 921,
-      "end_line": 924,
+      "context": "\n#[inline(never)]\nfn execute(console: u64, supervisor: u64) {\n    let editor = unsafe { &mut *addr_of_mut!(DATA.editor) };\n    let len = editor.line().len();\n    let mut command = [0u8; LINE_CAPACITY];\n    for (target, source) in command.iter_mut().zip(editor.line()) {",
+      "context_start_line": 975,
+      "end_line": 978,
       "kind": "unsafe_block",
-      "line": 924,
+      "line": 978,
+      "path": "userspace/shell/src/main.rs"
+    },
+    {
+      "column": 33,
+      "construct_sha256": "adfe84fd63799b0eaac409d6b94b535efba0aef3233e2943b4c8777b0cf9243a",
+      "context": "                for cursor in 0..=64 {\n                    // SAFETY: the shell thread exclusively owns the ABI-page\n                    // entry for this synchronous syscall; no reference escapes.\n                    let entry = unsafe { &mut *addr_of_mut!(DATA.directory_entry) };\n                    let count = runtime::read_directory(directory, cursor, entry);\n                    if count == 0 {\n                        return Ok(false);",
+      "context_start_line": 1145,
+      "end_line": 1148,
+      "kind": "unsafe_block",
+      "line": 1148,
+      "path": "userspace/shell/src/main.rs"
+    },
+    {
+      "column": 22,
+      "construct_sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
+      "context": "    fn read(&mut self, handle: u64, bytes: &mut [u8]) -> Result<usize, ErrorKind> {\n        // SAFETY: exclusive synchronous access to the mapped ABI copy-out page.\n        // Interpreter snapshots live on the stack and cannot receive syscalls.\n        let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };\n        let count = runtime::read_handle(handle, buffer);\n        if count > bytes.len() as u64 || count > buffer.len() as u64 {\n            return Err(ErrorKind::Read);",
+      "context_start_line": 1182,
+      "end_line": 1185,
+      "kind": "unsafe_block",
+      "line": 1185,
+      "path": "userspace/shell/src/main.rs"
+    },
+    {
+      "column": 28,
+      "construct_sha256": "39c056ef7070ba2f230ba0ac7fe376b13f5a8a3702de3716e6649a98a61aef9b",
+      "context": "    use genos_shell::{diagnostics, dns};\n    // SAFETY: one shell thread owns the ABI data page; neither field is used by\n    // another command while this command is waiting on its owned socket.\n    let (config, buffer) = unsafe {\n        (\n            &mut *addr_of_mut!(DATA.network_config),\n            &mut *addr_of_mut!(DATA.file_buffer),",
+      "context_start_line": 1267,
+      "end_line": 1275,
+      "kind": "unsafe_block",
+      "line": 1270,
+      "path": "userspace/shell/src/main.rs"
+    },
+    {
+      "column": 13,
+      "construct_sha256": "ea25e23aed6abf6419568399b01f152e9df4ee592807709f472ca945daa36d9e",
+      "context": "            }\n            // Wrapping shell-local transaction tags distinguish consecutive\n            // commands; they are not DNS authentication or a source of entropy.\n            static mut QUERY_ID: u16 = 0;\n            // SAFETY: only this single shell thread accesses QUERY_ID.\n            let id = unsafe {\n                QUERY_ID = QUERY_ID.wrapping_add(1);",
+      "context_start_line": 1309,
+      "end_line": 1312,
+      "kind": "static_mut",
+      "line": 1312,
+      "path": "userspace/shell/src/main.rs"
+    },
+    {
+      "column": 22,
+      "construct_sha256": "f0b4da054df2a46fbfa722a82679e6838c5df7c0ab5f829bc2af82371aebf6dd",
+      "context": "            // commands; they are not DNS authentication or a source of entropy.\n            static mut QUERY_ID: u16 = 0;\n            // SAFETY: only this single shell thread accesses QUERY_ID.\n            let id = unsafe {\n                QUERY_ID = QUERY_ID.wrapping_add(1);\n                QUERY_ID\n            };",
+      "context_start_line": 1311,
+      "end_line": 1317,
+      "kind": "unsafe_block",
+      "line": 1314,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 18,
       "construct_sha256": "1ef1736fd577dcaf2bef291493115e0c4b5e6b418504ed9c90d5e63318541fbd",
-      "context": "}\n\nfn network_status(console: u64) {\n    let config = unsafe { &mut *addr_of_mut!(DATA.network_config) };\n    let result = runtime::network_config(config);\n    let message: &[u8] = if result == core::mem::size_of::<runtime::UserNetworkConfig>() as u64 {\n        b\"network online - DHCP configuration available\"",
-      "context_start_line": 1020,
-      "end_line": 1023,
+      "context": "}\n\nfn network_status(console: u64) {\n    let config = unsafe { &mut *addr_of_mut!(DATA.network_config) };\n    let result = runtime::network_config(config);\n    let message: &[u8] = if result == core::mem::size_of::<runtime::UserNetworkConfig>() as u64 {\n        static_text!(b\"network online - DHCP configuration available\")",
+      "context_start_line": 1345,
+      "end_line": 1348,
       "kind": "unsafe_block",
-      "line": 1023,
+      "line": 1348,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 18,
       "construct_sha256": "9b0faf22487e9f78f57c688516ae0edc0637af65bae4e8463d90be5a9d119913",
       "context": "\n#[cfg(feature = \"validation-boot\")]\nfn prove_process_control(supervisor: u64) -> bool {\n    let status = unsafe { &mut *addr_of_mut!(DATA.process_status) };\n    if runtime::process_launch(\n        supervisor ^ 1,\n        runtime::PROCESS_IMAGE_INIT,",
-      "context_start_line": 1032,
-      "end_line": 1035,
+      "context_start_line": 1357,
+      "end_line": 1360,
       "kind": "unsafe_block",
-      "line": 1035,
+      "line": 1360,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 16,
       "construct_sha256": "4e7b9c46ec4ef263be34eb4d405f939afa6d984702367ae7c1302864f81e0d79",
       "context": "}\n\nfn launch_job(console: u64, supervisor: u64, mode: u64, native: Option<(&[u8], &[u8])>) {\n    let jobs = unsafe { read_volatile(addr_of!(DATA.jobs)) };\n    let slot = jobs.iter().position(|job| job.id == 0);\n    let Some(slot) = slot else {\n        let _ = runtime::console_write(console, b\"job table full\", runtime::CONSOLE_LINE_ERROR);",
-      "context_start_line": 1066,
-      "end_line": 1069,
+      "context_start_line": 1391,
+      "end_line": 1394,
       "kind": "unsafe_block",
-      "line": 1069,
+      "line": 1394,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 14,
       "construct_sha256": "d5debf7dab1dd25435ff74e46e0da8009d989ddd7bf4e0db4f54e55cf1159454",
       "context": "        );\n        return;\n    }\n    let id = unsafe { read_volatile(addr_of!(DATA.next_job_id)) };\n    unsafe {\n        DATA.next_job_id = DATA.next_job_id.saturating_add(1);\n        DATA.jobs[slot] = Job { id, handle };",
-      "context_start_line": 1097,
-      "end_line": 1100,
+      "context_start_line": 1422,
+      "end_line": 1425,
       "kind": "unsafe_block",
-      "line": 1100,
+      "line": 1425,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 5,
       "construct_sha256": "bcfd10e082c2b7f8c9c4ae9379b32fdca189ebbf793165af3e1978d9d574a278",
       "context": "        return;\n    }\n    let id = unsafe { read_volatile(addr_of!(DATA.next_job_id)) };\n    unsafe {\n        DATA.next_job_id = DATA.next_job_id.saturating_add(1);\n        DATA.jobs[slot] = Job { id, handle };\n    }",
-      "context_start_line": 1098,
-      "end_line": 1104,
+      "context_start_line": 1423,
+      "end_line": 1429,
       "kind": "unsafe_block",
-      "line": 1101,
+      "line": 1426,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 18,
       "construct_sha256": "9b0faf22487e9f78f57c688516ae0edc0637af65bae4e8463d90be5a9d119913",
       "context": "        DATA.next_job_id = DATA.next_job_id.saturating_add(1);\n        DATA.jobs[slot] = Job { id, handle };\n    }\n    let status = unsafe { &mut *addr_of_mut!(DATA.process_status) };\n    let mut output = [0u8; LINE_CAPACITY];\n    let mut len = 0usize;\n    append(&mut output, &mut len, b\"job \");",
-      "context_start_line": 1102,
-      "end_line": 1105,
+      "context_start_line": 1427,
+      "end_line": 1430,
       "kind": "unsafe_block",
-      "line": 1105,
+      "line": 1430,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 16,
       "construct_sha256": "4e7b9c46ec4ef263be34eb4d405f939afa6d984702367ae7c1302864f81e0d79",
       "context": "\nfn list_jobs(console: u64) {\n    let mut any = false;\n    let jobs = unsafe { read_volatile(addr_of!(DATA.jobs)) };\n    for job in jobs.iter().filter(|job| job.id != 0) {\n        any = true;\n        let status = unsafe { &mut *addr_of_mut!(DATA.process_status) };",
-      "context_start_line": 1120,
-      "end_line": 1123,
+      "context_start_line": 1445,
+      "end_line": 1448,
       "kind": "unsafe_block",
-      "line": 1123,
+      "line": 1448,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 22,
       "construct_sha256": "9b0faf22487e9f78f57c688516ae0edc0637af65bae4e8463d90be5a9d119913",
       "context": "    let jobs = unsafe { read_volatile(addr_of!(DATA.jobs)) };\n    for job in jobs.iter().filter(|job| job.id != 0) {\n        any = true;\n        let status = unsafe { &mut *addr_of_mut!(DATA.process_status) };\n        let result = runtime::process_status(job.handle, status);\n        let mut output = [0u8; LINE_CAPACITY];\n        let mut len = 0usize;",
-      "context_start_line": 1123,
-      "end_line": 1126,
+      "context_start_line": 1448,
+      "end_line": 1451,
       "kind": "unsafe_block",
-      "line": 1126,
+      "line": 1451,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 16,
       "construct_sha256": "4e7b9c46ec4ef263be34eb4d405f939afa6d984702367ae7c1302864f81e0d79",
       "context": "        let _ = runtime::console_write(console, b\"job id required\", runtime::CONSOLE_LINE_ERROR);\n        return;\n    };\n    let jobs = unsafe { read_volatile(addr_of!(DATA.jobs)) };\n    let slot = jobs.iter().position(|job| job.id == id);\n    let Some(slot) = slot else {\n        let _ = runtime::console_write(console, b\"job not found\", runtime::CONSOLE_LINE_ERROR);",
-      "context_start_line": 1152,
-      "end_line": 1155,
+      "context_start_line": 1477,
+      "end_line": 1480,
       "kind": "unsafe_block",
-      "line": 1155,
+      "line": 1480,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 18,
       "construct_sha256": "8c6f4e15450f8ab3d54cfd0a7cf877a3c4aee5edd21ba6e73ab9f825897f498f",
       "context": "        let _ = runtime::console_write(console, b\"job not found\", runtime::CONSOLE_LINE_ERROR);\n        return;\n    };\n    let handle = unsafe { DATA.jobs[slot].handle };\n    let result = if reap {\n        let status = unsafe { &mut *addr_of_mut!(DATA.process_status) };\n        runtime::process_reap(handle, status)",
-      "context_start_line": 1158,
-      "end_line": 1161,
+      "context_start_line": 1483,
+      "end_line": 1486,
       "kind": "unsafe_block",
-      "line": 1161,
+      "line": 1486,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 22,
       "construct_sha256": "9b0faf22487e9f78f57c688516ae0edc0637af65bae4e8463d90be5a9d119913",
       "context": "    };\n    let handle = unsafe { DATA.jobs[slot].handle };\n    let result = if reap {\n        let status = unsafe { &mut *addr_of_mut!(DATA.process_status) };\n        runtime::process_reap(handle, status)\n    } else {\n        runtime::process_kill(handle)",
-      "context_start_line": 1160,
-      "end_line": 1163,
+      "context_start_line": 1485,
+      "end_line": 1488,
       "kind": "unsafe_block",
-      "line": 1163,
+      "line": 1488,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 9,
       "construct_sha256": "14994e6c69879bdd1727e45e95a2ca766d52a69aa793d49314f18cdee0f9fae9",
       "context": "        runtime::process_kill(handle)\n    };\n    if reap && result == process_status_size() {\n        unsafe { DATA.jobs[slot] = Job::empty() };\n        let status = unsafe { &*addr_of!(DATA.process_status) };\n        let mut output = [0u8; LINE_CAPACITY];\n        let mut len = 0;",
-      "context_start_line": 1166,
-      "end_line": 1169,
+      "context_start_line": 1491,
+      "end_line": 1494,
       "kind": "unsafe_block",
-      "line": 1169,
+      "line": 1494,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 22,
       "construct_sha256": "584b9827d3733dc78eafaffbd26855a79f135ebbd2e283b39f6989332a491eec",
       "context": "    };\n    if reap && result == process_status_size() {\n        unsafe { DATA.jobs[slot] = Job::empty() };\n        let status = unsafe { &*addr_of!(DATA.process_status) };\n        let mut output = [0u8; LINE_CAPACITY];\n        let mut len = 0;\n        append(&mut output, &mut len, b\"reaped job \");",
-      "context_start_line": 1167,
-      "end_line": 1170,
+      "context_start_line": 1492,
+      "end_line": 1495,
       "kind": "unsafe_block",
-      "line": 1170,
+      "line": 1495,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 22,
       "construct_sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
       "context": "fn prove_file_mutation(console: u64) -> bool {\n    let existing = file_quota_probe::open_file(MUTATION_PROOF_PATH);\n    let restored = if !handle_error(existing) {\n        let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };\n        let count = file_quota_probe::read_handle(existing, buffer);\n        let restored = count == MUTATION_PROOF_EXPECTED.len() as u64\n            && &buffer[..count as usize] == MUTATION_PROOF_EXPECTED",
-      "context_start_line": 1257,
-      "end_line": 1260,
+      "context_start_line": 1586,
+      "end_line": 1589,
       "kind": "unsafe_block",
-      "line": 1260,
+      "line": 1589,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 18,
       "construct_sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
       "context": "        let _ = file_quota_probe::close_handle(handle);\n        return false;\n    }\n    let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };\n    let count = file_quota_probe::read_handle(handle, buffer);\n    let verified = count == MUTATION_PROOF_EXPECTED.len() as u64\n        && &buffer[..count as usize] == MUTATION_PROOF_EXPECTED;",
-      "context_start_line": 1307,
-      "end_line": 1310,
+      "context_start_line": 1636,
+      "end_line": 1639,
       "kind": "unsafe_block",
-      "line": 1310,
+      "line": 1639,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 17,
       "construct_sha256": "adfe84fd63799b0eaac409d6b94b535efba0aef3233e2943b4c8777b0cf9243a",
       "context": "        && file_quota_probe::remove_path(parent, b\"SHELL.TXT\") == runtime::ERROR_INVALID_ARGUMENT;\n    // SAFETY: no other startup operation holds this process-local output\n    // buffer, and read_directory copies only its bounded ABI structure.\n    let entry = unsafe { &mut *addr_of_mut!(DATA.directory_entry) };\n    let unchanged = !require_empty || runtime::read_directory(parent, 0, entry) == 0;\n    let closed = file_quota_probe::close_handle(parent) == 0;\n    let message: &[u8] = if require_empty {",
-      "context_start_line": 1354,
-      "end_line": 1357,
+      "context_start_line": 1683,
+      "end_line": 1686,
       "kind": "unsafe_block",
-      "line": 1357,
+      "line": 1686,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 18,
       "construct_sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
       "context": "    if handle_error(handle) {\n        return false;\n    }\n    let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };\n    let count = file_quota_probe::read_handle(handle, buffer);\n    let restored = count == MUTATION_PROOF_EXPECTED.len() as u64\n        && &buffer[..count as usize] == MUTATION_PROOF_EXPECTED",
-      "context_start_line": 1378,
-      "end_line": 1381,
+      "context_start_line": 1708,
+      "end_line": 1711,
       "kind": "unsafe_block",
-      "line": 1381,
+      "line": 1711,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 16,
       "construct_sha256": "652d957c69800dbcfcaf92653b694705b5499538c15a13e98edd5120628f4b60",
       "context": "    if handle_error(parent) {\n        return false;\n    }\n    let stat = unsafe { &mut *addr_of_mut!(DATA.file_stat) };\n    let valid_parent = file_quota_probe::stat_handle(parent, stat)\n        == core::mem::size_of::<runtime::UserFileStat>() as u64\n        && stat.kind == runtime::FILE_KIND_DIRECTORY",
-      "context_start_line": 1411,
-      "end_line": 1414,
+      "context_start_line": 1742,
+      "end_line": 1745,
       "kind": "unsafe_block",
-      "line": 1414,
+      "line": 1745,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 16,
       "construct_sha256": "652d957c69800dbcfcaf92653b694705b5499538c15a13e98edd5120628f4b60",
       "context": "        let _ = runtime::console_write(console, FILE_ERROR, runtime::CONSOLE_LINE_ERROR);\n        return;\n    }\n    let stat = unsafe { &mut *addr_of_mut!(DATA.file_stat) };\n    if runtime::stat_handle(handle, stat) != core::mem::size_of::<runtime::UserFileStat>() as u64 {\n        let _ = runtime::close_handle(handle);\n        let _ = runtime::console_write(console, FILE_ERROR, runtime::CONSOLE_LINE_ERROR);",
-      "context_start_line": 1437,
-      "end_line": 1440,
+      "context_start_line": 1768,
+      "end_line": 1771,
       "kind": "unsafe_block",
-      "line": 1440,
+      "line": 1771,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 22,
       "construct_sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
-      "context": "\nfn advance_to_end(handle: u64) -> bool {\n    loop {\n        let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };\n        let count = runtime::read_handle(handle, buffer);\n        if handle_error(count) {\n            return false;",
-      "context_start_line": 1556,
-      "end_line": 1559,
+      "context": "\nfn advance_to_end(handle: u64) -> bool {\n    for _ in 0..=64 {\n        let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };\n        let count = runtime::read_handle(handle, buffer);\n        if handle_error(count) {\n            return false;",
+      "context_start_line": 1898,
+      "end_line": 1901,
       "kind": "unsafe_block",
-      "line": 1559,
+      "line": 1901,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 21,
       "construct_sha256": "adfe84fd63799b0eaac409d6b94b535efba0aef3233e2943b4c8777b0cf9243a",
       "context": "    }\n    let mut cursor = 0u64;\n    loop {\n        let entry = unsafe { &mut *addr_of_mut!(DATA.directory_entry) };\n        let result = runtime::read_directory(handle, cursor, entry);\n        if result == 0 {\n            break;",
-      "context_start_line": 1579,
-      "end_line": 1582,
+      "context_start_line": 1922,
+      "end_line": 1925,
       "kind": "unsafe_block",
-      "line": 1582,
+      "line": 1925,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 22,
       "construct_sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
-      "context": "    let mut output = [0u8; LINE_CAPACITY];\n    let mut output_len = 0usize;\n    loop {\n        let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };\n        let count = runtime::read_handle(handle, buffer);\n        if count == runtime::ERROR_INVALID_ARGUMENT || count == runtime::ERROR_UNAVAILABLE {\n            let _ = runtime::console_write(console, FILE_ERROR, runtime::CONSOLE_LINE_ERROR);",
-      "context_start_line": 1622,
-      "end_line": 1625,
+      "context": "    // GenOS files are bounded; the extra read establishes EOF at the limit.\n    for iteration in 0..=64 {\n        // SAFETY: the shell thread exclusively owns this ABI-page copy-out buffer.\n        let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };\n        let count = runtime::read_handle(handle, buffer);\n        if count > buffer.len() as u64 || (iteration == 64 && count != 0) {\n            status = 1;",
+      "context_start_line": 1966,
+      "end_line": 1969,
       "kind": "unsafe_block",
-      "line": 1625,
+      "line": 1969,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 18,
       "construct_sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
-      "context": "fn print_working_directory(console: u64) {\n    // SAFETY: the single shell thread owns this fixed buffer in its mapped ABI\n    // data page; no other reference lives across this synchronous syscall.\n    let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };\n    let count = runtime::working_directory(&mut buffer[..runtime::PATH_MAX]);\n    if count == 0 || count > runtime::PATH_MAX as u64 {\n        let _ = runtime::console_write(console, DIRECTORY_ERROR, runtime::CONSOLE_LINE_ERROR);",
-      "context_start_line": 1681,
-      "end_line": 1684,
+      "context": "fn print_working_directory(console: u64) -> u8 {\n    // SAFETY: the single shell thread owns this fixed buffer in its mapped ABI\n    // data page; no other reference lives across this synchronous syscall.\n    let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };\n    let count = runtime::working_directory(&mut buffer[..runtime::PATH_MAX]);\n    if count == 0 || count > runtime::PATH_MAX as u64 {\n        let _ = runtime::console_write(console, DIRECTORY_ERROR, runtime::CONSOLE_LINE_ERROR);",
+      "context_start_line": 2034,
+      "end_line": 2037,
       "kind": "unsafe_block",
-      "line": 1684,
+      "line": 2037,
       "path": "userspace/shell/src/main.rs"
+    },
+    {
+      "column": 22,
+      "construct_sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
+      "context": "    fn file_read(&mut self, handle: u64, output: &mut [u8]) -> Result<usize, Error> {\n        // SAFETY: the single shell thread exclusively owns this mapped ABI data\n        // field for the synchronous copy-out; the reference does not escape.\n        let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };\n        let capacity = output.len().min(buffer.len());\n        let n = count(\n            runtime::read_handle(handle, &mut buffer[..capacity]),",
+      "context_start_line": 95,
+      "end_line": 98,
+      "kind": "unsafe_block",
+      "line": 98,
+      "path": "userspace/shell/src/pipeline_native.rs"
+    },
+    {
+      "column": 22,
+      "construct_sha256": "9b0faf22487e9f78f57c688516ae0edc0637af65bae4e8463d90be5a9d119913",
+      "context": "    fn state(&mut self, child: u64) -> Result<State, Error> {\n        // SAFETY: exclusive shell-thread ownership of the mapped status field;\n        // the synchronous syscall finishes before reading it or returning.\n        let status = unsafe { &mut *addr_of_mut!(DATA.process_status) };\n        if runtime::process_status(child, status) != super::process_status_size() {\n            return Err(Error::Failed);\n        }",
+      "context_start_line": 123,
+      "end_line": 126,
+      "kind": "unsafe_block",
+      "line": 126,
+      "path": "userspace/shell/src/pipeline_native.rs"
+    },
+    {
+      "column": 22,
+      "construct_sha256": "9b0faf22487e9f78f57c688516ae0edc0637af65bae4e8463d90be5a9d119913",
+      "context": "\n    fn reap(&mut self, child: u64) -> Result<u8, Error> {\n        // SAFETY: exclusive synchronous access to this process's mapped data.\n        let status = unsafe { &mut *addr_of_mut!(DATA.process_status) };\n        if runtime::process_reap(child, status) == super::process_status_size() {\n            Ok(status.exit_code as u8)\n        } else {",
+      "context_start_line": 139,
+      "end_line": 142,
+      "kind": "unsafe_block",
+      "line": 142,
+      "path": "userspace/shell/src/pipeline_native.rs"
     }
   ]
 }

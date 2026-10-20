@@ -101,7 +101,7 @@ accelerator gets a new profile ID and its own evidence.
 | Memory and faults | Bounded bitmap/grant ledger, user/kernel PTE separation, selected guard/protection faults | DMA/IOMMU isolation, SMP page retirement, arbitrary firmware aliases and complete NMI/machine-check nesting |
 | Boot and persistent disks | Snapshot-backed boot IDE disk plus separately owned 8 MiB GFS2 data IDE disk | NVMe/AHCI/USB/physical power-loss guarantee, littlefs integration or automatic migration |
 | Network | One modern VirtIO PCI NIC, fixed MAC, QEMU dual-stack user network; IPv4/IPv6 selected local proofs | General Internet/TLS/server support, additional NICs, offloads, physical link or arbitrary topology |
-| Local console | Ring 3 serial shell, the commands and limits in [TERMINAL.md](TERMINAL.md) | GUI, POSIX shell, guest shutdown, multiuser identity, general ELF launch or full streams |
+| Local console | Ring 3 serial shell, the commands and limits in [TERMINAL.md](TERMINAL.md), reference Q35/ICH9 [ordered guest power](GUEST_POWER.md) | GUI, POSIX shell, power control on other platforms, multiuser identity, general ELF launch or full streams |
 
 Normal debug acceptance deliberately removes the NIC; the startup-dependency
 matrix also removes the data controller, leaves an empty controller, and attaches

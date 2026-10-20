@@ -150,16 +150,19 @@ The SDK can build an external small ELF and execute it through a test image. The
 is readable in normal mode, has bounded help and serial clearing, and supports the
 commands in [TERMINAL.md](TERMINAL.md). Guest `exit [CODE]` replaces the shell within
 a three-attempt boot-local budget and stops its owned jobs. Exhaustion or failed
-replacement halts the serial path; actual fault-to-usable-command qualification,
-ordered power control, service stopping and storage drain remain open.
+replacement enters independent read-only inspection; native UD2 and replacement
+allocation-failure fixtures retain usable commands. The [ordered power path](GUEST_POWER.md)
+adds supervisor-authorized shutdown/reboot, bounded service/device stopping and
+final storage drain on the reference Q35/ICH9 VM. Other platforms remain unsupported.
 
 The shell launches arbitrary immutable installed APP names with one path argument;
 see the [C2 acceptance scope and evidence](TERMINAL.md#c2-command-execution-acceptance-checklist).
-The general application/console platform is still missing: mutable-storage ELF loading,
-arguments/environment and tailored directory/stdio authority, userspace heap/mapping
-growth, composable streams, service discovery/supervision, stable SDK compatibility,
-broader terminal encoding/escape coverage, redirection, pipelines,
-general foreground/background job ownership, terminal modes and guest shutdown/recovery.
+The general application/console platform still lacks mutable-storage ELF loading,
+stable SDK compatibility, broader terminal encoding/escape coverage, general
+foreground/background job ownership, terminal modes and guest backup/restore/authorized
+repair. Bounded arguments/environment, explicit stdio, owned heap growth, streams,
+service discovery/supervision and [native pipelines/redirection](PIPELINES.md) have
+separate implemented scopes; they do not establish a general application platform.
 The [native interruption slice](JOBS.md#native-foreground-interruption) now accepts
 Ctrl-C independently of input waits and reclaims the current native pipeline;
 active `jobs`/`fg`/`bg`, background-preservation evidence and mode restoration remain open.
