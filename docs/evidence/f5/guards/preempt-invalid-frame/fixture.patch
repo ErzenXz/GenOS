@@ -1,0 +1,78 @@
+--- a/kernel/src/main.rs
++++ b/kernel/src/main.rs
+@@ -168,6 +168,9 @@
+         serial::println("MEMORY_ROLLBACK_FAILED");
+         arch::halt_loop();
+     }
++    serial::println("IRQ_GUARD_WINDOW case=preempt-invalid-frame");
++    userspace::run_invalid_timer_probe(init_program.data);
++    serial::println("IRQ_GUARD_FAILED returned"); arch::halt_loop();
+     if cfg!(feature = "validation-boot") {
+         userspace::run_probe(init_program.data);
+         let dynamic_probe = match userspace::launch_init() {
+--- a/kernel/src/userspace.rs
++++ b/kernel/src/userspace.rs
+@@ -7662,6 +7662,7 @@
+         if !process.preemption_armed {
+             return false;
+         }
++        frame.rflags |= 1 << 14; // Fixture: corrupt the real saved timer frame NT bit.
+         if !valid_user_frame(frame, process) {
+             process.context = *frame;
+             process.event = ProcessEvent::Fault;
+@@ -8917,3 +8918,41 @@
+ #[cfg(feature = "memory-test-faults")]
+ #[path = "spawn_runtime_probe.rs"]
+ mod spawn_runtime_probe;
++
++pub fn run_invalid_timer_probe(elf_bytes: &[u8]) {
++    arch::disable_interrupts();
++    arch::irq_latency(true);
++    let baseline = memory::allocated_frames();
++    let mut faults = 0;
++    let root = paging::active_root();
++    let mut preserved = [true; 2];
++    let mut pending_cleared = true;
++    let mut kernel_root = true;
++    for (phase, enabled) in [true, false].into_iter().enumerate() {
++        let mut process = require_process(build_process(2 + phase as u8, TOKEN_A, elf_bytes));
++        process.preemption_armed = true;
++        if enabled { arch::enable_interrupts(); } else { arch::disable_interrupts(); }
++        for _ in 0..64 {
++            if process.completed { break; }
++            run_slice(&mut process);
++        }
++        preserved[phase] &= arch::interrupts_enabled() == enabled;
++        pending_cleared &= !process.pending_timer_fault;
++        kernel_root &= paging::active_root() == root;
++        faults += u64::from(process.completed && process.event == ProcessEvent::Fault
++            && process.fault_vector == 13 && process.preemptions == 0);
++        reclaim_process(&mut process).expect("invalid timer reclaim");
++    }
++    arch::disable_interrupts();
++    let (samples, maximum) = arch::irq_latency(false);
++    let reclaimed = memory::allocated_frames() == baseline;
++    crate::serial::print("IRQ_GUARD_INVALID_RESULT phases=2");
++    for (label, value) in [(" faults=", faults), (" reclaimed=", u64::from(reclaimed)),
++        (" if_enabled=", u64::from(preserved[0])), (" if_disabled=", u64::from(preserved[1])),
++        (" pending_cleared=", u64::from(pending_cleared)), (" kernel_root=", u64::from(kernel_root)),
++        (" irq_uart=", crate::serial::IRQ_GUARD_UART.load(Ordering::Relaxed)),
++        (" samples=", samples), (" max_cycles=", maximum)] {
++        crate::serial::print(label); crate::serial::print_u64(value);
++    }
++    crate::serial::println(""); arch::halt_loop();
++}
+--- a/kernel/src/serial.rs
++++ b/kernel/src/serial.rs
+@@ -100,7 +100,11 @@
+     }
+ }
+ 
++pub static IRQ_GUARD_UART: core::sync::atomic::AtomicU64 = core::sync::atomic::AtomicU64::new(0);
+ fn write_byte(byte: u8) -> bool {
++    if crate::arch::in_irq_context() {
++        IRQ_GUARD_UART.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
++    }
+     // SAFETY: COM1 status reads and writes are bounded port I/O. A failed
+     // transmitter drops output rather than blocking containment or halt.
+     unsafe {

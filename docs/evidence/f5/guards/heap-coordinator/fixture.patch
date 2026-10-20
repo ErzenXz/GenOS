@@ -1,0 +1,84 @@
+--- a/kernel/src/main.rs
++++ b/kernel/src/main.rs
+@@ -168,6 +168,9 @@
+         serial::println("MEMORY_ROLLBACK_FAILED");
+         arch::halt_loop();
+     }
++    serial::println("IRQ_GUARD_WINDOW case=heap-coordinator");
++    userspace::run_heap_coordinator_probe(init_program.data);
++    serial::println("IRQ_GUARD_FAILED returned"); arch::halt_loop();
+     if cfg!(feature = "validation-boot") {
+         userspace::run_probe(init_program.data);
+         let dynamic_probe = match userspace::launch_init() {
+--- a/kernel/src/userspace.rs
++++ b/kernel/src/userspace.rs
+@@ -7616,6 +7616,9 @@
+     // caller IF is restored. Paging adapters mask their own bounded operations.
+     // Every launch path (including the external SDK runner) uses this boundary.
+     if let Some(operation) = process.pending_heap.take() {
++        IRQ_GUARD_HEAP_OPERATIONS.fetch_add(1, Ordering::Relaxed);
++        IRQ_GUARD_HEAP_IF.fetch_and(arch::interrupts_enabled()
++            == IRQ_GUARD_HEAP_ENABLED.load(Ordering::Relaxed), Ordering::Relaxed);
+         let mut backend = paging::UserHeapBackend(process.space);
+         let result = match operation {
+             SyscallAction::HeapMap { pages } => process.heap.map(pages, &mut backend),
+@@ -8917,3 +8920,34 @@
+ #[cfg(feature = "memory-test-faults")]
+ #[path = "spawn_runtime_probe.rs"]
+ mod spawn_runtime_probe;
++
++static IRQ_GUARD_HEAP_ENABLED: AtomicBool = AtomicBool::new(false);
++static IRQ_GUARD_HEAP_IF: AtomicBool = AtomicBool::new(true);
++static IRQ_GUARD_HEAP_OPERATIONS: AtomicU64 = AtomicU64::new(0);
++pub fn run_heap_coordinator_probe(elf_bytes: &[u8]) {
++    let baseline = memory::allocated_frames();
++    let mut preserved = [true; 2];
++    let mut exited = true;
++    for (phase, enabled) in [true, false].into_iter().enumerate() {
++        let mut process = require_process(build_process(2 + phase as u8, TOKEN_A, elf_bytes));
++        IRQ_GUARD_HEAP_ENABLED.store(enabled, Ordering::Relaxed);
++        if enabled { arch::enable_interrupts(); } else { arch::disable_interrupts(); }
++        for _ in 0..64 {
++            if process.completed { break; }
++            run_slice(&mut process);
++        }
++        preserved[phase] &= arch::interrupts_enabled() == enabled;
++        exited &= process.completed && process.event == ProcessEvent::Exit
++            && process.exit_code == 0 && process.heap.mapped_pages() == 0;
++        reclaim_process(&mut process).expect("heap coordinator reclaim");
++    }
++    arch::disable_interrupts();
++    crate::serial::print("IRQ_GUARD_HEAP_RESULT phases=2");
++    for (label, value) in [(" operations=", IRQ_GUARD_HEAP_OPERATIONS.load(Ordering::Relaxed)),
++        (" if_enabled=", u64::from(preserved[0])), (" if_disabled=", u64::from(preserved[1])),
++        (" operation_if=", u64::from(IRQ_GUARD_HEAP_IF.load(Ordering::Relaxed))),
++        (" exited=", u64::from(exited)), (" reclaimed=", u64::from(memory::allocated_frames() == baseline))] {
++        crate::serial::print(label); crate::serial::print_u64(value);
++    }
++    crate::serial::println(""); arch::halt_loop();
++}
+--- a/userspace/init/src/main.rs
++++ b/userspace/init/src/main.rs
+@@ -202,6 +202,7 @@
+ /// shared report-and-exit tail; nothing calls `exit` directly, so the image
+ /// holds a single copy of that sequence.
+ fn run(token: u64) -> u8 {
++    if token != 0 { return irq_guard_heap_program(); }
+     unsafe {
+         write_volatile(addr_of_mut!(PROCESS_DATA.header.token), token);
+     }
+@@ -469,3 +470,14 @@
+ fn panic(_info: &PanicInfo) -> ! {
+     runtime::exit(252)
+ }
++
++fn irq_guard_heap_program() -> u8 {
++    let address = runtime::heap_map(32);
++    if address != 0x400000010000 { return 1; }
++    if runtime::heap_map(1) != runtime::ERROR_UNAVAILABLE { return 2; }
++    // SAFETY: this fixture has created no references or accesses to the range.
++    // The first malformed request must be denied without altering ownership.
++    if unsafe { runtime::heap_unmap(address + 1, 32) } != runtime::ERROR_INVALID_ARGUMENT { return 3; }
++    if unsafe { runtime::heap_unmap(address, 32) } != 0 { return 4; }
++    0
++}
