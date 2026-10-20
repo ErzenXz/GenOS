@@ -5,6 +5,8 @@ use crate::physmem::PAGE_SIZE;
 pub const GRANT_CAPACITY: usize = 8192;
 /// Global bound on outstanding CPU leases and device pins, independent of RAM.
 pub const BUFFER_USE_CAPACITY: usize = 4;
+/// Global bound on imported read-only, non-executable user mappings.
+pub const SHARED_MAPPING_CAPACITY: usize = 4;
 /// Tables and leaves both consume the owner's budget. General heap growth must
 /// explicitly revise this versioned resource contract, not bypass admission.
 pub const USER_FRAME_LIMIT: usize = 64;
@@ -75,29 +77,66 @@ impl BufferUse {
     }
 }
 
+/// Exact imported mapping authority; copying does not create another mapping.
+/// Hardware admission must restrict both aliases to read-only, non-executable.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct SharedMapping {
+    grant: Grant,
+    borrower_root: Grant,
+    virtual_address: u64,
+    generation: u64,
+}
+impl SharedMapping {
+    pub const fn borrower_root(self) -> Grant {
+        self.borrower_root
+    }
+    pub const fn owner(self) -> Owner {
+        self.borrower_root.owner
+    }
+    pub const fn virtual_address(self) -> u64 {
+        self.virtual_address
+    }
+    pub const fn address(self) -> u64 {
+        self.grant.address
+    }
+    pub const fn allocation(self) -> Grant {
+        self.grant
+    }
+}
+
 #[derive(Clone, Copy)]
 struct Record {
     address: u64,
     generation: u64,
     owner: Owner,
-    mapped_at: u64,
-    kind: Kind,
+    // An aligned mapping leaves two bits for kind, keeping each record 32 bytes.
+    binding: u64,
 }
 impl Record {
     const EMPTY: Self = Self {
         address: 0,
         generation: 0,
         owner: Owner::KERNEL,
-        mapped_at: 0,
-        kind: Kind::Table,
+        binding: 0,
     };
+    fn kind(self) -> Kind {
+        match self.binding & 3 {
+            0 => Kind::Table,
+            1 => Kind::User,
+            2 => Kind::Buffer,
+            _ => unreachable!("invalid record kind"),
+        }
+    }
+    fn mapped_at(self) -> u64 {
+        self.binding & !3
+    }
     fn grant(self, slot: usize) -> Grant {
         Grant {
             address: self.address,
             generation: self.generation,
             owner: self.owner,
             slot,
-            kind: self.kind,
+            kind: self.kind(),
         }
     }
 }
@@ -105,6 +144,7 @@ impl Record {
 pub struct Ledger<const N: usize> {
     records: [Record; N],
     buffer_uses: [Option<BufferUse>; BUFFER_USE_CAPACITY],
+    shared_mappings: [Option<SharedMapping>; SHARED_MAPPING_CAPACITY],
     next_generation: u64,
     next_owner: u64,
     live: usize,
@@ -122,6 +162,7 @@ impl<const N: usize> Ledger<N> {
         Self {
             records: [Record::EMPTY; N],
             buffer_uses: [None; BUFFER_USE_CAPACITY],
+            shared_mappings: [None; SHARED_MAPPING_CAPACITY],
             next_generation: 1,
             next_owner: 1,
             live: 0,
@@ -151,7 +192,7 @@ impl<const N: usize> Ledger<N> {
             return None;
         }
         if owner != Owner::KERNEL
-            && (self.owner_frames(owner) >= USER_FRAME_LIMIT
+            && (self.owner_charges(owner) >= USER_FRAME_LIMIT
                 || self.live >= N - KERNEL_FRAME_RESERVE.min(N / 4))
         {
             self.quota_denials = self.quota_denials.saturating_add(1);
@@ -171,8 +212,11 @@ impl<const N: usize> Ledger<N> {
             address,
             generation: self.next_generation,
             owner,
-            mapped_at: 0,
-            kind,
+            binding: match kind {
+                Kind::Table => 0,
+                Kind::User => 1,
+                Kind::Buffer => 2,
+            },
         };
         self.records[slot] = record;
         self.next_generation = next;
@@ -198,7 +242,7 @@ impl<const N: usize> Ledger<N> {
                     && record.address == address
                     && address != 0
                     && record.owner == owner
-                    && record.kind == kind
+                    && record.kind() == kind
             })
             .map(|(slot, record)| record.grant(slot))
     }
@@ -210,12 +254,12 @@ impl<const N: usize> Ledger<N> {
             || grant.kind != Kind::User
             || virtual_address == 0
             || !virtual_address.is_multiple_of(PAGE_SIZE)
-            || self.records[grant.slot].mapped_at != 0
+            || self.records[grant.slot].mapped_at() != 0
         {
             self.denied = self.denied.saturating_add(1);
             return false;
         }
-        self.records[grant.slot].mapped_at = virtual_address;
+        self.records[grant.slot].binding |= virtual_address;
         true
     }
 
@@ -223,12 +267,12 @@ impl<const N: usize> Ledger<N> {
         self.is_live(grant)
             && grant.owner == owner
             && grant.kind == Kind::User
-            && self.records[grant.slot].mapped_at == 0
+            && self.records[grant.slot].mapped_at() == 0
     }
 
     pub fn mapping_matches(&self, owner: Owner, address: u64, virtual_address: u64) -> bool {
         self.find(owner, address, Kind::User).is_some_and(|grant| {
-            virtual_address != 0 && self.records[grant.slot].mapped_at == virtual_address
+            virtual_address != 0 && self.records[grant.slot].mapped_at() == virtual_address
         })
     }
 
@@ -236,11 +280,120 @@ impl<const N: usize> Ledger<N> {
     /// Exact owner + address + virtual binding are required; no bare unpin exists.
     pub fn retire(&mut self, owner: Owner, address: u64, virtual_address: u64) -> Option<Grant> {
         let grant = self.find(owner, address, Kind::User)?;
-        if virtual_address == 0 || self.records[grant.slot].mapped_at != virtual_address {
+        if virtual_address == 0
+            || self.records[grant.slot].mapped_at() != virtual_address
+            || self
+                .shared_mappings
+                .iter()
+                .flatten()
+                .any(|token| token.grant == grant)
+        {
             return None;
         }
-        self.records[grant.slot].mapped_at = 0;
+        self.records[grant.slot].binding &= 3;
         Some(grant)
+    }
+
+    /// Reserve an imported mapping before PTE publication. The adapter validates
+    /// inactive roots and read-only NX permissions; exact cancellation rolls back
+    /// failed publication. Both backing allocation and borrower root stay pinned.
+    pub fn begin_shared_mapping(
+        &mut self,
+        grant: Grant,
+        borrower_root: Grant,
+        virtual_address: u64,
+    ) -> Option<SharedMapping> {
+        if !self.is_live(grant)
+            || grant.kind != Kind::User
+            || grant.owner == Owner::KERNEL
+            || self.records[grant.slot].mapped_at() == 0
+            || !self.is_live(borrower_root)
+            || borrower_root.kind != Kind::Table
+            || borrower_root.owner == Owner::KERNEL
+            || borrower_root.owner == grant.owner
+            || virtual_address == 0
+            || !virtual_address.is_multiple_of(PAGE_SIZE)
+            || self.shared_mappings.iter().flatten().any(|token| {
+                token.owner() == borrower_root.owner && token.virtual_address == virtual_address
+            })
+        {
+            self.denied = self.denied.saturating_add(1);
+            return None;
+        }
+        if self.owner_charges(borrower_root.owner) >= USER_FRAME_LIMIT {
+            self.quota_denials = self.quota_denials.saturating_add(1);
+            return None;
+        }
+        let slot = self.shared_mappings.iter().position(Option::is_none);
+        let next = self.next_generation.checked_add(1);
+        let (Some(slot), Some(next)) = (slot, next) else {
+            self.exhausted = self.exhausted.saturating_add(1);
+            return None;
+        };
+        let token = SharedMapping {
+            grant,
+            borrower_root,
+            virtual_address,
+            generation: self.next_generation,
+        };
+        self.shared_mappings[slot] = Some(token);
+        self.next_generation = next;
+        Some(token)
+    }
+
+    pub fn shared_mapping_at(
+        &self,
+        borrower: Owner,
+        physical: u64,
+        address: u64,
+    ) -> Option<SharedMapping> {
+        self.shared_mappings
+            .iter()
+            .flatten()
+            .copied()
+            .find(|token| {
+                token.owner() == borrower
+                    && token.address() == physical
+                    && token.virtual_address == address
+                    && self.is_live(token.grant)
+                    && self.is_live(token.borrower_root)
+            })
+    }
+
+    pub fn shared_mapping_matches(&self, borrower: Owner, physical: u64, address: u64) -> bool {
+        self.shared_mapping_at(borrower, physical, address)
+            .is_some()
+    }
+
+    pub fn shared_mappings_from(
+        &self,
+        owner: Owner,
+    ) -> [Option<SharedMapping>; SHARED_MAPPING_CAPACITY] {
+        self.shared_mappings
+            .map(|entry| entry.filter(|token| token.grant.owner == owner))
+    }
+
+    /// The adapter must unlink the exact borrower PTE and retire translations.
+    pub fn retire_shared_mapping(&mut self, borrower: Owner, physical: u64, address: u64) -> bool {
+        let Some(token) = self.shared_mapping_at(borrower, physical, address) else {
+            self.denied = self.denied.saturating_add(1);
+            return false;
+        };
+        self.cancel_shared_mapping(token)
+    }
+
+    /// Cancel only this exact reservation, after rollback or hardware retirement.
+    pub fn cancel_shared_mapping(&mut self, token: SharedMapping) -> bool {
+        let Some(slot) = self
+            .shared_mappings
+            .iter()
+            .position(|entry| *entry == Some(token))
+        else {
+            self.denied = self.denied.saturating_add(1);
+            return false;
+        };
+        self.shared_mappings[slot] = None;
+        true
     }
 
     /// CPU leases permit explicit sharing among cooperating kernel components;
@@ -316,7 +469,12 @@ impl<const N: usize> Ledger<N> {
     /// authority. Pinned grants cannot be scrubbed or returned to the bitmap.
     pub fn release(&mut self, grant: Grant, prepare_and_free: impl FnOnce(u64) -> bool) -> bool {
         if !self.is_live(grant)
-            || self.records[grant.slot].mapped_at != 0
+            || self.records[grant.slot].mapped_at() != 0
+            || self
+                .shared_mappings
+                .iter()
+                .flatten()
+                .any(|token| token.grant == grant || token.borrower_root == grant)
             || self
                 .buffer_uses
                 .iter()
@@ -343,8 +501,27 @@ impl<const N: usize> Ledger<N> {
             .filter(|record| record.address != 0 && record.owner == owner)
             .count()
     }
+    pub fn owner_charges(&self, owner: Owner) -> usize {
+        self.owner_frames(owner)
+            + self
+                .shared_mappings
+                .iter()
+                .flatten()
+                .filter(|token| token.owner() == owner)
+                .count()
+    }
     pub fn is_consistent(&self, bitmap_live: u64, contains: impl Fn(u64) -> bool) -> bool {
-        self.buffer_uses.iter().flatten().all(|token| {
+        self.shared_mappings.iter().flatten().all(|token| {
+            self.is_live(token.grant)
+                && self.is_live(token.borrower_root)
+                && token.grant.kind == Kind::User
+                && token.borrower_root.kind == Kind::Table
+                && self.records[token.grant.slot].mapped_at() != 0
+                && token.owner() != token.grant.owner
+                && token.owner() != Owner::KERNEL
+                && token.virtual_address != 0
+                && token.virtual_address.is_multiple_of(PAGE_SIZE)
+        }) && self.buffer_uses.iter().flatten().all(|token| {
             token.grant.kind == Kind::Buffer
                 && token.grant.owner == Owner::KERNEL
                 && token.peer != Owner::KERNEL
@@ -821,5 +998,272 @@ mod tests {
             }))
         );
         assert!(ledger.is_consistent(0, |_| false));
+    }
+    fn sharing_fixture<const N: usize>() -> (Ledger<N>, Owner, Grant, Owner, Grant) {
+        let mut ledger = Ledger::<N>::new();
+        let owner = ledger.new_owner().unwrap();
+        let borrower = ledger.new_owner().unwrap();
+        let grant = ledger
+            .allocate(owner, Kind::User, || Some(PAGE_SIZE))
+            .unwrap();
+        let root = ledger
+            .allocate(borrower, Kind::Table, || Some(2 * PAGE_SIZE))
+            .unwrap();
+        assert!(ledger.bind(grant, owner, 0x4000));
+        (ledger, owner, grant, borrower, root)
+    }
+
+    #[test]
+    fn imported_mapping_pins_source_and_root_until_exact_retirement() {
+        let (mut ledger, owner, grant, borrower, root) = sharing_fixture::<16>();
+        let token = ledger.begin_shared_mapping(grant, root, 0x8000).unwrap();
+        assert_eq!(token.borrower_root(), root);
+        assert_eq!(token.owner(), borrower);
+        assert_eq!(token.allocation(), grant);
+        assert_eq!(token.virtual_address(), 0x8000);
+        assert_eq!(ledger.owner_frames(borrower), 1);
+        assert_eq!(ledger.owner_charges(borrower), 2);
+        assert!(ledger.shared_mapping_matches(borrower, grant.address(), 0x8000));
+        assert!(!ledger.shared_mapping_matches(owner, grant.address(), 0x8000));
+        assert!(!ledger.release(grant, denied));
+        assert!(!ledger.release(root, denied));
+        assert_eq!(ledger.retire(owner, grant.address(), 0x4000), None);
+        assert!(!ledger.retire_shared_mapping(owner, grant.address(), 0x8000));
+        assert!(!ledger.retire_shared_mapping(borrower, grant.address(), 0x9000));
+        assert_eq!(ledger.shared_mappings_from(owner)[0], Some(token));
+        for forged in [
+            SharedMapping {
+                generation: token.generation + 1,
+                ..token
+            },
+            SharedMapping {
+                virtual_address: 0x9000,
+                ..token
+            },
+            SharedMapping {
+                borrower_root: grant,
+                ..token
+            },
+            SharedMapping {
+                grant: root,
+                ..token
+            },
+        ] {
+            assert!(!ledger.cancel_shared_mapping(forged));
+        }
+        assert!(ledger.retire_shared_mapping(borrower, grant.address(), 0x8000));
+        let fresh = ledger.begin_shared_mapping(grant, root, 0x8000).unwrap();
+        assert_ne!(fresh, token);
+        assert!(!ledger.cancel_shared_mapping(token));
+        assert!(ledger.shared_mapping_matches(borrower, grant.address(), 0x8000));
+        assert!(ledger.cancel_shared_mapping(fresh));
+        assert_eq!(ledger.owner_charges(borrower), 1);
+        assert_eq!(ledger.retire(owner, grant.address(), 0x4000), Some(grant));
+        assert!(ledger.release(grant, |_| true));
+        assert!(ledger.release(root, |_| true));
+        assert_eq!(ledger.live(), 0);
+        assert!(ledger.is_consistent(0, |_| false));
+    }
+
+    #[test]
+    fn imported_mapping_denies_foreign_kind_unmapped_and_reused_identity() {
+        let (mut ledger, owner, grant, borrower, root) = sharing_fixture::<16>();
+        for (source, target, address) in [
+            (root, root, 0x8000),
+            (grant, grant, 0x8000),
+            (
+                Grant {
+                    owner: borrower,
+                    ..grant
+                },
+                root,
+                0x8000,
+            ),
+            (grant, Grant { owner, ..root }, 0x8000),
+            (grant, root, 0),
+            (grant, root, 0x8001),
+        ] {
+            assert!(ledger
+                .begin_shared_mapping(source, target, address)
+                .is_none());
+        }
+        let token = ledger.begin_shared_mapping(grant, root, 0x8000).unwrap();
+        assert!(ledger.begin_shared_mapping(grant, root, 0x8000).is_none());
+        assert!(ledger.cancel_shared_mapping(token));
+        assert_eq!(ledger.retire(owner, grant.address(), 0x4000), Some(grant));
+        assert!(ledger.begin_shared_mapping(grant, root, 0x8000).is_none());
+        assert!(ledger.release(grant, |_| true));
+        let reused = ledger
+            .allocate(owner, Kind::User, || Some(grant.address()))
+            .unwrap();
+        assert!(ledger.bind(reused, owner, 0x4000));
+        assert!(ledger.begin_shared_mapping(grant, root, 0x8000).is_none());
+        let current = ledger.begin_shared_mapping(reused, root, 0x8000).unwrap();
+        assert!(!ledger.cancel_shared_mapping(token));
+        assert!(ledger.cancel_shared_mapping(current));
+        assert!(ledger.release(root, |_| true));
+        let new_root = ledger
+            .allocate(borrower, Kind::Table, || Some(root.address()))
+            .unwrap();
+        assert!(ledger.begin_shared_mapping(reused, root, 0x8000).is_none());
+        let last = ledger
+            .begin_shared_mapping(reused, new_root, 0x8000)
+            .unwrap();
+        assert!(ledger.cancel_shared_mapping(last));
+        assert_eq!(ledger.retire(owner, reused.address(), 0x4000), Some(reused));
+        assert!(ledger.release(reused, |_| true));
+        assert!(ledger.release(new_root, |_| true));
+        assert_eq!(ledger.live(), 0);
+    }
+
+    #[test]
+    fn imported_mapping_capacity_generation_and_quota_fail_before_publication() {
+        let (mut ledger, owner, grant, borrower, root) = sharing_fixture::<128>();
+        let mut tokens = [None; SHARED_MAPPING_CAPACITY];
+        for (index, token) in tokens.iter_mut().enumerate() {
+            *token = ledger.begin_shared_mapping(grant, root, 0x8000 + index as u64 * PAGE_SIZE);
+            assert!(token.is_some());
+        }
+        let generation = ledger.next_generation;
+        assert!(ledger.begin_shared_mapping(grant, root, 0xc000).is_none());
+        assert_eq!(ledger.next_generation, generation);
+        assert_eq!(ledger.owner_charges(borrower), 5);
+        assert!(ledger.cancel_shared_mapping(tokens[0].unwrap()));
+        ledger.next_generation = u64::MAX;
+        assert!(ledger.begin_shared_mapping(grant, root, 0xc000).is_none());
+        assert_eq!(ledger.next_generation, u64::MAX);
+        for token in tokens.into_iter().skip(1).flatten() {
+            assert!(ledger.cancel_shared_mapping(token));
+        }
+        ledger.next_generation = generation;
+        let mut allocations = [None; USER_FRAME_LIMIT - 1];
+        for (index, allocation) in allocations.iter_mut().enumerate() {
+            *allocation = ledger.allocate(borrower, Kind::Table, || {
+                Some((index as u64 + 3) * PAGE_SIZE)
+            });
+            assert!(allocation.is_some());
+        }
+        assert!(ledger.begin_shared_mapping(grant, root, 0x8000).is_none());
+        assert_eq!(ledger.owner_charges(borrower), USER_FRAME_LIMIT);
+        let freed = allocations[0].take().unwrap();
+        assert!(ledger.release(freed, |_| true));
+        let token = ledger.begin_shared_mapping(grant, root, 0x8000).unwrap();
+        assert!(ledger
+            .allocate(borrower, Kind::User, || panic!("import bypassed quota"))
+            .is_none());
+        assert!(ledger.cancel_shared_mapping(token));
+        for allocation in allocations.into_iter().flatten() {
+            assert!(ledger.release(allocation, |_| true));
+        }
+        assert_eq!(ledger.retire(owner, grant.address(), 0x4000), Some(grant));
+        assert!(ledger.release(grant, |_| true));
+        assert!(ledger.release(root, |_| true));
+        assert_eq!(ledger.live(), 0);
+    }
+
+    #[test]
+    fn imported_capacity_is_global_and_cleanup_reuses_every_slot() {
+        let (mut ledger, owner, grant, borrower, root) = sharing_fixture::<32>();
+        let other_owner = ledger.new_owner().unwrap();
+        let other = ledger
+            .allocate(other_owner, Kind::User, || Some(3 * PAGE_SIZE))
+            .unwrap();
+        assert!(ledger.bind(other, other_owner, 0x5000));
+        let own_root = ledger
+            .allocate(owner, Kind::Table, || Some(4 * PAGE_SIZE))
+            .unwrap();
+        assert!(ledger
+            .begin_shared_mapping(grant, own_root, 0x8000)
+            .is_none());
+        for _ in 0..2 {
+            let mut tokens = [None; SHARED_MAPPING_CAPACITY];
+            for (index, token) in tokens.iter_mut().enumerate() {
+                let source = if index % 2 == 0 { grant } else { other };
+                *token =
+                    ledger.begin_shared_mapping(source, root, 0x8000 + index as u64 * PAGE_SIZE);
+                assert!(token.is_some());
+            }
+            let generation = ledger.next_generation;
+            assert!(ledger.begin_shared_mapping(other, root, 0xc000).is_none());
+            assert_eq!(ledger.next_generation, generation);
+            assert_eq!(
+                ledger
+                    .shared_mappings_from(owner)
+                    .into_iter()
+                    .flatten()
+                    .count(),
+                2
+            );
+            assert_eq!(
+                ledger
+                    .shared_mappings_from(other_owner)
+                    .into_iter()
+                    .flatten()
+                    .count(),
+                2
+            );
+            assert_eq!(ledger.owner_charges(borrower), 5);
+            for token in tokens.into_iter().flatten() {
+                assert!(ledger.cancel_shared_mapping(token));
+            }
+            assert_eq!(ledger.owner_charges(borrower), 1);
+            assert!(ledger.shared_mappings.iter().all(Option::is_none));
+        }
+        for (source_owner, source, address) in
+            [(owner, grant, 0x4000), (other_owner, other, 0x5000)]
+        {
+            assert_eq!(
+                ledger.retire(source_owner, source.address(), address),
+                Some(source)
+            );
+            assert!(ledger.release(source, |_| true));
+        }
+        assert!(ledger.release(root, |_| true));
+        assert!(ledger.release(own_root, |_| true));
+        assert!(ledger.is_consistent(0, |_| false));
+    }
+
+    #[test]
+    fn imported_mapping_denials_preserve_bitmap_identity_and_every_byte() {
+        use crate::physmem::{scrub_page, FrameAllocator};
+        use genos_abi::{MemoryRegion, MemoryRegionKind};
+        let mut bitmap = FrameAllocator::<1>::new();
+        assert!(bitmap.add_region(MemoryRegion {
+            start: PAGE_SIZE,
+            size: 2 * PAGE_SIZE,
+            kind: MemoryRegionKind::Usable,
+        }));
+        let mut ledger = Ledger::<4>::new();
+        let owner = ledger.new_owner().unwrap();
+        let borrower = ledger.new_owner().unwrap();
+        let grant = ledger
+            .allocate(owner, Kind::User, || bitmap.alloc_frame())
+            .unwrap();
+        let root = ledger
+            .allocate(borrower, Kind::Table, || bitmap.alloc_frame())
+            .unwrap();
+        assert!(ledger.bind(grant, owner, 0x4000));
+        let token = ledger.begin_shared_mapping(grant, root, 0x8000).unwrap();
+        let mut bytes = [0xa5; PAGE_SIZE as usize];
+        assert!(
+            !ledger.release(grant, |frame| bitmap.free_frame_with(frame, |_| {
+                scrub_page(&mut bytes);
+                true
+            }))
+        );
+        assert_eq!(ledger.retire(owner, grant.address(), 0x4000), None);
+        assert_eq!(bytes, [0xa5; PAGE_SIZE as usize]);
+        assert!(ledger.is_consistent(2, |frame| bitmap.contains_live(frame)));
+        assert!(ledger.cancel_shared_mapping(token));
+        assert_eq!(ledger.retire(owner, grant.address(), 0x4000), Some(grant));
+        assert!(
+            ledger.release(grant, |frame| bitmap.free_frame_with(frame, |_| {
+                scrub_page(&mut bytes);
+                true
+            }))
+        );
+        assert_eq!(bytes, [0; PAGE_SIZE as usize]);
+        assert!(ledger.release(root, |frame| bitmap.free_frame_with(frame, |_| true)));
+        assert!(ledger.is_consistent(0, |frame| bitmap.contains_live(frame)));
     }
 }

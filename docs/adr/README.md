@@ -64,3 +64,5 @@ Do not silently rewrite an accepted ADR to make history appear cleaner. Small co
 | 0020 | [Bounded console network diagnostics](0020-bounded-console-network-diagnostics.md) | Implemented; local evidence in FILE_TOOLS.md |
 
 Add accepted ADRs to this index in the same pull request.
+
+| 0023 | [Read-only user sharing](0023-read-only-user-sharing.md) | Accepted for the single-BSP kernel mapping API |
