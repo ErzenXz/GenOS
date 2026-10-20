@@ -15,7 +15,7 @@ use crate::{
 static NEXT_TEMP: AtomicU64 = AtomicU64::new(0);
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum Point {
+pub(super) enum Point {
     Created,
     HalfWritten,
     Written,
@@ -88,7 +88,7 @@ fn transfer_with(
     if restore {
         bytes = read_only_bytes(bytes)?;
     }
-    publish(destination, &bytes, &mut checkpoint)
+    publish_checked(destination, &bytes, read_image, &mut checkpoint)
 }
 
 /// Apply the same independently checked host/guest partition policy to both
@@ -128,9 +128,10 @@ pub(super) fn read_only_bytes(mut bytes: Vec<u8>) -> Result<Vec<u8>, String> {
     Ok(bytes)
 }
 
-fn publish(
+pub(super) fn publish_checked(
     destination: &Path,
     bytes: &[u8],
+    readback: impl Fn(&Path) -> Result<Vec<u8>, String>,
     checkpoint: &mut impl FnMut(Point) -> Result<(), String>,
 ) -> Result<(), String> {
     let parent = destination
@@ -157,8 +158,8 @@ fn publish(
         checkpoint(Point::Synced)?;
         // Compare all bytes, including the inactive generation and unrelated
         // sectors. Reopening and decoding alone would miss valid-but-wrong data.
-        if read_image(&temporary)? != bytes {
-            return Err("GFS2 transfer temporary image failed exact readback".into());
+        if readback(&temporary)? != bytes {
+            return Err("offline publication failed exact readback".into());
         }
         checkpoint(Point::Verified)?;
         // A same-directory hard link publishes the already synced inode without
@@ -177,7 +178,7 @@ fn publish(
     let _ = fs::remove_file(&temporary);
     result.map_err(|error| {
         if published {
-            format!("GFS2 transfer acknowledgement uncertain; inspect the destination before retrying: {error}")
+            format!("offline publication acknowledgement uncertain; inspect the destination before retrying: {error}")
         } else {
             error
         }

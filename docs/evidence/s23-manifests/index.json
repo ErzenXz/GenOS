@@ -1,0 +1,64 @@
+{
+  "roadmap_item": "S2.3",
+  "status": "Partial",
+  "implementation_commit": "696b4e837f6c031a6172149daad23fda5c42ad33",
+  "scope": "GFS2 source namespace manifest and bounds-only downgrade preflight; no new provider/importer/activation/conversion",
+  "full_gate": {
+    "commit": "696b4e837f6c031a6172149daad23fda5c42ad33",
+    "command": "cargo xtask test",
+    "source_clean_before": true,
+    "source_clean_after": true,
+    "exit_code": 0,
+    "elapsed_seconds": 2995.06
+  },
+  "initial_attempt": {
+    "commit": "696b4e837f6c031a6172149daad23fda5c42ad33",
+    "command": "cargo xtask test",
+    "source_clean_before": true,
+    "source_clean_after": true,
+    "exit_code": 1,
+    "elapsed_seconds": 271.45
+  },
+  "deadline_retry": "Unchanged code and 30000 ms budget. Initial ready=28609 ms; challenge issued and response received, settling not completed. Retry ready=26796 ms, completed=28081 ms.",
+  "host_tests": {
+    "abi": 32,
+    "bootloader": 22,
+    "kernel": 602,
+    "shell": 56,
+    "xtask": 103
+  },
+  "cpu_mapping_access_cases": 188,
+  "manifest_tests": 10,
+  "manifest_child_process_cuts": 16,
+  "source_fixture_sha256": "c1361e1ff58d9ec22a888c446521d71c75ed8ab732b9fb02a96b1ffa63049eed",
+  "source_fixture": "tools/test_storage_manifest.py::main and tools/test_scripting.py::disk_fixture",
+  "manifest_bundle_records": 284,
+  "retention": "Complete suite logs, workflow manifest texts, canonical namespace fixture and refusal report retained; raw disk images, underlying workflow serial logs and build output removed. Full-suite source was clean before and after. Documentation/evidence follow-up changes no executable source.",
+  "remaining": [
+    "richer persisted metadata",
+    "pinned new provider and versioned volume envelope",
+    "cross-format importer with quotas/unsupported-entry refusal and independent target manifest/decoder/corpus",
+    "interrupted new-provider activation and second-recovery failures",
+    "actual new-provider downgrade extraction/conversion and metadata refusal",
+    "physical device/controller/power-cut fixture qualification"
+  ],
+  "source_sha256": {
+    "tools/xtask/src/storage_manifest.rs": "00fc096ecffc840492f553d0093dca6d0652fc6091da53108b7292e48e83ecbb",
+    "tools/xtask/src/storage_transfer.rs": "da369144cb1b7f12a3da5c478e44df5da9f1f462b8b75b8e3499158864384c29",
+    "tools/xtask/src/main.rs": "fbf56fcb4bb3800da0198e72c925835438c71b982fee28a01f1e35c8f811d0a2",
+    "tools/test_storage_manifest.py": "2b8b0c71e606b38cba78b126757b293cb3ff78ec59dbede2b7b0f4de0df1b3fc"
+  },
+  "artifacts_sha256": {
+    "attempt1.json": "58022b8e2e69dacb2bf4d2dd680ae936bd2bcd35bc113b3a4fe7a333e0c75173",
+    "deadline-failure-manifest.txt": "dbe59d85760cfcbd362de434c69e3c2a37a624218bd1bb361f8b7c66f0e09837",
+    "deadline-failure-serial.txt": "e86aeae8702385a7c16b9046aa0b089f1714a5ff3bfe9f17ea167dda6d0b3c9e",
+    "deadline-retry-manifest.txt": "4f9ef5e20d669395fa9a8684c14cbefde654b94089f705e71b3f482957dd2219",
+    "downgrade-refusals.txt": "5576c347625a26cf789853f08bb5cb8155e5ad4a1cc28b9a5da89e967384021b",
+    "fixture-commands.txt": "a288fae31d7fa91d4b12395c36aee7e9f043bb6fb2fd627ef0214becfff572e6",
+    "full-test-attempt1.txt": "6129cce105cdb27258284cb178d4b0269305a169f842a7cd7bc5d0100d84664f",
+    "full-test.txt": "f2fe4351a7ecc296dd8080af6879850321c16b27ce28c054e8446ec507e01e6f",
+    "namespace.txt": "cb537cb2302deafc645cdaf8c708737e481d747f70cc11aa0f6ecba80e835bc2",
+    "run.json": "a61a84999e24b0d4b124b056ef45cfe88b6ef2dcb373091077052b65d71981e3",
+    "workflow-manifests.json": "8d892d15216130180f873303df5da3f119fb6e93ca333d599621e4fb0d788dd2"
+  }
+}
