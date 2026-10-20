@@ -53,7 +53,7 @@ def patch_fixture(root: Path) -> str:
                         || event.kind != runtime::INPUT_KIND_KEY || event.code != runtime::KEY_CHAR {
                         runtime::exit(241);
                     }
-                    write_job_result(console, b"MODE_BYTE=", event.value0, runtime::CONSOLE_LINE_STATUS);
+                    write_job_result(console, b"MODE_BYTE=", event.value0 as u64, runtime::CONSOLE_LINE_STATUS);
                 }
                 if runtime::console_mode(console, 1, 1) != 0 { runtime::exit(240); }
                 let _ = runtime::console_write(console, b"MODE_RESTORED", runtime::CONSOLE_LINE_STATUS);
