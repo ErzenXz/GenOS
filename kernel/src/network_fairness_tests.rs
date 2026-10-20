@@ -369,19 +369,27 @@ fn slow_readers_cannot_starve_other_owner_retry_exhaustion_or_cleanup() {
         seen[peers.iter().position(|p| *p == peer).unwrap()] = true;
     }
     assert!(seen.into_iter().all(|value| value));
+    // Run the same peer-death and idle-expiry events in chronological order.
+    // The one-second RTO now outlives the unchanged 200-tick idle lifetime;
+    // stalled peers must expire while the lost flight continues retrying.
     let mut retries = 0;
-    loop {
-        let index = script.stack.stream_slot(peers[2]).unwrap();
-        let operation = script.stack.passive_streams[index].unwrap();
-        let deadline = operation.deadline;
+    let mut failed = false;
+    let mut reset = false;
+    for tick in 4..=702 {
+        if tick == 180 {
+            script.packet(peers[3], 1256, 0, 0x04, 0, &[], tick);
+        }
+        if tick == 201 {
+            for peer in &peers[..2] {
+                script.packet(*peer, 1128, 5000, 0x18, 256, &[2; 128], tick);
+            }
+        }
         let before = script.stack.device.outgoing.len();
-        let mut failed = false;
-        // Every timer must be visited despite all the unread events.
         for _ in 0..PASSIVE_TCP_STREAM_SLOTS {
-            if matches!(script.poll(deadline), PassiveTcpStreamProgress::Failed(p) if p == peers[2])
-            {
-                failed = true;
-                break;
+            match script.poll(tick) {
+                PassiveTcpStreamProgress::Failed(p) if p == peers[2] => failed = true,
+                PassiveTcpStreamProgress::Reset(p) if p == peers[3] => reset = true,
+                _ => {}
             }
         }
         retries += script.stack.device.outgoing[before..]
@@ -392,33 +400,27 @@ fn slow_readers_cannot_starve_other_owner_retry_exhaustion_or_cleanup() {
                 tcp.destination_port == peers[2].remote_port && tcp.payload == b"lost"
             })
             .count();
-        if failed {
-            break;
+        if tick == 180 {
+            assert!(reset);
+            assert_eq!(script.stack.passive_owner_count(OWNER), 2);
+            assert_eq!(script.stack.passive_owner_count(OWNER_B), 1);
+        }
+        if tick == 202 {
+            assert_eq!(script.stack.passive_owner_count(OWNER), 0);
+            assert_eq!(script.stack.passive_owner_count(OWNER_B), 1);
+            assert!(!failed, "a live flight uses its own retry deadline");
         }
         assert!(
             retries < RETRIES,
-            "seed={SLOW_READER_SEED:#x}: retry exhaustion postponed"
+            "seed={SLOW_READER_SEED:#x}: retry budget exceeded"
         );
     }
+    assert!(
+        failed,
+        "seed={SLOW_READER_SEED:#x}: retry exhaustion postponed"
+    );
     assert_eq!(retries, RETRIES - 1);
     apps[1].fail(OWNER_B, handles[2]).unwrap();
-    assert_eq!(script.stack.passive_owner_count(OWNER_B), 1);
-    // Peer death/reset releases the sibling without touching the other owner.
-    script.packet(peers[3], 1256, 0, 0x04, 0, &[], 180);
-    let mut reset = false;
-    for _ in 0..PASSIVE_TCP_STREAM_SLOTS {
-        reset |= matches!(script.poll(180), PassiveTcpStreamProgress::Reset(p) if p == peers[3]);
-    }
-    assert!(reset);
-    assert_eq!(script.stack.passive_owner_count(OWNER), 2);
-    assert_eq!(script.stack.passive_owner_count(OWNER_B), 0);
-    // Stalled app data and duplicates cannot refresh the idle deadline forever.
-    for peer in &peers[..2] {
-        script.packet(*peer, 1128, 5000, 0x18, 256, &[2; 128], 201);
-    }
-    for _ in 0..PASSIVE_TCP_STREAM_SLOTS {
-        let _ = script.poll(202);
-    }
     assert!(script.stack.passive_streams.iter().all(Option::is_none));
     for (index, owner) in [OWNER, OWNER_B].into_iter().enumerate() {
         assert_eq!(apps[index].close_owner(owner), 3);
@@ -428,9 +430,9 @@ fn slow_readers_cannot_starve_other_owner_retry_exhaustion_or_cleanup() {
         let owner = if index < 2 { OWNER } else { OWNER_B };
         assert!(script
             .stack
-            .start_tcp_passive_stream(peer, EarlyStreamData::empty(), owner, 203));
+            .start_tcp_passive_stream(peer, EarlyStreamData::empty(), owner, 703));
     }
-    script.record(203);
+    script.record(703);
     assert_eq!(SOCKET_BUFFER_CAPACITY, 128);
 }
 

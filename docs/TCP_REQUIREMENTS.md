@@ -3,8 +3,10 @@
 N1.1 through N1.4 remain **Partial** under the [roadmap status language](../ROADMAP.md#status-language).
 This matrix tracks the declared IPv4 accepted-stream profile in
 [Networking](NETWORKING.md), not every requirement in RFC 9293 Appendix B.
-An exhaustive requirement-ID audit, including active-open and compatibility
-clients, remains open. A profile limitation does not waive a mandatory TCP rule
+The [requirement-ID checklist](TCP_REQUIREMENT_CHECKLIST.md) now inventories all
+119 distinct RFC 9293 Appendix B IDs, including active-open and compatibility
+clients, and companion timing/congestion criteria. Unchecked implementation and
+criterion-specific evidence remain open. A profile limitation does not waive a mandatory TCP rule
 or establish RFC conformance.
 
 The profile has four global passive handshake slots and four stream slots,
@@ -22,20 +24,20 @@ References: [RFC 9293](https://www.rfc-editor.org/rfc/rfc9293.html),
 Sections below identify the source rules; they do not imply that all rules in
 each section are covered. Code owners are functions, not individual developers.
 All test names below are in [network_tests.rs](../kernel/src/network_tests.rs)
-unless identified otherwise. The current host transport suite passes locally (24 passive TCP tests plus
-three IPv6 tests). Clean-tree full-suite evidence is recorded below.
+unless identified otherwise. The current host transport suite passes locally (49 tests, including passive,
+active-cancellation, IPv6 and power-stop cases), plus three estimator tests. Clean-tree full-suite evidence is recorded below.
 
 | Requirement / reference | Code owner in [network.rs](../kernel/src/network.rs) | Positive and negative regression cases | Scope and remaining criteria |
 | --- | --- | --- | --- |
 | Header bounds, checksum and tuple admission: 9293 §3.1, §3.10.7 | `decode_passive_segment`, `pump_passive_rx`; `net::parse_tcp` | `checksum_corruption_and_foreign_tuple_never_change_stream_state` feeds every frame truncation, a corrupted checksum and a foreign port; valid packet delivery in `duplicates_are_acknowledged_without_duplicate_delivery` | Bounded IPv4 admission. TCP option semantics and reserved/control-bit combinations need a complete audit; passing framing checks does not validate options. |
 | Passive SYN/ACK admission: 9293 §3.5, §3.10.7 | `start_tcp_passive`, `handle_handshake_segment` | `net::tests::passive_tcp_handshake_requires_exact_bounded_packets` checks valid SYN/final ACK and wrong sequence; QEMU `USER_SOCKET_PASSIVE_LISTEN_READY` through accepted-child markers exercises real handshake | Full SYN-RECEIVED retransmit/reset and early-data fault matrix remains open. Active open is a separate bounded transaction. |
 | Cumulative sequence and ACK arithmetic: 9293 §3.4, §3.10.7.4; timer restart: 6298 §5.3 | `sequence_in_window`, `handle_stream_segment` | `sequence_wrap_preserves_order_and_exact_send_completion`; `forged_ack_cannot_change_peer_window_or_complete_send`; new `partial_ack_retransmits_only_suffix_across_wrap_and_wire_faults` and `partial_ack_cannot_ack_unsent_bytes_or_postpone_with_duplicates` | New slice retires only an acknowledged prefix within the outstanding flight and retransmits its suffix; duplicate/old ACKs do not restart its timer and ACKs cannot consume queued unsent bytes. Multiple outbound flights remain open. |
-| Ordered reassembly and duplicate suppression: 9293 §3.8, §3.10.7.4 | `handle_stream_segment`, `consume_tcp_passive_stream_receive` | `duplicates_are_acknowledged_without_duplicate_delivery`; `deferred_data_and_fin_wait_until_every_gap_closes`; `overlap_cannot_deliver_conflicting_deferred_bytes` | One deferred segment; gaps cannot reach the application or advance ACK beyond contiguous bytes. Partial overlap is declined with first bytes retained. Arbitrary overlap trimming/merging and additional reorder slots remain open. |
+| Ordered reassembly and duplicate suppression: 9293 §3.8, §3.10.7.4 | `handle_stream_segment`, `consume_tcp_passive_stream_receive` | `duplicates_are_acknowledged_without_duplicate_delivery`; `deferred_data_and_fin_wait_until_every_gap_closes`; `overlap_cannot_deliver_conflicting_deferred_bytes` | One deferred segment; gaps cannot reach the application or advance ACK beyond contiguous bytes. Old prefixes are trimmed and contiguous overlap unions merge with first-arrival bytes retained, including wrap and FIN; see the close-out evidence below. Disjoint unions and unions that would evict held bytes are declined. Additional reorder slots and general intervals remain open. |
 | Receive window accounting and FIN admission: 9293 §3.8.6, §3.10.7.4 | `receive_window`, `send_stream_ack`, `handle_stream_segment` | `full_receive_window_reopens_after_consumption_without_losing_bytes`; `fin_waits_for_an_open_receive_window` | Advertise actual bounded free storage, including zero. Dynamic windows, broad window-shrink/update ordering and delayed-window-update cases remain open. |
 | Peer zero window / persist: 9293 §3.8.6.1 | `poll_tcp_passive_stream`, `transmit_stream_flight` | `zero_window_defers_payload_and_reopening_resumes_exact_bytes`; `zero_window_persists_with_bounded_probes_and_releases_its_slot` | No queued payload flight at zero window; bounded probes and small-window sends preserve bytes. Persist expiry releases the slot without congestion loss. The fixed idle expiry is a profile deviation from indefinite responsive-peer persistence; general persist behavior remains open. |
-| Half-close and orderly FIN sequencing: 9293 §3.6, §3.6.1, §3.10.7.4 | `handle_stream_segment`, `start_tcp_passive_stream_close`, `poll_tcp_passive_stream` | `deferred_data_and_fin_wait_until_every_gap_closes`; `no_data_or_second_fin_is_admitted_after_peer_eof`; QEMU concurrent clients half-close, receive guest FIN and require EOF | Peer-first half-close is exercised. Full simultaneous open/close, local-first half-close, TIME-WAIT/2MSL and delayed duplicate FIN matrix remain open. |
+| Half-close and orderly FIN sequencing: 9293 §3.6, §3.6.1, §3.10.7.4 | `handle_stream_segment`, `start_tcp_passive_stream_close`, `poll_tcp_passive_stream` | `deferred_data_and_fin_wait_until_every_gap_closes`; `no_data_or_second_fin_is_admitted_after_peer_eof`; QEMU concurrent clients half-close, receive guest FIN and require EOF | Peer-first half-close is exercised. Local-first half-close and simultaneous-close scripts now exist; see close-out evidence below. Simultaneous open, TIME-WAIT/2MSL and complete delayed duplicate FIN/tuple-reuse behavior remain open. |
 | Reset validation and isolation: 9293 §3.5.2–3.5.3, §3.10.7.4 | `handle_stream_segment`, `cancel_tcp_passive_stream` | `reset_requires_exact_receive_sequence_and_challenges_in_window_guess`; `cancellation_and_reset_leave_sibling_stream_usable` | Exact receive-sequence RST is accepted, in-window guess challenged, old RST ignored. Challenge ACK is bounded per tick. Broad reset generation/all-state tests and independent rate-policy evaluation remain open. |
-| RTT sampling, retransmission and exhaustion: 9293 §3.8.1, §3.10.8; 6298 §2–§5 | `handle_stream_segment`, `poll_tcp_passive_stream` | `retransmitted_ack_does_not_supply_an_ambiguous_rtt_sample`; `slow_reader_does_not_stop_outbound_retransmissions`; new `partial_ack_preserves_retry_budget_and_cleans_up` | Bounded adaptive RTO/backoff; Karn exclusion and original-flight retry history survive partial ACKs. SRTT/RTTVAR, RFC timer units/minima, full estimator and longer loss/delay matrix remain open. |
+| RTT sampling, retransmission and exhaustion: 9293 §3.8.1, §3.10.8; 6298 §2–§5 | `handle_stream_segment`, `poll_tcp_passive_stream` | `retransmitted_ack_does_not_supply_an_ambiguous_rtt_sample`; `slow_reader_does_not_stop_outbound_retransmissions`; new `partial_ack_preserves_retry_budget_and_cleans_up` | Passive data uses SRTT/RTTVAR, 100 Hz units, a one-second minimum and sixty-second ceiling with exponential backoff. Karn exclusion and original-flight retry history survive partial ACKs. SYN/active timers, post-SYN-loss fallback, FIN sampling and broader loss/delay qualification remain open. |
 | Congestion response: 9293 §3.8.2; 5681 §3.1–§3.2 | `handle_stream_segment`, `poll_tcp_passive_stream` | QEMU sustained first-response loss checks `NETWORK_REGRESSION_BUDGET_OK` congestion counters; new partial-ACK tests check one growth event per completed original flight | Bounded cwnd/ssthresh response exists. One outstanding segment prevents general flight behavior; duplicate-ACK fast retransmit/recovery and complete RFC 5681 validation remain open. |
 | Abort/cancellation, timeout and resource ownership: 9293 §3.9.1, §3.10.5, §3.10.8; local engineering contract | `cancel_tcp_passive_stream`, `poll_tcp_passive_stream`, `start_tcp_passive_stream` | `stream_capacity_exhaustion_is_bounded_and_reusable`; `cancellation_and_reset_leave_sibling_stream_usable`; new `partial_ack_cancellation_and_transmit_failure_release_slots` and `partial_ack_preserves_retry_budget_and_cleans_up` | Slot cleanup and sibling isolation are bounded invariants. Transport host tests do not independently prove the process incarnation/capability boundary; retain ABI/process and QEMU tests as well. |
 
@@ -45,17 +47,19 @@ Bad TCP data offsets, truncations and checksum failures are malformed and are
 dropped before stream mutation. A checksum-valid foreign tuple has no authority
 over an existing stream. Valid traffic that exceeds a fixed receive/window or
 reorder budget is a capacity/profile case, not inherently malformed TCP.
-Segments larger than the 128-byte delivery buffer currently reset the stream;
-other declined window/gap cases receive the current cumulative ACK for retry.
-The oversized-segment reset, declining overlapping reassembly, expiring persist
-and the bounded RTT policy remain interoperability gaps.
+Checksum-valid segments larger than the delivery buffer now fill the available
+bounded receive storage and ACK only admitted contiguous bytes; an unadmitted
+suffix/FIN remains the sender's retry responsibility. Contiguous overlaps merge
+with first accepted bytes retained. Disjoint/over-capacity reorder unions receive
+the current cumulative ACK for retry. Expiring persist, limited reorder intervals
+and active/handshake timing remain interoperability gaps.
 
 SACK, timestamps, window scaling, ECN, urgent-data semantics, path-MTU adaptation
 and general TCP option processing are outside the declared implementation
 evidence. Optional negotiated extensions must be distinguished from mandatory
 base behavior during the remaining RFC Appendix B audit. Simultaneous open,
-TIME-WAIT and a full RFC 6298 estimator are missing behaviors, not malformed-peer
-cases. IPv6 application streams and the active client need separate matrices.
+TIME-WAIT and complete handshake/active retransmission timing are missing
+behaviors, not malformed-peer cases. IPv6 application streams and the active client need separate matrices.
 
 ## Reproduction and retained cases
 
@@ -86,6 +90,48 @@ tests retain their concrete packet bytes, sequence values and scheduler ticks.
 No ABI, storage format, transport slot or buffer budget changes. Rolling back
 the implementing change restores the prior whole-flight-only ACK behavior;
 there is no on-disk migration.
+
+
+## N1.1/N1.2 close-out attempt (2026-10-20)
+
+This is a bounded implementation slice; both roadmap items remain **Partial**.
+No external hardware/reviewer/wall-clock dependency explains the remaining
+software work. The exhaustive [criterion checklist](TCP_REQUIREMENT_CHECKLIST.md)
+separates optional extensions from missing mandatory behavior, including active
+reset/close authority, options/MSS, urgent processing and ISN/lifetime rules.
+
+| Implemented criterion | Retained production source regression |
+| --- | --- |
+| [x] Trim duplicate prefixes without losing a new suffix or FIN, including wrap | [reassembly tests](../kernel/src/network_reassembly_tests.rs): `old_prefix_retransmission_delivers_only_new_suffix_across_wrap`, `fin_after_duplicate_prefix_and_fin_before_gap_close_are_not_lost` |
+| [x] Merge contiguous deferred overlaps with first-arrival bytes, ordered EOF and wrap | Same file: `merging_deferred_overlaps_retains_first_bytes_and_fin`; original `overlap_cannot_deliver_conflicting_deferred_bytes` now requires progress instead of declined overlap |
+| [x] Admit a large valid segment up to the existing 256-byte receive capacity without reset/early FIN | Same file: `oversized_valid_segment_fills_bounded_window_without_reset_or_early_fin` |
+| [x] Decline disjoint/over-capacity unions without evicting bytes; cancellation and reuse clear state | Same file: `disjoint_and_over_capacity_merge_cannot_evict_held_bytes`; existing exhaustion/cancellation scripts remain |
+| [x] Passive data first/subsequent SRTT/RTTVAR samples, tick rounding, one-second floor and sixty-second cap | [estimator](../kernel/src/tcp_timing.rs): three numeric/overflow tests; [wire timing tests](../kernel/src/network_timing_tests.rs): `wire_ack_samples_follow_srtt_rttvar_and_one_second_floor` |
+| [x] Passive data Karn exclusion across partial ACKs, no early retransmission, backoff, retry exhaustion and slot/device-failure cleanup | Same wire file: `wire_karn_partial_duplicate_future_ack_and_recovery`, `wire_timeout_budget_cleans_up_and_device_failure_does_not_keep_timer` |
+| [x] Local-first receive after FIN ACK, FIN sequence wrap, simultaneous FIN, bad/duplicate ACK and FIN, exhaustion/sibling isolation | [close tests](../kernel/src/network_close_tests.rs): `local_first_close_preserves_receive_half_and_wraps_fin_sequence`, `simultaneous_close_waits_for_exact_fin_ack_and_retransmits_fin`, `fin_retry_exhaustion_releases_only_its_slot_and_allows_reuse` |
+| [x] Initial FIN advertises current free receive storage and current RTO; failed transmit enters failure cleanup | Same file: `initial_fin_preserves_receive_window_and_current_retransmission_timer`, `failed_fin_publication_can_be_cancelled_without_retaining_owner_budget` |
+| [ ] Remaining N1.2 acceptance | Multiple outbound flights, general disjoint reassembly, simultaneous open, TIME-WAIT/2MSL and tuple reuse, indefinite responsive persist, SYN-loss fallback/handshake/active timing, complete RFC 5681 congestion control, and active/compatibility correctness listed in the checklist |
+
+The PIT is configured at nominal 100 Hz (`interrupts::init_pit_100hz`); passive
+data RTO is initially 100 ticks, with conservative fixed-point SRTT/RTTVAR and
+bounded exponential backoff to 6000 ticks. Three transmission attempts remain the
+resource policy. This changes timing, not queue/slot/ABI capacities. SYN and
+active paths retain their earlier timers; no full RFC 6298 transport claim follows.
+The fixed idle timeout remains 200 ticks. Fairness seed `0x5413_0002` now runs
+chronologically through tick 702: reset still occurs at 180, stalled readers
+still expire at 202, and the independent lost send exhausts at 702. No retry,
+idle, packet-work or QEMU regression budget is relaxed. The partial-ACK sibling
+now sends/consumes useful bytes every 100 ticks so its continued lifetime is
+independent of the longer retry timer.
+
+Reproduce with `cargo test -p kernel network_transport`, `cargo test -p kernel
+tcp_timing`, `cargo clippy -p kernel --lib -- -D warnings`, and
+`cargo fmt --all -- --check`. Targeted result: 49 wire/state-machine tests and
+three estimator tests pass; formatting, production-library Clippy and diff
+whitespace checks pass. Full committed-source gate evidence will be appended
+once executed. Rolling back restores the prior overlap rejection, oversized
+segment reset, weighted timeout heuristic and initial-FIN behavior; no disk or
+ABI migration is needed.
 
 
 ## Cross-owner budget scripts (N1.3/N1.4)

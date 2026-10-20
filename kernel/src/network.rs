@@ -14,11 +14,17 @@ use crate::{
 };
 
 #[cfg(test)]
+#[path = "network_close_tests.rs"]
+mod close_tests;
+#[cfg(test)]
 #[path = "network_ipv6_tests.rs"]
 mod ipv6_tests;
 #[cfg(test)]
 #[path = "network_tests.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "network_timing_tests.rs"]
+mod timing_tests;
 
 const POLL_LIMIT: usize = 800_000;
 const RETRIES: usize = 3;
@@ -222,6 +228,7 @@ struct PassiveTcpStreamOperation {
     deadline: u64,
     sent_at: u64,
     rto_ticks: u64,
+    rtt: kernel::tcp_timing::RtoEstimator,
     peer_window: u16,
     window_sequence: u32,
     window_acknowledgment: u32,
@@ -1694,7 +1701,8 @@ impl NetworkStack {
             attempts: 0,
             deadline: tick.saturating_add(PASSIVE_TCP_STREAM_IDLE_TICKS),
             sent_at: tick,
-            rto_ticks: PASSIVE_TCP_RETRY_TICKS,
+            rto_ticks: kernel::tcp_timing::MIN_RTO_TICKS,
+            rtt: kernel::tcp_timing::RtoEstimator::new(),
             peer_window: early.peer_window,
             window_sequence: peer.remote_sequence,
             window_acknowledgment: peer.local_sequence,
@@ -1741,11 +1749,17 @@ impl NetworkStack {
             }
             return;
         }
-        let sequence_valid = sequence_in_window(
-            segment.sequence,
-            operation.remote_sequence,
-            receive_window(&operation),
-        );
+        let window = receive_window(&operation);
+        // RFC 9293: a segment may start before RCV.NXT while its suffix is
+        // inside the receive window. Validate that overlap before trimming;
+        // an old prefix must not discard new bytes or authorize a wholly old ACK.
+        let sequence_valid =
+            sequence_in_window(segment.sequence, operation.remote_sequence, window)
+                || (window != 0
+                    && (segment.len != 0 || segment.flags & 0x01 != 0)
+                    && sequence_after(operation.remote_sequence, segment.sequence)
+                    && operation.remote_sequence.wrapping_sub(segment.sequence)
+                        < segment.len as u32 + u32::from(segment.flags & 0x01 != 0));
         let mut acknowledgment_valid = false;
         if segment.flags & 0x10 != 0 && sequence_valid {
             if segment.acknowledgment == operation.local_sequence {
@@ -1771,10 +1785,7 @@ impl NetworkStack {
                     // partial ACKs. Karn's rule still excludes a sample if any
                     // part of that flight was retransmitted.
                     if operation.attempts == 1 {
-                        operation.rto_ticks = ((operation.rto_ticks.saturating_mul(3))
-                            .saturating_add(sample.saturating_mul(2))
-                            / 4)
-                        .clamp(4, PASSIVE_TCP_RETRY_TICKS * 2);
+                        operation.rto_ticks = operation.rtt.sample(sample);
                     }
                     // Retain the bounded profile's one increase per completed
                     // flight; splitting an ACK must not multiply cwnd growth.
@@ -1856,51 +1867,52 @@ impl NetworkStack {
             self.passive_streams[index] = Some(operation);
             return;
         }
-        if segment.len > operation.receive.len() {
-            let _ = self.send_tcp(
-                operation.peer.source_mac,
-                operation.peer.target.to_be_bytes(),
-                operation.peer.local_port,
-                operation.peer.remote_port,
-                operation.local_sequence,
-                operation.remote_sequence,
-                0x14,
-                &[],
-            );
-            operation.failed = true;
-            self.passive_streams[index] = Some(operation);
-            return;
-        }
-        let mut deferred_fin = false;
         if receive_window(&operation) == 0 && (segment.len != 0 || segment.flags & 0x01 != 0) {
             let _ = self.send_stream_ack(&operation);
             self.passive_streams[index] = Some(operation);
             return;
         }
-        if segment.len != 0
-            && operation.deferred.is_some_and(|d| {
-                !d.acknowledged
-                    && segment.sequence == operation.remote_sequence
-                    && segment.len as u32 > d.sequence.wrapping_sub(operation.remote_sequence)
-            })
-        {
-            // Keep the first accepted bytes; partial overlap/merging requires
-            // a larger reassembly contract than this single deferred slot.
-            let _ = self.send_stream_ack(&operation);
-            self.passive_streams[index] = Some(operation);
-            return;
+        let mut trimmed = *segment;
+        let skip = if sequence_after(operation.remote_sequence, segment.sequence) {
+            operation.remote_sequence.wrapping_sub(segment.sequence) as usize
+        } else {
+            0
+        };
+        let skip = skip.min(segment.len);
+        trimmed.payload.copy_within(skip..segment.len, 0);
+        trimmed.sequence = trimmed.sequence.wrapping_add(skip as u32);
+        trimmed.len -= skip;
+        let offset = trimmed.sequence.wrapping_sub(operation.remote_sequence) as usize;
+        let admitted = trimmed.len.min(usize::from(window).saturating_sub(offset));
+        // A FIN occupies sequence space too; clipping bytes cannot move it
+        // forward to the end of the admitted prefix.
+        if admitted != trimmed.len || offset.saturating_add(trimmed.len) >= usize::from(window) {
+            trimmed.flags &= !0x01;
         }
+        trimmed.len = admitted;
+        let segment = &trimmed;
+        let mut deferred_fin = false;
         if segment.len != 0 {
             if segment.sequence == operation.remote_sequence && operation.receive_len == 0 {
-                operation.receive[..segment.len].copy_from_slice(&segment.payload[..segment.len]);
-                operation.receive_len = segment.len;
+                let prefix = operation
+                    .deferred
+                    .filter(|d| !d.acknowledged)
+                    .map_or(segment.len, |d| {
+                        segment
+                            .len
+                            .min(d.sequence.wrapping_sub(segment.sequence) as usize)
+                    })
+                    .min(operation.receive.len());
+                operation.receive[..prefix].copy_from_slice(&segment.payload[..prefix]);
+                operation.receive_len = prefix;
                 operation.stream_received_bytes = operation
                     .stream_received_bytes
-                    .saturating_add(segment.len as u64);
-                operation.remote_sequence =
-                    operation.remote_sequence.wrapping_add(segment.len as u32);
-                self.tcp_payload_bytes = self.tcp_payload_bytes.saturating_add(segment.len as u64);
+                    .saturating_add(prefix as u64);
+                operation.remote_sequence = operation.remote_sequence.wrapping_add(prefix as u32);
+                self.tcp_payload_bytes = self.tcp_payload_bytes.saturating_add(prefix as u64);
                 refresh_stream_idle(&mut operation, tick);
+                let added = buffer_stream_suffix(&mut operation, segment, prefix);
+                self.tcp_payload_bytes = self.tcp_payload_bytes.saturating_add(added as u64);
                 if let Some(mut deferred) = operation.deferred {
                     if deferred.sequence == operation.remote_sequence {
                         operation.remote_sequence = operation
@@ -1910,41 +1922,30 @@ impl NetworkStack {
                         self.tcp_reordered_segments = self.tcp_reordered_segments.saturating_add(1);
                         deferred.acknowledged = true;
                         operation.deferred = Some(deferred);
+                        deferred_fin = deferred.fin;
                     }
                 }
-            } else if operation.deferred.is_none()
-                && segment
-                    .sequence
-                    .wrapping_sub(operation.remote_sequence)
-                    .saturating_add(segment.len as u32)
-                    .saturating_add(u32::from(segment.flags & 0x01 != 0))
-                    <= u32::from(receive_window(&operation))
-            {
-                let mut bytes = [0; PASSIVE_TCP_STREAM_BUFFER_CAPACITY];
-                bytes[..segment.len].copy_from_slice(&segment.payload[..segment.len]);
-                deferred_fin = segment.flags & 0x01 != 0;
-                operation.deferred = Some(DeferredTcpSegment {
-                    sequence: segment.sequence,
-                    bytes,
-                    len: segment.len,
-                    fin: deferred_fin,
-                    acknowledged: segment.sequence == operation.remote_sequence,
-                });
-                operation.stream_received_bytes = operation
-                    .stream_received_bytes
-                    .saturating_add(segment.len as u64);
+            } else {
+                let added = buffer_stream_suffix(&mut operation, segment, 0);
                 // A contiguous deferred segment is safely buffered and can be
                 // cumulatively acknowledged even while Ring 3 owns the first
                 // receive buffer. A segment beyond a gap is held but not ACKed
                 // past the missing sequence.
-                if segment.sequence == operation.remote_sequence {
-                    operation.remote_sequence = operation
-                        .remote_sequence
-                        .wrapping_add(segment.len as u32)
-                        .wrapping_add(u32::from(deferred_fin));
+                if let Some(mut deferred) = operation.deferred {
+                    if !deferred.acknowledged && deferred.sequence == operation.remote_sequence {
+                        operation.remote_sequence = operation
+                            .remote_sequence
+                            .wrapping_add(deferred.len as u32)
+                            .wrapping_add(u32::from(deferred.fin));
+                        deferred.acknowledged = true;
+                        operation.deferred = Some(deferred);
+                    }
+                    deferred_fin = deferred.fin;
                 }
-                self.tcp_payload_bytes = self.tcp_payload_bytes.saturating_add(segment.len as u64);
-                refresh_stream_idle(&mut operation, tick);
+                self.tcp_payload_bytes = self.tcp_payload_bytes.saturating_add(added as u64);
+                if added != 0 {
+                    refresh_stream_idle(&mut operation, tick);
+                }
             }
             self.tcp_max_buffered = self
                 .tcp_max_buffered
@@ -1961,6 +1962,24 @@ impl NetworkStack {
                 operation.peer_fin = true;
                 operation.peer_fin_pending = true;
                 refresh_stream_idle(&mut operation, tick);
+            } else if sequence_after(fin_sequence, operation.remote_sequence) {
+                // A FIN can precede its missing data, including without a
+                // payload. Retain its sequence behind the gap, never EOF early.
+                if operation.deferred.is_none() {
+                    operation.deferred = Some(DeferredTcpSegment {
+                        sequence: fin_sequence,
+                        bytes: [0; PASSIVE_TCP_STREAM_BUFFER_CAPACITY],
+                        len: 0,
+                        fin: true,
+                        acknowledged: false,
+                    });
+                } else if let Some(deferred) = operation.deferred.as_mut() {
+                    if !deferred.acknowledged
+                        && deferred.sequence.wrapping_add(deferred.len as u32) == fin_sequence
+                    {
+                        deferred.fin = true;
+                    }
+                }
             }
             acknowledge = true;
         }
@@ -2099,10 +2118,7 @@ impl NetworkStack {
                     serial::println("TCP_CONGESTION_BACKOFF");
                     operation.attempts += 1;
                     operation.sent_at = tick;
-                    operation.rto_ticks = operation
-                        .rto_ticks
-                        .saturating_mul(2)
-                        .min(PASSIVE_TCP_RETRY_TICKS * 4);
+                    operation.rto_ticks = operation.rtt.backoff();
                     operation.deadline = tick.saturating_add(operation.rto_ticks);
                     self.passive_streams[index] = Some(operation);
                 }
@@ -2427,9 +2443,10 @@ impl NetworkStack {
         }
         operation.fin_sent = true;
         operation.attempts = 1;
-        operation.deadline = tick.saturating_add(PASSIVE_TCP_RETRY_TICKS);
+        operation.sent_at = tick;
+        operation.deadline = tick.saturating_add(operation.rto_ticks);
         let sent = self
-            .send_tcp(
+            .send_tcp_with_window(
                 peer.source_mac,
                 peer.target.to_be_bytes(),
                 peer.local_port,
@@ -2438,8 +2455,12 @@ impl NetworkStack {
                 operation.remote_sequence,
                 0x11,
                 &[],
+                receive_window(&operation),
             )
             .is_some();
+        if !sent {
+            operation.failed = true;
+        }
         self.passive_streams[index] = Some(operation);
         sent
     }
@@ -2700,6 +2721,67 @@ fn receive_window(operation: &PassiveTcpStreamOperation) -> u16 {
     PASSIVE_TCP_RECEIVE_CAPACITY
         .saturating_sub(buffered)
         .min(u16::MAX as usize) as u16
+}
+
+/// Merge one contiguous interval into the bounded reorder slot. Earlier
+/// accepted bytes win every overlap. Disjoint intervals or unions that would
+/// evict existing bytes are declined; their sender can retry after the gap.
+/// No allocation or receive-buffer capacity change is involved.
+fn buffer_stream_suffix(
+    operation: &mut PassiveTcpStreamOperation,
+    segment: &PassiveSegment,
+    skip: usize,
+) -> usize {
+    if skip >= segment.len || operation.deferred.is_some_and(|d| d.acknowledged) {
+        return 0;
+    }
+    let sequence = segment.sequence.wrapping_add(skip as u32);
+    let payload = &segment.payload[skip..segment.len];
+    let old = operation.deferred;
+    let start = old.map_or(sequence, |d| {
+        if sequence_after(sequence, d.sequence) {
+            d.sequence
+        } else {
+            sequence
+        }
+    });
+    let new_offset = sequence.wrapping_sub(start) as usize;
+    let old_offset = old.map_or(0, |d| d.sequence.wrapping_sub(start) as usize);
+    if let Some(d) = old {
+        if new_offset > old_offset + d.len || old_offset > new_offset + payload.len() {
+            return 0;
+        }
+        if old_offset + d.len > PASSIVE_TCP_STREAM_BUFFER_CAPACITY {
+            return 0;
+        }
+    }
+    let end = (new_offset + payload.len()).max(old_offset + old.map_or(0, |d| d.len));
+    let end = if let Some(d) = old.filter(|d| d.fin) {
+        end.min(old_offset + d.len)
+    } else {
+        end
+    }
+    .min(PASSIVE_TCP_STREAM_BUFFER_CAPACITY);
+    let mut bytes = [0; PASSIVE_TCP_STREAM_BUFFER_CAPACITY];
+    let copied = payload.len().min(end.saturating_sub(new_offset));
+    if copied != 0 {
+        bytes[new_offset..new_offset + copied].copy_from_slice(&payload[..copied]);
+    }
+    if let Some(d) = old {
+        bytes[old_offset..old_offset + d.len].copy_from_slice(&d.bytes[..d.len]);
+    }
+    let fin = old.is_some_and(|d| d.fin)
+        || (segment.flags & 0x01 != 0 && new_offset + payload.len() == end);
+    let added = end - old.map_or(0, |d| d.len);
+    operation.deferred = Some(DeferredTcpSegment {
+        sequence: start,
+        bytes,
+        len: end,
+        fin,
+        acknowledged: false,
+    });
+    operation.stream_received_bytes = operation.stream_received_bytes.saturating_add(added as u64);
+    added
 }
 
 fn sequence_after(value: u32, reference: u32) -> bool {
