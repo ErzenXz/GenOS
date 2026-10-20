@@ -72,6 +72,22 @@ pub fn scrub_page(page: &mut [u8; PAGE_SIZE as usize]) {
     // SAFETY: u64 accepts every initialized byte pattern. The returned slices
     // are disjoint, cover exactly the exclusive borrow, and align every word.
     let (prefix, words, suffix) = unsafe { page.align_to_mut::<u64>() };
+    #[cfg(all(target_arch = "x86_64", target_os = "none"))]
+    // SAFETY: the aligned exclusive word slice supplies exactly RCX writable
+    // words. CLD makes the direction explicit; REP STOSQ writes zero to each
+    // word without a stack, SIMD, or external call. Inputs are consumed and
+    // memory/flags are clobbered. Without pure/nomem the stores cannot be elided.
+    unsafe {
+        core::arch::asm!(
+            "cld",
+            "rep stosq",
+            inout("rdi") words.as_mut_ptr() => _,
+            inout("rcx") words.len() => _,
+            in("rax") 0u64,
+            options(nostack),
+        );
+    }
+    #[cfg(not(all(target_arch = "x86_64", target_os = "none")))]
     for word in words {
         // SAFETY: align_to_mut supplied an initialized, aligned, exclusively
         // borrowed word. Zero erases all eight bytes on either endianness.
