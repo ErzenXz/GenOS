@@ -752,7 +752,10 @@ choices, not prerequisites for GenOS's own launch/stream model.
   merged `dd4a4f0`; the [merged audit](docs/VERIFICATION.md#october-20-bdbebf-merged-acceptance-and-roadmap-audit)
   retains both 122-step QEMU modes, prompt return and exact frame baselines.
   The [native console mode slice](docs/JOBS.md#native-console-modes) adds a real
-  authenticated serial mode API/backend and console-owner retirement cleanup.
+  authenticated serial mode API/backend and actual console-owner exit/fault/kill
+  restoration, nonce input and exact frames. Full `cargo xtask test` passed on
+  clean `e29031f`; the [tracked execution record](docs/JOBS.md#october-20-21-console-mode-execution-record)
+  retains normal mode, manager and both pipeline transcripts plus the full result.
   Active native pipeline `jobs`/`fg`/`bg`, authenticated background membership,
   input/mode delegation, background-preserving interruption and delegated
   mode-owner exit/fault/kill restoration with live siblings remain open. These

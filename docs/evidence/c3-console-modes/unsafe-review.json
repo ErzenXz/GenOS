@@ -1,0 +1,40 @@
+{
+  "source_commit": "e29031fa40d4d42029689c0639c7df83fc452a44",
+  "new_sites": [
+    {
+      "path": "userspace/runtime/src/lib.rs",
+      "kind": "unsafe_block",
+      "line": 103,
+      "column": 5,
+      "end_line": 108,
+      "construct_sha256": "05a78bb08ffb849219a6da015a0ce8a2aad48e177af62c1d7102c6f212df1a02",
+      "context_start_line": 100,
+      "context": "pub fn console_mode(console: u64, operation: u64, mode: u64) -> u64 {\n    // SAFETY: scalar-only trap; the manager authenticates the exact live console\n    // capability and registry rights before reading or changing bounded mode state.\n    unsafe {\n        syscall(\n            genos_abi::USER_SYSCALL_CONSOLE_MODE,\n            [console, operation, mode, 0, 0, 0],"
+    }
+  ],
+  "review": "One scalar-only runtime trap. The manager authenticates exact live console token/kind/USE rights. No new user-memory dereference, assembly policy, or heap allocation. The generated Ring 3 fixture uses its exclusive mapped DATA.event for synchronous copy-out and a deliberate UD2 for fault containment.",
+  "canonical_inventory_status": "nonpassing: inherited drift plus this slice; canonical generated file left for integration reconciliation",
+  "canonical_drift_paths": [
+    "crates/abi/src/lib.rs",
+    "crates/abi/tests/user_abi.rs",
+    "kernel/src/console_mode.rs",
+    "kernel/src/console_mode_probe.rs",
+    "kernel/src/lib.rs",
+    "kernel/src/network.rs",
+    "kernel/src/network_close_tests.rs",
+    "kernel/src/network_fairness_tests.rs",
+    "kernel/src/network_reassembly_tests.rs",
+    "kernel/src/network_tests.rs",
+    "kernel/src/network_timing_tests.rs",
+    "kernel/src/runtime.rs",
+    "kernel/src/shell.rs",
+    "kernel/src/stored_program_probe.rs",
+    "kernel/src/syscall.rs",
+    "kernel/src/tcp_timing.rs",
+    "kernel/src/userspace.rs",
+    "tools/xtask/src/main.rs",
+    "tools/xtask/src/normal_boot.rs",
+    "userspace/runtime/src/lib.rs",
+    "userspace/shell/src/main.rs"
+  ]
+}

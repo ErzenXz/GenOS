@@ -1,0 +1,203 @@
+$ cargo fmt --all --check
+exit_code=0
+
+$ python3 tools/check_docs.py
+Markdown link validation passed
+exit_code=0
+
+$ python3 tools/check_kernel_dependencies.py
+Kernel dependency directions passed
+exit_code=0
+
+$ cargo clippy --offline -p genos_abi -p xtask -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.14s
+exit_code=0
+
+$ cargo clippy --offline -p kernel --lib -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.02s
+exit_code=0
+
+$ cargo clippy --offline -p kernel --bin kernel --features validation-boot,memory-test-faults --target x86_64-unknown-none -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.05s
+exit_code=0
+
+$ cargo clippy --offline -p genos-user-runtime --target x86_64-unknown-none -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+exit_code=0
+
+$ cargo clippy --offline -p kernel --lib --tests -- -D warnings
+    Checking kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/CA-close-c3-jobs/kernel)
+error: call to `std::mem::drop` with a value that does not implement `Drop`. Dropping such a type only extends its contained lifetimes
+   --> kernel/src/storage_device_tests.rs:111:5
+    |
+111 |     drop(adapter);
+    |     ^^^^^^^^^^^^^
+    |
+note: argument has type `storage_device::BlockAdapter<&mut storage_device::tests::Disk>`
+   --> kernel/src/storage_device_tests.rs:111:10
+    |
+111 |     drop(adapter);
+    |          ^^^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#drop_non_drop
+    = note: `-D clippy::drop-non-drop` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::drop_non_drop)]`
+
+error: call to `std::mem::drop` with a value that does not implement `Drop`. Dropping such a type only extends its contained lifetimes
+   --> kernel/src/storage_device_tests.rs:171:5
+    |
+171 |     drop(adapter);
+    |     ^^^^^^^^^^^^^
+    |
+note: argument has type `storage_device::BlockAdapter<&mut storage_device::tests::Disk>`
+   --> kernel/src/storage_device_tests.rs:171:10
+    |
+171 |     drop(adapter);
+    |          ^^^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#drop_non_drop
+
+error: call to `std::mem::drop` with a value that does not implement `Drop`. Dropping such a type only extends its contained lifetimes
+   --> kernel/src/storage_device_tests.rs:186:5
+    |
+186 |     drop(adapter);
+    |     ^^^^^^^^^^^^^
+    |
+note: argument has type `storage_device::BlockAdapter<&mut storage_device::tests::Disk>`
+   --> kernel/src/storage_device_tests.rs:186:10
+    |
+186 |     drop(adapter);
+    |          ^^^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#drop_non_drop
+
+error: call to `std::mem::drop` with a value that does not implement `Drop`. Dropping such a type only extends its contained lifetimes
+   --> kernel/src/storage_device_tests.rs:225:13
+    |
+225 |             drop(adapter);
+    |             ^^^^^^^^^^^^^
+    |
+note: argument has type `storage_device::BlockAdapter<&mut storage_device::tests::Disk>`
+   --> kernel/src/storage_device_tests.rs:225:18
+    |
+225 |             drop(adapter);
+    |                  ^^^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#drop_non_drop
+
+error: call to `std::mem::drop` with a value that does not implement `Drop`. Dropping such a type only extends its contained lifetimes
+   --> kernel/src/storage_device_tests.rs:276:9
+    |
+276 |         drop(adapter);
+    |         ^^^^^^^^^^^^^
+    |
+note: argument has type `storage_device::BlockAdapter<&mut storage_device::tests::Disk>`
+   --> kernel/src/storage_device_tests.rs:276:14
+    |
+276 |         drop(adapter);
+    |              ^^^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#drop_non_drop
+
+error: call to `std::mem::drop` with a value that does not implement `Drop`. Dropping such a type only extends its contained lifetimes
+   --> kernel/src/storage_device_tests.rs:289:5
+    |
+289 |     drop(adapter);
+    |     ^^^^^^^^^^^^^
+    |
+note: argument has type `storage_device::BlockAdapter<&mut storage_device::tests::Disk>`
+   --> kernel/src/storage_device_tests.rs:289:10
+    |
+289 |     drop(adapter);
+    |          ^^^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#drop_non_drop
+
+error: call to `std::mem::drop` with a value that does not implement `Drop`. Dropping such a type only extends its contained lifetimes
+   --> kernel/src/storage_device_tests.rs:332:5
+    |
+332 |     drop(adapter);
+    |     ^^^^^^^^^^^^^
+    |
+note: argument has type `storage_device::BlockAdapter<&mut storage_device::tests::Disk>`
+   --> kernel/src/storage_device_tests.rs:332:10
+    |
+332 |     drop(adapter);
+    |          ^^^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#drop_non_drop
+
+error: call to `std::mem::drop` with a value that does not implement `Drop`. Dropping such a type only extends its contained lifetimes
+   --> kernel/src/storage_device_tests.rs:354:9
+    |
+354 |         drop(adapter);
+    |         ^^^^^^^^^^^^^
+    |
+note: argument has type `storage_device::BlockAdapter<&mut storage_device::tests::Disk>`
+   --> kernel/src/storage_device_tests.rs:354:14
+    |
+354 |         drop(adapter);
+    |              ^^^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#drop_non_drop
+
+error: call to `std::mem::drop` with a value that does not implement `Drop`. Dropping such a type only extends its contained lifetimes
+   --> kernel/src/storage_device_tests.rs:386:5
+    |
+386 |     drop(adapter);
+    |     ^^^^^^^^^^^^^
+    |
+note: argument has type `storage_device::BlockAdapter<&mut storage_device::tests::Disk>`
+   --> kernel/src/storage_device_tests.rs:386:10
+    |
+386 |     drop(adapter);
+    |          ^^^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#drop_non_drop
+
+error: call to `std::mem::drop` with a value that does not implement `Drop`. Dropping such a type only extends its contained lifetimes
+   --> kernel/src/storage_device_tests.rs:412:5
+    |
+412 |     drop(adapter);
+    |     ^^^^^^^^^^^^^
+    |
+note: argument has type `storage_device::BlockAdapter<&mut storage_device::tests::Disk>`
+   --> kernel/src/storage_device_tests.rs:412:10
+    |
+412 |     drop(adapter);
+    |          ^^^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#drop_non_drop
+
+error: call to `std::mem::drop` with a value that does not implement `Drop`. Dropping such a type only extends its contained lifetimes
+   --> kernel/src/storage_tests.rs:176:17
+    |
+176 |                 drop(adapter);
+    |                 ^^^^^^^^^^^^^
+    |
+note: argument has type `storage_device::BlockAdapter<&mut storage_under_test::commit_tests::Disk>`
+   --> kernel/src/storage_tests.rs:176:22
+    |
+176 |                 drop(adapter);
+    |                      ^^^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#drop_non_drop
+
+error: could not compile `kernel` (lib test) due to 11 previous errors
+exit_code=101
+
+$ python3 tools/check_unsafe.py --check
+Unsafe inventory/context changed. Review the source and --diff, then explicitly --write-baseline.
+CHANGED source/context: crates/abi/src/lib.rs
+CHANGED source/context: crates/abi/tests/user_abi.rs
+ADDED source: kernel/src/console_mode.rs
+ADDED source: kernel/src/console_mode_probe.rs
+CHANGED source/context: kernel/src/lib.rs
+CHANGED source/context: kernel/src/network.rs
+ADDED source: kernel/src/network_close_tests.rs
+CHANGED source/context: kernel/src/network_fairness_tests.rs
+ADDED source: kernel/src/network_reassembly_tests.rs
+CHANGED source/context: kernel/src/network_tests.rs
+ADDED source: kernel/src/network_timing_tests.rs
+CHANGED source/context: kernel/src/runtime.rs
+CHANGED source/context: kernel/src/shell.rs
+CHANGED source/context: kernel/src/stored_program_probe.rs
+CHANGED source/context: kernel/src/syscall.rs
+ADDED source: kernel/src/tcp_timing.rs
+CHANGED source/context: kernel/src/userspace.rs
+CHANGED source/context: tools/xtask/src/main.rs
+CHANGED source/context: tools/xtask/src/normal_boot.rs
+CHANGED source/context: userspace/runtime/src/lib.rs
+CHANGED source/context: userspace/shell/src/main.rs
+unsafe_block: 338 -> 339 (+1)
+exit_code=1
+

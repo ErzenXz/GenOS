@@ -1,0 +1,70 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running `target/debug/xtask test`
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CA-close-c3-jobs/crates/abi)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.56s
+     Running unittests src/lib.rs (target/debug/deps/genos_abi-492b94e3d18c0e83)
+
+running 19 tests
+test boot_memory::tests::extended_and_unaligned_descriptors_use_returned_stride ... ok
+test boot_memory::tests::firmware_runtime_and_unknown_memory_never_become_usable ... ok
+test boot_memory::tests::framebuffer_rejects_unsupported_layout_before_display_initialization ... ok
+test boot_memory::tests::framebuffer_requires_complete_device_provenance_without_mutating_input ... ok
+test boot_memory::tests::framebuffer_cannot_alias_retained_or_firmware_memory ... ok
+test boot_memory::tests::handoff_requires_retained_kernel_info_and_initrd ... ok
+test boot_memory::tests::only_nonruntime_memory_mapped_io_proves_device_backing ... ok
+test boot_memory::tests::initrd_slice_size_bound_is_checked_before_borrowing_and_failure_is_immutable ... ok
+test boot_memory::tests::rejects_bad_metadata_before_reading ... ok
+test boot_memory::tests::rejects_framebuffer_overflow_size_and_usable_alias ... ok
+test boot_memory::tests::rejects_invalid_handoff_fields_before_consumption ... ok
+test boot_memory::tests::rejects_overflow_empty_unaligned_and_overlapping_ranges ... ok
+test boot_memory::tests::retained_coverage_allows_adjacent_unsorted_regions_but_not_holes ... ok
+test boot_memory::tests::retained_objects_must_be_disjoint_and_failures_leave_input_unchanged ... ok
+test native_spawn::tests::malformed_offsets_versions_counts_and_tails_fail_closed ... ok
+test native_spawn::tests::exact_roundtrip_and_atomic_string_exhaustion ... ok
+test boot_memory::tests::rejects_capacity_instead_of_truncating ... ok
+test boot_memory::tests::framebuffer_coverage_reaches_full_descriptor_capacity ... ok
+test boot_memory::tests::generated_half_open_ranges_match_independent_byte_membership ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/boot_info.rs (target/debug/deps/boot_info-4241e2441a9758d4)
+
+running 2 tests
+test boot_info_defaults_are_versioned ... ok
+test cmdline_is_bounded ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/user_abi.rs (target/debug/deps/user_abi-12a736aacd88e00a)
+
+running 11 tests
+test file_stat_and_capability_constants_are_stable ... ok
+test input_event_layout_and_constants_are_stable ... ok
+test channel_message_layout_and_endpoint_constants_are_stable ... ok
+test nonblocking_socket_contract_is_stable ... ok
+test pipeline_spawn_is_an_additive_noncolliding_extension ... ok
+test network_config_and_exchange_calls_are_stable ... ok
+test process_header_keeps_kernel_owned_offsets ... ok
+test system_info_copy_out_layout_is_stable ... ok
+test stream_extension_layout_and_wire_values_are_stable ... ok
+test working_directory_syscalls_have_distinct_numbers ... ok
+test console_interruption_and_power_are_independently_negotiated_extensions ... FAILED
+
+failures:
+
+---- console_interruption_and_power_are_independently_negotiated_extensions stdout ----
+
+thread 'console_interruption_and_power_are_independently_negotiated_extensions' (6541287) panicked at crates/abi/tests/user_abi.rs:351:5:
+assertion `left == right` failed
+  left: 511
+ right: 255
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    console_interruption_and_power_are_independently_negotiated_extensions
+
+test result: FAILED. 10 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p genos_abi --test user_abi`
+xtask: cargo exited with exit status: 101

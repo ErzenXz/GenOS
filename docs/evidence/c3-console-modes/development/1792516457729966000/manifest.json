@@ -1,0 +1,26 @@
+{
+  "status": "failed",
+  "commit": "2a9a7fd650e06f7a7d933d0a44e067f173316bce",
+  "source_clean": true,
+  "archive_sha256": "82621d9d216f628d1ea6619fbb7b9ea5d9ddca01e749b3813b8cffdf54d61682",
+  "budget_seconds": 90,
+  "scope": "normal native modes; exact raw bytes/no echo; real shell exit/UD2/manager kill restoration",
+  "reference_profile": "genos-q35-tcg-v4",
+  "reference_environment_match": true,
+  "execution_profile": "genos-q35-tcg-v4",
+  "cpu_backend": "tcg",
+  "cpu_model": "qemu64-v1,smep=on,smap=on",
+  "accelerator": "tcg,thread=single",
+  "reference_mismatches": [],
+  "firmware_path": "/opt/homebrew/share/qemu/edk2-x86_64-code.fd",
+  "firmware_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+  "profile_sha256": "afac48c0d5072a9684cc950d36bbb53a746a4da591d3431cd7c018750affd3e5",
+  "rust": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6",
+  "qemu": "QEMU emulator version 11.1.2\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers",
+  "fixture_sha256": "98a25e191ac9a46ed7c7029c24ef218d6082b1c9935976506d69cfac3d92f2d7",
+  "failure": "CalledProcessError: Command '['cargo', 'xtask', 'build']' returned non-zero exit status 1.",
+  "files_sha256": {
+    "build.log": "58c9c1f6ede54d467b881913be0a8812ca4bcb75778001d1aabd3035e01c05b8",
+    "fixture.patch": "98a25e191ac9a46ed7c7029c24ef218d6082b1c9935976506d69cfac3d92f2d7"
+  }
+}

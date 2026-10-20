@@ -1,0 +1,31 @@
+{
+  "status": "failed",
+  "commit": "14ccdf4a283d8680afbd038a65d6cb915bde1c23",
+  "source_clean": true,
+  "archive_sha256": "865ae923e8663fbcc9806e33b5dd3835b5683970be6962af2e3a1132a7453862",
+  "budget_seconds": 90,
+  "scope": "normal native modes; exact raw bytes/no echo; real shell exit/UD2/manager kill restoration",
+  "reference_profile": "genos-q35-tcg-v4",
+  "reference_environment_match": true,
+  "execution_profile": "genos-q35-tcg-v4",
+  "cpu_backend": "tcg",
+  "cpu_model": "qemu64-v1,smep=on,smap=on",
+  "accelerator": "tcg,thread=single",
+  "reference_mismatches": [],
+  "firmware_path": "/opt/homebrew/share/qemu/edk2-x86_64-code.fd",
+  "firmware_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+  "profile_sha256": "afac48c0d5072a9684cc950d36bbb53a746a4da591d3431cd7c018750affd3e5",
+  "rust": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6",
+  "qemu": "QEMU emulator version 11.1.2\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers",
+  "fixture_sha256": "e12d40ad32351d0bff99addef92d008da2a43b5143be34859ed9ddbf83c066dd",
+  "genos.img_sha256": "bda32a49087e622df980c709983fafb874162d90154a52db20911b8930d2eebe",
+  "image-mode.txt_sha256": "5269a5761af197d2357228edc5676a1c8f8e89e412dfd93eff8dc2a0746b45e9",
+  "failure": "ValueError: unordered/forged mode proof: genos> MODE_1792516505013619000_HIDDEN; expected MODE_1792516505013619000_HIDDEN",
+  "files_sha256": {
+    "build.log": "9a2c436c0d2c899ea87664d6d6982df3af48067b3cb9b8e3a29785d3958950a4",
+    "fixture.patch": "e12d40ad32351d0bff99addef92d008da2a43b5143be34859ed9ddbf83c066dd",
+    "qemu-command.json": "879b5788ba8e2239cf7c3c729f7e856b3de9e67fe72c3e000083698661f6b18f",
+    "qemu.log": "26b9b66adc31da0973bb3963697723be4ffe07382b102d56cde7d66362796702",
+    "serial.log": "dd094e5ee23a49741cc548822afab8e2743c2ac64d9931adc3a7aad4c5a6fd7e"
+  }
+}

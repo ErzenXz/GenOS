@@ -150,6 +150,8 @@ recovery gates are regression coverage, not job-control acceptance evidence.
   background group membership and a scheduler workflow proving interruption
   preserves an independently executing background job. No such ownership or
   background-preservation proof is inferred from the foreground-only workflow.
+  [Current-source normal/validation transcripts](#october-20-21-console-mode-execution-record)
+  retain the same 122-step foreground pipeline regression on `e29031f`.
 - [x] **Bounded retained job records in the controller.**
   `record_exhaustion_reaping_and_stale_ids_do_not_start_or_target_new_jobs`
   checks full admission including finished-but-unreaped records, explicit reap,
@@ -356,7 +358,9 @@ preserved.
 This is a bounded native foreground interruption slice. The active controller
 still runs one pipeline synchronously; native `jobs`/`fg`/`bg`, authenticated
 foreground/background membership and input delegation, real terminal modes and
-mode-changing process exit/fault/kill restoration remain implementation work.
+mode-changing process exit/fault/kill restoration were still implementation work
+on that historical source. The console-owner mode slice below supersedes only
+its mode API/backend and console-owner retirement portion.
 The containing roadmap item stays unchecked/Partial. There is no unavailable
 external qualification dependency to label Blocked.
 
@@ -395,6 +399,9 @@ resource revocation now also clears the retired input block reason. The serial
 backend resets escape-decoder/CR state on a mode transition, masks pending input
 when echo is disabled, and does not present a cooked prompt during literal waits.
 The replacement session starts with the default policy and fresh decoding state.
+Validation images retain diagnostic input-event tracing; ECHO is a local serial
+editing policy, not a promise that development logs hide input fields. The
+noecho/literal-byte execution proof below uses the normal image.
 
 Retained regression inputs and their precise scope:
 
@@ -421,3 +428,64 @@ work, and delegated mode-owner retirement with live siblings remain implementati
 work. Those dependencies are available in this repository, so the item remains
 **Partial**, not Blocked. Neither fixture commands nor the cooperative component
 operations are advertised as active interactive job-control commands.
+
+
+## October 20-21 console-mode execution record
+
+The complete `cargo xtask test` passed with exit 0 on clean implementation source
+`e29031fa40d4d42029689c0639c7df83fc452a44`. The retained
+[full output](evidence/c3-console-modes/full-test.txt) and
+[summary](evidence/c3-console-modes/summary.json) record 811 Rust host tests,
+89 Python harness regressions, all 188 CPU mapping-access cases across four
+feature profiles, the validation/storage/network matrix, SDK execution, physical
+allocation rollback, normal debug/release/recovery boots, session failure and
+recovery, recovery transfer, ten scripting cases, both pipeline modes, the new
+console-mode workflow, four power cases and console write/remount. No existing
+test, marker, capacity, headroom threshold or deadline was deleted, skipped or
+relaxed. The later evidence/documentation commit changes no executable source.
+
+The reference is `genos-q35-tcg-v4`, QEMU 11.1.2/TCG, one admitted CPU and 512 MiB
+RAM, Rust 1.97.0 on the ARM macOS host, and the pinned firmware/profile hashes in
+the manifests. Protection leaves carry their explicit CPU feature variants.
+No KVM, physical hardware, remote CI or native background-job result is claimed.
+
+| Criterion slice | Retained local evidence |
+| --- | --- |
+| Native mode authority, single-owner exhaustion, foreign input/latch denial, stale replacement and cleanup | [Manager validation manifest](evidence/c3-console-modes/validation-manager/manifest.txt) and [serial](evidence/c3-console-modes/validation-manager/serial.log), marker at line 1573. The real manager probe covers all four modes; injected exit/fault terminal events remain labeled fixtures. |
+| Real serial noecho and exact byte delivery | [Normal fixture manifest](evidence/c3-console-modes/native/manifest.json), [fixture patch](evidence/c3-console-modes/native/fixture.patch) and [serial](evidence/c3-console-modes/native/serial.log), lines 64-80. Exact bytes 27, 3, 13, 10, 0, 127 and 255 are acknowledged in order. The harness preserves raw CR and rejects extra raw LF framing. |
+| Actual mode-changing console-owner exit, CPU fault and manager kill | The same native serial at lines 95-151 retains the three real terminal paths, replacement GET=1 and nonce commands. The CPU record at line 115 is Ring 3 vector 6. The kill fixture calls production `ProcessManager::kill`; it does not inject terminal state or change mode cleanup. |
+| Exact resources and continued input | Native serial frame records at lines 53, 85, 104, 124 and 144 all return total/live/free to `117251/1279/115972`; every retirement is followed by usable replacement input and a nonce. |
+| Existing whole-foreground-pipeline interruption and cleanup | [Normal transcript](evidence/c3-console-modes/pipelines/normal/serial.log) and [validation transcript](evidence/c3-console-modes/pipelines/validation/serial.log), with their manifests, saved-byte decoding and output records. Both retain all 122 ordered steps; these do not prove background membership/preservation. |
+| Unchanged privilege-stack budget | [Passing network manifest](evidence/c3-console-modes/network-stack/manifest.txt) and [serial](evidence/c3-console-modes/network-stack/serial.log) line 4173 report 60,976 touched / 4,560 remaining of 65,536 bytes, above the unchanged 4,096-byte minimum. [Focused network output](evidence/c3-console-modes/focused-network.txt) also passed with and without its deterministic server. |
+
+The [manifest index](evidence/c3-console-modes/full-suite-manifests.json) retains
+279 passed records on this source, including 48 aggregate protection records,
+188 protection profile leaves and two separately passed focused-network records.
+These are manifest counts, not 279 independent boots. The
+[origin map](evidence/c3-console-modes/artifact-origins.json) identifies the original
+paths of copied C3 transcripts; unrelated full-suite raw files are not all retained.
+[SHA-256 hashes](evidence/c3-console-modes/SHA256SUMS.json) cover every retained file
+other than the hash index itself.
+
+Development failures remain under `evidence/c3-console-modes/development/`:
+a fixture signed-field compile error, rejected noecho prompt framing, rejected
+kill-render ordering, the exhaustive ABI feature-list mismatch and the actual
+network stack-budget failure on `d09aba1`. The new event/context construction
+initially increased every syscall's debug frame. `e29031f` isolates it in a
+noninlined helper; recorded network privilege-stack high-water use fell from
+61,520 to 60,976 bytes. Stack capacities and the required margin remain unchanged. Failed records were not relabeled passed.
+
+[Supplemental checks](evidence/c3-console-modes/supplemental-checks.txt) pass
+formatting, Markdown links, kernel dependency directions and strict Clippy for
+ABI/xtask, the kernel library, validation/fault kernel binary and runtime.
+The optional kernel-library **test** Clippy target still reports eleven
+`drop_non_drop` warnings in unchanged `storage_device_tests.rs`/`storage_tests.rs`;
+their blobs match baseline `ae7d932`. The canonical lexical unsafe inventory
+also remains nonpassing for inherited drift plus this slice's source changes.
+Its global generated file was left for integration reconciliation; the
+[new scalar trap review](evidence/c3-console-modes/unsafe-review.json) retains its
+one new unsafe site and the current drift paths. Neither supplemental failure
+was suppressed or called green, and neither is a failed `cargo xtask test`.
+
+C3 remains **Partial**. All outstanding group-control criteria are implementation
+work available in this repository, not an unavailable host qualification.
