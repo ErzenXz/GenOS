@@ -45,8 +45,12 @@ SOFTWARE_USER = {
     'user-nt': 'core::arch::asm!("pushfq", "or qword ptr [rsp], 0x4000", "popfq"); let _ = runtime::ping();',
     'user-rsp': 'core::arch::asm!("mov r11, rsp", "mov rsp, 0x0000800000000000", "xor eax, eax", "int 0x80", "mov rsp, r11", out("r11") _, out("rax") _);',
 }
+TRANSITIONS = {f'ist-{phase}-{count}': (phase, count)
+               for phase in ('claim', 'release') for count in range(6)}
+TRANSITION_EDGES = {'ist-claim-unowned', 'ist-release-unowned'}
+TRANSITIONS.update({'ist-claim-unowned': ('claim', -1), 'ist-release-unowned': ('release', 6)})
 UART_EXHAUSTION = 'irq-uart-exhaustion'
-CASES = [*NESTED, *RETURNS, 'double-fault', *SOFTWARE_KERNEL, *SOFTWARE_USER, 'nmi-idle', 'mce-idle', 'syscall-borrow', UART_EXHAUSTION]
+CASES = [*NESTED, *RETURNS, 'double-fault', *SOFTWARE_KERNEL, *SOFTWARE_USER, 'nmi-idle', 'mce-idle', 'syscall-borrow', UART_EXHAUSTION, *TRANSITIONS]
 BORROW_HALT = 'CPU_LOCAL_ACCESS_REJECTED policy=halt'
 READY = 'EXCEPTION_NESTING_READY policy=halt terminal=double-fault ist_slots=5'
 TERMINAL = re.compile(r'^EXCEPTION_TERMINAL kind=(nested|double-fault) vector=0x([0-9a-f]+)'
@@ -58,6 +62,40 @@ PF = 'core::arch::asm!("mov rax, 0x7ffffffff000", "mov [rax], rax", out("rax") _
 WAIT = 'crate::arch::halt_loop();'
 
 
+def patch_transition(text: str, case: str) -> str:
+    """Pause after exactly N slot writes; ownership and every store stay intact."""
+    phase, count = TRANSITIONS[case]
+    start = text.index('genos_entry_' + phase + ':')
+    end = text.index('    ret', start)
+    body = text[start:end]
+    barrier = ('    .global genos_transition_wait\ngenos_transition_wait:\n'
+               '    cli\n    hlt\n    jmp genos_transition_wait\n')
+    if count == -1:
+        body = replace_once(body, '    mov dword ptr [rip + genos_entry_parent], eax\n',
+                            '    cmp eax, 32\n    jne 8f\n' + barrier + '8:\n    mov dword ptr [rip + genos_entry_parent], eax\n')
+    elif count == 6:
+        body = replace_once(body, '    mov byte ptr [rip + genos_entry_active], 0\n',
+                            '    mov byte ptr [rip + genos_entry_active], 0\n' + barrier)
+    elif count == 0:
+        body = replace_once(body, '    mov ecx, 5\n', '    mov ecx, 5\n' + barrier)
+    else:
+        body = replace_once(body, '    add rsi, 8\n',
+                            '    add rsi, 8\n' + f'    cmp ecx, {6 - count}\n    jne 8f\n' + barrier + '8:\n')
+    return text[:start] + body + text[end:]
+
+
+def validate_transition_registers(text: str, site: int, case: str) -> None:
+    phase, count = TRANSITIONS[case]
+    expected = {'HLT': 1, 'RIP': site + 2}
+    if case not in TRANSITION_EDGES:
+        expected['RCX'] = 5 if count == 0 else 6 - count
+    for name, value in expected.items():
+        pattern = r'(?<!\S)' + name + (r'=(\d)(?=\s|$)' if name == 'HLT' else r'=([0-9a-fA-F]{16})(?=\s|$)')
+        matches = re.findall(pattern, text)
+        if len(re.findall(r'\b' + name + '=', text)) != 1 or len(matches) != 1 or int(matches[0], 10 if name == 'HLT' else 16) != value:
+            raise ValueError('wrong IST transition register: ' + name)
+
+
 def patch_fixture(root: Path, case: str) -> str:
     paths = ['kernel/src/main.rs', 'kernel/src/userspace.rs', 'kernel/src/cpu_context.rs', 'kernel/src/interrupts.rs',
              'kernel/src/interrupt_entry.S', 'kernel/src/entry_guard.S', 'userspace/init/src/main.rs']
@@ -67,6 +105,9 @@ def patch_fixture(root: Path, case: str) -> str:
         path = root / name
         path.write_text(replace_once(path.read_text(), old, new))
 
+    if case in TRANSITIONS:
+        path = root / 'kernel/src/entry_guard.S'
+        path.write_text(patch_transition(path.read_text(), case))
     if case in SOFTWARE_USER:
         exception_fixture(root, 'user', 'gp')
         edit('userspace/init/src/main.rs', 'core::arch::asm!("cli", options(nostack));',
@@ -145,6 +186,11 @@ def patch_fixture(root: Path, case: str) -> str:
         serial::println("");
     }
 '''
+    if case in TRANSITIONS:
+        prelude += '''    unsafe extern "C" { static genos_transition_wait: u8; }
+    serial::print("ENTRY_TRANSITION_SITE rip=0x");
+    serial::print_hex(core::ptr::addr_of!(genos_transition_wait) as u64); serial::println("");
+'''
     if case in RETURNS:
         prelude += '''    unsafe extern "C" { static genos_probe_iret: u8; }
     serial::print("ENTRY_RETURN_SITE rip=0x");
@@ -158,7 +204,7 @@ def patch_fixture(root: Path, case: str) -> str:
     prelude += f'    serial::println("ENTRY_CASE_ARMED case={case}");\n'
     if case in {'nmi-idle', 'mce-idle', 'nmi-iret', 'nmi-reentry', 'mce-gp'}:
         prelude += '    arch::disable_interrupts(); arch::halt_loop();\n'
-    if case.startswith('irq-'):
+    if case.startswith('irq-') or case in TRANSITIONS:
         prelude += '    arch::enable_interrupts(); arch::halt_loop();\n'
     if case == 'double-fault':
         # #GP delivery sees a non-present gate: contributory #NP during #GP
@@ -191,12 +237,13 @@ def validate_log(log: str, case: str) -> None:
         'ENTRY_CASE_ARMED': re.escape(required[-1]),
         'ENTRY_PROBE_RETURNED': None,
         'ENTRY_WINDOW': re.escape(f'ENTRY_WINDOW case={case}') if case in NESTED or case in {'syscall-borrow', UART_EXHAUSTION} else None,
+        'ENTRY_TRANSITION_SITE': r'ENTRY_TRANSITION_SITE rip=0x[0-9a-f]+' if case in TRANSITIONS else None,
         'ENTRY_TERMINAL_STOP': r'ENTRY_TERMINAL_STOP rip=0x[0-9a-f]+' if case == UART_EXHAUSTION else None,
         'ENTRY_RETURN_SITE': r'ENTRY_RETURN_SITE rip=0x[0-9a-f]+' if case in RETURNS else None,
         'ENTRY_NMI_UNBLOCKED': re.escape('ENTRY_NMI_UNBLOCKED') if case == 'nmi-reentry' else None,
-        'EXCEPTION_FRAME': FRAME.pattern if case in RETURNS or case in {'nmi-idle', 'mce-idle', 'exception-pf', 'mce-gp', 'nmi-iret', 'nmi-reentry'} else None,
-        'EXCEPTION_TERMINAL': r'(?:' + TERMINAL.pattern + r'|EXCEPTION_TERMINAL_HALT)' if case in NESTED or case == 'double-fault' else None,
-        'EXCEPTION_FATAL_HALT': re.escape('EXCEPTION_FATAL_HALT') if case in RETURNS or case in {'nmi-idle', 'mce-idle'} else None,
+        'EXCEPTION_FRAME': FRAME.pattern if case in RETURNS or case in TRANSITION_EDGES or case in {'nmi-idle', 'mce-idle', 'exception-pf', 'mce-gp', 'nmi-iret', 'nmi-reentry'} else None,
+        'EXCEPTION_TERMINAL': r'(?:' + TERMINAL.pattern + r'|EXCEPTION_TERMINAL_HALT)' if case in NESTED or case in TRANSITIONS and case not in TRANSITION_EDGES or case == 'double-fault' else None,
+        'EXCEPTION_FATAL_HALT': re.escape('EXCEPTION_FATAL_HALT') if case in RETURNS or case in TRANSITION_EDGES or case in {'nmi-idle', 'mce-idle'} else None,
         'USER_RETURN_REJECTED': re.escape('USER_RETURN_REJECTED origin=' + ('kernel policy=halt' if case in SOFTWARE_KERNEL else 'user policy=terminate')) if case in SOFTWARE_KERNEL or case in SOFTWARE_USER else None,
         'CPU_LOCAL_ACCESS_REJECTED': re.escape(BORROW_HALT) if case == 'syscall-borrow' else None,
         'USER_FAULT_TERMINATED': r'USER_FAULT_TERMINATED pid=1 vector=13 error=0x0 rip=0x[0-9a-f]+ cr2=0x0' if case in SOFTWARE_USER else None,
@@ -245,13 +292,17 @@ def validate_log(log: str, case: str) -> None:
                 or frames or terminals
                 or any(line.startswith(('EXCEPTION_FRAME', 'EXCEPTION_TERMINAL', 'EXCEPTION_FATAL_HALT')) for line in lines)):
             raise ValueError('missing exact scoped-borrow denial, wrong phase or fabricated CPU fault')
-    elif case in NESTED or case == 'double-fault':
+    elif case in NESTED or case in TRANSITIONS and case not in TRANSITION_EDGES or case == 'double-fault':
         window = f'ENTRY_WINDOW case={case}'
         first = TERMINAL.search(log)
         if case in NESTED and (first is None or lines.count(window) != 1 or lines.index(window) <= armed
                                or lines.index(window) >= lines.index(first.group(0))):
             raise ValueError('nested fault lacks its active outer-entry window')
-        expected = [NESTED[case][:3]] if case != 'double-fault' else [(8, 255, 0)]
+        expected = [(2, 32, 0)] if case in TRANSITIONS else [NESTED[case][:3]] if case != 'double-fault' else [(8, 255, 0)]
+        if case in TRANSITIONS:
+            sites = re.findall(r'^ENTRY_TRANSITION_SITE rip=0x([0-9a-f]+)$', log, re.MULTILINE)
+            if len(sites) != 1 or not int(sites[0], 16) or lines.index('ENTRY_TRANSITION_SITE rip=0x' + sites[0]) >= armed:
+                raise ValueError('missing transition barrier site')
         if case == 'nmi-iret':
             expected += [(2, 2, 0)]
         if len(terminals) != len(expected) or lines.count('EXCEPTION_TERMINAL_HALT') != len(expected) or 'EXCEPTION_FATAL_HALT' in lines:
@@ -259,7 +310,11 @@ def validate_log(log: str, case: str) -> None:
         for record, identity, match in zip(terminals, expected, TERMINAL.finditer(log)):
             kind, *fields = record
             vector, parent, error, rip, cs, rsp, cr2, pointer = map(lambda value: int(value, 16), fields)
-            lower, usable, top, _ = regions['double-fault']
+            stack = 'double-fault'
+            if case in TRANSITIONS:
+                phase, count = TRANSITIONS[case]
+                stack = 'double-fault' if (count >= 3 if phase == 'claim' else count < 3) else 'nmi'
+            lower, usable, top, _ = regions[stack]
             if (vector, parent, error) != identity or kind != ('double-fault' if case == 'double-fault' else 'nested') or cs != 8 or not rip:
                 raise ValueError('wrong terminal fault identity')
             if not usable <= pointer <= top - 176 or cr2 != (BAD_ADDRESS if vector == 14 else 0):
@@ -267,6 +322,8 @@ def validate_log(log: str, case: str) -> None:
             halt = lines.index('EXCEPTION_TERMINAL_HALT', lines.index(match.group(0)))
             if halt != lines.index(match.group(0)) + 1:
                 raise ValueError('terminal halt must follow its complete record')
+            if case in TRANSITIONS and (rip != int(sites[0], 16) + 2 or not regions['irq'][1] < rsp <= regions['irq'][2]):
+                raise ValueError('NMI did not interrupt the exact IRQ transition barrier')
             if case in NESTED and not (case == 'nmi-iret' and vector == 2):
                 source = regions[NESTED[case][3]]
                 if not source[1] < rsp <= source[2]:
@@ -289,14 +346,18 @@ def validate_log(log: str, case: str) -> None:
                 raise ValueError('wrong outer exception or phase')
         if any(marker in lines for marker in ['GENOS_READY', 'USERMODE_READY']):
             raise ValueError('fatal containment continued boot')
-    elif case in RETURNS or case in {'nmi-idle', 'mce-idle'}:
-        identity = RETURNS.get(case, (2 if case == 'nmi-idle' else 18, 0))
+    elif case in RETURNS or case in TRANSITION_EDGES or case in {'nmi-idle', 'mce-idle'}:
+        identity = RETURNS.get(case, (2 if case == 'nmi-idle' or case in TRANSITION_EDGES else 18, 0))
         if len(frames) != 1 or terminals or lines.count('EXCEPTION_FATAL_HALT') != 1:
             raise ValueError('expected one first-level kernel fault and explicit halt')
         vector, cpl = map(int, frames[0][:2])
         error, rip, cs, flags, rsp, ss, cr2 = [int(value, 16) for value in frames[0][2:]]
-        if (vector, error) != identity or cpl != 0 or cs != 8 or ss != (0 if case.startswith(('syscall-', 'irq-')) else 0x10) or not rip or not rsp or cr2 != 0 or not flags & 2:
+        if (vector, error) != identity or cpl != 0 or cs != 8 or ss != (0 if case.startswith(('syscall-', 'irq-')) or case in TRANSITION_EDGES else 0x10) or not rip or not rsp or cr2 != 0 or not flags & 2:
             raise ValueError('wrong return/event fault frame')
+        if case in TRANSITION_EDGES:
+            sites = re.findall(r'^ENTRY_TRANSITION_SITE rip=0x([0-9a-f]+)$', log, re.MULTILINE)
+            if len(sites) != 1 or rip != int(sites[0], 16) + 2 or lines.index('ENTRY_TRANSITION_SITE rip=0x' + sites[0]) >= armed or not regions['irq'][1] < rsp <= regions['irq'][2]:
+                raise ValueError('first NMI did not interrupt the unowned IRQ barrier')
         if case in RETURNS:
             sites = re.findall(r'^ENTRY_RETURN_SITE rip=0x([0-9a-f]+)$', log, re.MULTILINE)
             if len(sites) != 1 or rip != int(sites[0], 16) or lines.index('ENTRY_RETURN_SITE rip=0x' + sites[0]) >= armed:
@@ -387,6 +448,19 @@ def boot(root: Path, evidence: Path, case: str, timeout: int, backend: str = 'tc
                     (evidence / 'registers.log').write_text(registers)
                     validate_log(serial.read_text(errors='replace'), case)
                     return
+                if case in TRANSITIONS and injected == 0 and f'ENTRY_CASE_ARMED case={case}' in log:
+                    sites = re.findall(r'^ENTRY_TRANSITION_SITE rip=0x([0-9a-f]+)$', log, re.MULTILINE)
+                    if len(sites) != 1:
+                        raise ValueError('missing transition barrier address')
+                    registers = command({'execute': 'human-monitor-command', 'arguments': {'command-line': 'info registers'}})
+                    try:
+                        validate_transition_registers(registers, int(sites[0], 16), case)
+                    except ValueError:
+                        time.sleep(.05)
+                        continue
+                    (evidence / 'registers.log').write_text(registers)
+                    command({'execute': 'inject-nmi'})
+                    injected = 1
                 trigger = f'ENTRY_WINDOW case={case}' if case in {'irq-nmi', 'irq-mce'} else f'ENTRY_CASE_ARMED case={case}'
                 if injected == 0 and trigger in log and case in {'nmi-idle', 'irq-nmi', 'nmi-iret', 'nmi-reentry', 'mce-idle', 'irq-mce', 'mce-gp'}:
                     request = {'execute': 'inject-nmi'} if 'nmi' in case else {'execute': 'human-monitor-command', 'arguments': {'command-line': 'mce 0 0 0xb200000000000000 0x5 0x0 0x0'}}
@@ -398,7 +472,7 @@ def boot(root: Path, evidence: Path, case: str, timeout: int, backend: str = 'tc
                                       or (case == 'nmi-reentry' and 'ENTRY_NMI_UNBLOCKED' in log)):
                     command({'execute': 'inject-nmi'}); injected = 2
                 marker = (BORROW_HALT if case == 'syscall-borrow' else 'USERMODE_READY' if case in SOFTWARE_USER else 'USER_RETURN_REJECTED origin=kernel policy=halt' if case in SOFTWARE_KERNEL
-                          else 'EXCEPTION_TERMINAL_HALT' if case in NESTED or case == 'double-fault' else 'EXCEPTION_FATAL_HALT')
+                          else 'EXCEPTION_TERMINAL_HALT' if case in NESTED or case in TRANSITIONS and case not in TRANSITION_EDGES or case == 'double-fault' else 'EXCEPTION_FATAL_HALT')
                 complete = log.count(marker) >= (2 if case == 'nmi-iret' else 1)
                 if complete:
                     time.sleep(.5)

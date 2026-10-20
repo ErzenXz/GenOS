@@ -90,7 +90,7 @@ python3 -m unittest discover -s tools -p test_fault_containment_harness.py
 python3 tools/test_fault_containment.py
 ```
 
-The immutable-source harness has twenty-six cases: scoped syscall borrow denial, nested IRQ #PF, syscall #GP,
+The October 19 immutable-source qualification covered twenty-six cases: scoped syscall borrow denial, nested IRQ #PF, syscall #GP,
 same-IST #PF, IRQ NMI/#MC, #MC-handler #GP, failed NMI IRET plus second NMI;
 seven corrupt initial/syscall/IRQ returns (CS, SS and initial RIP); a successful IRET control with NMI re-entry; real #DF; initial flag/RIP/RSP/SS denial; user NT
 and noncanonical RSP denial with cleanup; first NMI/#MC; and terminal UART
@@ -140,3 +140,15 @@ are recorded in the [October 19 qualification](F14_RETURN_QUALIFICATION.md).
 Build logs, fixture diffs, hashes, commands, QMP transcripts and success/failure
 manifests remain under `build/fault-containment-evidence`. Configured CI jobs do
 not establish remote execution. See [Proposed ADR-0014](adr/0014-terminal-entry-ownership.md).
+
+The close-out harness additionally defines fourteen `ist-claim-N` / `ist-release-N`
+fixtures (`N=0..5`), plus `ist-claim-unowned` and `ist-release-unowned` for the pre-publication and post-clear edges. An immutable-source assembly barrier pauses after exactly N
+IST writes, before claim return or active-clear. QMP must observe HLT at the
+published barrier with the expected loop count before injecting NMI. The serial
+record must prove nested vector 2, parent IRQ 32, exact interrupted barrier RIP,
+IRQ interrupted RSP and the stack selected by the NMI slot's current value.
+These fixture-only barriers leave production claim/release stores, active flag
+ordering, dispatch and terminal reporting unchanged. Host tests reject missing,
+duplicate, malformed or incorrect register observations, fault addresses and
+frame geometry. Runtime qualification status and criterion mapping are tracked
+in [F1.4 close-out criteria](F14_RETURN_QUALIFICATION.md#close-out-criteria-and-evidence-map).

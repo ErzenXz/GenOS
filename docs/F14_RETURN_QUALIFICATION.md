@@ -83,3 +83,34 @@ second machine checks with MCIP active, SMP and physical-machine qualification
 remain outside this slice. No kernel/NMI/machine-check recovery is claimed.
 Rollback uses the prior matched kernel/userspace bundle and restores the prior
 implicit canonicality check and narrower fixture coverage.
+
+## Close-out criteria and evidence map
+
+The target is the documented single-BSP fatal-containment policy. Recovery is
+not an acceptance criterion: kernel-origin NMI/#MC and nested exceptions halt.
+Physical corruption, second #MC with MCIP active, SMP and arbitrary event storms
+remain outside that policy; they have no retained qualification evidence.
+
+| Criterion | Retained evidence | Status |
+| --- | --- | --- |
+| First NMI and supported #MC delivery halt; nested IRQ NMI/#MC and #MC-handler #GP halt without Rust re-entry | October 19 `nmi-idle`, `mce-idle`, `irq-nmi`, `irq-mce`, `mce-gp` manifests/serial/QMP in the campaign above | Implemented, local evidence |
+| Same-IST #PF and real #DF use assembly terminal containment | October 19 `exception-pf`, `double-fault` manifests and stack geometry | Implemented, local evidence |
+| Malformed initial/captured native return state fails admission; process-local denial reclaims resources and preserves peers | October 19 `initial-flags`, `initial-rip-reject`, `initial-rsp-reject`, `initial-ss-reject`, `user-nt`, `user-rsp` | Implemented, local evidence |
+| Real initial/syscall/IRQ CS/SS IRET faults halt at the actual return instruction | October 19 six `*-cs`/`*-ss` fixtures | Implemented, local evidence |
+| Terminal UART exhaustion halts at the unchanged poll budget | October 19 `irq-uart-exhaustion` plus two register observations | Implemented, local evidence |
+| NMI in each partial IST claim/release state terminates before Rust, on the actual currently published stack | New `ist-claim-0` through `ist-claim-5`, `ist-release-0` through `ist-release-5` and two `*-unowned` fixtures; runtime evidence pending | Planned local execution |
+| Current source rejects noncanonical RIP at IRET and delivers second NMI after failed IRET | October 19 strict TCG failures; older `818a5b1` KVM passes do not qualify current source | Blocked: Linux x86_64 host with usable KVM CPU qualification backend |
+
+The transition fixtures add only an exported CLI/HLT barrier to one assembly
+claim/release loop in an immutable-source copy. Counts 0..5 cover the complete
+ordered set of published IST states, including the fully redirected/restored
+state before return/active-clear. The host observes HLT, exact next RIP and loop
+count before injecting a real NMI. The resulting frame must name that exact
+barrier and an IRQ-stack interrupted RSP; NMI must use its original stack while
+its TSS slot is original, and the terminal stack while redirected. Missing,
+duplicate, forged, wrong-stack or wrong-address records fail. No Rust callback,
+serial call or synthetic interrupt is inserted into the transition. These tests
+cover slot publication boundaries, not every possible instruction or hardware
+corruption within a store.
+
+Two additional unowned barriers cover claim before active publication (only IRQ vector 32 pauses, so first NMI cannot recurse into that barrier) and release after active-clear. These require a first-level kernel NMI fatal record at the exact interrupted IRQ barrier, rather than a nested terminal record.

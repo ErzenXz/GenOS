@@ -3,7 +3,7 @@ import unittest
 import hashlib
 import json
 
-from test_exception_entry import (FEATURE_PROFILES, USER_READY, apply_cpu_variant, cpu_variant, patch_fixture,
+from test_exception_entry import (FEATURE_PROFILES, MAPPING_PROTECTIONS, USER_READY, instruction, apply_cpu_variant, cpu_variant, patch_fixture,
                                   protection_cases, replace_once, run_profile_boots, validate_log, require_clean_source)
 from unittest.mock import patch
 from pathlib import Path
@@ -220,6 +220,37 @@ class EvidenceTests(unittest.TestCase):
                                    + valid_log("kernel", 14, error, 0x400000001000))
                     with self.assertRaises(ValueError):
                         validate_log(unavailable, "kernel", fault, profile)
+
+    def test_mapping_family_faults_require_provenance_permissions_and_sealing(self):
+        for profile, (smep, smap) in FEATURE_PROFILES.items():
+            for fault in MAPPING_PROTECTIONS:
+                guard = fault.startswith("guard-")
+                address = 0xfee00000 if fault == "apic-nx" else 0x7000
+                end = address + 4096
+                page = 0 if guard else 1 << 21 if fault == "huge-nx" else 4096
+                flags = 0 if guard else (1 << 63 | (1 if fault.startswith("rodata-") else 3))
+                error = 2 if guard else 3 if fault == "rodata-write" else 0x11
+                seal = "PHYSICAL_ALIAS_POLICY_READY identity=only user_alias=sealed direct=nx\n"
+                region = f"CPU_MAPPING_REGION family={fault} start=0x{address:x} end=0x{end:x} page_bytes=0x{page:x} flags=0x{flags:x}\n"
+                target = f"CPU_PROTECTION_PROBE_TARGET address=0x{address:x}\n"
+                log = (f"CPU_PROTECTIONS_READY nx=1 wp=1 smep={smep} smap={smap}\nIDT_READONLY_READY\n"
+                       + seal + region + target + valid_log("kernel", 14, error, address))
+                with self.subTest(profile=profile, fault=fault):
+                    validate_log(log, "kernel", fault, profile)
+                    for bad in (log.replace(region, ""), log + region,
+                                log.replace(region, "forged " + region),
+                                log.replace(region, region.replace(f"family={fault}", "family=other")),
+                                log.replace(region, region.replace(f"start=0x{address:x}", f"start=0x{end:x}")),
+                                log.replace(region, region.replace(f"flags=0x{flags:x}", "flags=0x5")),
+                                log.replace(region + target, target + region),
+                                log.replace(seal, ""),
+                                log.replace(f"error=0x{error:x}", "error=0x0")):
+                        with self.assertRaises(ValueError):
+                            validate_log(bad, "kernel", fault, profile)
+                    body = instruction(fault, "kernel")
+                    self.assertIn(f'cpu_probe_region("{fault}", target, ', body)
+                    self.assertNotIn("protect_kernel_page", body)
+                    self.assertNotIn("map_user_page", body)
 
     def test_dirty_source_cannot_be_attributed_to_head(self):
         with patch("test_exception_entry.command_output", return_value=" M kernel/src/interrupts.rs"):

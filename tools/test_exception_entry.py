@@ -29,7 +29,12 @@ FEATURE_PROFILES = {"base": (0, 0), "smep": (1, 0), "smap": (0, 1), "both": (1, 
 USER_PROTECTIONS = {"nx-data", "nx-stack", "nx-heap", "heap-unmapped", "user-text-write", "user-guard"}
 PROTECTIONS = USER_PROTECTIONS | {"wp", "kernel-text", "smep", "smap", "failed-protect"}
 ALIAS_PROTECTIONS = {"alias-rx", "alias-ro", "direct-nx"}
-PROTECTIONS |= ALIAS_PROTECTIONS
+STACK_NAMES = ("boot", "irq", "privilege", "double-fault", "nmi", "machine-check", "debug")
+MAPPING_PROTECTIONS = {f"guard-{name}-{side}" for name in STACK_NAMES for side in ("lower", "upper")}
+MAPPING_PROTECTIONS |= {f"stack-{name}-nx" for name in STACK_NAMES}
+MAPPING_PROTECTIONS |= {"rodata-write", "rodata-nx", "data-nx", "bss-nx", "bootinfo-nx",
+                        "initrd-nx", "loader-nx", "acpi-nx", "reserved-nx", "apic-nx", "huge-nx"}
+PROTECTIONS |= ALIAS_PROTECTIONS | MAPPING_PROTECTIONS
 VECTORS.update({fault: 14 for fault in PROTECTIONS})
 FRAME = re.compile(
     r"^EXCEPTION_FRAME vector=(\d+) cpl=(\d+)"
@@ -50,6 +55,8 @@ def replace_once(text: str, old: str, new: str) -> str:
 
 
 def instruction(fault: str, mode: str) -> str:
+    if fault in MAPPING_PROTECTIONS:
+        return mapping_instruction(fault)
     if fault in ALIAS_PROTECTIONS:
         access = ('core::arch::asm!("call {target}", target = in(reg) frame.address(), clobber_abi("C"));'
                   if fault == "direct-nx" else 'core::ptr::write_volatile(frame.address() as *mut u8, 0);')
@@ -134,6 +141,104 @@ def instruction(fault: str, mode: str) -> str:
             'out("rax") _, options(nostack));')
 
 
+def mapping_instruction(fault: str) -> str:
+    """Select a production mapping; never manufacture the permission being tested."""
+    setup = ""
+    if fault.startswith("guard-"):
+        name, side = fault[6:].rsplit("-", 1)
+        index = STACK_NAMES.index(name)
+        expression = "region.lower_guard" if side == "lower" else "region.top"
+        setup = f"let region = arch::stack_regions()[{index}].1; let target = {expression}; "
+        bounds = "(target, target + 4096)"
+    elif fault.startswith("stack-"):
+        index = STACK_NAMES.index(fault[6:-3])
+        setup = f"let region = arch::stack_regions()[{index}].1; let target = region.usable_start; "
+        bounds = "(region.usable_start, region.top)"
+    elif fault in {"rodata-write", "rodata-nx"}:
+        setup = ('unsafe extern "C" { static __kernel_rodata_start: u8; static __kernel_rodata_end: u8; } '
+                 'let target = core::ptr::addr_of!(__kernel_rodata_start) as u64; ')
+        bounds = "(target, core::ptr::addr_of!(__kernel_rodata_end) as u64)"
+    elif fault in {"data-nx", "bss-nx"}:
+        # Separate initialized and zero-initialized mutable objects exercise the
+        # linker's data and BSS families without touching a live kernel object.
+        initial = "0xc3" if fault == "data-nx" else "0"
+        setup = (f"static mut CPU_MAPPING_BYTE: u8 = {initial}; "
+                 'let target = core::ptr::addr_of_mut!(CPU_MAPPING_BYTE) as u64; '
+                 'core::ptr::write_volatile(target as *mut u8, 0xc3); '
+                 'assert_eq!(core::ptr::read_volatile(target as *const u8), 0xc3); ')
+        bounds = "(target, target + 1)"
+    elif fault == "bootinfo-nx":
+        setup = "let target = core::ptr::from_ref(boot_info) as u64; "
+        bounds = "(target, target + core::mem::size_of::<BootInfo>() as u64)"
+    elif fault == "initrd-nx":
+        setup = "let target = boot_info.initrd.base; "
+        bounds = "(target, target + boot_info.initrd.size)"
+    elif fault in {"loader-nx", "acpi-nx", "reserved-nx"}:
+        kind = {"loader-nx": "Bootloader", "acpi-nx": "Acpi", "reserved-nx": "Reserved"}[fault]
+        setup = ('let regions = genos_abi::boot_memory::validate_map(&boot_info.memory_map).expect("probe map"); '
+                 f'let region = regions.iter().find(|r| r.kind == genos_abi::MemoryRegionKind::{kind} '
+                 '&& r.start >= 4096 && r.size >= 4096 && cpu_probe_leaf(r.start).is_some()).expect("mapped family"); '
+                 'let target = region.start; ')
+        bounds = "(region.start, region.start + region.size)"
+    elif fault == "apic-nx":
+        setup = "let target = 0xfee00000u64; "
+        bounds = "(target, target + 4096)"
+    elif fault == "huge-nx":
+        setup = 'let target = cpu_probe_huge(paging::active_root(), 4, 0).expect("inherited huge leaf"); '
+        bounds = "(target, target + cpu_probe_leaf(target).unwrap().0)"
+    else:
+        raise ValueError("unknown mapping family")
+    access = ('core::ptr::write_volatile(target as *mut u8, 0);' if fault.startswith("guard-") or fault == "rodata-write"
+              else 'core::arch::asm!("call {target}", target = in(reg) target, clobber_abi("C"));')
+    return setup + f'cpu_probe_region("{fault}", target, {bounds}); ' + target_marker("target") + access
+
+
+MAPPING_HELPERS = r'''// Fixture-only inspection observes the production tree without changing it.
+unsafe fn cpu_probe_leaf(address: u64) -> Option<(u64, u64)> {
+    let mut table = paging::active_root();
+    let mut writable = true;
+    let mut user = true;
+    let mut nx = false;
+    for (level, shift) in [(4, 39), (3, 30), (2, 21), (1, 12)] {
+        let entry = core::ptr::read_volatile((table as *const u64).add(((address >> shift) & 511) as usize));
+        if entry & 1 == 0 { return None; }
+        writable &= entry & 2 != 0;
+        user &= entry & 4 != 0;
+        nx |= entry & (1 << 63) != 0;
+        if level == 1 || entry & 128 != 0 {
+            assert!(level <= 3);
+            let bytes = 1u64 << shift;
+            assert_eq!((entry & 0x000ffffffffff000 & !(bytes - 1)) | (address & (bytes - 1)), address);
+            return Some((bytes, 1 | if writable { 2 } else { 0 } | if user { 4 } else { 0 } | if nx { 1 << 63 } else { 0 }));
+        }
+        table = entry & 0x000ffffffffff000;
+    }
+    None
+}
+unsafe fn cpu_probe_huge(table: u64, level: u32, base: u64) -> Option<u64> {
+    for slot in 0..512 {
+        let entry = core::ptr::read_volatile((table as *const u64).add(slot));
+        if entry & 1 == 0 { continue; }
+        let address = base | ((slot as u64) << (12 + 9 * (level - 1)));
+        if (level == 2 || level == 3) && entry & 128 != 0 && address != 0 {
+            if cpu_probe_leaf(address).is_some_and(|(_, flags)| flags & (1 << 63 | 4) == 1 << 63) { return Some(address); }
+        } else if level > 1 && entry & 128 == 0 {
+            if let Some(found) = cpu_probe_huge(entry & 0x000ffffffffff000, level - 1, address) { return Some(found); }
+        }
+    }
+    None
+}
+unsafe fn cpu_probe_region(family: &str, target: u64, bounds: (u64, u64)) {
+    assert!(bounds.0 <= target && target < bounds.1);
+    let (bytes, flags) = cpu_probe_leaf(target).unwrap_or((0, 0));
+    serial::print("CPU_MAPPING_REGION family="); serial::print(family);
+    for (label, value) in [(" start=0x", bounds.0), (" end=0x", bounds.1), (" page_bytes=0x", bytes), (" flags=0x", flags)] {
+        serial::print(label); serial::print_hex(value);
+    }
+    serial::println("");
+}
+'''
+
 def target_marker(expression: str) -> str:
     return ('serial::print("CPU_PROTECTION_PROBE_TARGET address=0x"); '
             f'serial::print_hex({expression}); serial::println(""); ')
@@ -185,6 +290,8 @@ def patch_fixture(root: Path, mode: str, fault: str) -> str:
         after = before
         for old, new in replacements:
             after = replace_once(after, old, new)
+        if relative == "kernel/src/main.rs" and fault in MAPPING_PROTECTIONS:
+            after += "\n" + MAPPING_HELPERS
         path.write_text(after)
         patches.extend(difflib.unified_diff(before.splitlines(True), after.splitlines(True),
                                            fromfile=f"a/{relative}", tofile=f"b/{relative}"))
@@ -224,7 +331,7 @@ def validate_log(log: str, mode: str, fault: str, feature_profile: str = "both")
         raise ValueError(f"wrong fault identity: vector={vector}, cpl={cpl}")
     if cs & 3 != expected_cpl or ss & 3 != expected_cpl or not rip or not rsp or not flags & 2:
         raise ValueError("invalid saved privilege, instruction, stack or reserved flags bit")
-    expected_error = {"de": 0, "ud": 0, "gp": 0 if mode == "user" else 0x38,
+    expected_error = (2 if fault.startswith("guard-") else 3 if fault == "rodata-write" else 0x11) if fault in MAPPING_PROTECTIONS else {"de": 0, "ud": 0, "gp": 0 if mode == "user" else 0x38,
                       "pf": 6 if mode == "user" else 2, "nx-data": 0x15, "nx-stack": 0x15,
                       "wp": 3, "kernel-text": 3, "smep": 0x11, "smap": 1,
                       "alias-rx": 3, "alias-ro": 3, "direct-nx": 0x11,
@@ -272,6 +379,28 @@ def validate_log(log: str, mode: str, fault: str, feature_profile: str = "both")
                 raise ValueError("protection probe did not target its user mapping")
         if cr2 != expected_address:
             raise ValueError("protection fault came from a different address")
+        if fault in MAPPING_PROTECTIONS:
+            pattern = (r"^CPU_MAPPING_REGION family=([a-z-]+) start=0x([0-9a-f]+)"
+                       r" end=0x([0-9a-f]+) page_bytes=0x([0-9a-f]+) flags=0x([0-9a-f]+)$")
+            records = re.findall(pattern, log, re.MULTILINE)
+            if len(records) != 1 or sum("CPU_MAPPING_REGION" in line for line in lines) != 1:
+                raise ValueError("missing, malformed or duplicate mapping provenance")
+            family, *values = records[0]
+            start, end, page_bytes, flags = (int(value, 16) for value in values)
+            guard = fault.startswith("guard-")
+            if (family != fault or not 0 < start <= cr2 < end or end > 1 << 47
+                    or page_bytes not in ({0} if guard else {4096, 1 << 21, 1 << 30})
+                    or flags not in ({0} if guard else {1 << 63 | 1} if fault.startswith("rodata-")
+                                     else {1 << 63 | 1, 1 << 63 | 3} if fault in {"loader-nx", "acpi-nx", "reserved-nx", "apic-nx", "huge-nx", "bootinfo-nx", "initrd-nx"}
+                                     else {1 << 63 | 3})
+                    or (fault == "huge-nx" and page_bytes == 4096)
+                    or (fault == "apic-nx" and (start, end) != (0xfee00000, 0xfee01000))):
+                raise ValueError("wrong mapping family, extent, topology or effective permissions")
+            record = re.search(pattern, log, re.MULTILINE).group(0)
+            seal = "PHYSICAL_ALIAS_POLICY_READY identity=only user_alias=sealed direct=nx"
+            if (lines.count(seal) != 1 or not lines.index(seal) < lines.index(record) < lines.index(target_line)
+                    or (guard and (start & 4095 or end != start + 4096))):
+                raise ValueError("mapping provenance must follow sealing and precede access")
     if mode == "user":
         terminated = (f"USER_FAULT_TERMINATED pid=1 vector={vector} error=0x{error:x}"
                       f" rip=0x{rip:x} cr2=0x{cr2:x}")

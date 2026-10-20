@@ -87,3 +87,39 @@ The existing stack-guard and missing-feature suites are not relabeled as this
 four-profile matrix. General shared user aliases, runtime executable heap or
 reprotection, PCID/global retention and SMP are outside the implemented mapping
 contract. Re-run admission/guard suites when changing those contracts.
+
+## Close-out criteria and evidence map
+
+The admission scope is one BSP, four-level identity supervisor mappings, no PCID
+or global retention, and four optional SMEP/SMAP combinations. An absent optional
+feature cannot count as denial evidence. These criteria separate implemented
+mapping families from additional hardware/profile qualification.
+
+| Criterion | Executable evidence | Retained close-out evidence |
+| --- | --- | --- |
+| User data/stack/heap NX, text RO and unmapped guards | `test-protections`: six user fixtures in every profile; exact fault, peer completion and allocator cleanup | Pending current-source campaign |
+| Stale translations and cross-root identity | `test-memory`: heap/shared mapping CPU reads, active-root denial, 32 heap allocation cutoffs, quota/arena exhaustion, revocation and exact baseline reclamation | Pending current-source full gate |
+| W+X, foreign publication and sealed reprotection failure | Alias and failed-protection fixtures warm bytes before denial and require unchanged allocations before the real fault | Pending current-source full gate |
+| Every kernel stack guard and usable stack NX | Fourteen `guard-*-lower/upper` stores and seven `stack-*-nx` fetches, in all four profiles | Pending current-source campaign |
+| Linked text, rodata, initialized data and BSS permissions | Existing text write plus `rodata-write`, `rodata-nx`, `data-nx`, `bss-nx`; real volatile data round trip before NX | Pending current-source campaign |
+| Retained loader handoff, initrd, loader, ACPI and reserved firmware mappings | `bootinfo-nx`, `initrd-nx`, `loader-nx`, `acpi-nx`, `reserved-nx` | Pending current-source campaign |
+| Device and inherited huge-page mappings | `apic-nx` uses the production local APIC page; `huge-nx` discovers an existing supervisor NX huge leaf | Pending current-source campaign |
+| Missing required NX excludes application accesses | `test_cpu_features.py --case missing-nx --feature-profile all`, four actual NX-disabled CPU variants | Pending current-source campaign |
+| Hardware/profile qualification beyond this reference | Physical x86_64 machine and named firmware/device profiles with the same exact-access checks | Blocked: no physical x86_64 test machine exposed to this session |
+
+New mapping fixtures observe the sealed production tree without modifying any
+permissions or mappings. They retain family bounds, actual leaf size and effective
+present/write/user/NX permissions, then announce the exact access address. Guards
+must be nonpresent; instruction accesses must hit present supervisor NX leaves;
+rodata writes must hit read-only leaves. The validator rejects missing, malformed,
+duplicated, unordered, wrong-family, wrong-range or wrong-permission records.
+Each profile starts a fresh VM using the same immutable per-fault image.
+
+The current loader leaves `BootInfo.framebuffer` empty and exposes no framebuffer
+mapping API; a fabricated framebuffer result is not included. The local APIC is
+the admitted MMIO family. Firmware/loader descriptor names are those preserved by
+the validated boot ABI: `Reserved` is not a claim to identify every original UEFI
+runtime attribute. The huge-page test qualifies the leaf size actually observed,
+not absent 1-GiB or arbitrary mixed firmware topologies. Temporary loader execution
+before kernel admission is outside the sealed kernel access contract. New drivers,
+framebuffer admission, other firmware topologies, PCID and SMP require new tests.
