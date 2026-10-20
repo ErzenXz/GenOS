@@ -7691,6 +7691,26 @@ extern "C" fn genos_syscall_rust(frame: *mut UserContext) -> u64 {
     })
 }
 
+// Keep the complete context/event construction off unrelated syscalls' debug
+// stack frames. Only the shallow scalar mode path pays for these temporaries.
+#[inline(never)]
+fn capture_console_mode(
+    frame: &mut UserContext,
+    process: &mut UserProcess,
+    handle: u64,
+    operation: u64,
+    mode: u64,
+) -> u64 {
+    frame.rax = 0;
+    process.context = *frame;
+    process.event = ProcessEvent::ConsoleMode {
+        handle,
+        operation,
+        mode,
+    };
+    1
+}
+
 fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProcess) -> u64 {
     if !valid_user_frame(frame, process) {
         crate::serial::println("USER_RETURN_REJECTED origin=user policy=terminate");
@@ -8353,16 +8373,7 @@ fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProcess) -> u64 {
             handle,
             operation,
             mode,
-        }) => {
-            frame.rax = 0;
-            process.context = *frame;
-            process.event = ProcessEvent::ConsoleMode {
-                handle,
-                operation,
-                mode,
-            };
-            1
-        }
+        }) => capture_console_mode(frame, process, handle, operation, mode),
         Ok(SyscallAction::ConsoleInterrupt { handle, operation }) => {
             frame.rax = 0;
             process.context = *frame;
