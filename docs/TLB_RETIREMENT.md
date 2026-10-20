@@ -22,7 +22,8 @@ The retirement obligations are:
 | Seal a user frame's supervisor alias | Clear alias write authority and INVLPG its address before publishing the user leaf |
 | Construct a user mapping | Require a live inactive root; new tables are private, with no retained translations; rollback unlinks new edges before release |
 | Switch away | Admit the live root, reload CR3, verify its exact hardware readback, then publish CPU-local active-root metadata in one IRQ-masked section |
-| Destroy a user space | Reject active/stale roots, validate ownership, unlink each entry, restore only its now-retired supervisor alias, retire its exact ledger pin, scrub and free |
+| Import/revoke a read-only user leaf | Validate both inactive exact roots; seal RO/NX permissions and bind the source/root/VA token before publication; unlink the borrower PTE before exact-token retirement |
+| Destroy a user space | Reject active/stale roots, validate ownership and every exported root/leaf; revoke all exported PTEs/pins before source retirement; imported leaves retire only their token; unlink owned entries, restore only now-retired supervisor aliases, retire primary pins, scrub and free |
 | Guard page | Remove its bootstrap identity leaf, INVLPG, and verify absence; reserved backing never enters the free allocator |
 
 Inactive roots cannot acquire new translations on another CPU because no second
@@ -30,7 +31,7 @@ CPU is admitted. Their earlier translations disappeared on the CR3 switch away.
 Supervisor tables are shared by process roots; changing a managed identity leaf
 therefore affects all roots, and INVLPG retires the current root's cached alias.
 Other roots cannot retain translations under the disabled PCID/global policy.
-There is no runtime shared-kernel topology mutation, user aliasing, huge user page,
+There is no runtime shared-kernel topology mutation, implicit user aliasing, huge user page,
 user in-place reprotection or kernel alias API after bootstrap sealing.
 
 Potentially active/shared table access copies one entry through volatile raw

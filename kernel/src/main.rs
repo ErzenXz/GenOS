@@ -149,6 +149,11 @@ extern "sysv64" fn kernel_main(boot_info: &'static BootInfo) -> ! {
             arch::halt_loop();
         }
         serial::println("FRAME_BUFFER_USE_READY shared=denied pinned=denied stale=denied exhausted=denied reclaimed=true");
+        if !paging::run_shared_mapping_probe() {
+            serial::println("FRAME_USER_SHARING_FAILED");
+            arch::halt_loop();
+        }
+        serial::println("FRAME_USER_SHARING_READY readonly=true authority=denied exhausted=denied quota=denied allocation_points=3 revoked=true cpu=remapped reclaimed=true");
         if !paging::run_pressure_probe()
             || !paging::run_user_copy_probe()
             || !paging::run_translation_probe()

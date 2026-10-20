@@ -2425,6 +2425,36 @@ reviewed source entries, which match. F3.1/F3.2 remain unchecked for the missing
 criteria in their checklist, independently of this test-environment limitation.
 
 
+### October 20 read-only user sharing and current-consumer audit
+
+Clean implementation `78c7752017851f58902b741ea5641f2828b96dee` passed
+`cargo xtask test` locally in 1231.366 seconds with a clean source tree before and
+after. This includes 561 kernel host tests, the real-memory sharing/rollback lane,
+all 52 exact-address CPU protection probes, normal debug/release and recovery
+boots, storage selection/transfer, SDK, session recovery, scripting, pipelines,
+power and console workflows. All 20 frame-grant tests separately passed pinned
+Miri with strict provenance/seed 1. Formatting, strict library/complete-kernel
+Clippy, the lexical unsafe inventory, Markdown links, 16 compile-fail examples,
+metadata budgets and two pure-Rust harness validator tests also passed.
+
+[Retained results](evidence/f3-sharing/README.md) include exact command/source
+identities, hashes, full logs, the real memory serial log and environment manifest.
+The first full run on `f43ac6b` failed because the no-HTTP lane unexpectedly
+completed TCP with 65 bytes; that log remains retained. The complete retry passed
+with unchanged network code and test budgets; the initial cause was not conclusively
+diagnosed. Miri's first default-cache attempt was denied by the filesystem sandbox;
+explicit `/tmp` sysroot setup used installed sources offline and the final run passed.
+
+The [F3 checklist](FRAME_GRANTS.md#f31f32-acceptance-checklist-and-retained-evidence)
+now records bounded read-only user imports, creator/borrower teardown and the
+complete current reusable-page consumer audit, including validation-only raw
+reads. The sharing VM probe checks RO/NX admission/copy-out denial and actual CPU
+loads after revocation/remap; it does not add imported-leaf Ring 3 write/execute
+fault fixtures. Both F3.1/F3.2 remain partial: dynamic-driver adoption, real device
+quiescence/translation retirement and device isolation are missing software work.
+Future SMP remains unqualified with AP admission disabled. No remote CI or
+physical-machine result is claimed.
+
 ## October 19 phase-local XSTATE qualification (F1.2 partial)
 
 Clean source `a115bd98d688f747020aa0787dc7cec9ead9dbea`, based on `2baff7e`,

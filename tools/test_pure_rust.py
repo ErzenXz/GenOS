@@ -42,7 +42,7 @@ SUITES = [
     ("capability", "kernel", "capability::tests", 3, []),
     ("request", "kernel", "request::tests", 2, []),
     ("path_policy", "kernel", "path_policy::tests", 3, []),
-    ("frame_grant", "kernel", "frame_grant::tests", 15, []),
+    ("frame_grant", "kernel", "frame_grant::tests", 20, []),
     ("page_table", "kernel", "page_table::tests", 6, []),
     ("file_snapshot", "kernel", "file_snapshot::tests", 5, []),
     ("physmem", "kernel", "physmem::tests", 14, ["--skip", STRESS]),

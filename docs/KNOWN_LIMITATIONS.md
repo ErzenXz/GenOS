@@ -101,17 +101,20 @@ and arbitrary firmware mappings have no comparable qualification.
 The bitmap allocator represents up to 8 GiB of managed usable frames in 64 ranges.
 Current paths zero before granting, scrub before reuse, reject selected invalid or
 duplicate releases and roll back tested construction failures. Runtime grants are
-order-0 only, with no adjacency promise; combined metadata measures 591,760 bytes.
-Four global kernel-buffer CPU leases/device pins additionally block release until
-exact-token retirement. Device quiescence and user shared mappings remain open.
+order-0 only, with no adjacency promise; combined metadata measures 526,608 bytes.
+Four global kernel-buffer CPU leases/device pins block release until exact-token
+retirement. Four separately bounded read-only NX user imports now bind source
+allocation and borrower-root identity, charge borrower quotas, and revoke before
+creator reuse. There is no userspace sharing syscall or writable sharing.
+Dynamic-driver adoption, real device quiescence and IOMMU isolation remain open.
 Allocator accesses use scoped local IRQ masking. `mem` reports real managed-frame
 counters.
 
 The [grant ledger](FRAME_GRANTS.md) now checks owner/allocation identity, rejects
-stale grants and duplicate user aliases, pins mapped user frames, and validates
+stale grants and implicit user aliases, pins mapped user frames, and validates
 inactive-root teardown before unlink/scrub/reuse. It bounds live dynamic allocations
 to 8192 pages (32 MiB including tables), separately from the bitmap's 8-GiB address
-coverage. Each non-kernel owner has a 64-frame quota including page tables, with
+coverage. Each non-kernel owner has a 64-charge quota including page tables and imports, with
 256 ledger slots withheld from user admission. Bounded denial and independent-owner
 progress have host and VM evidence. The ledger uses at most 328,000 bytes and
 bounded linear scans; worst-case IRQ latency is not qualified. Arbitrarily corrupted
