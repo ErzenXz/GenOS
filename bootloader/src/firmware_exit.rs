@@ -81,6 +81,7 @@ mod tests {
     use std::vec;
     use std::vec::Vec;
 
+    #[derive(Clone)]
     enum Read {
         Map(usize, usize), // key, descriptor count
         Fail(CallError),
@@ -242,5 +243,120 @@ mod tests {
             Err(Error::Firmware)
         );
         assert_eq!(firmware.keys, [1]);
+    }
+
+    #[test]
+    fn every_bounded_growth_stale_interleaving_and_terminal_boundary() {
+        // Grammar: G = strictly growing window; S = valid map + stale exit.
+        // Enumerate every G/S prefix allowed by the independent read/exit
+        // budgets. Each reachable read boundary also receives every terminal
+        // class. Numerical growth sizes are equivalent while within capacity:
+        // use one-byte steps to keep all eight-read prefixes representable.
+        fn check(
+            reads: Vec<Read>,
+            exits: Vec<Result<(), CallError>>,
+            keys: &[usize],
+            expected: Result<Meta, Error>,
+            cases: &mut usize,
+        ) {
+            let read_count = reads.len();
+            let mut script = Script::new(reads, exits);
+            assert_eq!(exit(&mut script, &mut [0; MAP_BYTES]), expected);
+            assert_eq!(script.keys, keys);
+            assert_eq!(script.capacities.len(), read_count);
+            assert!(script.reads.is_empty());
+            assert!(script.exits.is_empty());
+            *cases += 1;
+        }
+
+        fn visit(
+            reads: Vec<Read>,
+            exits: Vec<Result<(), CallError>>,
+            keys: Vec<usize>,
+            capacity: usize,
+            cases: &mut usize,
+        ) {
+            if reads.len() == MAP_READ_LIMIT {
+                check(reads, exits, &keys, Err(Error::ReadBudget), cases);
+                return;
+            }
+            // All terminal read failures, including a malformed successful
+            // firmware response, at every reachable pre/post-stale boundary.
+            for (read, error) in [
+                (Read::Fail(CallError::Firmware), Error::Firmware),
+                (Read::Fail(CallError::StaleKey), Error::Firmware),
+                (
+                    Read::Fail(CallError::BufferTooSmall(capacity)),
+                    Error::InvalidGrowth,
+                ),
+                (
+                    Read::Fail(CallError::BufferTooSmall(0)),
+                    Error::InvalidGrowth,
+                ),
+                (
+                    Read::Fail(CallError::BufferTooSmall(MAP_BYTES + 1)),
+                    Error::Capacity,
+                ),
+                (Read::Map(999, 0), Error::Map(BootMemoryError::Empty)),
+            ] {
+                let mut terminal = reads.clone();
+                terminal.push(read);
+                check(terminal, exits.clone(), &keys, Err(error), cases);
+            }
+            // Each successful map has a distinct key, so the call trace proves
+            // no earlier key is replayed after any intervening growth or stale.
+            let key = 100 + reads.len();
+            let mut mapped = reads.clone();
+            mapped.push(Read::Map(key, 1));
+            let mut mapped_keys = keys.clone();
+            mapped_keys.push(key);
+            for (result, expected) in [
+                (
+                    Ok(()),
+                    Ok(Meta {
+                        map_size: 48,
+                        desc_size: 48,
+                        desc_version: 1,
+                        key,
+                    }),
+                ),
+                (Err(CallError::Firmware), Err(Error::Firmware)),
+                (
+                    Err(CallError::BufferTooSmall(capacity + 1)),
+                    Err(Error::Firmware),
+                ),
+            ] {
+                let mut terminal_exits = exits.clone();
+                terminal_exits.push(result);
+                check(
+                    mapped.clone(),
+                    terminal_exits,
+                    &mapped_keys,
+                    expected,
+                    cases,
+                );
+            }
+            let mut stale_exits = exits.clone();
+            stale_exits.push(Err(CallError::StaleKey));
+            if stale_exits.len() == EXIT_LIMIT {
+                check(
+                    mapped,
+                    stale_exits,
+                    &mapped_keys,
+                    Err(Error::ExitBudget),
+                    cases,
+                );
+            } else {
+                visit(mapped, stale_exits, mapped_keys, capacity, cases);
+            }
+            let mut growing = reads;
+            growing.push(Read::Fail(CallError::BufferTooSmall(capacity + 1)));
+            visit(growing, exits, keys, capacity + 1, cases);
+        }
+
+        let mut cases = 0;
+        visit(vec![], vec![], vec![], 4096, &mut cases);
+        std::println!("firmware exit bounded grammar paths={cases}");
+        assert_eq!(cases, 1621);
     }
 }

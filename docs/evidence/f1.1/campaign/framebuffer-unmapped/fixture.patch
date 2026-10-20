@@ -1,0 +1,11 @@
+--- a/bootloader/src/main.rs
++++ b/bootloader/src/main.rs
+@@ -96,6 +96,8 @@
+         halt_after_exit(b"BOOT_MEMORY_MAP_REJECTED\r\n");
+     }
+ 
++    assert!(boot_info.memory_map.regions[..boot_info.memory_map.region_count as usize].iter().all(|r| r.start >= 0x4000001000 || r.start.saturating_add(r.size) <= 0x4000000000)); boot_info.framebuffer = genos_abi::FramebufferInfo { base: 0x4000000000, size: 4096, width: 8, height: 8, stride: 8, pixel_format: genos_abi::PixelFormat::Bgr };
++
+     // SAFETY: boot_info_ptr is a retained, aligned page allocation; the loaded
+     // ELF supplies the trusted SysV64 kernel entry. Neither operation returns
+     // to boot services, and the handoff object remains live indefinitely.

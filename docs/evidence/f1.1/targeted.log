@@ -1,0 +1,112 @@
+$ cargo test -p bootloader --lib -- --nocapture
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.10s
+     Running unittests src/lib.rs (target/debug/deps/bootloader-02559954f6936e78)
+
+running 22 tests
+test firmware_exit::tests::stale_retry_revalidates_new_map_and_stops_on_read_failure ... ok
+test kernel_elf::tests::accepts_bss_without_file_bytes_but_never_enters_uninitialized_memory ... ok
+test kernel_elf::tests::byte_decoding_accepts_unaligned_source_and_program_table ... ok
+test firmware_exit::tests::exhaustion_and_nonstale_exit_errors_stop_with_exact_budgets ... ok
+test kernel_elf::tests::accepts_bounded_informational_notes_null_and_non_executable_stack_only ... ok
+test firmware_exit::tests::map_growth_before_and_after_stale_exit_uses_latest_key_and_bytes ... ok
+test firmware_exit::tests::capacity_malformed_map_and_firmware_failure_never_attempt_exit ... ok
+test kernel_elf::tests::rejects_loader_requirements_it_cannot_fulfill ... ok
+test kernel_elf::tests::rejects_segment_byte_overlap_page_sharing_and_reverse_order ... ok
+test kernel_elf::tests::rejects_unknown_permissions_and_writable_code ... ok
+test kernel_elf::tests::source_collision_checks_include_image_holes_and_overflow ... ok
+test kernel_elf::tests::relro_metadata_must_describe_existing_initialized_load_bytes ... ok
+test kernel_elf::tests::valid_image_copies_exact_bytes_and_zeroes_bss_padding_and_holes ... ok
+test kernel_elf::tests::validates_loading_header_fields_without_interpreting_unused_section_metadata ... ok
+test kernel_elf::tests::program_table_overflow_overlap_and_capacity_are_rejected ... ok
+test kernel_elf::tests::validates_file_and_identity_mapped_destination_ranges_before_copy ... ok
+test pages::tests::each_retained_allocation_failure_reclaims_exact_predecessors ... ok
+test kernel_elf::tests::validates_page_and_declared_alignment ... ok
+test pages::tests::explicit_handoff_retains_all_pages_without_firmware_frees ... ok
+test pages::tests::rejected_destination_releases_actual_returned_allocation ... ok
+test kernel_elf::tests::every_truncated_prefix_is_rejected_before_it_can_produce_a_load_plan ... ok
+firmware exit bounded grammar paths=1621
+test firmware_exit::tests::every_bounded_growth_stale_interleaving_and_terminal_boundary ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+$ cargo test -p genos_abi
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running unittests src/lib.rs (target/debug/deps/genos_abi-492b94e3d18c0e83)
+
+running 18 tests
+test boot_memory::tests::framebuffer_rejects_unsupported_layout_before_display_initialization ... ok
+test boot_memory::tests::framebuffer_cannot_alias_retained_or_firmware_memory ... ok
+test boot_memory::tests::handoff_requires_retained_kernel_info_and_initrd ... ok
+test boot_memory::tests::framebuffer_requires_complete_device_provenance_without_mutating_input ... ok
+test boot_memory::tests::extended_and_unaligned_descriptors_use_returned_stride ... ok
+test boot_memory::tests::firmware_runtime_and_unknown_memory_never_become_usable ... ok
+test boot_memory::tests::only_nonruntime_memory_mapped_io_proves_device_backing ... ok
+test boot_memory::tests::rejects_bad_metadata_before_reading ... ok
+test boot_memory::tests::rejects_framebuffer_overflow_size_and_usable_alias ... ok
+test boot_memory::tests::rejects_invalid_handoff_fields_before_consumption ... ok
+test boot_memory::tests::retained_coverage_allows_adjacent_unsorted_regions_but_not_holes ... ok
+test boot_memory::tests::retained_objects_must_be_disjoint_and_failures_leave_input_unchanged ... ok
+test boot_memory::tests::rejects_overflow_empty_unaligned_and_overlapping_ranges ... ok
+test native_spawn::tests::exact_roundtrip_and_atomic_string_exhaustion ... ok
+test boot_memory::tests::rejects_capacity_instead_of_truncating ... ok
+test native_spawn::tests::malformed_offsets_versions_counts_and_tails_fail_closed ... ok
+test boot_memory::tests::framebuffer_coverage_reaches_full_descriptor_capacity ... ok
+test boot_memory::tests::generated_half_open_ranges_match_independent_byte_membership ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/boot_info.rs (target/debug/deps/boot_info-4241e2441a9758d4)
+
+running 2 tests
+test boot_info_defaults_are_versioned ... ok
+test cmdline_is_bounded ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/user_abi.rs (target/debug/deps/user_abi-12a736aacd88e00a)
+
+running 11 tests
+test input_event_layout_and_constants_are_stable ... ok
+test network_config_and_exchange_calls_are_stable ... ok
+test channel_message_layout_and_endpoint_constants_are_stable ... ok
+test console_interruption_and_power_are_independently_negotiated_extensions ... ok
+test file_stat_and_capability_constants_are_stable ... ok
+test pipeline_spawn_is_an_additive_noncolliding_extension ... ok
+test nonblocking_socket_contract_is_stable ... ok
+test process_header_keeps_kernel_owned_offsets ... ok
+test system_info_copy_out_layout_is_stable ... ok
+test stream_extension_layout_and_wire_values_are_stable ... ok
+test working_directory_syscalls_have_distinct_numbers ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests genos_abi
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+$ cargo clippy -p bootloader --lib -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
+$ cargo clippy -p bootloader --target x86_64-unknown-uefi -- -D warnings
+    Checking bootloader v0.1.0 (/Users/erzen/Projects/GenOS-wt/BI-close-f1.1/bootloader)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.39s
+$ cargo clippy -p genos_abi --all-targets -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+$ cargo fmt --all --check
+$ python3 -m unittest discover -s tools -p test_boot_memory_harness.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.031s
+
+OK
+$ python3 -m unittest discover -s tools -p test_unsafe_inventory.py
+................
+----------------------------------------------------------------------
+Ran 16 tests in 0.012s
+
+OK
+$ python3 tools/check_unsafe.py --check
+Unsafe inventory matches: 524 lexical sites, 189 source files.
+$ python3 tools/check_docs.py
+Markdown link validation passed

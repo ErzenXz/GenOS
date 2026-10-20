@@ -1,0 +1,11 @@
+--- a/bootloader/src/main.rs
++++ b/bootloader/src/main.rs
+@@ -161,7 +161,7 @@
+ ) -> Result<(), boot_memory::BootMemoryError> {
+     let meta = map.meta;
+     let bytes = map.bytes;
+-    boot_info.memory_map = boot_memory::decode_uefi_map(bytes, meta.desc_size, meta.desc_version)?;
++    boot_info.memory_map = boot_memory::decode_uefi_map(bytes, meta.desc_size, 0xffff)?;
+     Ok(())
+ }
+ 

@@ -1,23 +1,45 @@
 # F1.1 boot handoff acceptance
 
-Status: implementation complete; committed VM/full-suite evidence pending.
+Status: implementation and 18-case firmware campaign have local evidence;
+committed full-suite acceptance pending.
 This is a reference-firmware contract, not hostile-firmware containment or
 physical-machine qualification. The ABI layout/version is unchanged.
 
 ## Criteria checklist and evidence map
 
 Each criterion must have retained local evidence before F1.1 is checked.
-Evidence will be retained in `docs/evidence/f1.1/` after committed-source runs.
+The [campaign manifests, patches and serial logs](evidence/f1.1/campaign/firmware-grow-stale/manifest.json)
+come from clean commit `2fd882b` on `genos-q35-tcg-v4`. The following follow-up
+changes only host tests, documentation and the lexical inventory; production
+loader/ABI source is identical to the campaign source.
 
-| Criterion | Production implementation | Required local evidence |
+| Criterion | Production implementation | Local evidence |
 | --- | --- | --- |
-| Descriptor count/stride/version, checked ranges, no truncation | `crates/abi/src/boot_memory.rs`: `decode_uefi_map` | ABI tests: extended/unaligned stride, version/truncation, exact 256 capacity, 257 rejection, overflow/alignment/overlap |
-| Complete versioned handoff and retained objects | `validate_boot_info`, kernel pre-initialization admission | ABI immutable-failure/adjacency/coverage tests; VM count, overlap, cmdline, usable initrd/kernel, retained-object aliases |
-| Reserve firmware/kernel/device memory | decoder reserves unknown/runtime/boot-services memory; framebuffer requires complete device coverage | ABI memory-kind/runtime/port-space/PAL tests, framebuffer holes/tails/capacity; VM framebuffer aliases and unmapped device rejection |
-| Map growth and stale exit keys | `bootloader/src/firmware_exit.rs`, raw adapter `firmware.rs` | host growth/retry combinations and updated-map revalidation; VM growth, real invalid exit key and combined retry boot |
-| Bounded capacity/retry failure | same exit machine | host invalid growth, map capacity, eight-read/four-exit budgets, read/nonstale exit failures; VM capacity and four real stale-key responses without kernel entry |
-| Firmware retained-page allocation failure and cleanup | `pages.rs`, ELF/initrd/BootInfo owners | host all three cutoffs, exact predecessor cleanup/reuse and retain; VM allocation-0/1/2 require zero live retained allocations before halt |
-| Regression and ordinary boot | `cargo xtask test` includes bootloader library tests | clean committed full-suite run, targeted Clippy and fixture-harness tests |
+| [x] Descriptor count/stride/version, checked ranges, no truncation | `crates/abi/src/boot_memory.rs`: `decode_uefi_map` | ABI tests: extended/unaligned stride, version/truncation, exact 256 capacity, 257 rejection, overflow/alignment/overlap |
+| [x] Complete versioned handoff and retained objects | `validate_boot_info`, kernel pre-initialization admission | ABI immutable-failure/adjacency/coverage tests; VM count, overlap, cmdline, usable initrd/kernel, retained-object aliases |
+| [x] Reserve firmware/kernel/device memory | decoder reserves unknown/runtime/boot-services memory; framebuffer requires complete device coverage | ABI memory-kind/runtime/port-space/PAL tests, framebuffer holes/tails/capacity; VM framebuffer aliases and unmapped device rejection |
+| [x] Map growth and stale exit keys | `bootloader/src/firmware_exit.rs`, raw adapter `firmware.rs` | host 1,621 bounded growth/stale/error paths and updated-map revalidation; VM growth, real invalid exit key and combined retry boot |
+| [x] Bounded capacity/retry failure | same exit machine | host invalid growth, map capacity, eight-read/four-exit budgets, read/nonstale exit failures; VM capacity and four real stale-key responses without kernel entry |
+| [x] Firmware retained-page allocation failure and cleanup | `pages.rs`, ELF/initrd/BootInfo owners | host all three cutoffs, exact predecessor cleanup/reuse and retain; VM allocation-0/1/2 require zero live retained allocations before halt |
+| [ ] Regression and ordinary boot | `cargo xtask test` includes bootloader library tests | clean committed full-suite run, targeted Clippy and fixture-harness tests |
+
+Retained criterion pointers:
+
+- Descriptor/handoff/device host checks: [targeted test output](evidence/f1.1/targeted.log).
+  Actual rejection fixtures include [descriptor version](evidence/f1.1/campaign/loader-version/manifest.json),
+  [capacity](evidence/f1.1/campaign/count/manifest.json),
+  [retained alias](evidence/f1.1/campaign/initrd-info-alias/manifest.json) and
+  [unmapped framebuffer](evidence/f1.1/campaign/framebuffer-unmapped/manifest.json).
+- Firmware transition: [growth/stale/regrowth success](evidence/f1.1/campaign/firmware-grow-stale/serial.log),
+  [byte-capacity denial](evidence/f1.1/campaign/firmware-capacity/manifest.json) and
+  [four actual stale-key rejections](evidence/f1.1/campaign/firmware-stale-exhaustion/serial.log).
+- Firmware allocation cleanup: [kernel](evidence/f1.1/campaign/allocation-0/manifest.json),
+  [initrd](evidence/f1.1/campaign/allocation-1/manifest.json) and
+  [BootInfo](evidence/f1.1/campaign/allocation-2/manifest.json). Each exact serial
+  marker requires the live retained-page counter to be zero after real firmware frees.
+- [Initial full-suite timeout](evidence/f1.1/concurrent-timeout-manifest.txt):
+  a concurrent QEMU run missed the existing 30000-ms `network-without-http`
+  deadline. It is retained as a failure, not accepted as evidence of a pass.
 
 ## Exit and ownership policy
 
@@ -51,8 +73,9 @@ this does not authenticate firmware, GOP, DMA or the device itself.
 
 Allocation injection covers the three explicit retained-page boundaries. Final
 map storage allocates nothing. UEFI filesystem/pool allocator internals are not
-reimplemented or claimed as exhaustively injected. Their failures cannot publish
-a kernel handoff; the existing fatal panic path remains terminal.
+reimplemented or claimed as exhaustively injected. A pool allocation panic takes the existing fatal halt path. Optional initrd
+file-read errors retain the existing fallback-to-empty policy; this campaign
+does not claim those typed filesystem errors prevent a handoff.
 
 ## Reproduction and retained artifacts
 
@@ -87,7 +110,9 @@ before transition and are consumed before any exit attempt. Copying uses checked
 ELF/source extents or a rounded initrd allocation, with no published destination
 reference during initialization. Direct serial operations have bounded polling
 and declared registers; fatal CLI/HLT prevents continuation. These assumptions
-retain the existing trusted, identity-mapped x86_64 UEFI boundary.
+retain the existing trusted, identity-mapped x86_64 UEFI boundary. The lexical
+inventory is refreshed for these source changes and inherited merged C4 source
+locations; its source hashes/context records do not certify semantic safety.
 
 Rollback consists of reverting this scoped loader/ABI change; no disk format,
 application ABI or persistent-data migration is involved. Stricter framebuffer

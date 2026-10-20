@@ -1,0 +1,11 @@
+--- a/bootloader/src/pages.rs
++++ b/bootloader/src/pages.rs
+@@ -59,7 +59,7 @@
+ // Only explicit retained kernel/initrd/BootInfo allocations use this adapter;
+ // file-system pool allocation and final map storage have separate contracts.
+ #[cfg(target_os = "uefi")]
+-const FAIL_ALLOCATION: Option<usize> = None;
++const FAIL_ALLOCATION: Option<usize> = Some(0);
+ 
+ #[cfg(target_os = "uefi")]
+ static ALLOCATION_ATTEMPTS: core::sync::atomic::AtomicUsize =
