@@ -86,28 +86,35 @@ pub fn run_terminal(_boot_info: &'static BootInfo, mut runtime: RuntimeCoordinat
         }
 
         if tick != last_tick {
-            let batch = runtime.advance(tick);
-            for event in batch.iter() {
-                match event {
-                    RuntimeEvent::Process(update) => {
-                        if update.task_id == crate::runtime::SHELL_TASK_ID
-                            && matches!(
-                                update.state,
-                                userspace::ManagedState::Exited
-                                    | userspace::ManagedState::Faulted
-                                    | userspace::ManagedState::Killed
-                            )
-                        {
-                            prompt = SerialPrompt::new();
-                            decoder = SerialKeys::new();
-                            last_was_cr = false;
-                            awaiting_command_completion = true;
+            // One event per 100-Hz tick throttled a three-child byte pipeline
+            // even when peers were ready. Consume at most four batches, with
+            // ordinary completion/round-robin handling between each dispatch.
+            kernel::scheduler::ready_burst(|| {
+                let batch = runtime.advance(tick);
+                let progress = batch.iter().next().is_some();
+                for event in batch.iter() {
+                    match event {
+                        RuntimeEvent::Process(update) => {
+                            if update.task_id == crate::runtime::SHELL_TASK_ID
+                                && matches!(
+                                    update.state,
+                                    userspace::ManagedState::Exited
+                                        | userspace::ManagedState::Faulted
+                                        | userspace::ManagedState::Killed
+                                )
+                            {
+                                prompt = SerialPrompt::new();
+                                decoder = SerialKeys::new();
+                                last_was_cr = false;
+                                awaiting_command_completion = true;
+                            }
+                            write_terminal_update(update, &mut prompt);
                         }
-                        write_terminal_update(update, &mut prompt);
+                        RuntimeEvent::Error(_) => serial::println("userspace lifecycle error"),
                     }
-                    RuntimeEvent::Error(_) => serial::println("userspace lifecycle error"),
                 }
-            }
+                progress
+            });
             last_tick = tick;
         }
 

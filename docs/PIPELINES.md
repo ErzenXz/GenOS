@@ -63,8 +63,11 @@ by `pipeline status=N`. Earlier nonzero exit/fault can accompany final status 0;
 Failed native startup reports the one-based failed position and 125, closes all
 controller ends and kills/reaps previously published children. Invalid syntax or
 stage budget returns 125 before acquisition. VFS/I/O failure returns 2, deadline
-exhaustion 124. The controller performs bounded work and sleeps one tick between
-turns; a 4,096-turn I/O deadline retires unfinished children. The explicit hold
+exhaustion 124. The live console now consumes at most four ready runtime batches per hardware
+tick, stopping on an idle batch. Each batch is consumed before the next
+dispatch, so deferred requests and event capacities are unchanged; existing
+round-robin selection still chooses each ready process. The controller performs
+bounded work and sleeps one tick between turns; a 4,096-turn I/O deadline retires unfinished children. The explicit hold
 workflow intentionally waits for foreground keyboard input outside that I/O
 deadline. No test removes an
 existing timeout or budget. Early consumer exit closes both ends through normal
@@ -111,7 +114,12 @@ the clean tested commit before these workflow checkboxes are closed.
 
 ## Current close-out execution record
 
-Implementation and targeted host checks are present. Real QEMU execution and the
+Implementation and targeted host checks are present. The first committed
+normal pipeline run on `a414ad8` passed the slow transfer, truncate/append, early
+exit and real middle exit/fault proofs, then reached the unchanged 90-second
+deadline before the remaining scenarios. The bounded live-dispatch burst fixes
+the measured one-event-per-tick bottleneck; no scenario or deadline was removed
+or relaxed. Real QEMU execution and the
 complete committed-source `cargo xtask test` are pending in this close-out commit;
 the roadmap remains unchecked until those results are retained. The native
 spawn/probe and pipeline harness are included in that full gate.
