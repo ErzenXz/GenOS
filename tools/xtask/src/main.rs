@@ -325,6 +325,16 @@ fn test() -> Result<(), String> {
     cargo(["test", "-p", "genos_abi"])?;
     cargo(["test", "-p", "bootloader", "--lib"])?;
     cargo(["test", "-p", "kernel", "--lib"])?;
+    run_tool("python3", ["tools/test_growth_provider.py"])?;
+    cargo([
+        "test",
+        "-p",
+        "kernel",
+        "--lib",
+        "--features",
+        "growth-provider",
+        "growth_provider",
+    ])?;
     cargo(["test", "-p", "genos-shell", "--lib"])?;
     cargo(["test", "-p", "xtask"])?;
     build_validation()?;

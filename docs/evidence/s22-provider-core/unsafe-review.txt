@@ -1,0 +1,10 @@
+Refreshed reviewed sources: kernel/build.rs, kernel/src/growth_provider.rs, kernel/src/growth_provider_tests.rs, kernel/src/lib.rs, kernel/src/storage_device.rs, tools/xtask/src/main.rs
+Inherited out-of-scope inventory differences:
+CHANGED source/context: kernel/src/network.rs
+ADDED source: kernel/src/network_close_tests.rs
+CHANGED source/context: kernel/src/network_fairness_tests.rs
+ADDED source: kernel/src/network_reassembly_tests.rs
+CHANGED source/context: kernel/src/network_tests.rs
+ADDED source: kernel/src/network_timing_tests.rs
+ADDED source: kernel/src/tcp_timing.rs
+CHANGED source/context: userspace/shell/src/main.rs

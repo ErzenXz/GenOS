@@ -26,6 +26,8 @@ pub mod file_tool_command;
 pub mod file_tools;
 pub mod frame_grant;
 pub mod geometry;
+#[cfg(feature = "growth-provider")]
+pub mod growth_provider;
 pub mod input;
 pub mod input_state;
 pub mod ipc;

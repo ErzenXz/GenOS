@@ -6,9 +6,9 @@
     "naked_asm_macro": 1,
     "static_mut": 17,
     "unsafe_attribute": 1,
-    "unsafe_block": 338,
-    "unsafe_extern": 10,
-    "unsafe_fn": 81,
+    "unsafe_block": 362,
+    "unsafe_extern": 11,
+    "unsafe_fn": 89,
     "unsafe_impl": 4,
     "unsafe_trait": 1
   },
@@ -84,9 +84,9 @@
       "sha256": "7c7d7ba13766e5c877a9b039370350d14d32afcd2f1df25bf179f3bc5f838abd"
     },
     {
-      "lines": 6,
+      "lines": 88,
       "path": "kernel/build.rs",
-      "sha256": "ecf8bff9b341e7f4506ec73de79d19ddf9cdea0d7cf8cbcd2fbb693f0f183c68"
+      "sha256": "6241fecabd3af6e05bdef4788518e2f60e73e347768beaa70fd3b2bc536ab4fd"
     },
     {
       "lines": 949,
@@ -224,14 +224,14 @@
       "sha256": "ec8973101f0b2787559b05a3a9d627bb4b7908e79e3474029c83f99204c5d106"
     },
     {
-      "lines": 88,
-      "path": "kernel/src/exception/tests.rs",
-      "sha256": "bc17ba74dda45f5a263574536ca666a2461620e346b1f57bc05e696ec67fc12a"
-    },
-    {
       "lines": 94,
       "path": "kernel/src/exception.rs",
       "sha256": "f26417b584df5088e24817016a379848c77f5b463ea466f497c61824948b2b86"
+    },
+    {
+      "lines": 88,
+      "path": "kernel/src/exception/tests.rs",
+      "sha256": "bc17ba74dda45f5a263574536ca666a2461620e346b1f57bc05e696ec67fc12a"
     },
     {
       "lines": 386,
@@ -282,6 +282,16 @@
       "lines": 116,
       "path": "kernel/src/geometry.rs",
       "sha256": "2db9a0144e79bb7def669e33bfd4b48f700cf6baf582a80906c68dbb8642f180"
+    },
+    {
+      "lines": 714,
+      "path": "kernel/src/growth_provider.rs",
+      "sha256": "6d56f9317bbfb0f1eb86395e8425c9edb5e79c34fe202a1539c71601e3bb086e"
+    },
+    {
+      "lines": 600,
+      "path": "kernel/src/growth_provider_tests.rs",
+      "sha256": "0af4ac73e7f7e8fe1f6b2871a76c90de210a7a785392987830dfa952f737019d"
     },
     {
       "lines": 529,
@@ -354,9 +364,9 @@
       "sha256": "2920873045f4c064aa0f569b4174e75125c8ffd1c6badf64182dc3e1b9f671c0"
     },
     {
-      "lines": 132,
+      "lines": 135,
       "path": "kernel/src/lib.rs",
-      "sha256": "01ebd83099cb8b9f5008fdb4f21ef5753d366fc9d7ea2a62f295c9a517177bf8"
+      "sha256": "465553f6f136f8029171cc5a43f298e7949fbd56c8c844b4217a516f3cd55366"
     },
     {
       "lines": 341,
@@ -644,9 +654,9 @@
       "sha256": "2aea7f3c99f72370fda23fe4c178172f3e284462a560da8d57f6c2c204a25c3b"
     },
     {
-      "lines": 258,
+      "lines": 262,
       "path": "kernel/src/storage_device.rs",
-      "sha256": "ba6e16d93c20374994bf984aac3af20af3a86a4c8cf502d23bd8c66f6d55a675"
+      "sha256": "55e22063bf1eb11344428115de41449616764d1d274442b06c31913d410bc8cf"
     },
     {
       "lines": 415,
@@ -864,9 +874,9 @@
       "sha256": "5cd225e003495cfb46a4fb84a942042b520a80728d9ad39eb5a3298800a9cd5e"
     },
     {
-      "lines": 2891,
+      "lines": 2908,
       "path": "tools/xtask/src/main.rs",
-      "sha256": "7e0a5b7545161eb474175cb372954562088e9698affdde610b8c8af8b688e489"
+      "sha256": "3055786585d135943f1ec9d667333b57093a291670b63235576c453d22d0090a"
     },
     {
       "lines": 968,
@@ -2349,6 +2359,336 @@
       "path": "kernel/src/entry_guard.S"
     },
     {
+      "column": 21,
+      "construct_sha256": "2616b0af49581fd8e8648034868b8f344fe616c32874b0ae344cb5ea5443ae08",
+      "context": "        .map_err(|_| Error::NoSpace)\n}\n\ntype ReadCallback = unsafe extern \"C\" fn(*mut c_void, u32, u32, *mut u8, u32) -> i32;\ntype ProgramCallback = unsafe extern \"C\" fn(*mut c_void, u32, u32, *const u8, u32) -> i32;\ntype EraseCallback = unsafe extern \"C\" fn(*mut c_void, u32) -> i32;\ntype SyncCallback = unsafe extern \"C\" fn(*mut c_void) -> i32;",
+      "context_start_line": 34,
+      "end_line": 37,
+      "kind": "unsafe_fn",
+      "line": 37,
+      "path": "kernel/src/growth_provider.rs"
+    },
+    {
+      "column": 24,
+      "construct_sha256": "38da031129cbb6c1edb557a9bc086327d7827dcffcaa60356fed5be4aa9066f0",
+      "context": "}\n\ntype ReadCallback = unsafe extern \"C\" fn(*mut c_void, u32, u32, *mut u8, u32) -> i32;\ntype ProgramCallback = unsafe extern \"C\" fn(*mut c_void, u32, u32, *const u8, u32) -> i32;\ntype EraseCallback = unsafe extern \"C\" fn(*mut c_void, u32) -> i32;\ntype SyncCallback = unsafe extern \"C\" fn(*mut c_void) -> i32;\n",
+      "context_start_line": 35,
+      "end_line": 38,
+      "kind": "unsafe_fn",
+      "line": 38,
+      "path": "kernel/src/growth_provider.rs"
+    },
+    {
+      "column": 22,
+      "construct_sha256": "ef15a049873e3f743d55f6b60b676bb569f04b7e5e4988ecaeb48e75827df79f",
+      "context": "\ntype ReadCallback = unsafe extern \"C\" fn(*mut c_void, u32, u32, *mut u8, u32) -> i32;\ntype ProgramCallback = unsafe extern \"C\" fn(*mut c_void, u32, u32, *const u8, u32) -> i32;\ntype EraseCallback = unsafe extern \"C\" fn(*mut c_void, u32) -> i32;\ntype SyncCallback = unsafe extern \"C\" fn(*mut c_void) -> i32;\n\n// SAFETY: growth/growth.h defines these exact C signatures. All opaque objects",
+      "context_start_line": 36,
+      "end_line": 39,
+      "kind": "unsafe_fn",
+      "line": 39,
+      "path": "kernel/src/growth_provider.rs"
+    },
+    {
+      "column": 21,
+      "construct_sha256": "c2f1741370da79907dac563dc88b799d08563f1e3a5a3e48cad7a8ba486455d3",
+      "context": "type ReadCallback = unsafe extern \"C\" fn(*mut c_void, u32, u32, *mut u8, u32) -> i32;\ntype ProgramCallback = unsafe extern \"C\" fn(*mut c_void, u32, u32, *const u8, u32) -> i32;\ntype EraseCallback = unsafe extern \"C\" fn(*mut c_void, u32) -> i32;\ntype SyncCallback = unsafe extern \"C\" fn(*mut c_void) -> i32;\n\n// SAFETY: growth/growth.h defines these exact C signatures. All opaque objects\n// are initialized in pinned, 16-byte-aligned storage before use. The shim's static",
+      "context_start_line": 37,
+      "end_line": 40,
+      "kind": "unsafe_fn",
+      "line": 40,
+      "path": "kernel/src/growth_provider.rs"
+    },
+    {
+      "column": 1,
+      "construct_sha256": "5980736a63cf7d53197b148971eb6e7a1706e85d04ad393a9ff97c70fac646e7",
+      "context": "// SAFETY: growth/growth.h defines these exact C signatures. All opaque objects\n// are initialized in pinned, 16-byte-aligned storage before use. The shim's static\n// assertions bound its size/alignment, caches and slots. No C pointer escapes.\nunsafe extern \"C\" {\n    fn gfs_size() -> usize;\n    fn gfs_alignment() -> usize;\n    fn gfs_init(state: *mut c_void, blocks: u32) -> i32;",
+      "context_start_line": 42,
+      "end_line": 76,
+      "kind": "unsafe_extern",
+      "line": 45,
+      "path": "kernel/src/growth_provider.rs"
+    },
+    {
+      "column": 27,
+      "construct_sha256": "7aebc9e4965ff8168572cb9bc33678e9a01f898d71a8a25c01167a869633eb15",
+      "context": "        // SAFETY: no previous Provider can coexist with this exclusive pinned\n        // borrow. C only initializes its own bounded opaque region, not Rust's\n        // pin marker. Initialization itself performs no I/O.\n        let initialized = unsafe {\n            gfs_size() <= C_STATE_BYTES\n                && gfs_alignment() <= core::mem::align_of::<Storage>()\n                && gfs_init(provider.raw(), provider.adapter.blocks()) == 0",
+      "context_start_line": 216,
+      "end_line": 223,
+      "kind": "unsafe_block",
+      "line": 219,
+      "path": "kernel/src/growth_provider.rs"
+    },
+    {
+      "column": 13,
+      "construct_sha256": "3b3a18bfefe1638aee8ef25b5d0d132877f41413c22031e85bf4965c69940e57",
+      "context": "        provider.call(true, |raw| {\n            // SAFETY: call binds the exclusive operation context to initialized\n            // pinned state; the callback region is exactly the caller's adapter.\n            unsafe { gfs_format(raw) }\n        })?;\n        Ok(())\n    }",
+      "context_start_line": 241,
+      "end_line": 244,
+      "kind": "unsafe_block",
+      "line": 244,
+      "path": "kernel/src/growth_provider.rs"
+    },
+    {
+      "column": 13,
+      "construct_sha256": "dc69262d0dc75e53fea2fedb8a23dd62b5ac1c9ebb2876d1a160f95f0ba3f90b",
+      "context": "        provider.call(false, |raw| {\n            // SAFETY: initialized pinned state and live scoped callbacks; mount\n            // does not format or retain a pointer to this call's Rust stack.\n            unsafe { gfs_mount(raw) }\n        })?;\n        provider.mounted = true;\n        Ok(provider)",
+      "context_start_line": 254,
+      "end_line": 257,
+      "kind": "unsafe_block",
+      "line": 257,
+      "path": "kernel/src/growth_provider.rs"
+    },
+    {
+      "column": 9,
+      "construct_sha256": "6f1bc5cb8a3dbfef1d04fe4fd712aa5a571b3efc91f180d91505916d7e90f329",
+      "context": "    fn raw(&mut self) -> *mut c_void {\n        // SAFETY: the Storage remains pinned through its exclusive borrow. Only\n        // the opaque array is accessed; no field or self-referential C state is moved.\n        unsafe {\n            self.storage\n                .as_mut()\n                .get_unchecked_mut()",
+      "context_start_line": 263,
+      "end_line": 273,
+      "kind": "unsafe_block",
+      "line": 266,
+      "path": "kernel/src/growth_provider.rs"
+    },
+    {
+      "column": 9,
+      "construct_sha256": "00cc1c6489c9011ee1bb56b32973a1187e104f9e5cb9c2f5bafcbb8838630785",
+      "context": "        // SAFETY: C calls these monomorphized callbacks synchronously using this\n        // exclusive guard's stable address. All caches/file buffers are pinned C\n        // storage. The shim neither re-enters nor retains the context after unbind.\n        unsafe {\n            gfs_bind(\n                raw,\n                core::ptr::from_mut(&mut guard).cast(),",
+      "context_start_line": 300,
+      "end_line": 312,
+      "kind": "unsafe_block",
+      "line": 303,
+      "path": "kernel/src/growth_provider.rs"
+    },
+    {
+      "column": 9,
+      "construct_sha256": "9a730a1654f899431097757eb74efdf1d1b884324c0d061cab339896b369dd7e",
+      "context": "        // SAFETY: callback functions still match the initialized config. Clearing\n        // the context before releasing the guard prevents a later stale callback;\n        // the shim refuses null contexts. Binding itself performs no I/O.\n        unsafe {\n            gfs_bind(\n                raw,\n                core::ptr::null_mut(),",
+      "context_start_line": 316,
+      "end_line": 328,
+      "kind": "unsafe_block",
+      "line": 319,
+      "path": "kernel/src/growth_provider.rs"
+    },
+    {
+      "column": 13,
+      "construct_sha256": "133ed03643f550620a3e583ced115e196650be48910eeb661055723b3cda4f46",
+      "context": "        self.call(false, |raw| {\n            // SAFETY: checked NUL-terminated path and writable local u32 outputs\n            // outlive the synchronous C call. No output pointers are retained.\n            unsafe { gfs_stat(raw, path.bytes.as_ptr(), &mut kind, &mut size) }\n        })?;\n        Ok(Metadata {\n            directory: kind == 2,",
+      "context_start_line": 360,
+      "end_line": 363,
+      "kind": "unsafe_block",
+      "line": 363,
+      "path": "kernel/src/growth_provider.rs"
+    },
+    {
+      "column": 13,
+      "construct_sha256": "07850867e80c78de16347d5065656bc019f542d72a520873b5bcea2faa3f19d2",
+      "context": "        let result = self.call(false, |raw| {\n            // SAFETY: checked C path, full 256-byte output name and u32 outputs\n            // remain live and exclusively writable for this bounded call.\n            unsafe {\n                gfs_dir_at(\n                    raw,\n                    path.bytes.as_ptr(),",
+      "context_start_line": 387,
+      "end_line": 399,
+      "kind": "unsafe_block",
+      "line": 390,
+      "path": "kernel/src/growth_provider.rs"
+    },
+    {
+      "column": 13,
+      "construct_sha256": "27aec012403d4d3677021769b5c2a05e88df7254a10f8ab10f263139b916c2f3",
+      "context": "    pub fn mkdir(&mut self, path: Path) -> Result<(), Error> {\n        self.call(true, |raw| {\n            // SAFETY: checked C path remains live for this synchronous operation.\n            unsafe { gfs_mkdir(raw, path.bytes.as_ptr()) }\n        })?;\n        Ok(())\n    }",
+      "context_start_line": 405,
+      "end_line": 408,
+      "kind": "unsafe_block",
+      "line": 408,
+      "path": "kernel/src/growth_provider.rs"
+    },
+    {
+      "column": 13,
+      "construct_sha256": "19eb44b1584891084b1902494c3434ece98e224edcaa0adba2c0469a1f372ea7",
+      "context": "        }\n        self.call(true, |raw| {\n            // SAFETY: checked C path; open-file conflict was rejected before I/O.\n            unsafe { gfs_remove(raw, path.bytes.as_ptr()) }\n        })?;\n        Ok(())\n    }",
+      "context_start_line": 416,
+      "end_line": 419,
+      "kind": "unsafe_block",
+      "line": 419,
+      "path": "kernel/src/growth_provider.rs"
+    },
+    {
+      "column": 26,
+      "construct_sha256": "71fa391c07965c12e0390a6df7e1157489980a463e288b676e4b3a85689b1dc6",
+      "context": "        let result = self.call(writable, |raw| {\n            // SAFETY: admitted unused slot, checked path and known flag values.\n            // The shim owns the file config/cache for the complete open lifetime.\n            let opened = unsafe { gfs_open(raw, slot as u32, path.bytes.as_ptr(), flags) };\n            if opened < 0 {\n                return opened;\n            }",
+      "context_start_line": 457,
+      "end_line": 460,
+      "kind": "unsafe_block",
+      "line": 460,
+      "path": "kernel/src/growth_provider.rs"
+    },
+    {
+      "column": 17,
+      "construct_sha256": "0283b05a7d8ca02aa46448f11366575d1e6b02a55bfd272ccd011de875cd3ee7",
+      "context": "            if writable {\n                // SAFETY: successful open installed this slot. Sync acknowledges\n                // creation/truncation before publication of the Rust handle.\n                unsafe { gfs_sync_file(raw, slot as u32) }\n            } else {\n                0\n            }",
+      "context_start_line": 464,
+      "end_line": 467,
+      "kind": "unsafe_block",
+      "line": 467,
+      "path": "kernel/src/growth_provider.rs"
+    },
+    {
+      "column": 13,
+      "construct_sha256": "9175afebb69aa734ee13b6db25d68ebf871c926dd5e03dffc8110adcf5499181",
+      "context": "            // SAFETY: disposal accepts an unused or partially opened slot and\n            // marks the file ERRED before pinned upstream close, which unlinks\n            // the static cache without calling sync or any device callback.\n            unsafe { gfs_dispose_file(self.raw(), slot as u32) };\n            return Err(error);\n        }\n        self.files[slot] = Some(OpenFile {",
+      "context_start_line": 473,
+      "end_line": 476,
+      "kind": "unsafe_block",
+      "line": 476,
+      "path": "kernel/src/growth_provider.rs"
+    },
+    {
+      "column": 13,
+      "construct_sha256": "3cc86ed6288b154407e47965c7c43f80bbb0becdda515bca034df50492f304a8",
+      "context": "        self.call(false, |raw| {\n            // SAFETY: authority names a live C slot; the bounded output buffer\n            // is borrowed exclusively through the complete synchronous call.\n            unsafe {\n                gfs_read_at(\n                    raw,\n                    id.slot as u32,",
+      "context_start_line": 517,
+      "end_line": 528,
+      "kind": "unsafe_block",
+      "line": 520,
+      "path": "kernel/src/growth_provider.rs"
+    },
+    {
+      "column": 26,
+      "construct_sha256": "9efc17a6c9d4243c47252b865e4feb17aab3d2adfe99c20164e8d06e216789ea",
+      "context": "            let (mut kind, mut size) = (0, 0);\n            // SAFETY: the checked path and local outputs outlive the C call.\n            // Admission and write share one command budget; stat cannot reset it.\n            let status = unsafe { gfs_stat(raw, file.path.bytes.as_ptr(), &mut kind, &mut size) };\n            if status < 0 {\n                return (status, false);\n            }",
+      "context_start_line": 554,
+      "end_line": 557,
+      "kind": "unsafe_block",
+      "line": 557,
+      "path": "kernel/src/growth_provider.rs"
+    },
+    {
+      "column": 27,
+      "construct_sha256": "211934fd78c2eeef5ce0de731d6e2539d2cdd5bbb61aa60bb7e7369cf358f310",
+      "context": "            }\n            // SAFETY: live writable slot, checked offset and bounded borrowed\n            // input. The core's cache owns copied bytes after this call.\n            let written = unsafe {\n                gfs_write_at(\n                    raw,\n                    id.slot as u32,",
+      "context_start_line": 563,
+      "end_line": 574,
+      "kind": "unsafe_block",
+      "line": 566,
+      "path": "kernel/src/growth_provider.rs"
+    },
+    {
+      "column": 26,
+      "construct_sha256": "bbe3edd9d08f65777c33fb3492d9932c5033f2050bb34bddbe18ea12fe85f48a",
+      "context": "            }\n            // SAFETY: the same live slot is synced before any progress is\n            // acknowledged. A failed sync must not become a positive count.\n            let synced = unsafe { gfs_sync_file(raw, id.slot as u32) };\n            (if synced < 0 { synced } else { written }, true)\n        })\n        .map(|count| count as usize)",
+      "context_start_line": 577,
+      "end_line": 580,
+      "kind": "unsafe_block",
+      "line": 580,
+      "path": "kernel/src/growth_provider.rs"
+    },
+    {
+      "column": 9,
+      "construct_sha256": "9175afebb69aa734ee13b6db25d68ebf871c926dd5e03dffc8110adcf5499181",
+      "context": "        // SAFETY: this exclusive provider owns the admitted slot. The shim only\n        // removes it from littlefs's intrusive list and clears its owned state;\n        // pinned upstream close skips sync under ERRED and performs no I/O.\n        unsafe { gfs_dispose_file(self.raw(), slot as u32) };\n        self.files[slot] = None;\n    }\n",
+      "context_start_line": 593,
+      "end_line": 596,
+      "kind": "unsafe_block",
+      "line": 596,
+      "path": "kernel/src/growth_provider.rs"
+    },
+    {
+      "column": 13,
+      "construct_sha256": "4a183a01b9d69104f1531b35f1d1b6ff29c3ceae58e0fab722060f688a5e2a11",
+      "context": "            // SAFETY: all file slots were disposed without I/O. The pinned core\n            // remains live and unmount only deinitializes static caches; context\n            // is already null. No save or format occurs on error/ordinary Drop.\n            unsafe { gfs_unmount(self.raw()) };\n            self.mounted = false;\n        }\n    }",
+      "context_start_line": 622,
+      "end_line": 625,
+      "kind": "unsafe_block",
+      "line": 625,
+      "path": "kernel/src/growth_provider.rs"
+    },
+    {
+      "column": 1,
+      "construct_sha256": "a155d4b67a52038d944ff9769c35046bfc8b9cb6332a6b6f0053c6f697ea21cd",
+      "context": "    }\n}\n\nunsafe extern \"C\" fn read<D: SectorIo>(\n    context: *mut c_void,\n    block: u32,\n    offset: u32,",
+      "context_start_line": 628,
+      "end_line": 656,
+      "kind": "unsafe_fn",
+      "line": 631,
+      "path": "kernel/src/growth_provider.rs"
+    },
+    {
+      "column": 18,
+      "construct_sha256": "2ca3da71668280f3d2409f454f3287089d700286bd71af03889ef51419267528",
+      "context": "    // SAFETY: call binds this exact monomorphized guard for this synchronous\n    // callback only. C supplies an exclusive live cache buffer of length bytes;\n    // the adapter checks geometry/alignment before device I/O or output copying.\n    let result = unsafe {\n        (&mut *context.cast::<BlockOperation<'_, D>>()).read(\n            block,\n            offset,",
+      "context_start_line": 641,
+      "end_line": 650,
+      "kind": "unsafe_block",
+      "line": 644,
+      "path": "kernel/src/growth_provider.rs"
+    },
+    {
+      "column": 1,
+      "construct_sha256": "cdb73eac9011f3dc7c6d2d0fb7fab70efe31d06acab4b60923658c112c9145dc",
+      "context": "    }\n}\n\nunsafe extern \"C\" fn program<D: SectorIo>(\n    context: *mut c_void,\n    block: u32,\n    offset: u32,",
+      "context_start_line": 655,
+      "end_line": 682,
+      "kind": "unsafe_fn",
+      "line": 658,
+      "path": "kernel/src/growth_provider.rs"
+    },
+    {
+      "column": 18,
+      "construct_sha256": "b2547636fa50afe0e6f07074dce660dbe20dc56e8057d8ffb71494ef163e156c",
+      "context": "    }\n    // SAFETY: the same scoped-context invariant as read; C lends its initialized\n    // cache immutably for this callback, never overlapping a mutable Rust borrow.\n    let result = unsafe {\n        (&mut *context.cast::<BlockOperation<'_, D>>()).program(\n            block,\n            offset,",
+      "context_start_line": 667,
+      "end_line": 676,
+      "kind": "unsafe_block",
+      "line": 670,
+      "path": "kernel/src/growth_provider.rs"
+    },
+    {
+      "column": 1,
+      "construct_sha256": "cf35d501c59526b1e0a8db809fbcc457a28bfb8e2ba2991e1f91a315c34f04f9",
+      "context": "    }\n}\n\nunsafe extern \"C\" fn erase<D: SectorIo>(context: *mut c_void, block: u32) -> i32 {\n    if context.is_null() {\n        return -5;\n    }",
+      "context_start_line": 681,
+      "end_line": 696,
+      "kind": "unsafe_fn",
+      "line": 684,
+      "path": "kernel/src/growth_provider.rs"
+    },
+    {
+      "column": 18,
+      "construct_sha256": "11a7fc142ee7c72a26476c2144df4db5d71b10ba17bca0f37f90789bebdff63b",
+      "context": "    }\n    // SAFETY: call exclusively owns the live guard. littlefs chooses a free\n    // block; the adapter checks its range and accounts all eight sector writes.\n    let result = unsafe { (&mut *context.cast::<BlockOperation<'_, D>>()).erase(block) };\n    if result.is_ok() {\n        0\n    } else {",
+      "context_start_line": 687,
+      "end_line": 690,
+      "kind": "unsafe_block",
+      "line": 690,
+      "path": "kernel/src/growth_provider.rs"
+    },
+    {
+      "column": 1,
+      "construct_sha256": "94d33f9efc8699e37fb615e07a0a288df48dc298d71e8fdb7545ff8b996a19b8",
+      "context": "    }\n}\n\nunsafe extern \"C\" fn sync<D: SectorIo>(context: *mut c_void) -> i32 {\n    if context.is_null() {\n        return -5;\n    }",
+      "context_start_line": 695,
+      "end_line": 710,
+      "kind": "unsafe_fn",
+      "line": 698,
+      "path": "kernel/src/growth_provider.rs"
+    },
+    {
+      "column": 18,
+      "construct_sha256": "97fd26cc3b88f7470dd7bb35faf8cf2ae6d3d8fb279a4dcece5d65f440a1fdd1",
+      "context": "    }\n    // SAFETY: the bound guard remains exclusively borrowed and live until call\n    // clears the C context. Adapter sync accounts and checks the device flush.\n    let result = unsafe { (&mut *context.cast::<BlockOperation<'_, D>>()).sync() };\n    if result.is_ok() {\n        0\n    } else {",
+      "context_start_line": 701,
+      "end_line": 704,
+      "kind": "unsafe_block",
+      "line": 704,
+      "path": "kernel/src/growth_provider.rs"
+    },
+    {
+      "column": 34,
+      "construct_sha256": "4b52e3cd72a71e53ff3e9bb75a4bfa5212fdcca3b9215869bf0aaff08a63efbc",
+      "context": "    );\n    assert_eq!(core::mem::align_of::<Storage>(), 16);\n    // SAFETY: these pure C layout queries accept no pointers or callbacks.\n    let (c_bytes, c_alignment) = unsafe { (gfs_size(), gfs_alignment()) };\n    assert!(c_bytes <= C_STATE_BYTES);\n    assert!(c_alignment <= core::mem::align_of::<Storage>());\n    std::println!(\"GROWTH_PROVIDER_LAYOUT c_bytes={c_bytes} c_alignment={c_alignment} storage_bytes={} provider_bytes={}\", core::mem::size_of::<Storage>(), core::mem::size_of::<Provider<'_, '_, Disk>>());",
+      "context_start_line": 129,
+      "end_line": 132,
+      "kind": "unsafe_block",
+      "line": 132,
+      "path": "kernel/src/growth_provider_tests.rs"
+    },
+    {
       "column": 5,
       "construct_sha256": "64b4199ef6840158839283b60a4ba15688d199297ba9a4b2df41d149642ff3ee",
       "context": "    with_input(|state| state.configure_pointer(width, height));\n    // SAFETY: the BSP owns PS/2 configuration with IF clear, and no state borrow\n    // is held during these bounded controller/ACK waits. This is not runtime IRQ work.\n    unsafe { enable_ps2_mouse() };\n}\n\n// Read at most one ready byte. IRQ callers cannot consume the other device's",
@@ -2582,16 +2922,6 @@
       "column": 9,
       "construct_sha256": "c310339d010c2c279dec79e3d8bdc635ba9247882638991d300a61bbe205ffc0",
       "context": "    pub fn halt_loop() -> ! {\n        panic!(\"unexpected privileged halt in host test\")\n    }\n    pub unsafe fn inb(_: u16) -> u8 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inw(_: u16) -> u16 {",
-      "context_start_line": 103,
-      "end_line": 108,
-      "kind": "unsafe_fn",
-      "line": 106,
-      "path": "kernel/src/lib.rs"
-    },
-    {
-      "column": 9,
-      "construct_sha256": "17c7b12b790576fd937eb7f726ddfd58cd1f981940ec1fb7386e9d0084b8af7f",
-      "context": "    pub unsafe fn inb(_: u16) -> u8 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inw(_: u16) -> u16 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inl(_: u16) -> u32 {",
       "context_start_line": 106,
       "end_line": 111,
       "kind": "unsafe_fn",
@@ -2600,8 +2930,8 @@
     },
     {
       "column": 9,
-      "construct_sha256": "3f568f289ddbf53aced0e01a8c08b8663d90f40db51a5e1be26743d1cdb1909d",
-      "context": "    pub unsafe fn inw(_: u16) -> u16 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inl(_: u16) -> u32 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outb(_: u16, _: u8) {",
+      "construct_sha256": "17c7b12b790576fd937eb7f726ddfd58cd1f981940ec1fb7386e9d0084b8af7f",
+      "context": "    pub unsafe fn inb(_: u16) -> u8 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inw(_: u16) -> u16 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inl(_: u16) -> u32 {",
       "context_start_line": 109,
       "end_line": 114,
       "kind": "unsafe_fn",
@@ -2610,8 +2940,8 @@
     },
     {
       "column": 9,
-      "construct_sha256": "00dea65152448b96d0d5ddf452abeaf12431daf027379b4aebfe7ac7e715a65b",
-      "context": "    pub unsafe fn inl(_: u16) -> u32 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outb(_: u16, _: u8) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outw(_: u16, _: u16) {",
+      "construct_sha256": "3f568f289ddbf53aced0e01a8c08b8663d90f40db51a5e1be26743d1cdb1909d",
+      "context": "    pub unsafe fn inw(_: u16) -> u16 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inl(_: u16) -> u32 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outb(_: u16, _: u8) {",
       "context_start_line": 112,
       "end_line": 117,
       "kind": "unsafe_fn",
@@ -2620,8 +2950,8 @@
     },
     {
       "column": 9,
-      "construct_sha256": "1a6c18dc0212beeffb26ec78ecbc3d296d3fd9d71a685cb427653cb62ab59fa2",
-      "context": "    pub unsafe fn outb(_: u16, _: u8) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outw(_: u16, _: u16) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outl(_: u16, _: u32) {",
+      "construct_sha256": "00dea65152448b96d0d5ddf452abeaf12431daf027379b4aebfe7ac7e715a65b",
+      "context": "    pub unsafe fn inl(_: u16) -> u32 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outb(_: u16, _: u8) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outw(_: u16, _: u16) {",
       "context_start_line": 115,
       "end_line": 120,
       "kind": "unsafe_fn",
@@ -2630,12 +2960,22 @@
     },
     {
       "column": 9,
-      "construct_sha256": "238b04576c64e3b2b07a66a69a9a15c9f6c008fa62d62f5039892dedddb70d60",
-      "context": "    pub unsafe fn outw(_: u16, _: u16) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outl(_: u16, _: u32) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n}",
+      "construct_sha256": "1a6c18dc0212beeffb26ec78ecbc3d296d3fd9d71a685cb427653cb62ab59fa2",
+      "context": "    pub unsafe fn outb(_: u16, _: u8) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outw(_: u16, _: u16) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outl(_: u16, _: u32) {",
       "context_start_line": 118,
       "end_line": 123,
       "kind": "unsafe_fn",
       "line": 121,
+      "path": "kernel/src/lib.rs"
+    },
+    {
+      "column": 9,
+      "construct_sha256": "238b04576c64e3b2b07a66a69a9a15c9f6c008fa62d62f5039892dedddb70d60",
+      "context": "    pub unsafe fn outw(_: u16, _: u16) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outl(_: u16, _: u32) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n}",
+      "context_start_line": 121,
+      "end_line": 126,
+      "kind": "unsafe_fn",
+      "line": 124,
       "path": "kernel/src/lib.rs"
     },
     {
