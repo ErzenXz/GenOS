@@ -657,17 +657,17 @@ choices, not prerequisites for GenOS's own launch/stream model.
   remain recorded; no remote-check pass is claimed.
 - [x] Define encoding, filename comparison and safe display of control bytes. Data display must not inject terminal controls, alter pending input or execute commands; prompt ownership must remain clear after background output. A limited initial encoding profile must be documented.
   [TERMINAL.md](docs/TERMINAL.md) defines printable ASCII and case-insensitive ASCII filenames. Console admission and the final serial data sink replace controls/non-ASCII; a committed-source [interleaving fixture](tools/test_terminal_interleave.py) proves an ESC/CR background payload cannot clear the screen or submit a partly typed command, and that the prompt is redrawn before Enter.
-- [ ] Build copy, atomic move/rename, text viewing/editing and diagnostics around real storage/stream interfaces. Add `ping`/DNS tools when a reviewed network interface exists; the ABI's existing test `ping` is not ICMP.
-  **Partial, local evidence:** the [criterion checklist and file-tool contract](docs/FILE_TOOLS.md#acceptance-checklist-and-retained-evidence)
-  map copy, atomic file rename/replace, ASCII line editing, sanitized viewing and
-  diagnostics to retained host/storage evidence. Ring 3 `cp`/`mv`/line commands
-  now use exact deferred requests, process directory scope and one snapshot
-  commit. The [branch full suite and debug/release transcripts](docs/FILE_TOOLS.md#current-implementation-verification)
-  passed on `cfe5ad5`; the [merged full suite](docs/VERIFICATION.md#october-19-alaman-merged-acceptance-and-roadmap-audit)
-  passes on `6be6680`. The 1,560 file-tool fault cases retain rollback/remount evidence.
-  Copy-source/display limits are explicit. Interactive DNS tooling over existing
-  UDP and a reviewed userspace ICMP interface/real `ping` tool remain open; ABI
-  call 0 is still a constant-reply test.
+- [x] Build copy, atomic move/rename, text viewing/editing and diagnostics around real storage/stream interfaces. Add `ping`/DNS tools when a reviewed network interface exists; the ABI's existing test `ping` is not ICMP.
+  **Implemented, local evidence:** the [complete criterion checklist](docs/FILE_TOOLS.md#acceptance-checklist-and-retained-evidence)
+  maps copy, atomic file move/replace, ASCII line editing, sanitized viewing,
+  storage/memory/network diagnostics, interactive DNS and real ICMP echo to
+  retained host, fault-corpus and guest evidence. The [close-out execution record](docs/FILE_TOOLS.md#october-20-c2-close-out-execution-record)
+  identifies clean `1e36fdc`, its passing complete `cargo xtask test`, normal
+  debug/release command transcripts and 1,560 file-tool fault cases independently
+  decoded within 2,361 images. Owned DNS/ICMP requests have bounded packet/time
+  budgets, exact authority, negative/exhaustion/cancellation and cleanup proofs.
+  The documented 512-byte/32-node/ASCII and bounded DNS/IPv4 echo profiles apply;
+  ABI call 0 remains a constant-reply test. No remote integration is claimed.
 
 ### C3 — Composable jobs and scripts
 

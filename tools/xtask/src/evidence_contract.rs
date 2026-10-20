@@ -35,6 +35,7 @@ pub const FULL: &[&str] = &[
     "BLOCK_CACHE_HIT_OK",
     "VFS_READY",
     "USER_FILE_TOOLS_OK identity=exact cancel=clean move=revoke frames=reclaimed",
+    "USER_SOCKET_REQUEST_AUTHORITY_OK protocols=3 forged=10 cleanup=shutdown,close,kill reuse=denied frames=reclaimed",
     "USER_ASYNC_EXIT_OK",
     "USER_OUTPUT_ASYNC_OK",
     "USER_KILL_OK",
@@ -793,6 +794,29 @@ mod tests {
             );
             assert_ne!(contract.assess(&log), Ok(true));
         }
+    }
+
+    #[test]
+    fn socket_request_authority_requires_exact_protocol_cleanup_and_frames() {
+        let contract = Contract::phase(&[], true);
+        let marker = "USER_SOCKET_REQUEST_AUTHORITY_OK protocols=3 forged=10 cleanup=shutdown,close,kill reuse=denied frames=reclaimed";
+        for field in [
+            "protocols=3",
+            "forged=10",
+            "cleanup=shutdown,close,kill",
+            "reuse=denied",
+            "frames=reclaimed",
+        ] {
+            assert_ne!(
+                contract.assess(&VALIDATION.replace(marker, &marker.replace(field, "invalid"))),
+                Ok(true)
+            );
+        }
+        assert_ne!(contract.assess(&VALIDATION.replace(marker, "")), Ok(true));
+        assert_ne!(
+            contract.assess(&VALIDATION.replace(marker, &format!("{marker}\n{marker}"))),
+            Ok(true)
+        );
     }
 
     #[test]

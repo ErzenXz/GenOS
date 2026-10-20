@@ -204,3 +204,23 @@ dual-stack paths. The shell has an A/AAAA record codec; its live probes still
 request A records. Both modern network boots require SLAAC/DAD and exact echo
 markers while retaining the IPv4 socket proofs. IPv6 userspace socket APIs,
 TCP, live AAAA resolution and native single-family application gates remain open.
+
+
+## C2 interactive DNS and ICMP echo
+
+The shell commands `dns NAME [SERVER_IPV4 PORT]` and `ping IPV4` use owned
+sockets. DNS defaults to DHCP's resolver on port 53. The optional numeric DNS
+endpoint supports deterministic local testing. Ping sends actual ICMPv4 echo;
+ABI call 0 remains the constant-reply compatibility test.
+
+Protocol 3 (`IcmpEcho`) adds bounded echo to the existing socket interface;
+connect requires sentinel port 1. Four sockets per process, 128 payload bytes,
+one shared active client transport, exact owner/request identity and normal
+close/shutdown/exit cancellation apply. ICMP checks the full payload and exact
+wire tag/peer/destination. Each ARP/echo phase has three attempts at 25-tick
+deadlines; u32 tag exhaustion refuses admission instead of reuse. The DNS
+client uses one 200-tick wait and closes on every acquired-socket outcome.
+See [the protocol decision and scoped review](adr/0020-bounded-console-network-diagnostics.md)
+and [criterion evidence](FILE_TOOLS.md#acceptance-checklist-and-retained-evidence).
+This bounded profile supplies neither raw packet access nor general DNS/ICMP
+conformance, authentication, IPv6 echo or network security qualification.

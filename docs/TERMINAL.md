@@ -363,5 +363,11 @@ report, while `mem`/`cat` request fresh per-open diagnostics. Existing `cat`
 rendering omits blank records and wraps long ones; line editing counts actual
 file lines. See [contracts and criterion evidence](FILE_TOOLS.md).
 
-Interactive DNS and ICMP `ping` remain open as specified in the file-tool
-checklist. ABI call 0 still returns a constant; it sends no network packet.
+`dns NAME [SERVER_IPV4 PORT]` requests an IPv4 A record using an owned UDP
+socket; without an explicit endpoint it uses DHCP's resolver on port 53.
+`ping IPV4` sends bounded real ICMPv4 echo and reports reply/no reply. Both
+close their sockets on success and failure and return to the prompt without a
+NIC. DNS has no CNAME following, TCP fallback or authentication; ping provides
+no RTT statistics. See the [bounded protocol contract](adr/0020-bounded-console-network-diagnostics.md)
+and [file-tool acceptance evidence](FILE_TOOLS.md). ABI call 0 remains a
+constant-reply test and sends no network packet.

@@ -1,10 +1,56 @@
-//! Bounded UDP DNS for the validation client's `example.com` lookup.
+//! Bounded UDP DNS for interactive and validation clients.
 //! A and AAAA records are independent of the IP family carrying the query.
 //! CNAME resolution, EDNS and TCP fallback are outside this small client.
 
 const ID: [u8; 2] = [0x47, 0x45];
 const NAME: &[u8] = b"\x07example\x03com\0";
 pub const QUERY_LEN: usize = 29;
+/// The owned UDP ABI admits 128 bytes, including the DNS header and question.
+pub const MAX_HOSTNAME_LEN: usize = 110;
+const PACKET_CAPACITY: usize = 128;
+const WAIT_TICKS: u64 = 200;
+
+fn encoded_name(hostname: &[u8], output: &mut [u8; 112]) -> Option<usize> {
+    if hostname.is_empty() || hostname.len() > MAX_HOSTNAME_LEN {
+        return None;
+    }
+    let mut cursor = 0;
+    for label in hostname.split(|byte| *byte == b'.') {
+        if label.is_empty()
+            || label.len() > 63
+            || !label[0].is_ascii_alphanumeric()
+            || !label[label.len() - 1].is_ascii_alphanumeric()
+            || !label
+                .iter()
+                .all(|byte| byte.is_ascii_alphanumeric() || *byte == b'-')
+        {
+            return None;
+        }
+        output[cursor] = label.len() as u8;
+        cursor += 1;
+        output[cursor..cursor + label.len()].copy_from_slice(label);
+        cursor += label.len();
+    }
+    output[cursor] = 0;
+    Some(cursor + 1)
+}
+
+/// Invalid names or short buffers leave output unchanged. Only ASCII DNS host
+/// labels are supported; IDNA, search domains and trailing root dots are absent.
+pub fn query_name(hostname: &[u8], id: u16, kind: RecordType, output: &mut [u8]) -> Option<usize> {
+    let mut encoded = [0; 112];
+    let length = encoded_name(hostname, &mut encoded)?;
+    let total = 16 + length;
+    let output = output.get_mut(..total)?;
+    output.fill(0);
+    output[..2].copy_from_slice(&id.to_be_bytes());
+    output[2] = 1;
+    output[5] = 1;
+    output[12..12 + length].copy_from_slice(&encoded[..length]);
+    output[13 + length] = kind as u8;
+    output[15 + length] = 1;
+    Some(total)
+}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum RecordType {
@@ -29,7 +75,7 @@ fn word(packet: &[u8], offset: usize) -> Option<u16> {
 
 // Decode no more than 128 labels/pointers and 255 expanded bytes. Backward-only
 // compression pointers and the traversal budget bound malformed pointer cycles.
-fn name(packet: &[u8], start: usize) -> Option<(usize, bool)> {
+fn name(packet: &[u8], start: usize, expected: &[u8]) -> Option<(usize, bool)> {
     let mut cursor = start;
     let mut end = None;
     let mut expanded = 0usize;
@@ -53,12 +99,12 @@ fn name(packet: &[u8], start: usize) -> Option<(usize, bool)> {
         let expanded_end = expanded
             .checked_add(label.len())
             .filter(|end| *end <= 255)?;
-        matches &= NAME
+        matches &= expected
             .get(expanded..expanded_end)
             .is_some_and(|expected| expected.eq_ignore_ascii_case(label));
         expanded = expanded_end;
         if length == 0 {
-            return Some((end.unwrap_or(next), matches && expanded == NAME.len()));
+            return Some((end.unwrap_or(next), matches && expanded == expected.len()));
         }
         cursor = next;
     }
@@ -69,8 +115,29 @@ fn name(packet: &[u8], start: usize) -> Option<(usize, bool)> {
 /// declared records. The caller retains ownership of the complete packet.
 #[inline]
 pub fn first_address(packet: &[u8], kind: RecordType) -> Option<&[u8]> {
+    address(packet, ID, NAME, kind)
+}
+
+/// The complete declared packet and exact transaction/question must validate.
+pub fn first_address_for<'a>(
+    packet: &'a [u8],
+    hostname: &[u8],
+    id: u16,
+    kind: RecordType,
+) -> Option<&'a [u8]> {
+    let mut encoded = [0; 112];
+    let length = encoded_name(hostname, &mut encoded)?;
+    address(packet, id.to_be_bytes(), &encoded[..length], kind)
+}
+
+fn address<'a>(
+    packet: &'a [u8],
+    id: [u8; 2],
+    expected: &[u8],
+    kind: RecordType,
+) -> Option<&'a [u8]> {
     if packet.len() > 512
-        || packet.get(..2)? != ID
+        || packet.get(..2)? != id
         || word(packet, 2)? & 0xfa0f != 0x8000
         || word(packet, 4)? != 1
     {
@@ -83,7 +150,7 @@ pub fn first_address(packet: &[u8], kind: RecordType) -> Option<&[u8]> {
     if records > 32 {
         return None;
     }
-    let (question_end, matches) = name(packet, 12)?;
+    let (question_end, matches) = name(packet, 12, expected)?;
     if !matches
         || word(packet, question_end)? != kind as u16
         || word(packet, question_end + 2)? != 1
@@ -93,7 +160,7 @@ pub fn first_address(packet: &[u8], kind: RecordType) -> Option<&[u8]> {
     let mut cursor = question_end + 4;
     let mut result = None;
     for record in 0..records {
-        let (header, matches) = name(packet, cursor)?;
+        let (header, matches) = name(packet, cursor, expected)?;
         let record_type = word(packet, header)?;
         let class = word(packet, header + 2)?;
         let length = usize::from(word(packet, header + 8)?);
@@ -115,6 +182,184 @@ pub fn first_address(packet: &[u8], kind: RecordType) -> Option<&[u8]> {
     }
     if cursor != packet.len() {
         return None;
+    }
+    result
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Address {
+    pub bytes: [u8; 16],
+    pub len: usize,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum LookupError {
+    InvalidName,
+    Unavailable,
+    TimedOut,
+    MalformedResponse,
+}
+
+trait Transport {
+    fn open(&mut self, protocol: u64) -> u64;
+    fn connect(&mut self, handle: u64, server: u32, port: u16) -> u64;
+    fn send(&mut self, handle: u64, query: &[u8]) -> u64;
+    fn wait(&mut self, handle: u64) -> u64;
+    fn receive(&mut self, handle: u64, output: &mut [u8]) -> u64;
+    fn close(&mut self, handle: u64) -> u64;
+}
+
+struct RuntimeTransport;
+impl Transport for RuntimeTransport {
+    fn open(&mut self, protocol: u64) -> u64 {
+        genos_user_runtime::socket_open(protocol)
+    }
+    fn connect(&mut self, handle: u64, server: u32, port: u16) -> u64 {
+        genos_user_runtime::socket_connect(handle, server, port)
+    }
+    fn send(&mut self, handle: u64, query: &[u8]) -> u64 {
+        genos_user_runtime::socket_send(handle, query)
+    }
+    fn wait(&mut self, handle: u64) -> u64 {
+        use genos_user_runtime as runtime;
+        runtime::socket_wait(
+            handle,
+            runtime::SOCKET_READY_READABLE | runtime::SOCKET_READY_ERROR,
+            WAIT_TICKS,
+        )
+    }
+    fn receive(&mut self, handle: u64, output: &mut [u8]) -> u64 {
+        genos_user_runtime::socket_receive(handle, output)
+    }
+    fn close(&mut self, handle: u64) -> u64 {
+        genos_user_runtime::socket_close(handle)
+    }
+}
+
+/// One owned UDP request, one bounded scheduler wait and no application retry.
+/// The caller must supply a syscall-writable ABI buffer (128 bytes minimum).
+/// Malformed/foreign replies fail the lookup; no CNAME, EDNS or TCP fallback.
+/// Transaction IDs distinguish requests but do not provide entropy/authentication.
+pub fn lookup(
+    server: u32,
+    hostname: &[u8],
+    id: u16,
+    kind: RecordType,
+    buffer: &mut [u8],
+) -> Result<Address, LookupError> {
+    lookup_at(server, 53, hostname, id, kind, buffer)
+}
+
+pub fn lookup_at(
+    server: u32,
+    port: u16,
+    hostname: &[u8],
+    id: u16,
+    kind: RecordType,
+    buffer: &mut [u8],
+) -> Result<Address, LookupError> {
+    lookup_with(
+        &mut RuntimeTransport,
+        server,
+        port,
+        hostname,
+        id,
+        kind,
+        buffer,
+    )
+}
+
+fn lookup_with(
+    transport: &mut impl Transport,
+    server: u32,
+    port: u16,
+    hostname: &[u8],
+    id: u16,
+    kind: RecordType,
+    buffer: &mut [u8],
+) -> Result<Address, LookupError> {
+    let buffer = buffer
+        .get_mut(..PACKET_CAPACITY)
+        .ok_or(LookupError::Unavailable)?;
+    let length = query_name(hostname, id, kind, buffer).ok_or(LookupError::InvalidName)?;
+    let received = exchange_with(
+        transport,
+        genos_user_runtime::SOCKET_PROTOCOL_UDP,
+        server,
+        port,
+        length,
+        buffer,
+    )?;
+    let bytes = first_address_for(&buffer[..received], hostname, id, kind)
+        .ok_or(LookupError::MalformedResponse)?;
+    let mut address = Address {
+        bytes: [0; 16],
+        len: bytes.len(),
+    };
+    address.bytes[..bytes.len()].copy_from_slice(bytes);
+    Ok(address)
+}
+
+/// Send one bounded request, wait once and receive once through an exact owned
+/// socket. The caller supplies a syscall-writable ABI buffer; all exits after
+/// successful open close that socket, cancelling any outstanding request.
+pub fn exchange(
+    protocol: u64,
+    server: u32,
+    port: u16,
+    payload_len: usize,
+    buffer: &mut [u8],
+) -> Result<usize, LookupError> {
+    exchange_with(
+        &mut RuntimeTransport,
+        protocol,
+        server,
+        port,
+        payload_len,
+        buffer,
+    )
+}
+
+fn exchange_with(
+    transport: &mut impl Transport,
+    protocol: u64,
+    server: u32,
+    port: u16,
+    length: usize,
+    buffer: &mut [u8],
+) -> Result<usize, LookupError> {
+    use genos_user_runtime as runtime;
+    if server == 0 || port == 0 || length == 0 || length > PACKET_CAPACITY || length > buffer.len()
+    {
+        return Err(LookupError::Unavailable);
+    }
+    let handle = transport.open(protocol);
+    if handle >= runtime::ERROR_UNSUPPORTED_VERSION {
+        return Err(LookupError::Unavailable);
+    }
+    let result = (|| {
+        if transport.connect(handle, server, port) != 0
+            || transport.send(handle, &buffer[..length]) != length as u64
+        {
+            return Err(LookupError::Unavailable);
+        }
+        let readiness = transport.wait(handle);
+        if readiness == runtime::ERROR_TIMED_OUT {
+            return Err(LookupError::TimedOut);
+        }
+        if readiness >= runtime::ERROR_UNSUPPORTED_VERSION
+            || readiness & runtime::SOCKET_READY_READABLE == 0
+        {
+            return Err(LookupError::Unavailable);
+        }
+        let received = transport.receive(handle, buffer);
+        if received > buffer.len() as u64 {
+            return Err(LookupError::Unavailable);
+        }
+        Ok(received as usize)
+    })();
+    if transport.close(handle) != 0 {
+        return Err(LookupError::Unavailable);
     }
     result
 }
@@ -261,5 +506,198 @@ mod tests {
             first_address(&valid, RecordType::A),
             Some(&[10, 0, 2, 2][..])
         );
+    }
+
+    #[test]
+    fn arbitrary_hostname_transaction_and_question_are_bound() {
+        let host = b"www.GenOS-test.example";
+        let mut query = [0; 128];
+        let size = query_name(host, 0x1234, RecordType::A, &mut query).unwrap();
+        let mut packet = query[..size].to_vec();
+        packet[2] = 0x81;
+        packet[3] = 0x80;
+        packet[7] = 1;
+        packet.extend_from_slice(&[0xc0, 12, 0, 1, 0, 1, 0, 0, 0, 1, 0, 4, 10, 0, 2, 2]);
+        assert_eq!(
+            first_address_for(&packet, host, 0x1234, RecordType::A),
+            Some(&[10, 0, 2, 2][..])
+        );
+        assert_eq!(
+            first_address_for(&packet, host, 0x1235, RecordType::A),
+            None
+        );
+        assert_eq!(
+            first_address_for(&packet, b"other.example", 0x1234, RecordType::A),
+            None
+        );
+        assert_eq!(
+            first_address_for(&packet, host, 0x1234, RecordType::Aaaa),
+            None
+        );
+        for end in 0..packet.len() {
+            assert_eq!(
+                first_address_for(&packet[..end], host, 0x1234, RecordType::A),
+                None
+            );
+        }
+    }
+
+    #[test]
+    fn hostname_and_output_exhaustion_leave_output_unchanged() {
+        for host in [
+            b"".as_slice(),
+            b".a",
+            b"a.",
+            b"a..b",
+            b"-a",
+            b"a-",
+            b"a_b",
+            b"a\n",
+            &[b'a'; 64],
+            &[b'a'; 111],
+        ] {
+            let mut output = [0xaa; 128];
+            assert_eq!(query_name(host, 1, RecordType::A, &mut output), None);
+            assert_eq!(output, [0xaa; 128]);
+        }
+        let mut longest = [b'a'; MAX_HOSTNAME_LEN];
+        longest[63] = b'.';
+        let mut output = [0xaa; 128];
+        assert_eq!(
+            query_name(&longest, 1, RecordType::Aaaa, &mut output),
+            Some(128)
+        );
+        for capacity in 0..128 {
+            let mut output = [0xaa; 128];
+            assert_eq!(
+                query_name(&longest, 1, RecordType::Aaaa, &mut output[..capacity]),
+                None
+            );
+            assert_eq!(output, [0xaa; 128]);
+        }
+    }
+
+    struct FakeTransport {
+        fail: usize,
+        step: usize,
+        closed: usize,
+        reply: Vec<u8>,
+        timeout: bool,
+    }
+
+    impl FakeTransport {
+        fn new(fail: usize) -> Self {
+            Self {
+                fail,
+                step: 0,
+                closed: 0,
+                reply: response(RecordType::A, &[10, 0, 2, 2]),
+                timeout: false,
+            }
+        }
+        fn advance(&mut self, success: u64) -> u64 {
+            self.step += 1;
+            if self.fail == self.step {
+                genos_user_runtime::ERROR_UNAVAILABLE
+            } else {
+                success
+            }
+        }
+    }
+
+    impl Transport for FakeTransport {
+        fn open(&mut self, protocol: u64) -> u64 {
+            assert_eq!(protocol, genos_user_runtime::SOCKET_PROTOCOL_UDP);
+            self.advance(123)
+        }
+        fn connect(&mut self, handle: u64, server: u32, port: u16) -> u64 {
+            assert_eq!((handle, server, port), (123, 1, 53));
+            self.advance(0)
+        }
+        fn send(&mut self, handle: u64, query: &[u8]) -> u64 {
+            assert_eq!(handle, 123);
+            assert_eq!(query.len(), QUERY_LEN);
+            self.advance(query.len() as u64)
+        }
+        fn wait(&mut self, handle: u64) -> u64 {
+            assert_eq!(handle, 123);
+            if self.timeout {
+                genos_user_runtime::ERROR_TIMED_OUT
+            } else {
+                self.advance(genos_user_runtime::SOCKET_READY_READABLE)
+            }
+        }
+        fn receive(&mut self, handle: u64, output: &mut [u8]) -> u64 {
+            assert_eq!(handle, 123);
+            output[..self.reply.len()].copy_from_slice(&self.reply);
+            self.advance(self.reply.len() as u64)
+        }
+        fn close(&mut self, handle: u64) -> u64 {
+            assert_eq!(handle, 123);
+            self.closed += 1;
+            self.advance(0)
+        }
+    }
+
+    fn run(transport: &mut FakeTransport) -> Result<Address, LookupError> {
+        lookup_with(
+            transport,
+            1,
+            53,
+            b"example.com",
+            u16::from_be_bytes(ID),
+            RecordType::A,
+            &mut [0; 128],
+        )
+    }
+
+    #[test]
+    fn lookup_closes_after_each_failure_timeout_malformed_and_success() {
+        for fail in 1..=6 {
+            let mut transport = FakeTransport::new(fail);
+            assert_eq!(
+                run(&mut transport),
+                Err(LookupError::Unavailable),
+                "step {fail}"
+            );
+            assert_eq!(transport.closed, usize::from(fail != 1));
+        }
+        let mut transport = FakeTransport::new(0);
+        transport.timeout = true;
+        assert_eq!(run(&mut transport), Err(LookupError::TimedOut));
+        assert_eq!(transport.closed, 1);
+        let mut transport = FakeTransport::new(0);
+        transport.reply[0] ^= 1;
+        assert_eq!(run(&mut transport), Err(LookupError::MalformedResponse));
+        assert_eq!(transport.closed, 1);
+        let mut transport = FakeTransport::new(0);
+        let address = run(&mut transport).unwrap();
+        assert_eq!(&address.bytes[..address.len], &[10, 0, 2, 2]);
+        assert_eq!(transport.closed, 1);
+    }
+
+    #[test]
+    fn invalid_lookup_does_not_acquire_a_socket() {
+        let mut transport = FakeTransport::new(0);
+        for (server, host, capacity, expected) in [
+            (0, b"example.com".as_slice(), 128, LookupError::Unavailable),
+            (1, b"bad..name", 128, LookupError::InvalidName),
+            (1, b"example.com", 127, LookupError::Unavailable),
+        ] {
+            assert_eq!(
+                lookup_with(
+                    &mut transport,
+                    server,
+                    53,
+                    host,
+                    1,
+                    RecordType::A,
+                    &mut [0; 128][..capacity]
+                ),
+                Err(expected)
+            );
+            assert_eq!(transport.step, 0);
+            assert_eq!(transport.closed, 0);
+        }
     }
 }

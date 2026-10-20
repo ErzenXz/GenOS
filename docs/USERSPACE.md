@@ -210,6 +210,14 @@ Socket authority follows the same unified-table rule but has an independent `0xe
 
 ABI 19 owns four socket objects per process and two fixed 128-byte queues per object. UDP connect enters `Established`; TCP-stream connect enters `Connecting` until its first bounded client transaction completes or fails. A send is admitted atomically only when the whole payload fits. A receive may copy a prefix and retains the unread suffix. Empty reads and saturated writes return `USER_ERROR_WOULD_BLOCK`. `socket_wait(handle, readiness, timeout)` either returns the observed readiness bits immediately or parks the process until readiness, a stale capability, or the bounded deadline; timeout returns `USER_ERROR_TIMED_OUT`.
 
+Protocol 3 (`IcmpEcho`) reuses this owned request path for bounded IPv4 echo.
+Connect requires sentinel port 1, and send admits at most 128 payload bytes.
+The kernel validates the exact peer, local destination, checksum, echo tag and
+complete payload. Close/shutdown/exit cancel the request; tags stop at boot-local
+u32 exhaustion. See [the C2 interface decision](adr/0020-bounded-console-network-diagnostics.md)
+for phase deadlines, limits and source review. Interactive `dns` uses owned UDP;
+`ping` uses this echo protocol. ABI call 0 remains the constant-reply test.
+
 `socket_status` exposes `Open`, `Connecting`, `Established`, `ReadClosed`, `WriteClosed`, `Closed`, `Failed`, `Bound`, or `Listening` plus readable, writable, connected, closed, error, and accept bits. Read/write shutdown clears the selected queued work before changing state. Full close removes both object metadata and typed authority. Exit, fault, kill, and supervisor cleanup close every socket owned by the exact process incarnation before its address space is reclaimed.
 
 An admitted UDP datagram or TCP client request moves into a separate in-flight slot with a nonzero monotonic request ID. Completion requires the exact process slot, incarnation, task, PID, socket protocol, capability, request ID, and byte length to remain live. The runtime coordinator performs bounded ARP and transport progress outside the syscall, admits only a response from the exact address and port with valid checksums and protocol state, and copies at most 128 bytes into the owning receive queue. Completion moves a TCP socket from `Connecting` to `Established`. Timeout, RST, or bounded response overflow marks it `Failed` with error readiness. Write shutdown, close, exit, fault, or kill invalidates the request and prevents stale delivery.

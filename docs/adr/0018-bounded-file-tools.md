@@ -41,9 +41,10 @@ than this bounded file-tool gate. Those alternatives are not prerequisites for
 512-byte single-dispatch commands.
 
 Directory moves, larger files, interactive retained editing sessions and raw
-network diagnostics require separate contracts. DNS tooling over existing owned
-UDP sockets and an ICMP application interface remain open; the constant-reply
-ABI test is not an ICMP echo.
+network diagnostics require separate contracts. [ADR-0020](0020-bounded-console-network-diagnostics.md)
+now defines implemented bounded DNS tooling and an owned ICMP echo interface,
+with local execution evidence in FILE_TOOLS.md. The constant-reply ABI test
+remains separate from ICMP echo.
 
 ## Compatibility, rollback and verification
 

@@ -569,3 +569,242 @@ fn partial_ack_cancellation_and_transmit_failure_release_slots() {
 
 #[path = "network_fairness_tests.rs"]
 mod fairness;
+
+fn icmp_reply(
+    stack: &NetworkStack,
+    source: [u8; 4],
+    destination: [u8; 4],
+    packet: &[u8],
+) -> std::vec::Vec<u8> {
+    let mut sender = self::stack();
+    sender.address = source;
+    assert!(sender.send_ipv4(stack.device.mac(), destination, 1, packet));
+    sender.device.outgoing.pop().unwrap()
+}
+
+fn echo_packet(operation: AsyncIcmpOperation) -> std::vec::Vec<u8> {
+    let mut packet = std::vec![0; 8 + operation.request_len];
+    packet[4..8].copy_from_slice(&operation.tag.to_be_bytes());
+    packet[8..].copy_from_slice(&operation.request[..operation.request_len]);
+    fix_echo_checksum(&mut packet);
+    packet
+}
+
+fn fix_echo_checksum(packet: &mut [u8]) {
+    packet[2..4].fill(0);
+    let checksum = net::checksum(packet);
+    packet[2..4].copy_from_slice(&checksum.to_be_bytes());
+}
+
+fn resolving_echo() -> NetworkStack {
+    let mut stack = stack();
+    stack.subnet = [255, 255, 255, 0];
+    assert!(stack.start_icmp_async([10, 0, 0, 2], b"echo", 0));
+    assert!(matches!(
+        stack.poll_icmp_async(0),
+        AsyncUdpProgress::Pending
+    ));
+    let mut arp = std::vec![0; 42];
+    arp[12..14].copy_from_slice(&0x0806u16.to_be_bytes());
+    arp[14..22].copy_from_slice(&[0, 1, 8, 0, 6, 4, 0, 2]);
+    arp[22..28].copy_from_slice(&[2, 0, 0, 0, 0, 2]);
+    arp[28..32].copy_from_slice(&[10, 0, 0, 2]);
+    arp[38..42].copy_from_slice(&stack.address);
+    stack.device.incoming.push_back(arp);
+    assert!(matches!(
+        stack.poll_icmp_async(1),
+        AsyncUdpProgress::Pending
+    ));
+    assert!(matches!(
+        stack.async_icmp.unwrap().phase,
+        AsyncUdpPhase::Response { .. }
+    ));
+    let ip = parse_ipv4_frame(stack.device.outgoing.last().unwrap()).unwrap();
+    assert_eq!(ip.protocol, 1);
+    assert_eq!(ip.payload[0], 8);
+    assert_eq!(net::checksum(ip.payload), 0);
+    stack
+}
+
+#[test]
+fn icmp_echo_requires_exact_wire_identity_and_payload() {
+    let mut stack = resolving_echo();
+    let operation = stack.async_icmp.unwrap();
+    let valid = echo_packet(operation);
+    for field in [0, 1, 2, 4, 7, 8, 11] {
+        let mut packet = valid.clone();
+        packet[field] ^= 1;
+        if field != 2 {
+            fix_echo_checksum(&mut packet);
+        }
+        let frame = icmp_reply(&stack, operation.target, stack.address, &packet);
+        stack.device.incoming.push_back(frame);
+        assert!(matches!(
+            stack.poll_icmp_async(2),
+            AsyncUdpProgress::Pending
+        ));
+        assert_eq!(stack.async_icmp.unwrap().deadline, operation.deadline);
+        assert!(stack.rx.owner == PacketOwner::Free);
+    }
+    for len in 0..valid.len() {
+        let frame = icmp_reply(&stack, operation.target, stack.address, &valid[..len]);
+        stack.device.incoming.push_back(frame);
+        assert!(matches!(
+            stack.poll_icmp_async(2),
+            AsyncUdpProgress::Pending
+        ));
+    }
+    for (source, destination) in [
+        ([10, 0, 0, 3], stack.address),
+        (operation.target, [10, 0, 0, 3]),
+    ] {
+        let frame = icmp_reply(&stack, source, destination, &valid);
+        stack.device.incoming.push_back(frame);
+        assert!(matches!(
+            stack.poll_icmp_async(2),
+            AsyncUdpProgress::Pending
+        ));
+    }
+    let mut oversized = valid.clone();
+    oversized.push(0);
+    fix_echo_checksum(&mut oversized);
+    let frame = icmp_reply(&stack, operation.target, stack.address, &oversized);
+    stack.device.incoming.push_back(frame);
+    assert!(matches!(
+        stack.poll_icmp_async(2),
+        AsyncUdpProgress::Pending
+    ));
+    let frame = icmp_reply(&stack, operation.target, stack.address, &valid);
+    stack.device.incoming.push_back(frame);
+    match stack.poll_icmp_async(3) {
+        AsyncUdpProgress::Complete { bytes, len } => assert_eq!(&bytes[..len], b"echo"),
+        _ => panic!("exact echo must complete"),
+    }
+    assert!(stack.async_icmp.is_none());
+    assert!(matches!(stack.poll_icmp_async(4), AsyncUdpProgress::Idle));
+}
+
+#[test]
+fn icmp_echo_budgets_timeouts_and_failed_transmits_release_slot() {
+    let mut stack = stack();
+    for target in [[0; 4], [255; 4], [224, 0, 0, 1]] {
+        assert!(!stack.start_icmp_async(target, b"echo", 0));
+    }
+    assert!(!stack.start_icmp_async([10, 0, 0, 2], b"", 0));
+    assert!(!stack.start_icmp_async([10, 0, 0, 2], &[0; 129], 0));
+    assert_eq!(stack.next_icmp_tag, 1);
+    assert!(stack.start_icmp_async([10, 0, 0, 2], &[7; 128], 0));
+    assert!(!stack.start_icmp_async([10, 0, 0, 3], b"other", 0));
+    assert!(!stack.start_udp_async([10, 0, 0, 2], 53, b"query", 0));
+    assert!(!stack.start_tcp_async([10, 0, 0, 2], 80, b"query", 0));
+    for tick in [0, 25, 50] {
+        assert!(matches!(
+            stack.poll_icmp_async(tick),
+            AsyncUdpProgress::Pending
+        ));
+    }
+    assert_eq!(stack.device.outgoing.len(), 3);
+    assert!(matches!(
+        stack.poll_icmp_async(75),
+        AsyncUdpProgress::Failed
+    ));
+    assert!(stack.async_icmp.is_none());
+    assert!(stack.start_udp_async([10, 0, 0, 2], 53, b"query", 76));
+    assert!(!stack.start_icmp_async([10, 0, 0, 2], b"echo", 76));
+    stack.cancel_socket_async();
+    assert!(stack.start_icmp_async([10, 0, 0, 2], b"echo", 77));
+    stack.device.fail_transmit = true;
+    assert!(matches!(
+        stack.poll_icmp_async(77),
+        AsyncUdpProgress::Failed
+    ));
+    assert!(stack.async_icmp.is_none());
+    let mut stack = resolving_echo();
+    for tick in [26, 51] {
+        assert!(matches!(
+            stack.poll_icmp_async(tick),
+            AsyncUdpProgress::Pending
+        ));
+    }
+    assert_eq!(stack.device.outgoing.len(), 4); // ARP + three echo requests.
+    assert!(matches!(
+        stack.poll_icmp_async(76),
+        AsyncUdpProgress::Failed
+    ));
+    assert!(stack.async_icmp.is_none());
+    assert!(stack.rx.owner == PacketOwner::Free);
+    let mut stack = resolving_echo();
+    stack.device.fail_transmit = true;
+    assert!(matches!(
+        stack.poll_icmp_async(26),
+        AsyncUdpProgress::Failed
+    ));
+    assert!(stack.async_icmp.is_none());
+    let (mut stack, _) = connected();
+    assert!(!stack.start_icmp_async([10, 0, 0, 2], b"echo", 0));
+}
+
+#[test]
+fn icmp_echo_maximum_payload_completes_and_deadline_rejects_late_reply() {
+    let mut stack = stack();
+    assert!(stack.start_icmp_async([10, 0, 0, 2], &[7; 128], 0));
+    stack.async_icmp.as_mut().unwrap().phase = AsyncUdpPhase::Response { mac: [2; 6] };
+    let operation = stack.async_icmp.unwrap();
+    let frame = icmp_reply(
+        &stack,
+        operation.target,
+        stack.address,
+        &echo_packet(operation),
+    );
+    stack.device.incoming.push_back(frame);
+    assert!(matches!(
+        stack.poll_icmp_async(0),
+        AsyncUdpProgress::Complete { len: 128, .. }
+    ));
+    let mut stack = resolving_echo();
+    let operation = stack.async_icmp.unwrap();
+    for tick in [26, 51] {
+        assert!(matches!(
+            stack.poll_icmp_async(tick),
+            AsyncUdpProgress::Pending
+        ));
+    }
+    let frame = icmp_reply(
+        &stack,
+        operation.target,
+        stack.address,
+        &echo_packet(operation),
+    );
+    stack.device.incoming.push_back(frame);
+    assert!(matches!(
+        stack.poll_icmp_async(76),
+        AsyncUdpProgress::Failed
+    ));
+    assert!(stack.async_icmp.is_none());
+}
+
+#[test]
+fn icmp_echo_cancellation_rejects_delayed_reply_and_never_reuses_exhausted_tags() {
+    let mut stack = resolving_echo();
+    let old = stack.async_icmp.unwrap();
+    let delayed = icmp_reply(&stack, old.target, stack.address, &echo_packet(old));
+    stack.cancel_socket_async();
+    assert!(stack.async_icmp.is_none());
+    assert!(stack.start_icmp_async(old.target, b"echo", 2));
+    // Resolve is independently covered above; seed only the peer route here.
+    stack.async_icmp.as_mut().unwrap().phase = old.phase;
+    stack.device.incoming.push_back(delayed);
+    assert!(matches!(
+        stack.poll_icmp_async(2),
+        AsyncUdpProgress::Pending
+    ));
+    assert_ne!(stack.async_icmp.unwrap().tag, old.tag);
+    stack.cancel_socket_async();
+    stack.next_icmp_tag = u32::MAX;
+    assert!(stack.start_icmp_async(old.target, b"echo", 3));
+    assert_eq!(stack.async_icmp.unwrap().tag, u32::MAX);
+    stack.cancel_socket_async();
+    assert!(!stack.start_icmp_async(old.target, b"echo", 4));
+    assert!(stack.async_icmp.is_none());
+    assert!(stack.start_udp_async(old.target, 53, b"query", 4));
+}
