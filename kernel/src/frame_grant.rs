@@ -79,6 +79,13 @@ impl BufferUse {
 
 /// Exact imported mapping authority; copying does not create another mapping.
 /// Hardware admission must restrict both aliases to read-only, non-executable.
+/// A location is not authority to retire a later import at the same VA:
+///
+/// ```compile_fail
+/// use kernel::frame_grant::Ledger;
+/// let mut ledger = Ledger::<1>::new();
+/// ledger.cancel_shared_mapping(0x8000);
+/// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct SharedMapping {
     grant: Grant,
@@ -371,15 +378,6 @@ impl<const N: usize> Ledger<N> {
     ) -> [Option<SharedMapping>; SHARED_MAPPING_CAPACITY] {
         self.shared_mappings
             .map(|entry| entry.filter(|token| token.grant.owner == owner))
-    }
-
-    /// The adapter must unlink the exact borrower PTE and retire translations.
-    pub fn retire_shared_mapping(&mut self, borrower: Owner, physical: u64, address: u64) -> bool {
-        let Some(token) = self.shared_mapping_at(borrower, physical, address) else {
-            self.denied = self.denied.saturating_add(1);
-            return false;
-        };
-        self.cancel_shared_mapping(token)
     }
 
     /// Cancel only this exact reservation, after rollback or hardware retirement.
@@ -1028,8 +1026,14 @@ mod tests {
         assert!(!ledger.release(grant, denied));
         assert!(!ledger.release(root, denied));
         assert_eq!(ledger.retire(owner, grant.address(), 0x4000), None);
-        assert!(!ledger.retire_shared_mapping(owner, grant.address(), 0x8000));
-        assert!(!ledger.retire_shared_mapping(borrower, grant.address(), 0x9000));
+        assert!(!ledger.cancel_shared_mapping(SharedMapping {
+            borrower_root: Grant { owner, ..root },
+            ..token
+        }));
+        assert!(!ledger.cancel_shared_mapping(SharedMapping {
+            virtual_address: 0x9000,
+            ..token
+        }));
         assert_eq!(ledger.shared_mappings_from(owner)[0], Some(token));
         for forged in [
             SharedMapping {
@@ -1051,7 +1055,7 @@ mod tests {
         ] {
             assert!(!ledger.cancel_shared_mapping(forged));
         }
-        assert!(ledger.retire_shared_mapping(borrower, grant.address(), 0x8000));
+        assert!(ledger.cancel_shared_mapping(token));
         let fresh = ledger.begin_shared_mapping(grant, root, 0x8000).unwrap();
         assert_ne!(fresh, token);
         assert!(!ledger.cancel_shared_mapping(token));

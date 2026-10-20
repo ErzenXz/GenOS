@@ -28,7 +28,7 @@ The kernel remains trusted: this is not protection against arbitrary Ring 0 writ
    unbound. W+X remains rejected. Table allocation failures unlink and return only
    the new table grants (inactive roots cannot retain translations from this build); the caller retains the unpublished leaf grant.
 3. Publishing one user PTE records its exact virtual address and pins the grant.
-   A second alias, a foreign owner, a stale generation or a pinned release fails
+   A second ordinary alias, a foreign owner, a stale generation or a pinned release fails
    before touching the frame. Imported RO/NX mappings use the separate bounded
    authority described below; no general unpin-by-address interface exists.
 4. Teardown refuses the active root and stale root authority. It validates the
@@ -238,7 +238,7 @@ present in this fresh worktree and are not treated as fresh execution evidence.
 
 | Criterion | Status and retained evidence |
 | --- | --- |
-| Retire references before scrubbing/reuse. | [ ] The bounded dynamic-page caller audit below covers present allocation/release sites and removes unrestricted table references. It does not enforce arbitrary kernel raw-pointer/reference retirement or provide dynamic-buffer CPU borrows. A complete raw-reference/direct-alias lifetime review remains required. |
+| Retire references before scrubbing/reuse. | [x] The current-consumer audit below enumerates every production reusable-page allocator/release/raw-reference path plus validation-only direct reads. Zero/copy/table operations return values, not escaping references; the scrub borrow ends before the bitmap free bit. Sharing revokes imported aliases before source retirement. Source regressions cover unlink-before-free, copy bounds, pins, scrub and exact cleanup. This is a review of current admitted-BSP consumers, not prevention of arbitrary trusted Ring 0 writes; a new dynamic-buffer consumer requires its own lifetime proof before admission. |
 | Retire user mappings before scrubbing/reuse. | [x] `paging::{unmap_heap_page,destroy_user_address_space,release_user_table}` require inactive exact roots, prevalidate private ownership, unlink entries, restore retired supervisor aliases, then retire pins and release. `FRAME_OWNERSHIP_READY`, all ten construction cutoffs and the 32-cutoff heap probe exercise denial, rollback and cleanup. |
 | Retire translations before scrubbing/reuse. | [x] [TLB_RETIREMENT.md](TLB_RETIREMENT.md) specifies CR3 switch/readback with PCID/PGE disabled. `TLB_RETIREMENT_READY` reads the same VA in two roots and after physical reuse; the heap probe performs real same-VA loads after rejected unmap/remap. Active/stale root operations are denied. SMP is outside this admitted-BSP evidence. |
 | Retire device use before scrubbing/reuse. | [ ] Exact-token pin retirement is implemented and simulated, but its unsafe caller must establish real hardware quiescence and retire device translations. No dynamic driver/hardware retirement proof exists. The current permanent VirtIO allocation never becomes free or reusable after failure; that retention is not a quiescence proof. |
@@ -253,11 +253,18 @@ present in this fresh worktree and are not treated as fresh execution evidence.
 | Device isolation (explicit remaining criterion in the roadmap). | [ ] Descriptor validation cannot contain a device that ignores descriptors. No IOMMU enforcement or hostile-device isolation qualification exists; the current profile trusts the device. See [H-IOMMU and hardware dependencies](../ROADMAP.md#stage-8--modern-hardware-smp-and-power-management). |
 | SMP retirement (explicit future profile extension in the roadmap). | [ ] [The required acknowledged shootdown protocol](TLB_RETIREMENT.md#required-contract-before-enabling-smp) is specified, but concurrent mutation, delayed/stale acknowledgements and cross-CPU reuse are unimplemented and untested. AP admission stays disabled; the current BSP evidence does not qualify SMP. |
 
-### Bounded dynamic-page reference audit
+### Current reusable-page reference audit
 
-The October 19 continuation audits these production consumers; it is not a
-whole-kernel unsafe-code review. All physical page/table pointers remain trusted
-Ring 0 accesses. None of these interfaces makes IRQ masking an SMP lock.
+The October 20 continuation enumerates production `alloc_frame`/`free_frame`,
+`allocate_zeroed_frame`, `Grant`, `TableMemory`, managed-page pointer conversions,
+`data_frame` consumers and physical aliases across `kernel/src`. The table covers
+all current reusable managed-page consumers, including validation-only consumers
+omitted from the earlier bounded audit. It is not a whole-kernel unsafe-code
+review: boot images, reserved firmware objects, MMIO and permanent DMA storage do
+not enter the runtime free bitmap. All physical page/table pointers remain trusted
+Ring 0 accesses. A new caller must add its reference/alias retirement proof here;
+unused buffer lease/pin APIs do not authorize unreviewed raw accesses. None of
+these interfaces makes IRQ masking an SMP lock.
 
 | Consumer / release path | Reference and retirement boundary |
 | --- | --- |
@@ -268,6 +275,7 @@ Ring 0 accesses. None of these interfaces makes IRQ masking an SMP lock.
 | `paging::{map_shared_user_page,revoke_shared_user_page,destroy_user_address_space}` | Source copy and import validation retain copied values only. The entire transaction holds the BSP IRQ scope. Creator teardown prevalidates its tree and every export before mutation, unlinks borrower leaves before exact-token retirement, then permits source retirement/scrub. Borrower teardown retires imports without touching source bytes/alias permissions. |
 | `paging::{unmap_heap_page,destroy_user_address_space,release_user_table}` | Inactive-root admission and complete owner-tree validation precede mutation. Private inactive tree scans use copied raw loads only after root/translation retirement excludes hardware writers; shared supervisor access stays volatile. Raw entry values are copied before unlink/free. Supervisor aliases regain write authority only after user retirement; pin retirement precedes scrub. |
 | `userspace::{load_elf,build_process_from_plan,reclaim_process}` | ELF copy completes before mapping publication. Failed ELF/stack mapping releases only its unpublished leaf; partial construction destroys the inactive tree. Reclaim switches to the kernel root before destruction. Stored `data_frame` addresses are compared for isolation, not dereferenced. |
+| `xstate_probe::observed` and `stream_probe` validation fixtures | The xstate whole-page slice is consumed by the checksum call and dies before unconditional process reclamation; stream fixture raw byte accesses use live owned process data and complete before reclaim. These modules compile only in validation images. No borrowed page slice is stored in process state. |
 | `memory` / `paging` validation probes | Deliberate free-page reads occur only while IF is clear, before another allocation; stale tokens deliberately reach denial paths. Simulated pins publish no device DMA. These test-only raw reads do not license production free-page access. |
 
 The entry tests cover all 512 entries, neighbor preservation, sequential

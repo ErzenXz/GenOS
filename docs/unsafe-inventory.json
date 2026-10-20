@@ -264,9 +264,9 @@
       "sha256": "ffb344e83bd84ad657672f36571e69953dfe67ba4a84b07298fad751972e5114"
     },
     {
-      "lines": 1269,
+      "lines": 1273,
       "path": "kernel/src/frame_grant.rs",
-      "sha256": "e7b8d5d88735f08d2a8d56fea55957c2434b239b11349d643c430110c44c36c1"
+      "sha256": "b246691b42b52ba70f901639bb3bd25d74d4efc6d86cef03f372cd7615e70b83"
     },
     {
       "lines": 116,
