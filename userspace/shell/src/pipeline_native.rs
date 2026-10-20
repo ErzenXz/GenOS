@@ -105,24 +105,17 @@ impl Backend for Native {
         Ok(n)
     }
 
-    fn output(&mut self, file: u64, bytes: &[u8]) -> Result<usize, Error> {
+    fn output(&mut self, file: u64, bytes: &mut [u8]) -> Result<usize, Error> {
         if file != 0 {
             return count(runtime::write_handle(file, bytes), bytes.len());
         }
-        let mut text = [0; LINE_CAPACITY];
-        for (target, byte) in text.iter_mut().zip(bytes) {
-            *target = if (b' '..=b'~').contains(byte) {
-                *byte
-            } else {
-                b'.'
-            };
+        for byte in bytes.iter_mut() {
+            if !(b' '..=b'~').contains(byte) {
+                *byte = b'.';
+            }
         }
         count(
-            runtime::console_write(
-                self.console,
-                &text[..bytes.len()],
-                runtime::CONSOLE_LINE_OUTPUT,
-            ),
+            runtime::console_write(self.console, bytes, runtime::CONSOLE_LINE_OUTPUT),
             bytes.len(),
         )
     }
@@ -168,18 +161,14 @@ impl Backend for Native {
             static_text!(b"pipeline parked"),
             runtime::CONSOLE_LINE_STATUS,
         );
-        loop {
-            // SAFETY: the foreground shell retains console ownership and alone
-            // borrows its mapped input event until synchronous completion.
-            let event = unsafe { &mut *addr_of_mut!(DATA.event) };
-            if runtime::wait_input(event, runtime::INPUT_MASK_KEYBOARD)
-                != core::mem::size_of::<runtime::UserInputEvent>() as u64
-            {
-                return true;
-            }
-            if event.kind == runtime::INPUT_KIND_KEY && event.code == runtime::KEY_CANCEL {
-                return true;
-            }
+        false
+    }
+
+    fn poll_interrupt(&mut self) -> Result<bool, Error> {
+        match runtime::console_interrupt(self.console, runtime::CONSOLE_INTERRUPT_TAKE) {
+            0 => Ok(false),
+            1 => Ok(true),
+            _ => Err(Error::Failed),
         }
     }
 
@@ -197,11 +186,7 @@ impl Backend for Native {
 }
 
 fn number(console: u64, prefix: &[u8], number: usize) {
-    let mut output = [0; LINE_CAPACITY];
-    let mut length = 0;
-    append(&mut output, &mut length, prefix);
-    append_u64(&mut output, &mut length, number as u64);
-    let _ = runtime::console_write(console, &output[..length], runtime::CONSOLE_LINE_STATUS);
+    super::write_job_result(console, prefix, number as u64, runtime::CONSOLE_LINE_STATUS);
 }
 
 #[inline(never)]
@@ -211,16 +196,23 @@ pub(super) fn execute(console: u64, supervisor: u64, line: &[u8]) {
             if runtime::check_compatibility(
                 runtime::ABI_VERSION,
                 runtime::IMAGE_LAYOUT_VERSION,
-                runtime::FEATURE_STREAMS | runtime::FEATURE_PIPELINES,
-            ) == 0 =>
+                runtime::FEATURE_STREAMS
+                    | runtime::FEATURE_PIPELINES
+                    | runtime::FEATURE_CONSOLE_INTERRUPT,
+            ) == 0
+                && runtime::console_interrupt(console, runtime::CONSOLE_INTERRUPT_ARM) == 0 =>
         {
-            runner::run(
+            let report = runner::run(
                 &plan,
                 &mut Native {
                     console,
                     supervisor,
                 },
-            )
+            );
+            if runtime::console_interrupt(console, runtime::CONSOLE_INTERRUPT_DISARM) != 0 {
+                runtime::exit(252);
+            }
+            report
         }
         _ => {
             number(console, STATUS, 125);
@@ -231,20 +223,24 @@ pub(super) fn execute(console: u64, supervisor: u64, line: &[u8]) {
         number(
             console,
             static_text!(b"pipeline setup failed stage="),
-            stage,
+            stage as usize,
         );
     }
     if let Some(waits) = report.canceled_waits {
-        number(console, static_text!(b"pipeline canceled waits="), waits);
+        number(
+            console,
+            static_text!(b"pipeline canceled waits="),
+            waits as usize,
+        );
     }
     if report.failed_stage.is_none() && report.stages[0].is_some() {
         let mut output = [0; LINE_CAPACITY];
         let mut length = 0;
         append(&mut output, &mut length, static_text!(b"pipeline stages="));
-        for (index, code) in report.stages.iter().flatten().enumerate() {
-            if index != 0 {
-                append(&mut output, &mut length, b",");
-            }
+        let mut separator: &[u8] = b"";
+        for code in report.stages.iter().flatten() {
+            append(&mut output, &mut length, separator);
+            separator = b",";
             append_u64(&mut output, &mut length, *code as u64);
         }
         let _ = runtime::console_write(console, &output[..length], runtime::CONSOLE_LINE_STATUS);

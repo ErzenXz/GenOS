@@ -1,4 +1,8 @@
-# Cooperative job ownership (C3 partial)
+# Native foreground interruption and cooperative job ownership (C3 partial)
+
+Native foreground pipelines now use an authenticated, process-owned Ctrl-C
+latch independently of parked keyboard waits; see [the native slice](#native-foreground-interruption).
+Background ownership and terminal modes remain unimplemented in the active shell.
 
 `kernel/src/jobs.rs` owns bounded records around the real cooperative
 [pipeline executor](PIPELINES.md). It is an executable library component,
@@ -118,8 +122,7 @@ This checklist expands **only** the Stage 7 C3 item beginning “Add
 foreground/background ownership”. Each unchecked entry is an application/runtime
 criterion, not a missing external qualification. Component evidence is retained
 in `kernel/src/jobs_tests.rs` and uses the production controller, pipeline,
-stream pool and handle tables; its terminal backend is a host fixture. No current
-QEMU fixture dispatches these job operations. The existing normal boot/session
+stream pool and handle tables; its terminal backend is a host fixture. The native interruption workflow is distinct from these cooperative job operations. The existing normal boot/session
 recovery gates are regression coverage, not job-control acceptance evidence.
 
 - [ ] **Foreground ownership.** `fg_bg_restore_exact_modes_and_deny_background_changes`
@@ -136,16 +139,16 @@ recovery gates are regression coverage, not job-control acceptance evidence.
   that job's mode or input ownership. Missing: active shell `jobs`/`fg`/`bg`
   dispatch and a real scheduler workflow that continues background children
   without input authority.
-- [ ] **Whole-pipeline interruption.**
-  `ctrl_c_stops_full_pipeline_without_polling_and_preserves_background_job`
-  fills the real 32-byte pipe, observes `WouldBlock`, then stops both stages
-  without another poll, returns 130, restores the fixture terminal and preserves
-  background work. Pipeline test
-  `kill_closes_full_pipes_and_preserves_finished_stage_and_job_status`
-  additionally checks closed streams and empty registries. Missing: route real
-  Ctrl-C independently of a waiting shell, cancel all actual pipeline children
-  (including scheduler-blocked waits), authenticate membership and retain a
-  subsequent prompt command plus process/frame/handle/stream baselines in QEMU.
+- [ ] **Whole-pipeline interruption.** The [native execution record](#october-20-native-interruption-execution-record)
+  now retains actual foreground pipeline interruption through typed child
+  capabilities, scheduler-blocked wait cancellation, subsequent prompt commands,
+  repeat admission and exact frame baselines in normal/validation QEMU. The
+  manager probe retains authority, exclusive-arm exhaustion, incarnation reuse,
+  and exact process/stream/registry cleanup. Existing component full-pipe tests
+  remain. Missing for the complete job-control criterion: native foreground/
+  background group membership and a scheduler workflow proving interruption
+  preserves an independently executing background job. No such ownership or
+  background-preservation proof is inferred from the foreground-only workflow.
 - [x] **Bounded retained job records in the controller.**
   `record_exhaustion_reaping_and_stale_ids_do_not_start_or_target_new_jobs`
   checks full admission including finished-but-unreaped records, explicit reap,
@@ -178,13 +181,13 @@ recovery gates are regression coverage, not job-control acceptance evidence.
   recovery plus exact resource baselines in QEMU. Calling `terminate_stage`
   with a logical index is not evidence of actual process death.
 
-Status: **Partial, local host evidence**. The remaining dependencies are
+Status: **Partial, local host/reference-VM evidence**. The remaining dependencies are
 implementation work available in this repository. This item does not require
 physical hardware, an independent reviewer or a multi-day run; it is not marked
-Blocked. The single bounded close-out slice here fixes mode-owner retirement,
-but does not close the roadmap item.
+Blocked. The native interruption slice and earlier mode-owner retirement fix do not close
+the complete roadmap item.
 
-## Local execution record
+## Historical component execution record
 
 Targeted `cargo test --offline -p kernel --lib jobs::tests` passed all 15 tests.
 The ten targeted `pipeline::tests` also passed, as did strict kernel-library/test
@@ -218,11 +221,135 @@ verification. The documentation-only evidence follow-up changes no executable
 source from the tested commit. No remote run or real job-control workflow is
 claimed.
 
-Remaining: C1 native spawn/stream grants and scheduler integration, mapping exact
-process incarnations to jobs, authenticating terminal changes, stage-death and
-mode-owner cleanup in the process manager, a real terminal backend and mode API,
-active shell command/parser integration, Ctrl-C routing even while the shell is
-waiting for a job, and retained Ring 3/QEMU prompt-return and resource-reclamation
-transcripts for stuck/killed pipeline stages. No public ABI or disk format changes.
+Historical remaining work included native integration and Ctrl-C routing. The
+following native slice supersedes only interruption; exact background process-job
+membership, terminal mode authority/cleanup, active `jobs`/`fg`/`bg` commands and
+their Ring 3 prompt/resource evidence remain open. The older cooperative changes
+had no public ABI or disk format changes.
 Rollback removes this module/export and the pipeline termination/status extensions;
 no data migration is needed.
+
+
+## Native foreground interruption
+
+Optional ABI 19 feature 64 (`USER_FEATURE_CONSOLE_INTERRUPT`) adds call 65,
+`console_interrupt(console, operation)`. ARM (0) exclusively arms a live console
+owner's latch; TAKE (1) consumes its coalesced pending bit and returns 0/1;
+DISARM (2) clears and revokes the latch, including pending input. ARM rejects a
+second owner and duplicate arming without discarding an event. An exact live
+process console capability with USE rights is required for every operation.
+Forged, foreign, stale, wrong-type/right and malformed operations fail closed.
+There is no user-memory copy-out or extra handle, queue, allocation or process slot.
+
+The serial loop reads bounded input while armed even if the shell is runnable
+or sleeping, and routes Ctrl-C to that process-owned latch. Only raw byte 3 triggers interruption while armed: lone/incomplete Escape and
+paste-decoder cancellation cannot kill the command. Other keys typed
+during an armed pipeline are discarded without echo or command-line editing;
+there is no command-time typeahead. The shell arms before native setup, checks
+TAKE on every bounded I/O turn (including partial buffered output), and disarms
+after cleanup on success, startup failure, interruption, I/O failure and timeout.
+A failed control check aborts/reclaims the pipeline; a failed disarm exits the
+shell so manager retirement revokes the latch. Cancellation can be deferred until
+bounded native setup completes; this is not an interrupt-handler process kill or
+a measured latency guarantee.
+
+Interruption uses the shell's actual typed child process handles: cancel pending
+stream waits, close boundary ends, kill surviving children, reap all and report
+pipeline status 130. Existing process/stream incarnation validation applies;
+no numeric PID or logical component stage is used as authority. Exit/fault/kill
+and supervised cleanup disarm the latch in `ManagedProcess::revoke_resources`;
+replacement starts with a fresh unarmed latch. This does not grant background
+children input or terminal mode authority.
+
+Retained regressions:
+
+- `kernel/src/console_interrupt.rs`: unarmed/stale refusal, duplicate-arm event
+  preservation, 10,000 coalesced signals and 1,000 arm/cleanup cycles.
+- `kernel/src/syscall.rs::tests::console_interrupt_requires_bounded_scalar_shape_and_optional_feature`:
+  optional feature negotiation and every reserved scalar argument.
+- `kernel/src/console_interrupt_probe.rs`: actual manager/address-space tests for
+  authority, exclusive arm exhaustion, ready/sleeping delivery without an input
+  wait, consume-once semantics and exact reclamation across kill/replacement and
+  injected normal-exit/fault terminal events. These injected terminal events are
+  not real CPU-fault execution; the marker states only this scoped fixture result.
+- `userspace/shell/src/pipeline_run_tests.rs`: interruption before I/O and with
+  partial buffered output, repeat command cleanup and failed control checks.
+- `tools/test_pipelines.py`: existing full-pipe/two-wait cancellation plus two
+  ordinary `gen | slow | cat` interruptions after actual worker output; each
+  survives a lone Escape and emits another exact 80-byte chunk before Ctrl-C,
+  each followed by a nonce command, no jobs and exact frame baselines, in normal
+  and validation modes. Harness regressions reject missing, duplicate, reordered,
+  forged and resource-leaking evidence.
+
+The shell retains its existing eight-page RX/one-page RW limits and all earlier
+pipeline scenarios and deadlines. No disk format changes. Rollback selects the
+previous matched kernel/runtime/shell bundle; existing ABI 19 calls retain their
+numbers and layouts, and older bundles reject feature 64. No remote, physical
+hardware, background-job or terminal-mode qualification is inferred.
+
+
+## October 20 native interruption execution record
+
+The complete `cargo xtask test` passed (exit 0) on clean source
+`505b1b1725e0a4b026fe99a59598dd1ef2d0eb44`. It passed 689 Rust tests, 52 Python
+harness regressions, the validation/storage/network matrix, independently built
+SDK execution, physical allocation rollback, all 52 CPU protection runs across
+four feature profiles, normal debug/release/recovery boots, session failure and
+recovery, ten scripting cases, both pipeline modes and console write/remount.
+The separate focused `cargo xtask test-pipelines` also passed on that clean source.
+No pre-existing test, required marker, capacity, deadline or budget was removed,
+skipped or relaxed. Later documentation-only changes alter no executable source.
+
+The reference is `genos-q35-tcg-v4`, QEMU 11.1.2/TCG, one admitted CPU and 512 MiB
+RAM, with Rust 1.97.0 and pinned firmware. CPU protection records retain their
+explicit feature variants. Manifests carry source cleanliness, arguments and
+firmware/profile/image/tool hashes; no remote CI or physical-machine result is
+claimed.
+
+| Retained local artifact | Scoped result |
+| --- | --- |
+| `build/pipeline-evidence/1792464245844376000/normal/` | All 122 ordered steps passed. Full-pipe park/cancel begins at `serial.log:236`; ordinary worker output is at `:262` and `:289`, followed in each case by another exact 80-byte chunk after Escape and then Ctrl-C, real child statuses, overall 130, fresh nonce commands and `ps`/`mem`. Total/live/free frames return to `117247/1279/115968` after every scenario. |
+| `build/pipeline-evidence/1792464245844376000/validation/` | The same 122 steps passed; the authenticated manager fixture marker is at `serial.log:1242`, the blocked-pipe proof at `:8491`, and ordinary worker output at `:9139` and `:10118`. Exact frame baseline `117158/1281/115877` returns after every scenario. |
+| `outputs.json` and `decoded-files.json` in those directories | Independent GFS2 decoding still verifies all prior redirected bytes: OUT/APP exactly 512 bytes, EARLY `abc`, FULL the acknowledged 512-byte prefix. The new interruption cases use console output; they do not replace these file checks. |
+| `build/c3-jobs-closeout/full-test-505b1b1.log` | Complete passing suite output, SHA-256 `03f74532b213098ef033cd4d5a4adcb3c327c96e11011dce8be02894280175b6`. Includes all existing cooperative job and pipeline tests. |
+| `build/c3-jobs-closeout/evidence-index.json` | 97 passed full-suite manifests plus two passed focused manifests, all on clean `505b1b1`; the separate earlier failed development manifest is retained. Indexes 468 artifacts and verifies 336 manifest-declared artifact hashes. SHA-256 `7f7fca74b31b4d434d5fdcfbb46e06716106102e1de312cc8ec522bda1ec5df5`. |
+
+Normal pipeline serial SHA-256:
+`74050daa0bd2e6b46058fc075ba444daa60082f5cb499a376ae68c7d9e1172ab`.
+Validation pipeline serial SHA-256:
+`82c8702eb774eb972dcaa68bb2f0a22860fc291cdd0f05b39dd41a19d694abc8`.
+The validation shell occupies 32,756 RX, 3,962 RW and 2,224 R/NX bytes, inside the
+unchanged 32,768/4,096/4,096 limits; normal is 24,548 RX / 3,138 RW / 1,808 R/NX.
+In-place console sanitization, bounded byte-sized internal report fields and
+shared number formatting recover the space without changing ABI records or
+file bytes. The runtime's new unsafe wrapper passes only scalar arguments to the
+existing trap; its safety comment records kernel-side capability validation.
+
+Strict Clippy passed for ABI/xtask, kernel library/tests, the validation/fault
+kernel binary, runtime and shell library plus normal/validation shell binaries;
+`build/c3-jobs-closeout/clippy.log` and `execution-summary.json` retain the commands.
+Formatting, Markdown links and dependency directions passed. An additional optional
+shell host-test Clippy attempt found three pre-existing `byte_char_slices` style
+warnings in unchanged `parser.rs:583`, `:585`, `:591`; no lint or test was disabled.
+The actual shell host tests and required shell Clippy targets pass.
+
+Development source `28e364d` reached the new ordinary Ctrl-C case, then its harness
+rejected a legitimate runnable child's broken-peer 141 after boundary closure.
+That failed transcript remains under `build/pipeline-evidence/1792463076365187000/`.
+Commit `505b1b1` distinguishes that case from parked-wait cancellation: running
+interruption must include a killed member and no successful child, while the
+pre-existing blocked-wait proof still requires two canceled waits and only
+130/137 child statuses. Permanent negative harness cases enforce both policies;
+the earlier failure was not relabeled passed.
+
+After verification, 1,130,102,784 allocated bytes (1.052 GiB) of rebuildable
+compiler output, generated SDK workspaces, initrd and disposable VM images were
+removed. All 468 indexed artifact hashes still match; `build/genos-data.img` is
+preserved.
+
+This is a bounded native foreground interruption slice. The active controller
+still runs one pipeline synchronously; native `jobs`/`fg`/`bg`, authenticated
+foreground/background membership and input delegation, real terminal modes and
+mode-changing process exit/fault/kill restoration remain implementation work.
+The containing roadmap item stays unchecked/Partial. There is no unavailable
+external qualification dependency to label Blocked.

@@ -6,6 +6,7 @@ extern crate std;
 pub mod boot_cpu;
 pub mod boot_image;
 pub mod capability;
+pub mod console_interrupt;
 pub mod console_text;
 pub mod context_slot;
 pub mod cpu_context;

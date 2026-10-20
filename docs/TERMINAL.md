@@ -33,7 +33,11 @@ redraw. A basic log viewer may show those control bytes literally even though
 the actual terminal presents one editable line. Control+A is reserved by QEMU's
 default serial multiplexer; use the Home key for shell navigation in `make run`.
 Type one command and press Enter. Commands support single/double quotes and backslash escapes; pipelines and
-redirection are not interpreted. The initial working directory and namespace root are `/`.
+redirection use the separate bounded [native pipeline interface](PIPELINES.md).
+While a native pipeline runs, Ctrl-C interrupts all its stages and returns status
+130; other command-time keys are discarded. Background `jobs`/`fg`/`bg` and
+application terminal modes remain unavailable; see [job scope](JOBS.md).
+The initial working directory and namespace root are `/`.
 
 | Command | Behavior |
 | --- | --- |

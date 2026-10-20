@@ -161,3 +161,17 @@ feature 32/call 64; the earlier pipeline feature 16/call 63 assignment was a
 branch-local collision. Those historical suites do not qualify the combined
 source or this reassignment. Applications must negotiate their matching feature
 with a matched kernel/runtime/SDK bundle.
+
+
+## C3 bounded native console interruption (2026-10-20)
+
+The [native interruption contract](../JOBS.md#native-foreground-interruption)
+adds optional ABI 19 feature 64/call 65 with scalar ARM/TAKE/DISARM operations.
+The exact live console capability and unified USE rights authenticate each
+operation. One process-owned coalesced latch accepts Ctrl-C independently of an
+input wait; resource revocation clears it before process replacement. Native
+pipeline cleanup retains existing process-handle authority and stream cancellation.
+This avoids depending on the cooperative component's unauthenticated logical
+stage IDs, while leaving background groups and mode restoration explicitly open.
+Existing layouts/calls and disk formats are unchanged; rollback restarts a matched
+bundle, and unsupported feature negotiation rejects older kernels.

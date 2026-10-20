@@ -90,6 +90,15 @@ class Proof:
         # the shell still owns a foreground command and cannot accept a fence.
         self.steps.append((b"gen | cat | hold\r", ["pipeline parked"]))
         scenario(b"\x03", ["pipeline canceled waits=2", "@canceled-stages", "pipeline status=130"])
+        # Real work has reached the console; no hold worker, parked marker or
+        # wait_input call participates. Interrupt while slow is still running.
+        # Repeat to catch a pending cancellation leaking into the next command.
+        for _ in range(2):
+            self.steps.append((b"gen | slow | cat\r", ["@running-bytes"]))
+            # A lone Escape expires as an editor Cancel at the prompt. While
+            # armed it must leave the pipeline alive through the next chunk.
+            self.steps.append((b"\x1b", ["@running-bytes-second"]))
+            scenario(b"\x03", ["@running-canceled-waits", "@running-canceled-stages", "pipeline status=130"])
         for position, command in enumerate(("missing | cat | cat", "gen | missing | cat", "gen | cat | missing"), 1):
             scenario(command, [f"pipeline setup failed stage={position}", "pipeline status=125"])
         scenario("gen | cat | cat > /USER/FULL", ["@overflow-stages", "pipeline status=2"])
@@ -102,17 +111,25 @@ class Proof:
         self.shell_pid = None
         self.guest_ready = False
         self.spawn_ready = False
+        self.interrupt_ready = False
         self.step = self.reply = 0
         self.baseline = None
         self.reserved = {line for _, replies in self.steps for line in replies}
+        self.reserved.add("".join(chr(97 + i % 26) for i in range(80)))
+        self.reserved.add("".join(chr(97 + i % 26) for i in range(80, 160)))
 
     @property
     def complete(self):
         return self.step == len(self.steps)
 
     def observe(self, line: str) -> bytes | None:
+        if line == "CONSOLE_INTERRUPT_READY authenticated=true coalesced=true lifecycle=true reclaimed=true":
+            if self.mode != "validation" or self.interrupt_ready or self.spawn_ready or self.shell_pid is not None:
+                raise ValueError("duplicate/wrong-policy interrupt readiness")
+            self.interrupt_ready = True
+            return None
         if line == "PIPELINE_SPAWN_READY atomic=true denied=true startup=true reclaimed=true":
-            if self.mode != "validation" or self.spawn_ready or self.shell_pid is not None:
+            if self.mode != "validation" or self.spawn_ready or self.shell_pid is not None or not self.interrupt_ready:
                 raise ValueError("duplicate/wrong-policy spawn readiness")
             self.spawn_ready = True
             return None
@@ -134,6 +151,14 @@ class Proof:
             raise ValueError("wrong boot policy")
         expected = None if self.complete else self.steps[self.step][1][self.reply]
         matched = line == expected
+        if expected == "@running-bytes" and line == "".join(chr(97 + i % 26) for i in range(80)):
+            matched = True
+        if expected == "@running-bytes-second" and line == "".join(chr(97 + i % 26) for i in range(80, 160)):
+            matched = True
+        if expected == "@running-canceled-waits" and line.startswith("pipeline canceled waits="):
+            if re.fullmatch(r"pipeline canceled waits=[0-3]", line) is None:
+                raise ValueError("invalid running cancellation wait count")
+            matched = True
         if matched and self.mode == "validation" and self.step == 0 and self.shell_pid is not None and expected != "GENOS_READY" and not traced:
             raise ValueError("startup output lacks authenticated trace")
         if expected in ("@overflow-stages", "@aborted-single-stages") and line.startswith("pipeline stages="):
@@ -144,6 +169,13 @@ class Proof:
         if expected == "@canceled-stages" and line.startswith("pipeline stages="):
             if re.fullmatch(r"pipeline stages=(130|137),(130|137),(130|137)", line) is None:
                 raise ValueError("invalid cancellation stage statuses")
+            matched = True
+        if expected == "@running-canceled-stages" and line.startswith("pipeline stages="):
+            # A runnable stream worker may observe broken peer (141) when
+            # boundary handles close before its controlled kill is dispatched.
+            # Require an actual killed member and forbid successful completion.
+            if re.fullmatch(r"pipeline stages=(130|137|141),(130|137|141),(130|137|141)", line) is None or "137" not in line:
+                raise ValueError("invalid running cancellation stage statuses")
             matched = True
         if expected == "@shell":
             match = re.fullmatch(r"USER_SHELL_SPAWN pid=([1-9][0-9]*) task=256 supervisor=0x[0-9a-f]+", line)
