@@ -13,6 +13,7 @@ const ATA_STATUS_ERROR: u8 = 1;
 const ATA_STATUS_DRQ: u8 = 1 << 3;
 const ATA_STATUS_DF: u8 = 1 << 5;
 const ATA_STATUS_BUSY: u8 = 1 << 7;
+const ATA_STATUS_READY: u8 = 1 << 6;
 const ATA_POLL_LIMIT: usize = 1_000_000;
 
 const SECTOR_BYTES: usize = 512;
@@ -30,6 +31,7 @@ const RECORD_CHECKSUM_OFFSET: usize = 20;
 const ENTRY_HEADER_BYTES: usize = 4;
 const SLOT_SECTORS: u32 = 40;
 const SLOT_BYTES: usize = SLOT_SECTORS as usize * SECTOR_BYTES;
+pub const RECOVERY_SNAPSHOT_BYTES: usize = SLOT_BYTES;
 const SLOT_OFFSETS: [u32; 2] = [1, 1 + SLOT_SECTORS];
 
 // GFS2 keeps a whole bounded snapshot. Capacity growth must not silently
@@ -147,6 +149,21 @@ pub enum ReadOnlyRemountOutcome {
     InvalidSnapshot,
     IoFailure,
     NamespaceFull,
+}
+
+/// Recovery writes require a one-shot grant from the serial-console owner.
+/// All outcomes leave ordinary persistent mutation authority sealed.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum RecoveryOutcome {
+    Restored { generation: u64 },
+    Repaired { generation: u64 },
+    Unavailable,
+    ReadOnly,
+    InvalidSnapshot,
+    IoFailure,
+    NamespaceFull,
+    GenerationExhausted,
+    Failed(CommitFailure),
 }
 
 /// The device seam preserves the same cache and commit ordering in host fault
@@ -382,6 +399,183 @@ impl PersistentFs {
             return PowerDrainOutcome::Failed;
         }
         PowerDrainOutcome::Drained
+    }
+
+    /// Capture all persistent paths, kinds and exact bytes in the existing
+    /// checksummed GFS2 representation. This does not acknowledge host storage.
+    pub fn recovery_backup(
+        &self,
+        vfs: &RamVfs,
+        output: &mut [u8; RECOVERY_SNAPSHOT_BYTES],
+    ) -> bool {
+        if encode_snapshot(vfs, self.generation.max(1), output).is_err() {
+            output.fill(0);
+            return false;
+        }
+        output[7] = RECORD_COMMITTED;
+        let sum = checksum(output);
+        output[RECORD_CHECKSUM_OFFSET..RECORD_CHECKSUM_OFFSET + 4]
+            .copy_from_slice(&sum.to_le_bytes());
+        if validate_snapshot(output).is_err() {
+            output.fill(0);
+            return false;
+        }
+        true
+    }
+
+    /// The caller consumes its grant before entry; no writable authority escapes
+    /// this synchronous operation, including after a failed device completion.
+    pub fn recovery_restore(
+        &mut self,
+        vfs: &mut RamVfs,
+        snapshot: &[u8; RECOVERY_SNAPSHOT_BYTES],
+    ) -> RecoveryOutcome {
+        with_storage(|state| {
+            if state.io.io_base == 0 {
+                self.read_only = true;
+                self.cache.discard();
+                state.buffer.fill(0);
+                state.recovery_candidate = RamVfs::new();
+                return RecoveryOutcome::Unavailable;
+            }
+            self.recovery_write_with(
+                vfs,
+                Some(snapshot),
+                &mut state.io,
+                &mut state.buffer,
+                &mut state.recovery_candidate,
+            )
+        })
+    }
+
+    pub fn recovery_repair(&mut self, vfs: &mut RamVfs) -> RecoveryOutcome {
+        with_storage(|state| {
+            if state.io.io_base == 0 {
+                self.read_only = true;
+                self.cache.discard();
+                state.buffer.fill(0);
+                state.recovery_candidate = RamVfs::new();
+                return RecoveryOutcome::Unavailable;
+            }
+            self.recovery_write_with(
+                vfs,
+                None,
+                &mut state.io,
+                &mut state.buffer,
+                &mut state.recovery_candidate,
+            )
+        })
+    }
+
+    fn recovery_write_with(
+        &mut self,
+        vfs: &mut RamVfs,
+        snapshot: Option<&[u8; RECOVERY_SNAPSHOT_BYTES]>,
+        io: &mut impl BlockIo,
+        buffer: &mut [u8; SLOT_BYTES],
+        candidate: &mut RamVfs,
+    ) -> RecoveryOutcome {
+        self.read_only = true;
+        self.cache.discard();
+        *candidate = RamVfs::new();
+        let result = self.recovery_write_candidate(vfs, snapshot, io, buffer, candidate);
+        self.read_only = true;
+        self.cache.discard();
+        *candidate = RamVfs::new();
+        buffer.fill(0);
+        result
+    }
+
+    fn recovery_write_candidate(
+        &mut self,
+        vfs: &mut RamVfs,
+        snapshot: Option<&[u8; RECOVERY_SNAPSHOT_BYTES]>,
+        io: &mut impl BlockIo,
+        buffer: &mut [u8; SLOT_BYTES],
+        candidate: &mut RamVfs,
+    ) -> RecoveryOutcome {
+        use RecoveryOutcome as Outcome;
+        if snapshot.is_some_and(|bytes| validate_snapshot(bytes).is_err()) {
+            return Outcome::InvalidSnapshot;
+        }
+        // A previous inspection remount seals the in-memory partition. Read
+        // the actual partition policy again; a type-0x7e volume is never writable.
+        let partition = match discover_partition(&mut self.cache, io) {
+            Ok(partition) => partition,
+            Err(StorageError::Device) => return Outcome::IoFailure,
+            Err(_) => return Outcome::Unavailable,
+        };
+        if partition.read_only {
+            return Outcome::ReadOnly;
+        }
+        let generation = match self.read_only_candidate(vfs, io, buffer, candidate) {
+            ReadOnlyRemountOutcome::Mounted { generation } => generation,
+            ReadOnlyRemountOutcome::Unavailable => return Outcome::Unavailable,
+            ReadOnlyRemountOutcome::InvalidSnapshot => return Outcome::InvalidSnapshot,
+            ReadOnlyRemountOutcome::IoFailure => return Outcome::IoFailure,
+            ReadOnlyRemountOutcome::NamespaceFull => return Outcome::NamespaceFull,
+        };
+        if generation == u64::MAX {
+            return Outcome::GenerationExhausted;
+        }
+        if let Some(snapshot) = snapshot {
+            // Remove the selected media's persistent paths from the private
+            // namespace, retaining session/initrd data and its reserved status.
+            *candidate = RamVfs::new();
+            if vfs.find("/").is_some() {
+                candidate.init_root();
+            }
+            for node in vfs.list_root() {
+                if kernel::path_policy::is_user_writable_path(node.path()) {
+                    continue;
+                }
+                let inserted = match node.kind() {
+                    NodeKind::File => candidate.write(node.path(), node.data()),
+                    NodeKind::Directory => candidate.mkdir(node.path()),
+                };
+                if inserted.is_err() {
+                    return Outcome::NamespaceFull;
+                }
+            }
+            if apply_snapshot_entries(candidate, snapshot).is_err() {
+                return Outcome::NamespaceFull;
+            }
+        }
+        if !seed_status(candidate, b"state=readonly\nview=recovered-media") {
+            return Outcome::NamespaceFull;
+        }
+        self.partition = Some(partition);
+        self.generation = generation;
+        self.quarantine = None;
+        // The storage owner grants only this already validated candidate one
+        // publication through the same cache/barriers as ordinary commits.
+        self.read_only = false;
+        let outcome = self.commit_with(candidate, io, buffer);
+        self.read_only = true;
+        match outcome {
+            CommitOutcome::Committed => {
+                vfs.copy_from(candidate);
+                if snapshot.is_some() {
+                    Outcome::Restored {
+                        generation: self.generation,
+                    }
+                } else {
+                    Outcome::Repaired {
+                        generation: self.generation,
+                    }
+                }
+            }
+            CommitOutcome::Failed(failure) => {
+                // The prior recovery view can contain an unacknowledged media
+                // snapshot. Only ordinary sync rollback is last-acknowledged.
+                seed_status(vfs, match failure {
+                    CommitFailure::NotPublished => b"state=readonly\ncommit=not-published\nview=retained-ram\nrecovery=remount",
+                    CommitFailure::Unknown => b"state=readonly\ncommit=unknown\nview=retained-ram\nrecovery=remount",
+                });
+                Outcome::Failed(failure)
+            }
+            CommitOutcome::Rejected => Outcome::InvalidSnapshot,
+        }
     }
 
     /// Irreversibly revoke writable access, then replace only persistent RAM
@@ -1227,7 +1421,7 @@ fn ata_settle(io: &AtaIo) {
 }
 
 fn ata_flush_with(io: &mut impl AtaControl, polls: usize) -> Result<(), StorageError> {
-    wait_status_with(false, io, polls)?;
+    wait_command_idle_with(io, polls)?;
     io.command(ATA_COMMAND_FLUSH);
     io.settle();
     wait_status_with(false, io, polls)
@@ -1237,7 +1431,7 @@ fn select_sector(io: &AtaIo, lba: u32, command: u8) -> Result<(), StorageError> 
     if lba >= 1 << 28 {
         return Err(StorageError::Device);
     }
-    wait_not_busy(io)?;
+    wait_command_idle_with(&mut AtaControlPorts(io), ATA_POLL_LIMIT)?;
     // SAFETY: one BSP owns the discovered IDE channel. Polling mode suppresses
     // device interrupts; selecting the master changes no memory ownership.
     unsafe {
@@ -1256,6 +1450,38 @@ fn select_sector(io: &AtaIo, lba: u32, command: u8) -> Result<(), StorageError> 
     }
     ata_settle(io);
     wait_drq(io)
+}
+
+/// ERR describes the preceding completed command until a new command is
+/// submitted. It must not permanently prevent read-only recovery or an explicit
+/// retry. Never discard BSY/DRQ or DF, and still check ERR on every new command's
+/// data/completion phase with `ata_status_ready`.
+fn ata_command_idle(status: u8) -> Result<bool, StorageError> {
+    if status == 0 || status == u8::MAX {
+        return Err(StorageError::Device);
+    }
+    if status & ATA_STATUS_BUSY != 0 {
+        return Ok(false);
+    }
+    if status & ATA_STATUS_DF != 0 {
+        return Err(StorageError::Device);
+    }
+    Ok(status & (ATA_STATUS_READY | ATA_STATUS_DRQ) == ATA_STATUS_READY)
+}
+
+fn wait_command_idle_with(io: &mut impl AtaControl, polls: usize) -> Result<(), StorageError> {
+    for _ in 0..polls {
+        match ata_command_idle(io.status()) {
+            Ok(true) => return Ok(()),
+            Ok(false) => core::hint::spin_loop(),
+            Err(error) => {
+                serial::println("ATA_COMMAND_ERROR phase=idle");
+                return Err(error);
+            }
+        }
+    }
+    serial::println("ATA_COMMAND_TIMEOUT phase=idle");
+    Err(StorageError::Device)
 }
 
 fn ata_status_ready(status: u8, data_phase: bool) -> Result<bool, StorageError> {

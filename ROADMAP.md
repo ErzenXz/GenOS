@@ -105,13 +105,14 @@ kernel-foundation criteria. Full F1 qualification and independent reproduction r
 On October 19, the scoped C1 owned-heap and compatibility criterion brings the
 audited count to **53/100**: **41/60** kernel foundations, **6/8** bounded storage,
 **6/19** applications and terminal, and **0/13** console qualification.
-After the October 20 BA/BB/BC batch, the current audited count is **62/100**:
+After the October 20 BA/BB/BC batch, its audited count was **62/100**:
 **41/60** kernel foundations, **6/8** bounded storage, **15/19** applications and
 terminal, and **0/13** console qualification. The batch closes capability-explicit
 spawn, file/network tools and the two pipeline criteria. The [clean merged-source
 test and criterion audit](docs/VERIFICATION.md#october-20-babbbc-merged-acceptance-and-roadmap-audit)
 retain fresh evidence for every newly checked criterion. F1.2 remains blocked
-and unchecked.
+and unchecked. Later C4 branch completions are recorded below; the BA/BB/BC
+count is historical and is not a fresh audit of the combined source.
 
 Current bounds matter: 4 managed asynchronous process slots including the shell;
 20 unified handles per process including 4 file and 4 socket handles; 32 VFS nodes;
@@ -733,39 +734,36 @@ choices, not prerequisites for GenOS's own launch/stream model.
   qualify the later merged native-interruption source. The merged ABI preserves
   interruption at call 65/feature 64 and assigns power call 66/feature 128; fresh
   merged verification is separate. Other C4 recovery criteria remain separate.
-- [ ] Provide a functional serial recovery parser for inspection, read-only mount/export, backup/restore and authorized repair. Do not depend on graphics or the normal shell surviving.
-  **Partial, local evidence:** independent `help`, `status`, `ls`, `cat /PATH`,
-  exact hex file export and `mount readonly` now operate after shell failure.
-  Remount seals writes, discards dirty cache without replay, validates and
-  atomically installs a complete media snapshot; failure preserves prior RAM.
-  Host tests cover every scan/reread sector failure, corrupt/blank/unavailable
-  media, namespace exhaustion/retry and repeated cleanup. `test-recovery` covers
-  real remount/status/export. Guest whole-volume backup/restore and authorized
-  repair remain open; offline tools do not satisfy that guest-parser criterion.
-- [ ] Test a failed shell, failed optional service, damaged configuration, unavailable device, failed flush and interrupted recovery; return to a usable documented state.
-  **Partial, local evidence:** normal exit, actual UD2 shell fault/replacement,
-  restart exhaustion and real replacement-allocation failure reach usable commands
-  or inspection/export. Absent storage/NIC fixtures reject remount and retain
-  usable session data. `cargo xtask test-session-failures` adds normal-kernel UD2
-  exhaustion, absent-controller shell use and a QEMU-injected final ATA flush
-  error with unknown-outcome quarantine, denied mutations and usable commands.
-  Historical clean `ecf837f` passed those three cases; the gate regenerates
-  manifests and serial logs under `build/session-failure-evidence/`. Host tests
-  combine interrupted repair/final-flush failures with read-only commands, exact exports and bounded parser
-  cleanup without further I/O; offline restore tests interrupt real child processes.
-  C1 now proves native optional-service exit/fault and restart storms with peer
-  authority and live console preservation; see [service supervision](docs/SERVICE_SUPERVISION.md#acceptance-checklist).
-  Later [C3 scripting evidence](docs/SCRIPTING.md#acceptance-checklist-and-retained-evidence)
-  covers damaged/unreadable startup and subsequent usable commands; interrupted
-  guest media-recovery integration remains open. Full `cargo xtask test`
-  passed separately on clean `ec33eac` (both recovery gates, 613 host Rust tests and
-  all 52 CPU protection probes) and `8ce0c67` (expanded failure gate); these are
-  historical branch runs. The complete suite also passed on clean merged
-  `6856d54` (622 host Rust tests, all 52 CPU protection probes and both C4 gates);
-  see the [merged qualification and checkbox audit](docs/VERIFICATION.md#october-19-afagah-merged-acceptance-and-roadmap-audit).
-  These passes leave the missing criteria above open. See the
-  [failure checklist](docs/SERIAL_RECOVERY.md#c4-failure-acceptance-checklist) and
-  [retained manifests, logs and limits](docs/SERIAL_RECOVERY.md#october-19-retained-close-out-slice).
+- [x] Provide a functional serial recovery parser for inspection, read-only mount/export, backup/restore and authorized repair. Do not depend on graphics or the normal shell surviving.
+  **Implemented, local evidence:** the [criterion checklist and protocol](docs/SERIAL_RECOVERY.md#acceptance-checklist)
+  map independent inspection, atomic read-only media mount, exact file export and
+  complete checksummed logical-volume backup/upload/restore to retained host and
+  guest proofs. One-use local serial-console authorization admits restore/repair;
+  fresh physical read-only-policy admission, complete validation and alternate-slot
+  publication preserve the selected source. Tests cover malformed/cancelled/replayed
+  uploads, all read/publication failures, namespace/generation exhaustion and cleanup.
+  The [October 20 close-out record](docs/SERIAL_RECOVERY.md#october-20-guest-transfer-close-out-qualification)
+  retains four passing native transfer cases and full-suite evidence on clean
+  `a938e7d`. This is the bounded GFS2 VM profile: restore requires an existing
+  valid media snapshot; raw-image copying and blank-volume initialization use
+  offline tooling. Ordinary mutation authority remains sealed after recovery.
+- [x] Test a failed shell, failed optional service, damaged configuration, unavailable device, failed flush and interrupted recovery; return to a usable documented state.
+  **Implemented, local evidence:** the [failure checklist](docs/SERIAL_RECOVERY.md#c4-failure-acceptance-checklist)
+  maps real Ring 3 UD2/exhaustion and replacement-allocation failure, native optional
+  service exit/fault/restart storms with live console, malformed/unreadable/runtime-failing
+  guest startup files, absent storage/NIC and actual final ATA flush EIO to usable
+  commands or inspection/export. New guest transfer cases interrupt restore and
+  authorized repair publication, require unknown-outcome diagnostics and preserved
+  prior bytes, then authorize fresh retry and verify remount plus independent
+  post-stop snapshot selection. A host stop during partial upload followed by a
+  new boot preserves the complete source. Full `cargo xtask test` passed on clean
+  `a938e7d`, including all cases and all 52 CPU protection probes; exact manifests,
+  source/profile/hash index and final follow-up qualification are in the
+  [retained close-out record](docs/SERIAL_RECOVERY.md#october-20-guest-transfer-close-out-qualification).
+  These are reference-VM absent-device/flush/interruption proofs, without a hot-removal
+  or physical power-loss claim. Power/lifecycle implementation and its separate
+  retained branch evidence are recorded above; neither branch run qualifies this
+  combined source.
 - [x] Keep QEMU host controls separate from guest shutdown. Exiting the emulator is not a guest durability guarantee.
   [Terminal instructions](docs/TERMINAL.md) identify Control+A then `x`, window close, QMP quit and harness termination as host stops without durability semantics. The malformed-ELF harness separately requires a QMP `guest-shutdown` event; the first C4 item's [guest power gate](docs/GUEST_POWER.md) additionally requires ordered cleanup/drain and reboot persistence.
 
