@@ -76,6 +76,8 @@ impl Disk {
 }
 
 impl BlockIo for Disk {
+    type Error = StorageError;
+
     fn read(&mut self, lba: u32, output: &mut [u8; SECTOR_BYTES]) -> Result<(), StorageError> {
         if self.read_failure.contains(&lba) {
             output[..128].fill(0xde);
@@ -139,6 +141,43 @@ impl BlockIo for Disk {
             Err(StorageError::Device)
         } else {
             Ok(())
+        }
+    }
+}
+
+#[test]
+fn growth_callbacks_share_the_production_device_fault_seam_without_touching_gfs2() {
+    use kernel::storage_device::{BlockAdapter, CallbackError};
+
+    // The candidate region is disposable space outside both legacy slots.
+    // This tests the shared device boundary, not a littlefs mount or decoder.
+    for write_through in [false, true] {
+        for at in 0..11 {
+            for effect in [Effect::Before, Effect::After] {
+                let mut disk = baseline(write_through);
+                let legacy = disk.media[..82].to_vec();
+                disk.failure = Some((at, effect));
+                let mut adapter = BlockAdapter::new(&mut disk, 88, 16, false).unwrap();
+                {
+                    let mut operation = adapter.operation(11).unwrap();
+                    let result = (|| {
+                        operation.erase(1)?;
+                        operation.program(1, 512, &[7; 1024])?;
+                        operation.sync()
+                    })();
+                    assert_eq!(result, Err(CallbackError::Device(StorageError::Device)));
+                    assert_eq!(operation.counts().total(), at as u64 + 1);
+                    assert_eq!(operation.sync(), Err(CallbackError::Quarantined));
+                }
+                assert!(adapter.quarantined());
+                drop(adapter);
+                assert_eq!(disk.operations.len(), at + 1);
+                assert_eq!(disk.media[..82], legacy);
+                disk.power_cut();
+                let (_, restored) = remount(&mut disk);
+                assert_eq!(restored.read(PERSISTENT_PATH), Ok(&[b'b'; 512][..]));
+                assert_eq!(restored.read(KEEP_PATH), Ok(KEEP_PAYLOAD));
+            }
         }
     }
 }
@@ -226,7 +265,7 @@ fn production_mount(disk: &mut Disk) -> (PersistentBootState, PersistentFs, RamV
 fn readonly_remount(
     fs: &mut PersistentFs,
     vfs: &mut RamVfs,
-    disk: &mut impl BlockIo,
+    disk: &mut impl BlockIo<Error = StorageError>,
 ) -> ReadOnlyRemountOutcome {
     let mut candidate = contents(b'z');
     let outcome = fs.remount_read_only_with(vfs, disk, &mut [0; SLOT_BYTES], &mut candidate);
@@ -392,6 +431,8 @@ fn readonly_remount_selected_reread_failure_keeps_prior_ram_and_retries_cleanly(
         fail_at: usize,
     }
     impl BlockIo for ReadFailure {
+        type Error = StorageError;
+
         fn read(&mut self, lba: u32, output: &mut [u8; SECTOR_BYTES]) -> Result<(), StorageError> {
             let count = self.reads;
             self.reads += 1;

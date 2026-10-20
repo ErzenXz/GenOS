@@ -481,6 +481,10 @@ references, not an automatic filesystem selection. See [storage/platform researc
   [local execution record](docs/STORAGE.md#october-19-s22-close-out-execution-record)
   map retained tests and remaining implementation gaps; C1 supplies bounded byte
   streams.
+  An [unmounted sector-callback prerequisite](docs/STORAGE.md#checked-growth-sector-callbacks-october-20)
+  now implements partition/alignment checks, command budgets, quarantine and
+  no-I/O disposal, with before/after faults on the shared production device seam.
+  It does not supply the selected filesystem provider or larger capacities.
   The 512-byte file, 32-node and 64-byte path limits remain; large capacity,
   provider integration, per-owner data/namespace quotas and reference-VM budget
   measurements remain open. This is Partial, with no unavailable external

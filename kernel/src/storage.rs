@@ -1,6 +1,9 @@
 use kernel::scoped_cell::ScopedCell;
 
-use kernel::vfs::{NodeKind, RamVfs};
+use kernel::{
+    storage_device::SectorIo as BlockIo,
+    vfs::{NodeKind, RamVfs},
+};
 
 use crate::{arch, serial};
 
@@ -166,21 +169,14 @@ pub enum RecoveryOutcome {
     Failed(CommitFailure),
 }
 
-/// The device seam preserves the same cache and commit ordering in host fault
-/// tests and the ATA implementation. Successful flush means preceding writes
-/// are durable; an error makes no promise about the failing operation's effect.
-trait BlockIo {
-    fn read(&mut self, lba: u32, output: &mut [u8; SECTOR_BYTES]) -> Result<(), StorageError>;
-    fn write(&mut self, lba: u32, data: &[u8; SECTOR_BYTES]) -> Result<(), StorageError>;
-    fn flush(&mut self) -> Result<(), StorageError>;
-}
-
 struct AtaIo {
     io_base: u16,
     control_base: u16,
 }
 
 impl BlockIo for AtaIo {
+    type Error = StorageError;
+
     fn read(&mut self, lba: u32, output: &mut [u8; SECTOR_BYTES]) -> Result<(), StorageError> {
         ata_read_sector(self, lba, output)
     }
@@ -252,7 +248,7 @@ impl BlockCache {
         &mut self,
         lba: u32,
         output: &mut [u8; SECTOR_BYTES],
-        io: &mut impl BlockIo,
+        io: &mut impl BlockIo<Error = StorageError>,
     ) -> Result<(), StorageError> {
         self.clock = self.clock.saturating_add(1);
         if let Some(index) = self
@@ -285,7 +281,7 @@ impl BlockCache {
         &mut self,
         lba: u32,
         data: &[u8; SECTOR_BYTES],
-        io: &mut impl BlockIo,
+        io: &mut impl BlockIo<Error = StorageError>,
     ) -> Result<(), StorageError> {
         self.clock = self.clock.saturating_add(1);
         let index = if let Some(index) = self
@@ -309,7 +305,7 @@ impl BlockCache {
         Ok(())
     }
 
-    fn flush(&mut self, io: &mut impl BlockIo) -> Result<(), StorageError> {
+    fn flush(&mut self, io: &mut impl BlockIo<Error = StorageError>) -> Result<(), StorageError> {
         for index in 0..self.entries.len() {
             self.writeback(index, io)?;
         }
@@ -335,7 +331,11 @@ impl BlockCache {
             })
     }
 
-    fn writeback(&mut self, index: usize, io: &mut impl BlockIo) -> Result<(), StorageError> {
+    fn writeback(
+        &mut self,
+        index: usize,
+        io: &mut impl BlockIo<Error = StorageError>,
+    ) -> Result<(), StorageError> {
         if self.entries[index].valid && self.entries[index].dirty {
             io.write(self.entries[index].lba, &self.entries[index].data)?;
             self.entries[index].dirty = false;
@@ -375,7 +375,7 @@ impl PersistentFs {
     fn drain_for_power_with(
         &mut self,
         vfs: &mut RamVfs,
-        io: &mut impl BlockIo,
+        io: &mut impl BlockIo<Error = StorageError>,
     ) -> PowerDrainOutcome {
         self.read_only = true;
         // Commits finish synchronously. Dirty cache entries can only belong to
@@ -471,7 +471,7 @@ impl PersistentFs {
         &mut self,
         vfs: &mut RamVfs,
         snapshot: Option<&[u8; RECOVERY_SNAPSHOT_BYTES]>,
-        io: &mut impl BlockIo,
+        io: &mut impl BlockIo<Error = StorageError>,
         buffer: &mut [u8; SLOT_BYTES],
         candidate: &mut RamVfs,
     ) -> RecoveryOutcome {
@@ -490,7 +490,7 @@ impl PersistentFs {
         &mut self,
         vfs: &mut RamVfs,
         snapshot: Option<&[u8; RECOVERY_SNAPSHOT_BYTES]>,
-        io: &mut impl BlockIo,
+        io: &mut impl BlockIo<Error = StorageError>,
         buffer: &mut [u8; SLOT_BYTES],
         candidate: &mut RamVfs,
     ) -> RecoveryOutcome {
@@ -600,7 +600,7 @@ impl PersistentFs {
     fn remount_read_only_with(
         &mut self,
         vfs: &mut RamVfs,
-        io: &mut impl BlockIo,
+        io: &mut impl BlockIo<Error = StorageError>,
         buffer: &mut [u8; SLOT_BYTES],
         candidate: &mut RamVfs,
     ) -> ReadOnlyRemountOutcome {
@@ -623,7 +623,7 @@ impl PersistentFs {
     fn read_only_candidate(
         &mut self,
         vfs: &RamVfs,
-        io: &mut impl BlockIo,
+        io: &mut impl BlockIo<Error = StorageError>,
         buffer: &mut [u8; SLOT_BYTES],
         candidate: &mut RamVfs,
     ) -> ReadOnlyRemountOutcome {
@@ -703,7 +703,7 @@ impl PersistentFs {
         &mut self,
         vfs: &mut RamVfs,
         restore: impl FnOnce(&mut RamVfs),
-        io: &mut impl BlockIo,
+        io: &mut impl BlockIo<Error = StorageError>,
         buffer: &mut [u8; SLOT_BYTES],
     ) -> CommitOutcome {
         let outcome = self.commit_with(vfs, io, buffer);
@@ -732,7 +732,7 @@ impl PersistentFs {
     fn commit_with(
         &mut self,
         vfs: &RamVfs,
-        io: &mut impl BlockIo,
+        io: &mut impl BlockIo<Error = StorageError>,
         buffer: &mut [u8; SLOT_BYTES],
     ) -> CommitOutcome {
         let Some(partition) = self.partition else {
@@ -811,7 +811,7 @@ impl PersistentFs {
         &mut self,
         slot: usize,
         output: &mut [u8; SLOT_BYTES],
-        io: &mut impl BlockIo,
+        io: &mut impl BlockIo<Error = StorageError>,
     ) -> Result<(), StorageError> {
         let partition = self.partition.ok_or(StorageError::InvalidPartition)?;
         let base = partition
@@ -872,7 +872,7 @@ pub fn mount_or_create(vfs: &mut RamVfs) -> (PersistentBootState, PersistentFs) 
 
 fn mount_device_with(
     vfs: &mut RamVfs,
-    io: &mut impl BlockIo,
+    io: &mut impl BlockIo<Error = StorageError>,
     buffer: &mut [u8; SLOT_BYTES],
 ) -> (PersistentBootState, PersistentFs) {
     // Reserve the diagnostic node before importing a possibly full volume.
@@ -1088,7 +1088,7 @@ fn ata_port(io: &AtaIo, offset: u16) -> u16 {
 
 fn discover_partition(
     cache: &mut BlockCache,
-    io: &mut impl BlockIo,
+    io: &mut impl BlockIo<Error = StorageError>,
 ) -> Result<Partition, StorageError> {
     let mut mbr = [0u8; SECTOR_BYTES];
     cache.read(0, &mut mbr, io)?;

@@ -463,7 +463,8 @@ counted as a large-capacity result.
 | [ ] Per-owner data/namespace budgets for the growth profile | Current limits are global policy plus process handle limits. Persistent bytes have no owner accounting/reservation or quota-reporting ABI. Define owner lifetime and admission/reclamation across create, overwrite, remove, failed commit and process exit; implement and test before advertising these budgets. |
 | [x] Partial file I/O with exact progress, failure and EOF semantics | `vfs::tests::every_file_cursor_preserves_binary_prefix_and_reports_quota_progress` checks all 513 offsets and six request lengths (3078 cases), binary bytes, zero progress and remove/reuse. `storage_under_test::commit_tests::quota_short_write_acknowledgement_and_recovery_are_complete_snapshots` checks successful prefixes and 176 before/after I/O faults; `file_quota_probe.rs` verifies actual Ring 3 510+2-byte writes, live independent cursors, repeated EOF and stale denial. |
 | [x] Empty file I/O checks authority without consuming resources | `syscall::tests::empty_file_io_ignores_addresses_but_preserves_shape_and_handle_admission` covers null/extreme addresses and malformed shapes. Production-manager `run_empty_file_io_probe` uses every file slot at file capacity with null/extreme addresses and checks unchanged cursor/size, no pending request or consumed ID and exact slot cleanup. The validation-only Ring 3 file matrix in `stream_probe.rs`/`.S` checks all four file slots, read/write-only, directory/console/foreign/zero/stale handles and null/extreme addresses (54 calls), then normal exit and exact frame/active-process reclamation. The full validation and memory gates require `USER_FILE_EMPTY_IO_OK authority=true requests=0 reclaimed=true`; the parser rejects incomplete or nonzero-request proofs. |
-| [ ] Selected growth-provider integration with bounded storage work | No pinned littlefs C source, static-cache wrapper or sector adapter is integrated. Implement checked callbacks, `LFS_NO_MALLOC`, stable owned caches/handles, operation budget, sync/quarantine and no-commit error disposal; retain freestanding compilation, wrapper review, exhaustion and exit/fault/kill cleanup. |
+| [x] Checked sector-callback prerequisite, unmounted | `storage_device::tests` covers partition/arithmetic/alignment bounds, command accounting/exhaustion, read-only admission, before/after read/write/flush errors, sticky quarantine and no-I/O cancellation/unwind disposal. `storage_under_test::commit_tests::growth_callbacks_share_the_production_device_fault_seam_without_touching_gfs2` adds 44 failures and legacy remount checks through the shared production device interface. See [scoped evidence](#checked-growth-sector-callbacks-october-20). This is not a mounted provider or a capacity result. |
+| [ ] Selected growth-provider integration with bounded storage work | No pinned littlefs C source or static-cache filesystem wrapper is integrated. Connect the checked adapter to the independently identified candidate volume and pinned provider; implement `LFS_NO_MALLOC`, stable owned caches/handles and no-commit file disposal. Retain freestanding C compilation, wrapper review, full wrapper/cache/stack budgets, exhaustion and exit/fault/kill cleanup. |
 | [ ] Recovery and independent inspection for the larger provider | Current GFS2 production fault tests and independent parser qualify only the legacy format. Repeat callback faults, torn/reordered/lost sectors, full-volume and second-recovery interruption on the selected provider; retain raw images and agreement with an independent decoder. S2.3 separately owns migration/activation/export/downgrade acceptance. |
 | [ ] Validate resource/performance budgets before freezing C5 | ADR caps (64 KiB provider/handle state, 32 MiB aggregate data, depth 32 and sector-command bound) are proposed, not measurements. Run the ADR workload matrix on fresh/50%/90%-occupied volumes; retain source/profile, sector/flush counts, useful bytes/amplification, peak owned RAM, stack high-water and operation/recovery latency including adverse random overwrite. No C5 growth budget is frozen by current 512-byte proofs. |
 
@@ -540,3 +541,84 @@ controls have six passing and one failed manifest. Missing large-file,
 namespace/path-capacity, owner-budget and measurement criteria above remain
 unchecked. Neither the passing bounded proofs nor the environmental exception
 closes S2.2.
+
+### Checked growth sector callbacks (October 20)
+
+**Partial: an unmounted prerequisite, not S2.2 closure.**
+[`kernel/src/storage_device.rs`](../kernel/src/storage_device.rs) implements the
+sector adapter specified by ADR-0008 without vendoring a filesystem or changing
+the legacy mount. The existing ATA device, GFS2 cache and fault models now share
+its `SectorIo` interface; their I/O ordering and error values are preserved.
+The candidate adapter itself is not routed into the runtime or mounted by a
+guest. Its tests exercise the real adapter code on host device models.
+
+Construction accepts a nonempty, whole-4-KiB-block region whose last 512-byte
+sector fits the 32-bit LBA interface. Partition discovery and device capacity
+validation remain the caller's responsibility. Each callback checks the block,
+512-byte alignment, nonzero length and complete range before issuing commands.
+Erase explicitly writes eight all-ones sectors; the provider must prove the
+block is free. Program passes checked sectors directly to the device, and sync
+issues its flush. The adapter has no writeback cache to drain. The eventual C
+wrapper must supply its static caches and publication/sync policy.
+
+An exclusively borrowed operation guard spans one complete synchronous provider
+operation. Its caller chooses a command limit no greater than 131,072, including
+read, write and flush attempts that fail. Each callback reserves its full command
+count before any I/O, preventing a budget shortage halfway through that callback.
+The counter resets only for a new operation, never for an individual callback.
+Device errors and budget exhaustion immediately quarantine the adapter; no later
+callback or operation can issue I/O. Invalid requests and read-only mutation
+denials consume no commands. A read-only sync is also a no-I/O success.
+
+Cleanup never retries, flushes, formats or acknowledges a save. Dropping a guard
+after unsynced writes quarantines its adapter, including host panic unwinding.
+Dropping a clean/read-only guard permits later operations. A successful sync
+clears the dirty flag; a later program re-arms it. Erroring reads stage each
+sector so a failing device cannot publish that sector's partial bytes; earlier
+successful sectors may already be copied and the caller must discard the entire
+failed output. A failed final flush can already have changed stable media.
+The adapter makes no filesystem atomicity or physical power-loss claim.
+
+| Implemented prerequisite | Permanent regression and local evidence |
+| --- | --- |
+| Exact sector translation and durable successful sync | `callbacks_translate_exact_partition_sectors_and_sync_durable_bytes`; checks erased bytes, binary program/read equality and untouched sectors outside the region. |
+| Invalid geometry, overflow, alignment and lengths | `invalid_geometry_alignment_lengths_and_overflow_issue_no_commands` and `last_representable_lba_is_allowed_without_wrapping`; exact last-LBA acceptance and no-I/O denial. |
+| Fault quarantine and failed-read publication | `each_before_after_callback_command_failure_quarantines_without_cleanup_io` covers 26 before/after errors; `failed_read_never_publishes_the_failing_sector` covers four read faults. The production-seam test above covers another 44 before/after write/flush failures across writeback/writethrough, then remounts the untouched GFS2 region with the production decoder. |
+| Exhaustion and operation lifetime | `budget_exhaustion_admits_whole_callbacks_and_never_wraps_or_resets_quarantine` and `exact_adr_ceiling_and_fresh_operation_budgets_count_every_attempt`; include exact 131,072-command operations and no-progress callback refusal. |
+| Read-only, cancellation and cleanup | `read_only_operations_and_canceled_clean_admission_never_write_or_flush`, `cancellation_after_program_or_erase_never_flushes_and_seals_future_operations`, `synced_guard_can_be_reused_but_a_later_unsynced_write_rearms_quarantine`, `unwinding_disposes_a_dirty_guard_without_retry_or_flush`. |
+| Bounded adapter metadata | `adapter_and_operation_metadata_stay_bounded_without_embedded_payloads` checks at most 32 bytes each on the tested host. One read scratch sector is 512 bytes. These are source/size bounds, not measured guest peak RAM/stack or the complete provider's 64 KiB budget. |
+
+The retained command results are indexed in
+[`S22_SECTOR_CALLBACK_EVIDENCE.json`](S22_SECTOR_CALLBACK_EVIDENCE.json).
+The complete acceptance checklist above remains open for 1 MiB files, 1024
+entries, 255-byte paths, per-owner data/namespace accounting, actual provider
+integration, independent growth-format recovery and reference-VM workload
+measurements. No external dependency blocks that implementation. This slice
+adds no dependency or unsafe construct. Rollback reverts the adapter and shared
+trait extraction together; the ABI and media format need no migration.
+
+#### Local execution record
+
+`cargo xtask test` passed end to end on clean implementation commit
+`2cc83aba43ba39542c42a8a36a1ecf098d666128`, with clean source before and after,
+on October 20 (1323.589 seconds). The host portion passed 724 Rust tests: 28 ABI,
+556 kernel, 56 shell and 84 xtask tests. The suite also passed the complete
+storage/network/serial matrix, standalone SDK, allocation rollback, all 52
+exact-address protection probes across four profiles, normal debug/release and
+read-only recovery, recovery transfer, session recovery, scripting, pipelines,
+guest power and console workflows. No test, timeout, budget or requirement was
+weakened. This is local reference-VM evidence with Rust 1.97.0, QEMU 11.1.2 and
+the recorded firmware/profile, not remote or physical-device qualification.
+
+The [evidence index](S22_SECTOR_CALLBACK_EVIDENCE.json) retains command results,
+source hashes, the complete [suite output](evidence/s22-sector-callbacks/full-test.txt),
+[validation serial](evidence/s22-sector-callbacks/validation-serial.txt), and
+[105 passed manifests](evidence/s22-sector-callbacks/manifests.json) including
+aggregate and individual probe/profile records, not 105 independent workflows.
+The manifest bundle preserves original text and hashes; underlying device images
+and other raw serial logs are not bundled. Targeted adapter/storage tests,
+strict library/validation-binary Clippy, formatting, Markdown links and dependency
+checks also passed. Changed-source unsafe inventory records were refreshed after
+review with identical unsafe construct digests; inherited drift in five unrelated
+sources remains outside this item. The evidence-only follow-up changes no
+executable source. Generated Cargo and image output is removed after retention.
