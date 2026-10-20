@@ -1,0 +1,18 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.09s
+     Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
+
+running 12 tests
+test storage_device::tests::adapter_and_operation_metadata_stay_bounded_without_embedded_payloads ... ok
+test storage_device::tests::failed_read_never_publishes_the_failing_sector ... ok
+test storage_device::tests::read_only_operations_and_canceled_clean_admission_never_write_or_flush ... ok
+test storage_device::tests::budget_exhaustion_admits_whole_callbacks_and_never_wraps_or_resets_quarantine ... ok
+test storage_device::tests::invalid_geometry_alignment_lengths_and_overflow_issue_no_commands ... ok
+test storage_device::tests::synced_guard_can_be_reused_but_a_later_unsynced_write_rearms_quarantine ... ok
+test storage_device::tests::last_representable_lba_is_allowed_without_wrapping ... ok
+test storage_device::tests::cancellation_after_program_or_erase_never_flushes_and_seals_future_operations ... ok
+test storage_device::tests::callbacks_translate_exact_partition_sectors_and_sync_durable_bytes ... ok
+test storage_device::tests::each_before_after_callback_command_failure_quarantines_without_cleanup_io ... ok
+test storage_device::tests::unwinding_disposes_a_dirty_guard_without_retry_or_flush ... ok
+test storage_device::tests::exact_adr_ceiling_and_fresh_operation_budgets_count_every_attempt ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 544 filtered out; finished in 0.06s

@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "status": "Partial: checked sector-callback prerequisite only; S2.2 remains open",
+  "base_commit": "e327c8929ccad8cde69ca9bd21ffc5035da70966",
+  "scope": "Unmounted candidate adapter; shares SectorIo with ATA/GFS2. No C provider, capacity growth, owner accounting or growth-format recovery qualification.",
+  "criterion_checklist": "docs/STORAGE.md#s22-acceptance-checklist",
+  "source_sha256": {
+    "kernel/src/lib.rs": "fb34a7ecf02fb299b07809698e67be6d25c60f075b902245cae9e58a6f5769c1",
+    "kernel/src/storage.rs": "a369112ecaa8dc1b850cdceff2674b761748c11de96535005e8756f3c1619165",
+    "kernel/src/storage_tests.rs": "d66ca55e97fcd3315973772ea39bc326fceb8786c6f4418f76c61021a068d072",
+    "kernel/src/storage_schedule_tests.rs": "c3b99e13363ded8049b34819a25931dc74c8f75b39d5ecc180a4878051f988b5",
+    "kernel/src/storage_recovery_tests.rs": "99f8fd95b074405c283e56e8ea469d6f3f77c376a1edbbe8073e3702a28c67ec",
+    "kernel/src/storage_device.rs": "ba6e16d93c20374994bf984aac3af20af3a86a4c8cf502d23bd8c66f6d55a675",
+    "kernel/src/storage_device_tests.rs": "654a4e26d42bc5c883ecf8f9cc558b7816f998110a4c2a0fd2b72c530db052b5"
+  },
+  "targeted": [
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "kernel",
+        "--lib",
+        "storage_device"
+      ],
+      "exit_code": 0,
+      "started_utc": "2026-10-20T08:35:05.561992+00:00",
+      "output": "docs/evidence/s22-sector-callbacks/targeted-0.txt",
+      "sha256": "c47e35a92649ccdfe580a404d7885dc85ea564ff48150d78a319545b2024919d"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "kernel",
+        "--lib",
+        "storage_under_test"
+      ],
+      "exit_code": 0,
+      "started_utc": "2026-10-20T08:35:05.762990+00:00",
+      "output": "docs/evidence/s22-sector-callbacks/targeted-1.txt",
+      "sha256": "b4b0966e29b0249102f800e305b67ae4d4837f5e3a3abb33341645d97541c143"
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "kernel",
+        "--lib",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "started_utc": "2026-10-20T08:35:07.453572+00:00",
+      "output": "docs/evidence/s22-sector-callbacks/targeted-2.txt",
+      "sha256": "99f71393b9903dca098310bb446022a4bdee195ea9996f351a787195555210a6"
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "kernel",
+        "--bin",
+        "kernel",
+        "--target",
+        "x86_64-unknown-none",
+        "--features",
+        "validation-boot",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "started_utc": "2026-10-20T08:35:07.585592+00:00",
+      "output": "docs/evidence/s22-sector-callbacks/targeted-3.txt",
+      "sha256": "185ab83cb8d2dd23af118eedf1ce045f95198d800ef534c4f8d709496e704659"
+    },
+    {
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0,
+      "started_utc": "2026-10-20T08:35:10.440507+00:00",
+      "output": "docs/evidence/s22-sector-callbacks/targeted-4.txt",
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+    },
+    {
+      "command": [
+        "python3",
+        "tools/check_docs.py"
+      ],
+      "exit_code": 0,
+      "output": "docs/evidence/s22-sector-callbacks/targeted-5.txt",
+      "sha256": "bca58faa7a12b989637b4d1a577c388ff33b73344f4fb624876bdbe739fcb558"
+    },
+    {
+      "command": [
+        "python3",
+        "tools/check_kernel_dependencies.py"
+      ],
+      "exit_code": 0,
+      "output": "docs/evidence/s22-sector-callbacks/targeted-6.txt",
+      "sha256": "4563ba1911a88ccc8de70643155d1e89f9dbed88c92b18badc34de6aebe7e9ff"
+    },
+    {
+      "command": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "exit_code": 0,
+      "output": "docs/evidence/s22-sector-callbacks/targeted-7.txt",
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+    }
+  ],
+  "full_suite": {
+    "status": "not yet run; requires committed source"
+  },
+  "coverage": {
+    "adapter_tests": 12,
+    "storage_tests": 41,
+    "adapter_before_after_faults": 26,
+    "failed_read_staging_faults": 4,
+    "production_seam_before_after_faults": 44,
+    "maximum_operation_commands": 131072,
+    "adapter_metadata_bytes_at_most": 32,
+    "operation_metadata_bytes_at_most": 32
+  },
+  "unsafe_inventory": "All changed-source records refreshed after review; unsafe construct digests unchanged. Pre-existing drift in recovery_console.rs, recovery_console_tests.rs, runtime.rs, shell.rs and tools/xtask/src/main.rs remains separate.",
+  "output_normalization": "Targeted command text removes trailing blank lines; retained full-suite output is verbatim."
+}

@@ -107,6 +107,8 @@ struct TracedDisk<'a> {
 }
 
 impl BlockIo for TracedDisk<'_> {
+    type Error = StorageError;
+
     fn read(&mut self, lba: u32, output: &mut [u8; SECTOR_BYTES]) -> Result<(), StorageError> {
         let at = self.reads;
         self.reads += 1;

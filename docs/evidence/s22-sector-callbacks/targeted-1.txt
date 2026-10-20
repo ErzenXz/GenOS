@@ -1,0 +1,47 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
+
+running 41 tests
+test storage_under_test::commit_tests::ata_retry_admission_distinguishes_old_error_from_pending_or_failed_device ... ok
+test storage_under_test::commit_tests::ata_flush_settles_then_waits_for_real_completion_and_rejects_error_or_timeout ... ok
+test storage_under_test::commit_tests::failed_partial_read_preserves_old_cache_identity_and_bytes ... ok
+test storage_under_test::commit_tests::full_namespace_mount_failure_keeps_existing_files_and_reserved_status ... ok
+test storage_under_test::commit_tests::full_volume_and_saturated_counters_keep_the_last_complete_snapshot ... ok
+test storage_under_test::commit_tests::failed_mount_does_not_publish_a_partial_snapshot ... ok
+test storage_under_test::commit_tests::final_flush_failure_can_mean_old_or_new_media_but_never_acknowledges_success ... ok
+test storage_under_test::commit_tests::lower_case_persistent_paths_are_durable_and_keep_filename_spelling ... ok
+test storage_under_test::commit_tests::failed_flush_after_damaged_slot_recovery_leaves_usable_readonly_console ... ok
+test storage_under_test::commit_tests::power_drain_failure_quarantines_and_repetition_never_replays ... ok
+test storage_under_test::commit_tests::power_drain_seals_mount_and_flushes_without_writing_or_changing_snapshot ... ok
+test storage_under_test::commit_tests::power_drain_unavailable_quarantined_and_dirty_mounts_never_write ... ok
+test storage_under_test::commit_tests::readonly_remount_keeps_old_namespace_on_capacity_exhaustion_then_can_retry ... ok
+test storage_under_test::commit_tests::either_or_both_corrupt_generations_and_unreadable_media_are_never_formatted ... ok
+test storage_under_test::commit_tests::readonly_remount_recovers_older_valid_slot_and_admits_exhausted_generation_readonly ... ok
+test storage_under_test::commit_tests::every_failed_fresh_creation_removes_unacknowledged_seeds_and_prevents_retry ... ok
+test storage_under_test::commit_tests::readonly_remount_selects_media_atomically_and_never_replays_quarantined_cache ... ok
+test storage_under_test::commit_tests::recovery::backup_encodes_all_paths_kinds_bytes_and_rejects_empty_namespace ... ok
+test storage_under_test::commit_tests::recovery::failed_restore_does_not_relabel_unacknowledged_recovered_bytes_as_acknowledged ... ok
+test storage_under_test::commit_tests::readonly_remount_rejects_blank_corrupt_unavailable_and_each_failed_sector_without_mutation ... ok
+test storage_under_test::commit_tests::growth_callbacks_share_the_production_device_fault_seam_without_touching_gfs2 ... ok
+test storage_under_test::commit_tests::recovery::recovery_generation_and_namespace_exhaustion_leave_no_partial_candidate ... ok
+test storage_under_test::commit_tests::recovery::restore_and_repair_preserve_session_and_publish_complete_readonly_views ... ok
+test storage_under_test::commit_tests::lying_device_loses_acknowledged_durability_but_never_mounts_a_mixed_snapshot ... ok
+test storage_under_test::commit_tests::schedules::retained_boundary_seeds_replay_identical_operation_traces ... ok
+test storage_under_test::commit_tests::schedules::schedule_bounds_and_generator_are_stable ... ok
+test storage_under_test::commit_tests::quota_short_write_acknowledgement_and_recovery_are_complete_snapshots ... ok
+test storage_under_test::commit_tests::readonly_remount_selected_reread_failure_keeps_prior_ram_and_retries_cleanly ... ok
+test storage_under_test::commit_tests::successful_flush_is_durable_and_rejections_issue_no_device_commands ... ok
+test storage_under_test::commit_tests::semantically_invalid_newer_slots_do_not_shadow_a_mountable_old_generation ... ok
+test storage_under_test::tests::busy_status_cannot_publish_stale_errors_or_complete_a_data_phase ... ok
+test storage_under_test::tests::newest_valid_generation_wins_and_torn_slot_is_ignored ... ok
+test storage_under_test::commit_tests::torn_sector_and_second_failure_during_recovery_preserve_a_valid_generation ... ok
+test storage_under_test::commit_tests::recovery::recovery_refuses_each_unreadable_sector_readonly_media_and_bad_upload_without_writes ... ok
+test storage_under_test::commit_tests::every_write_and_flush_error_quarantines_without_replaying_dirty_data ... ok
+test storage_under_test::commit_tests::reordered_writes_and_every_partial_flush_cut_recover_a_complete_generation ... ok
+test storage_under_test::commit_tests::every_repair_failure_can_be_followed_by_another_failure_without_losing_the_source ... ok
+test storage_under_test::commit_tests::schedules::seeded_storage_recovery_schedules ... ok
+test storage_under_test::commit_tests::recovery::recovery_rejects_every_scan_and_selected_reread_interruption_before_publication ... ok
+test storage_under_test::commit_tests::file_tools_commit_faults_keep_complete_old_or_new_namespace_without_lost_move ... ok
+test storage_under_test::commit_tests::recovery::every_recovery_publication_failure_retains_source_and_selects_complete_old_or_new ... ok
+
+test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 515 filtered out; finished in 1.64s

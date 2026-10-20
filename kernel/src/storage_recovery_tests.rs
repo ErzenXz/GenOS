@@ -270,6 +270,8 @@ fn recovery_rejects_every_scan_and_selected_reread_interruption_before_publicati
         fail_at: Option<usize>,
     }
     impl BlockIo for InterruptedRead {
+        type Error = StorageError;
+
         fn read(&mut self, lba: u32, output: &mut [u8; SECTOR_BYTES]) -> Result<(), StorageError> {
             let at = self.reads;
             self.reads += 1;
