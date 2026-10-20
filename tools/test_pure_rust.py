@@ -47,7 +47,7 @@ SUITES = [
     ("file_snapshot", "kernel", "file_snapshot::tests", 5, []),
     ("physmem", "kernel", "physmem::tests", 14, ["--skip", STRESS]),
     ("user_copy", "kernel", "user_copy::tests", 3, []),
-    ("kernel_elf", "bootloader", "", 14, []),
+    ("kernel_elf", "bootloader", "kernel_elf::tests", 14, []),
 ]
 MODEL_PROOF = "OWNERSHIP_MODEL_OK frames=2 owners=2 actions=12 depth=6 sequences=3257436 transitions=19248492 merged_states=0 elapsed_ms="
 
