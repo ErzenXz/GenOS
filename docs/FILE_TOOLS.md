@@ -44,8 +44,10 @@ empty lines. Blank-record display fidelity remains open.
 The shell also dispatches `dns NAME [SERVER_IPV4 PORT]` over owned UDP and
 `ping IPV4` over owned ICMP echo sockets. The [bounded protocol decision](adr/0020-bounded-console-network-diagnostics.md)
 records the interface, budgets, source review, cancellation and compatibility.
-ABI call 0 still returns a constant. Interactive guest execution evidence for
-this close-out is pending; the item remains Partial until that gate passes.
+ABI call 0 still returns a constant. Every criterion below has retained local
+evidence in the [October 20 close-out record](#october-20-c2-close-out-execution-record).
+C2 is implemented for this bounded reference profile; no remote integration or
+broader network/storage qualification is implied.
 
 ## Acceptance checklist and retained evidence
 
@@ -79,19 +81,20 @@ Historical evidence is identified separately.
   `/STORAGE.STATUS` report file metadata, per-open allocator samples, network
   configuration and explicit persistent quarantine/acknowledgement state.
   Current normal transcripts and the storage fault corpus retain these proofs.
-- [ ] **Conditional DNS tool:** bounded arbitrary ASCII hostname/question/answer
-  codec and owned UDP command implemented in `userspace/shell/src/dns.rs`.
-  Nine codec/transport-seam tests pass, including malformed/truncated/foreign
-  responses, hostname/packet exhaustion, open failure, timeout and all acquired
-  handle cleanup paths. `tools/xtask/src/dns_fixture.rs` and `normal_boot.rs`
-  require deterministic guest success, wrong transaction, timeout and reuse;
-  execution evidence is pending.
-- [ ] **Conditional ICMP ping:** socket protocol 3, exact owner/request routing
-  and bounded real `NetworkStack` echo transport are implemented. Production
-  packet/SocketSet tests cover forged/truncated/foreign packets, phase deadlines,
-  transmit failure, cancellation, stale replies, socket/tag exhaustion and reuse.
-  Scoped read-only source review found no blocker; this is not independent human
-  review. Normal NIC/no-NIC `ping` execution evidence is pending.
+- [x] **Conditional DNS tool:** `dns NAME [SERVER_IPV4 PORT]` uses owned UDP.
+  Nine codec/transport-seam tests cover malformed/truncated/foreign replies,
+  hostname/packet exhaustion, open failure, timeout and every acquired-handle
+  exit path. The current full NIC transcript requires the local UDP witness,
+  exact answer, wrong-transaction rejection, timeout and successful reuse;
+  the no-NIC transcript requires refusal and continued prompt service.
+- [x] **Conditional ICMP ping:** `ping IPV4` sends real socket protocol 3 echo.
+  Actual `NetworkStack` and `SocketSet` tests cover wire identity, malformed/
+  truncated/foreign packets, failed transmit, deadlines, cancellation, delayed
+  replies, socket/tag exhaustion and reuse. The real manager probe checks all
+  ten request authority fields and shutdown/close/kill/slot reuse with exact
+  frame recovery. A scoped read-only source review found no blocker; this is
+  not independent human review. Full NIC/no-NIC transcripts retain echo
+  success, no reply, cleanup/reuse and unavailable-device behavior.
 
 
 ## Copy and publication
@@ -199,6 +202,99 @@ ordinary GFS2 files. The shell checks feature compatibility before using call 62
 
 ## Current implementation verification
 
+### October 20 C2 close-out execution record
+
+`cargo xtask test` passed on clean implementation commit
+`1e36fdcfeb0eda7ce28172cc2b00ff41048f7c3d`. The complete output is
+`build/c2-network-full-test-final.log`, SHA-256
+`0c5008ee4dfffed163b9ad41eee8930e6cbb4346188452e5c97840bd53a99b08`.
+It includes 512 kernel tests, 46 shell tests, 79 xtask tests, ABI checks,
+storage and network boots, SDK, physical allocation rollback, protection
+probes, normal debug/release consoles, recovery/session failures, scripting
+and the final console workflow. All existing tests and budgets remain intact.
+The subsequent close-out commit updates documentation only.
+
+| Criterion | Retained local evidence on the close-out source |
+| --- | --- |
+| Copy and atomic move/rename | `file_tools_tests`, `file_tool_command_tests`, both full normal transcripts below, and all 1,560 independently decoded file-tool fault cases |
+| Sanitized text viewing and ASCII line editing | `TextView` all-byte tests, editor bounds/negative/cleanup tests, actual `cat`/`edit`/`addline`/`delline` replies, failed-line preservation and later successful reuse in both full transcripts |
+| File/storage/memory/network diagnostics | Full `stat`, `mem` and `net` transcript assertions; required validation storage-status visibility and production quarantine/remount fault tests; per-open memory samples and exact post-job reclamation |
+| Interactive DNS | Nine shell DNS tests, deterministic host UDP response witness, full release success/wrong-ID/timeout/reuse, and full debug no-NIC refusal |
+| Real ICMP echo and reviewed interface | `network::tests::icmp_echo_*`, owned-socket capacity/authority tests, the exact manager marker below, full release reply/no-reply/reuse and debug no-NIC refusal; [interface decision and source review](adr/0020-bounded-console-network-diagnostics.md) |
+
+Fresh full normal command acceptance is retained under
+`build/normal-evidence/1792457579877451000/normal-debug/` and
+`build/normal-evidence/1792457652477879000/release/`. Both passed manifests
+identify clean `1e36fdc`, `genos-q35-tcg-v4`, exact image/firmware hashes,
+QEMU invocation and hashed serial transcripts. The release manifest also
+records `dns_fixture_replies=3`: two positive responses and the intentionally
+foreign transaction. The silent-name fixture never sends an answer. These
+checks use no upstream DNS service. The existing full command workflow also
+executes every file tool and diagnostic; the separate focused command does
+not replace this full acceptance.
+
+`python3 tools/test_storage_faults.py` passed again on clean `1e36fdc`:
+`build/storage-fault-evidence/1792458152646089000/manifest.json` records
+2,361 independently checked images, exactly 1,560 file-tool cases and matching
+source hashes. Command output is `build/c2-network-final-storage.log`.
+The original close-out corpus on clean `6a994e2` is separately retained at
+`build/storage-fault-evidence/1792456573655240000/manifest.json`.
+
+The exact production manager marker is
+`USER_SOCKET_REQUEST_AUTHORITY_OK protocols=3 forged=10 cleanup=shutdown,close,kill reuse=denied frames=reclaimed`.
+It is required once, in order, by the validation contract and retained in
+`build/validation-evidence/1792456904624930000/serial-persistence-create/`
+and `build/validation-evidence/1792456923703573000/serial/`.
+`socket_request_probe.rs` exercises the real manager; `network_tests.rs`
+exercises actual transport with memory Ethernet. The shell FakeTransport tests
+prove application cleanup branches, not process death by themselves.
+
+For focused reproduction, `cargo xtask test-diagnostics` executes the same ten
+network assertions with startup ordering, command echoes, a fresh challenge,
+quiet-policy checks and the unchanged 120-second deadline. It passed on clean
+`b7cc44d` in `build/normal-evidence/1792456747288728000/diagnostics-debug/`
+and `build/normal-evidence/1792456837054723000/diagnostics-release/`.
+`build/c2-network-diagnostics-test.log` records that focused run. Its old final
+console summary incorrectly described the full workflow; `1e36fdc` corrects
+only that summary. The focused manifests/transcripts identify their actual
+scope; full acceptance is the later run above. Harness tests prove default/full
+workflows still require every original command and focused completion cannot
+accept pre-echo replies or run past its boundary.
+
+Formatting, Markdown links, kernel dependency directions, kernel library/tests
+and xtask strict Clippy, shell library strict Clippy, and the validation shell
+target check pass. Logs include `build/c2-network-kernel-xtask-clippy.log`,
+`build/c2-network-shell-lib-clippy.log` and `build/c2-network-shell-clippy.log`.
+The broader shell **test-target** strict Clippy still rejects three existing
+`byte_char_slices` expressions in `parser.rs`, present at starting `c28a542`
+lines 538, 540 and 546; its failed output is retained separately in
+`build/c2-network-final-clippy.log`. No lint was suppressed. The lexical unsafe
+inventory also predates the starting source: `build/c2-network-starting-unsafe.log`
+records that mismatch, and `build/c2-network-current-unsafe.log` retains the
+current diff. The new shell ABI-page borrows and single-threaded wrapping query
+ID were reviewed; the shared inventory baseline was not broadly refreshed here.
+
+Earlier full attempts on clean `6a994e2` hit the unchanged 60-second validation
+deadline while progressing through generation/headless probes; their new exact
+authority markers passed. Logs are `build/c2-network-full-test.log` and
+`build/c2-network-full-test-retry.log`. The first normal attempt also expired
+during existing job commands, before file-tool execution, in
+`build/c2-network-normal-test.log`. Host load observations were high (including
+an executed `uptime` observation of 184.96), with retained samples in
+`build/c2-network-host-load.log`. The complete later run passes after load falls;
+no deadline, assertion or existing workload was weakened.
+
+All seven C2 criteria are implemented with local evidence. The declared file
+size/node, stored-source-copy, display-layout and ASCII limits remain visible.
+Larger storage/streams, exact blank-record display, DNS CNAME/EDNS/TCP/DNSSEC,
+IPv6 echo, RTT statistics and broader security/hardware qualification are
+follow-up scope, not implied by this bounded completion.
+
+### Earlier implementation campaign
+
+The following records are historical and superseded for current-source
+acceptance by the October 20 run above.
+
 The [AL/AM/AN merged full suite](VERIFICATION.md#october-19-alaman-merged-acceptance-and-roadmap-audit)
 passed on clean `6be6680`, including the interactive file-tool acceptance in both
 normal debug and release boots. The branch campaign below remains historical
@@ -212,7 +308,7 @@ network, SDK, allocation rollback, user/kernel protection probes, normal
 console, recovery and session-restart acceptance all pass. The later evidence
 update changes documentation only; no exact-head remote check is claimed.
 
-Current retained evidence pointers:
+Historical retained evidence pointers:
 
 - **Interactive storage/line tools and diagnostics:**
   `build/normal-evidence/1792429915708960000/normal-debug/` and
@@ -269,9 +365,9 @@ Earlier failed full-suite attempts are retained in
 order). Follow-up commits fix each issue. All original tests and budgets remain;
 the successful run above requires the new exact markers at their actual phases.
 
-The preceding campaign left network tooling open. This close-out adds it;
-its fresh committed-source execution record will determine C2 completion.
-The explicitly bounded copy-source and display profiles remain documented.
+The preceding campaign left network tooling open. The October 20 close-out
+implements and verifies it. The bounded copy-source and display profiles remain
+documented.
 
 ## Historical component-only evidence
 
