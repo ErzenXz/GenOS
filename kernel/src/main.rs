@@ -104,6 +104,7 @@ extern "sysv64" fn kernel_main(boot_info: &'static BootInfo) -> ! {
     } else {
         "ENTROPY_UNAVAILABLE secrets=unsupported"
     });
+    #[cfg(not(feature = "memory-test-faults"))]
     network::init();
     let initrd = ramfs::RamFs::from_initrd(boot_info.initrd.base, boot_info.initrd.size);
     if !userspace::register_program_storage(initrd.bytes()) {
@@ -173,6 +174,10 @@ extern "sysv64" fn kernel_main(boot_info: &'static BootInfo) -> ! {
         serial::println("MEMORY_ROLLBACK_FAILED");
         arch::halt_loop();
     }
+    // Full-capacity allocator probes precede the real device's lifetime pin.
+    // Normal boot retains its existing network initialization order.
+    #[cfg(feature = "memory-test-faults")]
+    network::init();
     if cfg!(feature = "validation-boot") {
         userspace::run_probe(init_program.data);
         let dynamic_probe = match userspace::launch_init() {

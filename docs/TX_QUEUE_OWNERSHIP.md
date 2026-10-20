@@ -1,7 +1,7 @@
 # Single-buffer VirtIO TX ownership
 
-The current split TX queue publishes descriptor zero with one permanent 2048-byte
-buffer. Queue capacity remains eight, but only one TX descriptor may be in flight.
+The current split TX queue publishes descriptor zero with one 2048-byte
+buffer extent backed by one dynamically pinned 4096-byte page. Queue capacity remains eight, but only one TX descriptor may be in flight.
 `kernel/src/tx_queue.rs` owns the available/used counters and publication phase;
 `network_device.rs` invokes it before touching the TX buffer or descriptor.
 
@@ -76,3 +76,11 @@ constructs only a bounded device-readable, non-chained descriptor. The host
 fixture injects completions after publication and separately covers IRQ-driven
 and lost-IRQ recovery; preloaded completions are negative cases with unchanged
 buffer/descriptor/available-ring/notification state.
+
+## Dynamic TX allocation continuation
+
+[F3 device retirement](F3_DEVICE_RETIREMENT.md) replaces production permanent TX
+backing with one order-0 page and a sealed device-use pin. Queue completion keeps
+its existing byte-ownership contract; only terminal reset permits allocation
+retirement, descriptor unlink and scrub/release. RX/queues stay permanent. The
+historical no-release statements above describe the earlier implementation.

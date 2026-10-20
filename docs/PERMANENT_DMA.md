@@ -61,3 +61,7 @@ reset or stopped-QEMU substitutes. No NIC is attached. Archived source
 continuation under `build/permanent-dma-old-counterexample/`; the current strict
 validator rejects that execution. Qualification identities and results belong in
 [the verification ledger](VERIFICATION.md).
+
+The [F3 TX continuation](F3_DEVICE_RETIREMENT.md) moves only production TX bytes
+to one dynamically pinned frame. Queue/RX storage retains this permanent claim;
+terminal reset can reclaim TX but never reclaims or reinitializes this storage.
