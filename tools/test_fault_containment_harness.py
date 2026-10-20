@@ -187,7 +187,9 @@ class ContainmentHarnessTests(unittest.TestCase):
 
     def test_fixture_keeps_production_guard_and_policy_intact(self):
         source = Path(__file__).resolve().parents[1]
-        names = ['kernel/src/main.rs', 'kernel/src/userspace.rs', 'kernel/src/cpu_context.rs', 'kernel/src/interrupts.rs',
+        names = ['kernel/src/main.rs', 'kernel/src/userspace.rs', 'kernel/src/userspace_syscall.rs',
+                 'kernel/src/userspace_entry.rs', 'kernel/src/userspace_state.rs',
+                 'kernel/src/userspace_image.rs', 'kernel/src/userspace_lifecycle.rs', 'kernel/src/cpu_context.rs', 'kernel/src/interrupts.rs',
                  'kernel/src/interrupt_entry.S', 'kernel/src/entry_guard.S', 'userspace/init/src/main.rs']
         for case in CASES:
             with self.subTest(case=case), TemporaryDirectory() as temporary:
@@ -198,6 +200,23 @@ class ContainmentHarnessTests(unittest.TestCase):
                     shutil.copyfile(source / name, path)
                 fixture = patch_fixture(root, case)
                 self.assertTrue(fixture)
+                for name in ('userspace_state.rs', 'userspace_image.rs', 'userspace_lifecycle.rs'):
+                    self.assertEqual((root / 'kernel/src' / name).read_text(),
+                                     (source / 'kernel/src' / name).read_text())
+                syscall = (root / 'kernel/src/userspace_syscall.rs').read_text()
+                original_syscall = (source / 'kernel/src/userspace_syscall.rs').read_text()
+                if case == 'syscall-borrow':
+                    self.assertIn('ENTRY_WINDOW case=syscall-borrow', syscall)
+                    self.assertIn('if !valid_user_frame(frame, process)', syscall)
+                else:
+                    self.assertEqual(syscall, original_syscall)
+                entry = (root / 'kernel/src/userspace_entry.rs').read_text()
+                original_entry = (source / 'kernel/src/userspace_entry.rs').read_text()
+                if case.startswith(('initial-', 'syscall-')) and case in RETURNS:
+                    self.assertIn('.global genos_probe_iret', entry)
+                    self.assertIn('genos_entry_release', entry)
+                else:
+                    self.assertEqual(entry, original_entry)
                 guard = (source / 'kernel/src/entry_guard.S').read_text()
                 self.assertEqual((root / 'kernel/src/entry_guard.S').read_text(),
                                  patch_assembly(guard) if case == UART_EXHAUSTION else patch_transition(guard, case) if case in TRANSITIONS else guard)

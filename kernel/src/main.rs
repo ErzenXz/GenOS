@@ -175,6 +175,14 @@ extern "sysv64" fn kernel_main(boot_info: &'static BootInfo) -> ! {
     }
     if cfg!(feature = "validation-boot") {
         userspace::run_probe(init_program.data);
+        #[cfg(feature = "validation-boot")]
+        {
+            if !userspace::state_owner_probe(init_program.data) {
+                serial::println("PROCESS_OWNER_FAILED");
+                arch::halt_loop();
+            }
+            serial::println("PROCESS_OWNER_READY full=denied rights=denied stale=denied pending=revoked generations=preserved reclaimed=true");
+        }
         let dynamic_probe = match userspace::launch_init() {
             Ok(result) => result,
             Err(_) => {

@@ -168,3 +168,18 @@ registry and asynchronous request/lifecycle checks. Immutable metadata access an
 explicit cursor operations replace mutable capability borrows. The
 [criterion, failure and evidence map](F4_CLOSE_OUT.md) records the exhaustion fix,
 negative/cleanup tests, compatibility and the remaining F4.1/F4.2 work.
+
+
+## Remaining process adapter extraction
+
+The October 21 continuation moves owned process/pending records to
+`userspace_state`, private ELF mapping/rollback to `userspace_image`, launch and
+terminal coordination to `userspace_lifecycle`, syscall action adaptation to
+`userspace_syscall`, and assembly backing to `userspace_entry`. Host-testable
+`userspace_copy` owns the copy adapters behind one process-bound Memory interface.
+The dependency guard rejects construction imports of coordinator/registry
+objects and copy-adapter imports of concrete process/mapping authority. This is
+still a conservative lexical rule, not a complete call-graph analysis. The
+[criterion map](F4_CLOSE_OUT.md#remaining-process-adapter-boundaries) records
+failure, cleanup, rollback, tests and execution status for these seams. Earlier
+partial notes above describe their dated sources.

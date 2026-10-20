@@ -1,5 +1,6 @@
 //! Memory-validation-only full syscall, runnable publication and cleanup proof.
 use super::*;
+use core::arch::global_asm;
 
 global_asm!(include_str!("spawn_runtime_probe.S"),
     user_code = const paging::USER_CODE, user_data = const paging::USER_DATA);

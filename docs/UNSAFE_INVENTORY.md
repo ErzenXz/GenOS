@@ -104,21 +104,22 @@ not a completed caller-invariant or hardware concurrency review.
 | `network_device::{VIRTIO_INTERRUPT_EPOCH,VIRTIO_INTERRUPT_PENDING}` | IRQ-shared; atomic readiness publication. |
 | `network_device` telemetry from `VIRTIO_RX_INTERRUPT_COMPLETIONS` through `VIRTIO_QUEUE_NOTIFICATIONS` | Coordinator-owned; atomic observations/accounting; IRQ handler publishes only epoch/pending. |
 | `network_device::VIRTIO_DMA` | Coordinator-owned CPU claim through `PermanentDma`, with concurrent device DMA. Scoped CPU access does not retire device ownership. |
-| `arch::{BOOT_CLAIM,STACK_GUARDS_READY,IDT}` | Boot-only mutation/publication; IDT remains raw backing and CPU table readers persist. |
+| `arch::{BOOT_CLAIM,STACK_GUARDS_READY,IDT}` | Boot-only phase/publication; IDT has an irreversible raw claim and isolated read-only payload page; CPU table readers persist. |
 | `arch::GDT` | Boot-only Rust initialization through one irreversible `PermanentDma` claim and raw payload pointer; CPU descriptor accessed/busy-bit writes persist after token drop. See the [caller review](F4_CLOSE_OUT.md#gdt-tss-caller-review). |
-| `arch::{BOOT_STACK,INTERRUPT_STACK,PRIVILEGE_STACK}` | Coordinator-owned active stack backing after boot setup; hardware/RSP access, not ordinary callback-owned Rust values. Raw backing review remains. |
+| `arch::{BOOT_STACK,INTERRUPT_STACK,PRIVILEGE_STACK}` | Coordinator-owned active stack backing after boot setup; hardware/RSP access, not ordinary callback-owned Rust values. Permanent raw claims precede naked entry/initial clearing; geometry is payload-relative. [Caller review](F4_CALLER_REVIEW.md#architecture-and-assembly-boundary). |
 | `arch::TSS` | Emergency-safe role: permanent claimed raw backing, boot-only Rust initialization with packed-field writes; entry assembly later owns IST field writes. See the [caller review](F4_CLOSE_OUT.md#gdt-tss-caller-review). |
-| `arch::{DOUBLE_FAULT_STACK,NMI_STACK,MACHINE_CHECK_STACK,DEBUG_STACK}` | Emergency-safe role required; dedicated raw stacks shared with entry assembly. Full review remains. |
+| `arch::{DOUBLE_FAULT_STACK,NMI_STACK,MACHINE_CHECK_STACK,DEBUG_STACK}` | Emergency-safe role required; dedicated permanently claimed raw stacks shared with entry assembly; emergency paths are terminal. [Caller review](F4_CALLER_REVIEW.md#architecture-and-assembly-boundary). |
 | `entry_guard.S::{genos_entry_config,genos_entry_parent,genos_entry_active}` | Boot-only config publication (also declared extern in `arch`); emergency-safe assembly guard role for parent/active state. Raw assembly ownership remains. |
-| `userspace` inline assembly `genos_user_{return_rsp,return_rip,xstate,segments}` | Coordinator-owned entry/return backing for one active BSP process; assembly-only mutation and raw field pointers need the remaining entry/return audit. |
+| `userspace_entry` assembly `genos_user_{return_rsp,return_rip,xstate,segments}` | Coordinator-owned entry/return backing for one active BSP process; ContextSlot scopes one assembly owner; all four words retire before root/unpublication. [Caller review](F4_CALLER_REVIEW.md#architecture-and-assembly-boundary). |
 
-The remaining raw Rust declarations are the IDT, architecture stacks and extern
-entry configuration. The lexical `static_mut` category now exposes each in the
-JSON baseline and rejects additions, removals or changed declarations until an
-explicit baseline review. Assembly remains inventoried as whole files/macros;
-this scanner does not infer assembly data declarations, interior mutability or
-ownership classes. Reclassifying a global requires source/caller review and an
-update to this map; the scanner cannot enforce that semantic decision.
+The remaining raw mutable Rust kernel declaration is the extern assembly entry
+configuration. Its boot publisher writes raw packed-field addresses once; later
+assembly consumes config and owns parent/active state. IDT and stacks now use
+permanent claims. The lexical inventory detects declaration/source drift but
+cannot infer ownership classes. The [caller review](F4_CALLER_REVIEW.md) covers
+all global roots and stack-owned coordinator records, including scoped callbacks,
+raw hardware projections, allowed contexts, refusal and retirement. Assembly
+remains inventoried as whole files/macros. F4.4 remains independently open.
 
 Host integration tests in `scoped_state_tests` exercise the production cell with
 input queue overflow/drain/reuse and allocator/ledger exhaustion, denied nested

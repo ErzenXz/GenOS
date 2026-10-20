@@ -97,7 +97,8 @@ def validate_transition_registers(text: str, site: int, case: str) -> None:
 
 
 def patch_fixture(root: Path, case: str) -> str:
-    paths = ['kernel/src/main.rs', 'kernel/src/userspace.rs', 'kernel/src/cpu_context.rs', 'kernel/src/interrupts.rs',
+    paths = ['kernel/src/main.rs', 'kernel/src/userspace.rs', 'kernel/src/userspace_syscall.rs',
+             'kernel/src/userspace_entry.rs', 'kernel/src/cpu_context.rs', 'kernel/src/interrupts.rs',
              'kernel/src/interrupt_entry.S', 'kernel/src/entry_guard.S', 'userspace/init/src/main.rs']
     before = {name: (root / name).read_text() for name in paths}
 
@@ -122,9 +123,9 @@ def patch_fixture(root: Path, case: str) -> str:
     if case in SOFTWARE_KERNEL:
         edit('kernel/src/cpu_context.rs', *SOFTWARE_KERNEL[case])
     if case == 'syscall-borrow':
-        edit('kernel/src/userspace.rs',
-             'fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProcess) -> u64 {',
-             'fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProcess) -> u64 {\n'
+        edit('kernel/src/userspace_syscall.rs',
+             'pub(super) fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProcess) -> u64 {',
+             'pub(super) fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProcess) -> u64 {\n'
              '    crate::serial::println("ENTRY_WINDOW case=syscall-borrow");\n'
              '    with_current_process(|_| crate::serial::println("ENTRY_PROBE_RETURNED"));')
     if case in NESTED:
@@ -154,7 +155,7 @@ def patch_fixture(root: Path, case: str) -> str:
                         if case.startswith('irq-') else '\n    ' + action + '\n')
             edit('kernel/src/interrupts.rs', anchor, anchor + injected)
     if case in RETURNS:
-        path = 'kernel/src/userspace.rs'
+        path = 'kernel/src/userspace_entry.rs'
         if case.startswith('initial-'):
             if case in {'initial-cs', 'initial-ss'}:
                 field = 'cs' if case == 'initial-cs' else 'ss'

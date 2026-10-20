@@ -11,9 +11,11 @@ const NO_EXECUTE: u64 = 1 << 63;
 const TABLE_ADDRESS_MASK: u64 = kernel::cpu_paging::ROOT_ADDRESS_MASK;
 const PAGE_2M_ADDRESS_MASK: u64 = 0x000f_ffff_ffe0_0000;
 const PAGE_1G_ADDRESS_MASK: u64 = 0x000f_ffff_c000_0000;
+#[cfg(feature = "validation-boot")]
+pub use kernel::native_image::USER_CODE;
 pub use kernel::native_image::{
-    PAGE_SIZE, USER_BASE, USER_CODE, USER_DATA, USER_STACK_BOTTOM, USER_STACK_GUARD,
-    USER_STACK_PAGES, USER_STACK_TOP,
+    PAGE_SIZE, USER_BASE, USER_DATA, USER_STACK_BOTTOM, USER_STACK_GUARD, USER_STACK_PAGES,
+    USER_STACK_TOP,
 };
 const USER_PML4_INDEX: usize = 128;
 

@@ -73,6 +73,7 @@ pub mod tick_clock;
 pub mod tx_queue;
 pub mod user_copy;
 pub mod user_heap;
+pub mod userspace_copy;
 pub mod vfs;
 pub mod vfs_snapshot;
 pub mod virtio_profile;

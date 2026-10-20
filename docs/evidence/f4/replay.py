@@ -8,7 +8,8 @@ import sys
 ROOT = Path(__file__).resolve().parent
 # Installed beside index.json under docs/evidence/f4/.
 sys.path.insert(0, str(ROOT.parents[2] / 'tools'))
-from test_arch_table_access import CASES, validate_log as table_log
+from test_arch_table_access import validate_log as table_log
+CASES = ("gdt-repeat", "tss-preclaimed", "if-enabled")
 from test_cpu_paging import validate_qmp
 from test_fault_containment import validate_log as fault_log
 from retain_f5_evidence import validate_containment_qmp

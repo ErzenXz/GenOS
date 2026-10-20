@@ -1,9 +1,11 @@
 # F4.1 and F4.2 criterion and evidence map
 
-**Partial.** This October 20 close-out attempt implements typed file ownership
-and permanent GDT/TSS backing. It does not complete either roadmap item. The
-remaining work is engineering work available on the reference VM; there is no
-external hardware, reviewer or wall-clock dependency justifying `Blocked`.
+**Partial pending execution.** The October 21 continuation extracts the remaining
+process state, construction, lifecycle, syscall and copy adapters and migrates
+IDT/stack backing to permanent raw CPU claims. It adds observable retirement of
+all userspace entry pointers. The criterion map below retains prior evidence;
+new rows remain unchecked until clean-source VM/full-suite execution is retained.
+There is no external dependency justifying `Blocked`.
 
 ## F4.1 criteria
 
@@ -12,15 +14,55 @@ contain implemented slices; their final column names the missing acceptance.
 
 | Criterion | Implementation and retained local evidence | Remaining acceptance |
 | --- | --- | --- |
-| [ ] Process state | `userspace::UserProcess`, `ManagedProcess`, pending records and `ProcessManager`; full regression evidence below | Move process-owned state and pending-request invariants into an independently testable owner; the state and coordinator still share `userspace.rs` |
+| [ ] Process state | `userspace_state::{UserProcess,ManagedProcess}` and pending records; direct `state_owner_probe` exercises real file authority exhaustion, wrong rights/stale lookup, pending cancellation, generation/request preservation and exact frame reclamation | Retain fresh VM/full execution |
 | [x] CPU context | `cpu_context`, `context_slot`, `cpu_local`; [existing context contract](MODULE_DEPENDENCIES.md#cpu-context-and-bounded-scheduling), fresh host tests in the full regression below | No remaining work for the saved-frame/policy slice; architecture assembly remains F4.2 work |
 | [x] Scheduler policy | `scheduler::RoundRobin` and `cpu_local::CpuScheduler`; host subset/capacity/fairness tests in the full regression below | Dispatch and wake coordination still belongs with the process coordinator |
-| [ ] ELF loading and construction | `native_image::Plan` validates complete input before allocation; [native-image contract](MODULE_DEPENDENCIES.md#native-image-admission); allocation rollback in the full regression below | Extract `load_elf`, `build_process_from_plan` and `PrivateProcess` construction/rollback, preserving inactive-root destruction and publish-last behavior |
-| [ ] User-copy | `user_copy::Plan` has full-resolution and page/range rejection host tests; existing protection/copy-out tests in the full regression below | Extract `userspace` copy adapters and their process-bounds obligations; a pure address plan alone does not close this seam |
-| [ ] Lifecycle | Shared `ProcessKey`/`RequestSequence` identity and existing launch/reap/cancellation/cleanup probes in the full regression below | Extract lifecycle coordination from `ProcessManager`, including failed child publication, failed copy-out and owner teardown |
-| [ ] Syscalls | Pure `syscall` decode/actions and CPU-local process entry exist | Extract `dispatch_syscall` and its action-to-event adapter, retaining active-root and process identity checks |
+| [ ] ELF loading and construction | `native_image::Plan` validates complete input before allocation; [native-image contract](MODULE_DEPENDENCIES.md#native-image-admission); allocation rollback in the full regression below | `userspace_image` now owns these construction/rollback operations; retain fresh allocation-injection/full execution |
+| [ ] User-copy | `user_copy::Plan` has full-resolution and page/range rejection host tests; existing protection/copy-out tests in the full regression below | `userspace_copy` now owns adapters through the process-bound `Memory` interface; five new host tests; retain fresh paging/copy-out VM/full execution |
+| [ ] Lifecycle | Shared `ProcessKey`/`RequestSequence` identity and existing launch/reap/cancellation/cleanup probes in the full regression below | `userspace_lifecycle` now owns launch/status/kill/reap/parent wait and terminal coordination; retain fresh failed publication/copy-out/teardown VM/full execution |
+| [ ] Syscalls | Pure `syscall` decode/actions and CPU-local process entry exist | `userspace_syscall` now owns dispatch/action-to-event adaptation; frame/root checks precede dispatch; retain fresh VM/full execution |
 | [x] Typed process handles | `process_handle`; [contract and earlier evidence](MODULE_DEPENDENCIES.md#typed-process-handles), six host tests and real stale-generation VM probe rerun below | None for this metadata/registry seam; target liveness stays lifecycle-owned |
 | [x] Typed file handles | `file_handle::FileHandles`; nine new host tests, immutable-metadata compile-fail case, dependency tests and real file/lifecycle/stream probes below | None for this metadata/snapshot/registry seam; pending request validation, VFS commit and copy-out stay coordinator-owned |
+
+## Remaining process adapter boundaries
+
+`userspace_state` owns process/pending records and local registry cleanup; fields
+are visible only inside the userspace parent and its adapters. `ProcessManager`
+retains serialized event coordination and scheduling, not a second process owner.
+The direct owner probe bypasses scheduler/syscall handling while exercising real
+paging, typed file metadata/snapshots and the shared registry. Cleanup cancels a
+pending read, revokes all old handles, preserves spent generations/request IDs,
+permits fresh authority, and returns frame/active counters exactly to baseline.
+The existing terminal, supervisor, cancellation and stale-request VM probes
+exercise the remaining pending-record interactions through the coordinator.
+
+`userspace_image` creates inactive roots, maps a fully validated immutable ELF
+plan, and rolls back partial construction. `PrivateProcess` owns a built child
+until publication. Failed authority/startup admission drops that guard and
+reclaims the child; successful publication transfers it once into a managed
+record. The construction dependency check refuses coordinator/registry imports.
+
+`userspace_lifecycle` is a coordinator extension with the same exact request and
+incarnation checks, copy-before-reap ordering and revocation-before-frame cleanup.
+`userspace_syscall` adapts pure decoded actions only after validating the captured
+frame and active root. Entry obtains the process via the same checked scoped slot.
+No new process identity, handle layout, ABI, queue budget or error code is added.
+
+`userspace_copy::Memory` binds range validation and byte transfer to the same
+process address space. The sole production implementation uses paging's owned
+physical aliases and whole-copy page resolution. Background completion may target
+an inactive root; syscall entry checks active-root authority separately. Backend
+failure returns no copied payload; EOF still validates a live writable address.
+The host tests exercise adapter contracts; the real paging/VM regressions prove
+ownership, mapping permissions, rollback and failed copy-out separately.
+`FileWriteBuffer` now keeps its byte/length fields private, with bounded prefix
+publication. No user-memory reference leaves any adapter.
+
+Rollback restores these modules and parent adapters together; their owned records
+and destruction paths cannot be independently reverted safely. No disk migration
+is involved. The move is larger than the review-size guideline because each
+existing constructor/lifecycle/action match must remain whole; new behavior is
+limited to pointer retirement/refusal, record-owner validation and backing claims.
 
 ## Typed file owner contract
 
@@ -68,13 +110,13 @@ check also restores the overflow defect. No persistent migration is involved.
 | Criterion | Implementation and retained local evidence | Remaining acceptance |
 | --- | --- | --- |
 | [x] Classify every production mutable object | [Ownership map](UNSAFE_INVENTORY.md#mutable-kernel-globals-f42), including CPU aliases, boot publication, IRQ atomics, DMA and assembly symbols | Reclassification must follow each ownership migration; the lexical inventory detects source drift, not semantic classification omissions |
-| [ ] Scoped coordinator/IRQ objects without escaping mutable borrows | `ScopedCell`, memory/input/network/storage/entropy/VFS adapters; [scoped contract](COORDINATOR_ACCESS.md), host reentry/exhaustion/cleanup and compile-fail tests rerun below; [retained IRQ campaign](F5_CLOSE_OUT_EVIDENCE.json) | Complete caller-by-caller audit beyond these bounded adapters remains open |
+| [ ] Scoped coordinator/IRQ objects without escaping mutable borrows | `ScopedCell`, memory/input/network/storage/entropy/VFS adapters; [scoped contract](COORDINATOR_ACCESS.md), host reentry/exhaustion/cleanup and compile-fail tests rerun below; [retained IRQ campaign](F5_CLOSE_OUT_EVIDENCE.json) | [Caller review](F4_CALLER_REVIEW.md#scoped-coordinator-and-irq-state) records all coordinator/IRQ roots and their aliases, refusal and retirement; retain fresh execution |
 | [x] Boot publication | `boot_image::ImageSlot`, `BootClaim`, one-attempt memory/device initialization; host and existing VM phase refusals | No remaining work for the documented immutable-image/phase slices |
-| [ ] Permanent CPU/device backing | `PermanentDma` and VirtIO permanent claim; claim/drop/unwind/competition and compile-fail tests rerun below | Complete CPU/device pointer, mapping, reset/retirement and caller-invariant audit; a permanent allocation does not establish device quiescence |
+| [ ] Permanent CPU/device backing | `PermanentDma` and VirtIO permanent claim; claim/drop/unwind/competition and compile-fail tests rerun below | [Device caller review](F4_CALLER_REVIEW.md#permanent-device-backing-and-hardware-pointers) records CPU/device projections and failed-reset retention; wider DMA hardware qualification stays outside this ownership seam |
 | [x] GDT/TSS backing | `arch::{GDT,TSS}` now use permanent claims; three new real-VM refusal fixtures and positive normal/protection boots below | None for the one-shot raw-backing migration; this does not audit all architecture state |
-| [ ] IDT and stack backing | `arch::IDT`, `BOOT_STACK`, `INTERRUPT_STACK`, `PRIVILEGE_STACK`, `DOUBLE_FAULT_STACK`, `NMI_STACK`, `MACHINE_CHECK_STACK`, `DEBUG_STACK` remain raw; guarded/readonly mappings exist | Convert access while preserving isolated read-only IDT page, naked-entry symbol layout, live stack access and terminal emergency policy; test repeat/forbidden access and entry faults |
-| [ ] Assembly entry/return state | `entry_guard.S` config/parent/active and `userspace` return RSP/RIP/xstate/segments still use raw backing; [entry audit work list](CPU_LOCAL.md#f53-and-f54-acceptance-checklists) | Establish explicit ownership interfaces and complete caller audit, preserving packed-TSS slots, raw pointers and active-last retirement; retain negative and cleanup VM schedules |
-| [ ] Complete caller-invariant review | Scoped contracts and GDT/TSS review below cover named slices only | Audit every remaining raw boundary for aliasing, allowed execution context, hardware lifetime, failure containment and reference escape. F4.4 also remains independently open |
+| [ ] IDT and stack backing | `arch::IDT` and all seven stacks now use permanent raw claims; payload-offset/layout host test and five new real-VM refusal schedules | Retain fresh table/stack/entry execution |
+| [ ] Assembly entry/return state | `entry_guard.S` retains one assembly owner and active-last retirement; `userspace_entry::enter` checks IF and all-four pointer retirement under ContextSlot publication; [review](F4_CALLER_REVIEW.md#architecture-and-assembly-boundary) | Retain fresh omitted-clear and nested-entry VM schedules |
+| [ ] Complete caller-invariant review | [Caller review](F4_CALLER_REVIEW.md) follows every mutable ownership root, including stack-owned records and permanent hardware backing | Retain matching execution. F4.4 semantic review of every unsafe site remains independently open |
 
 ## GDT/TSS caller review
 
@@ -106,6 +148,34 @@ proofs and continuation. Normal debug/release, Ring 3 and protection VM workflow
 separately exercise real LGDT/LTR/IST use. Rollback restores both static declarations
 and their raw-pointer initialization together with the entire kernel image; no
 userspace ABI, persistent format or live table replacement is introduced.
+
+## IDT, stack and entry caller review
+
+The BSP claim consumes the boot-stack claim before naked entry. `repr(C)` and
+`PermanentDma::payload_offset` supply the actual aligned payload offset to naked
+assembly; stack geometry uses the same payload pointer. Six auxiliary claims
+are consumed before any clearing or TSS publication. A failed/partial claim is
+terminal and never releases authority. Live boot-stack bytes are never cleared.
+
+`init_idt` checks IF and claims once before writing all 256 entries and LIDT.
+Only its 4096-byte aligned payload page becomes read-only; the claim atomic is
+outside that page, so repeat initialization refuses without a write fault.
+The seven stack wrappers plus IDT add 32 KiB of image-reserved metadata/padding;
+these pages are never allocator resources. Packed TSS projections, guard geometry
+and assembly entry symbol layout retain raw pointers without covering Rust
+references. Diagnostics sample usable live stack word bits with assembly MOV;
+no reference covers live frames. Emergency NMI/MCE/DF/debug paths remain terminal.
+
+`userspace_entry::enter` is the sole trampoline adapter, inside the existing
+ContextSlot publication with IF clear. Assembly saves/captures outside Rust
+callbacks, and restores after the scoped callback ends. Leave loads the return
+RSP/RIP into caller-saved registers, clears all four words, then restores RSP and
+jumps. The void C epilogue restores callee-saved registers/flags. A scalar assembly
+observer checks retirement before root restoration/unpublication. Four omitted-
+clear fixtures preserve that production observer/refusal and force one stale word.
+The [complete ownership-root review](F4_CALLER_REVIEW.md) records mutable aliases,
+execution context, hardware lifetime and failure/retirement for the current BSP
+profile. It does not complete F4.4's semantic review of every unsafe site.
 
 ## Retained execution
 
