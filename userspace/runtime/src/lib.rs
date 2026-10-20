@@ -715,9 +715,34 @@ pub fn spawn_startup(bytes: &[u8]) -> Option<UserSpawnRequest> {
         .then_some(record)
 }
 
+/// Atomically move stdin/stdout into a native child before it becomes runnable.
+/// The entry receives `(token, argument, length, reader, writer)` using the C ABI.
+pub fn pipeline_spawn(
+    supervisor: u64,
+    executable: u64,
+    argument: &[u8],
+    reader: u64,
+    writer: u64,
+) -> u64 {
+    // SAFETY: argument stays readable until synchronous owned copy-in completes.
+    unsafe {
+        syscall(
+            genos_abi::USER_SYSCALL_PIPELINE_SPAWN,
+            [
+                supervisor,
+                executable,
+                argument.as_ptr() as u64,
+                argument.len() as u64,
+                reader,
+                writer,
+            ],
+        )
+    }
+}
+
 pub use genos_abi::{
-    UserStreamPair, USER_FEATURE_STREAMS as FEATURE_STREAMS,
-    USER_STREAM_BUFFER_CAPACITY as STREAM_BUFFER_CAPACITY,
+    UserStreamPair, USER_FEATURE_PIPELINES as FEATURE_PIPELINES,
+    USER_FEATURE_STREAMS as FEATURE_STREAMS, USER_STREAM_BUFFER_CAPACITY as STREAM_BUFFER_CAPACITY,
     USER_STREAM_HANDLE_CAPACITY as STREAM_HANDLE_CAPACITY, USER_STREAM_IO_MAX as STREAM_IO_MAX,
     USER_STREAM_WAIT_MAX_TICKS as STREAM_WAIT_MAX_TICKS,
 };

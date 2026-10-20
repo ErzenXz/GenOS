@@ -181,11 +181,17 @@ def elf_layout(path: Path) -> dict:
     offset = struct.unpack_from("<Q", data, 32)[0]
     count = struct.unpack_from("<H", data, 56)[0]
     headers = [struct.unpack_from("<IIQQQQQQ", data, offset + i * 56) for i in range(count)]
-    if len(headers) != 2 or sorted(h[1] for h in headers) != [5, 6] or any(h[0] != 1 for h in headers):
+    if len(headers) != 3 or sorted(h[1] for h in headers) != [4, 5, 6] or any(h[0] != 1 for h in headers):
         raise ValueError("unexpected shell segments/dynamic loader")
-    sizes = {"rx": next(h[6] for h in headers if h[1] == 5), "rw": next(h[6] for h in headers if h[1] == 6)}
-    if sizes["rx"] > 32768 or sizes["rw"] > 4096:
-        raise ValueError("unchanged shell budgets exceeded")
+    # Use the already admitted image slot below the ABI data page for R/NX
+    # constants. Executable/writable ceilings and the stack guard stay fixed.
+    base = 0x400000000000
+    limits = {4: (base + 0x1000, 4096), 6: (base + 0x2000, 4096), 5: (base + 0x3000, 32768)}
+    for header in headers:
+        address, limit = limits[header[1]]
+        if header[3] != address or not 0 < header[6] <= limit or header[5] > header[6]:
+            raise ValueError("shell segment address/size budget exceeded")
+    sizes = {name: next(h[6] for h in headers if h[1] == flags) for name, flags in (("ro", 4), ("rx", 5), ("rw", 6))}
     sections = struct.unpack_from("<Q", data, 40)[0]
     for index in range(struct.unpack_from("<H", data, 60)[0]):
         kind = struct.unpack_from("<I", data, sections + index * 64 + 4)[0]

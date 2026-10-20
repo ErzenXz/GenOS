@@ -129,10 +129,13 @@ ownership after cleanup. These are bounded local reference-VM proofs, without
 remote CI, physical-machine, sustained-pressure, concurrent-thread or performance
 qualification claims.
 
-The [native spawn coordinator](NATIVE_SPAWN.md) now has its own explicit
+The [native spawn coordinator](NATIVE_SPAWN.md) has its own explicit
 startup/stdio integration and retained manager/Ring 3 evidence through call 63.
-Active shell pipelines and job-control/prompt-return workflows remain C3 work.
-Neither changes this byte-stream contract's defined creation/grant mechanism.
+The [C3 pipeline adapter](PIPELINES.md) defines a separate atomic two-end
+native startup interface through feature 32 and call 64; its workflow execution
+record is maintained there. These historical branch runs do not by themselves
+qualify the combined source. General job-control ownership remains separate C3
+work. Neither changes this byte-stream contract's creation/grant mechanism.
 Network socket streams remain separate and do not acquire TCP guarantees here.
 Rollback selects the complete previous kernel/runtime/app bundle and restarts
 processes; no live handle or stream state migrates, and no disk format changes.

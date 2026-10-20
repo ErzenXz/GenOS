@@ -214,9 +214,15 @@ code model normally targets negative addresses, while this shell uses a high
 positive address; PIC references and static resolution are checked for this
 compiler/profile, not claimed for arbitrary toolchains.
 `tools/test_scripting.py::elf_layout` rejects other ELF
-types, extra/dynamic segments, relocation sections and violations of the unchanged
-32,768-byte RX / 4,096-byte RW budgets in both images. No probe or budget was
-removed. Use xtask for linked images; direct shell build without these flags can
+types, extra/dynamic segments, relocation sections and violations of the
+32,768-byte RX / 4,096-byte RW budgets in both images. The combined C1/C2/C3
+shell places constants in one additional R/NX page at `0x400000001000`, an
+already admitted image slot; its 4,096-byte limit, exact segment addresses and
+permissions are checked too. The stack guard and executable/writable limits
+remain unchanged. The shell uses one more mapped image page than the earlier
+two-segment build. No probe or budget was
+removed. The shell omits frame pointers (it has no unwinder); kernel frame pointers
+remain enabled. Use xtask for linked images; direct shell build without these flags can
 exceed the validation text ceiling. The full system gate checks existing probes
 against this packaging change. `USER_DIRECTORY_READ_OK` remains scoped to the
 original successful root-entry/cursor-zero probe; startup directory enumeration

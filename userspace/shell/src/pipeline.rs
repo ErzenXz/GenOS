@@ -1,4 +1,4 @@
-//! Bounded syntax plan for future stream execution; not active shell dispatch.
+//! Bounded syntax admission for foreground stream execution.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ParseError {
     EmptyStage,
@@ -15,6 +15,29 @@ pub struct Plan<'a> {
     pub input: Option<&'a [u8]>,
     pub output: Option<&'a [u8]>,
     pub append: bool,
+}
+
+/// Preserve the plain command parser's quoted/escaped literal operators.
+/// Once an unquoted operator is present, pipeline admission owns the whole line.
+pub fn has_operators(line: &[u8]) -> bool {
+    let mut quote = None;
+    let mut escape = false;
+    for &byte in line {
+        if escape {
+            escape = false;
+        } else if byte == b'\\' && quote != Some(b'\'') {
+            escape = true;
+        } else if Some(byte) == quote {
+            quote = None;
+        } else if quote.is_none() {
+            if matches!(byte, b'\'' | b'"') {
+                quote = Some(byte);
+            } else if b"|<>".contains(&byte) {
+                return true;
+            }
+        }
+    }
+    false
 }
 
 fn trim(mut bytes: &[u8]) -> &[u8] {
@@ -107,6 +130,20 @@ pub fn parse(line: &[u8]) -> Result<Plan<'_>, ParseError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn dispatch_preserves_literal_operators_and_plain_parser_errors() {
+        for line in [
+            b"echo 'a|b'" as &[u8],
+            br"echo \|",
+            b"echo \"<>\"",
+            b"echo 'unfinished|",
+        ] {
+            assert!(!has_operators(line));
+        }
+        for line in [b"a | b" as &[u8], b"cat <x", b"cat >>x", b"'a'|b"] {
+            assert!(has_operators(line));
+        }
+    }
     #[test]
     fn plans_three_stages_and_redirect_modes_without_copying_arguments() {
         let plan = parse(b"cat < /USER/A | upper | cat >> /USER/B").unwrap();

@@ -5,7 +5,7 @@ import tempfile
 from unittest.mock import patch
 import unittest
 
-from test_scripting import CASES, Proof, boot, disk_fixture, sources
+from test_scripting import CASES, Proof, boot, disk_fixture, elf_layout, sources
 
 
 def transcript(mode, case):
@@ -40,6 +40,34 @@ def replay(mode, case, lines):
 
 
 class ScriptingHarnessTests(unittest.TestCase):
+    def test_shell_layout_keeps_readonly_slot_permissions_and_all_budgets(self):
+        def fixture(segments):
+            data = bytearray(64 + 56 * len(segments))
+            data[:7] = b"\x7fELF\x02\x01\x01"
+            struct.pack_into("<H", data, 16, 2)
+            struct.pack_into("<Q", data, 32, 64)
+            struct.pack_into("<H", data, 56, len(segments))
+            for index, (flags, address, size) in enumerate(segments):
+                struct.pack_into("<IIQQQQQQ", data, 64 + 56 * index, 1, flags, 0, address, address, 0, size, 4096)
+            return data
+        base = 0x400000000000
+        segments = [(4, base + 0x1000, 4096), (6, base + 0x2000, 4096), (5, base + 0x3000, 32768)]
+        with tempfile.TemporaryDirectory(prefix="genos-shell-layout-") as temporary:
+            path = Path(temporary) / "shell.elf"
+            path.write_bytes(fixture(segments))
+            self.assertEqual({key: value for key, value in elf_layout(path).items() if key != "sha256"}, {"ro": 4096, "rw": 4096, "rx": 32768})
+            for index in range(3):
+                flags, address, size = segments[index]
+                for replacement in [(7, address, size), (flags, address + 4096, size), (flags, address, size + 1)]:
+                    invalid = segments.copy()
+                    invalid[index] = replacement
+                    path.write_bytes(fixture(invalid))
+                    with self.subTest(index=index, segment=replacement), self.assertRaises(ValueError):
+                        elf_layout(path)
+            path.write_bytes(fixture(segments + [(4, base, 1)]))
+            with self.assertRaises(ValueError):
+                elf_layout(path)
+
     def test_all_cases_require_ordered_commands_in_both_policies(self):
         for mode in ("normal", "validation"):
             for case in CASES:

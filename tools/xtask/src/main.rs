@@ -78,6 +78,7 @@ fn main() {
         "test-recovery" => test_recovery(),
         "test-session-recovery" => test_session_recovery(),
         "test-scripting" => test_scripting(),
+        "test-pipelines" => test_pipelines(),
         "test-console-workflow" => test_console_workflow(),
         "test-session-failures" => test_session_failures(),
         "bench" => benchmark(),
@@ -179,10 +180,14 @@ fn build_mode(mode: BuildMode, fault: Option<&str>) -> Result<(), String> {
     }
     // The shell is a fixed-address ET_EXEC with nearby text/data. PIC keeps
     // references relative; the target core's kernel code model permits LTO.
-    // This is scoped to userspace: the kernel retains its large static model.
+    // Repeated sequences are outlined with the pinned compiler so the complete
+    // validation shell retains the unchanged eight-page executable ceiling.
+    // Constants use the admitted low R/NX image slot. The shell has no unwinder;
+    // omit its frame pointers to keep combined diagnostics/pipelines in eight RX
+    // pages. Kernel frame pointers and the large static model remain unchanged.
     let status = Command::new("cargo")
         .args(shell)
-        .env("CARGO_ENCODED_RUSTFLAGS", "-C\x1fforce-frame-pointers=yes\x1f-C\x1fno-redzone=yes\x1f-C\x1frelocation-model=pic\x1f-C\x1fcode-model=kernel\x1f-C\x1flink-arg=-no-pie")
+        .env("CARGO_ENCODED_RUSTFLAGS", "-C\x1fforce-frame-pointers=no\x1f-C\x1fno-redzone=yes\x1f-C\x1frelocation-model=pic\x1f-C\x1fcode-model=kernel\x1f-C\x1flink-arg=-no-pie\x1f-C\x1fllvm-args=-enable-machine-outliner=always\x1f-C\x1fllvm-args=-machine-outliner-reruns=3\x1f-C\x1fllvm-args=-enable-merge-functions\x1f-C\x1fllvm-args=-ir-outliner\x1f-C\x1fllvm-args=-tail-merge-size=1\x1f-C\x1fllvm-args=-tail-merge-threshold=1000")
         .env("CARGO_PROFILE_USERSPACE_LTO", "fat")
         .status()
         .map_err(|error| format!("failed to build shell: {error}"))?;
@@ -271,6 +276,7 @@ fn test() -> Result<(), String> {
     test_recovery()?;
     test_session_recovery()?;
     test_scripting()?;
+    test_pipelines()?;
     test_console_workflow()
 }
 
@@ -319,6 +325,30 @@ fn test_scripting() -> Result<(), String> {
             .map_err(|error| format!("failed to run scripting gate: {error}"))?;
         if !status.success() {
             return Err("scripting gate failed; see build/scripting-evidence/".into());
+        }
+    }
+    Ok(())
+}
+
+fn test_pipelines() -> Result<(), String> {
+    for arguments in [
+        vec![
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tools",
+            "-p",
+            "test_pipelines_harness.py",
+        ],
+        vec!["tools/test_pipelines.py"],
+    ] {
+        let status = Command::new("python3")
+            .args(arguments)
+            .status()
+            .map_err(|error| format!("failed to run pipeline gate: {error}"))?;
+        if !status.success() {
+            return Err("pipeline gate failed; see build/pipeline-evidence/".into());
         }
     }
     Ok(())
@@ -832,6 +862,8 @@ fn test_memory() -> Result<(), String> {
                 "NATIVE_IMAGE_PREFLIGHT_OK malformed=1 allocation_budget=0 invalid_layout=true valid_oom=true frames_unchanged=true",
                 "MEMORY_ROLLBACK_READY allocation_points=10 leaked_frames=0",
                 "USER_XSTATE_ROLLBACK_OK partial=0,1,2,3 reclaimed=true",
+                "PIPELINE_SPAWN_ROLLBACK allocation_cutoffs=true reclaimed=true",
+                "PIPELINE_SPAWN_READY atomic=true denied=true startup=true reclaimed=true",
                 "STORED_PROGRAM_FAILURES name=head startup=denied slots=denied incarnation=denied frames_unchanged=true",
                 "STORED_PROGRAM_FAILURES name=wc startup=denied slots=denied incarnation=denied frames_unchanged=true",
                 "STORED_PROGRAM_FAILURES name=hex startup=denied slots=denied incarnation=denied frames_unchanged=true",
@@ -999,6 +1031,8 @@ fn verify_production_fault_hooks_absent() -> Result<(), String> {
         b"TCP_FAULT_DATA_DROP_INJECTED".as_slice(),
         b"MEMORY_ROLLBACK_READY".as_slice(),
         b"NATIVE_IMAGE_PREFLIGHT_OK".as_slice(),
+        b"PIPELINE_SPAWN_READY".as_slice(),
+        b"PIPELINE_SPAWN_ROLLBACK".as_slice(),
         b"NATIVE_SPAWN_PHYSICAL_READY".as_slice(),
         b"NATIVE_SPAWN_PHYSICAL_ROLLBACK".as_slice(),
         b"TCP_FAULT_REORDER_HELD".as_slice(),

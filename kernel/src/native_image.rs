@@ -315,6 +315,23 @@ mod tests {
         put(&mut bytes, 104, 8 * PAGE_SIZE);
         let plan = Plan::parse(&bytes).unwrap();
         assert_eq!((plan.segment_count(), plan.page_count()), (2, 9));
+        // The combined shell uses the remaining low image slot for R/NX
+        // constants, without extending the arena or executable/writable limits.
+        bytes[56..58].copy_from_slice(&3u16.to_le_bytes());
+        bytes[176..180].copy_from_slice(&1u32.to_le_bytes());
+        bytes[180..184].copy_from_slice(&FLAG_READ.to_le_bytes());
+        put(&mut bytes, 184, 4096);
+        put(&mut bytes, 192, USER_CODE);
+        put(&mut bytes, 208, 16);
+        put(&mut bytes, 216, PAGE_SIZE);
+        put(&mut bytes, 224, PAGE_SIZE);
+        let plan = Plan::parse(&bytes).unwrap();
+        assert_eq!((plan.segment_count(), plan.page_count()), (3, 10));
+        let constants = plan
+            .pages()
+            .find(|page| page.address() == USER_CODE)
+            .unwrap();
+        assert!(!constants.executable() && !constants.writable());
         assert_eq!(plan.pages().filter(|page| page.executable()).count(), 8);
         assert_eq!(
             plan.pages()

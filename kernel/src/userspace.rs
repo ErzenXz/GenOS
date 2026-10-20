@@ -201,6 +201,7 @@ enum ProcessEvent {
         supervisor: u64,
         executable: u64,
         argument: FixedText,
+        stdio: Option<[u64; 2]>,
     },
     ProcessLaunch {
         supervisor: u64,
@@ -535,6 +536,7 @@ pub struct ProcessLaunchRequest {
     pub mode: u64,
     pub argument: Option<FixedText>,
     pub explicit: bool,
+    pub stdio: Option<[u64; 2]>,
 }
 
 // Deferred outboxes carry identity, never a second startup payload. Keep their
@@ -845,6 +847,7 @@ struct PendingProcessLaunch {
     mode: u64,
     argument: Option<FixedText>,
     explicit: Option<genos_abi::UserSpawnRequest>,
+    stdio: Option<[u64; 2]>,
 }
 
 #[derive(Clone, Copy)]
@@ -1954,14 +1957,16 @@ impl ProcessManager {
                     supervisor,
                     executable,
                     argument,
+                    stdio,
                 } => {
                     lifecycle_request = self
-                        .queue_process_launch(
+                        .queue_process_launch_stdio(
                             index,
                             supervisor,
                             executable,
                             USER_PROCESS_MODE_NORMAL,
                             Some(argument),
+                            stdio,
                         )
                         .map(UserLifecycleRequest::Launch);
                 }
@@ -2629,6 +2634,18 @@ impl ProcessManager {
         mode: u64,
         argument: Option<FixedText>,
     ) -> Option<ProcessLaunchRequest> {
+        self.queue_process_launch_stdio(index, supervisor, image, mode, argument, None)
+    }
+
+    fn queue_process_launch_stdio(
+        &mut self,
+        index: usize,
+        supervisor: u64,
+        image: u64,
+        mode: u64,
+        argument: Option<FixedText>,
+        stdio: Option<[u64; 2]>,
+    ) -> Option<ProcessLaunchRequest> {
         let managed = self.slots[index].as_mut().expect("selected process exists");
         let image_valid = if let Some(argument) = argument {
             !argument.is_empty()
@@ -2639,10 +2656,23 @@ impl ProcessManager {
             image == USER_PROCESS_IMAGE_INIT
                 && matches!(mode, USER_PROCESS_MODE_NORMAL | USER_PROCESS_MODE_HOLD)
         };
+        let streams_valid = stdio.is_none_or(|[reader, writer]| {
+            self.streams
+                .validate_move(
+                    (stream_owner(managed.key), &managed.handles),
+                    (0, &HandleTable::<2>::new()),
+                    &[
+                        (reader, HandleKind::StreamRead),
+                        (writer, HandleKind::StreamWrite),
+                    ],
+                )
+                .is_ok()
+        });
         if !managed
             .handles
             .allows(supervisor, HandleKind::Lifecycle, HANDLE_RIGHT_USE)
             || !image_valid
+            || !streams_valid
             || !managed.process_handles.has_capacity()
         {
             managed.process.context.rax =
@@ -2666,6 +2696,7 @@ impl ProcessManager {
             mode,
             argument,
             explicit: None,
+            stdio,
         });
         Some(ProcessLaunchRequest {
             request_id,
@@ -2677,6 +2708,7 @@ impl ProcessManager {
             mode,
             argument,
             explicit: false,
+            stdio,
         })
     }
 
@@ -2725,6 +2757,7 @@ impl ProcessManager {
             || pending.mode != request.mode
             || pending.argument != request.argument
             || pending.explicit.is_some() != request.explicit
+            || pending.stdio != request.stdio
         {
             return Err(LaunchError::InvalidResult);
         }
@@ -2753,6 +2786,22 @@ impl ProcessManager {
             } else {
                 user_elf().ok()?
             };
+            if let Some([reader, writer]) = request.stdio {
+                let owner = self.slots[owner_index].as_ref()?;
+                self.streams
+                    .validate_move(
+                        (stream_owner(owner.key), &owner.handles),
+                        (
+                            stream_owner(key),
+                            &HandleTable::<HANDLE_TABLE_CAPACITY>::new(),
+                        ),
+                        &[
+                            (reader, HandleKind::StreamRead),
+                            (writer, HandleKind::StreamWrite),
+                        ],
+                    )
+                    .ok()?;
+            }
             let plan = ImagePlan::parse(bytes).ok()?;
             let mut private = PrivateProcess::new();
             private.build(pid, token, &plan).ok()?;
@@ -2769,6 +2818,10 @@ impl ProcessManager {
                 process.context.rsi = address;
                 process.context.rdx = argument.len() as u64;
             }
+            if let Some([reader, writer]) = request.stdio {
+                process.context.rcx = reader;
+                process.context.r8 = writer;
+            }
             let handle = {
                 let owner = self.slots[owner_index].as_mut()?;
                 owner.allocate_process_handle(key)
@@ -2777,6 +2830,19 @@ impl ProcessManager {
             let owner_key = self.slots[owner_index].as_ref()?.key;
             let scope = self.slots[owner_index].as_ref()?.directory_scope;
             let mut child = ManagedProcess::new(key, task_id, Some(owner_key), private.publish());
+            if let Some([reader, writer]) = request.stdio {
+                let owner = self.slots[owner_index].as_mut().expect("admitted owner");
+                self.streams
+                    .move_ends(
+                        (stream_owner(owner.key), &mut owner.handles),
+                        (stream_owner(key), &mut child.handles),
+                        &[
+                            (reader, HandleKind::StreamRead),
+                            (writer, HandleKind::StreamWrite),
+                        ],
+                    )
+                    .expect("serialized stream launch preflight");
+            }
             child.directory_scope = scope;
             self.slots[child_slot] = Some(child);
             DYNAMIC_PROCESSES.fetch_add(1, Ordering::AcqRel);
@@ -4961,6 +5027,7 @@ impl ProcessManager {
                             && pending.mode == request.mode
                             && pending.argument == request.argument
                             && pending.explicit.is_some() == request.explicit
+                            && pending.stdio == request.stdio
                     })
             }),
         }
@@ -8084,6 +8151,32 @@ fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProcess) -> u64 {
                 0
             }
         },
+        Ok(SyscallAction::PipelineSpawn {
+            supervisor,
+            executable,
+            argument_address,
+            argument_length,
+            reader,
+            writer,
+        }) => {
+            if syscall::lifecycle_capability_valid(process.lifecycle_handle, supervisor) {
+                if let Some(argument) =
+                    copy_program_text(process, argument_address, argument_length)
+                {
+                    frame.rax = 0;
+                    process.context = *frame;
+                    process.event = ProcessEvent::NativeSpawn {
+                        supervisor,
+                        executable,
+                        argument,
+                        stdio: Some([reader, writer]),
+                    };
+                    return 1;
+                }
+            }
+            frame.rax = syscall::error_code(syscall::SyscallError::InvalidArgument);
+            0
+        }
         Ok(SyscallAction::NativeSpawn {
             supervisor,
             executable,
@@ -8100,6 +8193,7 @@ fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProcess) -> u64 {
                         supervisor,
                         executable,
                         argument,
+                        stdio: None,
                     };
                     return 1;
                 }

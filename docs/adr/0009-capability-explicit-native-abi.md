@@ -124,7 +124,7 @@ messages and avoids ambient PID grants or endpoint duplication. Close and
 exit/fault/kill revoke the same pool authority before clearing registries.
 Readiness is bounded and cancelable; it does not itself read or write bytes.
 The reference-VM fixture and host negative/exhaustion/cleanup tests are linked
-from the contract. Spawn startup/stdio and shell pipelines remain separate work.
+from the contract. Spawn startup/stdio and shell pipelines are covered by the later additions below.
 Rollback still requires the complete matched bundle and process restart, with
 no on-disk change or live stream migration.
 
@@ -140,3 +140,24 @@ Explicit children reject legacy ambient output/network/discovery entry points.
 This preserves the bounded immutable-storage profile and initial-only budgets.
 Downgrade the complete matched bundle; no persistent format changes. The linked
 acceptance checklist retains the exact source, profile and local qualification.
+
+## C3 atomic stream startup (2026-10-19)
+
+The [pipeline contract](../PIPELINES.md) adds optional feature 32 and call 64.
+The stored adapter's one owned argument is retained; two explicit stream ends
+move together after private construction, startup copying and handle admission,
+before runnable publication. This prevents a runnable child racing a later
+stdio grant. Deferred request identity includes both endpoints. Failed partial
+pipeline startup closes controller ends and kills/reaps already published
+children. It does not implement the separate full spawn coordinator's
+arguments/environment/stderr/budget record. Existing ABI 19 records and call 55
+are unchanged. The existing process/handle/stream and shell image budgets remain
+fixed. Rollback uses the complete previous bundle and process restart, without
+persistent data migration. The pipeline acceptance matrix owns local evidence.
+
+The C1 and C3 close-out records identify separate pre-merge source runs. The
+combined ABI keeps explicit spawn at feature 16/call 63 and assigns pipelines
+feature 32/call 64; the earlier pipeline feature 16/call 63 assignment was a
+branch-local collision. Those historical suites do not qualify the combined
+source or this reassignment. Applications must negotiate their matching feature
+with a matched kernel/runtime/SDK bundle.

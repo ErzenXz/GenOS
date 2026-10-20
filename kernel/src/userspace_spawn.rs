@@ -78,6 +78,7 @@ impl ProcessManager {
             mode: USER_PROCESS_MODE_NORMAL,
             argument: None,
             explicit: Some(wire),
+            stdio: None,
         });
         owner.state = ManagedState::Waiting;
         owner.blocked_on = BlockReason::ProcessLaunch;
@@ -91,6 +92,7 @@ impl ProcessManager {
             mode: USER_PROCESS_MODE_NORMAL,
             argument: None,
             explicit: true,
+            stdio: None,
         })
     }
 

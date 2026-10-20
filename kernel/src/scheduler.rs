@@ -4,6 +4,18 @@
 //! after it. Only completed selection advances the cursor; skipped and idle
 //! scans preserve it. The coordinator owns readiness and dispatch/cleanup.
 
+/// Live console dispatch may service one bounded burst per hardware tick.
+/// Each step reports whether it produced an event; idle work stops immediately.
+/// The caller consumes each event batch before the next step, preserving its
+/// existing fixed queue and deferred-completion capacities.
+pub fn ready_burst(mut step: impl FnMut() -> bool) {
+    for _ in 0..4 {
+        if !step() {
+            break;
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct RoundRobin<const N: usize> {
     last: usize,
@@ -68,6 +80,38 @@ impl<const N: usize> core::iter::FusedIterator for Scan<N> {}
 mod tests {
     use super::*;
     use std::vec::Vec;
+
+    #[test]
+    fn live_burst_stops_at_idle_and_bounds_continuously_ready_work() {
+        for ready in 0..=8 {
+            let mut calls = 0;
+            ready_burst(|| {
+                calls += 1;
+                calls <= ready
+            });
+            assert_eq!(calls, (ready + 1).min(4));
+        }
+    }
+
+    #[test]
+    fn live_burst_preserves_round_robin_selection_and_consumes_each_batch() {
+        let mut schedule = RoundRobin::<4>::new();
+        let mut seen = Vec::new();
+        let mut pending = false;
+        ready_burst(|| {
+            assert!(!pending);
+            let selected = schedule.scan().next().unwrap();
+            assert!(schedule.selected(selected));
+            pending = true;
+            seen.push(selected);
+            // Consume the bounded event before another coordinator dispatch.
+            assert!(pending);
+            pending = false;
+            true
+        });
+        assert_eq!(seen, [1, 2, 3, 0]);
+        assert!(!pending);
+    }
 
     #[test]
     fn each_scan_is_bounded_unique_and_wraps_after_the_last_selection() {

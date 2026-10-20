@@ -80,6 +80,7 @@ pub const FULL: &[&str] = &[
     "USER_PROCESS_KILLED",
     "USER_PROCESS_REAPED",
     "USER_STORED_PROGRAM_LAUNCHED",
+    "PIPELINE_SPAWN_READY atomic=true denied=true startup=true reclaimed=true",
     "STORED_PROGRAM_CLEANUP_READY images=3 invalid=denied stale=denied rights=denied full=denied canceled=denied frames_unchanged=true",
     "USER_ROLLBACK_FULL_TABLE_OK",
     "USER_ROLLBACK_LAUNCH_REFUSED_OK",
@@ -529,6 +530,14 @@ impl<'a> Contract<'a> {
             "NATIVE_SPAWN_RUNTIME_ROLLBACK allocation_points=10 startup=denied slots=denied handles=denied canceled=denied frames_unchanged=true",
             "NATIVE_SPAWN_UTILITIES_READY images=3 stdin=true paths=scoped stdout=partial waits=true reclaimed=true",
         ], &required, &positions)?;
+        self.ordered(
+            &[
+                "PIPELINE_SPAWN_ROLLBACK allocation_cutoffs=true reclaimed=true",
+                "PIPELINE_SPAWN_READY atomic=true denied=true startup=true reclaimed=true",
+            ],
+            &required,
+            &positions,
+        )?;
         if self.network {
             for chain in [
                 &[
@@ -972,6 +981,31 @@ mod tests {
             .is_err());
         assert!(contract
             .assess(&NETWORK_LOG.replace("pid=33", "pid=0"))
+            .is_err());
+    }
+
+    #[test]
+    fn memory_pipeline_requires_both_rollback_and_later_positive_startup() {
+        let rollback = "PIPELINE_SPAWN_ROLLBACK allocation_cutoffs=true reclaimed=true";
+        let ready = "PIPELINE_SPAWN_READY atomic=true denied=true startup=true reclaimed=true";
+        let log = VALIDATION.replace(ready, &format!("{rollback}\n{ready}"));
+        let markers = [rollback, ready];
+        let contract = Contract::phase(&markers, false);
+        assert_eq!(contract.assess(&log), Ok(true));
+        for marker in [rollback, ready] {
+            assert_eq!(contract.assess(&log.replace(marker, "")), Ok(false));
+            assert!(contract
+                .assess(&log.replace(marker, &format!("{marker}\n{marker}")))
+                .is_err());
+        }
+        assert!(contract
+            .assess(&log.replace(
+                &format!("{rollback}\n{ready}"),
+                &format!("{ready}\n{rollback}")
+            ))
+            .is_err());
+        assert!(contract
+            .assess(&log.replace("allocation_cutoffs=true", "allocation_cutoffs=false"))
             .is_err());
     }
 

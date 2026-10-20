@@ -8,6 +8,10 @@ call-55 stored-program adapter remains available with its original convention.
 **Implemented, local evidence:** the complete `cargo xtask test` passes on clean
 `8394c96`; the [close-out record](#october-20-close-out) retains the exact source,
 profile, manifests and proof pointers. No remote CI result is claimed.
+The separate [C3 pipeline adapter](PIPELINES.md) uses feature 32 and call 64
+for atomic two-end startup on the narrower stored-program path. It does not
+replace this complete request. The retained full-suite run above predates the
+combined merge; it does not qualify the merged source or pipeline ABI reassignment.
 
 ## Request and startup contract
 
@@ -99,7 +103,7 @@ Peers drain buffered output to EOF or receive broken-input-peer errors.
 The independently exported HEAD/WC/HEX programs accept both startup conventions.
 Their explicit entry accepts a scoped path argument or stdin and uses stdout/
 stderr streams with partial writes/readiness. Their old shell launches keep the
-call-55 behavior. Shell pipelines remain a separate C3 item.
+call-55 behavior. Active shell pipelines use the separate C3 adapter.
 
 ## Acceptance checklist and evidence
 
@@ -134,7 +138,8 @@ The tested software source is clean commit
 variants, the independent SDK, physical memory gate, all 52 exact-address CPU
 protection probes across four feature profiles, normal debug/release/recovery,
 session failure/recovery, scripting and the final console workflow.
-The later checklist commit changes documentation only.
+The later checklist commit changed documentation only. This historical run
+predates the C3 merge and does not establish merged-source qualification.
 
 Retained local archive: `/private/tmp/genos-c1-spawn-closeout-uvxyped6/`.
 `verification-results.json` indexes **97 passing current-source manifests**;
@@ -182,5 +187,5 @@ hardware, reviewer or wall-clock dependency remains for this bounded contract.
 Rollback uses a matched previous kernel/runtime/SDK/program image. Feature 16
 and call 63 are additive; older kernels deterministically reject feature
 negotiation. Persistent storage format is unchanged. No live startup/handle or
-process migration, remote CI, mutable-file execution, general shell pipeline or
+process migration, remote CI, mutable-file execution, general job-control or
 continuing resource-budget claim follows from this criterion.

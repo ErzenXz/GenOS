@@ -75,9 +75,9 @@ own implementation decision and tests.
 | Boot and exceptions | UEFI map/handoff and kernel ELF admission; BSP/reentry guard; 2 MiB owned kernel stack; normalized exceptions; fourteen stack guard pages and measured usage; protected IDT | Exhaustive firmware map/exit retries, nested/return-fault qualification or complete CPU-state qualification |
 | Page protection | NX/WP and supported SMEP/SMAP; user mapping and linked kernel section permissions; reference-profile physical alias sealing | Every mapping/device profile, DMA lifetime or arbitrary firmware topology |
 | Memory | Owner/generation grants, pinned user mappings, bounded kernel-buffer CPU leases/device pins, rollback, RAM hygiene, local translation retirement, bounded owner quotas, scoped IRQ access and per-open `mem` snapshots | User shared mappings, driver adoption/device quiescence, raw kernel-reference retirement or complete synchronization |
-| Processes and authority | Ring 3, preemption, private eager x87/MMX/SSE state, typed handles, exact deferred request identity, bounded owned heap, exact ABI/layout/feature negotiation, lifecycle cleanup | General spawn/streams, sustained heap pressure, tailored namespaces, full CPU-state qualification or stable application compatibility |
+| Processes and authority | Ring 3, preemption, private eager x87/MMX/SSE state, typed handles, exact deferred request identity, bounded owned heap, exact ABI/layout/feature negotiation, lifecycle cleanup | Sustained heap pressure, tailored namespaces, full CPU-state qualification or stable application compatibility |
 | Modules | Host-tested endpoint, pathname, CPU context, scheduler, native image admission and process-handle modules; lexical unsafe inventory | Complete decomposition, caller-invariant audit or automatic semantic safety proof |
-| Terminal | Quiet normal session; bounded editing and quoting; kernel-owned working directories and relative paths; session replacement; file/job commands, installed native utilities and `mem` | Pipelines, mutable-storage executable launch/search paths, full foreground job control or guest shutdown |
+| Terminal | Quiet normal session; bounded editing and quoting; kernel-owned working directories and relative paths; session replacement; file/job commands, installed native utilities and `mem` | Mutable-storage executable launch/search paths, full foreground job control or guest shutdown |
 | Storage | Bounded GFS2 snapshots, ATA/PCI discovery, host inspection/repair, uncertain-commit write quarantine, atomic RAM mount, offline backup/read-only restore and a 1,906-image fault corpus | General filesystem capacity, live reconciliation, physical power-loss qualification or production data safety |
 | Network | Modern VirtIO/MSI-X, IPv4, bounded concurrent TCP, socket waits and fault tests | General Internet TCP behavior, multi-process fairness at scale, arbitrary streams or secure traffic |
 | IPv6 | SLAAC, DAD, neighbor/control parsing and router echo in the reference network; host-tested bounded kernel UDP, IPv4-independent initialization and A/AAAA codec | IPv6 userspace sockets, live AAAA resolution, native IPv6-only boot or complete host conformance |
@@ -547,7 +547,7 @@ not evidence of Internet or TLS connectivity.
 **Status: partial SEC1/SEC2 slice; other gates planned beyond current capability/protection foundations. Required before corresponding hardened, sensitive-data or network claims.**
 
 - [ ] **SEC1:** define attacker/firmware/device/CPU assumptions; audit cross-process, filesystem, service and network authority. Native spawn should grant only explicit capabilities.
-  Partial: [threat model and bounded source audit](docs/SECURITY.md) document those boundaries; deferred socket requests bind the exact peer/port/payload with negative and cleanup tests. Ambient file opens, socket creation and endpoint discovery remain. C1 has a host-tested capability-explicit spawn coordinator; runtime spawn/delegation integration and broader hostile-workload review are open.
+  Partial: [threat model and bounded source audit](docs/SECURITY.md) document those boundaries; deferred socket requests bind the exact peer/port/payload with negative and cleanup tests. Ambient file opens, socket creation and endpoint discovery remain. C1 has capability-explicit runtime spawn with retained local evidence; general delegation and broader hostile-workload review remain open.
 - [ ] **SEC2:** provide cryptographic entropy/reseed policy, local user/service/session identity where supported, permissions, attenuated delegation, sandbox profiles and resource limits.
   Partial: CPU-seeded, bounded RustCrypto ChaCha20 entropy and [seeding/reseed policy](docs/SECURITY.md#cpu-seeded-cryptographic-entropy) implement unavailable-source, retry/health failure and quota cleanup tests. Clean `53fb651` passed the complete `cargo xtask test`; three additional emulated entropy CPU variants passed. User/service/session identity, permission/delegation/sandbox policy, crypto consumer migration and physical-source qualification remain open.
 - [ ] **SEC3:** integrate maintained reviewed TLS 1.3/crypto in userspace after streams, entropy, trust and time exist. Test hostname/path/signature/expiry failures; no plaintext downgrade for credentials, updates or personal data.
@@ -577,10 +577,11 @@ it cannot be used to market untrusted-network or sensitive-data readiness.
   streams and reclaim private frames. The real manager/Ring 3 gate covers ten physical allocation cutoffs,
   late startup failure, slot/handle exhaustion, cancellation/replay, exact startup
   bytes, peer closure and six independently built utility stdin/scoped-file runs
-  with forced backpressure. Complete `cargo xtask test` passes on clean `8394c96`;
+  with forced backpressure. Complete `cargo xtask test` passed on clean `8394c96`;
   [97 passing manifests and exact proof pointers](docs/NATIVE_SPAWN.md#october-20-close-out)
   retain the named VM profile and hashes. Budgets cover initial construction;
-  continuing charges, mutable-file execution and C3 shell pipelines are separate.
+  continuing charges and mutable-file execution remain outside this contract.
+  This historical C1 suite does not qualify the combined C1/C3 merge.
 - [x] Add owned userspace heap/mapping growth and bounded accounting; publish an ABI/image compatibility policy and deterministic unsupported-version errors.
   **Implemented, local evidence:** [owned heap](docs/USER_HEAP.md) adds map/unmap
   calls, a 32-page per-process ledger under the existing 64-frame owner quota,
@@ -588,8 +589,8 @@ it cannot be used to market untrusted-network or sensitive-data readiness.
   Host regressions, all 32 real allocation-failure positions, foreign/unowned
   and double unmap, zeroed reuse and Ring 3 exit cleanup pass on `6dc52d6`.
   Compatibility is experimental and exact-version; boot/SDK ELF still has no
-  trusted version note. Mutable-storage executable loading, full explicit-spawn
-  integration and sustained pressure remain open.
+  trusted version note. Mutable-storage executable loading and sustained pressure
+  remain open; explicit-spawn integration has its separate evidence above.
 - [x] Add bounded streams with partial I/O, readiness, EOF, broken-peer errors, cancellation and close. Keep structured message/handle transfer separate where useful.
   **Implemented, local evidence:**
   The [stream acceptance matrix](docs/STREAMS.md#acceptance-checklist-and-retained-evidence)
@@ -602,7 +603,7 @@ it cannot be used to market untrusted-network or sensitive-data readiness.
   [merged-source suite and criterion audit](docs/VERIFICATION.md#october-19-acadae-merged-acceptance-and-roadmap-audit)
   pass on clean `7126668`, including the real Ring 3 stream fixture. Structured
   endpoint messages remain separate. Spawn stdio integration and shell
-  pipeline/prompt-return workflows remain separate C1/C3 criteria.
+  pipeline/prompt-return workflows have separate C1/C3 evidence.
 - [x] Launch at least three independently built useful programs from storage. Test invalid ELF/ABI, every construction failure, stale/wrong-rights handles and cleanup of all intermediate resources.
   **Implemented, local evidence:** the [criterion checklist and failure matrix](docs/STORED_PROGRAMS.md#acceptance-checklist-and-evidence)
   map every requirement to retained tests. Independently exported/offline-built
@@ -614,8 +615,8 @@ it cannot be used to market untrusted-network or sensitive-data readiness.
   `cargo xtask test` passes on clean `d79a63f`; the [close-out record](docs/STORED_PROGRAMS.md#october-19-c1-close-out)
   retains 94 manifests, checked artifact hashes and exact serial pointers.
   This closes the installed boot-disk program criterion. Full explicit-spawn
-  coordinator integration and mutable-file loading remain separate work; no
-  remote CI or broader C1 qualification is claimed. The [fresh merged-source
+  coordinator integration has separate evidence above; mutable-file loading
+  remains open. No remote CI or broader C1 qualification is claimed. The [fresh merged-source
   audit](docs/VERIFICATION.md#october-19-aoapaq-merged-acceptance-and-roadmap-audit)
   verifies every criterion on clean `f89c9bd` with retained passing tests.
 - [x] Define supervised process groups, service discovery, restart budgets and recovery-console availability; a failed service or restart storm must not destroy unrelated authority.
@@ -671,21 +672,24 @@ choices, not prerequisites for GenOS's own launch/stream model.
 
 ### C3 — Composable jobs and scripts
 
-- [ ] Implement redirection and multi-stage pipelines after C1 streams; define pipeline exit status and partial-failure cleanup.
-  **Partial, local host evidence:** the [criterion checklist](docs/PIPELINES.md#acceptance-checklist-and-retained-evidence)
-  maps components implementing up to four stages over C1 streams, bounded syntax admission,
-  source/sink redirection adapters, last-stage status and setup/cancel/drop
-  cleanup. Host tests retain slow/early-exit transfers exceeding each pipe,
-  partial-I/O/error cases, four-stage capacity/exhaustion and failed startup at
-  every position. Active shell dispatch, a real
-  VFS backend, native spawn/stream grants and scheduler integration remain open.
-- [ ] Prove transfers larger than every pipe buffer with slow/early-exiting consumers, peer death and cancellation while blocked; the prompt must return without deadlock.
-  **Partial, local host evidence:** the [criterion checklist](docs/PIPELINES.md#acceptance-checklist-and-retained-evidence)
-  maps bounded 1,024-byte/32-byte-pipe transfers, cancellation with all three
-  pipes full and single-stage retirement with downstream drain/upstream broken
-  peer to retained tests. Actual process death, scheduler-blocked cancellation
-  and a real QEMU prompt-return proof
-  remain open; host completion does not close this criterion.
+- [x] Implement redirection and multi-stage pipelines after C1 streams; define pipeline exit status and partial-failure cleanup.
+  **Implemented, local evidence:** the [criterion matrix](docs/PIPELINES.md#acceptance-checklist-and-retained-evidence)
+  maps active one-to-three native stages, atomic stream startup, real VFS
+  input/truncate/append, visible last-stage status and partial-launch cleanup to
+  permanent regressions. The [close-out record](docs/PIPELINES.md#october-20-c3-close-out)
+  retains the complete clean `6af5440` `cargo xtask test` pass, exact normal and
+  validation transcripts and artifact hashes. Existing process/stream/image
+  budgets remain unchanged; the four-stage cooperative component is separate.
+  The combined ABI assigns pipelines feature 32/call 64, preserving full spawn
+  at feature 16/call 63. The historical branch suite does not qualify that merge.
+- [x] Prove transfers larger than every pipe buffer with slow/early-exiting consumers, peer death and cancellation while blocked; the prompt must return without deadlock.
+  **Implemented, local evidence:** the [criterion matrix and transcripts](docs/PIPELINES.md#acceptance-checklist-and-retained-evidence)
+  prove exact 512-byte transfer through four 32-byte pipes with a one-byte slow
+  consumer, three-byte early exit, actual exit/fault after observing blocked
+  neighbors, two scheduler-blocked wait cancellations and partial launch failure
+  at every position. Both normal and validation workflows pass 106 ordered steps
+  on clean `6af5440`, with fresh prompt commands, no jobs and exact frame
+  baselines after every case; independent GFS2 decoding verifies saved bytes.
 - [ ] Add foreground/background ownership, whole-pipeline interruption and bounded job records; restore the terminal when a process exits or dies after changing its mode.
   **Partial, local host evidence:** the [criterion checklist](docs/JOBS.md#acceptance-checklist-and-retained-evidence)
   maps bounded records, foreground/background ownership, whole-pipeline
@@ -763,8 +767,9 @@ thresholds supplied by a standard or proof that no defects remain.
 - [ ] Demonstrate an end-to-end workflow: boot, edit/cancel commands, create a project, edit/save/reopen files, launch native programs, pipe data, cancel a stuck workload, recover the shell, reboot and verify durable bytes.
   Partial: [bounded automated workflow](docs/CONSOLE_WORKFLOW.md) drives normal
   QEMU commands, native launches, held-job cancellation, shell replacement and
-  exact saved-byte readback after a host stop/fresh boot. Native pipelines and
-  guest-initiated reboot remain missing; this does not close the criterion.
+  exact saved-byte readback after a host stop/fresh boot. Native pipelines have
+  separate C3 evidence;
+  guest-initiated reboot and the complete combined workflow remain missing.
 - [ ] Exercise at least eight application processes plus the shell within the 512 MiB reference workload; publish actual configurable quotas. This is a workload floor, not an architectural ceiling.
   The bounded workflow exercises eight sequential native utilities; only three
   child jobs plus the shell fit concurrently. Actual compile-time policy limits
