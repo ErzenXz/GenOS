@@ -23,7 +23,7 @@ from reference_vm import environment, load_profile, qemu_args
 
 CASES = ("loader-version", "count", "overlap", "initrd-usable", "kernel-usable", "cmdline",
          "initrd-info-alias", "initrd-kernel-alias", "framebuffer-kernel-alias",
-         "framebuffer-unmapped", "allocation-0", "allocation-1", "allocation-2",
+         "framebuffer-unmapped", "initrd-slice-overflow", "allocation-0", "allocation-1", "allocation-2",
          "firmware-grow", "firmware-stale", "firmware-grow-stale",
          "firmware-capacity", "firmware-stale-exhaustion")
 
@@ -105,6 +105,7 @@ impl Firmware for Services {""")
             "initrd-usable": "boot_info.initrd.base = boot_info.memory_map.regions.iter().find(|r| r.kind == genos_abi::MemoryRegionKind::Usable).unwrap().start; boot_info.initrd.size = 4096;",
             "kernel-usable": "for r in &mut boot_info.memory_map.regions { if r.start <= kernel_entry && kernel_entry < r.start.saturating_add(r.size) { r.kind = genos_abi::MemoryRegionKind::Usable; } }",
             "cmdline": "boot_info.cmdline_len = 129;",
+            "initrd-slice-overflow": "assert!((boot_info_ptr as u64) < 0x100000000 && kernel_entry < 0x100000000); boot_info.memory_map.region_count = 2; boot_info.memory_map.regions[0] = genos_abi::MemoryRegion { start: 0, size: 0x100000000, kind: genos_abi::MemoryRegionKind::Bootloader }; boot_info.memory_map.regions[1] = genos_abi::MemoryRegion { start: 0x100000000, size: 1u64 << 63, kind: genos_abi::MemoryRegionKind::Bootloader }; boot_info.initrd.base = 0x100000000; boot_info.initrd.size = 1u64 << 63;",
             "initrd-info-alias": "boot_info.initrd.base = boot_info_ptr as u64; boot_info.initrd.size = 1;",
             "initrd-kernel-alias": "boot_info.initrd.base = kernel_entry; boot_info.initrd.size = 1;",
             "framebuffer-kernel-alias": "boot_info.framebuffer = genos_abi::FramebufferInfo { base: kernel_entry, size: 4096, width: 8, height: 8, stride: 8, pixel_format: genos_abi::PixelFormat::Bgr };",

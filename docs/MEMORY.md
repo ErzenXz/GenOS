@@ -13,7 +13,8 @@ descriptor is silently discarded to fit the BootInfo capacity.
 Before architecture tables or allocation initialize, the kernel validates the
 versioned BootInfo, command-line bounds/UTF-8, complete map, framebuffer extent,
 and retained coverage of the linker-defined kernel image, BootInfo object and
-initrd. Coverage may span adjacent descriptors in an unsorted map, but may not
+initrd. A nonempty initrd must also fit `isize::MAX` before it can become a Rust
+byte slice. Coverage may span adjacent descriptors in an unsorted map, but may not
 cross a gap or usable-memory region. The BootInfo object, linker-defined kernel
 image and nonempty initrd must be pairwise disjoint, even within one retained
 firmware descriptor. Half-open extents allow exact adjacency. The allocator checks

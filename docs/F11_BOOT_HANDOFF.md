@@ -1,6 +1,6 @@
 # F1.1 boot handoff acceptance
 
-Status: implementation and 18-case firmware campaign have local evidence;
+Status: implementation and the initial 18-case firmware campaign have local evidence;
 committed full-suite acceptance pending.
 This is a reference-firmware contract, not hostile-firmware containment or
 physical-machine qualification. The ABI layout/version is unchanged.
@@ -9,14 +9,13 @@ physical-machine qualification. The ABI layout/version is unchanged.
 
 Each criterion must have retained local evidence before F1.1 is checked.
 The [campaign manifests, patches and serial logs](evidence/f1.1/campaign/firmware-grow-stale/manifest.json)
-come from clean commit `2fd882b` on `genos-q35-tcg-v4`. The following follow-up
-changes only host tests, documentation and the lexical inventory; production
-loader/ABI source is identical to the campaign source.
+come from clean commit `2fd882b` on `genos-q35-tcg-v4`. The later initrd slice-size admission fix additionally requires a refreshed
+19-case campaign and full-suite acceptance before close-out.
 
 | Criterion | Production implementation | Local evidence |
 | --- | --- | --- |
 | [x] Descriptor count/stride/version, checked ranges, no truncation | `crates/abi/src/boot_memory.rs`: `decode_uefi_map` | ABI tests: extended/unaligned stride, version/truncation, exact 256 capacity, 257 rejection, overflow/alignment/overlap |
-| [x] Complete versioned handoff and retained objects | `validate_boot_info`, kernel pre-initialization admission | ABI immutable-failure/adjacency/coverage tests; VM count, overlap, cmdline, usable initrd/kernel, retained-object aliases |
+| [x] Complete versioned handoff and retained objects | `validate_boot_info`, kernel pre-initialization admission | ABI immutable-failure/adjacency/coverage and initrd slice-size tests; VM count, overlap, cmdline, usable initrd/kernel, retained-object aliases |
 | [x] Reserve firmware/kernel/device memory | decoder reserves unknown/runtime/boot-services memory; framebuffer requires complete device coverage | ABI memory-kind/runtime/port-space/PAL tests, framebuffer holes/tails/capacity; VM framebuffer aliases and unmapped device rejection |
 | [x] Map growth and stale exit keys | `bootloader/src/firmware_exit.rs`, raw adapter `firmware.rs` | host 1,621 bounded growth/stale/error paths and updated-map revalidation; VM growth, real invalid exit key and combined retry boot |
 | [x] Bounded capacity/retry failure | same exit machine | host invalid growth, map capacity, eight-read/four-exit budgets, read/nonstale exit failures; VM capacity and four real stale-key responses without kernel entry |
@@ -40,6 +39,13 @@ Retained criterion pointers:
 - [Initial full-suite timeout](evidence/f1.1/concurrent-timeout-manifest.txt):
   a concurrent QEMU run missed the existing 30000-ms `network-without-http`
   deadline. It is retained as a failure, not accepted as evidence of a pass.
+
+The final range review found that a firmware-retained initrd extent could exceed
+`isize::MAX`, although the kernel consumes it as one Rust byte slice. Admission
+now rejects that size before use. A pure host boundary test and the
+`initrd-slice-overflow` VM fixture cover a disjoint, nonoverflowing giant retained
+extent; map coverage alone is insufficient. The interrupted isolated full-suite
+run is not counted as a complete pass; the final source must run the entire gate.
 
 ## Exit and ownership policy
 

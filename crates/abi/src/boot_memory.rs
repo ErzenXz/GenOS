@@ -200,6 +200,11 @@ pub fn validate_boot_info(
             return Err(BootMemoryError::Range);
         }
     } else {
+        // RamFs borrows the complete initrd as one byte slice. Checked u64
+        // extent arithmetic alone does not establish Rust's slice-size bound.
+        if usize::try_from(info.initrd.size).is_err() || info.initrd.size > isize::MAX as u64 {
+            return Err(BootMemoryError::Range);
+        }
         let initrd_end = range_end(info.initrd.base, info.initrd.size)?;
         if overlaps(info.initrd.base, initrd_end, info_address, info_end)
             || overlaps(info.initrd.base, initrd_end, kernel_start, kernel_end)
@@ -407,6 +412,30 @@ mod tests {
 
     fn validate(info: &BootInfo) -> Result<(), BootMemoryError> {
         validate_boot_info(info, 0x1000, 0x20000, 0x10000)
+    }
+
+    #[test]
+    fn initrd_slice_size_bound_is_checked_before_borrowing_and_failure_is_immutable() {
+        let mut info = valid_info();
+        // Keep the normal low kernel/BootInfo descriptors separate from an
+        // enormous retained initrd extent. Its u64 end is representable, so
+        // ordinary range/retained-coverage checks alone would admit it.
+        info.memory_map.regions[2] = MemoryRegion {
+            start: 0x1_0000_0000,
+            size: isize::MAX as u64 + 1,
+            kind: MemoryRegionKind::Bootloader,
+        };
+        info.initrd.base = info.memory_map.regions[2].start;
+        info.initrd.size = isize::MAX as u64 + 1;
+        let before = info;
+        assert_eq!(validate(&info), Err(BootMemoryError::Range));
+        assert_eq!(info, before);
+
+        // This proves only arithmetic admission; no giant slice is created or
+        // address dereferenced. The trusted loader supplies actual backing.
+        info.initrd.size = isize::MAX as u64;
+        assert_eq!(validate(&info), Ok(()));
+        assert_eq!(info.memory_map, before.memory_map);
     }
 
     #[test]

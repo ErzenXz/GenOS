@@ -59,9 +59,9 @@
       "sha256": "e6c5139c34db0175e87108480849211b3a70835d69c47a4e026814746c7c6ade"
     },
     {
-      "lines": 681,
+      "lines": 710,
       "path": "crates/abi/src/boot_memory.rs",
-      "sha256": "58c3d3552d5e61384e26f1123281b0a4075a930ffe04332627b9fc335c20a61c"
+      "sha256": "80334cdb6f108c72a82b5eae8b136b3113fea5f1b13314378ba915636dffb07c"
     },
     {
       "lines": 584,

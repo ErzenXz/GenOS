@@ -327,7 +327,7 @@ jobs:
       matrix:
         case: [loader-version, count, overlap, initrd-usable, kernel-usable, cmdline,
                initrd-info-alias, initrd-kernel-alias, framebuffer-kernel-alias,
-               framebuffer-unmapped, allocation-0, allocation-1, allocation-2,
+               framebuffer-unmapped, initrd-slice-overflow, allocation-0, allocation-1, allocation-2,
                firmware-grow, firmware-stale, firmware-grow-stale,
                firmware-capacity, firmware-stale-exhaustion]
     steps:
