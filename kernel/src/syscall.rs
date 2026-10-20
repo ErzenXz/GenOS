@@ -57,6 +57,11 @@ pub use genos_abi::{
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SyscallAction {
+    SpawnExplicit {
+        supervisor: u64,
+        address: u64,
+        length: u64,
+    },
     FileTool {
         operation: u64,
         source_address: u64,
@@ -635,6 +640,18 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
                 name_length: args[1],
             })
         }
+        genos_abi::USER_SYSCALL_SPAWN_EXPLICIT
+            if args[0] != 0
+                && args[1] != 0
+                && args[2] == genos_abi::native_spawn::SIZE as u64
+                && args[3..] == [0; 3] =>
+        {
+            Ok(SyscallAction::SpawnExplicit {
+                supervisor: args[0],
+                address: args[1],
+                length: args[2],
+            })
+        }
         SYSCALL_NATIVE_SPAWN
             if args[0] != 0
                 && args[1] != 0
@@ -884,6 +901,7 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
         }
         SYSCALL_PING
         | genos_abi::USER_SYSCALL_FILE_TOOL
+        | genos_abi::USER_SYSCALL_SPAWN_EXPLICIT
         | SYSCALL_CHECK_COMPATIBILITY
         | SYSCALL_STREAM_CREATE
         | SYSCALL_STREAM_READ
@@ -1127,7 +1145,7 @@ mod tests {
                 [
                     USER_ABI_VERSION,
                     genos_abi::USER_IMAGE_LAYOUT_VERSION,
-                    16,
+                    1 << 63,
                     0,
                     0,
                     0
@@ -1734,6 +1752,47 @@ mod tests {
         assert!(!validate_user_buffer(u64::MAX - 3, 8, 0x4000, 0x1000));
         assert!(!validate_user_buffer(0x4000, 0, 0x4000, 0x1000));
     }
+    #[test]
+    fn explicit_spawn_requires_complete_fixed_shape() {
+        assert_eq!(
+            dispatch(
+                SYSCALL_CHECK_COMPATIBILITY,
+                [
+                    USER_ABI_VERSION,
+                    genos_abi::USER_IMAGE_LAYOUT_VERSION,
+                    genos_abi::USER_FEATURE_SPAWN_EXPLICIT,
+                    0,
+                    0,
+                    0
+                ]
+            ),
+            Ok(SyscallAction::Return(0))
+        );
+        let valid = [1, 0x1000, genos_abi::native_spawn::SIZE as u64, 0, 0, 0];
+        assert_eq!(
+            dispatch(genos_abi::USER_SYSCALL_SPAWN_EXPLICIT, valid),
+            Ok(SyscallAction::SpawnExplicit {
+                supervisor: 1,
+                address: 0x1000,
+                length: valid[2]
+            })
+        );
+        for index in 0..6 {
+            let mut bad = valid;
+            bad[index] = if index < 3 { 0 } else { 1 };
+            assert_eq!(
+                dispatch(genos_abi::USER_SYSCALL_SPAWN_EXPLICIT, bad),
+                Err(SyscallError::InvalidArgument)
+            );
+        }
+        let mut bad = valid;
+        bad[2] += 1;
+        assert_eq!(
+            dispatch(genos_abi::USER_SYSCALL_SPAWN_EXPLICIT, bad),
+            Err(SyscallError::InvalidArgument)
+        );
+    }
+
     #[test]
     fn stored_program_calls_reject_unbounded_and_reserved_shapes() {
         assert_eq!(

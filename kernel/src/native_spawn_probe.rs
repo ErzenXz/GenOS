@@ -300,6 +300,8 @@ pub fn run() {
     crate::serial::trace::println(
         "NATIVE_SPAWN_PHYSICAL_READY cycles=32 rejected=4 restored=true frames_unchanged=true",
     );
+    #[cfg(feature = "memory-test-faults")]
+    super::spawn_runtime_probe::run();
     if enabled {
         arch::enable_interrupts();
     }

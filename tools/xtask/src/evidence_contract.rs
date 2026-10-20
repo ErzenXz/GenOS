@@ -524,6 +524,9 @@ impl<'a> Contract<'a> {
             "USER_XSTATE_ROLLBACK_OK partial=0,1,2,3 reclaimed=true",
             "NATIVE_SPAWN_PHYSICAL_ROLLBACK allocation_points=10 frames_unchanged=true",
             "NATIVE_SPAWN_PHYSICAL_READY cycles=32 rejected=4 restored=true frames_unchanged=true",
+            "NATIVE_SPAWN_RUNTIME_READY ring3=true startup=owned stdio=exclusive terminal=exit,fault,kill,parent reclaimed=true",
+            "NATIVE_SPAWN_RUNTIME_ROLLBACK allocation_points=10 startup=denied slots=denied handles=denied canceled=denied frames_unchanged=true",
+            "NATIVE_SPAWN_UTILITIES_READY images=3 stdin=true paths=scoped stdout=partial waits=true reclaimed=true",
         ], &required, &positions)?;
         if self.network {
             for chain in [
@@ -964,6 +967,9 @@ mod tests {
             "USER_XSTATE_ROLLBACK_OK partial=0,1,2,3 reclaimed=true",
             "NATIVE_SPAWN_PHYSICAL_ROLLBACK allocation_points=10 frames_unchanged=true",
             "NATIVE_SPAWN_PHYSICAL_READY cycles=32 rejected=4 restored=true frames_unchanged=true",
+            "NATIVE_SPAWN_RUNTIME_READY ring3=true startup=owned stdio=exclusive terminal=exit,fault,kill,parent reclaimed=true",
+            "NATIVE_SPAWN_RUNTIME_ROLLBACK allocation_points=10 startup=denied slots=denied handles=denied canceled=denied frames_unchanged=true",
+            "NATIVE_SPAWN_UTILITIES_READY images=3 stdin=true paths=scoped stdout=partial waits=true reclaimed=true",
         ];
         let log = VALIDATION.replace(
             "USERMODE_READY\n",

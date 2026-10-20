@@ -1,0 +1,225 @@
+//! Complete-request adapter. The admitted BSP serializes private construction,
+//! registry reservations, stream transfer and the final runnable-slot store.
+use super::*;
+use kernel::native_spawn as native;
+
+const CEILING: native::Budget = native::Budget {
+    mapped_pages: genos_abi::USER_EXECUTABLE_PAGE_CAPACITY as usize + 5,
+    handles: HANDLE_TABLE_CAPACITY,
+    startup_bytes: native::STARTUP_BYTES,
+};
+
+fn resolve_directory(owner: &ManagedProcess, handle: u64) -> Option<DirectoryScope> {
+    let directory = owner.file_handle(handle, USER_FILE_RIGHT_READ)?;
+    (directory.kind == USER_FILE_KIND_DIRECTORY).then(|| DirectoryScope::new(directory.path))?
+}
+
+fn error_code(error: native::Error<ProcessBuildError>) -> u64 {
+    match error {
+        native::Error::UnsupportedAbi => genos_abi::USER_ERROR_UNSUPPORTED_VERSION,
+        native::Error::Construction(_) => genos_abi::USER_ERROR_UNAVAILABLE,
+        native::Error::Stream(kernel::stream::StreamError::Exhausted) => {
+            genos_abi::USER_ERROR_UNAVAILABLE
+        }
+        _ => genos_abi::USER_ERROR_INVALID_ARGUMENT,
+    }
+}
+
+/// Keep the fixed startup buffers off the common syscall/network stack frame.
+#[inline(never)]
+pub(super) fn copy_request(
+    process: &mut UserProcess,
+    supervisor: u64,
+    address: u64,
+) -> Result<(), u64> {
+    let mut bytes = [0; genos_abi::native_spawn::SIZE];
+    if !syscall::lifecycle_capability_valid(process.lifecycle_handle, supervisor)
+        || !paging::copy_from_user(process.space, address, &mut bytes)
+    {
+        return Err(genos_abi::USER_ERROR_INVALID_ARGUMENT);
+    }
+    let request = genos_abi::UserSpawnRequest::decode(&bytes);
+    if request.version != genos_abi::native_spawn::VERSION {
+        return Err(genos_abi::USER_ERROR_UNSUPPORTED_VERSION);
+    }
+    request
+        .strings()
+        .ok_or(genos_abi::USER_ERROR_INVALID_ARGUMENT)?;
+    process.spawn_request = Some(request);
+    process.event = ProcessEvent::SpawnExplicit { supervisor };
+    Ok(())
+}
+
+impl ProcessManager {
+    pub(super) fn queue_explicit_spawn(
+        &mut self,
+        index: usize,
+        supervisor: u64,
+        wire: genos_abi::UserSpawnRequest,
+    ) -> Option<ProcessLaunchRequest> {
+        let owner = self.slots[index].as_mut().expect("selected process exists");
+        if !owner
+            .handles
+            .allows(supervisor, HandleKind::Lifecycle, HANDLE_RIGHT_USE)
+            || wire.strings().is_none()
+        {
+            owner.process.context.rax = genos_abi::USER_ERROR_INVALID_ARGUMENT;
+            owner.state = ManagedState::Ready;
+            return None;
+        }
+        let Some(request_id) = owner.allocate_request_id() else {
+            owner.process.context.rax = genos_abi::USER_ERROR_UNAVAILABLE;
+            owner.state = ManagedState::Ready;
+            return None;
+        };
+        owner.pending_process_launch = Some(PendingProcessLaunch {
+            request_id,
+            image: wire.executable,
+            mode: USER_PROCESS_MODE_NORMAL,
+            argument: None,
+            explicit: Some(wire),
+        });
+        owner.state = ManagedState::Waiting;
+        owner.blocked_on = BlockReason::ProcessLaunch;
+        Some(ProcessLaunchRequest {
+            request_id,
+            owner_slot: owner.key.slot,
+            owner_instance: owner.key.incarnation,
+            owner_task_id: owner.task_id,
+            owner_pid: owner.process.pid,
+            image: wire.executable,
+            mode: USER_PROCESS_MODE_NORMAL,
+            argument: None,
+            explicit: true,
+        })
+    }
+
+    pub(super) fn complete_explicit_spawn(
+        &mut self,
+        index: usize,
+        wire: genos_abi::UserSpawnRequest,
+        task_id: Option<u32>,
+        startup_address: u64,
+    ) -> Result<ProcessLaunchCompletion, LaunchError> {
+        // The shared completion dispatcher has already checked the exact owned
+        // request and live parent incarnation. No user pointer survives here.
+        let result = self.construct_explicit(index, wire, task_id, startup_address);
+        let owner = self.slots[index]
+            .as_mut()
+            .expect("serialized parent exists");
+        owner.pending_process_launch = None;
+        owner.blocked_on = BlockReason::None;
+        owner.state = ManagedState::Ready;
+        owner.process.context.rax = result.unwrap_or_else(|code| code);
+        Ok(ProcessLaunchCompletion {
+            owner: process_update(owner),
+        })
+    }
+
+    fn construct_explicit(
+        &mut self,
+        index: usize,
+        wire: genos_abi::UserSpawnRequest,
+        task_id: Option<u32>,
+        startup_address: u64,
+    ) -> Result<u64, u64> {
+        let invalid = genos_abi::USER_ERROR_INVALID_ARGUMENT;
+        let unavailable = genos_abi::USER_ERROR_UNAVAILABLE;
+        let (arguments, environment) = wire.strings().ok_or(invalid)?;
+        let owner = self.slots[index].as_ref().unwrap();
+        // Metadata comes only from admitted immutable storage and a READ
+        // directory object in this exact owner's authoritative registry.
+        let bytes = owner
+            .executables
+            .get(wire.executable, &owner.handles)
+            .map_err(stored_program_error)?;
+        let directory = resolve_directory(owner, wire.directory).ok_or(invalid)?;
+        let owner_key = owner.key;
+        let task_id = task_id.ok_or(unavailable)?;
+        let slot = self
+            .slots
+            .iter()
+            .position(Option::is_none)
+            .ok_or(unavailable)?;
+        let pid = self.allocate_pid().map_err(|_| unavailable)?;
+        let key = self.allocate_key(slot).map_err(|_| unavailable)?;
+        let request = native::Request {
+            executable: wire.executable,
+            directory: wire.directory,
+            stdio: wire.stdio,
+            arguments: &arguments[..wire.argument_count as usize],
+            environment: (wire.environment_present != 0)
+                .then_some(&environment[..wire.environment_count as usize]),
+            budget: native::Budget {
+                mapped_pages: usize::try_from(wire.mapped_pages).map_err(|_| invalid)?,
+                handles: usize::try_from(wire.handles).map_err(|_| invalid)?,
+                startup_bytes: usize::try_from(wire.startup_bytes).map_err(|_| invalid)?,
+            },
+        };
+        // Reserve the only fallible publication handle before moving stdio.
+        // It is invisible while the parent is parked, and revoked on all errors.
+        let owner = self.slots[index].as_mut().unwrap();
+        let handle = owner.allocate_process_handle(key).ok_or(unavailable)?;
+        let context = native::Context {
+            streams: &mut self.streams,
+            parent: (stream_owner(owner_key), &mut owner.handles),
+            child_owner: stream_owner(key),
+            executable: native::Executable {
+                handle: wire.executable,
+                abi: genos_abi::USER_ABI_VERSION,
+                layout: genos_abi::USER_IMAGE_LAYOUT_VERSION,
+                bytes,
+            },
+            directory: native::WorkingDirectory {
+                handle: wire.directory,
+                scope: directory,
+            },
+            ceiling: CEILING,
+        };
+        let result = context
+            .construct::<_, _, HANDLE_TABLE_CAPACITY>(
+                &request,
+                PrivateProcess::new(),
+                |plan, private| {
+                    private.build(pid, 0, &plan.image)?;
+                    let process = private.process.as_mut().unwrap();
+                    let mut startup = wire;
+                    // Executable/directory handles remain with the parent. The
+                    // child's directory authority is the explicit confined scope.
+                    startup.executable = 0;
+                    startup.directory = 0;
+                    if !startup_address.is_multiple_of(16)
+                        || !paging::copy_to_user(process.space, startup_address, &startup.encode())
+                    {
+                        return Err(ProcessBuildError::InvalidLayout);
+                    }
+                    process.explicit_spawn = true;
+                    process.context.rdi = genos_abi::native_spawn::VERSION;
+                    process.context.rsi = startup_address;
+                    process.context.rdx = genos_abi::native_spawn::SIZE as u64;
+                    process.context.rsp = startup_address - 8;
+                    Ok(())
+                },
+            )
+            .map(|pending| pending.publish());
+        let child = match result {
+            Ok(child) => child,
+            Err(error) => {
+                assert!(self.slots[index]
+                    .as_mut()
+                    .unwrap()
+                    .close_process_handle(handle));
+                return Err(error_code(error));
+            }
+        };
+        let (plan, registry, private) = child.into_parts();
+        let mut child = ManagedProcess::new(key, task_id, Some(owner_key), private.publish());
+        child.handles = registry;
+        child.directory_scope = plan.directory;
+        // All allocations, startup copying and registry admission are complete.
+        // No recoverable operation occurs between the stdio move and this store.
+        self.slots[slot] = Some(child);
+        DYNAMIC_PROCESSES.fetch_add(1, Ordering::AcqRel);
+        Ok(handle)
+    }
+}

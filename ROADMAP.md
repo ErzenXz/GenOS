@@ -561,27 +561,26 @@ it cannot be used to market untrusted-network or sensitive-data readiness.
 
 ## Stage 7 — Stable application and service platform
 
-**Status: SDK demonstration, bounded installed native utilities, runtime byte streams and kernel service supervision delivered; console platform partial. Capability-explicit spawn still awaits complete runtime integration. R2/R3 are the immediate product path.**
+**Status: SDK demonstration, bounded installed native utilities, runtime byte streams and kernel service supervision delivered; console platform partial. Capability-explicit spawn has local runtime evidence. R2/R3 are the immediate product path.**
 
 ### C1 — Native application, memory and stream contracts
 
 - [x] An SDK example builds outside the repository, checks ABI compatibility, executes in Ring 3 and is reclaimed.
-- [ ] Define native capability-explicit spawn with executable reference, arguments, optional environment, working-directory authority, stdin/stdout/stderr and resource budget. Validate the whole request before making the child runnable.
-  **Partial, local evidence:** the [acceptance checklist](docs/NATIVE_SPAWN.md#acceptance-checklist-and-evidence)
-  maps every request field and publication criterion to retained tests and gaps.
-  The coordinator admits the complete request before private construction, with
-  atomic stdio moves, owned startup bytes, explicit scope and initial budgets.
-  Its real paging backend probe adds every physical allocation cutoff, late
-  startup-copy failure, unpublished rollback and 32 exact reclamation/peer-close
-  cycles. `test-memory` passes on clean `702c53e`; the running stored adapter
-  shares the private construction guard.
-  Complete-request syscall/startup delivery, trusted manager object resolution,
-  slot/handle publication with stream grants, coordinator integration with the
-  persistent pool/lifecycle hooks and Ring 3 proofs remain open. The active
-  launch paths still use the bounded stored adapter; this item stays unchecked.
-  The [merged-source full suite](docs/VERIFICATION.md#october-19-acadae-merged-acceptance-and-roadmap-audit)
-  passes on clean `7126668`, including the physical rollback probe. Earlier
-  branch deadline failures remain historical evidence, not a current gate blocker.
+- [x] Define native capability-explicit spawn with executable reference, arguments, optional environment, working-directory authority, stdin/stdout/stderr and resource budget. Validate the whole request before making the child runnable.
+  **Implemented, local evidence:** the
+  [criterion checklist and close-out record](docs/NATIVE_SPAWN.md#acceptance-checklist-and-evidence)
+  map every field and publication requirement to retained tests. ABI 19 optional
+  call 63 copies a complete versioned request before deferral, resolves trusted
+  executable/READ-directory objects, and coordinates private construction,
+  process-handle reservation, owned startup delivery and atomic stdio moves.
+  The persistent pool and existing exit/fault/kill/supervisor hooks revoke granted
+  streams and reclaim private frames. The real manager/Ring 3 gate covers ten physical allocation cutoffs,
+  late startup failure, slot/handle exhaustion, cancellation/replay, exact startup
+  bytes, peer closure and six independently built utility stdin/scoped-file runs
+  with forced backpressure. Complete `cargo xtask test` passes on clean `8394c96`;
+  [97 passing manifests and exact proof pointers](docs/NATIVE_SPAWN.md#october-20-close-out)
+  retain the named VM profile and hashes. Budgets cover initial construction;
+  continuing charges, mutable-file execution and C3 shell pipelines are separate.
 - [x] Add owned userspace heap/mapping growth and bounded accounting; publish an ABI/image compatibility policy and deterministic unsupported-version errors.
   **Implemented, local evidence:** [owned heap](docs/USER_HEAP.md) adds map/unmap
   calls, a 32-page per-process ledger under the existing 64-frame owner quota,

@@ -129,7 +129,8 @@ ownership after cleanup. These are bounded local reference-VM proofs, without
 remote CI, physical-machine, sustained-pressure, concurrent-thread or performance
 qualification claims.
 
-The native spawn coordinator still needs its own explicit startup/stdio integration.
+The [native spawn coordinator](NATIVE_SPAWN.md) now has its own explicit
+startup/stdio integration and retained manager/Ring 3 evidence through call 63.
 Active shell pipelines and job-control/prompt-return workflows remain C3 work.
 Neither changes this byte-stream contract's defined creation/grant mechanism.
 Network socket streams remain separate and do not acquire TCP guarantees here.

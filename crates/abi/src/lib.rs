@@ -1,6 +1,8 @@
 #![no_std]
 
 pub mod boot_memory;
+pub mod native_spawn;
+pub use native_spawn::UserSpawnRequest;
 
 pub const BOOT_INFO_MAGIC: u64 = 0x4745_4e4f_535f_4249; // GENOS_BI
 pub const BOOT_INFO_VERSION: u32 = 1;
@@ -78,6 +80,9 @@ pub const USER_SYSCALL_STREAM_CANCEL: u64 = 60;
 pub const USER_SYSCALL_STREAM_GRANT: u64 = 61;
 /// Optional additive ABI 19 extension: one bounded, atomic file publication.
 pub const USER_SYSCALL_FILE_TOOL: u64 = 62;
+/// Complete capability-explicit request, separate from the call-55 adapter.
+pub const USER_SYSCALL_SPAWN_EXPLICIT: u64 = 63;
+pub const USER_FEATURE_SPAWN_EXPLICIT: u64 = 16;
 pub const USER_FEATURE_FILE_TOOLS: u64 = 8;
 pub const USER_FILE_TOOL_COPY: u64 = 0;
 pub const USER_FILE_TOOL_MOVE: u64 = 1;
@@ -101,7 +106,8 @@ pub const USER_FEATURE_OWNED_HEAP: u64 = 1;
 pub const USER_FEATURES: u64 = USER_FEATURE_OWNED_HEAP
     | USER_FEATURE_STORED_PROGRAMS
     | USER_FEATURE_STREAMS
-    | USER_FEATURE_FILE_TOOLS;
+    | USER_FEATURE_FILE_TOOLS
+    | USER_FEATURE_SPAWN_EXPLICIT;
 pub const USER_HEAP_PAGE_CAPACITY: u64 = 32;
 pub const USER_CONSOLE_LINE_OUTPUT: u64 = 0;
 pub const USER_CONSOLE_LINE_PROMPT: u64 = 1;

@@ -681,6 +681,39 @@ pub fn native_spawn(supervisor: u64, executable: u64, argument: &[u8]) -> u64 {
     }
 }
 
+pub use genos_abi::{UserSpawnRequest, USER_FEATURE_SPAWN_EXPLICIT as FEATURE_SPAWN_EXPLICIT};
+
+/// Requires USER_FEATURE_SPAWN_EXPLICIT. Success moves all three stdio handles
+/// exclusively and returns a process capability; failure leaves them with us.
+pub fn spawn_explicit(supervisor: u64, request: &UserSpawnRequest) -> u64 {
+    let bytes = request.encode();
+    // SAFETY: the complete pointer-free wire record stays readable throughout
+    // synchronous copy-in. The kernel owns it before deferring construction.
+    unsafe {
+        syscall(
+            genos_abi::USER_SYSCALL_SPAWN_EXPLICIT,
+            [
+                supervisor,
+                bytes.as_ptr() as u64,
+                bytes.len() as u64,
+                0,
+                0,
+                0,
+            ],
+        )
+    }
+}
+
+/// Decode startup bytes supplied at entry in RSI, with length RDX. The caller
+/// obtains a slice using its entry convention; decoding never borrows strings
+/// from the parent. Executable/directory fields are zero and confer no handles.
+pub fn spawn_startup(bytes: &[u8]) -> Option<UserSpawnRequest> {
+    let bytes: &[u8; genos_abi::native_spawn::SIZE] = bytes.try_into().ok()?;
+    let record = UserSpawnRequest::decode(bytes);
+    (record.executable == 0 && record.directory == 0 && record.strings().is_some())
+        .then_some(record)
+}
+
 pub use genos_abi::{
     UserStreamPair, USER_FEATURE_STREAMS as FEATURE_STREAMS,
     USER_STREAM_BUFFER_CAPACITY as STREAM_BUFFER_CAPACITY,
@@ -851,6 +884,19 @@ pub fn stream_close(handle: u64) -> Result<(), StreamError> {
 #[cfg(test)]
 mod stream_tests {
     use super::*;
+
+    #[test]
+    fn startup_decoding_rejects_partial_and_parent_authority() {
+        let mut record = UserSpawnRequest::empty();
+        assert!(record.set_strings(&[b"", b"a b"], Some(&[])));
+        assert_eq!(spawn_startup(&record.encode()), Some(record));
+        assert!(spawn_startup(&record.encode()[..751]).is_none());
+        record.executable = 1;
+        assert!(spawn_startup(&record.encode()).is_none());
+        record.executable = 0;
+        record.directory = 1;
+        assert!(spawn_startup(&record.encode()).is_none());
+    }
 
     #[test]
     fn stream_results_preserve_errors_and_bound_counts() {
