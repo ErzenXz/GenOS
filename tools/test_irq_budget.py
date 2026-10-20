@@ -25,8 +25,8 @@ CASES = ("normal", "exceeded-masked", "exceeded-irq")
 HALTS = {"exceeded-masked": "LATENCY_BUDGET_REJECTED kind=masked policy=halt",
          "exceeded-irq": "LATENCY_BUDGET_REJECTED kind=irq policy=halt"}
 RESULT = "IRQ_BUDGET_RESULT"
-# Conservative regression caps: 64M exceeds the retained 3,472,000 masked
-# callback maximum by >16x; 8M exceeds the 140,000 IRQ maximum by >32x.
+# Conservative regression caps: 64M exceeds the retained 1,608,000 masked
+# callback maximum by >32x; 8M exceeds the 140,000 IRQ maximum by >32x.
 MASKED = 64_000_000
 IRQ = 8_000_000
 RECORD = re.compile(r"^IRQ_BUDGET_RESULT masked_limit=64000000 irq_limit=8000000 samples=(\d+) max_cycles=(\d+) exceeded=0$")

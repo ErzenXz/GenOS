@@ -38,6 +38,8 @@ REQUIRED = {
     "device": {"device"},
     "budget": set(test_irq_budget.CASES),
     "tables": set(test_arch_table_access.CASES),
+    "entry": {"irq-pf", "irq-nmi", "ist-release-unowned"},
+    "retirement": {"cancellation"},
 }
 VALIDATORS = {
     "guards": test_irq_guards.validate_log,
@@ -49,6 +51,8 @@ VALIDATORS = {
     "device": lambda serial, case: test_irq_device.validate_log(serial),
     "budget": test_irq_budget.validate_log,
     "tables": test_arch_table_access.validate_log,
+    "entry": test_fault_containment.validate_log,
+    "retirement": lambda serial, case: test_irq_cancellation.validate_log(serial),
 }
 RAW = {"build.log", "fixture.patch", "qemu-command.json", "qemu.log",
        "qmp.json", "serial.log"}
@@ -141,7 +145,8 @@ def inspect(directory: Path, family: str) -> tuple[str, dict[str, str]]:
         raise ValueError("unsupported family or linked campaign")
     digest(directory / "manifest.json")
     manifest = json.loads((directory / "manifest.json").read_text())
-    case = manifest.get("case", family if family in {"input", "cancellation", "context", "device"} else None)
+    case = manifest.get("case", "cancellation" if family == "retirement" else
+                        family if family in {"input", "cancellation", "context", "device"} else None)
     if (manifest.get("status") != "passed" or manifest.get("source_clean") is not True
             or manifest.get("reference_environment_match") is not True
             or manifest.get("reference_profile") != "genos-q35-tcg-v4"
@@ -153,7 +158,7 @@ def inspect(directory: Path, family: str) -> tuple[str, dict[str, str]]:
             raise ValueError("missing image/fixture/environment identity")
     hashes = dict(manifest.get("files_sha256", {}))
     # Containment predates the shared files_sha256 manifest convention.
-    if family == "containment":
+    if family in {"containment", "entry"}:
         hashes.update({name: value for key, value in manifest.items()
                        if key.endswith("_sha256")
                        and (name := key.removesuffix("_sha256")) in RAW | {"registers.log"}})
@@ -167,7 +172,7 @@ def inspect(directory: Path, family: str) -> tuple[str, dict[str, str]]:
             raise ValueError(f"artifact hash mismatch: {name}")
     if hashes["fixture.patch"] != manifest.get("fixture_sha256"):
         raise ValueError("fixture identity mismatch")
-    if family == "containment" and case == "irq-uart-exhaustion" and "registers.log" not in hashes:
+    if family in {"containment", "entry"} and case == "irq-uart-exhaustion" and "registers.log" not in hashes:
         raise ValueError("terminal exhaustion lacks register observations")
     serial = (directory / "serial.log").read_text()
     if family == "input":
@@ -176,7 +181,7 @@ def inspect(directory: Path, family: str) -> tuple[str, dict[str, str]]:
     else:
         VALIDATORS[family](serial, case)
         messages = json.loads((directory / "qmp.json").read_text())
-        if family == "containment":
+        if family in {"containment", "entry"}:
             registers = ((directory / "registers.log").read_text()
                          if case == "irq-uart-exhaustion" else None)
             validate_containment_qmp(messages, case, serial, registers)

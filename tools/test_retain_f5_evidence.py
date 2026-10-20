@@ -227,6 +227,7 @@ class RetainedF5Tests(unittest.TestCase):
         from test_arch_table_access import CASES as tables
         campaigns = [("context", "context", context_log()),
                      ("device", "device", device_log()),
+                     ("retirement", "cancellation", cancellation_log()),
                      *[("budget", case, budget_log(case)) for case in budgets],
                      *[("tables", case, table_log(case)) for case in tables]]
         for family, case, serial in campaigns:
