@@ -1,5 +1,9 @@
 # Serial recovery and C4 acceptance evidence
 
+Current combined-source evidence is indexed in the
+[merged qualification](#merged-source-retained-qualification). Earlier branch
+records below are historical; missing branch artifacts are not current proof.
+
 When the terminal shell has terminated and its three replacement attempts are
 exhausted, or replacement allocation fails, the serial terminal emits
 `RECOVERY_CONSOLE_READY` and offers `recovery> `. The production fallback uses
@@ -187,15 +191,15 @@ No physical hardware or independent reviewer is required for this VM scope.
 | [x] Read-only media mount | `PersistentFs::remount_read_only`; production `BlockIo` host fault tests; ordered QEMU remount, status and exact export in `test-recovery`. |
 | [x] File export | Exact bounded hex encoding in parser host tests (empty through 512 bytes) and QEMU transcripts before/after remount. This command exports one file; logical-volume backup is separate. |
 | [x] Guest backup | `PersistentFs::recovery_backup` emits the complete checksummed logical volume; `storage_recovery_tests.rs::backup_encodes_all_paths_kinds_bytes_and_rejects_empty_namespace` covers nested/binary/empty entries. The four passing guest cases and exact manifests are mapped in the October 20 record below. |
-| [x] Guest restore | `RecoveryConsole` bounded ordered upload, `PersistentFs::recovery_restore`, complete candidate publication and readonly install; parser cancellation/overflow/replay tests and every storage publication fault. Retained guest qualification is recorded below; combined-source qualification is separate. |
-| [x] Authorized guest repair | One-use exact local-console grant, fresh physical read-only-policy admission and `PersistentFs::recovery_repair`; parser wrong/cancelled/replayed grant tests and damaged-slot publication fault tests. Retained guest qualification is recorded below; combined-source qualification is separate. |
+| [x] Guest restore | `RecoveryConsole` bounded ordered upload, `PersistentFs::recovery_restore`, complete candidate publication and readonly install; parser cancellation/overflow/replay tests and every storage publication fault. Current combined-source qualification is indexed [below](#merged-source-retained-qualification). |
+| [x] Authorized guest repair | One-use exact local-console grant, fresh physical read-only-policy admission and `PersistentFs::recovery_repair`; parser wrong/cancelled/replayed grant tests and damaged-slot publication fault tests. Current combined-source qualification is indexed [below](#merged-source-retained-qualification). |
 | [x] Failed shell returns to usable state | Normal nonzero exit/restart; session fixture executes four actual Ring 3 UD2 faults, checks a usable replacement after the first and inspection after finite exhaustion. |
 | [x] Replacement exhaustion/allocation failure returns to usable state | Budget host tests and QEMU exhaustion; allocation fixture enables the existing real frame-allocation seam at replacement, then reads/exports session data in recovery. |
 | [x] Failed optional service returns to usable state | C1's real Ring 3 exit/fault and restart-storm fixtures preserve peer authority and usable console commands, including allocation denial; see [service supervision](SERVICE_SUPERVISION.md#acceptance-checklist). |
-| [x] Damaged configuration returns to usable state | Production `/USER/STARTUP.SH` loading reports malformed, unreadable and runtime-failing startup files, then accepts fresh nonce echo/pwd in both normal and validation boots. `tools/test_scripting.py` cases `syntax`, `unreadable`, `startup-runtime`; [scripting acceptance and retained manifests](SCRIPTING.md#acceptance-checklist-and-retained-evidence). This is retained evidence, not qualification of the combined source. |
+| [x] Damaged configuration returns to usable state | Production `/USER/STARTUP.SH` loading reports malformed, unreadable and runtime-failing startup files, then accepts fresh nonce echo/pwd in both normal and validation boots. `tools/test_scripting.py` cases `syntax`, `unreadable`, `startup-runtime`; [scripting acceptance and retained manifests](SCRIPTING.md#acceptance-checklist-and-retained-evidence). Current combined-source qualification is indexed [below](#merged-source-retained-qualification). |
 | [x] Unavailable device returns to usable inspection | Session fixtures boot without storage/NIC, reject remount as unavailable, then inspect/export `/TMP` and answer a fresh nonce command. This covers absent-device behavior, not hot removal/timeouts. |
 | [x] Failed flush returns to usable documented state | Production commit/quarantine host tests cover final-flush failure and failed acknowledgements; `test-session-failures` injects final ATA flush EIO and requires usable normal-shell commands with unknown-outcome quarantine and mutations denied. This covers startup flush failure; entry into the fallback recovery console is not claimed. |
-| [x] Interrupted recovery returns to usable state | `storage_recovery_tests.rs` interrupts every production scan/reread and publication boundary; serial transfer gate covers cancelled/malformed upload, actual host stop/reboot during upload and final ATA flush EIO with usable inspection/retry. Retained guest qualification is recorded below; combined-source qualification is separate. |
+| [x] Interrupted recovery returns to usable state | `storage_recovery_tests.rs` interrupts every production scan/reread and publication boundary; serial transfer gate covers cancelled/malformed upload, actual host stop/reboot during upload and final ATA flush EIO with usable inspection/retry. Current combined-source qualification is indexed [below](#merged-source-retained-qualification). |
 | [x] Host controls distinguished from guest shutdown | [TERMINAL.md](TERMINAL.md) explicitly distinguishes host stops and QMP guest-shutdown events; recovery rejects shutdown/reboot. |
 
 ## Local verification
@@ -499,3 +503,26 @@ inspection; existing images remain compatible. The power/lifecycle implementatio
 from the other branch is documented separately in [GUEST_POWER.md](GUEST_POWER.md);
 its retained qualification and this transfer qualification are separate historical
 runs, not a complete-suite qualification of the combined source.
+
+
+## Merged-source retained qualification
+
+The fresh complete `cargo xtask test` passed on clean `dd4a4f0`, with power,
+native interruption and recovery transfer combined. The [merged criterion audit](VERIFICATION.md#october-20-bdbebf-merged-acceptance-and-roadmap-audit)
+records every C4 requirement, full output and artifact-index hashes. Some
+historical branch paths above, including the October 20 `a938e7d` close-out
+index and transfer run, are absent locally. They are not current evidence; the
+following real retained merged-source artifacts supersede them:
+
+| Criterion | Retained merged-source directory |
+| --- | --- |
+| Independent inspection, exact export, read-only mount and exit/restart | `build/normal-evidence/1792484279387919000/recovery/` |
+| Backup/restore, one-use authorization, repair, interruption and source preservation | `build/recovery-transfer-evidence/1792484331379861000/{roundtrip,failed-flush,failed-repair,host-stop}/` |
+| Failed shell, absent storage/NIC and final flush EIO | `build/session-failure-evidence/1792484316860356000/ShellFault/`, `build/session-failure-evidence/1792484320795494000/MissingDisk/`, `build/session-failure-evidence/1792484325426788000/FailedFlush/` |
+| UD2 replacement/exhaustion and allocation failure | `build/session-recovery-evidence/1792484353992090000/{cpu-fault,allocation-failure}/` |
+| Optional-service exit/fault/storm, peer authority and live commands | `build/validation-evidence/1792483590109108000/serial/` |
+| Malformed/unreadable/runtime-failing startup files | `build/scripting-evidence/1792484388650404000/{normal,validation}/{syntax,unreadable,startup-runtime}/` |
+| Power privilege, service stopping, storage drain and failure outcomes | `build/validation-evidence/1792483799859777000/serial-memory/` and `build/power-evidence/1792484666859034000/` |
+
+Every listed manifest passed on clean merged source. The same bounded GFS2,
+trusted local-console, existing-valid-media and reference-VM limits still apply.

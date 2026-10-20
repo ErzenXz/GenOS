@@ -2947,3 +2947,74 @@ qualify the merged source and supplement those historical records:
   `build/pipeline-evidence/1792461937853749000/{normal,validation}/`.
 - Final persistent workflow:
   `build/console-workflow-evidence/1792462055363146000/`.
+
+
+## October 20 BD/BE/BF merged acceptance and roadmap audit
+
+`cargo xtask test` **passed, exit 0**, on clean merged HEAD
+`dd4a4f01e1ca24c3ed59160109d1a2193664156a`, after BD-close-c3-jobs,
+BE-close-c4-exit and BF-close-c4-recovery. This fresh full invocation passed
+without implementation fixes or changes to test selection, assertions, markers,
+timeouts or budgets. The follow-up commit changes documentation only.
+
+The run passed **711 Rust host tests** (28 ABI, 543 kernel, 56 shell, 84 xtask),
+storage and both network modes, independently built SDK execution, memory and
+physical rollback, all **52 exact-address CPU protection probes**, normal
+debug/release, recovery, session failures/replacement, all ten scripting cases,
+both 122-step pipeline modes, all four guest-power cases and the persistent
+console workflow. The manifests record clean source, pinned `genos-q35-tcg-v4` with the
+protection gates' explicit CPU variants, Rust 1.97.0, QEMU 11.1.2 and firmware
+identities. This is local VM acceptance.
+
+### Skeptical checkbox audit
+
+`git diff 1b2a1a41a1d8cea6517fbe36708a8cb0e93ac6db -- ROADMAP.md`
+identifies exactly three newly checked items. Every stated criterion was checked
+against production implementation/test assertions and real retained passing
+artifacts. All three remain checked within their documented bounds; no criterion
+was found without retained local evidence. Some historical branch artifact paths cited
+by the component close-outs are absent in this checkout. Those paths were not
+accepted as evidence; the fresh merged-source records below replace them.
+
+| Item and every criterion | Actual implementation/assertions and retained local evidence |
+| --- | --- |
+| C4 guest exit and shell/session restart | Shell parser status tests; production restart budget/manager cleanup; normal recovery campaign checks nonzero exit, live child cleanup, fresh shell identity and exact frame baseline. Session fixtures execute actual Ring 3 UD2 and replacement allocation denial, then require usable replacement or independent inspection/export. |
+| C4 guest shutdown/reboot, privilege checks and bounded service stopping | `syscall`/power admission tests reject malformed requests; real memory probes require `USER_POWER_AUTHORITY_OK` and `USER_POWER_SERVICES_OK`, covering forged/type/rights/revoked/child/stale authority, three native service groups, exhaustion, discovery withdrawal, pending cancellation and exact frame cleanup. Power campaigns require ordered process/service/device teardown and QMP guest shutdown/reset; reboot independently reads the guest-written challenge after generation-3 restoration. |
+| C4 storage draining and explicit failure outcomes | Production `power_drain_*` tests cover healthy/read-only, absent, quarantined/dirty state, final-flush EIO and repeated no-replay cleanup. Platform/device host tests enforce bounded unsupported/unresponsive/reset exhaustion. Native unavailable-storage and final ATA EIO cases require no false acknowledgement, usable recovery status/cat/exact export and no guest power event after failed drain. |
+| C4 serial parser, inspection, read-only mount/export independent of shell/graphics | `RecoveryConsole` is created in the UART-only fallback after services stop; native shell-exhaustion/UD2/OOM fixtures enter it with graphics disabled. Recovery campaign requires ordered status/ls/cat, exact file export and atomic read-only media remount; host parser/storage tests cover binary boundaries, namespace, scan/reread errors and cleanup. |
+| C4 backup/restore and authorized repair | Production storage tests cover nested/binary/empty complete snapshots, one-use grant cancellation/replay denial, every read/publication cutoff and generation/namespace exhaustion. Four native transfer campaigns retain complete checksummed backups, exact decoded bytes, restore/repair generation changes, fresh physical read-only-policy admission and independent post-stop selected snapshots. Ordinary mutation remains sealed; restore requires existing valid GFS2 media. |
+| C4 failed shell, optional service and damaged configuration return to usable state | Actual UD2/exhaustion/allocation-denial campaigns; service group/console probes require exit/fault/storm isolation, surviving peer authority, live commands and reclamation. Both scripting modes test malformed, unreadable and runtime-failing startup files, then demand fresh nonce and pwd commands. |
+| C4 unavailable device, failed flush and interrupted recovery return to usable state | Absent storage/NIC and final ATA flush EIO campaigns require usable shell/inspection and denied writes. Interrupted restore/repair require unknown-outcome status, retained exact bytes, fresh grant/retry/remount and independently decoded post-stop snapshot. Host termination during partial upload boots the same media again and verifies the complete original source. No hot-removal or physical power-loss claim. |
+
+The merged ABI preserves interruption at call 65/feature 64 and power at
+call 66/feature 128. Full C3 job control, F1.2 metadata qualification, C5 stability,
+remote qualification and physical hardware remain open. `tools/console_progress.py`
+reports **65/100**: 41/60 foundations, 6/8 storage, 18/19 applications/terminal,
+0/13 console qualification. Frozen criterion wording and denominator are unchanged.
+
+### Fresh retained artifacts
+
+- Complete output: `build/bd-be-bf-fresh-audit/full-test.log`, SHA-256
+  `89a9c400017477e80556b690084cd66ffcb1f4e7066c836ce49131bff661a266`.
+- Artifact index: `build/bd-be-bf-fresh-audit/evidence-index.json`, SHA-256
+  `fb1b30c8986dca1141fe187106d01f8e36a23f12e3cbab1b8fd3c021141c5dc1`. It indexes 105 passed manifests
+  including aggregate CPU summaries, and hashes 488 files;
+  these are not 105 independent cases. Earlier same-HEAD runs are excluded.
+- Native authority/service cleanup and memory: `build/validation-evidence/1792483799859777000/serial-memory/`.
+- Optional-service failure/storm and live console: `build/validation-evidence/1792483590109108000/serial/`.
+- Exit/restart exhaustion, inspection/export/read-only remount: `build/normal-evidence/1792484279387919000/recovery/`.
+- Failed shell/device/flush: `build/session-failure-evidence/1792484316860356000/ShellFault/`, `build/session-failure-evidence/1792484320795494000/MissingDisk/`, `build/session-failure-evidence/1792484325426788000/FailedFlush/`.
+- UD2 and replacement allocation failure: `build/session-recovery-evidence/1792484353992090000/{cpu-fault,allocation-failure}/`.
+- Recovery transfers/interruption: `build/recovery-transfer-evidence/1792484331379861000/{roundtrip,failed-flush,failed-repair,host-stop}/`.
+- Damaged startup files: `build/scripting-evidence/1792484388650404000/{normal,validation}/{syntax,unreadable,startup-runtime}/`.
+- Native pipeline interruption: `build/pipeline-evidence/1792484521247932000/{normal,validation}/`.
+- Ordered shutdown/reboot/storage failures: `build/power-evidence/1792484666859034000/{shutdown,reboot,unavailable,failed-flush}/`.
+
+Only passed manifests with their actual serial/QMP/hash evidence count. Binary
+media are disposable; retained text evidence is Git-ignored and local to this checkout.
+
+The documentation follow-up passed `git diff --check`, all 196 local links and
+anchors in the four edited files, and the frozen checklist counter. All 488
+indexed file hashes and 343 manifest-provided retained-artifact hashes matched.
+Five complete serial backup captures decoded with valid checksums and exact
+entry bounds, including the host-stop restart capture.

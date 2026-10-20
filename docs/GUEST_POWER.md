@@ -25,7 +25,9 @@ The retained `b96291b` runs below qualify the power branch before integration wi
 the later native interruption work. The combined ABI preserves console interruption
 at call 65/feature 64 and assigns power call 66/feature 128. Those historical runs
 do not qualify the reassigned ABI or the merged source; fresh merged verification
-must be reported separately.
+is recorded in the [merged acceptance and criterion audit](VERIFICATION.md#october-20-bdbebf-merged-acceptance-and-roadmap-audit).
+Some historical branch paths below are absent in this checkout; they are not
+current evidence. The retained merged-source artifacts below supersede them.
 
 ## Ordering and bounds
 
@@ -61,7 +63,7 @@ then performs these steps synchronously, without allocation:
 Any cleanup, device-reset, drain, unsupported-platform or power-response failure
 enters `RECOVERY_CONSOLE_READY` and `recovery>`, with no subsequent userspace or
 service dispatch. Inspection, exact file export and conservative read-only media
-remount remain available. There is no force-power or retry command; host controls
+remount remain available. There is no force-power or power-retry command; host controls
 remain host stops. UART and timer/input IRQ handling remain available to this
 inspection path. A kernel invariant failure still follows the existing halt policy.
 
@@ -74,7 +76,7 @@ assumptions; they do not qualify physical storage or surprise power loss.
 ## Acceptance checklist and retained evidence
 
 This checklist decomposes **only the first C4 roadmap bullet**. The other recovery
-parser and failure-matrix bullets retain their own unfinished criteria in
+parser and failure-matrix bullets have separate acceptance criteria in
 [SERIAL_RECOVERY.md](SERIAL_RECOVERY.md#acceptance-checklist).
 
 | Criterion | Implementation and required retained evidence |
@@ -143,3 +145,17 @@ as retained in `build/c4-power-inventory-provenance.json`; the refresh therefore
 also records inherited context without editing those sources. This is source
 provenance, not a completed semantic unsafe review. The new power-port access and
 scalar runtime trap keep their local caller invariants beside each unsafe block.
+
+
+## Merged-source retained qualification
+
+The fresh complete suite passed on clean `dd4a4f0`, including the reassigned
+power ABI and native interruption together. The [merged audit](VERIFICATION.md#october-20-bdbebf-merged-acceptance-and-roadmap-audit)
+records the full log/index hashes and every criterion. Current retained artifacts:
+
+| Run | Actual retained merged-source directory |
+| --- | --- |
+| P | `build/power-evidence/1792484666859034000/{shutdown,reboot,unavailable,failed-flush}/` |
+| M | `build/validation-evidence/1792483799859777000/serial-memory/` |
+| R | `build/normal-evidence/1792484279387919000/recovery/` |
+| S | `build/session-recovery-evidence/1792484353992090000/{cpu-fault,allocation-failure}/` |
