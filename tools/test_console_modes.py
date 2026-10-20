@@ -113,8 +113,10 @@ class ModeProof:
         add("mode-get", ["genos> mode-get", "MODE_GET=1"])
         add("mode-noecho", ["genos> mode-noecho", "MODE_NOECHO_READY"])
         self.hidden_command = "echo " + nonce + "_HIDDEN"
-        add(self.hidden_command, [nonce + "_HIDDEN"])
-        add("mode-restore", ["MODE_RESTORED"])
+        # ECHO suppresses the typed Enter too: the still-visible prompt and
+        # explicit application reply share a line, without the command text.
+        add(self.hidden_command, ["genos> " + nonce + "_HIDDEN"])
+        add("mode-restore", ["genos> MODE_RESTORED"])
         fence("COOKED")
         add("mode-raw", ["genos> mode-raw", "MODE_RAW_READY"])
         for index, byte in enumerate(RAW_BYTES):

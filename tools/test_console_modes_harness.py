@@ -65,7 +65,7 @@ class ConsoleModesHarnessTests(unittest.TestCase):
 
     def test_noecho_command_and_raw_echo_are_rejected(self):
         lines = transcript()
-        index = lines.index("MODE_TEST_HIDDEN")
+        index = lines.index("genos> MODE_TEST_HIDDEN")
         for leaked in ("genos> echo MODE_TEST_HIDDEN", "/> echo MODE_TEST_HIDDEN", "echo MODE_TEST_HIDDEN",
                        "\x1b", "\x03", "\x00", "\ufffd"):
             with self.subTest(leaked=leaked), self.assertRaises(ValueError):
