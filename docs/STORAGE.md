@@ -811,10 +811,41 @@ an unchanged peer. Recovery uses the same decoder, so independent corruption
 checking remains open. These model errors do not qualify physical power loss.
 
 The [retained evidence index](S22_PROVIDER_CORE_EVIDENCE.json) identifies targeted
-commands, source and output hashes. Full clean-commit validation is recorded
-there after execution. Normal GFS2 images and ABI remain unchanged, and rollback
+commands, source and output hashes. Normal GFS2 images and ABI remain unchanged, and rollback
 removes the optional feature and these additive test commands. No data migration
 is involved. The original S2.2 criteria remain unchecked where guest routing,
 durable owner/global quotas, independent fault/corruption evidence and the ADR
 occupancy/latency/stack workloads are still missing. These are local implementation
 gaps, not a Linux/KVM or physical-hardware blocker.
+
+The final implementation is clean `9f3966df42187e2b603034a29335de16b5c04412`.
+Ten provider tests (including all 92 sector-error schedules), address/undefined
+sanitizers, pinned-input checks, freestanding no-SIMD/no-unresolved-symbol checks,
+strict host/target Clippy, formatting, links and dependency checks passed locally.
+The final full run passed its initial 815 host Rust tests and C boundary checks,
+then failed at `serial-persistence-create`'s unchanged 60,000 ms deadline before
+issuing the fresh serial challenge. The untouched clean starting commit
+`ae7d9328f7f72ba0eb4ec20841539edb312e711b` reproduced that exact phase/deadline
+failure with the same tools/profile. Both guests were still progressing through
+process-generation cleanup at the host stop. This supports the task's
+environmental-failure exception; it does not establish a complete aggregate pass.
+The source commits are retained, and no budget or probe is skipped or relaxed.
+
+Two earlier attempts on `b8c334a` are retained too: one stopped at a host port
+18080 bind conflict; the next passed networking/SDK/memory and 92 individual
+CPU-profile probes before being deliberately interrupted for the aliasing fix.
+After signal termination was denied by the host sandbox, applying that fix
+caused the next fixture's required clean-source check to stop the attempt. The
+follow-up moves C bytes into `UnsafeCell`, preserving retained C aliases across
+calls, and passes the same ten host tests and strict Clippy. Neither incomplete
+attempt is counted as a full pass or evidence of all 188 mapping probes.
+
+The index retains all four aggregate outputs (three implementation attempts and
+the untouched baseline), 136 manifests (133 passed, three failed, including
+aggregate records), both failed serial transcripts and selected pre-fix validation
+transcripts. Manifest paths/hashes record the original run layout; raw images and
+other serial logs are not bundled. The full-source whitespace check also reports
+unmodified upstream whitespace in the pinned licence/C/header inputs. Their
+bytes are preserved to match the retained upstream hashes. Generated output is
+removed after evidence retention. No complete final-source VM gate, remote CI,
+independent review, physical-device or C5 qualification is claimed.

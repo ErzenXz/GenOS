@@ -4,7 +4,27 @@
   "base_commit": "ae7d9328f7f72ba0eb4ec20841539edb312e711b",
   "criterion_checklist": "docs/STORAGE.md#s22-acceptance-checklist",
   "full_suite": {
-    "status": "pending clean follow-up commit run"
+    "command": [
+      "cargo",
+      "xtask",
+      "test"
+    ],
+    "commit": "9f3966df42187e2b603034a29335de16b5c04412",
+    "source_clean_before": true,
+    "started_utc": "2026-10-20T17:52:17.160911+00:00",
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "cargo": "cargo 1.97.0 (c980f4866 2026-06-30)",
+    "qemu": "QEMU emulator version 11.1.2",
+    "host": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "output": {
+      "path": "docs/evidence/s22-provider-core/full-suite-3.txt",
+      "sha256": "4e9ffe1b75eab5a9050a559bb8e5d975341f1590a5efaaa5d5c58fbd655043d8",
+      "raw_sha256": "4e9ffe1b75eab5a9050a559bb8e5d975341f1590a5efaaa5d5c58fbd655043d8"
+    },
+    "exit_code": 1,
+    "elapsed_seconds": 144.48126308300198,
+    "source_clean_after": true,
+    "status": "failed: 60000 ms first validation boot deadline, reproduced on untouched baseline"
   },
   "targeted": [
     {
@@ -320,6 +340,29 @@
       "elapsed_seconds": 1278.0680295420025,
       "source_clean_after": false,
       "outcome": "intentionally interrupted by applying required aliasing fix; next fixture rejected dirty source"
+    },
+    {
+      "command": [
+        "cargo",
+        "xtask",
+        "test"
+      ],
+      "commit": "9f3966df42187e2b603034a29335de16b5c04412",
+      "source_clean_before": true,
+      "started_utc": "2026-10-20T17:52:17.160911+00:00",
+      "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+      "cargo": "cargo 1.97.0 (c980f4866 2026-06-30)",
+      "qemu": "QEMU emulator version 11.1.2",
+      "host": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+      "output": {
+        "path": "docs/evidence/s22-provider-core/full-suite-3.txt",
+        "sha256": "4e9ffe1b75eab5a9050a559bb8e5d975341f1590a5efaaa5d5c58fbd655043d8",
+        "raw_sha256": "4e9ffe1b75eab5a9050a559bb8e5d975341f1590a5efaaa5d5c58fbd655043d8"
+      },
+      "exit_code": 1,
+      "elapsed_seconds": 144.48126308300198,
+      "source_clean_after": true,
+      "status": "failed: 60000 ms first validation boot deadline, reproduced on untouched baseline"
     }
   ],
   "upstream_whitespace": {
@@ -336,5 +379,101 @@
       "sha256": "03ac7ea744c5759df46c01ba48cf5637859b5aa851c5a2622051ed48d49c5886",
       "raw_sha256": "63dd9e0edcba043d6d7ae2b6675ade6aff658721215c69299e74af9238e19ded"
     }
+  },
+  "baseline_control": {
+    "command": [
+      "cargo",
+      "xtask",
+      "test"
+    ],
+    "commit": "ae7d9328f7f72ba0eb4ec20841539edb312e711b",
+    "purpose": "untouched baseline control for first validation boot deadline",
+    "source_clean_before": true,
+    "started_utc": "2026-10-20T17:57:31.682962+00:00",
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "cargo": "cargo 1.97.0 (c980f4866 2026-06-30)",
+    "qemu": "QEMU emulator version 11.1.2",
+    "host": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "output": {
+      "path": "docs/evidence/s22-provider-core/full-baseline.txt",
+      "sha256": "37f26e0ac6c699704c6e79a849fae4518ff6c34aab5b7772a9ed027e5570df9e",
+      "raw_sha256": "37f26e0ac6c699704c6e79a849fae4518ff6c34aab5b7772a9ed027e5570df9e"
+    },
+    "exit_code": 1,
+    "elapsed_seconds": 138.49787016599657,
+    "source_clean_after": true,
+    "status": "same first validation boot deadline"
+  },
+  "manifest_bundle": {
+    "path": "docs/evidence/s22-provider-core/manifests.json",
+    "sha256": "96f9bb1e27bc22ccfe262d7a1272381cfd32443cf0c7cd6471225aaa19061ea4",
+    "records": 136,
+    "statuses": {
+      "passed": 133,
+      "failed": 3
+    },
+    "note": "Includes aggregate and individual records from all incomplete attempts and baseline. Not a complete passing final-source gate. Raw images and other serial logs are not bundled."
+  },
+  "selected_serial": [
+    {
+      "commit": "b8c334a73915a66d985e0b0d79bb67cbe58cfaae",
+      "manifest": "build/validation-evidence/1792517133686445000/serial/manifest.txt",
+      "output": {
+        "path": "docs/evidence/s22-provider-core/pre-fix-validation-1792517133686445000.txt",
+        "sha256": "75a72747730ca30e5c69ce3624d6822e34bae5a2dbad3beb0abc3eb52f572e9f",
+        "raw_sha256": "75a72747730ca30e5c69ce3624d6822e34bae5a2dbad3beb0abc3eb52f572e9f"
+      }
+    },
+    {
+      "commit": "b8c334a73915a66d985e0b0d79bb67cbe58cfaae",
+      "manifest": "build/validation-evidence/1792517415288490000/serial/manifest.txt",
+      "output": {
+        "path": "docs/evidence/s22-provider-core/pre-fix-validation-1792517415288490000.txt",
+        "sha256": "32620bb11a556efdae0bf6c39572ee723d7108c1de6ff8a3cf9ab6d7311fa6f4",
+        "raw_sha256": "32620bb11a556efdae0bf6c39572ee723d7108c1de6ff8a3cf9ab6d7311fa6f4"
+      }
+    },
+    {
+      "commit": "9f3966df42187e2b603034a29335de16b5c04412",
+      "manifest": "build/validation-evidence/1792518820710459000/serial-persistence-create/manifest.txt",
+      "output": {
+        "path": "docs/evidence/s22-provider-core/post-fix-failed-serial.txt",
+        "sha256": "f90cf5876db789dd04c6b5ebca702919c190b2caead246e64ef6a8232df17405",
+        "raw_sha256": "f90cf5876db789dd04c6b5ebca702919c190b2caead246e64ef6a8232df17405"
+      }
+    },
+    {
+      "commit": "ae7d9328f7f72ba0eb4ec20841539edb312e711b",
+      "manifest": "build/validation-evidence/1792519128948071000/serial-persistence-create/manifest.txt",
+      "output": {
+        "path": "docs/evidence/s22-provider-core/baseline-failed-serial.txt",
+        "sha256": "4c3f2a20fa94608028fe6a88dbca8165bc533e9b85953896ba56497df6d4de95",
+        "raw_sha256": "4c3f2a20fa94608028fe6a88dbca8165bc533e9b85953896ba56497df6d4de95"
+      }
+    }
+  ],
+  "final_initial_host_rust_lane_tests": 815,
+  "full_gate_environment_exception": "Keep commits: clean 9f3966d and untouched clean ae7d932 both fail serial-persistence-create at the unchanged 60000 ms deadline, challenge_issued=false/response=false, under the same tools and VM profile. Earlier attempt failed host port 18080 bind; no deadlines, probe lists or budgets changed. No aggregate pass is claimed.",
+  "remaining": [
+    "Guest runtime/ABI/capability routing, 255-byte navigation and file handles, and actual process exit/fault/kill provider cleanup.",
+    "Global 1024-entry/32MiB and durable per-owner data/namespace quota accounting, reclamation and quota reporting.",
+    "Independent larger-provider decoder, retained corruption/interruption corpus and upstream power-loss schedules including torn/reordered/lost sectors and second-recovery failure.",
+    "Fresh/50%/90% occupancy workloads, amplification, real peak RAM/stack high-water and reference-VM latency budgets.",
+    "Complete clean-source aggregate gate under a host environment that satisfies the inherited liveness budgets."
+  ],
+  "final_source_commit": "9f3966df42187e2b603034a29335de16b5c04412",
+  "cleanup": {
+    "removed_regenerable_output": [
+      {
+        "path": "target",
+        "allocated_kib_before": 1385052
+      },
+      {
+        "path": "build",
+        "allocated_kib_before": 68248
+      }
+    ],
+    "retained_evidence_directory": "docs/evidence/s22-provider-core",
+    "tracked_output_under_target_build": false
   }
 }

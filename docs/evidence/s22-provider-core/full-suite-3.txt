@@ -1,0 +1,910 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.22s
+     Running `target/debug/xtask test`
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running unittests src/lib.rs (target/debug/deps/genos_abi-492b94e3d18c0e83)
+
+running 19 tests
+test boot_memory::tests::handoff_requires_retained_kernel_info_and_initrd ... ok
+test boot_memory::tests::framebuffer_rejects_unsupported_layout_before_display_initialization ... ok
+test boot_memory::tests::extended_and_unaligned_descriptors_use_returned_stride ... ok
+test boot_memory::tests::framebuffer_cannot_alias_retained_or_firmware_memory ... ok
+test boot_memory::tests::framebuffer_requires_complete_device_provenance_without_mutating_input ... ok
+test boot_memory::tests::initrd_slice_size_bound_is_checked_before_borrowing_and_failure_is_immutable ... ok
+test boot_memory::tests::firmware_runtime_and_unknown_memory_never_become_usable ... ok
+test boot_memory::tests::only_nonruntime_memory_mapped_io_proves_device_backing ... ok
+test boot_memory::tests::rejects_bad_metadata_before_reading ... ok
+test boot_memory::tests::rejects_framebuffer_overflow_size_and_usable_alias ... ok
+test boot_memory::tests::rejects_invalid_handoff_fields_before_consumption ... ok
+test boot_memory::tests::retained_coverage_allows_adjacent_unsorted_regions_but_not_holes ... ok
+test boot_memory::tests::rejects_overflow_empty_unaligned_and_overlapping_ranges ... ok
+test boot_memory::tests::retained_objects_must_be_disjoint_and_failures_leave_input_unchanged ... ok
+test native_spawn::tests::exact_roundtrip_and_atomic_string_exhaustion ... ok
+test native_spawn::tests::malformed_offsets_versions_counts_and_tails_fail_closed ... ok
+test boot_memory::tests::rejects_capacity_instead_of_truncating ... ok
+test boot_memory::tests::framebuffer_coverage_reaches_full_descriptor_capacity ... ok
+test boot_memory::tests::generated_half_open_ranges_match_independent_byte_membership ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/boot_info.rs (target/debug/deps/boot_info-4241e2441a9758d4)
+
+running 2 tests
+test cmdline_is_bounded ... ok
+test boot_info_defaults_are_versioned ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/user_abi.rs (target/debug/deps/user_abi-12a736aacd88e00a)
+
+running 11 tests
+test file_stat_and_capability_constants_are_stable ... ok
+test network_config_and_exchange_calls_are_stable ... ok
+test nonblocking_socket_contract_is_stable ... ok
+test pipeline_spawn_is_an_additive_noncolliding_extension ... ok
+test console_interruption_and_power_are_independently_negotiated_extensions ... ok
+test input_event_layout_and_constants_are_stable ... ok
+test process_header_keeps_kernel_owned_offsets ... ok
+test channel_message_layout_and_endpoint_constants_are_stable ... ok
+test system_info_copy_out_layout_is_stable ... ok
+test stream_extension_layout_and_wire_values_are_stable ... ok
+test working_directory_syscalls_have_distinct_numbers ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests genos_abi
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running unittests src/lib.rs (target/debug/deps/bootloader-02559954f6936e78)
+
+running 22 tests
+test firmware_exit::tests::capacity_malformed_map_and_firmware_failure_never_attempt_exit ... ok
+test firmware_exit::tests::exhaustion_and_nonstale_exit_errors_stop_with_exact_budgets ... ok
+test firmware_exit::tests::map_growth_before_and_after_stale_exit_uses_latest_key_and_bytes ... ok
+test kernel_elf::tests::byte_decoding_accepts_unaligned_source_and_program_table ... ok
+test firmware_exit::tests::stale_retry_revalidates_new_map_and_stops_on_read_failure ... ok
+test kernel_elf::tests::rejects_loader_requirements_it_cannot_fulfill ... ok
+test kernel_elf::tests::rejects_segment_byte_overlap_page_sharing_and_reverse_order ... ok
+test kernel_elf::tests::rejects_unknown_permissions_and_writable_code ... ok
+test kernel_elf::tests::relro_metadata_must_describe_existing_initialized_load_bytes ... ok
+test kernel_elf::tests::source_collision_checks_include_image_holes_and_overflow ... ok
+test kernel_elf::tests::valid_image_copies_exact_bytes_and_zeroes_bss_padding_and_holes ... ok
+test kernel_elf::tests::validates_file_and_identity_mapped_destination_ranges_before_copy ... ok
+test kernel_elf::tests::validates_loading_header_fields_without_interpreting_unused_section_metadata ... ok
+test kernel_elf::tests::validates_page_and_declared_alignment ... ok
+test pages::tests::each_retained_allocation_failure_reclaims_exact_predecessors ... ok
+test pages::tests::explicit_handoff_retains_all_pages_without_firmware_frees ... ok
+test pages::tests::rejected_destination_releases_actual_returned_allocation ... ok
+test kernel_elf::tests::accepts_bss_without_file_bytes_but_never_enters_uninitialized_memory ... ok
+test kernel_elf::tests::every_truncated_prefix_is_rejected_before_it_can_produce_a_load_plan ... ok
+test kernel_elf::tests::accepts_bounded_informational_notes_null_and_non_executable_stack_only ... ok
+test kernel_elf::tests::program_table_overflow_overlap_and_capacity_are_rejected ... ok
+test firmware_exit::tests::every_bounded_growth_stale_interleaving_and_terminal_boundary ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
+
+running 602 tests
+test boot_cpu::tests::package_capacity_is_only_reported_when_htt_advertises_it ... ok
+test boot_cpu::tests::rejected_aps_and_unsupported_cpus_do_not_consume_boot_ownership ... ok
+test boot_cpu::tests::tables_require_the_claim_and_only_initialize_once ... ok
+test boot_image::tests::preserves_the_original_slice_pointer_and_length ... ok
+test boot_image::tests::unavailable_until_published ... ok
+test boot_cpu::tests::both_feature_bits_are_required_before_reading_apic_base ... ok
+test boot_cpu::tests::interrupt_setup_and_enablement_require_completed_prior_phases ... ok
+test boot_image::tests::empty_slice_is_a_complete_publication ... ok
+test boot_image::tests::replacement_cannot_change_published_bytes ... ok
+test boot_cpu::tests::hardware_bsp_role_is_required_even_if_apic_id_is_zero ... ok
+test console_interrupt::tests::repeated_signals_coalesce_without_exhausting_capacity ... ok
+test console_interrupt::tests::duplicate_arm_preserves_pending_interrupt_and_ownership ... ok
+test boot_image::tests::competing_publishers_never_expose_mixed_slice_fields ... ok
+test console_interrupt::tests::disarm_discards_pending_and_rejects_stale_signal ... ok
+test console_interrupt::tests::repeated_lifecycle_cleanup_cannot_leak_cancellation_between_arms ... ok
+test console_interrupt::tests::replacement_starts_fresh_while_old_incarnation_was_pending ... ok
+test console_interrupt::tests::unarmed_latch_denies_signal_and_take ... ok
+test capability::tests::authority_is_local_to_one_caller_table ... ok
+test capability::tests::exact_kind_and_rights_are_required ... ok
+test capability::tests::duplicate_full_revoke_and_clear_are_explicit ... ok
+test context_slot::tests::empty_access_does_not_call_the_callback ... ok
+test console_text::terminal_data_tests::every_data_byte_is_printable_and_controls_never_survive ... ok
+test context_slot::tests::assembly_field_pointers_remain_usable_between_scoped_rust_entries ... ok
+test context_slot::tests::rejected_nested_publication_preserves_the_original_object ... ok
+test context_slot::tests::nested_access_is_refused_before_creating_a_second_reference ... ok
+test context_slot::tests::repeated_contexts_never_observe_a_previous_publication ... ok
+test context_slot::tests::mutation_and_owned_results_survive_the_scope_without_publishing_a_reference ... ok
+test cpu_context::tests::each_flag_bit_obeys_native_return_policy ... ok
+test cpu_context::tests::fresh_frame_contains_only_the_declared_token_entry_and_return_state ... ok
+test cpu_context::tests::return_bounds_reject_guards_outside_and_empty_ranges ... ok
+test cpu_context::tests::canonicality_does_not_depend_on_well_formed_mapping_bounds ... ok
+test cpu_context::tests::assembly_layout_matches_all_twenty_saved_words ... ok
+test boot_cpu::tests::simultaneous_controller_claims_grant_exactly_one_owner ... ok
+test boot_cpu::tests::simultaneous_claims_grant_exactly_one_owner ... ok
+test cpu_paging::tests::bootstrap_cannot_admit_a_private_root_or_unobserved_sealing ... ok
+test cpu_local::tests::context_changes_deny_nested_ownership_and_retire_before_next_dispatch ... ok
+test cpu_paging::tests::fresh_state_denies_runtime_and_exposes_no_roots ... ok
+test cpu_paging::tests::invalid_or_mismatched_switches_preserve_the_current_record ... ok
+test cpu_paging::tests::invalid_or_unobserved_initial_roots_do_not_consume_admission ... ok
+test cpu_paging::tests::competing_initializers_publish_one_complete_root_pair ... ok
+test cpu_local::tests::delayed_delivery_after_receive_cancellation_cannot_reuse_stale_waiter ... ok
+test cpu_paging::tests::supervisor_root_cannot_be_replaced_before_or_after_sealing ... ok
+test dhcp::tests::reply_and_every_truncated_prefix ... ok
+test dhcp::tests::retained_malformed_options ... ok
+test dhcp::tests::ack_unknown_options_and_invalid_recognized_lengths ... ok
+test dhcp::tests::option_budget_and_reuse ... ok
+test diagnostic_counter::tests::byte_boundary_does_not_panic_wrap_or_repeat_a_boot_milestone ... ok
+test cpu_paging::tests::switches_preserve_permanent_root_and_irreversible_sealing ... ok
+test diagnostic_counter::tests::totals_saturate_even_for_an_overflowing_increment ... ok
+test display::framebuffer::tests::buffered_present_overlay_and_restore_have_separate_ownership ... ok
+test display::framebuffer::tests::checker_wallpaper_and_overlay_line_stay_inside_small_surfaces ... ok
+test display::framebuffer::tests::clipped_blits_preserve_source_offsets_and_short_input ... ok
+test display::framebuffer::tests::circles_use_wide_arithmetic_and_preserve_row_padding ... ok
+test display::framebuffer::tests::direct_rgb_and_bgr_writes_preserve_padding_and_tail_canaries ... ok
+test display::framebuffer::tests::extreme_rectangles_clip_without_overflow_or_outside_writes ... ok
+test diagnostic_counter::tests::concurrent_events_have_one_linearized_total_each ... ok
+test display::framebuffer::tests::independent_surfaces_do_not_share_a_backbuffer ... ok
+test display::framebuffer::tests::lines_clip_extreme_endpoints_and_even_brush_edges ... ok
+test display::framebuffer::tests::mmio_numeric_admission_never_accesses_the_address ... ok
+test display::framebuffer::tests::rejects_invalid_layouts_and_short_owned_buffers ... ok
+test cpu_context::tests::selector_admission_requires_exact_native_descriptors ... ok
+test display::text::tests::vector_metrics_are_bounded ... ok
+test display::shell_buffer::tests::wrapping_counts_continuation_rows ... ok
+test display::stroke_font::tests::common_shell_glyphs_exist ... ok
+test display::shell_buffer::tests::scrollback_drops_oldest_line ... ok
+test cpu_local::tests::delayed_timer_after_exhausted_allocation_preserves_frames_and_progress ... ok
+test cpu_local::tests::deferred_device_completion_retires_exact_pin_and_timeout_retains_ownership ... ok
+test endpoint::tests::closing_receive_retires_queue_and_waiter_but_preserves_other_sends ... ok
+test endpoint::tests::cleanup_retains_generation_and_cannot_resurrect_old_handles ... ok
+test endpoint::tests::exact_handle_owner_tag_generation_and_registry_are_required ... ok
+test elf::tests::rejects_program_table_inside_elf_header ... ok
+test elf::tests::rejects_non_power_of_two_segment_alignment ... ok
+test elf::tests::rejects_truncated_program_tables ... ok
+test elf::tests::rejects_segments_larger_on_disk_than_in_memory ... ok
+test elf::tests::parses_bounded_elf64_load_segments ... ok
+test endpoint::tests::generation_exhaustion_never_wraps_into_earlier_authority ... ok
+test endpoint::tests::publication_and_handle_capacity_fail_without_partial_authority ... ok
+test endpoint::tests::queue_preserves_first_message_and_denies_duplicate_or_excess_producers ... ok
+test endpoint::tests::roles_and_remote_revocation_are_exact ... ok
+test endpoint::tests::send_close_does_not_unpublish_or_destroy_other_authority ... ok
+test context_slot::tests::unwinding_releases_both_scopes_and_allows_reuse ... ok
+test endpoint::tests::unified_registry_kind_and_rights_cannot_be_bypassed ... ok
+test cpu_local::tests::records_and_scheduler_cursors_are_independent_and_unwind_releases_scopes ... ok
+test exception::tests::asynchronous_fatal_entries_do_not_share_the_ordinary_irq_stack ... ok
+test entropy::tests::stuck_extreme_and_repeated_words_latch_failure_without_partial_output ... ok
+test entropy::tests::global_service_refuses_reentry_without_touching_output ... ok
+test entropy::tests::missing_instructions_never_produce_output ... ok
+test entropy::tests::partial_seed_failure_retires_scratch_and_subword_requests_charge_full_words ... ok
+test entropy::tests::retries_are_bounded_and_transient_exhaustion_can_recover ... ok
+test entropy::tests::successful_reseed_changes_stream_and_request_limit_has_no_side_effect ... ok
+test exception::tests::entry_config_matches_assembly_and_contains_exactly_five_ist_slots ... ok
+test entropy::tests::rdrand_only_is_supported_and_matches_the_maintained_generator ... ok
+test exception::tests::frame_matches_the_assembly_stack_exactly ... ok
+test exception::tests::spurious_pic_interrupts_do_not_acknowledge_an_unasserted_isr_bit ... ok
+test exception::tests::every_vector_has_an_explicit_error_word_policy ... ok
+test exception::tests::user_return_flags_preserve_private_state_and_deny_task_or_privilege_modes ... ok
+test execution_state::tests::every_rank_pair_obeys_strict_order_and_cleans_up ... ok
+test execution_state::tests::full_rank_capacity_denies_reentry_without_losing_outer_scopes ... ok
+test execution_state::tests::irq_has_independent_ranks_and_rejects_coordinators_and_memory ... ok
+test execution_state::tests::irq_rejects_nested_entry_repeated_rank_and_unmasked_scope ... ok
+test execution_state::tests::masking_policy_checks_every_scope_before_callback ... ok
+test exception::tests::user_fault_recovery_never_accepts_a_kernel_or_machine_fault ... ok
+test execution_state::tests::unwind_releases_irq_and_scopes_preserving_interrupted_owner ... ok
+test file_handle::tests::cross_kind_collision_spends_generation_without_revoking_foreign_authority ... ok
+test file_handle::tests::exhausted_generation_never_spills_into_pid_or_restarts_after_cleanup ... ok
+test file_handle::tests::cursor_updates_require_authority_and_saturate_without_altering_identity ... ok
+test file_handle::tests::exact_encoding_local_registry_and_every_bit_forgery ... ok
+test file_handle::tests::failed_revocation_keeps_metadata_and_snapshot_for_diagnosis ... ok
+test file_handle::tests::malformed_rights_and_snapshot_metadata_never_publish ... ok
+test file_handle::tests::metadata_registry_and_snapshot_exhaustion_roll_back_exactly ... ok
+test file_handle::tests::owner_cleanup_preserves_generation_and_prevents_stale_sample_reuse ... ok
+test file_handle::tests::path_revocation_matches_exact_case_insensitive_paths_and_reclaims_slots ... ok
+test execution_state::tests::repeated_scopes_and_irq_entries_leave_no_residual_state ... ok
+test file_snapshot::tests::authority_close_reuse_and_owner_cleanup_prevent_stale_reads ... ok
+test file_snapshot::tests::concurrent_opens_and_partial_reads_keep_their_own_samples ... ok
+test file_snapshot::tests::exhausted_oversized_or_duplicate_attachment_cannot_replace_a_sample ... ok
+test file_snapshot::tests::snapshots_are_read_only_and_owned_by_one_process_table ... ok
+test file_tool_command::tests::command_shape_rejects_bad_operations_bytes_and_counts_before_staging ... ok
+test file_tool_command::tests::binary_edit_denial_and_same_file_operations_have_defined_results ... ok
+test file_tool_command::tests::denied_traversals_read_only_names_and_invalid_lines_preserve_the_whole_vfs ... ok
+test file_tool_command::tests::real_commands_resolve_cwd_and_publish_copy_move_and_each_edit ... ok
+test file_tools::tests::cancellation_and_drop_at_every_chunk_preserve_namespace_and_bytes ... ok
+test file_tools::tests::copy_uses_short_real_vfs_reads_and_publishes_only_after_eof ... ok
+test file_tools::tests::editor_exhaustion_invalid_input_and_cancel_preserve_both_buffers ... ok
+test file_tools::tests::line_editor_replaces_deletes_appends_and_preserves_lf_policy ... ok
+test file_tool_command::tests::exact_limits_failure_cleanup_and_reuse_use_no_temporary_node ... ok
+test file_tools::tests::partial_reader_failure_invalid_count_and_byte_exhaustion_retire_staging ... ok
+test display::framebuffer::tests::clipped_line_phase_matches_original_raster_for_all_small_endpoints ... ok
+test file_tools::tests::node_exhaustion_and_bad_destinations_preserve_existing_files_and_reclaim ... ok
+test file_tools::tests::rejected_moves_never_remove_source_or_destination ... ok
+test file_tools::tests::real_stream_partial_io_would_block_eof_and_owner_cleanup ... ok
+test file_tools::tests::rename_replacement_handles_both_node_orders_and_same_case_alias ... ok
+test file_tools::tests::viewer_sanitizes_all_byte_values_across_short_reads_and_reports_usage ... ok
+test frame_grant::tests::device_pin_capacity_is_global_and_cleanup_reuses_every_slot ... ok
+test frame_grant::tests::buffer_uses_reject_foreign_owner_kind_and_mapped_frames ... ok
+test frame_grant::tests::identity_counters_never_wrap ... ok
+test frame_grant::tests::imported_mapping_denials_preserve_bitmap_identity_and_every_byte ... ok
+test file_snapshot::tests::every_partial_read_size_reassembles_the_captured_bytes ... ok
+test frame_grant::tests::imported_mapping_denies_foreign_kind_unmapped_and_reused_identity ... ok
+test frame_grant::tests::imported_mapping_pins_source_and_root_until_exact_retirement ... ok
+test frame_grant::tests::exhaustion_precedes_physical_allocation_and_recovers ... ok
+test frame_grant::tests::failed_preparation_preserves_identity_and_accounting ... ok
+test frame_grant::tests::buffer_use_exhaustion_preserves_live_leases_and_recovers ... ok
+test frame_grant::tests::imported_capacity_is_global_and_cleanup_reuses_every_slot ... ok
+test frame_grant::tests::device_pin_is_exclusive_and_stale_pin_cannot_retire_repin ... ok
+test frame_grant::tests::kernel_metadata_budget_is_explicit ... ok
+test frame_grant::tests::denied_buffer_releases_preserve_bitmap_identity_and_every_byte ... ok
+test frame_grant::tests::imported_mapping_capacity_generation_and_quota_fail_before_publication ... ok
+test frame_grant::tests::kernel_reserve_remains_available_when_user_admission_is_full ... ok
+test frame_grant::tests::mapping_pins_deny_release_and_aliases_until_exact_retirement ... ok
+test frame_grant::tests::owner_kind_slot_and_address_forgery_cannot_release ... ok
+test frame_grant::tests::reuse_rejects_stale_grant_before_memory_access ... ok
+test frame_grant::tests::shared_buffer_requires_each_exact_lease_before_release ... ok
+test geometry::tests::clips_rectangles ... ok
+test geometry::tests::non_overlapping_clip_is_empty ... ok
+test geometry::tests::unions_rectangles ... ok
+test input::tests::event_queue_wraps_and_counts_drops ... ok
+test input::tests::keyboard_decodes_letters_and_enter ... ok
+test input::tests::keyboard_tracks_shift_caps_and_arrows ... ok
+test input::tests::mouse_packet_decodes_motion_and_buttons ... ok
+test frame_grant::tests::owner_quota_counts_tables_and_leaves_and_denial_never_allocates ... ok
+test input::tests::mouse_state_accelerates_motion ... ok
+test input::tests::user_events_preserve_key_pointer_and_button_data ... ok
+test input_state::tests::absent_bytes_leave_decoders_queue_and_pointer_unchanged ... ok
+test input_state::tests::degenerate_bounds_start_and_remain_at_the_only_valid_position ... ok
+test input_state::tests::interleaved_keyboard_and_mouse_preserve_independent_partial_state ... ok
+test input_state::tests::movement_clamps_and_button_events_use_the_current_position ... ok
+test input_state::tests::movement_near_integer_bounds_clamps_without_wrapping ... ok
+test input_state::tests::overflow_keeps_newest_events_in_order_without_stalling_pointer_updates ... ok
+test ipc::tests::queue_is_fifo_and_rejects_overflow ... ok
+test ipc::tests::queue_rejects_a_second_message_from_the_same_sender ... ok
+test ipc::tests::queue_reuses_slots_after_wraparound ... ok
+test ipc::tests::sender_is_admitted_again_once_its_message_is_popped ... ok
+test ipv6::tests::duplicate_address_never_becomes_usable ... ok
+test ipv6::tests::advertisement_requires_link_local_router_exact_hop_limit_and_valid_lifetimes ... ok
+test ipv6::tests::echo_reply_must_match_source_destination_identity_and_payload ... ok
+test ipv6::tests::malformed_extensions_fragments_routing_and_jumbograms_are_rejected ... ok
+test ipv6::tests::malformed_neighbor_packets_cannot_create_a_false_duplicate ... ok
+test ipv6::tests::every_truncation_and_checksum_corruption_fails_closed ... ok
+test ipv6::tests::neighbor_solicitation_gets_exact_checked_advertisement ... ok
+test ipv6::tests::neighbor_tests::expiry_during_global_dad_restarts_discovery_without_using_tentative_address ... ok
+test ipv6::tests::neighbor_tests::extension_order_and_fragment_forms_follow_the_discard_policy ... ok
+test ipv6::tests::neighbor_tests::global_dad_conflicts_and_malformed_solicitations_never_publish_a_route ... ok
+test ipv6::tests::neighbor_tests::expiry_precedes_neighbor_and_echo_receive_even_without_poll ... ok
+test ipv6::tests::neighbor_tests::malformed_or_unrelated_advertisements_cannot_confirm_router_reachability ... ok
+test ipv6::tests::neighbor_tests::router_mac_override_and_router_bit_loss_have_defined_cleanup ... ok
+test ipv6::tests::neighbor_tests::router_nud_probes_only_after_use_and_reachable_time_expires_to_stale ... ok
+test ipv6::tests::router_discovery_and_route_expiry_have_bounded_lifetimes ... ok
+test ipv6::tests::neighbor_tests::solicited_override_retires_old_udp_and_admission_checks_probe_deadline ... ok
+test ipv6::tests::slaac_uses_advertised_prefix_and_probes_both_addresses_before_use ... ok
+test ipv6::tests::source_selection_respects_scope_dad_deprecation_and_supported_next_hops ... ok
+test ipv6::tests::tiny_output_buffers_never_panic_or_write_past_the_slice ... ok
+test ipv6::tests::neighbor_tests::probe_budget_short_outputs_and_exhaustion_retire_the_exact_udp_slot ... ok
+test ipv6::tests::udp_checksum_is_mandatory_on_ipv6 ... ok
+test ipv6::tests::udp_budgets_timeout_cancel_and_delayed_reply_preserve_slot_ownership ... ok
+test ipv6::tests::udp_final_deadline_precedes_receive_and_deprecation_preserves_admitted_work ... ok
+test ipv6::tests::udp_uses_selected_source_exact_endpoints_and_mandatory_checksum ... ok
+test ipv6::tests::udp_rejects_truncation_corruption_foreign_tuples_and_ethernet_destinations ... ok
+test jobs::tests::ctrl_c_stops_full_pipeline_without_polling_and_preserves_background_job ... ok
+test jobs::tests::every_shell_mode_snapshot_restores_after_revoking_input ... ok
+test jobs::tests::background_mode_owner_death_discards_saved_mode_without_touching_foreground ... ok
+test jobs::tests::drop_stops_live_jobs_once_and_restores_shell_after_mode_change ... ok
+test jobs::tests::failed_launch_rolls_back_every_attempted_stage_and_keeps_terminal ... ok
+test jobs::tests::fg_bg_restore_exact_modes_and_deny_background_changes ... ok
+test jobs::tests::identifier_exhaustion_never_wraps_or_starts_rejected_work ... ok
+test jobs::tests::invalid_job_and_stage_budgets_fail_admission ... ok
+test irq_schedule_tests::irq_schedule_generator_retains_fixed_seed_and_zero_rejection ... ok
+test jobs::tests::mode_changer_exit_restores_baseline_while_siblings_remain_pending ... ok
+test jobs::tests::normal_exit_and_peer_death_restore_mode_with_last_stage_status ... ok
+test jobs::tests::previous_changer_death_cannot_reset_a_live_changers_mode ... ok
+test jobs::tests::record_exhaustion_reaping_and_stale_ids_do_not_start_or_target_new_jobs ... ok
+test jobs::tests::supported_capacity_boundaries_retire_mixed_finished_and_live_jobs_once ... ok
+test jobs::tests::unmodified_job_uses_current_shell_mode_on_each_foreground_acquisition ... ok
+test jobs::tests::mode_changer_death_with_full_pipe_restores_without_another_poll ... ok
+test memory_report::tests::maximum_supported_counts_and_saturated_counters_fit_one_file ... ok
+test native_image::tests::data_mapping_must_be_writable_at_the_abi_address_and_have_initial_bytes ... ok
+test native_image::tests::eight_page_shell_budget_is_accepted_and_ninth_executable_page_is_denied ... ok
+test native_image::tests::entry_must_be_inside_an_executable_segment_and_not_data_or_page_padding ... ok
+test native_image::tests::late_permissions_alignment_overlap_and_overflow_reject_the_entire_image ... ok
+test native_image::tests::nonload_headers_cannot_supply_entry_or_required_data_authority ... ok
+test native_image::tests::partial_file_tail_and_bss_have_exact_bounded_copy_slices ... ok
+test native_image::tests::whole_plan_preserves_source_pages_permissions_entry_and_counts ... ok
+test native_spawn::tests::closed_reused_stream_identifiers_cannot_grant_the_replacement_endpoint ... ok
+test native_spawn::tests::dropping_unpublished_child_restores_parent_and_reclaims_backend_reservations ... ok
+test native_spawn::tests::every_private_construction_cutoff_releases_partial_resources_without_moving_streams ... ok
+test native_spawn::tests::invalid_elf_abi_and_authority_reject_before_backend_construction ... ok
+test native_spawn::tests::backend_panic_reclaims_each_partial_reservation_without_moving_streams ... ok
+test native_spawn::tests::kernel_ceiling_and_existing_child_incarnation_are_admission_limits ... ok
+test native_spawn::tests::maximum_startup_and_absent_versus_empty_environment_are_preserved ... ok
+test native_spawn::tests::maximum_string_counts_preserve_argument_bytes_and_environment_order ... ok
+test native_spawn::tests::stale_wrong_owner_kind_rights_duplicate_and_waiting_stdio_are_atomic_denials ... ok
+test native_spawn::tests::successful_child_has_exact_grants_owned_startup_and_explicit_scope ... ok
+test net::tests::arp_reply_requires_the_exact_peer_and_rejects_every_truncation ... ok
+test native_spawn::tests::string_and_budget_bounds_reject_without_truncation_or_construction ... ok
+test net::tests::ethernet_header_and_echo_reply_preserve_borrowed_bounds ... ok
+test net::tests::ipv4_udp_parser_accepts_one_bounded_packet ... ok
+test net::tests::malformed_packets_are_rejected_without_indexing_past_bounds ... ok
+test net::tests::passive_tcp_handshake_requires_exact_bounded_packets ... ok
+test network_device_under_test::completion_tests::descriptor_construction_preserves_backing_extent_and_access_direction ... ok
+test network_device_under_test::completion_tests::power_stop_observes_bounded_reset_and_never_reuses_dma ... ok
+test network_device_under_test::completion_tests::repeated_initialization_cannot_touch_exposed_dma_or_reset_registers ... ok
+test network_device_under_test::completion_tests::unknown_reset_and_late_zero_do_not_authorize_dma_reuse ... ok
+test network_device_under_test::completion_tests::unavailable_or_failed_device_preserves_dma_and_denies_reclaim ... ok
+test network_transport::network::close_tests::failed_fin_publication_can_be_cancelled_without_retaining_owner_budget ... ok
+test network_device_under_test::reset_schedule_tests::seeded_device_failure_reset_timeout_and_failed_recovery_preserve_dma ... ok
+test network_transport::network::close_tests::initial_fin_preserves_receive_window_and_current_retransmission_timer ... ok
+test network_transport::network::close_tests::fin_retry_exhaustion_releases_only_its_slot_and_allows_reuse ... ok
+test network_transport::network::ipv6_tests::ipv4_only_discovery_timeout_preserves_ipv4_and_device_failure_retires_udp ... ok
+test network_transport::network::close_tests::simultaneous_close_waits_for_exact_fin_ack_and_retransmits_fin ... ok
+test network_transport::network::close_tests::local_first_close_preserves_receive_half_and_wraps_fin_sequence ... ok
+test network_transport::network::power_stop_tests::power_stop_cancels_active_work_and_denies_repeated_admission ... ok
+test network_transport::network::ipv6_tests::ipv6_only_and_dual_stack_deliver_udp_through_the_real_frame_pump ... ok
+test network_transport::network::schedule_tests::seeded_corruption_reorder_loss_zero_window_and_failed_recovery ... ok
+test network_device_under_test::completion_tests::failed_discovery_requires_reset_before_fallback_and_retains_timed_out_owner ... ok
+test network_transport::network::schedule_tests::tcp_schedule_generator_has_retained_regression_vector ... ok
+test network_transport::network::tests::cancellation_and_reset_leave_sibling_stream_usable ... ok
+test network_transport::network::schedule_tests::seeded_udp_active_tcp_and_accepted_cancellation_recovery_fails_again ... ok
+test network_transport::network::tests::checksum_corruption_and_foreign_tuple_never_change_stream_state ... ok
+test network_transport::network::tests::deferred_data_and_fin_wait_until_every_gap_closes ... ok
+test network_transport::network::tests::duplicates_are_acknowledged_without_duplicate_delivery ... ok
+test network_transport::network::tests::fairness::owner_limits_combine_handshakes_streams_and_distinguish_incarnations ... ok
+test network_transport::network::tests::fairness::handshake_exhaustion_and_establishment_transfer_preserve_owner_budget ... ok
+test network_transport::network::tests::fin_waits_for_an_open_receive_window ... ok
+test network_transport::network::schedule_tests::seeded_loss_exhaustion_and_reset_leave_no_stream_owner ... ok
+test network_transport::network::tests::forged_ack_cannot_change_peer_window_or_complete_send ... ok
+test network_transport::network::tests::icmp_echo_budgets_timeouts_and_failed_transmits_release_slot ... ok
+test network_transport::network::tests::full_receive_window_reopens_after_consumption_without_losing_bytes ... ok
+test network_transport::network::tests::icmp_echo_cancellation_rejects_delayed_reply_and_never_reuses_exhausted_tags ... ok
+test network_transport::network::tests::icmp_echo_maximum_payload_completes_and_deadline_rejects_late_reply ... ok
+test network_transport::network::tests::icmp_echo_requires_exact_wire_identity_and_payload ... ok
+test network_transport::network::tests::no_data_or_second_fin_is_admitted_after_peer_eof ... ok
+test network_transport::network::tests::overlap_cannot_deliver_conflicting_deferred_bytes ... ok
+test network_transport::network::tests::partial_ack_cancellation_and_transmit_failure_release_slots ... ok
+test network_transport::network::tests::partial_ack_cannot_ack_unsent_bytes_or_postpone_with_duplicates ... ok
+test network_transport::network::tests::partial_ack_preserves_retry_budget_and_cleans_up ... ok
+test network_transport::network::tests::partial_ack_retransmits_only_suffix_across_wrap_and_wire_faults ... ok
+test network_transport::network::tests::reassembly::disjoint_and_over_capacity_merge_cannot_evict_held_bytes ... ok
+test network_transport::network::tests::reassembly::fin_after_duplicate_prefix_and_fin_before_gap_close_are_not_lost ... ok
+test network_transport::network::tests::reassembly::merging_deferred_overlaps_retains_first_bytes_and_fin ... ok
+test network_transport::network::tests::reassembly::old_prefix_retransmission_delivers_only_new_suffix_across_wrap ... ok
+test network_transport::network::tests::reassembly::oversized_valid_segment_fills_bounded_window_without_reset_or_early_fin ... ok
+test network_transport::network::tests::reset_requires_exact_receive_sequence_and_challenges_in_window_guess ... ok
+test network_transport::network::tests::retransmitted_ack_does_not_supply_an_ambiguous_rtt_sample ... ok
+test network_transport::network::tests::sequence_wrap_preserves_order_and_exact_send_completion ... ok
+test network_transport::network::tests::slow_reader_does_not_stop_outbound_retransmissions ... ok
+test network_transport::network::tests::stream_capacity_exhaustion_is_bounded_and_reusable ... ok
+test network_transport::network::tests::zero_window_defers_payload_and_reopening_resumes_exact_bytes ... ok
+test ipv6::tests::udp_overflow_route_loss_and_short_output_never_publish_partial_data ... ok
+test network_transport::network::timing_tests::wire_ack_samples_follow_srtt_rttvar_and_one_second_floor ... ok
+test network_transport::network::timing_tests::wire_karn_partial_duplicate_future_ack_and_recovery ... ok
+test ownership_schedule_tests::ownership_schedule_generator_has_retained_vectors ... ok
+test ownership_schedule_tests::physical_exhaustion_repeats_then_reuses_all_reclaimed_frames ... ok
+test network_transport::network::timing_tests::wire_timeout_budget_cleans_up_and_device_failure_does_not_keep_timer ... ok
+test irq_schedule_tests::seeded_irq_delay_nested_failure_exhaustion_cleanup_and_replay ... ok
+test page_table::tests::firmware_aliases_and_user_window_are_rejected_before_cloning ... ok
+test page_table::tests::inactive_entries_copy_values_without_retaining_table_borrows ... ok
+test page_table::tests::invalid_entry_indices_fail_before_pointer_access ... ok
+test page_table::tests::every_allocation_failure_restores_the_exact_source_and_frame_set ... ok
+test page_table::tests::success_removes_user_bits_without_owning_or_freeing_leaf_frames ... ok
+test page_table::tests::volatile_entries_preserve_neighbors_and_observe_updates ... ok
+test path_policy::tests::ambiguous_and_noncanonical_paths_are_rejected_before_authority ... ok
+test path_policy::tests::directory_scope_checks_output_length_before_fixed_text_can_truncate ... ok
+test path_policy::tests::directory_scope_requires_existing_directory_at_every_navigation_step ... ok
+test path_policy::tests::directory_scope_resolves_relative_navigation_and_preserves_root ... ok
+test path_policy::tests::namespace_children_stay_beneath_the_owned_directory ... ok
+test path_policy::tests::vfs_uses_the_same_creation_policy_without_partial_insertion ... ok
+test permanent_dma::tests::claim_is_exclusive_and_drop_never_releases_it ... ok
+test permanent_dma::tests::denied_claims_preserve_owned_bytes ... ok
+test permanent_dma::tests::competing_threads_create_exactly_one_send_but_not_sync_claim ... ok
+test permanent_dma::tests::independent_aligned_storage_retains_provenance_and_tail_bytes ... ok
+test permanent_dma::tests::moving_token_preserves_the_static_storage_address ... ok
+test physmem::tests::allocator_ignores_non_usable_and_partial_pages ... ok
+test permanent_dma::tests::unwind_does_not_authorize_reinitialization ... ok
+test physmem::tests::allocator_layout_is_immutable_after_first_allocation ... ok
+test physmem::tests::allocator_never_crosses_reserved_gaps ... ok
+test physmem::tests::allocator_orders_firmware_regions_before_use ... ok
+test physmem::tests::allocator_reserves_the_null_page ... ok
+test physmem::tests::consistency_checks_region_geometry_and_bits_outside_managed_memory ... ok
+test physmem::tests::freed_frames_are_reused_without_double_free ... ok
+test physmem::tests::overlap_exhaustion_and_mutation_after_all_frames_return_fail_closed ... ok
+test physmem::tests::production_metadata_and_managed_ram_bounds_are_explicit ... ok
+test physmem::tests::more_than_256_reclaimed_pages_remain_lossless ... ok
+test physmem::tests::region_ceiling_rejects_without_losing_any_previous_page ... ok
+test physmem::tests::release_preparation_runs_only_for_a_live_grant_and_failure_retains_it ... ok
+test physmem::tests::scrubbing_erases_every_byte_and_preserves_adjacent_storage ... ok
+test physmem::tests::statistics_distinguish_live_peak_reuse_exhaustion_and_invalid_release ... ok
+test pipeline::tests::cancellation_and_drop_close_full_pipes_and_stop_once ... ok
+test pipeline::tests::early_consumer_exit_propagates_broken_peer_and_returns ... ok
+test pipeline::tests::every_partial_start_failure_stops_only_attempted_stages ... ok
+test pipeline::tests::four_stage_capacity_transfers_and_cancels_with_every_pipe_full ... ok
+test pipeline::tests::kill_closes_full_pipes_and_preserves_finished_stage_and_job_status ... ok
+test pipeline::tests::stage_budget_rejects_before_start_and_single_stage_has_no_pipe ... ok
+test pipeline::tests::terminated_middle_stage_breaks_full_upstream_and_drains_full_downstream ... ok
+test pipeline::tests::terminating_each_stage_returns_and_rejects_invalid_or_repeated_notifications ... ok
+test pipeline::tests::terminating_single_stage_and_canceling_after_partial_death_stop_once ... ok
+test native_image::tests::every_truncation_is_rejected_without_changing_source ... ok
+test pipeline_redirect::tests::failed_open_closes_both_attempted_resources ... ok
+test pipeline_redirect::tests::read_write_and_invalid_count_failures_return_and_close ... ok
+test pipeline_redirect::tests::redirected_transfer_retries_partial_writes_and_truncates_or_appends ... ok
+test power::tests::shutdown_and_reset_issue_once_and_exhaust_without_retry ... ok
+test power::tests::unknown_chipset_or_invalid_pm_mapping_has_no_power_side_effect ... ok
+test process_handle::tests::close_reuse_and_owner_cleanup_never_reissue_old_authority ... ok
+test process_handle::tests::exact_encoding_target_and_owner_registry_are_preserved ... ok
+test process_handle::tests::metadata_exhaustion_preserves_entries_and_does_not_spend_a_generation ... ok
+test process_handle::tests::registry_exhaustion_or_collision_publishes_nothing_and_spends_generation ... ok
+test process_handle::tests::shared_generation_exhaustion_is_sticky_and_existing_handles_still_close ... ok
+test process_handle::tests::wrong_kind_rights_or_external_revocation_cannot_resolve_or_close_metadata ... ok
+test protection::tests::ac_mask_preserves_interrupt_direction_and_arithmetic_flags ... ok
+test protection::tests::required_and_optional_cpu_features_have_independent_bits ... ok
+test recovery::tests::normal_shell_commands_are_not_kernel_commands ... ok
+test recovery::tests::recovery_surface_contains_only_boot_diagnostics_and_power_controls ... ok
+test recovery_console::tests::binary_export_preserves_empty_and_full_file_exactly ... ok
+test recovery_console::tests::cancelled_and_expired_partial_commands_are_discarded_before_next_command ... ok
+test network_device_under_test::completion_tests::dma_completion_ownership_rejects_reuse_after_timeout_or_invalid_tx ... ok
+test recovery_console::tests::exhausted_paste_is_cancelled_and_tail_is_discarded_until_terminator ... ok
+test recovery_console::tests::full_namespace_remains_readable_without_allocating_vfs_nodes ... ok
+test recovery_console::tests::missing_directory_malformed_and_mutating_commands_cannot_change_namespace ... ok
+test recovery_console::tests::overflow_cannot_execute_a_valid_truncated_prefix_or_be_undone_by_backspace ... ok
+test recovery_console::tests::pasted_newlines_never_dispatch_commands_and_repeated_input_stays_usable ... ok
+test recovery_console::tests::complete_upload_requires_all_ordered_bytes_and_scrubs_after_dispatch ... ok
+test recovery_console::tests::recovery_write_grants_are_exact_one_use_and_cancelled_by_other_input ... ok
+test recovery_console::tests::rejected_cancelled_overflowed_and_pasted_mounts_never_request_device_access ... ok
+test recovery_console::tests::text_inspection_sanitizes_controls_and_wraps_without_losing_bytes ... ok
+test recovery_console::tests::readonly_remount_requires_an_exact_admitted_command_and_clears_input ... ok
+test recovery_console::tests::unavailable_and_quarantined_status_preserve_the_inspectable_view ... ok
+test request::tests::exhausted_sequence_never_wraps_or_reuses_an_id ... ok
+test request::tests::request_ids_are_nonzero_and_monotonic ... ok
+test restart::tests::crash_loop_obeys_backoff_then_exhausts_without_refunding_failures ... ok
+test restart::tests::deadline_overflow_and_maximum_clock_cannot_create_a_retry_storm ... ok
+test restart::tests::expired_window_resets_exponent_without_canceling_pending_backoff ... ok
+test restart::tests::exponential_delay_saturates_at_the_cap ... ok
+test restart::tests::exponential_multiplication_cannot_wrap_to_a_short_delay ... ok
+test restart::tests::invalid_bounds_are_rejected_and_full_capacity_is_usable ... ok
+test restart::tests::readiness_queries_are_non_consuming_and_clock_reversal_is_immutable ... ok
+test restart::tests::sliding_window_expires_each_attempt_at_the_exact_boundary ... ok
+test rx_queue::tests::batch_cannot_be_replaced_while_a_completed_buffer_is_owned ... ok
+test rx_queue::tests::buffer_extent_admission_does_not_change_oversized_packet_drop_policy ... ok
+test rx_queue::tests::complete_batch_is_admitted_and_drained_in_order ... ok
+test rx_queue::tests::duplicate_anywhere_quarantines_before_the_first_take ... ok
+test rx_queue::tests::empty_and_wrapping_batches_preserve_counters ... ok
+test rx_queue::tests::malformed_id_or_length_rejects_even_a_valid_prefix ... ok
+test rx_queue::tests::stale_excess_or_incomplete_snapshot_rejects ... ok
+test scheduler::tests::bounded_wakeup_batches_keep_snapshot_order_and_rotate_between_owners ... ok
+test scheduler::tests::each_scan_is_bounded_unique_and_wraps_after_the_last_selection ... ok
+test scheduler::tests::empty_singleton_and_maximum_capacity_do_not_divide_or_overflow ... ok
+test scheduler::tests::every_ready_subset_gets_bounded_service_without_visiting_blocked_slots ... ok
+test scheduler::tests::idle_invalid_and_partially_consumed_scans_preserve_cursor ... ok
+test scheduler::tests::live_burst_preserves_round_robin_selection_and_consumes_each_batch ... ok
+test scheduler::tests::live_burst_stops_at_idle_and_bounds_continuously_ready_work ... ok
+test scoped_cell::tests::contender_never_enters_while_another_thread_holds_the_borrow ... ok
+test scoped_cell::tests::independent_cells_can_be_borrowed_together ... ok
+test scoped_cell::tests::mutations_and_owned_results_survive_the_borrow ... ok
+test scoped_cell::tests::reentry_refuses_before_calling_or_mutating_the_value ... ok
+test scoped_cell::tests::repeated_scopes_retire_every_prior_borrow ... ok
+test scoped_cell::tests::send_but_non_sync_values_handoff_exclusively_between_threads ... ok
+test scoped_cell::tests::unwinding_releases_exclusion_without_rolling_back_mutation ... ok
+test scoped_state_tests::scoped_input_overflow_denies_reentry_then_drains_and_reuses_capacity ... ok
+test scoped_state_tests::scoped_memory_denial_scrub_cleanup_and_reuse_preserve_grant_identity ... ok
+test scoped_state_tests::scoped_memory_physical_exhaustion_leaves_no_phantom_ledger_entry ... ok
+test segments::tests::initial_selectors_and_assembly_layout_are_exact ... ok
+test segments::tests::selector_oracle_rejects_each_corrupted_byte_and_truncation ... ok
+test serial_keys::tests::bracketed_paste_never_sends_enter_and_overflow_cancels ... ok
+test serial_keys::tests::common_cursor_history_and_delete_sequences_are_single_keys ... ok
+test serial_keys::tests::malformed_sequences_and_stale_prefix_never_become_commands ... ok
+test serial_prompt::tests::background_output_preserves_owned_input_and_command_output_does_not_redraw ... ok
+test serial_prompt::tests::middle_edits_request_redraw_and_keep_cursor_inside_authoritative_line ... ok
+test serial_transport::tests::readiness_finishes_without_consuming_the_remaining_budget ... ok
+test serial_transport::tests::stuck_uart_exhausts_exact_budget ... ok
+test session::tests::a_new_boot_has_an_independent_budget ... ok
+test session::tests::successful_and_failed_launches_share_a_finite_boot_budget ... ok
+test socket::tests::accept_capacity_failure_preserves_the_oldest_pending_peer ... ok
+test socket::tests::bounded_queues_report_readiness_and_backpressure ... ok
+test socket::tests::capacity_is_hard_bounded_and_failed_sockets_are_observable ... ok
+test socket::tests::failed_wire_peer_is_removed_from_the_listener_backlog ... ok
+test socket::tests::handles_are_generation_safe_and_owner_scoped ... ok
+test socket::tests::icmp_echo_has_bounded_owned_handles_and_reserved_peer_sentinel ... ok
+test socket::tests::listener_backlog_and_accepted_children_are_bounded_capabilities ... ok
+test socket::tests::local_ports_are_exclusive_across_process_socket_sets_and_reusable_after_close ... ok
+test socket::tests::malformed_slot_bytes_are_rejected_without_mutating_live_sockets ... ok
+test socket::tests::receive_is_partial_bounded_and_lossless ... ok
+test socket::tests::shutdown_cancels_queued_work_and_owner_exit_reclaims_everything ... ok
+test socket::tests::tcp_transport_preserves_connecting_state_until_exact_completion ... ok
+test socket::tests::transport_binding_clears_on_shutdown_failure_and_close ... ok
+test socket::tests::transport_binding_survives_budget_exhaustion_without_replacement ... ok
+test socket::tests::transport_requests_bind_destination_and_exact_payload ... ok
+test socket::tests::two_accepted_children_are_served_concurrently_and_independently ... ok
+test socket::tests::udp_completion_is_bound_to_the_exact_in_flight_request ... ok
+test stack::tests::adjoining_allocations_do_not_share_a_guard_or_usable_page ... ok
+test stack::tests::malformed_or_overflowing_geometry_is_rejected ... ok
+test stack::tests::pointer_boundary_and_guard_geometry_are_distinct ... ok
+test stack::tests::storage_has_dedicated_page_guards_and_exact_usable_capacity ... ok
+test stack::tests::watermark_measures_deepest_touch_and_never_reads_outside_capacity ... ok
+test storage_device::tests::adapter_and_operation_metadata_stay_bounded_without_embedded_payloads ... ok
+test storage_device::tests::budget_exhaustion_admits_whole_callbacks_and_never_wraps_or_resets_quarantine ... ok
+test storage_device::tests::callbacks_translate_exact_partition_sectors_and_sync_durable_bytes ... ok
+test storage_device::tests::cancellation_after_program_or_erase_never_flushes_and_seals_future_operations ... ok
+test storage_device::tests::each_before_after_callback_command_failure_quarantines_without_cleanup_io ... ok
+test recovery_console::tests::upload_failure_cancellation_exhaustion_and_repetition_erase_staging_and_grant ... ok
+test storage_device::tests::failed_read_never_publishes_the_failing_sector ... ok
+test storage_device::tests::invalid_geometry_alignment_lengths_and_overflow_issue_no_commands ... ok
+test storage_device::tests::last_representable_lba_is_allowed_without_wrapping ... ok
+test storage_device::tests::read_only_operations_and_canceled_clean_admission_never_write_or_flush ... ok
+test storage_device::tests::synced_guard_can_be_reused_but_a_later_unsynced_write_rearms_quarantine ... ok
+test storage_device::tests::unwinding_disposes_a_dirty_guard_without_retry_or_flush ... ok
+test network_transport::network::tests::zero_window_persists_with_bounded_probes_and_releases_its_slot ... ok
+test storage_format::tests::exhausted_or_duplicate_mount_rolls_back_and_fresh_mount_reuses_codec ... ok
+test storage_format::tests::maximum_node_and_file_snapshot_round_trips ... ok
+test storage_format::tests::partition_bounds_read_only_and_first_valid_entry ... ok
+test storage_under_test::commit_tests::ata_flush_settles_then_waits_for_real_completion_and_rejects_error_or_timeout ... ok
+test storage_under_test::commit_tests::ata_retry_admission_distinguishes_old_error_from_pending_or_failed_device ... ok
+test storage_format::tests::malformed_committed_entries_and_checksum_reject_without_publication ... ok
+test network_transport::network::ipv6_tests::ipv6_only_initialization_continues_after_bounded_dhcp_failure ... ok
+test network_transport::network::tests::fairness::duplicate_syn_flood_cannot_extend_retries_or_block_another_owner ... ok
+test ownership_schedule_tests::seeded_allocation_copy_and_cancellation_recovery_fails_again ... ok
+test pipeline::tests::three_stage_slow_transfer_exceeds_every_buffer_and_last_status_wins ... ok
+test storage_under_test::commit_tests::failed_flush_after_damaged_slot_recovery_leaves_usable_readonly_console ... ok
+test storage_under_test::commit_tests::failed_mount_does_not_publish_a_partial_snapshot ... ok
+test storage_under_test::commit_tests::failed_partial_read_preserves_old_cache_identity_and_bytes ... ok
+test storage_under_test::commit_tests::either_or_both_corrupt_generations_and_unreadable_media_are_never_formatted ... ok
+test storage_under_test::commit_tests::final_flush_failure_can_mean_old_or_new_media_but_never_acknowledges_success ... ok
+test storage_under_test::commit_tests::full_namespace_mount_failure_keeps_existing_files_and_reserved_status ... ok
+test storage_under_test::commit_tests::full_volume_and_saturated_counters_keep_the_last_complete_snapshot ... ok
+test storage_under_test::commit_tests::every_failed_fresh_creation_removes_unacknowledged_seeds_and_prevents_retry ... ok
+test storage_under_test::commit_tests::lower_case_persistent_paths_are_durable_and_keep_filename_spelling ... ok
+test storage_device::tests::exact_adr_ceiling_and_fresh_operation_budgets_count_every_attempt ... ok
+test storage_under_test::commit_tests::power_drain_failure_quarantines_and_repetition_never_replays ... ok
+test storage_under_test::commit_tests::power_drain_seals_mount_and_flushes_without_writing_or_changing_snapshot ... ok
+test storage_under_test::commit_tests::power_drain_unavailable_quarantined_and_dirty_mounts_never_write ... ok
+test entropy::tests::quota_reseed_failure_drops_old_state_and_checks_across_seed_boundaries ... ok
+test storage_under_test::commit_tests::readonly_remount_keeps_old_namespace_on_capacity_exhaustion_then_can_retry ... ok
+test storage_under_test::commit_tests::readonly_remount_recovers_older_valid_slot_and_admits_exhausted_generation_readonly ... ok
+test storage_under_test::commit_tests::readonly_remount_rejects_blank_corrupt_unavailable_and_each_failed_sector_without_mutation ... ok
+test storage_under_test::commit_tests::growth_callbacks_share_the_production_device_fault_seam_without_touching_gfs2 ... ok
+test storage_under_test::commit_tests::readonly_remount_selects_media_atomically_and_never_replays_quarantined_cache ... ok
+test storage_under_test::commit_tests::recovery::backup_encodes_all_paths_kinds_bytes_and_rejects_empty_namespace ... ok
+test storage_under_test::commit_tests::lying_device_loses_acknowledged_durability_but_never_mounts_a_mixed_snapshot ... ok
+test storage_under_test::commit_tests::recovery::failed_restore_does_not_relabel_unacknowledged_recovered_bytes_as_acknowledged ... ok
+test storage_under_test::commit_tests::recovery::recovery_generation_and_namespace_exhaustion_leave_no_partial_candidate ... ok
+test physmem::tests::randomized_fragmented_allocations_never_alias_live_grants ... ok
+test storage_under_test::commit_tests::readonly_remount_selected_reread_failure_keeps_prior_ram_and_retries_cleanly ... ok
+test network_transport::network::tests::fairness::slow_readers_cannot_starve_other_owner_retry_exhaustion_or_cleanup ... ok
+test storage_under_test::commit_tests::recovery::restore_and_repair_preserve_session_and_publish_complete_readonly_views ... ok
+test storage_under_test::commit_tests::schedules::retained_boundary_seeds_replay_identical_operation_traces ... ok
+test storage_under_test::commit_tests::schedules::schedule_bounds_and_generator_are_stable ... ok
+test storage_under_test::commit_tests::quota_short_write_acknowledgement_and_recovery_are_complete_snapshots ... ok
+test storage_under_test::commit_tests::semantically_invalid_newer_slots_do_not_shadow_a_mountable_old_generation ... ok
+test storage_under_test::commit_tests::successful_flush_is_durable_and_rejections_issue_no_device_commands ... ok
+test storage_under_test::commit_tests::torn_sector_and_second_failure_during_recovery_preserve_a_valid_generation ... ok
+test storage_under_test::tests::busy_status_cannot_publish_stale_errors_or_complete_a_data_phase ... ok
+test storage_under_test::tests::newest_valid_generation_wins_and_torn_slot_is_ignored ... ok
+test stored_program::tests::complete_container_validation_and_name_bounds ... ok
+test stored_program::tests::envelope_and_whole_elf_admission ... ok
+test stored_program::tests::generation_exhaustion_never_wraps_or_reissues ... ok
+test stored_program::tests::metadata_and_exact_registry_are_both_required ... ok
+test stored_program::tests::registry_exhaustion_and_bad_image_publish_nothing ... ok
+test stored_program::tests::table_exhaustion_preserves_every_entry_and_reuse_denies_stale ... ok
+test stream::tests::batch_move_exhaustion_collision_and_late_invalid_grants_leave_all_authority ... ok
+test stream::tests::close_while_blocked_retires_wait_and_reuse_never_revives_it ... ok
+test stream::tests::copy_authority_and_backpressure_are_checked_before_callback ... ok
+test stream::tests::copy_failure_preserves_wrapped_prefix_and_eof_until_successful_scrub ... ok
+test stream::tests::endpoint_moves_preserve_bytes_revoke_donor_and_close_old_wait_tokens ... ok
+test stream::tests::exhaustion_rolls_back_both_registries_and_never_wraps_identifiers ... ok
+test stream::tests::local_admission_collisions_zero_budgets_and_identifier_exhaustion_roll_back ... ok
+test stream::tests::local_creation_is_atomic_bounded_and_reclaims_both_ends ... ok
+test stream::tests::partial_io_wraparound_and_backpressure_preserve_exact_bytes ... ok
+test stream::tests::reader_death_wakes_full_writer_with_broken_peer_and_reclaims ... ok
+test stream::tests::repeated_transfer_larger_than_buffer_and_cleanup_is_lossless ... ok
+test stream::tests::waits_are_exact_one_shot_cancelable_and_recheck_readiness ... ok
+test stream::tests::writer_death_drains_bytes_before_eof_and_wakes_empty_reader ... ok
+test stream::tests::wrong_owner_registry_kind_rights_and_direction_fail_without_io ... ok
+test supervision::tests::backward_time_and_identifier_exhaustion_preserve_live_authority ... ok
+test supervision::tests::clean_exit_explicit_stop_and_drop_cancel_without_restart_or_double_cleanup ... ok
+test supervision::tests::crash_storm_preserves_other_group_bytes_and_console_authority ... ok
+test supervision::tests::discovery_scopes_exact_owner_and_rejects_stale_instances_after_restart_and_reuse ... ok
+test supervision::tests::every_partial_group_construction_failure_reclaims_streams_and_spends_retry ... ok
+test supervision::tests::invalid_admission_and_reserved_capacity_never_start_or_evict_groups ... ok
+test supervision::tests::running_remove_and_backoff_stop_withdraw_discovery_and_cancel_retries ... ok
+test syscall::tests::console_capabilities_are_tagged_exact_and_process_local ... ok
+test syscall::tests::console_interrupt_requires_bounded_scalar_shape_and_optional_feature ... ok
+test syscall::tests::directory_syscalls_admit_only_bounded_exact_shapes ... ok
+test syscall::tests::empty_file_io_ignores_addresses_but_preserves_shape_and_handle_admission ... ok
+test syscall::tests::explicit_spawn_requires_complete_fixed_shape ... ok
+test syscall::tests::file_tool_syscall_bounds_copied_ranges_and_negotiates_its_feature ... ok
+test syscall::tests::known_calls_have_stable_results ... ok
+test syscall::tests::legacy_message_calls_are_reserved_and_unimplemented ... ok
+test syscall::tests::lifecycle_capabilities_are_tagged_and_exact ... ok
+test syscall::tests::optional_heap_contract_rejects_unknown_versions_features_and_reserved_arguments ... ok
+test syscall::tests::pipeline_spawn_requires_bounded_argument_and_distinct_streams ... ok
+test syscall::tests::power_request_validates_action_handle_and_reserved_arguments ... ok
+test syscall::tests::stored_program_calls_reject_unbounded_and_reserved_shapes ... ok
+test syscall::tests::stream_extension_validates_shape_and_feature_negotiation ... ok
+test syscall::tests::syscall_arguments_are_rejected_before_dispatch ... ok
+test syscall::tests::user_buffers_must_stay_inside_the_owned_mapping ... ok
+test tasks::tests::empty_snapshots_and_zero_dispatch_metrics_are_explicit ... ok
+test tasks::tests::scheduler_benchmark_records_bounded_ready_to_dispatch_latency ... ok
+test tasks::tests::scheduler_rotates_workers_after_a_quantum ... ok
+test tasks::tests::sleeping_worker_wakes_at_deadline ... ok
+test tasks::tests::system_tasks_are_protected_from_worker_controls ... ok
+test tasks::tests::task_registry_tracks_system_ticks ... ok
+test tasks::tests::task_snapshots_are_immutable_copies_of_registry_state ... ok
+test tasks::tests::terminated_slots_are_reused_with_new_pids ... ok
+test tasks::tests::worker_names_are_bounded_for_system_surfaces ... ok
+test tcp_timing::tests::backoff_caps_without_overflow_and_fresh_sample_recovers ... ok
+test tcp_timing::tests::estimator_initializes_and_uses_old_srtt_for_variance ... ok
+test tcp_timing::tests::floor_granularity_and_rounding_remain_conservative ... ok
+test tick_clock::tests::first_hardware_tick_preserves_every_fallback_boundary ... ok
+test tick_clock::tests::hardware_disabled_polling_keeps_progress_and_a_bounded_phase ... ok
+test tick_clock::tests::hardware_from_boot_stops_fallback_across_multiple_poll_periods ... ok
+test tick_clock::tests::logical_ticks_saturate_through_polling_and_hardware_transition ... ok
+test tick_clock::tests::polling_and_hardware_interleavings_never_reverse_or_double_count ... ok
+test tx_queue::tests::completion_retires_exactly_one_publication ... ok
+test tx_queue::tests::skipped_stale_and_overadvanced_used_indices_quarantine ... ok
+test tx_queue::tests::timeout_and_late_completion_cannot_authorize_reuse ... ok
+test tx_queue::tests::unsolicited_or_duplicate_completion_cannot_grant_ownership ... ok
+test tx_queue::tests::wrapping_indices_retain_single_buffer_ownership ... ok
+test tx_queue::tests::wrong_descriptor_does_not_retire_the_buffer ... ok
+test user_copy::tests::every_alignment_and_length_covers_exactly_the_original_range ... ok
+test user_copy::tests::later_page_failure_yields_no_transfer_plan ... ok
+test user_copy::tests::overflowing_noncanonical_kernel_and_oversized_ranges_fail ... ok
+test user_heap::tests::every_mapping_failure_rolls_back_in_reverse_without_publishing_authority ... ok
+test user_heap::tests::exhaustion_and_fragmentation_never_call_backend ... ok
+test user_heap::tests::failed_growth_preserves_preexisting_authority ... ok
+test user_heap::tests::first_fit_partial_unmap_and_reuse_preserve_other_pages ... ok
+test user_heap::tests::invalid_foreign_unowned_and_double_unmap_are_atomic ... ok
+test user_heap::tests::invalid_map_counts_never_allocate ... ok
+test user_heap::tests::separate_process_metadata_cannot_unmap_another_owners_pages ... ok
+test vfs::tests::directory_cursor_lists_only_direct_children ... ok
+test vfs::tests::every_file_cursor_preserves_binary_prefix_and_reports_quota_progress ... ok
+test vfs::tests::namespace_quota_denial_preserves_files_and_remove_reclaims_slot ... ok
+test vfs::tests::offset_writes_overwrite_extend_and_reject_holes ... ok
+test vfs::tests::oversized_file_operations_preserve_existing_data_and_namespace ... ok
+test vfs::tests::remove_rejects_non_empty_directories ... ok
+test vfs::tests::short_writes_exhaust_and_reclaim_file_quota ... ok
+test vfs::tests::vfs_create_write_read_delete ... ok
+test vfs::tests::vfs_lists_seeded_files ... ok
+test vfs_snapshot::tests::capture_precedes_mutation_and_owned_result_can_leave ... ok
+test vfs_snapshot::tests::each_transaction_captures_the_latest_acknowledged_view ... ok
+test vfs_snapshot::tests::failure_status_published_after_restore_survives ... ok
+test vfs_snapshot::tests::full_capacity_and_file_bytes_restore_without_aliasing ... ok
+test vfs_snapshot::tests::independent_owners_do_not_replace_each_others_snapshot ... ok
+test virtio_profile::tests::every_unexpected_selected_bit_and_missing_bit_is_rejected ... ok
+test virtio_profile::tests::feature_refusal_reset_request_or_unexpected_status_never_reaches_driver_ok ... ok
+test virtio_profile::tests::missing_required_features_fail_before_selection ... ok
+test virtio_profile::tests::notification_extent_alignment_and_overflow ... ok
+test virtio_profile::tests::repeated_reset_never_retries_after_success_failure_or_late_zero ... ok
+test virtio_profile::tests::reset_budget_exhaustion_never_negotiates ... ok
+test virtio_profile::tests::startup_reset_and_exact_features_precede_queues ... ok
+test xstate::tests::comparison_covers_every_restorable_register_and_ignores_reserved_bytes ... ok
+test xstate::tests::initial_state_clears_payload_and_masks_exceptions ... ok
+test xstate::tests::mmx_comparison_ignores_only_the_reserved_high_sixteen_bits ... ok
+test xstate::tests::probe_metadata_is_nonzero_private_and_compared_at_every_boundary ... ok
+test xstate::tests::rejects_each_missing_required_feature ... ok
+test xstate::tests::rejects_lazy_and_extended_state_modes ... ok
+test storage_under_test::commit_tests::recovery::recovery_refuses_each_unreadable_sector_readonly_media_and_bad_upload_without_writes ... ok
+test storage_under_test::commit_tests::every_write_and_flush_error_quarantines_without_replaying_dirty_data ... ok
+test storage_under_test::commit_tests::reordered_writes_and_every_partial_flush_cut_recover_a_complete_generation ... ok
+test storage_under_test::commit_tests::every_repair_failure_can_be_followed_by_another_failure_without_losing_the_source ... ok
+test storage_under_test::commit_tests::recovery::recovery_rejects_every_scan_and_selected_reread_interruption_before_publication ... ok
+test storage_under_test::commit_tests::schedules::seeded_storage_recovery_schedules ... ok
+test storage_under_test::commit_tests::file_tools_commit_faults_keep_complete_old_or_new_namespace_without_lost_move ... ok
+test storage_under_test::commit_tests::cross_subsystem_schedules::seeded_transport_and_recovery_fail_again_then_exhaust_retry_budget ... ok
+test storage_under_test::commit_tests::recovery::every_recovery_publication_failure_retains_source_and_selects_complete_old_or_new ... ok
+
+test result: ok. 602 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.06s
+
+GROWTH_SOURCE_PIN_OK commit=6cb4e86540eca0d9ba62500a298385c9d863c8be files=5
+Apple clang version 21.0.0 (clang-2100.3.34.2)
+Target: arm64-apple-darwin27.0.0
+Thread model: posix
+InstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
+GROWTH_C_BOUNDARY_OK sanitizers=address,undefined bytes=1048576 slots=16 disposal_io=0
+GROWTH_FREESTANDING_OK target=x86_64-unknown-none-elf text_bytes=39892 unresolved=0 simd_x87_assembly=absent maximum_static_frame=408 function=kernel/growth/growth.c:142:gfs_dir_at
+Static per-function frames are compiler reports, not measured call-chain high-water.
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/kernel-be04e6a74c6f82e4)
+
+running 10 tests
+test growth_provider::tests::mounted_command_exhaustion_quarantines_and_cleanup_cannot_reset_budget ... ok
+test growth_provider::tests::readonly_and_unreadable_mounts_never_format_or_write ... ok
+test growth_provider::tests::file_ids_never_authorize_another_mount_or_reinitialized_storage ... ok
+test growth_provider::tests::owner_and_pool_exhaustion_admit_before_create_and_cleanup_has_no_io ... ok
+test growth_provider::tests::full_volume_failure_preserves_acknowledged_prefix_and_remove_reclaims_blocks ... ok
+test growth_provider::tests::unwinding_disposes_owned_slots_without_io_and_preserves_synced_files ... ok
+test growth_provider::tests::every_before_after_sector_error_quarantines_without_disposal_commit ... ok
+test growth_provider::tests::pinned_state_and_path_bounds_are_checked_without_legacy_text_truncation ... ok
+test growth_provider::tests::one_mib_binary_file_short_counts_exhaustion_truncate_and_remount ... ok
+test growth_provider::tests::host_namespace_1024_entries_and_exact_255_byte_path_traverse_and_reclaim ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 602 filtered out; finished in 8.73s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running unittests src/lib.rs (target/debug/deps/genos_shell-b8b08fe6429d729f)
+
+running 56 tests
+test dns::tests::preserves_a_query_and_builds_aaaa_without_partial_output ... ok
+test dns::tests::invalid_lookup_does_not_acquire_a_socket ... ok
+test dns::tests::lookup_closes_after_each_failure_timeout_malformed_and_success ... ok
+test dns::tests::rejects_bad_compression_and_record_budget_then_recovers ... ok
+test dns::tests::rejects_foreign_questions_headers_and_record_lengths ... ok
+test dns::tests::hostname_and_output_exhaustion_leave_output_unchanged ... ok
+test diagnostics::tests::numeric_endpoints_reject_ambiguous_and_exhausted_input ... ok
+test dns::tests::accepts_a_and_aaaa_and_rejects_every_truncation ... ok
+test dns::tests::accepts_uncompressed_case_insensitive_owner_and_skips_foreign_answers ... ok
+test dns::tests::arbitrary_hostname_transaction_and_question_are_bound ... ok
+test editor::tests::history_restores_draft_and_oldest_record_is_evicted ... ok
+test editor::tests::completion_extends_only_shared_command_prefix ... ok
+test parser::tests::directory_commands_preserve_paths_for_kernel_resolution ... ok
+test editor::tests::insertion_deletion_cursor_and_capacity_are_bounded ... ok
+test parser::tests::arbitrary_installed_names_do_not_require_a_shell_command_entry ... ok
+test parser::tests::exit_accepts_only_a_bounded_unsigned_status ... ok
+test parser::tests::external_name_spelling_reaches_kernel_admission_without_normalization ... ok
+test parser::tests::file_tools_preserve_arguments_and_reject_invalid_builtin_syntax ... ok
+test parser::tests::line_and_word_budgets_accept_exact_limits_and_reject_exhaustion ... ok
+test parser::tests::malformed_words_fail_before_dispatch_and_leave_no_parser_state ... ok
+test parser::tests::network_tools_require_exact_bounded_arguments ... ok
+test parser::tests::parsing_preserves_plain_argument_bytes_and_rejects_unadvertised_syntax ... ok
+test parser::tests::power_commands_require_no_arguments ... ok
+test parser::tests::quoted_parent_components_reach_the_authority_layer_unchanged ... ok
+test parser::tests::quotes_and_escapes_decode_before_command_classification ... ok
+test parser::tests::source_requires_one_path_and_never_falls_through_to_launch ... ok
+test parser::tests::storage_launch_preserves_one_quoted_argument_and_rejects_extra_words ... ok
+test pipeline::tests::dispatch_preserves_literal_operators_and_plain_parser_errors ... ok
+test pipeline::tests::plans_three_stages_and_redirect_modes_without_copying_arguments ... ok
+test pipeline::tests::rejects_malformed_unsupported_and_exhausted_plans ... ok
+test pipeline_run::tests::pair_and_spawn_exhaustion_roll_back_every_boundary ... ok
+test pipeline_run::tests::failed_control_poll_reclaims_all_children_files_and_streams ... ok
+test pipeline_run::tests::unsupported_stage_counts_reject_before_any_resource_admission ... ok
+test pipeline_run::tests::three_native_stages_retain_partial_bytes_and_four_parent_endpoint_ceiling ... ok
+test script::tests::all_syntax_is_checked_before_any_effect_including_skipped_branches ... ok
+test script::tests::command_failure_has_a_line_number_and_can_select_else ... ok
+test script::tests::expansions_are_data_and_preserve_path_and_text_argument_boundaries ... ok
+test script::tests::iteration_and_total_work_limits_bound_nested_execution_and_empty_loops ... ok
+test script::tests::loader_closes_after_every_partial_read_failure_and_never_dispatches ... ok
+test script::tests::loader_limit_close_parse_and_open_failures_return_without_effects ... ok
+test script::tests::actual_host_files_execute_and_startup_failure_allows_a_fresh_invocation ... ok
+test script::tests::recursive_source_and_session_exit_are_rejected_before_effects ... ok
+test script::tests::sequential_comments_quotes_variables_and_crlf_execute ... ok
+test script::tests::source_line_word_and_nesting_limits_accept_boundaries_and_reject_excess ... ok
+test script::tests::status_branches_repeat_zero_and_nested_blocks_have_execution_semantics ... ok
+test script::tests::storage_short_reads_close_before_execution_and_repeated_runs_reclaim ... ok
+test script::tests::total_step_budget_accepts_exact_limit_then_rejects_one_more_line ... ok
+test script::tests::undefined_expansions_stop_at_the_right_line_but_skipped_ones_do_not_run ... ok
+test script::tests::variable_and_expansion_budgets_reject_exhaustion_without_partial_dispatch ... ok
+test storage_status::tests::distinguishes_legacy_modes_and_both_quarantine_outcomes ... ok
+test storage_status::tests::rejects_incomplete_records_except_the_complete_legacy_record ... ok
+test storage_status::tests::rejects_unknown_duplicate_inconsistent_and_nontext_records ... ok
+test pipeline_run::tests::parked_pipeline_cancellation_counts_only_two_waits_and_deadline_reclaims ... ok
+test pipeline_run::tests::running_pipeline_interrupts_before_io_and_with_partial_output_without_hold ... ok
+test pipeline_run::tests::io_admission_count_and_lifecycle_errors_retire_every_resource ... ok
+test pipeline_run::tests::death_observation_is_one_shot_and_requires_both_neighbors_parked ... ok
+
+test result: ok. 56 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/main.rs (target/debug/deps/xtask-79af820cdc89ab9d)
+
+running 93 tests
+test cpu_evidence::tests::missing_duplicate_embedded_and_wrong_phase_state_evidence_cannot_pass ... ok
+test dns_fixture::tests::fixture_requires_exact_question_and_exposes_foreign_transaction ... ok
+test evidence_contract::tests::file_tools_require_exact_identity_cancellation_and_reclamation_proof ... ok
+test evidence_contract::tests::earlier_stress_kills_do_not_reject_or_complete_a_pending_shell_lifecycle ... ok
+test evidence_contract::tests::empty_file_io_requires_complete_authority_and_cleanup_proof ... ok
+test evidence_contract::tests::fresh_storage_creation_requires_the_actual_complete_record ... ok
+test evidence_contract::tests::captured_record_shapes_complete_each_contract ... ok
+test evidence_contract::tests::repeating_a_diagnostic_cannot_replace_unique_success_evidence ... ok
+test evidence_contract::tests::unsupported_http_success_and_crashes_cannot_pass ... ok
+test evidence_contract::tests::memory_pipeline_requires_both_rollback_and_later_positive_startup ... ok
+test normal_boot::freshness_tests::only_a_current_ordered_round_trip_can_complete ... ok
+test normal_boot::freshness_tests::stale_embedded_duplicate_omitted_and_wrong_phase_evidence_fail_closed ... ok
+test normal_boot::tests::a_duplicated_command_echo_is_not_accepted_as_fresh_input ... ok
+test normal_boot::tests::default_transcript_still_requires_the_entire_normal_workflow ... ok
+test normal_boot::tests::every_architecture_marker_is_required_once_in_startup_order ... ok
+test normal_boot::tests::focused_diagnostics_reuse_every_network_assertion_and_stop_at_its_boundary ... ok
+test normal_boot::tests::missing_duplicate_or_embedded_readiness_never_passes ... ok
+test normal_boot::tests::multiline_application_output_requires_every_record_in_order ... ok
+test normal_boot::tests::repetition_budget_is_explicit_and_bounded ... ok
+test normal_boot::tests::responses_require_their_own_echo_and_the_correct_result ... ok
+test normal_boot::tests::failure_proof_and_debug_trace_output_are_rejected ... ok
+test normal_boot::tests::stale_missing_or_leaked_memory_samples_are_rejected ... ok
+test programs::common::tests::stdin_processing_preserves_stream_lifetime_and_reports_io_failure ... ok
+test programs::pipe_io::tests::early_exit_errors_and_invalid_counts_are_bounded ... ok
+test programs::pipe_io::tests::exact_oversized_relay_generation_and_slow_partial_io ... ok
+test normal_boot::tests::visible_command_responses_drive_both_network_configurations ... ok
+test programs::tests::envelopes_bind_exact_abi_layout_and_feature_values ... ok
+test programs::tests::every_opened_file_is_closed_on_errors ... ok
+test programs::tests::head_emits_lines_blanks_wrapped_records_and_unterminated_tail ... ok
+test programs::tests::invalid_paths_never_open_resources ... ok
+test programs::pipe_io::tests::repeated_false_readiness_exhausts_and_terminal_modes_pause ... ok
+test programs::tests::utilities_process_empty_and_chunked_files ... ok
+test programs::tests::rebuild_refuses_unknown_directories_and_symlinks ... ok
+test recovery_boot::tests::omitted_duplicate_forged_and_wrong_order_evidence_fail ... ok
+test recovery_boot::tests::recovery_requires_every_ordered_reply_and_command ... ok
+test recovery_boot::tests::remount_proof_requires_a_positive_bounded_generation_in_order ... ok
+test recovery_failures::tests::cpu_fault_identity_and_post_completion_faults_are_required ... ok
+test recovery_failures::tests::elf_fault_fixture_is_exact_bounded_and_preserves_other_bytes ... ok
+test evidence_contract::tests::stored_launches_have_a_separate_strict_shape_and_phase ... ok
+test recovery_failures::tests::initrd_fixture_requires_unique_complete_inputs_and_keeps_unrelated_files ... ok
+test reference_vm::tests::dual_stack_backend_rejects_implicit_disabled_or_conflicting_families ... ok
+test reference_vm::tests::each_environment_identity_is_required_for_reference_evidence ... ok
+test reference_vm::tests::launch_arguments_have_explicit_machine_cpu_accelerator_and_topology ... ok
+test reference_vm::tests::profile_rejects_omitted_duplicate_unknown_and_malformed_fields ... ok
+test sdk::tests::export_does_not_overwrite_an_existing_project ... ok
+test recovery_boot::tests::every_required_response_rejects_omission_duplication_and_substitution ... ok
+test storage_selection::tests::interrupted_selection_child ... ok
+test evidence_contract::tests::service_group_proof_requires_every_exact_boundary ... ok
+test evidence_contract::tests::socket_request_authority_requires_exact_protocol_cleanup_and_frames ... ok
+test evidence_contract::tests::quota_truncates_require_exact_count_owner_and_phase ... ok
+test recovery_failures::tests::every_failure_response_requires_exact_order_and_live_challenge ... ok
+test storage_selection::tests::record_rejects_truncation_corruption_versions_features_bounds_and_overflow ... ok
+test storage_selection::tests::selection_symlinks_and_special_files_are_refused ... ok
+test storage_selection::tests::temporary_name_exhaustion_does_not_delete_another_owner ... ok
+test storage_transfer::tests::aliases_symlinks_directories_and_fifo_sources_are_refused ... ok
+test evidence_contract::tests::numeric_success_labels_do_not_override_network_or_stack_budgets ... ok
+test storage_transfer::tests::destination_race_and_readback_corruption_refuse_publication ... ok
+test storage_transfer::tests::interrupted_transfer_child ... ok
+test storage_transfer::tests::invalid_oversized_missing_and_existing_paths_are_preserved ... ok
+test storage_transfer::tests::backup_restore_preserve_exact_generations_and_recovered_snapshot ... ok
+test evidence_contract::tests::memory_authority_proofs_require_unique_ordered_exact_results ... ok
+test storage_transfer::tests::restore_marks_the_selected_valid_partition_read_only ... ok
+test storage_transfer::tests::temporary_name_exhaustion_preserves_other_owners_and_reclaims_own_name ... ok
+test tests::canceled_async_work_is_gated_before_external_mutation ... ok
+test tests::clean_preserves_the_user_volume ... ok
+test tests::console_transcript_uses_real_ring3_input_and_output ... ok
+test tests::corrupt_user_volume_is_never_silently_reformatted ... ok
+test tests::desktop_shell_does_not_complete_runtime_requests ... ok
+test tests::every_supervisor_terminal_path_uses_the_same_cleanup ... ok
+test tests::mbr_partition_decoder_rejects_missing_and_out_of_bounds_ranges ... ok
+test tests::network_harness_covers_real_protocols_and_bounded_failure ... ok
+test tests::network_smoke_waits_for_request_on_an_accepted_socket ... ok
+test tests::ovmf_search_has_known_names ... ok
+test tests::persistent_image_decoder_checks_payload_and_checksum ... ok
+test tests::process_state_and_headless_boot_have_single_owners ... ok
+test tests::repair_writer_restores_redundancy_without_inventing_data ... ok
+test tests::runtime_failure_and_generation_proofs_are_required_at_boot ... ok
+test tests::storage_harness_covers_recovery_failure_and_ramfs_separation ... ok
+test storage_selection::tests::missing_changed_mismatched_and_unknown_images_never_fall_back_or_publish ... ok
+test storage_transfer::tests::publication_failures_preserve_source_cleanup_and_retry_outcomes ... ok
+test validation_run::tests::an_empty_evidence_directory_cannot_be_promoted ... ok
+test validation_run::tests::recorded_validation_input_trace_is_not_mistaken_for_embedded_success ... ok
+test validation_run::tests::serial_input_requires_the_issued_command_and_its_own_visible_reply ... ok
+test validation_run::tests::validation_trace_and_visible_output_must_both_prove_the_current_round_trip ... ok
+test validation_run::tests::failed_and_abandoned_runs_retain_distinct_manifests ... ok
+test storage_selection::tests::preparation_races_and_readback_corruption_preserve_other_authority ... ok
+test storage_transfer::tests::process_interruption_at_each_step_recovers_complete_snapshot ... ok
+test evidence_contract::tests::every_valid_live_prefix_waits_for_its_closing_proofs ... ok
+test storage_selection::tests::selection_binds_both_images_and_recovered_namespace_without_mutation ... ok
+test validation_run::tests::actual_child_io_rejects_stale_incomplete_duplicate_and_early_exit_evidence ... ok
+test evidence_contract::tests::every_required_proof_rejects_omission_embedding_and_wrong_phase ... ok
+test storage_selection::tests::injected_failures_preserve_old_or_new_authority_and_cleanup ... ok
+test storage_selection::tests::repeated_process_loss_at_every_checkpoint_recovers_only_published_authority ... ok
+
+test result: ok. 93 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 43.59s
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.27s
+    Finished `userspace` profile [optimized] target(s) in 0.09s
+    Finished `userspace` profile [optimized] target(s) in 0.09s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.04s
+Created build/sdk-programs/head (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CB-close-s2.2/build/sdk-programs/head/sdk/abi)
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CB-close-s2.2/build/sdk-programs/head)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CB-close-s2.2/build/sdk-programs/head/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 1.66s
+Created build/sdk-programs/wc (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CB-close-s2.2/build/sdk-programs/wc)
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CB-close-s2.2/build/sdk-programs/wc/sdk/abi)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CB-close-s2.2/build/sdk-programs/wc/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 1.65s
+Created build/sdk-programs/hex (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CB-close-s2.2/build/sdk-programs/hex/sdk/abi)
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CB-close-s2.2/build/sdk-programs/hex)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CB-close-s2.2/build/sdk-programs/hex/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 1.68s
+Created build/sdk-programs/pipe (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CB-close-s2.2/build/sdk-programs/pipe/sdk/abi)
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CB-close-s2.2/build/sdk-programs/pipe)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CB-close-s2.2/build/sdk-programs/pipe/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 1.69s
+xtask: validation deadline expired after 60000 ms (challenge_issued=false, response=false); evidence: build/validation-evidence/1792518820710459000/serial-persistence-create
