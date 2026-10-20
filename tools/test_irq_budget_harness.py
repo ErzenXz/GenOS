@@ -36,7 +36,9 @@ class IrqBudgetHarnessTests(unittest.TestCase):
                 validate_log(good('normal').replace(old, new), 'normal')
         for case in HALTS:
             for bad in (good(case).replace('kind=masked', 'kind=irq') if case == 'exceeded-masked' else
-                        good(case).replace('kind=irq', 'kind=masked'), good(case) + 'resumed\n'):
+                        good(case).replace('kind=irq', 'kind=masked'), good(case) + 'resumed\n',
+                        good(case).replace(HALTS[case], 'CPU_LOCAL_ACCESS_REJECTED policy=halt\n' + HALTS[case]),
+                        good(case).replace(HALTS[case], 'EXCEPTION_FATAL_HALT\n' + HALTS[case])):
                 with self.assertRaises(ValueError):
                     validate_log(bad, case)
 

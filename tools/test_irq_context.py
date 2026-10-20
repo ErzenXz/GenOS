@@ -20,9 +20,9 @@ from reference_vm import environment
 from test_cpu_paging import boot
 from test_exception_entry import firmware_path, replace_once, require_clean_source
 
-WINDOW = "IRQ_CONTEXT_WINDOW phases=2 cycles=4 windows=8 pending=pic-irr"
-RESULT = "IRQ_CONTEXT_RESULT contexts=8 pending=observed roots=readback ownership=preserved frames=reclaimed if=preserved"
-CYCLE = re.compile(r"^IRQ_CONTEXT_CYCLE enabled=([01]) cycle=([0-3]) slices=(\d+) windows=(\d+) preemptions=(\d+) delivered=(\d+) reclaimed=1 unpublished=1 retired=1$")
+WINDOW = "IRQ_CONTEXT_WINDOW phases=2 cycles=64 windows=8 pending=pic-irr"
+RESULT = "IRQ_CONTEXT_RESULT contexts=128 pending=observed roots=readback ownership=preserved frames=reclaimed if=preserved"
+CYCLE = re.compile(r"^IRQ_CONTEXT_CYCLE enabled=([01]) cycle=(\d+) slices=(\d+) windows=(\d+) preemptions=(\d+) delivered=(\d+) reclaimed=1 unpublished=1 retired=1$")
 PROBE = r'''
 static IRQ_CONTEXT_ARMED: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
 static IRQ_CONTEXT_STAGE: core::sync::atomic::AtomicU64 = core::sync::atomic::AtomicU64::new(0);
@@ -78,9 +78,9 @@ pub fn run_irq_context_probe(elf: &[u8]) {
     let active = active_process_count();
     let root = paging::active_root();
     IRQ_CONTEXT_KERNEL.store(root, Ordering::Relaxed);
-    crate::serial::println("IRQ_CONTEXT_WINDOW phases=2 cycles=4 windows=8 pending=pic-irr");
+    crate::serial::println("IRQ_CONTEXT_WINDOW phases=2 cycles=64 windows=8 pending=pic-irr");
     for enabled in [true, false] {
-        for cycle in 0..4 {
+        for cycle in 0..64 {
             if enabled { arch::enable_interrupts(); } else { arch::disable_interrupts(); }
             let mut process = require_process(build_process(2, TOKEN_A, elf));
             process.preemption_armed = true;
@@ -128,7 +128,7 @@ pub fn run_irq_context_probe(elf: &[u8]) {
             crate::serial::println(" reclaimed=1 unpublished=1 retired=1");
         }
     }
-    crate::serial::println("IRQ_CONTEXT_RESULT contexts=8 pending=observed roots=readback ownership=preserved frames=reclaimed if=preserved");
+    crate::serial::println("IRQ_CONTEXT_RESULT contexts=128 pending=observed roots=readback ownership=preserved frames=reclaimed if=preserved");
     arch::halt_loop();
 }
 '''
@@ -178,7 +178,7 @@ def patch_fixture(root: Path) -> str:
 def validate_log(log: str) -> None:
     lines = log.replace('\r', '').splitlines()
     records = [line for line in lines if 'IRQ_CONTEXT_CYCLE' in line]
-    expected = [(str(enabled), str(cycle)) for enabled in (1, 0) for cycle in range(4)]
+    expected = [(str(enabled), str(cycle)) for enabled in (1, 0) for cycle in range(64)]
     if len(records) != len(expected):
         raise ValueError('missing or duplicate context cycle')
     for line, identity in zip(records, expected):
@@ -196,6 +196,10 @@ def validate_log(log: str) -> None:
     if lines[lines.index(RESULT) + 1:]:
         raise ValueError('continued after result')
     for line in lines:
+        if 'EXCEPTION' in line and line not in {
+                'EXCEPTION_NESTING_READY policy=halt terminal=double-fault ist_slots=5',
+                'EXCEPTION_ENTRY_READY vectors=256 fatal_ist=dedicated'}:
+            raise ValueError('unexpected exception record')
         if 'IRQ_CONTEXT_' in line and line not in proofs:
             raise ValueError('unexpected context record')
         if any(token in line for token in ('_FAILED', 'PANIC', 'USER_FAULT', 'EXCEPTION_FRAME',

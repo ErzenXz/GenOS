@@ -22,18 +22,18 @@ from test_cpu_paging import STATUS_ID, validate_qmp
 from test_kernel_elf import QmpMonitor, connect_qmp
 from test_exception_entry import firmware_path, replace_once, require_clean_source
 
-WINDOW = "IRQ_DEVICE_WINDOW phases=2 repeats=8 completion=hardware-used-ring"
-RESULT = "IRQ_DEVICE_RESULT completions=16 cancelled=1 reset=observed busy=denied stale=denied dma=retained"
-PHASE = re.compile(r"^IRQ_DEVICE_PHASE enabled=([01]) completions=8 masked_irqs=0 delivered=(\d+) device_irqs=progress ownership=preserved$")
+WINDOW = "IRQ_DEVICE_WINDOW phases=2 repeats=64 completion=hardware-used-ring"
+RESULT = "IRQ_DEVICE_RESULT completions=128 cancelled=1 reset=observed busy=denied stale=denied dma=retained"
+PHASE = re.compile(r"^IRQ_DEVICE_PHASE enabled=([01]) completions=64 masked_irqs=0 delivered=(\d+) device_irqs=progress ownership=preserved$")
 PROBE = r'''
 static IRQ_DEVICE_CANCEL: AtomicBool = AtomicBool::new(false);
 impl VirtioNet {
     fn irq_device_probe(&mut self) {
-        serial::println("IRQ_DEVICE_WINDOW phases=2 repeats=8 completion=hardware-used-ring");
+        serial::println("IRQ_DEVICE_WINDOW phases=2 repeats=64 completion=hardware-used-ring");
         for enabled in [true, false] {
             if enabled { arch::enable_interrupts(); } else { arch::disable_interrupts(); }
             let start = crate::interrupts::hardware_ticks();
-            for _ in 0..8 {
+            for _ in 0..64 {
                 let used = self.tx.used_index();
                 let (ticks, epoch) = arch::without_interrupts(|| {
                     let ticks = crate::interrupts::hardware_ticks();
@@ -58,7 +58,7 @@ impl VirtioNet {
             }
             serial::print("IRQ_DEVICE_PHASE enabled=");
             serial::print_u64(u64::from(enabled));
-            serial::print(" completions=8 masked_irqs=0 delivered=");
+            serial::print(" completions=64 masked_irqs=0 delivered=");
             serial::print_u64(crate::interrupts::hardware_ticks().saturating_sub(start));
             serial::println(" device_irqs=progress ownership=preserved");
         }
@@ -113,7 +113,7 @@ impl VirtioNet {
             core::hint::spin_loop();
         }
         assert!(progressed);
-        serial::println("IRQ_DEVICE_RESULT completions=16 cancelled=1 reset=observed busy=denied stale=denied dma=retained");
+        serial::println("IRQ_DEVICE_RESULT completions=128 cancelled=1 reset=observed busy=denied stale=denied dma=retained");
         arch::halt_loop();
     }
 }
@@ -138,7 +138,7 @@ def validate_log(log: str) -> None:
     phases = [PHASE.fullmatch(line) for line in lines if "IRQ_DEVICE_PHASE" in line]
     if (len(phases) != 2 or any(match is None for match in phases)
             or [match.group(1) for match in phases] != ["1", "0"]
-            or any(int(match.group(2)) < 8 for match in phases)):
+            or any(int(match.group(2)) < 64 for match in phases)):
         raise ValueError("missing/invalid completion, masking, IF or progress proof")
     proofs = ["BOOT_MODE validation", "BOOT_MEMORY_MAP_VALIDATED", "IRQ_HARDWARE_ON",
               "VIRTIO_NET_MSIX_READY vector=48 queues=rx,tx", "VIRTIO_NET_QUEUES_READY rx=8 tx=8 layout=split",

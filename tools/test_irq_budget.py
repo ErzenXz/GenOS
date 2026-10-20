@@ -88,6 +88,14 @@ def validate_log(log: str, case: str) -> None:
         if lines[lines.index(final) + 1:]:
             raise ValueError('continued after budget refusal')
         for line in lines:
+            if 'EXCEPTION' in line and line not in {
+                    'EXCEPTION_NESTING_READY policy=halt terminal=double-fault ist_slots=5',
+                    'EXCEPTION_ENTRY_READY vectors=256 fatal_ist=dedicated'}:
+                raise ValueError('unexpected exception record')
+            if '_REJECTED' in line and line != final:
+                raise ValueError('foreign refusal record')
+            if 'USER_FAULT' in line:
+                raise ValueError('unexpected user fault')
             if 'LATENCY_BUDGET_' in line and line != final:
                 raise ValueError('unexpected budget record')
             if any(token in line for token in ('IRQ_GUARD_RESULT', 'IRQ_GUARD_FAILED', 'IRQ_BUDGET_',

@@ -9,7 +9,7 @@ from test_irq_context import RESULT, WINDOW, patch_fixture, validate_log
 def good():
     lines = ['BOOT_MODE validation', 'BOOT_MEMORY_MAP_VALIDATED', 'IRQ_HARDWARE_ON', WINDOW]
     for enabled in (1, 0):
-        for cycle in range(4):
+        for cycle in range(64):
             lines.append(f'IRQ_CONTEXT_CYCLE enabled={enabled} cycle={cycle} slices=2 windows=16 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1')
     return '\n'.join([*lines, RESULT, ''])
 
@@ -37,7 +37,7 @@ class IrqContextHarnessTests(unittest.TestCase):
             with self.subTest(old=old), self.assertRaises(ValueError):
                 validate_log(good().replace(old, new))
         for record in ['IRQ_CONTEXT_OTHER', 'EXCEPTION_TERMINAL', 'KERNEL PANIC',
-                       'USER_FAULT', 'GENOS_READY', 'SCOPE_REJECTED']:
+                       'USER_FAULT', 'GENOS_READY', 'SCOPE_REJECTED', 'EXCEPTION_FATAL_HALT']:
             with self.assertRaises(ValueError):
                 validate_log(good().replace(WINDOW, WINDOW + '\n' + record))
 

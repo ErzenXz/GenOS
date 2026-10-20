@@ -9,8 +9,8 @@ def good():
     return '\n'.join(['BOOT_MODE validation', 'BOOT_MEMORY_MAP_VALIDATED', 'IRQ_HARDWARE_ON',
         'VIRTIO_NET_MSIX_READY vector=48 queues=rx,tx',
         'VIRTIO_NET_QUEUES_READY rx=8 tx=8 layout=split', WINDOW,
-        'IRQ_DEVICE_PHASE enabled=1 completions=8 masked_irqs=0 delivered=8 device_irqs=progress ownership=preserved',
-        'IRQ_DEVICE_PHASE enabled=0 completions=8 masked_irqs=0 delivered=9 device_irqs=progress ownership=preserved', RESULT, ''])
+        'IRQ_DEVICE_PHASE enabled=1 completions=64 masked_irqs=0 delivered=64 device_irqs=progress ownership=preserved',
+        'IRQ_DEVICE_PHASE enabled=0 completions=64 masked_irqs=0 delivered=65 device_irqs=progress ownership=preserved', RESULT, ''])
 
 
 class IrqDeviceHarnessTests(unittest.TestCase):
@@ -27,8 +27,8 @@ class IrqDeviceHarnessTests(unittest.TestCase):
             validate_log('\n'.join(reversed(good().splitlines())))
 
     def test_masking_completion_cleanup_and_progress_required(self):
-        for old, new in [('enabled=0', 'enabled=1'), ('delivered=8', 'delivered=7'),
-                         ('completions=8', 'completions=7'), ('masked_irqs=0', 'masked_irqs=1'),
+        for old, new in [('enabled=0', 'enabled=1'), ('delivered=64', 'delivered=63'),
+                         ('completions=64', 'completions=63'), ('masked_irqs=0', 'masked_irqs=1'),
                          ('ownership=preserved', 'ownership=lost'), ('device_irqs=progress', 'device_irqs=stalled'), ('reset=observed', 'reset=unknown'),
                          ('stale=denied', 'stale=accepted'), ('busy=denied', 'busy=accepted'),
                          ('dma=retained', 'dma=freed')]:
