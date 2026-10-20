@@ -77,9 +77,68 @@ limitations, not passing evidence or new recovery contracts. The
 passed both strict boundaries at `818a5b1`; it does not qualify this newer source.
 This macOS ARM host cannot run the Linux x86_64 KVM variant.
 
-Current-source hardware-variant requalification remains open. Partial IST
-claim/release windows, arbitrary repeated emergency events, physical corruption,
+Current-source hardware-variant requalification remains open. Arbitrary repeated emergency events, physical corruption,
 second machine checks with MCIP active, SMP and physical-machine qualification
 remain outside this slice. No kernel/NMI/machine-check recovery is claimed.
 Rollback uses the prior matched kernel/userspace bundle and restores the prior
 implicit canonicality check and narrower fixture coverage.
+
+## Close-out criteria and evidence map
+
+**Blocked:** the two strict IRET boundaries require Linux x86_64 with usable KVM,
+unavailable on this macOS ARM host. Physical qualification needs an exposed
+x86_64 test machine. Recovery is not advertised: first kernel NMI/#MC and nested
+faults halt. No passing software refusal substitutes for an actual CPU fault.
+
+The complete immutable `05f253458de039491773b970ad07561868a58aa4` matrix has **38 passes and two strict
+TCG failures**. The [tracked index](evidence/f23-f14/index.json) maps all forty
+cases to raw serial/QMP/register observations, commands, build logs, fixtures,
+source/image identities and hashes under `containment/<case>/`.
+
+| Criterion | Retained cases | Status |
+| --- | --- | --- |
+| First NMI/#MC and nested IRQ NMI/#MC/#MC-handler #GP halt | `nmi-idle`, `mce-idle`, `irq-nmi`, `irq-mce`, `mce-gp` | Implemented, local evidence |
+| Same-IST #PF, IRQ #PF, syscall #GP and real #DF use assembly containment | `exception-pf`, `irq-pf`, `syscall-gp`, `double-fault` | Implemented, local evidence |
+| Successful IRET permits later NMI; recursive CPU-local borrowing halts | `nmi-reentry`, `syscall-borrow` | Implemented, local evidence |
+| Malformed native state is denied; captured-user denial reclaims only its process | Four `initial-*-reject`/`initial-flags` cases, `user-nt`, `user-rsp` | Implemented, local evidence |
+| Actual initial/syscall/IRQ CS/SS return faults halt at IRET | Six `*-cs`/`*-ss` cases | Implemented, local evidence |
+| Bounded UART exhaustion halts at unchanged poll limit | `irq-uart-exhaustion`, both QMP register observations | Implemented, local evidence |
+| Every published IST claim/release state and both active-flag edges contain NMI | Twelve `ist-claim/release-0..5` plus two `*-unowned` cases | Implemented, local evidence |
+| Exact current-source full local gate | Clean `ffbcb4f4663a97fc19f81573493ef872614d7917` reaches all 188 mapping passes, memory, boot, recovery and scripting; later validation pipeline times out, and unchanged separate retry passes | Blocked: uninterrupted full-gate pass under observed host timing |
+| Noncanonical RIP faults at IRET; failed IRET unblocks a second NMI | `initial-rip`, `nmi-iret` retain TCG failures; current-source KVM preflights also retained | Blocked: Linux x86_64 KVM backend unavailable |
+| Physical-machine qualification | No physical machine exposed | Blocked: physical x86_64 dependency unavailable |
+
+All fourteen new transition cases pass. Fixtures insert only an exported CLI/HLT
+barrier into an immutable assembly copy. Counts 0..5 cover every ordered IST
+publication state while active; QMP must observe exact HLT/RIP/loop count before
+injecting a real NMI. All fourteen frames must name the exact IRQ barrier and interrupted IRQ RSP.
+The twelve active-state terminal records additionally prove frame placement on
+the original NMI or terminal stack selected by the actual published slot. Nested
+entries halt before Rust. The claim-unowned barrier pauses only IRQ vector 32 before active
+publication; the release-unowned barrier pauses after active-clear. They require
+first-level kernel NMI fatal frames. No Rust/serial callback or synthetic interrupt
+is inserted into these transitions. These are state-boundary tests, not every
+instruction interruption or physical corruption scenario.
+
+The strict `initial-rip` fixture reaches noncanonical user RIP and faults later,
+instead of at IRET. `nmi-iret` reaches nested #GP/halt but its second accepted NMI
+never enters before timeout. The unchanged validators reject both. Current-source
+KVM preflight records both missing-backend failures; older `818a5b1` hardware
+passes do not qualify this source. A QMP NMI-request storm would primarily test
+NMI blocking/coalescing after terminal halt, not arbitrarily many delivered
+entries, so it is not claimed as storm qualification. Physical corruption,
+MCIP-active second #MC, unbounded storms, SMP and emergency recovery remain
+unsupported. ADR-0014 remains Proposed; these tests do not establish review or
+remote integration.
+
+The production kernel, bootloader, ABI and userspace are unchanged from the task
+baseline. The F1.4 harness is unchanged between its matrix and the full-gate
+commits; the source identities remain distinct in the index. The final full command
+on `ffbcb4f4663a97fc19f81573493ef872614d7917` fails at a later unchanged pipeline deadline after all mapping and
+memory cases pass; its separate pipeline retry passes both modes. Neither that
+retry nor the earlier successful phases is relabeled as a passing full command. Additional
+host coverage is 307 Python tests, including fourteen containment-harness tests;
+the full kernel host suite includes the six CPU-context and six page-table tests.
+All raw artifact/fixture hashes were checked before retention. Build cleanup
+cannot erase this evidence. Containment campaign log SHA-256:
+`d4bc98b25171564a77c34b9bea203e6e685a69ec766048f92ef72438d9d26eec`.

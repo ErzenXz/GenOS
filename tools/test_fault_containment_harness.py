@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from test_exception_harness import valid_log as exception_log
-from test_fault_containment import BAD_ADDRESS, BORROW_HALT, CASES, NESTED, READY, RETURNS, SOFTWARE_KERNEL, SOFTWARE_USER, UART_EXHAUSTION, patch_fixture, validate_log
+from test_fault_containment import BAD_ADDRESS, BORROW_HALT, CASES, NESTED, READY, RETURNS, SOFTWARE_KERNEL, SOFTWARE_USER, UART_EXHAUSTION, TRANSITIONS, TRANSITION_EDGES, patch_transition, validate_transition_registers, patch_fixture, validate_log
 from terminal_uart_fixture import patch_assembly
 from test_stack_guards import STACK_SIZES
 
@@ -21,6 +21,8 @@ def valid_log(case):
         regions[name] = (lower, usable, top, end)
         lines += [f'STACK_GUARD_REGION name={name} lower=0x{lower:x} usable=0x{usable:x} top=0x{top:x} end=0x{end:x}']
         address = end
+    if case in TRANSITIONS:
+        lines += ['ENTRY_TRANSITION_SITE rip=0x400000']
     if case in RETURNS:
         lines += ['ENTRY_RETURN_SITE rip=0x400000']
     if case == UART_EXHAUSTION:
@@ -30,7 +32,7 @@ def valid_log(case):
         lines += [f'ENTRY_WINDOW case={case}']
     elif case == 'syscall-borrow':
         lines += ['ENTRY_WINDOW case=syscall-borrow', BORROW_HALT]
-    elif case in NESTED or case == 'double-fault':
+    elif case in NESTED or case in TRANSITIONS and case not in TRANSITION_EDGES or case == 'double-fault':
         if case in {'exception-pf', 'mce-gp', 'nmi-iret', 'nmi-reentry'}:
             parent = NESTED[case][1]
             outer = exception_log('user' if case == 'exception-pf' else 'kernel', vector=parent, error=6 if parent == 14 else 0, cr2=0x40000000b000 if parent == 14 else 0)
@@ -39,22 +41,30 @@ def valid_log(case):
             lines += [f'ENTRY_WINDOW case={case}']
         if case == 'nmi-reentry':
             lines += ['ENTRY_NMI_UNBLOCKED']
-        identities = [NESTED[case][:3]] if case in NESTED else [(8, 255, 0)]
+        identities = [(2, 32, 0)] if case in TRANSITIONS else [NESTED[case][:3]] if case in NESTED else [(8, 255, 0)]
         if case == 'nmi-iret':
             identities += [(2, 2, 0)]
         for vector, parent, error in identities:
-            pointer = regions['double-fault'][2] - 176
-            source = NESTED[case][3] if case in NESTED else 'boot'
+            stack = 'double-fault'
+            if case in TRANSITIONS:
+                phase, count = TRANSITIONS[case]
+                stack = 'double-fault' if (count >= 3 if phase == 'claim' else count < 3) else 'nmi'
+            pointer = regions[stack][2] - 176
+            source = 'irq' if case in TRANSITIONS else NESTED[case][3] if case in NESTED else 'boot'
             rsp = regions[source][1] + 1024
             kind = 'double-fault' if case == 'double-fault' else 'nested'
+            rip = 0x400002 if case in TRANSITIONS else 0x400000
             lines += [f'EXCEPTION_TERMINAL kind={kind} vector=0x{vector:x} parent=0x{parent:x} error=0x{error:x}'
-                      f' rip=0x400000 cs=0x8 rsp=0x{rsp:x} cr2=0x{BAD_ADDRESS if vector == 14 else 0:x} frame=0x{pointer:x}',
+                      f' rip=0x{rip:x} cs=0x8 rsp=0x{rsp:x} cr2=0x{BAD_ADDRESS if vector == 14 else 0:x} frame=0x{pointer:x}',
                       'EXCEPTION_TERMINAL_HALT']
-    elif case in RETURNS or case in {'nmi-idle', 'mce-idle'}:
-        vector, error = RETURNS.get(case, (2 if case == 'nmi-idle' else 18, 0))
+    elif case in RETURNS or case in TRANSITION_EDGES or case in {'nmi-idle', 'mce-idle'}:
+        vector, error = RETURNS.get(case, (2 if case == 'nmi-idle' or case in TRANSITION_EDGES else 18, 0))
         frame_log = exception_log('kernel', vector, error)
-        if case.startswith(('syscall-', 'irq-')):
+        if case.startswith(('syscall-', 'irq-')) or case in TRANSITION_EDGES:
             frame_log = frame_log.replace('ss=0x10', 'ss=0x0')
+        if case in TRANSITION_EDGES:
+            frame_log = frame_log.replace('rip=0x400000', 'rip=0x400002')
+            frame_log = re.sub(r'rsp=0x[0-9a-f]+', f'rsp=0x{regions["irq"][1] + 1024:x}', frame_log)
         lines += [line for line in frame_log.splitlines() if line.startswith('EXCEPTION_FRAME') or line == 'EXCEPTION_FATAL_HALT']
     elif case in SOFTWARE_KERNEL:
         lines += ['USER_RETURN_REJECTED origin=kernel policy=halt']
@@ -66,8 +76,8 @@ def valid_log(case):
 
 class ContainmentHarnessTests(unittest.TestCase):
     def test_all_fault_return_borrow_and_uart_contracts(self):
-        self.assertEqual(len(CASES), 26)
-        self.assertEqual(len(set(CASES)), 26)
+        self.assertEqual(len(CASES), 40)
+        self.assertEqual(len(set(CASES)), 40)
         for case in CASES:
             with self.subTest(case=case):
                 validate_log(valid_log(case), case)
@@ -83,7 +93,7 @@ class ContainmentHarnessTests(unittest.TestCase):
                 validate_log('\n'.join(reversed(good.splitlines())), case)
 
     def test_terminal_frame_must_use_reserved_stack_and_exact_fault(self):
-        for case in [*NESTED, 'double-fault']:
+        for case in [*NESTED, *(set(TRANSITIONS) - TRANSITION_EDGES), 'double-fault']:
             good = valid_log(case)
             for bad in [good.replace('cs=0x8', 'cs=0x33'),
                         re.sub(r'frame=0x[0-9a-f]+', 'frame=0x1', good),
@@ -96,7 +106,7 @@ class ContainmentHarnessTests(unittest.TestCase):
     def test_appended_malformed_or_forged_reserved_records_fail(self):
         prefixes = ('CPU_MACHINE_CHECK_READY', 'EXCEPTION_NESTING_READY', 'KERNEL_STACK_GUARDS_READY',
                     'IDT_READONLY_READY', 'STACK_GUARD_REGION', 'ENTRY_CASE_ARMED', 'ENTRY_WINDOW',
-                    'ENTRY_RETURN_SITE', 'ENTRY_TERMINAL_STOP', 'ENTRY_NMI_UNBLOCKED', 'EXCEPTION_FRAME', 'EXCEPTION_TERMINAL',
+                    'ENTRY_RETURN_SITE', 'ENTRY_TRANSITION_SITE', 'ENTRY_TERMINAL_STOP', 'ENTRY_NMI_UNBLOCKED', 'EXCEPTION_FRAME', 'EXCEPTION_TERMINAL',
                     'EXCEPTION_FATAL_HALT', 'USER_RETURN_REJECTED', 'CPU_LOCAL_ACCESS_REJECTED',
                     'USER_FAULT_TERMINATED')
         for case in CASES:
@@ -152,6 +162,29 @@ class ContainmentHarnessTests(unittest.TestCase):
             validate_log(good.replace('ENTRY_WINDOW case=syscall-borrow\n' + BORROW_HALT,
                                       BORROW_HALT + '\nENTRY_WINDOW case=syscall-borrow'), 'syscall-borrow')
 
+    def test_transition_registers_reject_missing_duplicate_wrong_and_malformed(self):
+        for case, (phase, count) in TRANSITIONS.items():
+            remaining = 5 if count == 0 else 6 - count
+            good = f'HLT=1 RIP=0000000000400002 RCX={remaining:016x}\n'
+            validate_transition_registers(good, 0x400000, case)
+            for bad in [good.replace('HLT=1', 'HLT=0'), good.replace('400002', '400003'),
+                        good + good, good.replace('HLT', 'RDX')]:
+                with self.subTest(case=case, bad=bad), self.assertRaises(ValueError):
+                    validate_transition_registers(bad, 0x400000, case)
+
+    def test_transition_requires_exact_barrier_and_slot_dependent_stack(self):
+        for case in set(TRANSITIONS) - TRANSITION_EDGES:
+            good = valid_log(case)
+            geometry = {name: int(top, 16) for name, top in re.findall(r'STACK_GUARD_REGION name=([a-z-]+).*? top=0x([0-9a-f]+)', good)}
+            phase, count = TRANSITIONS[case]
+            wrong_stack = 'nmi' if (count >= 3 if phase == 'claim' else count < 3) else 'double-fault'
+            for bad in [re.sub(r'frame=0x[0-9a-f]+', f'frame=0x{geometry[wrong_stack] - 176:x}', good),
+                        good.replace('rip=0x400002', 'rip=0x400003'),
+                        re.sub(r'rsp=0x[0-9a-f]+', 'rsp=0x1', good),
+                        good.replace('ENTRY_TRANSITION_SITE rip=0x400000', 'ENTRY_TRANSITION_SITE rip=0x400001')]:
+                with self.subTest(case=case), self.assertRaises(ValueError):
+                    validate_log(bad, case)
+
     def test_fixture_keeps_production_guard_and_policy_intact(self):
         source = Path(__file__).resolve().parents[1]
         names = ['kernel/src/main.rs', 'kernel/src/userspace.rs', 'kernel/src/cpu_context.rs', 'kernel/src/interrupts.rs',
@@ -167,13 +200,14 @@ class ContainmentHarnessTests(unittest.TestCase):
                 self.assertTrue(fixture)
                 guard = (source / 'kernel/src/entry_guard.S').read_text()
                 self.assertEqual((root / 'kernel/src/entry_guard.S').read_text(),
-                                 patch_assembly(guard) if case == UART_EXHAUSTION else guard)
+                                 patch_assembly(guard) if case == UART_EXHAUSTION else patch_transition(guard, case) if case in TRANSITIONS else guard)
                 self.assertNotIn('fn valid_return_context', fixture)
                 self.assertNotIn('pub const fn valid_return', fixture)
                 self.assertNotIn('kernel/src/scheduler.rs', fixture)
                 self.assertNotIn('fn terminate_process_fault', fixture)
                 self.assertNotIn('fn init_machine_check', fixture)
-                self.assertNotIn('genos_entry_release:', fixture)
+                if case not in TRANSITIONS:
+                    self.assertNotIn('genos_entry_release:', fixture)
                 self.assertNotIn('fn with_current_process', fixture)
                 self.assertNotIn('context_slot.rs', fixture)
 

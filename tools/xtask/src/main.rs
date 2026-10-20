@@ -50,6 +50,7 @@ fn main() {
     let result = match command.as_str() {
         "build" => build(),
         "build-test" => build_validation(),
+        "build-memory-test" => build_mode(BuildMode::Validation, Some("memory-test-faults")),
         "build-xstate-metadata" => build_mode(BuildMode::Validation, Some("xstate-metadata-test")),
         "build-release" => build_mode(BuildMode::Release, None),
         "test-release" => test_normal_boots(),
@@ -861,6 +862,40 @@ fn test_protections() -> Result<(), String> {
         ("kernel", "alias-ro"),
         ("kernel", "direct-nx"),
         ("kernel", "failed-protect"),
+        ("kernel", "idt-nx"),
+        ("kernel", "shared-access"),
+        ("kernel", "acpi-nx"),
+        ("kernel", "apic-nx"),
+        ("kernel", "bootinfo-nx"),
+        ("kernel", "bss-nx"),
+        ("kernel", "data-nx"),
+        ("kernel", "guard-boot-lower"),
+        ("kernel", "guard-boot-upper"),
+        ("kernel", "guard-debug-lower"),
+        ("kernel", "guard-debug-upper"),
+        ("kernel", "guard-double-fault-lower"),
+        ("kernel", "guard-double-fault-upper"),
+        ("kernel", "guard-irq-lower"),
+        ("kernel", "guard-irq-upper"),
+        ("kernel", "guard-machine-check-lower"),
+        ("kernel", "guard-machine-check-upper"),
+        ("kernel", "guard-nmi-lower"),
+        ("kernel", "guard-nmi-upper"),
+        ("kernel", "guard-privilege-lower"),
+        ("kernel", "guard-privilege-upper"),
+        ("kernel", "huge-nx"),
+        ("kernel", "initrd-nx"),
+        ("kernel", "loader-nx"),
+        ("kernel", "reserved-nx"),
+        ("kernel", "rodata-nx"),
+        ("kernel", "rodata-write"),
+        ("kernel", "stack-boot-nx"),
+        ("kernel", "stack-debug-nx"),
+        ("kernel", "stack-double-fault-nx"),
+        ("kernel", "stack-irq-nx"),
+        ("kernel", "stack-machine-check-nx"),
+        ("kernel", "stack-nmi-nx"),
+        ("kernel", "stack-privilege-nx"),
     ] {
         let run_id = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -911,9 +946,7 @@ fn test_protections() -> Result<(), String> {
             return Err(format!("protection probe failed: {mode}/{fault}"));
         }
     }
-    println!(
-        "all {probes} exact-address CPU protection probes passed across four feature profiles"
-    );
+    println!("all {probes} CPU mapping-access cases passed across four feature profiles");
     Ok(())
 }
 

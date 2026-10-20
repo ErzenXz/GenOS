@@ -1,0 +1,56 @@
+[
+  {
+    "scope": "fn test() -> Result<(), String> {",
+    "unchanged_from_baseline": true,
+    "sha256": "a6a01802a513ceaf3390c5f9ea3a02559be2a35b0802c12fdaea8d0203a934d6"
+  },
+  {
+    "scope": "fn smoke_network_without_http_server()",
+    "unchanged_from_baseline": true,
+    "sha256": "3969d814352f09efc33ecaad525e0306106d9cfa047c30faced80bd9be873830"
+  },
+  {
+    "scope": "kernel",
+    "unchanged_from_baseline": true
+  },
+  {
+    "scope": "bootloader",
+    "unchanged_from_baseline": true
+  },
+  {
+    "scope": "crates",
+    "unchanged_from_baseline": true
+  },
+  {
+    "scope": "userspace",
+    "unchanged_from_baseline": true
+  },
+  {
+    "scope": "tools/xtask/src/validation_run.rs",
+    "unchanged_from_baseline": true
+  },
+  {
+    "scope": "tools/xtask/src/evidence_contract.rs",
+    "unchanged_from_baseline": true
+  },
+  {
+    "scope": "tools/reference-vm.conf",
+    "unchanged_from_baseline": true
+  },
+  {
+    "scope": "Cargo.toml",
+    "unchanged_from_baseline": true
+  },
+  {
+    "scope": "Cargo.lock",
+    "unchanged_from_baseline": true
+  },
+  {
+    "scope": "rust-toolchain.toml",
+    "unchanged_from_baseline": true
+  },
+  {
+    "scope": ".cargo/config.toml",
+    "unchanged_from_baseline": true
+  }
+]

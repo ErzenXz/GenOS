@@ -3,7 +3,7 @@ import unittest
 import hashlib
 import json
 
-from test_exception_entry import (FEATURE_PROFILES, USER_READY, apply_cpu_variant, cpu_variant, patch_fixture,
+from test_exception_entry import (FEATURE_PROFILES, MAPPING_PROTECTIONS, SHARED_ACCESS, SHARED_PROOF, USER_READY, instruction, apply_cpu_variant, cpu_variant, patch_fixture,
                                   protection_cases, replace_once, run_profile_boots, validate_log, require_clean_source)
 from unittest.mock import patch
 from pathlib import Path
@@ -220,6 +220,74 @@ class EvidenceTests(unittest.TestCase):
                                    + valid_log("kernel", 14, error, 0x400000001000))
                     with self.assertRaises(ValueError):
                         validate_log(unavailable, "kernel", fault, profile)
+
+    def test_mapping_family_faults_require_provenance_permissions_and_sealing(self):
+        for profile, (smep, smap) in FEATURE_PROFILES.items():
+            for fault in MAPPING_PROTECTIONS:
+                guard = fault.startswith("guard-")
+                address = 0xfee00000 if fault == "apic-nx" else 0x200000 if fault == "huge-nx" else 0x7000
+                end = address + ((1 << 21) if fault == "huge-nx" else 4096)
+                page = 0 if guard else 1 << 21 if fault == "huge-nx" else 4096
+                flags = 0 if guard else (1 << 63 | (1 if fault.startswith("rodata-") or fault == "idt-nx" else 3))
+                error = 2 if guard else 3 if fault == "rodata-write" else 0x11
+                seal = "PHYSICAL_ALIAS_POLICY_READY identity=only user_alias=sealed direct=nx\n"
+                region = f"CPU_MAPPING_REGION family={fault} start=0x{address:x} end=0x{end:x} page_bytes=0x{page:x} flags=0x{flags:x}\n"
+                target = f"CPU_PROTECTION_PROBE_TARGET address=0x{address:x}\n"
+                walk = "PAGING_READY root=0x1000 tables=4\n"
+                for level in range(4, 0, -1):
+                    shift = 12 + 9 * (level - 1)
+                    table = (5 - level) * 4096
+                    leaf = level == (2 if fault == "huge-nx" else 1)
+                    entry = 0 if guard and leaf else ((address | flags | (128 if page > 4096 else 0)) if leaf else table + 4096 | 3)
+                    walk += f"CPU_MAPPING_WALK level=0x{level:x} table=0x{table:x} slot=0x{(address >> shift) & 511:x} entry=0x{entry:x}\n"
+                    if leaf:
+                        break
+                log = (f"CPU_PROTECTIONS_READY nx=1 wp=1 smep={smep} smap={smap}\nIDT_READONLY_READY\n"
+                       + seal + walk + region + target + valid_log("kernel", 14, error, address))
+                with self.subTest(profile=profile, fault=fault):
+                    validate_log(log, "kernel", fault, profile)
+                    for bad in (log.replace(region, ""), log + region,
+                                log.replace(region, "forged " + region),
+                                log.replace(region, region.replace(f"family={fault}", "family=other")),
+                                log.replace(region, region.replace(f"start=0x{address:x}", f"start=0x{end:x}")),
+                                log.replace(region, region.replace(f"flags=0x{flags:x}", "flags=0x5")),
+                                log.replace(region + target, target + region),
+                                log.replace(seal, ""),
+                                log.replace("table=0x1000", "table=0x9000"),
+                                log.replace("level=0x4", "level=0x3"),
+                                log.replace(walk, ""), log + walk,
+                                log.replace(f"error=0x{error:x}", "error=0x0")):
+                        with self.assertRaises(ValueError):
+                            validate_log(bad, "kernel", fault, profile)
+                    if fault == "huge-nx":
+                        for bad in (log.replace("start=0x200000", "start=0x1fffff"),
+                                    log.replace("end=0x400000", "end=0x3fffff"),
+                                    log.replace(f"entry=0x{entry:x}", f"entry=0x{entry ^ (1 << 21):x}")):
+                            with self.assertRaises(ValueError):
+                                validate_log(bad, "kernel", fault, profile)
+                    body = instruction(fault, "kernel")
+                    self.assertIn(f'cpu_probe_region("{fault}", target, ', body)
+                    self.assertNotIn("protect_kernel_page", body)
+                    self.assertNotIn("map_user_page", body)
+
+    def test_shared_profile_success_requires_real_probe_cleanup_and_no_fault(self):
+        for profile, (smep, smap) in FEATURE_PROFILES.items():
+            lines = [f"CPU_PROTECTIONS_READY nx=1 wp=1 smep={smep} smap={smap}",
+                     "KERNEL_STACK_GUARDS_READY stacks=7 guards=14 bytes=4096",
+                     "EXCEPTION_ENTRY_READY vectors=256 fatal_ist=dedicated", "IDT_READONLY_READY",
+                     "PHYSICAL_ALIAS_POLICY_READY identity=only user_alias=sealed direct=nx",
+                     "KERNEL_EXCEPTION_PROBE_ARMED", SHARED_PROOF, "CPU_SHARED_ACCESS_COMPLETE"]
+            log = "\n".join(lines) + "\n"
+            validate_log(log, "kernel", SHARED_ACCESS, profile)
+            self.assertIn("run_shared_mapping_probe()", instruction(SHARED_ACCESS, "kernel"))
+            for line in lines:
+                for bad in (log.replace(line + "\n", ""), log + line + "\n",
+                            log.replace(line, "forged " + line)):
+                    with self.assertRaises(ValueError):
+                        validate_log(bad, "kernel", SHARED_ACCESS, profile)
+            for suffix in ("EXCEPTION_FRAME broken", "GENOS_READY", "KERNEL_EXCEPTION_PROBE_RETURNED"):
+                with self.assertRaises(ValueError):
+                    validate_log(log + suffix + "\n", "kernel", SHARED_ACCESS, profile)
 
     def test_dirty_source_cannot_be_attributed_to_head(self):
         with patch("test_exception_entry.command_output", return_value=" M kernel/src/interrupts.rs"):

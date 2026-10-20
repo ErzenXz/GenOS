@@ -1,0 +1,115 @@
+{
+  "evidence": "build/exception-evidence/kernel-alias-rx/1792504405299826000/base",
+  "reason": "Stop preliminary campaign before adding IDT NX and shared-profile coverage",
+  "transcript": [
+    {
+      "direction": "received",
+      "message": {
+        "QMP": {
+          "version": {
+            "qemu": {
+              "micro": 2,
+              "minor": 1,
+              "major": 11
+            },
+            "package": ""
+          },
+          "capabilities": [
+            "oob"
+          ]
+        }
+      }
+    },
+    {
+      "direction": "sent",
+      "message": {
+        "execute": "qmp_capabilities",
+        "id": "genos-cpu-capabilities"
+      }
+    },
+    {
+      "direction": "received",
+      "message": {
+        "return": {},
+        "id": "genos-cpu-capabilities"
+      }
+    },
+    {
+      "direction": "sent",
+      "message": {
+        "execute": "query-status",
+        "id": "genos-cpu-request"
+      }
+    },
+    {
+      "direction": "received",
+      "message": {
+        "return": {
+          "status": "running",
+          "running": true
+        },
+        "id": "genos-cpu-request"
+      }
+    },
+    {
+      "direction": "received",
+      "message": {
+        "QMP": {
+          "version": {
+            "qemu": {
+              "micro": 2,
+              "minor": 1,
+              "major": 11
+            },
+            "package": ""
+          },
+          "capabilities": [
+            "oob"
+          ]
+        }
+      }
+    },
+    {
+      "direction": "sent",
+      "message": {
+        "execute": "qmp_capabilities",
+        "id": "genos-cpu-capabilities"
+      }
+    },
+    {
+      "direction": "received",
+      "message": {
+        "return": {},
+        "id": "genos-cpu-capabilities"
+      }
+    },
+    {
+      "direction": "sent",
+      "message": {
+        "execute": "quit",
+        "id": "genos-cpu-request"
+      }
+    },
+    {
+      "direction": "received",
+      "message": {
+        "timestamp": {
+          "seconds": 1792504431,
+          "microseconds": 923220
+        },
+        "event": "SHUTDOWN",
+        "data": {
+          "guest": false,
+          "reason": "host-qmp-quit"
+        }
+      }
+    },
+    {
+      "direction": "received",
+      "message": {
+        "return": {},
+        "id": "genos-cpu-request"
+      }
+    }
+  ]
+}

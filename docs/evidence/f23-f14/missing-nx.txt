@@ -1,0 +1,4 @@
+CPU_FEATURE_PROBE_OK case=missing-nx-base evidence=/Users/erzen/Projects/GenOS-wt/BP-close-f2.3-f1.4/build/cpu-feature-evidence/1792504521488963000/missing-nx-base
+CPU_FEATURE_PROBE_OK case=missing-nx-smep evidence=/Users/erzen/Projects/GenOS-wt/BP-close-f2.3-f1.4/build/cpu-feature-evidence/1792504521488963000/missing-nx-smep
+CPU_FEATURE_PROBE_OK case=missing-nx-smap evidence=/Users/erzen/Projects/GenOS-wt/BP-close-f2.3-f1.4/build/cpu-feature-evidence/1792504521488963000/missing-nx-smap
+CPU_FEATURE_PROBE_OK case=missing-nx-both evidence=/Users/erzen/Projects/GenOS-wt/BP-close-f2.3-f1.4/build/cpu-feature-evidence/1792504521488963000/missing-nx-both
