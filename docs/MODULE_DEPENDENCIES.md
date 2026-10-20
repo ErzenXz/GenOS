@@ -53,9 +53,8 @@ slots, equal bounded service, wake batches, empty/singleton capacities and curso
 overflow boundaries. This is policy evidence, not whole-system fairness or an
 IRQ latency qualification.
 
-These are scoped F4.1 extractions. Process construction, ELF mapping, lifecycle,
-syscall coordination and typed file handles
-still need their own decomposition and ownership review. The current-process
+These are scoped F4.1 extractions. Process construction, ELF mapping, lifecycle and
+syscall coordination still need their own decomposition and ownership review. The current-process
 binding now has a [scoped slot and explicit adapter contract](CPU_LOCAL.md);
 the wider shared-state audit remains open.
 
@@ -118,8 +117,9 @@ source rule, not an unsafe-code or complete call-graph audit.
 
 This F4.1 slice changes no ABI, capacity, error code or cleanup ordering. Revert
 the module and its coordinator adapter together to roll back; no data migration
-is needed. Process construction, lifecycle coordination, syscall coordination,
-copy adapters and typed file-handle ownership remain open.
+is needed. Process construction, lifecycle coordination, syscall coordination
+and copy adapters remain open. Typed file ownership is now extracted as described
+in the [criterion map](F4_CLOSE_OUT.md#typed-file-owner-contract).
 
 
 Local evidence on clean implementation commit
@@ -158,3 +158,13 @@ historical full-suite evidence above. The merged inventory refresh is limited to
 hashes are unchanged, and all other baseline entries are preserved from the
 roadmap branch. The repository-wide inventory check still reports the inherited
 IPv6/network/shell drift; F4.1 remains partial.
+
+
+## Typed file handles
+
+`kernel::file_handle` owns metadata, snapshot attachment/revocation and bounded
+per-owner generation allocation. The coordinator keeps the shared authority
+registry and asynchronous request/lifecycle checks. Immutable metadata access and
+explicit cursor operations replace mutable capability borrows. The
+[criterion, failure and evidence map](F4_CLOSE_OUT.md) records the exhaustion fix,
+negative/cleanup tests, compatibility and the remaining F4.1/F4.2 work.
