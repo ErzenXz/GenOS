@@ -185,7 +185,11 @@ def mapping_instruction(fault: str) -> str:
         kind = {"loader-nx": "Bootloader", "acpi-nx": "Acpi", "reserved-nx": "Reserved"}[fault]
         setup = ('let regions = genos_abi::boot_memory::validate_map(&boot_info.memory_map).expect("probe map"); '
                  f'let region = regions.iter().find(|r| r.kind == genos_abi::MemoryRegionKind::{kind} '
-                 '&& r.start >= 4096 && r.size >= 4096 && cpu_probe_leaf(r.start).is_some()).expect("mapped family"); '
+                 '&& r.start >= 4096 && r.size >= 4096 '
+                 + ('&& (r.start < kernel_start || r.start >= kernel_end) '
+                    '&& cpu_probe_leaf(r.start).is_some_and(|(_, flags)| flags & (1u64 << 63 | 4) == 1u64 << 63)' if fault == "loader-nx" else
+                    '&& cpu_probe_leaf(r.start).is_some()')
+                 + ').expect("mapped family"); '
                  'let target = region.start; ')
         bounds = "(region.start, region.start + region.size)"
     elif fault == "apic-nx":
