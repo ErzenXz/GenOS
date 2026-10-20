@@ -2,6 +2,7 @@
 //! file slots; it is not the runtime's `/USER` provider or a disk-format upgrade.
 
 use core::{
+    cell::UnsafeCell,
     ffi::c_void,
     marker::PhantomPinned,
     pin::Pin,
@@ -133,14 +134,16 @@ impl Path {
 /// mandatory until unmount/disposal; neither safe access nor Drop can move them.
 #[repr(C, align(16))]
 pub struct Storage {
-    opaque: [u8; C_STATE_BYTES],
+    // C retains aliases into this state. Access through shared UnsafeCell
+    // references avoids retagging the backing object through fresh &mut borrows.
+    opaque: UnsafeCell<[u8; C_STATE_BYTES]>,
     _pin: PhantomPinned,
 }
 
 impl Storage {
     pub const fn new() -> Self {
         Self {
-            opaque: [0; C_STATE_BYTES],
+            opaque: UnsafeCell::new([0; C_STATE_BYTES]),
             _pin: PhantomPinned,
         }
     }
@@ -261,16 +264,11 @@ impl<'s, 'd, D: SectorIo> Provider<'s, 'd, D> {
     }
 
     fn raw(&mut self) -> *mut c_void {
-        // SAFETY: the Storage remains pinned through its exclusive borrow. Only
-        // the opaque array is accessed; no field or self-referential C state is moved.
-        unsafe {
-            self.storage
-                .as_mut()
-                .get_unchecked_mut()
-                .opaque
-                .as_mut_ptr()
-                .cast()
-        }
+        // Pin preserves the C object's address. Shared access to UnsafeCell
+        // preserves C's retained config/cache/list aliases across calls; a fresh
+        // &mut reference to backing bytes would invalidate those aliases.
+        // The Provider's exclusive pinned borrow still serializes all C access.
+        self.storage.as_ref().get_ref().opaque.get().cast()
     }
 
     fn call(

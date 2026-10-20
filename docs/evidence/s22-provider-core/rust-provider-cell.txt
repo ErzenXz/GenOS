@@ -1,0 +1,23 @@
+   Compiling kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/CB-close-s2.2/kernel)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.30s
+     Running unittests src/lib.rs (target/debug/deps/kernel-be04e6a74c6f82e4)
+
+running 10 tests
+GROWTH_PROVIDER_LAYOUT c_bytes=11736 c_alignment=8 storage_bytes=32768 provider_bytes=4648
+
+thread 'growth_provider::tests::unwinding_disposes_owned_slots_without_io_and_preserves_synced_files' (7226413) panicked at kernel/src/growth_provider_tests.rs:570:9:
+lifecycle interruption between provider operations
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test growth_provider::tests::mounted_command_exhaustion_quarantines_and_cleanup_cannot_reset_budget ... ok
+test growth_provider::tests::full_volume_failure_preserves_acknowledged_prefix_and_remove_reclaims_blocks ... ok
+test growth_provider::tests::unwinding_disposes_owned_slots_without_io_and_preserves_synced_files ... ok
+test growth_provider::tests::readonly_and_unreadable_mounts_never_format_or_write ... ok
+test growth_provider::tests::owner_and_pool_exhaustion_admit_before_create_and_cleanup_has_no_io ... ok
+test growth_provider::tests::file_ids_never_authorize_another_mount_or_reinitialized_storage ... ok
+GROWTH_PROVIDER_SECTOR_FAULTS operations=46 cases=92
+test growth_provider::tests::every_before_after_sector_error_quarantines_without_disposal_commit ... ok
+test growth_provider::tests::pinned_state_and_path_bounds_are_checked_without_legacy_text_truncation ... ok
+test growth_provider::tests::one_mib_binary_file_short_counts_exhaustion_truncate_and_remount ... ok
+test growth_provider::tests::host_namespace_1024_entries_and_exact_255_byte_path_traverse_and_reclaim ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 602 filtered out; finished in 9.03s

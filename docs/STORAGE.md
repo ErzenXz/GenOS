@@ -764,7 +764,9 @@ this optional feature and its added full-suite checks; executable paths can be
 set with `GENOS_GROWTH_CC` and `GENOS_GROWTH_AR`.
 
 One exclusively borrowed, pinned `Storage` owns all C configuration/file/cache
-addresses. C uses `LFS_NO_MALLOC`, sixteen 512-byte file caches, 512-byte read
+addresses. Its opaque bytes live in `UnsafeCell`; mounted calls use a shared-cell
+pointer, preserving C's retained aliases without fresh mutable backing references.
+C uses `LFS_NO_MALLOC`, sixteen 512-byte file caches, 512-byte read
 and program caches and a 128-byte lookahead. The wrapper reserves 32 KiB for C;
 the measured host C object uses 11,736 bytes, and reserved storage plus Rust
 provider/handle state is 37,416 bytes. Buffers borrowed for each call are separate.
