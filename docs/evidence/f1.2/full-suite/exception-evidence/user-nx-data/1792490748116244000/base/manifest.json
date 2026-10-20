@@ -1,0 +1,33 @@
+{
+  "mode": "user",
+  "fault": "nx-data",
+  "status": "passed",
+  "cpu_backend": "tcg",
+  "feature_profile": "base",
+  "cpu_backend_preflight": {
+    "cpu_backend": "tcg"
+  },
+  "commit": "57131ef18264135c37411e791ef763647290f959",
+  "source_clean": true,
+  "rust": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6",
+  "qemu": "QEMU emulator version 11.1.2\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers",
+  "fixture_sha256": "24a92a8f812f105f20d559d7f61dcb04518954721a6fe3669480aacb887d5cd7",
+  "image_sha256": "01d3bdb84a63c558d44ff217ef5f3e04e07bae02d5b33a7e1f4014358ea11117",
+  "reference_profile": "genos-q35-tcg-v4",
+  "reference_environment_match": false,
+  "execution_profile": "genos-q35-tcg-v4-protection-base",
+  "cpu_model": "qemu64-v1,smep=off,smap=off",
+  "accelerator": "tcg,thread=single",
+  "reference_mismatches": [
+    "cpu_variant"
+  ],
+  "firmware_path": "/opt/homebrew/share/qemu/edk2-x86_64-code.fd",
+  "firmware_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+  "profile_sha256": "afac48c0d5072a9684cc950d36bbb53a746a4da591d3431cd7c018750affd3e5",
+  "cpu_variant": "qemu64-v1,smep=off,smap=off",
+  "serial.log_sha256": "477f8876b71e0171c21e3bbc3d2dbbb23d85e1efa412b670ac145ea826aae04d",
+  "qemu.log_sha256": "a20cef16c58af34f21c1136d1549e911caa06236b0ef6630660f14c4b6acc48d",
+  "qmp.json_sha256": "70a84848c22a6e672f3b2a090ed3593a740f2618efd6424efd40f0564dff5e28",
+  "qemu-command.json_sha256": "089fc544bbf040b228d25b8ecf492f88893de4664a5d1a591673953c22b54cbc",
+  "build_evidence": ".."
+}

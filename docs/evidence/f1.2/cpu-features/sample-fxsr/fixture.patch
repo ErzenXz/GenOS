@@ -1,0 +1,17 @@
+--- a/kernel/src/arch.rs
++++ b/kernel/src/arch.rs
+@@ -494,7 +494,13 @@
+ fn init_xstate() -> bool {
+     use core::arch::x86_64::__cpuid;
+     use kernel::xstate;
+-    if __cpuid(0).eax < 1 || !xstate::supported(__cpuid(1).edx) {
++    let sample_actual = if __cpuid(0).eax >= 1 { __cpuid(1).edx } else { 0 };
++    if sample_actual & 16777216 == 0 {
++        crate::serial::println("CPU_CPUID_SAMPLE_HARDWARE_MISSING");
++        crate::arch::halt_loop();
++    }
++    crate::serial::println("CPU_CPUID_SAMPLE_READY feature=fxsr actual=1 admitted_sample=0");
++    if __cpuid(0).eax < 1 || !xstate::supported(sample_actual & !16777216) {
+         return false;
+     }
+     let (mut cr0, mut cr4): (u64, u64);

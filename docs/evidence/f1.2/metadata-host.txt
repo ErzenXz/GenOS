@@ -1,0 +1,14 @@
+    Blocking waiting for file lock on build directory
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.82s
+     Running unittests src/lib.rs (target/debug/deps/kernel-7cd741504def080b)
+
+running 6 tests
+test xstate::tests::rejects_lazy_and_extended_state_modes ... ok
+test xstate::tests::rejects_each_missing_required_feature ... ok
+test xstate::tests::probe_metadata_is_nonzero_private_and_compared_at_every_boundary ... ok
+test xstate::tests::initial_state_clears_payload_and_masks_exceptions ... ok
+test xstate::tests::mmx_comparison_ignores_only_the_reserved_high_sixteen_bits ... ok
+test xstate::tests::comparison_covers_every_restorable_register_and_ignores_reserved_bytes ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 550 filtered out; finished in 0.00s
+

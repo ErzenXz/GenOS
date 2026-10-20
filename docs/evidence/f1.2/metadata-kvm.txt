@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/Users/erzen/Projects/GenOS-wt/BJ-close-f1.2/tools/test_xstate_metadata.py", line 138, in <module>
+    main()
+    ~~~~^^
+  File "/Users/erzen/Projects/GenOS-wt/BJ-close-f1.2/tools/test_xstate_metadata.py", line 109, in main
+    manifest['cpu_backend_preflight'] = cpu_backend.preflight(options.cpu_backend)
+                                        ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/erzen/Projects/GenOS-wt/BJ-close-f1.2/tools/cpu_backend.py", line 25, in preflight
+    raise RuntimeError("KVM qualification requires Linux x86_64")
+RuntimeError: KVM qualification requires Linux x86_64
