@@ -403,9 +403,8 @@ before building and again immediately before QEMU startup, and attaches only the
 candidate with `readonly=on`. It neither creates nor opens the default data image.
 Missing/corrupt authority fails closed; it never silently boots a fallback image.
 Restoring the prior read-only GFS2 copy uses another explicit `select-data` call.
-The normal `run` command retains its default-volume behavior. Both launch paths
-attach the frozen profile's explicit boot device/order; previously `run` supplied
-an unattached `if=none` boot drive.
+The normal `run` command retains its default-volume behavior. Unix launchers
+replace themselves with QEMU so supervisory termination reaches the VM directly.
 
 The host tests in `storage_selection.rs` exercise all eight before/after
 publication checkpoints with ordinary failures and two actual child-process

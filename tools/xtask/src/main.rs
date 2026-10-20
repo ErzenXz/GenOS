@@ -265,7 +265,8 @@ fn run_selected(selection: &Path) -> Result<(), String> {
 
 fn run_with_data(data: &Path, read_only: bool) -> Result<(), String> {
     let firmware = find_ovmf_code()?;
-    let status = reference_vm::command()?
+    let mut command = reference_vm::command()?;
+    command
         .arg("-drive")
         .arg(format!(
             "if=pflash,format=raw,readonly=on,file={}",
@@ -276,10 +277,6 @@ fn run_with_data(data: &Path, read_only: bool) -> Result<(), String> {
             "{},file={IMAGE}",
             reference_vm::profile()?.get("boot_drive")
         ))
-        .arg("-device")
-        .arg(reference_vm::profile()?.get("boot_device"))
-        .arg("-boot")
-        .arg(reference_vm::profile()?.get("boot_order"))
         .arg("-device")
         .arg(reference_vm::profile()?.get("storage_controller"))
         .arg("-drive")
@@ -297,13 +294,22 @@ fn run_with_data(data: &Path, read_only: bool) -> Result<(), String> {
         .arg("-device")
         .arg(reference_vm::profile()?.get("network_device"))
         .arg("-nographic")
-        .arg("-no-reboot")
-        .status()
-        .map_err(|e| format!("failed to launch qemu: {e}"))?;
-    if status.success() {
-        Ok(())
-    } else {
-        Err(format!("qemu exited with {status}"))
+        .arg("-no-reboot");
+    #[cfg(unix)]
+    {
+        // Preserve the launcher's PID so signals and supervising test cleanup
+        // reach QEMU directly instead of leaving an orphaned child VM.
+        use std::os::unix::process::CommandExt;
+        Err(format!("failed to launch qemu: {}", command.exec()))
+    }
+    #[cfg(not(unix))]
+    {
+        let status = command.status().map_err(|error| error.to_string())?;
+        if status.success() {
+            Ok(())
+        } else {
+            Err(format!("qemu exited with {status}"))
+        }
     }
 }
 

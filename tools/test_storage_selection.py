@@ -4,10 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 from pathlib import Path
 from queue import Empty, Queue
-import signal
 import subprocess
 import tempfile
 import threading
@@ -34,11 +32,10 @@ def boot(root: Path, selection: Path, evidence: Path, payload: str) -> None:
         ("cat /USER/SELECT.TXT", ["genos> cat /USER/SELECT.TXT", payload]),
     ]
     queue = Queue()
-    # Kill the entire cargo/xtask/QEMU process group on every exit path.
+    # The Unix CLI execs QEMU, retaining this exact supervised child PID.
     with (evidence / "stderr.txt").open("w") as errors, (evidence / "serial.txt").open("w") as log:
-        process = subprocess.Popen(["cargo", "xtask", "run-selected", str(selection)],
-            cwd=root, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errors,
-            start_new_session=True)
+        process = subprocess.Popen([str(root / "target/debug/xtask"), "run-selected", str(selection)],
+            cwd=root, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errors)
         def reader():
             for raw in process.stdout:
                 line = raw.decode(errors="replace").rstrip("\r\n")
@@ -71,14 +68,11 @@ def boot(root: Path, selection: Path, evidence: Path, payload: str) -> None:
                         if line == expected:
                             break
         finally:
-            try:
-                os.killpg(process.pid, signal.SIGTERM)
-            except ProcessLookupError:
-                pass
+            process.terminate()
             try:
                 process.wait(timeout=5)
             except subprocess.TimeoutExpired:
-                os.killpg(process.pid, signal.SIGKILL)
+                process.kill()
                 process.wait(timeout=5)
             thread.join(timeout=5)
             if thread.is_alive():
