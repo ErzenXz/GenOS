@@ -1,0 +1,69 @@
+--- a/kernel/src/main.rs
++++ b/kernel/src/main.rs
+@@ -98,6 +98,7 @@
+     // Enable interrupts before DHCP so the boot networking proof exercises the
+     // same completion path as the runtime instead of silently polling.
+     interrupts::enable();
++    input_hw::run_irq_probe();
+     let mut entropy_probe = zeroize::Zeroizing::new([0; 32]);
+     serial::println(if kernel::entropy::fill(&mut *entropy_probe).is_ok() {
+         "ENTROPY_READY source=cpu csprng=chacha20"
+--- a/kernel/src/input_hw.rs
++++ b/kernel/src/input_hw.rs
+@@ -24,6 +24,56 @@
+     })
+ }
+ 
++pub fn run_irq_probe() {
++    assert!(arch::interrupts_enabled());
++    assert_eq!(event_depth(), 0);
++    let before = crate::interrupts::stats().keyboard_irqs;
++    with_input(|state| {
++        assert!(!arch::interrupts_enabled());
++        crate::serial::println("INPUT_IRQ_WINDOW_ARMED if=clear");
++        let deadline = arch::timestamp_cycles().saturating_add(5_000_000_000);
++        loop {
++            if let Some(byte) = crate::serial::read_byte() {
++                assert_eq!(byte, b'!');
++                break;
++            }
++            assert!(arch::timestamp_cycles() < deadline);
++            core::hint::spin_loop();
++        }
++        // SAFETY: observe only the PS/2 status byte while the production masked
++        // scope owns input. Leave the data byte for the actual IRQ handler.
++        assert_eq!(unsafe { arch::inb(0x64) } & 0x21, 1);
++        assert_eq!(crate::interrupts::stats().keyboard_irqs, before);
++        assert_eq!(state.depth(), 0);
++        crate::serial::println("INPUT_IRQ_DEFERRED pending=keyboard irqs=unchanged queue=empty");
++    });
++    assert!(arch::interrupts_enabled());
++    let deadline = arch::timestamp_cycles().saturating_add(5_000_000_000);
++    while crate::interrupts::stats().keyboard_irqs == before {
++        assert!(arch::timestamp_cycles() < deadline);
++        core::hint::spin_loop();
++    }
++    assert_eq!(crate::interrupts::stats().keyboard_irqs, before + 1);
++    assert_eq!(peek_event(), Some(InputEvent::Key(kernel::input::KeyEvent::Char(b'a'))));
++    assert_eq!(event_depth(), 1);
++    assert_eq!(pop_event(), Some(InputEvent::Key(kernel::input::KeyEvent::Char(b'a'))));
++    assert_eq!(event_depth(), 0);
++    assert!(arch::interrupts_enabled());
++    // Exercise a caller whose IF was already clear: nested adapters must not
++    // restore it early, including observations and the bounded polling API.
++    arch::without_interrupts(|| {
++        assert_eq!(peek_event(), None);
++        assert_eq!(pop_event(), None);
++        assert_eq!(event_depth(), 0);
++        let _ = mouse_state();
++        poll();
++        assert!(!arch::interrupts_enabled());
++    });
++    assert!(arch::interrupts_enabled());
++    crate::serial::println("INPUT_IRQ_READY key=97 delivered=1 queue=empty if=restored");
++    arch::halt_loop();
++}
++
+ fn require_masked() {
+     if arch::interrupts_enabled() {
+         arch::disable_interrupts();

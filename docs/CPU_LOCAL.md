@@ -251,3 +251,49 @@ slice. Standard library and validation/release binary Clippy checks pass.
 Rollback restores the earlier independent runtime statics and two scheduler
 cursors with the complete prior kernel image. No userspace ABI, persistent format
 or reference CPU-count policy changes; there is no live state migration.
+
+## F5.3 and F5.4 acceptance checklists
+
+Both items remain **Partial**. The October 20 campaign adds a real hardware
+schedule to the inherited synchronous host tests, without converting the
+remaining architecture globals or qualifying DMA completion.
+
+| F5.3 criterion | Status and evidence |
+| --- | --- |
+| Current process behind scoped CPU-local publication | Implemented: `cpu::BSP.current_process`, Process-rank admission and `ContextSlot`; five fresh `cpu_local` tests, real preemption/retirement in the cancellation case below, reentry/invalid-frame fixtures in the [F5.1 proof map](IRQ_GUARDS.md#october-20-retained-close-out) |
+| Address-space and scheduler-local state | Implemented: `CpuPaging` and the manager-owned `CpuScheduler`; fresh host context/root/cursor tests and real kernel-root retirement/reclamation in both caller IF states below |
+| Interrupt/execution-local state | Implemented: `InterruptLocal`, clock and execution ranks in the BSP record; seven fresh rank tests and ten retained real IRQ-guard fixtures |
+| Exactly one active CPU | Existing irreversible BSP admission remains unchanged; this change adds no AP path or CPU selector. The required full suite retains ordinary BSP admission markers, not a new multi-CPU execution claim |
+| Complete architecture entry/return boundary and caller audit | **Open:** `arch.rs` boot stack, GDT/IDT/TSS and six auxiliary stacks, `entry_guard.S` configuration/parent/active words, and `userspace.rs` return-RSP/RIP/xstate/selector pointers remain BSP-specific globals. Convert these without breaking IDT page isolation/read-only sealing, packed-TSS raw access, assembly layout or active-last retirement; audit every caller |
+
+| F5.4 criterion | Status and evidence |
+| --- | --- |
+| Delayed allocation with nested IF preservation and exact ownership/reclamation | Implemented bounded schedule: [64-allocation real-PIT case](evidence/f5/guards/delayed-allocation/manifest.json) and [allocator-borrow pending keyboard byte](evidence/f5/memory/irq-deferred/manifest.json); host tests cover exhaustion/stale release |
+| Real context preemption, root retirement and publication cleanup | Implemented bounded schedule: [cancellation case](evidence/f5/cancellation/cancellation/manifest.json) captures one real preemption per IF phase, checks kernel CR3 metadata, empty current-process slot, restored caller IF and exact frame baseline; invalid-frame cleanup is separately retained |
+| Delayed request cancellation, stale completion and forward progress | Implemented bounded schedule: the same case exercises 3 protocols × shutdown/close/kill × before/after cleanup × 2 IF states = **36** nested masking schedules. It preserves production forged/stale authority rejection and slot-reuse checks; PIT must advance after every release and all frames/processes return to baseline |
+| Nested hardware entry containment | Implemented terminal policy only: real IRQ #PF/NMI/#MC, same-IST #PF and syscall reentry proofs in the [F5.1 map](IRQ_GUARDS.md#october-20-retained-close-out). Recoverable arbitrary nesting is not the admitted policy |
+| Adversarial context publication/CR3-switch/retirement windows | **Open:** the new fixture sequences cancellation after complete context retirement; it does not delay delivery at each assembly/publication boundary |
+| Actual device completion during delayed/nested delivery | **Open:** the socket fixture invokes production software request completion/denial, not device DMA/used-ring completion. Real VirtIO pin/descriptor retirement, cancellation/reset interleavings and broader repeated stress still need hardware schedules with ownership and forward-progress proofs |
+
+Run `python3 tools/test_irq_cancellation.py` from clean committed source. The
+archived fixture adds only scheduling hooks in main, userspace and the existing
+`socket_request_probe` validation module. It does not replace IRQ entry, process
+publication, root switching, socket authority, cleanup or reclamation logic.
+The helper samples initial PIT count only after masking, checks no serviced
+tick within the nested scope, restores caller IF, temporarily permits service
+for the IF-clear phase, then restores that phase's original IF. A fixed spin
+does not establish an exact pending PIT edge or any latency bound. All waits
+have fixed iteration limits; exhaustion fails the fixture.
+
+On clean `c7ae40b`, both phases passed with one real preemption each, **49** and
+**20** delivered PIT ticks respectively, 18 cancellation schedules per phase,
+zero serviced masked ticks, stale completions denied and exact reclamation.
+Raw build/serial/QEMU/QMP/fixture evidence and hashes are tracked under
+[`evidence/f5/cancellation/cancellation/`](evidence/f5/cancellation/cancellation/).
+The manifest identifies the exact source, image, firmware and matching reference
+profile. `python3 tools/retain_f5_evidence.py --verify` replays it with the 22
+F5.1 cases. Four harness tests reject missing/duplicate/reordered proofs, absent
+preemption/PIT progress, wrong roots/IF/cleanup and guard-policy substitutions.
+The [close-out index](F5_CLOSE_OUT_EVIDENCE.json) retains targeted and full-suite
+results. No external hardware/reviewer/time dependency blocks the unchecked
+engineering criteria above, so neither item is labelled Blocked.

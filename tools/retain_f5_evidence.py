@@ -17,6 +17,8 @@ import test_fault_containment
 import test_input_irq
 import test_interrupt_admission
 import test_irq_guards
+import test_irq_cancellation
+import terminal_uart_fixture
 import test_memory_access
 from test_cpu_paging import validate_qmp
 
@@ -27,12 +29,14 @@ REQUIRED = {
     "input": {"input"},
     "memory": {"irq-deferred"},
     "admission": set(test_interrupt_admission.HALTS),
+    "cancellation": {"cancellation"},
 }
 VALIDATORS = {
     "guards": test_irq_guards.validate_log,
     "containment": test_fault_containment.validate_log,
     "memory": test_memory_access.validate_log,
     "admission": test_interrupt_admission.validate_log,
+    "cancellation": lambda serial, case: test_irq_cancellation.validate_log(serial),
 }
 RAW = {"build.log", "fixture.patch", "qemu-command.json", "qemu.log",
        "qmp.json", "serial.log"}
@@ -45,12 +49,87 @@ def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def validate_containment_qmp(messages: list[dict], case: str, serial: str,
+                             registers: str | None = None) -> None:
+    """Replay the older containment request/response transcript format.
+
+    Each connection negotiates capabilities and issues one command. Async
+    events can precede its response; stopped/reset guests never qualify.
+    """
+    if not isinstance(messages, list) or not messages:
+        raise ValueError("missing containment QMP transcript")
+    pairs = []
+    pending = None
+    for record in messages:
+        if not isinstance(record, dict) or len(record) != 1:
+            raise ValueError("malformed containment QMP record")
+        if "request" in record:
+            if pending is not None or not isinstance(record["request"], dict):
+                raise ValueError("overlapping or malformed containment QMP request")
+            pending = record["request"]
+        elif "response" in record:
+            response = record["response"]
+            if pending is None or not isinstance(response, dict):
+                raise ValueError("unpaired containment QMP response")
+            if "event" in response:
+                if ("return" in response or "error" in response
+                        or response["event"] in {"RESET", "STOP", "SHUTDOWN", "WATCHDOG", "GUEST_PANICKED"}):
+                    raise ValueError("guest reset/stopped/exited during containment")
+                continue
+            if "error" in response or "return" not in response:
+                raise ValueError("failed containment QMP command")
+            pairs.append((pending, response["return"]))
+            pending = None
+        else:
+            raise ValueError("unknown containment QMP record")
+    if pending is not None or len(pairs) % 2:
+        raise ValueError("incomplete containment QMP exchange")
+    commands = []
+    for index in range(0, len(pairs), 2):
+        if pairs[index] != ({"execute": "qmp_capabilities"}, {}):
+            raise ValueError("missing containment QMP capabilities acknowledgement")
+        commands.append(pairs[index + 1])
+    if not commands or commands[0][0] != {"execute": "query-kvm"}:
+        raise ValueError("missing containment accelerator observation")
+    if not isinstance(commands[0][1], dict) or commands[0][1].get("enabled") is not False:
+        raise ValueError("containment evidence does not use the reference TCG backend")
+    statuses = [value for request, value in commands if request == {"execute": "query-status"}]
+    if len(statuses) != 1 or not isinstance(statuses[0], dict) or statuses[0].get("running") is not True or statuses[0].get("status") != "running":
+        raise ValueError("missing exact final live containment status")
+    inject = ({"execute": "inject-nmi"} if case == "irq-nmi" else
+              {"execute": "human-monitor-command", "arguments": {"command-line": "mce 0 0 0xb200000000000000 0x5 0x0 0x0"}})
+    body = commands[1:]
+    if case in {"irq-nmi", "irq-mce"}:
+        expected_result = {} if case == "irq-nmi" else ""
+        if body != [(inject, expected_result), ({"execute": "query-status"}, statuses[0])]:
+            raise ValueError("missing, failed or reordered containment injection")
+    elif case == "irq-uart-exhaustion":
+        register_request = {"execute": "human-monitor-command", "arguments": {"command-line": "info registers"}}
+        status_positions = [i for i, pair in enumerate(body) if pair[0] == {"execute": "query-status"}]
+        status_index = status_positions[0]
+        if (status_index < 1 or status_index != len(body) - 2
+                or any(request != register_request or not isinstance(value, str)
+                       for i, (request, value) in enumerate(body) if i != status_index)
+                or not isinstance(registers, str)
+                or body[-1][1].replace("\r\n", "\n") != registers.replace("\r\n", "\n")):
+            raise ValueError("missing or reordered terminal register observations")
+        sites = re.findall(r"^ENTRY_TERMINAL_STOP rip=0x([0-9a-f]+)$", serial.replace("\r", ""), re.MULTILINE)
+        if len(sites) != 1:
+            raise ValueError("missing unique terminal stop address")
+        # The runner permits earlier polls before the CPU reaches the halt.
+        # Both observations straddling its final liveness sample must qualify.
+        for value in (body[status_index - 1][1], body[-1][1]):
+            terminal_uart_fixture.validate_registers(value, int(sites[0], 16))
+    elif body != [({"execute": "query-status"}, statuses[0])]:
+        raise ValueError("unexpected containment QMP command")
+
+
 def inspect(directory: Path, family: str) -> tuple[str, dict[str, str]]:
     if directory.is_symlink() or family not in REQUIRED:
         raise ValueError("unsupported family or linked campaign")
     digest(directory / "manifest.json")
     manifest = json.loads((directory / "manifest.json").read_text())
-    case = manifest.get("case", "input" if family == "input" else None)
+    case = manifest.get("case", family if family in {"input", "cancellation"} else None)
     if (manifest.get("status") != "passed" or manifest.get("source_clean") is not True
             or manifest.get("reference_environment_match") is not True
             or manifest.get("reference_profile") != "genos-q35-tcg-v4"
@@ -84,8 +163,17 @@ def inspect(directory: Path, family: str) -> tuple[str, dict[str, str]]:
         test_input_irq.validate_qmp(json.loads((directory / "qmp.json").read_text()))
     else:
         VALIDATORS[family](serial, case)
-        if family != "containment":
-            validate_qmp(json.loads((directory / "qmp.json").read_text()))
+        messages = json.loads((directory / "qmp.json").read_text())
+        if family == "containment":
+            registers = ((directory / "registers.log").read_text()
+                         if case == "irq-uart-exhaustion" else None)
+            validate_containment_qmp(messages, case, serial, registers)
+        elif family == "memory":
+            # The allocator delay fixture injects a real keyboard byte through
+            # the input harness while the allocation/zeroing borrow is live.
+            test_input_irq.validate_qmp(messages)
+        else:
+            validate_qmp(messages)
     hashes["manifest.json"] = digest(directory / "manifest.json")
     return case, hashes
 

@@ -1,0 +1,33 @@
+{
+  "status": "passed",
+  "case": "irq-deferred",
+  "commit": "da5a81862618db0de91fbef7162bb92b7b643398",
+  "source_clean": true,
+  "archive_sha256": "07ee31430d4648b3db7cae9969ad6e981b47432cebb798ff25f98e3b1ea15547",
+  "scope": "real keyboard IRQ delayed during granted frame allocation; zero/scrub/reclaim and IF restoration",
+  "reference_profile": "genos-q35-tcg-v4",
+  "reference_environment_match": true,
+  "execution_profile": "genos-q35-tcg-v4",
+  "cpu_backend": "tcg",
+  "cpu_model": "qemu64-v1,smep=on,smap=on",
+  "accelerator": "tcg,thread=single",
+  "reference_mismatches": [],
+  "firmware_path": "/opt/homebrew/share/qemu/edk2-x86_64-code.fd",
+  "firmware_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+  "profile_sha256": "afac48c0d5072a9684cc950d36bbb53a746a4da591d3431cd7c018750affd3e5",
+  "rust": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6",
+  "qemu": "QEMU emulator version 11.1.2\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers",
+  "fixture_sha256": "69ae1ded98f4eb67a81093f01d5685d75e8980e1d4e4c04a631e85fadf8042ed",
+  "image_sha256": "8eeb6764128f1b5144a7676f6b90f174bd811dc834c708499c62ed8fe44f6016",
+  "files_sha256": {
+    "build.log": "790d43c02a1a68bb05a1ccd9c27da156f35aa8a904604bbde2c9675f323a5efc",
+    "fixture.patch": "69ae1ded98f4eb67a81093f01d5685d75e8980e1d4e4c04a631e85fadf8042ed",
+    "qemu-command.json": "1c9bed13e00ffefa5c740f988b4d8597be50e0175d7e765102dde40884f7ab66",
+    "qemu.log": "d4bc9d3812bc35ffeeebdcb2a941ab1669ead3fb2fb30a34faf2365b4fcb5ffa",
+    "qmp-received.jsonl": "f1ddd63679924e2d6bb25c96831fce76f68a0db50d87679852441060bca03922",
+    "qmp-sent.jsonl": "62dd7ec258e4e828bd602a66920a4e069aa6e81451912f4ca766c62baf5817a4",
+    "qmp.json": "d51882c7645e9fbef125eb8bb41a7af32f1f12c7813c2eb130313153681b12fc",
+    "serial-sent.bin": "bb7208bc9b5d7c04f1236a82a0093a5e33f40423d5ba8d4266f7092c3ba43b62",
+    "serial.log": "4f73ccd7c1e4b91fc33e50125428a2c58ba8fd1919eef6ead74ef0f2757ff288"
+  }
+}

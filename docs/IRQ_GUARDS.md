@@ -1,7 +1,8 @@
 # Interrupt-shared state and sampled masked work
 
 This records the F5.1 interrupt-shared-state audit and the partial F5.2 latency
-work for the one admitted BSP. Qualification below is specific to this policy;
+work for the one admitted BSP. The [October 20 campaign](#october-20-retained-close-out)
+replaces unavailable historical artifacts with tracked raw proofs. Qualification is specific to this policy;
 it does not qualify SMP or every unsafe boundary.
 
 ## Context and order
@@ -150,16 +151,17 @@ configuration of a CI job alone is insufficient. The inherited campaigns above
 and the linked subsystem documents retain historical source identities. The
 close-out campaigns below originally claimed to qualify the changed adapters.
 The [post-merge availability audit](#post-merge-evidence-availability-audit)
-could not recover their cited raw artifacts. F5.1 and F5.2 are **Partial**;
-historical checked rows below are not current acceptance evidence where their
-required hardware artifacts are missing.
+could not recover their cited raw artifacts. The October 20 rerun now supplies
+the [criterion-to-proof map](#october-20-retained-close-out) for every checked
+F5.1 row below. F5.1 is **Implemented, local evidence**; F5.2 remains **Partial**.
+Earlier build-directory paths and measurements remain historical reports.
 
 ### F5.1
 
 - [x] **Guard every interrupt-shared object:** the inventory below maps every
   current entry-reachable mutable object to its owner/exclusion and tests.
   Ten passing IRQ-guard fixtures, input/allocator delay and startup-admission
-  campaigns are listed under [retained results](#close-out-retained-results).
+  campaigns are mapped to tracked raw files in the October 20 criterion table.
 - [x] **Assert permitted execution context:** Process plus all five subsystem
   adapters check before borrowing. Seven `execution_state` tests cover every
   scope's IF/IRQ permissions; three actual PIT denial fixtures pass.
@@ -224,7 +226,7 @@ conversion. A new entry-reachable object must update this table and its tests.
   validation/release still execute masked. These require measured budgets and,
   where needed, further coordinator deferral or incremental retirement.
 - [ ] **Record worst observed latency under the declared complete workload:**
-  the 384-interval allocation/input/clock result above is retained, but excludes
+  the October 20 384-interval allocation/input/clock result is retained, but excludes
   raw spans and network/storage/process work. New validation-only
   `arch::irq_latency` counts returning Rust callbacks (admission through EOI and
   scope retirement), sampling TSC immediately before/after. It excludes entry
@@ -358,3 +360,59 @@ F5.1 is therefore reopened: production IRQ context/order refusals, emergency/TSS
 ownership, delayed keyboard/allocator delivery, startup admission and nested
 cleanup need passing campaigns with retained raw logs and matching hashes.
 No implementation failure is inferred solely from unavailable evidence.
+
+## October 20 retained close-out
+
+F5.1 is **Implemented, local evidence** for the one admitted BSP. All 22
+specialized cases required by the audit above were rerun successfully. Their
+raw artifacts are now tracked in [`evidence/f5/`](evidence/f5/), rather than
+depending on ignored, regenerable `build/` directories. Each case retains the
+original manifest, fixture patch, build/serial/QEMU logs, exact QEMU command and
+QMP transcript. Input/guard/admission campaigns also retain the QMP wire records;
+UART exhaustion retains the register readback. Image binaries are not retained.
+
+| F5.1 criterion | Retained local proof |
+| --- | --- |
+| Every entry-reachable shared object has an exclusion/owner | The state audit above; all ten [guard cases](evidence/f5/guards/), plus the input, allocator, emergency and admission cases below |
+| Context refusals occur before borrowing | Real PIT [network](evidence/f5/guards/irq-network/manifest.json), [storage](evidence/f5/guards/irq-storage/manifest.json), [memory](evidence/f5/guards/irq-memory/manifest.json) refusals; seven `execution_state` host tests |
+| Lock order and finite admission | Real [Clock → Network](evidence/f5/guards/rank-inversion/manifest.json) and [Clock → Process](evidence/f5/guards/process-rank-inversion/manifest.json) refusals; all 36 rank pairs, full six-rank capacity and unwind/reuse tests |
+| No IRQ waits for an interrupted owner | [Keyboard byte pending while Input is borrowed](evidence/f5/input/input/manifest.json); [keyboard IRQ deferred across allocator borrow/zeroing](evidence/f5/memory/irq-deferred/manifest.json); both require exactly one delivered event and cleanup after release |
+| Emergency entry and live TSS ownership | [IRQ #PF](evidence/f5/containment/irq-pf/manifest.json), [IRQ NMI](evidence/f5/containment/irq-nmi/manifest.json), [IRQ #MC](evidence/f5/containment/irq-mce/manifest.json), [same-IST #PF](evidence/f5/containment/exception-pf/manifest.json), [syscall reentry refusal](evidence/f5/containment/syscall-borrow/manifest.json), [terminal UART exhaustion](evidence/f5/containment/irq-uart-exhaustion/manifest.json) |
+| Initialization cannot republish tables/controllers | [Before architecture](evidence/f5/admission/before-arch/manifest.json), [repeat before sealing](evidence/f5/admission/repeat-before-seal/manifest.json), [repeat after sealing](evidence/f5/admission/repeat-after-seal/manifest.json), [enable before initialization](evidence/f5/admission/enable-before-init/manifest.json) |
+| Delayed/nested cleanup and ownership | [Delayed allocation](evidence/f5/guards/delayed-allocation/manifest.json), [invalid timer frame](evidence/f5/guards/preempt-invalid-frame/manifest.json), [copy failure](evidence/f5/guards/preempt-copy-failure/manifest.json), [heap capacity/denial/reclaim](evidence/f5/guards/heap-coordinator/manifest.json), plus input/allocator and host unwind proofs |
+
+Guard campaigns use clean `e9f25fd`; the cancellation and IRQ-#PF fixtures use
+`c7ae40b`; the remaining emergency/input/allocator/admission campaigns use
+`da5a818`. Production kernel, bootloader, ABI and userspace files are unchanged
+between these commits. Each manifest supplies the complete source identity,
+Rust 1.97.0, QEMU 11.1.2, matching `genos-q35-tcg-v4` profile and firmware digest,
+source archive hash where provided, fixture hash and image hash. These are local
+TCG results; remote integration and physical/SMP qualification are not claimed.
+
+`python3 tools/retain_f5_evidence.py --verify` requires all 22 cases above and
+the separate [F5.4 cancellation case](CPU_LOCAL.md#f53-and-f54-acceptance-checklists).
+It checks manifest status/clean source/profile identities, every listed raw-file
+hash and required artifact, then replays the production serial validators and
+QMP checks. For terminal exhaustion it replays the two final register observations
+around the live status query, including RIP, HLT, exhausted RCX and parent/vector.
+Ten retention regressions cover missing/truncated files, wrong status/profile,
+forged serial/QMP proofs even with updated hashes, failed-copy cleanup, size
+exhaustion, symlinks/path traversal and preservation after source-output removal.
+Four cancellation harness tests cover fixture boundaries and malformed proofs.
+
+For F5.2 the rerun retains 384 masked callback samples with maximum **1,608,000
+TSC cycles**, three subsequent PIT ticks, nested IF preservation and exact
+reclamation. The invalid-frame fixture retains six returning Rust IRQ samples,
+maximum **140,000 cycles**, two process faults with exact reclamation and zero
+IRQ UART attempts. These are observations within the existing incomplete
+measurement boundary. The unchecked F5.2 criteria above remain engineering work:
+complete raw CLI/entry/IRET spans, masked syscall/retirement work, mixed
+storage/network/process/device schedules and measured/enforced duration budgets.
+No external dependency blocks that work.
+
+Targeted logs and the full-suite result are indexed in
+[`F5_CLOSE_OUT_EVIDENCE.json`](F5_CLOSE_OUT_EVIDENCE.json). The first specialized
+sequence was stopped by the clean-source prerequisite while the inherited
+storage test-wiring fix was being committed; its log is retained as an
+interrupted attempt. The remaining cases were rerun from clean `da5a818` with
+unchanged deadlines and validators. No passing proof is inferred from that stop.

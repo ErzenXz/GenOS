@@ -1,0 +1,13 @@
+--- a/kernel/src/main.rs
++++ b/kernel/src/main.rs
+@@ -98,6 +98,10 @@
+     // Enable interrupts before DHCP so the boot networking proof exercises the
+     // same completion path as the runtime instead of silently polling.
+     interrupts::enable();
++    serial::println("INTERRUPT_ADMISSION_WINDOW case=repeat-after-seal");
++    interrupts::init();
++    serial::println("INTERRUPT_ADMISSION_RETURNED"); arch::halt_loop();
++
+     let mut entropy_probe = zeroize::Zeroizing::new([0; 32]);
+     serial::println(if kernel::entropy::fill(&mut *entropy_probe).is_ok() {
+         "ENTROPY_READY source=cpu csprng=chacha20"
