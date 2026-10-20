@@ -265,6 +265,7 @@ fn run() -> Result<(), String> {
 
 fn test() -> Result<(), String> {
     cargo(["test", "-p", "genos_abi"])?;
+    cargo(["test", "-p", "bootloader", "--lib"])?;
     cargo(["test", "-p", "kernel", "--lib"])?;
     cargo(["test", "-p", "genos-shell", "--lib"])?;
     cargo(["test", "-p", "xtask"])?;

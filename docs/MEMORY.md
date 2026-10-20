@@ -21,9 +21,10 @@ map validity again.
 
 A nonempty framebuffer must have a nonzero four-byte-aligned base, RGB/BGR pixel
 format, representable display dimensions and a checked backing extent. It may
-not overlap usable, loader, kernel, ACPI or reserved firmware descriptors; explicit
-MMIO/framebuffer descriptors and addresses outside the firmware map are allowed.
-The latter still trusts the loader's device address provenance. Unsupported formats
+not overlap usable, loader, kernel, ACPI or reserved firmware descriptors; complete
+MMIO/framebuffer descriptor coverage is required, including backing bytes outside
+the visible pixels. Addresses outside the firmware map, port-space/PAL descriptors
+and runtime-attributed MMIO are rejected. Unsupported formats
 are rejected before display initialization; the BootInfo layout/version is unchanged.
 `BOOT_MEMORY_MAP_VALIDATED` means these admission checks passed. Rejected input
 halts with `BOOT_MEMORY_MAP_REJECTED` in the loader or `BOOT_INFO_REJECTED` in
@@ -32,14 +33,14 @@ the kernel; the loader's fatal path never calls boot services after exit.
 The handoff still trusts the loader to provide a mapped, aligned, live Rust
 BootInfo object with valid enum representations and a correctly loaded kernel.
 This is not validation of an arbitrary pointer or a hostile firmware implementation.
-The pinned `uefi` 0.36.1 helper owns map allocation and retries ExitBootServices
-once for a stale key; it does not provide an exhaustive map-growth/retry fault
-campaign. Those firmware interactions still need their own F1.1 fault campaign. Kernel ELF
+The loader now owns a bounded, allocation-free final-map/exit protocol. See the
+[F1.1 acceptance checklist](F11_BOOT_HANDOFF.md) for retry budgets, firmware
+failure handling and retained evidence. Kernel ELF
 loading now has a bounded checked plan; see [KERNEL_ELF.md](KERNEL_ELF.md). The ABI layout and version are unchanged.
 
 `cargo test -p genos_abi` tests malformed map bytes and handoff bounds.
 `python3 tools/test_boot_memory.py` builds immutable source fixtures and tests
-nine actual VM rejection paths; each retains the patch, image/environment hashes,
+the boot-handoff VM campaign; each retains the patch, image/environment hashes,
 serial log and pass/failure manifest under `build/boot-memory-evidence/`.
 
 The October 14 F1.1 slice adds retained-object alias rejection and framebuffer
@@ -49,8 +50,9 @@ layouts, all memory-kind aliases and input immutability on failure. Validation
 allocates no resources, so rejection has no allocation cleanup path. Existing
 257-descriptor rejection and exact 256-descriptor acceptance remain required.
 The VM fixtures add initrd/BootInfo, initrd/kernel and framebuffer/kernel aliases.
-Map-growth, stale-exit-key and firmware allocation-failure injection remain open;
-this slice does not close F1.1.
+The later [F1.1 close-out](F11_BOOT_HANDOFF.md) extends this slice with final-map
+growth, stale-key and retained-page allocation-failure injection, plus complete
+framebuffer device-map provenance.
 
 ## Allocator execution ownership
 

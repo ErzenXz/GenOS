@@ -4,14 +4,15 @@
 extern crate alloc;
 
 mod elf;
+mod firmware;
 
 use alloc::vec::Vec;
+use bootloader::pages::{Pages, UefiAllocator};
 use core::ptr::{addr_of_mut, copy_nonoverlapping};
 use core::{mem::size_of, panic::PanicInfo, time::Duration};
 use genos_abi::{boot_memory, BootInfo, BOOTLOADER_VERSION};
-use uefi::boot::{self, AllocateType, MemoryType};
+use uefi::boot;
 use uefi::fs::FileSystem;
-use uefi::mem::memory_map::{MemoryMap, MemoryMapOwned};
 use uefi::runtime::ResetType;
 use uefi::{prelude::*, CStr16};
 
@@ -22,6 +23,12 @@ type KernelEntry = extern "sysv64" fn(&'static BootInfo) -> !;
 #[entry]
 fn main() -> Status {
     if let Err(status) = boot_main() {
+        if status == Status::OUT_OF_RESOURCES {
+            if bootloader::pages::live_allocations() == 0 {
+                halt_after_exit(b"BOOT_ALLOCATION_REJECTED reclaimed=true\r\n");
+            }
+            halt_after_exit(b"BOOT_ALLOCATION_REJECTED reclaimed=false\r\n");
+        }
         uefi::println!("GenOS boot failed: {:?}", status);
         boot::stall(Duration::from_secs(5));
         uefi::runtime::reset(ResetType::SHUTDOWN, Status::ABORTED, None);
@@ -59,9 +66,10 @@ fn boot_main() -> Result<(), Status> {
     uefi::println!("Loading kernel ELF");
     let loaded_kernel = elf::load_kernel(&kernel)?;
     uefi::println!("Loading initrd");
-    let initrd_info = load_initrd(&initrd)?;
+    let (initrd_info, initrd_pages) = load_initrd(&initrd)?;
 
-    let boot_info_ptr = allocate_boot_info()?;
+    let boot_info_pages = allocate_boot_info()?;
+    let boot_info_ptr = boot_info_pages.as_ptr().cast::<BootInfo>();
     let mut boot_info = BootInfo::empty();
     boot_info.bootloader_version = BOOTLOADER_VERSION;
     boot_info.initrd = initrd_info;
@@ -72,9 +80,18 @@ fn boot_main() -> Result<(), Status> {
     drop(fs);
     drop(kernel);
     drop(initrd);
-    // SAFETY: no boot-service protocol or pool owner is used after this call.
-    // uefi 0.36.1 owns the map buffer and retries a stale exit key once.
-    let memory_map = unsafe { boot::exit_boot_services(Some(MemoryType::LOADER_DATA)) };
+    // No owner that frees firmware memory may survive the first exit attempt.
+    // All subsequent failures halt without unwinding or calling boot services.
+    let kernel_entry = loaded_kernel.entry;
+    loaded_kernel.retain();
+    if let Some(pages) = initrd_pages {
+        pages.retain();
+    }
+    boot_info_pages.retain();
+    let memory_map = match firmware::exit() {
+        Ok(map) => map,
+        Err(_) => halt_after_exit(b"BOOT_FIRMWARE_EXIT_REJECTED\r\n"),
+    };
     if fill_memory_map(&mut boot_info, &memory_map).is_err() {
         halt_after_exit(b"BOOT_MEMORY_MAP_REJECTED\r\n");
     }
@@ -84,7 +101,7 @@ fn boot_main() -> Result<(), Status> {
     // to boot services, and the handoff object remains live indefinitely.
     unsafe {
         addr_of_mut!(*boot_info_ptr).write(boot_info);
-        let entry: KernelEntry = core::mem::transmute(loaded_kernel.entry);
+        let entry: KernelEntry = core::mem::transmute(kernel_entry);
         entry(&*boot_info_ptr);
     }
 }
@@ -104,28 +121,33 @@ fn read_first(fs: &mut FileSystem, paths: &[&CStr16]) -> Option<Vec<u8>> {
     None
 }
 
-fn load_initrd(bytes: &[u8]) -> Result<genos_abi::InitrdInfo, Status> {
+fn load_initrd(
+    bytes: &[u8],
+) -> Result<(genos_abi::InitrdInfo, Option<Pages<UefiAllocator>>), Status> {
     if bytes.is_empty() {
-        return Ok(genos_abi::InitrdInfo { base: 0, size: 0 });
+        return Ok((genos_abi::InitrdInfo { base: 0, size: 0 }, None));
     }
 
     let pages = bytes.len().div_ceil(4096);
-    let ptr = boot::allocate_pages(AllocateType::AnyPages, MemoryType::LOADER_DATA, pages)
-        .map_err(|e| e.status())?;
+    let allocation = Pages::allocate(UefiAllocator, None, pages, false)?;
+    // SAFETY: the new retained allocation is exclusively owned and spans the
+    // rounded byte length. Source is a separate live pool allocation; no kernel
+    // reference is published until the complete copy and final map admission.
     unsafe {
-        copy_nonoverlapping(bytes.as_ptr(), ptr.as_ptr(), bytes.len());
+        copy_nonoverlapping(bytes.as_ptr(), allocation.as_ptr(), bytes.len());
     }
-    Ok(genos_abi::InitrdInfo {
-        base: ptr.as_ptr() as u64,
-        size: bytes.len() as u64,
-    })
+    Ok((
+        genos_abi::InitrdInfo {
+            base: allocation.address(),
+            size: bytes.len() as u64,
+        },
+        Some(allocation),
+    ))
 }
 
-fn allocate_boot_info() -> Result<*mut BootInfo, Status> {
+fn allocate_boot_info() -> Result<Pages<UefiAllocator>, Status> {
     let pages = size_of::<BootInfo>().div_ceil(4096);
-    let ptr = boot::allocate_pages(AllocateType::AnyPages, MemoryType::LOADER_DATA, pages)
-        .map_err(|e| e.status())?;
-    Ok(ptr.as_ptr().cast::<BootInfo>())
+    Pages::allocate(UefiAllocator, None, pages, false)
 }
 
 #[panic_handler]
@@ -135,25 +157,34 @@ fn panic(_info: &PanicInfo) -> ! {
 
 fn fill_memory_map(
     boot_info: &mut BootInfo,
-    map: &MemoryMapOwned,
+    map: &firmware::FinalMap,
 ) -> Result<(), boot_memory::BootMemoryError> {
-    let meta = map.meta();
-    let bytes = map
-        .buffer()
-        .get(..meta.map_size)
-        .ok_or(boot_memory::BootMemoryError::DescriptorLength)?;
+    let meta = map.meta;
+    let bytes = map.bytes;
     boot_info.memory_map = boot_memory::decode_uefi_map(bytes, meta.desc_size, meta.desc_version)?;
     Ok(())
 }
 
 /// Fatal handoff errors cannot call boot services (including stall/printing).
 fn halt_after_exit(message: &[u8]) -> ! {
-    // SAFETY: this x86_64 loader owns the boot CPU. Bounded COM1 port access has
-    // no memory aliases; no firmware operation or allocator is called. CLI/HLT
-    // deliberately prevents continuation with a rejected map, even if no UART
-    // exists. The assembly clobbers only its declared AL/DX registers.
+    // SAFETY: the loader owns the boot CPU. Disabling interrupts and halting
+    // contains failure without returning to firmware or unwinding page owners.
     unsafe {
         core::arch::asm!("cli", options(nomem, nostack));
+    }
+    serial_record(message);
+    loop {
+        // SAFETY: interrupts are disabled above; deliberately no continuation.
+        unsafe {
+            core::arch::asm!("hlt", options(nomem, nostack));
+        }
+    }
+}
+
+fn serial_record(message: &[u8]) {
+    // SAFETY: bounded COM1 port access has no memory aliases or firmware calls.
+    // Only the declared AL/DX registers are clobbered on this sole boot CPU.
+    unsafe {
         for (port, byte) in [
             (0x3f9u16, 0u8),
             (0x3fb, 0x80),
@@ -174,9 +205,6 @@ fn halt_after_exit(message: &[u8]) -> ! {
                     break;
                 }
             }
-        }
-        loop {
-            core::arch::asm!("hlt", options(nomem, nostack));
         }
     }
 }

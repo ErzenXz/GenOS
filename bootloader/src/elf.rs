@@ -1,10 +1,16 @@
 use bootloader::kernel_elf::Image;
-use uefi::boot::{self, AllocateType, MemoryType};
+use bootloader::pages::{Pages, UefiAllocator};
 use uefi::prelude::Status;
 
-#[derive(Clone, Copy)]
 pub struct LoadedKernel {
     pub entry: u64,
+    pages: Pages<UefiAllocator>,
+}
+
+impl LoadedKernel {
+    pub fn retain(self) {
+        self.pages.retain();
+    }
 }
 
 pub fn load_kernel(bytes: &[u8]) -> Result<LoadedKernel, Status> {
@@ -14,16 +20,13 @@ pub fn load_kernel(bytes: &[u8]) -> Result<LoadedKernel, Status> {
     image
         .validate_source_address(bytes.as_ptr() as u64)
         .map_err(rejected)?;
-    let destination = boot::allocate_pages(
-        AllocateType::Address(image.image_start()),
-        MemoryType::LOADER_CODE,
+    let destination = Pages::allocate(
+        UefiAllocator,
+        Some(image.image_start()),
         image.pages(),
-    )
-    .map_err(|error| error.status())?;
-    if destination.as_ptr() as u64 != image.image_start() {
-        // SAFETY: firmware just returned this fresh allocation; it has not
-        // been read, written, exposed, or used to construct any reference.
-        let _ = unsafe { boot::free_pages(destination, image.pages()) };
+        true,
+    )?;
+    if destination.address() != image.image_start() {
         return Err(Status::LOAD_ERROR);
     }
     // SAFETY: successful exact-address UEFI allocation owns this whole bounded
@@ -44,6 +47,7 @@ pub fn load_kernel(bytes: &[u8]) -> Result<LoadedKernel, Status> {
     }
     Ok(LoadedKernel {
         entry: image.entry(),
+        pages: destination,
     })
 }
 
