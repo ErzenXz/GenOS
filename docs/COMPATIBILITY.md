@@ -177,3 +177,11 @@ unchanged GFS2 v3 read/write compatibility plus read-only/corrupt/repair phases;
 volume hashes demonstrating tests did not modify it. New format migration,
 automated activation and reverse conversion remain unavailable, so they cannot
 be reported as tested successfully.
+
+## C1 complete spawn addendum (2026-10-19)
+
+[Native spawn](NATIVE_SPAWN.md) adds optional feature 16 and call 63 with an exact
+752-byte little-endian version-1 request/startup record. Existing call 55 and ABI
+19 structures retain their meanings. Negotiate the feature before use; unsupported
+record versions fail deterministically. Kernel, exported ABI/runtime and programs
+remain one matched rollback bundle; no persistent data migration is needed.

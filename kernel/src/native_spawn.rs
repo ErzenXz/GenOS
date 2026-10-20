@@ -223,6 +223,11 @@ impl<'a, T, const H: usize> Child<'a, T, H> {
     pub fn resources(&self) -> &T {
         &self.resources
     }
+    /// Transfer the complete bundle to the serialized manager, which must close
+    /// this registry in the same persistent pool on every terminal path.
+    pub fn into_parts(self) -> (Plan<'a>, HandleTable<H>, T) {
+        (self.plan, self.registry, self.resources)
+    }
     pub fn close<const P: usize, const B: usize>(mut self, streams: &mut StreamPool<P, B>) {
         streams.close_owner(&mut self.registry, self.owner);
         // Backend resources drop only after stream revocation.

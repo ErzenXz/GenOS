@@ -5,6 +5,8 @@ use core::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
 #[path = "xstate_probe.rs"]
 mod xstate_probe;
 
+#[path = "userspace_spawn.rs"]
+mod spawn;
 #[path = "userspace_stream.rs"]
 mod streams;
 use streams::{stream_owner, PendingStreamWait, Pool as StreamPool};
@@ -135,6 +137,9 @@ pub(crate) use kernel::cpu_context::{
 
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum ProcessEvent {
+    SpawnExplicit {
+        supervisor: u64,
+    },
     None,
     FileTool(kernel::file_tool_command::Command),
     Stream(SyscallAction),
@@ -315,6 +320,8 @@ pub(crate) struct UserProcess {
     output_pending: bool,
     console_handle: u64,
     lifecycle_handle: u64,
+    spawn_request: Option<genos_abi::UserSpawnRequest>,
+    explicit_spawn: bool,
     frames_released: bool,
     killed: bool,
     completed: bool,
@@ -522,6 +529,7 @@ pub struct ProcessLaunchRequest {
     pub image: u64,
     pub mode: u64,
     pub argument: Option<FixedText>,
+    pub explicit: Option<genos_abi::UserSpawnRequest>,
 }
 
 pub struct ProcessLaunchCompletion {
@@ -827,6 +835,7 @@ struct PendingProcessLaunch {
     image: u64,
     mode: u64,
     argument: Option<FixedText>,
+    explicit: Option<genos_abi::UserSpawnRequest>,
 }
 
 #[derive(Clone, Copy)]
@@ -1920,6 +1929,18 @@ impl ProcessManager {
                     managed.process.context.rax = result.unwrap_or_else(stored_program_error);
                     managed.state = ManagedState::Ready;
                 }
+                ProcessEvent::SpawnExplicit { supervisor } => {
+                    let request = self.slots[index]
+                        .as_mut()
+                        .unwrap()
+                        .process
+                        .spawn_request
+                        .take()
+                        .expect("spawn event owns copied request");
+                    lifecycle_request = self
+                        .queue_explicit_spawn(index, supervisor, request)
+                        .map(UserLifecycleRequest::Launch);
+                }
                 ProcessEvent::NativeSpawn {
                     supervisor,
                     executable,
@@ -2634,6 +2655,7 @@ impl ProcessManager {
             image,
             mode,
             argument,
+            explicit: None,
         });
         Some(ProcessLaunchRequest {
             request_id,
@@ -2644,6 +2666,7 @@ impl ProcessManager {
             image,
             mode,
             argument,
+            explicit: None,
         })
     }
 
@@ -2652,7 +2675,9 @@ impl ProcessManager {
         request: ProcessLaunchRequest,
         task_id: Option<u32>,
     ) -> Result<ProcessLaunchCompletion, LaunchError> {
-        self.complete_process_launch_at(request, task_id, paging::USER_STACK_TOP - 80)
+        let startup_address =
+            paging::USER_STACK_TOP - if request.explicit.is_some() { 768 } else { 80 };
+        self.complete_process_launch_at(request, task_id, startup_address)
     }
 
     // Keep the production copy/rollback path shared with validation's invalid
@@ -2690,10 +2715,14 @@ impl ProcessManager {
             || pending.image != request.image
             || pending.mode != request.mode
             || pending.argument != request.argument
+            || pending.explicit != request.explicit
         {
             return Err(LaunchError::InvalidResult);
         }
 
+        if let Some(explicit) = request.explicit {
+            return self.complete_explicit_spawn(owner_index, explicit, task_id, argument_address);
+        }
         let child_slot = self
             .slots
             .iter()
@@ -4923,6 +4952,7 @@ impl ProcessManager {
                             image: request.image,
                             mode: request.mode,
                             argument: request.argument,
+                            explicit: request.explicit,
                         })
             }),
         }
@@ -5356,6 +5386,7 @@ pub fn run_probe(elf_bytes: &'static [u8]) {
                 | ProcessEvent::CreateDirectory { .. }
                 | ProcessEvent::RemovePath { .. }
                 | ProcessEvent::ExecutableOpen(_)
+                | ProcessEvent::SpawnExplicit { .. }
                 | ProcessEvent::NativeSpawn { .. }
                 | ProcessEvent::ProcessLaunch { .. }
                 | ProcessEvent::ProcessStatus { .. }
@@ -7151,6 +7182,8 @@ fn build_process_from_plan(
         output_pending: false,
         console_handle: 0,
         lifecycle_handle: 0,
+        spawn_request: None,
+        explicit_spawn: false,
         frames_released: false,
         killed: false,
         completed: false,
@@ -7333,6 +7366,21 @@ fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProcess) -> u64 {
     let args = [
         frame.rdi, frame.rsi, frame.rdx, frame.r10, frame.r8, frame.r9,
     ];
+    if process.explicit_spawn
+        && matches!(
+            number,
+            syscall::SYSCALL_WRITE
+                | syscall::SYSCALL_UDP_EXCHANGE
+                | syscall::SYSCALL_TCP_EXCHANGE
+                | syscall::SYSCALL_SOCKET_OPEN
+                | syscall::SYSCALL_CREATE_ENDPOINT
+                | syscall::SYSCALL_CONNECT_ENDPOINT
+                | syscall::SYSCALL_EXECUTABLE_OPEN
+        )
+    {
+        frame.rax = genos_abi::USER_ERROR_INVALID_ARGUMENT;
+        return 0;
+    }
     match syscall::dispatch(number, args) {
         Ok(
             action @ (SyscallAction::StreamCreate { .. }
@@ -8009,6 +8057,31 @@ fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProcess) -> u64 {
                 0
             }
         }
+        Ok(SyscallAction::SpawnExplicit {
+            supervisor,
+            address,
+            length: _,
+        }) => {
+            let mut bytes = [0; genos_abi::native_spawn::SIZE];
+            if syscall::lifecycle_capability_valid(process.lifecycle_handle, supervisor)
+                && paging::copy_from_user(process.space, address, &mut bytes)
+            {
+                let request = genos_abi::UserSpawnRequest::decode(&bytes);
+                if request.version != genos_abi::native_spawn::VERSION {
+                    frame.rax = genos_abi::USER_ERROR_UNSUPPORTED_VERSION;
+                    return 0;
+                }
+                if request.strings().is_some() {
+                    frame.rax = 0;
+                    process.context = *frame;
+                    process.spawn_request = Some(request);
+                    process.event = ProcessEvent::SpawnExplicit { supervisor };
+                    return 1;
+                }
+            }
+            frame.rax = genos_abi::USER_ERROR_INVALID_ARGUMENT;
+            0
+        }
         Ok(SyscallAction::NativeSpawn {
             supervisor,
             executable,
@@ -8433,3 +8506,7 @@ pub fn run_service_rollback_probe() -> bool {
 pub fn service_probe_image() -> &'static [u8] {
     service_probe::image()
 }
+
+#[cfg(feature = "memory-test-faults")]
+#[path = "spawn_runtime_probe.rs"]
+mod spawn_runtime_probe;

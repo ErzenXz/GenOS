@@ -567,21 +567,16 @@ it cannot be used to market untrusted-network or sensitive-data readiness.
 
 - [x] An SDK example builds outside the repository, checks ABI compatibility, executes in Ring 3 and is reclaimed.
 - [ ] Define native capability-explicit spawn with executable reference, arguments, optional environment, working-directory authority, stdin/stdout/stderr and resource budget. Validate the whole request before making the child runnable.
-  **Partial, local evidence:** the [acceptance checklist](docs/NATIVE_SPAWN.md#acceptance-checklist-and-evidence)
-  maps every request field and publication criterion to retained tests and gaps.
-  The coordinator admits the complete request before private construction, with
-  atomic stdio moves, owned startup bytes, explicit scope and initial budgets.
-  Its real paging backend probe adds every physical allocation cutoff, late
-  startup-copy failure, unpublished rollback and 32 exact reclamation/peer-close
-  cycles. `test-memory` passes on clean `702c53e`; the running stored adapter
-  shares the private construction guard.
-  Complete-request syscall/startup delivery, trusted manager object resolution,
-  slot/handle publication with stream grants, coordinator integration with the
-  persistent pool/lifecycle hooks and Ring 3 proofs remain open. The active
-  launch paths still use the bounded stored adapter; this item stays unchecked.
-  The [merged-source full suite](docs/VERIFICATION.md#october-19-acadae-merged-acceptance-and-roadmap-audit)
-  passes on clean `7126668`, including the physical rollback probe. Earlier
-  branch deadline failures remain historical evidence, not a current gate blocker.
+  **Partial, committed-source qualification pending:** the
+  [acceptance checklist](docs/NATIVE_SPAWN.md#acceptance-checklist-and-evidence)
+  maps the complete request and publication contract to permanent tests.
+  Additive call 63 now connects owned startup copy-in, trusted object resolution,
+  private physical construction, process-handle reservation and atomic stream
+  moves to the running manager and its persistent pool/lifecycle hooks.
+  New Ring 3 and manager probes cover exact startup, donor revocation,
+  exit/fault/kill/parent cleanup, admission/exhaustion and all physical cutoffs;
+  independently built utilities accept explicit streams. These new gates must
+  pass with retained manifests before this item can be marked implemented.
 - [x] Add owned userspace heap/mapping growth and bounded accounting; publish an ABI/image compatibility policy and deterministic unsupported-version errors.
   **Implemented, local evidence:** [owned heap](docs/USER_HEAP.md) adds map/unmap
   calls, a 32-page per-process ledger under the existing 64-frame owner quota,

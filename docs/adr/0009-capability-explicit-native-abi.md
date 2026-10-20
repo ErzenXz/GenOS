@@ -127,3 +127,16 @@ The reference-VM fixture and host negative/exhaustion/cleanup tests are linked
 from the contract. Spawn startup/stdio and shell pipelines remain separate work.
 Rollback still requires the complete matched bundle and process restart, with
 no on-disk change or live stream migration.
+
+## C1 complete-request integration (2026-10-19)
+
+The [native spawn contract](../NATIVE_SPAWN.md) adds feature 16 and call 63,
+separate from call 55. A pointer-free versioned request owns all startup bytes
+before deferral; manager-owned executable/directory metadata admits authority.
+Private paging and a reserved process handle precede the atomic stdio move and
+runnable-slot publication. The startup copy zeros ungranted executable/directory
+identifiers; existing terminal cleanup closes moved ends in the persistent pool.
+Explicit children reject legacy ambient output/network/discovery entry points.
+This preserves the bounded immutable-storage profile and initial-only budgets.
+Downgrade the complete matched bundle; no persistent format changes. Qualification
+and its exact remaining gates are owned by the linked acceptance checklist.

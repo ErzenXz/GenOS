@@ -24,7 +24,7 @@ genos_service_code:
     je fault
     cmp edi, 3
     je clean_exit
-hold:
+genos_service_hold:
     xor edi, edi
     xor esi, esi
     xor edx, edx
@@ -33,7 +33,7 @@ hold:
     xor r10d, r10d
     mov eax, 3
     int 0x80
-    jmp hold
+    jmp genos_service_hold
 failed_exit:
     mov edi, 7
     jmp exit
