@@ -489,3 +489,10 @@ was suppressed or called green, and neither is a failed `cargo xtask test`.
 
 C3 remains **Partial**. All outstanding group-control criteria are implementation
 work available in this repository, not an unavailable host qualification.
+
+After the final full test and supplemental checks, cleanup removed 1,720,442,880
+allocated bytes (1.602 GiB) of regenerable `target/` and `build/` output. The
+normal VM volume `build/genos-data.img` was preserved unchanged (SHA-256
+`8652563df5a99f356c0f50526559640df4fed92409724b425cdaf8bff3548dc7`).
+All 56 tracked evidence hashes still matched after cleanup; the only remaining
+`build/` entry is that volume. No source or session data was deleted.
