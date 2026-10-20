@@ -519,7 +519,7 @@ not assumed to exist in this worktree.
 | Criterion | Implementation and evidence | Status / remaining acceptance |
 | --- | --- | --- |
 | Atomic replacement/rename, including guest syscall and authority integration | `kernel/src/vfs.rs::rename_file`, `file_tool_command.rs`, `file_tool_command_tests.rs`, `file_tool_probe.rs`; [C2 contract](FILE_TOOLS.md#acceptance-checklist-and-retained-evidence). Full namespace, old/new remount, failed-acknowledgement RAM rollback, scope/stale-handle denial, revocation, cancellation and cleanup are exercised by retained host/guest tests. | Implemented for bounded files; directory rename is not advertised. New-provider full-volume replacement remains part of its qualification. |
-| Metadata and filename policy | `path_policy.rs` and tests; `VfsNode`, `vfs_snapshot.rs`; `storage_transfer` exact decoded entry equality. Case-insensitive ASCII `[A-Za-z0-9._-]`, preserved spelling, canonical paths, directory/file kind, byte length and ordering are defined and preserved. | Partial: no persisted timestamps, ownership, mode or richer metadata model; define/version it with the selected provider and test roundtrip/refusal before closing. |
+| Metadata and filename policy | `path_policy.rs` and tests; `VfsNode`, `vfs_snapshot.rs`; `storage_transfer` exact decoded entry equality; versioned `storage_manifest` explicitly records absent metadata and rejects unknown metadata profiles. Case-insensitive ASCII `[A-Za-z0-9._-]`, preserved spelling, canonical paths, directory/file kind, byte length and ordering are defined and preserved. | Partial: no persisted timestamps, ownership, mode or richer metadata model; define/version it with the selected provider and test roundtrip/refusal before closing. |
 | Backup/export/restore and authority | `storage_transfer` host tests and [offline contract](#offline-gfs2-backupexport-and-read-only-restore-s23); [C4 protocol](SERIAL_RECOVERY.md#guest-snapshot-backup-restore-and-repair) with `storage_recovery_tests.rs`, `tools/test_recovery_transfer.py` and independent serial decoder. | Implemented for GFS2: exact raw export, separate read-only restore, local one-use guest authority, upload abort/exhaustion/cleanup and old/new recovery. Repeat on new provider. |
 | Versioned format migration, independent comparison and retained source | [ADR-0008](adr/0008-bounded-littlefs-growth.md#migration-downgrade-and-rollback) requires a separately identified littlefs volume/envelope and complete path/kind/length/hash manifest after import/reopen. GFS2 recovery selection supplies version/refusal/identity checks; `storage_manifest.rs` and `tools/test_storage_manifest.py` supply retained source path/kind/order/length/SHA-256 manifests and bounded comparison. | Partial: source manifests implemented; littlefs provider and versioned envelope, cross-format import, richer metadata manifest, importer quota/unsupported-entry refusal, independent target decoder and retained migrated-image corpus remain open. This is missing implementation, not an external blocker. |
 | Interrupted migration activation/selection and recovery | `storage_selection.rs` eight-checkpoint initial/update failure and repeated process-loss tests, actual `run-selected` release-boot harness; missing/corrupt/partial/mismatched records fail closed. | Partial: current evidence is GFS2-to-GFS2 read-only selection only. Repeat through actual importer and new-provider selected guest boot, including second import/recovery failure. |
@@ -563,6 +563,51 @@ S2.3 remains **Partial**, with every still-open criterion listed above. The new
 provider/importer and richer metadata are missing code, not an unavailable
 external dependency. Physical power-loss qualification additionally requires the
 named device/controller/power-cut fixture; no physical result is claimed.
+
+### October 21 namespace-manifest execution record
+
+The complete `cargo xtask test` passed on clean implementation commit
+`696b4e837f6c031a6172149daad23fda5c42ad33`, with clean source before and after.
+Its host portion passed 32 ABI, 22 bootloader, 602 kernel, 56 shell and 103 xtask
+tests. The ten manifest tests include 16 child-process cuts. The actual CLI
+harness passed its independently encoded binary/empty/directory fixture and every
+refusal for 32 synthetic oversized entries. All 188 CPU mapping-access cases
+across four feature profiles, selected-image boots, normal debug/release,
+recovery, four guest backup/restore cases, session recovery, scripting, pipelines,
+power and console workflows passed. No test or budget was weakened.
+
+The first full attempt expired at the unchanged 30,000 ms no-HTTP network
+validation deadline: ready at 28,609 ms, challenge issued and answered, settling
+window incomplete. The unchanged retry passed that phase with ready at 26,796 ms
+and completion at 28,081 ms. Both attempt outputs and failure/retry manifests are
+retained. These are local TCG deadline observations, not performance or physical
+power-loss qualification. The successful harness elapsed record is 2,995.060 s;
+it does not establish a soak criterion.
+
+The [namespace evidence index](evidence/s23-manifests/index.json) retains exact
+source/artifact hashes and maps:
+
+- [Complete passing gate](evidence/s23-manifests/full-test.txt) and
+  [clean-source result](evidence/s23-manifests/run.json).
+- [First attempt](evidence/s23-manifests/full-test-attempt1.txt), its exact
+  [failed manifest](evidence/s23-manifests/deadline-failure-manifest.txt),
+  [serial output](evidence/s23-manifests/deadline-failure-serial.txt) and
+  [unchanged retry manifest](evidence/s23-manifests/deadline-retry-manifest.txt).
+- [Canonical source namespace fixture](evidence/s23-manifests/namespace.txt),
+  [actual CLI transcript](evidence/s23-manifests/fixture-commands.txt) and
+  [all downgrade-bound refusals](evidence/s23-manifests/downgrade-refusals.txt).
+  Raw fixture image bytes are reproducible from the retained source/hash, not bundled.
+- [284 original workflow manifest texts and hashes](evidence/s23-manifests/workflow-manifests.json),
+  including both attempts and aggregate/individual CPU records. These are not 284
+  independent workflows; underlying serial logs and raw disk images are not bundled
+  except the failed network serial transcript named above.
+
+Targeted storage tests (30 passed), strict xtask Clippy, formatting and Markdown
+links also passed. The documentation/evidence follow-up changes no executable
+source. Generated Cargo/image output is removed after retention. S2.3 remains
+**Partial**: the new provider/envelope/importer, independent target manifests,
+richer persisted metadata, actual migration/activation/downgrade and physical-cut
+qualification remain open as listed in the acceptance checklist.
 
 ## Bounded file-stream quota slice (S2.2)
 

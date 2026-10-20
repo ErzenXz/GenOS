@@ -531,7 +531,9 @@ references, not an automatic filesystem selection. See [storage/platform researc
   preflight](docs/STORAGE.md#offline-namespace-manifest-and-downgrade-preflight-october-20)
   now publish/verify exact path/kind/order/length/SHA-256 artifacts and enumerate
   every oversized legacy path/file/entry, with corruption, quota, cleanup and
-  process-interruption regressions. Richer persisted metadata, the selected new
+  process-interruption regressions. The [retained execution record](docs/STORAGE.md#october-21-namespace-manifest-execution-record)
+  identifies the clean-commit full gate and initial deadline failure/unchanged retry.
+  Richer persisted metadata, the selected new
   provider/version, cross-format import and independent target manifests,
   new-provider interrupted activation and actual downgrade-conversion evidence
   remain unimplemented; physical power-loss qualification requires a
