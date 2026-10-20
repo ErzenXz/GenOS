@@ -123,7 +123,7 @@ After the BJ/BK/BL merged-source test and criterion audit, the current count is
 applications and terminal, and **0/13** console qualification. This batch changes
 only F5.1 from unchecked to checked, from a pre-batch count of **66/100**.
 Its interrupt-sharing criteria have retained passing local evidence; F1.2,
-F3.1/F3.2 and F5.2–F5.4 remain unchecked. See the
+F3.1/F3.2 and F5.2–F5.4 were unchecked at that audit; current F5 status is below. See the
 [merged acceptance and audit](docs/VERIFICATION.md#october-20-bjbkbl-merged-acceptance-and-roadmap-audit).
 
 Current bounds matter: 4 managed asynchronous process slots including the shell;
@@ -343,7 +343,7 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
 
 ### F5 — Explicit single-core and concurrency model
 
-**Owner:** architecture, scheduler and device coordinators. **Status:** F5.1 implemented with retained local evidence; latency, architecture-local state and complete adversarial schedules remain partial.
+**Owner:** architecture, scheduler and device coordinators. **Status:** F5.1/F5.3/F5.4 have retained local evidence for the BSP policy; complete-span and mixed-workload latency remain partial under F5.2.
 
 - [x] Non-BSP/repeated entry is rejected; one/four-vCPU reference tests still admit one kernel CPU.
 - [x] IRQ rules and scoped allocator access exist; nested IF preservation has a real CPU probe.

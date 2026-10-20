@@ -14,6 +14,7 @@ CASES = {
     "kernel/src/exception/tests.rs": "exception::tests",
     "kernel/src/file_tool_command_tests.rs": "file_tool_command::tests",
     "kernel/src/file_tools_tests.rs": "file_tools::tests",
+    "kernel/src/growth_provider_tests.rs": "growth_provider::tests",
     "kernel/src/ipv6_tests.rs": "ipv6::tests",
     "kernel/src/ipv6_neighbor_tests.rs": "ipv6::tests::neighbor_tests",
     "kernel/src/irq_schedule_tests.rs": "irq_schedule_tests",
@@ -21,6 +22,9 @@ CASES = {
     "kernel/src/native_spawn_tests.rs": "native_spawn::tests",
     "kernel/src/network_ipv6_tests.rs": "network_transport::network::ipv6_tests",
     "kernel/src/network_tests.rs": "network_transport::network::tests",
+    "kernel/src/network_close_tests.rs": "network_transport::network::close_tests",
+    "kernel/src/network_timing_tests.rs": "network_transport::network::timing_tests",
+    "kernel/src/network_reassembly_tests.rs": "network_transport::network::tests::reassembly",
     "kernel/src/network_fairness_tests.rs": "network_transport::network::tests::fairness",
     "kernel/src/network_schedule_tests.rs": "network_transport::network::schedule_tests",
     "kernel/src/ownership_schedule_tests.rs": "ownership_schedule_tests",
@@ -56,7 +60,8 @@ class KernelTestWiringTests(unittest.TestCase):
             if "#[test]" in path.read_text()
         }
         self.assertEqual(discovered, set(CASES))
-        result = subprocess.run(["cargo", "test", "-p", "kernel", "--lib", "--", "--list"],
+        result = subprocess.run(["cargo", "test", "-p", "kernel", "--lib",
+                                 "--features", "growth-provider", "--", "--list"],
                                 cwd=ROOT, capture_output=True, text=True, check=True,
                                 timeout=120)
         self.assertGreaterEqual(len(required_names()), 48)

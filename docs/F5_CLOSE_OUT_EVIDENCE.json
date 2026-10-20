@@ -444,6 +444,23 @@
     "full_suite": {
       "command": "cargo xtask test",
       "status": "pending"
-    }
+    },
+    "full_suite_attempts": [
+      {
+        "status": "failed",
+        "commit": "ef89e6c3320ece5d85ccacd4455cda56233d019e",
+        "reason": "Unchanged serial validation deadline 60000 ms expired; readiness at 49512 ms left less than required 12000 ms before challenge. Cause not established; budget unchanged.",
+        "files": {
+          "docs/evidence/f5/close-out-full-deadline-manifest.txt": "f17b061dc7b01430206b3dec2ae20c076fbbc6d73465d73d2c3f910546a452b4",
+          "docs/evidence/f5/close-out-full-deadline-manifests.json": "355f27e4f27948fad32a16b01b58cb9aab3134d326f66243b09bee7e563aaf79",
+          "docs/evidence/f5/close-out-full-deadline-serial.log": "b1410a1b01ceb5538f197c036a7ecb893e49d592a8b47da04bb614faa3633970",
+          "docs/evidence/f5/close-out-full-deadline.json": "ff3026d6a795f71b792664d7023e59686b10f911a56029c02b23f2a0acb22663",
+          "docs/evidence/f5/close-out-full-deadline.log": "b60594c6f1e3110ff9f4b18dade4df31a65e2dac5e55284a80da32ace555a1b0"
+        }
+      }
+    ],
+    "test_wiring_followup": "Register four pre-existing network/growth test files; list production kernel tests with growth-provider enabled. No tests/budgets removed.",
+    "python_tests": 354,
+    "python_log": "docs/evidence/f5/close-out-python-all.log"
   }
 }
