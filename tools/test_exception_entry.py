@@ -231,6 +231,18 @@ unsafe fn cpu_probe_huge(table: u64, level: u32, base: u64) -> Option<u64> {
 unsafe fn cpu_probe_region(family: &str, target: u64, bounds: (u64, u64)) {
     assert!(bounds.0 <= target && target < bounds.1);
     let (bytes, flags) = cpu_probe_leaf(target).unwrap_or((0, 0));
+    let mut table = paging::active_root();
+    for (level, shift) in [(4, 39), (3, 30), (2, 21), (1, 12)] {
+        let slot = (target >> shift) & 511;
+        let entry = core::ptr::read_volatile((table as *const u64).add(slot as usize));
+        serial::print("CPU_MAPPING_WALK");
+        for (label, value) in [(" level=0x", level), (" table=0x", table), (" slot=0x", slot), (" entry=0x", entry)] {
+            serial::print(label); serial::print_hex(value);
+        }
+        serial::println("");
+        if entry & 1 == 0 || level == 1 || entry & 128 != 0 { break; }
+        table = entry & 0x000ffffffffff000;
+    }
     serial::print("CPU_MAPPING_REGION family="); serial::print(family);
     for (label, value) in [(" start=0x", bounds.0), (" end=0x", bounds.1), (" page_bytes=0x", bytes), (" flags=0x", flags)] {
         serial::print(label); serial::print_hex(value);
@@ -393,7 +405,7 @@ def validate_log(log: str, mode: str, fault: str, feature_profile: str = "both")
                     or flags not in ({0} if guard else {1 << 63 | 1} if fault.startswith("rodata-")
                                      else {1 << 63 | 1, 1 << 63 | 3} if fault in {"loader-nx", "acpi-nx", "reserved-nx", "apic-nx", "huge-nx", "bootinfo-nx", "initrd-nx"}
                                      else {1 << 63 | 3})
-                    or (fault == "huge-nx" and page_bytes == 4096)
+                    or (fault == "huge-nx" and (page_bytes == 4096 or start & (page_bytes - 1) or end != start + page_bytes))
                     or (fault == "apic-nx" and (start, end) != (0xfee00000, 0xfee01000))):
                 raise ValueError("wrong mapping family, extent, topology or effective permissions")
             record = re.search(pattern, log, re.MULTILINE).group(0)
@@ -401,6 +413,7 @@ def validate_log(log: str, mode: str, fault: str, feature_profile: str = "both")
             if (lines.count(seal) != 1 or not lines.index(seal) < lines.index(record) < lines.index(target_line)
                     or (guard and (start & 4095 or end != start + 4096))):
                 raise ValueError("mapping provenance must follow sealing and precede access")
+            validate_mapping_walk(log, cr2, page_bytes, flags, lines.index(seal), lines.index(record))
     if mode == "user":
         terminated = (f"USER_FAULT_TERMINATED pid=1 vector={vector} error=0x{error:x}"
                       f" rip=0x{rip:x} cr2=0x{cr2:x}")
@@ -418,6 +431,48 @@ def validate_log(log: str, mode: str, fault: str, feature_profile: str = "both")
             raise ValueError("kernel exception returned, continued boot, or failed to halt explicitly")
         if [lines.index(marker) for marker in required] != sorted(lines.index(marker) for marker in required):
             raise ValueError("kernel fault occurred before arming or after claimed halt")
+
+
+def validate_mapping_walk(log: str, target: int, page_bytes: int, flags: int,
+                          sealed_at: int, region_at: int) -> None:
+    """Reconstruct effective permissions and identity from retained raw entries."""
+    pattern = (r"^CPU_MAPPING_WALK level=0x([0-9a-f]+) table=0x([0-9a-f]+)"
+               r" slot=0x([0-9a-f]+) entry=0x([0-9a-f]+)$")
+    lines = log.splitlines()
+    matches = list(re.finditer(pattern, log, re.MULTILINE))
+    roots = re.findall(r"^PAGING_READY root=0x([0-9a-f]+) tables=([0-9]+)$", log, re.MULTILINE)
+    if (len(roots) != 1 or not matches or len(matches) > 4
+            or sum("CPU_MAPPING_WALK" in line for line in lines) != len(matches)):
+        raise ValueError("missing, malformed or duplicate mapping walk/root")
+    table = int(roots[0][0], 16)
+    address_mask = 0x000ffffffffff000
+    writable, user, nx = True, True, False
+    positions = [lines.index(match.group(0)) for match in matches]
+    if positions != sorted(set(positions)) or not sealed_at < positions[0] <= positions[-1] < region_at:
+        raise ValueError("unordered mapping walk")
+    for index, match in enumerate(matches):
+        level, observed_table, slot, entry = (int(value, 16) for value in match.groups())
+        if (level != 4 - index or not table or table & ~address_mask
+                or observed_table != table or slot != (target >> (12 + 9 * (level - 1))) & 511
+                or entry >= 1 << 64):
+            raise ValueError("wrong mapping ancestry, slot or table")
+        last = index == len(matches) - 1
+        if entry & 1 == 0:
+            if not last or (page_bytes, flags) != (0, 0):
+                raise ValueError("nonpresent walk does not match guard")
+            return
+        writable &= bool(entry & 2)
+        user &= bool(entry & 4)
+        nx |= bool(entry & (1 << 63))
+        if level == 1 or entry & 128:
+            size = 1 << (12 + 9 * (level - 1))
+            effective = 1 | (2 if writable else 0) | (4 if user else 0) | (1 << 63 if nx else 0)
+            physical = (entry & address_mask & ~(size - 1)) | (target & (size - 1))
+            if not last or level > 3 or (size, effective, physical) != (page_bytes, flags, target):
+                raise ValueError("leaf identity, topology or effective permissions differ")
+            return
+        table = entry & address_mask
+    raise ValueError("truncated mapping walk")
 
 
 def firmware_path() -> Path:
