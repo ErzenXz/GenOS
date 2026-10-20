@@ -98,11 +98,11 @@ grant, full process slots, canceled parent or stale completion creates a child.
 Exit, fault and kill share the existing process cleanup; failed reap copy-out
 retains the terminal slot and handle for a valid retry.
 
-This is a small adapter to the running process manager. It does **not** integrate
-[`native_spawn::Coordinator`](NATIVE_SPAWN.md), whose explicit directory, stdio
-streams, multi-argument/environment and caller-selected budgets remain separate
-work. File opening remains the existing directory-scoped API, and output remains
-the existing console-record API. The broader C1 spawn/stream gate stays open.
+Call 55 remains a small adapter to the running process manager, using the
+existing directory-scoped file API and console-record output. The separate
+[complete native spawn interface](NATIVE_SPAWN.md) now connects explicit directory,
+stdio streams, arguments/environment and initial budgets to the same manager
+through optional call 63. These utilities accept both startup conventions.
 
 ## Acceptance checklist and evidence
 
@@ -110,8 +110,9 @@ This checklist expands the complete C1 item: “Launch at least three independen
 built useful programs from storage. Test invalid ELF/ABI, every construction
 failure, stale/wrong-rights handles and cleanup of all intermediate resources.”
 The checklist applies to the installed immutable boot-disk storage profile above.
-The separate capability-explicit spawn item still owns coordinator integration;
-execution from mutable files is not required by this item.
+The separate [capability-explicit spawn item](NATIVE_SPAWN.md) retains its own
+coordinator integration evidence; execution from mutable files is not required
+by this item.
 
 - [x] **At least three independently built useful programs.** `tools/xtask/src/programs.rs::build`
   exports HEAD, WC and HEX separately through `sdk::build_external_source`, each
@@ -288,7 +289,7 @@ The test seam is private: production completion always supplies the fixed startu
 stack address, and syscall input cannot choose the validation destination. The
 application ABI, APP format and normal launch behavior are unchanged. Revert the
 source and required-marker changes together to roll back the additional checks.
-Full explicit-spawn coordinator integration, mutable-file executable loading,
-signed packages, long-duration qualification and remote CI acceptance remain
-separate work; this checkbox does not close the containing C1 gate or promote
-the release level.
+The separate [explicit-spawn contract](NATIVE_SPAWN.md) now has coordinator and
+runtime evidence. Mutable-file executable loading, signed packages, long-duration
+qualification and remote CI acceptance remain separate work; this checkbox does
+not close the containing C1 gate or promote the release level.

@@ -103,8 +103,12 @@ buffers use the same bounded, owner-checked copy paths as the fixed data page.
 The optional [stored-program extension](STORED_PROGRAMS.md) adds executable-open
 (54), one-path native spawn (55), executable close through existing call 15,
 and required-feature value 2. It uses immutable boot-storage APP envelopes for
-pre-execution ABI/layout admission. Full explicit stream/environment/budget
-coordinator integration remains open.
+pre-execution ABI/layout admission. The separate [complete spawn interface](NATIVE_SPAWN.md)
+adds optional feature 16 and call 63: lifecycle authority, a pointer to one owned
+752-byte version-1 request and exact length. It admits an executable reference,
+arguments/environment, READ-directory scope, three exclusive streams and initial
+budgets before runnable publication. Child startup uses the private stack and
+terminal cleanup revokes the moved ends.
 
 The syscall number is passed in `rax`. Scalar arguments use `rdi`, `rsi`, `rdx`, `r10`, `r8`, and `r9`. Results are returned in `rax`.
 
@@ -164,6 +168,7 @@ The syscall number is passed in `rax`. Scalar arguments use `rdi`, `rsi`, `rdx`,
 | 54 | `executable_open` | name address/length, 1–16 ASCII name bytes | admits an immutable stored APP and returns a process-owned executable handle; invalid image/version and full tables fail before publication |
 | 55 | `native_spawn` | lifecycle handle, executable handle, argument address/length | copies one printable path of 1–64 bytes, constructs privately, and returns a process handle; canceled/stale authority or failed construction publishes no child |
 | 62 | `file_tool` (optional feature 8) | operation, source address/length, argument address/length, one-based line or zero | copies complete printable input, parks exact owner/request, resolves real VFS traversal within process scope, stages copy/edit or renames files, and returns `0` only after one acknowledged commit; failure preserves the acknowledged RAM view and may quarantine storage |
+| 63 | `spawn_explicit` (optional feature 16) | lifecycle handle, request address, exact length 752; remaining arguments zero | copies the complete versioned request before deferral, constructs privately, atomically moves stdio and returns a typed process handle; failure retains donor streams |
 
 [File-tool contracts and evidence](FILE_TOOLS.md) specify operations 0 copy,
 1 move/replace, 2 replace line, 3 append line and 4 delete line. Source paths are

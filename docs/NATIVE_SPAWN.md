@@ -5,7 +5,9 @@ The complete-request path is additive ABI 19 call 63, optional feature
 `native_spawn::Context` admission/transaction to the running process manager,
 its persistent stream pool, physical mapper and terminal cleanup. The older
 call-55 stored-program adapter remains available with its original convention.
-Qualification of the new path is pending the committed-source gates below.
+**Implemented, local evidence:** the complete `cargo xtask test` passes on clean
+`8394c96`; the [close-out record](#october-20-close-out) retains the exact source,
+profile, manifests and proof pointers. No remote CI result is claimed.
 
 ## Request and startup contract
 
@@ -78,8 +80,10 @@ stream limits remain eight 32-byte streams and four owned ends per process.
 
 ## Publication, rollback and lifecycle
 
-The exact owned request ID, parent slot/incarnation/task/PID and all request
-bytes must still match at deferred completion. No task grant or free process
+The exact request ID, parent slot/incarnation/task/PID, image, mode and request
+kind must still match at deferred completion. Outboxes carry only this bounded
+identity; the complete immutable request bytes remain in the manager's pending
+state and cannot be substituted by a completion. No task grant or free process
 slot means no child. The manager reserves its parent process handle before
 construction; any later failure revokes that reservation. Every authority,
 version, string, image, budget and stdio check completes before physical building.
@@ -100,20 +104,20 @@ call-55 behavior. Shell pipelines remain a separate C3 item.
 ## Acceptance checklist and evidence
 
 Each row maps one criterion, including the former Partial-note integration work,
-to permanent retained test inputs. VM run manifests and hashes are required in
-addition to these source pointers before this item is checked in the roadmap.
+to permanent retained test inputs. The committed-source VM manifests and hashes
+in the close-out record below qualify all rows for the documented reference profile.
 
 | Criterion | Retained local evidence |
 | --- | --- |
-| [ ] Application syscall/runtime and startup delivery | `abi::native_spawn` roundtrip/malformed/count/offset/tail tests; `syscall::explicit_spawn_requires_complete_fixed_shape`; runtime `startup_decoding_rejects_partial_and_parent_authority`; `spawn_runtime_probe.S` executes calls 51/63 and validates exact binary/empty/spaced args and duplicate/empty/binary environment in the child's private stack after caller memory is overwritten before completion. |
+| [x] Application syscall/runtime and startup delivery | `abi::native_spawn` roundtrip/malformed/count/offset/tail tests; `syscall::explicit_spawn_requires_complete_fixed_shape`; runtime `startup_decoding_rejects_partial_and_parent_authority`; `spawn_runtime_probe.S` executes calls 51/63 and validates exact binary/empty/spaced args and duplicate/empty/binary environment in the child's private stack after caller memory is overwritten before completion. |
 | [x] Executable reference and trusted declarations | `native_spawn::invalid_elf_abi_and_authority_reject_before_backend_construction`, stored-program envelope/whole-container tests; running adapter uses `Handles::get` and production ELF admission; runtime probe denies forged executable before a zero-allocation builder. |
 | [x] Arguments and optional environment admitted without truncation | Eleven `native_spawn::tests` include maximum counts, 512-byte boundaries, absent/empty environment, owned source mutation and invalid env/NUL/count rejection; new wire tests retain canonical serialisation bounds. |
 | [x] Working-directory authority defined | Coordinator exact-scope/authority tests; manager resolver requires READ directory kind; runtime probe rejects regular-file and forged cwd and checks confined child scope; Ring 3 open outside root is denied. |
 | [x] Stdin/stdout/stderr exclusive atomic admission | Coordinator stale/foreign/wrong-kind/rights/busy/duplicate matrices and closed/reused identifiers; stream atomic move/rollback tests; Ring 3 probe reads prequeued stdin, writes independent exact stdout/stderr and verifies donor revocation. |
-| [x] Initial resource budget defined | Coordinator string/budget/ceiling tests; new runtime probe denies insufficient mapped pages/handles/startup payload before physical allocation. Continuing charges remain outside this initial contract. |
-| [ ] Whole-request validation and private physical construction | `native_spawn_probe` retains all ten allocation cutoffs, startup-copy failure, unpublished rollback and 32 published-close cycles. New `spawn_runtime_probe` adds exact deferred identity/replay denial, all ten allocation cutoffs in the real manager, late startup failure, no-task/slot/process-handle/registry exhaustion and canceled-parent completion. |
-| [ ] Scheduler publication, persistent pool and lifecycle | New real Ring 3 parent/child fixture covers exit, UD2 fault, kill and parent death with exact frame/active-process baselines, donor denial, buffered EOF and broken peer. Existing stream and supervision probes cover parked wait/cancellation and pool slot reuse. |
-| [ ] Independently built storage utility integration | HEAD/WC/HEX use runtime startup decoding and explicit stream I/O; committed memory gate must retain real stored-program explicit launches and exact results. |
+| [x] Initial resource budget defined | Coordinator string/budget/ceiling tests; runtime probe denies insufficient mapped pages/handles/startup payload before physical allocation. Continuing charges remain outside this initial contract. |
+| [x] Whole-request validation and private physical construction | `native_spawn_probe` retains all ten allocation cutoffs, startup-copy failure, unpublished rollback and 32 published-close cycles. `spawn_runtime_probe` adds exact deferred identity/replay denial, all ten allocation cutoffs in the real manager, late startup failure, no-task/slot/process-handle/registry exhaustion and canceled-parent completion. |
+| [x] Scheduler publication, persistent pool and lifecycle | Real Ring 3 parent/child fixture covers exit, UD2 fault, kill and parent death with exact frame/active-process baselines, donor denial, buffered EOF and broken peer. Existing stream and supervision probes cover parked wait/cancellation and pool slot reuse. |
+| [x] Independently built storage utility integration | HEAD/WC/HEX use runtime startup decoding and explicit stream I/O; `NATIVE_SPAWN_UTILITIES_READY` in the committed memory gate retains each program with stdin and a scoped file path, forced partial stdout/readiness and exact cleanup. |
 
 The historical private component's physical evidence is retained in
 `/private/tmp/genos-c1-spawn-evidence-g1009y5x/`; clean `702c53e` passed its memory
@@ -121,14 +125,59 @@ gate. Its timing/disk failures were superseded by the clean merged-source full
 suite on `7126668`, recorded in [the merged audit](VERIFICATION.md#october-19-acadae-merged-acceptance-and-roadmap-audit).
 Those historical results do not qualify the new interface.
 
-## Current close-out verification
+## October 20 close-out
 
-Pending committed-source `cargo xtask test-memory`, full `cargo xtask test`,
-format/Clippy/dependency/link checks and retained manifests. Required new unique,
-ordered memory-only proofs are `NATIVE_SPAWN_RUNTIME_READY` and
-`NATIVE_SPAWN_RUNTIME_ROLLBACK`; the evidence parser rejects missing, duplicated,
-forged or reordered results, and normal images reject these probe markers.
-No pre-existing timeout, resource budget or proof is relaxed.
+The tested software source is clean commit
+`8394c96` (full identity in every manifest). The command
+`CARGO_INCREMENTAL=0 cargo xtask test` passed with the matching
+`genos-q35-tcg-v4` environment. It includes all host suites, storage/network
+variants, the independent SDK, physical memory gate, all 52 exact-address CPU
+protection probes across four feature profiles, normal debug/release/recovery,
+session failure/recovery, scripting and the final console workflow.
+The later checklist commit changes documentation only.
+
+Retained local archive: `/private/tmp/genos-c1-spawn-closeout-uvxyped6/`.
+`verification-results.json` indexes **97 passing current-source manifests**;
+`SHA256-index.json` hashes **457 retained files**. The archive retains earlier
+failed attempts separately as historical evidence. All paths below are relative
+to that archive. Generated images, exported SDK builds and compiler output are
+disposable; the persistent `build/genos-data.img` is preserved.
+
+| Check | Retained evidence |
+| --- | --- |
+| Complete committed-source suite | `commands/c1-spawn-full-fourth.log` (exit 0), source `8394c96`, clean tree and matching profile in the indexed manifests. |
+| Complete request, physical rollback, publication, budgets, lifecycle and utilities | `build/validation-evidence/1792457718260081000/serial-memory/{manifest.txt,serial.log}`; all five exact `NATIVE_SPAWN_*` proofs, ten physical cutoffs, 32 private-component close cycles, four actual child terminal scenarios and six real utility launches. |
+| Required runtime proof | `NATIVE_SPAWN_RUNTIME_READY ring3=true startup=owned stdio=exclusive terminal=exit,fault,kill,parent reclaimed=true`. |
+| Required manager rollback proof | `NATIVE_SPAWN_RUNTIME_ROLLBACK allocation_points=10 startup=denied slots=denied handles=denied canceled=denied frames_unchanged=true`. |
+| Required independently built utility proof | `NATIVE_SPAWN_UTILITIES_READY images=3 stdin=true paths=scoped stdout=partial waits=true reclaimed=true`; `utility-artifacts.json` retains ELF hashes and RX sizes HEAD=3832, WC=4064, HEX=3832 bytes, each below the unchanged 4096-byte limit. |
+| Existing call-55 compatibility and real shell commands | `build/normal-evidence/1792458087669580000/normal-debug/` and `1792458169218720000/release/` retain exact outputs and cleanup. |
+| Targeted network gate and unchanged stack reserve | `commands/c1-spawn-network.log`; `build/validation-evidence/1792457320082317000/network/` and `1792457353138757000/network-without-http/`. Network privilege-stack remaining=6704 exceeds the unchanged 4096-byte minimum; memory remaining=24064. |
+| Formatting, strict Clippy for ABI/runtime/xtask/kernel library and full memory-feature kernel, runtime unit tests, dependency directions and Markdown links | `commands/c1-spawn-quality.log`, all exit 0. Runtime startup decoder tests pass in addition to the full-suite host tests. |
+
+The evidence parser requires unique ordered memory-only results and rejects
+omitted, duplicated, forged and reordered proofs. Normal-image checks reject
+these probe markers. The physical probe and deep runtime fixtures run only in
+memory-validation images; they add no construction churn to ordinary boots.
+
+Earlier attempts exposed and fixed a deliberate wrong-rights fixture's baseline
+assertion, a newly assigned feature bit in an existing negative test, and real
+privilege-stack pressure from forwarding the complete startup payload. The fix
+keeps bytes in pending manager state, enforces a compact outbox at compile time,
+and isolates copy-in from the common syscall frame. The failed stack run on
+`a81e611` retained only 3776 reserve bytes; the successful corrected-source
+network run retains 6704. One unchanged-source host-child timing test missed its
+existing two-second deadline, then passed alone and in the complete retry.
+No test, timeout, stack reserve, linker limit or resource budget was relaxed.
+
+The repository-wide lexical unsafe inventory was already stale at the starting
+source; unrelated entries were not refreshed. `commands/c1-spawn-unsafe-review.txt`
+retains the scoped comparison against `c28a542`. New boundaries are the linked
+immutable fixture slice/assembly, synchronous runtime wire copy and owned-stack
+startup decoding. The manager construction adapter adds no unsafe memory access.
+This scoped source review is not whole-kernel unsafe qualification.
+
+Every criterion in this C1 item now has retained local evidence. No unavailable
+hardware, reviewer or wall-clock dependency remains for this bounded contract.
 
 Rollback uses a matched previous kernel/runtime/SDK/program image. Feature 16
 and call 63 are additive; older kernels deterministically reject feature

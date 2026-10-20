@@ -561,22 +561,26 @@ it cannot be used to market untrusted-network or sensitive-data readiness.
 
 ## Stage 7 — Stable application and service platform
 
-**Status: SDK demonstration, bounded installed native utilities, runtime byte streams and kernel service supervision delivered; console platform partial. Capability-explicit spawn still awaits complete runtime integration. R2/R3 are the immediate product path.**
+**Status: SDK demonstration, bounded installed native utilities, runtime byte streams and kernel service supervision delivered; console platform partial. Capability-explicit spawn has local runtime evidence. R2/R3 are the immediate product path.**
 
 ### C1 — Native application, memory and stream contracts
 
 - [x] An SDK example builds outside the repository, checks ABI compatibility, executes in Ring 3 and is reclaimed.
-- [ ] Define native capability-explicit spawn with executable reference, arguments, optional environment, working-directory authority, stdin/stdout/stderr and resource budget. Validate the whole request before making the child runnable.
-  **Partial, committed-source qualification pending:** the
-  [acceptance checklist](docs/NATIVE_SPAWN.md#acceptance-checklist-and-evidence)
-  maps the complete request and publication contract to permanent tests.
-  Additive call 63 now connects owned startup copy-in, trusted object resolution,
-  private physical construction, process-handle reservation and atomic stream
-  moves to the running manager and its persistent pool/lifecycle hooks.
-  New Ring 3 and manager probes cover exact startup, donor revocation,
-  exit/fault/kill/parent cleanup, admission/exhaustion and all physical cutoffs;
-  independently built utilities accept explicit streams. These new gates must
-  pass with retained manifests before this item can be marked implemented.
+- [x] Define native capability-explicit spawn with executable reference, arguments, optional environment, working-directory authority, stdin/stdout/stderr and resource budget. Validate the whole request before making the child runnable.
+  **Implemented, local evidence:** the
+  [criterion checklist and close-out record](docs/NATIVE_SPAWN.md#acceptance-checklist-and-evidence)
+  map every field and publication requirement to retained tests. ABI 19 optional
+  call 63 copies a complete versioned request before deferral, resolves trusted
+  executable/READ-directory objects, and coordinates private construction,
+  process-handle reservation, owned startup delivery and atomic stdio moves.
+  The persistent pool and existing exit/fault/kill/supervisor hooks revoke granted
+  streams and reclaim private frames. The real manager/Ring 3 gate covers ten physical allocation cutoffs,
+  late startup failure, slot/handle exhaustion, cancellation/replay, exact startup
+  bytes, peer closure and six independently built utility stdin/scoped-file runs
+  with forced backpressure. Complete `cargo xtask test` passes on clean `8394c96`;
+  [97 passing manifests and exact proof pointers](docs/NATIVE_SPAWN.md#october-20-close-out)
+  retain the named VM profile and hashes. Budgets cover initial construction;
+  continuing charges, mutable-file execution and C3 shell pipelines are separate.
 - [x] Add owned userspace heap/mapping growth and bounded accounting; publish an ABI/image compatibility policy and deterministic unsupported-version errors.
   **Implemented, local evidence:** [owned heap](docs/USER_HEAP.md) adds map/unmap
   calls, a 32-page per-process ledger under the existing 64-frame owner quota,
