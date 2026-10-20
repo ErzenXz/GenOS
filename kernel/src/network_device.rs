@@ -135,9 +135,8 @@ impl NetworkDevice {
         // Failed negotiation may already have enabled queues or DRIVER_OK.
         // Do not lose the only device owner before observing reset; otherwise
         // a later power stop could mistake an active failed device for absent.
-        if virtio.common != 0
-            && !virtio.stop_with(&mut PciCommonConfig(virtio.common), VIRTIO_RESET_POLL_LIMIT)
-        {
+        let common = virtio.common;
+        if common != 0 && !self.retire_failed_virtio(virtio, &mut PciCommonConfig(common)) {
             *self = Self::Virtio(virtio);
             return false;
         }
@@ -147,6 +146,19 @@ impl NetworkDevice {
             return true;
         }
         false
+    }
+
+    fn retire_failed_virtio(
+        &mut self,
+        mut device: VirtioNet,
+        config: &mut impl CommonConfig,
+    ) -> bool {
+        if device.stop_with(config, VIRTIO_RESET_POLL_LIMIT) {
+            true
+        } else {
+            *self = Self::Virtio(device);
+            false
+        }
     }
 
     /// Stop hardware before power operations. DMA remains permanently claimed
@@ -1405,36 +1417,37 @@ mod completion_tests {
         device
     }
 
+    struct Config {
+        reads: usize,
+        writes: usize,
+        delay: usize,
+    }
+    impl CommonConfig for Config {
+        fn status(&mut self) -> u8 {
+            self.reads += 1;
+            if self.reads > self.delay {
+                0
+            } else {
+                4
+            }
+        }
+        fn set_status(&mut self, value: u8) {
+            assert_eq!(value, 0);
+            self.writes += 1;
+        }
+        fn device_features(&mut self) -> u64 {
+            panic!("no negotiation")
+        }
+        fn driver_features(&mut self) -> u64 {
+            panic!("no negotiation")
+        }
+        fn set_driver_features(&mut self, _: u64) {
+            panic!("no negotiation")
+        }
+    }
+
     #[test]
     fn power_stop_observes_bounded_reset_and_never_reuses_dma() {
-        struct Config {
-            reads: usize,
-            writes: usize,
-            delay: usize,
-        }
-        impl CommonConfig for Config {
-            fn status(&mut self) -> u8 {
-                self.reads += 1;
-                if self.reads > self.delay {
-                    0
-                } else {
-                    4
-                }
-            }
-            fn set_status(&mut self, value: u8) {
-                assert_eq!(value, 0);
-                self.writes += 1;
-            }
-            fn device_features(&mut self) -> u64 {
-                panic!("no negotiation")
-            }
-            fn driver_features(&mut self) -> u64 {
-                panic!("no negotiation")
-            }
-            fn set_driver_features(&mut self, _: u64) {
-                panic!("no negotiation")
-            }
-        }
         for (delay, polls, expected, reads) in [
             (0, 0, false, 0),
             (0, 1, true, 1),
@@ -1476,6 +1489,41 @@ mod completion_tests {
             assert!(storage.try_claim().is_err());
         }
         assert!(NetworkDevice::Unavailable.stop_for_power());
+    }
+
+    #[test]
+    fn failed_discovery_requires_reset_before_fallback_and_retains_timed_out_owner() {
+        for (delay, expected) in [(0, true), (VIRTIO_RESET_POLL_LIMIT, false)] {
+            let mut device = host_device();
+            device.common = 1; // Host seam only; no real MMIO may be accessed.
+            let mut selected = NetworkDevice::Unavailable;
+            let mut config = Config {
+                reads: 0,
+                writes: 0,
+                delay,
+            };
+            assert_eq!(selected.retire_failed_virtio(device, &mut config), expected);
+            assert_eq!(config.writes, 1);
+            assert_eq!(
+                config.reads,
+                if expected { 1 } else { VIRTIO_RESET_POLL_LIMIT }
+            );
+            config.delay = 0;
+            if expected {
+                assert!(matches!(selected, NetworkDevice::Unavailable));
+            } else {
+                let NetworkDevice::Virtio(retained) = &mut selected else {
+                    panic!("lost failed owner")
+                };
+                for _ in 0..32 {
+                    assert!(!retained.stop_with(&mut config, 1));
+                    assert!(!retained.ready);
+                }
+                assert_eq!(config.writes, 1);
+                assert_eq!(config.reads, VIRTIO_RESET_POLL_LIMIT);
+                assert!(!selected.stop_for_power());
+            }
+        }
     }
 
     #[test]

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Exercise native shutdown/reboot and final-drain failure on disposable media.
 
-Requires the pinned reference QEMU/firmware and a clean committed tree. By
-default builds the normal image; --skip-build uses an already built normal image.
+Requires the pinned reference QEMU/firmware and a clean committed tree.
+Always builds the normal image from that source before retaining evidence.
 """
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ class Proof:
             raise ValueError("invalid power case/challenge")
         self.case = case
         self.action = "reboot" if case == "reboot" else "shutdown"
-        self.steps = [(None, ["BOOT_MODE normal"])]
+        self.steps = [(None, ["BOOT_MODE normal", "RECOVERY_BOUNDARY_OK"])]
         if case in ("shutdown", "reboot"):
             self.steps[0][1].extend(NETWORK_READY)
         else:
@@ -57,7 +57,7 @@ class Proof:
             records += [drain, f"POWER_PLATFORM_REQUEST action={self.action}"]
         self.steps.append((self.action, records))
         if case == "reboot":
-            self.steps[-1][1].extend(["BOOT_MODE normal"] + NETWORK_READY +
+            self.steps[-1][1].extend(["BOOT_MODE normal", "RECOVERY_BOUNDARY_OK"] + NETWORK_READY +
                                      ["PERSISTENT_STORAGE_RESTORED generation=2", "NORMAL_SHELL_READY"])
             self.steps.append(("cat /USER/POWER.TXT", [nonce]))
             self.steps.append((f"echo {nonce}_ALIVE", [nonce + "_ALIVE"]))
@@ -256,7 +256,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--case", choices=CASES)
     parser.add_argument("--timeout", type=int, default=90)
-    parser.add_argument("--skip-build", action="store_true", help="use an already built normal boot image")
     options = parser.parse_args()
     if not 1 <= options.timeout <= 120:
         parser.error("timeout must be 1..120 seconds")
@@ -267,9 +266,8 @@ def main():
     metadata = environment(Path(firmware_path()), root)
     if not metadata["reference_environment_match"]:
         raise ValueError("reference environment mismatch")
-    if not options.skip_build:
-        with (campaign / "build.log").open("w") as log:
-            subprocess.run(["cargo", "xtask", "build"], cwd=root, stdout=log, stderr=subprocess.STDOUT, check=True, timeout=600)
+    with (campaign / "build.log").open("w") as log:
+        subprocess.run(["cargo", "xtask", "build"], cwd=root, stdout=log, stderr=subprocess.STDOUT, check=True, timeout=600)
     metadata.update(commit=commit, source_clean=True, mode="normal", image_sha256=hashlib.sha256((root / "build/genos.img").read_bytes()).hexdigest())
     for case in (options.case,) if options.case else CASES:
         evidence = campaign / case
