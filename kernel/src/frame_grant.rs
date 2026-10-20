@@ -214,7 +214,12 @@ impl<const N: usize> Ledger<N> {
         let address = allocate()?;
         // The adapter must supply an exclusive aligned live bitmap frame.
         assert!(address != 0 && address.is_multiple_of(PAGE_SIZE));
-        assert!(!self.records.iter().any(|record| record.address == address));
+        assert!(
+            !self
+                .live_records()
+                .any(|(_, record)| record.address == address),
+            "duplicate live physical frame"
+        );
         let record = Record {
             address,
             generation: self.next_generation,
@@ -241,9 +246,7 @@ impl<const N: usize> Ledger<N> {
     /// its private page tables. A stale root grant must be rejected before walks.
     /// Buffer authority cannot be recovered from an address.
     pub fn find(&self, owner: Owner, address: u64, kind: Kind) -> Option<Grant> {
-        self.records
-            .iter()
-            .enumerate()
+        self.live_records()
             .find(|(_, record)| {
                 kind != Kind::Buffer
                     && record.address == address
@@ -493,10 +496,21 @@ impl<const N: usize> Ledger<N> {
     pub const fn live(&self) -> usize {
         self.live
     }
-    pub fn owner_frames(&self, owner: Owner) -> usize {
+
+    fn live_records(&self) -> impl Iterator<Item = (usize, &Record)> {
+        // Publication/release maintain the exact live count. Count occupied
+        // records, not slots: released holes can precede the last live grant.
+        // This avoids scanning the unused capacity on every frame operation.
         self.records
             .iter()
-            .filter(|record| record.address != 0 && record.owner == owner)
+            .enumerate()
+            .filter(|(_, record)| record.address != 0)
+            .take(self.live)
+    }
+
+    pub fn owner_frames(&self, owner: Owner) -> usize {
+        self.live_records()
+            .filter(|(_, record)| record.owner == owner)
             .count()
     }
     pub fn owner_charges(&self, owner: Owner) -> usize {
@@ -544,6 +558,52 @@ mod tests {
     use super::*;
     fn denied(_: u64) -> bool {
         panic!("denied authority touched physical memory")
+    }
+
+    #[test]
+    fn live_scans_preserve_grants_after_holes_and_slot_reuse() {
+        let mut ledger = Ledger::<16>::new();
+        let first = ledger.new_owner().unwrap();
+        let second = ledger.new_owner().unwrap();
+        let a = ledger.allocate(first, Kind::User, || Some(0x1000)).unwrap();
+        let b = ledger
+            .allocate(second, Kind::User, || Some(0x2000))
+            .unwrap();
+        let c = ledger.allocate(first, Kind::User, || Some(0x3000)).unwrap();
+        assert!(ledger.release(a, |_| true));
+        assert!(ledger.release(b, |_| true));
+        assert_eq!(ledger.live(), 1);
+        assert_eq!(ledger.owner_frames(first), 1);
+        assert_eq!(ledger.owner_charges(second), 0);
+        assert_eq!(ledger.find(first, 0x3000, Kind::User), Some(c));
+        assert_eq!(ledger.find(second, 0x3000, Kind::User), None);
+        assert_eq!(ledger.find(first, 0, Kind::User), None);
+        assert_eq!(ledger.find(first, 0x3000, Kind::Buffer), None);
+        let d = ledger
+            .allocate(second, Kind::User, || Some(0x4000))
+            .unwrap();
+        assert_eq!(ledger.owner_frames(second), 1);
+        assert_eq!(ledger.find(first, 0x3000, Kind::User), Some(c));
+        assert!(ledger.release(c, |_| true));
+        assert!(ledger.release(d, |_| true));
+        assert_eq!(ledger.live_records().count(), 0);
+        assert_eq!(ledger.owner_frames(first), 0);
+        assert_eq!(ledger.find(second, 0x4000, Kind::User), None);
+        assert!(ledger.is_consistent(0, |_| false));
+    }
+
+    #[test]
+    #[should_panic(expected = "duplicate live physical frame")]
+    fn duplicate_check_still_reaches_live_grants_after_holes() {
+        let mut ledger = Ledger::<16>::new();
+        let a = ledger
+            .allocate(Owner::KERNEL, Kind::Table, || Some(0x1000))
+            .unwrap();
+        ledger
+            .allocate(Owner::KERNEL, Kind::Table, || Some(0x2000))
+            .unwrap();
+        assert!(ledger.release(a, |_| true));
+        ledger.allocate(Owner::KERNEL, Kind::Table, || Some(0x2000));
     }
 
     #[test]
