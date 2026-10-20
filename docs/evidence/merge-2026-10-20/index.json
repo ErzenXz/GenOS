@@ -1,5 +1,6 @@
 {
   "files": {
+    "full-suite-passed.txt": "6bc584ad4f64bd89a74050b05d725fa5fbd70be618ab84f6cdb3ce2d8b52d429",
     "initial-full-test.txt": "47ce144ca441209a2490b51e2fd2b4de8b5d526d58fddad991d99cb79159133e",
     "network-failed/manifest.txt": "5f21d9a4d2419f15ab9cbdf35a758c62da57cfcd55c3c43b7e609f00cc3dfb30",
     "network-failed/qemu.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",

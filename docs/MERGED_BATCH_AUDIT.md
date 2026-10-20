@@ -94,6 +94,9 @@ The network proof retains three retransmissions/congestion events, two completed
 concurrent streams, exact payloads and the original regression budgets.
 
 [Raw failure and targeted fix evidence](evidence/merge-2026-10-20/index.json)
-retains full command output, manifests and serial logs with hashes. The complete
-suite must also be run on the clean integration head; a targeted network pass
-does not substitute for it.
+retains full command output, manifests and serial logs with hashes. The subsequent complete `cargo xtask test` exited 0: all 188 mapping-access
+cases, normal/recovery boots, session recovery, scripting, both pipeline modes,
+power and console workflow passed. Its [full output](evidence/merge-2026-10-20/full-suite-passed.txt)
+is retained. The run began on clean `b44ffd2`; the documentation-only retention
+correction `5d95f26` was committed during its early VM phase. Executable source
+was identical throughout; later fixture manifests identify clean `5d95f26`.
