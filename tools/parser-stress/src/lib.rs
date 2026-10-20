@@ -1,6 +1,32 @@
 //! Shared production invariant checks for deterministic and coverage-guided input.
 pub mod handles;
+pub mod network;
+pub mod storage;
+pub mod syscalls;
 use kernel::{elf::ElfImage, ipv6, native_image, net, socket};
+
+/// Independently selectable coverage targets. `all` is the deterministic smoke.
+pub const TARGETS: &[&str] = &[
+    "elf",
+    "native-elf",
+    "ipv4",
+    "ipv6",
+    "udp",
+    "tcp",
+    "socket",
+    "boot-map",
+    "paths",
+    "descriptors",
+    "handles",
+    "dhcp",
+    "ethernet",
+    "arp",
+    "icmp",
+    "dns",
+    "partitions",
+    "snapshots",
+    "syscalls",
+];
 
 fn subslice(parent: &[u8], child: &[u8]) {
     let start = parent.as_ptr() as usize;
@@ -318,19 +344,17 @@ pub fn exercise(target: &str, bytes: &[u8]) -> bool {
         "paths" => check_paths(bytes),
         "descriptors" => check_descriptors(bytes),
         "handles" => handles::exercise(bytes),
+        "ethernet" => network::check_ethernet(bytes),
+        "arp" => network::check_arp(bytes),
+        "icmp" => network::check_icmp(bytes),
+        "dns" => network::check_dns(bytes),
+        "partitions" => storage::check_partitions(bytes),
+        "snapshots" => storage::check_snapshots(bytes),
+        "syscalls" => syscalls::exercise(bytes),
         "all" => {
-            check_elf(bytes);
-            check_native_elf(bytes);
-            check_ipv4(bytes);
-            check_ipv6(bytes);
-            check_udp(bytes);
-            check_dhcp(bytes);
-            check_tcp(bytes);
-            check_socket(bytes);
-            check_boot_map(bytes);
-            check_paths(bytes);
-            check_descriptors(bytes);
-            handles::exercise(bytes);
+            for target in TARGETS {
+                exercise(target, bytes);
+            }
             true
         }
         _ => unreachable!(),

@@ -339,9 +339,9 @@
       "sha256": "2920873045f4c064aa0f569b4174e75125c8ffd1c6badf64182dc3e1b9f671c0"
     },
     {
-      "lines": 126,
+      "lines": 127,
       "path": "kernel/src/lib.rs",
-      "sha256": "fb34a7ecf02fb299b07809698e67be6d25c60f075b902245cae9e58a6f5769c1"
+      "sha256": "a54e577f722ca351949337e3113a418e70ba5f3ec2148520f70d7413910fe1fb"
     },
     {
       "lines": 341,
@@ -379,14 +379,14 @@
       "sha256": "700c90e030a963ebc8ed0e3d1fa302e9886498fa37e8a2e936cf21ae4f0a82ff"
     },
     {
-      "lines": 348,
+      "lines": 405,
       "path": "kernel/src/net.rs",
-      "sha256": "8ad459ff0711df7e8462db22fddeb1107b904f8d57404966d1c7f6f0ae2e7a4d"
+      "sha256": "fe7dc2a4e84b4083c1d42768d91c5bae01156d6f8ba11912497194c414f3badd"
     },
     {
-      "lines": 3085,
+      "lines": 3081,
       "path": "kernel/src/network.rs",
-      "sha256": "b5922e2f90c1d575f8be243b9180ece39caac6e1478d7598c7397d6ed3b157c1"
+      "sha256": "e5f1e8c8db4fe9b83e773e852e336c73618bcd9589dee62182db6369f58bc0f1"
     },
     {
       "lines": 2032,
@@ -609,9 +609,9 @@
       "sha256": "c18a18eb2576c3e004154e216ab6c40545b455f7b0b2ba3954e27870571d4694"
     },
     {
-      "lines": 1583,
+      "lines": 1298,
       "path": "kernel/src/storage.rs",
-      "sha256": "a369112ecaa8dc1b850cdceff2674b761748c11de96535005e8756f3c1619165"
+      "sha256": "2aea7f3c99f72370fda23fe4c178172f3e284462a560da8d57f6c2c204a25c3b"
     },
     {
       "lines": 258,
@@ -622,6 +622,11 @@
       "lines": 415,
       "path": "kernel/src/storage_device_tests.rs",
       "sha256": "654a4e26d42bc5c883ecf8f9cc558b7816f998110a4c2a0fd2b72c530db052b5"
+    },
+    {
+      "lines": 467,
+      "path": "kernel/src/storage_format.rs",
+      "sha256": "cdd6a17d6a6e44507919f1dd53834950c3bb05f3addcdeab70e3ce17b7ab37a8"
     },
     {
       "lines": 419,
@@ -769,24 +774,49 @@
       "sha256": "aab99bd600607356ab9e718b36d2ef0aab46729327ef3813c88bc114827137b5"
     },
     {
-      "lines": 534,
+      "lines": 558,
       "path": "tools/parser-stress/src/lib.rs",
-      "sha256": "6d37c5b5f2e23afc457eb025789d15dae5641681adb0f9b6f25fc4561a31d71c"
+      "sha256": "4b0f7d4046250629e39b30b503bb0fa271c3cf5eb251dec06fc70c72ad22c21b"
     },
     {
-      "lines": 340,
+      "lines": 505,
       "path": "tools/parser-stress/src/main.rs",
-      "sha256": "f51bfb275af9e0277771675976963a8d70b878e1994b2f8ce831845b558cda2f"
+      "sha256": "00ecbfd4e00a0b5868477106bf7b96baaa2f3e6fee37057f463f49aa8fe0ae7d"
     },
     {
-      "lines": 75,
+      "lines": 142,
+      "path": "tools/parser-stress/src/network.rs",
+      "sha256": "232a51b1dbef56d214f23b9a6009dddec4266f115da7b47d5d23341aadf0fa08"
+    },
+    {
+      "lines": 152,
+      "path": "tools/parser-stress/src/storage.rs",
+      "sha256": "7c9c3b3ea1b04a05a87f7fc22cd7ba65701db64845f31d687e0db0a41cfa710e"
+    },
+    {
+      "lines": 265,
+      "path": "tools/parser-stress/src/syscalls.rs",
+      "sha256": "05a2436a7ea85d6e1fdd54355a27bdcf0b99734ed9ea9bbc96c6b2f938e505ce"
+    },
+    {
+      "lines": 86,
       "path": "tools/parser-stress/tests/cli.rs",
-      "sha256": "6c381ee0c8e88181413ed773575104c0cdc9fbc8266f048842325ddbd92ff731"
+      "sha256": "491e671c0e13fa6b80d33c6e9e9d6c89adc46c350cee8dec60fb277ed2580b32"
     },
     {
       "lines": 85,
       "path": "tools/parser-stress/tests/handles.rs",
       "sha256": "b2b043c4837def1f4aeb1b9c46925bb9490cc9083eddb726c77b8bc9ece02941"
+    },
+    {
+      "lines": 114,
+      "path": "tools/parser-stress/tests/syscalls.rs",
+      "sha256": "7e4cfd6c6bb6584de74f813ff468aba24b422422c9204545dd82dc2d1c2c05a2"
+    },
+    {
+      "lines": 9,
+      "path": "tools/parser-stress/tests/targets.rs",
+      "sha256": "72f79aa1021f0b06ac57cb49af0a149ed54cf8c1b24c0e7bc751c76c33aa3003"
     },
     {
       "lines": 123,
@@ -2532,60 +2562,60 @@
       "column": 9,
       "construct_sha256": "c310339d010c2c279dec79e3d8bdc635ba9247882638991d300a61bbe205ffc0",
       "context": "    pub fn halt_loop() -> ! {\n        panic!(\"unexpected privileged halt in host test\")\n    }\n    pub unsafe fn inb(_: u16) -> u8 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inw(_: u16) -> u16 {",
-      "context_start_line": 97,
-      "end_line": 102,
+      "context_start_line": 98,
+      "end_line": 103,
       "kind": "unsafe_fn",
-      "line": 100,
+      "line": 101,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "17c7b12b790576fd937eb7f726ddfd58cd1f981940ec1fb7386e9d0084b8af7f",
       "context": "    pub unsafe fn inb(_: u16) -> u8 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inw(_: u16) -> u16 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inl(_: u16) -> u32 {",
-      "context_start_line": 100,
-      "end_line": 105,
+      "context_start_line": 101,
+      "end_line": 106,
       "kind": "unsafe_fn",
-      "line": 103,
+      "line": 104,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "3f568f289ddbf53aced0e01a8c08b8663d90f40db51a5e1be26743d1cdb1909d",
       "context": "    pub unsafe fn inw(_: u16) -> u16 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inl(_: u16) -> u32 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outb(_: u16, _: u8) {",
-      "context_start_line": 103,
-      "end_line": 108,
+      "context_start_line": 104,
+      "end_line": 109,
       "kind": "unsafe_fn",
-      "line": 106,
+      "line": 107,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "00dea65152448b96d0d5ddf452abeaf12431daf027379b4aebfe7ac7e715a65b",
       "context": "    pub unsafe fn inl(_: u16) -> u32 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outb(_: u16, _: u8) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outw(_: u16, _: u16) {",
-      "context_start_line": 106,
-      "end_line": 111,
+      "context_start_line": 107,
+      "end_line": 112,
       "kind": "unsafe_fn",
-      "line": 109,
+      "line": 110,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "1a6c18dc0212beeffb26ec78ecbc3d296d3fd9d71a685cb427653cb62ab59fa2",
       "context": "    pub unsafe fn outb(_: u16, _: u8) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outw(_: u16, _: u16) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outl(_: u16, _: u32) {",
-      "context_start_line": 109,
-      "end_line": 114,
+      "context_start_line": 110,
+      "end_line": 115,
       "kind": "unsafe_fn",
-      "line": 112,
+      "line": 113,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "238b04576c64e3b2b07a66a69a9a15c9f6c008fa62d62f5039892dedddb70d60",
       "context": "    pub unsafe fn outw(_: u16, _: u16) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outl(_: u16, _: u32) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n}",
-      "context_start_line": 112,
-      "end_line": 117,
+      "context_start_line": 113,
+      "end_line": 118,
       "kind": "unsafe_fn",
-      "line": 115,
+      "line": 116,
       "path": "kernel/src/lib.rs"
     },
     {
@@ -4402,100 +4432,100 @@
       "column": 5,
       "construct_sha256": "9b9fb0a37b350e17a9e226b40cf0a59d1d20a7fc967580bcf97dcec692857417",
       "context": "        | (device as u32) << 11\n        | (function as u32) << 8\n        | u32::from(offset & 0xfc);\n    unsafe {\n        arch::outl(PCI_CONFIG_ADDRESS, address);\n        arch::inl(PCI_CONFIG_DATA)\n    }",
-      "context_start_line": 1064,
-      "end_line": 1070,
+      "context_start_line": 1022,
+      "end_line": 1028,
       "kind": "unsafe_block",
-      "line": 1067,
+      "line": 1025,
       "path": "kernel/src/storage.rs"
     },
     {
       "column": 5,
       "construct_sha256": "e6df77d0221046a67acc99f17d50ef095960fec40924a527d0addc5dc1deda00",
       "context": "        | (device as u32) << 11\n        | (function as u32) << 8\n        | u32::from(offset & 0xfc);\n    unsafe {\n        arch::outl(PCI_CONFIG_ADDRESS, address);\n        arch::outl(PCI_CONFIG_DATA, value);\n    }",
-      "context_start_line": 1076,
-      "end_line": 1082,
+      "context_start_line": 1034,
+      "end_line": 1040,
       "kind": "unsafe_block",
-      "line": 1079,
+      "line": 1037,
       "path": "kernel/src/storage.rs"
     },
     {
       "column": 20,
       "construct_sha256": "b6c2e28b1a512b697b865c2d2605574ae1464e1fe87e45ec36085a6c267c4765",
       "context": ") -> Result<(), StorageError> {\n    select_sector(io, lba, ATA_COMMAND_READ)?;\n    for index in 0..256 {\n        let word = unsafe { arch::inw(ata_port(io, 0)) }.to_le_bytes();\n        sector[index * 2] = word[0];\n        sector[index * 2 + 1] = word[1];\n    }",
-      "context_start_line": 1359,
-      "end_line": 1362,
+      "context_start_line": 1074,
+      "end_line": 1077,
       "kind": "unsafe_block",
-      "line": 1362,
+      "line": 1077,
       "path": "kernel/src/storage.rs"
     },
     {
       "column": 9,
       "construct_sha256": "be0ff1069cb8aa9aa3f1837195abc696b4e51ce4a5c99a228282a3d8b7ba0c2b",
       "context": "fn ata_write_sector(io: &AtaIo, lba: u32, sector: &[u8; SECTOR_BYTES]) -> Result<(), StorageError> {\n    select_sector(io, lba, ATA_COMMAND_WRITE)?;\n    for chunk in sector.chunks_exact(2) {\n        unsafe { arch::outw(ata_port(io, 0), u16::from_le_bytes([chunk[0], chunk[1]])) };\n    }\n    ata_settle(io);\n    wait_not_busy(io)",
-      "context_start_line": 1370,
-      "end_line": 1373,
+      "context_start_line": 1085,
+      "end_line": 1088,
       "kind": "unsafe_block",
-      "line": 1373,
+      "line": 1088,
       "path": "kernel/src/storage.rs"
     },
     {
       "column": 9,
       "construct_sha256": "39fb5b3290e3deb9acbbd6a8e26f746c506be1b7e1ab2fa3d390cf4ba47f7c96",
       "context": "    fn status(&mut self) -> u8 {\n        // SAFETY: the single-BSP storage owner reads the discovered IDE status\n        // port; no other command or interrupt handler accesses this channel.\n        unsafe { arch::inb(ata_port(self.0, 7)) }\n    }\n    fn error(&mut self) -> u8 {\n        // SAFETY: the same exclusively owned controller supplies this error",
-      "context_start_line": 1393,
-      "end_line": 1396,
+      "context_start_line": 1108,
+      "end_line": 1111,
       "kind": "unsafe_block",
-      "line": 1396,
+      "line": 1111,
       "path": "kernel/src/storage.rs"
     },
     {
       "column": 9,
       "construct_sha256": "57668df09e4419fd137d79a80108670d73d892a55c5c87556868dc71179ef9c6",
       "context": "    fn error(&mut self) -> u8 {\n        // SAFETY: the same exclusively owned controller supplies this error\n        // register after status indicated a failed command; no RAM is aliased.\n        unsafe { arch::inb(ata_port(self.0, 1)) }\n    }\n    fn command(&mut self, command: u8) {\n        // SAFETY: the storage owner has observed an idle data phase on this",
-      "context_start_line": 1398,
-      "end_line": 1401,
+      "context_start_line": 1113,
+      "end_line": 1116,
       "kind": "unsafe_block",
-      "line": 1401,
+      "line": 1116,
       "path": "kernel/src/storage.rs"
     },
     {
       "column": 9,
       "construct_sha256": "69e9b0e41c4923ab3ec47571a4b7949ea03e27c6ed7c0b5b2fd6a3aa6019c41b",
       "context": "    fn command(&mut self, command: u8) {\n        // SAFETY: the storage owner has observed an idle data phase on this\n        // discovered controller. Only a bounded supported command is submitted.\n        unsafe { arch::outb(ata_port(self.0, 7), command) };\n    }\n    fn settle(&mut self) {\n        ata_settle(self.0);",
-      "context_start_line": 1403,
-      "end_line": 1406,
+      "context_start_line": 1118,
+      "end_line": 1121,
       "kind": "unsafe_block",
-      "line": 1406,
+      "line": 1121,
       "path": "kernel/src/storage.rs"
     },
     {
       "column": 9,
       "construct_sha256": "a9b28101e81cf6379c8314e8c45282db5b0aafc0d88a01d16cdef6025009797e",
       "context": "    // timing contract) exceed ATA's 400 ns command/selection settling interval.\n    // Ignored reads do not acknowledge IRQs or access memory; one BSP owns I/O.\n    for _ in 0..4 {\n        unsafe { arch::inb(io.control_base) };\n    }\n}\n",
-      "context_start_line": 1416,
-      "end_line": 1419,
+      "context_start_line": 1131,
+      "end_line": 1134,
       "kind": "unsafe_block",
-      "line": 1419,
+      "line": 1134,
       "path": "kernel/src/storage.rs"
     },
     {
       "column": 5,
       "construct_sha256": "1c3568d37ec78c26a09ee4e8a3519cb61e5ac7b0a63206fe913df634ad113fcc",
       "context": "    wait_command_idle_with(&mut AtaControlPorts(io), ATA_POLL_LIMIT)?;\n    // SAFETY: one BSP owns the discovered IDE channel. Polling mode suppresses\n    // device interrupts; selecting the master changes no memory ownership.\n    unsafe {\n        arch::outb(io.control_base, 2);\n        arch::outb(ata_port(io, 6), 0xe0 | ((lba >> 24) as u8 & 0x0f));\n    }",
-      "context_start_line": 1434,
-      "end_line": 1440,
+      "context_start_line": 1149,
+      "end_line": 1155,
       "kind": "unsafe_block",
-      "line": 1437,
+      "line": 1152,
       "path": "kernel/src/storage.rs"
     },
     {
       "column": 5,
       "construct_sha256": "53d123d711d1896a0c03dd213641e2fac1f7c90f667e0df01a4d7274f01cdace",
       "context": "    ata_settle(io);\n    // SAFETY: the selected device has settled; these bounded LBA28/count/command\n    // values address one sector on the exclusively owned controller.\n    unsafe {\n        arch::outb(ata_port(io, 2), 1);\n        arch::outb(ata_port(io, 3), lba as u8);\n        arch::outb(ata_port(io, 4), (lba >> 8) as u8);",
-      "context_start_line": 1441,
-      "end_line": 1450,
+      "context_start_line": 1156,
+      "end_line": 1165,
       "kind": "unsafe_block",
-      "line": 1444,
+      "line": 1159,
       "path": "kernel/src/storage.rs"
     },
     {

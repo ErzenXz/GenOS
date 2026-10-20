@@ -3,6 +3,37 @@ pub const IPV4_HEADER_BYTES: usize = 20;
 pub const UDP_HEADER_BYTES: usize = 8;
 pub const TCP_HEADER_BYTES: usize = 20;
 
+/// The Ethernet II header; payload remains borrowed from the caller's frame.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct EthernetFrame<'a> {
+    pub destination: [u8; 6],
+    pub source: [u8; 6],
+    pub ethertype: u16,
+    pub payload: &'a [u8],
+}
+
+pub fn parse_ethernet(frame: &[u8]) -> Option<EthernetFrame<'_>> {
+    let header = frame.get(..ETHERNET_HEADER_BYTES)?;
+    Some(EthernetFrame {
+        destination: header[..6].try_into().ok()?,
+        source: header[6..12].try_into().ok()?,
+        ethertype: u16::from_be_bytes([header[12], header[13]]),
+        payload: &frame[ETHERNET_HEADER_BYTES..],
+    })
+}
+
+/// Admit a complete ICMP echo reply, including checksum and zero code.
+/// Matching peer addresses, tag and request bytes remains the caller's policy.
+pub fn parse_icmp_echo_reply(payload: &[u8]) -> Option<(u32, &[u8])> {
+    if payload.len() < 8 || payload[0] != 0 || payload[1] != 0 || checksum(payload) != 0 {
+        return None;
+    }
+    Some((
+        u32::from_be_bytes(payload[4..8].try_into().ok()?),
+        &payload[8..],
+    ))
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Ipv4Packet<'a> {
     pub source_mac: [u8; 6],
@@ -79,12 +110,11 @@ pub fn transport_checksum_valid(
 }
 
 pub fn parse_ipv4_frame(frame: &[u8]) -> Option<Ipv4Packet<'_>> {
-    if frame.len() < ETHERNET_HEADER_BYTES + IPV4_HEADER_BYTES
-        || u16::from_be_bytes([frame[12], frame[13]]) != 0x0800
-    {
+    let ethernet = parse_ethernet(frame)?;
+    if ethernet.ethertype != 0x0800 || ethernet.payload.len() < IPV4_HEADER_BYTES {
         return None;
     }
-    let ip = &frame[ETHERNET_HEADER_BYTES..];
+    let ip = ethernet.payload;
     if ip[0] >> 4 != 4 {
         return None;
     }
@@ -103,7 +133,7 @@ pub fn parse_ipv4_frame(frame: &[u8]) -> Option<Ipv4Packet<'_>> {
         return None;
     }
     Some(Ipv4Packet {
-        source_mac: frame[6..12].try_into().ok()?,
+        source_mac: ethernet.source,
         source: ip[12..16].try_into().ok()?,
         destination: ip[16..20].try_into().ok()?,
         protocol: ip[9],
@@ -112,8 +142,9 @@ pub fn parse_ipv4_frame(frame: &[u8]) -> Option<Ipv4Packet<'_>> {
 }
 
 pub fn parse_arp_reply(frame: &[u8], sender: [u8; 4], target: [u8; 4]) -> Option<[u8; 6]> {
+    let ethernet = parse_ethernet(frame)?;
     (frame.len() >= 42
-        && frame[12..14] == 0x0806u16.to_be_bytes()
+        && ethernet.ethertype == 0x0806
         && frame[14..16] == 1u16.to_be_bytes()
         && frame[16..18] == 0x0800u16.to_be_bytes()
         && frame[18] == 6
@@ -180,6 +211,32 @@ pub fn is_tcp_handshake_ack(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ethernet_header_and_echo_reply_preserve_borrowed_bounds() {
+        let arp = include_bytes!("../../tools/parser-stress/corpus/arp-valid.bin");
+        for length in 0..ETHERNET_HEADER_BYTES {
+            assert!(parse_ethernet(&arp[..length]).is_none());
+        }
+        let header_only = parse_ethernet(&arp[..ETHERNET_HEADER_BYTES]).unwrap();
+        assert!(header_only.payload.is_empty());
+        assert_eq!(header_only.ethertype, 0x0806);
+        let reply = include_bytes!("../../tools/parser-stress/corpus/icmp-valid.bin");
+        assert_eq!(
+            parse_icmp_echo_reply(reply),
+            Some((0x4745_0001, b"GENOSNET".as_slice()))
+        );
+        for length in 0..reply.len() {
+            assert!(parse_icmp_echo_reply(&reply[..length]).is_none());
+        }
+        for rejected in [
+            include_bytes!("../../tools/parser-stress/corpus/icmp-bad-code.bin"),
+            include_bytes!("../../tools/parser-stress/corpus/icmp-bad-checksum.bin"),
+        ] {
+            assert!(parse_icmp_echo_reply(rejected).is_none());
+            assert!(parse_icmp_echo_reply(reply).is_some());
+        }
+    }
 
     fn valid_frame() -> [u8; ETHERNET_HEADER_BYTES + IPV4_HEADER_BYTES + UDP_HEADER_BYTES + 3] {
         let mut frame = [0u8; ETHERNET_HEADER_BYTES + IPV4_HEADER_BYTES + UDP_HEADER_BYTES + 3];

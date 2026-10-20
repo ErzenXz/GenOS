@@ -12,5 +12,7 @@ publish = false
 kernel = { path = "../../kernel" }
 genos_abi = { path = "../../crates/abi" }
 
+genos-shell = { path = "../../userspace/shell", default-features = false }
+
 [profile.release]
 overflow-checks = true

@@ -12,9 +12,20 @@ fn retained_corpus_and_truncations_pass() {
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
-    assert!(
-        String::from_utf8_lossy(&output.stdout).contains("corpus=19 truncations=18422 mutations=0")
-    );
+    let fixtures: Vec<_> =
+        std::fs::read_dir(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("corpus"))
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| path.extension().is_some_and(|ext| ext == "bin"))
+            .collect();
+    let truncations: u64 = fixtures
+        .iter()
+        .map(|path| std::fs::metadata(path).unwrap().len())
+        .sum();
+    assert!(String::from_utf8_lossy(&output.stdout).contains(&format!(
+        "corpus={} truncations={truncations} mutations=0",
+        fixtures.len()
+    )));
 }
 
 #[test]
