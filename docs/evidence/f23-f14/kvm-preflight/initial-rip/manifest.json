@@ -1,0 +1,9 @@
+{
+  "case": "initial-rip",
+  "commit": "ffbcb4f4663a97fc19f81573493ef872614d7917",
+  "source_clean": true,
+  "status": "failed",
+  "cpu_backend": "kvm",
+  "scope": "real CPU faults; QMP NMI and HMP machine-check injection where named",
+  "failure": "RuntimeError: KVM qualification requires Linux x86_64"
+}

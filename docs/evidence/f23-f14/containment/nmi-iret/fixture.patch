@@ -1,0 +1,31 @@
+--- a/kernel/src/main.rs
++++ b/kernel/src/main.rs
+@@ -90,6 +90,17 @@
+         arch::halt_loop();
+     }
+     serial::println("IDT_READONLY_READY");
++    for (name, region) in arch::stack_regions() {
++        serial::print("STACK_GUARD_REGION name="); serial::print(name);
++        for (label, value) in [(" lower=0x", region.lower_guard), (" usable=0x", region.usable_start),
++                              (" top=0x", region.top), (" end=0x", region.allocation_end)] {
++            serial::print(label); serial::print_hex(value);
++        }
++        serial::println("");
++    }
++    serial::println("ENTRY_CASE_ARMED case=nmi-iret");
++    arch::disable_interrupts(); arch::halt_loop();
++
+     if paging::seal_kernel_mappings(boot_info).is_err() {
+         serial::println("PHYSICAL_ALIAS_POLICY_FAILED");
+         arch::halt_loop();
+--- a/kernel/src/interrupts.rs
++++ b/kernel/src/interrupts.rs
+@@ -204,6 +204,8 @@
+         return 0;
+     }
+     print_fault(frame, cr2);
++    if frame.vector == 2 { crate::serial::println("ENTRY_WINDOW case=nmi-iret"); unsafe { core::arch::asm!("mov rax, rsp", "push 0x10", "push rax", "push 2", "push 0x38", "lea rax, [rip + 2f]", "push rax", "iretq", "2:", out("rax") _); } crate::serial::println("ENTRY_PROBE_RETURNED"); crate::arch::halt_loop(); }
++
+     if process_local(frame.vector, frame.cs)
+         && userspace::terminate_current_fault(frame.vector as u8, frame.error, frame.rip, cr2)
+     {

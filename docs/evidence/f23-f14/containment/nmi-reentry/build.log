@@ -1,0 +1,80 @@
+   Compiling xtask v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-k4_85rz1/source/tools/xtask)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.25s
+     Running `target/debug/xtask build-test`
+   Compiling proc-macro2 v1.0.106
+   Compiling unicode-ident v1.0.24
+   Compiling quote v1.0.45
+   Compiling uguid v2.2.1
+   Compiling bitflags v2.13.0
+   Compiling bit_field v0.10.3
+   Compiling log v0.4.32
+   Compiling cfg-if v1.0.4
+   Compiling genos_abi v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-k4_85rz1/source/crates/abi)
+   Compiling ucs2 v0.3.3
+   Compiling uefi-raw v0.13.0
+   Compiling syn v2.0.117
+   Compiling ptr_meta_derive v0.3.1
+   Compiling uefi-macros v0.19.0
+   Compiling ptr_meta v0.3.1
+   Compiling uefi v0.36.1
+   Compiling bootloader v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-k4_85rz1/source/bootloader)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.04s
+   Compiling genos_abi v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-k4_85rz1/source/crates/abi)
+   Compiling genos-init v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-k4_85rz1/source/userspace/init)
+   Compiling genos-user-runtime v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-k4_85rz1/source/userspace/runtime)
+    Finished `userspace` profile [optimized] target(s) in 0.49s
+   Compiling genos-shell v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-k4_85rz1/source/userspace/shell)
+   Compiling genos_abi v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-k4_85rz1/source/crates/abi)
+   Compiling genos-user-runtime v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-k4_85rz1/source/userspace/runtime)
+    Finished `userspace` profile [optimized] target(s) in 1.35s
+   Compiling cpufeatures v0.3.1
+   Compiling zeroize v1.9.1
+   Compiling kernel v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-k4_85rz1/source/kernel)
+   Compiling cfg-if v1.0.4
+   Compiling rand_core v0.10.1
+   Compiling genos_abi v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-k4_85rz1/source/crates/abi)
+   Compiling chacha20 v0.10.2
+warning: unreachable statement
+   --> kernel/src/interrupts.rs:207:314
+    |
+207 | ...I_UNBLOCKED"); crate::arch::halt_loop(); } crate::serial::println("ENTRY_PROBE_RETURNED"); crate::arch::halt_loop(); }
+    |                   ------------------------    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ unreachable statement
+    |                   |
+    |                   any code following this expression is unreachable
+    |
+    = note: `#[warn(unreachable_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: unreachable statement
+   --> kernel/src/main.rs:104:5
+    |
+102 |       arch::disable_interrupts(); arch::halt_loop();
+    |                                   ----------------- any code following this expression is unreachable
+103 |
+104 | /     if paging::seal_kernel_mappings(boot_info).is_err() {
+105 | |         serial::println("PHYSICAL_ALIAS_POLICY_FAILED");
+106 | |         arch::halt_loop();
+107 | |     }
+    | |_____^ unreachable statement
+
+warning: `kernel` (bin "kernel") generated 2 warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.88s
+Created build/sdk-programs/head (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos-app v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-k4_85rz1/source/build/sdk-programs/head)
+   Compiling genos_abi v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-k4_85rz1/source/build/sdk-programs/head/sdk/abi)
+   Compiling genos-user-runtime v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-k4_85rz1/source/build/sdk-programs/head/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.50s
+Created build/sdk-programs/wc (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos_abi v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-k4_85rz1/source/build/sdk-programs/wc/sdk/abi)
+   Compiling genos-app v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-k4_85rz1/source/build/sdk-programs/wc)
+   Compiling genos-user-runtime v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-k4_85rz1/source/build/sdk-programs/wc/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.46s
+Created build/sdk-programs/hex (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos_abi v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-k4_85rz1/source/build/sdk-programs/hex/sdk/abi)
+   Compiling genos-app v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-k4_85rz1/source/build/sdk-programs/hex)
+   Compiling genos-user-runtime v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-k4_85rz1/source/build/sdk-programs/hex/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.45s
+Created build/sdk-programs/pipe (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos-app v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-k4_85rz1/source/build/sdk-programs/pipe)
+   Compiling genos_abi v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-k4_85rz1/source/build/sdk-programs/pipe/sdk/abi)
+   Compiling genos-user-runtime v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-k4_85rz1/source/build/sdk-programs/pipe/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.47s

@@ -1,0 +1,32 @@
+--- a/kernel/src/main.rs
++++ b/kernel/src/main.rs
+@@ -90,6 +90,17 @@
+         arch::halt_loop();
+     }
+     serial::println("IDT_READONLY_READY");
++    for (name, region) in arch::stack_regions() {
++        serial::print("STACK_GUARD_REGION name="); serial::print(name);
++        for (label, value) in [(" lower=0x", region.lower_guard), (" usable=0x", region.usable_start),
++                              (" top=0x", region.top), (" end=0x", region.allocation_end)] {
++            serial::print(label); serial::print_hex(value);
++        }
++        serial::println("");
++    }
++    serial::println("ENTRY_CASE_ARMED case=irq-nmi");
++    arch::enable_interrupts(); arch::halt_loop();
++
+     if paging::seal_kernel_mappings(boot_info).is_err() {
+         serial::println("PHYSICAL_ALIAS_POLICY_FAILED");
+         arch::halt_loop();
+--- a/kernel/src/interrupts.rs
++++ b/kernel/src/interrupts.rs
+@@ -158,6 +158,9 @@
+ extern "C" fn genos_irq0_rust(frame: *mut userspace::UserContext) -> u64 {
+     arch::with_irq_context(|| {
+         TICKS.fetch_add(1, Ordering::Relaxed);
++    crate::serial::println("ENTRY_WINDOW case=irq-nmi");
++    unsafe { crate::arch::halt_loop(); }
++
+         with_clock(Clock::hardware_tick);
+         let preempted = userspace::timer_preempt(frame);
+         unsafe { pic_eoi(0) };

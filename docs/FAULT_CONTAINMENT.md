@@ -152,3 +152,9 @@ ordering, dispatch and terminal reporting unchanged. Host tests reject missing,
 duplicate, malformed or incorrect register observations, fault addresses and
 frame geometry. Runtime qualification status and criterion mapping are tracked
 in [F1.4 close-out criteria](F14_RETURN_QUALIFICATION.md#close-out-criteria-and-evidence-map).
+
+The [October 20 close-out record](F14_RETURN_QUALIFICATION.md#close-out-criteria-and-evidence-map)
+retains 38 passing cases, including all fourteen IST transition states/edges,
+and the two unchanged TCG IRET failures. Raw proofs are tracked under
+`docs/evidence/f23-f14/`; source, fixture and artifact identities survive build
+cleanup. F1.4 remains Blocked on current-source KVM and physical qualification.

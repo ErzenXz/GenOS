@@ -1,0 +1,28 @@
+{
+  "case": "missing-nx",
+  "status": "passed",
+  "commit": "c8b13b893d47f367edc522f0f3e70c150aefac2c",
+  "source_clean": true,
+  "cpu_variant": "qemu64-v1,smep=on,smap=off,nx=off",
+  "scope": "explicit CPU feature variant",
+  "feature_profile": "smep",
+  "nx_required": true,
+  "access_probes": "excluded-before-page-protection-and-user-execution",
+  "reference_profile": "genos-q35-tcg-v4",
+  "reference_environment_match": false,
+  "execution_profile": "genos-q35-tcg-v4-missing-nx-smep",
+  "cpu_backend": "tcg",
+  "cpu_model": "qemu64-v1,smep=on,smap=off,nx=off",
+  "accelerator": "tcg,thread=single",
+  "reference_mismatches": [
+    "cpu_variant"
+  ],
+  "firmware_path": "/opt/homebrew/share/qemu/edk2-x86_64-code.fd",
+  "firmware_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+  "profile_sha256": "afac48c0d5072a9684cc950d36bbb53a746a4da591d3431cd7c018750affd3e5",
+  "rust": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6",
+  "qemu": "QEMU emulator version 11.1.2\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers",
+  "fixture_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "image_sha256": "96ba9ee4c530ac5954208a4970d07a8822bb78deec751d1ff3b9a8b4bf35303f",
+  "serial_sha256": "a54bbc27d652e16fe5b65d588f565c718e71c7fa4920bb9183e08c7eab610649"
+}

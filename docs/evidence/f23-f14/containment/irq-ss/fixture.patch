@@ -1,0 +1,35 @@
+--- a/kernel/src/main.rs
++++ b/kernel/src/main.rs
+@@ -90,6 +90,20 @@
+         arch::halt_loop();
+     }
+     serial::println("IDT_READONLY_READY");
++    for (name, region) in arch::stack_regions() {
++        serial::print("STACK_GUARD_REGION name="); serial::print(name);
++        for (label, value) in [(" lower=0x", region.lower_guard), (" usable=0x", region.usable_start),
++                              (" top=0x", region.top), (" end=0x", region.allocation_end)] {
++            serial::print(label); serial::print_hex(value);
++        }
++        serial::println("");
++    }
++    unsafe extern "C" { static genos_probe_iret: u8; }
++    serial::print("ENTRY_RETURN_SITE rip=0x");
++    serial::print_hex(core::ptr::addr_of!(genos_probe_iret) as u64); serial::println("");
++    serial::println("ENTRY_CASE_ARMED case=irq-ss");
++    arch::enable_interrupts(); arch::halt_loop();
++
+     if paging::seal_kernel_mappings(boot_info).is_err() {
+         serial::println("PHYSICAL_ALIAS_POLICY_FAILED");
+         arch::halt_loop();
+--- a/kernel/src/interrupt_entry.S
++++ b/kernel/src/interrupt_entry.S
+@@ -92,6 +92,9 @@
+     genos_restore_xstate {user_cs}
+     call genos_entry_release
+     genos_pop_regs
++    mov qword ptr [rsp + 32], 0x3b
++    .global genos_probe_iret
++genos_probe_iret:
+     iretq
+ 
+ .global genos_irq1_stub
