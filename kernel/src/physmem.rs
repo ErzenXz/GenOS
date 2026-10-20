@@ -68,36 +68,9 @@ impl AllocatorStats {
 /// Erase exactly one owned page with stores the compiler cannot discard.
 /// This does not promise removal from caches, swap, devices, or physical remanence.
 pub fn scrub_page(page: &mut [u8; PAGE_SIZE as usize]) {
-    // The safe API permits byte-aligned arrays as well as physical pages.
-    // SAFETY: u64 accepts every initialized byte pattern. The returned slices
-    // are disjoint, cover exactly the exclusive borrow, and align every word.
-    let (prefix, words, suffix) = unsafe { page.align_to_mut::<u64>() };
-    #[cfg(all(target_arch = "x86_64", target_os = "none"))]
-    // SAFETY: the aligned exclusive word slice supplies exactly RCX writable
-    // words. CLD makes the direction explicit; REP STOSQ writes zero to each
-    // word without a stack, SIMD, or external call. Inputs are consumed and
-    // memory/flags are clobbered. Without pure/nomem the stores cannot be elided.
-    unsafe {
-        core::arch::asm!(
-            "cld",
-            "rep stosq",
-            inout("rdi") words.as_mut_ptr() => _,
-            inout("rcx") words.len() => _,
-            in("rax") 0u64,
-            options(nostack),
-        );
-    }
-    #[cfg(not(all(target_arch = "x86_64", target_os = "none")))]
-    for word in words {
-        // SAFETY: align_to_mut supplied an initialized, aligned, exclusively
-        // borrowed word. Zero erases all eight bytes on either endianness.
-        unsafe {
-            core::ptr::write_volatile(word, 0);
-        }
-    }
-    for byte in prefix.iter_mut().chain(suffix) {
-        // SAFETY: these disjoint edge bytes remain within the exclusive page
-        // borrow and need no stronger alignment.
+    for byte in page {
+        // SAFETY: each pointer refers to an initialized byte in this exclusively
+        // borrowed array. Byte stores need no stronger alignment and cannot escape it.
         unsafe {
             core::ptr::write_volatile(byte, 0);
         }
@@ -385,20 +358,20 @@ mod tests {
 
     #[test]
     fn scrubbing_erases_every_byte_and_preserves_adjacent_storage() {
-        #[repr(align(8))]
-        struct Storage([u8; 4096 + 24]);
-        for offset in 0..core::mem::align_of::<u64>() {
-            let mut storage = Storage([0xa5; 4096 + 24]);
-            let start = 8 + offset;
-            let end = start + PAGE_SIZE as usize;
-            let page: &mut [u8; PAGE_SIZE as usize] =
-                (&mut storage.0[start..end]).try_into().unwrap();
-            assert_eq!(page.as_ptr() as usize % 8, offset);
-            scrub_page(page);
-            assert!(storage.0[start..end].iter().all(|byte| *byte == 0));
-            assert!(storage.0[..start].iter().all(|byte| *byte == 0xa5));
-            assert!(storage.0[end..].iter().all(|byte| *byte == 0xa5));
+        struct Storage {
+            before: [u8; 17],
+            page: [u8; 4096],
+            after: [u8; 19],
         }
+        let mut storage = Storage {
+            before: [0x17; 17],
+            page: [0xa5; 4096],
+            after: [0x19; 19],
+        };
+        scrub_page(&mut storage.page);
+        assert!(storage.page.iter().all(|byte| *byte == 0));
+        assert_eq!(storage.before, [0x17; 17]);
+        assert_eq!(storage.after, [0x19; 19]);
     }
 
     #[test]

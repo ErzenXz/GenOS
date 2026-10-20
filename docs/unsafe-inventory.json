@@ -1,12 +1,12 @@
 {
   "counts": {
-    "asm_macro": 69,
+    "asm_macro": 68,
     "assembly_file": 6,
     "global_asm_macro": 7,
     "naked_asm_macro": 1,
     "static_mut": 17,
     "unsafe_attribute": 1,
-    "unsafe_block": 365,
+    "unsafe_block": 362,
     "unsafe_extern": 11,
     "unsafe_fn": 89,
     "unsafe_impl": 4,
@@ -284,9 +284,9 @@
       "sha256": "ffb344e83bd84ad657672f36571e69953dfe67ba4a84b07298fad751972e5114"
     },
     {
-      "lines": 1333,
+      "lines": 1273,
       "path": "kernel/src/frame_grant.rs",
-      "sha256": "7ae0144073e043fc49bb6a4aae5acc6446bd5d6077fbc91b7d67ffeb71f1fbc7"
+      "sha256": "b246691b42b52ba70f901639bb3bd25d74d4efc6d86cef03f372cd7615e70b83"
     },
     {
       "lines": 116,
@@ -494,9 +494,9 @@
       "sha256": "67e29178fcce1255a16626f191ffd8a2a27c8dcc477d433e4fb229208dabce1a"
     },
     {
-      "lines": 647,
+      "lines": 620,
       "path": "kernel/src/physmem.rs",
-      "sha256": "e8bf6e10885dddfeb7b1e67238c4b3da48814c0a34366df370ba605edd4f80f2"
+      "sha256": "6e732d80a1c28cbca1526c17f038ef29e3619f69d070e1dd1c36ba70834bea91"
     },
     {
       "lines": 565,
@@ -4624,53 +4624,13 @@
       "path": "kernel/src/permanent_dma.rs"
     },
     {
-      "column": 35,
-      "construct_sha256": "84b277ec6c2392f98097a9cd986033511a7943bf708352034140779fd191d3a9",
-      "context": "    // The safe API permits byte-aligned arrays as well as physical pages.\n    // SAFETY: u64 accepts every initialized byte pattern. The returned slices\n    // are disjoint, cover exactly the exclusive borrow, and align every word.\n    let (prefix, words, suffix) = unsafe { page.align_to_mut::<u64>() };\n    #[cfg(all(target_arch = \"x86_64\", target_os = \"none\"))]\n    // SAFETY: the aligned exclusive word slice supplies exactly RCX writable\n    // words. CLD makes the direction explicit; REP STOSQ writes zero to each",
-      "context_start_line": 71,
-      "end_line": 74,
-      "kind": "unsafe_block",
-      "line": 74,
-      "path": "kernel/src/physmem.rs"
-    },
-    {
-      "column": 5,
-      "construct_sha256": "caa575505213d7d0b7d1f036f3fb5792a54097be557ffb0953a5064a92feb5f1",
-      "context": "    // words. CLD makes the direction explicit; REP STOSQ writes zero to each\n    // word without a stack, SIMD, or external call. Inputs are consumed and\n    // memory/flags are clobbered. Without pure/nomem the stores cannot be elided.\n    unsafe {\n        core::arch::asm!(\n            \"cld\",\n            \"rep stosq\",",
-      "context_start_line": 77,
-      "end_line": 89,
-      "kind": "unsafe_block",
-      "line": 80,
-      "path": "kernel/src/physmem.rs"
-    },
-    {
-      "column": 21,
-      "construct_sha256": "be06e050fde487390ff00c9e55b304db717a6fe42a81d314447b160b823db10b",
-      "context": "    // word without a stack, SIMD, or external call. Inputs are consumed and\n    // memory/flags are clobbered. Without pure/nomem the stores cannot be elided.\n    unsafe {\n        core::arch::asm!(\n            \"cld\",\n            \"rep stosq\",\n            inout(\"rdi\") words.as_mut_ptr() => _,",
-      "context_start_line": 78,
-      "end_line": 88,
-      "kind": "asm_macro",
-      "line": 81,
-      "path": "kernel/src/physmem.rs"
-    },
-    {
-      "column": 9,
-      "construct_sha256": "ddaef50da9be3695b6836f2e18585f2680148606a8983a76cb649dcb6ed6ca5b",
-      "context": "    for word in words {\n        // SAFETY: align_to_mut supplied an initialized, aligned, exclusively\n        // borrowed word. Zero erases all eight bytes on either endianness.\n        unsafe {\n            core::ptr::write_volatile(word, 0);\n        }\n    }",
-      "context_start_line": 91,
-      "end_line": 96,
-      "kind": "unsafe_block",
-      "line": 94,
-      "path": "kernel/src/physmem.rs"
-    },
-    {
       "column": 9,
       "construct_sha256": "e060f95dd4cb5b6a5fcf4a17eb1c8c612a6788a7da2b730a3088d457cee0bc96",
-      "context": "    for byte in prefix.iter_mut().chain(suffix) {\n        // SAFETY: these disjoint edge bytes remain within the exclusive page\n        // borrow and need no stronger alignment.\n        unsafe {\n            core::ptr::write_volatile(byte, 0);\n        }\n    }",
-      "context_start_line": 98,
-      "end_line": 103,
+      "context": "    for byte in page {\n        // SAFETY: each pointer refers to an initialized byte in this exclusively\n        // borrowed array. Byte stores need no stronger alignment and cannot escape it.\n        unsafe {\n            core::ptr::write_volatile(byte, 0);\n        }\n    }",
+      "context_start_line": 71,
+      "end_line": 76,
       "kind": "unsafe_block",
-      "line": 101,
+      "line": 74,
       "path": "kernel/src/physmem.rs"
     },
     {

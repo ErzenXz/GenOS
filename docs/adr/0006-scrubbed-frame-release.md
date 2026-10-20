@@ -14,19 +14,12 @@ All runtime adapter access is serialized by scoped local IRQ masking on the BSP.
 
 The allocator itself remains a metadata model, allowing tests to supply backing
 memory and rejected callbacks without privileged I/O. Physical release uses
-aligned volatile word stores, volatile byte stores at unaligned edges, and a
-compiler fence so erasure cannot be removed as dead
+volatile byte stores and a compiler fence so erasure cannot be removed as dead
 writes. It does not release an address that failed validation.
 
 ## Tradeoffs and remaining work
 
-Uniform erasure costs 512 bounded word stores per aligned returned frame,
-including page tables. The safe byte-array API also erases unaligned edge bytes;
-host tests cover every word alignment and preserve surrounding guards.
-The x86 kernel emits the aligned stores with `cld; rep stosq`, avoiding a debug
-iterator/call for each word without SIMD or an external runtime. Portable host
-execution uses individual volatile word stores; guest release/reuse probes check
-the kernel path before declaring readiness.
+Uniform erasure costs 4096 bounded stores per returned frame, including page tables.
 It avoids a separate sensitive/non-sensitive classification that could omit a user
 page. Reclamation is coordinator work, not interrupt-handler work. This is a
 conservative correctness choice, not a performance claim. Local IRQ exclusion
