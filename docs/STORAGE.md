@@ -436,6 +436,77 @@ filesystem with atomic same-directory rename/hard links and meaningful sync; the
 are not physical power-loss qualification. Reverting the tools leaves original
 GFS2 images readable; retain records/images for explicit inspection.
 
+### Offline namespace manifest and downgrade preflight (October 20)
+
+[ADR-0024](adr/0024-offline-namespace-manifests.md) defines this comparison
+artifact. Stop writers and use an exclusively owned offline image/directory:
+
+```sh
+cargo xtask manifest-data SOURCE.img NEW_MANIFEST
+cargo xtask verify-data-manifest RECOVERED.img MANIFEST
+cargo xtask check-gfs2-downgrade MANIFEST
+```
+
+`manifest-data` independently decodes GFS2 v3 through the host inspector, selects
+its newest valid generation (slot zero on ties), and publishes every recovered
+entry in its original order. Each record preserves path spelling, file/directory
+kind, byte length and lowercase SHA-256 of exact file bytes, including binary and
+empty files. Directories have length zero and hash `-`. The implicit `/USER` root
+is omitted. `metadata=absent` describes GFS2's lack of persisted timestamps,
+ownership and modes; none is synthesized from host file metadata.
+
+The canonical UTF-8 envelope is `GENOS-NAMESPACE 1`, `policy=ascii-ci-v1`,
+`metadata=absent`, `features=0`, decimal entry count, one space-separated
+`F|D LENGTH HASH PATH` line per entry, then a 16-digit lowercase FNV-1a checksum
+of all preceding bytes. Every line ends in a newline. Canonical re-encoding rejects
+noncanonical numbers, extra/trailing bytes, corruption, partial records and
+unknown versions, features, metadata or filename policies. The checksum is not
+authentication. The manifest preserves namespace identity, not whole-image bytes,
+generation, prior acknowledgement or selection authority.
+
+The comparison envelope admits at most 384 KiB, 1024 entries, 255-byte complete
+paths, 1 MiB per file and 32 MiB aggregate file data. These mirror ADR-0008's
+candidate comparison budgets, not implemented filesystem capacities. Names stay
+case-insensitive ASCII `[A-Za-z0-9._-]` with canonical `/USER/` prefixes, unique
+paths and parents appearing before children. Files cannot be parents. Missing,
+special and symlink manifest inputs are refused; reads are bounded even if a
+file grows. Images still have the legacy inspector's 8 MiB input budget.
+
+Publication reuses `storage_transfer.rs`'s same-directory create-new temporary,
+file sync, parsed exact readback, no-replace hard link, unlink and directory sync.
+A complete existing destination is never replaced. Unix mode starts at `0600`.
+Ordinary errors clean up only the owned temporary. A post-publication error reports
+uncertain acknowledgement; inspect before retrying. Process loss may leave
+unselected `.genos-transfer-*` orphans. The shared sixteen-name creation budget
+and atomic rename/link and meaningful sync assumptions remain unchanged.
+
+`verify-data-manifest` reconstructs the recovered GFS2 namespace and requires exact
+path/kind/order/length/hash equality. Unrelated image sectors or an inactive bad
+slot do not change namespace identity. `check-gfs2-downgrade` performs a **preflight
+only**, without writing an image: it reports every entry over 64 path bytes or 512
+file bytes, and every entry beyond the 30-entry persistent budget. An empty
+namespace is refused because GFS2 v3 rejects zero-entry snapshots. Parser refusal
+precedes preflight for unsupported kinds/metadata, ambiguous names or malformed
+namespaces. No entry is truncated or dropped. Passing preflight does not prove
+new-provider extraction, conversion, reopened media or guest compatibility.
+
+`cargo test -p xtask storage_manifest` retains ten tests (including its child
+helper): all-byte corruption/truncation; strict policy/metadata refusal; exact and
+over-budget namespaces; payload/path/kind/order/length mismatch; max-generation
+ties; eight publication I/O checkpoints; 16 child-process cuts across those
+checkpoints, retry and orphan preservation; source/destination preservation and
+ordinary cleanup. Existing shared transfer tests retain temporary-name exhaustion,
+racing destinations and corrupt readback coverage. `python3
+tools/test_storage_manifest.py` exercises the actual CLI and an independently
+encoded binary/empty/directory fixture, and enumerates every refusal reason for
+32 synthetic oversized entries. The complete `cargo xtask test` includes this CLI
+harness. Synthetic growth manifests supply no new-provider execution evidence.
+
+A separate new-provider importer, independent target decoder, richer persisted
+metadata and target activation remain missing implementation. This slice makes
+the source comparison artifact and bounds preflight concrete; it does not close
+S2.3 or mark the missing provider as an external blocker.
+
 ## S2.3 acceptance checklist
 
 The checklist covers the full roadmap item and the remaining criteria from its
@@ -450,9 +521,9 @@ not assumed to exist in this worktree.
 | Atomic replacement/rename, including guest syscall and authority integration | `kernel/src/vfs.rs::rename_file`, `file_tool_command.rs`, `file_tool_command_tests.rs`, `file_tool_probe.rs`; [C2 contract](FILE_TOOLS.md#acceptance-checklist-and-retained-evidence). Full namespace, old/new remount, failed-acknowledgement RAM rollback, scope/stale-handle denial, revocation, cancellation and cleanup are exercised by retained host/guest tests. | Implemented for bounded files; directory rename is not advertised. New-provider full-volume replacement remains part of its qualification. |
 | Metadata and filename policy | `path_policy.rs` and tests; `VfsNode`, `vfs_snapshot.rs`; `storage_transfer` exact decoded entry equality. Case-insensitive ASCII `[A-Za-z0-9._-]`, preserved spelling, canonical paths, directory/file kind, byte length and ordering are defined and preserved. | Partial: no persisted timestamps, ownership, mode or richer metadata model; define/version it with the selected provider and test roundtrip/refusal before closing. |
 | Backup/export/restore and authority | `storage_transfer` host tests and [offline contract](#offline-gfs2-backupexport-and-read-only-restore-s23); [C4 protocol](SERIAL_RECOVERY.md#guest-snapshot-backup-restore-and-repair) with `storage_recovery_tests.rs`, `tools/test_recovery_transfer.py` and independent serial decoder. | Implemented for GFS2: exact raw export, separate read-only restore, local one-use guest authority, upload abort/exhaustion/cleanup and old/new recovery. Repeat on new provider. |
-| Versioned format migration, independent comparison and retained source | [ADR-0008](adr/0008-bounded-littlefs-growth.md#migration-downgrade-and-rollback) requires a separately identified littlefs volume/envelope and complete path/kind/length/hash manifest after import/reopen. GFS2 recovery selection implements only version/refusal/identity/namespace comparison prerequisites. | Open: littlefs provider and versioned envelope, cross-format import, metadata manifest, quota/unsupported-entry refusal, independent target decoder and retained migrated-image corpus. This is missing implementation, not an external blocker. |
+| Versioned format migration, independent comparison and retained source | [ADR-0008](adr/0008-bounded-littlefs-growth.md#migration-downgrade-and-rollback) requires a separately identified littlefs volume/envelope and complete path/kind/length/hash manifest after import/reopen. GFS2 recovery selection supplies version/refusal/identity checks; `storage_manifest.rs` and `tools/test_storage_manifest.py` supply retained source path/kind/order/length/SHA-256 manifests and bounded comparison. | Partial: source manifests implemented; littlefs provider and versioned envelope, cross-format import, richer metadata manifest, importer quota/unsupported-entry refusal, independent target decoder and retained migrated-image corpus remain open. This is missing implementation, not an external blocker. |
 | Interrupted migration activation/selection and recovery | `storage_selection.rs` eight-checkpoint initial/update failure and repeated process-loss tests, actual `run-selected` release-boot harness; missing/corrupt/partial/mismatched records fail closed. | Partial: current evidence is GFS2-to-GFS2 read-only selection only. Repeat through actual importer and new-provider selected guest boot, including second import/recovery failure. |
-| Old GFS2 read-only access and downgrade | Existing `0x7e` guest mount, raw restore, serial recovery and selector candidate policy retain old data without conversion or default-image mutation. | Legacy access implemented. New-provider-to-GFS2 downgrade must enumerate/refuse every unrepresentable entry instead of dropping/truncating it; not implemented. |
+| Old GFS2 read-only access and downgrade | Existing `0x7e` guest mount, raw restore, serial recovery and selector candidate policy retain old data without conversion or default-image mutation. | Legacy access and manifest bounds preflight implemented: `downgrade_reports_all_unrepresentable_entries_and_all_reasons_without_conversion` and the CLI harness enumerate oversized paths/files/entries without mutation. Actual new-provider extraction/conversion and richer metadata refusal remain unimplemented; synthetic manifests are not converted-media evidence. |
 | Physical power-loss qualification named by prior Partial note | Host process exits, production block callback faults and modeled torn/reordered/lost writes remain separate from physical cuts, as required by [S1 storage contract](#ata-and-host-cache-contract). | External dependency: physical device/controller/cache identity, controllable power-cut fixture and retained repeated-cut/flush evidence; unavailable in this VM-only worktree. This does not excuse missing provider/importer code. |
 
 ## October 20 S2.3 close-out execution record

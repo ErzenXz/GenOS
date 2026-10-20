@@ -20,6 +20,7 @@ mod recovery_boot;
 mod recovery_failures;
 mod reference_vm;
 mod sdk;
+mod storage_manifest;
 mod storage_selection;
 mod storage_transfer;
 mod validation_run;
@@ -89,6 +90,22 @@ fn main() {
                 "usage: cargo xtask select-data RETAINED_SOURCE READ_ONLY_CANDIDATE SELECTION"
                     .into(),
             ),
+        },
+        "manifest-data" | "verify-data-manifest" => match (args.next(), args.next()) {
+            (Some(image), Some(manifest)) if args.next().is_none() => {
+                if command == "manifest-data" {
+                    storage_manifest::export(Path::new(&image), Path::new(&manifest))
+                } else {
+                    storage_manifest::verify(Path::new(&image), Path::new(&manifest))
+                }
+            }
+            _ => Err(format!("usage: cargo xtask {command} IMAGE MANIFEST")),
+        },
+        "check-gfs2-downgrade" => match args.next() {
+            Some(path) if args.next().is_none() => {
+                storage_manifest::check_downgrade(Path::new(&path))
+            }
+            _ => Err("usage: cargo xtask check-gfs2-downgrade MANIFEST".into()),
         },
         "test" => test(),
         "test-network" => test_network(),
@@ -327,6 +344,7 @@ fn test() -> Result<(), String> {
     cargo(["test", "-p", "kernel", "--lib"])?;
     cargo(["test", "-p", "genos-shell", "--lib"])?;
     cargo(["test", "-p", "xtask"])?;
+    run_tool("python3", ["tools/test_storage_manifest.py"])?;
     build_validation()?;
     ensure_test_data_image(true)?;
     smoke_qemu()?;
