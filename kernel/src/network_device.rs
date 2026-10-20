@@ -137,7 +137,6 @@ impl NetworkDevice {
         // a later power stop could mistake an active failed device for absent.
         let common = virtio.common;
         if common != 0 && !self.retire_failed_virtio(virtio, &mut PciCommonConfig(common)) {
-            *self = Self::Virtio(virtio);
             return false;
         }
         let mut ne2000 = Ne2000::new();
