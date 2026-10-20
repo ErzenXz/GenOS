@@ -4,6 +4,8 @@ Run from clean committed source with the normal Rust 1.97.0, QEMU and firmware
 dependencies:
 
 ```sh
+cargo xtask qualify lifecycle
+# Equivalent existing standalone entry:
 python3 tools/test_lifecycle_churn.py
 ```
 
@@ -99,3 +101,7 @@ cannot substitute for F6.6's proposed 24-hour mixed pressure or C5's later
 execution against frozen 11.1.1; no reference or release level advances.
 
 Exact corrected-run identities/results belong in [VERIFICATION.md](VERIFICATION.md).
+
+The separate [F6.6 pressure command](PRESSURE_QUALIFICATION.md) and its
+[fresh retained cycle/smoke evidence](evidence/f6.6/README.md) extend the tooling.
+Neither a short pressure pass nor this lifecycle lane closes the 24-hour criterion.

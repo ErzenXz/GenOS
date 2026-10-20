@@ -1,0 +1,117 @@
+--- a/kernel/src/main.rs
++++ b/kernel/src/main.rs
+@@ -208,7 +208,7 @@
+         arch::halt_loop();
+     }
+     serial::println("RAMFS_TEMPORARY_READY");
+-    let (_, persistent_fs) = storage::mount_or_create(&mut vfs);
++    let (_, mut persistent_fs) = storage::mount_or_create(&mut vfs);
+     serial::println("VFS_READY");
+     if cfg!(feature = "validation-boot") {
+         userspace::run_lifecycle_probe(&mut vfs);
+@@ -237,6 +237,7 @@
+         serial::println("RUNTIME_ROLLBACK_READY");
+         userspace::run_process_generation_stress_probe();
+         serial::println("PROCESS_GENERATION_STRESS_READY");
++        run_pressure_qualification(&mut vfs, &mut persistent_fs);
+         if let Some(application) = initrd.find("SDK.ELF") {
+             if !userspace::run_sdk_probe(application.data) {
+                 serial::println("SDK_APPLICATION_FAILED");
+@@ -339,3 +340,68 @@
+     }
+     arch::halt_loop();
+ }
++
++fn run_pressure_qualification(vfs: &mut RamVfs, fs: &mut storage::PersistentFs) -> ! {
++    const PATH: &str = "/USER/PRESSURE.TXT";
++    assert!(vfs.find(PATH).is_none());
++    // Warm both snapshot slots and the fixed cache before freezing resources.
++    assert!(fs.pressure_checkpoint(vfs, PATH, None));
++    assert!(fs.pressure_checkpoint(vfs, PATH, None));
++    let (baseline, consistent) = memory::snapshot();
++    assert!(consistent);
++    assert_eq!(userspace::active_process_count(), 0);
++    let nodes = vfs.count();
++    let mut round = 0u64;
++    serial::print("PRESSURE_BASELINE live="); serial::print_u64(baseline.live);
++    serial::print(" free="); serial::print_u64(baseline.free);
++    serial::print(" nodes="); serial::print_u64(nodes as u64);
++    serial::println(" cache=8 dirty=0 active=0");
++    serial::println("PRESSURE_READY");
++    loop {
++        round += 1;
++        let started = interrupts::hardware_ticks();
++        serial::print("PRESSURE_BEGIN round="); serial::print_u64(round); serial::println("");
++        assert!(paging::run_pressure_probe());
++        serial::println("PRESSURE_MEMORY quota=64 rejected=2 reclaimed=true");
++        // Real Ring 3 stream syscalls: full pool, blocked read/write, peer
++        // exit/fault/kill, timeout, cancel, stale authority and exact cleanup.
++        userspace::run_stream_probe();
++        let bytes = [round as u8; kernel::vfs::MAX_FILE_BYTES];
++        assert!(vfs.write(PATH, &bytes).is_ok());
++        assert_eq!(vfs.write_at(PATH, bytes.len(), b"x"), Err(kernel::vfs::VfsError::NoSpace));
++        assert!(fs.pressure_checkpoint(vfs, PATH, Some(&bytes)));
++        assert_eq!(vfs.read(PATH), Ok(bytes.as_slice()));
++        assert!(vfs.remove(PATH).is_ok());
++        assert!(fs.pressure_checkpoint(vfs, PATH, None));
++        assert_eq!(vfs.count(), nodes);
++        let (after, consistent) = memory::snapshot();
++        assert!(consistent && arch::interrupts_enabled());
++        assert_eq!(after.live, baseline.live);
++        assert_eq!(after.free, baseline.free);
++        assert_eq!(after.total, baseline.total);
++        assert_eq!(after.regions, baseline.regions);
++        assert_eq!(after.allocations - baseline.allocations, after.releases - baseline.releases);
++        assert_eq!(after.invalid_releases, baseline.invalid_releases);
++        assert_eq!(after.preparation_failures, baseline.preparation_failures);
++        assert_eq!(after.allocation_failures, baseline.allocation_failures);
++        assert_eq!(userspace::active_process_count(), 0);
++        serial::print("PRESSURE_ROUND round="); serial::print_u64(round);
++        serial::print(" live="); serial::print_u64(after.live);
++        serial::print(" free="); serial::print_u64(after.free);
++        serial::print(" nodes="); serial::print_u64(vfs.count() as u64);
++        serial::print(" allocations="); serial::print_u64(after.allocations - baseline.allocations);
++        serial::print(" releases="); serial::print_u64(after.releases - baseline.releases);
++        serial::println(" active=0 cache=8 dirty=0 consistent=yes if=restored");
++        // At most one complete batch per 1000 hardware ticks (~10s). The
++        // host deadline is monotonic wall time, independent of virtual ticks.
++        while interrupts::hardware_ticks() - started < 1000 {
++            if serial::read_byte() == Some(b'Q') {
++                serial::print("PRESSURE_COMPLETE rounds="); serial::print_u64(round);
++                serial::println(" active=0 cache=8 dirty=0");
++                arch::disable_interrupts();
++                arch::halt_loop();
++            }
++            core::hint::spin_loop();
++        }
++    }
++}
+--- a/kernel/src/storage.rs
++++ b/kernel/src/storage.rs
+@@ -1296,3 +1296,26 @@
+ #[cfg(test)]
+ #[path = "storage_tests.rs"]
+ mod commit_tests;
++
++impl PersistentFs {
++    // Fixture-only media verification: discard clean cache bytes and read the
++    // selected committed snapshot through real ATA PIO, then decode it anew.
++    pub fn pressure_checkpoint(&mut self, vfs: &mut RamVfs, path: &str, expected: Option<&[u8]>) -> bool {
++        if self.sync(vfs, |_| {}) != CommitOutcome::Committed { return false; }
++        if self.cache.entries.iter().any(|entry| entry.dirty) { return false; }
++        self.cache.entries.fill(CacheEntry::empty());
++        let Some(slot) = self.active_slot else { return false; };
++        let verified = with_storage(|state| {
++            if self.read_slot_with(slot, &mut state.buffer, &mut state.io).is_err()
++                || validate_snapshot(&state.buffer) != Ok(self.generation) { return false; }
++            state.recovery_candidate = RamVfs::new();
++            state.recovery_candidate.init_root();
++            if apply_snapshot_entries(&mut state.recovery_candidate, &state.buffer).is_err() { return false; }
++            match expected {
++                Some(bytes) => state.recovery_candidate.read(path) == Ok(bytes),
++                None => state.recovery_candidate.find(path).is_none(),
++            }
++        });
++        verified && self.cache.entries.iter().all(|entry| entry.valid && !entry.dirty)
++    }
++}

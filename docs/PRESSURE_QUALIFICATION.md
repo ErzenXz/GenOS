@@ -70,8 +70,17 @@ hardware, host-power-loss durability, SMP, arbitrary interrupt schedules or C5's
 72-hour console qualification. Intentional Ring 3 faults in the stream fixture
 are expected; panic, fixture failure and continuation to the normal console fail.
 Source/trace hashes are consistency checks, not independent reproduction or a
-signed attestation. Current-run evidence will be indexed here after execution.
+signed attestation. The [retained local evidence](evidence/f6.6/README.md) records the successful
+10,000-cycle run, 1800-second smoke, source replay audits, 33 host tests, complete
+passing committed-source suite and earlier failed attempts. No full 24-hour run
+has been executed.
 
 Rollback: remove the optional command and harness files. Production kernel source,
 ABI and disk format are unchanged; all kernel additions exist only in disposable
 fixtures. `build-memory-test` is the build-only validation entry used by this lane.
+
+Replay the pressure evidence with exact source/fixture, duration, QMP and hash checks:
+
+```sh
+python3 tools/audit_pressure.py docs/evidence/f6.6/pressure-1800s
+```

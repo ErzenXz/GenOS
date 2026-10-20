@@ -1,0 +1,138 @@
+{
+  "status": "partial",
+  "item": "F6.6",
+  "implementation_commit": "0609d86e8c91047457b25fb362ca06ee461374b0",
+  "lifecycle": {
+    "command": "cargo xtask qualify lifecycle",
+    "evidence": "lifecycle-10000",
+    "audit": "lifecycle-audit.json",
+    "status": "passed",
+    "cycles": 10000
+  },
+  "pressure_smoke": {
+    "command": "cargo xtask qualify pressure --seconds 1800",
+    "evidence": "pressure-1800s",
+    "audit": "pressure-audit.json",
+    "status": "passed",
+    "actual_pressure_seconds": 1800.0748447079968,
+    "rounds": 160,
+    "qualifies_24h": false
+  },
+  "full_run": {
+    "command": "cargo xtask qualify pressure --seconds 86400",
+    "status": "unexecuted"
+  },
+  "checks": {
+    "full_suite": {
+      "command": "cargo xtask test",
+      "commit": "0609d86e8c91047457b25fb362ca06ee461374b0",
+      "source_clean": true,
+      "exit_code": 0,
+      "log": "full-suite-passed.txt"
+    },
+    "host_tests": {
+      "command": "PYTHONPATH=tools python3 -m unittest test_qualify test_pressure_vm test_audit_pressure test_lifecycle_churn_harness test_audit_lifecycle_churn",
+      "passed": 33,
+      "log": "harness-tests.txt"
+    },
+    "clippy": {
+      "command": "cargo clippy -p xtask --all-targets -- -D warnings",
+      "exit_code": 0,
+      "log": "clippy.txt"
+    },
+    "format": "cargo fmt --all -- --check passed"
+  },
+  "retained_failures": [
+    {
+      "evidence": "pressure-warmup-failure",
+      "reason": "private snapshot decoder lacked /USER parent; fixed in e49791d"
+    },
+    {
+      "evidence": "lifecycle-build-failure",
+      "reason": "stale fixture handle consistency API; fixed in 0609d86"
+    },
+    {
+      "evidence": "suite-timeout-serial-input",
+      "log": "suite-attempt-1.txt",
+      "budget_ms": 30000,
+      "reason": "before challenge during generation setup, with both qualification VMs running"
+    },
+    {
+      "evidence": "suite-timeout-serial",
+      "log": "suite-attempt-2.txt",
+      "budget_ms": 60000,
+      "boot_ready_ms": 51556,
+      "minimum_after_ready_ms": 12000,
+      "reason": "pressure VM still running; insufficient remaining fixed observation budget"
+    },
+    {
+      "evidence": "suite-timeout-no-http",
+      "log": "suite-attempt-3.txt",
+      "budget_ms": 30000,
+      "boot_ready_ms": 29364,
+      "reason": "live challenge incomplete at fixed deadline; later unchanged run passed at 26613 ms readiness"
+    }
+  ],
+  "scope": "source/trace/hash consistency on genos-q35-tcg-v4; full 24-hour run, independent reproduction, simultaneous saturation, network/device faults, physical hardware and C5 remain outside this evidence",
+  "files_sha256": {
+    "clippy.txt": "b6601026e934077ca60fa6eb8aefc40ca5d000d7d65d2a8753ad3a66322ba1e1",
+    "full-suite-passed.txt": "83ba0c9092b0c13b08447502c6aaa541e0400ba98acd64190d21402227c52caf",
+    "harness-tests.txt": "dc6a0c7c392a28b6d974c8cb6fa811c6b6640a1b0055c5726037af0a8dbfc266",
+    "lifecycle-10000/build.log": "b056a3bb3813c5548a583b7ac60023cbaeab1beb70a0b59c80d397513b6ff355",
+    "lifecycle-10000/fixture.patch": "e3cb2f4228671320c7caa054aedfe5401c57243da73a1502c5fc58ea5cdbb09b",
+    "lifecycle-10000/manifest.json": "578bb65049c7269cfb2cd73e074439b44b35f9aeed2116cfde880ad90a066db5",
+    "lifecycle-10000/qemu-command.json": "9fa5a9ccdd9ca231eae9bdb03ffb14546730a9fa656bc3c3d71c9d6ec63346e1",
+    "lifecycle-10000/qemu.log": "5587951f14cc72967a88c7dfb13cf4eab98d3b29f3bfc0ffd8bc192068f889af",
+    "lifecycle-10000/qmp-received.jsonl": "dfbf18c44c06d86e915e83ff5c4ac0c05b73abb6f123f342d234ab8ef5d0655b",
+    "lifecycle-10000/qmp-sent.jsonl": "416f23c9564b14264d63a6f89268b7bef32a4828cbc895b3776e692bec67babb",
+    "lifecycle-10000/qmp.json": "583b57e33d1337cacf3339be4e163d6f221ad9d4fe6c97b9b7d391a515fb0338",
+    "lifecycle-10000/serial.log": "0c83bf40a8561bc4ee00473a9923b1863093cc0fbda1e0714e5c44e814839531",
+    "lifecycle-audit.json": "f039f2c0dbb23cbe5666318ae625c66a155b268d8f81abffd2c21fb616a93c1e",
+    "lifecycle-build-failure/build.log": "1a592a772435a639f6423d8313e1cb102fcf93b0daff2155bd45acdce27ad002",
+    "lifecycle-build-failure/fixture.patch": "bdd44ce8bf11645b6d7c5ea3508423fa8d7f794305ae047e717f0de4b8711707",
+    "lifecycle-build-failure/manifest.json": "b3f193948ee5a50d50967bbe4aa11c47fa3a60ed857836681768341a5e36af81",
+    "pressure-1800s/build.log": "6f8830cf720510b08916208bd5887b1ba0e9a143ccc93f781a988729cbf7b620",
+    "pressure-1800s/fixture.patch": "9a01eb74d1e4359561d043a110129667617b55483875fc64d909c1298210dae2",
+    "pressure-1800s/manifest.json": "1a055a02830e175b3499d9eadcb590250de17e07d0f598e7cfebf8f30dd60d5f",
+    "pressure-1800s/qemu-command.json": "6f9787b26c559944f7dce284bb8554709502de739c5a1503a9313455c77f24f6",
+    "pressure-1800s/qemu.log": "21f9bfc203fa307b7faa1e428e39fbc9ab32de61349a809d2fed0137e3a76b2c",
+    "pressure-1800s/qmp-received.jsonl": "478a0c895867a9f5982e1932084b6246aafdf101fe09e51434ea9604a48888d4",
+    "pressure-1800s/qmp-sent.jsonl": "416f23c9564b14264d63a6f89268b7bef32a4828cbc895b3776e692bec67babb",
+    "pressure-1800s/qmp.json": "96974111d6bef484ad038230b9e67c8ffc4c23505fa4a5e174627df49be16bda",
+    "pressure-1800s/run.json": "9f87707f5c063a4a8b4c188737c95e128901ec27dc3b2d5a8f197e7bf469c650",
+    "pressure-1800s/serial.log": "3e704ca5f6be769c772288ac7f2192cef7126823a5b32f1849175fa97f35dd48",
+    "pressure-5s/build.log": "60452a5690775a8c92b19eff5bcc8cfbb67eb2dab9bcaa96ef3ea15c165dfd99",
+    "pressure-5s/fixture.patch": "9a01eb74d1e4359561d043a110129667617b55483875fc64d909c1298210dae2",
+    "pressure-5s/manifest.json": "ac0363a744f4b4705da6a234ef9940feb6186319c9bd4baebc2618fd7fc993bb",
+    "pressure-5s/qemu-command.json": "7f3d7fd0355a3e2448d671ce2ad65e14ec20cfcece130a9a904a78ba89ed9451",
+    "pressure-5s/qemu.log": "8bfdadecc0dc14cbe3b6d3487faa2f0cd1c48c10f6d2c430aaba46c07196a241",
+    "pressure-5s/qmp-received.jsonl": "3607661dce478ec338a6da07fa8df0ebee7be70c11b22e329e1d18107cdacbb9",
+    "pressure-5s/qmp-sent.jsonl": "416f23c9564b14264d63a6f89268b7bef32a4828cbc895b3776e692bec67babb",
+    "pressure-5s/qmp.json": "7599e83af0feedc7c2a82f96a95eb6b1c4eabdf1104c4ec54244e938ffecff04",
+    "pressure-5s/run.json": "0cc5330c84186d7d05aac2e33844e25958d60594faa8aa560675a375f78edfcc",
+    "pressure-5s/serial.log": "d27d6ad2a9532a830f285d9b16ec138733042cc48e6c5cafc58fd82ccb9a03bd",
+    "pressure-audit.json": "ea6026ca14c9d944ae217151cfdff16276cda91f532b30340db508f6914d07dc",
+    "pressure-warmup-failure/build.log": "713a2bb44e745f14dc4f4536a7f9279f0c2e648f6af1ae5bb37a257c8028d802",
+    "pressure-warmup-failure/fixture.patch": "d1ea6e261b75c145e264f2a5aad8390db0ae1d43e5fc2f397eceef76ffa376ae",
+    "pressure-warmup-failure/manifest.json": "40adf4951af39dcd8d8220f38b68b9b4e0b4f8f9a5a6d6464fbb3e2a9d642ca5",
+    "pressure-warmup-failure/qemu-command.json": "c4e48de7d0edba51b7cac8def69d5c570ac5ef274b2652590cb01fadc8af6e01",
+    "pressure-warmup-failure/qemu.log": "7a1a2f15bd27c7afe264f1e1a88f1ff2cf72873b746c75e57fc8750a9097f6b4",
+    "pressure-warmup-failure/qmp-received.jsonl": "a3f54a2898d91ac15576efd70ccf6f94d70fbc9b55764ed1700411a4fb1df225",
+    "pressure-warmup-failure/qmp-sent.jsonl": "fa702cc268f2a540a3f8b48e429477146fa496152c2a4438cd744635ab37e38e",
+    "pressure-warmup-failure/qmp.json": "ce0d52e7842fe53cfc5b4fba819e42739517cc8097f63acdf6133306edfce90b",
+    "pressure-warmup-failure/run.json": "ab5cfed428e678f7af423cff26ded95febedf311d9fa6700b4b8169c9a990f39",
+    "pressure-warmup-failure/serial.log": "486f16862fbafe054aa6f6f983460d2d1dd63c15c48e19c708bf713852bbcf32",
+    "suite-attempt-1.txt": "3ec9c9628f243d1517b914012c83041950438da81687e51667757277e0f9f5be",
+    "suite-attempt-2.txt": "9bae23dbd7f15fe7541bdd6dbaeb45c79c3271e7d46007819b1ddf169861ba2c",
+    "suite-attempt-3.txt": "8f416116e575ea74c1ce13f21da35bbed071095b9f3f4c64f000fbbadc768121",
+    "suite-timeout-no-http/manifest.txt": "96d5fcf17e4fc99cd0219a8b3e5b423a955f531f3f8398c3ddcced5aada9f1d8",
+    "suite-timeout-no-http/qemu.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "suite-timeout-no-http/serial.log": "ebcaeb18b1306da23f53ddd1c74eec6d7fec1ca723287c5ff169a616c15dba47",
+    "suite-timeout-serial/manifest.txt": "99d3796ccaeacb9fa9d78e69d9af7b83e010c4c7a926edf0693759f95d76cdf4",
+    "suite-timeout-serial/qemu.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "suite-timeout-serial/serial.log": "631cdac7bd84f6317000870e94a6c3d78a76b6a70b2a98c68f42015d27f830ae",
+    "suite-timeout-serial-input/manifest.txt": "ff52e9e3abcb830bed4e37ef21b77cc8025f9fc0e947bb97caec461574702777",
+    "suite-timeout-serial-input/qemu.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "suite-timeout-serial-input/serial.log": "fb9f9f7e3b23eafac51fd0fdfc1b9afdd06512e082ceb337ea15f7fa9a4aab86"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "status": "failed",
+  "requested_pressure_seconds": 5,
+  "startup_budget_seconds": 120,
+  "inactivity_budget_seconds": 60,
+  "final_budget_seconds": 60,
+  "serial_byte_budget": 134217728,
+  "serial_line_byte_budget": 4096,
+  "failure": "ValueError: guest faulted or escaped pressure harness",
+  "serial_bytes": 139842,
+  "actual_pressure_seconds": null,
+  "elapsed_seconds": 28.793863209000847
+}
