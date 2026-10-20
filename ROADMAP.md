@@ -695,11 +695,14 @@ choices, not prerequisites for GenOS's own launch/stream model.
   on clean `6af5440`, with fresh prompt commands, no jobs and exact frame
   baselines after every case; independent GFS2 decoding verifies saved bytes.
 - [ ] Add foreground/background ownership, whole-pipeline interruption and bounded job records; restore the terminal when a process exits or dies after changing its mode.
-  **Partial:** the [criterion checklist](docs/JOBS.md#acceptance-checklist-and-retained-evidence)
+  **Partial, local evidence:** the [criterion checklist](docs/JOBS.md#acceptance-checklist-and-retained-evidence)
   retains the bounded cooperative record/mode tests. The [native interruption slice](docs/JOBS.md#native-foreground-interruption)
   adds authenticated, bounded Ctrl-C delivery without a parked shell input call,
   actual pipeline-child cancellation/kill/reap, lifecycle latch cleanup and
-  negative/exhaustion/reuse tests. Active shell `jobs`/`fg`/`bg`, authenticated
+  negative/exhaustion/reuse tests. Full `cargo xtask test` passed on clean
+  `505b1b1`; the [execution record](docs/JOBS.md#october-20-native-interruption-execution-record)
+  retains both 122-step QEMU modes, prompt return and exact frame baselines.
+  Active shell `jobs`/`fg`/`bg`, authenticated
   background process membership/input, a real mode API/backend and mode-owner
   exit/fault/kill restoration with prompt/resource evidence remain open.
 - [x] Add a small documented scripting language, startup/configuration handling and actionable errors. Do not advertise shell syntax without the corresponding execution semantics.

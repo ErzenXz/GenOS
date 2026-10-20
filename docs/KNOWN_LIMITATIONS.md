@@ -159,7 +159,10 @@ The general application/console platform is still missing: mutable-storage ELF l
 arguments/environment and tailored directory/stdio authority, userspace heap/mapping
 growth, composable streams, service discovery/supervision, stable SDK compatibility,
 broader terminal encoding/escape coverage, redirection, pipelines,
-foreground cancellation, background job rules and guest shutdown/recovery.
+general foreground/background job ownership, terminal modes and guest shutdown/recovery.
+The [native interruption slice](JOBS.md#native-foreground-interruption) now accepts
+Ctrl-C independently of input waits and reclaims the current native pipeline;
+active `jobs`/`fg`/`bg`, background-preservation evidence and mode restoration remain open.
 The [bounded scripting language](SCRIPTING.md) now executes `source`, optional
 startup/cwd configuration and path/line error recovery. Scripts exclude native
 launch, recursive sourcing, session exit and pipeline/redirection syntax.
