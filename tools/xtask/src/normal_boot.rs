@@ -434,6 +434,7 @@ pub struct Transcript {
     kernel_ready: bool,
     shell_ready: bool,
     step: usize,
+    end_step: Option<usize>,
     command_seen: bool,
     reply_line: usize,
     network: bool,
@@ -447,6 +448,25 @@ impl Transcript {
         Self {
             network,
             ..Self::default()
+        }
+    }
+
+    /// Focused execution of the same diagnostics assertions. The full normal
+    /// workflow remains mandatory in `xtask test`; no assertion is removed.
+    pub fn diagnostics(network: bool) -> Self {
+        let start = STEPS
+            .iter()
+            .position(|step| step.0 == "ping invalid\r")
+            .unwrap();
+        let end = STEPS
+            .iter()
+            .rposition(|step| step.0 == "ping 10.0.2.2\r")
+            .unwrap()
+            + 1;
+        Self {
+            step: start,
+            end_step: Some(end),
+            ..Self::new(network)
         }
     }
 
@@ -508,11 +528,11 @@ impl Transcript {
                     return Err("invalid shell readiness order".into());
                 }
                 self.shell_ready = true;
-                return Ok(Some(STEPS[0].0));
+                return Ok(Some(STEPS[self.step].0));
             }
             _ => {}
         }
-        if self.shell_ready && self.step < STEPS.len() {
+        if self.shell_ready && self.step < self.end_step.unwrap_or(STEPS.len()) {
             if line.strip_prefix("genos> ") == Some(STEPS[self.step].0.trim_end_matches('\r')) {
                 if self.command_seen {
                     return Err("duplicate command echo".into());
@@ -577,13 +597,15 @@ impl Transcript {
                 self.command_seen = false;
                 self.reply_line = 0;
                 self.step += 1;
-                return Ok(STEPS.get(self.step).map(|step| step.0));
+                return Ok(
+                    (self.step < self.end_step.unwrap_or(STEPS.len())).then(|| STEPS[self.step].0)
+                );
             }
         }
         Ok(None)
     }
     pub fn complete(&self) -> bool {
-        self.shell_ready && self.step == STEPS.len()
+        self.shell_ready && self.step == self.end_step.unwrap_or(STEPS.len())
     }
     pub fn step(&self) -> usize {
         self.step
@@ -624,6 +646,51 @@ mod tests {
                     1000 - live
                 ))
                 .unwrap();
+        }
+    }
+
+    #[test]
+    fn default_transcript_still_requires_the_entire_normal_workflow() {
+        let mut proof = Transcript::default();
+        proof.observe("BOOT_MODE normal").unwrap();
+        for marker in crate::cpu_evidence::BOOT_SEQUENCE {
+            proof.observe(marker).unwrap();
+        }
+        proof.observe("GENOS_READY").unwrap();
+        assert_eq!(
+            proof.observe("NORMAL_SHELL_READY").unwrap(),
+            Some(STEPS[0].0)
+        );
+        assert!(!proof.complete());
+        assert_eq!(proof.end_step.unwrap_or(STEPS.len()), STEPS.len());
+    }
+
+    #[test]
+    fn focused_diagnostics_reuse_every_network_assertion_and_stop_at_its_boundary() {
+        for network in [false, true] {
+            let mut proof = Transcript::diagnostics(network);
+            let start = proof.step;
+            let end = proof.end_step.unwrap();
+            assert_eq!(end - start, 10);
+            proof.observe("BOOT_MODE normal").unwrap();
+            for marker in crate::cpu_evidence::BOOT_SEQUENCE {
+                proof.observe(marker).unwrap();
+            }
+            proof.observe("GENOS_READY").unwrap();
+            assert_eq!(
+                proof.observe("NORMAL_SHELL_READY").unwrap(),
+                Some(STEPS[start].0)
+            );
+            for (index, (command, response)) in STEPS.iter().enumerate().take(end).skip(start) {
+                assert_eq!(proof.observe(response.text(network)).unwrap(), None);
+                assert_eq!(proof.step, index);
+                proof
+                    .observe(&format!("genos> {}", command.trim_end_matches('\r')))
+                    .unwrap();
+                let next = proof.observe(response.text(network)).unwrap();
+                assert_eq!(next, (index + 1 < end).then(|| STEPS[index + 1].0));
+            }
+            assert!(proof.complete());
         }
     }
 

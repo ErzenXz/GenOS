@@ -52,6 +52,7 @@ fn main() {
         "build-xstate-metadata" => build_mode(BuildMode::Validation, Some("xstate-metadata-test")),
         "build-release" => build_mode(BuildMode::Release, None),
         "test-release" => test_normal_boots(),
+        "test-diagnostics" => test_diagnostics(),
         "reference-check" => find_ovmf_code().and_then(|firmware| reference_vm::check(&firmware)),
         "test-reference" => test_reference(),
         "test-repeat" => {
@@ -401,13 +402,22 @@ fn test_repeated_boots(count: usize) -> Result<(), String> {
 }
 
 fn smoke_normal_qemu(mode: BuildMode, iteration: Option<usize>) -> Result<(), String> {
-    smoke_interactive_qemu(mode, iteration, false)
+    smoke_interactive_qemu(mode, iteration, false, false)
+}
+
+fn test_diagnostics() -> Result<(), String> {
+    for mode in [BuildMode::Normal, BuildMode::Release] {
+        build_mode(mode, None)?;
+        verify_normal_binary(mode)?;
+        smoke_interactive_qemu(mode, None, false, true)?;
+    }
+    Ok(())
 }
 
 fn test_recovery() -> Result<(), String> {
     build_mode(BuildMode::Normal, None)?;
     verify_normal_binary(BuildMode::Normal)?;
-    smoke_interactive_qemu(BuildMode::Normal, None, true)?;
+    smoke_interactive_qemu(BuildMode::Normal, None, true, false)?;
     recovery_failures::run()
 }
 
@@ -421,8 +431,15 @@ fn smoke_interactive_qemu(
     mode: BuildMode,
     iteration: Option<usize>,
     recovery: bool,
+    diagnostics: bool,
 ) -> Result<(), String> {
-    let base_label = if recovery {
+    let base_label = if diagnostics {
+        if mode == BuildMode::Release {
+            "diagnostics-release"
+        } else {
+            "diagnostics-debug"
+        }
+    } else if recovery {
         "recovery"
     } else if mode == BuildMode::Release {
         "release"
@@ -534,7 +551,11 @@ fn smoke_interactive_qemu(
             }
         }
     });
-    let mut transcript = normal_boot::Transcript::new(mode == BuildMode::Release);
+    let mut transcript = if diagnostics {
+        normal_boot::Transcript::diagnostics(mode == BuildMode::Release)
+    } else {
+        normal_boot::Transcript::new(mode == BuildMode::Release)
+    };
     let mut freshness = normal_boot::Freshness::new(&run_id)?;
     let mut challenge_sent = false;
     let mut recovery_transcript = recovery_boot::Transcript::default();
