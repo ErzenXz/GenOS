@@ -51,6 +51,13 @@ fn main() {
         "build" => build(),
         "build-test" => build_validation(),
         "build-memory-test" => build_mode(BuildMode::Validation, Some("memory-test-faults")),
+        "qualify" => {
+            let arguments: Vec<String> = args.collect();
+            run_tool(
+                "python3",
+                std::iter::once("tools/qualify.py".to_string()).chain(arguments),
+            )
+        }
         "build-xstate-metadata" => build_mode(BuildMode::Validation, Some("xstate-metadata-test")),
         "build-release" => build_mode(BuildMode::Release, None),
         "test-release" => test_normal_boots(),

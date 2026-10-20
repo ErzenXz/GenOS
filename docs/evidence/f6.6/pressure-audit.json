@@ -1,0 +1,18 @@
+{
+  "status": "passed",
+  "commit": "9dfbbb617acce786bbb3167f6af2ff7c72ef3e54",
+  "requested_seconds": 1800,
+  "actual_pressure_seconds": 1800.0748447079968,
+  "qualifies_24h": false,
+  "rounds": 160,
+  "live_frames_baseline": 1263,
+  "free_frames_baseline": 115907,
+  "vfs_nodes_baseline": 11,
+  "allocations": 70560,
+  "releases": 70560,
+  "cache_entries": 8,
+  "dirty_cache_entries": 0,
+  "active_processes": 0,
+  "source_archive_replayed": true,
+  "scope": "retained source/trace/hash consistency; not a signed attestation or independent reproduction"
+}

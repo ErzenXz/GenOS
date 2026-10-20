@@ -434,8 +434,18 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
   actual Ring 3 cycles on clean `9a9913a`: 5,000 exits and 5,000 kills, exact
   per-cycle frame/slot reclamation and all 255 nonzero PIDs reused. It found and
   retained a production byte-counter panic, now fixed by saturating diagnostic
-  totals. This is debug-validation portability evidence on QEMU 11.1.2; the
-  proposed 24-hour mixed pressure and frozen-reference qualification remain open.
+  totals. That historical run is debug-validation portability evidence on QEMU
+  11.1.2 against the then-frozen v3 reference, not frozen-reference qualification.
+  The proposed 24-hour mixed pressure criterion remains open.
+  **Partial, fresh local evidence:** the separate documented
+  [`cargo xtask qualify` harness](docs/PRESSURE_QUALIFICATION.md) now retains
+  [10,000 cycles and a 30-minute pressure smoke](docs/evidence/f6.6/README.md)
+  on the matching v4 environment. The smoke completes 160 batches of 64-frame
+  quota exhaustion, real Ring 3 stream failure/cleanup and ATA snapshot readback,
+  with exact frame/process/VFS/cache baselines and bounded host deadlines/logs.
+  Full `cargo xtask test` passed on clean `0609d86`; earlier failures remain
+  retained. The full 24-hour command is documented but unexecuted; no F6.6 closure
+  or C5 qualification is claimed.
 
 ### F7 — Reviewable delivery process
 

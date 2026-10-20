@@ -1,0 +1,2 @@
+    Checking xtask v0.1.0 (/Users/erzen/Projects/GenOS-wt/BQ-f6.6-soak/tools/xtask)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.48s
