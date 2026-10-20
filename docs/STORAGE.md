@@ -364,6 +364,9 @@ physical power-cut model or new guest device qualification.
 
 ## Versioned GFS2 recovery selection (S2.3 prerequisite)
 
+[ADR-0022](adr/0022-versioned-gfs2-recovery-selection.md) records this bounded
+interface and its compatibility/rollback decision.
+
 Stop every guest/writer and retain exclusive ownership of the source, recovery
 images and trusted selection directory throughout selection and the selected
 boot. This is an offline single-operator interface; records are not authenticated.
@@ -446,10 +449,41 @@ not assumed to exist in this worktree.
 
 ## October 20 S2.3 close-out execution record
 
-The implementation remains Partial. Targeted host storage tests and xtask strict
-Clippy passed during development. The final committed-source suite and selected
-boot evidence will be retained with this item's execution record after running;
-no fresh native selector result is claimed by this initial implementation commit.
+The complete `cargo xtask test` passed on clean
+`b43319cb86f6c1768aeb2ca4e17b32c6545ee3d5`: 28 ABI, 543 kernel, 56 shell and
+93 xtask host tests, all 52 protection probes and the full VM/workflow gate.
+The nine new selection tests include 32 child-process cuts across initial/update
+publication, followed by recovery/reuse. No existing test or budget was removed.
+
+Fresh `python3 tools/test_storage_faults.py` on the same clean commit passed
+2,361 independently decoded images, including 1,560 file-tool cases. New native
+initial/update selected-image release boots passed with the matching
+`genos-q35-tcg-v4` profile: exact payload readback, persistent write denial,
+unchanged source/candidate hashes and changed-source refusal before boot. Full
+normal debug/release file-tool workflows, production authority markers,
+read-only mounts and all four guest backup/restore cases also passed afresh.
+
+The [tracked evidence index](evidence/s23/index.json) maps exact paths and hashes:
+
+- `evidence/s23/full-test.txt`: complete committed-source gate output.
+- `evidence/s23/selection/`: native selector manifest and both boot transcripts.
+- `evidence/s23/storage-faults/`: independent comparison output and complete
+  generated-corpus hash manifest.
+- `evidence/s23/{normal-debug,release,validation-create,validation-read-only}/`:
+  file tools, authority/revocation/cancellation markers and old read-only access.
+- `evidence/s23/guest-transfer/`: roundtrip, failed-flush, failed-repair and
+  host-stop manifests, independently decoded captures and serial transcripts.
+
+Raw generated disk images/build output were removed after qualification to meet
+the workspace disk policy. Text evidence and reproducible test implementations
+remain tracked; no claim of retained binary media is made. Formatting, xtask
+strict Clippy and Markdown links pass. The final documentation/evidence commit
+changes no implementation from the tested source.
+
+S2.3 remains **Partial**, with every still-open criterion listed above. The new
+provider/importer and richer metadata are missing code, not an unavailable
+external dependency. Physical power-loss qualification additionally requires the
+named device/controller/power-cut fixture; no physical result is claimed.
 
 ## Bounded file-stream quota slice (S2.2)
 

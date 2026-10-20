@@ -493,7 +493,10 @@ references, not an automatic filesystem selection. See [storage/platform researc
   and read-only recovery image, compare complete recovered namespaces and publish
   selection atomically, with repeated process-interruption/refusal/exhaustion tests.
   The [criterion checklist](docs/STORAGE.md#s23-acceptance-checklist) distinguishes
-  this legacy recovery-selection prerequisite from migration. Richer persisted
+  this legacy recovery-selection prerequisite from migration; the
+  [execution record](docs/STORAGE.md#october-20-s23-close-out-execution-record)
+  retains the clean-commit full gate, 2,361 independently checked legacy images
+  and native selected-image boots. Richer persisted
   metadata, the selected new provider/version and cross-format import/manifest
   qualification, new-provider interrupted activation and downgrade-refusal
   evidence remain unimplemented; physical power-loss qualification requires a
