@@ -400,7 +400,9 @@ promoted. Creation tries sixteen names without removing collisions.
 
 `run-selected` resolves only the explicit record, validates both retained images
 before building and again immediately before QEMU startup, and attaches only the
-candidate with `readonly=on`. It neither creates nor opens the default data image.
+candidate with a disposable `snapshot=on` overlay. QEMU IDE hard disks reject
+a read-only block node; the overlay leaves the base image unchanged, while the
+GenOS `0x7e` partition policy denies guest persistent writes. It neither creates nor opens the default data image.
 Missing/corrupt authority fails closed; it never silently boots a fallback image.
 Restoring the prior read-only GFS2 copy uses another explicit `select-data` call.
 The normal `run` command retains its default-volume behavior. Unix launchers

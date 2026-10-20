@@ -281,7 +281,7 @@ fn run_with_data(data: &Path, read_only: bool) -> Result<(), String> {
         .arg(reference_vm::profile()?.get("storage_controller"))
         .arg("-drive")
         .arg(format!(
-            "if=none,id=genos-data,format=raw,cache=writeback,readonly={},file={}",
+            "if=none,id=genos-data,format=raw,cache=writeback,snapshot={},file={}",
             if read_only { "on" } else { "off" },
             data.to_str()
                 .ok_or("data image path is not UTF-8")?
