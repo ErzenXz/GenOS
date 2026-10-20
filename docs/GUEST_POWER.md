@@ -1,5 +1,8 @@
 # Guest session exit and ordered power operations (C4)
 
+**Implemented, local evidence:** the first C4 bullet is complete for the named
+reference VM. This does not close the other C4 bullets or claim remote integration.
+
 The active native shell accepts `exit [0..255]`, `shutdown` and `reboot`.
 Exit terminates the caller and its jobs; the kernel admits at most three fresh
 shell replacements per boot. It does not stop unrelated services or flush media.
@@ -70,14 +73,32 @@ parser and failure-matrix bullets retain their own unfinished criteria in
 
 | Criterion | Implementation and required retained evidence |
 | --- | --- |
-| [x] Guest exit and malformed status rejection | `userspace/shell/src/parser.rs` tests; `normal_boot.rs` nonzero exit with live child, fresh commands/jobs and exact frame baseline. |
-| [x] Shell/session restart | `session::RestartBudget`, `ProcessManager::restart_shell`; `test-recovery` finite exhaustion; `test-session-recovery` real UD2 replacement, exact frames, allocation denial and usable inspection. |
-| [ ] Guest shutdown | `power` syscall, shell command, coordinator and Q35 S5; `test-power` requires ordered cleanup and QMP guest shutdown. Native run pending. |
-| [ ] Guest reboot | Same admission/cleanup, ICH9 reset; `test-power` requires guest reset, fresh boot and guest-written nonce restored from generation 3 (truncate plus write). Native run pending. |
-| [ ] Privilege checks | `syscall` malformed-shape tests; validation `USER_POWER_AUTHORITY_OK` denies forged/type/rights/revoked/child/stale authority. Native run pending. |
-| [ ] Bounded service stopping | Existing production supervisor stop plus `USER_POWER_SERVICES_OK`: three live native service groups exhaust capacity, lose discovery and pending requests, then repeat cleanup to exact frames. Native run pending. |
-| [ ] Storage draining | `storage_under_test::commit_tests::power_drain_*` cover healthy/read-only, unavailable, quarantine, dirty cache, final-flush failure and repeated no-replay cleanup. `test-power` covers live ATA flush and failed-flush recovery. Native run pending. |
-| [ ] Explicit failure outcomes | Host device reset exhaustion/late completion and platform unsupported/unresponsive tests; native final-drain EIO into usable status/cat/exact export; existing replacement OOM/exhaustion. Native run pending. |
+| [x] Guest exit and malformed status rejection | `userspace/shell/src/parser.rs` tests; `normal_boot.rs` nonzero exit with live child, fresh commands/jobs and exact frame baseline. R. |
+| [x] Shell/session restart | `session::RestartBudget`, `ProcessManager::restart_shell`; finite exhaustion, real UD2 replacement, exact frames, allocation denial and usable inspection. R/S. |
+| [x] Guest shutdown | `power` syscall, shell command, coordinator and Q35 S5; ordered cleanup and QMP guest shutdown. P. |
+| [x] Guest reboot | Same admission/cleanup, ICH9 reset; guest reset, fresh boot and guest-written nonce restored from generation 3 (truncate plus write). P. |
+| [x] Privilege checks | `syscall` malformed-shape tests; `USER_POWER_AUTHORITY_OK` denies forged/type/rights/revoked/child/stale authority. M. |
+| [x] Bounded service stopping | Production supervisor stop plus `USER_POWER_SERVICES_OK`: three live native service groups exhaust capacity, lose discovery and pending requests, then repeat cleanup to exact frames. M. |
+| [x] Storage draining | `storage_under_test::commit_tests::power_drain_*` cover healthy/read-only, unavailable, quarantine, dirty cache, final-flush failure and repeated no-replay cleanup. Native live ATA flush and failed-flush recovery. P. |
+| [x] Explicit failure outcomes | Host device reset exhaustion/late completion, failed-init owner retention, platform unsupported/unresponsive tests; native final-drain EIO into usable status/cat/exact export, replacement OOM/exhaustion. P/M/R/S. |
+
+| Run | Clean source, command and exact retained artifact |
+| --- | --- |
+| P | `8e49f6d`, `cargo xtask test-power`: `build/power-evidence/1792463151753618000/{shutdown,reboot,unavailable,failed-flush}/`; aggregate `build/c4-power-complete.log`. |
+| M | `67ca3f8`, `cargo xtask test-memory`: `build/validation-evidence/1792463696603090000/serial-memory/`; aggregate `build/c4-power-memory-qualified.log`. Both new authority/service records are required, including all exhaustion and frame assertions. |
+| R | `67ca3f8`, `cargo xtask test-recovery`: `build/normal-evidence/1792463737854080000/recovery/`; aggregate `build/c4-power-recovery.log`. Also retains the three existing session-failure cases. |
+| S | `67ca3f8`, `cargo xtask test-session-recovery`: `build/session-recovery-evidence/1792463789022898000/{cpu-fault,allocation-failure}/`; aggregate `build/c4-power-session.log`. |
+
+The final committed-tree full-suite log is `build/c4-power-full-test.log`; its
+outcome, exact source and artifact hashes are recorded separately in
+`build/c4-power-evidence-index.json`. Earlier failed attempts remain retained.
+P's real EIO fixture dirties only the last unused sector through QMP `qemu-io`,
+verifies every snapshot byte unchanged, then fails the next final flush. This
+avoids QEMU's [clean-generation flush elision](https://github.com/qemu/qemu/blob/v11.1.0/block/io.c)
+without adding an unacknowledged filesystem mutation. Acceptance requires the
+ATA error, exact QMP device-error outcome and no guest power event after failure.
+The shell retains its unchanged 32 KiB RX and 4 KiB RW limits and every probe;
+lookup outlining and delayed argument decoding reduce parser register pressure.
 
 Run `cargo xtask test-power` on clean committed source. It runs harness regressions,
 builds the normal image and retains source/image/firmware/tool/profile identities,
@@ -101,3 +122,10 @@ after dispatch stops, validated fixed chipset/configuration, and one bounded req
 Network stop reuses the existing admitted common-config MMIO region; DMA is never
 reclaimed by reset. Negative device seams and native lifecycle probes are part of
 the same review. See [ADR 0021](adr/0021-ordered-guest-power.md).
+
+The lexical unsafe inventory is refreshed to the current merged source. Its
+previous snapshot already had 41 stale source hashes at starting commit `1b2a1a4`,
+as retained in `build/c4-power-inventory-provenance.json`; the refresh therefore
+also records inherited context without editing those sources. This is source
+provenance, not a completed semantic unsafe review. The new power-port access and
+scalar runtime trap keep their local caller invariants beside each unsafe block.

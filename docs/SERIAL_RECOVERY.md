@@ -65,7 +65,8 @@ Keep the original image. `restore-data` publishes a separate read-only image;
 it does not activate it. Host controls remain [host stops](TERMINAL.md), without
 guest shutdown or flush semantics. Selecting a recovered image requires a new
 boot for an offline restore. Guest whole-volume backup/restore, authorized repair,
-service restart and ordered shutdown remain open C4 work.
+service restart remain open C4 work. The normal shell's separate
+[ordered power path](GUEST_POWER.md) does not grant power authority to recovery.
 
 ## Read-only media remount
 
@@ -104,12 +105,12 @@ dependency prevents implementing its remaining guest behavior here.
 | --- | --- |
 | [x] Guest exit, including malformed statuses | `userspace/shell/src/parser.rs` exit tests; existing process-exit syscall; normal transcript in `tools/xtask/src/normal_boot.rs` exercises nonzero exit with live child. |
 | [x] Shell/session restart and cleanup | `kernel/src/session.rs` finite budget; `kernel/src/userspace.rs` exact-instance cleanup/restart validation; normal transcript checks fresh commands/jobs and exact frame baseline. Session fault fixture checks actual UD2 replacement and frame equality. |
-| [ ] Guest shutdown | Native supervisor-authorized Q35 power path implemented; native acceptance pending. See [power checklist](GUEST_POWER.md#acceptance-checklist-and-retained-evidence). |
-| [ ] Guest reboot | Native ordered ICH9 reset implemented; guest-reset/fresh-boot acceptance pending in the same checklist. |
-| [ ] Power privilege checks | Exact live boot-console supervisor and typed Lifecycle USE/Console admission implemented; native negative probe pending. Recovery still rejects power commands. |
-| [ ] Bounded service stopping | Production runtime supervision, fixed-slot global stop, pending-request cancellation and native exhaustion/cleanup probes implemented; native acceptance pending. |
-| [ ] Storage draining for power operations | Final bounded flush seals mutation admission and refuses quarantine/dirty replay; failure host tests pass, native drain/EIO acceptance pending. Read-only remount still performs no flush. |
-| [ ] Explicit failure outcomes for complete lifecycle/power path | Stop/reset/drain/platform failure enters independent inspection without renewed dispatch; native acceptance pending. |
+| [x] Guest shutdown | Native supervisor-authorized Q35 path, ordered cleanup/drain and QMP guest shutdown. Exact run P in the [power checklist](GUEST_POWER.md#acceptance-checklist-and-retained-evidence). |
+| [x] Guest reboot | Ordered ICH9 reset, QMP guest reset and fresh boot restoring a guest-written nonce. Run P. |
+| [x] Power privilege checks | Exact live boot-console supervisor and typed Lifecycle USE/Console admission; native forged/type/rights/revoked/child/stale denials and full-slot cleanup. Run M. Recovery still rejects power commands. |
+| [x] Bounded service stopping | Production supervisor stop and global teardown; three live native groups exhaust capacity, lose discovery/pending requests and return exact frames over repeated cleanup. Run M. |
+| [x] Storage draining for power operations | Final bounded flush seals mutation admission and refuses quarantine/dirty replay; real ATA EIO and QMP device-error evidence enters usable inspection/export. Host storage fault tests and run P. Read-only remount still performs no flush. |
+| [x] Explicit failure outcomes for complete lifecycle/power path | Stop/reset/drain/platform failures have bounded host seam tests; native final-drain failure and replacement UD2/OOM/exhaustion reach inspection without renewed dispatch. Runs P/R/S. |
 | [x] Functional serial parser independent of shell/graphics | `kernel/src/recovery_console.rs`; host parser cancellation/overflow/paste tests; `cargo xtask test-recovery` and session fixtures enter the production fallback. |
 | [x] Inspection | Host tests for full namespace/text/binary boundaries; ordered QEMU `status`, `ls`, `cat` responses. |
 | [x] Read-only media mount | `PersistentFs::remount_read_only`; production `BlockIo` host fault tests; ordered QEMU remount, status and exact export in `test-recovery`. |
