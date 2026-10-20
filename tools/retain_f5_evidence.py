@@ -119,6 +119,21 @@ def validate_containment_qmp(messages: list[dict], case: str, serial: str,
         expected_result = {} if case == "irq-nmi" else ""
         if body != [(inject, expected_result), ({"execute": "query-status"}, statuses[0])]:
             raise ValueError("missing, failed or reordered containment injection")
+    elif case in test_fault_containment.TRANSITIONS:
+        register_request = {"execute": "human-monitor-command", "arguments": {"command-line": "info registers"}}
+        injection = ({"execute": "inject-nmi"}, {})
+        injections = [index for index, pair in enumerate(body) if pair == injection]
+        if (len(injections) != 1 or injections[0] < 1
+                or body[injections[0] + 1:] != [({"execute": "query-status"}, statuses[0])]
+                or any(request != register_request or not isinstance(value, str)
+                       for request, value in body[:injections[0]])
+                or not isinstance(registers, str)
+                or body[injections[0] - 1][1].replace("\r\n", "\n") != registers.replace("\r\n", "\n")):
+            raise ValueError("missing, failed or unordered transition observation/injection")
+        sites = re.findall(r"^ENTRY_TRANSITION_SITE rip=0x([0-9a-f]+)$", serial.replace("\r", ""), re.MULTILINE)
+        if len(sites) != 1:
+            raise ValueError("missing unique transition barrier")
+        test_fault_containment.validate_transition_registers(registers, int(sites[0], 16), case)
     elif case == "irq-uart-exhaustion":
         register_request = {"execute": "human-monitor-command", "arguments": {"command-line": "info registers"}}
         status_positions = [i for i, pair in enumerate(body) if pair[0] == {"execute": "query-status"}]
@@ -172,7 +187,9 @@ def inspect(directory: Path, family: str) -> tuple[str, dict[str, str]]:
             raise ValueError(f"artifact hash mismatch: {name}")
     if hashes["fixture.patch"] != manifest.get("fixture_sha256"):
         raise ValueError("fixture identity mismatch")
-    if family in {"containment", "entry"} and case == "irq-uart-exhaustion" and "registers.log" not in hashes:
+    if (family in {"containment", "entry"}
+            and (case == "irq-uart-exhaustion" or case in test_fault_containment.TRANSITIONS)
+            and "registers.log" not in hashes):
         raise ValueError("terminal exhaustion lacks register observations")
     serial = (directory / "serial.log").read_text()
     if family == "input":
@@ -183,7 +200,7 @@ def inspect(directory: Path, family: str) -> tuple[str, dict[str, str]]:
         messages = json.loads((directory / "qmp.json").read_text())
         if family in {"containment", "entry"}:
             registers = ((directory / "registers.log").read_text()
-                         if case == "irq-uart-exhaustion" else None)
+                         if case == "irq-uart-exhaustion" or case in test_fault_containment.TRANSITIONS else None)
             validate_containment_qmp(messages, case, serial, registers)
         elif family == "memory":
             # The allocator delay fixture injects a real keyboard byte through

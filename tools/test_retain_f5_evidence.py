@@ -206,6 +206,33 @@ class RetainedF5Tests(unittest.TestCase):
             validate_containment_qmp(containment_qmp(case, REGISTERS), case,
                                      containment_log(case), REGISTERS + "changed")
 
+    def test_transition_replay_requires_observed_halt_then_nmi_then_live_status(self):
+        case = "ist-release-unowned"
+        registers = "HLT=1 RIP=0000000000400002\n"
+        monitor = {"execute": "human-monitor-command", "arguments": {"command-line": "info registers"}}
+        commands = [({"execute": "query-kvm"}, {"enabled": False, "present": False}),
+                    (monitor, registers), ({"execute": "inject-nmi"}, {}),
+                    ({"execute": "query-status"}, {"status": "running", "running": True})]
+        transcript = []
+        for request, response in commands:
+            transcript += [{"request": {"execute": "qmp_capabilities"}}, {"response": {"return": {}}},
+                           {"request": request}, {"response": {"return": response}}]
+        self.manifest["case"] = case
+        self.set_artifact("serial.log", containment_log(case))
+        self.set_artifact("registers.log", registers)
+        self.set_artifact("qmp.json", json.dumps(transcript))
+        self.write_manifest()
+        self.assertEqual(inspect(self.source, "entry")[0], case)
+        for bad in (transcript[:8] + transcript[12:], transcript[:-4],
+                    transcript[:8] + transcript[8:12] * 2 + transcript[12:]):
+            with self.assertRaises(ValueError):
+                validate_containment_qmp(bad, case, containment_log(case), registers)
+        for old, new in [("HLT=1", "HLT=0"), ("RIP=0000000000400002", "RIP=0000000000400003")]:
+            bad_registers = registers.replace(old, new)
+            bad_transcript = json.loads(json.dumps(transcript).replace(old, new))
+            with self.assertRaises(ValueError):
+                validate_containment_qmp(bad_transcript, case, containment_log(case), bad_registers)
+
     def test_cancellation_is_retained_and_replayed(self):
         del self.manifest["case"]
         self.set_artifact("serial.log", cancellation_log())
