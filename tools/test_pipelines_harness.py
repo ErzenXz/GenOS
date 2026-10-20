@@ -1,10 +1,11 @@
 """Fail-closed regression inputs for the real pipeline qualification harness."""
 from pathlib import Path
 import tempfile
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 import unittest
+from queue import Empty
 
-from test_pipelines import DATA, FIXTURES, Proof, boot, snapshot_files
+from test_pipelines import DATA, FIXTURES, Proof, boot, drive_proof, snapshot_files
 from test_scripting import disk_fixture
 
 FAULT = "EXCEPTION_FRAME vector=6 cpl=3 error=0x0 rip=0x40001 cs=0x23 rflags=0x202 rsp=0x70000 ss=0x1b cr2=0x0"
@@ -108,6 +109,45 @@ class PipelineHarnessTests(unittest.TestCase):
         # The pre-existing scheduler-blocked cancellation still forbids 141.
         with self.assertRaises(ValueError):
             replay(["pipeline stages=137,137,141" if line == "pipeline stages=137,130,137" else line for line in lines])
+
+    def drive_timed_transcript(self, lines, *, final_at=89.8, tail=()):
+        # Deterministic queue/clock seam: the whole actual Proof is replayed,
+        # with its last response close to the unchanged 90-second deadline.
+        clock = [0.0]
+        events = [(0.0, line) for line in lines[:-1]] + [(final_at, lines[-1])]
+        events.extend(tail)
+
+        class TimedQueue:
+            def get(self, timeout):
+                if events and events[0][0] <= clock[0] + timeout:
+                    clock[0], line = events.pop(0)
+                    return line
+                clock[0] += timeout
+                raise Empty
+
+        process = Mock()
+        process.poll.return_value = None
+        proof = Proof("normal", "PIPE_TEST")
+        with patch("test_pipelines.time.monotonic", side_effect=lambda: clock[0]):
+            drive_proof(process, TimedQueue(), proof, 0.0, 90)
+        return proof, clock[0]
+
+    def test_proof_before_deadline_keeps_full_trailing_observation(self):
+        proof, stopped = self.drive_timed_transcript(transcript())
+        self.assertTrue(proof.complete)
+        self.assertAlmostEqual(stopped, 90.3)
+
+    def test_missing_or_late_final_proof_still_fails_at_original_deadline(self):
+        for final_at in (90.0, 90.01, 91.0):
+            with self.subTest(final_at=final_at), self.assertRaises(TimeoutError):
+                self.drive_timed_transcript(transcript(), final_at=final_at)
+        with self.assertRaises(TimeoutError):
+            self.drive_timed_transcript(transcript()[:-1])
+
+    def test_trailing_failures_after_proof_deadline_are_still_rejected(self):
+        for line in ("KERNEL PANIC", "pipeline status=0", transcript()[-1], None):
+            with self.subTest(line=line), self.assertRaises((ValueError, RuntimeError)):
+                self.drive_timed_transcript(transcript(), tail=[(90.1, line)])
 
     def test_disposable_disk_cleanup_on_setup_failure(self):
         with tempfile.TemporaryDirectory(prefix="genos-pipeline-test-") as temporary:

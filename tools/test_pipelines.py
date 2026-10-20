@@ -206,6 +206,42 @@ class Proof:
         return None
 
 
+def drive_proof(process, queue: Queue, proof: Proof, started: float, timeout: int) -> None:
+    """Require timely proof, then observe a full bounded trailing-failure window."""
+    proof_deadline = started + timeout
+    completed = None
+    total = 0
+    while True:
+        now = time.monotonic()
+        deadline = proof_deadline if completed is None else completed + 0.5
+        if completed is None and now >= deadline:
+            raise TimeoutError(f"pipeline proof deadline step={proof.step} reply={proof.reply}")
+        if process.poll() is not None:
+            raise RuntimeError("QEMU exited before completion")
+        try:
+            # Drain already queued output before accepting the trailing guard.
+            line = queue.get(timeout=max(0.0, min(0.1, deadline - now)))
+        except Empty:
+            if completed is not None and time.monotonic() >= deadline:
+                return
+            continue
+        observed = time.monotonic()
+        # Queue waits must never admit a proof after its original deadline.
+        if completed is None and observed >= proof_deadline:
+            raise TimeoutError(f"pipeline proof deadline step={proof.step} reply={proof.reply}")
+        if line is None:
+            raise RuntimeError("serial ended before completion")
+        total += len(line)
+        if total > 1024 * 1024:
+            raise ValueError("serial byte budget exceeded")
+        command = proof.observe(line)
+        if command:
+            process.stdin.write(command)
+            process.stdin.flush()
+        if proof.complete and completed is None:
+            completed = observed
+
+
 def boot(root: Path, evidence: Path, mode: str, timeout: int) -> dict:
     nonce = "PIPE_" + str(time.time_ns())
     files = FIXTURES
@@ -238,30 +274,7 @@ def boot(root: Path, evidence: Path, mode: str, timeout: int) -> dict:
             thread = threading.Thread(target=reader, daemon=True)
             thread.start()
             try:
-                completed = None
-                total = 0
-                while time.monotonic() - started < timeout:
-                    if process.poll() is not None:
-                        raise RuntimeError("QEMU exited before completion")
-                    try:
-                        line = queue.get(timeout=0.1)
-                    except Empty:
-                        if completed is not None and time.monotonic() - completed >= 0.5:
-                            break
-                        continue
-                    if line is None:
-                        raise RuntimeError("serial ended before completion")
-                    total += len(line)
-                    if total > 1024 * 1024:
-                        raise ValueError("serial byte budget exceeded")
-                    command = proof.observe(line)
-                    if command:
-                        process.stdin.write(command)
-                        process.stdin.flush()
-                    if proof.complete and completed is None:
-                        completed = time.monotonic()
-                else:
-                    raise TimeoutError(f"pipeline proof deadline step={proof.step} reply={proof.reply}")
+                drive_proof(process, queue, proof, started, timeout)
             finally:
                 process.terminate()
                 try:
