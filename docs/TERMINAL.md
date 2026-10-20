@@ -93,13 +93,17 @@ state when the shell terminates.
 There are at most three replacement attempts per boot, including failed allocations;
 success does not refill the budget. `SHELL_SESSION_RESTART_EXHAUSTED limit=3` or
 `SHELL_SESSION_RESTART_FAILED policy=stop` reports why replacement stopped. The
-serial path then disables paste mode and enters a shell-independent read-only
-inspection console. Its `recovery>` prompt supports `help`, `status`, `ls`,
+serial path then disables paste mode and enters a shell-independent recovery
+console with read-only inspection. Its `recovery>` prompt supports `help`, `status`, `ls`,
 `cat /PATH` and hex `export /PATH` against the mounted RAM namespace.
 `mount readonly` can replace `/USER` with a validated read-only media snapshot;
 failed attempts preserve the previous view.
-See [serial recovery](SERIAL_RECOVERY.md) for limits, export framing and the
-offline backup/restore procedure. It cannot repair or restart services.
+`backup` captures the complete bounded logical `/USER` volume. Explicit one-use
+local-console authorization admits a staged snapshot restore or conservative
+alternate-slot repair; ordinary writes remain sealed afterward.
+See [serial recovery](SERIAL_RECOVERY.md) for authorization, transfer/checksum
+framing, interruption outcomes and offline raw-image tooling. Recovery does not
+restart services or control power.
 Restart qualification includes nonzero exit and a fixture-only real Ring 3 UD2
 fault into usable replacement commands, exact frame reclamation and read-only
 inspection after restart exhaustion or failed replacement allocation. Other CPU

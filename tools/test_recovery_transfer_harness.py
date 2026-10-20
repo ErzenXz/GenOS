@@ -1,6 +1,5 @@
 """Reject incomplete/forged serial snapshots and exercise transfer cleanup."""
 import io
-import io
 from pathlib import Path
 import struct
 import tempfile
@@ -90,7 +89,7 @@ class RecoveryTransferHarnessTests(unittest.TestCase):
             "recovery> authorize repair", "recovery authorization=repair once",
             "recovery> repair", "recovery write failed outcome=unknown; prior view retained",
             "recovery> export /USER/PROOF.BIN", "RECOVERY_EXPORT_BEGIN bytes=7", "hex=657861637400ff", "RECOVERY_EXPORT_END",
-            "recovery> status", "recovery view=mounted-ram access=readonly", "commit=unknown",
+            "recovery> status", "recovery view=mounted-ram access=readonly", "commit=unknown", "view=retained-ram", "recovery=remount",
             "recovery> help", "recovery: help status ls cat /PATH export /PATH",
             "recovery> repair", "recovery command rejected; type help",
             "recovery> authorize repair", "recovery authorization=repair once",
@@ -114,6 +113,7 @@ class RecoveryTransferHarnessTests(unittest.TestCase):
             with self.subTest(omitted=index), self.assertRaises(ValueError):
                 replay(lines[:index] + lines[index + 1:])
         for old, new in (("commit=unknown", "commit=ok"),
+                         ("view=retained-ram", "view=last-acknowledged"),
                          ("RECOVERY_MOUNT_READONLY_OK generation=3", "RECOVERY_MOUNT_READONLY_OK generation=2"),
                          ("RECOVERY_REPAIR_OK generation=3", "RECOVERY_REPAIR_OK generation=1"),
                          ("hex=657861637400ff", "hex=667861637400ff")):

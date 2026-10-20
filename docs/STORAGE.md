@@ -98,7 +98,18 @@ The shell-independent [serial recovery console](SERIAL_RECOVERY.md) now offers
 `mount readonly`: it discards cache without replay, rereads existing media and
 atomically replaces persistent RAM files only after full validation. Writes stay
 denied; this does not retry a commit, repair media or acknowledge durability.
-There is no writable remount or in-place reconciliation command. A fresh boot
+There is no writable remount. After the irreversible serial-recovery handoff,
+separate one-use local-console grants admit logical snapshot restore or conservative
+alternate-slot repair through the same publication barriers. Both freshly enforce
+physical read-only partition policy, require one valid source snapshot, preserve
+prior RAM on failure and leave ordinary writes sealed. Recovery failures report
+`view=retained-ram`, which does not label recovered-but-unacknowledged bytes as
+acknowledged. Successful restore/repair installs a read-only namespace; see the
+[protocol and retained C4 evidence](SERIAL_RECOVERY.md#guest-snapshot-backup-restore-and-repair).
+ATA command admission permits a latched error from a completed command only when
+the device is nonbusy/ready with no pending data or device fault. New command data
+and completion phases still reject errors; failed flush grants no acknowledgement.
+A fresh boot
 with a reset/quiescent device discards the old kernel cache, reads the slots again,
 and selects the highest valid generation. This can reveal a complete mutation
 whose earlier caller received failure. Applications must inspect the recovered

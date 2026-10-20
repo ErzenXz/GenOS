@@ -209,6 +209,8 @@ def failed_repair(guest, payload, generation):
     guest.export(payload)
     guest.command("status", "recovery view=mounted-ram access=readonly")
     guest.expect("commit=unknown")
+    guest.expect("view=retained-ram")
+    guest.expect("recovery=remount")
     guest.command("help", "recovery: help status ls cat /PATH export /PATH")
     # Failure consumes the first grant; retry must acquire a new one.
     guest.command("repair", "recovery command rejected; type help")
@@ -290,6 +292,8 @@ def boot(root, evidence, case, timeout):
                     guest.export(payload)
                     guest.command("status", "recovery view=mounted-ram access=readonly")
                     guest.expect("commit=unknown")
+                    guest.expect("view=retained-ram")
+                    guest.expect("recovery=remount")
                 guest.upload(backup)
                 guest.command("restore commit")
                 restored = guest.generation("RECOVERY_RESTORE_OK")

@@ -343,3 +343,75 @@ fn recovery_rejects_every_scan_and_selected_reread_interruption_before_publicati
         }
     }
 }
+
+#[test]
+fn failed_restore_does_not_relabel_unacknowledged_recovered_bytes_as_acknowledged() {
+    use kernel::recovery_console::RecoveryConsole;
+    let mut uncertain = baseline(false);
+    let mut fs = mounted_fs();
+    let mut live = contents(b'c');
+    uncertain.failure = Some((43, Effect::After));
+    assert_eq!(
+        fs.sync_with(
+            &mut live,
+            |vfs| *vfs = contents(b'b'),
+            &mut uncertain,
+            &mut [0; SLOT_BYTES]
+        ),
+        CommitOutcome::Failed(CommitFailure::Unknown)
+    );
+    assert_contents(&live, b'b');
+    assert!(core::str::from_utf8(live.read(STATUS_PATH).unwrap())
+        .unwrap()
+        .contains("view=last-acknowledged"));
+    uncertain.power_cut();
+    for (operation, effect, failure) in [
+        (0, Effect::Before, CommitFailure::NotPublished),
+        (43, Effect::After, CommitFailure::Unknown),
+    ] {
+        let mut disk = uncertain.clone();
+        let mut fs = mounted_fs();
+        let mut live = contents(b'b');
+        live.write("/TMP/EXTRA", b"keep").unwrap();
+        assert_eq!(
+            fs.remount_read_only_with(
+                &mut live,
+                &mut disk,
+                &mut [0; SLOT_BYTES],
+                &mut RamVfs::new()
+            ),
+            ReadOnlyRemountOutcome::Mounted { generation: 3 }
+        );
+        assert_contents(&live, b'c'); // persisted, never acknowledged to its caller
+        let mut snapshot = [0; SLOT_BYTES];
+        assert!(fs.recovery_backup(&contents(b'd'), &mut snapshot));
+        disk.operations.clear();
+        disk.failure = Some((operation, effect));
+        assert_eq!(
+            recover(&mut fs, &mut live, Some(&snapshot), &mut disk),
+            RecoveryOutcome::Failed(failure)
+        );
+        assert_contents(&live, b'c');
+        assert_eq!(live.read("/TMP/EXTRA"), Ok(&b"keep"[..]));
+        let status = core::str::from_utf8(live.read(STATUS_PATH).unwrap()).unwrap();
+        assert!(status.contains("view=retained-ram"));
+        assert!(!status.contains("last-acknowledged"));
+        assert!(status.contains(if failure == CommitFailure::Unknown {
+            "commit=unknown"
+        } else {
+            "commit=not-published"
+        }));
+        let mut console = RecoveryConsole::new();
+        console.mounted_read_only();
+        let mut lines = Vec::new();
+        for byte in b"status\r" {
+            console.feed(*byte, 1, &live, |line| {
+                lines.push(std::string::String::from(line))
+            });
+        }
+        assert!(lines
+            .iter()
+            .any(|line| line == "recovery view=media-snapshot access=readonly"));
+        assert!(lines.iter().any(|line| line == "view=retained-ram"));
+    }
+}

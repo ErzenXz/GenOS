@@ -511,7 +511,12 @@ impl PersistentFs {
                 }
             }
             CommitOutcome::Failed(failure) => {
-                self.publish_failure_status(vfs);
+                // The prior recovery view can contain an unacknowledged media
+                // snapshot. Only ordinary sync rollback is last-acknowledged.
+                seed_status(vfs, match failure {
+                    CommitFailure::NotPublished => b"state=readonly\ncommit=not-published\nview=retained-ram\nrecovery=remount",
+                    CommitFailure::Unknown => b"state=readonly\ncommit=unknown\nview=retained-ram\nrecovery=remount",
+                });
                 Outcome::Failed(failure)
             }
             CommitOutcome::Rejected => Outcome::InvalidSnapshot,
