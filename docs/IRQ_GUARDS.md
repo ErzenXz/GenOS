@@ -356,9 +356,10 @@ context permissions, all rank pairs, nonwaiting admission and cleanup. They do
 not establish hardware entry, emergency/TSS ownership or delayed/nested behavior.
 `cargo xtask test` runs those host tests and ordinary system integration, but does
 not run the specialized IRQ, containment, input, allocator or admission campaigns.
-F5.1 is therefore reopened: production IRQ context/order refusals, emergency/TSS
-ownership, delayed keyboard/allocator delivery, startup admission and nested
-cleanup need passing campaigns with retained raw logs and matching hashes.
+F5.1 was therefore reopened at that audit: production IRQ context/order refusals,
+emergency/TSS ownership, delayed keyboard/allocator delivery, startup admission
+and nested cleanup needed passing campaigns with retained raw logs and matching
+hashes. The October 20 retained close-out below supplies those missing proofs.
 No implementation failure is inferred solely from unavailable evidence.
 
 ## October 20 retained close-out

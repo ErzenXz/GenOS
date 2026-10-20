@@ -116,7 +116,8 @@ references, page-table aliases, DMA descriptors or IOMMU protection. They enforc
 release lifetime for cooperating kernel components, not arbitrary Ring 0 accesses.
 No dynamic driver currently consumes this interface. Existing VirtIO storage stays
 [permanent](PERMANENT_DMA.md); hardware reset/removal, DMA coherence,
-raw-reference auditing and SMP remain open F3 work.
+broader/future-consumer raw-reference lifetime proofs and SMP remain open F3 work.
+The current reusable-page consumer audit is recorded below.
 
 The durable policy and rollback boundary are recorded in
 [ADR-0016](adr/0016-bounded-buffer-use-grants.md).

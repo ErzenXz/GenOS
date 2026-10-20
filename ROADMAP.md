@@ -112,11 +112,19 @@ spawn, file/network tools and the two pipeline criteria. The [clean merged-sourc
 test and criterion audit](docs/VERIFICATION.md#october-20-babbbc-merged-acceptance-and-roadmap-audit)
 retain fresh evidence for every newly checked criterion. F1.2 remains blocked
 and unchecked. After the BD/BE/BF merged-source test and skeptical criterion audit,
-the current count is **65/100**: **41/60** kernel foundations, **6/8** bounded storage,
+the count reached **65/100**: **41/60** kernel foundations, **6/8** bounded storage,
 **18/19** applications and terminal, and **0/13** console qualification. All three
 newly checked C4 items have real retained local evidence on clean `dd4a4f0`;
 see the [merged acceptance and audit](docs/VERIFICATION.md#october-20-bdbebf-merged-acceptance-and-roadmap-audit).
 Full C3 job control and C5 qualification remain unchecked.
+
+After the BJ/BK/BL merged-source test and criterion audit, the current count is
+**67/100**: **43/60** kernel foundations, **6/8** bounded storage, **18/19**
+applications and terminal, and **0/13** console qualification. This batch changes
+only F5.1 from unchecked to checked, from a pre-batch count of **66/100**.
+Its interrupt-sharing criteria have retained passing local evidence; F1.2,
+F3.1/F3.2 and F5.2–F5.4 remain unchecked. See the
+[merged acceptance and audit](docs/VERIFICATION.md#october-20-bjbkbl-merged-acceptance-and-roadmap-audit).
 
 Current bounds matter: 4 managed asynchronous process slots including the shell;
 20 unified handles per process including 4 file and 4 socket handles; 32 VFS nodes;
@@ -134,9 +142,9 @@ per-owner ceiling; 8192 live dynamic frame grants
 | --- | --- | --- |
 | **F0.5 — Independent reference reproduction** | PR #9 integrated with all required checks passing; independent artifact acquisition and review remain | Another reviewer reproduces the documented reference and retained artifact identities |
 | **F1.2/F1.4 — Complete context and fault qualification** | Eager legacy state, private selectors, bounded zero-base/debug policy, fourteen guards and terminal entry ownership exist | Complete declared CPU-profile qualification and exact nested/return-fault evidence |
-| **F3.1/F3.2/F2.3 — Finish sharing, device and profile policy** | Reference-profile aliases, user copies, local retirement, quotas and kernel-buffer leases/device pins have bounded proofs | User sharing, driver adoption/device quiescence, raw-reference audit and additional hardware/feature profiles |
+| **F3.1/F3.2/F2.3 — Finish sharing, device and profile policy** | Reference-profile aliases, bounded read-only user sharing, user copies, local retirement, quotas and kernel-buffer leases/device pins have proofs | Broader sharing, dynamic-driver adoption/device quiescence, new-consumer lifetime proofs and additional hardware/feature profiles |
 | **S2 — Grow recoverable storage** | S1 failure semantics and the 1,906-image host model are qualified within stated device assumptions; offline GFS2 backup/read-only restore exists | Scalable file format, provider migration and physical-device qualification |
-| **F4/F5 — Extract and guard remaining state** | Broader applications multiply the current raw-global assumptions | Executable ownership interfaces, context/lock assertions and delayed-interrupt tests |
+| **F4/F5 — Extract and guard remaining state** | Interrupt-sharing guards have local evidence; broader ownership and concurrency qualification remain partial | Remaining ownership interfaces, bounded IRQ/masked duration and complete adversarial context/cancellation/device schedules |
 | **F6 — Coverage and sustained failures** | Mutation counts and short boots leave important state spaces unexplored | Coverage-guided targets, repeatable fault schedules, retained regressions and sustained-run accounting |
 | **C1 → C2/C3 → C4 → C5** | Build application/stream/storage contracts before shell syntax depends on them | Complete visible console workflows, then stability qualification |
 

@@ -3120,3 +3120,66 @@ anchors in the four edited files, and the frozen checklist counter. All 488
 indexed file hashes and 343 manifest-provided retained-artifact hashes matched.
 Five complete serial backup captures decoded with valid checksums and exact
 entry bounds, including the host-stop restart capture.
+
+## October 20 BJ/BK/BL merged acceptance and roadmap audit
+
+The complete `cargo xtask test` passed with exit status **0** on clean merged
+`99df53f291f0a4b69dbf1b29a3d1ff30ab71a1e8`, branch
+`roadmap/codex-2026-10-14`. The tree was clean before and after the command.
+No failure, implementation fix, retry, skipped test or weakened assertion was
+needed. Only documentation changed after this run.
+
+Tracked evidence survives build cleanup:
+
+- [Complete command output](evidence/bj-bk-bl/full-test.txt), SHA-256
+  `a1a0ed9001ffd66ec9d43167aca281df7d0ed295787f46a2383bc9327f7aa40f`.
+- [Run summary and fresh local manifest index](evidence/bj-bk-bl/full-test.json).
+  The index identifies 106 passed manifests, including aggregate records; these
+  are not 106 independent tests. Its `build/` paths identify disposable local
+  raw artifacts; the index does not preserve those artifacts by itself.
+- [F5 retained-evidence replay and harness output](evidence/bj-bk-bl/f5-audit.txt):
+  `F5_EVIDENCE_OK cases=23`, ten retention regressions and ten guard-harness
+  regressions all passed. The underlying F5 raw artifacts are already tracked
+  under [evidence/f5/](evidence/f5/).
+
+The full run passed **764 Rust host tests**, **71 Python harness tests**, all
+**52 exact-address CPU protection probes** across four feature profiles, storage
+and network smoke, external SDK/Ring 3 boot, memory/sharing/rollback, normal debug
+and release boots, recovery/failure/transfer, both session-recovery cases, ten
+scripting VM cases, both pipeline modes, all four power cases and the final
+console workflow. Local TCG evidence does not qualify physical hardware or SMP.
+
+### Skeptical checkbox audit
+
+`git diff e9f25fded9ac1624acf107a7380d4723a1503170 -- ROADMAP.md`
+contains exactly one newly checked item, **F5.1**. Every criterion in its text
+has retained passing tests and remains checked within the declared one-BSP
+and terminal-emergency policy. No checkbox downgrade was needed.
+
+| F5.1 criterion | Implementation and retained passing test evidence |
+| --- | --- |
+| Guard all interrupt-shared state | The [entry-reachable state inventory](IRQ_GUARDS.md#acceptance-checklist-and-state-audit) maps each current object to its owner/exclusion. Actual IRQ callbacks enter `with_irq_context`; process/input/clock borrow under masking, and IRQ entry to memory/network/storage is refused. Ten guard cases, pending keyboard/input and allocator cases, six emergency/TSS cases and four startup-admission cases retain serial/QMP proofs. New sharing operations use the existing masked Memory adapter. |
+| Assert permitted execution context | Seven passing `execution_state` host tests exercise every rank's IF/IRQ policy, nested IRQ denial and interrupted-owner preservation. Actual PIT callbacks request forbidden network/storage/memory access and must refuse before borrowing; their raw logs and fixture patches are tracked. |
+| Assert lock order in debug/validation builds | Host tests exercise all 36 rank pairs, full six-rank capacity, unwind and reuse. Real Clock → Network and Clock → Process inversions refuse before the callback. Checks are unconditional, so validation and release use the same admission policy. |
+| No handler waits on an interrupted holder | `ExecutionState`, `ScopedCell` and `ContextSlot` make one compare/exchange attempt and refuse reentry. Live-QMP input/allocator fixtures prove deferred delivery across a held borrow and exactly one event after release. Cleanup tests preserve outer ownership and restore frame baselines; emergency entry deliberately halts without borrowing ordinary Rust state. |
+
+The [criterion-to-artifact map](IRQ_GUARDS.md#october-20-retained-close-out)
+names the actual manifests for each proof. Replay checks raw-file hashes,
+fixture/profile/source identities, serial validators and live QMP observations;
+the current full gate independently reruns the host policies. Retained specialized
+fixtures predate the merge; their interrupt-entry, scope, cell, slot and input
+implementations are unchanged by this batch. F5.4's separate cancellation proof
+is the 23rd replayed case and does not close its remaining adversarial schedules.
+
+The frozen checklist counter reports **67/100** (43/60 foundations, 6/8 storage,
+18/19 applications/terminal, 0/13 console qualification), versus **66/100** at
+the supplied base. Criterion wording and denominator are unchanged. F1.2's
+strict nonzero x87 metadata qualification remains blocked; F3.1/F3.2 still need
+dynamic-driver/device retirement work, and F5.2–F5.4 remain partial. Roadmap
+summary text now reflects bounded sharing/current-consumer auditing and marks
+the earlier F5.1 evidence reopening as historical.
+
+The documentation follow-up passed `git diff --check`, repository Markdown link
+validation, all 75 local anchors in the four edited Markdown files, the frozen
+checklist counter and verification of all 106 indexed manifest hashes/statuses
+plus both tracked output hashes.
