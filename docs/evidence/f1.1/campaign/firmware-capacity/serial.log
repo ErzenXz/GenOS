@@ -1,0 +1,9 @@
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01HBdsDxe: loading Boot0001 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+BdsDxe: starting Boot0001 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+GenOS UEFI loader v1
+Loaded \EFI\GENOS\KERNEL.ELF
+Loaded \EFI\GENOS\INITRD.GRD
+Loading kernel ELF
+Loading initrd
+BOOT_FIXTURE_MAP_CAPACITY
+BOOT_FIRMWARE_EXIT_REJECTED

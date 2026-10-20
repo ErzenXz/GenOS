@@ -22,24 +22,94 @@ from test_exception_entry import firmware_path, replace_once, require_clean_sour
 from reference_vm import environment, load_profile, qemu_args
 
 CASES = ("loader-version", "count", "overlap", "initrd-usable", "kernel-usable", "cmdline",
-         "initrd-info-alias", "initrd-kernel-alias", "framebuffer-kernel-alias")
+         "initrd-info-alias", "initrd-kernel-alias", "framebuffer-kernel-alias",
+         "framebuffer-unmapped", "initrd-slice-overflow", "allocation-0", "allocation-1", "allocation-2",
+         "firmware-grow", "firmware-stale", "firmware-grow-stale",
+         "firmware-capacity", "firmware-stale-exhaustion")
+
+
+SUCCESS_CASES = ("firmware-grow", "firmware-stale", "firmware-grow-stale")
+
+
+def completion_marker(case: str) -> str:
+    if case in SUCCESS_CASES:
+        return "NORMAL_SHELL_READY"
+    if case.startswith("allocation-"):
+        return "BOOT_ALLOCATION_REJECTED reclaimed=true"
+    if case.startswith("firmware-"):
+        return "BOOT_FIRMWARE_EXIT_REJECTED"
+    return "BOOT_MEMORY_MAP_REJECTED" if case == "loader-version" else "BOOT_INFO_REJECTED"
 
 
 def patch_fixture(root: Path, case: str) -> str:
-    path = root / "bootloader/src/main.rs"
+    relative = ("bootloader/src/pages.rs" if case.startswith("allocation-") else
+                "bootloader/src/firmware.rs" if case.startswith("firmware-") else
+                "bootloader/src/main.rs")
+    path = root / relative
     before = path.read_text()
-    if case == "loader-version":
+    if case.startswith("allocation-") and case in CASES:
+        after = replace_once(before, "const FAIL_ALLOCATION: Option<usize> = None;",
+                             f"const FAIL_ALLOCATION: Option<usize> = Some({case[-1]});")
+    elif case.startswith("firmware-") and case in CASES:
+        after = before
+        if case == "firmware-capacity":
+            after = replace_once(after, "        let mut meta = Meta {", """
+        if !buffer.is_empty() {
+            crate::serial_record(b"BOOT_FIXTURE_MAP_CAPACITY\\r\\n");
+            return Err(CallError::BufferTooSmall(firmware_exit::MAP_BYTES + 1));
+        }
+        let mut meta = Meta {""")
+        if case in ("firmware-grow", "firmware-grow-stale"):
+            after = replace_once(after, "        let mut meta = Meta {", """
+        static READS: core::sync::atomic::AtomicUsize = core::sync::atomic::AtomicUsize::new(0);
+        if READS.fetch_add(1, core::sync::atomic::Ordering::Relaxed) == 0 {
+            crate::serial_record(b"BOOT_FIXTURE_MAP_GROWTH\\r\\n");
+            return Err(CallError::BufferTooSmall(5000));
+        }
+        let mut meta = Meta {""")
+        if case == "firmware-grow-stale":
+            after = replace_once(after, "impl Firmware for Services {", """
+static GROW_AFTER_STALE: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
+impl Firmware for Services {""")
+            after = replace_once(after, "        let mut meta = Meta {", """
+        if GROW_AFTER_STALE.swap(false, core::sync::atomic::Ordering::Relaxed) {
+            crate::serial_record(b"BOOT_FIXTURE_MAP_REGROWTH\\r\\n");
+            return Err(CallError::BufferTooSmall(buffer.len() + 1000));
+        }
+        let mut meta = Meta {""")
+        if case in ("firmware-stale", "firmware-grow-stale", "firmware-stale-exhaustion"):
+            condition = "attempt < firmware_exit::EXIT_LIMIT" if case == "firmware-stale-exhaustion" else "attempt == 0"
+            after = replace_once(after, "        let status = unsafe { (self.exit)(self.image, key) };", f"""
+        static EXITS: core::sync::atomic::AtomicUsize = core::sync::atomic::AtomicUsize::new(0);
+        let attempt = EXITS.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+        let injected = {condition};
+        let submitted = if injected {{ key.wrapping_sub(1) }} else {{ key }};
+        let status = unsafe {{ (self.exit)(self.image, submitted) }};
+        if injected {{
+            assert_eq!(status, Status::INVALID_PARAMETER);
+            crate::serial_record(b"BOOT_FIXTURE_STALE_REJECTED\\r\\n");
+        }} else if status == Status::SUCCESS {{
+            crate::serial_record(b"BOOT_FIXTURE_EXIT_RETRIED\\r\\n");
+        }}""")
+        if case == "firmware-grow-stale":
+            after = replace_once(after, "            assert_eq!(status, Status::INVALID_PARAMETER);",
+                                 "            assert_eq!(status, Status::INVALID_PARAMETER);\n            GROW_AFTER_STALE.store(true, core::sync::atomic::Ordering::Relaxed);")
+        after = replace_once(after, "        } else if status == Status::SUCCESS {\n            Ok(meta)",
+                             "        } else if status == Status::SUCCESS {\n            crate::serial_record(b\"BOOT_FIXTURE_MAP_REFRESHED\\r\\n\");\n            Ok(meta)")
+    elif case == "loader-version":
         after = replace_once(before, "meta.desc_size, meta.desc_version", "meta.desc_size, 0xffff")
     else:
         mutations = {
             "count": "boot_info.memory_map.region_count = 257;",
             "overlap": "boot_info.memory_map.regions[1] = boot_info.memory_map.regions[0];",
             "initrd-usable": "boot_info.initrd.base = boot_info.memory_map.regions.iter().find(|r| r.kind == genos_abi::MemoryRegionKind::Usable).unwrap().start; boot_info.initrd.size = 4096;",
-            "kernel-usable": "for r in &mut boot_info.memory_map.regions { if r.start <= loaded_kernel.entry && loaded_kernel.entry < r.start.saturating_add(r.size) { r.kind = genos_abi::MemoryRegionKind::Usable; } }",
+            "kernel-usable": "for r in &mut boot_info.memory_map.regions { if r.start <= kernel_entry && kernel_entry < r.start.saturating_add(r.size) { r.kind = genos_abi::MemoryRegionKind::Usable; } }",
             "cmdline": "boot_info.cmdline_len = 129;",
+            "initrd-slice-overflow": "assert!((boot_info_ptr as u64) < 0x100000000 && kernel_entry < 0x100000000); boot_info.memory_map.region_count = 2; boot_info.memory_map.regions[0] = genos_abi::MemoryRegion { start: 0, size: 0x100000000, kind: genos_abi::MemoryRegionKind::Bootloader }; boot_info.memory_map.regions[1] = genos_abi::MemoryRegion { start: 0x100000000, size: 1u64 << 63, kind: genos_abi::MemoryRegionKind::Bootloader }; boot_info.initrd.base = 0x100000000; boot_info.initrd.size = 1u64 << 63;",
             "initrd-info-alias": "boot_info.initrd.base = boot_info_ptr as u64; boot_info.initrd.size = 1;",
-            "initrd-kernel-alias": "boot_info.initrd.base = loaded_kernel.entry; boot_info.initrd.size = 1;",
-            "framebuffer-kernel-alias": "boot_info.framebuffer = genos_abi::FramebufferInfo { base: loaded_kernel.entry, size: 4096, width: 8, height: 8, stride: 8, pixel_format: genos_abi::PixelFormat::Bgr };",
+            "initrd-kernel-alias": "boot_info.initrd.base = kernel_entry; boot_info.initrd.size = 1;",
+            "framebuffer-kernel-alias": "boot_info.framebuffer = genos_abi::FramebufferInfo { base: kernel_entry, size: 4096, width: 8, height: 8, stride: 8, pixel_format: genos_abi::PixelFormat::Bgr };",
+            "framebuffer-unmapped": "assert!(boot_info.memory_map.regions[..boot_info.memory_map.region_count as usize].iter().all(|r| r.start >= 0x4000001000 || r.start.saturating_add(r.size) <= 0x4000000000)); boot_info.framebuffer = genos_abi::FramebufferInfo { base: 0x4000000000, size: 4096, width: 8, height: 8, stride: 8, pixel_format: genos_abi::PixelFormat::Bgr };",
         }
         if case not in mutations:
             raise ValueError(f"unknown boot memory case: {case}")
@@ -47,21 +117,66 @@ def patch_fixture(root: Path, case: str) -> str:
         after = replace_once(before, anchor, f"    {mutations[case]}\n\n" + anchor)
     path.write_text(after)
     return "".join(difflib.unified_diff(before.splitlines(True), after.splitlines(True),
-        fromfile="a/bootloader/src/main.rs", tofile="b/bootloader/src/main.rs"))
+        fromfile=f"a/{relative}", tofile=f"b/{relative}"))
 
 
 def validate_log(log: str, case: str) -> None:
     lines = log.replace("\r", "").splitlines()
-    marker = "BOOT_MEMORY_MAP_REJECTED" if case == "loader-version" else "BOOT_INFO_REJECTED"
+    marker = completion_marker(case)
     if lines.count(marker) != 1:
-        raise ValueError("missing or duplicated exact boot rejection")
-    if lines.count("GenOS kernel entered") != (0 if case == "loader-version" else 1):
+        raise ValueError("missing or duplicated exact completion marker")
+    successful = case in SUCCESS_CASES
+    enters_kernel = successful or (not case.startswith(("allocation-", "firmware-"))
+                                   and case != "loader-version")
+    if lines.count("GenOS kernel entered") != int(enters_kernel):
         raise ValueError("wrong rejection phase")
-    for forbidden in ("BOOT_MEMORY_MAP_VALIDATED", "FRAME_ALLOCATOR_BITMAP_READY",
-                      "GDT/TSS initialized", "GENOS_READY", "NORMAL_SHELL_READY",
-                      "EXCEPTION_FRAME", "KERNEL PANIC", "BOOTLOADER_PANIC"):
-        if any(forbidden in line for line in lines):
-            raise ValueError(f"rejected handoff continued or faulted: {forbidden}")
+    forbidden = ["EXCEPTION_FRAME", "KERNEL PANIC", "BOOTLOADER_PANIC",
+                 "BOOT_ALLOCATION_REJECTED reclaimed=false"]
+    if successful:
+        for required in ("BOOT_MEMORY_MAP_VALIDATED", "GENOS_READY"):
+            if lines.count(required) != 1:
+                raise ValueError(f"missing or duplicated successful boot boundary: {required}")
+        if not (lines.index("GenOS kernel entered") < lines.index("BOOT_MEMORY_MAP_VALIDATED")
+                < lines.index("GENOS_READY") < lines.index("NORMAL_SHELL_READY")):
+            raise ValueError("successful boot boundaries out of order")
+        forbidden += ["BOOT_INFO_REJECTED", "BOOT_MEMORY_MAP_REJECTED",
+                      "BOOT_FIRMWARE_EXIT_REJECTED", "BOOT_ALLOCATION_REJECTED"]
+    else:
+        forbidden += ["BOOT_MEMORY_MAP_VALIDATED", "FRAME_ALLOCATOR_BITMAP_READY",
+                      "GDT/TSS initialized", "GENOS_READY", "NORMAL_SHELL_READY"]
+        forbidden += [other for other in ("BOOT_INFO_REJECTED", "BOOT_MEMORY_MAP_REJECTED",
+                      "BOOT_FIRMWARE_EXIT_REJECTED", "BOOT_ALLOCATION_REJECTED reclaimed=true")
+                      if other != marker]
+    for item in forbidden:
+        if any(item in line for line in lines):
+            raise ValueError(f"handoff continued or faulted: {item}")
+    witnesses = {
+        "BOOT_FIXTURE_MAP_GROWTH": int(case in ("firmware-grow", "firmware-grow-stale")),
+        "BOOT_FIXTURE_MAP_REGROWTH": int(case == "firmware-grow-stale"),
+        "BOOT_FIXTURE_MAP_CAPACITY": int(case == "firmware-capacity"),
+        "BOOT_FIXTURE_STALE_REJECTED": (4 if case == "firmware-stale-exhaustion" else
+                                        int(case in ("firmware-stale", "firmware-grow-stale"))),
+        "BOOT_FIXTURE_EXIT_RETRIED": int(case in ("firmware-stale", "firmware-grow-stale")),
+        "BOOT_FIXTURE_MAP_REFRESHED": (4 if case == "firmware-stale-exhaustion" else
+                                       2 if case in ("firmware-stale", "firmware-grow-stale") else
+                                       int(case == "firmware-grow")),
+    }
+    for witness, count in witnesses.items():
+        if lines.count(witness) != count:
+            raise ValueError(f"wrong fixture witness count: {witness}")
+    if case == "firmware-grow-stale":
+        if not (lines.index("BOOT_FIXTURE_MAP_GROWTH")
+                < lines.index("BOOT_FIXTURE_MAP_REFRESHED")
+                < lines.index("BOOT_FIXTURE_STALE_REJECTED")
+                < lines.index("BOOT_FIXTURE_MAP_REGROWTH")
+                < len(lines) - 1 - lines[::-1].index("BOOT_FIXTURE_MAP_REFRESHED")
+                < lines.index("BOOT_FIXTURE_EXIT_RETRIED")):
+            raise ValueError("growth/stale/regrowth witnesses out of order")
+    # All injected firmware activity precedes kernel entry or terminal rejection.
+    boundary = lines.index("GenOS kernel entered") if enters_kernel else lines.index(marker)
+    for index, line in enumerate(lines):
+        if line.startswith("BOOT_FIXTURE_") and index >= boundary:
+            raise ValueError("fixture witness follows completion boundary")
 
 
 def boot(root: Path, evidence: Path, case: str, timeout: int) -> None:
@@ -72,7 +187,7 @@ def boot(root: Path, evidence: Path, case: str, timeout: int) -> None:
             "-drive", load_profile(root)["boot_drive"] + ",file=build/genos.img", "-net", "none",
             "-display", "none", "-monitor", "none", "-serial", f"file:{log_path}", "-no-reboot"]
     (evidence / "qemu-command.json").write_text(json.dumps(args, indent=2) + "\n")
-    marker = "BOOT_MEMORY_MAP_REJECTED" if case == "loader-version" else "BOOT_INFO_REJECTED"
+    marker = completion_marker(case)
     with (evidence / "qemu.log").open("w") as output:
         process = subprocess.Popen(args, cwd=root, stdout=output, stderr=subprocess.STDOUT)
         try:

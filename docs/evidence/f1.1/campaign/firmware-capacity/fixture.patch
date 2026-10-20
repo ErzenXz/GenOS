@@ -1,0 +1,22 @@
+--- a/bootloader/src/firmware.rs
++++ b/bootloader/src/firmware.rs
+@@ -25,6 +25,11 @@
+ 
+ impl Firmware for Services {
+     fn get_map(&mut self, buffer: &mut [u8]) -> Result<Meta, CallError> {
++
++        if !buffer.is_empty() {
++            crate::serial_record(b"BOOT_FIXTURE_MAP_CAPACITY\r\n");
++            return Err(CallError::BufferTooSmall(firmware_exit::MAP_BYTES + 1));
++        }
+         let mut meta = Meta {
+             map_size: buffer.len(),
+             desc_size: 0,
+@@ -48,6 +53,7 @@
+         if status == Status::BUFFER_TOO_SMALL {
+             Err(CallError::BufferTooSmall(meta.map_size))
+         } else if status == Status::SUCCESS {
++            crate::serial_record(b"BOOT_FIXTURE_MAP_REFRESHED\r\n");
+             Ok(meta)
+         } else {
+             Err(CallError::Firmware)

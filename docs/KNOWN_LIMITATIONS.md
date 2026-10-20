@@ -58,8 +58,11 @@ are not the current design.
 BootInfo/map admission now rejects oversized/truncated, overflowing, overlapping
 maps and unretained kernel/boot/initrd ranges; unknown/runtime memory stays reserved.
 It still trusts an accessible typed handoff. The [kernel ELF loader](KERNEL_ELF.md)
-now validates a bounded immutable load plan before allocation/copy. Exhaustive
-firmware map-growth/stale-key retry failures remain untested.
+now validates a bounded immutable load plan before allocation/copy. The
+[F1.1 campaign](F11_BOOT_HANDOFF.md) qualifies bounded map growth, stale-key
+retry/exhaustion and retained-page allocation rollback on the named reference
+firmware. Initrd slices have an explicit size bound; framebuffers require full
+device-map coverage. Other firmware and hostile handoffs remain outside that proof.
 
 The reference now eagerly preserves x87/MMX/SSE state in a private 512-byte
 process image and initializes clean state on reuse. OSXSAVE/PKE are disabled;

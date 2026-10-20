@@ -325,7 +325,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        case: [loader-version, count, overlap, initrd-usable, kernel-usable, cmdline]
+        case: [loader-version, count, overlap, initrd-usable, kernel-usable, cmdline,
+               initrd-info-alias, initrd-kernel-alias, framebuffer-kernel-alias,
+               framebuffer-unmapped, initrd-slice-overflow, allocation-0, allocation-1, allocation-2,
+               firmware-grow, firmware-stale, firmware-grow-stale,
+               firmware-capacity, firmware-stale-exhaustion]
     steps:
       - uses: actions/checkout@v7
         with:

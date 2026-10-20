@@ -1,0 +1,11 @@
+--- a/bootloader/src/main.rs
++++ b/bootloader/src/main.rs
+@@ -96,6 +96,8 @@
+         halt_after_exit(b"BOOT_MEMORY_MAP_REJECTED\r\n");
+     }
+ 
++    boot_info.memory_map.regions[1] = boot_info.memory_map.regions[0];
++
+     // SAFETY: boot_info_ptr is a retained, aligned page allocation; the loaded
+     // ELF supplies the trusted SysV64 kernel entry. Neither operation returns
+     // to boot services, and the handoff object remains live indefinitely.
