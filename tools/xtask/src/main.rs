@@ -81,6 +81,7 @@ fn main() {
         "test-pipelines" => test_pipelines(),
         "test-console-workflow" => test_console_workflow(),
         "test-session-failures" => test_session_failures(),
+        "test-recovery-transfer" => test_recovery_transfer(),
         "bench" => benchmark(),
         "inspect-data" => inspect_data_command(),
         "check-storage-corpus" => match args.next() {
@@ -448,7 +449,32 @@ fn test_recovery() -> Result<(), String> {
     build_mode(BuildMode::Normal, None)?;
     verify_normal_binary(BuildMode::Normal)?;
     smoke_interactive_qemu(BuildMode::Normal, None, true, false)?;
-    recovery_failures::run()
+    recovery_failures::run()?;
+    test_recovery_transfer()
+}
+
+fn test_recovery_transfer() -> Result<(), String> {
+    for arguments in [
+        vec![
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tools",
+            "-p",
+            "test_recovery_transfer_harness.py",
+        ],
+        vec!["tools/test_recovery_transfer.py"],
+    ] {
+        let status = Command::new("python3")
+            .args(arguments)
+            .status()
+            .map_err(|error| error.to_string())?;
+        if !status.success() {
+            return Err("serial recovery transfer acceptance failed".into());
+        }
+    }
+    Ok(())
 }
 
 fn test_session_failures() -> Result<(), String> {

@@ -1,6 +1,6 @@
-//! Shell-independent inspection with an explicit read-only media-mount request.
-//! The parser has no device authority. Its caller performs a requested remount
-//! and reports success before the console labels the view as recovered media.
+//! Shell-independent inspection and bounded snapshot transfer. Device authority
+//! stays with the caller; a local serial operator must explicitly authorize each
+//! restore/repair attempt. Cancellation or malformed input revokes the grant.
 
 use crate::{
     console_text::{terminal_data_byte, FixedText},
@@ -10,6 +10,21 @@ use crate::{
 };
 
 pub const LINE_BYTES: usize = 80;
+// Full GFS2 v3 slot, including metadata, checksum and zero padding.
+pub const SNAPSHOT_BYTES: usize = 40 * 512;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum RecoveryRequest {
+    Backup,
+    Restore,
+    Repair,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum Authorization {
+    Restore,
+    Repair,
+}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum InputEcho {
@@ -18,6 +33,7 @@ pub enum InputEcho {
     Erase,
     Prompt,
     MountReadOnly,
+    Recovery(RecoveryRequest),
 }
 
 pub struct RecoveryConsole {
@@ -27,6 +43,10 @@ pub struct RecoveryConsole {
     overflow: bool,
     last_was_cr: bool,
     media_view: bool,
+    snapshot: [u8; SNAPSHOT_BYTES],
+    received: usize,
+    uploading: bool,
+    authorization: Option<Authorization>,
 }
 
 impl Default for RecoveryConsole {
@@ -44,6 +64,10 @@ impl RecoveryConsole {
             overflow: false,
             last_was_cr: false,
             media_view: false,
+            snapshot: [0; SNAPSHOT_BYTES],
+            received: 0,
+            uploading: false,
+            authorization: None,
         }
     }
 
@@ -68,6 +92,98 @@ impl RecoveryConsole {
         self.key(key, Some(vfs), emit)
     }
 
+    pub fn snapshot(&self) -> &[u8; SNAPSHOT_BYTES] {
+        &self.snapshot
+    }
+
+    pub fn snapshot_mut(&mut self) -> &mut [u8; SNAPSHOT_BYTES] {
+        &mut self.snapshot
+    }
+
+    /// Erase complete uploads as well as incomplete/cancelled transfers.
+    pub fn finish_transfer(&mut self) {
+        self.snapshot.fill(0);
+        self.received = 0;
+        self.uploading = false;
+        self.authorization = None;
+    }
+
+    pub fn emit_backup(&self, mut emit: impl FnMut(&str)) {
+        emit("RECOVERY_BACKUP_BEGIN bytes=20480");
+        emit_hex(&self.snapshot, &mut emit);
+        emit("RECOVERY_BACKUP_END");
+    }
+
+    fn transfer_command(&mut self, command: &str, mut emit: impl FnMut(&str)) -> Option<InputEcho> {
+        if self.uploading {
+            if command == "restore commit" && self.received == SNAPSHOT_BYTES {
+                self.uploading = false;
+                self.authorization = None; // consume before device I/O, even if it fails
+                return Some(InputEcho::Recovery(RecoveryRequest::Restore));
+            }
+            if let Some(data) = command.strip_prefix("data ") {
+                if let Some((offset, hex)) = data.split_once(' ') {
+                    let offset = offset.parse::<usize>().ok();
+                    let count = hex.len() / 2;
+                    if offset == Some(self.received)
+                        && !hex.is_empty()
+                        && hex.len() <= 64
+                        && hex.len() % 2 == 0
+                        && self.received + count <= SNAPSHOT_BYTES
+                        && hex.bytes().all(|b| b.is_ascii_hexdigit())
+                    {
+                        for pair in hex.as_bytes().chunks_exact(2) {
+                            let digit = |b: u8| {
+                                if b.is_ascii_digit() {
+                                    b - b'0'
+                                } else {
+                                    b.to_ascii_lowercase() - b'a' + 10
+                                }
+                            };
+                            self.snapshot[self.received] = digit(pair[0]) * 16 + digit(pair[1]);
+                            self.received += 1;
+                        }
+                        let mut reply = FixedText::from_str("recovery upload bytes=");
+                        reply.push_u64(self.received as u64);
+                        emit(reply.as_str());
+                        return Some(InputEcho::Prompt);
+                    }
+                }
+            }
+            self.finish_transfer();
+            emit("recovery upload aborted; prior view retained");
+            return Some(InputEcho::Prompt);
+        }
+        let grant = self.authorization.take();
+        match command {
+            "authorize restore" | "authorize repair" => {
+                self.finish_transfer();
+                self.authorization = Some(if command == "authorize restore" {
+                    Authorization::Restore
+                } else {
+                    Authorization::Repair
+                });
+                emit(if command == "authorize restore" {
+                    "recovery authorization=restore once"
+                } else {
+                    "recovery authorization=repair once"
+                });
+                Some(InputEcho::Prompt)
+            }
+            "restore begin" if grant == Some(Authorization::Restore) => {
+                self.finish_transfer();
+                self.uploading = true;
+                emit("recovery upload ready bytes=20480");
+                Some(InputEcho::Prompt)
+            }
+            "repair" if grant == Some(Authorization::Repair) => {
+                Some(InputEcho::Recovery(RecoveryRequest::Repair))
+            }
+            "backup" => Some(InputEcho::Recovery(RecoveryRequest::Backup)),
+            _ => None,
+        }
+    }
+
     fn key(
         &mut self,
         key: Option<KeyEvent>,
@@ -77,12 +193,23 @@ impl RecoveryConsole {
         match key {
             Some(KeyEvent::Enter) => {
                 emit("");
-                let command = core::str::from_utf8(&self.line[..self.len]).unwrap_or("");
+                // Copy the bounded command so admission can clear transfer state.
+                let line = self.line;
+                let command = core::str::from_utf8(&line[..self.len])
+                    .unwrap_or("")
+                    .trim_matches(' ');
+                if !self.overflow {
+                    if let Some(result) = self.transfer_command(command, &mut emit) {
+                        self.clear();
+                        return result;
+                    }
+                }
                 if !self.overflow && command.trim_matches(' ') == "mount readonly" {
                     self.clear();
                     return InputEcho::MountReadOnly;
                 }
                 if self.overflow {
+                    self.finish_transfer();
                     emit("recovery line rejected: limit=80");
                 } else if let Some(vfs) = vfs {
                     inspect_view(vfs, command, self.media_view, emit);
@@ -91,6 +218,7 @@ impl RecoveryConsole {
                 InputEcho::Prompt
             }
             Some(KeyEvent::Cancel) => {
+                self.finish_transfer();
                 self.clear();
                 emit("^C");
                 InputEcho::Prompt
@@ -138,6 +266,8 @@ fn inspect_view(vfs: &RamVfs, command: &str, media_view: bool, mut emit: impl Fn
         "help" => {
             emit("recovery: help status ls cat /PATH export /PATH");
             emit("mount readonly: recover media snapshot; no writes or durability acknowledgement");
+            emit("backup; authorize restore, restore begin, data OFFSET HEX, restore commit");
+            emit("authorize repair, repair: one local-console write attempt; Ctrl-C cancels");
         }
         "status" => {
             emit(if media_view {
@@ -186,18 +316,22 @@ fn inspect_view(vfs: &RamVfs, command: &str, media_view: bool, mut emit: impl Fn
                 let mut header = FixedText::from_str("RECOVERY_EXPORT_BEGIN bytes=");
                 header.push_u64(bytes.len() as u64);
                 emit(header.as_str());
-                for chunk in bytes.chunks(32) {
-                    let mut line = FixedText::from_str("hex=");
-                    for byte in chunk {
-                        let digits = b"0123456789abcdef";
-                        let pair = [digits[(byte >> 4) as usize], digits[(byte & 15) as usize]];
-                        line.push_str(core::str::from_utf8(&pair).unwrap_or(""));
-                    }
-                    emit(line.as_str());
-                }
+                emit_hex(bytes, &mut emit);
                 emit("RECOVERY_EXPORT_END");
             }
         }
+    }
+}
+
+fn emit_hex(bytes: &[u8], emit: &mut impl FnMut(&str)) {
+    for chunk in bytes.chunks(32) {
+        let mut line = FixedText::from_str("hex=");
+        for byte in chunk {
+            let digits = b"0123456789abcdef";
+            let pair = [digits[(byte >> 4) as usize], digits[(byte & 15) as usize]];
+            line.push_str(core::str::from_utf8(&pair).unwrap_or(""));
+        }
+        emit(line.as_str());
     }
 }
 

@@ -6,6 +6,9 @@ use std::{vec, vec::Vec};
 #[path = "storage_schedule_tests.rs"]
 mod schedules;
 
+#[path = "storage_recovery_tests.rs"]
+mod recovery;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Operation {
     Write(u32),

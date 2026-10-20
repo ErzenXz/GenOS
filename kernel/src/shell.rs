@@ -157,8 +157,8 @@ fn run_serial_recovery(runtime: &mut RuntimeCoordinator) -> ! {
     use kernel::recovery_console::{InputEcho, RecoveryConsole};
 
     runtime.stop_services();
-    // Irreversible handoff: no further runtime dispatch. The only device work
-    // admitted here is an explicit read-only snapshot mount, never a commit.
+    // Irreversible handoff: no further runtime dispatch. Recovery writes require
+    // a fresh one-use local-console grant admitted by the independent parser.
     // The fresh decoder cannot inherit partial normal-shell input/history.
     let mut console = RecoveryConsole::new();
     serial::println("RECOVERY_CONSOLE_READY");
@@ -179,6 +179,47 @@ fn run_serial_recovery(runtime: &mut RuntimeCoordinator) -> ! {
                 InputEcho::Char(byte) => serial::echo_byte(byte),
                 InputEcho::Erase => serial::print("\x08 \x08"),
                 InputEcho::Prompt => serial::print("recovery> "),
+                InputEcho::Recovery(request) => {
+                    use crate::storage::RecoveryOutcome;
+                    use kernel::recovery_console::RecoveryRequest;
+                    let outcome = match request {
+                        RecoveryRequest::Backup => {
+                            if runtime.recovery_backup(console.snapshot_mut()) {
+                                console.emit_backup(serial::println_data);
+                            } else {
+                                serial::println("recovery backup unavailable; prior view retained");
+                            }
+                            None
+                        }
+                        RecoveryRequest::Restore => {
+                            Some(runtime.recovery_restore(console.snapshot()))
+                        }
+                        RecoveryRequest::Repair => Some(runtime.recovery_repair()),
+                    };
+                    console.finish_transfer();
+                    if let Some(outcome) = outcome {
+                        match outcome {
+                            RecoveryOutcome::Restored { generation } | RecoveryOutcome::Repaired { generation } => {
+                                console.mounted_read_only();
+                                serial::print(if matches!(outcome, RecoveryOutcome::Restored { .. }) { "RECOVERY_RESTORE_OK generation=" } else { "RECOVERY_REPAIR_OK generation=" });
+                                serial::print_u64(generation);
+                                serial::println("");
+                            }
+                            outcome => serial::println(match outcome {
+                                RecoveryOutcome::Unavailable => "recovery write unavailable; prior view retained",
+                                RecoveryOutcome::ReadOnly => "recovery write denied: readonly media; prior view retained",
+                                RecoveryOutcome::InvalidSnapshot => "recovery write invalid snapshot; prior view retained",
+                                RecoveryOutcome::IoFailure => "recovery write I/O failure; prior view retained",
+                                RecoveryOutcome::NamespaceFull => "recovery write namespace full; prior view retained",
+                                RecoveryOutcome::GenerationExhausted => "recovery write generation exhausted; prior view retained",
+                                RecoveryOutcome::Failed(crate::storage::CommitFailure::Unknown) => "recovery write failed outcome=unknown; prior view retained",
+                                RecoveryOutcome::Failed(crate::storage::CommitFailure::NotPublished) => "recovery write failed outcome=not-published; prior view retained",
+                                _ => unreachable!(),
+                            }),
+                        }
+                    }
+                    serial::print("recovery> ");
+                }
                 InputEcho::MountReadOnly => {
                     use crate::storage::ReadOnlyRemountOutcome;
                     match runtime.recovery_mount_read_only() {

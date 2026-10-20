@@ -320,6 +320,21 @@ impl RuntimeCoordinator {
         self.persistent_fs.remount_read_only(&mut self.vfs)
     }
 
+    pub fn recovery_backup(&self, output: &mut [u8; storage::RECOVERY_SNAPSHOT_BYTES]) -> bool {
+        self.persistent_fs.recovery_backup(&self.vfs, output)
+    }
+
+    pub fn recovery_restore(
+        &mut self,
+        snapshot: &[u8; storage::RECOVERY_SNAPSHOT_BYTES],
+    ) -> storage::RecoveryOutcome {
+        self.persistent_fs.recovery_restore(&mut self.vfs, snapshot)
+    }
+
+    pub fn recovery_repair(&mut self) -> storage::RecoveryOutcome {
+        self.persistent_fs.recovery_repair(&mut self.vfs)
+    }
+
     pub fn run_headless_boot_probe(&mut self, max_steps: u16) -> bool {
         let initial_vfs = self.completed_vfs_requests;
         let initial_lifecycle = self.completed_lifecycle_launches;

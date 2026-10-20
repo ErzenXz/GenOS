@@ -1,4 +1,4 @@
-# Serial recovery and C4 acceptance evidence (partial)
+# Serial recovery and C4 acceptance evidence
 
 When the terminal shell has terminated and its three replacement attempts are
 exhausted, or replacement allocation fails, the serial terminal emits
@@ -9,8 +9,9 @@ a kernel fault or from boot rejection before the runtime terminal exists.
 
 The handoff is irreversible for this boot. Runtime/service dispatch stops.
 Initially the console inspects the **mounted RAM view**. An explicit
-`mount readonly` performs bounded media reads through the storage owner; no
-recovery command writes, flushes or changes the disk's mount flag. Following a failed
+`mount readonly` performs bounded media reads through the storage owner.
+Inspection never writes. A separate one-use local-console grant admits one
+restore or repair publication; it never changes the disk's mount flag. Following a failed
 commit, files retain the last acknowledged snapshot while media can contain a
 newer unacknowledged snapshot. `status` preserves that distinction through the
 existing `/STORAGE.STATUS` contents. See [storage outcomes](STORAGE.md#commit-and-recovery).
@@ -23,12 +24,17 @@ existing `/STORAGE.STATUS` contents. See [storage outcomes](STORAGE.md#commit-an
 | `ls` | Every mounted node except root, including nested paths, kind and byte count |
 | `cat /PATH` | File text, LF-separated and wrapped at 80 bytes; control/extended bytes become `?` |
 | `export /PATH` | Exact file bytes encoded as lowercase hex |
+| `backup` | Complete logical `/USER` snapshot, metadata and checksum in a fixed 20,480-byte GFS2 v3 serial capture |
+| `authorize restore`, then `restore begin` | Grant one restore attempt and clear the bounded upload buffer |
+| `data OFFSET HEX` | Append 1–32 decoded bytes at the exact next decimal offset |
+| `restore commit` | Validate a complete upload and publish it to the inactive snapshot slot |
+| `authorize repair`, then `repair` | Validate selected media and republish it into the alternate slot |
 
 Paths are absolute, at most 64 bytes, with the existing case-insensitive VFS
 lookup. There is no quoting, relative traversal, wildcard or variable expansion.
-Missing files and directories return `recovery file unavailable`. All commands
-that could mutate state, restart programs or control power are rejected,
-including `repair`, `restore`, `mount rw`, `shutdown` and `reboot`. The legacy framebuffer
+Missing files and directories return `recovery file unavailable`. Ordinary mutation, program restart and power commands are rejected, including
+`mount rw`, `shutdown` and `reboot`. `repair` and `restore begin` require their
+immediately preceding explicit authorization commands. The legacy framebuffer
 diagnostic parser is separate and is not reachable through this serial surface.
 
 Input admits 80 printable ASCII bytes. Backspace edits the last byte. An
@@ -40,6 +46,10 @@ paste exhaustion discards the remainder through its closing delimiter. No
 history or completion is offered. CRLF submits only once. Each polling iteration
 consumes at most 16 UART bytes. Read/list/export work is bounded by the existing
 32-node, 512-byte-file namespace and uses no process handles or heap allocation.
+Snapshot upload uses a fixed 20,480-byte console buffer. It has no idle deadline;
+Control+C, escape expiration, malformed/overflowed input or an unexpected command
+clears staging and authorization. Publication is synchronous bounded ATA work;
+Control+C cannot interrupt an in-progress device command.
 
 An export looks like this:
 
@@ -59,13 +69,69 @@ host stop can leave an incomplete capture. Discard it and repeat the command
 while the current view is still available. This is file export, without volume
 metadata, a checksum or an acknowledgement of durable backup publication.
 
-For a whole-image backup, restore or conservative repair, stop the VM and use
+For a raw whole-image copy, stop the VM and use
 the existing [offline storage commands](STORAGE.md#offline-gfs2-backupexport-and-read-only-restore-s23).
 Keep the original image. `restore-data` publishes a separate read-only image;
 it does not activate it. Host controls remain [host stops](TERMINAL.md), without
 guest shutdown or flush semantics. Selecting a recovered image requires a new
-boot for an offline restore. Guest whole-volume backup/restore, authorized repair,
-service restart and ordered shutdown remain open C4 work.
+boot for an offline restore. The guest logical-volume protocol below preserves
+all persistent paths, kinds and bytes, without copying unused raw disk sectors.
+Service/session power operations remain open in the first C4 roadmap bullet.
+
+## Guest snapshot backup, restore and repair
+
+`backup` emits `RECOVERY_BACKUP_BEGIN bytes=20480`, exactly 640 `hex=` lines
+(each 32 bytes, lowercase hex), then `RECOVERY_BACKUP_END`. Capture all records,
+require the exact size and validate the GFS2 v3 checksum/structure before publishing
+or using the backup. `tools/test_recovery_transfer.py::decode_snapshot` is an
+independent decoder. The snapshot contains all `/USER` file/directory metadata,
+including empty files and binary bytes, plus zero padding. `/TMP`, initrd and
+storage status are excluded. Its source is the currently labelled RAM/media view;
+it grants no new acknowledgement about that view's durability. Serial completion
+means a complete capture is available; the operator must save it externally.
+This bounded GFS2 profile has no backup acknowledgement protocol with the host.
+
+To restore a validated capture:
+
+```text
+authorize restore
+restore begin
+data 0 47465332...       # actual command has 2–64 hex digits, no comments
+data 32 ...             # exact next byte offset; await each bytes=N reply
+...                     # upload exactly 20,480 bytes
+restore commit
+```
+
+`restore begin` requires the immediately preceding `authorize restore`.
+Authorization is the explicit action of the local serial-console operator in
+this offline single-operator profile; it is not authenticated multiuser identity
+or cryptographic approval. Any other command consumes that grant. During upload,
+only correctly ordered data and a complete `restore commit` are admitted.
+Duplicate/out-of-order/oversized/bad hex, early commit or another command aborts
+and clears the upload. Each attempt consumes its grant before device I/O.
+Repeat authorization and the entire upload after any failure or cancellation.
+Success prints `RECOVERY_RESTORE_OK generation=N` and installs a read-only view.
+The backup generation never replaces current media generation authority.
+
+`authorize repair` immediately followed by `repair` freshly validates the media,
+selects its newest complete snapshot and republishes the same persistent data to
+the alternate slot. This repairs a damaged alternate and also republishes healthy
+media. Success prints `RECOVERY_REPAIR_OK generation=N`. This is conservative
+snapshot repair, not file salvage or reconstruction of two invalid snapshots.
+
+Both operations rediscover the actual partition policy and require at least one
+complete readable media snapshot. Read-only (`0x7e`), absent, blank, wholly
+corrupt or unreadable media, exhausted generation and namespace capacity return
+explicit failures without publication. Restore does not initialize a blank or
+wholly corrupt volume; use a retained source and offline tooling for that case.
+Complete candidate validation precedes writes. Writes target only the alternate
+slot using invalidate/flush, payload/flush, committed-header/final-flush. A host
+stop or device failure can leave the old or new complete snapshot, never an
+acknowledged partial restore under the stated flush model. Final-publication
+failure reports `outcome=unknown`, retains prior RAM bytes and publishes quarantine
+status; inspection/export remain usable. New authorization permits a fresh media
+scan and retry. Every return seals ordinary writes and clears temporary candidates,
+cache and transfer staging. No runtime/service dispatch resumes.
 
 ## Read-only media remount
 
@@ -96,9 +162,10 @@ start with an empty cache and candidate. There is no writable-remount command.
 
 Each row decomposes a criterion in the four C4 roadmap bullets. Checked rows
 have implementation and local evidence within the scope stated here. An open
-row names missing implementation/evidence, not an external blocker. C4 is
-**Partial**, not closed; no physical hardware, independent reviewer or long-run
-dependency prevents implementing its remaining guest behavior here.
+row names missing implementation/evidence, not an external blocker. The first C4 lifecycle/power bullet remains **Partial**.
+The parser and failure
+bullets have implemented close-out paths; their current qualification is recorded
+below. No physical hardware or independent reviewer is required for this VM scope.
 
 | Criterion | Status and retained evidence |
 | --- | --- |
@@ -114,16 +181,16 @@ dependency prevents implementing its remaining guest behavior here.
 | [x] Inspection | Host tests for full namespace/text/binary boundaries; ordered QEMU `status`, `ls`, `cat` responses. |
 | [x] Read-only media mount | `PersistentFs::remount_read_only`; production `BlockIo` host fault tests; ordered QEMU remount, status and exact export in `test-recovery`. |
 | [x] File export | Exact bounded hex encoding in parser host tests (empty through 512 bytes) and QEMU transcripts before/after remount. Whole-volume export is not claimed. |
-| [ ] Guest backup | Serial file export has no volume metadata or durable publication acknowledgement. Existing offline `backup-data` evidence in [STORAGE.md](STORAGE.md#offline-gfs2-backupexport-and-read-only-restore-s23) does not implement guest backup. |
-| [ ] Guest restore | Only offline `restore-data` publication into a separate read-only image exists; no serial guest restore. |
-| [ ] Authorized guest repair | Offline conservative `repair-data` exists; no guest authorization protocol or repair command. |
+| [ ] Guest backup | `PersistentFs::recovery_backup` emits the complete checksummed logical volume; `storage_recovery_tests.rs::backup_encodes_all_paths_kinds_bytes_and_rejects_empty_namespace` covers nested/binary/empty entries. Guest transfer gate qualification pending below. |
+| [ ] Guest restore | `RecoveryConsole` bounded ordered upload, `PersistentFs::recovery_restore`, complete candidate publication and readonly install; parser cancellation/overflow/replay tests and every storage publication fault. Guest gate qualification pending below. |
+| [ ] Authorized guest repair | One-use exact local-console grant, fresh physical read-only-policy admission and `PersistentFs::recovery_repair`; parser wrong/cancelled/replayed grant tests and damaged-slot publication fault tests. Guest gate qualification pending below. |
 | [x] Failed shell returns to usable state | Normal nonzero exit/restart; session fixture executes four actual Ring 3 UD2 faults, checks a usable replacement after the first and inspection after finite exhaustion. |
 | [x] Replacement exhaustion/allocation failure returns to usable state | Budget host tests and QEMU exhaustion; allocation fixture enables the existing real frame-allocation seam at replacement, then reads/exports session data in recovery. |
 | [x] Failed optional service returns to usable state | C1's real Ring 3 exit/fault and restart-storm fixtures preserve peer authority and usable console commands, including allocation denial; see [service supervision](SERVICE_SUPERVISION.md#acceptance-checklist). |
-| [ ] Damaged configuration returns to usable state | Fallback requires no config; no guest startup/configuration execution or damaged-config integration fixture. |
+| [x] Damaged configuration returns to usable state | Production `/USER/STARTUP.SH` loading reports malformed, unreadable and runtime-failing startup files, then accepts fresh nonce echo/pwd in both normal and validation boots. `tools/test_scripting.py` cases `syntax`, `unreadable`, `startup-runtime`; [scripting acceptance and retained manifests](SCRIPTING.md#acceptance-checklist-and-retained-evidence). |
 | [x] Unavailable device returns to usable inspection | Session fixtures boot without storage/NIC, reject remount as unavailable, then inspect/export `/TMP` and answer a fresh nonce command. This covers absent-device behavior, not hot removal/timeouts. |
 | [x] Failed flush returns to usable documented state | Production commit/quarantine host tests cover final-flush failure and failed acknowledgements; `test-session-failures` injects final ATA flush EIO and requires usable normal-shell commands with unknown-outcome quarantine and mutations denied. This covers startup flush failure; entry into the fallback recovery console is not claimed. |
-| [ ] Interrupted recovery returns to usable state | Parser cancellation and all read-sector failures preserve usable RAM; offline transfer has process-interruption tests. Interruption during guest restore/repair remains unimplemented and untested. |
+| [ ] Interrupted recovery returns to usable state | `storage_recovery_tests.rs` interrupts every production scan/reread and publication boundary; serial transfer gate covers cancelled/malformed upload, actual host stop/reboot during upload and final ATA flush EIO with usable inspection/retry. Guest gate qualification pending below. |
 | [x] Host controls distinguished from guest shutdown | [TERMINAL.md](TERMINAL.md) explicitly distinguishes host stops and QMP guest-shutdown events; recovery rejects shutdown/reboot. |
 
 ## Local verification
@@ -212,16 +279,16 @@ its failure contract.
 The failure matrix below adds CPU-fault-to-command, absent-device and real ATA
 flush-error integration. These retained branch runs do not qualify the merged
 source. The later [C1 merged-source audit](VERIFICATION.md#october-19-aoapaq-merged-acceptance-and-roadmap-audit)
-qualifies optional-service failure; damaged guest configuration and interrupted
-guest media-recovery integration remain open.
+qualifies optional-service failure. The [C3 scripting evidence](SCRIPTING.md#acceptance-checklist-and-retained-evidence)
+qualifies damaged guest startup configuration; interrupted guest media-recovery
+integration remains open.
 
 ## C4 failure acceptance checklist
 
 This checklist covers the third C4 bullet in [Stage 7](../ROADMAP.md#c4--session-shutdown-and-recovery),
-including its previous remaining integration criteria. **Status: Partial.**
-The item remains unchecked because two native integration criteria still lack
-implementation/evidence. There is no physical-machine, reviewer or wall-clock
-dependency here; the missing work is the runtime integration stated below.
+including its previous remaining integration criteria. Guest transfer close-out
+qualification is pending below. There is no physical-machine, reviewer or wall-clock
+dependency for the named VM scope.
 Host component tests are retained evidence for their named boundaries, rather
 than substitutes for guest service/configuration/media-recovery execution.
 
@@ -244,16 +311,22 @@ than substitutes for guest service/configuration/media-recovery execution.
   `f89c9bd` full gate passes, including existing allocator-free recovery fixtures;
   see [fresh evidence](VERIFICATION.md#october-19-aoapaq-merged-acceptance-and-roadmap-audit)
   and the [service acceptance checklist](SERVICE_SUPERVISION.md#acceptance-checklist).
-- [ ] **Damaged configuration, returning to usable commands.** Fourteen
-  `userspace/shell/src/script.rs` tests include an actual malformed host startup
-  file followed by a fresh successful invocation, admission before effects,
-  every selected read failure, source/work exhaustion and balanced closes.
-  Output is `build/c4-config-targeted.log`. The active shell does not invoke this
-  engine or load a guest startup file. Remaining: guest configuration policy,
-  status/syscall adapter within the unchanged validation image budget, malformed
-  and unreadable guest files and subsequent usable prompt evidence. See
-  [scripting integration](SCRIPTING.md#remaining-integration). Unused initrd
-  `USER.TXT` bytes are not a damaged-configuration recovery proof.
+- [x] **Damaged configuration, returning to usable commands.** The production
+  shell loads optional `/USER/STARTUP.SH` before readiness, diagnoses load,
+  parse and runtime failures, and returns to input. `tools/test_scripting.py`
+  writes real GFS2 startup fixtures: `syntax` rejects an unclosed block before
+  its preceding `echo MUST_NOT_EXECUTE` can run; `unreadable` reports a directory
+  named `STARTUP.SH`; `startup-runtime` reports failed `cd` and an undefined
+  variable. Each normal/validation case requires the exact path/line diagnostic,
+  readiness, a fresh nonce echo and `pwd` returning `/`. Retained clean merged
+  `6be6680fbde26b2ebea9d571184d9b2738dbb189` manifests and serial logs are under
+  `build/scripting-evidence/1792431717037939000/{normal,validation}/{syntax,unreadable,startup-runtime}/`.
+  Fifteen `script::tests` additionally cover admission before effects, every
+  selected read failure, source/work exhaustion, balanced closes and a fresh
+  invocation after malformed startup. The scripting harness rejects omitted,
+  reordered, forged and wrong-owner evidence, effects before admission and
+  post-readiness faults. See the [startup policy](SCRIPTING.md#startup-configuration-and-failure-policy)
+  and [scripting acceptance](SCRIPTING.md#acceptance-checklist-and-retained-evidence).
 - [x] **Unavailable device, returning to usable commands.** `MissingDisk` omits
   the selected PCI storage controller and data disk, requires
   `PCI_STORAGE_CONTROLLER_UNAVAILABLE` and `PERSISTENT_STORAGE_UNAVAILABLE`, then
@@ -286,21 +359,20 @@ than substitutes for guest service/configuration/media-recovery execution.
   namespace and no additional I/O. A fresh mount selects complete bytes.
   The 24 storage tests, including seeded partial-read/repair schedules, passed
   in `build/c4-storage-targeted.log`.
-- [ ] **Interrupted guest media recovery integration.** The offline and host
-  device-model proofs above do not interrupt a running guest remount/restore/
-  authorized-repair operation. The guest inspection console supports read-only
-  remount, but cannot restore or repair media. Remaining: implement the missing
-  guest recovery paths and interruption fixtures, re-enter
-  documented inspection/retry with a preserved complete source, and retain the
-  native transcript and selected-snapshot check. Successful read-only guest
-  remount is covered separately; interrupted remount and guest restore/repair
-  activation are not claimed.
+- [ ] **Interrupted guest media recovery integration.** New production guest
+  restore/repair paths, full bounded snapshot capture/upload and the
+  `test-recovery-transfer` gate now implement the missing paths. The gate checks
+  actual host stop/reboot during incomplete upload, final ATA flush EIO during
+  distinct-payload restore and authorized repair, retained prior RAM bytes, quarantine, usable commands,
+  fresh authorized retry, repair, read-only remount and independent post-stop
+  media decoding. Host backend tests additionally interrupt every read and
+  write/flush boundary, including damaged-slot repair. Qualification pending below.
 - [ ] **Return to a usable documented state for every listed failure.** Shell
   CPU faults end in the frozen read-only RAM view; unavailable storage and flush
   errors leave the normal shell usable with persistent mutations denied. Offline
   recovery preserves the source and publishes only complete new destinations.
-  Service, configuration and guest recovery cases above must also pass before
-  this criterion or the roadmap item can be checked.
+  Service/configuration have existing native fixtures. The new guest transfer
+  cases must pass before this criterion or the roadmap item can be checked.
 
 ## Failure runner and retained local evidence
 
@@ -360,3 +432,22 @@ and all three new failure cases. Aggregate output is retained in
 The follow-up clarifies the host test's commit/recovery distinction and rejects
 stray successful-commit records in quarantined/unavailable cases. It does not
 change guest code or relax evidence requirements.
+
+## October 20 guest transfer close-out qualification
+
+Implementation adds the logical-volume protocol above without an ABI or disk-format
+change. `cargo xtask test-recovery-transfer` runs seven negative Python harness tests
+and four normal-kernel QEMU cases (`roundtrip`, `failed-flush`, `failed-repair`,
+`host-stop`),
+retaining source/profile/image hashes, exact commands, serial logs, checksummed
+capture identity and independent selected-snapshot results under
+`build/recovery-transfer-evidence/<run-id>/`. Disposable disk images are removed
+on success and failure. The gate is included in `cargo xtask test-recovery` and
+therefore the complete `cargo xtask test`.
+
+Current targeted host evidence: 14 recovery-parser tests, 35 production storage
+tests (six new recovery tests), strict kernel library/tests and normal-kernel
+Clippy pass. Native transfer and full clean-source qualification are pending.
+Revert the transfer parser, storage APIs and gate together to return to read-only
+inspection; existing images remain compatible. The first C4 power/lifecycle
+bullet is outside this change and remains open.

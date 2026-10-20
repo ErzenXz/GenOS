@@ -158,7 +158,7 @@ fn cancelled_and_expired_partial_commands_are_discarded_before_next_command() {
         InputEcho::Prompt
     );
     assert_eq!(lines, ["^C"]);
-    assert_eq!(feed(&mut console, &vfs, b"help\n").len(), 3);
+    assert_eq!(feed(&mut console, &vfs, b"help\n").len(), 5);
     assert_eq!(
         console.expire(100, |_| panic!("idle editor emitted output")),
         InputEcho::None
@@ -177,8 +177,8 @@ fn overflow_cannot_execute_a_valid_truncated_prefix_or_be_undone_by_backspace() 
         ["", "recovery line rejected: limit=80"]
     );
     let exact = format!("help{}\n", " ".repeat(LINE_BYTES - 4));
-    assert_eq!(feed(&mut console, &vfs, exact.as_bytes()).len(), 3);
-    assert_eq!(feed(&mut console, &vfs, b"helx\x08p\n").len(), 3);
+    assert_eq!(feed(&mut console, &vfs, exact.as_bytes()).len(), 5);
+    assert_eq!(feed(&mut console, &vfs, b"helx\x08p\n").len(), 5);
 }
 
 #[test]
@@ -206,7 +206,7 @@ fn exhausted_paste_is_cancelled_and_tail_is_discarded_until_terminator() {
     assert_eq!(feed(&mut console, &vfs, &[b'A'; 513]), ["^C"]);
     assert!(feed(&mut console, &vfs, b"help\nstatus\n\x1b[201~").is_empty());
     let lines = feed(&mut console, &vfs, b"help\r\n");
-    assert_eq!(lines.len(), 3);
+    assert_eq!(lines.len(), 5);
     assert_eq!(lines[1], "recovery: help status ls cat /PATH export /PATH");
 }
 
@@ -267,4 +267,150 @@ fn rejected_cancelled_overflowed_and_pasted_mounts_never_request_device_access()
             "acknowledged"
         );
     }
+}
+
+fn command(console: &mut RecoveryConsole, vfs: &RamVfs, text: &str) -> InputEcho {
+    let mut result = InputEcho::None;
+    for byte in text.bytes().chain(core::iter::once(b'\r')) {
+        result = console.feed(byte, 1, vfs, |_| {});
+    }
+    result
+}
+
+#[test]
+fn recovery_write_grants_are_exact_one_use_and_cancelled_by_other_input() {
+    let vfs = fixture();
+    let mut console = RecoveryConsole::new();
+    for denied in [
+        "repair",
+        "restore begin",
+        "restore commit",
+        "authorize",
+        "authorize repair extra",
+    ] {
+        assert_eq!(command(&mut console, &vfs, denied), InputEcho::Prompt);
+    }
+    command(&mut console, &vfs, "authorize repair");
+    assert_eq!(
+        command(&mut console, &vfs, "repair"),
+        InputEcho::Recovery(RecoveryRequest::Repair)
+    );
+    assert_eq!(command(&mut console, &vfs, "repair"), InputEcho::Prompt);
+    for separator in ["help\r", "mount readonly\r", "\x03", "\x1b"] {
+        command(&mut console, &vfs, "authorize repair");
+        feed(&mut console, &vfs, separator.as_bytes());
+        console.expire(100, |_| {});
+        assert_eq!(command(&mut console, &vfs, "repair"), InputEcho::Prompt);
+    }
+    command(&mut console, &vfs, "authorize restore");
+    assert_eq!(command(&mut console, &vfs, "repair"), InputEcho::Prompt);
+    assert_eq!(
+        command(&mut console, &vfs, "restore begin"),
+        InputEcho::Prompt
+    );
+    assert!(!console.uploading);
+}
+
+#[test]
+fn complete_upload_requires_all_ordered_bytes_and_scrubs_after_dispatch() {
+    let vfs = fixture();
+    let mut console = RecoveryConsole::new();
+    command(&mut console, &vfs, "authorize restore");
+    command(&mut console, &vfs, "restore begin");
+    for offset in (0..SNAPSHOT_BYTES).step_by(32) {
+        assert_eq!(
+            command(
+                &mut console,
+                &vfs,
+                &format!("data {offset} {}", "a5".repeat(32))
+            ),
+            InputEcho::Prompt
+        );
+    }
+    assert!(console.snapshot().iter().all(|byte| *byte == 0xa5));
+    assert_eq!(
+        command(&mut console, &vfs, "restore commit"),
+        InputEcho::Recovery(RecoveryRequest::Restore)
+    );
+    console.finish_transfer();
+    assert!(console.snapshot().iter().all(|byte| *byte == 0));
+    assert_eq!(
+        command(&mut console, &vfs, "restore commit"),
+        InputEcho::Prompt
+    );
+    assert_eq!(
+        command(&mut console, &vfs, "backup"),
+        InputEcho::Recovery(RecoveryRequest::Backup)
+    );
+    console.snapshot_mut().fill(0x5a);
+    let mut lines = Vec::new();
+    console.emit_backup(|line| lines.push(String::from(line)));
+    assert_eq!(lines.len(), SNAPSHOT_BYTES / 32 + 2);
+    assert_eq!(lines[0], "RECOVERY_BACKUP_BEGIN bytes=20480");
+    assert_eq!(lines[1], format!("hex={}", "5a".repeat(32)));
+    assert_eq!(lines.last().unwrap(), "RECOVERY_BACKUP_END");
+    console.finish_transfer();
+    assert!(console.snapshot().iter().all(|byte| *byte == 0));
+}
+
+#[test]
+fn upload_failure_cancellation_exhaustion_and_repetition_erase_staging_and_grant() {
+    let vfs = fixture();
+    let before = snapshot(&vfs);
+    let mut console = RecoveryConsole::new();
+    for invalid in [
+        "data 0 aabb",
+        "data 3 aa",
+        "data 2 a",
+        "data 2 gg",
+        "data -1 aa",
+        "data 18446744073709551616 aa",
+        "restore commit",
+        "mount readonly",
+        "help",
+    ] {
+        for _ in 0..3 {
+            command(&mut console, &vfs, "authorize restore");
+            command(&mut console, &vfs, "restore begin");
+            command(&mut console, &vfs, "data 0 aabb");
+            assert_eq!(command(&mut console, &vfs, invalid), InputEcho::Prompt);
+            assert!(!console.uploading, "{invalid}");
+            assert!(console.snapshot().iter().all(|byte| *byte == 0));
+            assert!(console.authorization.is_none());
+            assert_eq!(
+                command(&mut console, &vfs, "restore commit"),
+                InputEcho::Prompt
+            );
+        }
+    }
+    for terminator in [
+        vec![3],
+        [vec![b'x'; LINE_BYTES + 1], vec![13]].concat(),
+        vec![27],
+    ] {
+        command(&mut console, &vfs, "authorize restore");
+        command(&mut console, &vfs, "restore begin");
+        command(&mut console, &vfs, "data 0 aabb");
+        feed(&mut console, &vfs, &terminator);
+        console.expire(100, |_| {});
+        assert!(!console.uploading);
+        assert!(console.snapshot().iter().all(|byte| *byte == 0));
+        assert_eq!(
+            command(&mut console, &vfs, "restore begin"),
+            InputEcho::Prompt
+        );
+    }
+    command(&mut console, &vfs, "authorize restore");
+    command(&mut console, &vfs, "restore begin");
+    for offset in (0..SNAPSHOT_BYTES).step_by(32) {
+        command(
+            &mut console,
+            &vfs,
+            &format!("data {offset} {}", "01".repeat(32)),
+        );
+    }
+    command(&mut console, &vfs, "data 20480 aa");
+    assert!(!console.uploading);
+    assert!(console.snapshot().iter().all(|byte| *byte == 0));
+    assert_eq!(snapshot(&vfs), before);
 }

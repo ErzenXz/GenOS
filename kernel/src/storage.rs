@@ -30,6 +30,7 @@ const RECORD_CHECKSUM_OFFSET: usize = 20;
 const ENTRY_HEADER_BYTES: usize = 4;
 const SLOT_SECTORS: u32 = 40;
 const SLOT_BYTES: usize = SLOT_SECTORS as usize * SECTOR_BYTES;
+pub const RECOVERY_SNAPSHOT_BYTES: usize = SLOT_BYTES;
 const SLOT_OFFSETS: [u32; 2] = [1, 1 + SLOT_SECTORS];
 
 // GFS2 keeps a whole bounded snapshot. Capacity growth must not silently
@@ -138,6 +139,21 @@ pub enum ReadOnlyRemountOutcome {
     InvalidSnapshot,
     IoFailure,
     NamespaceFull,
+}
+
+/// Recovery writes require a one-shot grant from the serial-console owner.
+/// All outcomes leave ordinary persistent mutation authority sealed.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum RecoveryOutcome {
+    Restored { generation: u64 },
+    Repaired { generation: u64 },
+    Unavailable,
+    ReadOnly,
+    InvalidSnapshot,
+    IoFailure,
+    NamespaceFull,
+    GenerationExhausted,
+    Failed(CommitFailure),
 }
 
 /// The device seam preserves the same cache and commit ordering in host fault
@@ -329,6 +345,178 @@ pub struct PersistentFs {
 }
 
 impl PersistentFs {
+    /// Capture all persistent paths, kinds and exact bytes in the existing
+    /// checksummed GFS2 representation. This does not acknowledge host storage.
+    pub fn recovery_backup(
+        &self,
+        vfs: &RamVfs,
+        output: &mut [u8; RECOVERY_SNAPSHOT_BYTES],
+    ) -> bool {
+        if encode_snapshot(vfs, self.generation.max(1), output).is_err() {
+            output.fill(0);
+            return false;
+        }
+        output[7] = RECORD_COMMITTED;
+        let sum = checksum(output);
+        output[RECORD_CHECKSUM_OFFSET..RECORD_CHECKSUM_OFFSET + 4]
+            .copy_from_slice(&sum.to_le_bytes());
+        if validate_snapshot(output).is_err() {
+            output.fill(0);
+            return false;
+        }
+        true
+    }
+
+    /// The caller consumes its grant before entry; no writable authority escapes
+    /// this synchronous operation, including after a failed device completion.
+    pub fn recovery_restore(
+        &mut self,
+        vfs: &mut RamVfs,
+        snapshot: &[u8; RECOVERY_SNAPSHOT_BYTES],
+    ) -> RecoveryOutcome {
+        with_storage(|state| {
+            if state.io.io_base == 0 {
+                self.read_only = true;
+                self.cache.discard();
+                state.buffer.fill(0);
+                state.recovery_candidate = RamVfs::new();
+                return RecoveryOutcome::Unavailable;
+            }
+            self.recovery_write_with(
+                vfs,
+                Some(snapshot),
+                &mut state.io,
+                &mut state.buffer,
+                &mut state.recovery_candidate,
+            )
+        })
+    }
+
+    pub fn recovery_repair(&mut self, vfs: &mut RamVfs) -> RecoveryOutcome {
+        with_storage(|state| {
+            if state.io.io_base == 0 {
+                self.read_only = true;
+                self.cache.discard();
+                state.buffer.fill(0);
+                state.recovery_candidate = RamVfs::new();
+                return RecoveryOutcome::Unavailable;
+            }
+            self.recovery_write_with(
+                vfs,
+                None,
+                &mut state.io,
+                &mut state.buffer,
+                &mut state.recovery_candidate,
+            )
+        })
+    }
+
+    fn recovery_write_with(
+        &mut self,
+        vfs: &mut RamVfs,
+        snapshot: Option<&[u8; RECOVERY_SNAPSHOT_BYTES]>,
+        io: &mut impl BlockIo,
+        buffer: &mut [u8; SLOT_BYTES],
+        candidate: &mut RamVfs,
+    ) -> RecoveryOutcome {
+        self.read_only = true;
+        self.cache.discard();
+        *candidate = RamVfs::new();
+        let result = self.recovery_write_candidate(vfs, snapshot, io, buffer, candidate);
+        self.read_only = true;
+        self.cache.discard();
+        *candidate = RamVfs::new();
+        buffer.fill(0);
+        result
+    }
+
+    fn recovery_write_candidate(
+        &mut self,
+        vfs: &mut RamVfs,
+        snapshot: Option<&[u8; RECOVERY_SNAPSHOT_BYTES]>,
+        io: &mut impl BlockIo,
+        buffer: &mut [u8; SLOT_BYTES],
+        candidate: &mut RamVfs,
+    ) -> RecoveryOutcome {
+        use RecoveryOutcome as Outcome;
+        if snapshot.is_some_and(|bytes| validate_snapshot(bytes).is_err()) {
+            return Outcome::InvalidSnapshot;
+        }
+        // A previous inspection remount seals the in-memory partition. Read
+        // the actual partition policy again; a type-0x7e volume is never writable.
+        let partition = match discover_partition(&mut self.cache, io) {
+            Ok(partition) => partition,
+            Err(StorageError::Device) => return Outcome::IoFailure,
+            Err(_) => return Outcome::Unavailable,
+        };
+        if partition.read_only {
+            return Outcome::ReadOnly;
+        }
+        let generation = match self.read_only_candidate(vfs, io, buffer, candidate) {
+            ReadOnlyRemountOutcome::Mounted { generation } => generation,
+            ReadOnlyRemountOutcome::Unavailable => return Outcome::Unavailable,
+            ReadOnlyRemountOutcome::InvalidSnapshot => return Outcome::InvalidSnapshot,
+            ReadOnlyRemountOutcome::IoFailure => return Outcome::IoFailure,
+            ReadOnlyRemountOutcome::NamespaceFull => return Outcome::NamespaceFull,
+        };
+        if generation == u64::MAX {
+            return Outcome::GenerationExhausted;
+        }
+        if let Some(snapshot) = snapshot {
+            // Remove the selected media's persistent paths from the private
+            // namespace, retaining session/initrd data and its reserved status.
+            *candidate = RamVfs::new();
+            if vfs.find("/").is_some() {
+                candidate.init_root();
+            }
+            for node in vfs.list_root() {
+                if kernel::path_policy::is_user_writable_path(node.path()) {
+                    continue;
+                }
+                let inserted = match node.kind() {
+                    NodeKind::File => candidate.write(node.path(), node.data()),
+                    NodeKind::Directory => candidate.mkdir(node.path()),
+                };
+                if inserted.is_err() {
+                    return Outcome::NamespaceFull;
+                }
+            }
+            if apply_snapshot_entries(candidate, snapshot).is_err() {
+                return Outcome::NamespaceFull;
+            }
+        }
+        if !seed_status(candidate, b"state=readonly\nview=recovered-media") {
+            return Outcome::NamespaceFull;
+        }
+        self.partition = Some(partition);
+        self.generation = generation;
+        self.quarantine = None;
+        // The storage owner grants only this already validated candidate one
+        // publication through the same cache/barriers as ordinary commits.
+        self.read_only = false;
+        let outcome = self.commit_with(candidate, io, buffer);
+        self.read_only = true;
+        match outcome {
+            CommitOutcome::Committed => {
+                vfs.copy_from(candidate);
+                if snapshot.is_some() {
+                    Outcome::Restored {
+                        generation: self.generation,
+                    }
+                } else {
+                    Outcome::Repaired {
+                        generation: self.generation,
+                    }
+                }
+            }
+            CommitOutcome::Failed(failure) => {
+                self.publish_failure_status(vfs);
+                Outcome::Failed(failure)
+            }
+            CommitOutcome::Rejected => Outcome::InvalidSnapshot,
+        }
+    }
+
     /// Irreversibly revoke writable access, then replace only persistent RAM
     /// files after a complete media read. Failures preserve the prior RAM view.
     /// The coordinator must have stopped userspace before calling this method.
