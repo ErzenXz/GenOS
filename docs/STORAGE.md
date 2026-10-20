@@ -362,11 +362,93 @@ earlier MBR entry sharing the selected partition's LBA must not leave the valid
 restored partition writable. These are host process-interruption tests, not a
 physical power-cut model or new guest device qualification.
 
-This bounded S2.3 slice keeps the existing GFS2 v3 representation and read-only
-reader. Guest atomic replacement/rename, richer metadata, a new provider/version,
-cross-format migration, interrupted activation/selection recovery and downgrade
-conversion remain open. Rollback removes the newly created copy or explicitly
-selects the retained source; reverting these host commands changes no disk format.
+## Versioned GFS2 recovery selection (S2.3 prerequisite)
+
+Stop every guest/writer and retain exclusive ownership of the source, recovery
+images and trusted selection directory throughout selection and the selected
+boot. This is an offline single-operator interface; records are not authenticated.
+
+```sh
+cargo xtask restore-data SOURCE.img RECOVERY.img
+cargo xtask select-data SOURCE.img RECOVERY.img SELECTION
+cargo xtask run-selected SELECTION
+```
+
+`select-data` syncs the independently validated source/candidate files and their
+parent directories, retains their canonical absolute paths and SHA-256 identities,
+then compares every recovered entry's path, kind, length and payload in directory
+order with the independent host GFS2 decoder. The candidate must select the same
+partition in host and guest and already have read-only type `0x7e`. The source may
+remain the original `0x7f` image; selection never modifies it. The format is
+`GENOS-SELECTION 1`, `GFS2 3`, `features=0`, a nonzero monotonic revision, two
+path/hash pairs and a 64-bit FNV-1a corruption checksum. Unknown versions/features,
+missing/mismatched/corrupt images, differing recovered namespaces, paths over
+4096 UTF-8 bytes, control characters, records over 8500 bytes and revision overflow
+are refused. Checksums and image hashes do not authenticate an untrusted operator.
+
+A private `0600` same-directory temporary record is written, file-synced, reopened
+and compared exactly before publication. First publication uses a no-replace hard
+link; an update revalidates the existing record and atomically renames over it.
+Updates retain the exact original source identity. An observed changed record is
+refused, but the read/compare/rename sequence is not compare-and-swap: exclusive
+offline directory ownership is required. The parent directory is synced before
+success. Preparation failures preserve the old authority (or absence); errors
+after publication report uncertain acknowledgement and require inspection before
+retrying. Ordinary errors clean up only their owned temporary file. Process loss
+may leave `.genos-selection-PID-SEQUENCE`; these files are never selected or
+promoted. Creation tries sixteen names without removing collisions.
+
+`run-selected` resolves only the explicit record, validates both retained images
+before building and again immediately before QEMU startup, and attaches only the
+candidate with `readonly=on`. It neither creates nor opens the default data image.
+Missing/corrupt authority fails closed; it never silently boots a fallback image.
+Restoring the prior read-only GFS2 copy uses another explicit `select-data` call.
+The normal `run` command retains its default-volume behavior. Both launch paths
+attach the frozen profile's explicit boot device/order; previously `run` supplied
+an unattached `if=none` boot drive.
+
+The host tests in `storage_selection.rs` exercise all eight before/after
+publication checkpoints with ordinary failures and two actual child-process
+exits, initial and replacement publication, exact old/new resolution, subsequent
+reuse, every truncated/corrupted record byte, identity/namespace/version refusal,
+revision/name exhaustion, special files, observed authority changes and cleanup.
+`tools/test_storage_selection.py` exercises the actual `run-selected` CLI for
+initial/update release boots, selected payload readback, write denial, unchanged
+source/candidates, comma-containing image paths and changed-source refusal before
+boot. It is part of `cargo xtask test` and requires committed source.
+
+This is a versioned **legacy recovery selector**, not a new storage-format
+migration. It changes no GFS2 bytes, supports no forward-only larger files and
+cannot establish reverse-conversion behavior. Its process-loss tests assume a host
+filesystem with atomic same-directory rename/hard links and meaningful sync; they
+are not physical power-loss qualification. Reverting the tools leaves original
+GFS2 images readable; retain records/images for explicit inspection.
+
+## S2.3 acceptance checklist
+
+The checklist covers the full roadmap item and the remaining criteria from its
+previous Partial note. Current GFS2 limits remain 512-byte files, 32 RAM nodes and
+64-byte complete paths. Retained test implementations are linked below; fresh
+committed-source execution results are recorded separately in the close-out
+execution record. Earlier `build/` paths in C2/C4 documents are historical and are
+not assumed to exist in this worktree.
+
+| Criterion | Implementation and evidence | Status / remaining acceptance |
+| --- | --- | --- |
+| Atomic replacement/rename, including guest syscall and authority integration | `kernel/src/vfs.rs::rename_file`, `file_tool_command.rs`, `file_tool_command_tests.rs`, `file_tool_probe.rs`; [C2 contract](FILE_TOOLS.md#acceptance-checklist-and-retained-evidence). Full namespace, old/new remount, failed-acknowledgement RAM rollback, scope/stale-handle denial, revocation, cancellation and cleanup are exercised by retained host/guest tests. | Implemented for bounded files; directory rename is not advertised. New-provider full-volume replacement remains part of its qualification. |
+| Metadata and filename policy | `path_policy.rs` and tests; `VfsNode`, `vfs_snapshot.rs`; `storage_transfer` exact decoded entry equality. Case-insensitive ASCII `[A-Za-z0-9._-]`, preserved spelling, canonical paths, directory/file kind, byte length and ordering are defined and preserved. | Partial: no persisted timestamps, ownership, mode or richer metadata model; define/version it with the selected provider and test roundtrip/refusal before closing. |
+| Backup/export/restore and authority | `storage_transfer` host tests and [offline contract](#offline-gfs2-backupexport-and-read-only-restore-s23); [C4 protocol](SERIAL_RECOVERY.md#guest-snapshot-backup-restore-and-repair) with `storage_recovery_tests.rs`, `tools/test_recovery_transfer.py` and independent serial decoder. | Implemented for GFS2: exact raw export, separate read-only restore, local one-use guest authority, upload abort/exhaustion/cleanup and old/new recovery. Repeat on new provider. |
+| Versioned format migration, independent comparison and retained source | [ADR-0008](adr/0008-bounded-littlefs-growth.md#migration-downgrade-and-rollback) requires a separately identified littlefs volume/envelope and complete path/kind/length/hash manifest after import/reopen. GFS2 recovery selection implements only version/refusal/identity/namespace comparison prerequisites. | Open: littlefs provider and versioned envelope, cross-format import, metadata manifest, quota/unsupported-entry refusal, independent target decoder and retained migrated-image corpus. This is missing implementation, not an external blocker. |
+| Interrupted migration activation/selection and recovery | `storage_selection.rs` eight-checkpoint initial/update failure and repeated process-loss tests, actual `run-selected` release-boot harness; missing/corrupt/partial/mismatched records fail closed. | Partial: current evidence is GFS2-to-GFS2 read-only selection only. Repeat through actual importer and new-provider selected guest boot, including second import/recovery failure. |
+| Old GFS2 read-only access and downgrade | Existing `0x7e` guest mount, raw restore, serial recovery and selector candidate policy retain old data without conversion or default-image mutation. | Legacy access implemented. New-provider-to-GFS2 downgrade must enumerate/refuse every unrepresentable entry instead of dropping/truncating it; not implemented. |
+| Physical power-loss qualification named by prior Partial note | Host process exits, production block callback faults and modeled torn/reordered/lost writes remain separate from physical cuts, as required by [S1 storage contract](#ata-and-host-cache-contract). | External dependency: physical device/controller/cache identity, controllable power-cut fixture and retained repeated-cut/flush evidence; unavailable in this VM-only worktree. This does not excuse missing provider/importer code. |
+
+## October 20 S2.3 close-out execution record
+
+The implementation remains Partial. Targeted host storage tests and xtask strict
+Clippy passed during development. The final committed-source suite and selected
+boot evidence will be retained with this item's execution record after running;
+no fresh native selector result is claimed by this initial implementation commit.
 
 ## Bounded file-stream quota slice (S2.2)
 

@@ -40,7 +40,7 @@ pub(super) fn transfer(source: &Path, destination: &Path, restore: bool) -> Resu
     Ok(())
 }
 
-fn read_image(path: &Path) -> Result<Vec<u8>, String> {
+pub(super) fn read_image(path: &Path) -> Result<Vec<u8>, String> {
     // Avoid opening special files such as FIFOs. Source names, like the parent
     // directory, must remain under exclusive offline ownership during transfer.
     if !fs::metadata(path)
@@ -86,39 +86,53 @@ fn transfer_with(
     }
     let mut bytes = read_image(source)?;
     if restore {
-        let (start, sectors) = valid_genos_partition(&bytes)?;
-        let entry = (0..4)
-            .map(|index| 446 + index * 16)
-            .find(|offset| {
-                matches!(
-                    bytes[*offset + 4],
-                    PARTITION_TYPE_GENOS | PARTITION_TYPE_GENOS_READ_ONLY
-                ) && u32::from_le_bytes(bytes[*offset + 8..*offset + 12].try_into().unwrap())
-                    as usize
-                    == start
-                    && u32::from_le_bytes(bytes[*offset + 12..*offset + 16].try_into().unwrap())
-                        as usize
-                        == sectors
-            })
-            .ok_or("selected GenOS partition is absent")?;
-        // Guest MBR discovery cannot yet check the device's sector count.
-        // Refuse an earlier entry it could select while the host rejected it
-        // as out-of-image, rather than promise recovery of a different view.
-        for offset in (446..entry).step_by(16) {
-            let start = u32::from_le_bytes(bytes[offset + 8..offset + 12].try_into().unwrap());
-            let sectors = u32::from_le_bytes(bytes[offset + 12..offset + 16].try_into().unwrap());
-            if matches!(
-                bytes[offset + 4],
-                PARTITION_TYPE_GENOS | PARTITION_TYPE_GENOS_READ_ONLY
-            ) && start > 0
-                && sectors > (crate::SLOT_SECTORS * 2) as u32
-                && start.checked_add(sectors).is_some()
-            {
-                return Err("refusing restore: host and guest partition selection differ".into());
-            }
-        }
-        bytes[entry + 4] = PARTITION_TYPE_GENOS_READ_ONLY;
+        bytes = read_only_bytes(bytes)?;
     }
+    publish(destination, &bytes, &mut checkpoint)
+}
+
+/// Apply the same independently checked host/guest partition policy to both
+/// restore publication and selection admission.
+pub(super) fn read_only_bytes(mut bytes: Vec<u8>) -> Result<Vec<u8>, String> {
+    let (start, sectors) = valid_genos_partition(&bytes)?;
+    let entry = (0..4)
+        .map(|index| 446 + index * 16)
+        .find(|offset| {
+            matches!(
+                bytes[*offset + 4],
+                PARTITION_TYPE_GENOS | PARTITION_TYPE_GENOS_READ_ONLY
+            ) && u32::from_le_bytes(bytes[*offset + 8..*offset + 12].try_into().unwrap()) as usize
+                == start
+                && u32::from_le_bytes(bytes[*offset + 12..*offset + 16].try_into().unwrap())
+                    as usize
+                    == sectors
+        })
+        .ok_or("selected GenOS partition is absent")?;
+    // Guest MBR discovery cannot yet check the device's sector count.
+    // Refuse an earlier entry it could select while the host rejected it
+    // as out-of-image, rather than promise recovery of a different view.
+    for offset in (446..entry).step_by(16) {
+        let start = u32::from_le_bytes(bytes[offset + 8..offset + 12].try_into().unwrap());
+        let sectors = u32::from_le_bytes(bytes[offset + 12..offset + 16].try_into().unwrap());
+        if matches!(
+            bytes[offset + 4],
+            PARTITION_TYPE_GENOS | PARTITION_TYPE_GENOS_READ_ONLY
+        ) && start > 0
+            && sectors > (crate::SLOT_SECTORS * 2) as u32
+            && start.checked_add(sectors).is_some()
+        {
+            return Err("refusing restore: host and guest partition selection differ".into());
+        }
+    }
+    bytes[entry + 4] = PARTITION_TYPE_GENOS_READ_ONLY;
+    Ok(bytes)
+}
+
+fn publish(
+    destination: &Path,
+    bytes: &[u8],
+    checkpoint: &mut impl FnMut(Point) -> Result<(), String>,
+) -> Result<(), String> {
     let parent = destination
         .parent()
         .filter(|path| !path.as_os_str().is_empty())
@@ -194,7 +208,7 @@ fn create_temporary(
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use crate::{
         snapshot_checksum, InspectedEntry, PARTITION_START_LBA, SLOT_BYTES, SLOT_OFFSETS,
@@ -271,7 +285,7 @@ mod tests {
         bytes
     }
 
-    fn image() -> Vec<u8> {
+    pub(crate) fn image() -> Vec<u8> {
         let mut bytes = vec![0; DATA_IMAGE_BYTES];
         bytes[450] = PARTITION_TYPE_GENOS;
         bytes[454..458].copy_from_slice(&(PARTITION_START_LBA as u32).to_le_bytes());
