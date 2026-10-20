@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "generator": "splitmix64-v1",
+  "status": "passed",
+  "seed": 18446744073709551615,
+  "cases": 2,
+  "commands": [
+    [
+      "cargo",
+      "test",
+      "-p",
+      "kernel",
+      "--lib",
+      "storage_under_test::commit_tests::schedules::seeded_storage_recovery_schedules",
+      "--",
+      "--exact",
+      "--nocapture"
+    ],
+    [
+      "cargo",
+      "xtask",
+      "check-storage-corpus",
+      "/Users/erzen/Projects/GenOS-wt/BN-close-f6.4/build/storage-schedule-evidence/1792494395367992000/corpus"
+    ]
+  ],
+  "environment": {
+    "GENOS_STORAGE_CORPUS": "/Users/erzen/Projects/GenOS-wt/BN-close-f6.4/build/storage-schedule-evidence/1792494395367992000/corpus",
+    "GENOS_STORAGE_SCHEDULE_SEED": "18446744073709551615",
+    "GENOS_STORAGE_SCHEDULE_CASES": "2"
+  },
+  "replay_command": [
+    "python3",
+    "tools/test_storage_schedules.py",
+    "--seed",
+    "18446744073709551615",
+    "--cases",
+    "2"
+  ],
+  "commit": "dbf9372254874ca92e4c2ece64c1ab14f0cb7b56",
+  "dirty": false,
+  "source_sha256": {
+    "kernel/src/storage.rs": "a369112ecaa8dc1b850cdceff2674b761748c11de96535005e8756f3c1619165",
+    "kernel/src/storage_tests.rs": "0172b5f2dfd28e7f0aa90ba0002c5f8a64fd65161fbdc0c99a66cd495f7063bf",
+    "kernel/src/storage_schedule_tests.rs": "c3b99e13363ded8049b34819a25931dc74c8f75b39d5ecc180a4878051f988b5",
+    "kernel/src/vfs.rs": "47e520f040e59441f2cfc28fb77412c2a4c21b0305337bc55268e6e51e20b931",
+    "kernel/src/file_tools.rs": "8feb61f3acc1823ef6cf18b2886f4383d509f697afdf25306c2c56bccbcea453",
+    "kernel/src/file_tools_tests.rs": "ffb344e83bd84ad657672f36571e69953dfe67ba4a84b07298fad751972e5114",
+    "kernel/src/vfs_snapshot.rs": "234b66549e722a1a7cd79e91f8325d88c61fa6244f2d821ce54bac39fa46b88d",
+    "kernel/src/path_policy.rs": "d6369af772712a8c5dc5c30c6c619efa7787a64379269d0f1c3394309009bef8",
+    "tools/xtask/src/main.rs": "270f782aa755a3ed54e2dc837e24a09458d0822cf76e8f001ad77968e89aba34",
+    "tools/test_storage_schedules.py": "9e7edb2fc0c60c89343ba4e4690654c14cfd3411dd8364093367c9252db2bf5f"
+  },
+  "images": 6,
+  "artifacts_sha256": {
+    "command-0.log": "41b0634b9157178df80511a721d47644f76a4cc147c6001f9c14f3537b94f5db",
+    "command-1.log": "3a65694cd3c2bf5aa65e859a4d1d4d14544feac353fe8dc7c9bef21b44d3c84f",
+    "corpus/schedule-0000000000000000-first.expected": "e9efb6c335b0194791b52d724bcd6dfececc0c5d08e73753ebaa46aaf0935193",
+    "corpus/schedule-0000000000000000-first.img": "350cf57f6f323e01e2f97c0d1a5b10b454660af0ba559e8eb656bb8ab758192a",
+    "corpus/schedule-0000000000000000-second.expected": "e9efb6c335b0194791b52d724bcd6dfececc0c5d08e73753ebaa46aaf0935193",
+    "corpus/schedule-0000000000000000-second.img": "9b5bb1a1109ce72520a57f4d8a7a72da3ef0b16165c6081e7c8a3b05696515b6",
+    "corpus/schedule-0000000000000000-success.expected": "0b4bd6bf79a8b7283e0142af06f9e044efd34adf494ca688da72857ead110774",
+    "corpus/schedule-0000000000000000-success.img": "b3a229b6094ec4e0ed11b8e372bbd53fc6d3971e74ef57154f576529c25a2072",
+    "corpus/schedule-0000000000000000.txt": "6e8a8eec01e7f752388aeef2a80a6c05fac0e6636a8fdf814cc849fe3cb8415d",
+    "corpus/schedule-ffffffffffffffff-first.expected": "e9efb6c335b0194791b52d724bcd6dfececc0c5d08e73753ebaa46aaf0935193",
+    "corpus/schedule-ffffffffffffffff-first.img": "6add1402466e4be5f933351675c821145126dfb01ebb140fe751590153ee76c7",
+    "corpus/schedule-ffffffffffffffff-second.expected": "e9efb6c335b0194791b52d724bcd6dfececc0c5d08e73753ebaa46aaf0935193",
+    "corpus/schedule-ffffffffffffffff-second.img": "9b5bb1a1109ce72520a57f4d8a7a72da3ef0b16165c6081e7c8a3b05696515b6",
+    "corpus/schedule-ffffffffffffffff-success.expected": "0b4bd6bf79a8b7283e0142af06f9e044efd34adf494ca688da72857ead110774",
+    "corpus/schedule-ffffffffffffffff-success.img": "b3a229b6094ec4e0ed11b8e372bbd53fc6d3971e74ef57154f576529c25a2072",
+    "corpus/schedule-ffffffffffffffff.txt": "12206ec73b078151408e28e8db90c8aed4ccaa2d8f7adb7ea66e9a77eb4aeda9",
+    "corpus/trace-0000000000000000.txt": "46cc39b28945641d48a3ec74a182ce780d5564f6d353f574ac0b7e0fa9ee4ecc",
+    "corpus/trace-ffffffffffffffff.txt": "2fd85183227c23ac422a1d4f2354d75756d35b2d92ad2b88b95003fb01e69fae"
+  }
+}

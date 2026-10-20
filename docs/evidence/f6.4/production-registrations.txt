@@ -1,0 +1,62 @@
+diff --git a/kernel/src/lib.rs b/kernel/src/lib.rs
+index c240631..6d06ea3 100644
+--- a/kernel/src/lib.rs
++++ b/kernel/src/lib.rs
+@@ -75,9 +75,13 @@ pub mod xstate;
+ #[cfg(test)]
+ extern crate self as kernel;
+ #[cfg(test)]
++mod irq_schedule_tests;
++#[cfg(test)]
+ #[path = "network_transport_tests.rs"]
+ mod network_transport;
+ #[cfg(test)]
++mod ownership_schedule_tests;
++#[cfg(test)]
+ mod scoped_state_tests;
+ #[cfg(test)]
+ use network_transport::{network_device, serial};
+diff --git a/kernel/src/network.rs b/kernel/src/network.rs
+index 14a39b6..e28502d 100644
+--- a/kernel/src/network.rs
++++ b/kernel/src/network.rs
+@@ -3029,6 +3029,10 @@ fn print_ip(address: [u8; 4]) {
+     }
+ }
+ 
++#[cfg(test)]
++#[path = "network_schedule_tests.rs"]
++mod schedule_tests;
++
+ #[cfg(test)]
+ mod power_stop_tests {
+     use super::*;
+diff --git a/kernel/src/network_device.rs b/kernel/src/network_device.rs
+index e8b1a52..0a7e097 100644
+--- a/kernel/src/network_device.rs
++++ b/kernel/src/network_device.rs
+@@ -1401,6 +1401,10 @@ fn ne2000_wait_register(port: u16, mask: u8) -> bool {
+     false
+ }
+ 
++#[cfg(test)]
++#[path = "device_reset_schedule_tests.rs"]
++mod reset_schedule_tests;
++
+ #[cfg(test)]
+ mod completion_tests {
+     use super::*;
+diff --git a/kernel/src/storage_tests.rs b/kernel/src/storage_tests.rs
+index 13c8510..9649df6 100644
+--- a/kernel/src/storage_tests.rs
++++ b/kernel/src/storage_tests.rs
+@@ -6,6 +6,9 @@ use std::{vec, vec::Vec};
+ #[path = "storage_schedule_tests.rs"]
+ mod schedules;
+ 
++#[path = "recovery_schedule_tests.rs"]
++mod cross_subsystem_schedules;
++
+ #[path = "storage_recovery_tests.rs"]
+ mod recovery;
+ 

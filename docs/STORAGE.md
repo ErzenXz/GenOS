@@ -214,9 +214,13 @@ host tests accept decimal `GENOS_STORAGE_SCHEDULE_SEED` and
 boundary seeds' identical operation traces guard replay compatibility. No new
 production counterexample was found in the initial 64-seed development run.
 
-The [F6.4 checklist](FAULT_SCHEDULES.md) now includes allocation, user-copy,
-cancellation, packet, IRQ, reset and cross-subsystem schedules. Close-out awaits
-retained committed-source evidence and the full-system run. The cross-subsystem
+The completed [F6.4 checklist](FAULT_SCHEDULES.md) includes allocation, user-copy,
+cancellation, packet, IRQ, reset and cross-subsystem schedules. Clean `dbf9372`
+passed the 64-seed campaign plus the two-case wrapping replay: 198 image/result
+checks agree with the independent decoder. Manifests, schedules, traces, expected
+results and losslessly encoded raw images are tracked under
+[`evidence/f6.4/`](evidence/f6.4/); the checklist includes reconstruction and replay.
+The complete committed-source system suite also passed. The cross-subsystem
 fixture transfers a snapshot through bounded streams with failed copies and
 canceled waits, then fails two real recovery publications before success and
 retry-budget exhaustion across all 44 write/flush boundaries in both cache modes.
