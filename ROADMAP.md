@@ -672,18 +672,22 @@ choices, not prerequisites for GenOS's own launch/stream model.
 
 ### C3 — Composable jobs and scripts
 
-- [ ] Implement redirection and multi-stage pipelines after C1 streams; define pipeline exit status and partial-failure cleanup.
-  **Partial, close-out implementation:** the [criterion matrix](docs/PIPELINES.md#acceptance-checklist-and-retained-evidence)
-  now maps real VFS redirection, active three-child pipelines, atomic stream
-  startup grants, visible last-stage status and partial-launch rollback to
-  permanent host/VM regressions. Targeted host checks pass; retained normal and
-  validation QEMU workflows and the committed-source full suite remain pending.
-- [ ] Prove transfers larger than every pipe buffer with slow/early-exiting consumers, peer death and cancellation while blocked; the prompt must return without deadlock.
-  **Partial, close-out implementation:** the [criterion matrix](docs/PIPELINES.md#acceptance-checklist-and-retained-evidence)
-  includes a 512-byte slow transfer through four 32-byte pipes, early exit,
-  real native exit/fault, two scheduler-blocked wait cancellations and a fresh
-  prompt/resource check after every case. Retained execution of those real
-  normal/validation workflows and the committed-source full suite remain pending.
+- [x] Implement redirection and multi-stage pipelines after C1 streams; define pipeline exit status and partial-failure cleanup.
+  **Implemented, local evidence:** the [criterion matrix](docs/PIPELINES.md#acceptance-checklist-and-retained-evidence)
+  maps active one-to-three native stages, atomic stream startup, real VFS
+  input/truncate/append, visible last-stage status and partial-launch cleanup to
+  permanent regressions. The [close-out record](docs/PIPELINES.md#october-20-c3-close-out)
+  retains the complete clean `6af5440` `cargo xtask test` pass, exact normal and
+  validation transcripts and artifact hashes. Existing process/stream/image
+  budgets remain unchanged; the four-stage cooperative component is separate.
+- [x] Prove transfers larger than every pipe buffer with slow/early-exiting consumers, peer death and cancellation while blocked; the prompt must return without deadlock.
+  **Implemented, local evidence:** the [criterion matrix and transcripts](docs/PIPELINES.md#acceptance-checklist-and-retained-evidence)
+  prove exact 512-byte transfer through four 32-byte pipes with a one-byte slow
+  consumer, three-byte early exit, actual exit/fault after observing blocked
+  neighbors, two scheduler-blocked wait cancellations and partial launch failure
+  at every position. Both normal and validation workflows pass 106 ordered steps
+  on clean `6af5440`, with fresh prompt commands, no jobs and exact frame
+  baselines after every case; independent GFS2 decoding verifies saved bytes.
 - [ ] Add foreground/background ownership, whole-pipeline interruption and bounded job records; restore the terminal when a process exits or dies after changing its mode.
   **Partial, local host evidence:** the [criterion checklist](docs/JOBS.md#acceptance-checklist-and-retained-evidence)
   maps bounded records, foreground/background ownership, whole-pipeline

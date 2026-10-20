@@ -1,5 +1,9 @@
 # Foreground native pipelines (C3)
 
+**Implemented, local reference-VM evidence.** Both assigned pipeline criteria are
+closed within the bounds below. The complete committed-source full suite passes;
+this is not a remote integration or whole-C3 completion claim.
+
 The active Ring 3 shell admits input `<`, truncate output `>` and append `>>`
 with one to three native stages separated by `|`. For example:
 
@@ -97,38 +101,90 @@ not a successful reclamation claim.
 ## Acceptance checklist and retained evidence
 
 This checklist expands the two adjacent C3 pipeline roadmap items. Permanent
-regression sources are retained; the close-out execution record below must name
-the clean tested commit before these workflow checkboxes are closed.
+regression sources and the local artifacts below bind every checked criterion
+to the clean tested commit and its reference profile.
 
 | Criterion | Retained implementation and regression evidence |
 | --- | --- |
-| [ ] Application redirection with real VFS and rights/error mapping | `pipeline_native.rs` uses file open/read/write/truncate; `tools/test_pipelines.py` verifies exact slow-transfer, truncate and append results with an independent checksum-validating GFS2 decoder after host stop. Denied `/MEMORY.STATUS` output, directory/missing input and 512-byte output exhaustion return errors and exact frame baselines. |
-| [ ] Active multi-stage execution over C1 streams and native grants | `pipeline_run.rs`, call 63 and `PIPE.APP` execute three actual native children; the same QEMU harness exercises three stages/four pipes. Four-stage active admission is rejected before acquisition. Controller host tests verify the four-end owner ceiling and every pair/spawn exhaustion point. |
-| [ ] Defined last-stage status and visible outcomes | Real `gen | die | cat` yields `141,7,0`, and fault yields `141,134,0`; pipeline status remains 0. Early take yields `141,141,0`. Host `three_native_stages_retain_partial_bytes_and_four_parent_endpoint_ceiling` verifies exact partial transfers. |
-| [ ] Partial startup failure and cleanup | QEMU fails each of the three executable lookup positions, then checks a unique prompt command, no jobs and unchanged frame counters. `pair_and_spawn_exhaustion_roll_back_every_boundary` tests all four pair and three spawn cutoffs; `io_admission_count_and_lifecycle_errors_retire_every_resource` covers VFS/count/lifecycle failures and bounded cleanup retry. |
-| [ ] Transfers larger than every pipe with slow and early consumers | QEMU transfers exactly 512 bytes through all four 32-byte pipes with `slow`, independently checks recovered file bytes, and proves three-byte early output and upstream 141. Existing kernel cooperative tests transfer 1,024 bytes sixteen times and exercise all three internal pipes of four-stage jobs. |
-| [ ] Actual peer process death while neighbors are blocked | The real `die` and `fault` middle workers stop consuming; the controller requires two WAITING neighbors and the sleeping middle peer, emits one `pipeline peer parked`, then observes actual exit/fault; authenticated manager exit/fault cleanup wakes both neighbors. Harness requires the actual vector-6/CPL-3 exception record and final child statuses, then a fresh prompt command and resource baseline. |
-| [ ] Cancellation while scheduler-blocked | `gen | cat | hold` observes two WAITING writers and one SLEEPING sink before accepting Ctrl-C. Harness requires exactly two successful stream wait cancellations, child terminal statuses and overall 130. Host `parked_pipeline_cancellation_counts_only_two_waits_and_deadline_reclaims` also proves cancellation and bounded deadline cleanup. |
-| [ ] Prompt returns without deadlock after each scenario | The harness fences every positive, early/death/cancel, denied-input/output, overflow and partial-launch case with a distinct nonce `echo`, `ps` and exact before/after `mem` frame counters. It runs normal and validation images under a 90-second per-boot deadline. Its omission/forgery/order/leak regressions prevent synthetic completion. |
-| [ ] Native startup negative/exhaustion/rollback | `stored_program_probe::pipeline_stdio` retains invalid/busy/wrong-direction grants, forged stdio completion, unavailable task, failed startup copy, late registry exhaustion, exact queued-byte grants and terminal cleanup. Memory validation exhausts every physical allocation cutoff, requiring `PIPELINE_SPAWN_ROLLBACK allocation_cutoffs=true reclaimed=true`; normal validation requires `PIPELINE_SPAWN_READY atomic=true denied=true startup=true reclaimed=true`. ABI/syscall tests reject malformed shapes and unsupported features. |
+| [x] Application redirection with real VFS and rights/error mapping | `pipeline_native.rs` uses file open/read/write/truncate; `tools/test_pipelines.py` verifies exact slow-transfer, truncate and append results with an independent checksum-validating GFS2 decoder after host stop. Denied `/MEMORY.STATUS` output, directory/missing input and 512-byte output exhaustion return errors and exact frame baselines. |
+| [x] Active multi-stage execution over C1 streams and native grants | `pipeline_run.rs`, call 63 and `PIPE.APP` execute three actual native children; the same QEMU harness exercises three stages/four pipes. Four-stage active admission is rejected before acquisition. Controller host tests verify the four-end owner ceiling and every pair/spawn exhaustion point. |
+| [x] Defined last-stage status and visible outcomes | Real `gen | die | cat` yields `141,7,0`, and fault yields `141,134,0`; pipeline status remains 0. `gen | cat | die` yields `141,141,7` and overall 7. Early take yields `141,141,0`. Host `three_native_stages_retain_partial_bytes_and_four_parent_endpoint_ceiling` verifies exact partial transfers. |
+| [x] Partial startup failure and cleanup | QEMU fails each of the three executable lookup positions, then checks a unique prompt command, no jobs and unchanged frame counters. `pair_and_spawn_exhaustion_roll_back_every_boundary` tests all four pair and three spawn cutoffs; `io_admission_count_and_lifecycle_errors_retire_every_resource` covers VFS/count/lifecycle failures and bounded cleanup retry. |
+| [x] Transfers larger than every pipe with slow and early consumers | QEMU transfers exactly 512 bytes through all four 32-byte pipes with `slow`, independently checks recovered file bytes, and proves three-byte early output and upstream 141. Existing kernel cooperative tests transfer 1,024 bytes sixteen times and exercise all three internal pipes of four-stage jobs. |
+| [x] Actual peer process death while neighbors are blocked | The real `die` and `fault` middle workers stop consuming; the controller requires two WAITING neighbors and the sleeping middle peer, emits one `pipeline peer parked`, then observes actual exit/fault; `death_observation_is_one_shot_and_requires_both_neighbors_parked` rejects incomplete/repeated host observations; authenticated manager exit/fault cleanup wakes both neighbors. Harness requires the actual vector-6/CPL-3 exception record and final child statuses, then a fresh prompt command and resource baseline. |
+| [x] Cancellation while scheduler-blocked | `gen | cat | hold` observes two WAITING writers and one SLEEPING sink before accepting Ctrl-C. Harness requires exactly two successful stream wait cancellations, child terminal statuses and overall 130. Host `parked_pipeline_cancellation_counts_only_two_waits_and_deadline_reclaims` also proves cancellation and bounded deadline cleanup. |
+| [x] Prompt returns without deadlock after each scenario | The harness fences every positive, early/death/cancel, denied-input/output, overflow and partial-launch case with a distinct nonce `echo`, `ps` and exact before/after `mem` frame counters. It runs normal and validation images under a 90-second per-boot deadline. Its omission/forgery/order/leak regressions prevent synthetic completion. |
+| [x] Native startup negative/exhaustion/rollback | `stored_program_probe::pipeline_stdio` retains invalid/busy/wrong-direction grants, forged stdio completion, unavailable task, failed startup copy, late registry exhaustion, exact queued-byte grants and terminal cleanup. Memory validation exhausts every physical allocation cutoff, requiring `PIPELINE_SPAWN_ROLLBACK allocation_cutoffs=true reclaimed=true`; normal validation requires `PIPELINE_SPAWN_READY atomic=true denied=true startup=true reclaimed=true`. ABI/syscall tests reject malformed shapes and unsupported features. |
 
-## Current close-out execution record
+## October 20 C3 close-out
 
-Implementation and targeted host checks are present. The first committed
-normal pipeline run on `a414ad8` passed the slow transfer, truncate/append, early
-exit and real middle exit/fault proofs, then reached the unchanged 90-second
-deadline before the remaining scenarios. The bounded live-dispatch burst fixes
-the measured one-event-per-tick bottleneck; no scenario or deadline was removed
-or relaxed. The normal and validation pipeline gates then passed all 106 steps
-per image on clean `6a909e3`. Its full suite reached memory validation, where an
-incorrect probe feature guard omitted the required positive-startup proof after
-allocation rollback. The retained failed memory manifest records guest readiness
-at 28,172 ms; it is a missing-proof defect, not an environmental timeout. The
-follow-up runs the positive proof from a fresh donor after proving the cutoff
-fixture has zero live streams/processes, and adds omission/order/forgery marker
-regressions. The complete committed-source `cargo xtask test` are pending in this close-out commit;
-the roadmap remains unchecked until those results are retained. The native
-spawn/probe and pipeline harness are included in that full gate.
+The complete `cargo xtask test` passed (exit 0) on clean source
+`6af5440b674f43fd206c84b0898e394e8d99e6c5`, using Rust 1.97.0, QEMU 11.1.2,
+the pinned firmware and `genos-q35-tcg-v4`. The CPU protection manifests retain
+their explicitly declared feature variants. Later documentation-only changes do
+not alter this executable source. No remote run or physical-machine result is
+claimed.
+
+The full run passed 661 Rust host tests, 50 Python harness regressions, all 52
+individual CPU protection runs and 14 group summaries, the validation/storage/
+network/memory matrix, normal debug/release and recovery boots, session failure
+and recovery workflows, ten scripting cases, both pipeline modes and the
+existing console write/remount qualification. The focused memory gate also
+passed on the same clean source. No pre-existing test, required marker, timeout,
+capacity or qualification budget was removed, skipped or relaxed.
+
+| Pipeline artifact | Retained result |
+| --- | --- |
+| `build/pipeline-evidence/1792459649186100000/normal/` | Passed 106 ordered steps; frame baseline total/live/free `117264/1278/115986` is restored after every case. `serial.log:72` starts the slow-transfer result; `:164` proves blocked neighbors before exit, `:211` before fault, `:238` two canceled waits, `:262`, `:285`, `:308` failed launch positions, `:331` output exhaustion. Every case has a distinct subsequent prompt command, no jobs and exact frame counters. |
+| `build/pipeline-evidence/1792459649186100000/validation/` | Passed the same 106 steps; baseline `117179/1280/115899`. `serial.log:5436` starts slow-transfer output; `:6901`/`:8026` are blocked-peer observations, `:8612` two canceled waits, `:8929`/`:9249`/`:9574` partial launch failures. The actual vector-6/CPL-3 fault and final statuses are required. |
+| `outputs.json` and `decoded-files.json` in each pipeline directory | The independent GFS2 decoder retains actual bytes, lengths and hashes after host stop: OUT and APP are exactly 512 bytes, EARLY is `abc`, FULL is the acknowledged 512-byte alphabet prefix after output exhaustion. APP starts at 512 bytes before a 256-byte truncate/replace and 256-byte append, so an omitted truncate cannot pass. Input bytes remain unchanged and missing input creates no output. |
+| `build/validation-evidence/1792458950209862000/serial-memory/` | Passed; `serial.log:1297` requires allocation rollback and `:1309` requires positive atomic startup, exact queued bytes and cleanup from the rebuilt donor. Serial SHA-256 `81be06c209761d0d55be3c0a979e40cbf4b4f309e9e7a17dd55ebbfa5290ced2`. |
+
+Normal pipeline serial SHA-256:
+`7338626c3e6b283d1a263e69928644c34efc363aaed80ac13ca8e8b18456b62e`.
+Validation pipeline serial SHA-256:
+`87c1a51ccfc6a5023a531d12f0de3bbe985a304ba4a9dde5205250c32c6b0f49`.
+Their manifests record image, tool, source, command and artifact hashes.
+
+`build/c3-pipeline-closeout/full-test-6af5440.log` retains the complete command
+output, SHA-256 `0e5be2ebd896d3ccff35ead4d307da5b7fb5f699e2a7783f7949bdd4939506dd`.
+`build/c3-pipeline-closeout/evidence-index.json` indexes 98 passed manifests
+(including the separate focused memory gate) and verifies 435 retained artifact
+hashes. Its SHA-256 is
+`49c9a102a055af0a2b527a21584b9092007a776bfb0d916180a9e7ef3035a9b8`.
+
+Strict Clippy passed for the changed kernel library/tests, memory-validation
+kernel binary, ABI/shell libraries, validation shell binary and xtask/tests.
+Formatting, Markdown links and kernel dependency directions passed. The scoped
+unsafe review is `build/c3-pipeline-closeout/unsafe-changed-source.json`, SHA-256
+`8ed73f99fd91d470a7b59bb2618363a4cef4c450de5113d916454eec15392b39`. It records syscall borrowing, private startup
+arguments, deliberate Ring 3 faulting and mapped-data copy-outs. It is a scoped
+source/lexical review; the pre-existing repository-wide unsafe inventory drift
+was not relabeled as a completed audit.
+
+The normal shell is 22,752 RX / 3,064 RW bytes; validation is 32,744 RX / 4,072 RW
+bytes, within the unchanged 32,768/4,096 limits. PIPE.APP is independently built
+at 2,032 RX / 16 RW bytes, within its original one-page limits. Its ELF SHA-256
+is `3fa9533739eb2b9217293a84a05535828bf2bc6b53a7169667412eb1b9f86270`.
+Rebuildable compiler output, generated SDK workspaces, initrd and disposable VM
+images were removed after verification. Retained logs, manifests, fixture patches
+and decoded bytes remain; `build/genos-data.img` is preserved. Cleanup removed
+1.7 GiB of Cargo output plus 77,225,984 allocated bytes of generated artifacts.
+
+Development failures remain separate from this passing evidence. On `a414ad8`,
+the original one-event-per-tick live dispatch exhausted the unchanged 90-second
+pipeline deadline after positive cases. The bounded ready burst fixed that
+bottleneck. The first full run on `6a909e3` reached guest readiness at 28,172 ms
+but lacked the required positive memory-startup marker after allocation rollback.
+Commit `6af5440` fixes that probe feature guard and adds permanent omission,
+order, forgery and duplication regressions. Both failed manifests and their
+artifacts remain indexed as development failures; neither was relabeled passed.
+
+The assigned pipeline criteria have no remaining implementation or local-proof
+requirement. The separate full C1 spawn record and other C3 job-control,
+background ownership, terminal restoration and scripting criteria retain their
+own roadmap statuses. The three-native-stage and 512-byte VFS limits above
+remain explicit supported bounds.
 
 New focused commands:
 
@@ -146,9 +202,30 @@ ABI record or disk-format change. Rollback selects the previous matched
 kernel/runtime/worker/shell bundle and restarts processes; live grants do not
 migrate. No physical-machine, sustained-load or remote-CI result is claimed.
 
-## Historical cooperative component evidence
+## Cooperative component interface
 
-## Local execution record
+The retained kernel components remain independent of the native controller.
+`kernel/src/pipeline.rs` owns a `StreamPool<3, 32>`, at most four cooperative
+stages and private two-entry stage registries. Their logical identities are not
+process incarnations or Ring 3 grants. It allocates connecting pipes before any
+start hook; each step polls every unfinished stage once and the caller must
+yield. Stage exit closes both ends and calls stop once. Downstream drains to
+EOF; upstream sees broken peer. All stages finish before last-stage status;
+cancel/kill returns 130/137, preserves an already finished result and stops
+unfinished stages without another poll. Failed setup stops attempted starts,
+including the failing one, and never stops an unattempted stage. Drop cleans up.
+`terminate_stage` performs the same close/stop for a logical stage; invalid or
+repeated notifications cannot change the result. It is not an authenticated
+process-death API. Existing job-controller tests consume this component.
+
+`pipeline_redirect.rs` retains bounded partial-I/O source/sink adapters over
+`RedirectIo`. Pending bytes retry, output selects truncate/append and stop clears
+scratch/attempted backend resources. Zero nonempty writes, oversized counts and
+I/O errors terminate the adapter. Its host backend remains in-memory; the
+application workflow uses the real VFS/native controller above. Host deadlines
+for these components are not scheduler or prompt-return proofs.
+
+## Historical component execution record
 
 The close-out component slice adds per-stage termination and four-stage
 capacity/full-pipe regressions. Targeted execution passed 14 kernel tests
@@ -181,12 +258,7 @@ execute the missing shell-pipeline workflows. Generated target output, exported
 SDK workspaces, initrd and VM images were removed after verification; the
 regression sources, evidence and fixture patches remain. No remote run is claimed.
 
-Historical remainder at that component-only commit (superseded by the active
-implementation above): shared userspace/runtime placement or native spawn integration,
-actual VFS redirect backend and rights/error mapping, integration with existing
-C1 syscalls and grants,
-process scheduler parking/wake, process death and blocked-wait cancellation,
-interactive dispatch, exit-status display, and QEMU transcripts proving transfers,
-partial-launch rollback and a subsequent prompt command without deadlock.
-There is no public ABI or disk-format change. Reverting these modules and their
-library declarations requires no data migration.
+At that component-only commit, native/VFS/scheduler/shell integration remained
+open. The close-out above supplies the bounded three-child application workflow.
+Those historical component modules changed no public ABI or disk format; the
+later optional call 63 is documented above.
