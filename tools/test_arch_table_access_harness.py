@@ -63,8 +63,8 @@ class ArchTableAccessHarnessTests(unittest.TestCase):
                 # writes, must remain a verbatim substring in each fixture.
                 implementation = original[original.index('unsafe fn init_gdt()'):original.index('fn tss_descriptor(')]
                 self.assertIn(implementation, updated)
-                self.assertIn('static GDT: PermanentDma<[u64; 7]>', updated)
-                self.assertIn('static TSS: PermanentDma<TaskStateSegment>', updated)
+                self.assertIn('gdt: PermanentDma<[u64; 7]>', updated)
+                self.assertIn('tss: PermanentDma<TaskStateSegment>', updated)
                 main = (root / 'kernel/src/main.rs').read_text()
                 if case == 'tss-preclaimed':
                     self.assertIn('TSS.try_claim().expect("fresh TSS")', updated)

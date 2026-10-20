@@ -71,11 +71,11 @@ def patch_transition(text: str, case: str) -> str:
     barrier = ('    .global genos_transition_wait\ngenos_transition_wait:\n'
                '    cli\n    hlt\n    jmp genos_transition_wait\n')
     if count == -1:
-        body = replace_once(body, '    mov dword ptr [rip + genos_entry_parent], eax\n',
-                            '    cmp eax, 32\n    jne 8f\n' + barrier + '8:\n    mov dword ptr [rip + genos_entry_parent], eax\n')
+        body = replace_once(body, '    mov dword ptr [rip + {cpu_arch} + {entry_parent}], eax\n',
+                            '    cmp eax, 32\n    jne 8f\n' + barrier + '8:\n    mov dword ptr [rip + {cpu_arch} + {entry_parent}], eax\n')
     elif count == 6:
-        body = replace_once(body, '    mov byte ptr [rip + genos_entry_active], 0\n',
-                            '    mov byte ptr [rip + genos_entry_active], 0\n' + barrier)
+        body = replace_once(body, '    mov byte ptr [rip + {cpu_arch} + {entry_active}], 0\n',
+                            '    mov byte ptr [rip + {cpu_arch} + {entry_active}], 0\n' + barrier)
     elif count == 0:
         body = replace_once(body, '    mov ecx, 5\n', '    mov ecx, 5\n' + barrier)
     else:

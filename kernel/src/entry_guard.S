@@ -4,13 +4,13 @@
 .text
 .global genos_entry_claim
 genos_entry_claim:
-    cmp byte ptr [rip + genos_entry_active], 0
+    cmp byte ptr [rip + {cpu_arch} + {entry_active}], 0
     jne genos_entry_nested
     cmp eax, 8
     je genos_entry_double_fault
-    mov dword ptr [rip + genos_entry_parent], eax
-    mov byte ptr [rip + genos_entry_active], 1
-    lea rsi, [rip + genos_entry_config]
+    mov dword ptr [rip + {cpu_arch} + {entry_parent}], eax
+    mov byte ptr [rip + {cpu_arch} + {entry_active}], 1
+    lea rsi, [rip + {cpu_arch} + {entry_config}]
     mov rax, [rsi + {config_terminal}]
     mov ecx, 5
 1:
@@ -22,7 +22,7 @@ genos_entry_claim:
 
 .global genos_entry_release
 genos_entry_release:
-    lea rsi, [rip + genos_entry_config]
+    lea rsi, [rip + {cpu_arch} + {entry_config}]
     mov ecx, 5
 1:
     mov rdx, [rsi + {config_slots}]
@@ -31,19 +31,19 @@ genos_entry_release:
     add rsi, 8
     loop 1b
     // Last write: a new owner can enter only after all original tops are back.
-    mov byte ptr [rip + genos_entry_active], 0
+    mov byte ptr [rip + {cpu_arch} + {entry_active}], 0
     ret
 
 genos_entry_nested:
-    mov r15d, dword ptr [rip + genos_entry_parent]
+    mov r15d, dword ptr [rip + {cpu_arch} + {entry_parent}]
     lea rsi, [rip + genos_nested_message]
     jmp genos_entry_terminal
 
 genos_entry_double_fault:
-    mov dword ptr [rip + genos_entry_parent], 8
-    mov byte ptr [rip + genos_entry_active], 1
+    mov dword ptr [rip + {cpu_arch} + {entry_parent}], 8
+    mov byte ptr [rip + {cpu_arch} + {entry_active}], 1
     mov r15d, 255
-    lea rbx, [rip + genos_entry_config]
+    lea rbx, [rip + {cpu_arch} + {entry_config}]
     mov r8, [rbx + {config_terminal}]
     mov r9d, 5
 1:
@@ -163,12 +163,4 @@ genos_rsp_message: .asciz " rsp=0x"
 genos_cr2_message: .asciz " cr2=0x"
 genos_frame_message: .asciz " frame=0x"
 genos_halt_message: .asciz "\nEXCEPTION_TERMINAL_HALT\n"
-.popsection
-
-.pushsection .bss
-.balign 8
-.global genos_entry_config
-genos_entry_config: .zero {config_bytes}
-genos_entry_parent: .long 0
-genos_entry_active: .byte 0
 .popsection
