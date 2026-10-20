@@ -65,6 +65,7 @@ pub mod stream;
 pub mod supervision;
 pub mod syscall;
 pub mod tasks;
+pub mod tcp_timing;
 pub mod tick_clock;
 pub mod tx_queue;
 pub mod user_copy;

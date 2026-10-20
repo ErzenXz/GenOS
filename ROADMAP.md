@@ -541,18 +541,24 @@ references, not an automatic filesystem selection. See [storage/platform researc
 - [x] Modern VirtIO/MSI-X, bounded concurrent passive streams, per-owner limits, readiness waits and selected loss/reordering/congestion tests exist on the VM.
 - [ ] **N1.1:** maintain a requirement-to-test matrix for the declared TCP profile using RFC 9293 and companion timing/congestion specifications; identify valid unsupported features separately from malformed input.
   **Partial, local host evidence:** [TCP requirement matrix](docs/TCP_REQUIREMENTS.md)
-  maps the bounded passive IPv4 profile to RFC 9293, RFC 6298 and RFC 5681,
-  named wire regressions and explicit gaps. A full Appendix B audit, active-client
-  matrix and untested mandatory requirements remain open.
+  and [criterion checklist](docs/TCP_REQUIREMENT_CHECKLIST.md) index all 119 distinct
+  RFC 9293 Appendix B IDs, RFC 6298/5681 algorithms and passive/active/compatibility
+  evidence. Missing mandatory implementation and criterion-specific tests remain
+  unchecked; indexing a gap does not supply conformance evidence.
 - [ ] **N1.2:** finish general byte streams, multi-segment flight/reassembly, sequence wrap, duplicate handling, simultaneous/half-close, reset, persist/zero-window, RTT/RTO, congestion and cancellation behavior.
-  **Partial, local host evidence:** passive sends now retire partial cumulative
-  ACKs across sequence wrap, preserve unsent bytes and retransmit only the
-  unacknowledged suffix. New-data ACKs restart the timer; duplicate/stale/future
-  ACKs preserve retry state. Retained scripts cover loss, reordered/duplicate ACKs,
-  checksum corruption, Karn ambiguity, retry exhaustion, reset/cancel/device-error
-  cleanup and slot reuse. Multi-segment outbound flight, arbitrary receive overlap,
-  complete close/TIME-WAIT and RFC RTT/congestion behavior remain open. See the
-  [profile evidence and replay commands](docs/TCP_REQUIREMENTS.md).
+  **Partial, local host evidence:** passive cumulative ACK/suffix retransmission
+  is extended with old-prefix trimming, first-arrival overlap merging, bounded
+  oversized-segment admission and deferred FIN handling across wrap. Passive data
+  uses SRTT/RTTVAR, a 100-tick RTO floor and 6000-tick ceiling with Karn exclusion;
+  initial FIN preserves the actual receive window/RTO and fails closed on device
+  publication failure. Local-first/simultaneous-close and cleanup scripts exist.
+  Remaining: multi-segment outbound flight, arbitrary disjoint receive intervals,
+  simultaneous open/TIME-WAIT, responsive persist lifetime, handshake/active timers,
+  full RFC congestion behavior and active/compatibility correctness. See the
+  [criterion evidence and replay commands](docs/TCP_REQUIREMENTS.md). The
+  [retained run index](docs/evidence/n1-closeout/index.json) records passing targeted
+  tests and deterministic VirtIO networking; full runs stop at an unchanged
+  30-second no-NIC boot deadline also reproduced on the original baseline.
 - [ ] **N1.3:** prove fairness across different process owners, not only clients of one listener; stalled/malicious peers must stay inside per-owner memory, work, retry and lifetime budgets.
   **Partial, local host evidence:** transport admission now enforces the combined
   two-handshake/stream ceiling by exact process slot/incarnation. Two-owner wire

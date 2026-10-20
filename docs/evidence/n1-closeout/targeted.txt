@@ -1,0 +1,82 @@
+COMMAND: cargo test -p kernel network_transport
+   Compiling kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/BR-close-n1/kernel)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.82s
+     Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
+
+running 49 tests
+test network_transport::network::power_stop_tests::power_stop_cancels_active_work_and_denies_repeated_admission ... ok
+test network_transport::network::close_tests::failed_fin_publication_can_be_cancelled_without_retaining_owner_budget ... ok
+test network_transport::network::close_tests::local_first_close_preserves_receive_half_and_wraps_fin_sequence ... ok
+test network_transport::network::schedule_tests::seeded_corruption_reorder_loss_zero_window_and_failed_recovery ... ok
+test network_transport::network::close_tests::initial_fin_preserves_receive_window_and_current_retransmission_timer ... ok
+test network_transport::network::ipv6_tests::ipv6_only_and_dual_stack_deliver_udp_through_the_real_frame_pump ... ok
+test network_transport::network::close_tests::fin_retry_exhaustion_releases_only_its_slot_and_allows_reuse ... ok
+test network_transport::network::ipv6_tests::ipv4_only_discovery_timeout_preserves_ipv4_and_device_failure_retires_udp ... ok
+test network_transport::network::close_tests::simultaneous_close_waits_for_exact_fin_ack_and_retransmits_fin ... ok
+test network_transport::network::schedule_tests::seeded_udp_active_tcp_and_accepted_cancellation_recovery_fails_again ... ok
+test network_transport::network::tests::cancellation_and_reset_leave_sibling_stream_usable ... ok
+test network_transport::network::tests::duplicates_are_acknowledged_without_duplicate_delivery ... ok
+test network_transport::network::tests::checksum_corruption_and_foreign_tuple_never_change_stream_state ... ok
+test network_transport::network::tests::deferred_data_and_fin_wait_until_every_gap_closes ... ok
+test network_transport::network::schedule_tests::seeded_loss_exhaustion_and_reset_leave_no_stream_owner ... ok
+test network_transport::network::schedule_tests::tcp_schedule_generator_has_retained_regression_vector ... ok
+test network_transport::network::tests::fairness::owner_limits_combine_handshakes_streams_and_distinguish_incarnations ... ok
+test network_transport::network::tests::fin_waits_for_an_open_receive_window ... ok
+test network_transport::network::tests::forged_ack_cannot_change_peer_window_or_complete_send ... ok
+test network_transport::network::tests::full_receive_window_reopens_after_consumption_without_losing_bytes ... ok
+test network_transport::network::tests::icmp_echo_budgets_timeouts_and_failed_transmits_release_slot ... ok
+test network_transport::network::tests::fairness::handshake_exhaustion_and_establishment_transfer_preserve_owner_budget ... ok
+test network_transport::network::tests::icmp_echo_maximum_payload_completes_and_deadline_rejects_late_reply ... ok
+test network_transport::network::tests::icmp_echo_cancellation_rejects_delayed_reply_and_never_reuses_exhausted_tags ... ok
+test network_transport::network::tests::icmp_echo_requires_exact_wire_identity_and_payload ... ok
+test network_transport::network::tests::no_data_or_second_fin_is_admitted_after_peer_eof ... ok
+test network_transport::network::tests::overlap_cannot_deliver_conflicting_deferred_bytes ... ok
+test network_transport::network::tests::partial_ack_cancellation_and_transmit_failure_release_slots ... ok
+test network_transport::network::tests::partial_ack_cannot_ack_unsent_bytes_or_postpone_with_duplicates ... ok
+test network_transport::network::tests::reassembly::disjoint_and_over_capacity_merge_cannot_evict_held_bytes ... ok
+test network_transport::network::tests::reassembly::fin_after_duplicate_prefix_and_fin_before_gap_close_are_not_lost ... ok
+test network_transport::network::tests::reassembly::merging_deferred_overlaps_retains_first_bytes_and_fin ... ok
+test network_transport::network::tests::reassembly::old_prefix_retransmission_delivers_only_new_suffix_across_wrap ... ok
+test network_transport::network::tests::partial_ack_preserves_retry_budget_and_cleans_up ... ok
+test network_transport::network::tests::reassembly::oversized_valid_segment_fills_bounded_window_without_reset_or_early_fin ... ok
+test network_transport::network::tests::partial_ack_retransmits_only_suffix_across_wrap_and_wire_faults ... ok
+test network_transport::network::tests::reset_requires_exact_receive_sequence_and_challenges_in_window_guess ... ok
+test network_transport::network::tests::retransmitted_ack_does_not_supply_an_ambiguous_rtt_sample ... ok
+test network_transport::network::tests::sequence_wrap_preserves_order_and_exact_send_completion ... ok
+test network_transport::network::tests::stream_capacity_exhaustion_is_bounded_and_reusable ... ok
+test network_transport::network::tests::slow_reader_does_not_stop_outbound_retransmissions ... ok
+test network_transport::network::tests::zero_window_defers_payload_and_reopening_resumes_exact_bytes ... ok
+test network_transport::network::ipv6_tests::ipv6_only_initialization_continues_after_bounded_dhcp_failure ... ok
+test network_transport::network::timing_tests::wire_timeout_budget_cleans_up_and_device_failure_does_not_keep_timer ... ok
+test network_transport::network::timing_tests::wire_ack_samples_follow_srtt_rttvar_and_one_second_floor ... ok
+test network_transport::network::timing_tests::wire_karn_partial_duplicate_future_ack_and_recovery ... ok
+test network_transport::network::tests::zero_window_persists_with_bounded_probes_and_releases_its_slot ... ok
+test network_transport::network::tests::fairness::duplicate_syn_flood_cannot_extend_retries_or_block_another_owner ... ok
+test network_transport::network::tests::fairness::slow_readers_cannot_starve_other_owner_retry_exhaustion_or_cleanup ... ok
+
+test result: ok. 49 passed; 0 failed; 0 ignored; 0 measured; 553 filtered out; finished in 0.30s
+
+EXIT_CODE: 0
+COMMAND: cargo test -p kernel tcp_timing
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+     Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
+
+running 3 tests
+test tcp_timing::tests::backoff_caps_without_overflow_and_fresh_sample_recovers ... ok
+test tcp_timing::tests::estimator_initializes_and_uses_old_srtt_for_variance ... ok
+test tcp_timing::tests::floor_granularity_and_rounding_remain_conservative ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 599 filtered out; finished in 0.00s
+
+EXIT_CODE: 0
+COMMAND: cargo clippy -p kernel --lib -- -D warnings
+    Checking kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/BR-close-n1/kernel)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.83s
+EXIT_CODE: 0
+COMMAND: cargo fmt --all -- --check
+EXIT_CODE: 0
+COMMAND: python3 tools/check_docs.py
+Markdown link validation passed
+EXIT_CODE: 0
+COMMAND: git diff --check
+EXIT_CODE: 0

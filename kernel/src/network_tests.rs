@@ -178,9 +178,10 @@ fn zero_window_defers_payload_and_reopening_resumes_exact_bytes() {
 fn retransmitted_ack_does_not_supply_an_ambiguous_rtt_sample() {
     let (mut stack, peer) = connected();
     assert!(stack.start_tcp_passive_stream_send(peer, b"hello", 1));
-    stack.poll_tcp_passive_stream(26);
+    let deadline = op(&stack).deadline;
+    stack.poll_tcp_passive_stream(deadline);
     let backed_off = op(&stack).rto_ticks;
-    packet(&mut stack, peer, 1000, 5005, 0x10, 256, &[], 27);
+    packet(&mut stack, peer, 1000, 5005, 0x10, 256, &[], deadline + 1);
     assert_eq!(op(&stack).rto_ticks, backed_off);
 }
 
@@ -206,7 +207,7 @@ fn slow_reader_does_not_stop_outbound_retransmissions() {
     assert!(stack.start_tcp_passive_stream_send(peer, b"reply", 1));
     packet(&mut stack, peer, 1000, 5000, 0x18, 256, b"unread", 2);
     let transmissions = stack.device.outgoing.len();
-    stack.poll_tcp_passive_stream(26);
+    stack.poll_tcp_passive_stream(op(&stack).deadline);
     assert_eq!(stack.device.outgoing.len(), transmissions + 1);
     assert_eq!(last_tcp(&stack).payload, b"reply");
 }
@@ -277,10 +278,10 @@ fn overlap_cannot_deliver_conflicting_deferred_bytes() {
     let (mut stack, peer) = connected();
     packet(&mut stack, peer, 1005, 5000, 0x18, 256, b"first", 1);
     packet(&mut stack, peer, 1000, 5000, 0x18, 256, b"0123456789", 2);
-    // This bounded receiver declines partial overlaps, leaving the gap and
-    // its first accepted bytes unchanged for an exact retransmission.
-    assert_eq!(op(&stack).remote_sequence, 1000);
-    assert_eq!(op(&stack).receive_len, 0);
+    // The missing prefix progresses immediately; the first accepted bytes
+    // win the overlap instead of the conflicting retransmitted suffix.
+    assert_eq!(op(&stack).remote_sequence, 1010);
+    assert_eq!(&op(&stack).receive[..5], b"01234");
     packet(&mut stack, peer, 1000, 5000, 0x18, 256, b"01234", 3);
     assert_eq!(op(&stack).remote_sequence, 1010);
     assert!(stack.consume_tcp_passive_stream_receive(peer));
@@ -475,7 +476,7 @@ fn partial_ack_cannot_ack_unsent_bytes_or_postpone_with_duplicates() {
     assert_eq!(op(&stack).stream_sent_bytes, 3);
     assert_eq!(&op(&stack).send[..3], b"def");
     assert_eq!(op(&stack).congestion_window, cwnd + PASSIVE_TCP_MSS);
-    assert_eq!(op(&stack).rto_ticks, 20); // Original send at 2, full flight ACK at 6.
+    assert_eq!(op(&stack).rto_ticks, kernel::tcp_timing::MIN_RTO_TICKS);
     stack.poll_tcp_passive_stream(6);
     assert_eq!(last_tcp(&stack).sequence, 5003);
     assert_eq!(last_tcp(&stack).payload, b"def");
@@ -490,8 +491,25 @@ fn partial_ack_preserves_retry_budget_and_cleans_up() {
     let second = peer(40001);
     assert!(stack.start_tcp_passive_stream(second, EarlyStreamData::empty(), OWNER, 0));
     assert!(stack.start_tcp_passive_stream_send(first, b"abcdef", 1));
+    let mut sibling_sequence = 1000;
+    let mut next_activity = 100;
     for attempt in 1..RETRIES {
         let deadline = op(&stack).deadline;
+        while next_activity < deadline {
+            packet(
+                &mut stack,
+                second,
+                sibling_sequence,
+                5000,
+                0x18,
+                256,
+                b"s",
+                next_activity,
+            );
+            sibling_sequence += 1;
+            assert!(stack.consume_tcp_passive_stream_receive(second));
+            next_activity += 100;
+        }
         stack.poll_tcp_passive_stream(deadline);
         let backed_off = op(&stack).rto_ticks;
         packet(
@@ -509,6 +527,21 @@ fn partial_ack_preserves_retry_budget_and_cleans_up() {
         assert!(!op(&stack).send_completed);
     }
     let deadline = op(&stack).deadline;
+    while next_activity < deadline {
+        packet(
+            &mut stack,
+            second,
+            sibling_sequence,
+            5000,
+            0x18,
+            256,
+            b"s",
+            next_activity,
+        );
+        sibling_sequence += 1;
+        assert!(stack.consume_tcp_passive_stream_receive(second));
+        next_activity += 100;
+    }
     assert!(
         matches!(stack.poll_tcp_passive_stream(deadline), PassiveTcpStreamProgress::Failed(p) if p == first)
     );
@@ -569,6 +602,9 @@ fn partial_ack_cancellation_and_transmit_failure_release_slots() {
 
 #[path = "network_fairness_tests.rs"]
 mod fairness;
+
+#[path = "network_reassembly_tests.rs"]
+mod reassembly;
 
 fn icmp_reply(
     stack: &NetworkStack,
