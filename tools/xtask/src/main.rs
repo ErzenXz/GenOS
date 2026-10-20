@@ -684,7 +684,11 @@ fn smoke_interactive_qemu(
             evidence.display()
         ));
     }
-    println!("{label} boot passed: no startup proofs; real uname, launch/status/kill/reap and persistent file I/O");
+    if diagnostics {
+        println!("{label} boot passed: bounded DNS/ICMP diagnostics and fresh serial challenge");
+    } else {
+        println!("{label} boot passed: no startup proofs; real uname, launch/status/kill/reap and persistent file I/O");
+    }
     Ok(())
 }
 
