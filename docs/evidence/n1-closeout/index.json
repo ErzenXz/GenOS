@@ -1,0 +1,268 @@
+{
+  "roadmap_items": [
+    "N1.1",
+    "N1.2"
+  ],
+  "status": "Partial",
+  "implementation_commit": "afd1c11988a7b21cfdd81bb2bc8aafc2b08c0ce7",
+  "baseline_commit": "ce0ce33128fe4c8545478c3fba211f3e6bc7ecff",
+  "full_test_exit_codes": [
+    1,
+    1
+  ],
+  "targeted_network_exit_code": 1,
+  "baseline_serial_exit_code": 1,
+  "host_tests": {
+    "kernel": 602,
+    "xtask": 93,
+    "shell": 56
+  },
+  "scope": "Passive overlap/FIN reassembly, passive data RTT estimator, initial FIN publication and complete RFC requirement inventory; no complete TCP conformance or full-suite pass.",
+  "unrelated_failure": "Both full runs stop at unchanged 30000ms no-NIC serial-input gate before GENOS_READY, challenge_issued=false, response=false. Original baseline reproduces this exact failure. Deterministic network boot passes; production network-without-http also expires its unchanged 30000ms boot gate.",
+  "retention": "Text transcripts and unmodified phase manifests retained here. No binary image or build output retained; use source regression scripts for reproduction.",
+  "remaining": [
+    "multiple outbound flights",
+    "general disjoint reassembly and receive right-edge policy",
+    "simultaneous open and TIME-WAIT/tuple reuse",
+    "responsive persist lifetime",
+    "handshake/active/SYN-loss fallback timing and FIN samples",
+    "complete RFC5681 congestion algorithms",
+    "active/compatibility authority and completeness; remaining RFC9293 mandatory criteria"
+  ],
+  "phases": [
+    {
+      "run_id": "1792503537678218000",
+      "label": "serial-persistence-create",
+      "status": "passed",
+      "commit": "afd1c11988a7b21cfdd81bb2bc8aafc2b08c0ce7",
+      "budget_ms": "60000"
+    },
+    {
+      "run_id": "1792503576073552000",
+      "label": "serial",
+      "status": "passed",
+      "commit": "afd1c11988a7b21cfdd81bb2bc8aafc2b08c0ce7",
+      "budget_ms": "60000"
+    },
+    {
+      "run_id": "1792503630229224000",
+      "label": "serial-input",
+      "status": "failed",
+      "commit": "afd1c11988a7b21cfdd81bb2bc8aafc2b08c0ce7",
+      "budget_ms": "30000"
+    },
+    {
+      "run_id": "1792503697288937000",
+      "label": "network",
+      "status": "passed",
+      "commit": "afd1c11988a7b21cfdd81bb2bc8aafc2b08c0ce7",
+      "budget_ms": "120000"
+    },
+    {
+      "run_id": "1792503759607759000",
+      "label": "network-without-http",
+      "status": "failed",
+      "commit": "afd1c11988a7b21cfdd81bb2bc8aafc2b08c0ce7",
+      "budget_ms": "30000"
+    },
+    {
+      "run_id": "1792503861472450000",
+      "label": "serial-persistence-create",
+      "status": "passed",
+      "commit": "afd1c11988a7b21cfdd81bb2bc8aafc2b08c0ce7",
+      "budget_ms": "60000"
+    },
+    {
+      "run_id": "1792503899798051000",
+      "label": "serial",
+      "status": "passed",
+      "commit": "afd1c11988a7b21cfdd81bb2bc8aafc2b08c0ce7",
+      "budget_ms": "60000"
+    },
+    {
+      "run_id": "1792503947776185000",
+      "label": "serial-input",
+      "status": "failed",
+      "commit": "afd1c11988a7b21cfdd81bb2bc8aafc2b08c0ce7",
+      "budget_ms": "30000"
+    },
+    {
+      "run_id": "1792504024616495000",
+      "label": "serial-input",
+      "status": "failed",
+      "commit": "ce0ce33128fe4c8545478c3fba211f3e6bc7ecff",
+      "budget_ms": "30000"
+    }
+  ],
+  "artifacts": [
+    {
+      "source": "build/tcp-closeout-full-test.log",
+      "retained": "docs/evidence/n1-closeout/full-test.txt",
+      "sha256": "61b5ae6b7e9fdc7c0f063670ac8ff582946c515a4e6173f9bd3e41a2ffd348fe"
+    },
+    {
+      "source": "build/tcp-closeout-full-retry.log",
+      "retained": "docs/evidence/n1-closeout/full-retry.txt",
+      "sha256": "2b9280022d1cce538f1007d293ba0ecc4a963edfc81540d4b8016c15d1b695ac"
+    },
+    {
+      "source": "build/tcp-closeout-network-test.log",
+      "retained": "docs/evidence/n1-closeout/network-test.txt",
+      "sha256": "218bab913fc3dcee70d6042b24c64c6f8cb5ea0072e50bb889a52bd9d3d9e690"
+    },
+    {
+      "source": "build/tcp-closeout-baseline-serial.log",
+      "retained": "docs/evidence/n1-closeout/baseline-serial.txt",
+      "sha256": "a8561f369e081d91160f01f2cc76d63fa851454831ef1e463e5693639a92650f"
+    },
+    {
+      "source": "build/validation-evidence/1792503537678218000/serial-persistence-create/manifest.txt",
+      "retained": "docs/evidence/n1-closeout/validation/1792503537678218000/serial-persistence-create/manifest.txt",
+      "sha256": "b3ac23487d5d9bdab3905c7c8c3565ceebcdb45d09edb72ba6c630a13a36b46d"
+    },
+    {
+      "source": "build/validation-evidence/1792503537678218000/serial-persistence-create/serial.log",
+      "retained": "docs/evidence/n1-closeout/validation/1792503537678218000/serial-persistence-create/serial.txt",
+      "sha256": "01fb3acddebd7e06b1698fe9228662d7f6721cc685d3cbf4710f01a76ff1ff49"
+    },
+    {
+      "source": "build/validation-evidence/1792503537678218000/serial-persistence-create/qemu.log",
+      "retained": "docs/evidence/n1-closeout/validation/1792503537678218000/serial-persistence-create/qemu.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "build/validation-evidence/1792503576073552000/serial/manifest.txt",
+      "retained": "docs/evidence/n1-closeout/validation/1792503576073552000/serial/manifest.txt",
+      "sha256": "ab90e291a9d2284a843dfab8ace0313548b1155cea129982fd2b9fceeb26f69e"
+    },
+    {
+      "source": "build/validation-evidence/1792503576073552000/serial/serial.log",
+      "retained": "docs/evidence/n1-closeout/validation/1792503576073552000/serial/serial.txt",
+      "sha256": "7e78e8ea62c0445711db1cb50da74f0deca28321f1f3554ad3076e5afc86f191"
+    },
+    {
+      "source": "build/validation-evidence/1792503576073552000/serial/qemu.log",
+      "retained": "docs/evidence/n1-closeout/validation/1792503576073552000/serial/qemu.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "build/validation-evidence/1792503630229224000/serial-input/manifest.txt",
+      "retained": "docs/evidence/n1-closeout/validation/1792503630229224000/serial-input/manifest.txt",
+      "sha256": "d8fbd21be68936efc2fc18f33da73fe905776bdc90596b834217b02a4c4367c7"
+    },
+    {
+      "source": "build/validation-evidence/1792503630229224000/serial-input/serial.log",
+      "retained": "docs/evidence/n1-closeout/validation/1792503630229224000/serial-input/serial.txt",
+      "sha256": "d739d5673f065e84f1b4bd0807f13426adf40eac0dee9a18908b545a8459bef1"
+    },
+    {
+      "source": "build/validation-evidence/1792503630229224000/serial-input/qemu.log",
+      "retained": "docs/evidence/n1-closeout/validation/1792503630229224000/serial-input/qemu.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "build/validation-evidence/1792503697288937000/network/manifest.txt",
+      "retained": "docs/evidence/n1-closeout/validation/1792503697288937000/network/manifest.txt",
+      "sha256": "95e91b87f1db3f66821ee1c3b9ce432ee714f560da0686fe8618a1d946638262"
+    },
+    {
+      "source": "build/validation-evidence/1792503697288937000/network/serial.log",
+      "retained": "docs/evidence/n1-closeout/validation/1792503697288937000/network/serial.txt",
+      "sha256": "b9e50dd422577e879823a6ad8278e1d8111d2dbdc8d7ee2c89190a30f41ea0d8"
+    },
+    {
+      "source": "build/validation-evidence/1792503697288937000/network/qemu.log",
+      "retained": "docs/evidence/n1-closeout/validation/1792503697288937000/network/qemu.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "build/validation-evidence/1792503759607759000/network-without-http/manifest.txt",
+      "retained": "docs/evidence/n1-closeout/validation/1792503759607759000/network-without-http/manifest.txt",
+      "sha256": "fc8b3b81189540be9ab7081009b33269c62ca5549c21355b4059e078bb0f9562"
+    },
+    {
+      "source": "build/validation-evidence/1792503759607759000/network-without-http/serial.log",
+      "retained": "docs/evidence/n1-closeout/validation/1792503759607759000/network-without-http/serial.txt",
+      "sha256": "0ba2c1269bc118abbd57c4f4ce85be6781124a62bd32875025afd2e08d4aeed6"
+    },
+    {
+      "source": "build/validation-evidence/1792503759607759000/network-without-http/qemu.log",
+      "retained": "docs/evidence/n1-closeout/validation/1792503759607759000/network-without-http/qemu.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "build/validation-evidence/1792503861472450000/serial-persistence-create/manifest.txt",
+      "retained": "docs/evidence/n1-closeout/validation/1792503861472450000/serial-persistence-create/manifest.txt",
+      "sha256": "8902af73be195e22f509ac29556e7cb97059738b9d613bae67ee357424b23ca2"
+    },
+    {
+      "source": "build/validation-evidence/1792503861472450000/serial-persistence-create/serial.log",
+      "retained": "docs/evidence/n1-closeout/validation/1792503861472450000/serial-persistence-create/serial.txt",
+      "sha256": "d35b7ffd8179401b9a7f21c20db08b09f54c1e6ede146afcec362aa28cdf7b41"
+    },
+    {
+      "source": "build/validation-evidence/1792503861472450000/serial-persistence-create/qemu.log",
+      "retained": "docs/evidence/n1-closeout/validation/1792503861472450000/serial-persistence-create/qemu.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "build/validation-evidence/1792503899798051000/serial/manifest.txt",
+      "retained": "docs/evidence/n1-closeout/validation/1792503899798051000/serial/manifest.txt",
+      "sha256": "4986b0cec705fe1309aa0e73cc5cb3f629d917bd3a562f5a0702c5d8831ac11d"
+    },
+    {
+      "source": "build/validation-evidence/1792503899798051000/serial/serial.log",
+      "retained": "docs/evidence/n1-closeout/validation/1792503899798051000/serial/serial.txt",
+      "sha256": "beb48c7313b8bbc1157d26dd1f503c6a101e351026c261bbec347dc620abeeb6"
+    },
+    {
+      "source": "build/validation-evidence/1792503899798051000/serial/qemu.log",
+      "retained": "docs/evidence/n1-closeout/validation/1792503899798051000/serial/qemu.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "build/validation-evidence/1792503947776185000/serial-input/manifest.txt",
+      "retained": "docs/evidence/n1-closeout/validation/1792503947776185000/serial-input/manifest.txt",
+      "sha256": "7723043ddbc3cc48b2165a287b4e69afa978faf8092baea79b9f5b2e51812c99"
+    },
+    {
+      "source": "build/validation-evidence/1792503947776185000/serial-input/serial.log",
+      "retained": "docs/evidence/n1-closeout/validation/1792503947776185000/serial-input/serial.txt",
+      "sha256": "5b1c561b7fcd9c5dcfc544e3868963dc0ef1ab6dd8e0e3bfb13ed8afd91a232f"
+    },
+    {
+      "source": "build/validation-evidence/1792503947776185000/serial-input/qemu.log",
+      "retained": "docs/evidence/n1-closeout/validation/1792503947776185000/serial-input/qemu.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "build/validation-evidence/1792504024616495000/serial-input/manifest.txt",
+      "retained": "docs/evidence/n1-closeout/validation/1792504024616495000/serial-input/manifest.txt",
+      "sha256": "a6bc9e1617b1f1ea40cc6d34138935bbd16a78f88470d10b7ba535847265b850"
+    },
+    {
+      "source": "build/validation-evidence/1792504024616495000/serial-input/serial.log",
+      "retained": "docs/evidence/n1-closeout/validation/1792504024616495000/serial-input/serial.txt",
+      "sha256": "57c8d87081e0d56cfc50eef3630d249e745211041ee6590da549125aed736fae"
+    },
+    {
+      "source": "build/validation-evidence/1792504024616495000/serial-input/qemu.log",
+      "retained": "docs/evidence/n1-closeout/validation/1792504024616495000/serial-input/qemu.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "build/tcp-closeout-targeted.log",
+      "retained": "docs/evidence/n1-closeout/targeted.txt",
+      "sha256": "ce3cedb098e514fde9ff5d6d962351f37291d929647c27bdb8cbc202ba326d94"
+    }
+  ],
+  "targeted_exit_code": 0,
+  "targeted_tests": {
+    "network_transport": 49,
+    "tcp_timing": 3,
+    "production_library_clippy": "passed",
+    "formatting": "passed",
+    "documentation_links": "passed",
+    "whitespace": "passed"
+  }
+}

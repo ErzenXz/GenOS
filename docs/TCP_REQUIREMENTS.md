@@ -47,9 +47,9 @@ Bad TCP data offsets, truncations and checksum failures are malformed and are
 dropped before stream mutation. A checksum-valid foreign tuple has no authority
 over an existing stream. Valid traffic that exceeds a fixed receive/window or
 reorder budget is a capacity/profile case, not inherently malformed TCP.
-Checksum-valid segments larger than the delivery buffer now fill the available
-bounded receive storage and ACK only admitted contiguous bytes; an unadmitted
-suffix/FIN remains the sender's retry responsibility. Contiguous overlaps merge
+Decoded checksum-valid segments (payload at most 1400 bytes) larger than the
+delivery buffer now fill the available bounded receive storage and ACK only
+admitted contiguous bytes; an unadmitted suffix/FIN remains the sender's retry responsibility. Contiguous overlaps merge
 with first accepted bytes retained. Disjoint/over-capacity reorder unions receive
 the current cumulative ACK for retry. Expiring persist, limited reorder intervals
 and active/handshake timing remain interoperability gaps.
@@ -127,11 +127,35 @@ independent of the longer retry timer.
 Reproduce with `cargo test -p kernel network_transport`, `cargo test -p kernel
 tcp_timing`, `cargo clippy -p kernel --lib -- -D warnings`, and
 `cargo fmt --all -- --check`. Targeted result: 49 wire/state-machine tests and
-three estimator tests pass; formatting, production-library Clippy and diff
-whitespace checks pass. Full committed-source gate evidence will be appended
-once executed. Rolling back restores the prior overlap rejection, oversized
-segment reset, weighted timeout heuristic and initial-FIN behavior; no disk or
-ABI migration is needed.
+three estimator tests pass; formatting, production-library Clippy, documentation
+links and diff whitespace checks pass. Retained [run index](evidence/n1-closeout/index.json)
+and [targeted transcript](evidence/n1-closeout/targeted.txt) identify the commands.
+
+Both clean-source `cargo xtask test` attempts on implementing commit `afd1c11`
+passed 602 kernel, 93 xtask and 56 shell host tests, then stopped at the unchanged
+30,000 ms no-NIC `serial-input` deadline before `GENOS_READY` (no challenge issued).
+The preceding persistence phases passed in 37,758/53,596 ms and 37,652/47,135 ms.
+A clean checkout of original baseline `ce0ce33` reproduces the same 30,000 ms
+`cargo xtask test-serial` failure, before any TCP device/stream is used. This is
+retained as an unrelated host/boot-budget failure; no full-suite pass is claimed
+and no test/budget was relaxed. See [first full run](evidence/n1-closeout/full-test.txt),
+[retry](evidence/n1-closeout/full-retry.txt) and
+[baseline control](evidence/n1-closeout/baseline-serial.txt).
+
+The direct `cargo xtask test-network` run on clean `afd1c11` passed its deterministic
+VirtIO boot (run `1792503697288937000`, 43,053 ms), exact concurrent-client witnesses
+and unchanged `NETWORK_REGRESSION_BUDGET_OK` marker: three retransmissions/congestion
+events, one reorder, 256 bytes peak buffering and 1024 stream bytes. Production
+fault-hook exclusion passed; its subsequent `network-without-http` boot also
+expired the unchanged 30,000 ms budget before the prompt. The command therefore
+exits 1, not success. [Network transcript](evidence/n1-closeout/network-test.txt)
+and unmodified serial/manifest artifacts listed in the run index retain both
+outcomes. Generated images and this worktree's `target/`/`build/` are removed
+after retention; the text evidence stays tracked.
+
+Rolling back restores the prior overlap rejection, oversized segment reset,
+weighted timeout heuristic and initial-FIN behavior; no disk or ABI migration
+is needed.
 
 
 ## Cross-owner budget scripts (N1.3/N1.4)

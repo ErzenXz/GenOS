@@ -554,7 +554,10 @@ references, not an automatic filesystem selection. See [storage/platform researc
   Remaining: multi-segment outbound flight, arbitrary disjoint receive intervals,
   simultaneous open/TIME-WAIT, responsive persist lifetime, handshake/active timers,
   full RFC congestion behavior and active/compatibility correctness. See the
-  [criterion evidence and replay commands](docs/TCP_REQUIREMENTS.md).
+  [criterion evidence and replay commands](docs/TCP_REQUIREMENTS.md). The
+  [retained run index](docs/evidence/n1-closeout/index.json) records passing targeted
+  tests and deterministic VirtIO networking; full runs stop at an unchanged
+  30-second no-NIC boot deadline also reproduced on the original baseline.
 - [ ] **N1.3:** prove fairness across different process owners, not only clients of one listener; stalled/malicious peers must stay inside per-owner memory, work, retry and lifetime budgets.
   **Partial, local host evidence:** transport admission now enforces the combined
   two-handshake/stream ceiling by exact process slot/incarnation. Two-owner wire
