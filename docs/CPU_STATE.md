@@ -341,6 +341,14 @@ readback, and retains image/source/log identities and failing manifests under
 `build/xstate-metadata-evidence`. `--cpu-backend tcg` selects the frozen software
 profile explicitly; neither mode falls back to the other. Host harness tests
 reject incomplete, duplicate, embedded, reordered, under-budget and failed
-metadata evidence. Changing the backend must retain the strict metadata oracle
+metadata evidence. Each QMP connection has a ten-second deadline, a 64-message
+budget and a 1-MiB input budget, including asynchronous events and the greeting.
+Chunked reads check the deadline between receives so a trickling or event-flooding
+peer cannot hold the runner indefinitely. Host regressions exercise fragmented
+and coalesced responses, message/byte exhaustion, a partial response, deadline
+and socket failure. Metadata boot regressions require QEMU termination (and kill
+after a failed termination wait) plus retained QMP transcripts after timeout,
+accelerator mismatch, QMP failure and guest failure.
+Changing the backend must retain the strict metadata oracle
 and all original payload/cleanup checks. Rollback is a matched kernel/userspace bundle; the new
 probe feature is validation-only and changes no application or storage format.
