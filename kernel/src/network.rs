@@ -501,10 +501,8 @@ impl NetworkStack {
                 ip.protocol == 1
                     && ip.source == target
                     && ip.destination == self.address
-                    && ip.payload.len() >= 8
-                    && ip.payload[0] == 0
-                    && ip.payload[4..8] == icmp[4..8]
-                    && net::checksum(ip.payload) == 0
+                    && net::parse_icmp_echo_reply(ip.payload)
+                        .is_some_and(|(tag, _)| tag == 0x4745_0001)
             });
             self.rx.owner = PacketOwner::Free;
             if matched {
@@ -813,12 +811,10 @@ impl NetworkStack {
                         ip.protocol == 1
                             && ip.source == operation.target
                             && ip.destination == self.address
-                            && ip.payload.len() == 8 + operation.request_len
-                            && ip.payload[0] == 0
-                            && ip.payload[1] == 0
-                            && net::checksum(ip.payload) == 0
-                            && ip.payload[4..8] == operation.tag.to_be_bytes()
-                            && ip.payload[8..] == operation.request[..operation.request_len]
+                            && net::parse_icmp_echo_reply(ip.payload).is_some_and(|(tag, data)| {
+                                tag == operation.tag
+                                    && data == &operation.request[..operation.request_len]
+                            })
                     });
                     if matched {
                         self.rx.owner = PacketOwner::Free;

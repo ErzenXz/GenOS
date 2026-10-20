@@ -11,7 +11,6 @@ import os
 from pathlib import Path
 import re
 import shutil
-import struct
 import subprocess
 import sys
 import tarfile
@@ -27,6 +26,7 @@ OUT = ROOT / "build/coverage-fuzz"
 TARGETS = (
     "elf", "native-elf", "ipv4", "ipv6", "udp", "tcp", "socket",
     "boot-map", "paths", "descriptors", "handles", "dhcp",
+    "ethernet", "arp", "icmp", "dns", "partitions", "snapshots", "syscalls",
 )
 SEEDS = {
     "dhcp": ('dhcp-valid.bin', 'dhcp-missing-end.bin', 'dhcp-duplicate-type.bin', 'dhcp-router-tail.bin', 'dhcp-bad-hardware.bin'),
@@ -37,10 +37,20 @@ SEEDS = {
     "udp": ("udp-valid.bin",),
     "tcp": ("tcp-syn-valid.bin", "tcp-offset-invalid.bin"),
     "socket": ("socket-lifecycle.bin", "socket-zero-slot.bin"),
-    "boot-map": (),
-    "paths": (),
-    "descriptors": (),
-    "handles": (),
+    "boot-map": ("boot-map-valid.bin", "boot-map-empty.bin"),
+    "paths": ("paths-user.bin", "paths-reject.bin"),
+    "descriptors": ("descriptors-one.bin", "descriptors-empty.bin"),
+    "handles": ("handles-sequence.bin",),
+    "ethernet": ("arp-valid.bin", "ipv4-udp-valid.bin"),
+    "arp": ("arp-valid.bin", "arp-wrong-operation.bin"),
+    "icmp": ("icmp-valid.bin", "icmp-bad-code.bin", "icmp-bad-checksum.bin"),
+    "dns": ("dns-a-valid.bin", "dns-aaaa-valid.bin", "dns-pointer-cycle.bin",
+            "dns-record-exhaustion.bin", "dns-payload-exhaustion.bin", "dns-trailing-record.bin"),
+    "partitions": ("partitions-valid.bin", "partitions-read-only.bin", "partitions-overflow.bin",
+                   "partitions-too-small.bin", "partitions-bad-signature.bin"),
+    "snapshots": ("snapshots-valid.bin", "snapshots-duplicate.bin", "snapshots-missing-parent.bin",
+                  "snapshots-partial-entry.bin", "snapshots-outside-user.bin", "snapshots-directory-payload.bin"),
+    "syscalls": ("syscalls-sequence.bin",),
 }
 
 
@@ -200,24 +210,6 @@ def campaign(args, evidence: Path, root: Path, result: dict) -> None:
         dest = corpus / name
         if not dest.exists():
             dest.write_bytes((original / name).read_bytes())
-    boot_map = b"\x28\x00\x01\x00" + struct.pack("<IIQQQQ", 7, 0, 4096, 0, 1, 0)
-    for name, value in {"paths-user": b"/USER/NOTE.TXT",
-                        "paths-reject": b"/USER/../NOTE.TXT",
-                        "boot-map-valid": boot_map,
-                        "boot-map-empty": b"\x28\x00\x01\x00",
-                        "descriptors-one": struct.pack("<HHII", 0, 1, 0, 16),
-                        "descriptors-empty": b"\x00\x00\x00\x00"}.items():
-        if name.startswith(args.target) and not (corpus / name).exists():
-            (corpus / name).write_bytes(value)
-    if args.target == "handles":
-        records = [(0, 0, 0, handle, 3) for handle in range(6)]
-        records += [(1, 1, 0, 1, 1), (2, 0, 6, 1, 0), (2, 0, 0, 1, 0),
-                    (0, 1, 6, 1, 1 << 63), (3, 0, 0, 0, 0), (1, 1, 6, 1, 1 << 63)]
-        (corpus / "handles-sequence").write_bytes(b"".join(
-            struct.pack("<BBBBQQ", action, owner, kind, 0, handle, rights)
-            for action, owner, kind, handle, rights in records))
-    if not any(corpus.iterdir()):
-        (corpus / "empty").write_bytes(b"")
     result["initial_corpus_sha256"] = {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
                                        for path in sorted(corpus.iterdir())}
     artifacts = evidence / "artifacts"

@@ -12,7 +12,7 @@ cargo test --manifest-path tools/parser-stress/Cargo.toml --offline
 ```
 
 The default seed is `0x47454e4f53`, with 25,000 deterministic mutations. Every run
-first checks 19 retained corpus inputs and every proper prefix of those inputs. The corpus includes accepted ELF/network headers, overflowing
+first checks all retained corpus inputs and every proper prefix of those inputs. The original corpus includes accepted ELF/network headers, overflowing
 ELF offsets, truncated ELF payloads, IPv4 fragments, truncated IPv6 options,
 invalid TCP offsets, and a socket lifecycle. Two native ELF fixtures exercise a
 valid fixed-address image and rejection of W+X in its final load segment. Mutation operators truncate, insert,
@@ -28,7 +28,7 @@ queue limits, shutdown, stale and forged handles, owner isolation, incarnation
 isolation, and teardown. Rejected handles must leave both owners' socket state
 unchanged. Each input executes at most 64 socket commands.
 
-Use `--target elf|native-elf|ipv4|ipv6|udp|tcp|dhcp|socket|boot-map|paths|descriptors|handles` to focus mutation input on one target;
+Use `--target elf|native-elf|ipv4|ipv6|udp|tcp|dhcp|socket|boot-map|paths|descriptors|handles|ethernet|arp|icmp|dns|partitions|snapshots|syscalls` to focus mutation input on one target;
 the deterministic initial corpus still runs for all targets. `--target all` is
 the default. `--iterations` accepts 0 through 10,000,000. Seeds accept decimal
 or `0x` hexadecimal values, including zero.
@@ -52,7 +52,7 @@ an explicit parser target; sockets and `all` perform invariant checks instead.
 After fixing a failure, minimize and copy its input into `corpus/`, add an entry
 to the corpus table in `src/main.rs`, and record the bug and expected result in
 this document. Files in `target/failures/` are temporary artifacts and must be
-retained by the caller before cleaning the build. Thirteen inputs are boundary fixtures. `socket-zero-slot.bin` is a minimized
+retained by the caller before cleaning the build. Boundary fixtures preserve malformed input cases. `socket-zero-slot.bin` is a minimized
 regression from seed 0: a correctly tagged handle with slot byte zero caused
 `then_some(slot - 1)` to underflow before rejection. The decoder now evaluates
 the subtraction only after its range check, and host tests exercise every slot
@@ -64,10 +64,9 @@ pattern and received the same correction.
 This is reproducible mutation stress, **not coverage-guided fuzzing**, exhaustive
 verification, a sanitizer campaign, or proof of memory safety. A separate
 [coverage lane](../coverage-fuzz/README.md) reuses these assertions. The iteration
-count counts mutated inputs, not discovered execution paths. The private DNS,
-partition-discovery, filesystem-snapshot, and boot-validation implementations
-are not exercised here; they still need host-callable production boundaries and
-dedicated fuzz targets. Socket stress covers selected public operations, not
+count counts mutated inputs, not discovered execution paths. Production DNS, MBR partition admission, GFS2 snapshot validation/application,
+and syscall admission/typed-handle sequences now have shared host-callable
+assertions. See the coverage lane for per-target scope and evidence. Socket stress covers selected public operations, not
 every network-completion interleaving. F6 remains open.
 
 The local `[workspace]` keeps this host utility separate from boot-image members.
@@ -106,5 +105,12 @@ cargo run --manifest-path tools/parser-stress/Cargo.toml --release --offline -- 
 
 Unit tests cover every truncated prefix, ACK, unknown options, malformed known
 lengths, option overload, the exact payload cap, over-cap refusal, missing END
-at budget exhaustion and reuse after rejection. F6.2 remains partial: DNS,
-partition/snapshot and syscall-sequence targets remain open.
+at budget exhaustion and reuse after rejection. The F6.2 criteria and per-target execution evidence are tracked in the
+[coverage checklist](../coverage-fuzz/README.md#f62-acceptance-checklist-and-evidence-map).
+
+
+The extended corpus includes explicit Ethernet/ARP/ICMP, DNS A/AAAA, MBR,
+GFS2 and syscall/typed-handle cases. Every fixture and prefix runs before
+mutation, with rejection, exhaustion and cleanup checks in the shared library
+and its tests. The coverage lane documents
+[formats, invariants and exact replay commands](../coverage-fuzz/README.md#regression-retention-and-replay).

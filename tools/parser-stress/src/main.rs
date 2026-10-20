@@ -1,25 +1,10 @@
 //! Deterministic host stress harness against the production kernel library.
 //! This is bounded mutation testing, not a coverage-guided fuzzer or safety proof.
-use genos_parser_stress::exercise;
+use genos_parser_stress::{exercise, TARGETS};
 use std::{env, fs, path::PathBuf, process};
 
 const DEFAULT_SEED: u64 = 0x0047_454e_4f53;
 const MAX_INPUT: usize = 65_536;
-const TARGETS: &[&str] = &[
-    "all",
-    "elf",
-    "native-elf",
-    "ipv4",
-    "ipv6",
-    "udp",
-    "dhcp",
-    "tcp",
-    "socket",
-    "boot-map",
-    "paths",
-    "descriptors",
-    "handles",
-];
 
 struct Random(u64);
 impl Random {
@@ -173,7 +158,7 @@ fn run() -> Result<(), String> {
             _ => return Err(format!("unknown argument: {arg}")),
         }
     }
-    if !TARGETS.contains(&target.as_str()) {
+    if target != "all" && !TARGETS.contains(&target.as_str()) {
         return Err(format!("unknown target: {target}"));
     }
     if iterations > 10_000_000 {
@@ -182,12 +167,12 @@ fn run() -> Result<(), String> {
     if expected.is_some()
         && (input.is_none()
             || target == "all"
-            || matches!(target.as_str(), "socket" | "descriptors" | "handles"))
+            || matches!(
+                target.as_str(),
+                "socket" | "descriptors" | "handles" | "syscalls"
+            ))
     {
-        return Err(
-            "--expect requires --input and a parser target (elf, native-elf, ipv4, ipv6, udp, tcp)"
-                .into(),
-        );
+        return Err("--expect requires --input and a parser target".into());
     }
     if let Some(input) = input {
         let metadata = fs::metadata(&input).map_err(|error| error.to_string())?;
@@ -313,6 +298,186 @@ fn run() -> Result<(), String> {
             "socket",
             true,
             include_bytes!("../corpus/socket-lifecycle.bin"),
+        ),
+        (
+            "arp-valid",
+            "arp",
+            true,
+            include_bytes!("../corpus/arp-valid.bin"),
+        ),
+        (
+            "arp-wrong-operation",
+            "arp",
+            false,
+            include_bytes!("../corpus/arp-wrong-operation.bin"),
+        ),
+        (
+            "boot-map-empty",
+            "boot-map",
+            false,
+            include_bytes!("../corpus/boot-map-empty.bin"),
+        ),
+        (
+            "boot-map-valid",
+            "boot-map",
+            true,
+            include_bytes!("../corpus/boot-map-valid.bin"),
+        ),
+        (
+            "descriptors-empty",
+            "descriptors",
+            true,
+            include_bytes!("../corpus/descriptors-empty.bin"),
+        ),
+        (
+            "descriptors-one",
+            "descriptors",
+            true,
+            include_bytes!("../corpus/descriptors-one.bin"),
+        ),
+        (
+            "dns-a-valid",
+            "dns",
+            true,
+            include_bytes!("../corpus/dns-a-valid.bin"),
+        ),
+        (
+            "dns-aaaa-valid",
+            "dns",
+            true,
+            include_bytes!("../corpus/dns-aaaa-valid.bin"),
+        ),
+        (
+            "dns-payload-exhaustion",
+            "dns",
+            false,
+            include_bytes!("../corpus/dns-payload-exhaustion.bin"),
+        ),
+        (
+            "dns-pointer-cycle",
+            "dns",
+            false,
+            include_bytes!("../corpus/dns-pointer-cycle.bin"),
+        ),
+        (
+            "dns-record-exhaustion",
+            "dns",
+            false,
+            include_bytes!("../corpus/dns-record-exhaustion.bin"),
+        ),
+        (
+            "dns-trailing-record",
+            "dns",
+            false,
+            include_bytes!("../corpus/dns-trailing-record.bin"),
+        ),
+        (
+            "handles-sequence",
+            "handles",
+            true,
+            include_bytes!("../corpus/handles-sequence.bin"),
+        ),
+        (
+            "icmp-bad-checksum",
+            "icmp",
+            false,
+            include_bytes!("../corpus/icmp-bad-checksum.bin"),
+        ),
+        (
+            "icmp-bad-code",
+            "icmp",
+            false,
+            include_bytes!("../corpus/icmp-bad-code.bin"),
+        ),
+        (
+            "icmp-valid",
+            "icmp",
+            true,
+            include_bytes!("../corpus/icmp-valid.bin"),
+        ),
+        (
+            "partitions-bad-signature",
+            "partitions",
+            false,
+            include_bytes!("../corpus/partitions-bad-signature.bin"),
+        ),
+        (
+            "partitions-overflow",
+            "partitions",
+            false,
+            include_bytes!("../corpus/partitions-overflow.bin"),
+        ),
+        (
+            "partitions-read-only",
+            "partitions",
+            true,
+            include_bytes!("../corpus/partitions-read-only.bin"),
+        ),
+        (
+            "partitions-too-small",
+            "partitions",
+            false,
+            include_bytes!("../corpus/partitions-too-small.bin"),
+        ),
+        (
+            "partitions-valid",
+            "partitions",
+            true,
+            include_bytes!("../corpus/partitions-valid.bin"),
+        ),
+        (
+            "paths-reject",
+            "paths",
+            true,
+            include_bytes!("../corpus/paths-reject.bin"),
+        ),
+        (
+            "paths-user",
+            "paths",
+            true,
+            include_bytes!("../corpus/paths-user.bin"),
+        ),
+        (
+            "snapshots-directory-payload",
+            "snapshots",
+            false,
+            include_bytes!("../corpus/snapshots-directory-payload.bin"),
+        ),
+        (
+            "snapshots-duplicate",
+            "snapshots",
+            false,
+            include_bytes!("../corpus/snapshots-duplicate.bin"),
+        ),
+        (
+            "snapshots-missing-parent",
+            "snapshots",
+            false,
+            include_bytes!("../corpus/snapshots-missing-parent.bin"),
+        ),
+        (
+            "snapshots-outside-user",
+            "snapshots",
+            false,
+            include_bytes!("../corpus/snapshots-outside-user.bin"),
+        ),
+        (
+            "snapshots-partial-entry",
+            "snapshots",
+            false,
+            include_bytes!("../corpus/snapshots-partial-entry.bin"),
+        ),
+        (
+            "snapshots-valid",
+            "snapshots",
+            true,
+            include_bytes!("../corpus/snapshots-valid.bin"),
+        ),
+        (
+            "syscalls-sequence",
+            "syscalls",
+            true,
+            include_bytes!("../corpus/syscalls-sequence.bin"),
         ),
     ];
     let mut truncations = 0;

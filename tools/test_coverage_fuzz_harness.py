@@ -2,16 +2,31 @@
 from pathlib import Path
 import subprocess
 import sys
+import re
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from test_coverage_fuzz import build_runtime, check_source_files, parse_statistics, run
+from test_coverage_fuzz import ROOT, TARGETS, SEEDS, build_runtime, check_source_files, parse_statistics, run
 
 GOOD = "#2\tINITED cov: 3 ft: 4\n#100\tDONE cov: 8 ft: 9\nstat::number_of_executed_units: 100\nstat::new_units_added: 5\n"
 
 
 class CoverageHarnessTests(unittest.TestCase):
+    def test_every_target_has_retained_seeds_and_matches_rust_registry(self):
+        source = (ROOT / "tools/parser-stress/src/lib.rs").read_text()
+        registry = source.split("pub const TARGETS:", 1)[1].split("];", 1)[0]
+        self.assertEqual(set(re.findall(r'"([a-z0-9-]+)"', registry)), set(TARGETS))
+        self.assertEqual(len(TARGETS), len(set(TARGETS)))
+        self.assertEqual(set(SEEDS), set(TARGETS))
+        for target, names in SEEDS.items():
+            with self.subTest(target=target):
+                self.assertTrue(names, "each target needs a seed reaching production admission")
+                for name in names:
+                    seed = ROOT / "tools/parser-stress/corpus" / name
+                    self.assertTrue(seed.is_file())
+                    self.assertLessEqual(seed.stat().st_size, 65_536)
+
     def test_missing_duplicate_wrong_count_and_zero_coverage_refuse(self):
         self.assertEqual(parse_statistics(GOOD, 100), {"coverage": 8, "features": 9, "new_units_added": 5})
         for line in GOOD.splitlines():
