@@ -511,9 +511,13 @@ references, not an automatic filesystem selection. See [storage/platform researc
   An [unmounted sector-callback prerequisite](docs/STORAGE.md#checked-growth-sector-callbacks-october-20)
   now implements partition/alignment checks, command budgets, quarantine and
   no-I/O disposal, with before/after faults on the shared production device seam.
-  It does not supply the selected filesystem provider or larger capacities.
-  The 512-byte file, 32-node and 64-byte path limits remain; large capacity,
-  provider integration, per-owner data/namespace quotas and reference-VM budget
+  The [pinned provider core](docs/STORAGE.md#pinned-growth-provider-core-october-20)
+  now compiles freestanding and runs host-backed littlefs volumes with 1 MiB
+  files, 1024 entries and 255-byte paths, static caches, owner-bound file slots,
+  no-I/O disposal and 92 sector-error schedules. It is optional and unmounted
+  by the guest runtime. The runtime's 512-byte file, 32-node and 64-byte path
+  limits remain; runtime/ABI routing, global/durable-owner data and namespace
+  quotas, independent growth-format recovery and reference-VM budget
   measurements remain open. This is Partial, with no unavailable external
   dependency claimed. See the [storage contract](docs/STORAGE.md#bounded-file-stream-quota-slice-s22).
 - [ ] **S2.3:** implement atomic replacement/rename, metadata and filename policy, backup/export/restore, versioned migration and interrupted-migration recovery. Keep a read-only path for old GFS2 data.

@@ -557,9 +557,11 @@ leftover fixture files in the selected snapshot. Evidence-parser tests reject
 omitted, forged, duplicated and wrong-phase quota proofs. These probes share
 syscall setup to fit the unchanged eight-page executable/one-page data budgets.
 
-S2.2 remains partial: 1 MiB files, 1024 entries, 255-byte complete paths, the
-selected provider, per-owner data/namespace budgets and reference-VM memory/latency
-measurements remain open. General bounded byte streams now have the separate
+S2.2 remains partial: guest 1 MiB files, 1024 entries, 255-byte complete paths,
+mounted-provider runtime routing, per-owner data/namespace budgets and
+reference-VM memory/latency measurements remain open. The later
+[optional pinned core](#pinned-growth-provider-core-october-20) has host capacity
+tests, but does not change the guest's legacy storage limits. General bounded byte streams now have the separate
 [C1 implementation and evidence](STREAMS.md#acceptance-checklist-and-retained-evidence). The host fault
 model retains the existing device assumptions and is not physical power-loss
 qualification. Reverting the earlier short-write change restores all-or-error
@@ -580,26 +582,27 @@ counted as a large-capacity result.
 
 | Criterion | Retained evidence or exact remaining work |
 | --- | --- |
-| [ ] Larger files: at least 1 MiB | `vfs::MAX_FILE_BYTES` remains 512; no retained 1 MiB guest create/read/reopen test. Implement provider-backed chunked I/O without whole-file stack/RAM copies, then exercise exact bytes, quota exhaustion, failed growth, truncate/remove reuse and remount. |
-| [ ] Larger directories: 1024 namespace entries | `vfs::MAX_NODES` remains 32, shared with root/system/session nodes. Implement bounded provider enumeration and entry accounting; retain 1024-entry traversal/churn, denial of entry 1025 and slot reclamation. |
-| [ ] Complete paths of 255 bytes | `USER_PATH_MAX` and VFS remain 64; `FixedText` is only 160 bytes. Replace the path representation through ABI/navigation/handles/provider and independent checker; test exact 255-byte acceptance, 256-byte rejection without truncation, nested parents and full namespace. |
+| [ ] Larger files: at least 1 MiB | The optional `growth_provider::tests::one_mib_binary_file_short_counts_exhaustion_truncate_and_remount` proves host-backed 1 MiB binary bytes, partial counts, exhaustion, truncate/remove reuse and remount with 4 KiB I/O. `vfs::MAX_FILE_BYTES` remains 512; guest runtime/ABI routing and Ring 3 create/read/reopen remain absent. |
+| [ ] Larger directories: 1024 namespace entries | `growth_provider::tests::host_namespace_1024_entries_and_exact_255_byte_path_traverse_and_reclaim` exercises host traversal/churn/remount. `vfs::MAX_NODES` remains 32; global candidate entry accounting, denial of entry 1025 and guest enumeration remain absent. The host test demonstrates capacity, not a namespace quota. |
+| [ ] Complete paths of 255 bytes | Optional provider `Path` checks exact 255-byte paths, rejects 256 bytes and depth 33 without truncation; host tests persist/reopen a nested 255-byte path. `USER_PATH_MAX` and VFS remain 64; ABI/navigation/file-handle and independent-checker widening remain absent. |
 | [x] Bounded byte streams | `stream::tests` admission/rollback, short I/O, wrapped bytes, transfers larger than the queue, EOF/backpressure, cancellation and owner cleanup; Ring 3 `stream_probe.rs`/`.S` and exact `USER_STREAMS_READY` gate. See [C1 checklist](STREAMS.md#acceptance-checklist-and-retained-evidence). These are transport streams; they do not supply large persistent files. |
 | [x] Explicit current file/namespace/handle quotas with exhaustion and cleanup | Constants and compile-time snapshot bounds; `vfs::tests::{short_writes_exhaust_and_reclaim_file_quota,namespace_quota_denial_preserves_files_and_remove_reclaims_slot}`; `file_quota_probe.rs` fifth-open denial before creation and close/truncate/remove reuse. Limits remain 512 bytes/file, 32 nodes, 64-byte paths, four file handles/process and twenty registry entries/process. |
 | [ ] Per-owner data/namespace budgets for the growth profile | Current limits are global policy plus process handle limits. Persistent bytes have no owner accounting/reservation or quota-reporting ABI. Define owner lifetime and admission/reclamation across create, overwrite, remove, failed commit and process exit; implement and test before advertising these budgets. |
 | [x] Partial file I/O with exact progress, failure and EOF semantics | `vfs::tests::every_file_cursor_preserves_binary_prefix_and_reports_quota_progress` checks all 513 offsets and six request lengths (3078 cases), binary bytes, zero progress and remove/reuse. `storage_under_test::commit_tests::quota_short_write_acknowledgement_and_recovery_are_complete_snapshots` checks successful prefixes and 176 before/after I/O faults; `file_quota_probe.rs` verifies actual Ring 3 510+2-byte writes, live independent cursors, repeated EOF and stale denial. |
 | [x] Empty file I/O checks authority without consuming resources | `syscall::tests::empty_file_io_ignores_addresses_but_preserves_shape_and_handle_admission` covers null/extreme addresses and malformed shapes. Production-manager `run_empty_file_io_probe` uses every file slot at file capacity with null/extreme addresses and checks unchanged cursor/size, no pending request or consumed ID and exact slot cleanup. The validation-only Ring 3 file matrix in `stream_probe.rs`/`.S` checks all four file slots, read/write-only, directory/console/foreign/zero/stale handles and null/extreme addresses (54 calls), then normal exit and exact frame/active-process reclamation. The full validation and memory gates require `USER_FILE_EMPTY_IO_OK authority=true requests=0 reclaimed=true`; the parser rejects incomplete or nonzero-request proofs. |
 | [x] Checked sector-callback prerequisite, unmounted | `storage_device::tests` covers partition/arithmetic/alignment bounds, command accounting/exhaustion, read-only admission, before/after read/write/flush errors, sticky quarantine and no-I/O cancellation/unwind disposal. `storage_under_test::commit_tests::growth_callbacks_share_the_production_device_fault_seam_without_touching_gfs2` adds 44 failures and legacy remount checks through the shared production device interface. See [scoped evidence](#checked-growth-sector-callbacks-october-20). This is not a mounted provider or a capacity result. |
-| [ ] Selected growth-provider integration with bounded storage work | No pinned littlefs C source or static-cache filesystem wrapper is integrated. Connect the checked adapter to the independently identified candidate volume and pinned provider; implement `LFS_NO_MALLOC`, stable owned caches/handles and no-commit file disposal. Retain freestanding C compilation, wrapper review, full wrapper/cache/stack budgets, exhaustion and exit/fault/kill cleanup. |
-| [ ] Recovery and independent inspection for the larger provider | Current GFS2 production fault tests and independent parser qualify only the legacy format. Repeat callback faults, torn/reordered/lost sectors, full-volume and second-recovery interruption on the selected provider; retain raw images and agreement with an independent decoder. S2.3 separately owns migration/activation/export/downgrade acceptance. |
-| [ ] Validate resource/performance budgets before freezing C5 | ADR caps (64 KiB provider/handle state, 32 MiB aggregate data, depth 32 and sector-command bound) are proposed, not measurements. Run the ADR workload matrix on fresh/50%/90%-occupied volumes; retain source/profile, sector/flush counts, useful bytes/amplification, peak owned RAM, stack high-water and operation/recovery latency including adverse random overwrite. No C5 growth budget is frozen by current 512-byte proofs. |
+| [x] Pinned provider core, optional host/freestanding slice only | [Core evidence](#pinned-growth-provider-core-october-20): pinned littlefs, `LFS_NO_MALLOC`, stable static caches, checked callbacks, exact process-incarnation file-slot admission, cross-mount stale denial, command exhaustion and no-I/O disposal. Host capacity/fault tests and C address/undefined sanitizer checks run in `cargo xtask test`. This row does not imply the mounted-runtime criterion below. |
+| [ ] Selected growth-provider integration with bounded storage work | The pinned optional library now exists. Connect it to independently identified candidate media and real runtime/capability operations; retain complete wrapper/cache/stack budgets and actual process exit/fault/kill cleanup. Normal kernels still mount GFS2 and do not enable `growth-provider`. |
+| [ ] Recovery and independent inspection for the larger provider | Optional host core adds 92 before/after sector errors with old/new readback, full-volume failure and remount. It uses the same C decoder for recovery; this is not an independent corruption oracle. Torn/reordered/lost-sector and second-recovery schedules, upstream interruption suite, raw corpus and independent decoder remain absent. S2.3 separately owns migration/activation/export/downgrade acceptance. |
+| [ ] Validate resource/performance budgets before freezing C5 | Host core measures 11,736 bytes C state and 37,416 bytes reserved Storage plus Rust provider/handle state, checks depth 32 and command exhaustion. Aggregate data quota, real peak RAM/stack high-water and guest latency remain unmeasured. Run the ADR workloads on fresh/50%/90%-occupied volumes, including adverse random overwrite, and retain commands/flushes/amplification. No C5 growth budget is frozen. |
 
 The remaining rows require implementation and local VM/host qualification. No
 physical machine, independent human reviewer or multi-day run is required to
 execute this scoped S2.2 work, so it is **Partial**, not **Blocked** on an external
 dependency. The legacy snapshot implementation cannot be enlarged by changing
 constants: its payload arrays, rollback copies, path representations and two
-20 KiB slots are incompatible with the candidate capacities. This slice adds no
-dependency, unsafe block, capacity increase, media-format or ABI version change.
+20 KiB slots are incompatible with the candidate capacities. The October 19 slice
+adds no dependency, unsafe block, capacity increase, media-format or ABI version change.
 Rollback selects the previous kernel/runtime/application bundle; empty handle
 calls then return the prior argument error. No disk migration is needed.
 
@@ -747,3 +750,102 @@ checks also passed. Changed-source unsafe inventory records were refreshed after
 review with identical unsafe construct digests; inherited drift in five unrelated
 sources remains outside this item. The evidence-only follow-up changes no
 executable source. Generated Cargo and image output is removed after retention.
+
+### Pinned growth-provider core (October 20)
+
+**Partial: optional library and host-backed capacity proofs, not a runtime mount.**
+The implementation is `kernel/src/growth_provider.rs` and `kernel/growth/`.
+`growth-provider` compiles pinned littlefs v2.11.3, commit
+`6cb4e86540eca0d9ba62500a298385c9d863c8be`; the unmodified sources, BSD-3-Clause
+license and SHA-256 identities are retained in
+[`PROVENANCE.md`](../kernel/growth/PROVENANCE.md). There are no build-time
+downloads or new Cargo dependencies. Installed `clang` and `ar` are required for
+this optional feature and its added full-suite checks; executable paths can be
+set with `GENOS_GROWTH_CC` and `GENOS_GROWTH_AR`.
+
+One exclusively borrowed, pinned `Storage` owns all C configuration/file/cache
+addresses. Its opaque bytes live in `UnsafeCell`; mounted calls use a shared-cell
+pointer, preserving C's retained aliases without fresh mutable backing references.
+C uses `LFS_NO_MALLOC`, sixteen 512-byte file caches, 512-byte read
+and program caches and a 128-byte lookahead. The wrapper reserves 32 KiB for C;
+the measured host C object uses 11,736 bytes, and reserved storage plus Rust
+provider/handle state is 37,416 bytes. Buffers borrowed for each call are separate.
+The 64 MiB candidate geometry, 1 MiB per-file, 255-byte complete path, depth 32,
+4 KiB I/O and 131,072-command operation caps are checked. Enumeration accepts
+cursors through 1024, but aggregate byte/entry quotas are not yet implemented.
+The 1024-entry host test is capacity evidence, not denial of entry 1025.
+
+Sixteen global file slots and four per exact process incarnation are admitted
+before create. Only one open per path is supported by this slice. Boot-lifetime
+atomic identities never wrap or repeat across providers, storage-address reuse,
+close or remount. Each read/write rechecks ownership, rights and generation.
+Files survive owner cleanup; that hook releases only handle/cache slots, not
+persistent allocations. It is not yet connected to actual process teardown.
+Each successful nonempty write syncs the acknowledged prefix. Empty I/O validates
+authority and performs no callback. Holes are rejected. Failed admitted mutations
+quarantine the mount even if no sector write occurred, because C caches may have
+changed. This conservative policy includes failed writable opens. A fresh mount
+is required for recovery; no blind retry or automatic format occurs.
+
+The C callback context borrows one checked `BlockOperation` for the complete
+operation, including preflight metadata and file sync, then is explicitly cleared
+before that guard dies. No C call yields or re-enters the coordinator. Disposal
+sets pinned upstream `LFS_F_ERRED` before close, selecting the reviewed no-sync
+branch; static-cache removal, repeated owner cleanup, normal drop and host unwind
+issue no I/O. An interrupted synchronous admitted operation can still have an
+unacknowledged on-media result. This wrapper does not promise whole-volume or
+multi-file transactions. Callers discard failed read buffers.
+
+`tools/test_growth_provider.py` verifies all five pinned inputs, runs the C
+boundary under address/undefined sanitizers and compiles freestanding x86_64
+objects with strict diagnostics and general-register-only soft-float flags. Its
+assembly check rejects SIMD/x87 register use. The ELF symbol check rejects
+unresolved dependencies, including hosted libc. Compiler static-frame reports are retained measurements of individual
+functions, not call-chain high-water. `cargo xtask test` now runs this check and
+the ten optional Rust host tests. The latter cover exact 1 MiB data after a host
+device-model power cut, 1024-entry traversal/reuse, nested 255-byte path remount,
+quota/identifier/command exhaustion, stale/foreign authority, read-only/corrupt
+mount refusal, ENOSPC recovery and 92 before/after sector-command errors. Each
+error schedule checks quarantine, no cleanup I/O, complete old/new file bytes and
+an unchanged peer. Recovery uses the same decoder, so independent corruption
+checking remains open. These model errors do not qualify physical power loss.
+
+The [retained evidence index](S22_PROVIDER_CORE_EVIDENCE.json) identifies targeted
+commands, source and output hashes. Normal GFS2 images and ABI remain unchanged, and rollback
+removes the optional feature and these additive test commands. No data migration
+is involved. The original S2.2 criteria remain unchecked where guest routing,
+durable owner/global quotas, independent fault/corruption evidence and the ADR
+occupancy/latency/stack workloads are still missing. These are local implementation
+gaps, not a Linux/KVM or physical-hardware blocker.
+
+The final implementation is clean `9f3966df42187e2b603034a29335de16b5c04412`.
+Ten provider tests (including all 92 sector-error schedules), address/undefined
+sanitizers, pinned-input checks, freestanding no-SIMD/no-unresolved-symbol checks,
+strict host/target Clippy, formatting, links and dependency checks passed locally.
+The final full run passed its initial 815 host Rust tests and C boundary checks,
+then failed at `serial-persistence-create`'s unchanged 60,000 ms deadline before
+issuing the fresh serial challenge. The untouched clean starting commit
+`ae7d9328f7f72ba0eb4ec20841539edb312e711b` reproduced that exact phase/deadline
+failure with the same tools/profile. Both guests were still progressing through
+process-generation cleanup at the host stop. This supports the task's
+environmental-failure exception; it does not establish a complete aggregate pass.
+The source commits are retained, and no budget or probe is skipped or relaxed.
+
+Two earlier attempts on `b8c334a` are retained too: one stopped at a host port
+18080 bind conflict; the next passed networking/SDK/memory and 92 individual
+CPU-profile probes before being deliberately interrupted for the aliasing fix.
+After signal termination was denied by the host sandbox, applying that fix
+caused the next fixture's required clean-source check to stop the attempt. The
+follow-up moves C bytes into `UnsafeCell`, preserving retained C aliases across
+calls, and passes the same ten host tests and strict Clippy. Neither incomplete
+attempt is counted as a full pass or evidence of all 188 mapping probes.
+
+The index retains all four aggregate outputs (three implementation attempts and
+the untouched baseline), 136 manifests (133 passed, three failed, including
+aggregate records), both failed serial transcripts and selected pre-fix validation
+transcripts. Manifest paths/hashes record the original run layout; raw images and
+other serial logs are not bundled. The full-source whitespace check also reports
+unmodified upstream whitespace in the pinned licence/C/header inputs. Their
+bytes are preserved to match the retained upstream hashes. Generated output is
+removed after evidence retention. No complete final-source VM gate, remote CI,
+independent review, physical-device or C5 qualification is claimed.

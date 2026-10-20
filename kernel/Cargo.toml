@@ -23,6 +23,9 @@ zeroize = { version = "=1.9.1", default-features = false }
 
 [features]
 default = []
+# Unmounted candidate provider. Normal GFS2 images do not select this backend.
+# Enables the pinned freestanding C core and its host integration tests.
+growth-provider = []
 # Run deterministic boot proof suites; normal images omit all stress execution.
 validation-boot = []
 # Enables deterministic, bounded packet fault injection used only by the

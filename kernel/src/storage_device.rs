@@ -86,6 +86,10 @@ impl<D: SectorIo> BlockAdapter<D> {
         self.blocks
     }
 
+    pub fn read_only(&self) -> bool {
+        self.read_only
+    }
+
     pub fn quarantined(&self) -> bool {
         self.quarantined
     }
