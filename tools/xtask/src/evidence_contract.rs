@@ -526,6 +526,14 @@ impl<'a> Contract<'a> {
             "NATIVE_SPAWN_PHYSICAL_ROLLBACK allocation_points=10 frames_unchanged=true",
             "NATIVE_SPAWN_PHYSICAL_READY cycles=32 rejected=4 restored=true frames_unchanged=true",
         ], &required, &positions)?;
+        self.ordered(
+            &[
+                "PIPELINE_SPAWN_ROLLBACK allocation_cutoffs=true reclaimed=true",
+                "PIPELINE_SPAWN_READY atomic=true denied=true startup=true reclaimed=true",
+            ],
+            &required,
+            &positions,
+        )?;
         if self.network {
             for chain in [
                 &[
@@ -946,6 +954,31 @@ mod tests {
             .is_err());
         assert!(contract
             .assess(&NETWORK_LOG.replace("pid=33", "pid=0"))
+            .is_err());
+    }
+
+    #[test]
+    fn memory_pipeline_requires_both_rollback_and_later_positive_startup() {
+        let rollback = "PIPELINE_SPAWN_ROLLBACK allocation_cutoffs=true reclaimed=true";
+        let ready = "PIPELINE_SPAWN_READY atomic=true denied=true startup=true reclaimed=true";
+        let log = VALIDATION.replace(ready, &format!("{rollback}\n{ready}"));
+        let markers = [rollback, ready];
+        let contract = Contract::phase(&markers, false);
+        assert_eq!(contract.assess(&log), Ok(true));
+        for marker in [rollback, ready] {
+            assert_eq!(contract.assess(&log.replace(marker, "")), Ok(false));
+            assert!(contract
+                .assess(&log.replace(marker, &format!("{marker}\n{marker}")))
+                .is_err());
+        }
+        assert!(contract
+            .assess(&log.replace(
+                &format!("{rollback}\n{ready}"),
+                &format!("{ready}\n{rollback}")
+            ))
+            .is_err());
+        assert!(contract
+            .assess(&log.replace("allocation_cutoffs=true", "allocation_cutoffs=false"))
             .is_err());
     }
 

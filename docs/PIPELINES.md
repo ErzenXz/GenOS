@@ -119,8 +119,14 @@ normal pipeline run on `a414ad8` passed the slow transfer, truncate/append, earl
 exit and real middle exit/fault proofs, then reached the unchanged 90-second
 deadline before the remaining scenarios. The bounded live-dispatch burst fixes
 the measured one-event-per-tick bottleneck; no scenario or deadline was removed
-or relaxed. Real QEMU execution and the
-complete committed-source `cargo xtask test` are pending in this close-out commit;
+or relaxed. The normal and validation pipeline gates then passed all 106 steps
+per image on clean `6a909e3`. Its full suite reached memory validation, where an
+incorrect probe feature guard omitted the required positive-startup proof after
+allocation rollback. The retained failed memory manifest records guest readiness
+at 28,172 ms; it is a missing-proof defect, not an environmental timeout. The
+follow-up runs the positive proof from a fresh donor after proving the cutoff
+fixture has zero live streams/processes, and adds omission/order/forgery marker
+regressions. The complete committed-source `cargo xtask test` are pending in this close-out commit;
 the roadmap remains unchecked until those results are retained. The native
 spawn/probe and pipeline harness are included in that full gate.
 

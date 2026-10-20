@@ -453,30 +453,37 @@ pub fn run() {
 fn pipeline_stdio() {
     let baseline = memory::allocated_frames();
     let active = active_process_count();
-    let mut manager = ProcessManager::new();
-    check(manager.spawn_shell(TASK).is_ok());
-    let owner = manager.slots[0].as_mut().unwrap();
-    let supervisor = owner.process.lifecycle_handle;
-    let executable = owner
-        .executables
-        .open(PROGRAM_STORAGE.get().unwrap(), "wc", &mut owner.handles)
-        .unwrap();
-    let owner_key = stream_owner(owner.key);
-    let (reader, input) = manager
-        .streams
-        .create_local(owner_key, &mut owner.handles)
-        .unwrap();
-    let (output, writer) = manager
-        .streams
-        .create_local(owner_key, &mut owner.handles)
-        .unwrap();
-    check(
-        manager
+    let fixture = || {
+        let mut manager = ProcessManager::new();
+        check(manager.spawn_shell(TASK).is_ok());
+        let owner = manager.slots[0].as_mut().unwrap();
+        let supervisor = owner.process.lifecycle_handle;
+        let executable = owner
+            .executables
+            .open(PROGRAM_STORAGE.get().unwrap(), "wc", &mut owner.handles)
+            .unwrap();
+        let owner_key = stream_owner(owner.key);
+        let (reader, input) = manager
             .streams
-            .write(&owner.handles, owner_key, input, b"queued")
-            == Ok(6),
-    );
-    let frames = memory::allocated_frames();
+            .create_local(owner_key, &mut owner.handles)
+            .unwrap();
+        let (output, writer) = manager
+            .streams
+            .create_local(owner_key, &mut owner.handles)
+            .unwrap();
+        check(
+            manager
+                .streams
+                .write(&owner.handles, owner_key, input, b"queued")
+                == Ok(6),
+        );
+        let frames = memory::allocated_frames();
+        (
+            manager, supervisor, executable, owner_key, reader, input, output, writer, frames,
+        )
+    };
+    let (mut manager, supervisor, executable, owner_key, reader, input, output, writer, frames) =
+        fixture();
     let argument = Some(FixedText::from_str("cat"));
     for stdio in [
         [reader, reader],
@@ -631,10 +638,16 @@ fn pipeline_stdio() {
         // the pairs for the exact positive byte-preservation proof below.
         check(manager.kill(TASK).is_ok() && manager.wait(TASK).is_ok());
         check(memory::allocated_frames() == baseline && active_process_count() == active);
+        check(manager.streams.live_streams() == 0 && manager.live_count() == 0);
+        check(manager.unified_handle_table_is_authoritative());
         crate::serial::println("PIPELINE_SPAWN_ROLLBACK allocation_cutoffs=true reclaimed=true");
         let _ = (input, output);
     }
-    #[cfg(not(feature = "memory-test-faults"))]
+    // Allocation cutoffs consumed the successful child's grants and retired
+    // the donor. A fresh donor must still run the positive proof in this image.
+    #[cfg(feature = "memory-test-faults")]
+    let (mut manager, supervisor, executable, owner_key, reader, input, output, writer, frames) =
+        fixture();
     {
         let request = manager
             .queue_process_launch_stdio(
