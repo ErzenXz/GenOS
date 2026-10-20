@@ -149,6 +149,19 @@ class PipelineHarnessTests(unittest.TestCase):
             with self.subTest(line=line), self.assertRaises((ValueError, RuntimeError)):
                 self.drive_timed_transcript(transcript(), tail=[(90.1, line)])
 
+    def test_continuously_queued_blank_output_cannot_defeat_the_drain_budget(self):
+        process = Mock()
+        process.poll.return_value = None
+        proof = Mock(complete=True)
+        proof.observe.return_value = None
+        queue = Mock()
+        queue.get.side_effect = [""] * 17 + [AssertionError("budget did not stop output")]
+        with patch("test_pipelines.time.monotonic", return_value=0.0), \
+                patch("test_pipelines.SERIAL_BYTE_BUDGET", 16):
+            with self.assertRaisesRegex(ValueError, "serial byte budget exceeded"):
+                drive_proof(process, queue, proof, 0.0, 90)
+        self.assertEqual(queue.get.call_count, 17)
+
     def test_disposable_disk_cleanup_on_setup_failure(self):
         with tempfile.TemporaryDirectory(prefix="genos-pipeline-test-") as temporary:
             evidence = Path(temporary)

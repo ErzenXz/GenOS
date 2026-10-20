@@ -16,6 +16,8 @@ from reference_vm import environment, load_profile, qemu_args
 from test_exception_entry import firmware_path, require_clean_source
 from test_scripting import BANNER, VALIDATION_BANNER, disk_fixture, elf_layout
 
+SERIAL_BYTE_BUDGET = 1024 * 1024
+
 DATA = (b"abcdefghijklmnopqrstuvwxyzABCDEF" * 16)
 FIXTURES = {"IN": DATA, "HALF": DATA[:256], "OUT": b"obsolete suffix", "APP": b"obsolete" * 64}
 EXPECTED = {"OUT": DATA, "APP": DATA, "EARLY": DATA[:3], "FULL": bytes(97 + i % 26 for i in range(512))}
@@ -231,8 +233,8 @@ def drive_proof(process, queue: Queue, proof: Proof, started: float, timeout: in
             raise TimeoutError(f"pipeline proof deadline step={proof.step} reply={proof.reply}")
         if line is None:
             raise RuntimeError("serial ended before completion")
-        total += len(line)
-        if total > 1024 * 1024:
+        total += len(line) + 1  # Include the serial newline, even for empty lines.
+        if total > SERIAL_BYTE_BUDGET:
             raise ValueError("serial byte budget exceeded")
         command = proof.observe(line)
         if command:
