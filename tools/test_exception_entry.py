@@ -32,9 +32,11 @@ ALIAS_PROTECTIONS = {"alias-rx", "alias-ro", "direct-nx"}
 STACK_NAMES = ("boot", "irq", "privilege", "double-fault", "nmi", "machine-check", "debug")
 MAPPING_PROTECTIONS = {f"guard-{name}-{side}" for name in STACK_NAMES for side in ("lower", "upper")}
 MAPPING_PROTECTIONS |= {f"stack-{name}-nx" for name in STACK_NAMES}
-MAPPING_PROTECTIONS |= {"rodata-write", "rodata-nx", "data-nx", "bss-nx", "bootinfo-nx",
+MAPPING_PROTECTIONS |= {"idt-nx", "rodata-write", "rodata-nx", "data-nx", "bss-nx", "bootinfo-nx",
                         "initrd-nx", "loader-nx", "acpi-nx", "reserved-nx", "apic-nx", "huge-nx"}
-PROTECTIONS |= ALIAS_PROTECTIONS | MAPPING_PROTECTIONS
+SHARED_ACCESS = "shared-access"
+SHARED_PROOF = "CPU_SHARED_ACCESS_READY readonly=true authority=denied exhausted=denied quota=denied allocation_points=3 revoked=true cpu=remapped reclaimed=true"
+PROTECTIONS |= ALIAS_PROTECTIONS | MAPPING_PROTECTIONS | {SHARED_ACCESS}
 VECTORS.update({fault: 14 for fault in PROTECTIONS})
 FRAME = re.compile(
     r"^EXCEPTION_FRAME vector=(\d+) cpl=(\d+)"
@@ -55,6 +57,9 @@ def replace_once(text: str, old: str, new: str) -> str:
 
 
 def instruction(fault: str, mode: str) -> str:
+    if fault == SHARED_ACCESS:
+        return ('assert!(paging::run_shared_mapping_probe()); '
+                f'serial::println("{SHARED_PROOF}");')
     if fault in MAPPING_PROTECTIONS:
         return mapping_instruction(fault)
     if fault in ALIAS_PROTECTIONS:
@@ -167,6 +172,9 @@ def mapping_instruction(fault: str) -> str:
                  'core::ptr::write_volatile(target as *mut u8, 0xc3); '
                  'assert_eq!(core::ptr::read_volatile(target as *const u8), 0xc3); ')
         bounds = "(target, target + 1)"
+    elif fault == "idt-nx":
+        setup = "let target = arch::idt_address(); "
+        bounds = "(target, target + 4096)"
     elif fault == "bootinfo-nx":
         setup = "let target = core::ptr::from_ref(boot_info) as u64; "
         bounds = "(target, target + core::mem::size_of::<BootInfo>() as u64)"
@@ -291,8 +299,9 @@ def patch_fixture(root: Path, mode: str, fault: str) -> str:
         probe = ((anchor + '\n' if fault not in PROTECTIONS else '') +
                  '    serial::println("KERNEL_EXCEPTION_PROBE_ARMED");\n'
                  '    // SAFETY: isolated validation fixture deliberately faults the CPU.\n'
-                 f'    unsafe {{ {instruction(fault, mode)} }}\n'
-                 '    serial::println("KERNEL_EXCEPTION_PROBE_RETURNED");\n'
+                 f'    unsafe {{ {instruction(fault, mode)} }}\n' +
+                 ('    serial::println("CPU_SHARED_ACCESS_COMPLETE");\n' if fault == SHARED_ACCESS else
+                  '    serial::println("KERNEL_EXCEPTION_PROBE_RETURNED");\n') +
                  '    arch::halt_loop();\n' + (anchor if fault in PROTECTIONS else ''))
         changes["kernel/src/main.rs"] = [(anchor, probe)]
     patches = []
@@ -333,6 +342,9 @@ def protection_cases(feature_profile: str) -> list[tuple[str, str]]:
 
 def validate_log(log: str, mode: str, fault: str, feature_profile: str = "both") -> None:
     log = log.replace("\r", "")
+    if fault == SHARED_ACCESS:
+        validate_shared_log(log, mode, feature_profile)
+        return
     frames = FRAME.findall(log)
     if len(frames) != 1:
         raise ValueError(f"expected exactly one complete exception frame, found {len(frames)}")
@@ -402,7 +414,7 @@ def validate_log(log: str, mode: str, fault: str, feature_profile: str = "both")
             guard = fault.startswith("guard-")
             if (family != fault or not 0 < start <= cr2 < end or end > 1 << 47
                     or page_bytes not in ({0} if guard else {4096, 1 << 21, 1 << 30})
-                    or flags not in ({0} if guard else {1 << 63 | 1} if fault.startswith("rodata-")
+                    or flags not in ({0} if guard else {1 << 63 | 1} if fault.startswith("rodata-") or fault == "idt-nx"
                                      else {1 << 63 | 1, 1 << 63 | 3} if fault in {"loader-nx", "acpi-nx", "reserved-nx", "apic-nx", "huge-nx", "bootinfo-nx", "initrd-nx"}
                                      else {1 << 63 | 3})
                     or (fault == "huge-nx" and (page_bytes == 4096 or start & (page_bytes - 1) or end != start + page_bytes))
@@ -431,6 +443,27 @@ def validate_log(log: str, mode: str, fault: str, feature_profile: str = "both")
             raise ValueError("kernel exception returned, continued boot, or failed to halt explicitly")
         if [lines.index(marker) for marker in required] != sorted(lines.index(marker) for marker in required):
             raise ValueError("kernel fault occurred before arming or after claimed halt")
+
+
+def validate_shared_log(log: str, mode: str, feature_profile: str) -> None:
+    if mode != "kernel":
+        raise ValueError("shared lifecycle requires kernel fixture")
+    lines = log.splitlines()
+    smep, smap = FEATURE_PROFILES[feature_profile]
+    required = [f"CPU_PROTECTIONS_READY nx=1 wp=1 smep={smep} smap={smap}",
+                "KERNEL_STACK_GUARDS_READY stacks=7 guards=14 bytes=4096",
+                "EXCEPTION_ENTRY_READY vectors=256 fatal_ist=dedicated", "IDT_READONLY_READY",
+                "PHYSICAL_ALIAS_POLICY_READY identity=only user_alias=sealed direct=nx",
+                "KERNEL_EXCEPTION_PROBE_ARMED", SHARED_PROOF, "CPU_SHARED_ACCESS_COMPLETE"]
+    if any(lines.count(marker) != 1 for marker in required):
+        raise ValueError("missing, forged or duplicate shared lifecycle proof")
+    positions = [lines.index(marker) for marker in required]
+    if positions != sorted(positions) or lines[positions[-1] + 1:]:
+        raise ValueError("shared cleanup proof out of order or fixture resumed")
+    if any(token in line for token in ("EXCEPTION_FRAME", "EXCEPTION_TERMINAL", "EXCEPTION_FATAL_HALT",
+                                       "KERNEL PANIC", "_FAILED", "GENOS_READY", "KERNEL_EXCEPTION_PROBE_RETURNED")
+           for line in lines):
+        raise ValueError("shared lifecycle faulted or continued boot")
 
 
 def validate_mapping_walk(log: str, target: int, page_bytes: int, flags: int,
@@ -519,7 +552,7 @@ def boot(root: Path, evidence: Path, mode: str, fault: str, timeout: int,
         try:
             deadline = time.monotonic() + timeout
             accelerator_verified = False
-            marker = "USERMODE_READY" if mode == "user" else "EXCEPTION_FATAL_HALT"
+            marker = SHARED_PROOF if fault == SHARED_ACCESS else "USERMODE_READY" if mode == "user" else "EXCEPTION_FATAL_HALT"
             while time.monotonic() < deadline:
                 log = log_path.read_text(errors="replace") if log_path.exists() else ""
                 if process.poll() is not None:
@@ -645,7 +678,7 @@ def main() -> None:
             (evidence / "fixture.patch").write_text(patch)
             manifest["fixture_sha256"] = hashlib.sha256(patch.encode()).hexdigest()
             with (evidence / "build.log").open("w") as output:
-                subprocess.run(["cargo", "xtask", "build-test"], cwd=root, stdout=output,
+                subprocess.run(["cargo", "xtask", "build-memory-test" if options.fault == SHARED_ACCESS else "build-test"], cwd=root, stdout=output,
                                stderr=subprocess.STDOUT, check=True, timeout=600)
             image = root / "build/genos.img"
             manifest["image_sha256"] = hashlib.sha256(image.read_bytes()).hexdigest()

@@ -50,6 +50,7 @@ fn main() {
     let result = match command.as_str() {
         "build" => build(),
         "build-test" => build_validation(),
+        "build-memory-test" => build_mode(BuildMode::Validation, Some("memory-test-faults")),
         "build-xstate-metadata" => build_mode(BuildMode::Validation, Some("xstate-metadata-test")),
         "build-release" => build_mode(BuildMode::Release, None),
         "test-release" => test_normal_boots(),
@@ -861,6 +862,8 @@ fn test_protections() -> Result<(), String> {
         ("kernel", "alias-ro"),
         ("kernel", "direct-nx"),
         ("kernel", "failed-protect"),
+        ("kernel", "idt-nx"),
+        ("kernel", "shared-access"),
         ("kernel", "acpi-nx"),
         ("kernel", "apic-nx"),
         ("kernel", "bootinfo-nx"),
@@ -944,7 +947,7 @@ fn test_protections() -> Result<(), String> {
         }
     }
     println!(
-        "all {probes} exact-address CPU protection probes passed across four feature profiles"
+        "all {probes} CPU mapping-access cases passed across four feature profiles"
     );
     Ok(())
 }

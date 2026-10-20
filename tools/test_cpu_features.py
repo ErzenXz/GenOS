@@ -183,7 +183,8 @@ def validate_log(log: str, case: str) -> None:
         forbidden = ['USERMODE_READY', 'GENOS_READY', 'NORMAL_SHELL_READY', 'EXCEPTION_FRAME', 'KERNEL PANIC']
         forbidden += (['KERNEL_IMAGE_PROTECTED', 'CPU_PROTECTIONS_READY',
                        'KERNEL_STACK_GUARDS_READY', 'IDT_READONLY_READY',
-                       'USER_RECLAIM_OK', 'USER_FAULT'] if name == 'nx'
+                       'USER_', 'CPU_MAPPING_', 'CPU_PROTECTION_PROBE_', 'KERNEL_EXCEPTION_PROBE_',
+                       'CPU_SHARED_ACCESS_'] if name == 'nx'
                       else ['GDT/TSS initialized', POLICY])
         if any(any(token in line for token in forbidden) for line in lines):
             raise ValueError('unsupported CPU continued or faulted instead of rejection')

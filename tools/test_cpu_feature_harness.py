@@ -94,7 +94,9 @@ class CpuFeatureHarnessTests(unittest.TestCase):
         validate_log('PAGING_READY root=0x1000\n' + good + 'CPU_PROTECTIONS_FAILED\n', 'missing-nx')
         for extra in ['CPU_PROTECTIONS_READY nx=1 wp=1 smep=0 smap=0',
                       'KERNEL_STACK_GUARDS_READY', 'IDT_READONLY_READY',
-                      'USER_RECLAIM_OK', 'USER_FAULT vector=14']:
+                      'USER_RECLAIM_OK', 'USER_FAULT vector=14', 'CPU_MAPPING_REGION',
+                      'CPU_PROTECTION_PROBE_TARGET', 'KERNEL_EXCEPTION_PROBE_ARMED',
+                      'CPU_SHARED_ACCESS_READY']:
             for malformed in (extra + '\n' + good, good + extra + '\n'):
                 with self.subTest(extra=extra), self.assertRaises(ValueError):
                     validate_log(malformed, 'missing-nx')

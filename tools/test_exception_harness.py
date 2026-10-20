@@ -3,7 +3,7 @@ import unittest
 import hashlib
 import json
 
-from test_exception_entry import (FEATURE_PROFILES, MAPPING_PROTECTIONS, USER_READY, instruction, apply_cpu_variant, cpu_variant, patch_fixture,
+from test_exception_entry import (FEATURE_PROFILES, MAPPING_PROTECTIONS, SHARED_ACCESS, SHARED_PROOF, USER_READY, instruction, apply_cpu_variant, cpu_variant, patch_fixture,
                                   protection_cases, replace_once, run_profile_boots, validate_log, require_clean_source)
 from unittest.mock import patch
 from pathlib import Path
@@ -228,7 +228,7 @@ class EvidenceTests(unittest.TestCase):
                 address = 0xfee00000 if fault == "apic-nx" else 0x200000 if fault == "huge-nx" else 0x7000
                 end = address + ((1 << 21) if fault == "huge-nx" else 4096)
                 page = 0 if guard else 1 << 21 if fault == "huge-nx" else 4096
-                flags = 0 if guard else (1 << 63 | (1 if fault.startswith("rodata-") else 3))
+                flags = 0 if guard else (1 << 63 | (1 if fault.startswith("rodata-") or fault == "idt-nx" else 3))
                 error = 2 if guard else 3 if fault == "rodata-write" else 0x11
                 seal = "PHYSICAL_ALIAS_POLICY_READY identity=only user_alias=sealed direct=nx\n"
                 region = f"CPU_MAPPING_REGION family={fault} start=0x{address:x} end=0x{end:x} page_bytes=0x{page:x} flags=0x{flags:x}\n"
@@ -269,6 +269,25 @@ class EvidenceTests(unittest.TestCase):
                     self.assertIn(f'cpu_probe_region("{fault}", target, ', body)
                     self.assertNotIn("protect_kernel_page", body)
                     self.assertNotIn("map_user_page", body)
+
+    def test_shared_profile_success_requires_real_probe_cleanup_and_no_fault(self):
+        for profile, (smep, smap) in FEATURE_PROFILES.items():
+            lines = [f"CPU_PROTECTIONS_READY nx=1 wp=1 smep={smep} smap={smap}",
+                     "KERNEL_STACK_GUARDS_READY stacks=7 guards=14 bytes=4096",
+                     "EXCEPTION_ENTRY_READY vectors=256 fatal_ist=dedicated", "IDT_READONLY_READY",
+                     "PHYSICAL_ALIAS_POLICY_READY identity=only user_alias=sealed direct=nx",
+                     "KERNEL_EXCEPTION_PROBE_ARMED", SHARED_PROOF, "CPU_SHARED_ACCESS_COMPLETE"]
+            log = "\n".join(lines) + "\n"
+            validate_log(log, "kernel", SHARED_ACCESS, profile)
+            self.assertIn("run_shared_mapping_probe()", instruction(SHARED_ACCESS, "kernel"))
+            for line in lines:
+                for bad in (log.replace(line + "\n", ""), log + line + "\n",
+                            log.replace(line, "forged " + line)):
+                    with self.assertRaises(ValueError):
+                        validate_log(bad, "kernel", SHARED_ACCESS, profile)
+            for suffix in ("EXCEPTION_FRAME broken", "GENOS_READY", "KERNEL_EXCEPTION_PROBE_RETURNED"):
+                with self.assertRaises(ValueError):
+                    validate_log(log + suffix + "\n", "kernel", SHARED_ACCESS, profile)
 
     def test_dirty_source_cannot_be_attributed_to_head(self):
         with patch("test_exception_entry.command_output", return_value=" M kernel/src/interrupts.rs"):
