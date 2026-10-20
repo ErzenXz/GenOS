@@ -7,17 +7,20 @@ external hardware, reviewer or wall-clock dependency justifying `Blocked`.
 
 ## F4.1 criteria
 
+Checked rows cover only the named seam and retained proof. Unchecked rows may
+contain implemented slices; their final column names the missing acceptance.
+
 | Criterion | Implementation and retained local evidence | Remaining acceptance |
 | --- | --- | --- |
-| Process state | `userspace::UserProcess`, `ManagedProcess`, pending records and `ProcessManager`; full regression evidence below | Move process-owned state and pending-request invariants into an independently testable owner; the state and coordinator still share `userspace.rs` |
-| CPU context | `cpu_context`, `context_slot`, `cpu_local`; [existing context contract](MODULE_DEPENDENCIES.md#cpu-context-and-bounded-scheduling), fresh host tests in the full regression below | No remaining work for the saved-frame/policy slice; architecture assembly remains F4.2 work |
-| Scheduler policy | `scheduler::RoundRobin` and `cpu_local::CpuScheduler`; host subset/capacity/fairness tests in the full regression below | Dispatch and wake coordination still belongs with the process coordinator |
-| ELF loading and construction | `native_image::Plan` validates complete input before allocation; [native-image contract](MODULE_DEPENDENCIES.md#native-image-admission); allocation rollback in the full regression below | Extract `load_elf`, `build_process_from_plan` and `PrivateProcess` construction/rollback, preserving inactive-root destruction and publish-last behavior |
-| User-copy | `user_copy::Plan` has full-resolution and page/range rejection host tests; existing protection/copy-out tests in the full regression below | Extract `userspace` copy adapters and their process-bounds obligations; a pure address plan alone does not close this seam |
-| Lifecycle | Shared `ProcessKey`/`RequestSequence` identity and existing launch/reap/cancellation/cleanup probes in the full regression below | Extract lifecycle coordination from `ProcessManager`, including failed child publication, failed copy-out and owner teardown |
-| Syscalls | Pure `syscall` decode/actions and CPU-local process entry exist | Extract `dispatch_syscall` and its action-to-event adapter, retaining active-root and process identity checks |
-| Typed process handles | `process_handle`; [contract and earlier evidence](MODULE_DEPENDENCIES.md#typed-process-handles), six host tests and real stale-generation VM probe rerun below | None for this metadata/registry seam; target liveness stays lifecycle-owned |
-| Typed file handles | `file_handle::FileHandles`; nine new host tests, immutable-metadata compile-fail case, dependency tests and real file/lifecycle/stream probes below | None for this metadata/snapshot/registry seam; pending request validation, VFS commit and copy-out stay coordinator-owned |
+| [ ] Process state | `userspace::UserProcess`, `ManagedProcess`, pending records and `ProcessManager`; full regression evidence below | Move process-owned state and pending-request invariants into an independently testable owner; the state and coordinator still share `userspace.rs` |
+| [x] CPU context | `cpu_context`, `context_slot`, `cpu_local`; [existing context contract](MODULE_DEPENDENCIES.md#cpu-context-and-bounded-scheduling), fresh host tests in the full regression below | No remaining work for the saved-frame/policy slice; architecture assembly remains F4.2 work |
+| [x] Scheduler policy | `scheduler::RoundRobin` and `cpu_local::CpuScheduler`; host subset/capacity/fairness tests in the full regression below | Dispatch and wake coordination still belongs with the process coordinator |
+| [ ] ELF loading and construction | `native_image::Plan` validates complete input before allocation; [native-image contract](MODULE_DEPENDENCIES.md#native-image-admission); allocation rollback in the full regression below | Extract `load_elf`, `build_process_from_plan` and `PrivateProcess` construction/rollback, preserving inactive-root destruction and publish-last behavior |
+| [ ] User-copy | `user_copy::Plan` has full-resolution and page/range rejection host tests; existing protection/copy-out tests in the full regression below | Extract `userspace` copy adapters and their process-bounds obligations; a pure address plan alone does not close this seam |
+| [ ] Lifecycle | Shared `ProcessKey`/`RequestSequence` identity and existing launch/reap/cancellation/cleanup probes in the full regression below | Extract lifecycle coordination from `ProcessManager`, including failed child publication, failed copy-out and owner teardown |
+| [ ] Syscalls | Pure `syscall` decode/actions and CPU-local process entry exist | Extract `dispatch_syscall` and its action-to-event adapter, retaining active-root and process identity checks |
+| [x] Typed process handles | `process_handle`; [contract and earlier evidence](MODULE_DEPENDENCIES.md#typed-process-handles), six host tests and real stale-generation VM probe rerun below | None for this metadata/registry seam; target liveness stays lifecycle-owned |
+| [x] Typed file handles | `file_handle::FileHandles`; nine new host tests, immutable-metadata compile-fail case, dependency tests and real file/lifecycle/stream probes below | None for this metadata/snapshot/registry seam; pending request validation, VFS commit and copy-out stay coordinator-owned |
 
 ## Typed file owner contract
 
@@ -64,14 +67,14 @@ check also restores the overflow defect. No persistent migration is involved.
 
 | Criterion | Implementation and retained local evidence | Remaining acceptance |
 | --- | --- | --- |
-| Classify every production mutable object | [Ownership map](UNSAFE_INVENTORY.md#mutable-kernel-globals-f42), including CPU aliases, boot publication, IRQ atomics, DMA and assembly symbols | Reclassification must follow each ownership migration; the lexical inventory detects source drift, not semantic classification omissions |
-| Scoped coordinator/IRQ objects without escaping mutable borrows | `ScopedCell`, memory/input/network/storage/entropy/VFS adapters; [scoped contract](COORDINATOR_ACCESS.md), host reentry/exhaustion/cleanup and compile-fail tests rerun below; [retained IRQ campaign](F5_CLOSE_OUT_EVIDENCE.json) | Complete caller-by-caller audit beyond these bounded adapters remains open |
-| Boot publication | `boot_image::ImageSlot`, `BootClaim`, one-attempt memory/device initialization; host and existing VM phase refusals | No remaining work for the documented immutable-image/phase slices |
-| Permanent CPU/device backing | `PermanentDma` and VirtIO permanent claim; claim/drop/unwind/competition and compile-fail tests rerun below | Complete CPU/device pointer, mapping, reset/retirement and caller-invariant audit; a permanent allocation does not establish device quiescence |
-| GDT/TSS backing | `arch::{GDT,TSS}` now use permanent claims; three new real-VM refusal fixtures and positive normal/protection boots below | None for the one-shot raw-backing migration; this does not audit all architecture state |
-| IDT and stack backing | `arch::IDT`, `BOOT_STACK`, `INTERRUPT_STACK`, `PRIVILEGE_STACK`, `DOUBLE_FAULT_STACK`, `NMI_STACK`, `MACHINE_CHECK_STACK`, `DEBUG_STACK` remain raw; guarded/readonly mappings exist | Convert access while preserving isolated read-only IDT page, naked-entry symbol layout, live stack access and terminal emergency policy; test repeat/forbidden access and entry faults |
-| Assembly entry/return state | `entry_guard.S` config/parent/active and `userspace` return RSP/RIP/xstate/segments still use raw backing; [entry audit work list](CPU_LOCAL.md#f53-and-f54-acceptance-checklists) | Establish explicit ownership interfaces and complete caller audit, preserving packed-TSS slots, raw pointers and active-last retirement; retain negative and cleanup VM schedules |
-| Complete caller-invariant review | Scoped contracts and GDT/TSS review below cover named slices only | Audit every remaining raw boundary for aliasing, allowed execution context, hardware lifetime, failure containment and reference escape. F4.4 also remains independently open |
+| [x] Classify every production mutable object | [Ownership map](UNSAFE_INVENTORY.md#mutable-kernel-globals-f42), including CPU aliases, boot publication, IRQ atomics, DMA and assembly symbols | Reclassification must follow each ownership migration; the lexical inventory detects source drift, not semantic classification omissions |
+| [ ] Scoped coordinator/IRQ objects without escaping mutable borrows | `ScopedCell`, memory/input/network/storage/entropy/VFS adapters; [scoped contract](COORDINATOR_ACCESS.md), host reentry/exhaustion/cleanup and compile-fail tests rerun below; [retained IRQ campaign](F5_CLOSE_OUT_EVIDENCE.json) | Complete caller-by-caller audit beyond these bounded adapters remains open |
+| [x] Boot publication | `boot_image::ImageSlot`, `BootClaim`, one-attempt memory/device initialization; host and existing VM phase refusals | No remaining work for the documented immutable-image/phase slices |
+| [ ] Permanent CPU/device backing | `PermanentDma` and VirtIO permanent claim; claim/drop/unwind/competition and compile-fail tests rerun below | Complete CPU/device pointer, mapping, reset/retirement and caller-invariant audit; a permanent allocation does not establish device quiescence |
+| [x] GDT/TSS backing | `arch::{GDT,TSS}` now use permanent claims; three new real-VM refusal fixtures and positive normal/protection boots below | None for the one-shot raw-backing migration; this does not audit all architecture state |
+| [ ] IDT and stack backing | `arch::IDT`, `BOOT_STACK`, `INTERRUPT_STACK`, `PRIVILEGE_STACK`, `DOUBLE_FAULT_STACK`, `NMI_STACK`, `MACHINE_CHECK_STACK`, `DEBUG_STACK` remain raw; guarded/readonly mappings exist | Convert access while preserving isolated read-only IDT page, naked-entry symbol layout, live stack access and terminal emergency policy; test repeat/forbidden access and entry faults |
+| [ ] Assembly entry/return state | `entry_guard.S` config/parent/active and `userspace` return RSP/RIP/xstate/segments still use raw backing; [entry audit work list](CPU_LOCAL.md#f53-and-f54-acceptance-checklists) | Establish explicit ownership interfaces and complete caller audit, preserving packed-TSS slots, raw pointers and active-last retirement; retain negative and cleanup VM schedules |
+| [ ] Complete caller-invariant review | Scoped contracts and GDT/TSS review below cover named slices only | Audit every remaining raw boundary for aliasing, allowed execution context, hardware lifetime, failure containment and reference escape. F4.4 also remains independently open |
 
 ## GDT/TSS caller review
 
@@ -106,7 +109,82 @@ userspace ABI, persistent format or live table replacement is introduced.
 
 ## Retained execution
 
-Execution records will be added here only after clean committed-source runs.
-Generated images and Cargo output are not retained as source evidence. Earlier
-[scope/IRQ evidence](F5_CLOSE_OUT_EVIDENCE.json) is historical evidence on its named
-commits; it does not stand in for rerunning this implementation.
+Implementation commits are `9df3fcc` (file owner and exhaustion fix) and `2781d6e`
+(permanent GDT/TSS backing, fixtures and criterion map). On clean
+`2781d6e90ae2bb1881af943aecc61cfbfbaedcf0`, `cargo xtask test` passed end to end
+in 1,368.93 seconds on October 20, with 570 kernel host tests, 93 xtask tests,
+all 52 individual CPU protection profiles, validation/network/SDK/allocation
+rollback, normal/release/recovery boots, session recovery, scripting, pipelines,
+power and the final console workflow. This is local evidence on the matching
+`genos-q35-tcg-v4` profile (Rust 1.97.0, QEMU 11.1.2, TCG); no remote integration
+or release qualification is claimed.
+
+The [full command log](evidence/f4/full-test.txt), [clean-source exit record](evidence/f4/full-test.json)
+and [artifact hash index](evidence/f4/index.json) are tracked independently of
+regenerable `build/` and `target/` output. The log SHA-256 is
+`496fe88d07fdccfd770a53c0c5c053a11ae15025cf2970f96fb439eacdc38342`.
+The index retains all raw text campaign artifacts, including earlier failed
+attempts; artifact count is not a count of successful campaigns.
+
+The [targeted command records](evidence/f4/targeted/manifest.json) and their
+per-command logs retain 16 passing commands on the same clean commit: nine
+file-owner tests; six permanent-claim tests; 17 compile-fail tests (including
+immutable file metadata); 93 xtask tests; strict library/normal/validation+fault
+binary Clippy; five table-harness, six dependency, two test-wiring and 16 inventory
+regressions; dependency/inventory/docs checks, formatting and whitespace.
+
+The three new table-refusal cases retain raw serial, live-QMP transcripts,
+fixture patches, build logs, source/archive/image hashes and matching environment:
+
+- [Second GDT claim after actual publication](evidence/f4/system/arch-table-access-evidence/1792494645358426000/gdt-repeat/manifest.json).
+- [TSS already claimed before publication](evidence/f4/system/arch-table-access-evidence/1792494645358426000/tss-preclaimed/manifest.json).
+- [IF-enabled access before either claim](evidence/f4/system/arch-table-access-evidence/1792494645358426000/if-enabled/manifest.json).
+
+Three unchanged production containment fixtures also passed on this commit and
+retain actual entry/IST use with the migrated TSS: [IRQ page fault](evidence/f4/system/fault-containment-evidence/1792495032452035000/irq-pf/manifest.json),
+[IRQ NMI](evidence/f4/system/fault-containment-evidence/1792495068501544000/irq-nmi/manifest.json)
+and [IRQ machine check](evidence/f4/system/fault-containment-evidence/1792495105893907000/irq-mce/manifest.json).
+They establish the named terminal nesting schedules, not arbitrary recoverable
+nesting or a complete architecture caller audit.
+
+Replay all retained file hashes, the full-suite exit/source record, targeted
+results, table serial/QMP validators and nested-fault serial/QMP validators without
+rebuilding or running a VM:
+
+```sh
+python3 docs/evidence/f4/replay.py
+python3 docs/evidence/f4/replay_checks.py
+```
+
+[Replay rejection checks](evidence/f4/replay-checks.txt) retain acceptance of the
+original capsule and rejection of changed bytes, a missing artifact, a falsified
+full-suite source identity even with its hash updated, and an omitted table
+fixture even when its hash records are removed. Checks mutate temporary copies.
+
+Seven earlier full attempts on the same implementation commit remain failed
+records: [host TCP 18080 already occupied](evidence/f4/full-port-conflict.json);
+[a 120-second network marker timeout](evidence/f4/full-network-timeout.json);
+[two](evidence/f4/full-boot-timeout.json) [30-second input deadlines](evidence/f4/full-input-deadline.json);
+and [three](evidence/f4/full-no-http-deadline.json) [no-HTTP](evidence/f4/full-no-http-deadline-2.json)
+[deadlines](evidence/f4/full-no-http-deadline-3.json). Their complete command logs
+and original manifests/serial logs remain in the index. Some deadline runs
+reached and echoed a fresh challenge before missing the closing gate. Host load
+varied, but no root cause is asserted for the network-marker timeout and no
+controlled performance qualification is claimed. No other process was stopped.
+
+A diagnostic comparison temporarily checked out the exact starting commit
+`bfe3596` in this worktree and restored the F4 branch afterward. Both
+[the starting source](evidence/f4/baseline-network.json) and
+[unchanged F4 source](evidence/f4/current-network.json) passed isolated
+`cargo xtask test-network`; no-HTTP readiness was 25,868 and 25,491 ms respectively.
+This is a sequential diagnostic, not a benchmark. The final full run then passed
+without source, deadline, port, budget or validator changes.
+
+The two implementation commits separate file ownership from architecture backing.
+File metadata, snapshot attachment and registry revocation moved together because
+splitting their lifetime would leave an invalid intermediate owner. Most new
+handwritten code is failure/exhaustion/cleanup regression coverage; inventory and
+raw evidence changes are generated context records. The following evidence commit
+changes only documentation and this replay capsule. Regenerable images and build
+trees are removed after retention. Earlier [scope/IRQ evidence](F5_CLOSE_OUT_EVIDENCE.json)
+remains historical on its named commits; it does not replace these fresh runs.

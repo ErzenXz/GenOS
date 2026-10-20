@@ -1,0 +1,3 @@
+ARCH_TABLE_ACCESS_OK case=gdt-repeat evidence=/Users/erzen/Projects/GenOS-wt/BO-close-f4/build/arch-table-access-evidence/1792494645358426000/gdt-repeat
+ARCH_TABLE_ACCESS_OK case=tss-preclaimed evidence=/Users/erzen/Projects/GenOS-wt/BO-close-f4/build/arch-table-access-evidence/1792494645358426000/tss-preclaimed
+ARCH_TABLE_ACCESS_OK case=if-enabled evidence=/Users/erzen/Projects/GenOS-wt/BO-close-f4/build/arch-table-access-evidence/1792494645358426000/if-enabled

@@ -1,0 +1,3 @@
+Release
+target/x86_64-unknown-none/release/kernel
+target/x86_64-unknown-uefi/release/bootloader.efi

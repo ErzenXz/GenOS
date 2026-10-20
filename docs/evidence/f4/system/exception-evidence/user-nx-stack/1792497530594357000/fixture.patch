@@ -1,0 +1,33 @@
+--- a/kernel/src/userspace.rs
++++ b/kernel/src/userspace.rs
+@@ -5533,7 +5533,7 @@
+     crate::serial::trace::println("USER_ISOLATION_OK");
+     crate::serial::trace::println("USERMODE_READY");
+     #[cfg(feature = "validation-boot")]
+-    if !xstate_probe::run() {
++    if false /* isolated exception fixture */ {
+         fail("USER_XSTATE_FAILED");
+     }
+ }
+@@ -8690,8 +8690,8 @@
+         && faulting.completed
+         && faulting.exit_code == FAULT_EXIT_CODE
+         && faulting.fault_vector == 14
+-        && faulting.fault_error == 0x6
+-        && faulting.fault_address == paging::USER_STACK_GUARD
++        && faulting.fault_error == 21
++        && faulting.fault_address == paging::USER_STACK_BOTTOM
+         && (1..=16).contains(&faulting.preemptions)
+         && faulting.preemption_armed
+         && faulting.yields == 0
+--- a/userspace/init/src/main.rs
++++ b/userspace/init/src/main.rs
+@@ -216,7 +216,7 @@
+ 
+     if token == FAULT_TOKEN {
+         unsafe {
+-            write_volatile(runtime::STACK_GUARD as *mut u64, token);
++            core::arch::asm!("call {target}", target = in(reg) (runtime::STACK_GUARD + 0x1000), clobber_abi("C"));
+         }
+         return 254;
+     }

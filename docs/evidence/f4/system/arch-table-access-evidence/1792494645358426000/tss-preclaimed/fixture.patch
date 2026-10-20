@@ -1,0 +1,16 @@
+--- a/kernel/src/arch.rs
++++ b/kernel/src/arch.rs
+@@ -365,7 +365,13 @@
+     // above admit exactly one entrant. IF is clear. All table entries and
+     // stack addresses are initialized before LIDT publishes the new table.
+     unsafe {
++    assert_eq!(interrupts_enabled(), false);
++    crate::serial::println("ARCH_TABLE_ACCESS_WINDOW case=tss-preclaimed if=clear");
++    let _fixture_tss_claim = TSS.try_claim().expect("fresh TSS");
+         init_gdt();
++    crate::serial::println("ARCH_TABLE_ACCESS_RETURNED");
++    halt_loop();
++
+         let idt_ptr = core::ptr::addr_of_mut!(IDT.0) as *mut IdtEntry;
+         for index in 0..256 {
+             idt_ptr.add(index).write(IdtEntry::new(

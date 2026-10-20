@@ -1,0 +1,13 @@
+{
+  "command": [
+    "cargo",
+    "xtask",
+    "test-network"
+  ],
+  "commit": "bfe35968c6c4fd04ae840e71377f7b518981976e",
+  "source_clean": true,
+  "host_uptime": "13:43  1 user, load averages: 7.69 10.61 13.09",
+  "exit_code": 0,
+  "seconds": 80.16087637500095,
+  "log_sha256": "1ad90a8de2d25d0ed1bee3f26917e43806575862ad158592c296ad4df1d52d56"
+}
