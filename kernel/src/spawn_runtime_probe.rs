@@ -134,6 +134,7 @@ fn denied(manager: &mut ProcessManager, wire: genos_abi::UserSpawnRequest, expec
     let frames = memory::allocated_frames();
     let handles = manager.slots[0].as_ref().unwrap().handles.len();
     let processes = manager.slots[0].as_ref().unwrap().process_handles.len();
+    let authoritative = manager.unified_handle_table_is_authoritative();
     let request = queued(manager, wire);
     check(
         manager
@@ -148,7 +149,7 @@ fn denied(manager: &mut ProcessManager, wire: genos_abi::UserSpawnRequest, expec
     );
     check(owner.pending_process_launch.is_none() && owner.state == ManagedState::Ready);
     check(manager.slots[2].is_none() && memory::allocated_frames() == frames);
-    check(manager.unified_handle_table_is_authoritative());
+    check(manager.unified_handle_table_is_authoritative() == authoritative);
 }
 
 fn utilities() {

@@ -681,7 +681,7 @@ pub fn native_spawn(supervisor: u64, executable: u64, argument: &[u8]) -> u64 {
     }
 }
 
-pub use genos_abi::UserSpawnRequest;
+pub use genos_abi::{UserSpawnRequest, USER_FEATURE_SPAWN_EXPLICIT as FEATURE_SPAWN_EXPLICIT};
 
 /// Requires USER_FEATURE_SPAWN_EXPLICIT. Success moves all three stdio handles
 /// exclusively and returns a process capability; failure leaves them with us.
