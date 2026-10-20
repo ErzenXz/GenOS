@@ -1,4 +1,4 @@
-# ADR-0024: Process-owned serial console modes
+# ADR-0025: Process-owned serial console modes
 
 - **Status:** Proposed
 - **Date:** 2026-10-20

@@ -496,7 +496,7 @@ references, not an automatic filesystem selection. See [storage/platform researc
 - [x] **S1.4:** document device flush/FUA/cache assumptions and compare guest recovery with an independent host checker. Killing QEMU alone is not a full physical power-loss model.
   The [ATA/cache contract](docs/STORAGE.md) names FLUSH CACHE, writeback, no FUA and honest completion assumptions. An independent decoder checks each retained actual-production recovery image. This is a device model, not physical power-loss evidence.
 - [x] **S2.1:** choose format growth in an ADR after comparing workloads, space amplification, RAM cost, recovery time, implementation/reuse/licensing cost and tooling. Do not select journaling, copy-on-write trees or littlefs by fashion.
-  [ADR-0008](docs/adr/0008-bounded-littlefs-growth.md) selects a pinned littlefs candidate after a workload/cost comparison and [primary-source check](docs/research/2026-09-littlefs-format-decision.md). The ADR remains Proposed, so the selection is a scoped implementation direction, not an accepted storage contract; no littlefs integration or complete S2.2/S2.3 qualification is claimed.
+  [ADR-0008](docs/adr/0008-bounded-littlefs-growth.md) selects a pinned littlefs candidate after a workload/cost comparison and [primary-source check](docs/research/2026-09-littlefs-format-decision.md). The ADR remains Proposed, so the selection is a scoped implementation direction, not an accepted storage contract. The optional provider core below implements that candidate; a guest runtime littlefs mount and complete S2.2/S2.3 qualification remain open.
 - [ ] **S2.2:** support larger files/directories and streams with explicit quotas and partial-I/O semantics. Initial candidate tests: at least 1 MiB files, 1024 namespace entries and 255-byte complete paths; validate budgets before freezing C5.
   **Partial:** bounded file-stream writes now return the prefix fitting the current
   per-file quota, with zero-progress exhaustion, namespace exhaustion/reuse and
@@ -537,12 +537,12 @@ references, not an automatic filesystem selection. See [storage/platform researc
   every oversized legacy path/file/entry, with corruption, quota, cleanup and
   process-interruption regressions. The [retained execution record](docs/STORAGE.md#october-21-namespace-manifest-execution-record)
   identifies the clean-commit full gate and initial deadline failure/unchanged retry.
-  Richer persisted metadata, the selected new
-  provider/version, cross-format import and independent target manifests,
+  Richer persisted metadata, guest provider routing and a versioned migration
+  envelope, cross-format import and independent target manifests,
   new-provider interrupted activation and actual downgrade-conversion evidence
   remain unimplemented; physical power-loss qualification requires a
-  suitable device/power-cut fixture. Missing provider code keeps this item Partial,
-  not an externally blocked close-out.
+  suitable device/power-cut fixture. Missing runtime integration, importer and
+  migration qualification keep this item Partial, not an externally blocked close-out.
 
 ## Stage 5.4E — Concurrent and production-oriented TCP
 

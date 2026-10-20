@@ -418,7 +418,7 @@ Run `cargo xtask test-console-modes` on clean committed source. It is also part 
 The new runtime wrapper introduces only a scalar trap with a documented capability
 boundary; no disk or existing ABI layout changes. Rollback uses the previous
 matched kernel/runtime bundle; applications must negotiate feature 256, and
-older kernels reject the new call. The [mode ADR](adr/0024-console-mode-ownership.md)
+older kernels reject the new call. The [mode ADR](adr/0025-console-mode-ownership.md)
 records this bounded contract.
 
 This slice does **not** complete C3. `jobs`/`fg`/`bg` for active native pipelines,

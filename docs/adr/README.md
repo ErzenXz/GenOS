@@ -68,3 +68,4 @@ Add accepted ADRs to this index in the same pull request.
 | 0023 | [Read-only user sharing](0023-read-only-user-sharing.md) | Accepted for the single-BSP kernel mapping API |
 
 | 0024 | [Offline namespace manifests](0024-offline-namespace-manifests.md) | Proposed; implemented host slice for S2.3 |
+| 0025 | [Process-owned serial console modes](0025-console-mode-ownership.md) | Proposed; implemented native slice for C3 |
