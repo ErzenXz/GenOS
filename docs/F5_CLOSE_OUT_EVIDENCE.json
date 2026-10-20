@@ -2,8 +2,8 @@
   "roadmap_items": {
     "F5.1": "Implemented, local evidence",
     "F5.2": "Partial",
-    "F5.3": "Partial",
-    "F5.4": "Partial"
+    "F5.3": "Implemented, local evidence",
+    "F5.4": "Implemented, local evidence"
   },
   "reference_profile": "genos-q35-tcg-v4",
   "specialized_cases": [
@@ -251,20 +251,12 @@
   "remaining": {
     "F5.2": [
       "full raw CLI/entry/IRET timing",
-      "masked syscall/teardown work",
-      "mixed storage/network/process/device workload",
-      "measured and enforced duration budgets including negative budget tests"
+      "masked syscall/teardown complete-span measurement and work deferral",
+      "combined storage/network/process/device complete-span workload",
+      "measured and enforced complete-span budgets including negative budget tests; sampled callback caps now pass"
     ],
-    "F5.3": [
-      "architecture tables/stacks and entry ownership behind per-CPU boundary",
-      "assembly trampoline return/xstate/selector state",
-      "complete caller audit"
-    ],
-    "F5.4": [
-      "adversarial context publication/root-switch/retirement windows",
-      "real device/DMA completion ownership schedules including cancellation/reset",
-      "broader repeated stress"
-    ]
+    "F5.3": [],
+    "F5.4": []
   },
   "scope": "Local BSP evidence only; no physical latency, SMP, remote integration or release promotion claim.",
   "earlier_full_suite_attempts": [
@@ -307,5 +299,151 @@
       }
     }
   ],
-  "retention_note": "Specialized F5 raw proofs are tracked separately and replayable. Full-suite regression log, exit record and original manifest contents are retained; regenerable images/build trees are removed."
+  "retention_note": "Specialized F5 raw proofs are tracked separately and replayable. Full-suite regression log, exit record and original manifest contents are retained; regenerable images/build trees are removed.",
+  "october_21": {
+    "status": "targeted passed; full suite pending",
+    "implementation_commit": "a90b553e605a1f9339498516d9b44499cfe30a21",
+    "kernel_tree_oid": "33be26283280c2d896cd50754abddd20ee1d40e9",
+    "cases": [
+      {
+        "family": "context",
+        "case": "context",
+        "status": "passed",
+        "source_commit": "147ad2e0bd27071c76a6528d7e43732eb4350ca3",
+        "manifest": "docs/evidence/f5/context/context/manifest.json",
+        "manifest_sha256": "b883472023e37ae9e068911a5645eb1539925cd6675f6290147044176c26fce1"
+      },
+      {
+        "family": "device",
+        "case": "device",
+        "status": "passed",
+        "source_commit": "147ad2e0bd27071c76a6528d7e43732eb4350ca3",
+        "manifest": "docs/evidence/f5/device/device/manifest.json",
+        "manifest_sha256": "c2565c0cb6b4ac98cd62851e6f7e7ce193fb042a04e98ccdf11d6e66a61a7bb4"
+      },
+      {
+        "family": "budget",
+        "case": "exceeded-irq",
+        "status": "passed",
+        "source_commit": "147ad2e0bd27071c76a6528d7e43732eb4350ca3",
+        "manifest": "docs/evidence/f5/budget/exceeded-irq/manifest.json",
+        "manifest_sha256": "9f0599c60503d71a20dfa7552191f417106c9bcb60d71aea6d656d03cdf4f066"
+      },
+      {
+        "family": "budget",
+        "case": "exceeded-masked",
+        "status": "passed",
+        "source_commit": "a90b553e605a1f9339498516d9b44499cfe30a21",
+        "manifest": "docs/evidence/f5/budget/exceeded-masked/manifest.json",
+        "manifest_sha256": "41781fc893fd4ad0f4c1e4b6dc189288e81be09f75c0ed5b77d9609147768778"
+      },
+      {
+        "family": "budget",
+        "case": "normal",
+        "status": "passed",
+        "source_commit": "a90b553e605a1f9339498516d9b44499cfe30a21",
+        "manifest": "docs/evidence/f5/budget/normal/manifest.json",
+        "manifest_sha256": "142f18e3056a60234a3cc167df5336777262e5fbd4439791fc40170924abce7a"
+      },
+      {
+        "family": "tables",
+        "case": "gdt-repeat",
+        "status": "passed",
+        "source_commit": "147ad2e0bd27071c76a6528d7e43732eb4350ca3",
+        "manifest": "docs/evidence/f5/tables/gdt-repeat/manifest.json",
+        "manifest_sha256": "d2cc0f637b69e2373485764ef827e404b57f23212816d68a9b5ec312d59071ac"
+      },
+      {
+        "family": "tables",
+        "case": "if-enabled",
+        "status": "passed",
+        "source_commit": "147ad2e0bd27071c76a6528d7e43732eb4350ca3",
+        "manifest": "docs/evidence/f5/tables/if-enabled/manifest.json",
+        "manifest_sha256": "76e89c7fc514b0eda402c669e4d140ad66b74167712c2a80a8e70d8c700dbe28"
+      },
+      {
+        "family": "tables",
+        "case": "tss-preclaimed",
+        "status": "passed",
+        "source_commit": "147ad2e0bd27071c76a6528d7e43732eb4350ca3",
+        "manifest": "docs/evidence/f5/tables/tss-preclaimed/manifest.json",
+        "manifest_sha256": "01c24c1cf614d6907e0f5afd878a4f101d74316a0e258539ba2fd0ee1f8fe77e"
+      },
+      {
+        "family": "entry",
+        "case": "irq-nmi",
+        "status": "passed",
+        "source_commit": "e258a5bf0070dfc39727673d9b389cd79fc814ea",
+        "manifest": "docs/evidence/f5/entry/irq-nmi/manifest.json",
+        "manifest_sha256": "e4c03de2ba366bd27a8767000b5a43a088e2a211c608807a94ad618e958bed68"
+      },
+      {
+        "family": "entry",
+        "case": "irq-pf",
+        "status": "passed",
+        "source_commit": "e258a5bf0070dfc39727673d9b389cd79fc814ea",
+        "manifest": "docs/evidence/f5/entry/irq-pf/manifest.json",
+        "manifest_sha256": "9ffd787a034d63cabcbbda64276aebc990fe6a15d28ea2b08f1d0f5bfac763d8"
+      },
+      {
+        "family": "entry",
+        "case": "ist-release-unowned",
+        "status": "passed",
+        "source_commit": "00f5eb3a69fce416e9413d56bc4fca4591bcc2f0",
+        "manifest": "docs/evidence/f5/entry/ist-release-unowned/manifest.json",
+        "manifest_sha256": "98df99c164e6372dc7288224956486b330dafc2b346f4d06dba337c11b62fb1a"
+      },
+      {
+        "family": "retirement",
+        "case": "cancellation",
+        "status": "passed",
+        "source_commit": "e258a5bf0070dfc39727673d9b389cd79fc814ea",
+        "manifest": "docs/evidence/f5/retirement/cancellation/manifest.json",
+        "manifest_sha256": "a35a8f8842dfb8dc42b216a4f190c1cec90c6be38d95a69e8c169d4f097cc7bd"
+      }
+    ],
+    "quad": {
+      "manifest": "docs/evidence/f5/quad/manifest.json",
+      "source_commit": "36cbef7346f86d59392ee8feb7a89a5b6beefcc9",
+      "files_sha256": {
+        "docs/evidence/f5/quad/build.log": "aa0006c41509a43c2bc5e7c8deb2c5859a3f8997321db80657678a54c1024a74",
+        "docs/evidence/f5/quad/fixture.patch": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "docs/evidence/f5/quad/manifest.json": "aa404f55c2919237b4013e4e340cc490ad0add2de5f90fdfd075fcb8a013aaf1",
+        "docs/evidence/f5/quad/qemu-command.json": "b8b1653d89fc2db589fad5a878ebfb9e2ea3d07328850f53c1b302893768c606",
+        "docs/evidence/f5/quad/qemu.log": "56a573b05197ee4c934fe1be25e1c8db5d7f9079b2961f614faa76b332b5c459",
+        "docs/evidence/f5/quad/serial.log": "d7a6c164d780f82b74a36ab38cf8f0268915f6358c8436791b0fc775b58422cf"
+      }
+    },
+    "context_cycles": 128,
+    "context_windows": 1024,
+    "normal_device_completions": 128,
+    "cancelled_hardware_completion": 1,
+    "fresh_socket_cancellation_schedules": 36,
+    "sampled_callback_caps": {
+      "masked_cycles": 64000000,
+      "irq_cycles": 8000000,
+      "masked_samples": 384,
+      "masked_max_cycles": 38411000,
+      "irq_samples": 48,
+      "irq_max_cycles": 1887000,
+      "negative_cases": [
+        "exceeded-masked",
+        "exceeded-irq"
+      ],
+      "scope": "Sampled Rust callbacks only; no raw CLI/entry/IRET or physical-time qualification"
+    },
+    "host_log": "docs/evidence/f5/close-out-host.log",
+    "replay_cases": 35,
+    "excluded": [
+      "arbitrary interleavings",
+      "recoverable arbitrary nested hardware delivery",
+      "physical DMA/latency",
+      "SMP",
+      "sustained-run qualification"
+    ],
+    "full_suite": {
+      "command": "cargo xtask test",
+      "status": "pending"
+    }
+  }
 }

@@ -236,10 +236,11 @@ conversion. A new entry-reachable object must update this table and its tests.
 - [ ] **Cover mixed storage/network/process work and adversarial delayed device
   completion/cancellation:** existing functional tests cover those subsystems,
   but no combined complete-span latency campaign is retained.
-- [ ] **Derive and enforce duration budgets from evidence:** no full-span budget
-  exists; a positive callback maximum is an observation, not a bound. Required
-  next evidence includes exceeded-budget rejection tests and worst observed
-  values, with exact source/profile, workload, sample count and raw artifacts.
+- [ ] **Derive and enforce duration budgets from evidence:** full-span budgets
+  remain absent. The [October 21 sampled-callback campaign](#october-21-sampled-callback-budgets)
+  adds enforced regression caps and real exceeded-cap halts for the existing
+  instrument only. CLI/entry/IRET and mixed-workload limits still need their
+  own complete observations and negative tests.
 
 F5.2 remains **Partial**, with engineering work above rather than an external
 hardware/reviewer/time dependency. No `Blocked:` status is invented. Completing
@@ -435,3 +436,42 @@ timeout. The third run passed without source, deadline, port or validator change
 no other process was stopped. The final follow-up commit adds only evidence and
 this result note. Regenerable worktree `target/` and `build/` output is removed
 after retention; the 23 specialized F5 proofs remain independently replayable.
+
+## October 21 sampled callback budgets
+
+F5.2 remains **Partial**. `InterruptLocal` now owns separate validation
+`LatencyBudget` records for masked and returning IRQ callback samples. They retain
+saturating sample/exceedance counts and maxima. One admitted CPU serializes
+observe/reset/configuration/snapshots with IF clear; these atomics do not supply
+a multi-producer counter or coherent concurrent snapshot. Reset clears observations
+but preserves the configured limit. Zero defaults to observation only. Release
+images contain neither record. Exceeded limits are recorded before a deliberate
+`LATENCY_BUDGET_REJECTED kind=masked|irq policy=halt`; the failed path never
+restores IF or resumes the workload.
+
+The positive fixture enforces **64,000,000** masked and **8,000,000** IRQ TSC-cycle
+regression caps. These conservative caps were chosen above 32 times the tracked
+October 20 observations of 1,608,000 and 140,000 cycles, rounded upward. They
+are test-campaign caps, not an inferred worst case. The same 128 allocation/free
+and nested input/clock iterations produced **384** masked samples with maximum
+**38,411,000** cycles and **48** returning IRQ samples with maximum **1,887,000**.
+All three mandatory post-workload PIT ticks arrived; both caller IF states,
+nesting and exact frame baseline were preserved. Host scheduling/TCG affects
+these numbers. The fixture has no NIC/data disk and no physical-time conversion.
+
+| F5.2 subcriterion | Retained local evidence / state |
+| --- | --- |
+| Sampled observation and enforced caps | [Positive callback campaign](evidence/f5/budget/normal/manifest.json), actual maxima/sample counts in its raw serial log |
+| Exceeded masked cap fails the real instrument | [One-cycle masked cap](evidence/f5/budget/exceeded-masked/manifest.json), exact deliberate halt with no workload success |
+| Exceeded IRQ cap fails the real instrument | [One-cycle IRQ cap](evidence/f5/budget/exceeded-irq/manifest.json), exact deliberate halt after real PIT entry |
+| Boundary, repeated failure, exhaustion and cleanup | Three `latency_budget` host tests in [retained host output](evidence/f5/close-out-host.log) cover equality, repeated refusal, saturating counters, reset/reuse and independent records |
+| Raw CLI, syscall/teardown, assembly entry/xstate/IRET tails | **Open:** current timestamp placement does not include these complete spans |
+| Combined storage/network/process/device latency | **Open:** device/context functional schedules are retained in the [F5.4 map](CPU_LOCAL.md#f53-and-f54-acceptance-checklists), but no combined complete-span latency campaign/budget exists |
+
+Reproduce with `python3 tools/test_irq_budget.py --case normal`,
+`--case exceeded-masked` and `--case exceeded-irq` from clean committed source.
+Four budget harness tests reject forged/missing/duplicate/reordered results,
+excessive maxima, absent samples, foreign refusals and unexpected exception output.
+No existing workload deadline or test budget was increased. Full-span measurement,
+work deferral where necessary, and mixed-workload enforced limits remain local
+engineering work; there is no external dependency justifying `Blocked:`.

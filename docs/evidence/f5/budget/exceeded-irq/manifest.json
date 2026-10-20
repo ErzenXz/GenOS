@@ -1,0 +1,32 @@
+{
+  "status": "passed",
+  "commit": "147ad2e0bd27071c76a6528d7e43732eb4350ca3",
+  "source_clean": true,
+  "archive_sha256": "8e13717d2b4fe47c757dbab2823a71f6be4c814b8be270427d759ac1ee436fbc",
+  "scope": "Enforce validation callback regression caps, with actual exceeded-cap halts.\n\nCaps cover the existing sampled Rust callback intervals only. No assembly,\nCLI-to-STI, pending-edge-to-entry or physical-time bound is inferred.\n",
+  "case": "exceeded-irq",
+  "reference_profile": "genos-q35-tcg-v4",
+  "reference_environment_match": true,
+  "execution_profile": "genos-q35-tcg-v4",
+  "cpu_backend": "tcg",
+  "cpu_model": "qemu64-v1,smep=on,smap=on",
+  "accelerator": "tcg,thread=single",
+  "reference_mismatches": [],
+  "firmware_path": "/opt/homebrew/share/qemu/edk2-x86_64-code.fd",
+  "firmware_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+  "profile_sha256": "afac48c0d5072a9684cc950d36bbb53a746a4da591d3431cd7c018750affd3e5",
+  "rust": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6",
+  "qemu": "QEMU emulator version 11.1.2\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers",
+  "fixture_sha256": "1acf022ae42d771b4d44f51b7ef1699b6d376e6dac4529bb922da628139c5760",
+  "image_sha256": "6f22a2d00e08958ea55114310fbbfcd711242ce5c920a813db7e5f3e91ad1250",
+  "files_sha256": {
+    "build.log": "3c911efdfd1412be257c68ad0240d2b45767f68b380a6a2ad77cfa570c915fa1",
+    "fixture.patch": "1acf022ae42d771b4d44f51b7ef1699b6d376e6dac4529bb922da628139c5760",
+    "qemu-command.json": "0db68d16ae6653dbfa26895d5e9f1cc396cb11650766905285718eb748b92489",
+    "qemu.log": "badab3bc6c59e667ee9492d0cf1b86c28e120a5a01cac4e987c47305b6ba7ea8",
+    "qmp-received.jsonl": "b281e24bc4652aae53a42b931b2a85320ea14176eabad2897af2bb34490460c7",
+    "qmp-sent.jsonl": "416f23c9564b14264d63a6f89268b7bef32a4828cbc895b3776e692bec67babb",
+    "qmp.json": "3b53419e1db6f1bef7313e0dab84f9e806ec11cccea9e955efa1fef8c16edd57",
+    "serial.log": "9dac1044049e0de80396d76deaa87884f11c98b30e87928ab8edfccc1a29f903"
+  }
+}

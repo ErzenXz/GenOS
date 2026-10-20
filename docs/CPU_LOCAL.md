@@ -1,4 +1,4 @@
-# Scoped current-process ownership on the BSP
+# CPU-local ownership on the BSP
 
 The current-process binding uses `kernel::context_slot::ContextSlot<UserProcess>`.
 The slot holds a raw publication pointer and an atomic borrow flag; it does not
@@ -72,8 +72,9 @@ Before SMP, each admitted CPU needs its own runtime record and scheduler
 companion plus independently reviewed synchronization. The current
 slot is a reusable boundary for that work, not a second-CPU implementation.
 The [single-BSP interrupt-sharing and order audit](IRQ_GUARDS.md) is now
-locally qualified. Wider coordinator/device ownership, per-CPU assembly return
-state and masked-duration qualification remain open. See
+locally qualified. The [architecture companion and caller audit](#october-21-architecture-boundary-and-delivery-evidence)
+now cover per-CPU assembly return state. Wider coordinator/device ownership
+and masked-duration qualification remain open. See
 [SINGLE_CORE.md](SINGLE_CORE.md), [FAULT_CONTAINMENT.md](FAULT_CONTAINMENT.md) and
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 
@@ -191,10 +192,9 @@ Unsafe review for this slice:
   site; updating its hashes/locations does not close the wider caller audit.
 
 Exactly one CPU still passes BSP admission. There is no CPU index, AP accessor,
-startup path, shared run queue or cross-CPU retirement implementation. GDT/TSS,
-guarded stacks, assembly entry ownership/configuration and trampoline return
-pointers remain architecture-specific BSP state. These require their own
-per-CPU conversion and caller audit before F5.3 can close. Device/protocol objects
+startup path, shared run queue or cross-CPU retirement implementation. The
+[October 21 architecture companion](#october-21-architecture-boundary-and-delivery-evidence)
+now supplies the remaining GDT/TSS, stack and assembly ownership boundary. Device/protocol objects
 remain owned by their coordinators rather than being copied into the CPU record.
 
 The host integration tests in `cpu_local_tests.rs` compose production policy
@@ -212,9 +212,8 @@ Reproduce with `cargo test -p kernel --lib cpu_local`,
 `python3 -m unittest discover -s tools -p test_irq_guards_harness.py` and, from
 clean committed source, `python3 tools/test_irq_guards.py --case delayed-allocation`.
 The latter retains source/fixture/image hashes, serial and live QMP evidence in
-`build/irq-guards-evidence/`. Hardware schedules spanning context publication,
-request cancellation and real device completion, broad interrupt stress, raw
-assembly state and complete latency budgets remain open under F5.3/F5.4.
+`build/irq-guards-evidence/`. These initial results preceded the retained October 21 context/device schedules
+and architecture conversion below. Complete latency budgets remain F5.2.
 
 Local evidence on clean `6883a97` (implementation `61128ba`, 2026-10-19):
 
@@ -254,17 +253,17 @@ or reference CPU-count policy changes; there is no live state migration.
 
 ## F5.3 and F5.4 acceptance checklists
 
-Both items remain **Partial**. The October 20 campaign adds a real hardware
-schedule to the inherited synchronous host tests, without converting the
-remaining architecture globals or qualifying DMA completion.
+F5.3 and F5.4 are **Implemented, local evidence** for the one admitted BSP.
+The October 21 criterion map extends the October 20 allocation/cancellation
+proofs with architecture ownership and actual pending-PIT/device schedules.
 
 | F5.3 criterion | Status and evidence |
 | --- | --- |
 | Current process behind scoped CPU-local publication | Implemented: `cpu::BSP.current_process`, Process-rank admission and `ContextSlot`; five fresh `cpu_local` tests, real preemption/retirement in the cancellation case below, reentry/invalid-frame fixtures in the [F5.1 proof map](IRQ_GUARDS.md#october-20-retained-close-out) |
 | Address-space and scheduler-local state | Implemented: `CpuPaging` and the manager-owned `CpuScheduler`; fresh host context/root/cursor tests and real kernel-root retirement/reclamation in both caller IF states below |
 | Interrupt/execution-local state | Implemented: `InterruptLocal`, clock and execution ranks in the BSP record; seven fresh rank tests and ten retained real IRQ-guard fixtures |
-| Exactly one active CPU | Existing irreversible BSP admission remains unchanged; this change adds no AP path or CPU selector. The required full suite retains ordinary BSP admission markers, not a new multi-CPU execution claim |
-| Complete architecture entry/return boundary and caller audit | **Open:** `arch.rs` boot stack, GDT/IDT/TSS and six auxiliary stacks, `entry_guard.S` configuration/parent/active words, and `userspace.rs` return-RSP/RIP/xstate/selector pointers remain BSP-specific globals. Convert these without breaking IDT page isolation/read-only sealing, packed-TSS raw access, assembly layout or active-last retirement; audit every caller |
+| Exactly one active CPU | Unchanged irreversible `BootClaim`; the fresh [four-vCPU boot](evidence/f5/quad/manifest.json) admits one BSP. Architecture storage is selected only after that claim; no AP selector/path exists |
+| Complete architecture entry/return boundary and caller audit | Implemented: `cpu::BSP_ARCH`, shared checked layouts/assembly offsets, isolated IDT page, seven aligned guarded stacks, active-last entry release and clearing of all four return pointers. Two layout/retirement host tests, [table refusals](evidence/f5/tables/gdt-repeat/manifest.json), [128 context cycles](evidence/f5/context/context/manifest.json), fresh nested entry and retirement-barrier proofs; complete caller table below |
 
 | F5.4 criterion | Status and evidence |
 | --- | --- |
@@ -272,8 +271,8 @@ remaining architecture globals or qualifying DMA completion.
 | Real context preemption, root retirement and publication cleanup | Implemented bounded schedule: [cancellation case](evidence/f5/cancellation/cancellation/manifest.json) captures one real preemption per IF phase, checks kernel CR3 metadata, empty current-process slot, restored caller IF and exact frame baseline; invalid-frame cleanup is separately retained |
 | Delayed request cancellation, stale completion and forward progress | Implemented bounded schedule: the same case exercises 3 protocols × shutdown/close/kill × before/after cleanup × 2 IF states = **36** nested masking schedules. It preserves production forged/stale authority rejection and slot-reuse checks; PIT must advance after every release and all frames/processes return to baseline |
 | Nested hardware entry containment | Implemented terminal policy only: real IRQ #PF/NMI/#MC, same-IST #PF and syscall reentry proofs in the [F5.1 map](IRQ_GUARDS.md#october-20-retained-close-out). Recoverable arbitrary nesting is not the admitted policy |
-| Adversarial context publication/CR3-switch/retirement windows | **Open:** the new fixture sequences cancellation after complete context retirement; it does not delay delivery at each assembly/publication boundary |
-| Actual device completion during delayed/nested delivery | **Open:** the socket fixture invokes production software request completion/denial, not device DMA/used-ring completion. Real VirtIO pin/descriptor retirement, cancellation/reset interleavings and broader repeated stress still need hardware schedules with ownership and forward-progress proofs |
+| Adversarial context publication/CR3-switch/retirement windows | Implemented bounded schedule: [128 contexts](evidence/f5/context/context/manifest.json), 64 per caller IF state, eight windows per slice. Actual CR3 and slot state are checked while a real PIT request is pending, including both post-MOV-CR3/pre-metadata windows; no IRQ service while masked. Every context preempts, retires all return pointers and reclaims ten frames |
+| Actual device completion during delayed/nested delivery | Implemented for permanent VirtIO DMA: [128 real used-ring completions](evidence/f5/device/device/manifest.json), 64 per IF state, nested masking, Busy denial and subsequent PIT/MSI-X progress. A 129th hardware completion is cancelled before software retirement, quarantined and reset; stale retirement/republication is denied and the permanent claim remains owned over sixteen retries |
 
 Run `python3 tools/test_irq_cancellation.py` from clean committed source. The
 archived fixture adds only scheduling hooks in main, userspace and the existing
@@ -294,6 +293,72 @@ The manifest identifies the exact source, image, firmware and matching reference
 profile. `python3 tools/retain_f5_evidence.py --verify` replays it with the 22
 F5.1 cases. Four harness tests reject missing/duplicate/reordered proofs, absent
 preemption/PIT progress, wrong roots/IF/cleanup and guard-policy substitutions.
-The [close-out index](F5_CLOSE_OUT_EVIDENCE.json) retains targeted and full-suite
-results. No external hardware/reviewer/time dependency blocks the unchecked
-engineering criteria above, so neither item is labelled Blocked.
+The [close-out index](F5_CLOSE_OUT_EVIDENCE.json) retains the exact source/profile,
+targeted proofs and full-suite results. Full-span masked duration remains F5.2;
+no external hardware/reviewer/time dependency is claimed for that engineering gap.
+
+## October 21 architecture boundary and delivery evidence
+
+`cpu::BSP` selects the Rust runtime record and `cpu::BSP_ARCH` selects its permanent
+architecture companion. `arch::Architecture` owns IDT/GDT/TSS, the boot stack and
+six auxiliary stacks, the stack-guard readiness flag, `EntryState` and `ReturnState`.
+`BootClaim` deliberately remains the pre-selection admission authority: rejected
+entrants never use either companion. This is a single admitted CPU interface;
+no GS/swapgs, CPU-index selection, AP execution or shared scheduler is introduced.
+
+The IDT is the first complete aligned 4096-byte field. Compile-time assertions
+keep every mutable field outside that page and all stack allocations page-aligned.
+Page sealing still uses the original IDT boundary. Packed TSS writes remain raw
+and unaligned; the irreversible `PermanentDma` claims still precede descriptor
+publication. No whole-record Rust reference may cover live stacks or CPU-written
+backing. The three permanent shared aliases cover only the disjoint atomic flag
+and GDT/TSS claim wrappers, whose hardware storage remains inside `UnsafeCell`.
+
+| Caller / fields | Ownership and retirement audit | Retained local evidence |
+| --- | --- | --- |
+| `claim_boot_cpu`, `enter_boot_stack`, `stack_regions`, guard installation/usage | Admission precedes stack use; naked entry computes a checked record offset; region snapshots expose addresses, never stack references | [Four-vCPU boot](evidence/f5/quad/manifest.json), full-suite stack protection probes; compile-time seven-stack geometry assertions |
+| `arch::init`, `init_gdt`, `idt_address` | One table-init phase, IF clear, raw table/TSS writes; permanent GDT/TSS claims cannot reopen; isolated IDT seals after publication | [Repeated GDT](evidence/f5/tables/gdt-repeat/manifest.json), [preclaimed TSS](evidence/f5/tables/tss-preclaimed/manifest.json), [IF-set refusal](evidence/f5/tables/if-enabled/manifest.json) |
+| `genos_entry_claim/release` and terminal assembly | `sym BSP_ARCH` plus Rust `offset_of!` constants select config/parent/active; five original tops restore before active clears last; terminal nesting never enters Rust | Fresh [IRQ #PF](evidence/f5/entry/irq-pf/manifest.json), [IRQ NMI](evidence/f5/entry/irq-nmi/manifest.json), [NMI after active-last retirement](evidence/f5/entry/ist-release-unowned/manifest.json) with actual QMP register observation |
+| `run_slice`, enter/save/restore/leave user assembly | The publication's original process pointer owns xstate/selectors; assembly access is outside Rust borrows. Leave saves RSP/RIP in caller-saved registers, clears **all four** pointers while masked, then transfers control | Two `cpu_entry` layout/negative-retirement tests and [128 real context/reclamation cycles](evidence/f5/context/context/manifest.json) |
+| `arch::entry_retired` | Validation-only raw owned snapshot after coordinator return, IF clear; all four words and entry-active must be zero | The same context fixture checks retirement before every reclaim |
+| Current process / paging / scheduler / interrupt adapters | Existing rank/borrow/CR3 readback and coordinator ownership remain; no adapter grants SMP access | 22 `cpu_` tests in [host log](evidence/f5/close-out-host.log), [fresh 36-schedule cancellation campaign](evidence/f5/retirement/cancellation/manifest.json) and the inherited guard map |
+
+The context fixture checks these eight windows: before process publication;
+after publication; after the private MOV CR3 but before metadata publication;
+after private-root publication; after trampoline return; after kernel MOV CR3
+but before metadata publication; after kernel-root publication while the process
+is still published; and after unpublication before IF restoration. The PIC IRR
+must report a pending IRQ0 at every check. Several adjacent windows can observe
+the **same** pending edge; this is 1024 checked windows over 128 slices, not 1024
+independent deliveries. No hook enables IRQs while a root/publication transition
+is live. Every context then has a real user preemption and post-retirement PIT
+progress. Internal trampoline pointer stores are audited, not independently
+interrupted at every instruction; existing fatal nesting remains the policy.
+
+The device fixture never forges a used-ring entry. It observes real VirtIO DMA
+advancing the used index while both PIT service and MSI-X epoch remain unchanged
+under nested masking. Production `TxQueue::complete` retires each of 128 normal
+publications; every release must progress both PIT and MSI-X. After a 129th actual
+completion, terminal cancellation quarantines the queue before retirement and
+performs the production reset/readback. Sixteen later transmit/reset attempts
+must preserve the DMA claim, available index and buffer. The driver's permanent
+DMA storage has no allocator pin to release and cannot be reclaimed/reused on
+reset. This does not qualify physical DMA or recoverable device reset.
+
+Reproduce from clean committed source with `python3 tools/test_irq_context.py`,
+`python3 tools/test_irq_device.py`, `python3 tools/test_irq_cancellation.py`,
+`python3 tools/test_arch_table_access.py`, `python3 tools/test_bsp.py --case quad`
+and the three `test_fault_containment.py --case` values in the table.
+`python3 tools/retain_f5_evidence.py --verify` hashes and replays all 35 retained
+IRQ proofs, independently of regenerable `target/` and `build/` output. The
+four-vCPU boot has its original manifest, serial, command, fixture and build log
+retained separately; the index records every hash.
+
+Unsafe review records four additional Rust unsafe sites: three disjoint permanent
+field aliases and one validation-only quiescent snapshot. It removes eight
+independent mutable statics and the assembly-config extern declaration. Assembly
+uses shared layout offsets; no new unsafe trait/Send/Sync implementation exists.
+The updated lexical inventory records this source change without claiming a
+whole-kernel semantic proof. Rollback restores the matched prior kernel image
+and its storage/layout/assembly together; no live CPU state is transferable.
+Userspace ABI and persistent formats are unchanged.

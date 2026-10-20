@@ -1,0 +1,548 @@
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01HBdsDxe: loading Boot0001 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+BdsDxe: starting Boot0001 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+GenOS UEFI loader v1
+Loaded \EFI\GENOS\KERNEL.ELF
+Loaded \EFI\GENOS\INITRD.GRD
+Loading kernel ELF
+Loading initrd
+GenOS kernel entered
+BOOT_MODE validation
+BOOT_MEMORY_MAP_VALIDATED
+CPU_XSTATE_READY mode=fxsave64 bytes=512 user=x87,mmx,sse,sse2 kernel=soft-float
+SMP_DISABLED policy=bsp-only active_cpus=1 initial_apic_id=0 cpuid_max_logical_per_package=0
+GDT/TSS initialized
+IDT initialized
+CPU_AUX_STATE_READY selectors=private fsbase=0 gsbase=0 kernelgsbase=0 debug=off ldt=off
+CPU_FAST_ENTRY_DISABLED syscall=off sysenter=off
+CPU_MACHINE_CHECK_READY available=1 policy=halt
+EXCEPTION_NESTING_READY policy=halt terminal=double-fault ist_slots=5
+RECOVERY_BOUNDARY_OK
+Usable memory bytes: 479858688 regions=10
+FRAME_ALLOCATOR_BITMAP_READY capacity_gib=8
+CPU_TLB_POLICY_READY pcid=off global=off
+PAGING_CLONE_BEGIN root=0x1f801000
+PAGING_READY root=0x1000 tables=1029
+CPU_PROTECTIONS_READY nx=1 wp=1 smep=1 smap=1
+KERNEL_IMAGE_PROTECTED text=rx rodata=r data=rw-nx
+KERNEL_STACK_GUARDS_READY stacks=7 guards=14 bytes=4096
+EXCEPTION_ENTRY_READY vectors=256 fatal_ist=dedicated
+IRQ_READY
+IDT_READONLY_READY
+PHYSICAL_ALIAS_POLICY_READY identity=only user_alias=sealed direct=nx
+IRQ_HARDWARE_ON
+ENTROPY_UNAVAILABLE secrets=unsupported
+NETWORK_DEVICE_UNAVAILABLE
+IRQ_CONTEXT_WINDOW phases=2 cycles=64 windows=8 pending=pic-irr
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=0 slices=1 windows=8 preemptions=1 delivered=6 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=1 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=2 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=3 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=4 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=5 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=6 slices=1 windows=8 preemptions=1 delivered=5 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=7 slices=1 windows=8 preemptions=1 delivered=5 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=8 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=9 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=10 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=11 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=12 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=13 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=14 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=15 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=16 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=17 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=18 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=19 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=20 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=21 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=22 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=23 slices=1 windows=8 preemptions=1 delivered=5 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=24 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=25 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=26 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=27 slices=1 windows=8 preemptions=1 delivered=5 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=28 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=29 slices=1 windows=8 preemptions=1 delivered=5 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=30 slices=1 windows=8 preemptions=1 delivered=5 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=31 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=32 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=33 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=34 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=35 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=36 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=37 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=38 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=39 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=40 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=41 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=42 slices=1 windows=8 preemptions=1 delivered=8 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=43 slices=1 windows=8 preemptions=1 delivered=7 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=44 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=45 slices=1 windows=8 preemptions=1 delivered=5 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=46 slices=1 windows=8 preemptions=1 delivered=5 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=47 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=48 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=49 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=50 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=51 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=52 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=53 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=54 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=55 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=56 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=57 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=58 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=59 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=60 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=61 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=62 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=1 cycle=63 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=0 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=1 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=2 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=3 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=4 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=5 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=6 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=7 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=8 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=9 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=10 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=11 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=12 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=13 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=14 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=15 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=16 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=17 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=18 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=19 slices=1 windows=8 preemptions=1 delivered=4 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=20 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=21 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=22 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=23 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=24 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=25 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=26 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=27 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=28 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=29 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=30 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=31 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=32 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=33 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=34 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=35 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=36 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=37 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=38 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=39 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=40 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=41 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=42 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=43 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=44 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=45 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=46 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=47 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=48 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=49 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=50 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=51 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=52 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=53 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=54 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=55 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=56 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=57 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=58 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=59 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=60 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=61 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=62 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+USER_ELF_LOADED pid=2 root=0x550000
+USER_PREEMPT pid=2
+USER_FRAMES_RECLAIMED pid=2 frames=10
+IRQ_CONTEXT_CYCLE enabled=0 cycle=63 slices=1 windows=8 preemptions=1 delivered=3 reclaimed=1 unpublished=1 retired=1
+IRQ_CONTEXT_RESULT contexts=128 pending=observed roots=readback ownership=preserved frames=reclaimed if=preserved

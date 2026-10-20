@@ -1,0 +1,64 @@
+--- a/kernel/src/main.rs
++++ b/kernel/src/main.rs
+@@ -104,6 +104,61 @@
+     } else {
+         "ENTROPY_UNAVAILABLE secrets=unsupported"
+     });
++    serial::println("IRQ_GUARD_WINDOW case=workload");
++    arch::disable_interrupts();
++    arch::configure_latency_budgets(1, 0);
++    arch::irq_latency(true);
++    arch::enable_interrupts();
++    let baseline = memory::allocated_frames();
++    arch::disable_interrupts();
++    arch::masked_latency(true);
++    arch::enable_interrupts();
++    let mut preserved = true;
++    let mut nested = true;
++    for _ in 0..128 {
++        let Some(grant) = memory::alloc_frame(memory::Owner::KERNEL, memory::Kind::Buffer) else {
++            serial::println("IRQ_GUARD_FAILED allocation"); arch::halt_loop();
++        };
++        // SAFETY: this fixture owns the unpublished grant, without aliases or DMA.
++        if !unsafe { memory::free_frame(grant) } {
++            serial::println("IRQ_GUARD_FAILED release"); arch::halt_loop();
++        }
++        preserved &= arch::interrupts_enabled();
++        arch::without_interrupts(|| {
++            nested &= !arch::interrupts_enabled();
++            input_hw::poll();
++            let _ = interrupts::ticks();
++            arch::without_interrupts(|| { nested &= !arch::interrupts_enabled(); });
++            nested &= !arch::interrupts_enabled();
++        });
++        preserved &= arch::interrupts_enabled();
++    }
++    arch::disable_interrupts();
++    let (samples, maximum) = arch::masked_latency(false);
++    let _ = interrupts::ticks();
++    let disabled = !arch::interrupts_enabled()
++        && arch::masked_latency(false) == (samples, maximum);
++    let first_irq = interrupts::hardware_ticks();
++    arch::enable_interrupts();
++    for _ in 0..100_000_000 {
++        if interrupts::hardware_ticks().saturating_sub(first_irq) >= 3 { break; }
++        core::hint::spin_loop();
++    }
++    arch::disable_interrupts();
++    let irqs = interrupts::hardware_ticks().saturating_sub(first_irq);
++    let reclaimed = memory::allocated_frames() == baseline;
++    serial::print("IRQ_GUARD_RESULT");
++    for (label, value) in [(" samples=", samples), (" max_cycles=", maximum),
++        (" irqs=", irqs), (" if_enabled=", u64::from(preserved)),
++        (" if_disabled=", u64::from(disabled)), (" reclaimed=", u64::from(reclaimed)),
++        (" nested=", u64::from(nested))] { serial::print(label); serial::print_u64(value); }
++    serial::println("");
++    let sample = cpu::BSP.interrupts.irq_work.snapshot();
++    serial::print("IRQ_BUDGET_RESULT masked_limit=64000000 irq_limit=8000000 samples=");
++    serial::print_u64(sample.samples);
++    serial::print(" max_cycles="); serial::print_u64(sample.maximum);
++    serial::print(" exceeded="); serial::print_u64(sample.exceeded);
++    serial::println(""); arch::halt_loop();
+     network::init();
+     let initrd = ramfs::RamFs::from_initrd(boot_info.initrd.base, boot_info.initrd.size);
+     if !userspace::register_program_storage(initrd.bytes()) {

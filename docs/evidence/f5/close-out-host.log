@@ -1,0 +1,63 @@
+   Compiling kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/CE-close-f5/kernel)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.48s
+     Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
+
+running 22 tests
+test cpu_context::tests::fresh_frame_contains_only_the_declared_token_entry_and_return_state ... ok
+test cpu_context::tests::canonicality_does_not_depend_on_well_formed_mapping_bounds ... ok
+test cpu_context::tests::assembly_layout_matches_all_twenty_saved_words ... ok
+test cpu_context::tests::return_bounds_reject_guards_outside_and_empty_ranges ... ok
+test cpu_entry::tests::return_snapshot_requires_every_pointer_retired ... ok
+test cpu_entry::tests::assembly_layout_keeps_config_parent_active_and_return_words_disjoint ... ok
+test cpu_context::tests::each_flag_bit_obeys_native_return_policy ... ok
+test cpu_paging::tests::invalid_or_mismatched_switches_preserve_the_current_record ... ok
+test cpu_local::tests::delayed_timer_after_exhausted_allocation_preserves_frames_and_progress ... ok
+test cpu_paging::tests::invalid_or_unobserved_initial_roots_do_not_consume_admission ... ok
+test cpu_paging::tests::supervisor_root_cannot_be_replaced_before_or_after_sealing ... ok
+test cpu_paging::tests::bootstrap_cannot_admit_a_private_root_or_unobserved_sealing ... ok
+test cpu_paging::tests::switches_preserve_permanent_root_and_irreversible_sealing ... ok
+test cpu_local::tests::deferred_device_completion_retires_exact_pin_and_timeout_retains_ownership ... ok
+test cpu_local::tests::context_changes_deny_nested_ownership_and_retire_before_next_dispatch ... ok
+test cpu_paging::tests::fresh_state_denies_runtime_and_exposes_no_roots ... ok
+test cpu_local::tests::delayed_delivery_after_receive_cancellation_cannot_reuse_stale_waiter ... ok
+test protection::tests::required_and_optional_cpu_features_have_independent_bits ... ok
+test cpu_local::tests::records_and_scheduler_cursors_are_independent_and_unwind_releases_scopes ... ok
+test latency_budget::tests::independent_cpu_windows_do_not_share_configuration_or_samples ... ok
+test cpu_paging::tests::competing_initializers_publish_one_complete_root_pair ... ok
+test cpu_context::tests::selector_admission_requires_exact_native_descriptors ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 590 filtered out; finished in 0.01s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
+
+running 3 tests
+test latency_budget::tests::independent_cpu_windows_do_not_share_configuration_or_samples ... ok
+test latency_budget::tests::exhausted_counters_do_not_wrap_or_disable_rejection ... ok
+test latency_budget::tests::observation_limit_boundary_repeated_refusal_and_reset ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 609 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
+
+running 2 tests
+
+thread 'irq_schedule_tests::irq_schedule_generator_retains_fixed_seed_and_zero_rejection' (8212687) panicked at kernel/src/irq_schedule_tests.rs:29:5:
+assertion `left != right` failed: zero xorshift seed
+  left: 0
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test irq_schedule_tests::irq_schedule_generator_retains_fixed_seed_and_zero_rejection ... ok
+IRQ_SCHEDULE_OK seed=1 operations=128 final=Snapshot { ticks: 1171, depth: 0, dropped: 516, pending: 0 }
+IRQ_SCHEDULE_OK seed=2 operations=128 final=Snapshot { ticks: 843, depth: 0, dropped: 300, pending: 0 }
+IRQ_SCHEDULE_OK seed=3 operations=128 final=Snapshot { ticks: 1163, depth: 0, dropped: 567, pending: 0 }
+IRQ_SCHEDULE_OK seed=17 operations=128 final=Snapshot { ticks: 979, depth: 0, dropped: 380, pending: 0 }
+IRQ_SCHEDULE_OK seed=64 operations=128 final=Snapshot { ticks: 1044, depth: 0, dropped: 525, pending: 0 }
+IRQ_SCHEDULE_OK seed=255 operations=128 final=Snapshot { ticks: 1309, depth: 0, dropped: 787, pending: 0 }
+IRQ_SCHEDULE_OK seed=3940 operations=128 final=Snapshot { ticks: 1367, depth: 0, dropped: 917, pending: 0 }
+IRQ_SCHEDULE_OK seed=18446744073709551615 operations=128 final=Snapshot { ticks: 1112, depth: 0, dropped: 656, pending: 0 }
+test irq_schedule_tests::seeded_irq_delay_nested_failure_exhaustion_cleanup_and_replay ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 610 filtered out; finished in 0.03s
+
