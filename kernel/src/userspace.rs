@@ -46,7 +46,7 @@ use kernel::{
     context_slot::ContextSlot,
     cpu_local::CpuScheduler,
     endpoint::{EndpointRole, EndpointState, PendingReceive, QueueResult},
-    file_snapshot::FileSnapshots,
+    file_handle::{FileCapability, FileHandles},
     input::{InputEvent, KeyEvent, MouseButtons},
     native_image::{Error as ImageError, Plan as ImagePlan},
     process_handle::{
@@ -65,7 +65,7 @@ use kernel::{
 use crate::{arch, memory, network, paging};
 pub use kernel::path_policy::is_user_writable_path;
 use kernel::path_policy::{
-    is_user_writable_directory, join_child_path, paths_equal, valid_name, DirectoryScope,
+    is_user_writable_directory, join_child_path, valid_name, DirectoryScope,
 };
 
 pub const SYSCALL_VECTOR: usize = 0x80;
@@ -709,11 +709,7 @@ pub struct FileOpenRequest {
     pub rights: u64,
 }
 
-#[derive(Clone, Copy)]
-pub struct FileOpenInfo {
-    pub size: u64,
-    pub kind: u64,
-}
+pub use kernel::file_handle::OpenInfo as FileOpenInfo;
 
 #[derive(Clone, Copy)]
 pub struct FileReadRequest {
@@ -809,9 +805,7 @@ struct ManagedProcess {
     request_ids: RequestSequence,
     handles: HandleTable<HANDLE_TABLE_CAPACITY>,
     directory_scope: DirectoryScope,
-    file_handles: [Option<FileCapability>; FILE_HANDLE_CAPACITY],
-    file_snapshots: FileSnapshots<FILE_HANDLE_CAPACITY>,
-    next_file_generation: u64,
+    file_handles: FileHandles,
     endpoints: EndpointState,
     sockets: SocketSet,
     pending_file_open: Option<PendingFileOpen>,
@@ -941,17 +935,6 @@ enum EndpointDelivery {
     Stale,
 }
 
-#[derive(Clone, Copy)]
-struct FileCapability {
-    handle: u64,
-    path: FixedText,
-    offset: u64,
-    size: u64,
-    kind: u64,
-    rights: u64,
-    snapshot: bool,
-}
-
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum BlockReason {
     Power,
@@ -1009,9 +992,7 @@ impl ManagedProcess {
             request_ids: RequestSequence::new(),
             handles,
             directory_scope: DirectoryScope::new(FixedText::from_str("/")).expect("valid root"),
-            file_handles: [None; FILE_HANDLE_CAPACITY],
-            file_snapshots: FileSnapshots::new(),
-            next_file_generation: 1,
+            file_handles: FileHandles::new(process.pid),
             endpoints,
             sockets: SocketSet::new(),
             pending_file_open: None,
@@ -1039,41 +1020,8 @@ impl ManagedProcess {
         rights: u64,
         snapshot: Option<&[u8]>,
     ) -> Option<u64> {
-        if rights == 0 || rights & !USER_FILE_RIGHTS_MASK != 0 {
-            return None;
-        }
-        if snapshot.is_some_and(|bytes| {
-            rights != USER_FILE_RIGHT_READ
-                || info.kind != USER_FILE_KIND_REGULAR
-                || info.size != bytes.len() as u64
-        }) {
-            return None;
-        }
-        let slot = self.file_handles.iter().position(Option::is_none)?;
-        let generation = self.next_file_generation;
-        self.next_file_generation = self.next_file_generation.saturating_add(1);
-        let handle = ((self.process.pid as u64) << 56) | (generation << 8) | (slot as u64 + 1);
-        if !self.handles.register(handle, HandleKind::File, rights) {
-            return None;
-        }
-        if snapshot.is_some_and(|bytes| !self.file_snapshots.insert(handle, bytes, &self.handles)) {
-            let revoked = self.handles.unregister(handle, HandleKind::File);
-            assert!(
-                revoked,
-                "failed snapshot allocation retained file authority"
-            );
-            return None;
-        }
-        self.file_handles[slot] = Some(FileCapability {
-            handle,
-            path,
-            offset: 0,
-            size: info.size,
-            kind: info.kind,
-            rights,
-            snapshot: snapshot.is_some(),
-        });
-        Some(handle)
+        self.file_handles
+            .allocate(path, info, rights, snapshot, &mut self.handles)
     }
 
     fn allocate_request_id(&mut self) -> Option<u64> {
@@ -1081,49 +1029,12 @@ impl ManagedProcess {
     }
 
     fn file_handle(&self, handle: u64, required_rights: u64) -> Option<&FileCapability> {
-        if !self
-            .handles
-            .allows(handle, HandleKind::File, required_rights)
-        {
-            return None;
-        }
         self.file_handles
-            .iter()
-            .flatten()
-            .find(|capability| capability.handle == handle)
-    }
-
-    fn file_handle_mut(
-        &mut self,
-        handle: u64,
-        required_rights: u64,
-    ) -> Option<&mut FileCapability> {
-        if !self
-            .handles
-            .allows(handle, HandleKind::File, required_rights)
-        {
-            return None;
-        }
-        self.file_handles
-            .iter_mut()
-            .flatten()
-            .find(|capability| capability.handle == handle)
+            .get(handle, required_rights, &self.handles)
     }
 
     fn close_file_handle(&mut self, handle: u64) -> bool {
-        let Some(slot) = self
-            .file_handles
-            .iter()
-            .position(|entry| entry.is_some_and(|capability| capability.handle == handle))
-        else {
-            return false;
-        };
-        if !self.handles.unregister(handle, HandleKind::File) {
-            return false;
-        }
-        self.file_handles[slot] = None;
-        self.file_snapshots.remove(handle);
-        true
+        self.file_handles.close(handle, &mut self.handles)
     }
 
     fn allocate_process_handle(&mut self, target: ProcessKey) -> Option<u64> {
@@ -1147,8 +1058,7 @@ impl ManagedProcess {
             incarnation: self.key.incarnation,
         });
         self.handles.clear();
-        self.file_handles = [None; FILE_HANDLE_CAPACITY];
-        self.file_snapshots.clear();
+        self.file_handles.clear();
         self.endpoints.clear_payload();
         self.pending_file_open = None;
         self.pending_file_read = None;
@@ -1170,7 +1080,7 @@ impl ManagedProcess {
     fn handle_table_is_consistent(&self, streams: &StreamPool) -> bool {
         let expected = self.executables.len()
             + streams.owner_end_count(stream_owner(self.key))
-            + self.file_handles.iter().flatten().count()
+            + self.file_handles.len()
             + self.endpoints.len()
             + self.process_handles.len()
             + self.sockets.len_owner(SocketOwner {
@@ -1211,33 +1121,7 @@ impl ManagedProcess {
         {
             return false;
         }
-        if self.file_snapshots.len()
-            != self
-                .file_handles
-                .iter()
-                .flatten()
-                .filter(|capability| capability.snapshot)
-                .count()
-        {
-            return false;
-        }
-        if self.file_handles.iter().flatten().any(|capability| {
-            let snapshot = self.file_snapshots.size(capability.handle);
-            (capability.snapshot != snapshot.is_some())
-                || snapshot.is_some_and(|size| {
-                    capability.size != size as u64
-                        || capability.kind != USER_FILE_KIND_REGULAR
-                        || capability.rights != USER_FILE_RIGHT_READ
-                })
-                || !self
-                    .handles
-                    .allows(capability.handle, HandleKind::File, capability.rights)
-                || self.handles.allows(
-                    capability.handle,
-                    HandleKind::EndpointSend,
-                    HANDLE_RIGHT_USE,
-                )
-        }) {
+        if !self.file_handles.registry_is_consistent(&self.handles) {
             return false;
         }
         if !self.endpoints.registry_is_consistent(&self.handles) {
@@ -1257,8 +1141,7 @@ impl ManagedProcess {
 
     fn resources_are_revoked(&self) -> bool {
         self.handles.is_empty()
-            && self.file_handles.iter().all(Option::is_none)
-            && self.file_snapshots.is_empty()
+            && self.file_handles.is_empty()
             && self.endpoints.resources_are_revoked()
             && self.sockets.len_owner(SocketOwner {
                 slot: self.key.slot,
@@ -3366,18 +3249,12 @@ impl ProcessManager {
         // keeps both handles and bytes unchanged. Copy/edit preserve path handles.
         if let Some(effect) = effect.filter(|effect| effect.moved) {
             for managed in self.slots.iter_mut().flatten() {
-                for entry in managed.file_handles.iter_mut() {
-                    if entry.is_some_and(|capability| {
-                        paths_equal(capability.path.as_str(), effect.source.as_str())
-                            || paths_equal(capability.path.as_str(), effect.target.as_str())
-                    }) {
-                        let handle = entry.expect("matched file capability").handle;
-                        let removed = managed.handles.unregister(handle, HandleKind::File);
-                        debug_assert!(removed);
-                        managed.file_snapshots.remove(handle);
-                        *entry = None;
-                    }
-                }
+                assert!(
+                    managed
+                        .file_handles
+                        .revoke_paths(&[effect.source, effect.target], &mut managed.handles),
+                    "file path revocation lost registry authority"
+                );
             }
         }
         let managed = self.slots[request.owner_slot as usize]
@@ -3519,17 +3396,12 @@ impl ProcessManager {
         }
         if succeeded && reason == BlockReason::PathRemove {
             for managed in self.slots.iter_mut().flatten() {
-                for entry in managed.file_handles.iter_mut() {
-                    if entry.is_some_and(|capability| {
-                        paths_equal(capability.path.as_str(), request.target.as_str())
-                    }) {
-                        let handle = entry.expect("matched file capability").handle;
-                        let removed = managed.handles.unregister(handle, HandleKind::File);
-                        debug_assert!(removed);
-                        managed.file_snapshots.remove(handle);
-                        *entry = None;
-                    }
-                }
+                assert!(
+                    managed
+                        .file_handles
+                        .revoke_paths(&[request.target], &mut managed.handles),
+                    "file path revocation lost registry authority"
+                );
             }
         }
         let managed = self.slots[index]
@@ -4163,7 +4035,7 @@ impl ProcessManager {
         // Admit both handle budgets before that mutation. This process remains
         // blocked until completion, so it cannot consume the admitted capacity
         // with another syscall between this check and handle allocation.
-        if !managed.file_handles.iter().any(Option::is_none) || !managed.handles.has_capacity() {
+        if !managed.file_handles.has_capacity() || !managed.handles.has_capacity() {
             managed.process.context.rax = syscall::error_code(syscall::SyscallError::Unavailable);
             managed.state = ManagedState::Ready;
             return None;
@@ -4510,11 +4382,14 @@ impl ProcessManager {
         let written = written.filter(|count| *count <= request.data.len() as u64);
         managed.pending_file_write = None;
         if let Some(count) = written {
-            let capability = managed
-                .file_handle_mut(request.handle, USER_FILE_RIGHT_WRITE)
-                .ok_or(LaunchError::InvalidResult)?;
-            capability.offset = capability.offset.saturating_add(count);
-            capability.size = capability.size.max(capability.offset);
+            if !managed.file_handles.advance(
+                request.handle,
+                USER_FILE_RIGHT_WRITE,
+                count,
+                &managed.handles,
+            ) {
+                return Err(LaunchError::InvalidResult);
+            }
             COMPLETED_FILE_WRITES.fetch_add(1, Ordering::AcqRel);
         }
         managed.process.context.rax =
@@ -4626,12 +4501,12 @@ impl ProcessManager {
             return Err(LaunchError::InvalidResult);
         }
         managed.pending_file_truncate = None;
-        if truncated {
-            let capability = managed
-                .file_handle_mut(request.handle, USER_FILE_RIGHT_WRITE)
-                .ok_or(LaunchError::InvalidResult)?;
-            capability.offset = 0;
-            capability.size = 0;
+        if truncated
+            && !managed
+                .file_handles
+                .truncate(request.handle, &managed.handles)
+        {
+            return Err(LaunchError::InvalidResult);
         }
         managed.process.context.rax = if truncated {
             0
@@ -4758,7 +4633,7 @@ impl ProcessManager {
         // A synthetic file never falls back to the shared VFS bytes. Its
         // exact handle owns the immutable sample captured at successful open.
         let data = if snapshot {
-            managed.file_snapshots.read(
+            managed.file_handles.read_snapshot(
                 pending.handle,
                 pending.offset,
                 pending.capacity,
@@ -4776,8 +4651,7 @@ impl ProcessManager {
             COMPLETED_FILE_READS.fetch_add(1, Ordering::AcqRel);
         }
         if pending.handle != 0 {
-            let Some(capability) = managed.file_handle_mut(pending.handle, USER_FILE_RIGHT_READ)
-            else {
+            let Some(capability) = managed.file_handle(pending.handle, USER_FILE_RIGHT_READ) else {
                 return Err(LaunchError::InvalidResult);
             };
             if capability.path != pending.path || capability.offset != pending.offset {
@@ -4786,8 +4660,14 @@ impl ProcessManager {
             // Ordinary files expose live VFS contents, which another handle
             // may have extended since open. Advance by the bytes actually
             // copied, never clamp to cached metadata or move backward at EOF.
-            capability.offset = capability.offset.saturating_add(copied.unwrap_or(0));
-            capability.size = capability.size.max(capability.offset);
+            if !managed.file_handles.advance(
+                pending.handle,
+                USER_FILE_RIGHT_READ,
+                copied.unwrap_or(0),
+                &managed.handles,
+            ) {
+                return Err(LaunchError::InvalidResult);
+            }
         }
         managed.process.context.rax =
             copied.unwrap_or_else(|| syscall::error_code(syscall::SyscallError::Unavailable));
@@ -6185,10 +6065,12 @@ fn run_empty_file_io_probe(manager: &mut ProcessManager, index: usize) {
                     None,
                 )
                 .unwrap_or_else(|| fail("USER_FILE_EMPTY_SETUP_FAILED"));
-            owner
-                .file_handle_mut(*handle, USER_FILE_RIGHT_WRITE)
-                .unwrap()
-                .offset = kernel::vfs::MAX_FILE_BYTES as u64;
+            assert!(owner.file_handles.advance(
+                *handle,
+                USER_FILE_RIGHT_WRITE,
+                kernel::vfs::MAX_FILE_BYTES as u64,
+                &owner.handles
+            ));
         }
         owner.allocate_request_id().unwrap()
     };
@@ -6213,7 +6095,7 @@ fn run_empty_file_io_probe(manager: &mut ProcessManager, index: usize) {
         || owner.pending_file_write.is_some()
         || owner.state != ManagedState::Ready
         || owner.blocked_on != BlockReason::None
-        || owner.file_handles.iter().flatten().any(|file| {
+        || owner.file_handles.iter().any(|file| {
             file.offset != kernel::vfs::MAX_FILE_BYTES as u64
                 || file.size != kernel::vfs::MAX_FILE_BYTES as u64
         })
@@ -6225,7 +6107,7 @@ fn run_empty_file_io_probe(manager: &mut ProcessManager, index: usize) {
             fail("USER_FILE_EMPTY_CLEANUP_FAILED");
         }
     }
-    if owner.file_handles.iter().any(Option::is_some) {
+    if !owner.file_handles.is_empty() {
         fail("USER_FILE_EMPTY_SLOT_LEAKED");
     }
 }
