@@ -26,9 +26,9 @@ mod traps;
 // Keep the runtime API spelling while sharing selected shell-local trap bodies.
 mod runtime {
     pub use super::traps::{
-        close_handle, console_write, create_directory, network_config, open_file,
-        open_file_with_rights, process_kill, process_launch, process_reap, process_status,
-        read_directory, read_handle, sleep, stat_handle, write_handle,
+        close_handle, console_interrupt, console_write, create_directory, network_config,
+        open_file, open_file_with_rights, process_kill, process_launch, process_reap,
+        process_status, read_directory, read_handle, sleep, stat_handle, write_handle,
     };
     #[cfg(feature = "validation-boot")]
     pub use super::traps::{
@@ -2043,9 +2043,11 @@ fn print_working_directory(console: u64) -> u8 {
 }
 
 fn append(output: &mut [u8; LINE_CAPACITY], len: &mut usize, bytes: &[u8]) {
-    let count = bytes.len().min(output.len() - *len);
-    output[*len..*len + count].copy_from_slice(&bytes[..count]);
-    *len += count;
+    let remaining = &mut output[*len..];
+    *len += remaining.len().min(bytes.len());
+    for (target, byte) in remaining.iter_mut().zip(bytes) {
+        *target = *byte;
+    }
 }
 
 fn append_u64(output: &mut [u8; LINE_CAPACITY], len: &mut usize, mut value: u64) {

@@ -35,6 +35,8 @@ struct Fixture {
     interrupt: bool,
     frozen: bool,
     opened: Vec<(bool, bool)>,
+    interrupt_at: Option<usize>,
+    partial_at_interrupt: bool,
 }
 impl Fixture {
     fn new() -> Self {
@@ -57,6 +59,8 @@ impl Fixture {
             interrupt: false,
             frozen: false,
             opened: Vec::new(),
+            interrupt_at: None,
+            partial_at_interrupt: false,
         }
     }
     fn failure(&mut self, operation: &'static str) -> bool {
@@ -200,7 +204,7 @@ impl Backend for Fixture {
         }
         Ok(count)
     }
-    fn output(&mut self, handle: u64, bytes: &[u8]) -> Result<usize, Error> {
+    fn output(&mut self, handle: u64, bytes: &mut [u8]) -> Result<usize, Error> {
         if handle != 0 {
             assert_eq!(self.files.get(&handle), Some(&true));
         }
@@ -256,6 +260,17 @@ impl Backend for Fixture {
     fn interrupt(&mut self) -> bool {
         self.interrupts += 1;
         self.interrupt
+    }
+    fn poll_interrupt(&mut self) -> Result<bool, Error> {
+        if self.failure("poll_interrupt") {
+            return Err(Error::Failed);
+        }
+        let interrupted = self.interrupt_at == Some(self.pauses);
+        if interrupted {
+            self.partial_at_interrupt =
+                self.calls.get("read").copied().unwrap_or(0) > 0 && self.output.is_empty();
+        }
+        Ok(interrupted)
     }
     fn peer_parked(&mut self) {
         self.peer_notifications += 1;
@@ -328,7 +343,10 @@ fn pair_and_spawn_exhaustion_roll_back_every_boundary() {
         let mut backend = Fixture::new();
         backend.fail = Some(("spawn", position));
         let report = run(&plan(), &mut backend);
-        assert_eq!((report.status, report.failed_stage), (125, Some(position)));
+        assert_eq!(
+            (report.status, report.failed_stage),
+            (125, Some(position as u8))
+        );
         backend.retired();
     }
 }
@@ -388,6 +406,39 @@ fn parked_pipeline_cancellation_counts_only_two_waits_and_deadline_reclaims() {
     assert_eq!(run(&plan(), &mut backend).status, 124);
     assert_eq!(backend.pauses, 4096);
     backend.retired();
+}
+
+#[test]
+fn running_pipeline_interrupts_before_io_and_with_partial_output_without_hold() {
+    for at in [0, 5, 15, 30] {
+        let mut backend = Fixture::new();
+        backend.interrupt_at = Some(at);
+        let report = run(&plan(), &mut backend);
+        assert_eq!(report.status, 130);
+        assert_eq!(report.canceled_waits, Some(3));
+        assert_eq!(backend.pauses, at);
+        assert_eq!(backend.interrupts, 0, "no hold-only interruption hook");
+        assert_eq!(report.stages, [Some(137); 3]);
+        if at == 5 {
+            assert!(backend.partial_at_interrupt);
+        }
+        backend.retired();
+        // No interrupted work or completion may contaminate the next command.
+        backend.interrupt_at = None;
+        assert_eq!(run(&plan(), &mut backend).status, 0);
+        backend.retired();
+    }
+}
+
+#[test]
+fn failed_control_poll_reclaims_all_children_files_and_streams() {
+    for at in [1, 5, 15] {
+        let mut backend = Fixture::new();
+        backend.fail = Some(("poll_interrupt", at));
+        assert_eq!(run(&plan(), &mut backend).status, 2);
+        assert_eq!(backend.calls["poll_interrupt"], at);
+        backend.retired();
+    }
 }
 
 #[test]

@@ -16,6 +16,7 @@ def transcript(mode="normal"):
     for _, replies in proof.steps:
         for line in replies:
             if line == "@shell":
+                lines.append("CONSOLE_INTERRUPT_READY authenticated=true coalesced=true lifecycle=true reclaimed=true")
                 lines.append("PIPELINE_SPAWN_READY atomic=true denied=true startup=true reclaimed=true")
                 line, trace = "USER_SHELL_SPAWN pid=55 task=256 supervisor=0xc20000000000000f", True
             elif line == "GENOS_READY":
@@ -30,6 +31,12 @@ def transcript(mode="normal"):
                 line = "pipeline stages=137"
             elif line == "@canceled-stages":
                 line = "pipeline stages=137,130,137"
+            elif line == "@running-bytes":
+                line = "".join(chr(97 + i % 26) for i in range(80))
+            elif line == "@running-bytes-second":
+                line = "".join(chr(97 + i % 26) for i in range(80, 160))
+            elif line == "@running-canceled-waits":
+                line = "pipeline canceled waits=2"
             elif line == "@fault":
                 line = FAULT
             lines.append(line)

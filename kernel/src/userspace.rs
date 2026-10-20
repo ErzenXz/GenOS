@@ -248,6 +248,10 @@ enum ProcessEvent {
         text: FixedText,
     },
     ConsoleClear(u64),
+    ConsoleInterrupt {
+        handle: u64,
+        operation: u64,
+    },
     SocketOpen {
         protocol: u64,
     },
@@ -816,6 +820,7 @@ struct ManagedProcess {
     process_handles: ProcessHandles,
     executables: kernel::stored_program::Handles,
     pending_input: Option<PendingInput>,
+    console_interrupt: kernel::console_interrupt::Interrupt,
     pending_socket_wait: Option<PendingSocketWait>,
     pending_stream_wait: Option<PendingStreamWait>,
     process: UserProcess,
@@ -1014,6 +1019,7 @@ impl ManagedProcess {
             process_handles: ProcessHandles::new(),
             executables: kernel::stored_program::Handles::new(),
             pending_input: None,
+            console_interrupt: kernel::console_interrupt::Interrupt::new(),
             pending_socket_wait: None,
             pending_stream_wait: None,
             process,
@@ -1149,6 +1155,7 @@ impl ManagedProcess {
         self.process_handles.clear();
         self.executables.clear();
         self.pending_input = None;
+        self.console_interrupt.disarm();
         self.pending_socket_wait = None;
         self.process.console_handle = 0;
         self.process.lifecycle_handle = 0;
@@ -1262,6 +1269,7 @@ impl ManagedProcess {
             && self.pending_file_tool.is_none()
             && self.pending_process_launch.is_none()
             && self.pending_input.is_none()
+            && !self.console_interrupt.armed()
             && self.pending_socket_wait.is_none()
             && self.pending_stream_wait.is_none()
             && self.process.console_handle == 0
@@ -2177,6 +2185,9 @@ impl ProcessManager {
                     managed.process.context.rax = text.len() as u64;
                     managed.state = ManagedState::Ready;
                     console = Some(ConsoleUpdate::SetInput(text));
+                }
+                ProcessEvent::ConsoleInterrupt { handle, operation } => {
+                    self.complete_console_interrupt(index, handle, operation);
                 }
                 ProcessEvent::ConsoleClear(handle) => {
                     let managed = self.slots[index].as_mut().expect("selected process exists");
@@ -3877,7 +3888,64 @@ impl ProcessManager {
         &mut self,
         input: InputEvent,
     ) -> Result<Option<ProcessUpdate>, LaunchError> {
+        if self.console_interrupt_armed() {
+            // A running command accepts only Ctrl-C, without depending on a
+            // parked input syscall. Ordinary command-time keys are discarded;
+            // no unbounded typeahead or cross-session pending events exist.
+            if input == InputEvent::Key(kernel::input::KeyEvent::Cancel) {
+                for managed in self.slots.iter_mut().flatten() {
+                    if managed.console_process && !managed.process.completed {
+                        managed.console_interrupt.signal();
+                    }
+                }
+            }
+            return Ok(None);
+        }
         self.deliver_input_owned(input, true)
+    }
+
+    fn complete_console_interrupt(&mut self, index: usize, handle: u64, operation: u64) {
+        let busy = operation == genos_abi::USER_CONSOLE_INTERRUPT_ARM
+            && self.slots.iter().enumerate().any(|(slot, managed)| {
+                slot != index
+                    && managed
+                        .as_ref()
+                        .is_some_and(|managed| managed.console_interrupt.armed())
+            });
+        let managed = self.slots[index].as_mut().expect("selected process exists");
+        let result = if !busy
+            && managed.console_process
+            && !managed.process.completed
+            && syscall::console_capability_valid(managed.process.console_handle, handle)
+            && managed
+                .handles
+                .allows(handle, HandleKind::Console, HANDLE_RIGHT_USE)
+        {
+            match operation {
+                genos_abi::USER_CONSOLE_INTERRUPT_ARM => {
+                    managed.console_interrupt.arm().then_some(0)
+                }
+                genos_abi::USER_CONSOLE_INTERRUPT_TAKE => {
+                    managed.console_interrupt.take().map(u64::from)
+                }
+                genos_abi::USER_CONSOLE_INTERRUPT_DISARM => {
+                    managed.console_interrupt.disarm();
+                    Some(0)
+                }
+                _ => None,
+            }
+        } else {
+            None
+        };
+        managed.process.context.rax = result.unwrap_or(genos_abi::USER_ERROR_INVALID_ARGUMENT);
+    }
+
+    pub fn console_interrupt_armed(&self) -> bool {
+        self.slots.iter().flatten().any(|managed| {
+            managed.console_process
+                && !managed.process.completed
+                && managed.console_interrupt.armed()
+        })
     }
 
     fn deliver_input_owned(
@@ -5478,6 +5546,7 @@ pub fn run_probe(elf_bytes: &'static [u8]) {
                 | ProcessEvent::ConsoleWrite { .. }
                 | ProcessEvent::ConsoleSetInput { .. }
                 | ProcessEvent::ConsoleClear(_)
+                | ProcessEvent::ConsoleInterrupt { .. }
                 | ProcessEvent::SocketOpen { .. }
                 | ProcessEvent::SocketConnect { .. }
                 | ProcessEvent::SocketBind { .. }
@@ -8088,6 +8157,12 @@ fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProcess) -> u64 {
             frame.rax = syscall::error_code(syscall::SyscallError::InvalidArgument);
             0
         }
+        Ok(SyscallAction::ConsoleInterrupt { handle, operation }) => {
+            frame.rax = 0;
+            process.context = *frame;
+            process.event = ProcessEvent::ConsoleInterrupt { handle, operation };
+            1
+        }
         Ok(SyscallAction::ConsoleClear { handle }) => {
             if syscall::console_capability_valid(process.console_handle, handle) {
                 frame.rax = 0;
@@ -8572,6 +8647,9 @@ fn copy_program_text(process: &UserProcess, address: u64, length: u64) -> Option
     ))
 }
 
+#[cfg(feature = "validation-boot")]
+#[path = "console_interrupt_probe.rs"]
+mod console_interrupt_probe;
 #[cfg(feature = "validation-boot")]
 #[path = "stored_program_probe.rs"]
 mod stored_program_probe;

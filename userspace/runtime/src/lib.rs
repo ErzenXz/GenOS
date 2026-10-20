@@ -69,6 +69,25 @@ pub use genos_abi::{
 };
 pub const STACK_GUARD: u64 = 0x0000_4000_0000_b000;
 pub use genos_abi::{
+    USER_CONSOLE_INTERRUPT_ARM as CONSOLE_INTERRUPT_ARM,
+    USER_CONSOLE_INTERRUPT_DISARM as CONSOLE_INTERRUPT_DISARM,
+    USER_CONSOLE_INTERRUPT_TAKE as CONSOLE_INTERRUPT_TAKE,
+    USER_FEATURE_CONSOLE_INTERRUPT as FEATURE_CONSOLE_INTERRUPT,
+};
+
+/// Check FEATURE_CONSOLE_INTERRUPT before use. ARM/DISARM return zero; TAKE
+/// consumes a coalesced Ctrl-C and returns 0/1. Only the live console owner may
+/// control its latch. Duplicate ARM fails without discarding a pending event.
+pub fn console_interrupt(console: u64, operation: u64) -> u64 {
+    // SAFETY: scalar arguments only; kernel authenticates the console capability.
+    unsafe {
+        syscall(
+            genos_abi::USER_SYSCALL_CONSOLE_INTERRUPT,
+            [console, operation, 0, 0, 0, 0],
+        )
+    }
+}
+pub use genos_abi::{
     USER_FEATURE_FILE_TOOLS as FEATURE_FILE_TOOLS, USER_FILE_TOOL_APPEND as FILE_TOOL_APPEND,
     USER_FILE_TOOL_COPY as FILE_TOOL_COPY, USER_FILE_TOOL_DELETE as FILE_TOOL_DELETE,
     USER_FILE_TOOL_MOVE as FILE_TOOL_MOVE, USER_FILE_TOOL_REPLACE as FILE_TOOL_REPLACE,

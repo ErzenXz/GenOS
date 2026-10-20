@@ -12,6 +12,7 @@ macro_rules! wrapper {
 }
 
 wrapper!(console_write(handle: u64, bytes: &[u8], kind: u64));
+wrapper!(console_interrupt(console: u64, operation: u64));
 wrapper!(read_handle(handle: u64, output: &mut [u8]));
 wrapper!(write_handle(handle: u64, input: &[u8]));
 wrapper!(open_file_with_rights(path: &[u8], rights: u64));

@@ -35,8 +35,17 @@ pub fn run_terminal(_boot_info: &'static BootInfo, mut runtime: RuntimeCoordinat
         let tick = interrupts::poll_fallback_tick();
         let mut handled_event = false;
 
-        if runtime.console_process_active() && runtime.console_input_ready() {
-            let mut key = decoder.expire(tick);
+        let interrupt_armed = runtime.console_interrupt_armed();
+        if runtime.console_process_active() && (runtime.console_input_ready() || interrupt_armed) {
+            // During a command only an actual Ctrl-C byte interrupts. Decoder
+            // Cancel also means incomplete Escape/paste overflow at a prompt;
+            // those must not acquire whole-pipeline cancellation authority.
+            let mut key = if interrupt_armed {
+                decoder = SerialKeys::new();
+                None
+            } else {
+                decoder.expire(tick)
+            };
             if key.is_none() {
                 for _ in 0..16 {
                     let Some(byte) = serial::read_byte() else {
@@ -45,6 +54,13 @@ pub fn run_terminal(_boot_info: &'static BootInfo, mut runtime: RuntimeCoordinat
                     if !serial_rx_marker_sent {
                         serial::trace::println("SERIAL_RX_OK");
                         serial_rx_marker_sent = true;
+                    }
+                    if interrupt_armed {
+                        if byte == 3 {
+                            key = Some(KeyEvent::Cancel);
+                            break;
+                        }
+                        continue;
                     }
                     if byte == b'\n' && last_was_cr {
                         last_was_cr = false;
@@ -58,22 +74,28 @@ pub fn run_terminal(_boot_info: &'static BootInfo, mut runtime: RuntimeCoordinat
                 }
             }
             if let Some(key) = key {
-                match key {
-                    KeyEvent::Enter => {
-                        serial::println("");
-                        awaiting_command_completion = true;
-                        prompt.finish_command();
-                    }
-                    KeyEvent::Cancel => {
+                if interrupt_armed {
+                    if key == KeyEvent::Cancel {
                         serial::println("^C");
-                        awaiting_command_completion = true;
-                        prompt.finish_command();
                     }
-                    _ => match prompt.note_key(key) {
-                        InputEcho::None | InputEcho::Redraw => {}
-                        InputEcho::Char(byte) => serial::echo_byte(byte),
-                        InputEcho::EraseLast => serial::print("\x08 \x08"),
-                    },
+                } else {
+                    match key {
+                        KeyEvent::Enter => {
+                            serial::println("");
+                            awaiting_command_completion = true;
+                            prompt.finish_command();
+                        }
+                        KeyEvent::Cancel => {
+                            serial::println("^C");
+                            awaiting_command_completion = true;
+                            prompt.finish_command();
+                        }
+                        _ => match prompt.note_key(key) {
+                            InputEcho::None | InputEcho::Redraw => {}
+                            InputEcho::Char(byte) => serial::echo_byte(byte),
+                            InputEcho::EraseLast => serial::print("\x08 \x08"),
+                        },
+                    }
                 }
                 handled_event = true;
                 runtime.record_input_activity(tick);

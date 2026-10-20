@@ -1,4 +1,8 @@
-# Cooperative job ownership (C3 partial)
+# Native foreground interruption and cooperative job ownership (C3 partial)
+
+Native foreground pipelines now use an authenticated, process-owned Ctrl-C
+latch independently of parked keyboard waits; see [the native slice](#native-foreground-interruption).
+Background ownership and terminal modes remain unimplemented in the active shell.
 
 `kernel/src/jobs.rs` owns bounded records around the real cooperative
 [pipeline executor](PIPELINES.md). It is an executable library component,
@@ -118,8 +122,7 @@ This checklist expands **only** the Stage 7 C3 item beginning “Add
 foreground/background ownership”. Each unchecked entry is an application/runtime
 criterion, not a missing external qualification. Component evidence is retained
 in `kernel/src/jobs_tests.rs` and uses the production controller, pipeline,
-stream pool and handle tables; its terminal backend is a host fixture. No current
-QEMU fixture dispatches these job operations. The existing normal boot/session
+stream pool and handle tables; its terminal backend is a host fixture. The native interruption workflow is distinct from these cooperative job operations. The existing normal boot/session
 recovery gates are regression coverage, not job-control acceptance evidence.
 
 - [ ] **Foreground ownership.** `fg_bg_restore_exact_modes_and_deny_background_changes`
@@ -136,16 +139,12 @@ recovery gates are regression coverage, not job-control acceptance evidence.
   that job's mode or input ownership. Missing: active shell `jobs`/`fg`/`bg`
   dispatch and a real scheduler workflow that continues background children
   without input authority.
-- [ ] **Whole-pipeline interruption.**
-  `ctrl_c_stops_full_pipeline_without_polling_and_preserves_background_job`
-  fills the real 32-byte pipe, observes `WouldBlock`, then stops both stages
-  without another poll, returns 130, restores the fixture terminal and preserves
-  background work. Pipeline test
-  `kill_closes_full_pipes_and_preserves_finished_stage_and_job_status`
-  additionally checks closed streams and empty registries. Missing: route real
-  Ctrl-C independently of a waiting shell, cancel all actual pipeline children
-  (including scheduler-blocked waits), authenticate membership and retain a
-  subsequent prompt command plus process/frame/handle/stream baselines in QEMU.
+- [ ] **Whole-pipeline interruption.** The component full-pipe interruption and
+  stream-registry cleanup tests remain. The native slice below adds authenticated
+  Ctrl-C intake without a waiting shell and cancellation of actual process
+  capabilities, including blocked stream waits. The retained QEMU execution record
+  must qualify this slice before this criterion changes status. Background
+  preservation/membership remains part of the open background ownership criterion.
 - [x] **Bounded retained job records in the controller.**
   `record_exhaustion_reaping_and_stale_ids_do_not_start_or_target_new_jobs`
   checks full admission including finished-but-unreaped records, explicit reap,
@@ -181,10 +180,10 @@ recovery gates are regression coverage, not job-control acceptance evidence.
 Status: **Partial, local host evidence**. The remaining dependencies are
 implementation work available in this repository. This item does not require
 physical hardware, an independent reviewer or a multi-day run; it is not marked
-Blocked. The single bounded close-out slice here fixes mode-owner retirement,
-but does not close the roadmap item.
+Blocked. The native interruption slice and earlier mode-owner retirement fix do not close
+the complete roadmap item.
 
-## Local execution record
+## Historical component execution record
 
 Targeted `cargo test --offline -p kernel --lib jobs::tests` passed all 15 tests.
 The ten targeted `pipeline::tests` also passed, as did strict kernel-library/test
@@ -218,11 +217,68 @@ verification. The documentation-only evidence follow-up changes no executable
 source from the tested commit. No remote run or real job-control workflow is
 claimed.
 
-Remaining: C1 native spawn/stream grants and scheduler integration, mapping exact
-process incarnations to jobs, authenticating terminal changes, stage-death and
-mode-owner cleanup in the process manager, a real terminal backend and mode API,
-active shell command/parser integration, Ctrl-C routing even while the shell is
-waiting for a job, and retained Ring 3/QEMU prompt-return and resource-reclamation
-transcripts for stuck/killed pipeline stages. No public ABI or disk format changes.
+Historical remaining work included native integration and Ctrl-C routing. The
+following native slice supersedes only interruption; exact background process-job
+membership, terminal mode authority/cleanup, active `jobs`/`fg`/`bg` commands and
+their Ring 3 prompt/resource evidence remain open. The older cooperative changes
+had no public ABI or disk format changes.
 Rollback removes this module/export and the pipeline termination/status extensions;
 no data migration is needed.
+
+
+## Native foreground interruption
+
+Optional ABI 19 feature 64 (`USER_FEATURE_CONSOLE_INTERRUPT`) adds call 65,
+`console_interrupt(console, operation)`. ARM (0) exclusively arms a live console
+owner's latch; TAKE (1) consumes its coalesced pending bit and returns 0/1;
+DISARM (2) clears and revokes the latch, including pending input. ARM rejects a
+second owner and duplicate arming without discarding an event. An exact live
+process console capability with USE rights is required for every operation.
+Forged, foreign, stale, wrong-type/right and malformed operations fail closed.
+There is no user-memory copy-out or extra handle, queue, allocation or process slot.
+
+The serial loop reads bounded input while armed even if the shell is runnable
+or sleeping, and routes Ctrl-C to that process-owned latch. Only raw byte 3 triggers interruption while armed: lone/incomplete Escape and
+paste-decoder cancellation cannot kill the command. Other keys typed
+during an armed pipeline are discarded without echo or command-line editing;
+there is no command-time typeahead. The shell arms before native setup, checks
+TAKE on every bounded I/O turn (including partial buffered output), and disarms
+after cleanup on success, startup failure, interruption, I/O failure and timeout.
+A failed control check aborts/reclaims the pipeline; a failed disarm exits the
+shell so manager retirement revokes the latch. Cancellation can be deferred until
+bounded native setup completes; this is not an interrupt-handler process kill or
+a measured latency guarantee.
+
+Interruption uses the shell's actual typed child process handles: cancel pending
+stream waits, close boundary ends, kill surviving children, reap all and report
+pipeline status 130. Existing process/stream incarnation validation applies;
+no numeric PID or logical component stage is used as authority. Exit/fault/kill
+and supervised cleanup disarm the latch in `ManagedProcess::revoke_resources`;
+replacement starts with a fresh unarmed latch. This does not grant background
+children input or terminal mode authority.
+
+Retained regressions:
+
+- `kernel/src/console_interrupt.rs`: unarmed/stale refusal, duplicate-arm event
+  preservation, 10,000 coalesced signals and 1,000 arm/cleanup cycles.
+- `kernel/src/syscall.rs::tests::console_interrupt_requires_bounded_scalar_shape_and_optional_feature`:
+  optional feature negotiation and every reserved scalar argument.
+- `kernel/src/console_interrupt_probe.rs`: actual manager/address-space tests for
+  authority, exclusive arm exhaustion, ready/sleeping delivery without an input
+  wait, consume-once semantics and exact reclamation across kill/replacement and
+  injected normal-exit/fault terminal events. These injected terminal events are
+  not real CPU-fault execution; the marker states only this scoped fixture result.
+- `userspace/shell/src/pipeline_run_tests.rs`: interruption before I/O and with
+  partial buffered output, repeat command cleanup and failed control checks.
+- `tools/test_pipelines.py`: existing full-pipe/two-wait cancellation plus two
+  ordinary `gen | slow | cat` interruptions after actual worker output; each
+  survives a lone Escape and emits another exact 80-byte chunk before Ctrl-C,
+  each followed by a nonce command, no jobs and exact frame baselines, in normal
+  and validation modes. Harness regressions reject missing, duplicate, reordered,
+  forged and resource-leaking evidence.
+
+The shell retains its existing eight-page RX/one-page RW limits and all earlier
+pipeline scenarios and deadlines. No disk format changes. Rollback selects the
+previous matched kernel/runtime/shell bundle; existing ABI 19 calls retain their
+numbers and layouts, and older bundles reject feature 64. No remote, physical
+hardware, background-job or terminal-mode qualification is inferred.

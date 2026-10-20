@@ -25,11 +25,19 @@ pub trait Backend {
     fn write(&mut self, handle: u64, input: &[u8]) -> Result<usize, Error>;
     fn open(&mut self, path: &[u8], output: bool, append: bool) -> Result<u64, Error>;
     fn file_read(&mut self, handle: u64, output: &mut [u8]) -> Result<usize, Error>;
-    fn output(&mut self, file: u64, bytes: &[u8]) -> Result<usize, Error>;
+    /// May sanitize the disposable output staging buffer for console records.
+    /// File output must preserve its bytes; partial retries keep the same buffer.
+    /// The backend may sanitize console scratch in place. File output must
+    /// preserve its bytes; a partial acknowledgement retries the remaining slice.
+    fn output(&mut self, file: u64, bytes: &mut [u8]) -> Result<usize, Error>;
     fn state(&mut self, child: u64) -> Result<State, Error>;
     fn reap(&mut self, child: u64) -> Result<u8, Error>;
     fn kill(&mut self, child: u64);
     fn cancel(&mut self, child: u64) -> bool;
+    /// Nonblocking control check, independent of child state or buffered output.
+    fn poll_interrupt(&mut self) -> Result<bool, Error> {
+        Ok(false)
+    }
     /// Called only for the explicit hold worker after upstream children park.
     fn interrupt(&mut self) -> bool;
     fn peer_parked(&mut self) {}
@@ -40,8 +48,10 @@ pub trait Backend {
 pub struct Report {
     pub status: u8,
     pub stages: [Option<u8>; 3],
-    pub failed_stage: Option<usize>,
-    pub canceled_waits: Option<usize>,
+    /// One-based position, bounded by the three native child handles.
+    pub failed_stage: Option<u8>,
+    /// At most one canceled wait per native child (three total).
+    pub canceled_waits: Option<u8>,
 }
 
 struct Job<'a, B: Backend> {
@@ -53,6 +63,14 @@ struct Job<'a, B: Backend> {
 }
 
 impl<B: Backend> Job<'_, B> {
+    fn interrupt(&mut self) -> u8 {
+        let mut canceled = 0;
+        for child in self.children.iter().copied().filter(|child| *child != 0) {
+            canceled += u8::from(self.backend.cancel(child));
+        }
+        self.report.canceled_waits = Some(canceled);
+        130
+    }
     fn pair(&mut self) -> Result<(u64, u64), Error> {
         let (reader, writer) = self.backend.pair()?;
         // At most two retained boundary ends plus the next pair, including setup.
@@ -105,7 +123,7 @@ impl<B: Backend> Job<'_, B> {
                     self.children[index] = child;
                 }
                 Err(_) => {
-                    self.report.failed_stage = Some(index + 1);
+                    self.report.failed_stage = Some((index + 1) as u8);
                     return Ok(125);
                 }
             }
@@ -124,6 +142,9 @@ impl<B: Backend> Job<'_, B> {
         // Each turn performs bounded I/O and yields. This deadline also retires
         // workers which never finish; it is not an unbounded busy-wait fallback.
         for _ in 0..4096 {
+            if self.backend.poll_interrupt()? {
+                return Ok(self.interrupt());
+            }
             if feed != 0 {
                 if offset == pending {
                     pending = self.backend.file_read(self.files[0], &mut input)?;
@@ -165,7 +186,9 @@ impl<B: Backend> Job<'_, B> {
                 while written < output_length {
                     let count = self.backend.output(
                         self.files[1],
-                        output.get(written..output_length).ok_or(Error::Failed)?,
+                        output
+                            .get_mut(written..output_length)
+                            .ok_or(Error::Failed)?,
                     )?;
                     if count == 0 || count > output_length - written {
                         return Err(Error::Failed);
@@ -208,13 +231,11 @@ impl<B: Backend> Job<'_, B> {
             // upstream writers are scheduler-blocked. Death fixtures also
             // retain a one-shot observation before their sleeping peer dies.
             if parked + sleeping == plan.count && parked == plan.count - 1 && sleeping == 1 {
-                if plan.stages[plan.count - 1] == b"hold" && self.backend.interrupt() {
-                    let mut canceled = 0;
-                    for child in self.children.iter().copied().filter(|child| *child != 0) {
-                        canceled += usize::from(self.backend.cancel(child));
+                if !peer_observed && plan.stages[plan.count - 1] == b"hold" {
+                    if self.backend.interrupt() {
+                        return Ok(self.interrupt());
                     }
-                    self.report.canceled_waits = Some(canceled);
-                    return Ok(130);
+                    peer_observed = true;
                 }
                 if !peer_observed && plan.count == 3 && matches!(plan.stages[1], b"die" | b"fault")
                 {

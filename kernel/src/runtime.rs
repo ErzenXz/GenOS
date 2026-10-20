@@ -314,6 +314,10 @@ impl RuntimeCoordinator {
         self.services.backend().console_input_ready()
     }
 
+    pub fn console_interrupt_armed(&self) -> bool {
+        self.services.backend().console_interrupt_armed()
+    }
+
     /// Serial fallback only: normal dispatch never resumes after the handoff.
     /// The storage owner seals write authority even if remount fails.
     pub fn recovery_mount_read_only(&mut self) -> storage::ReadOnlyRemountOutcome {

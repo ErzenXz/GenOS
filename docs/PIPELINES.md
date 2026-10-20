@@ -21,11 +21,13 @@ then exit), and `gen` (1,024 repeating lowercase alphabet bytes). Diagnostic
 workers `die` and `fault` sleep 100 ticks without consuming input, then exit 7 or
 execute Ring 3 `ud2`; `hold` sleeps without I/O. `gen | cat | hold` fills the
 upstream pipes and parks both writers. Once the shell observes their real
-process states it prints `pipeline parked` and waits for Ctrl-C. It cancels the
+process states it prints `pipeline parked`. The [native interrupt latch](JOBS.md#native-foreground-interruption)
+also accepts Ctrl-C during ordinary running pipelines, independently of a parked
+input syscall. It cancels the
 two stream waits, closes its ends, kills any surviving children and reaps all
 three. Whole-pipeline cancellation returns 130; each child's actual 130/137
 status is printed. This is the blocked-cancellation workflow; general
-foreground/background ownership and interruption remain the next C3 job item.
+foreground/background ownership and terminal modes remain the open C3 job work.
 
 Admission is at most 80 printable ASCII bytes. Only unquoted/unescaped operators
 select pipeline dispatch; ordinary quoted/escaped literal operators keep the
