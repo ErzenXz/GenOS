@@ -331,7 +331,8 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
   qualification and the remaining globals stay open.
   [Persistent VFS mutations](docs/VFS_TRANSACTIONS.md) now hold one rollback
   snapshot borrow through capture, mutation, commit and restore/status publication,
-  replacing the raw global copies. Wider classification remains incomplete.
+  replacing the raw global copies. The inventory classifies the remaining globals;
+  scoped-access migration and the complete caller review remain incomplete.
   The dormant [framebuffer boundary](docs/FRAMEBUFFER_OWNERSHIP.md) now borrows
   caller-owned buffers and explicitly requires unsafe MMIO construction, with
   checked raster/layout admission. Actual display hardware and remaining shared
@@ -421,15 +422,15 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
   targets cover MBR partitions, GFS2 snapshots, DNS, Ethernet/ARP/ICMP and syscall
   sequences; retained malformed inputs and exact replay commands are listed in
   the [criteria/evidence checklist](tools/coverage-fuzz/README.md#f62-acceptance-checklist-and-evidence-map).
-  The gate remains open pending fresh committed-source campaigns for all targets
-  and the complete local regression run; no remote integration is claimed.
+  The gate remains open pending fresh committed-source campaigns for all targets;
+  no remote integration is claimed.
 - [x] **F6.3:** run Miri on compatible pure Rust modules; pilot bounded model checking on small ownership/generation models. Pin tool versions and expose unsupported cases. Neither tool is a whole-kernel proof.
   Pinned nightly Miri now covers 136 production-selected pure Rust tests, including boot/interrupt phases, logical clock transition, syscall diagnostics, permanent DMA claims, RX/TX ownership, scoped framebuffer and VFS snapshot additions; see [scope and exclusions](docs/PURE_RUST_VERIFICATION.md). The bounded ownership model explored 3,257,436 sequences/19,248,492 transitions through depth six, including a retained injected pin-bypass counterexample. CPU/device execution, unsafe sites outside the selected modules and unbounded executions are not covered.
 - [x] **F6.4:** expand deterministic allocation, copy failure, cancellation, partial I/O, power-loss, packet corruption/loss/reordering/zero-window, IRQ and device-reset schedules. Test recovery failing again.
   Implemented, local evidence: the [criterion checklist](docs/FAULT_SCHEDULES.md)
   maps every family to bounded production-path schedules, repeated failed
   recovery, exhaustion and cleanup assertions. The [retained index](docs/F64_CLOSE_OUT_EVIDENCE.json)
-  identifies clean `dbf9372`, 24 targeted schedule tests, 198 independently
+  identifies clean `dbf9372`, 24 tests selected by the schedule filter, 198 independently
   decoded storage image/result checks and the complete passing `cargo xtask test`
   (572 kernel tests, all 52 CPU protection probes and final console workflow).
   Earlier deadline/port failures are retained separately. This is finite host
