@@ -29,7 +29,8 @@ The kernel remains trusted: this is not protection against arbitrary Ring 0 writ
    the new table grants (inactive roots cannot retain translations from this build); the caller retains the unpublished leaf grant.
 3. Publishing one user PTE records its exact virtual address and pins the grant.
    A second alias, a foreign owner, a stale generation or a pinned release fails
-   before touching the frame. No general sharing or unpin-by-address interface exists.
+   before touching the frame. Imported RO/NX mappings use the separate bounded
+   authority described below; no general unpin-by-address interface exists.
 4. Teardown refuses the active root and stale root authority. It validates the
    private tree and owner-frame count before mutation; an unpublished outstanding
    leaf is an error, rather than an excuse to release its owner root.
@@ -114,11 +115,50 @@ concurrent CPU leases must obey Rust aliasing rules. These tokens create no Rust
 references, page-table aliases, DMA descriptors or IOMMU protection. They enforce
 release lifetime for cooperating kernel components, not arbitrary Ring 0 accesses.
 No dynamic driver currently consumes this interface. Existing VirtIO storage stays
-[permanent](PERMANENT_DMA.md); hardware reset/removal, DMA coherence, user shared
-mappings, raw-reference auditing and SMP remain open F3 work.
+[permanent](PERMANENT_DMA.md); hardware reset/removal, DMA coherence,
+raw-reference auditing and SMP remain open F3 work.
 
 The durable policy and rollback boundary are recorded in
 [ADR-0016](adr/0016-bounded-buffer-use-grants.md).
+
+## Read-only user sharing and revocation
+
+`paging::map_shared_user_page` imports an existing read-only, non-executable
+user leaf into another inactive address space. Both roots must be exact live
+identities and inactive throughout one IRQ-masked BSP transaction. Writable or
+executable source mappings, self-sharing and re-exporting imports are denied.
+The source's sole supervisor alias remains read-only. This is a kernel mapping
+API, with no userspace sharing syscall, transferable handle or writable sharing.
+
+Four global `SharedMapping` records bind the complete source allocation grant,
+borrower root grant, destination VA and independent nonwrapping generation. They
+are separate from the four buffer-use slots. Each import charges one of the
+borrower's 64 quota entries, alongside its actual frames; the original frame
+stays charged to its creator. An import pins both the source frame and the
+borrower's root. It never transfers allocation/release authority. Quota, token
+capacity and generation failure publish no mapping. Failure at any of the three
+borrower-table allocation positions unlinks/releases those new tables and cancels
+only the exact reservation. Existing mappings and bytes remain intact.
+
+`revoke_shared_user_page` requires the exact creator's primary mapping and the
+exact borrower root/VA. It rejects active roots, foreign creators, duplicates and
+stale identities, then unlinks the imported PTE before retiring its token. Empty
+borrower tables remain owned until that root is destroyed. Borrower teardown
+retires imports without restoring the source's writable supervisor alias or
+freeing its frame. Creator teardown first prevalidates its entire own tree and
+every exported root/leaf. It rejects an active borrower without mutation, revokes
+all imported PTEs/tokens, then removes its own mapping, restores the supervisor
+alias, scrubs and releases. No successful teardown leaves an exported raw address
+usable through a live user mapping. Existing exit/fault/kill cleanup converges on
+this address-space destructor after switching to the kernel root.
+
+CR3 switch-away with PCID/PGE disabled retires inactive-root translations before
+revocation. No second CPU can retain a borrowed mapping on this admitted profile.
+`user_page` checks an import's exact pin and RO/NX leaf before copy admission;
+copy-out rejects imported leaves before writing any byte. Code still trusts
+Ring 0 raw accesses; shared tokens do not retire arbitrary kernel references.
+The decision, rollback and limits are in
+[ADR-0023](adr/0023-read-only-user-sharing.md).
 
 ## Verification and compatibility
 
@@ -135,6 +175,7 @@ use a callback that panics if physical preparation is reached.
 ```
 FRAME_OWNERSHIP_READY stale=denied foreign=denied alias=denied pinned=denied reclaimed=true
 FRAME_BUFFER_USE_READY shared=denied pinned=denied stale=denied exhausted=denied reclaimed=true
+FRAME_USER_SHARING_READY readonly=true authority=denied exhausted=denied quota=denied allocation_points=3 revoked=true cpu=remapped reclaimed=true
 ```
 
 The probe uses the real mapper/allocator, poisons a page, rejects foreign and
@@ -147,6 +188,14 @@ page, exhausts the lease table, rejects releases/foreign and stale retirement,
 retires every lease/pin, verifies scrub and stale denial after physical reuse,
 and returns to the exact live-frame baseline. Its device pin is simulated: no
 hardware sees this buffer. Exact run results belong in VERIFICATION.md.
+
+The sharing probe covers all three physical allocation cutoffs, quota failure
+after partial borrower-table construction, occupied-VA rollback, token exhaustion,
+foreign/self/re-export/active/stale denial, duplicate revocation, both teardown
+orders, source scrub and real CPU reads of the imported VA and its replacement.
+RO/NX evidence here consists of PTE admission and copy-out rejection; this new
+probe does not perform Ring 3 write/execute fault tests against imported leaves.
+The existing protection probes cover those CPU permission mechanisms separately.
 
 No userspace ABI, image-layout version or storage format changes. All production
 callers migrate together; reverting requires reverting allocator, paging, loaders
@@ -166,8 +215,10 @@ shootdowns are specified separately and do not run on this profile.
 
 The source tests below are retained in git. Fresh command logs and hashed result
 manifests for this close-out slice are retained in `build/f3-close-evidence/`.
-The tracked [result summary](F3_CLOSE_OUT_EVIDENCE.json) records the exact tested
-source and both successful and failed commands; it does not claim a full-suite pass.
+The historical [result summary](F3_CLOSE_OUT_EVIDENCE.json) records the earlier
+slice's tested source and failures. The read-only sharing continuation retains its
+clean-source results separately under `docs/evidence/f3-sharing/`; no historical
+failure is overwritten by a new result.
 Earlier branch logs cited in VERIFICATION.md are historical; they were not
 present in this fresh worktree and are not treated as fresh execution evidence.
 
@@ -179,7 +230,7 @@ present in this fresh worktree and are not treated as fresh execution evidence.
 | Grants carry allocation identity; stale reuse cannot regain authority. | [x] `reuse_rejects_stale_grant_before_memory_access`, `identity_counters_never_wrap` and `device_pin_is_exclusive_and_stale_pin_cannot_retire_repin` cover slot/address/use reuse and nonwrapping generations. Real-memory ownership and buffer probes poison reused pages and reject old tokens. |
 | A physical address alone cannot authorize release. | [x] Two retained `Grant` compile-fail examples reject field construction and passing an integer to `Ledger::release`. `buffer_uses_reject_foreign_owner_kind_and_mapped_frames` denies address recovery of buffer authority; owner/kind/slot/address forgery tests deny physical preparation. |
 | Define explicit sharing. | [x] The kernel-only lease policy above fixes ownership, peer identity, aliasing obligations, four-use capacity, exact retirement and denial behavior. `shared_buffer_requires_each_exact_lease_before_release` and both capacity tests cover admission, replay and cleanup. This is the bounded sharing policy, not completion of the next row. |
-| User shared mappings (explicit remaining criterion in the roadmap). | [ ] No shared user-page grant, cross-root mapping authority, process/peer revocation, quota policy or corresponding host/VM teardown/rollback proof exists. Current code denies aliases. |
+| User shared mappings (explicit remaining criterion in the roadmap). | [ ] Read-only NX cross-root sharing, root/allocation-bound tokens, quota charges, creator revocation and both teardown orders are implemented above. Five `frame_grant::tests::imported_*` regressions and `paging::run_shared_mapping_probe` cover authority, capacity/generation/quota failures, three table cutoffs, byte preservation and cleanup. Fresh clean-commit evidence is pending. No sharing syscall or writable sharing is advertised. |
 | Define pinned device buffers. | [x] Exclusive `BufferUse` device tokens prevent release and CPU sharing until exact-token retirement. `device_pin_is_exclusive_and_stale_pin_cannot_retire_repin`, global-capacity and byte-preservation tests, plus `FRAME_BUFFER_USE_READY`, cover the simulated pin policy. No hardware quiescence is inferred. |
 | Dynamic-driver adoption (explicit remaining criterion in the roadmap). | [ ] No driver consumes dynamic frame-buffer pins. Existing VirtIO storage uses an irreversible permanent claim. Adoption requires a device stop/quiescence protocol and actual device failure/late-completion tests before dynamic retirement can authorize reuse. |
 
@@ -194,7 +245,7 @@ present in this fresh worktree and are not treated as fresh execution evidence.
 | Wrong-owner release preserves allocation state and bytes. | [x] Owner/kind/slot/address forgery tests use a panicking physical callback; real ownership probe verifies foreign denial, both roots and poisoned bytes. Diagnostic denial counters may increase. |
 | Stale-generation release preserves allocation state and bytes. | [x] Grant/use reuse tests reject stale tokens before preparation; `denied_buffer_releases_preserve_bitmap_identity_and_every_byte` checks all bytes, live bitmap identity and eventual cleanup. Real hygiene/ownership/buffer probes repeat physical reuse. |
 | Duplicate release preserves allocation state and bytes. | [x] `reuse_rejects_stale_grant_before_memory_access` denies duplicate free; hygiene and ownership probes check duplicate/stale release before and after physical reuse. Duplicate lease/pin retirement cannot remove another live use. |
-| Aliased release preserves allocation state and bytes. | [x] User aliases are rejected rather than supported. `mapping_pins_deny_release_and_aliases_until_exact_retirement` rejects the second alias and pinned release before preparation; the real ownership probe preserves poisoned bytes and existing mappings after alias denial. This does not close user sharing. |
+| Aliased release preserves allocation state and bytes. | [x] Ordinary aliases are rejected; explicit read-only imports pin their source and root. `imported_mapping_denials_preserve_bitmap_identity_and_every_byte` rejects source release/primary retirement before scrub. `mapping_pins_deny_release_and_aliases_until_exact_retirement` rejects the second alias and pinned release before preparation; the real ownership probe preserves poisoned bytes and existing mappings after alias denial. Imported mappings use the separate explicit policy above. |
 | Pinned release preserves allocation state and bytes. | [x] User mapping pins and all outstanding buffer uses block release before the scrub callback. Byte/bitmap tests and `FRAME_BUFFER_USE_READY` cover multiple leases, exclusive pins, wrong-peer retirement, re-leasing, capacity exhaustion and exact final scrub/reclamation. |
 | Refuse active/stale-root construction/teardown; unlink before release. | [x] Ownership/heap probes cover active-root denial and stale-root reuse. `page_table::tests::every_allocation_failure_restores_the_exact_source_and_frame_set` now also checks no still-owned parent points into a released table at every allocation cutoff. Removing clone unlink makes that retained regression fail. |
 | TX timeout/malformed completion cannot authorize another buffer/descriptor write. | [x] Production-driver host tests and the [TX ownership tests](TX_QUEUE_OWNERSHIP.md) retain quarantine, malformed/unsolicited/late completion and denied-reuse cases. No DMA reset/release authority is inferred. |
@@ -214,6 +265,7 @@ Ring 0 accesses. None of these interfaces makes IRQ masking an SMP lock.
 | `paging::{create_user_address_space,map_user_page_inner,protect_kernel_page}` | Potentially active/shared entry access uses copied volatile values, not `&'static` table arrays. Rollback retains parent identity/slot values, revokes edges, retires any published supervisor split translations, then releases children. |
 | `page_table::{clone_supervisor,release_clone}` / `paging::PhysicalTables` | Volatile raw entry operations tolerate MMU A/D writes without Rust table references. Clone rollback now unlinks each parent edge before releasing its child; only new table allocations are reclaimed. |
 | `paging::{user_page,copy_from_user,copy_to_user}` | Whole-range grant/pin validation and byte access share one IRQ-masked BSP scope. Only copied bytes/addresses escape; no user-reference borrow survives return. |
+| `paging::{map_shared_user_page,revoke_shared_user_page,destroy_user_address_space}` | Source copy and import validation retain copied values only. The entire transaction holds the BSP IRQ scope. Creator teardown prevalidates its tree and every export before mutation, unlinks borrower leaves before exact-token retirement, then permits source retirement/scrub. Borrower teardown retires imports without touching source bytes/alias permissions. |
 | `paging::{unmap_heap_page,destroy_user_address_space,release_user_table}` | Inactive-root admission and complete owner-tree validation precede mutation. Private inactive tree scans use copied raw loads only after root/translation retirement excludes hardware writers; shared supervisor access stays volatile. Raw entry values are copied before unlink/free. Supervisor aliases regain write authority only after user retirement; pin retirement precedes scrub. |
 | `userspace::{load_elf,build_process_from_plan,reclaim_process}` | ELF copy completes before mapping publication. Failed ELF/stack mapping releases only its unpublished leaf; partial construction destroys the inactive tree. Reclaim switches to the kernel root before destruction. Stored `data_frame` addresses are compared for isolation, not dereferenced. |
 | `memory` / `paging` validation probes | Deliberate free-page reads occur only while IF is clear, before another allocation; stale tokens deliberately reach denial paths. Simulated pins publish no device DMA. These test-only raw reads do not license production free-page access. |

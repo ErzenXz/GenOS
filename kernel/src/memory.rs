@@ -1,5 +1,5 @@
 use genos_abi::{BootInfo, MemoryRegionKind};
-pub use kernel::frame_grant::{BufferUse, Grant, Kind, Owner};
+pub use kernel::frame_grant::{BufferUse, Grant, Kind, Owner, SharedMapping};
 use kernel::frame_grant::{Ledger, GRANT_CAPACITY};
 use kernel::physmem::{scrub_page, FrameAllocator, KERNEL_BITMAP_WORDS, PAGE_SIZE};
 use kernel::scoped_cell::ScopedCell;
@@ -175,6 +175,25 @@ pub fn pin_mapping(grant: Grant, owner: Owner, address: u64) -> bool {
 }
 pub fn mapping_matches(owner: Owner, frame: u64, address: u64) -> bool {
     with_memory(|_, grants| grants.mapping_matches(owner, frame, address))
+}
+// Imported user leaves have separate lifetime authority; they never acquire
+// release authority over their source allocation. Paging checks RO/NX first.
+pub fn begin_shared_mapping(grant: Grant, root: Grant, address: u64) -> Option<SharedMapping> {
+    with_memory(|_, grants| grants.begin_shared_mapping(grant, root, address))
+}
+pub fn shared_mapping_at(owner: Owner, frame: u64, address: u64) -> Option<SharedMapping> {
+    with_memory(|_, grants| grants.shared_mapping_at(owner, frame, address))
+}
+pub fn shared_mappings_from(
+    owner: Owner,
+) -> [Option<SharedMapping>; kernel::frame_grant::SHARED_MAPPING_CAPACITY] {
+    with_memory(|_, grants| grants.shared_mappings_from(owner))
+}
+/// # Safety
+/// Unlink the exact imported PTE from its inactive, translation-retired root
+/// before retirement. Failed publication may cancel its unpublished token.
+pub unsafe fn cancel_shared_mapping(token: SharedMapping) -> bool {
+    with_memory(|_, grants| grants.cancel_shared_mapping(token))
 }
 /// # Safety
 /// The exact PTE must be removed and translations retired before this call.

@@ -187,9 +187,11 @@ later released. Only those usable pages enter the runtime grant ledger. Boot
 map/capacity or mandatory kernel-table exhaustion halts explicitly; firmware
 allocation failure never becomes a truncated usable map.
 
-Production metadata is **591760 bytes** on the pinned 64-bit layout: 263776 bytes
-for bitmap, region records and statistics, plus 327984 bytes for the grant ledger
-(including four global buffer-use records).
+Production metadata is **526608 bytes** on the pinned 64-bit layout: 263776 bytes
+for bitmap, region records and statistics, plus 262832 bytes for the grant ledger
+(including four global buffer-use and four imported-user-mapping records). Aligned
+mapping bindings pack the three frame kinds into two otherwise unused low bits,
+reducing each ledger record from 40 to 32 bytes; capacity is unchanged.
 The host size regression requires <=592000 bytes combined. The bitmap represents
 at most 8 GiB of usable page capacity across 64 regions, independent of reserved gaps;
 8192 simultaneous live grants impose a separate 32 MiB dynamic-page bound including
@@ -197,8 +199,12 @@ tables. Region 65 and a page beyond bitmap capacity are rejected without modifyi
 previously admitted memory. These are kernel resource contracts, not all physical
 memory or a promise that any arbitrary firmware map will boot.
 
-Each non-kernel owner is limited to 64 frames (256 KiB), including its root, private
-tables, executable, data and stack. Admission also leaves256 ledger entries for
+Each non-kernel owner is limited to 64 quota charges, including its root, private
+tables, executable, data, stack and imported read-only user mappings. Physical
+frame ownership remains with the creator; each import charges the borrower once.
+Creator exit revokes its imports before source reuse; borrower exit only retires
+its own imported pins. The [sharing contract](FRAME_GRANTS.md#read-only-user-sharing-and-revocation)
+defines the four-import bound and failure cleanup. Admission also leaves 256 ledger entries for
 kernel allocations. The latter is a metadata reserve; actual usable RAM can still
 be exhausted. There is no unbounded retry, reclaim of a live process, swapping or
 OOM victim selection: allocation returns failure, and transactional construction
