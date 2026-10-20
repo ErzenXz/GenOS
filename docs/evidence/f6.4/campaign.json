@@ -1,0 +1,289 @@
+{
+  "source_commit": "dbf9372254874ca92e4c2ece64c1ab14f0cb7b56",
+  "source_clean": true,
+  "commands": [
+    {
+      "label": "schedules",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "kernel",
+        "--lib",
+        "schedule",
+        "--",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 2.355,
+      "log": "schedules.txt",
+      "sha256": "9153ab7ee28df46a38567fe873b17ba324aba5638db043953f647db390649ccc"
+    },
+    {
+      "label": "storage-harness",
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tools",
+        "-p",
+        "test_storage_schedules_harness.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.241,
+      "log": "storage-harness.txt",
+      "sha256": "d7d0cdcb7911372c2d31c4c53a5a7e2826e225aafde19a84a8afb336385e213a"
+    },
+    {
+      "label": "storage-64",
+      "command": [
+        "python3",
+        "tools/test_storage_schedules.py",
+        "--seed",
+        "0",
+        "--cases",
+        "64"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 4.818,
+      "log": "storage-64.txt",
+      "sha256": "8ac71e0c44dc79e530aa72a53aab3aa2b3df8e0c623e753610d107a0bb15247c"
+    },
+    {
+      "label": "storage-wrap",
+      "command": [
+        "python3",
+        "tools/test_storage_schedules.py",
+        "--seed",
+        "0xffffffffffffffff",
+        "--cases",
+        "2"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.678,
+      "log": "storage-wrap.txt",
+      "sha256": "e67a1baa64cf4874923dd2c58580b7774fc25a59f3ef6f4cf007d4f8751af3ba"
+    },
+    {
+      "label": "format",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.921,
+      "log": "format.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "docs",
+      "command": [
+        "python3",
+        "tools/check_docs.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.19,
+      "log": "docs.txt",
+      "sha256": "bca58faa7a12b989637b4d1a577c388ff33b73344f4fb624876bdbe739fcb558"
+    },
+    {
+      "label": "dependencies",
+      "command": [
+        "python3",
+        "tools/check_kernel_dependencies.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.137,
+      "log": "dependencies.txt",
+      "sha256": "4563ba1911a88ccc8de70643155d1e89f9dbed88c92b18badc34de6aebe7e9ff"
+    },
+    {
+      "label": "unsafe",
+      "command": [
+        "python3",
+        "tools/check_unsafe.py",
+        "--check"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.744,
+      "log": "unsafe.txt",
+      "sha256": "ef16e97f0a7a94a9eafc729ba86d46f4667ba6912180c077be3f00f8bf1d68c6"
+    },
+    {
+      "label": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "kernel",
+        "--lib",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.278,
+      "log": "clippy.txt",
+      "sha256": "fecede7c2157efe2f16c8c8b9dce94b0fb4dd384dca8207046c8bf7636eb0ffe"
+    },
+    {
+      "label": "full-suite",
+      "command": [
+        "cargo",
+        "xtask",
+        "test"
+      ],
+      "exit_code": 1,
+      "elapsed_seconds": 176.725,
+      "log": "full-suite.txt",
+      "sha256": "d6f7f65563b680da01d2685d5611e0cc2123ddcb7f0a39bf951359c911246e2f"
+    },
+    {
+      "label": "full-suite-retry-1",
+      "command": [
+        "cargo",
+        "xtask",
+        "test"
+      ],
+      "exit_code": 1,
+      "elapsed_seconds": 143.287,
+      "log": "full-suite-retry-1.txt",
+      "sha256": "e5fcc1376b3d13669d780422e59c2ac8534966d950647dd95b1f0a708bc26db6"
+    },
+    {
+      "label": "serial-check",
+      "command": [
+        "cargo",
+        "xtask",
+        "test-serial"
+      ],
+      "exit_code": 1,
+      "elapsed_seconds": 34.537,
+      "log": "serial-check.txt",
+      "sha256": "22b5e786bb7f48bcad73a8c97a73938c5119f653fdbb7f10c9ebb8a281180a78"
+    },
+    {
+      "label": "network-system",
+      "command": [
+        "cargo",
+        "xtask",
+        "test-network"
+      ],
+      "exit_code": 1,
+      "elapsed_seconds": 100.964,
+      "log": "network-system.txt",
+      "sha256": "737582a3ef5870b30cd6b94814ea6431b6d1225f0ea9747443d7e5ecaff30fb6"
+    },
+    {
+      "label": "memory-system",
+      "command": [
+        "cargo",
+        "xtask",
+        "test-memory"
+      ],
+      "exit_code": 1,
+      "elapsed_seconds": 87.04,
+      "log": "memory-system.txt",
+      "sha256": "62461e7e51565c1d6afc4401eec057ae5cc26adc840df9f1a7520c3fe7118e84"
+    },
+    {
+      "label": "full-suite-retry-2",
+      "command": [
+        "cargo",
+        "xtask",
+        "test"
+      ],
+      "exit_code": 1,
+      "elapsed_seconds": 229.194,
+      "log": "full-suite-retry-2.txt",
+      "sha256": "2bca28b8db8762a1067e8b27253f08affd80db0fe07d7628e42de1c3fe8bbfc8"
+    },
+    {
+      "label": "full-suite-retry-3",
+      "command": [
+        "cargo",
+        "xtask",
+        "test"
+      ],
+      "exit_code": 1,
+      "elapsed_seconds": 1417.976,
+      "log": "full-suite-retry-3.txt",
+      "sha256": "a8360cd4a9b89433cbd3cae6915d852d828f493d35e3189c8aa30615da902e8f"
+    },
+    {
+      "label": "pipelines-isolated",
+      "command": [
+        "cargo",
+        "xtask",
+        "test-pipelines"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 154.704,
+      "log": "pipelines-isolated.txt",
+      "sha256": "1304efa2c633c5061d4e0833c9273ba05a5dee01df1c6d98a023c577ef2be85b"
+    },
+    {
+      "label": "power-isolated",
+      "command": [
+        "cargo",
+        "xtask",
+        "test-power"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 35.909,
+      "log": "power-isolated.txt",
+      "sha256": "6c4a88e10b9c3ead36041cf47137be332ff64811ee772a2313b77e6200cef0cd"
+    },
+    {
+      "label": "console-isolated",
+      "command": [
+        "cargo",
+        "xtask",
+        "test-console-workflow"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 51.124,
+      "log": "console-isolated.txt",
+      "sha256": "520e240f550a229c369b11b56172ece0692677764ebf325670b6deaa32b1d077"
+    },
+    {
+      "label": "full-suite-retry-4",
+      "command": [
+        "cargo",
+        "xtask",
+        "test"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 1387.777,
+      "log": "full-suite-retry-4.txt",
+      "sha256": "95750c8ca634ba83ff2b9eed4ebbd1508f62936b4a0307f199d16c6da51b6548"
+    },
+    {
+      "label": "optional-test-clippy",
+      "required_gate": false,
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "kernel",
+        "--lib",
+        "--tests",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 101,
+      "elapsed_seconds": 5.297,
+      "log": "optional-test-clippy.txt",
+      "sha256": "d3f8f516989eedba88521286c0ed072d7c667da8860779f9ad1f79c993296ee8"
+    }
+  ],
+  "status": "passed-after-retry",
+  "source_clean_after": true
+}

@@ -1,0 +1,6 @@
+status=failed
+run_id=1792495330600537000
+label=network
+serial_log_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+qemu_log_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+failure=Some("failed to bind network smoke server: Address already in use (os error 48)")

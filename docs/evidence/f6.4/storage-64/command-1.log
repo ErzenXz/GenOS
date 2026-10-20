@@ -1,0 +1,4 @@
+   Compiling xtask v0.1.0 (/Users/erzen/Projects/GenOS-wt/BN-close-f6.4/tools/xtask)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.42s
+     Running `target/debug/xtask check-storage-corpus /Users/erzen/Projects/GenOS-wt/BN-close-f6.4/build/storage-schedule-evidence/1792494390449425000/corpus`
+STORAGE_HOST_GUEST_AGREEMENT_OK cases=192

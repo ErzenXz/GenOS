@@ -1,0 +1,21 @@
+    Finished `release` profile [optimized] target(s) in 0.02s
+    Finished `userspace` profile [optimized] target(s) in 0.01s
+    Finished `userspace` profile [optimized] target(s) in 0.01s
+    Finished `release` profile [optimized] target(s) in 0.01s
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/BN-close-f6.4/build/sdk-programs/head)
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/BN-close-f6.4/build/sdk-programs/head/sdk/abi)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/BN-close-f6.4/build/sdk-programs/head/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.55s
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/BN-close-f6.4/build/sdk-programs/wc/sdk/abi)
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/BN-close-f6.4/build/sdk-programs/wc)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/BN-close-f6.4/build/sdk-programs/wc/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.52s
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/BN-close-f6.4/build/sdk-programs/hex/sdk/abi)
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/BN-close-f6.4/build/sdk-programs/hex)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/BN-close-f6.4/build/sdk-programs/hex/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.58s
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/BN-close-f6.4/build/sdk-programs/pipe/sdk/abi)
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/BN-close-f6.4/build/sdk-programs/pipe)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/BN-close-f6.4/build/sdk-programs/pipe/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.49s
+qemu-system-x86_64: terminating on signal 15 from pid 45875 (<unknown process>)

@@ -1,0 +1,3 @@
+{"execute": "qmp_capabilities", "id": "genos-capabilities"}
+{"execute": "cont", "id": "genos-start"}
+{"execute": "human-monitor-command", "id": "genos-power-dirty-unused-sector", "arguments": {"command-line": "qemu-io genos-data \"write -q -P 0x5a 8388096 512\""}}

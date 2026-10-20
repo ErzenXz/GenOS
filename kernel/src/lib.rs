@@ -76,8 +76,12 @@ pub mod xstate;
 #[cfg(test)]
 extern crate self as kernel;
 #[cfg(test)]
+mod irq_schedule_tests;
+#[cfg(test)]
 #[path = "network_transport_tests.rs"]
 mod network_transport;
+#[cfg(test)]
+mod ownership_schedule_tests;
 #[cfg(test)]
 mod scoped_state_tests;
 #[cfg(test)]

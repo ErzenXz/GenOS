@@ -1,0 +1,11 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running `target/debug/xtask test-power`
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 3.010s
+
+OK
+POWER_OK case=shutdown evidence=/Users/erzen/Projects/GenOS-wt/BN-close-f6.4/build/power-evidence/1792497128058132000/shutdown
+POWER_OK case=reboot evidence=/Users/erzen/Projects/GenOS-wt/BN-close-f6.4/build/power-evidence/1792497128058132000/reboot
+POWER_OK case=unavailable evidence=/Users/erzen/Projects/GenOS-wt/BN-close-f6.4/build/power-evidence/1792497128058132000/unavailable
+POWER_OK case=failed-flush evidence=/Users/erzen/Projects/GenOS-wt/BN-close-f6.4/build/power-evidence/1792497128058132000/failed-flush

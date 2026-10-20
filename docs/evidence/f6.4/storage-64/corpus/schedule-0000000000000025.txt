@@ -1,0 +1,32 @@
+generator=splitmix64-v1 seed=37
+Schedule {
+    write_through: true,
+    faults: [
+        Fault {
+            at: 19,
+            effect: Torn(
+                175,
+            ),
+            flush_prefix: None,
+            reverse: false,
+            rotate: 28,
+        },
+        Fault {
+            at: 20,
+            effect: After,
+            flush_prefix: None,
+            reverse: false,
+            rotate: 21,
+        },
+    ],
+    recovery_reads: [
+        (
+            32,
+            233,
+        ),
+        (
+            12,
+            398,
+        ),
+    ],
+}

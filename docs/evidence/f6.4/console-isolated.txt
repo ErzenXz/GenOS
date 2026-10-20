@@ -1,0 +1,8 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running `target/debug/xtask test-console-workflow`
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.092s
+
+OK
+CONSOLE_WORKFLOW status=passed evidence=/Users/erzen/Projects/GenOS-wt/BN-close-f6.4/build/console-workflow-evidence/1792497160841934000

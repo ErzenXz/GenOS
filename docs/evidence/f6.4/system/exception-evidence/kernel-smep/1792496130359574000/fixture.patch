@@ -1,0 +1,25 @@
+--- a/kernel/src/userspace.rs
++++ b/kernel/src/userspace.rs
+@@ -5653,7 +5653,7 @@
+     crate::serial::trace::println("USER_ISOLATION_OK");
+     crate::serial::trace::println("USERMODE_READY");
+     #[cfg(feature = "validation-boot")]
+-    if !xstate_probe::run() {
++    if false /* isolated exception fixture */ {
+         fail("USER_XSTATE_FAILED");
+     }
+ }
+--- a/kernel/src/main.rs
++++ b/kernel/src/main.rs
+@@ -94,6 +94,11 @@
+         serial::println("PHYSICAL_ALIAS_POLICY_FAILED");
+         arch::halt_loop();
+     }
++    serial::println("KERNEL_EXCEPTION_PROBE_ARMED");
++    // SAFETY: isolated validation fixture deliberately faults the CPU.
++    unsafe { let space = paging::create_user_address_space().expect("probe root"); let frame = paging::allocate_zeroed_frame(space).expect("probe frame"); core::ptr::write_bytes(frame.address() as *mut u8, 0xc3, 4096); paging::map_user_page(space, paging::USER_CODE, frame, false, true).expect("probe map"); paging::activate(space); serial::print("CPU_PROTECTION_PROBE_TARGET address=0x"); serial::print_hex(paging::USER_CODE); serial::println(""); core::arch::asm!("call {target}", target = in(reg) paging::USER_CODE, clobber_abi("C")); }
++    serial::println("KERNEL_EXCEPTION_PROBE_RETURNED");
++    arch::halt_loop();
+     // The modern VirtIO network path uses MSI-X for normal RX/TX completion.
+     // Enable interrupts before DHCP so the boot networking proof exercises the
+     // same completion path as the runtime instead of silently polling.
