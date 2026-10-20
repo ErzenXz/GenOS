@@ -17,8 +17,6 @@ pub enum Command<'a> {
     Cd(&'a [u8]),
     Source(&'a [u8]),
     Exit(u8),
-    Shutdown,
-    Reboot,
     Echo(&'a [u8]),
     Ls(&'a [u8]),
     Cat(&'a [u8]),
@@ -48,6 +46,7 @@ pub enum Command<'a> {
     Kill(&'a [u8]),
     Wait(&'a [u8]),
     Unknown,
+    Power(u64),
 }
 
 /// Input and decoded storage match the terminal's 80-byte command budget.
@@ -161,15 +160,11 @@ impl ParsedLine {
             return Command::Empty;
         }
         let verb = self.word(0);
-        let argument = (self.count == 2).then(|| self.word(1));
         // Share byte comparison across verbs instead of expanding a separate
         // branch tree per spelling inside the fixed-size native shell image.
         // Unknown verbs share installed-program dispatch with the utility
         // shortcuts. Invalid built-in syntax never falls through to launch.
-        let opcode = COMMAND_WORDS
-            .split(|byte| *byte == 0)
-            .position(|candidate| candidate == verb)
-            .unwrap_or(34);
+        let opcode = command_opcode(verb);
         const ARITY: [(u8, u8); 35] = [
             (1, 1),
             (1, 1),
@@ -211,9 +206,9 @@ impl ParsedLine {
         if self.count < usize::from(minimum) || self.count > usize::from(maximum) {
             return Command::Unknown;
         }
+        let argument = (self.count == 2).then(|| self.word(1));
         match opcode {
-            32 => Command::Shutdown,
-            33 => Command::Reboot,
+            32 | 33 => Command::Power((opcode - 32) as u64),
             0 => Command::Help,
             1 => Command::Uname,
             2 => Command::Net,
@@ -316,6 +311,16 @@ fn parse_line_number(input: &[u8]) -> Option<u64> {
     (1..=512).contains(&value).then_some(value)
 }
 
+// Keep lookup's iterator/comparison register pressure separate from command
+// construction so the complete native shell fits its fixed executable budget.
+#[inline(never)]
+fn command_opcode(verb: &[u8]) -> usize {
+    COMMAND_WORDS
+        .split(|byte| *byte == 0)
+        .position(|candidate| candidate == verb)
+        .unwrap_or(34)
+}
+
 fn parse_exit_code(input: &[u8]) -> Option<u8> {
     if input.is_empty() || input.len() > 3 {
         return None;
@@ -380,11 +385,11 @@ mod tests {
     fn power_commands_require_no_arguments() {
         assert_eq!(
             ParsedLine::new(b"shutdown").unwrap().command(),
-            Command::Shutdown
+            Command::Power(0)
         );
         assert_eq!(
             ParsedLine::new(b"reboot").unwrap().command(),
-            Command::Reboot
+            Command::Power(1)
         );
         for line in [
             b"shutdown now".as_slice(),

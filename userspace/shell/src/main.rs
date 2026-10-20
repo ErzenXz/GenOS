@@ -1016,12 +1016,7 @@ fn execute(console: u64, supervisor: u64) {
     match parsed.command() {
         Command::Empty => {}
         Command::Exit(code) => runtime::exit(code),
-        Command::Shutdown | Command::Reboot => {
-            let action = if matches!(parsed.command(), Command::Shutdown) {
-                runtime::POWER_SHUTDOWN
-            } else {
-                runtime::POWER_REBOOT
-            };
+        Command::Power(action) => {
             let _ = runtime::power(supervisor, action);
             let _ = runtime::console_write(
                 console,
