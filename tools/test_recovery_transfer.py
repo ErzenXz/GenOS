@@ -133,7 +133,9 @@ class Serial:
             line = self.line()
             if line == expected:
                 return
-            if line.startswith(("RECOVERY_", "recovery upload", "recovery authorization", "recovery restore", "recovery repair")):
+            if line.startswith(("RECOVERY_", "recovery upload", "recovery authorization", "recovery restore", "recovery repair",
+                                "BOOT_MODE ", "PERSISTENT_STORAGE_RESTORED", "NORMAL_SHELL_READY",
+                                "SHELL_SESSION_RESTART", "genos> exit 1", "GenOS shell -")):
                 raise ValueError(f"unexpected transfer response {line!r}; expected {expected!r}")
 
     def generation(self, marker):
@@ -154,7 +156,9 @@ class Serial:
 
     def enter(self):
         self.expect("BOOT_MODE normal")
+        self.expect("RECOVERY_BOUNDARY_OK")
         self.expect("PERSISTENT_STORAGE_RESTORED generation=1")
+        self.expect("GenOS shell - type help to list commands.")
         self.expect("NORMAL_SHELL_READY")
         for index in range(4):
             self.process.stdin.write(b"exit 1\r")

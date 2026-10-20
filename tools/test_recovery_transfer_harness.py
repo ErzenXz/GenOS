@@ -1,5 +1,6 @@
 """Reject incomplete/forged serial snapshots and exercise transfer cleanup."""
 import io
+import io
 from pathlib import Path
 import struct
 import tempfile
@@ -118,6 +119,26 @@ class RecoveryTransferHarnessTests(unittest.TestCase):
                          ("hex=657861637400ff", "hex=667861637400ff")):
             with self.subTest(replaced=old), self.assertRaises(ValueError):
                 replay([new if line == old else line for line in lines])
+
+    def test_boot_requires_ordered_boundary_and_four_session_retirements(self):
+        lines = ["BOOT_MODE normal", "RECOVERY_BOUNDARY_OK", "PERSISTENT_STORAGE_RESTORED generation=1", "GenOS shell - type help to list commands.", "NORMAL_SHELL_READY"]
+        for index in range(4):
+            lines.extend(["genos> exit 1", "SHELL_SESSION_RESTARTED" if index < 3 else "SHELL_SESSION_RESTART_EXHAUSTED limit=3"])
+            if index < 3:
+                lines.append("GenOS shell - type help to list commands.")
+        lines.append("RECOVERY_CONSOLE_READY")
+        def replay(records):
+            guest = Serial.__new__(Serial)
+            guest.process = SimpleNamespace(stdin=io.BytesIO())
+            pending = iter(records + ["sentinel"])
+            guest.line = lambda: next(pending)
+            guest.enter()
+            guest.expect("sentinel")
+        replay(lines)
+        for index in range(len(lines)):
+            for mutated in (lines[:index] + lines[index + 1:], lines[:index] + [lines[index]] + lines[index:]):
+                with self.subTest(index=index), self.assertRaises((ValueError, StopIteration)):
+                    replay(mutated)
 
     def test_generation_requires_exact_bounded_nonzero_record(self):
         for value in ("0", "-1", "18446744073709551616", "02", "2 extra"):
