@@ -673,20 +673,17 @@ choices, not prerequisites for GenOS's own launch/stream model.
 ### C3 — Composable jobs and scripts
 
 - [ ] Implement redirection and multi-stage pipelines after C1 streams; define pipeline exit status and partial-failure cleanup.
-  **Partial, local host evidence:** the [criterion checklist](docs/PIPELINES.md#acceptance-checklist-and-retained-evidence)
-  maps components implementing up to four stages over C1 streams, bounded syntax admission,
-  source/sink redirection adapters, last-stage status and setup/cancel/drop
-  cleanup. Host tests retain slow/early-exit transfers exceeding each pipe,
-  partial-I/O/error cases, four-stage capacity/exhaustion and failed startup at
-  every position. Active shell dispatch, a real
-  VFS backend, native spawn/stream grants and scheduler integration remain open.
+  **Partial, close-out implementation:** the [criterion matrix](docs/PIPELINES.md#acceptance-checklist-and-retained-evidence)
+  now maps real VFS redirection, active three-child pipelines, atomic stream
+  startup grants, visible last-stage status and partial-launch rollback to
+  permanent host/VM regressions. Targeted host checks pass; retained normal and
+  validation QEMU workflows and the committed-source full suite remain pending.
 - [ ] Prove transfers larger than every pipe buffer with slow/early-exiting consumers, peer death and cancellation while blocked; the prompt must return without deadlock.
-  **Partial, local host evidence:** the [criterion checklist](docs/PIPELINES.md#acceptance-checklist-and-retained-evidence)
-  maps bounded 1,024-byte/32-byte-pipe transfers, cancellation with all three
-  pipes full and single-stage retirement with downstream drain/upstream broken
-  peer to retained tests. Actual process death, scheduler-blocked cancellation
-  and a real QEMU prompt-return proof
-  remain open; host completion does not close this criterion.
+  **Partial, close-out implementation:** the [criterion matrix](docs/PIPELINES.md#acceptance-checklist-and-retained-evidence)
+  includes a 512-byte slow transfer through four 32-byte pipes, early exit,
+  real native exit/fault, two scheduler-blocked wait cancellations and a fresh
+  prompt/resource check after every case. Retained execution of those real
+  normal/validation workflows and the committed-source full suite remain pending.
 - [ ] Add foreground/background ownership, whole-pipeline interruption and bounded job records; restore the terminal when a process exits or dies after changing its mode.
   **Partial, local host evidence:** the [criterion checklist](docs/JOBS.md#acceptance-checklist-and-retained-evidence)
   maps bounded records, foreground/background ownership, whole-pipeline

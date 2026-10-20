@@ -1,0 +1,128 @@
+"""Fail-closed regression inputs for the real pipeline qualification harness."""
+from pathlib import Path
+import tempfile
+from unittest.mock import patch
+import unittest
+
+from test_pipelines import DATA, FIXTURES, Proof, boot, snapshot_files
+from test_scripting import disk_fixture
+
+FAULT = "EXCEPTION_FRAME vector=6 cpl=3 error=0x0 rip=0x40001 cs=0x23 rflags=0x202 rsp=0x70000 ss=0x1b cr2=0x0"
+
+
+def transcript(mode="normal"):
+    proof = Proof(mode, "PIPE_TEST")
+    lines, trace = [], False
+    for _, replies in proof.steps:
+        for line in replies:
+            if line == "@shell":
+                lines.append("PIPELINE_SPAWN_READY atomic=true denied=true startup=true reclaimed=true")
+                line, trace = "USER_SHELL_SPAWN pid=55 task=256 supervisor=0xc20000000000000f", True
+            elif line == "GENOS_READY":
+                trace = False
+            elif trace:
+                line = "USER_CONSOLE_WRITE pid=55 text=" + line
+            elif line == "@memory":
+                line = "frames_total=1000 live=100 free=900"
+            elif line == "@overflow-stages":
+                line = "pipeline stages=137,141,0"
+            elif line == "@aborted-single-stages":
+                line = "pipeline stages=137"
+            elif line == "@canceled-stages":
+                line = "pipeline stages=137,130,137"
+            elif line == "@fault":
+                line = FAULT
+            lines.append(line)
+    return lines
+
+
+def replay(lines, mode="normal"):
+    proof, commands = Proof(mode, "PIPE_TEST"), []
+    for line in lines:
+        command = proof.observe(line)
+        if command:
+            commands.append(command)
+    if not proof.complete:
+        raise ValueError("incomplete pipeline proof")
+    return proof, commands
+
+
+class PipelineHarnessTests(unittest.TestCase):
+    def test_both_policies_require_every_command_and_ctrl_c(self):
+        for mode in ("normal", "validation"):
+            proof, commands = replay(transcript(mode), mode)
+            self.assertEqual(commands, [command for command, _ in proof.steps[1:]])
+            self.assertIn(b"\x03", commands)
+
+    def test_every_omitted_response_is_rejected(self):
+        for mode in ("normal", "validation"):
+            lines = transcript(mode)
+            for index in range(len(lines)):
+                with self.subTest(mode=mode, index=index), self.assertRaises(ValueError):
+                    replay(lines[:index] + lines[index + 1:], mode)
+
+    def test_duplicate_reordered_embedded_and_foreign_evidence_fails(self):
+        lines = transcript()
+        for index, line in enumerate(lines):
+            with self.subTest(index=index), self.assertRaises(ValueError):
+                replay(lines[:index] + [line] + lines[index:])
+        for transform in (lambda line: "embedded " + line, lambda line: line.replace("PIPE_TEST", "PIPE_OTHER")):
+            with self.assertRaises(ValueError):
+                replay([transform(line) for line in lines])
+        with self.assertRaises(ValueError):
+            replay(list(reversed(lines)))
+
+    def test_leaks_wrong_status_and_unexpected_faults_fail(self):
+        lines = transcript()
+        index = max(i for i, line in enumerate(lines) if line.startswith("frames_total="))
+        with self.assertRaises(ValueError):
+            replay(lines[:index] + ["frames_total=1000 live=101 free=899"] + lines[index + 1:])
+        for extra in (FAULT, "EXCEPTION_FATAL", "KERNEL PANIC", "BOOT_MODE validation", "pipeline status=0"):
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                replay(lines + [extra])
+        for replacement in ("pipeline stages=0,0,0", "EXCEPTION_FRAME vector=14 cpl=3", FAULT.replace("cpl=3", "cpl=0")):
+            with self.assertRaises(ValueError):
+                replay([replacement if line == FAULT else line for line in lines])
+
+    def test_validation_admits_only_actual_shell_startup_trace(self):
+        lines = transcript("validation")
+        replay(["EXCEPTION_FRAME vector=14"] + lines, "validation")
+        for replacement in ("", "USER_CONSOLE_WRITE pid=54 text="):
+            with self.assertRaises(ValueError):
+                replay([line.replace("USER_CONSOLE_WRITE pid=55 text=", replacement) for line in lines], "validation")
+
+    def test_disposable_disk_cleanup_on_setup_failure(self):
+        with tempfile.TemporaryDirectory(prefix="genos-pipeline-test-") as temporary:
+            evidence = Path(temporary)
+            with patch("test_pipelines.qemu_args", side_effect=ValueError("setup failure")):
+                with self.assertRaisesRegex(ValueError, "setup failure"):
+                    boot(Path(__file__).resolve().parents[1], evidence, "normal", 1)
+            self.assertFalse((evidence / "data.img").exists())
+
+    def test_snapshot_bytes_and_checksum_failure(self):
+        image = disk_fixture(FIXTURES)
+        generation, files = snapshot_files(image)
+        self.assertEqual(generation, 1)
+        self.assertEqual(files["/USER/IN"], DATA)
+        self.assertEqual(len(DATA), 512)
+        self.assertGreater(len(FIXTURES["APP"]), len(FIXTURES["HALF"]))
+        broken = bytearray(image)
+        broken[65 * 512 + 90] ^= 1
+        with self.assertRaisesRegex(ValueError, "no valid"):
+            snapshot_files(broken)
+        newer = disk_fixture({"OUT": b"new"})
+        slot = bytearray(newer[65 * 512:105 * 512])
+        # Generation2 with independent fixture/checksum recomputation.
+        slot[8:16] = (2).to_bytes(8, "little")
+        slot[20:24] = bytes(4)
+        checksum = 0x811c9dc5
+        for byte in slot:
+            checksum = ((checksum ^ byte) * 0x01000193) & 0xffffffff
+        slot[20:24] = checksum.to_bytes(4, "little")
+        two = bytearray(image)
+        two[105 * 512:145 * 512] = slot
+        self.assertEqual(snapshot_files(two), (2, {"/USER/OUT": b"new"}))
+
+
+if __name__ == "__main__":
+    unittest.main()

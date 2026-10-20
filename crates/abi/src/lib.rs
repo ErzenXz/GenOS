@@ -79,6 +79,9 @@ pub const USER_SYSCALL_STREAM_GRANT: u64 = 61;
 /// Optional additive ABI 19 extension: one bounded, atomic file publication.
 pub const USER_SYSCALL_FILE_TOOL: u64 = 62;
 pub const USER_FEATURE_FILE_TOOLS: u64 = 8;
+/// Optional atomic two-stream native launch; entry receives reader in RCX, writer in R8.
+pub const USER_SYSCALL_PIPELINE_SPAWN: u64 = 63;
+pub const USER_FEATURE_PIPELINES: u64 = 16;
 pub const USER_FILE_TOOL_COPY: u64 = 0;
 pub const USER_FILE_TOOL_MOVE: u64 = 1;
 pub const USER_FILE_TOOL_REPLACE: u64 = 2;
@@ -101,7 +104,8 @@ pub const USER_FEATURE_OWNED_HEAP: u64 = 1;
 pub const USER_FEATURES: u64 = USER_FEATURE_OWNED_HEAP
     | USER_FEATURE_STORED_PROGRAMS
     | USER_FEATURE_STREAMS
-    | USER_FEATURE_FILE_TOOLS;
+    | USER_FEATURE_FILE_TOOLS
+    | USER_FEATURE_PIPELINES;
 pub const USER_HEAP_PAGE_CAPACITY: u64 = 32;
 pub const USER_CONSOLE_LINE_OUTPUT: u64 = 0;
 pub const USER_CONSOLE_LINE_PROMPT: u64 = 1;

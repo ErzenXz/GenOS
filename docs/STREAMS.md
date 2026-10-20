@@ -130,8 +130,10 @@ remote CI, physical-machine, sustained-pressure, concurrent-thread or performanc
 qualification claims.
 
 The native spawn coordinator still needs its own explicit startup/stdio integration.
-Active shell pipelines and job-control/prompt-return workflows remain C3 work.
-Neither changes this byte-stream contract's defined creation/grant mechanism.
+The [C3 pipeline adapter](PIPELINES.md) now defines a separate atomic two-end
+native startup interface; its workflow execution record is maintained there.
+General job-control ownership remains separate C3 work. Neither changes this
+byte-stream contract's existing creation/grant mechanism.
 Network socket streams remain separate and do not acquire TCP guarantees here.
 Rollback selects the complete previous kernel/runtime/app bundle and restarts
 processes; no live handle or stream state migrates, and no disk format changes.

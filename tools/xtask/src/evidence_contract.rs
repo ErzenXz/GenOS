@@ -79,6 +79,7 @@ pub const FULL: &[&str] = &[
     "USER_PROCESS_KILLED",
     "USER_PROCESS_REAPED",
     "USER_STORED_PROGRAM_LAUNCHED",
+    "PIPELINE_SPAWN_READY atomic=true denied=true startup=true reclaimed=true",
     "STORED_PROGRAM_CLEANUP_READY images=3 invalid=denied stale=denied rights=denied full=denied canceled=denied frames_unchanged=true",
     "USER_ROLLBACK_FULL_TABLE_OK",
     "USER_ROLLBACK_LAUNCH_REFUSED_OK",

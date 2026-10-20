@@ -213,6 +213,14 @@ pub enum SyscallAction {
         name_address: u64,
         name_length: u64,
     },
+    PipelineSpawn {
+        supervisor: u64,
+        executable: u64,
+        argument_address: u64,
+        argument_length: u64,
+        reader: u64,
+        writer: u64,
+    },
     NativeSpawn {
         supervisor: u64,
         executable: u64,
@@ -635,6 +643,22 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
                 name_length: args[1],
             })
         }
+        genos_abi::USER_SYSCALL_PIPELINE_SPAWN
+            if args[..3].iter().all(|value| *value != 0)
+                && (1..=genos_abi::USER_PATH_MAX as u64).contains(&args[3])
+                && args[4] != 0
+                && args[5] != 0
+                && args[4] != args[5] =>
+        {
+            Ok(SyscallAction::PipelineSpawn {
+                supervisor: args[0],
+                executable: args[1],
+                argument_address: args[2],
+                argument_length: args[3],
+                reader: args[4],
+                writer: args[5],
+            })
+        }
         SYSCALL_NATIVE_SPAWN
             if args[0] != 0
                 && args[1] != 0
@@ -895,6 +919,7 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
         | SYSCALL_HEAP_UNMAP
         | SYSCALL_EXECUTABLE_OPEN
         | SYSCALL_NATIVE_SPAWN
+        | genos_abi::USER_SYSCALL_PIPELINE_SPAWN
         | SYSCALL_ABI_VERSION
         | SYSCALL_EXIT
         | SYSCALL_YIELD
@@ -1127,7 +1152,7 @@ mod tests {
                 [
                     USER_ABI_VERSION,
                     genos_abi::USER_IMAGE_LAYOUT_VERSION,
-                    16,
+                    32,
                     0,
                     0,
                     0
@@ -1734,6 +1759,50 @@ mod tests {
         assert!(!validate_user_buffer(u64::MAX - 3, 8, 0x4000, 0x1000));
         assert!(!validate_user_buffer(0x4000, 0, 0x4000, 0x1000));
     }
+    #[test]
+    fn pipeline_spawn_requires_bounded_argument_and_distinct_streams() {
+        assert_eq!(
+            dispatch(genos_abi::USER_SYSCALL_PIPELINE_SPAWN, [1, 2, 3, 64, 4, 5]),
+            Ok(SyscallAction::PipelineSpawn {
+                supervisor: 1,
+                executable: 2,
+                argument_address: 3,
+                argument_length: 64,
+                reader: 4,
+                writer: 5
+            })
+        );
+        for args in [
+            [0, 2, 3, 1, 4, 5],
+            [1, 0, 3, 1, 4, 5],
+            [1, 2, 0, 1, 4, 5],
+            [1, 2, 3, 0, 4, 5],
+            [1, 2, 3, 65, 4, 5],
+            [1, 2, 3, 1, 0, 5],
+            [1, 2, 3, 1, 4, 0],
+            [1, 2, 3, 1, 4, 4],
+        ] {
+            assert_eq!(
+                dispatch(genos_abi::USER_SYSCALL_PIPELINE_SPAWN, args),
+                Err(SyscallError::InvalidArgument)
+            );
+        }
+        assert_eq!(
+            dispatch(
+                SYSCALL_CHECK_COMPATIBILITY,
+                [
+                    USER_ABI_VERSION,
+                    genos_abi::USER_IMAGE_LAYOUT_VERSION,
+                    genos_abi::USER_FEATURE_PIPELINES,
+                    0,
+                    0,
+                    0
+                ]
+            ),
+            Ok(SyscallAction::Return(0))
+        );
+    }
+
     #[test]
     fn stored_program_calls_reject_unbounded_and_reserved_shapes() {
         assert_eq!(

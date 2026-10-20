@@ -4,6 +4,8 @@
 and an unpublished construction transaction. It uses the production
 `native_image::Plan`, unified `HandleTable` and bounded `StreamPool`. This is a
 kernel library component; the running process manager and ABI 19 do not call it.
+The separate [C3 pipeline adapter](PIPELINES.md) adds atomic two-end startup to
+the narrower stored-program path; it does not implement this complete request.
 C1 remains unchecked. There is no new syscall or application startup layout.
 
 The [merged-source full suite](VERIFICATION.md#october-19-acadae-merged-acceptance-and-roadmap-audit)

@@ -127,3 +127,17 @@ The reference-VM fixture and host negative/exhaustion/cleanup tests are linked
 from the contract. Spawn startup/stdio and shell pipelines remain separate work.
 Rollback still requires the complete matched bundle and process restart, with
 no on-disk change or live stream migration.
+
+## C3 atomic stream startup (2026-10-19)
+
+The [pipeline contract](../PIPELINES.md) adds optional feature 16 and call 63.
+The stored adapter's one owned argument is retained; two explicit stream ends
+move together after private construction, startup copying and handle admission,
+before runnable publication. This prevents a runnable child racing a later
+stdio grant. Deferred request identity includes both endpoints. Failed partial
+pipeline startup closes controller ends and kills/reaps already published
+children. It does not implement the separate full spawn coordinator's
+arguments/environment/stderr/budget record. Existing ABI 19 records and call 55
+are unchanged. The existing process/handle/stream and shell image budgets remain
+fixed. Rollback uses the complete previous bundle and process restart, without
+persistent data migration. The pipeline acceptance matrix owns local evidence.

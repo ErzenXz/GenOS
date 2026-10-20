@@ -297,3 +297,19 @@ fn stream_extension_layout_and_wire_values_are_stable() {
     assert_eq!(USER_STREAM_HANDLE_CAPACITY, 4);
     assert_eq!(USER_STREAM_WAIT_MAX_TICKS, 10_000);
 }
+
+#[test]
+fn pipeline_spawn_is_an_additive_noncolliding_extension() {
+    use genos_abi::*;
+    assert_eq!(USER_SYSCALL_PIPELINE_SPAWN, 63);
+    assert_ne!(USER_SYSCALL_PIPELINE_SPAWN, USER_SYSCALL_FILE_TOOL);
+    assert_eq!(USER_FEATURE_PIPELINES, 16);
+    assert_eq!(
+        USER_FEATURES & USER_FEATURE_PIPELINES,
+        USER_FEATURE_PIPELINES
+    );
+    assert_eq!(
+        USER_FEATURE_PIPELINES & (USER_FEATURE_STREAMS | USER_FEATURE_FILE_TOOLS),
+        0
+    );
+}

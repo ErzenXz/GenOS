@@ -70,6 +70,7 @@ fn failed_launch(manager: &ProcessManager, frames: u64) {
 
 pub fn run() {
     arch::without_interrupts(|| {
+        pipeline_stdio();
         let baseline = memory::allocated_frames();
         let active = active_process_count();
         let storage = PROGRAM_STORAGE.get().unwrap();
@@ -445,4 +446,265 @@ pub fn run() {
         check(memory::allocated_frames() == baseline && active_process_count() == active);
         crate::serial::trace::println("STORED_PROGRAM_CLEANUP_READY images=3 invalid=denied stale=denied rights=denied full=denied canceled=denied frames_unchanged=true");
     });
+}
+
+// Exercise the production pipeline launch transaction without scheduling the
+// utility: startup registers and stream ownership must commit together.
+fn pipeline_stdio() {
+    let baseline = memory::allocated_frames();
+    let active = active_process_count();
+    let mut manager = ProcessManager::new();
+    check(manager.spawn_shell(TASK).is_ok());
+    let owner = manager.slots[0].as_mut().unwrap();
+    let supervisor = owner.process.lifecycle_handle;
+    let executable = owner
+        .executables
+        .open(PROGRAM_STORAGE.get().unwrap(), "wc", &mut owner.handles)
+        .unwrap();
+    let owner_key = stream_owner(owner.key);
+    let (reader, input) = manager
+        .streams
+        .create_local(owner_key, &mut owner.handles)
+        .unwrap();
+    let (output, writer) = manager
+        .streams
+        .create_local(owner_key, &mut owner.handles)
+        .unwrap();
+    check(
+        manager
+            .streams
+            .write(&owner.handles, owner_key, input, b"queued")
+            == Ok(6),
+    );
+    let frames = memory::allocated_frames();
+    let argument = Some(FixedText::from_str("cat"));
+    for stdio in [
+        [reader, reader],
+        [writer, reader],
+        [0, writer],
+        [reader, writer ^ 1],
+    ] {
+        check(
+            manager
+                .queue_process_launch_stdio(
+                    0,
+                    supervisor,
+                    executable,
+                    USER_PROCESS_MODE_NORMAL,
+                    argument,
+                    Some(stdio),
+                )
+                .is_none(),
+        );
+        check(manager.streams.owner_end_count(owner_key) == 4);
+        check(memory::allocated_frames() == frames && manager.live_count() == 1);
+    }
+    let owner = manager.slots[0].as_ref().unwrap();
+    let token = manager
+        .streams
+        .wait(&owner.handles, owner_key, reader)
+        .unwrap();
+    check(
+        manager
+            .queue_process_launch_stdio(
+                0,
+                supervisor,
+                executable,
+                USER_PROCESS_MODE_NORMAL,
+                argument,
+                Some([reader, writer]),
+            )
+            .is_none(),
+    );
+    check(
+        manager
+            .streams
+            .cancel(&manager.slots[0].as_ref().unwrap().handles, token),
+    );
+
+    // Late invalid copyout, unavailable task, and every physical allocation
+    // cutoff preserve both grants and all queued bytes in the donor.
+    for failure in 0..2 {
+        let request = manager
+            .queue_process_launch_stdio(
+                0,
+                supervisor,
+                executable,
+                USER_PROCESS_MODE_NORMAL,
+                argument,
+                Some([reader, writer]),
+            )
+            .unwrap();
+        let mut forged = request;
+        forged.stdio = Some([reader, input]);
+        check(!manager.lifecycle_request_active(UserLifecycleRequest::Launch(forged)));
+        check(
+            manager
+                .complete_process_launch(forged, Some(CHILD))
+                .is_err(),
+        );
+        check(manager.lifecycle_request_active(UserLifecycleRequest::Launch(request)));
+        if failure == 0 {
+            check(manager.complete_process_launch(request, None).is_ok());
+        } else {
+            check(
+                manager
+                    .complete_process_launch_at(request, Some(CHILD), paging::USER_STACK_GUARD)
+                    .is_ok(),
+            );
+        }
+        check(
+            manager.slots[0].as_ref().unwrap().process.context.rax
+                == genos_abi::USER_ERROR_UNAVAILABLE,
+        );
+        check(manager.streams.owner_end_count(owner_key) == 4);
+        check(memory::allocated_frames() == frames && manager.live_count() == 1);
+    }
+    let request = manager
+        .queue_process_launch_stdio(
+            0,
+            supervisor,
+            executable,
+            USER_PROCESS_MODE_NORMAL,
+            argument,
+            Some([reader, writer]),
+        )
+        .unwrap();
+    let mut dummy = 0;
+    while manager.slots[0].as_ref().unwrap().handles.has_capacity() {
+        check(manager.slots[0].as_mut().unwrap().handles.register(
+            0x9000 + dummy,
+            HandleKind::File,
+            1,
+        ));
+        dummy += 1;
+    }
+    check(
+        manager
+            .complete_process_launch(request, Some(CHILD))
+            .is_ok(),
+    );
+    check(
+        manager.slots[0].as_ref().unwrap().process.context.rax == genos_abi::USER_ERROR_UNAVAILABLE,
+    );
+    check(manager.streams.owner_end_count(owner_key) == 4);
+    check(memory::allocated_frames() == frames && manager.live_count() == 1);
+    for id in 0..dummy {
+        check(
+            manager.slots[0]
+                .as_mut()
+                .unwrap()
+                .handles
+                .unregister(0x9000 + id, HandleKind::File),
+        );
+    }
+    #[cfg(feature = "memory-test-faults")]
+    {
+        let mut succeeded = false;
+        for cutoff in 0..64 {
+            let request = manager
+                .queue_process_launch_stdio(
+                    0,
+                    supervisor,
+                    executable,
+                    USER_PROCESS_MODE_NORMAL,
+                    argument,
+                    Some([reader, writer]),
+                )
+                .unwrap();
+            memory::fail_after(Some(cutoff));
+            let result = manager.complete_process_launch(request, Some(CHILD));
+            memory::fail_after(None);
+            check(result.is_ok());
+            let handle = manager.slots[0].as_ref().unwrap().process.context.rax;
+            if handle < genos_abi::USER_ERROR_UNAVAILABLE {
+                reap(&mut manager, handle);
+                succeeded = true;
+                check(cutoff >= 10);
+                break;
+            }
+            check(manager.streams.owner_end_count(owner_key) == 4);
+            check(memory::allocated_frames() == frames && manager.live_count() == 1);
+        }
+        check(succeeded);
+        // The successful terminal path closes its moved endpoints. Recreate
+        // the pairs for the exact positive byte-preservation proof below.
+        check(manager.kill(TASK).is_ok() && manager.wait(TASK).is_ok());
+        check(memory::allocated_frames() == baseline && active_process_count() == active);
+        crate::serial::println("PIPELINE_SPAWN_ROLLBACK allocation_cutoffs=true reclaimed=true");
+        let _ = (input, output);
+    }
+    #[cfg(not(feature = "memory-test-faults"))]
+    {
+        let request = manager
+            .queue_process_launch_stdio(
+                0,
+                supervisor,
+                executable,
+                USER_PROCESS_MODE_NORMAL,
+                argument,
+                Some([reader, writer]),
+            )
+            .unwrap();
+        check(
+            manager
+                .complete_process_launch(request, Some(CHILD))
+                .is_ok(),
+        );
+        let handle = manager.slots[0].as_ref().unwrap().process.context.rax;
+        let key = manager.slots[0]
+            .as_ref()
+            .unwrap()
+            .process_capability(handle)
+            .unwrap()
+            .target;
+        let child = manager.slots[key.slot as usize].as_ref().unwrap();
+        check(child.state == ManagedState::Ready);
+        check(child.process.context.rcx == reader && child.process.context.r8 == writer);
+        check(manager.streams.owner_end_count(owner_key) == 2);
+        check(manager.streams.owner_end_count(stream_owner(key)) == 2);
+        let mut bytes = [0; 6];
+        check(
+            manager
+                .streams
+                .read(&child.handles, stream_owner(key), reader, &mut bytes)
+                == Ok(6),
+        );
+        check(bytes == *b"queued");
+        check(
+            manager
+                .streams
+                .write(&child.handles, stream_owner(key), writer, b"result")
+                == Ok(6),
+        );
+        check(manager.unified_handle_table_is_authoritative());
+        reap(&mut manager, handle);
+        let owner = manager.slots[0].as_ref().unwrap();
+        check(
+            manager
+                .streams
+                .read(&owner.handles, owner_key, output, &mut bytes)
+                == Ok(6),
+        );
+        check(bytes == *b"result");
+        check(
+            manager
+                .streams
+                .read(&owner.handles, owner_key, output, &mut bytes)
+                == Ok(0),
+        );
+        check(
+            manager
+                .streams
+                .write(&owner.handles, owner_key, input, b"x")
+                == Err(kernel::stream::StreamError::BrokenPeer),
+        );
+        check(memory::allocated_frames() == frames && manager.live_count() == 1);
+        check(manager.kill(TASK).is_ok() && manager.wait(TASK).is_ok());
+        check(manager.streams.live_streams() == 0);
+        check(memory::allocated_frames() == baseline && active_process_count() == active);
+        crate::serial::println(
+            "PIPELINE_SPAWN_READY atomic=true denied=true startup=true reclaimed=true",
+        );
+    }
 }

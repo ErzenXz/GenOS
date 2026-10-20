@@ -1,0 +1,421 @@
+use super::*;
+use crate::pipeline;
+use std::collections::{BTreeMap, VecDeque};
+use std::vec::Vec;
+
+#[derive(Clone, Copy)]
+struct End {
+    pipe: usize,
+    reader: bool,
+    parent: bool,
+}
+struct Child {
+    reader: u64,
+    writer: u64,
+    pending: VecDeque<u8>,
+    state: State,
+    hold: bool,
+}
+struct Fixture {
+    next: u64,
+    pipes: Vec<VecDeque<u8>>,
+    ends: BTreeMap<u64, End>,
+    children: BTreeMap<u64, Child>,
+    files: BTreeMap<u64, bool>,
+    input: VecDeque<u8>,
+    output: Vec<u8>,
+    calls: BTreeMap<&'static str, usize>,
+    fail: Option<(&'static str, usize)>,
+    invalid: Option<&'static str>,
+    maximum: usize,
+    pauses: usize,
+    interrupts: usize,
+    peer_notifications: usize,
+    cancellations: usize,
+    interrupt: bool,
+    frozen: bool,
+    opened: Vec<(bool, bool)>,
+}
+impl Fixture {
+    fn new() -> Self {
+        Self {
+            next: 1,
+            pipes: Vec::new(),
+            ends: BTreeMap::new(),
+            children: BTreeMap::new(),
+            files: BTreeMap::new(),
+            input: (0..1024).map(|i| b'a' + (i % 26) as u8).collect(),
+            output: Vec::new(),
+            calls: BTreeMap::new(),
+            fail: None,
+            invalid: None,
+            maximum: 0,
+            pauses: 0,
+            interrupts: 0,
+            peer_notifications: 0,
+            cancellations: 0,
+            interrupt: false,
+            frozen: false,
+            opened: Vec::new(),
+        }
+    }
+    fn failure(&mut self, operation: &'static str) -> bool {
+        let count = self.calls.entry(operation).or_default();
+        *count += 1;
+        self.fail == Some((operation, *count))
+    }
+    fn read_pipe(&mut self, handle: u64, out: &mut [u8]) -> Result<usize, Error> {
+        let end = *self.ends.get(&handle).ok_or(Error::Failed)?;
+        assert!(end.reader);
+        let writer = self.ends.values().any(|e| e.pipe == end.pipe && !e.reader);
+        let bytes = &mut self.pipes[end.pipe];
+        if bytes.is_empty() && writer {
+            return Err(Error::Pending);
+        }
+        let count = out.len().min(7).min(bytes.len());
+        for byte in &mut out[..count] {
+            *byte = bytes.pop_front().unwrap();
+        }
+        Ok(count)
+    }
+    fn write_pipe(&mut self, handle: u64, bytes: &[u8]) -> Result<usize, Error> {
+        let end = *self.ends.get(&handle).ok_or(Error::Failed)?;
+        assert!(!end.reader);
+        if !self.ends.values().any(|e| e.pipe == end.pipe && e.reader) {
+            return Err(Error::BrokenPeer);
+        }
+        let queue = &mut self.pipes[end.pipe];
+        if queue.len() == 32 {
+            return Err(Error::Pending);
+        }
+        let count = bytes.len().min(3).min(32 - queue.len());
+        queue.extend(&bytes[..count]);
+        Ok(count)
+    }
+    fn retired(&self) {
+        assert!(self.ends.is_empty(), "leaked endpoints");
+        assert!(self.children.is_empty(), "leaked children");
+        assert!(self.files.is_empty(), "leaked files");
+        assert!(self.maximum <= 4);
+    }
+}
+impl Backend for Fixture {
+    fn pair(&mut self) -> Result<(u64, u64), Error> {
+        if self.failure("pair") {
+            return Err(Error::Failed);
+        }
+        let pipe = self.pipes.len();
+        self.pipes.push(VecDeque::new());
+        let reader = self.next;
+        let writer = reader + 1;
+        self.next += 2;
+        self.ends.insert(
+            reader,
+            End {
+                pipe,
+                reader: true,
+                parent: true,
+            },
+        );
+        self.ends.insert(
+            writer,
+            End {
+                pipe,
+                reader: false,
+                parent: true,
+            },
+        );
+        let count = self.ends.values().filter(|e| e.parent).count();
+        self.maximum = self.maximum.max(count);
+        assert!(count <= 4);
+        Ok((reader, writer))
+    }
+    fn spawn(&mut self, command: &[u8], reader: u64, writer: u64) -> Result<u64, Error> {
+        if self.failure("spawn") {
+            return Err(Error::Failed);
+        }
+        assert!(self.ends[&reader].parent && self.ends[&writer].parent);
+        self.ends.get_mut(&reader).unwrap().parent = false;
+        self.ends.get_mut(&writer).unwrap().parent = false;
+        let child = 2000 + self.calls["spawn"] as u64;
+        self.children.insert(
+            child,
+            Child {
+                reader,
+                writer,
+                pending: VecDeque::new(),
+                state: State::Running,
+                hold: matches!(command, b"hold" | b"die" | b"fault"),
+            },
+        );
+        Ok(child)
+    }
+    fn close(&mut self, handle: u64) -> bool {
+        if self.failure("close") {
+            return false;
+        }
+        self.ends.remove(&handle).is_some() || self.files.remove(&handle).is_some()
+    }
+    fn read(&mut self, handle: u64, out: &mut [u8]) -> Result<usize, Error> {
+        if self.failure("read") {
+            return Err(Error::Failed);
+        }
+        if self.invalid == Some("read") {
+            return Ok(out.len() + 1);
+        }
+        self.read_pipe(handle, out)
+    }
+    fn write(&mut self, handle: u64, bytes: &[u8]) -> Result<usize, Error> {
+        if self.failure("write") {
+            return Err(Error::Failed);
+        }
+        if self.invalid == Some("zero_write") {
+            return Ok(0);
+        }
+        if self.invalid == Some("write") {
+            return Ok(bytes.len() + 1);
+        }
+        self.write_pipe(handle, bytes)
+    }
+    fn open(&mut self, _: &[u8], output: bool, append: bool) -> Result<u64, Error> {
+        if self.failure("open") {
+            return Err(Error::Failed);
+        }
+        self.opened.push((output, append));
+        let handle = if output { 10002 } else { 10001 };
+        assert!(self.files.insert(handle, output).is_none());
+        Ok(handle)
+    }
+    fn file_read(&mut self, handle: u64, out: &mut [u8]) -> Result<usize, Error> {
+        assert_eq!(self.files.get(&handle), Some(&false));
+        if self.failure("file_read") {
+            return Err(Error::Failed);
+        }
+        if self.invalid == Some("file_read") {
+            return Ok(out.len() + 1);
+        }
+        let count = out.len().min(11).min(self.input.len());
+        for byte in &mut out[..count] {
+            *byte = self.input.pop_front().unwrap();
+        }
+        Ok(count)
+    }
+    fn output(&mut self, handle: u64, bytes: &[u8]) -> Result<usize, Error> {
+        if handle != 0 {
+            assert_eq!(self.files.get(&handle), Some(&true));
+        }
+        if self.failure("output") {
+            return Err(Error::Failed);
+        }
+        if self.invalid == Some("output") {
+            return Ok(bytes.len() + 1);
+        }
+        if self.invalid == Some("zero_output") {
+            return Ok(0);
+        }
+        let count = bytes.len().min(3);
+        self.output.extend_from_slice(&bytes[..count]);
+        Ok(count)
+    }
+    fn state(&mut self, child: u64) -> Result<State, Error> {
+        if self.failure("state") {
+            return Err(Error::Failed);
+        }
+        if self.frozen {
+            return Ok(if self.children[&child].hold {
+                State::Sleeping
+            } else {
+                State::Parked
+            });
+        }
+        Ok(self.children[&child].state)
+    }
+    fn reap(&mut self, child: u64) -> Result<u8, Error> {
+        if self.failure("reap") {
+            return Err(Error::Failed);
+        }
+        let state = self.children.get(&child).ok_or(Error::Failed)?.state;
+        if let State::Done(code) = state {
+            self.children.remove(&child);
+            Ok(code)
+        } else {
+            Err(Error::Pending)
+        }
+    }
+    fn kill(&mut self, child: u64) {
+        let worker = self.children.get_mut(&child).unwrap();
+        self.ends.remove(&worker.reader);
+        self.ends.remove(&worker.writer);
+        worker.state = State::Done(137);
+    }
+    fn cancel(&mut self, child: u64) -> bool {
+        let canceled = !self.children[&child].hold;
+        self.cancellations += usize::from(canceled);
+        canceled
+    }
+    fn interrupt(&mut self) -> bool {
+        self.interrupts += 1;
+        self.interrupt
+    }
+    fn peer_parked(&mut self) {
+        self.peer_notifications += 1;
+    }
+    fn pause(&mut self) {
+        self.pauses += 1;
+        if self.frozen {
+            return;
+        }
+        let ids: Vec<_> = self.children.keys().copied().collect();
+        for id in ids {
+            let mut worker = self.children.remove(&id).unwrap();
+            if !matches!(worker.state, State::Done(_)) {
+                if worker.pending.is_empty() {
+                    let mut bytes = [0; 7];
+                    match self.read_pipe(worker.reader, &mut bytes) {
+                        Ok(0) => {
+                            worker.state = State::Done(0);
+                            self.ends.remove(&worker.reader);
+                            self.ends.remove(&worker.writer);
+                        }
+                        Ok(count) => worker.pending.extend(&bytes[..count]),
+                        Err(Error::Pending) => worker.state = State::Parked,
+                        _ => panic!("unexpected worker read"),
+                    }
+                }
+                if !worker.pending.is_empty() {
+                    let bytes: Vec<_> = worker.pending.iter().copied().collect();
+                    match self.write_pipe(worker.writer, &bytes) {
+                        Ok(count) => {
+                            worker.pending.drain(..count);
+                            worker.state = State::Running;
+                        }
+                        Err(Error::Pending) => worker.state = State::Parked,
+                        _ => panic!("unexpected worker write"),
+                    }
+                }
+            }
+            self.children.insert(id, worker);
+        }
+    }
+}
+
+fn plan() -> pipeline::Plan<'static> {
+    pipeline::parse(b"cat < /USER/I | cat | cat >> /USER/O").unwrap()
+}
+
+#[test]
+fn three_native_stages_retain_partial_bytes_and_four_parent_endpoint_ceiling() {
+    let mut backend = Fixture::new();
+    let expected: Vec<_> = backend.input.iter().copied().collect();
+    let report = run(&plan(), &mut backend);
+    assert_eq!(report.status, 0);
+    assert_eq!(report.stages, [Some(0); 3]);
+    assert_eq!(backend.output, expected);
+    assert_eq!(backend.maximum, 4);
+    assert_eq!(backend.opened, [(false, false), (true, true)]);
+    backend.retired();
+}
+
+#[test]
+fn pair_and_spawn_exhaustion_roll_back_every_boundary() {
+    for boundary in 1..=4 {
+        let mut backend = Fixture::new();
+        backend.fail = Some(("pair", boundary));
+        assert_eq!(run(&plan(), &mut backend).status, 2);
+        backend.retired();
+    }
+    for position in 1..=3 {
+        let mut backend = Fixture::new();
+        backend.fail = Some(("spawn", position));
+        let report = run(&plan(), &mut backend);
+        assert_eq!((report.status, report.failed_stage), (125, Some(position)));
+        backend.retired();
+    }
+}
+
+#[test]
+fn io_admission_count_and_lifecycle_errors_retire_every_resource() {
+    for operation in [
+        "open",
+        "file_read",
+        "read",
+        "write",
+        "output",
+        "state",
+        "close",
+        "reap",
+    ] {
+        let maximum = match operation {
+            "open" => 2,
+            "close" => 4,
+            "reap" => 3,
+            _ => 1,
+        };
+        for position in 1..=maximum {
+            let mut backend = Fixture::new();
+            backend.fail = Some((operation, position));
+            assert_eq!(run(&plan(), &mut backend).status, 2, "{operation}");
+            backend.retired();
+        }
+    }
+    for operation in [
+        "file_read",
+        "read",
+        "write",
+        "zero_write",
+        "output",
+        "zero_output",
+    ] {
+        let mut backend = Fixture::new();
+        backend.invalid = Some(operation);
+        assert_eq!(run(&plan(), &mut backend).status, 2, "{operation}");
+        backend.retired();
+    }
+}
+
+#[test]
+fn parked_pipeline_cancellation_counts_only_two_waits_and_deadline_reclaims() {
+    let hold = pipeline::parse(b"cat | cat | hold").unwrap();
+    let mut backend = Fixture::new();
+    backend.frozen = true;
+    backend.interrupt = true;
+    let report = run(&hold, &mut backend);
+    assert_eq!((report.status, report.canceled_waits), (130, Some(2)));
+    assert_eq!((backend.interrupts, backend.cancellations), (1, 2));
+    backend.retired();
+    let mut backend = Fixture::new();
+    backend.frozen = true;
+    assert_eq!(run(&plan(), &mut backend).status, 124);
+    assert_eq!(backend.pauses, 4096);
+    backend.retired();
+}
+
+#[test]
+fn unsupported_stage_counts_reject_before_any_resource_admission() {
+    for count in [0, 4] {
+        let mut request = plan();
+        request.count = count;
+        let mut backend = Fixture::new();
+        assert_eq!(run(&request, &mut backend).status, 125);
+        assert!(backend.calls.is_empty());
+        backend.retired();
+    }
+}
+
+#[test]
+fn death_observation_is_one_shot_and_requires_both_neighbors_parked() {
+    for (line, notifications) in [
+        (b"cat | die | cat" as &[u8], 1),
+        (b"cat | fault | cat", 1),
+        (b"cat | die", 0),
+        (b"cat | cat | cat", 0),
+        (b"cat | die | hold", 0),
+    ] {
+        let mut backend = Fixture::new();
+        backend.frozen = true;
+        let request = pipeline::parse(line).unwrap();
+        assert_eq!(run(&request, &mut backend).status, 124);
+        assert_eq!(backend.peer_notifications, notifications);
+        backend.retired();
+    }
+}

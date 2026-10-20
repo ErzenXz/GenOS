@@ -2,7 +2,7 @@
 use std::{fs, path::Path};
 
 const COMMON: &str = include_str!("../../../userspace/programs/common.rs");
-const SOURCES: [(&str, &str, &str); 3] = [
+const SOURCES: [(&str, &str, &str); 4] = [
     (
         "head",
         "HEAD.APP",
@@ -18,14 +18,23 @@ const SOURCES: [(&str, &str, &str); 3] = [
         "HEX.APP",
         include_str!("../../../userspace/programs/hex.rs"),
     ),
+    (
+        "pipe",
+        "PIPE.APP",
+        include_str!("../../../userspace/programs/pipe.rs"),
+    ),
 ];
 
 fn envelope(elf: &[u8], abi: u64) -> Vec<u8> {
+    envelope_features(elf, abi, 0)
+}
+
+fn envelope_features(elf: &[u8], abi: u64, features: u64) -> Vec<u8> {
     let mut image = Vec::with_capacity(32 + elf.len());
     image.extend_from_slice(b"GAPP0001");
     image.extend_from_slice(&abi.to_le_bytes());
     image.extend_from_slice(&2u64.to_le_bytes());
-    image.extend_from_slice(&0u64.to_le_bytes());
+    image.extend_from_slice(&features.to_le_bytes());
     image.extend_from_slice(elf);
     image
 }
@@ -56,6 +65,13 @@ pub fn build() -> Result<Vec<(&'static str, Vec<u8>)>, String> {
         // Only reuse an exact generated workspace. Unknown existing directories
         // and symlinks are refused rather than deleting somebody's source tree.
         let source = source.replace("mod common;", &format!("mod common {{\n{COMMON}\n}}"));
+        let source = source.replace(
+            "mod pipe_io;",
+            &format!(
+                "mod pipe_io {{\n{}\n}}",
+                include_str!("../../../userspace/programs/pipe_io.rs").replacen("//!", "//", 1)
+            ),
+        );
         let marker = destination.join(".genos-disposable-sdk-program");
         discard_generated_workspace(&destination)?;
         let built = crate::sdk::build_external_source(&destination, &source);
@@ -70,7 +86,10 @@ pub fn build() -> Result<Vec<(&'static str, Vec<u8>)>, String> {
         if directory == "wc" {
             images.push(("C2-NAMED.APP", envelope(&elf, 19)));
         }
-        images.push((name, envelope(&elf, 19)));
+        // PIPE entry depends on streams (4) and atomic stdio startup (16).
+        // Older ABI-19 kernels must reject its envelope before execution.
+        let features = if directory == "pipe" { 4 | 16 } else { 0 };
+        images.push((name, envelope_features(&elf, 19, features)));
     }
     images.push(("BADELF.APP", envelope(b"invalid ELF", 19)));
     Ok(images)
@@ -79,6 +98,10 @@ pub fn build() -> Result<Vec<(&'static str, Vec<u8>)>, String> {
 #[cfg(test)]
 #[path = "../../../userspace/programs/common.rs"]
 mod common;
+
+#[cfg(test)]
+#[path = "../../../userspace/programs/pipe_io.rs"]
+mod pipe_io;
 
 #[cfg(test)]
 mod tests {
@@ -295,5 +318,9 @@ mod tests {
         assert_eq!(&image[24..32], &[0; 8]);
         assert_eq!(&image[32..], b"elf");
         assert_eq!(&super::envelope(b"elf", 0)[8..16], &[0; 8]);
+        assert_eq!(
+            &super::envelope_features(b"elf", 19, 4 | 16)[24..32],
+            &20u64.to_le_bytes()
+        );
     }
 }
