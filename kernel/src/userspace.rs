@@ -6792,7 +6792,15 @@ fn run_power_authority_probe() {
         frame.r10 = 0;
         frame.r8 = 0;
         frame.r9 = 0;
-        if dispatch_syscall(&mut frame, &mut child.process) != 0
+        // Exercise the trap dispatcher with its real address-space invariant;
+        // the native harness has not entered this child's root through INT yet.
+        let result = arch::without_interrupts(|| {
+            paging::activate(child.process.space);
+            let result = dispatch_syscall(&mut frame, &mut child.process);
+            paging::activate_kernel();
+            result
+        });
+        if result != 0
             || frame.rax != genos_abi::USER_ERROR_INVALID_ARGUMENT
             || child.process.completed
         {
