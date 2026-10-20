@@ -73,7 +73,7 @@ parser and failure-matrix bullets retain their own unfinished criteria in
 | [x] Guest exit and malformed status rejection | `userspace/shell/src/parser.rs` tests; `normal_boot.rs` nonzero exit with live child, fresh commands/jobs and exact frame baseline. |
 | [x] Shell/session restart | `session::RestartBudget`, `ProcessManager::restart_shell`; `test-recovery` finite exhaustion; `test-session-recovery` real UD2 replacement, exact frames, allocation denial and usable inspection. |
 | [ ] Guest shutdown | `power` syscall, shell command, coordinator and Q35 S5; `test-power` requires ordered cleanup and QMP guest shutdown. Native run pending. |
-| [ ] Guest reboot | Same admission/cleanup, ICH9 reset; `test-power` requires guest reset, fresh boot and guest-written nonce restored from generation 2. Native run pending. |
+| [ ] Guest reboot | Same admission/cleanup, ICH9 reset; `test-power` requires guest reset, fresh boot and guest-written nonce restored from generation 3 (truncate plus write). Native run pending. |
 | [ ] Privilege checks | `syscall` malformed-shape tests; validation `USER_POWER_AUTHORITY_OK` denies forged/type/rights/revoked/child/stale authority. Native run pending. |
 | [ ] Bounded service stopping | Existing production supervisor stop plus `USER_POWER_SERVICES_OK`: three live native service groups exhaust capacity, lose discovery and pending requests, then repeat cleanup to exact frames. Native run pending. |
 | [ ] Storage draining | `storage_under_test::commit_tests::power_drain_*` cover healthy/read-only, unavailable, quarantine, dirty cache, final-flush failure and repeated no-replay cleanup. `test-power` covers live ATA flush and failed-flush recovery. Native run pending. |

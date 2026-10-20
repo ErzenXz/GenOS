@@ -57,8 +57,10 @@ class Proof:
             records += [drain, f"POWER_PLATFORM_REQUEST action={self.action}"]
         self.steps.append((self.action, records))
         if case == "reboot":
+            # Existing-file `write` acknowledges truncate and then data write,
+            # so fixture generation 1 advances twice before the power drain.
             self.steps[-1][1].extend(["BOOT_MODE normal", "RECOVERY_BOUNDARY_OK"] + NETWORK_READY +
-                                     ["PERSISTENT_STORAGE_RESTORED generation=2", "NORMAL_SHELL_READY"])
+                                     ["PERSISTENT_STORAGE_RESTORED generation=3", "NORMAL_SHELL_READY"])
             self.steps.append(("cat /USER/POWER.TXT", [nonce]))
             self.steps.append((f"echo {nonce}_ALIVE", [nonce + "_ALIVE"]))
         elif case == "failed-flush":
