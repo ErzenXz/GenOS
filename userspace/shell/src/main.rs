@@ -605,9 +605,13 @@ fn prove_passive_tcp_accept(console: u64, status: &mut runtime::UserSocketStatus
                             | runtime::SOCKET_READY_ERROR
                     }
                     PHASE_DRAIN => {
-                        runtime::SOCKET_READY_WRITABLE
-                            | runtime::SOCKET_READY_CLOSED
-                            | runtime::SOCKET_READY_ERROR
+                        // Writable reports spare queue capacity, not that the
+                        // previous send was acknowledged. A small in-flight
+                        // response can remain writable throughout RTO backoff.
+                        // Yield for the bounded timeout before polling its
+                        // queued bytes again instead of spending the service
+                        // iteration budget on immediately-ready waits.
+                        runtime::SOCKET_READY_CLOSED | runtime::SOCKET_READY_ERROR
                     }
                     PHASE_CLOSING => runtime::SOCKET_READY_CLOSED | runtime::SOCKET_READY_ERROR,
                     _ => return false,
