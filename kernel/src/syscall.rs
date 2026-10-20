@@ -1145,7 +1145,7 @@ mod tests {
                 [
                     USER_ABI_VERSION,
                     genos_abi::USER_IMAGE_LAYOUT_VERSION,
-                    16,
+                    1 << 63,
                     0,
                     0,
                     0
@@ -1754,6 +1754,20 @@ mod tests {
     }
     #[test]
     fn explicit_spawn_requires_complete_fixed_shape() {
+        assert_eq!(
+            dispatch(
+                SYSCALL_CHECK_COMPATIBILITY,
+                [
+                    USER_ABI_VERSION,
+                    genos_abi::USER_IMAGE_LAYOUT_VERSION,
+                    genos_abi::USER_FEATURE_SPAWN_EXPLICIT,
+                    0,
+                    0,
+                    0
+                ]
+            ),
+            Ok(SyscallAction::Return(0))
+        );
         let valid = [1, 0x1000, genos_abi::native_spawn::SIZE as u64, 0, 0, 0];
         assert_eq!(
             dispatch(genos_abi::USER_SYSCALL_SPAWN_EXPLICIT, valid),
