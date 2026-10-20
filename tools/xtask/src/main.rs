@@ -946,9 +946,7 @@ fn test_protections() -> Result<(), String> {
             return Err(format!("protection probe failed: {mode}/{fault}"));
         }
     }
-    println!(
-        "all {probes} CPU mapping-access cases passed across four feature profiles"
-    );
+    println!("all {probes} CPU mapping-access cases passed across four feature profiles");
     Ok(())
 }
 
