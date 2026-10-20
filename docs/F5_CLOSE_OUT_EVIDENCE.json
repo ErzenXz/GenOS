@@ -225,7 +225,28 @@
   },
   "full_suite": {
     "command": "cargo xtask test",
-    "status": "pending committed source run"
+    "commit": "7c79c117512fcf9b2a49dc1903761c6089fe9882",
+    "source_clean": true,
+    "exit_code": 0,
+    "elapsed_seconds": 1212.1410012245178,
+    "port_18080_free_at_start": true,
+    "status": "passed",
+    "kernel_library_tests": 556,
+    "xtask_tests": 93,
+    "cpu_protection_profiles_passed": 52,
+    "log": {
+      "path": "docs/evidence/f5/full-suite.log",
+      "sha256": "e5c883cb2aaf78a00373cc6d9108f67a80d1755e6cbe64dd1cb7613b0ca9d9ad"
+    },
+    "result_record": {
+      "path": "docs/evidence/f5/full-suite.json",
+      "sha256": "7526b7b1c4ddeac8602a08cb5c05ca5a5fdee569a46c7c949e618fadf0002e5e"
+    },
+    "manifest_index": {
+      "path": "docs/evidence/f5/full-suite-manifests.json",
+      "sha256": "48e4405dd7fb6c05488b19f94196509d1bec4d0070b28a6f69bfd6d456e23302",
+      "records": 119
+    }
   },
   "remaining": {
     "F5.2": [
@@ -245,5 +266,46 @@
       "broader repeated stress"
     ]
   },
-  "scope": "Local BSP evidence only; no physical latency, SMP, remote integration or release promotion claim."
+  "scope": "Local BSP evidence only; no physical latency, SMP, remote integration or release promotion claim.",
+  "earlier_full_suite_attempts": [
+    {
+      "commit": "7c79c117512fcf9b2a49dc1903761c6089fe9882",
+      "exit_code": 1,
+      "reason": "Network deadline expired after 120000 ms; missing HTTP success and follow-on socket/diagnostic markers despite guest terminal readiness. No root cause claimed.",
+      "log": {
+        "path": "docs/evidence/f5/full-suite-http-timeout.log",
+        "sha256": "a47b152a5d0aae51d569366b9b069d7ed55f2462ff429886378fe4948d61e3a3"
+      },
+      "result_record": {
+        "path": "docs/evidence/f5/full-suite-http-timeout.json",
+        "sha256": "5c07660021da9523360b06eeecd48cb34224d8f20f02966ba52fa53656149f35"
+      },
+      "network_manifest": {
+        "path": "docs/evidence/f5/network-http-timeout-manifest.txt",
+        "sha256": "85fc0c5bd9eaf06ba7470ac252dfa19617be2e81395e77c5dc51c844bc438e01"
+      },
+      "network_serial": {
+        "path": "docs/evidence/f5/network-http-timeout.log",
+        "sha256": "985e64a8fa7e6f5436ee72317b21c998644cec63fd353c977f13020a6c18fb91"
+      }
+    },
+    {
+      "commit": "7c79c117512fcf9b2a49dc1903761c6089fe9882",
+      "exit_code": 1,
+      "reason": "Environmental: network smoke server could not bind host TCP 18080, Address already in use (os error 48). No other process was stopped.",
+      "log": {
+        "path": "docs/evidence/f5/full-suite-port-conflict.log",
+        "sha256": "8cf2d9c415987ccbb99944782f9fc0e3468b6c94fbbab777a269853f979be15b"
+      },
+      "result_record": {
+        "path": "docs/evidence/f5/full-suite-port-conflict.json",
+        "sha256": "b28dd29b72a65007f06053fe293314c9ab5f2776cb4bdbb40ce2e72871718526"
+      },
+      "network_manifest": {
+        "path": "docs/evidence/f5/network-port-conflict-manifest.txt",
+        "sha256": "c977dc94b105797198d6da683557321464e2acaea013ad8469a88454e8630fe7"
+      }
+    }
+  ],
+  "retention_note": "Specialized F5 raw proofs are tracked separately and replayable. Full-suite regression log, exit record and original manifest contents are retained; regenerable images/build trees are removed."
 }

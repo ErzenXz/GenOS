@@ -416,3 +416,21 @@ sequence was stopped by the clean-source prerequisite while the inherited
 storage test-wiring fix was being committed; its log is retained as an
 interrupted attempt. The remaining cases were rerun from clean `da5a818` with
 unchanged deadlines and validators. No passing proof is inferred from that stop.
+
+The complete `cargo xtask test` passed on clean `7c79c11` in 1,212 seconds:
+556 kernel library tests, 93 xtask tests, validation/network/SDK/memory checks,
+all 52 CPU protection probes, normal/release/recovery boots, session recovery,
+scripting, pipelines, power and the final console workflow. The
+[raw full-suite log](evidence/f5/full-suite.log), [exit/commit record](evidence/f5/full-suite.json)
+and [original manifest contents](evidence/f5/full-suite-manifests.json) are tracked.
+The latter includes earlier failed attempts, not 119 passing campaigns.
+
+Two earlier full runs on the same commit remain failed evidence: the network
+phase first missed HTTP and follow-on markers within 120 seconds despite guest
+terminal readiness; the next run could not bind host TCP port 18080
+(`Address already in use`, OS error 48). The index retains both logs and network
+manifests, plus the first serial transcript. No cause is asserted for the first
+timeout. The third run passed without source, deadline, port or validator changes;
+no other process was stopped. The final follow-up commit adds only evidence and
+this result note. Regenerable worktree `target/` and `build/` output is removed
+after retention; the 23 specialized F5 proofs remain independently replayable.
