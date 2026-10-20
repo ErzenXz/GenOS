@@ -75,10 +75,10 @@ own implementation decision and tests.
 | Boot and exceptions | UEFI map/handoff and kernel ELF admission; BSP/reentry guard; 2 MiB owned kernel stack; normalized exceptions; fourteen stack guard pages and measured usage; protected IDT | Exhaustive firmware map/exit retries, nested/return-fault qualification or complete CPU-state qualification |
 | Page protection | NX/WP and supported SMEP/SMAP; user mapping and linked kernel section permissions; reference-profile physical alias sealing | Every mapping/device profile, DMA lifetime or arbitrary firmware topology |
 | Memory | Owner/generation grants, pinned user mappings, bounded kernel-buffer CPU leases/device pins, rollback, RAM hygiene, local translation retirement, bounded owner quotas, scoped IRQ access and per-open `mem` snapshots | User shared mappings, driver adoption/device quiescence, raw kernel-reference retirement or complete synchronization |
-| Processes and authority | Ring 3, preemption, private eager x87/MMX/SSE state, typed handles, exact deferred request identity, bounded owned heap, exact ABI/layout/feature negotiation, lifecycle cleanup | Sustained heap pressure, tailored namespaces, full CPU-state qualification or stable application compatibility |
+| Processes and authority | Ring 3, preemption, private eager x87/MMX/SSE state, typed handles, exact deferred request identity, bounded owned heap, exact ABI/layout/feature negotiation, capability-explicit spawn, bounded streams and lifecycle cleanup | Sustained heap pressure, tailored namespaces, full CPU-state qualification or stable application compatibility |
 | Modules | Host-tested endpoint, pathname, CPU context, scheduler, native image admission and process-handle modules; lexical unsafe inventory | Complete decomposition, caller-invariant audit or automatic semantic safety proof |
-| Terminal | Quiet normal session; bounded editing and quoting; kernel-owned working directories and relative paths; session replacement; file/job commands, installed native utilities and `mem` | Mutable-storage executable launch/search paths, full foreground job control or guest shutdown |
-| Storage | Bounded GFS2 snapshots, ATA/PCI discovery, host inspection/repair, uncertain-commit write quarantine, atomic RAM mount, offline backup/read-only restore and a 1,906-image fault corpus | General filesystem capacity, live reconciliation, physical power-loss qualification or production data safety |
+| Terminal | Quiet normal session; bounded editing and quoting; kernel-owned working directories and relative paths; session replacement; file/job commands, installed native utilities, bounded pipelines, DNS/ICMP tools and `mem` | Mutable-storage executable launch/search paths, full foreground job control or guest shutdown |
+| Storage | Bounded GFS2 snapshots, ATA/PCI discovery, host inspection/repair, uncertain-commit write quarantine, atomic RAM mount, offline backup/read-only restore and a 2,361-image fault corpus | General filesystem capacity, live reconciliation, physical power-loss qualification or production data safety |
 | Network | Modern VirtIO/MSI-X, IPv4, bounded concurrent TCP, socket waits and fault tests | General Internet TCP behavior, multi-process fairness at scale, arbitrary streams or secure traffic |
 | IPv6 | SLAAC, DAD, neighbor/control parsing and router echo in the reference network; host-tested bounded kernel UDP, IPv4-independent initialization and A/AAAA codec | IPv6 userspace sockets, live AAAA resolution, native IPv6-only boot or complete host conformance |
 | SDK | A separately built native ELF executes and is reclaimed; three independently built storage-installed utilities launch by name with exact APP-envelope compatibility checks | Mutable-storage executable launch, packages or a maintained ABI/SDK compatibility promise |
@@ -105,12 +105,13 @@ kernel-foundation criteria. Full F1 qualification and independent reproduction r
 On October 19, the scoped C1 owned-heap and compatibility criterion brings the
 audited count to **53/100**: **41/60** kernel foundations, **6/8** bounded storage,
 **6/19** applications and terminal, and **0/13** console qualification.
-After the October 19 console batches, the current audited count is **58/100**:
-**41/60** kernel foundations, **6/8** bounded storage, **11/19** applications and
-terminal, and **0/13** console qualification. The latest batch closes the two
-scoped C1 installed-program and supervision items; its [clean merged-source test
-and criterion audit](docs/VERIFICATION.md#october-19-aoapaq-merged-acceptance-and-roadmap-audit)
-retain fresh evidence. F1.2 remains blocked and unchecked.
+After the October 20 BA/BB/BC batch, the current audited count is **62/100**:
+**41/60** kernel foundations, **6/8** bounded storage, **15/19** applications and
+terminal, and **0/13** console qualification. The batch closes capability-explicit
+spawn, file/network tools and the two pipeline criteria. The [clean merged-source
+test and criterion audit](docs/VERIFICATION.md#october-20-babbbc-merged-acceptance-and-roadmap-audit)
+retain fresh evidence for every newly checked criterion. F1.2 remains blocked
+and unchecked.
 
 Current bounds matter: 4 managed asynchronous process slots including the shell;
 20 unified handles per process including 4 file and 4 socket handles; 32 VFS nodes;
@@ -581,7 +582,8 @@ it cannot be used to market untrusted-network or sensitive-data readiness.
   [97 passing manifests and exact proof pointers](docs/NATIVE_SPAWN.md#october-20-close-out)
   retain the named VM profile and hashes. Budgets cover initial construction;
   continuing charges and mutable-file execution remain outside this contract.
-  This historical C1 suite does not qualify the combined C1/C3 merge.
+  The [fresh merged-source audit](docs/VERIFICATION.md#october-20-babbbc-merged-acceptance-and-roadmap-audit)
+  separately qualifies the combined C1/C3 source and ABI assignments.
 - [x] Add owned userspace heap/mapping growth and bounded accounting; publish an ABI/image compatibility policy and deterministic unsupported-version errors.
   **Implemented, local evidence:** [owned heap](docs/USER_HEAP.md) adds map/unmap
   calls, a 32-page per-process ledger under the existing 64-frame owner quota,
@@ -668,7 +670,8 @@ choices, not prerequisites for GenOS's own launch/stream model.
   decoded within 2,361 images. Owned DNS/ICMP requests have bounded packet/time
   budgets, exact authority, negative/exhaustion/cancellation and cleanup proofs.
   The documented 512-byte/32-node/ASCII and bounded DNS/IPv4 echo profiles apply;
-  ABI call 0 remains a constant-reply test. No remote integration is claimed.
+  ABI call 0 remains a constant-reply test. The [fresh merged-source audit](docs/VERIFICATION.md#october-20-babbbc-merged-acceptance-and-roadmap-audit)
+  retains passing command and fault-corpus evidence. No remote integration is claimed.
 
 ### C3 — Composable jobs and scripts
 
@@ -681,7 +684,8 @@ choices, not prerequisites for GenOS's own launch/stream model.
   validation transcripts and artifact hashes. Existing process/stream/image
   budgets remain unchanged; the four-stage cooperative component is separate.
   The combined ABI assigns pipelines feature 32/call 64, preserving full spawn
-  at feature 16/call 63. The historical branch suite does not qualify that merge.
+  at feature 16/call 63. The [fresh merged-source audit](docs/VERIFICATION.md#october-20-babbbc-merged-acceptance-and-roadmap-audit)
+  qualifies these assignments and both pipeline criteria on the combined source.
 - [x] Prove transfers larger than every pipe buffer with slow/early-exiting consumers, peer death and cancellation while blocked; the prompt must return without deadlock.
   **Implemented, local evidence:** the [criterion matrix and transcripts](docs/PIPELINES.md#acceptance-checklist-and-retained-evidence)
   prove exact 512-byte transfer through four 32-byte pipes with a one-byte slow
@@ -768,8 +772,8 @@ thresholds supplied by a standard or proof that no defects remain.
   Partial: [bounded automated workflow](docs/CONSOLE_WORKFLOW.md) drives normal
   QEMU commands, native launches, held-job cancellation, shell replacement and
   exact saved-byte readback after a host stop/fresh boot. Native pipelines have
-  separate C3 evidence;
-  guest-initiated reboot and the complete combined workflow remain missing.
+  separate C3 evidence; guest-initiated reboot and the complete combined workflow
+  remain missing.
 - [ ] Exercise at least eight application processes plus the shell within the 512 MiB reference workload; publish actual configurable quotas. This is a workload floor, not an architectural ceiling.
   The bounded workflow exercises eight sequential native utilities; only three
   child jobs plus the shell fit concurrently. Actual compile-time policy limits

@@ -2881,3 +2881,69 @@ including 41/60 kernel foundations, 6/8 storage, 11/19 applications/terminal and
 0/13 console qualification. Stale storage-launch and optional-service notes
 were reconciled while their remaining broader criteria stay open. This is local
 acceptance; no remote CI or release-level promotion is claimed.
+
+
+## October 20 BA/BB/BC merged acceptance and roadmap audit
+
+`cargo xtask test` **passed, exit 0**, on clean merged HEAD
+`86bb11e0a0b26eb6213c9d873f4803429e0c86b3`, after BA-close-c1-spawn,
+BB-close-c2-tools and BC-close-c3-pipes. The first full invocation passed;
+no implementation fix, assertion, marker, timeout, budget or test selection was
+changed. This follow-up changes documentation only. The tested implementation
+uses Rust 1.97.0, QEMU 11.1.2 and `genos-q35-tcg-v4`, with the protection gates'
+explicit CPU variants. This is local acceptance, not remote or hardware evidence.
+
+The run passed 680 Rust host tests, storage and both network variants, standalone
+SDK execution, physical rollback, all 52 CPU protection probes and 14 group
+summaries, normal debug/release commands, recovery and session-failure/recovery,
+all ten scripting cases, both 106-step pipeline campaigns and the console
+write/fresh-boot readback workflow. Separately, `python3 tools/test_storage_faults.py`
+passed on the same clean HEAD: 2,361 independently decoded images, including all
+1,560 file-tool cases.
+
+### Skeptical checkbox audit
+
+`git diff c28a542adebd34cfaa9530cecbdcc0d97c5a9218 -- ROADMAP.md` identifies
+exactly four newly checked items. Each was audited against actual test assertions
+and fresh retained results, rather than treating historical close-out prose or
+harness parser fixtures as proof. All four remain checked; no stated criterion
+was found without passing local evidence within the documented bounds.
+
+| Newly checked item and every criterion | Tests and fresh local evidence |
+| --- | --- |
+| C1 capability-explicit spawn: executable reference, arguments, optional environment, working-directory authority, stdin/stdout/stderr, resource budget and complete validation before runnable publication | `native_spawn_tests.rs` exercises owned argument/environment bytes, absent/empty environment, directory rights, all three stream grants, bounds and initial budgets, malformed ELF/ABI, stale/wrong authority and unpublished failure. `spawn_runtime_probe.rs` exercises the actual manager, Ring 3 startup and exclusive grants, exit/fault/kill/parent cleanup, slot/handle/cancellation failures and six independent utility stdin/scoped-file runs. The fresh memory serial requires all five `NATIVE_SPAWN_*` proofs at lines 1557, 1626, 2033, 2053 and 2201, including ten physical cutoffs and exact frame baselines. Continuing resource charges and mutable-file execution remain outside this bounded contract. |
+| C2 copy, atomic move/rename, text viewing/editing, diagnostics and real ping/DNS over storage/streams and reviewed network interfaces | `file_tools_tests.rs` exercises actual VFS/StreamPool copy, atomic replace, editing and all-byte sanitized display; `file_tool_command_tests.rs` checks directory confinement and command errors. `storage_tests.rs` runs persistent mutation failure cutoffs; the fresh independent corpus gate checks every recovered snapshot. `normal_boot.rs` drives actual copy/move/edit/readback, memory/storage/network diagnostics, DNS and ICMP commands in both debug and release, including timeout, wrong-ID, reuse and unavailable-network paths. `network_tests.rs` checks real packet admission, while `socket_request_probe.rs` proves exact request authority and cleanup. ABI test ping is still distinct from ICMP. |
+| C3 redirection, multi-stage pipelines, defined status and partial-failure cleanup | `pipeline_run_tests.rs` checks all pair/spawn cutoffs and backend errors. `tools/test_pipelines.py` drives real native stages with VFS input/truncate/append, verifies last-stage and individual statuses, fails startup at every position and checks exact frame baselines/no jobs. Independent post-stop decoding verifies saved bytes. Fresh memory lines 1352/1364 additionally prove physical rollback and positive atomic startup. The merged ABI keeps full spawn feature 16/call 63 distinct from pipelines feature 32/call 64. |
+| C3 transfers larger than every pipe, slow/early consumers, peer death, blocked cancellation and prompt return without deadlock | Both fresh pipeline campaigns transfer 512 exact bytes through four 32-byte pipes with a one-byte slow consumer, check three-byte early exit, require WAITING neighbors before real exit/UD2 fault, cancel two scheduler-blocked waits and verify terminal child statuses. Every case must then execute a unique prompt command, report no jobs and restore exact frame counters. The harness independently decodes output and rejects missing, forged, reordered or leaking results. |
+
+The active pipeline contract remains one to three native stages, bounded ASCII
+syntax and 512-byte VFS files. General job control, whole combined console/reboot
+qualification, broader SEC1 authority review and F1.2 metadata qualification
+remain unchecked. The roadmap summary now agrees with `tools/console_progress.py`:
+62/100 (41/60 foundations, 6/8 storage, 15/19 applications/terminal, 0/13 console
+qualification). The frozen checklist text and denominator are unchanged.
+
+### Fresh retained artifacts
+
+Some historical C2/C3 artifact paths cited in component close-outs are absent in
+this checkout. They were not accepted as current proof. These fresh records
+qualify the merged source and supplement those historical records:
+
+- Full output: `build/ba-bb-bc-merged-audit/full-test.log`, SHA-256
+  `769112035035c5316b17cdbe73ff8d6d506e4a7b1b8fa2b2d8e0f1949d79b4e7`.
+- Index: `build/ba-bb-bc-merged-audit/evidence-index.json`, SHA-256
+  `30b0c6cd6a15e39a26557e0bc8c1c1e09596e1fe49fce33f4d7d9c36a29a5573`.
+  It indexes 98 passed manifests (including CPU group summaries and the separate
+  storage gate), and hashes 568 retained text/log/fixture artifacts. This is not
+  98 independent test cases. Earlier same-HEAD runs are excluded.
+- Spawn/pipeline physical and lifecycle proofs:
+  `build/validation-evidence/1792461245394074000/serial-memory/`.
+- Real file/network commands:
+  `build/normal-evidence/1792461631906297000/normal-debug/` and
+  `build/normal-evidence/1792461671967116000/release/`.
+- Independent storage corpus and its raw-image hashes:
+  `build/storage-fault-evidence/1792461054556360000/manifest.json`.
+- Both pipeline modes, serial, exact recovered bytes and manifests:
+  `build/pipeline-evidence/1792461937853749000/{normal,validation}/`.
+- Final persistent workflow:
+  `build/console-workflow-evidence/1792462055363146000/`.
