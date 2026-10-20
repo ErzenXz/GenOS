@@ -583,7 +583,7 @@ The adapter makes no filesystem atomicity or physical power-loss claim.
 | --- | --- |
 | Exact sector translation and durable successful sync | `callbacks_translate_exact_partition_sectors_and_sync_durable_bytes`; checks erased bytes, binary program/read equality and untouched sectors outside the region. |
 | Invalid geometry, overflow, alignment and lengths | `invalid_geometry_alignment_lengths_and_overflow_issue_no_commands` and `last_representable_lba_is_allowed_without_wrapping`; exact last-LBA acceptance and no-I/O denial. |
-| Fault quarantine and failed-read publication | `each_before_after_callback_command_failure_quarantines_without_cleanup_io` covers 26 before/after errors; `failed_read_never_publishes_the_failing_sector` covers four read faults. The production-seam test above covers another 44 before/after write/flush failures across writeback/writethrough and independently remounts the untouched GFS2 region. |
+| Fault quarantine and failed-read publication | `each_before_after_callback_command_failure_quarantines_without_cleanup_io` covers 26 before/after errors; `failed_read_never_publishes_the_failing_sector` covers four read faults. The production-seam test above covers another 44 before/after write/flush failures across writeback/writethrough, then remounts the untouched GFS2 region with the production decoder. |
 | Exhaustion and operation lifetime | `budget_exhaustion_admits_whole_callbacks_and_never_wraps_or_resets_quarantine` and `exact_adr_ceiling_and_fresh_operation_budgets_count_every_attempt`; include exact 131,072-command operations and no-progress callback refusal. |
 | Read-only, cancellation and cleanup | `read_only_operations_and_canceled_clean_admission_never_write_or_flush`, `cancellation_after_program_or_erase_never_flushes_and_seals_future_operations`, `synced_guard_can_be_reused_but_a_later_unsynced_write_rearms_quarantine`, `unwinding_disposes_a_dirty_guard_without_retry_or_flush`. |
 | Bounded adapter metadata | `adapter_and_operation_metadata_stay_bounded_without_embedded_payloads` checks at most 32 bytes each on the tested host. One read scratch sector is 512 bytes. These are source/size bounds, not measured guest peak RAM/stack or the complete provider's 64 KiB budget. |
@@ -596,3 +596,29 @@ integration, independent growth-format recovery and reference-VM workload
 measurements. No external dependency blocks that implementation. This slice
 adds no dependency or unsafe construct. Rollback reverts the adapter and shared
 trait extraction together; the ABI and media format need no migration.
+
+#### Local execution record
+
+`cargo xtask test` passed end to end on clean implementation commit
+`2cc83aba43ba39542c42a8a36a1ecf098d666128`, with clean source before and after,
+on October 20 (1323.589 seconds). The host portion passed 724 Rust tests: 28 ABI,
+556 kernel, 56 shell and 84 xtask tests. The suite also passed the complete
+storage/network/serial matrix, standalone SDK, allocation rollback, all 52
+exact-address protection probes across four profiles, normal debug/release and
+read-only recovery, recovery transfer, session recovery, scripting, pipelines,
+guest power and console workflows. No test, timeout, budget or requirement was
+weakened. This is local reference-VM evidence with Rust 1.97.0, QEMU 11.1.2 and
+the recorded firmware/profile, not remote or physical-device qualification.
+
+The [evidence index](S22_SECTOR_CALLBACK_EVIDENCE.json) retains command results,
+source hashes, the complete [suite output](evidence/s22-sector-callbacks/full-test.txt),
+[validation serial](evidence/s22-sector-callbacks/validation-serial.txt), and
+[105 passed manifests](evidence/s22-sector-callbacks/manifests.json) including
+aggregate and individual probe/profile records, not 105 independent workflows.
+The manifest bundle preserves original text and hashes; underlying device images
+and other raw serial logs are not bundled. Targeted adapter/storage tests,
+strict library/validation-binary Clippy, formatting, Markdown links and dependency
+checks also passed. Changed-source unsafe inventory records were refreshed after
+review with identical unsafe construct digests; inherited drift in five unrelated
+sources remains outside this item. The evidence-only follow-up changes no
+executable source. Generated Cargo and image output is removed after retention.

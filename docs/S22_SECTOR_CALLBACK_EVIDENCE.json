@@ -122,7 +122,29 @@
     }
   ],
   "full_suite": {
-    "status": "not yet run; requires committed source"
+    "command": [
+      "cargo",
+      "xtask",
+      "test"
+    ],
+    "commit": "2cc83aba43ba39542c42a8a36a1ecf098d666128",
+    "source_clean_before": true,
+    "started_utc": "2026-10-20T08:36:02.161038+00:00",
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "cargo": "cargo 1.97.0 (c980f4866 2026-06-30)",
+    "qemu": "QEMU emulator version 11.1.2",
+    "exit_code": 0,
+    "elapsed_seconds": 1323.5889204589998,
+    "source_clean_after": true,
+    "output_sha256": "4f6e149d485fc3f6614d60649ea2d7bcf3fe527008f56ab21726fc93a4a26408",
+    "status": "passed",
+    "output": {
+      "path": "docs/evidence/s22-sector-callbacks/full-test.txt",
+      "sha256": "4f6e149d485fc3f6614d60649ea2d7bcf3fe527008f56ab21726fc93a4a26408",
+      "raw_sha256": "4f6e149d485fc3f6614d60649ea2d7bcf3fe527008f56ab21726fc93a4a26408"
+    },
+    "host_rust_tests": 724,
+    "protection_probes": 52
   },
   "coverage": {
     "adapter_tests": 12,
@@ -135,5 +157,16 @@
     "operation_metadata_bytes_at_most": 32
   },
   "unsafe_inventory": "All changed-source records refreshed after review; unsafe construct digests unchanged. Pre-existing drift in recovery_console.rs, recovery_console_tests.rs, runtime.rs, shell.rs and tools/xtask/src/main.rs remains separate.",
-  "output_normalization": "Targeted command text removes trailing blank lines; retained full-suite output is verbatim."
+  "output_normalization": "Retained command/serial text uses LF and removes line-end whitespace and trailing blank lines. Raw and retained digests are recorded for full-suite and serial output.",
+  "validation_serial": {
+    "path": "docs/evidence/s22-sector-callbacks/validation-serial.txt",
+    "sha256": "d2bd9110c675f87a66846dfc0cc5a670135aadcd5d78c4878cdc35e20dc497c4",
+    "raw_sha256": "d2bd9110c675f87a66846dfc0cc5a670135aadcd5d78c4878cdc35e20dc497c4"
+  },
+  "manifest_bundle": {
+    "path": "docs/evidence/s22-sector-callbacks/manifests.json",
+    "sha256": "717154ab5e13375b6ed90cda81ec0191d0d470e7a77106e27cd4fb9436924172",
+    "records": 105,
+    "passed_records": 105
+  }
 }
