@@ -25,6 +25,7 @@ pub fn run_terminal(_boot_info: &'static BootInfo, mut runtime: RuntimeCoordinat
     let mut initial_prompt_sent = cfg!(feature = "validation-boot");
     let mut prompt = SerialPrompt::new();
     let mut decoder = SerialKeys::new();
+    let mut previous_mode = runtime.console_mode();
     serial::println("");
     if initial_prompt_sent {
         serial::print("genos> ");
@@ -35,12 +36,22 @@ pub fn run_terminal(_boot_info: &'static BootInfo, mut runtime: RuntimeCoordinat
         let tick = interrupts::poll_fallback_tick();
         let mut handled_event = false;
 
+        let mode = runtime.console_mode();
+        let echo = mode & genos_abi::USER_CONSOLE_MODE_ECHO != 0;
+        let literal = mode & genos_abi::USER_CONSOLE_MODE_LITERAL != 0;
+        if mode != previous_mode {
+            // An old partial escape or CR must not survive a mode change or
+            // owner retirement into a new owner's input interpretation.
+            decoder = SerialKeys::new();
+            last_was_cr = false;
+            previous_mode = mode;
+        }
         let interrupt_armed = runtime.console_interrupt_armed();
         if runtime.console_process_active() && (runtime.console_input_ready() || interrupt_armed) {
             // During a command only an actual Ctrl-C byte interrupts. Decoder
             // Cancel also means incomplete Escape/paste overflow at a prompt;
             // those must not acquire whole-pipeline cancellation authority.
-            let mut key = if interrupt_armed {
+            let mut key = if interrupt_armed || literal {
                 decoder = SerialKeys::new();
                 None
             } else {
@@ -62,6 +73,10 @@ pub fn run_terminal(_boot_info: &'static BootInfo, mut runtime: RuntimeCoordinat
                         }
                         continue;
                     }
+                    if literal {
+                        key = Some(KeyEvent::Char(byte));
+                        break;
+                    }
                     if byte == b'\n' && last_was_cr {
                         last_was_cr = false;
                         continue;
@@ -78,29 +93,46 @@ pub fn run_terminal(_boot_info: &'static BootInfo, mut runtime: RuntimeCoordinat
                     if key == KeyEvent::Cancel {
                         serial::println("^C");
                     }
+                } else if literal {
+                    // Literal control bytes are delivered intact, never executed
+                    // as terminal escape sequences by the local echo backend.
+                    if let KeyEvent::Char(byte @ b' '..=b'~') = key {
+                        if echo {
+                            serial::echo_byte(byte);
+                        }
+                    }
                 } else {
                     match key {
                         KeyEvent::Enter => {
-                            serial::println("");
+                            if echo {
+                                serial::println("");
+                            }
                             awaiting_command_completion = true;
                             prompt.finish_command();
                         }
                         KeyEvent::Cancel => {
-                            serial::println("^C");
+                            if echo {
+                                serial::println("^C");
+                            }
                             awaiting_command_completion = true;
                             prompt.finish_command();
                         }
                         _ => match prompt.note_key(key) {
                             InputEcho::None | InputEcho::Redraw => {}
-                            InputEcho::Char(byte) => serial::echo_byte(byte),
-                            InputEcho::EraseLast => serial::print("\x08 \x08"),
+                            InputEcho::Char(byte) if echo => serial::echo_byte(byte),
+                            InputEcho::EraseLast if echo => serial::print("\x08 \x08"),
+                            _ => {}
                         },
                     }
                 }
                 handled_event = true;
                 runtime.record_input_activity(tick);
                 match runtime.deliver_console_input(InputEvent::Key(key)) {
-                    Ok(Some(update)) => write_terminal_update(update, &mut prompt),
+                    Ok(Some(update)) => write_terminal_update(
+                        update,
+                        &mut prompt,
+                        runtime.console_mode() & genos_abi::USER_CONSOLE_MODE_ECHO != 0,
+                    ),
                     Ok(None) => {}
                     Err(_) => serial::println("terminal input delivery failed"),
                 }
@@ -130,7 +162,11 @@ pub fn run_terminal(_boot_info: &'static BootInfo, mut runtime: RuntimeCoordinat
                                 last_was_cr = false;
                                 awaiting_command_completion = true;
                             }
-                            write_terminal_update(update, &mut prompt);
+                            write_terminal_update(
+                                update,
+                                &mut prompt,
+                                runtime.console_mode() & genos_abi::USER_CONSOLE_MODE_ECHO != 0,
+                            );
                         }
                         RuntimeEvent::Error(_) => serial::println("userspace lifecycle error"),
                     }
@@ -144,7 +180,8 @@ pub fn run_terminal(_boot_info: &'static BootInfo, mut runtime: RuntimeCoordinat
             run_guest_power(&mut runtime, action);
         }
 
-        if !initial_prompt_sent && runtime.console_input_ready() {
+        let prompt_mode = runtime.console_mode() & genos_abi::USER_CONSOLE_MODE_LITERAL == 0;
+        if !initial_prompt_sent && prompt_mode && runtime.console_input_ready() {
             // This is emitted only after the real Ring 3 shell has written its
             // banner and armed the existing input capability through syscalls.
             if !cfg!(feature = "validation-boot") {
@@ -156,7 +193,7 @@ pub fn run_terminal(_boot_info: &'static BootInfo, mut runtime: RuntimeCoordinat
             initial_prompt_sent = true;
             awaiting_command_completion = false;
         }
-        if awaiting_command_completion && runtime.console_input_ready() {
+        if awaiting_command_completion && prompt_mode && runtime.console_input_ready() {
             serial::print("genos> ");
             prompt.activate();
             awaiting_command_completion = false;
@@ -303,7 +340,7 @@ fn run_serial_recovery(runtime: &mut RuntimeCoordinator) -> ! {
     }
 }
 
-fn write_terminal_update(update: userspace::ProcessUpdate, prompt: &mut SerialPrompt) {
+fn write_terminal_update(update: userspace::ProcessUpdate, prompt: &mut SerialPrompt, echo: bool) {
     let redraw_input = if let Some(userspace::ConsoleUpdate::SetInput(text)) = update.console {
         prompt.set_input(text)
     } else {
@@ -334,20 +371,26 @@ fn write_terminal_update(update: userspace::ProcessUpdate, prompt: &mut SerialPr
         _ => {}
     }
     if redraw_background {
-        draw_terminal_prompt(prompt, false);
-    } else if redraw_input && !cfg!(feature = "validation-boot") {
-        draw_terminal_prompt(prompt, true);
+        draw_terminal_prompt(prompt, false, echo);
+    } else if redraw_input && echo && !cfg!(feature = "validation-boot") {
+        draw_terminal_prompt(prompt, true, echo);
     }
 }
 
-fn draw_terminal_prompt(prompt: &SerialPrompt, clear_line: bool) {
+fn draw_terminal_prompt(prompt: &SerialPrompt, clear_line: bool, echo: bool) {
     if let Some(line) = prompt.pending_line() {
         if clear_line {
             serial::print("\r\x1b[2K");
         }
         serial::print("genos> ");
-        serial::print(line);
-        let left = line.len().saturating_sub(prompt.cursor());
+        if echo {
+            serial::print(line);
+        }
+        let left = if echo {
+            line.len().saturating_sub(prompt.cursor())
+        } else {
+            0
+        };
         if left != 0 {
             serial::print("\x1b[");
             serial::print_u64(left as u64);

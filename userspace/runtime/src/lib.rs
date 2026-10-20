@@ -88,6 +88,27 @@ pub fn console_interrupt(console: u64, operation: u64) -> u64 {
     }
 }
 pub use genos_abi::{
+    USER_CONSOLE_MODE_ECHO as CONSOLE_MODE_ECHO, USER_CONSOLE_MODE_GET as CONSOLE_MODE_GET,
+    USER_CONSOLE_MODE_LITERAL as CONSOLE_MODE_LITERAL, USER_CONSOLE_MODE_SET as CONSOLE_MODE_SET,
+    USER_FEATURE_CONSOLE_MODE as FEATURE_CONSOLE_MODE,
+};
+
+/// Check FEATURE_CONSOLE_MODE first. GET (mode zero) returns mode bits; SET
+/// returns zero. ECHO enables local serial input echo; LITERAL delivers every
+/// serial byte as KEY_CHAR without escape decoding or CR/LF folding. Only the
+/// live console process can change modes; exit/fault/kill restores its baseline.
+pub fn console_mode(console: u64, operation: u64, mode: u64) -> u64 {
+    // SAFETY: scalar-only trap; the manager authenticates the exact live console
+    // capability and registry rights before reading or changing bounded mode state.
+    unsafe {
+        syscall(
+            genos_abi::USER_SYSCALL_CONSOLE_MODE,
+            [console, operation, mode, 0, 0, 0],
+        )
+    }
+}
+
+pub use genos_abi::{
     USER_FEATURE_FILE_TOOLS as FEATURE_FILE_TOOLS, USER_FILE_TOOL_APPEND as FILE_TOOL_APPEND,
     USER_FILE_TOOL_COPY as FILE_TOOL_COPY, USER_FILE_TOOL_DELETE as FILE_TOOL_DELETE,
     USER_FILE_TOOL_MOVE as FILE_TOOL_MOVE, USER_FILE_TOOL_REPLACE as FILE_TOOL_REPLACE,

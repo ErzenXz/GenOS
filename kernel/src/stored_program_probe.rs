@@ -71,6 +71,7 @@ fn failed_launch(manager: &ProcessManager, frames: u64) {
 pub fn run() {
     arch::without_interrupts(|| {
         console_interrupt_probe::run();
+        console_mode_probe::run();
         pipeline_stdio();
         let baseline = memory::allocated_frames();
         let active = active_process_count();

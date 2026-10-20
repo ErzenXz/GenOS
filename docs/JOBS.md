@@ -1,8 +1,9 @@
-# Native foreground interruption and cooperative job ownership (C3 partial)
+# Native interruption, console modes and cooperative job ownership (C3 partial)
 
 Native foreground pipelines now use an authenticated, process-owned Ctrl-C
 latch independently of parked keyboard waits; see [the native slice](#native-foreground-interruption).
-Background ownership and terminal modes remain unimplemented in the active shell.
+The [native console mode API](#native-console-modes) restores serial modes on
+console-owner retirement. Background pipeline ownership remains unimplemented in the active shell.
 
 `kernel/src/jobs.rs` owns bounded records around the real cooperative
 [pipeline executor](PIPELINES.md). It is an executable library component,
@@ -57,8 +58,8 @@ twice. Drop cancels all unfinished jobs and returns foreground input.
 
 The table owns a `Terminal` backend, initially assigned to the shell. The backend
 supplies a complete opaque, copyable mode snapshot and infallible, bounded
-mode/owner setters, including during drop. There is no production serial backend
-yet. Mode snapshots do not claim raw/cooked terminal support in the current ABI.
+mode/owner setters, including during drop. This cooperative backend is separate from the native serial backend described
+[below](#native-console-modes); it has no process-manager adapter.
 
 On foreground acquisition the table saves the exact shell mode. Only the current
 foreground logical job may request a mode change on behalf of a live stage.
@@ -167,8 +168,11 @@ recovery gates are regression coverage, not job-control acceptance evidence.
   covers either logical stage's normal exit with a permanently pending sibling,
   all four fixture mode combinations and denied post-exit changes.
   `unmodified_job_uses_current_shell_mode_on_each_foreground_acquisition`
-  covers a changed shell baseline. Missing: a real mode API/backend and a
-  Ring 3 process exit after changing mode, followed by a usable prompt.
+  covers a changed shell baseline. The native serial mode slice below adds a
+  real API/backend and a mode-changing Ring 3 console owner's exit followed by
+  replacement input, a nonce command and exact frames. Still missing: mode/input
+  delegation to foreground pipeline members and restoration while live siblings
+  remain; the console-owner proof does not establish this group policy.
 - [ ] **Restore the terminal after a mode-changing process dies.**
   `mode_changer_death_with_full_pipe_restores_without_another_poll` retains 32
   logical death/reuse cycles, invalid/duplicate/stale controls, no extra poll,
@@ -176,10 +180,12 @@ recovery gates are regression coverage, not job-control acceptance evidence.
   proves an earlier changer cannot reset its successor's mode. Background
   owner-death tests prove saved mode cannot be revived after retirement.
   `drop_stops_live_jobs_once_and_restores_shell_after_mode_change` covers 32
-  whole-table full-pipe cleanup cycles. Missing: route authenticated actual
-  process exit/fault/kill through this policy and retain real terminal/prompt
-  recovery plus exact resource baselines in QEMU. Calling `terminate_stage`
-  with a logical index is not evidence of actual process death.
+  whole-table full-pipe cleanup cycles. The native serial mode slice below adds
+  authenticated mode state and common actual console-owner fault/kill cleanup,
+  with real CPU fault, manager kill, replacement input and exact frames. Still
+  missing: foreground/background member retirement while another group or
+  sibling remains live. Calling `terminate_stage` with a logical index does not
+  establish that native group policy.
 
 Status: **Partial, local host/reference-VM evidence**. The remaining dependencies are
 implementation work available in this repository. This item does not require
@@ -353,3 +359,65 @@ foreground/background membership and input delegation, real terminal modes and
 mode-changing process exit/fault/kill restoration remain implementation work.
 The containing roadmap item stays unchecked/Partial. There is no unavailable
 external qualification dependency to label Blocked.
+
+
+## Native console modes
+
+Optional ABI 19 call 67 / feature 256 exposes
+`console_mode(console, operation, bits)`. GET (0, bits zero) returns the current
+mode. SET (1, bits 0..3) returns zero. The default is ECHO (1), decoded serial
+keys. ECHO controls local input echo and command/pending-line redraw; deliberate
+application output still prints. LITERAL (2) delivers each serial byte as
+`KEY_CHAR` with its exact byte value, including Escape, Ctrl-C, NUL, CR, LF and
+bytes above 127, without escape decoding or CR/LF folding. Literal local echo
+prints only ASCII printable bytes, so control bytes do not become terminal
+commands. Input decoding remains bounded at sixteen serial reads per turn.
+An armed interruption latch retains its existing precedence: it consumes Ctrl-C
+and discards other command-time input even in literal mode. This is a serial
+input policy, not a POSIX termios implementation or raw PS/2-keyboard contract.
+
+The manager authenticates the exact live console process, console token, registry
+kind and USE rights on GET/SET. Nonconsole processes, forged/foreign/stale tokens,
+malformed operations/bits and reserved arguments fail before mode mutation. The
+first SET saves the baseline and claims a fixed single mode-owner slot keyed by
+`ProcessKey { slot, incarnation }`. Repeated changes preserve that snapshot;
+another process cannot acquire the slot or arm interruption while it is owned.
+A competing keyboard waiter or armed foreign latch prevents SET without mutation.
+A foreign process cannot start an input wait or receive serial keys while a mode
+owner exists. There are no allocations, additional handles or process slots.
+Explicitly setting default bits retains the same owner's claim until retirement.
+
+`terminate_process_at` revokes the pending input destination before releasing the
+exact mode owner, then follows normal exit/fault/kill resource reclamation.
+Supervised child cleanup applies the same release before revocation/reclaim.
+Stale or unrelated retirement cannot restore over a live owner's setting. Common
+resource revocation now also clears the retired input block reason. The serial
+backend resets escape-decoder/CR state on a mode transition, masks pending input
+when echo is disabled, and does not present a cooked prompt during literal waits.
+The replacement session starts with the default policy and fresh decoding state.
+
+Retained regression inputs and their precise scope:
+
+| Criterion | Production path and test |
+| --- | --- |
+| Mode values, exclusive capacity, cleanup/reuse | `kernel/src/console_mode.rs` tests all sixteen successive mode combinations, invalid bits, foreign/stale identities and 1,000 cleanup/reuse cycles. |
+| ABI admission | `kernel/src/syscall.rs::tests::console_modes_require_optional_feature_and_bounded_scalar_shape` checks feature negotiation, all four modes and malformed/reserved arguments. |
+| Live authority, input isolation and reclamation | `kernel/src/console_mode_probe.rs` exercises actual manager/address spaces, forged/foreign/stale/wrong-kind/right/nonconsole denial, competing waiter/latch exhaustion, exact input delivery and real kill/reuse. Its exit/fault terminal events are injected; they are not CPU execution evidence. Validation requires `CONSOLE_MODE_READY authenticated=true exclusive=true lifecycle=true reclaimed=true`. |
+| Real serial byte/echo behavior and console-owner retirement | `tools/test_console_modes.py` builds one immutable-source normal-image fixture using production mode syscalls and serial/retirement code. It tests cooked noecho, seven exact literal bytes, explicit restoration, actual Ring 3 exit, CPU `ud2`, manager kill, replacement mode GET/input, nonce commands and identical frame accounting. The kill fixture calls the production manager kill; mode state/decoder/cleanup are unpatched. |
+| Evidence rejection | `tools/test_console_modes_harness.py` rejects missing/duplicate/reordered records, forged values/nonces, leaked hidden commands/raw bytes, wrong CPU-fault identity and frame leaks. |
+
+Run `cargo xtask test-console-modes` on clean committed source. It is also part of
+`cargo xtask test`; the existing pipeline tests, budgets and deadlines remain.
+The new runtime wrapper introduces only a scalar trap with a documented capability
+boundary; no disk or existing ABI layout changes. Rollback uses the previous
+matched kernel/runtime bundle; applications must negotiate feature 256, and
+older kernels reject the new call. The [mode ADR](adr/0024-console-mode-ownership.md)
+records this bounded contract.
+
+This slice does **not** complete C3. `jobs`/`fg`/`bg` for active native pipelines,
+a resumable bounded pipeline pump, authenticated foreground/background membership,
+input/mode delegation, interruption preserving independently executing background
+work, and delegated mode-owner retirement with live siblings remain implementation
+work. Those dependencies are available in this repository, so the item remains
+**Partial**, not Blocked. Neither fixture commands nor the cooperative component
+operations are advertised as active interactive job-control commands.

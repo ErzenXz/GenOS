@@ -211,6 +211,11 @@ pub enum SyscallAction {
     ConsoleClear {
         handle: u64,
     },
+    ConsoleMode {
+        handle: u64,
+        operation: u64,
+        mode: u64,
+    },
     ConsoleInterrupt {
         handle: u64,
         operation: u64,
@@ -622,6 +627,18 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
                 length: args[2],
             })
         }
+        genos_abi::USER_SYSCALL_CONSOLE_MODE
+            if args[0] != 0
+                && ((args[1] == genos_abi::USER_CONSOLE_MODE_GET && args[2] == 0)
+                    || (args[1] == genos_abi::USER_CONSOLE_MODE_SET && args[2] & !3 == 0))
+                && args[3..] == [0; 3] =>
+        {
+            Ok(SyscallAction::ConsoleMode {
+                handle: args[0],
+                operation: args[1],
+                mode: args[2],
+            })
+        }
         genos_abi::USER_SYSCALL_CONSOLE_INTERRUPT
             if args[0] != 0
                 && args[1] <= genos_abi::USER_CONSOLE_INTERRUPT_DISARM
@@ -975,6 +992,7 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
         | SYSCALL_EXECUTABLE_OPEN
         | SYSCALL_NATIVE_SPAWN
         | genos_abi::USER_SYSCALL_PIPELINE_SPAWN
+        | genos_abi::USER_SYSCALL_CONSOLE_MODE
         | genos_abi::USER_SYSCALL_CONSOLE_INTERRUPT
         | SYSCALL_ABI_VERSION
         | SYSCALL_EXIT
@@ -1054,6 +1072,62 @@ pub fn validate_user_buffer(address: u64, length: u64, range_start: u64, range_s
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn console_modes_require_optional_feature_and_bounded_scalar_shape() {
+        use super::*;
+        use genos_abi::*;
+        for mode in 0..4 {
+            assert_eq!(
+                dispatch(
+                    USER_SYSCALL_CONSOLE_MODE,
+                    [1, USER_CONSOLE_MODE_SET, mode, 0, 0, 0]
+                ),
+                Ok(SyscallAction::ConsoleMode {
+                    handle: 1,
+                    operation: USER_CONSOLE_MODE_SET,
+                    mode
+                })
+            );
+        }
+        assert_eq!(
+            dispatch(USER_SYSCALL_CONSOLE_MODE, [1, 0, 0, 0, 0, 0]),
+            Ok(SyscallAction::ConsoleMode {
+                handle: 1,
+                operation: 0,
+                mode: 0
+            })
+        );
+        for args in [
+            [0; 6],
+            [1, 2, 0, 0, 0, 0],
+            [1, 0, 1, 0, 0, 0],
+            [1, 1, 4, 0, 0, 0],
+            [1, 1, u64::MAX, 0, 0, 0],
+            [1, 1, 0, 1, 0, 0],
+            [1, 1, 0, 0, 1, 0],
+            [1, 1, 0, 0, 0, 1],
+        ] {
+            assert_eq!(
+                dispatch(USER_SYSCALL_CONSOLE_MODE, args),
+                Err(SyscallError::InvalidArgument)
+            );
+        }
+        assert_eq!(
+            dispatch(
+                SYSCALL_CHECK_COMPATIBILITY,
+                [
+                    USER_ABI_VERSION,
+                    USER_IMAGE_LAYOUT_VERSION,
+                    USER_FEATURE_CONSOLE_MODE,
+                    0,
+                    0,
+                    0
+                ]
+            ),
+            Ok(SyscallAction::Return(0))
+        );
+    }
+
     #[test]
     fn console_interrupt_requires_bounded_scalar_shape_and_optional_feature() {
         use super::*;

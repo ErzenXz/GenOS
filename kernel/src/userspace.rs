@@ -252,6 +252,11 @@ enum ProcessEvent {
         text: FixedText,
     },
     ConsoleClear(u64),
+    ConsoleMode {
+        handle: u64,
+        operation: u64,
+        mode: u64,
+    },
     ConsoleInterrupt {
         handle: u64,
         operation: u64,
@@ -1071,6 +1076,7 @@ impl ManagedProcess {
         self.process_handles.clear();
         self.executables.clear();
         self.pending_input = None;
+        self.blocked_on = BlockReason::None;
         self.console_interrupt.disarm();
         self.pending_socket_wait = None;
         self.process.console_handle = 0;
@@ -1158,6 +1164,7 @@ impl ManagedProcess {
             && self.pending_file_tool.is_none()
             && self.pending_process_launch.is_none()
             && self.pending_input.is_none()
+            && self.blocked_on == BlockReason::None
             && !self.console_interrupt.armed()
             && self.pending_socket_wait.is_none()
             && self.pending_stream_wait.is_none()
@@ -1172,6 +1179,7 @@ pub struct ProcessManager {
     schedule: CpuScheduler<MAX_ASYNC_PROCESSES>,
     streams: StreamPool,
     service_recipes: [Option<ServiceRecipe>; 3],
+    console_mode: kernel::console_mode::ModeState<ProcessKey>,
     service_reserved: bool,
     service_groups: [Option<service_process::Group>; 3],
     next_service_task_id: Option<u32>,
@@ -1189,6 +1197,7 @@ impl ProcessManager {
             schedule: CpuScheduler::new(),
             streams: StreamPool::new(),
             service_recipes: [None; 3],
+            console_mode: kernel::console_mode::ModeState::new(),
             service_reserved: false,
             service_groups: [None; 3],
             next_service_task_id: Some(0x8000_0000),
@@ -1947,6 +1956,13 @@ impl ProcessManager {
                     }
                     managed.process.context.rax = text.len() as u64;
                     managed.state = ManagedState::Ready;
+                    // Echo-disabled command copies must not bypass the serial
+                    // backend through prompt records or validation tracing.
+                    if kind == LineKind::Prompt
+                        && self.console_mode.bits() & genos_abi::USER_CONSOLE_MODE_ECHO == 0
+                    {
+                        continue;
+                    }
                     console = Some(ConsoleUpdate::Write { kind, text });
                     crate::serial::trace::print("USER_CONSOLE_WRITE pid=");
                     crate::serial::trace::print_u64(managed.process.pid as u64);
@@ -2078,6 +2094,13 @@ impl ProcessManager {
                     managed.process.context.rax = text.len() as u64;
                     managed.state = ManagedState::Ready;
                     console = Some(ConsoleUpdate::SetInput(text));
+                }
+                ProcessEvent::ConsoleMode {
+                    handle,
+                    operation,
+                    mode,
+                } => {
+                    self.complete_console_mode(index, handle, operation, mode);
                 }
                 ProcessEvent::ConsoleInterrupt { handle, operation } => {
                     self.complete_console_interrupt(index, handle, operation);
@@ -3781,7 +3804,14 @@ impl ProcessManager {
                 })
         });
         let managed = self.slots[index].as_mut().expect("selected process exists");
-        if waiter_exists || mask == 0 || mask & !USER_INPUT_MASK_ALL != 0 {
+        if waiter_exists
+            || self
+                .console_mode
+                .owner()
+                .is_some_and(|owner| owner != managed.key)
+            || mask == 0
+            || mask & !USER_INPUT_MASK_ALL != 0
+        {
             managed.process.context.rax = syscall::error_code(syscall::SyscallError::Unavailable);
             managed.state = ManagedState::Ready;
             crate::serial::trace::print("USER_INPUT_WAIT_DENIED pid=");
@@ -3832,6 +3862,44 @@ impl ProcessManager {
         self.deliver_input_owned(input, true)
     }
 
+    pub fn console_mode(&self) -> u64 {
+        self.console_mode.bits()
+    }
+
+    fn complete_console_mode(&mut self, index: usize, handle: u64, operation: u64, mode: u64) {
+        let busy = operation == genos_abi::USER_CONSOLE_MODE_SET
+            && self.slots.iter().enumerate().any(|(slot, managed)| {
+                slot != index
+                    && managed.as_ref().is_some_and(|other| {
+                        !other.process.completed
+                            && (other.console_interrupt.armed()
+                                || other.pending_input.is_some_and(|pending| {
+                                    pending.mask & genos_abi::USER_INPUT_MASK_KEYBOARD != 0
+                                }))
+                    })
+            });
+        let managed = self.slots[index].as_mut().expect("selected process exists");
+        let result = if !busy
+            && managed.console_process
+            && !managed.process.completed
+            && syscall::console_capability_valid(managed.process.console_handle, handle)
+            && managed
+                .handles
+                .allows(handle, HandleKind::Console, HANDLE_RIGHT_USE)
+        {
+            match operation {
+                genos_abi::USER_CONSOLE_MODE_GET if mode == 0 => Some(self.console_mode.bits()),
+                genos_abi::USER_CONSOLE_MODE_SET => {
+                    self.console_mode.set(managed.key, mode).then_some(0)
+                }
+                _ => None,
+            }
+        } else {
+            None
+        };
+        managed.process.context.rax = result.unwrap_or(genos_abi::USER_ERROR_INVALID_ARGUMENT);
+    }
+
     fn complete_console_interrupt(&mut self, index: usize, handle: u64, operation: u64) {
         let busy = operation == genos_abi::USER_CONSOLE_INTERRUPT_ARM
             && self.slots.iter().enumerate().any(|(slot, managed)| {
@@ -3842,6 +3910,10 @@ impl ProcessManager {
             });
         let managed = self.slots[index].as_mut().expect("selected process exists");
         let result = if !busy
+            && self
+                .console_mode
+                .owner()
+                .is_none_or(|owner| owner == managed.key)
             && managed.console_process
             && !managed.process.completed
             && syscall::console_capability_valid(managed.process.console_handle, handle)
@@ -3884,7 +3956,12 @@ impl ProcessManager {
         let required_mask = input.user_mask();
         let index = self.slots.iter().position(|managed| {
             managed.as_ref().is_some_and(|managed| {
-                (!console_only || managed.console_process)
+                (!console_only
+                    || (managed.console_process
+                        && self
+                            .console_mode
+                            .owner()
+                            .is_none_or(|owner| owner == managed.key)))
                     && managed.state == ManagedState::Waiting
                     && managed.blocked_on == BlockReason::Input
                     && managed
@@ -4701,6 +4778,11 @@ impl ProcessManager {
         if forced_exit_code.is_none() && !candidate.process.completed {
             return Err(LaunchError::InvalidResult);
         }
+        // Revoke pending interactive authority before restoring the exact
+        // mode snapshot, then reclaim through the common terminal path.
+        let key = candidate.key;
+        self.slots[index].as_mut().unwrap().pending_input = None;
+        self.console_mode.release(key);
         self.release_endpoints(index);
         let (record, supervisor) = {
             let managed = self.slots[index]
@@ -4749,6 +4831,9 @@ impl ProcessManager {
                 .as_ref()
                 .is_some_and(|managed| managed.parent_key == Some(owner_key))
             {
+                let key = self.slots[index].as_ref().unwrap().key;
+                self.slots[index].as_mut().unwrap().pending_input = None;
+                self.console_mode.release(key);
                 self.release_endpoints(index);
                 let managed = self.slots[index].as_mut().expect("supervised child exists");
                 if !managed.process.completed {
@@ -4879,6 +4964,10 @@ impl ProcessManager {
     pub fn console_input_ready(&self) -> bool {
         self.slots.iter().flatten().any(|managed| {
             managed.console_process
+                && self
+                    .console_mode
+                    .owner()
+                    .is_none_or(|owner| owner == managed.key)
                 && !managed.process.completed
                 && managed.state == ManagedState::Waiting
                 && managed.blocked_on == BlockReason::Input
@@ -5485,6 +5574,7 @@ pub fn run_probe(elf_bytes: &'static [u8]) {
                 | ProcessEvent::ConsoleSetInput { .. }
                 | ProcessEvent::Power { .. }
                 | ProcessEvent::ConsoleClear(_)
+                | ProcessEvent::ConsoleMode { .. }
                 | ProcessEvent::ConsoleInterrupt { .. }
                 | ProcessEvent::SocketOpen { .. }
                 | ProcessEvent::SocketConnect { .. }
@@ -8259,6 +8349,20 @@ fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProcess) -> u64 {
             frame.rax = syscall::error_code(syscall::SyscallError::InvalidArgument);
             0
         }
+        Ok(SyscallAction::ConsoleMode {
+            handle,
+            operation,
+            mode,
+        }) => {
+            frame.rax = 0;
+            process.context = *frame;
+            process.event = ProcessEvent::ConsoleMode {
+                handle,
+                operation,
+                mode,
+            };
+            1
+        }
         Ok(SyscallAction::ConsoleInterrupt { handle, operation }) => {
             frame.rax = 0;
             process.context = *frame;
@@ -8765,6 +8869,9 @@ fn copy_program_text(process: &UserProcess, address: u64, length: u64) -> Option
 #[cfg(feature = "validation-boot")]
 #[path = "console_interrupt_probe.rs"]
 mod console_interrupt_probe;
+#[cfg(feature = "validation-boot")]
+#[path = "console_mode_probe.rs"]
+mod console_mode_probe;
 #[cfg(feature = "validation-boot")]
 #[path = "stored_program_probe.rs"]
 mod stored_program_probe;
