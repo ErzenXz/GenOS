@@ -1,0 +1,33 @@
+{
+  "source_commit": "78c7752017851f58902b741ea5641f2828b96dee",
+  "scope": "All current runtime-reusable managed-page production consumers plus validation-only raw consumers; not whole-kernel unsafe review or arbitrary Ring 0 prevention",
+  "search_terms": [
+    "alloc_frame",
+    "free_frame",
+    "allocate_zeroed_frame",
+    "Grant",
+    "TableMemory",
+    "data_frame",
+    "managed-page pointer and slice conversions"
+  ],
+  "source_sha256": {
+    "kernel/src/memory.rs": "39dc01997932aa335f33a342eafbf232bf57e0e94d3208be3c41d07339fa8822",
+    "kernel/src/physmem.rs": "6e732d80a1c28cbca1526c17f038ef29e3619f69d070e1dd1c36ba70834bea91",
+    "kernel/src/frame_grant.rs": "b246691b42b52ba70f901639bb3bd25d74d4efc6d86cef03f372cd7615e70b83",
+    "kernel/src/page_table.rs": "fbcc98b7d20a50a7469df18c957556fdbfbd2a6d0010f9a7d8d3d92937f6a920",
+    "kernel/src/paging.rs": "733d390e2d18fd5fd5d5c7288db7a5aabe606019070720a1ebc0c5e58d66fd7d",
+    "kernel/src/userspace.rs": "949666050d2a811ff2f1e2441a663e818663ed7af2ae49456e264f78353a83fc",
+    "kernel/src/xstate_probe.rs": "1f729ddd57206760ad850a84dc2ca2d6142d0ce6ffbc234f59d5d3d80f9c1d04",
+    "kernel/src/stream_probe.rs": "23ff2473155b53b9399a6ba6679a0abcc30b2bd6d40ce8604f45a1a634559644"
+  },
+  "reviewed_boundaries": {
+    "memory.rs": "Zero before publication; scoped scrub reference ends before bitmap free callback completes",
+    "physmem.rs": "Validate live bit before preparation; publish free only after successful scrub/preparation",
+    "page_table.rs": "Copied raw/volatile entries only; clone rollback unlinks parent before child release",
+    "paging.rs": "BSP IRQ scope, exact root/table/mapping identity, owned-tree prevalidation, inactive CR3 retirement; revoke imported edges/tokens before source alias restoration/scrub",
+    "userspace.rs": "ELF raw copy ends before mapping; unpublished failed leaves released; reclaim switches to kernel root before destructor; stored data_frame values are diagnostics, not page borrows",
+    "xstate_probe.rs": "Validation-only whole-page observed() slice consumed before reclaim; no stored reference",
+    "stream_probe.rs": "Validation-only bounded owned process data reads/writes finish before reclaim"
+  },
+  "future_consumer_rule": "Every new dynamic-buffer or managed-page raw consumer must add its reference, alias and device retirement proof before admission; unsafe release APIs do not infer it"
+}

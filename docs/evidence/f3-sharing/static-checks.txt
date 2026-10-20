@@ -1,0 +1,51 @@
+['cargo', 'fmt', '--all', '--', '--check']
+['python3', 'tools/check_docs.py']
+Markdown link validation passed
+['python3', 'tools/check_unsafe.py', '--check']
+Unsafe inventory matches: 535 lexical sites, 192 source files.
+['cargo', 'clippy', '-p', 'kernel', '--lib', '--', '-D', 'warnings']
+    Checking kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/BK-close-f3/kernel)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.61s
+['cargo', 'clippy', '-p', 'kernel', '--bin', 'kernel', '--features', 'memory-test-faults', '--target', 'x86_64-unknown-none', '--', '-D', 'warnings']
+    Checking kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/BK-close-f3/kernel)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.18s
+['cargo', 'test', '-p', 'kernel', '--doc']
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.10s
+   Doc-tests kernel
+
+running 16 tests
+test kernel/src/display/framebuffer.rs - display::framebuffer::FramebufferDevice<'a>::from_pixels (line 138) - compile fail ... ok
+test kernel/src/boot_image.rs - boot_image::ImageSlot::publish (line 31) - compile fail ... ok
+test kernel/src/display/framebuffer.rs - display::framebuffer::FramebufferDevice<'a>::from_pixels (line 146) - compile fail ... ok
+test kernel/src/context_slot.rs - context_slot::ContextSlot<T>::with_current (line 61) - compile fail ... ok
+test kernel/src/frame_grant.rs - frame_grant::SharedMapping (line 84) - compile fail ... ok
+test kernel/src/display/framebuffer.rs - display::framebuffer::FramebufferDevice<'a>::from_mmio (line 189) - compile fail ... ok
+test kernel/src/permanent_dma.rs - permanent_dma::PermanentDma<T>::try_claim (line 44) - compile fail ... ok
+test kernel/src/frame_grant.rs - frame_grant::Grant (line 40) - compile fail ... ok
+test kernel/src/display/framebuffer.rs - display::framebuffer::FramebufferDevice<'a>::from_mmio (line 183) - compile fail ... ok
+test kernel/src/frame_grant.rs - frame_grant::Grant (line 33) - compile fail ... ok
+test kernel/src/permanent_dma.rs - permanent_dma::PermanentDma<T>::try_claim (line 62) - compile fail ... ok
+test kernel/src/permanent_dma.rs - permanent_dma::PermanentDma<T>::try_claim (line 50) - compile fail ... ok
+test kernel/src/scoped_cell.rs - scoped_cell::ScopedCell<T>::try_with (line 36) - compile fail ... ok
+test kernel/src/vfs_snapshot.rs - vfs_snapshot::VfsSnapshot::with_snapshot (line 21) - compile fail ... ok
+test kernel/src/scoped_cell.rs - scoped_cell::ScopedCell<T>::try_with (line 42) - compile fail ... ok
+test kernel/src/permanent_dma.rs - permanent_dma::PermanentDma<T>::try_claim (line 56) - compile fail ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+['cargo', 'test', '-p', 'kernel', '--lib', 'production_metadata_and_managed_ram_bounds_are_explicit', '--', '--nocapture']
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
+
+running 1 test
+MEMORY_METADATA bitmap_and_regions=263776 grant_ledger=262832 total=526608
+test physmem::tests::production_metadata_and_managed_ram_bounds_are_explicit ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 560 filtered out; finished in 0.00s
+
+['python3', '-m', 'unittest', 'discover', '-s', 'tools', '-p', 'test_pure_rust_harness.py']
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.001s
+
+OK

@@ -202,7 +202,7 @@ callers migrate together; reverting requires reverting allocator, paging, loader
 and their fixture call sites together. No disk migration is involved. Physical permission changes and supervisor alias retirement are described in
 [ADR0007](adr/0007-physical-alias-and-copy-authority.md) and
 [TLB_RETIREMENT.md](TLB_RETIREMENT.md). The kernel rejects extra firmware aliases,
-freezes bootstrap topology, and denies later user aliases/reprotection. CPU
+freezes bootstrap topology, and denies implicit user aliases/reprotection. CPU
 qualification results remain separate from these implementation contracts.
 
 ## F3.1/F3.2 acceptance checklist and retained evidence
@@ -213,12 +213,14 @@ An unchecked software criterion needs implementation, not external permission;
 it is not labeled Blocked. The supported profile admits one BSP. Future SMP
 shootdowns are specified separately and do not run on this profile.
 
-The source tests below are retained in git. Fresh command logs and hashed result
-manifests for this close-out slice are retained in `build/f3-close-evidence/`.
-The historical [result summary](F3_CLOSE_OUT_EVIDENCE.json) records the earlier
-slice's tested source and failures. The read-only sharing continuation retains its
-clean-source results separately under `docs/evidence/f3-sharing/`; no historical
-failure is overwritten by a new result.
+The source tests below are retained in git. The historical
+[result summary](F3_CLOSE_OUT_EVIDENCE.json) records the earlier slice's tested
+source and failures. The read-only sharing continuation retains its
+[clean-source results and hashed logs](evidence/f3-sharing/README.md) in git.
+Full `cargo xtask test` passed on `78c7752` with a clean tree before and after;
+the 20-test pinned Miri run and static/compile-fail checks passed on that source.
+The first full run's no-HTTP failure is retained alongside the passing retry;
+no historical failure is overwritten by a new result.
 Earlier branch logs cited in VERIFICATION.md are historical; they were not
 present in this fresh worktree and are not treated as fresh execution evidence.
 
@@ -229,8 +231,8 @@ present in this fresh worktree and are not treated as fresh execution evidence.
 | Grants carry enforceable owner identity. | [x] `frame_grant::tests::owner_kind_slot_and_address_forgery_cannot_release` rejects foreign owners before the physical callback; `mapping_pins_deny_release_and_aliases_until_exact_retirement` checks foreign mapping/retirement. `paging::run_ownership_probe` exercises the real adapter. |
 | Grants carry allocation identity; stale reuse cannot regain authority. | [x] `reuse_rejects_stale_grant_before_memory_access`, `identity_counters_never_wrap` and `device_pin_is_exclusive_and_stale_pin_cannot_retire_repin` cover slot/address/use reuse and nonwrapping generations. Real-memory ownership and buffer probes poison reused pages and reject old tokens. |
 | A physical address alone cannot authorize release. | [x] Two retained `Grant` compile-fail examples reject field construction and passing an integer to `Ledger::release`. `buffer_uses_reject_foreign_owner_kind_and_mapped_frames` denies address recovery of buffer authority; owner/kind/slot/address forgery tests deny physical preparation. |
-| Define explicit sharing. | [x] The kernel-only lease policy above fixes ownership, peer identity, aliasing obligations, four-use capacity, exact retirement and denial behavior. `shared_buffer_requires_each_exact_lease_before_release` and both capacity tests cover admission, replay and cleanup. This is the bounded sharing policy, not completion of the next row. |
-| User shared mappings (explicit remaining criterion in the roadmap). | [ ] Read-only NX cross-root sharing, root/allocation-bound tokens, quota charges, creator revocation and both teardown orders are implemented above. Five `frame_grant::tests::imported_*` regressions and `paging::run_shared_mapping_probe` cover authority, capacity/generation/quota failures, three table cutoffs, byte preservation and cleanup. Fresh clean-commit evidence is pending. No sharing syscall or writable sharing is advertised. |
+| Define explicit sharing. | [x] The kernel-only lease policy above fixes ownership, peer identity, aliasing obligations, four-use capacity, exact retirement and denial behavior. `shared_buffer_requires_each_exact_lease_before_release` and both capacity tests cover admission, replay and cleanup. The next row records the separate user-mapping policy and evidence. |
+| User shared mappings (explicit remaining criterion in the roadmap). | [x] Read-only NX cross-root sharing, root/allocation-bound tokens, quota charges, creator revocation and both teardown orders are implemented above. Five `frame_grant::tests::imported_*` regressions and `paging::run_shared_mapping_probe` cover authority, capacity/generation/quota failures, three table cutoffs, byte preservation and cleanup. The [retained clean-commit result](evidence/f3-sharing/result.json), [memory manifest](evidence/f3-sharing/memory-manifest.txt), [serial proof](evidence/f3-sharing/memory-serial.txt) and [Miri log](evidence/f3-sharing/miri.txt) identify the tested source. No sharing syscall or writable sharing is advertised. |
 | Define pinned device buffers. | [x] Exclusive `BufferUse` device tokens prevent release and CPU sharing until exact-token retirement. `device_pin_is_exclusive_and_stale_pin_cannot_retire_repin`, global-capacity and byte-preservation tests, plus `FRAME_BUFFER_USE_READY`, cover the simulated pin policy. No hardware quiescence is inferred. |
 | Dynamic-driver adoption (explicit remaining criterion in the roadmap). | [ ] No driver consumes dynamic frame-buffer pins. Existing VirtIO storage uses an irreversible permanent claim. Adoption requires a device stop/quiescence protocol and actual device failure/late-completion tests before dynamic retirement can authorize reuse. |
 
@@ -254,6 +256,9 @@ present in this fresh worktree and are not treated as fresh execution evidence.
 | SMP retirement (explicit future profile extension in the roadmap). | [ ] [The required acknowledged shootdown protocol](TLB_RETIREMENT.md#required-contract-before-enabling-smp) is specified, but concurrent mutation, delayed/stale acknowledgements and cross-CPU reuse are unimplemented and untested. AP admission stays disabled; the current BSP evidence does not qualify SMP. |
 
 ### Current reusable-page reference audit
+
+The [retained audit manifest](evidence/f3-sharing/current-consumer-audit.json)
+binds this review to the tested source and hashes every reviewed consumer file.
 
 The October 20 continuation enumerates production `alloc_frame`/`free_frame`,
 `allocate_zeroed_frame`, `Grant`, `TableMemory`, managed-page pointer conversions,

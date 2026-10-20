@@ -79,14 +79,18 @@ preparation callback fails, the allocation remains live. Physical write faults
 halt rather than granting an incompletely scrubbed page to another caller.
 
 The [frame-grant contract](FRAME_GRANTS.md) now enforces owner/allocation identity,
-stale-generation denial and one pinned user mapping per grant. Teardown validates
+stale-generation denial and one pinned primary user mapping per grant, plus four
+explicit read-only NX imports across inactive roots. Teardown validates
 its owner tree before mutation, unlinks mappings before release, and refuses active
 or stale roots. PCID/global retention is disabled and read back during bootstrap.
 The physical release function remains unsafe because raw references and devices
 must still be retired by the caller. Kernel physical aliases are now permission-sealed and retired under the
 [local TLB contract](TLB_RETIREMENT.md). Explicit kernel-buffer CPU leases and
-exclusive device pins now block release until exact-token retirement. Device quiescence, user shared mappings and
-SMP still need further work. Zeroing RAM does not promise cache
+exclusive device pins block release until exact-token retirement. Imported user
+mappings charge borrower quotas and retire on borrower exit or creator revocation
+before source reuse. The current reusable-page caller audit is retained in the
+grant contract. Dynamic-driver adoption, device quiescence/isolation and SMP still
+need further work. Zeroing RAM does not promise cache
 erasure, physical remanence protection or destruction of unrelated kernel copies.
 
 ## Terminal diagnostics
