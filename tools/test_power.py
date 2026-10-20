@@ -26,6 +26,8 @@ CASES = ("shutdown", "reboot", "unavailable", "failed-flush")
 NETWORK_READY = ["VIRTIO_NET_MSIX_READY vector=48 queues=rx,tx",
                  "NETWORK_DEVICE_READY driver=virtio-net-pci transport=modern-pci"]
 FLUSH_FAILURE = '[inject-error]\nevent = "flush_to_disk"\nerrno = "5"\nonce = "on"\nimmediately = "off"\n'
+DIRTY_ID = "genos-power-dirty-unused-sector"
+DIRTY_COMMAND = 'qemu-io genos-data "write -q -P 0x5a 8388096 512"'
 
 
 class Proof:
@@ -52,7 +54,8 @@ class Proof:
         records = [f"POWER_REQUEST action={self.action}", "POWER_SERVICES_STOPPED",
                    "POWER_PROCESSES_STOPPED", "POWER_NETWORK_STOPPED"]
         if case == "failed-flush":
-            records += ["POWER_STORAGE_FAILED policy=recovery", "RECOVERY_CONSOLE_READY"]
+            records += ["ATA_COMMAND_ERROR phase=complete status=0x41 error=0x4",
+                        "POWER_STORAGE_FAILED policy=recovery", "RECOVERY_CONSOLE_READY"]
         else:
             records += [drain, f"POWER_PLATFORM_REQUEST action={self.action}"]
         self.steps.append((self.action, records))
@@ -121,7 +124,9 @@ def validate_qmp(messages: list[dict], case: str) -> list[dict]:
     if sum("QMP" in m for m in messages) != 1 or any("error" in m for m in messages):
         raise ValueError("duplicate greeting/QMP error")
     replies = [(i, m) for i, m in enumerate(messages) if "return" in m]
-    if [m.get("id") for _, m in replies] != [CAPABILITIES_ID, START_ID] or any(m["return"] != {} for _, m in replies):
+    identities = [CAPABILITIES_ID, START_ID] + ([DIRTY_ID] if case == "failed-flush" else [])
+    if ([m.get("id") for _, m in replies] != identities
+            or any(m["return"] != ("" if m.get("id") == DIRTY_ID else {}) for _, m in replies)):
         raise ValueError("incorrect QMP acknowledgements")
     resumes = [i for i, m in enumerate(messages) if m.get("event") == "RESUME"]
     if len(resumes) != 1 or resumes[0] <= replies[0][0]:
@@ -149,6 +154,29 @@ def validate_qmp(messages: list[dict], case: str) -> list[dict]:
     if at <= max(replies[-1][0], resumes[0]):
         raise ValueError("platform event preceded execution")
     return [record]
+
+
+def dirty_unused_sector(monitor: QmpMonitor, deadline: float) -> None:
+    """Force the next flush through QEMU's clean-generation optimization.
+
+    Only the last unused sector of the disposable image changes. Guest snapshot
+    bytes stay intact; no unacknowledged filesystem mutation is introduced.
+    """
+    wire = (json.dumps({"execute": "human-monitor-command", "id": DIRTY_ID,
+                        "arguments": {"command-line": DIRTY_COMMAND}}) + "\n").encode()
+    monitor.sent.write(wire)
+    monitor.sent.flush()
+    monitor.connection.settimeout(min(1.0, max(0.001, deadline - time.monotonic())))
+    monitor.connection.sendall(wire)
+    while True:
+        record = monitor.read(deadline)
+        if record is None:
+            raise ValueError("QMP disconnected before unused-sector preparation")
+        if "event" in record:
+            continue
+        if record != {"return": "", "id": DIRTY_ID}:
+            raise ValueError("unused-sector preparation failed or mismatched acknowledgement")
+        return
 
 
 def boot(root: Path, evidence: Path, case: str, timeout: int) -> dict:
@@ -216,6 +244,11 @@ def boot(root: Path, evidence: Path, case: str, timeout: int) -> dict:
                                 break
                             command = proof.observe(line)
                             if command:
+                                if case == "failed-flush" and command == b"shutdown\r":
+                                    dirty_unused_sector(monitor, deadline)
+                                    prepared = disk.read_bytes()
+                                    if prepared[:-512] != fixture[:-512] or prepared[-512:] != bytes([0x5a]) * 512:
+                                        raise ValueError("unused-sector preparation changed snapshot or failed")
                                 process.stdin.write(command)
                                 process.stdin.flush()
                         if not eof:

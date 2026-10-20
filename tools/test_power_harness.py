@@ -8,7 +8,7 @@ import unittest
 from unittest import mock
 
 from test_kernel_elf import CAPABILITIES_ID, START_ID
-from test_power import CASES, FLUSH_FAILURE, Proof, boot, validate_qmp
+from test_power import CASES, DIRTY_COMMAND, DIRTY_ID, FLUSH_FAILURE, Proof, boot, dirty_unused_sector, validate_qmp
 
 NONCE = "POWER_1234567890"
 
@@ -40,6 +40,8 @@ def messages(case):
         reboot = case == "reboot"
         records.append({"event": "RESET" if reboot else "SHUTDOWN",
                         "data": {"guest": True, "reason": "guest-reset" if reboot else "guest-shutdown"}})
+    else:
+        records.append({"return": "", "id": DIRTY_ID})
     return records
 
 
@@ -168,6 +170,19 @@ class PowerProofTests(unittest.TestCase):
                 self.assertTrue((root / "qemu-command.json").is_file())
                 self.assertTrue((root / "qmp.log").is_file())
 
+    def test_unused_sector_preparation_requires_exact_acknowledgement(self):
+        for reply in ({"return": "", "id": DIRTY_ID}, None, {"return": "error", "id": DIRTY_ID},
+                      {"return": "", "id": "other"}, {"error": {}, "id": DIRTY_ID}):
+            monitor = mock.Mock()
+            monitor.sent = io.BytesIO()
+            monitor.read.side_effect = [{"event": "RTC_CHANGE"}, reply]
+            if reply == {"return": "", "id": DIRTY_ID}:
+                dirty_unused_sector(monitor, 1e12)
+            else:
+                with self.assertRaises(ValueError):
+                    dirty_unused_sector(monitor, 1e12)
+            self.assertIn(DIRTY_COMMAND, monitor.sent.getvalue().decode().replace('\\"', '"'))
+
     def test_continuing_guest_requires_full_transcript_live_process_and_native_event(self):
         for case, mutation in (("reboot", None), ("failed-flush", None),
                                ("reboot", "host-reset"), ("failed-flush", "power-event"),
@@ -194,12 +209,16 @@ class PowerProofTests(unittest.TestCase):
                     monitor.messages = messages("shutdown")
                 profile = {"boot_drive": "raw", "storage_controller": "controller", "storage_device": "device",
                            "network_backend": "backend", "network_device": "nic"}
+                def prepare(_monitor, _deadline):
+                    disk = root / "data.img"
+                    disk.write_bytes(disk.read_bytes()[:-512] + bytes([0x5a]) * 512)
                 with (mock.patch("test_power.qemu_args", return_value=["qemu"]),
                       mock.patch("test_power.firmware_path", return_value="firmware"),
                       mock.patch("test_power.load_profile", return_value=profile),
                       mock.patch("test_power.subprocess.Popen", return_value=process),
                       mock.patch("test_power.connect_qmp", return_value=mock.Mock()),
                       mock.patch("test_power.QmpMonitor", return_value=monitor),
+                      mock.patch("test_power.dirty_unused_sector", side_effect=prepare),
                       mock.patch("test_power.time.time_ns", return_value=1234567890)):
                     if mutation is None:
                         result = boot(root, root, case, 2)
