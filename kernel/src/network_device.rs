@@ -132,12 +132,43 @@ impl NetworkDevice {
             *self = Self::Virtio(virtio);
             return true;
         }
+        // Failed negotiation may already have enabled queues or DRIVER_OK.
+        // Do not lose the only device owner before observing reset; otherwise
+        // a later power stop could mistake an active failed device for absent.
+        if virtio.common != 0
+            && !virtio.stop_with(&mut PciCommonConfig(virtio.common), VIRTIO_RESET_POLL_LIMIT)
+        {
+            *self = Self::Virtio(virtio);
+            return false;
+        }
         let mut ne2000 = Ne2000::new();
         if ne2000.init() {
             *self = Self::Ne2000(ne2000);
             return true;
         }
         false
+    }
+
+    /// Stop hardware before power operations. DMA remains permanently claimed
+    /// after both observed reset and timeout; shutdown never recycles queues.
+    pub fn stop_for_power(&mut self) -> bool {
+        match self {
+            Self::Unavailable => true,
+            Self::Virtio(device) => {
+                if device.common == 0 {
+                    device.ready = false;
+                    return true;
+                }
+                device.stop_with(&mut PciCommonConfig(device.common), VIRTIO_RESET_POLL_LIMIT)
+            }
+            Self::Ne2000(_) => {
+                ne2000_write(NE2000_IMR, 0);
+                ne2000_write(NE2000_CR, 0x21);
+                let stopped = (0..NE2000_POLL_LIMIT).any(|_| ne2000_read(NE2000_CR) & 3 == 1);
+                *self = Self::Unavailable;
+                stopped
+            }
+        }
     }
 
     pub fn mac(&self) -> [u8; 6] {
@@ -455,6 +486,7 @@ pub struct VirtioNet {
     #[cfg(test)]
     tx_completion_on_notify: Option<(u16, VirtqUsedElement, bool)>,
     ready: bool,
+    power_stop: Option<bool>,
     common: u64,
     rx_notify: u64,
     tx_notify: u64,
@@ -475,6 +507,7 @@ impl VirtioNet {
             #[cfg(test)]
             tx_completion_on_notify: None,
             ready: false,
+            power_stop: None,
             common: 0,
             rx_notify: 0,
             tx_notify: 0,
@@ -485,6 +518,21 @@ impl VirtioNet {
             tx: TxQueue::new(),
             rx_idle_checks: 0,
         }
+    }
+
+    fn stop_with(&mut self, config: &mut impl CommonConfig, polls: usize) -> bool {
+        self.ready = false;
+        if let Some(result) = self.power_stop {
+            return result;
+        }
+        config.set_status(0);
+        let reset = (0..polls).any(|_| {
+            let stopped = config.status() == 0;
+            core::hint::spin_loop();
+            stopped
+        });
+        self.power_stop = Some(reset);
+        reset
     }
 
     fn fail(&mut self) -> bool {
@@ -1355,6 +1403,79 @@ mod completion_tests {
         let mut device = VirtioNet::new(storage.try_claim().unwrap());
         device.ready = true; // Completion fixture starts after successful initialization.
         device
+    }
+
+    #[test]
+    fn power_stop_observes_bounded_reset_and_never_reuses_dma() {
+        struct Config {
+            reads: usize,
+            writes: usize,
+            delay: usize,
+        }
+        impl CommonConfig for Config {
+            fn status(&mut self) -> u8 {
+                self.reads += 1;
+                if self.reads > self.delay {
+                    0
+                } else {
+                    4
+                }
+            }
+            fn set_status(&mut self, value: u8) {
+                assert_eq!(value, 0);
+                self.writes += 1;
+            }
+            fn device_features(&mut self) -> u64 {
+                panic!("no negotiation")
+            }
+            fn driver_features(&mut self) -> u64 {
+                panic!("no negotiation")
+            }
+            fn set_driver_features(&mut self, _: u64) {
+                panic!("no negotiation")
+            }
+        }
+        for (delay, polls, expected, reads) in [
+            (0, 0, false, 0),
+            (0, 1, true, 1),
+            (3, 4, true, 4),
+            (4, 4, false, 4),
+        ] {
+            let storage = std::boxed::Box::leak(std::boxed::Box::new(PermanentDma::new(
+                VirtioDmaMemory::new(),
+            )));
+            let mut config = Config {
+                reads: 0,
+                writes: 0,
+                delay,
+            };
+            {
+                let mut device = VirtioNet::new(storage.try_claim().unwrap());
+                device.ready = true;
+                // SAFETY: host-only exclusive permanent DMA fixture, no real device.
+                unsafe {
+                    let memory = device.dma.as_mut_ptr();
+                    (*memory).tx_buffer.0.fill(0x55);
+                    (*memory).rx_queue.available.index = 8;
+                    assert_eq!(device.stop_with(&mut config, polls), expected);
+                    assert_eq!(config.reads, reads);
+                    config.delay = 0; // Late reset completion grants no second attempt.
+                    for _ in 0..32 {
+                        assert_eq!(device.stop_with(&mut config, 8), expected);
+                        assert!(!device.ready);
+                        assert!(!device.transmit(&[0x77; 60]));
+                        assert!(!device.receive(&mut PacketBuffer::empty()));
+                        assert_eq!((*memory).tx_buffer.0, [0x55; VIRTIO_BUFFER_BYTES]);
+                        assert_eq!((*memory).rx_queue.available.index, 8);
+                    }
+                    assert_eq!(config.reads, reads);
+                    assert_eq!(config.writes, 1);
+                    assert!(storage.try_claim().is_err());
+                }
+            }
+            assert!(storage.try_claim().is_err());
+        }
+        assert!(NetworkDevice::Unavailable.stop_for_power());
     }
 
     #[test]

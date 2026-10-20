@@ -723,8 +723,10 @@ choices, not prerequisites for GenOS's own launch/stream model.
   lifecycle/editor/job identity. Normal acceptance checks nonzero exit, live-child
   cleanup and exact frame baseline; the session-recovery fixture adds actual Ring 3
   UD2 replacement and real replacement-allocation failure into usable inspection.
-  Power authority, shutdown/reboot, ordered service/device stopping and storage
-  drain/failure outcomes remain open. See the complete [C4 acceptance checklist](docs/SERIAL_RECOVERY.md#acceptance-checklist).
+  The native power interface, exact supervisor checks, bounded service/process
+  stopping, device reset and final storage drain are implemented; retained native
+  acceptance is pending. See the [first-bullet checklist](docs/GUEST_POWER.md#acceptance-checklist-and-retained-evidence)
+  and complete [C4 acceptance checklist](docs/SERIAL_RECOVERY.md#acceptance-checklist).
 - [ ] Provide a functional serial recovery parser for inspection, read-only mount/export, backup/restore and authorized repair. Do not depend on graphics or the normal shell surviving.
   **Partial, local evidence:** independent `help`, `status`, `ls`, `cat /PATH`,
   exact hex file export and `mount readonly` now operate after shell failure.

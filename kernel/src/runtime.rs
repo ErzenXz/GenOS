@@ -116,6 +116,8 @@ pub struct RuntimeCoordinator {
     tcp_handshakes: [Option<PassiveHandshakeState>; network::PASSIVE_TCP_HANDSHAKE_SLOTS],
     tcp_streams: [Option<PassiveStreamState>; network::PASSIVE_TCP_STREAM_SLOTS],
     shell_restart_budget: kernel::session::RestartBudget,
+    power_request: Option<kernel::syscall::PowerAction>,
+    power_stopping: bool,
     next_process_task_id: u32,
     completed_vfs_requests: u64,
     completed_lifecycle_launches: u64,
@@ -148,6 +150,8 @@ impl RuntimeCoordinator {
             tcp_handshakes: [None; network::PASSIVE_TCP_HANDSHAKE_SLOTS],
             tcp_streams: [None; network::PASSIVE_TCP_STREAM_SLOTS],
             shell_restart_budget: kernel::session::RestartBudget::new(),
+            power_request: None,
+            power_stopping: false,
             next_process_task_id: SHELL_TASK_ID + 1,
             completed_vfs_requests: 0,
             completed_lifecycle_launches: 0,
@@ -249,6 +253,56 @@ impl RuntimeCoordinator {
     pub fn stop_services(&mut self) {
         self.services.close_owner(userspace::SERVICE_OWNER);
         self.refresh_task_snapshot();
+    }
+
+    pub fn take_power_request(&mut self) -> Option<kernel::syscall::PowerAction> {
+        self.power_request.take()
+    }
+
+    /// Irreversible, synchronous BSP stop. No process or supervisor is polled
+    /// after admission; every collection below has a fixed compile-time bound.
+    pub fn stop_for_power(&mut self) -> bool {
+        self.power_stopping = true;
+        self.stop_services();
+        serial::println("POWER_SERVICES_STOPPED");
+        let processes_stopped = self.services.backend_mut().stop_all_for_power();
+        self.pending_vfs_request = None;
+        self.pending_lifecycle_request = None;
+        self.pending_socket_request = None;
+        self.socket_transport_started = false;
+        self.tcp_handshakes.fill(None);
+        self.tcp_streams.fill(None);
+        self.refresh_task_snapshot();
+        serial::println(if processes_stopped {
+            "POWER_PROCESSES_STOPPED"
+        } else {
+            "POWER_PROCESSES_FAILED policy=recovery"
+        });
+        let network_stopped = network::stop_for_power();
+        serial::println(if network_stopped {
+            "POWER_NETWORK_STOPPED"
+        } else {
+            "POWER_NETWORK_FAILED policy=recovery"
+        });
+        let drained = match self.persistent_fs.drain_for_power(&mut self.vfs) {
+            storage::PowerDrainOutcome::Drained => {
+                serial::println("POWER_STORAGE_DRAINED");
+                true
+            }
+            storage::PowerDrainOutcome::Unavailable => {
+                serial::println("POWER_STORAGE_UNAVAILABLE");
+                true
+            }
+            storage::PowerDrainOutcome::Quarantined => {
+                serial::println("POWER_STORAGE_QUARANTINED policy=recovery");
+                false
+            }
+            storage::PowerDrainOutcome::Failed => {
+                serial::println("POWER_STORAGE_FAILED policy=recovery");
+                false
+            }
+        };
+        processes_stopped && network_stopped && drained
     }
 
     #[allow(dead_code)]
@@ -461,6 +515,9 @@ impl RuntimeCoordinator {
     }
 
     pub fn advance(&mut self, tick: u64) -> RuntimeBatch {
+        if self.power_stopping {
+            return RuntimeBatch::new();
+        }
         // Boot probes use synthetic scheduler ticks; IPv6 DAD/lifetimes must
         // always use elapsed hardware time, including during those probes.
         network::advance_control(crate::interrupts::ticks());
@@ -474,6 +531,14 @@ impl RuntimeCoordinator {
         }
 
         if let Some(update) = self.services.backend_mut().poll(tick) {
+            if let Some(action) = update.power_request {
+                // Authentication and parking occurred in the exact live
+                // process. Freeze admission before another ready-burst poll,
+                // deferred completion or optional-service restart can occur.
+                self.power_stopping = true;
+                self.power_request = Some(action);
+                return batch;
+            }
             if let Some(request) = update.vfs_request {
                 self.pending_vfs_request = Some(request);
             }

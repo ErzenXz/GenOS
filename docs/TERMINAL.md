@@ -7,8 +7,9 @@ Start with `make run`. This serial-only QEMU session does not capture the mouse.
 To quit the emulator, press Control+A, release both keys, then press `x`. These
 are host emulator controls, not a guest shutdown command.
 This stops QEMU immediately. It does not wait for guest services, drain the
-device cache or prove that recent file writes survived. The shell has no guest
-`shutdown` or `reboot` command yet; do not treat closing the VM window,
+device cache or prove that recent file writes survived. The shell's guest
+`shutdown` and `reboot` commands use the [ordered power path](GUEST_POWER.md);
+do not treat closing the VM window,
 Control+A then `x`, QMP `quit` or a test harness's `terminate()` as such a
 command. After an unexpected host stop, use the documented storage inspection/
 recovery path before assuming the latest mutation was durable. The explicit
@@ -42,6 +43,7 @@ redirection are not interpreted. The initial working directory and namespace roo
 | `run NAME PATH` | Launch a named immutable installed APP with one path argument |
 | `NAME PATH` | Resolve any other valid name in the installed APP namespace; built-ins take precedence |
 | `exit [CODE]` | Exit this shell (default status 0, decimal 0–255); stop its jobs and start a fresh shell within the boot-local restart budget |
+| `shutdown`, `reboot` | Trusted local console only: stop services/jobs, reset networking, seal and drain storage, then request reference-VM power-off/reset; failure enters read-only inspection |
 | `clear` | Clear the serial screen and move the cursor home |
 | `uname` | Version, architecture and experimental ABI |
 | `echo TEXT` | Print text |

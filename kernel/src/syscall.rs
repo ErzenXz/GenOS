@@ -56,7 +56,17 @@ pub use genos_abi::{
 };
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum PowerAction {
+    Shutdown,
+    Reboot,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SyscallAction {
+    Power {
+        supervisor: u64,
+        action: PowerAction,
+    },
     SpawnExplicit {
         supervisor: u64,
         address: u64,
@@ -608,6 +618,17 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
                 length: args[2],
             })
         }
+        genos_abi::USER_SYSCALL_POWER if args[0] != 0 && args[2..] == [0; 4] => {
+            let action = match args[1] {
+                genos_abi::USER_POWER_SHUTDOWN => PowerAction::Shutdown,
+                genos_abi::USER_POWER_REBOOT => PowerAction::Reboot,
+                _ => return Err(SyscallError::InvalidArgument),
+            };
+            Ok(SyscallAction::Power {
+                supervisor: args[0],
+                action,
+            })
+        }
         SYSCALL_CONSOLE_CLEAR if args[0] != 0 && args[1..] == [0; 5] => {
             Ok(SyscallAction::ConsoleClear { handle: args[0] })
         }
@@ -964,6 +985,7 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
         | SYSCALL_CONSOLE_WRITE
         | SYSCALL_CONSOLE_SET_INPUT
         | SYSCALL_CONSOLE_CLEAR
+        | genos_abi::USER_SYSCALL_POWER
         | SYSCALL_READ_DIRECTORY
         | SYSCALL_TRUNCATE_HANDLE
         | SYSCALL_PROCESS_LAUNCH
@@ -1018,6 +1040,41 @@ pub fn validate_user_buffer(address: u64, length: u64, range_start: u64, range_s
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn power_request_validates_action_handle_and_reserved_arguments() {
+        use genos_abi::{USER_POWER_REBOOT, USER_POWER_SHUTDOWN, USER_SYSCALL_POWER};
+        for (raw, action) in [
+            (USER_POWER_SHUTDOWN, PowerAction::Shutdown),
+            (USER_POWER_REBOOT, PowerAction::Reboot),
+        ] {
+            assert_eq!(
+                dispatch(USER_SYSCALL_POWER, [7, raw, 0, 0, 0, 0]),
+                Ok(SyscallAction::Power {
+                    supervisor: 7,
+                    action
+                })
+            );
+        }
+        for raw in [2, 3, u64::MAX] {
+            assert_eq!(
+                dispatch(USER_SYSCALL_POWER, [7, raw, 0, 0, 0, 0]),
+                Err(SyscallError::InvalidArgument)
+            );
+        }
+        assert_eq!(
+            dispatch(USER_SYSCALL_POWER, [0; 6]),
+            Err(SyscallError::InvalidArgument)
+        );
+        for reserved in 2..6 {
+            let mut args = [7, USER_POWER_REBOOT, 0, 0, 0, 0];
+            args[reserved] = 1;
+            assert_eq!(
+                dispatch(USER_SYSCALL_POWER, args),
+                Err(SyscallError::InvalidArgument)
+            );
+        }
+    }
 
     #[test]
     fn file_tool_syscall_bounds_copied_ranges_and_negotiates_its_feature() {

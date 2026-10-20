@@ -63,3 +63,5 @@ Do not silently rewrite an accepted ADR to make history appear cleaner. Small co
 | 0020 | [Bounded console network diagnostics](0020-bounded-console-network-diagnostics.md) | Implemented; local evidence in FILE_TOOLS.md |
 
 Add accepted ADRs to this index in the same pull request.
+
+| 0021 | [Ordered guest power requests](0021-ordered-guest-power.md) | Accepted for the experimental reference VM |

@@ -104,12 +104,12 @@ dependency prevents implementing its remaining guest behavior here.
 | --- | --- |
 | [x] Guest exit, including malformed statuses | `userspace/shell/src/parser.rs` exit tests; existing process-exit syscall; normal transcript in `tools/xtask/src/normal_boot.rs` exercises nonzero exit with live child. |
 | [x] Shell/session restart and cleanup | `kernel/src/session.rs` finite budget; `kernel/src/userspace.rs` exact-instance cleanup/restart validation; normal transcript checks fresh commands/jobs and exact frame baseline. Session fault fixture checks actual UD2 replacement and frame equality. |
-| [ ] Guest shutdown | No active serial/native shutdown interface or ordered power-off implementation. Legacy framebuffer power-port writes do not qualify. |
-| [ ] Guest reboot | No active serial/native reboot interface or bounded reboot outcome. Legacy reboot loop does not qualify. |
-| [ ] Power privilege checks | No power capability/request exists; exit only affects the caller. Recovery rejects power commands. |
-| [ ] Bounded service stopping | Optional-service supervision is a host-tested backend model (`kernel/src/supervision.rs`), without runtime integration or a global stop protocol. |
-| [ ] Storage draining for power operations | Mutations commit synchronously, but no power drain/quiescence path exists. A read-only remount performs no flush. |
-| [ ] Explicit failure outcomes for complete lifecycle/power path | Exit/restart exhaustion/allocation failure and remount failures are explicit; device-stop/drain/power failures remain unimplemented. |
+| [ ] Guest shutdown | Native supervisor-authorized Q35 power path implemented; native acceptance pending. See [power checklist](GUEST_POWER.md#acceptance-checklist-and-retained-evidence). |
+| [ ] Guest reboot | Native ordered ICH9 reset implemented; guest-reset/fresh-boot acceptance pending in the same checklist. |
+| [ ] Power privilege checks | Exact live boot-console supervisor and typed Lifecycle USE/Console admission implemented; native negative probe pending. Recovery still rejects power commands. |
+| [ ] Bounded service stopping | Production runtime supervision, fixed-slot global stop, pending-request cancellation and native exhaustion/cleanup probes implemented; native acceptance pending. |
+| [ ] Storage draining for power operations | Final bounded flush seals mutation admission and refuses quarantine/dirty replay; failure host tests pass, native drain/EIO acceptance pending. Read-only remount still performs no flush. |
+| [ ] Explicit failure outcomes for complete lifecycle/power path | Stop/reset/drain/platform failure enters independent inspection without renewed dispatch; native acceptance pending. |
 | [x] Functional serial parser independent of shell/graphics | `kernel/src/recovery_console.rs`; host parser cancellation/overflow/paste tests; `cargo xtask test-recovery` and session fixtures enter the production fallback. |
 | [x] Inspection | Host tests for full namespace/text/binary boundaries; ordered QEMU `status`, `ls`, `cat` responses. |
 | [x] Read-only media mount | `PersistentFs::remount_read_only`; production `BlockIo` host fault tests; ordered QEMU remount, status and exact export in `test-recovery`. |

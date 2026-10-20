@@ -87,6 +87,11 @@ pub const USER_FEATURE_FILE_TOOLS: u64 = 8;
 /// Optional atomic two-stream native launch; entry receives reader in RCX, writer in R8.
 pub const USER_SYSCALL_PIPELINE_SPAWN: u64 = 64;
 pub const USER_FEATURE_PIPELINES: u64 = 32;
+/// Ordered machine power request using the local shell supervisor capability.
+pub const USER_SYSCALL_POWER: u64 = 65;
+pub const USER_FEATURE_POWER: u64 = 64;
+pub const USER_POWER_SHUTDOWN: u64 = 0;
+pub const USER_POWER_REBOOT: u64 = 1;
 pub const USER_FILE_TOOL_COPY: u64 = 0;
 pub const USER_FILE_TOOL_MOVE: u64 = 1;
 pub const USER_FILE_TOOL_REPLACE: u64 = 2;
@@ -111,7 +116,8 @@ pub const USER_FEATURES: u64 = USER_FEATURE_OWNED_HEAP
     | USER_FEATURE_STREAMS
     | USER_FEATURE_FILE_TOOLS
     | USER_FEATURE_SPAWN_EXPLICIT
-    | USER_FEATURE_PIPELINES;
+    | USER_FEATURE_PIPELINES
+    | USER_FEATURE_POWER;
 pub const USER_HEAP_PAGE_CAPACITY: u64 = 32;
 pub const USER_CONSOLE_LINE_OUTPUT: u64 = 0;
 pub const USER_CONSOLE_LINE_PROMPT: u64 = 1;

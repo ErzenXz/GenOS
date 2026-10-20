@@ -78,6 +78,7 @@ USER_INPUT_FILTER_OK
 USER_INPUT_OWNERSHIP_OK
 USER_INPUT_WAKE_OK
 USER_ASYNC_LIFECYCLE_OK
+USER_POWER_AUTHORITY_OK
 USER_PROCESS_LAUNCHED owner=17 pid=18 handle=0xd100000000000101 mode=hold
 USER_SUPERVISOR_CLEANUP_OK mode=exit
 USER_PROCESS_LAUNCHED owner=19 pid=20 handle=0xd100000000000201 mode=hold
@@ -90,6 +91,7 @@ USER_SESSION_FAULT_RESTART_OK cases=1
 SUPERVISOR_CLEANUP_READY
 USER_FILE_EMPTY_IO_OK authority=true requests=0 reclaimed=true
 USER_STREAMS_READY partial=true copy_atomic=true waits=true canceled=true peers=true exhausted=true reclaimed=true
+USER_POWER_SERVICES_OK groups=3 members=3 capacity=exhausted discovery=revoked pending=cancelled frames=baseline
 USER_SERVICE_GROUPS_READY ring3=true storm=bounded discovery=revoked peers=preserved authority=isolated reclaimed=true
 USER_PROCESS_KILLED owner=27 pid=28 code=137
 USER_PROCESS_REAPED owner=27 pid=28

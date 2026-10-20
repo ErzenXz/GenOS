@@ -17,6 +17,8 @@ pub enum Command<'a> {
     Cd(&'a [u8]),
     Source(&'a [u8]),
     Exit(u8),
+    Shutdown,
+    Reboot,
     Echo(&'a [u8]),
     Ls(&'a [u8]),
     Cat(&'a [u8]),
@@ -53,7 +55,7 @@ pub const INPUT_CAPACITY: usize = 80;
 pub const WORD_CAPACITY: usize = 16;
 
 /// NUL-separated spellings shared with terminal completion.
-pub const COMMAND_WORDS: &[u8] = b"help\0uname\0net\0mem\0clear\0pwd\0cd\0exit\0ps\0ls\0echo\0cat\0stat\0touch\0mkdir\0rm\0write\0append\0run\0head\0wc\0hex\0kill\0wait\0cp\0mv\0edit\0addline\0delline\0source\0ping\0dns\0";
+pub const COMMAND_WORDS: &[u8] = b"help\0uname\0net\0mem\0clear\0pwd\0cd\0exit\0ps\0ls\0echo\0cat\0stat\0touch\0mkdir\0rm\0write\0append\0run\0head\0wc\0hex\0kill\0wait\0cp\0mv\0edit\0addline\0delline\0source\0ping\0dns\0shutdown\0reboot\0";
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ParseError {
@@ -167,8 +169,8 @@ impl ParsedLine {
         let opcode = COMMAND_WORDS
             .split(|byte| *byte == 0)
             .position(|candidate| candidate == verb)
-            .unwrap_or(32);
-        const ARITY: [(u8, u8); 33] = [
+            .unwrap_or(34);
+        const ARITY: [(u8, u8); 35] = [
             (1, 1),
             (1, 1),
             (1, 1),
@@ -201,6 +203,8 @@ impl ParsedLine {
             (2, 2), // source
             (2, 2), // ping
             (2, 4), // dns; either one hostname or hostname/server/port
+            (1, 1), // shutdown
+            (1, 1), // reboot
             (2, 2), // installed program
         ];
         let (minimum, maximum) = ARITY[opcode];
@@ -208,6 +212,8 @@ impl ParsedLine {
             return Command::Unknown;
         }
         match opcode {
+            32 => Command::Shutdown,
+            33 => Command::Reboot,
             0 => Command::Help,
             1 => Command::Uname,
             2 => Command::Net,
@@ -253,7 +259,7 @@ impl ParsedLine {
                     Command::Unknown
                 }
             }
-            19..=21 | 32 => Command::Run {
+            19..=21 | 34 => Command::Run {
                 program: verb,
                 argument: self.word(1),
             },
@@ -369,6 +375,26 @@ impl ParsedLine {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn power_commands_require_no_arguments() {
+        assert_eq!(
+            ParsedLine::new(b"shutdown").unwrap().command(),
+            Command::Shutdown
+        );
+        assert_eq!(
+            ParsedLine::new(b"reboot").unwrap().command(),
+            Command::Reboot
+        );
+        for line in [
+            b"shutdown now".as_slice(),
+            b"reboot 0",
+            b"reboot --force",
+            b"shutdown reboot",
+        ] {
+            assert_eq!(ParsedLine::new(line).unwrap().command(), Command::Unknown);
+        }
+    }
 
     #[test]
     fn network_tools_require_exact_bounded_arguments() {

@@ -58,6 +58,11 @@ pub(crate) mod network_device {
                 fail_transmit: false,
             }
         }
+        pub fn stop_for_power(&mut self) -> bool {
+            self.fail_transmit = true;
+            self.incoming.clear();
+            true
+        }
         pub fn discover(&mut self) -> bool {
             true
         }

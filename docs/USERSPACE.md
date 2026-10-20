@@ -169,6 +169,13 @@ The syscall number is passed in `rax`. Scalar arguments use `rdi`, `rsi`, `rdx`,
 | 55 | `native_spawn` | lifecycle handle, executable handle, argument address/length | copies one printable path of 1–64 bytes, constructs privately, and returns a process handle; canceled/stale authority or failed construction publishes no child |
 | 62 | `file_tool` (optional feature 8) | operation, source address/length, argument address/length, one-based line or zero | copies complete printable input, parks exact owner/request, resolves real VFS traversal within process scope, stages copy/edit or renames files, and returns `0` only after one acknowledged commit; failure preserves the acknowledged RAM view and may quarantine storage |
 | 63 | `spawn_explicit` (optional feature 16) | lifecycle handle, request address, exact length 752; remaining arguments zero | copies the complete versioned request before deferral, constructs privately, atomically moves stdio and returns a typed process handle; failure retains donor streams |
+| 65 | `power` (optional feature 64) | exact local shell supervisor handle, action 0 shutdown or 1 reboot; four remaining arguments zero | parks the authorized live console shell, freezes dispatch and starts ordered stopping/draining; denial returns invalid argument; accepted requests never resume, including failure into independent inspection |
+
+The supervisor capability also authorizes the local machine's
+[ordered power operation](GUEST_POWER.md). Both syscall entry and manager admission
+require the live console shell; the latter rechecks typed Lifecycle USE and Console
+entries. Children/services receive no such grant. This is trusted local boot-console
+policy, without login/session identity or a general power delegation interface.
 
 [File-tool contracts and evidence](FILE_TOOLS.md) specify operations 0 copy,
 1 move/replace, 2 replace line, 3 append line and 4 delete line. Source paths are

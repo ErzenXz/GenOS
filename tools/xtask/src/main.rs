@@ -76,6 +76,7 @@ fn main() {
         "test-protections" => test_protections(),
         "test-serial" => test_serial(),
         "test-recovery" => test_recovery(),
+        "test-power" => test_power(),
         "test-session-recovery" => test_session_recovery(),
         "test-scripting" => test_scripting(),
         "test-pipelines" => test_pipelines(),
@@ -277,7 +278,32 @@ fn test() -> Result<(), String> {
     test_session_recovery()?;
     test_scripting()?;
     test_pipelines()?;
+    test_power()?;
     test_console_workflow()
+}
+
+fn test_power() -> Result<(), String> {
+    for arguments in [
+        vec![
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tools",
+            "-p",
+            "test_power_harness.py",
+        ],
+        vec!["tools/test_power.py"],
+    ] {
+        let status = Command::new("python3")
+            .args(arguments)
+            .status()
+            .map_err(|error| format!("failed to run power gate: {error}"))?;
+        if !status.success() {
+            return Err("power gate failed; see build/power-evidence/".into());
+        }
+    }
+    Ok(())
 }
 
 fn test_console_workflow() -> Result<(), String> {
@@ -877,6 +903,8 @@ fn test_memory() -> Result<(), String> {
             "NATIVE_SPAWN_RUNTIME_ROLLBACK allocation_points=10 startup=denied slots=denied handles=denied canceled=denied frames_unchanged=true",
             "NATIVE_SPAWN_UTILITIES_READY images=3 stdin=true paths=scoped stdout=partial waits=true reclaimed=true",
                 "USER_SERVICE_GROUPS_READY ring3=true storm=bounded discovery=revoked peers=preserved authority=isolated reclaimed=true",
+                "USER_POWER_AUTHORITY_OK",
+                "USER_POWER_SERVICES_OK groups=3 members=3 capacity=exhausted discovery=revoked pending=cancelled frames=baseline",
                 "USER_SERVICE_ROLLBACK_READY members=2 allocation_points=20 reclaimed=true",
                 "USER_SERVICE_CONSOLE_READY storms=1 restarts=3 commands=live peer=preserved reclaimed=true",
                 "USER_SERVICE_CONSOLE_PRESSURE_READY allocation=denied console=live peer=preserved reclaimed=true",
