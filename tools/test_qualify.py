@@ -40,12 +40,20 @@ class QualificationTests(unittest.TestCase):
                               ('allocations=200', 'allocations=199'), ('releases=200', 'releases=199'),
                               ('active=0 cache=8', 'active=1 cache=8'), ('cache=8 dirty=0 consistent', 'cache=9 dirty=0 consistent'),
                               ('dirty=0 consistent', 'dirty=1 consistent'), ('consistent=yes', 'consistent=no'),
-                              ('if=restored', 'if=clear'), ('rejected=2', 'rejected=0'), ('round=2', 'round=1'),
+                              ('if=restored', 'if=clear'), ('PERSISTENT_COMMIT_OK generation=3 slot=0', 'PERSISTENT_COMMIT_OK forged'),
+                              ('generation=4 slot=1', 'generation=3 slot=0'), ('generation=4 slot=1', 'generation=5 slot=1'), ('rejected=2', 'rejected=0'), ('round=2', 'round=1'),
                               ('rounds=2', 'rounds=1'), ('exhausted=true', 'exhausted=false')]:
             with self.subTest(change=(before, after)), self.assertRaises(ValueError):
                 validate_log(good.replace(before, after, 1))
-        for token in ['KERNEL PANIC', 'BOOTLOADER_PANIC', 'OTHER_FAILED', 'GENOS_READY']:
+        for token in ['KERNEL PANIC', 'BOOTLOADER_PANIC', 'OTHER_FAILED', 'GENOS_READY', 'EXCEPTION_FATAL_HALT', 'EXCEPTION_TERMINAL']:
             with self.assertRaises(ValueError): validate_log(good + token + '\n')
+
+    def test_truncated_round_and_setup_order_fail(self):
+        good = valid_log()
+        with self.assertRaises(ValueError):
+            validate_log(good.split('PRESSURE_BEGIN round=1')[0] + 'PRESSURE_BEGIN round=1\n')
+        swapped = good.replace('BOOT_MODE validation\n', '').replace('PRESSURE_READY\n', 'PRESSURE_READY\nBOOT_MODE validation\n')
+        with self.assertRaises(ValueError): validate_log(swapped)
 
     def test_fixture_is_additive_and_rejects_double_application(self):
         source = Path(__file__).resolve().parents[1]

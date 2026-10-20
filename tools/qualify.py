@@ -72,13 +72,14 @@ fn run_pressure_qualification(vfs: &mut RamVfs, fs: &mut storage::PersistentFs) 
         serial::println(" active=0 cache=8 dirty=0 consistent=yes if=restored");
         // At most one complete batch per 1000 hardware ticks (~10s). The
         // host deadline is monotonic wall time, independent of virtual ticks.
-        while interrupts::hardware_ticks() - started < 1000 {
+        loop {
             if serial::read_byte() == Some(b'Q') {
                 serial::print("PRESSURE_COMPLETE rounds="); serial::print_u64(round);
                 serial::println(" active=0 cache=8 dirty=0");
                 arch::disable_interrupts();
                 arch::halt_loop();
             }
+            if interrupts::hardware_ticks() - started >= 1000 { break; }
             core::hint::spin_loop();
         }
     }
@@ -99,6 +100,7 @@ impl PersistentFs {
                 || validate_snapshot(&state.buffer) != Ok(self.generation) { return false; }
             state.recovery_candidate = RamVfs::new();
             state.recovery_candidate.init_root();
+            if state.recovery_candidate.mkdir("/USER").is_err() { return false; }
             if apply_snapshot_entries(&mut state.recovery_candidate, &state.buffer).is_err() { return false; }
             match expected {
                 Some(bytes) => state.recovery_candidate.read(path) == Ok(bytes),
@@ -130,12 +132,16 @@ def patch_fixture(root: Path) -> str:
 
 def validate_log(log: str) -> dict:
     lines = log.replace('\r', '').splitlines()
-    if any(token in log for token in ['KERNEL PANIC', 'BOOTLOADER_PANIC', '_FAILED', 'GENOS_READY']):
+    if any(token in log for token in ['KERNEL PANIC', 'BOOTLOADER_PANIC', '_FAILED', 'GENOS_READY', 'EXCEPTION_FATAL', 'EXCEPTION_TERMINAL']):
         raise ValueError('pressure failure or escaped fixture')
     for proof in ['BOOT_MODE validation', 'MEMORY_PRESSURE_READY owner_limit=64 isolated=true reclaimed=true',
                   'PROCESS_GENERATION_STRESS_READY', 'PRESSURE_READY']:
         if lines.count(proof) != 1:
             raise ValueError('missing or duplicate setup proof: ' + proof)
+    setup = [lines.index(proof) for proof in ['BOOT_MODE validation',
+        'MEMORY_PRESSURE_READY owner_limit=64 isolated=true reclaimed=true',
+        'PROCESS_GENERATION_STRESS_READY', 'PRESSURE_READY']]
+    if setup != sorted(setup): raise ValueError('unordered setup')
     start = lines.index('PRESSURE_READY')
     baseline = re.fullmatch(r'PRESSURE_BASELINE live=(\d+) free=(\d+) nodes=(\d+) cache=8 dirty=0 active=0', lines[start-1])
     if baseline is None: raise ValueError('missing exact baseline')
@@ -146,12 +152,14 @@ def validate_log(log: str) -> dict:
         raise ValueError('unordered pressure window')
     tail = lines[start+1:]
     rounds = allocations = 0
+    generation = None
+    slot = None
     cursor = 0
     while cursor < len(tail) and tail[cursor].startswith('PRESSURE_BEGIN '):
         rounds += 1
         if tail[cursor] != f'PRESSURE_BEGIN round={rounds}': raise ValueError('unordered round')
         cursor += 1
-        if tail[cursor] != 'PRESSURE_MEMORY quota=64 rejected=2 reclaimed=true':
+        if cursor >= len(tail) or tail[cursor] != 'PRESSURE_MEMORY quota=64 rejected=2 reclaimed=true':
             raise ValueError('missing memory quota/cleanup')
         cursor += 1
         begin = cursor
@@ -161,6 +169,16 @@ def validate_log(log: str) -> dict:
         if records.count(proof) != 1: raise ValueError('missing actual stream fixture proof')
         commits = [line for line in records if line.startswith('PERSISTENT_COMMIT_OK ')]
         if len(commits) != 2: raise ValueError('missing create/delete committed I/O')
+        if records.index(proof) > records.index(commits[0]):
+            raise ValueError('I/O before stream cleanup')
+        for commit in commits:
+            match = re.fullmatch(r'PERSISTENT_COMMIT_OK generation=(\d+) slot=([01])', commit)
+            if match is None: raise ValueError('malformed commit')
+            actual_generation, actual_slot = map(int, match.groups())
+            if actual_generation < 3 or (generation is not None and
+                (actual_generation != generation + 1 or actual_slot == slot)):
+                raise ValueError('replayed or unordered commit')
+            generation, slot = actual_generation, actual_slot
         result = re.fullmatch(r'PRESSURE_ROUND round=(\d+) live=(\d+) free=(\d+) nodes=(\d+) allocations=(\d+) releases=(\d+) active=0 cache=8 dirty=0 consistent=yes if=restored', tail[cursor]) if cursor < len(tail) else None
         if result is None: raise ValueError('missing exact round result')
         ordinal, actual_live, actual_free, actual_nodes, allocated, released = map(int, result.groups())
