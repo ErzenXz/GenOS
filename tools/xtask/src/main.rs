@@ -106,6 +106,7 @@ fn main() {
         "test-session-recovery" => test_session_recovery(),
         "test-scripting" => test_scripting(),
         "test-pipelines" => test_pipelines(),
+        "test-console-modes" => test_console_modes(),
         "test-console-workflow" => test_console_workflow(),
         "test-session-failures" => test_session_failures(),
         "test-recovery-transfer" => test_recovery_transfer(),
@@ -339,6 +340,7 @@ fn test() -> Result<(), String> {
     test_session_recovery()?;
     test_scripting()?;
     test_pipelines()?;
+    test_console_modes()?;
     test_power()?;
     test_console_workflow()
 }
@@ -436,6 +438,30 @@ fn test_pipelines() -> Result<(), String> {
             .map_err(|error| format!("failed to run pipeline gate: {error}"))?;
         if !status.success() {
             return Err("pipeline gate failed; see build/pipeline-evidence/".into());
+        }
+    }
+    Ok(())
+}
+
+fn test_console_modes() -> Result<(), String> {
+    for arguments in [
+        vec![
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tools",
+            "-p",
+            "test_console_modes_harness.py",
+        ],
+        vec!["tools/test_console_modes.py"],
+    ] {
+        let status = Command::new("python3")
+            .args(arguments)
+            .status()
+            .map_err(|error| format!("failed to run console modes gate: {error}"))?;
+        if !status.success() {
+            return Err("console modes gate failed; see build/console-mode-evidence/".into());
         }
     }
     Ok(())
@@ -1010,6 +1036,7 @@ fn test_memory() -> Result<(), String> {
                 "PIPELINE_SPAWN_ROLLBACK allocation_cutoffs=true reclaimed=true",
                 "PIPELINE_SPAWN_READY atomic=true denied=true startup=true reclaimed=true",
                 "CONSOLE_INTERRUPT_READY authenticated=true coalesced=true lifecycle=true reclaimed=true",
+                "CONSOLE_MODE_READY authenticated=true exclusive=true lifecycle=true reclaimed=true",
                 "STORED_PROGRAM_FAILURES name=head startup=denied slots=denied incarnation=denied frames_unchanged=true",
                 "STORED_PROGRAM_FAILURES name=wc startup=denied slots=denied incarnation=denied frames_unchanged=true",
                 "STORED_PROGRAM_FAILURES name=hex startup=denied slots=denied incarnation=denied frames_unchanged=true",
@@ -1181,6 +1208,7 @@ fn verify_production_fault_hooks_absent() -> Result<(), String> {
         b"NATIVE_IMAGE_PREFLIGHT_OK".as_slice(),
         b"PIPELINE_SPAWN_READY".as_slice(),
         b"CONSOLE_INTERRUPT_READY".as_slice(),
+        b"CONSOLE_MODE_READY".as_slice(),
         b"PIPELINE_SPAWN_ROLLBACK".as_slice(),
         b"NATIVE_SPAWN_PHYSICAL_READY".as_slice(),
         b"NATIVE_SPAWN_PHYSICAL_ROLLBACK".as_slice(),

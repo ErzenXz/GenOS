@@ -368,6 +368,10 @@ impl RuntimeCoordinator {
         self.services.backend().console_input_ready()
     }
 
+    pub fn console_mode(&self) -> u64 {
+        self.services.backend().console_mode()
+    }
+
     pub fn console_interrupt_armed(&self) -> bool {
         self.services.backend().console_interrupt_armed()
     }

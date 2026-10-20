@@ -751,9 +751,15 @@ choices, not prerequisites for GenOS's own launch/stream model.
   negative/exhaustion/reuse tests. Full `cargo xtask test` passed on clean
   merged `dd4a4f0`; the [merged audit](docs/VERIFICATION.md#october-20-bdbebf-merged-acceptance-and-roadmap-audit)
   retains both 122-step QEMU modes, prompt return and exact frame baselines.
-  Active shell `jobs`/`fg`/`bg`, authenticated
-  background process membership/input, a real mode API/backend and mode-owner
-  exit/fault/kill restoration with prompt/resource evidence remain open.
+  The [native console mode slice](docs/JOBS.md#native-console-modes) adds a real
+  authenticated serial mode API/backend and actual console-owner exit/fault/kill
+  restoration, nonce input and exact frames. Full `cargo xtask test` passed on
+  clean `e29031f`; the [tracked execution record](docs/JOBS.md#october-20-21-console-mode-execution-record)
+  retains normal mode, manager and both pipeline transcripts plus the full result.
+  Active native pipeline `jobs`/`fg`/`bg`, authenticated background membership,
+  input/mode delegation, background-preserving interruption and delegated
+  mode-owner exit/fault/kill restoration with live siblings remain open. These
+  are implementation dependencies available here; the item remains Partial.
 - [x] Add a small documented scripting language, startup/configuration handling and actionable errors. Do not advertise shell syntax without the corresponding execution semantics.
   **Implemented, local evidence:** the [criterion checklist](docs/SCRIPTING.md#acceptance-checklist-and-retained-evidence)
   maps the full bounded language, active `source`, optional startup/cwd

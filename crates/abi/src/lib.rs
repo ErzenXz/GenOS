@@ -96,6 +96,13 @@ pub const USER_CONSOLE_INTERRUPT_DISARM: u64 = 2;
 /// Ordered machine power request using the local shell supervisor capability.
 pub const USER_SYSCALL_POWER: u64 = 66;
 pub const USER_FEATURE_POWER: u64 = 128;
+/// Optional serial input policy, restored when its exact console owner retires.
+pub const USER_SYSCALL_CONSOLE_MODE: u64 = 67;
+pub const USER_FEATURE_CONSOLE_MODE: u64 = 256;
+pub const USER_CONSOLE_MODE_GET: u64 = 0;
+pub const USER_CONSOLE_MODE_SET: u64 = 1;
+pub const USER_CONSOLE_MODE_ECHO: u64 = 1;
+pub const USER_CONSOLE_MODE_LITERAL: u64 = 2;
 pub const USER_POWER_SHUTDOWN: u64 = 0;
 pub const USER_POWER_REBOOT: u64 = 1;
 pub const USER_FILE_TOOL_COPY: u64 = 0;
@@ -124,7 +131,8 @@ pub const USER_FEATURES: u64 = USER_FEATURE_OWNED_HEAP
     | USER_FEATURE_SPAWN_EXPLICIT
     | USER_FEATURE_PIPELINES
     | USER_FEATURE_CONSOLE_INTERRUPT
-    | USER_FEATURE_POWER;
+    | USER_FEATURE_POWER
+    | USER_FEATURE_CONSOLE_MODE;
 pub const USER_HEAP_PAGE_CAPACITY: u64 = 32;
 pub const USER_CONSOLE_LINE_OUTPUT: u64 = 0;
 pub const USER_CONSOLE_LINE_PROMPT: u64 = 1;

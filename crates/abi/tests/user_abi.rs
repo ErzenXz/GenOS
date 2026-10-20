@@ -340,6 +340,7 @@ fn console_interruption_and_power_are_independently_negotiated_extensions() {
         USER_FEATURE_PIPELINES,
         USER_FEATURE_CONSOLE_INTERRUPT,
         USER_FEATURE_POWER,
+        USER_FEATURE_CONSOLE_MODE,
     ];
     let mut advertised = 0;
     for feature in features {
@@ -349,4 +350,18 @@ fn console_interruption_and_power_are_independently_negotiated_extensions() {
         advertised |= feature;
     }
     assert_eq!(USER_FEATURES, advertised);
+}
+
+#[test]
+fn console_modes_preserve_existing_calls_and_use_a_distinct_feature() {
+    use genos_abi::*;
+    assert_eq!(USER_SYSCALL_CONSOLE_MODE, 67);
+    assert_eq!(USER_FEATURE_CONSOLE_MODE, 256);
+    assert_ne!(USER_SYSCALL_CONSOLE_MODE, USER_SYSCALL_POWER);
+    assert_ne!(USER_SYSCALL_CONSOLE_MODE, USER_SYSCALL_CONSOLE_INTERRUPT);
+    assert_eq!(USER_CONSOLE_MODE_GET, 0);
+    assert_eq!(USER_CONSOLE_MODE_SET, 1);
+    assert_eq!(USER_CONSOLE_MODE_ECHO, 1);
+    assert_eq!(USER_CONSOLE_MODE_LITERAL, 2);
+    assert_eq!(USER_CONSOLE_MODE_ECHO & USER_CONSOLE_MODE_LITERAL, 0);
 }

@@ -1,8 +1,9 @@
-# Native foreground interruption and cooperative job ownership (C3 partial)
+# Native interruption, console modes and cooperative job ownership (C3 partial)
 
 Native foreground pipelines now use an authenticated, process-owned Ctrl-C
 latch independently of parked keyboard waits; see [the native slice](#native-foreground-interruption).
-Background ownership and terminal modes remain unimplemented in the active shell.
+The [native console mode API](#native-console-modes) restores serial modes on
+console-owner retirement. Background pipeline ownership remains unimplemented in the active shell.
 
 `kernel/src/jobs.rs` owns bounded records around the real cooperative
 [pipeline executor](PIPELINES.md). It is an executable library component,
@@ -57,8 +58,8 @@ twice. Drop cancels all unfinished jobs and returns foreground input.
 
 The table owns a `Terminal` backend, initially assigned to the shell. The backend
 supplies a complete opaque, copyable mode snapshot and infallible, bounded
-mode/owner setters, including during drop. There is no production serial backend
-yet. Mode snapshots do not claim raw/cooked terminal support in the current ABI.
+mode/owner setters, including during drop. This cooperative backend is separate from the native serial backend described
+[below](#native-console-modes); it has no process-manager adapter.
 
 On foreground acquisition the table saves the exact shell mode. Only the current
 foreground logical job may request a mode change on behalf of a live stage.
@@ -149,6 +150,8 @@ recovery gates are regression coverage, not job-control acceptance evidence.
   background group membership and a scheduler workflow proving interruption
   preserves an independently executing background job. No such ownership or
   background-preservation proof is inferred from the foreground-only workflow.
+  [Current-source normal/validation transcripts](#october-20-21-console-mode-execution-record)
+  retain the same 122-step foreground pipeline regression on `e29031f`.
 - [x] **Bounded retained job records in the controller.**
   `record_exhaustion_reaping_and_stale_ids_do_not_start_or_target_new_jobs`
   checks full admission including finished-but-unreaped records, explicit reap,
@@ -167,8 +170,11 @@ recovery gates are regression coverage, not job-control acceptance evidence.
   covers either logical stage's normal exit with a permanently pending sibling,
   all four fixture mode combinations and denied post-exit changes.
   `unmodified_job_uses_current_shell_mode_on_each_foreground_acquisition`
-  covers a changed shell baseline. Missing: a real mode API/backend and a
-  Ring 3 process exit after changing mode, followed by a usable prompt.
+  covers a changed shell baseline. The native serial mode slice below adds a
+  real API/backend and a mode-changing Ring 3 console owner's exit followed by
+  replacement input, a nonce command and exact frames. Still missing: mode/input
+  delegation to foreground pipeline members and restoration while live siblings
+  remain; the console-owner proof does not establish this group policy.
 - [ ] **Restore the terminal after a mode-changing process dies.**
   `mode_changer_death_with_full_pipe_restores_without_another_poll` retains 32
   logical death/reuse cycles, invalid/duplicate/stale controls, no extra poll,
@@ -176,10 +182,12 @@ recovery gates are regression coverage, not job-control acceptance evidence.
   proves an earlier changer cannot reset its successor's mode. Background
   owner-death tests prove saved mode cannot be revived after retirement.
   `drop_stops_live_jobs_once_and_restores_shell_after_mode_change` covers 32
-  whole-table full-pipe cleanup cycles. Missing: route authenticated actual
-  process exit/fault/kill through this policy and retain real terminal/prompt
-  recovery plus exact resource baselines in QEMU. Calling `terminate_stage`
-  with a logical index is not evidence of actual process death.
+  whole-table full-pipe cleanup cycles. The native serial mode slice below adds
+  authenticated mode state and common actual console-owner fault/kill cleanup,
+  with real CPU fault, manager kill, replacement input and exact frames. Still
+  missing: foreground/background member retirement while another group or
+  sibling remains live. Calling `terminate_stage` with a logical index does not
+  establish that native group policy.
 
 Status: **Partial, local host/reference-VM evidence**. The remaining dependencies are
 implementation work available in this repository. This item does not require
@@ -350,6 +358,141 @@ preserved.
 This is a bounded native foreground interruption slice. The active controller
 still runs one pipeline synchronously; native `jobs`/`fg`/`bg`, authenticated
 foreground/background membership and input delegation, real terminal modes and
-mode-changing process exit/fault/kill restoration remain implementation work.
+mode-changing process exit/fault/kill restoration were still implementation work
+on that historical source. The console-owner mode slice below supersedes only
+its mode API/backend and console-owner retirement portion.
 The containing roadmap item stays unchecked/Partial. There is no unavailable
 external qualification dependency to label Blocked.
+
+
+## Native console modes
+
+Optional ABI 19 call 67 / feature 256 exposes
+`console_mode(console, operation, bits)`. GET (0, bits zero) returns the current
+mode. SET (1, bits 0..3) returns zero. The default is ECHO (1), decoded serial
+keys. ECHO controls local input echo and command/pending-line redraw; deliberate
+application output still prints. LITERAL (2) delivers each serial byte as
+`KEY_CHAR` with its exact byte value, including Escape, Ctrl-C, NUL, CR, LF and
+bytes above 127, without escape decoding or CR/LF folding. Literal local echo
+prints only ASCII printable bytes, so control bytes do not become terminal
+commands. Input decoding remains bounded at sixteen serial reads per turn.
+An armed interruption latch retains its existing precedence: it consumes Ctrl-C
+and discards other command-time input even in literal mode. This is a serial
+input policy, not a POSIX termios implementation or raw PS/2-keyboard contract.
+
+The manager authenticates the exact live console process, console token, registry
+kind and USE rights on GET/SET. Nonconsole processes, forged/foreign/stale tokens,
+malformed operations/bits and reserved arguments fail before mode mutation. The
+first SET saves the baseline and claims a fixed single mode-owner slot keyed by
+`ProcessKey { slot, incarnation }`. Repeated changes preserve that snapshot;
+another process cannot acquire the slot or arm interruption while it is owned.
+A competing keyboard waiter or armed foreign latch prevents SET without mutation.
+A foreign process cannot start an input wait or receive serial keys while a mode
+owner exists. There are no allocations, additional handles or process slots.
+Explicitly setting default bits retains the same owner's claim until retirement.
+
+`terminate_process_at` revokes the pending input destination before releasing the
+exact mode owner, then follows normal exit/fault/kill resource reclamation.
+Supervised child cleanup applies the same release before revocation/reclaim.
+Stale or unrelated retirement cannot restore over a live owner's setting. Common
+resource revocation now also clears the retired input block reason. The serial
+backend resets escape-decoder/CR state on a mode transition, masks pending input
+when echo is disabled, and does not present a cooked prompt during literal waits.
+The replacement session starts with the default policy and fresh decoding state.
+Validation images retain diagnostic input-event tracing; ECHO is a local serial
+editing policy, not a promise that development logs hide input fields. The
+noecho/literal-byte execution proof below uses the normal image.
+
+Retained regression inputs and their precise scope:
+
+| Criterion | Production path and test |
+| --- | --- |
+| Mode values, exclusive capacity, cleanup/reuse | `kernel/src/console_mode.rs` tests all sixteen successive mode combinations, invalid bits, foreign/stale identities and 1,000 cleanup/reuse cycles. |
+| ABI admission | `kernel/src/syscall.rs::tests::console_modes_require_optional_feature_and_bounded_scalar_shape` checks feature negotiation, all four modes and malformed/reserved arguments. |
+| Live authority, input isolation and reclamation | `kernel/src/console_mode_probe.rs` exercises actual manager/address spaces, forged/foreign/stale/wrong-kind/right/nonconsole denial, competing waiter/latch exhaustion, exact input delivery and real kill/reuse. Its exit/fault terminal events are injected; they are not CPU execution evidence. Validation requires `CONSOLE_MODE_READY authenticated=true exclusive=true lifecycle=true reclaimed=true`. |
+| Real serial byte/echo behavior and console-owner retirement | `tools/test_console_modes.py` builds one immutable-source normal-image fixture using production mode syscalls and serial/retirement code. It tests cooked noecho, seven exact literal bytes, explicit restoration, actual Ring 3 exit, CPU `ud2`, manager kill, replacement mode GET/input, nonce commands and identical frame accounting. The kill fixture calls the production manager kill; mode state/decoder/cleanup are unpatched. |
+| Evidence rejection | `tools/test_console_modes_harness.py` rejects missing/duplicate/reordered records, forged values/nonces, leaked hidden commands/raw bytes, wrong CPU-fault identity and frame leaks. |
+
+Run `cargo xtask test-console-modes` on clean committed source. It is also part of
+`cargo xtask test`; the existing pipeline tests, budgets and deadlines remain.
+The new runtime wrapper introduces only a scalar trap with a documented capability
+boundary; no disk or existing ABI layout changes. Rollback uses the previous
+matched kernel/runtime bundle; applications must negotiate feature 256, and
+older kernels reject the new call. The [mode ADR](adr/0024-console-mode-ownership.md)
+records this bounded contract.
+
+This slice does **not** complete C3. `jobs`/`fg`/`bg` for active native pipelines,
+a resumable bounded pipeline pump, authenticated foreground/background membership,
+input/mode delegation, interruption preserving independently executing background
+work, and delegated mode-owner retirement with live siblings remain implementation
+work. Those dependencies are available in this repository, so the item remains
+**Partial**, not Blocked. Neither fixture commands nor the cooperative component
+operations are advertised as active interactive job-control commands.
+
+
+## October 20-21 console-mode execution record
+
+The complete `cargo xtask test` passed with exit 0 on clean implementation source
+`e29031fa40d4d42029689c0639c7df83fc452a44`. The retained
+[full output](evidence/c3-console-modes/full-test.txt) and
+[summary](evidence/c3-console-modes/summary.json) record 811 Rust host tests,
+89 Python harness regressions, all 188 CPU mapping-access cases across four
+feature profiles, the validation/storage/network matrix, SDK execution, physical
+allocation rollback, normal debug/release/recovery boots, session failure and
+recovery, recovery transfer, ten scripting cases, both pipeline modes, the new
+console-mode workflow, four power cases and console write/remount. No existing
+test, marker, capacity, headroom threshold or deadline was deleted, skipped or
+relaxed. The later evidence/documentation commit changes no executable source.
+
+The reference is `genos-q35-tcg-v4`, QEMU 11.1.2/TCG, one admitted CPU and 512 MiB
+RAM, Rust 1.97.0 on the ARM macOS host, and the pinned firmware/profile hashes in
+the manifests. Protection leaves carry their explicit CPU feature variants.
+No KVM, physical hardware, remote CI or native background-job result is claimed.
+
+| Criterion slice | Retained local evidence |
+| --- | --- |
+| Native mode authority, single-owner exhaustion, foreign input/latch denial, stale replacement and cleanup | [Manager validation manifest](evidence/c3-console-modes/validation-manager/manifest.txt) and [serial](evidence/c3-console-modes/validation-manager/serial.log), marker at line 1573. The real manager probe covers all four modes; injected exit/fault terminal events remain labeled fixtures. |
+| Real serial noecho and exact byte delivery | [Normal fixture manifest](evidence/c3-console-modes/native/manifest.json), [fixture patch](evidence/c3-console-modes/native/fixture.patch) and [serial](evidence/c3-console-modes/native/serial.log), lines 64-80. Exact bytes 27, 3, 13, 10, 0, 127 and 255 are acknowledged in order. The harness preserves raw CR and rejects extra raw LF framing. |
+| Actual mode-changing console-owner exit, CPU fault and manager kill | The same native serial at lines 95-151 retains the three real terminal paths, replacement GET=1 and nonce commands. The CPU record at line 115 is Ring 3 vector 6. The kill fixture calls production `ProcessManager::kill`; it does not inject terminal state or change mode cleanup. |
+| Exact resources and continued input | Native serial frame records at lines 53, 85, 104, 124 and 144 all return total/live/free to `117251/1279/115972`; every retirement is followed by usable replacement input and a nonce. |
+| Existing whole-foreground-pipeline interruption and cleanup | [Normal transcript](evidence/c3-console-modes/pipelines/normal/serial.log) and [validation transcript](evidence/c3-console-modes/pipelines/validation/serial.log), with their manifests, saved-byte decoding and output records. Both retain all 122 ordered steps; these do not prove background membership/preservation. |
+| Unchanged privilege-stack budget | [Passing network manifest](evidence/c3-console-modes/network-stack/manifest.txt) and [serial](evidence/c3-console-modes/network-stack/serial.log) line 4173 report 60,976 touched / 4,560 remaining of 65,536 bytes, above the unchanged 4,096-byte minimum. [Focused network output](evidence/c3-console-modes/focused-network.txt) also passed with and without its deterministic server. |
+
+The [manifest index](evidence/c3-console-modes/full-suite-manifests.json) retains
+279 passed records on this source, including 48 aggregate protection records,
+188 protection profile leaves and two separately passed focused-network records.
+These are manifest counts, not 279 independent boots. The
+[origin map](evidence/c3-console-modes/artifact-origins.json) identifies the original
+paths of copied C3 transcripts; unrelated full-suite raw files are not all retained.
+[SHA-256 hashes](evidence/c3-console-modes/SHA256SUMS.json) cover every retained file
+other than the hash index itself.
+
+Development failures remain under `evidence/c3-console-modes/development/`:
+a fixture signed-field compile error, rejected noecho prompt framing, rejected
+kill-render ordering, the exhaustive ABI feature-list mismatch and the actual
+network stack-budget failure on `d09aba1`. The new event/context construction
+initially increased every syscall's debug frame. `e29031f` isolates it in a
+noninlined helper; recorded network privilege-stack high-water use fell from
+61,520 to 60,976 bytes. Stack capacities and the required margin remain unchanged. Failed records were not relabeled passed.
+
+[Supplemental checks](evidence/c3-console-modes/supplemental-checks.txt) pass
+formatting, Markdown links, kernel dependency directions and strict Clippy for
+ABI/xtask, the kernel library, validation/fault kernel binary and runtime.
+The optional kernel-library **test** Clippy target still reports eleven
+`drop_non_drop` warnings in unchanged `storage_device_tests.rs`/`storage_tests.rs`;
+their blobs match baseline `ae7d932`. The canonical lexical unsafe inventory
+also remains nonpassing for inherited drift plus this slice's source changes.
+Its global generated file was left for integration reconciliation; the
+[new scalar trap review](evidence/c3-console-modes/unsafe-review.json) retains its
+one new unsafe site and the current drift paths. Neither supplemental failure
+was suppressed or called green, and neither is a failed `cargo xtask test`.
+
+C3 remains **Partial**. All outstanding group-control criteria are implementation
+work available in this repository, not an unavailable host qualification.
+
+After the final full test and supplemental checks, cleanup removed 1,720,442,880
+allocated bytes (1.602 GiB) of regenerable `target/` and `build/` output. The
+normal VM volume `build/genos-data.img` was preserved unchanged (SHA-256
+`8652563df5a99f356c0f50526559640df4fed92409724b425cdaf8bff3548dc7`).
+All 56 tracked evidence hashes still matched after cleanup; the only remaining
+`build/` entry is that volume. No source or session data was deleted.
