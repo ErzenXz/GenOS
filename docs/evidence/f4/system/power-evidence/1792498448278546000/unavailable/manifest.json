@@ -1,0 +1,45 @@
+{
+  "reference_profile": "genos-q35-tcg-v4",
+  "reference_environment_match": true,
+  "execution_profile": "genos-q35-tcg-v4",
+  "cpu_backend": "tcg",
+  "cpu_model": "qemu64-v1,smep=on,smap=on",
+  "accelerator": "tcg,thread=single",
+  "reference_mismatches": [],
+  "firmware_path": "/opt/homebrew/share/qemu/edk2-x86_64-code.fd",
+  "firmware_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+  "profile_sha256": "afac48c0d5072a9684cc950d36bbb53a746a4da591d3431cd7c018750affd3e5",
+  "rust": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6",
+  "qemu": "QEMU emulator version 11.1.2\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers",
+  "commit": "2781d6e90ae2bb1881af943aecc61cfbfbaedcf0",
+  "source_clean": true,
+  "mode": "normal",
+  "image_sha256": "cc915058b33ab27bc75cf46fa662ad1df7b1f1997f1299bf5b08355ba0419786",
+  "case": "unavailable",
+  "status": "passed",
+  "result": {
+    "events": [
+      {
+        "timestamp": {
+          "seconds": 1792498478,
+          "microseconds": 167667
+        },
+        "event": "SHUTDOWN",
+        "data": {
+          "guest": true,
+          "reason": "guest-shutdown"
+        }
+      }
+    ],
+    "fixture_sha256": "c52a290c803790af1f98e777ad0a7b922928be3a62c94a60bebb061aef122634",
+    "challenge": "POWER_1792498473988323000"
+  },
+  "files_sha256": {
+    "challenge.json": "c6f0937dab9d71616f3e0e1f128b37e11c50f2031b8cc4c86c5ce9a2bc8d2f3e",
+    "qmp-commands.log": "fa702cc268f2a540a3f8b48e429477146fa496152c2a4438cd744635ab37e38e",
+    "serial.log": "fd9eb791515a552ae87b5a0e081d007e800d0b149957e1678f60f380868b0c80",
+    "qemu-command.json": "66898b95201fe779f20d92a206bef26f15a874974d217ff5563fb32f3f506e77",
+    "qemu.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "qmp.log": "e5d7f48d9fcaf8acd5dc84fe61f5acec52a144193525beed819d075c21de2280"
+  }
+}

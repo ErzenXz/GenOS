@@ -285,7 +285,7 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
   admission now lives in `native_image`, with a bounded immutable plan validated
   before root allocation and exercised by parser stress/allocation injection.
   Bounds and active-root authority stay with the process coordinator; mapping,
-  construction, lifecycle, syscall coordination and remaining file handles are still open. See the
+  construction, lifecycle and syscall coordination are still open. See the
   [module contract](docs/MODULE_DEPENDENCIES.md#cpu-context-and-bounded-scheduling).
   The [current-process slot](docs/CPU_LOCAL.md) now scopes entry borrows and
   separates syscall entry from action handling. Typed publish-once INIT/shell
@@ -295,7 +295,14 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
   and generation semantics; target liveness and child rollback remain coordinator-owned.
   Full `cargo xtask test` passed on clean `7e05b57`; retained evidence and remaining
   boundaries are in the [typed-handle contract](docs/MODULE_DEPENDENCIES.md#typed-process-handles).
-  Wider process decomposition remains open.
+  Partial close-out: [typed file ownership](docs/F4_CLOSE_OUT.md#typed-file-owner-contract)
+  now owns metadata, snapshots, revocation and bounded generation allocation;
+  overflow into PID bits is refused permanently. The
+  [criterion/evidence checklist](docs/F4_CLOSE_OUT.md#f41-criteria) lists process
+  state, construction/mapping, lifecycle, user-copy and syscall adapters still open.
+  Full `cargo xtask test` passed on clean `2781d6e`;
+  [tracked execution records](docs/F4_CLOSE_OUT.md#retained-execution) include the
+  new file-owner regressions and all failed full-run attempts.
 - [ ] **F4.2:** classify every mutable object as boot-only, coordinator-owned, IRQ-shared or emergency-safe; replace raw global mutation with scoped access that cannot leak mutable borrows.
   [PS/2 input state](docs/INPUT_OWNERSHIP.md) now groups six raw globals behind
   one scoped IRQ/coordinator adapter, including read observations. A real delayed
@@ -329,6 +336,13 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
   caller-owned buffers and explicitly requires unsafe MMIO construction, with
   checked raster/layout admission. Actual display hardware and remaining shared
   objects still need qualification.
+  Partial close-out: GDT/TSS now use irreversible raw CPU claims, preserving
+  packed-field access and hardware lifetime without mutable Rust references.
+  The [caller review and criterion map](docs/F4_CLOSE_OUT.md#f42-criteria) list
+  IDT/stack/assembly backing and the complete caller audit still open.
+  Three table-refusal and three real nested-fault VM cases passed on clean
+  `2781d6e`; tracked raw proofs and full-suite evidence replay with
+  `python3 docs/evidence/f4/replay.py`.
 - [x] **F4.3:** keep rendering/terminal presentation outside storage, scheduling, lifecycle and transport ownership. Add dependency checks that fail on forbidden imports/mutation paths.
   Neutral text/geometry types replaced authority-module imports from display; a checked dependency rule rejects forbidden imports and mutable authority borrows in presentation. The normal reference boot passed on `3e55272`; [module contract](docs/MODULE_DEPENDENCIES.md). This does not close F4.2/F4.4.
 - [ ] **F4.4:** review caller obligations, aliasing, synchronization, assembly clobbers and failure containment at every unsafe boundary, including unsafe Send/Sync. Inventory presence alone does not close this review.

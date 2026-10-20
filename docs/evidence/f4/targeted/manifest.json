@@ -1,0 +1,230 @@
+[
+  {
+    "command": [
+      "cargo",
+      "test",
+      "-p",
+      "kernel",
+      "--lib",
+      "file_handle"
+    ],
+    "status": 0,
+    "seconds": 0.22777485847473145,
+    "path": "00.txt",
+    "sha256": "eb89108796e668a6cd5c37ebd3b9a5007b0bc9734c02b7e5f6578ca92400fac3"
+  },
+  {
+    "command": [
+      "cargo",
+      "test",
+      "-p",
+      "kernel",
+      "--lib",
+      "permanent_dma"
+    ],
+    "status": 0,
+    "seconds": 0.10568594932556152,
+    "path": "01.txt",
+    "sha256": "bcefe0451390a061936e97a64ecf9315103b4c0c8ffef8997efa186f79c5936b"
+  },
+  {
+    "command": [
+      "cargo",
+      "test",
+      "-p",
+      "kernel",
+      "--doc"
+    ],
+    "status": 0,
+    "seconds": 0.5318112373352051,
+    "path": "02.txt",
+    "sha256": "5b03dcae7303bd39776743a643940e5dc555ca9858e470b97ea83c877a971988"
+  },
+  {
+    "command": [
+      "cargo",
+      "test",
+      "-p",
+      "xtask"
+    ],
+    "status": 0,
+    "seconds": 26.97720694541931,
+    "path": "03.txt",
+    "sha256": "9334a1e0d89cd3b1024fa2df3402696341b3ff6892bd28655452c039f284bb70"
+  },
+  {
+    "command": [
+      "cargo",
+      "clippy",
+      "-p",
+      "kernel",
+      "--lib",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "status": 0,
+    "seconds": 0.345181941986084,
+    "path": "04.txt",
+    "sha256": "299f16a2c523be18fef769975d2df00e0505521db047540feea3a74b94666887"
+  },
+  {
+    "command": [
+      "cargo",
+      "clippy",
+      "-p",
+      "kernel",
+      "--bin",
+      "kernel",
+      "--target",
+      "x86_64-unknown-none",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "status": 0,
+    "seconds": 0.30483102798461914,
+    "path": "05.txt",
+    "sha256": "c92508a29848820f033cd2ea015c85dde0953c88b07cc967ce34b7c08f610549"
+  },
+  {
+    "command": [
+      "cargo",
+      "clippy",
+      "-p",
+      "kernel",
+      "--bin",
+      "kernel",
+      "--target",
+      "x86_64-unknown-none",
+      "--features",
+      "validation-boot,memory-test-faults",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "status": 0,
+    "seconds": 0.10906600952148438,
+    "path": "06.txt",
+    "sha256": "a13905646e2aed93ec6ea9ed6ac91490a4e01f91af0215c3965279a910612149"
+  },
+  {
+    "command": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tools",
+      "-p",
+      "test_arch_table_access_harness.py"
+    ],
+    "status": 0,
+    "seconds": 0.14441919326782227,
+    "path": "07.txt",
+    "sha256": "6299c61ecefc2c6e262ba2dccd92b35e4ade4e41b723fe2eac602dbd7b324b98"
+  },
+  {
+    "command": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tools",
+      "-p",
+      "test_kernel_dependencies.py"
+    ],
+    "status": 0,
+    "seconds": 0.19411039352416992,
+    "path": "08.txt",
+    "sha256": "2488bbdb0d318b70d48e56d76da1feea34b04e097d9da5f46c405a3ef26bf324"
+  },
+  {
+    "command": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tools",
+      "-p",
+      "test_kernel_test_wiring.py"
+    ],
+    "status": 0,
+    "seconds": 0.32300376892089844,
+    "path": "09.txt",
+    "sha256": "900b2abee35d94f695e855f86fb1dfe713468d7042e6d7a0655ddbb5b41dbcd2"
+  },
+  {
+    "command": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tools",
+      "-p",
+      "test_unsafe_inventory.py"
+    ],
+    "status": 0,
+    "seconds": 0.09730195999145508,
+    "path": "10.txt",
+    "sha256": "e99e9dcfb2cc454775d532dee5cf99ea85295938e649de72c869726bdde1dbef"
+  },
+  {
+    "command": [
+      "python3",
+      "tools/check_kernel_dependencies.py"
+    ],
+    "status": 0,
+    "seconds": 0.1522049903869629,
+    "path": "11.txt",
+    "sha256": "4563ba1911a88ccc8de70643155d1e89f9dbed88c92b18badc34de6aebe7e9ff"
+  },
+  {
+    "command": [
+      "python3",
+      "tools/check_unsafe.py",
+      "--check"
+    ],
+    "status": 0,
+    "seconds": 1.113335132598877,
+    "path": "12.txt",
+    "sha256": "b09b27cc7ff40d5d31a4066a79cb45d096d4d0e5d96a6cb64c8f467ff1282da2"
+  },
+  {
+    "command": [
+      "python3",
+      "tools/check_docs.py"
+    ],
+    "status": 0,
+    "seconds": 0.31226205825805664,
+    "path": "13.txt",
+    "sha256": "bca58faa7a12b989637b4d1a577c388ff33b73344f4fb624876bdbe739fcb558"
+  },
+  {
+    "command": [
+      "cargo",
+      "fmt",
+      "--all",
+      "--",
+      "--check"
+    ],
+    "status": 0,
+    "seconds": 2.8503830432891846,
+    "path": "14.txt",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "command": [
+      "git",
+      "diff",
+      "--check"
+    ],
+    "status": 0,
+    "seconds": 0.049820899963378906,
+    "path": "15.txt",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+]

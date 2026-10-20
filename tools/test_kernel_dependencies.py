@@ -35,10 +35,29 @@ class KernelDependencyTests(unittest.TestCase):
         self.assertEqual(dependency.violations(path, "use crate::capability::HandleTable;"), [])
         self.assertEqual(dependency.violations(path, "use genos_abi::USER_PROCESS_HANDLE_CAPACITY;"), [])
 
+    def test_file_handles_cannot_gain_coordinator_authority(self):
+        path = Path("kernel/src/file_handle.rs")
+        for source in [
+            "use crate::userspace::ProcessManager;",
+            "use crate::{paging as mapper, memory};",
+            "use crate::{syscall, vfs::RamVfs};",
+            "crate::display::draw();",
+            "fn complete(manager: &mut ProcessManager) {}",
+        ]:
+            with self.subTest(source=source):
+                self.assertTrue(dependency.violations(path, source))
+        for source in [
+            "use crate::{file_snapshot::FileSnapshots, capability::HandleTable};",
+            "use crate::{path_policy::paths_equal, console_text::FixedText};",
+        ]:
+            self.assertEqual(dependency.violations(path, source), [])
+
     def test_renderer_cannot_gain_process_handle_authority(self):
         path = Path("kernel/src/display/manager.rs")
         for source in [
             "use crate::{process_handle::{ProcessHandles}};",
+            "use crate::{file_handle::{FileHandles}};",
+            "fn draw(files: &mut FileHandles) {}",
             "fn draw(handles: &mut ProcessHandles) {}",
             "fn draw(generations: &mut GenerationSequence) {}",
         ]:

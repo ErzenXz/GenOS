@@ -1,0 +1,24 @@
+--- a/kernel/src/main.rs
++++ b/kernel/src/main.rs
+@@ -98,6 +98,7 @@
+     // Enable interrupts before DHCP so the boot networking proof exercises the
+     // same completion path as the runtime instead of silently polling.
+     interrupts::enable();
++    arch::run_arch_table_access_probe();
+     let mut entropy_probe = zeroize::Zeroizing::new([0; 32]);
+     serial::println(if kernel::entropy::fill(&mut *entropy_probe).is_ok() {
+         "ENTROPY_READY source=cpu csprng=chacha20"
+--- a/kernel/src/arch.rs
++++ b/kernel/src/arch.rs
+@@ -947,3 +947,11 @@
+ pub unsafe fn outl(port: u16, value: u32) {
+     asm!("out dx, eax", in("dx") port, in("eax") value, options(nomem, nostack, preserves_flags));
+ }
++
++pub fn run_arch_table_access_probe() {
++    assert_eq!(interrupts_enabled(), true);
++    crate::serial::println("ARCH_TABLE_ACCESS_WINDOW case=if-enabled if=set");
++    unsafe { init_gdt(); }
++    crate::serial::println("ARCH_TABLE_ACCESS_RETURNED");
++    halt_loop();
++}

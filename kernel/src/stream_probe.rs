@@ -97,8 +97,9 @@ fn file_empty_io(manager: &mut ProcessManager, image: &[u8]) -> bool {
         let handle = owner
             .allocate_file_handle(path, super::FileOpenInfo { kind, ..info }, rights, None)
             .unwrap();
-        let file = owner.file_handle_mut(handle, rights).unwrap();
-        file.offset = info.size;
+        assert!(owner
+            .file_handles
+            .advance(handle, rights, info.size, &owner.handles));
         cases[index] = (handle, read, write);
     }
     // A real non-file registry entry, a foreign PID token, zero and stale.
@@ -122,7 +123,7 @@ fn file_empty_io(manager: &mut ProcessManager, image: &[u8]) -> bool {
         && owner.allocate_request_id() == Some(before + 1)
         && owner.pending_file_read.is_none()
         && owner.pending_file_write.is_none()
-        && owner.file_handles.iter().all(Option::is_none)
+        && owner.file_handles.is_empty()
         && owner.handles.is_empty()
 }
 

@@ -431,21 +431,13 @@ pub fn run() {
         .as_mut()
         .unwrap()
         .file_handles
-        .iter_mut()
-        .flatten()
-        .find(|file| file.handle == wire.directory)
-        .unwrap()
-        .kind = USER_FILE_KIND_REGULAR;
+        .probe_set_kind(wire.directory, USER_FILE_KIND_REGULAR);
     denied(&mut manager, wire, genos_abi::USER_ERROR_INVALID_ARGUMENT);
     manager.slots[0]
         .as_mut()
         .unwrap()
         .file_handles
-        .iter_mut()
-        .flatten()
-        .find(|file| file.handle == wire.directory)
-        .unwrap()
-        .kind = USER_FILE_KIND_DIRECTORY;
+        .probe_set_kind(wire.directory, USER_FILE_KIND_DIRECTORY);
     for (handle, kind) in [
         (wire.executable, HandleKind::Executable),
         (wire.directory, HandleKind::File),

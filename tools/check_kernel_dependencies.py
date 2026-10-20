@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Enforce kernel presentation and process-handle dependency directions."""
+"""Enforce kernel presentation and typed-handle dependency directions."""
 
 from pathlib import Path
 import re
@@ -10,11 +10,11 @@ SOURCE = ROOT / "kernel/src"
 COMPOSITION = {"main.rs", "lib.rs", "shell.rs"}
 PRESENTATION = re.compile(r"\b(?:display|shell)\s*::|::\s*(?:display|shell)\b|\bDisplayManager\b")
 AUTHORITY = re.compile(
-    r"\b(?:runtime|storage|userspace|process_handle|network|network_device|paging|memory|ramfs|socket)\s*::"
-    r"|::\s*(?:runtime|storage|userspace|process_handle|network|network_device|paging|memory|ramfs|socket)\b"
+    r"\b(?:runtime|storage|userspace|process_handle|file_handle|network|network_device|paging|memory|ramfs|socket)\s*::"
+    r"|::\s*(?:runtime|storage|userspace|process_handle|file_handle|network|network_device|paging|memory|ramfs|socket)\b"
 )
 MUTABLE_AUTHORITY = re.compile(
-    r"&\s*mut\s+(?:RamVfs|TaskRegistry|ProcessManager|RuntimeCoordinator|PersistentFs|SocketSet|ProcessHandles|GenerationSequence)\b"
+    r"&\s*mut\s+(?:RamVfs|TaskRegistry|ProcessManager|RuntimeCoordinator|PersistentFs|SocketSet|ProcessHandles|FileHandles|GenerationSequence)\b"
 )
 
 # This leaf module may use the shared capability registry and ABI constants, but
@@ -32,7 +32,7 @@ def violations(path: Path, source: str) -> list[str]:
     relative = path.as_posix()
     if relative.startswith("kernel/src/display/"):
         forbidden = (AUTHORITY, MUTABLE_AUTHORITY)
-    elif relative == "kernel/src/process_handle.rs":
+    elif relative in {"kernel/src/process_handle.rs", "kernel/src/file_handle.rs"}:
         forbidden = (PRESENTATION, PROCESS_HANDLE_COORDINATION)
     elif relative.startswith("kernel/src/") and path.name not in COMPOSITION:
         forbidden = (PRESENTATION,)

@@ -1,0 +1,51 @@
+--- a/kernel/src/userspace.rs
++++ b/kernel/src/userspace.rs
+@@ -5533,7 +5533,7 @@
+     crate::serial::trace::println("USER_ISOLATION_OK");
+     crate::serial::trace::println("USERMODE_READY");
+     #[cfg(feature = "validation-boot")]
+-    if !xstate_probe::run() {
++    if false /* isolated exception fixture */ {
+         fail("USER_XSTATE_FAILED");
+     }
+ }
+@@ -8690,8 +8690,8 @@
+         && faulting.completed
+         && faulting.exit_code == FAULT_EXIT_CODE
+         && faulting.fault_vector == 14
+-        && faulting.fault_error == 0x6
+-        && faulting.fault_address == paging::USER_STACK_GUARD
++        && faulting.fault_error == 21
++        && faulting.fault_address == kernel::user_heap::BASE
+         && (1..=16).contains(&faulting.preemptions)
+         && faulting.preemption_armed
+         && faulting.yields == 0
+--- a/userspace/init/src/main.rs
++++ b/userspace/init/src/main.rs
+@@ -210,13 +210,13 @@
+         return 255;
+     }
+ 
+-    while unsafe { read_volatile(addr_of!(PROCESS_DATA.header.preemptions)) } == 0 {
++    while unsafe { read_volatile(addr_of!(PROCESS_DATA.header.preemptions)) } < if matches!(token >> TOKEN_MODE_SHIFT, 1 | 2) { 8 } else { 1 } {
+         core::hint::spin_loop();
+     }
+ 
+     if token == FAULT_TOKEN {
+         unsafe {
+-            write_volatile(runtime::STACK_GUARD as *mut u64, token);
++            let heap = runtime::heap_map(1); if heap != 0x400000010000 { return 253; } core::ptr::write_volatile(heap as *mut u8, 0xc3); if core::ptr::read_volatile(heap as *const u8) != 0xc3 { return 253; } core::arch::asm!("call {target}", target = in(reg) heap, clobber_abi("C"));
+         }
+         return 254;
+     }
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -37,5 +37,8 @@
+ 
+ # Keep the interactive shell and its validation code inside the fixed eight-page
+ # RX budget without weakening the guarded userspace layout.
++[profile.userspace.package.genos-init]
++opt-level = "z"
++
+ [profile.userspace.package.genos-shell]
+ opt-level = "z"

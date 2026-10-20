@@ -1,0 +1,16 @@
+{
+  "host_uptime": "13:38  1 user, load averages: 9.73 12.27 14.46",
+  "command": [
+    "cargo",
+    "xtask",
+    "test"
+  ],
+  "commit": "2781d6e90ae2bb1881af943aecc61cfbfbaedcf0",
+  "source_clean": true,
+  "started_utc": "2026-10-20T11:38:04.458060+00:00",
+  "status": "failed",
+  "exit_code": 1,
+  "seconds": 251.5273810409999,
+  "finished_utc": "2026-10-20T11:42:15.986902+00:00",
+  "log_sha256": "b6b7bade55520daa38dbc9a0922b43fe942b1508bc32776c21676571d8926c0c"
+}

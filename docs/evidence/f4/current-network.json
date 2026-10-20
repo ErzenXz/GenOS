@@ -1,0 +1,11 @@
+{
+  "command": [
+    "cargo",
+    "xtask",
+    "test-network"
+  ],
+  "commit": "2781d6e90ae2bb1881af943aecc61cfbfbaedcf0",
+  "source_clean": true,
+  "exit_code": 0,
+  "log_sha256": "3f8685c3c29982ce3eb8e44618ba60bf62723f51f15177d990d89520e2845821"
+}

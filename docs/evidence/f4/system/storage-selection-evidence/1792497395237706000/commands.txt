@@ -1,0 +1,22 @@
+command=['restore-data', PosixPath('/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-selection-9qvs6_ap/source.img'), PosixPath('/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-selection-9qvs6_ap/old,recovery.img')]
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running `target/debug/xtask restore-data /var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-selection-9qvs6_ap/source.img /var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-selection-9qvs6_ap/old,recovery.img`
+read-only GFS2 restore published: /var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-selection-9qvs6_ap/old,recovery.img (source preserved)
+
+exit=0
+command=['restore-data', PosixPath('/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-selection-9qvs6_ap/source.img'), PosixPath('/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-selection-9qvs6_ap/new,recovery.img')]
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running `target/debug/xtask restore-data /var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-selection-9qvs6_ap/source.img /var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-selection-9qvs6_ap/new,recovery.img`
+read-only GFS2 restore published: /var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-selection-9qvs6_ap/new,recovery.img (source preserved)
+
+exit=0
+command=['select-data', PosixPath('/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-selection-9qvs6_ap/source.img'), PosixPath('/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-selection-9qvs6_ap/old,recovery.img'), PosixPath('/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-selection-9qvs6_ap/selection')]
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running `target/debug/xtask select-data /var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-selection-9qvs6_ap/source.img /var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-selection-9qvs6_ap/old,recovery.img /var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-selection-9qvs6_ap/selection`
+
+exit=0
+command=['select-data', PosixPath('/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-selection-9qvs6_ap/source.img'), PosixPath('/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-selection-9qvs6_ap/new,recovery.img'), PosixPath('/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-selection-9qvs6_ap/selection')]
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running `target/debug/xtask select-data /var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-selection-9qvs6_ap/source.img /var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-selection-9qvs6_ap/new,recovery.img /var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-selection-9qvs6_ap/selection`
+
+exit=0

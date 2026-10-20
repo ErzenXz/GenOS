@@ -2,6 +2,7 @@ use core::arch::asm;
 use core::sync::atomic::{AtomicBool, Ordering};
 use kernel::boot_cpu::{BootClaim, Features as BootFeatures};
 use kernel::execution_state::{ExecutionState, Scope};
+use kernel::permanent_dma::PermanentDma;
 use kernel::stack::{GuardedStack, Layout as StackLayout, GUARD_BYTES};
 
 // Entry can leave a user's floating-point state live while Rust handles the
@@ -185,8 +186,12 @@ impl IdtEntry {
 // The atomic BSP entry/table gates own these objects with IF clear. The IDT
 // has its own page and becomes CPU-enforced read-only after IRQ installation.
 static mut IDT: Idt = Idt([IdtEntry::missing(); 256]);
-static mut GDT: [u64; 7] = [0; 7];
-static mut TSS: TaskStateSegment = TaskStateSegment::new();
+// PermanentDma supplies immovable UnsafeCell backing and one irreversible CPU
+// claim, even though these allocations are consumed by the CPU rather than DMA.
+// Hardware retains descriptor/TSS addresses after initialization; dropping the
+// local claims must never permit reinitialization or create a Rust reference.
+static GDT: PermanentDma<[u64; 7]> = PermanentDma::new([0; 7]);
+static TSS: PermanentDma<TaskStateSegment> = PermanentDma::new(TaskStateSegment::new());
 static mut INTERRUPT_STACK: GuardedStack<INTERRUPT_STACK_SIZE> = GuardedStack::new();
 static mut PRIVILEGE_STACK: GuardedStack<PRIVILEGE_STACK_SIZE> = GuardedStack::new();
 static mut DOUBLE_FAULT_STACK: GuardedStack<EMERGENCY_STACK_SIZE> = GuardedStack::new();
@@ -598,7 +603,28 @@ pub fn idt_address() -> u64 {
     core::ptr::addr_of!(IDT) as u64
 }
 
+/// Initialize CPU-visible backing under arch::init's irreversible table claim.
+///
+/// # Safety
+/// The caller is the admitted BSP with IF clear, before publishing this GDT/TSS
+/// or invoking entry assembly. Firmware mappings cover the static allocations.
+/// Later CPU descriptor writes and assembly IST writes require their permanent
+/// raw backing; no Rust reference may cover either object after publication.
 unsafe fn init_gdt() {
+    if interrupts_enabled() {
+        crate::serial::println("ARCH_TABLE_STORAGE_REJECTED reason=irq policy=halt");
+        halt_loop();
+    }
+    let mut gdt_claim = GDT.try_claim().unwrap_or_else(|_| {
+        crate::serial::println("ARCH_TABLE_STORAGE_REJECTED reason=gdt policy=halt");
+        halt_loop();
+    });
+    let mut tss_claim = TSS.try_claim().unwrap_or_else(|_| {
+        crate::serial::println("ARCH_TABLE_STORAGE_REJECTED reason=tss policy=halt");
+        halt_loop();
+    });
+    let gdt = gdt_claim.as_mut_ptr();
+    let tss = tss_claim.as_mut_ptr();
     let regions = stack_regions();
     for (_, region) in &regions[1..] {
         // SAFETY: these six stacks are disjoint and have never been published
@@ -610,23 +636,25 @@ unsafe fn init_gdt() {
             (region.top - region.usable_start) as usize,
         );
     }
-    TSS.ist[(INTERRUPT_IST_INDEX - 1) as usize] = regions[1].1.top;
-    // SAFETY: static storage lives for the kernel lifetime, is disjoint, and
-    // has 16-byte aligned tops. The processor owns each emergency stack on
-    // entry; no normal Rust code creates references into these buffers.
-    TSS.ist[1] = regions[3].1.top;
-    TSS.ist[2] = regions[4].1.top;
-    TSS.ist[3] = regions[5].1.top;
-    TSS.ist[4] = regions[6].1.top;
-    TSS.rsp[0] = regions[2].1.top;
+    // SAFETY: these claims uniquely admit CPU initialization before hardware
+    // publication. Packed fields may be unaligned; form raw field pointers and
+    // use unaligned writes, never references. All indices are within the TSS.
+    // Stack backing remains permanently reserved with disjoint aligned tops.
+    let ist = core::ptr::addr_of_mut!((*tss).ist).cast::<u64>();
+    ist.add((INTERRUPT_IST_INDEX - 1) as usize)
+        .write_unaligned(regions[1].1.top);
+    for (index, region) in regions[3..].iter().enumerate() {
+        ist.add(index + 1).write_unaligned(region.1.top);
+    }
+    core::ptr::addr_of_mut!((*tss).rsp)
+        .cast::<u64>()
+        .write_unaligned(regions[2].1.top);
     // SAFETY: this boot-only publication precedes LIDT and all entry calls.
     // Raw packed-field addresses avoid unaligned Rust references. Static TSS
     // and disjoint stack storage remain supervisor-mapped for the kernel's
     // lifetime; only the admitted BSP's assembly guard writes these slots later.
     core::ptr::addr_of_mut!(genos_entry_config).write(kernel::exception::EntryConfig {
-        slots: core::array::from_fn(|index| {
-            core::ptr::addr_of_mut!(TSS.ist).cast::<u64>().add(index) as u64
-        }),
+        slots: core::array::from_fn(|index| ist.add(index) as u64),
         tops: [
             regions[1].1.top,
             regions[3].1.top,
@@ -637,18 +665,23 @@ unsafe fn init_gdt() {
         terminal_top: regions[3].1.top,
     });
 
-    GDT[0] = 0;
-    GDT[1] = 0x00af_9a00_0000_ffff;
-    GDT[2] = 0x00cf_9200_0000_ffff;
-    let (tss_low, tss_high) = tss_descriptor(core::ptr::addr_of!(TSS) as u64);
-    GDT[3] = tss_low;
-    GDT[4] = tss_high;
-    GDT[5] = 0x00cf_f200_0000_ffff;
-    GDT[6] = 0x00af_fa00_0000_ffff;
+    let (tss_low, tss_high) = tss_descriptor(tss as u64);
+    // SAFETY: the only CPU claim initializes the complete aligned array before
+    // LGDT/LTR. The CPU may later update accessed/busy bits; Rust never borrows
+    // this array and never accesses it again after publication.
+    gdt.write([
+        0,
+        0x00af_9a00_0000_ffff,
+        0x00cf_9200_0000_ffff,
+        tss_low,
+        tss_high,
+        0x00cf_f200_0000_ffff,
+        0x00af_fa00_0000_ffff,
+    ]);
 
     let ptr = DescriptorTablePointer {
         limit: (core::mem::size_of::<[u64; 7]>() - 1) as u16,
-        base: core::ptr::addr_of!(GDT) as u64,
+        base: gdt as u64,
     };
 
     asm!(
