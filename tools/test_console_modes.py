@@ -130,9 +130,12 @@ class ModeProof:
             replies = ["genos> mode-" + cause]
             if cause == "fault":
                 replies.append("@fault")
+            replies.append("SHELL_SESSION_RESTARTED")
+            # Runtime announces replacement before the terminal backend renders
+            # the accepted console record returned with the kill update.
             if cause == "kill":
                 replies.append("MODE_KILL_READY")
-            replies += ["SHELL_SESSION_RESTARTED", BANNER]
+            replies.append(BANNER)
             add("mode-" + cause, replies)
             add("mode-get", ["genos> mode-get", "MODE_GET=1"])
             fence(cause.upper())
@@ -145,6 +148,13 @@ class ModeProof:
     def complete(self):
         return self.step == len(self.steps)
 
+    def decode_line(self, raw: bytes) -> str:
+        if self.step == 0:
+            return raw.decode(errors="replace").rstrip("\r\n")
+        # Kernel serial output uses LF only. Preserve any echoed CR/control
+        # bytes for rejection rather than erasing them as line terminators.
+        return raw.removesuffix(b"\n").decode("ascii")
+
     def observe(self, line: str) -> bytes | None:
         if (self.hidden_command in line or "/> mode-" in line
                 or any(token in line for token in ("KERNEL PANIC", "BOOTLOADER_PANIC", "EXCEPTION_FATAL", "_FAILED", "RECOVERY_CONSOLE_READY", "userspace lifecycle error"))):
@@ -156,6 +166,8 @@ class ModeProof:
                 raise ValueError("proof after completion")
             return None
         expected = self.steps[self.step][1][self.reply]
+        if expected.startswith("MODE_BYTE=") and not line:
+            raise ValueError("unexpected literal LF echo")
         matched = line == expected
         if expected == "@fault" and line.startswith("EXCEPTION_FRAME"):
             frame = FRAME.fullmatch(line)
@@ -222,7 +234,8 @@ def main():
                     stderr=subprocess.STDOUT, check=True, timeout=600)
             for name in ("genos.img", "image-mode.txt"):
                 manifest[name + "_sha256"] = hashlib.sha256((root / "build" / name).read_bytes()).hexdigest()
-            manifest["result"] = boot(root, evidence, ModeProof("MODE_" + str(time.time_ns())), options.timeout)
+            proof = ModeProof("MODE_" + str(time.time_ns()))
+            manifest["result"] = boot(root, evidence, proof, options.timeout, decode_line=proof.decode_line)
             manifest["status"] = "passed"
     except BaseException as error:
         manifest.update(status="failed", failure=f"{type(error).__name__}: {error}")

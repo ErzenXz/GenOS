@@ -157,7 +157,7 @@ class SessionProof:
         return None
 
 
-def boot(root: Path, evidence: Path, proof: SessionProof, timeout: int) -> dict:
+def boot(root: Path, evidence: Path, proof: SessionProof, timeout: int, decode_line=None) -> dict:
     profile = load_profile(root)
     firmware = firmware_path()
     args = qemu_args(root=root) + ["-drive", f"if=pflash,format=raw,readonly=on,file={firmware}",
@@ -173,7 +173,7 @@ def boot(root: Path, evidence: Path, proof: SessionProof, timeout: int) -> dict:
         def read_serial() -> None:
             try:
                 for raw in guest.stdout:
-                    line = raw.decode(errors="replace").rstrip("\r\n")
+                    line = decode_line(raw) if decode_line else raw.decode(errors="replace").rstrip("\r\n")
                     serial.write(line + "\n")
                     serial.flush()
                     output.put(line)

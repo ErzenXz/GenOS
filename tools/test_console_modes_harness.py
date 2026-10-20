@@ -71,6 +71,21 @@ class ConsoleModesHarnessTests(unittest.TestCase):
             with self.subTest(leaked=leaked), self.assertRaises(ValueError):
                 replay(lines[:index] + [leaked] + lines[index:])
 
+    def test_raw_framing_preserves_cr_and_rejects_extra_lf(self):
+        proof = ModeProof("MODE_TEST")
+        proof.step = 1
+        self.assertEqual(proof.decode_line(b"\rMODE_BYTE=13\n"), "\rMODE_BYTE=13")
+        self.assertEqual(proof.decode_line(b"MODE_BYTE=13\r\n"), "MODE_BYTE=13\r")
+        for byte in (13, 10):
+            lines = transcript()
+            index = lines.index(f"MODE_BYTE={byte}")
+            for leak in ("", "\r", "\rMODE_BYTE=13"):
+                with self.subTest(byte=byte, leak=leak), self.assertRaises(ValueError):
+                    replay(lines[:index] + [leak] + lines[index:])
+        for raw in (b"\xff\n", b"\x80\n"):
+            with self.assertRaises(UnicodeDecodeError):
+                proof.decode_line(raw)
+
     def test_mode_get_requires_exact_default_after_each_retirement(self):
         lines = transcript()
         indexes = [index for index, line in enumerate(lines) if line == "MODE_GET=1"]
