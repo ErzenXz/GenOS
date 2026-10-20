@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/Users/erzen/Projects/GenOS-wt/BJ-close-f1.2/tools/test_xstate_metadata.py", line 138, in <module>
+    main()
+    ~~~~^^
+  File "/Users/erzen/Projects/GenOS-wt/BJ-close-f1.2/tools/test_xstate_metadata.py", line 123, in main
+    boot(root, evidence, options.cpu_backend, options.timeout)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/erzen/Projects/GenOS-wt/BJ-close-f1.2/tools/test_xstate_metadata.py", line 74, in boot
+    raise ValueError('strict metadata probe failed; see serial.log')
+ValueError: strict metadata probe failed; see serial.log

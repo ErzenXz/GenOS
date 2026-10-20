@@ -2812,6 +2812,78 @@ tracked index. Those records were left unchanged. Rollback uses a matched older
 kernel/userspace bundle; there is no format migration. No remote CI, physical
 CPU or release-level advancement is claimed.
 
+## October 20 F1.2 evidence refresh and bounded runner
+
+F1.2 remains **Blocked** on nonzero x87 metadata qualification. The clean-source
+implementation tested here is `57131ef18264135c37411e791ef763647290f959`.
+No kernel, userspace, ABI, CPU profile, comparison, test budget or roadmap
+criterion changed. The runner now bounds each QMP connection to ten seconds,
+64 messages and 1 MiB of input. Chunked reads check the overall deadline even
+when a peer trickles bytes or continuously sends asynchronous events.
+
+The prior F1.2 index's original `build/` artifacts were absent in this worktree.
+Its historical results and hashes remain historical records. Fresh raw text
+proofs, manifests, fixture patches and their SHA-256 mappings are now tracked
+under [the current evidence index](evidence/f1.2/index.json), so deleting
+regenerable `target/` and `build/` output does not remove this qualification
+record. The documentation-only evidence follow-up does not imply a full run on
+that later commit.
+
+### Criterion-to-evidence map
+
+The [acceptance checklist](CPU_STATE.md#f12-acceptance-checklist-and-evidence-map)
+retains six implemented criteria and one blocked criterion:
+
+| Criterion | Retained current-source evidence |
+| --- | --- |
+| Process-visible register inventory | [XSTATE host tests](evidence/f1.2/metadata-host.txt), [21 CPU admission/ISA/reset cases](evidence/f1.2/cpu-features.txt), per-case manifests/serial/fixture records in the index, and the inventory's explicit private/fixed/denied/observation policies |
+| Bounded CPUID-validated eager policy | Required-feature/control-mode rejection host tests; actual missing-feature and injected FXSR/SSE sample cases; [live policy readback and entry/return payload trace](evidence/f1.2/payload-memory/serial.txt) |
+| Justified narrower fallback | AVX, XSAVE, XGETBV, WRPKRU, WRFSBASE/WRGSBASE, debug/MSR and fast-entry denial plus inherited-state reset in the 21-case campaign; fixed image/layout host tests |
+| Defined initial state and rollback | Six host XSTATE tests; eight fresh/reused Ring 3 snapshots; `USER_XSTATE_ROLLBACK_OK partial=0,1,2,3 reclaimed=true` in the [memory manifest](evidence/f1.2/payload-memory/manifest.txt) and serial trace |
+| Kernel FPU/SIMD policy | [Full gate log](evidence/f1.2/full.txt) includes compilation of the existing soft-float kernel target in validation/normal/release modes; live `CPU_XSTATE_READY` readback records that policy |
+| Every enabled payload across preemption/syscall/fault/reuse | Eight processes, 30 phase-relative preemptions, direct/yield syscalls, x87-live #UD, MMX-live #UD, pending #MF, private MXCSR/selectors and exact frame/process reclamation in the memory trace |
+| Nonzero FOP/FIP/FDP across those boundaries | **Blocked:** [strict TCG manifest](evidence/f1.2/metadata-tcg/manifest.json) and [serial failure](evidence/f1.2/metadata-tcg/serial.txt); [KVM preflight manifest](evidence/f1.2/metadata-kvm/manifest.json) |
+
+### Executed checks and remaining dependency
+
+- `cargo xtask test`: passed, exit 0, on clean `57131ef`. The full log and
+  current-source manifests are retained in the index.
+- Strict-feature XSTATE host tests: 6 passed. CPU-backend, metadata-runner,
+  CPU-feature and exception host regressions: 14, 4, 8 and 16 passed.
+  These include QMP event/byte exhaustion, fragmented/coalesced input, deadline,
+  truncated response and socket failure; metadata boot cleanup checks timeout,
+  accelerator mismatch, QMP failure and guest failure, including terminate/kill.
+- `python3 tools/test_cpu_features.py --lane kernel`: all 21 passed on the same
+  clean commit. Actual firmware-limited FXSR/SSE CPU variants are not relabeled
+  as passing kernel proofs; the campaign retains the two explicit CPUID samples.
+- `cargo xtask reference-check`: matched `genos-q35-tcg-v4`, Rust 1.97.0,
+  QEMU 11.1.2 and the pinned firmware digest.
+- Strict metadata TCG probe: failed, exit 1. All four immediate restore/save
+  snapshots report `loaded=0 loaded_preemptions=0`; FIP/FDP bytes read zero
+  instead of their nonzero private values. The observed diagnostics do not show
+  an immediate FOP mismatch. Unconditional cleanup reports
+  `frames_restored=1 active_restored=1`, followed by `USER_XSTATE_FAILED`.
+  This is failure evidence, not qualification of the complete metadata contract.
+- Strict metadata KVM probe: failed at preflight, exit 1, with
+  `KVM qualification requires Linux x86_64`. The host is Darwin arm64;
+  no build, guest run or accelerator fallback occurred.
+
+The first full-gate attempt also remains retained in
+[its complete log](evidence/f1.2/full-failed.txt) and failed manifest/serial.
+`network-without-http` reached readiness at 29,045 ms, then expired the unchanged
+30,000-ms budget before completing its serial challenge while the CPU campaign
+was running concurrently. After that campaign finished, the unchanged full gate
+passed when run alone; this phase reached readiness at 23,861 ms and completed
+at 25,254 ms. No deadline, assertion or test was relaxed for the rerun.
+
+The sole remaining acceptance action is to run the unchanged strict nonzero
+FOP/FIP/FDP fixture on a backend preserving those fields, retaining all syscall,
+preemption, x87/MMX fault, reuse and cleanup comparisons. Linux x86_64 with a
+usable `/dev/kvm` is the existing supported probe route and is unavailable here.
+A different backend needs explicit identity and equivalent evidence. Rollback
+uses a matched kernel/userspace bundle; the runner changes no application or
+storage format. No remote execution or physical-machine result is claimed.
+
 ## October 19 AO/AP/AQ merged acceptance and roadmap audit
 
 `cargo xtask test` **passed, exit 0**, on clean merged HEAD

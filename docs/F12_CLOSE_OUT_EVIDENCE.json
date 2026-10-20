@@ -1,4 +1,13 @@
 {
+  "current_reaudit": {
+    "tested_commit": "57131ef18264135c37411e791ef763647290f959",
+    "status": "Blocked",
+    "index": "docs/evidence/f1.2/index.json",
+    "ledger": "docs/VERIFICATION.md#october-20-f12-evidence-refresh-and-bounded-runner",
+    "full_suite_exit_code": 0,
+    "cpu_feature_cases_passed": 21,
+    "historical_artifacts": "Original build-path artifacts below were absent at refresh start; current raw artifacts are tracked under docs/evidence/f1.2."
+  },
   "roadmap_item": "F1.2",
   "status": "Blocked",
   "baseline_commit": "1221cb7f6768d884ef46111394706e8b8eba7baf",

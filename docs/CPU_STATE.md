@@ -317,8 +317,8 @@ floating-point value, instruction or fault class.
 
 **Status: Blocked:** the final nonzero metadata criterion needs a functioning
 x86 CPU backend (for example Linux x86_64 with usable `/dev/kvm`), unavailable
-on this macOS arm64 host. The pinned TCG profile writes zero FIP/FDP and does not
-supply the expected FOP. The versioned [QEMU 11.1.2 FPU helper](https://github.com/qemu/qemu/blob/v11.1.2/target/i386/tcg/fpu_helper.c)
+on this macOS arm64 host. The pinned TCG profile writes zero FIP/FDP; these
+mismatches prevent qualification of the complete FOP/FIP/FDP contract. The versioned [QEMU 11.1.2 FPU helper](https://github.com/qemu/qemu/blob/v11.1.2/target/i386/tcg/fpu_helper.c)
 explicitly writes zero instruction/data pointers in `do_xsave_fpu`; runtime
 mismatch records, not upstream attribution alone, establish this local limit.
 The existing #XM TCG failures and historical KVM successes above remain distinct
@@ -329,6 +329,15 @@ Close-out run identities, hashes, failed manifests and remaining action are in
 [tracked evidence index](F12_CLOSE_OUT_EVIDENCE.json). The full payload gate
 passed on clean `c4e1dd0`; the strict metadata runs on clean `27c7b90` retain
 failure rather than closing this last criterion.
+
+The [October 20 current-source refresh](VERIFICATION.md#october-20-f12-evidence-refresh-and-bounded-runner)
+retains a fresh full gate, the 21-case CPU admission/ISA/reset campaign, all host
+oracles and both strict failures on clean `57131ef`. Its
+[tracked raw evidence and criterion map](evidence/f1.2/index.json) survive build
+cleanup; the original historical `build/` paths were absent at the start of that
+refresh. The new immediate TCG diagnostics show FIP/FDP mismatches, without an
+immediate FOP mismatch. They still do not qualify the complete metadata criterion.
+
 Reproduce on the explicit hardware variant with:
 
 ```sh
@@ -341,6 +350,14 @@ readback, and retains image/source/log identities and failing manifests under
 `build/xstate-metadata-evidence`. `--cpu-backend tcg` selects the frozen software
 profile explicitly; neither mode falls back to the other. Host harness tests
 reject incomplete, duplicate, embedded, reordered, under-budget and failed
-metadata evidence. Changing the backend must retain the strict metadata oracle
+metadata evidence. Each QMP connection has a ten-second deadline, a 64-message
+budget and a 1-MiB input budget, including asynchronous events and the greeting.
+Chunked reads check the deadline between receives so a trickling or event-flooding
+peer cannot hold the runner indefinitely. Host regressions exercise fragmented
+and coalesced responses, message/byte exhaustion, a partial response, deadline
+and socket failure. Metadata boot regressions require QEMU termination (and kill
+after a failed termination wait) plus retained QMP transcripts after timeout,
+accelerator mismatch, QMP failure and guest failure.
+Changing the backend must retain the strict metadata oracle
 and all original payload/cleanup checks. Rollback is a matched kernel/userspace bundle; the new
 probe feature is validation-only and changes no application or storage format.
