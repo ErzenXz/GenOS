@@ -1,16 +1,22 @@
 # F1.1 boot handoff acceptance
 
-Status: implementation and the initial 18-case firmware campaign have local evidence;
-committed full-suite acceptance pending.
+**Implemented, local evidence:** all criteria below pass on clean commit
+`dfe9a0b` using `genos-q35-tcg-v4`. The [close-out record](F11_CLOSE_OUT_EVIDENCE.json)
+indexes the 19-case VM campaign, 1,621 bounded host fault paths, 32 ABI tests,
+22 bootloader tests and successful complete `cargo xtask test` run.
 This is a reference-firmware contract, not hostile-firmware containment or
 physical-machine qualification. The ABI layout/version is unchanged.
 
 ## Criteria checklist and evidence map
 
-Each criterion must have retained local evidence before F1.1 is checked.
-The [campaign manifests, patches and serial logs](evidence/f1.1/campaign/firmware-grow-stale/manifest.json)
-come from clean commit `2fd882b` on `genos-q35-tcg-v4`. The later initrd slice-size admission fix additionally requires a refreshed
-19-case campaign and full-suite acceptance before close-out.
+Every criterion has retained local evidence. The
+[campaign manifests, patches and serial logs](evidence/f1.1/campaign/firmware-grow-stale/manifest.json)
+and [full-suite log](evidence/f1.1/full-suite.log) come from that same committed
+source. The [artifact index](evidence/f1.1/artifact-index.json) hashes retained
+files; [105 full-suite manifests](evidence/f1.1/full-suite-manifests.json) retain
+phase identity and outcomes, including 52 CPU-protection profile cases. Paths
+inside raw manifests identify the original disposable runs; the index names the
+retained copies. No F1.1 checklist criterion remains open for this profile.
 
 | Criterion | Production implementation | Local evidence |
 | --- | --- | --- |
@@ -20,7 +26,7 @@ come from clean commit `2fd882b` on `genos-q35-tcg-v4`. The later initrd slice-s
 | [x] Map growth and stale exit keys | `bootloader/src/firmware_exit.rs`, raw adapter `firmware.rs` | host 1,621 bounded growth/stale/error paths and updated-map revalidation; VM growth, real invalid exit key and combined retry boot |
 | [x] Bounded capacity/retry failure | same exit machine | host invalid growth, map capacity, eight-read/four-exit budgets, read/nonstale exit failures; VM capacity and four real stale-key responses without kernel entry |
 | [x] Firmware retained-page allocation failure and cleanup | `pages.rs`, ELF/initrd/BootInfo owners | host all three cutoffs, exact predecessor cleanup/reuse and retain; VM allocation-0/1/2 require zero live retained allocations before halt |
-| [ ] Regression and ordinary boot | `cargo xtask test` includes bootloader library tests | clean committed full-suite run, targeted Clippy and fixture-harness tests |
+| [x] Regression and ordinary boot | `cargo xtask test` includes bootloader library tests | [clean full-suite log](evidence/f1.1/full-suite.log), targeted Clippy and fixture-harness tests |
 
 Retained criterion pointers:
 
@@ -28,7 +34,8 @@ Retained criterion pointers:
   Actual rejection fixtures include [descriptor version](evidence/f1.1/campaign/loader-version/manifest.json),
   [capacity](evidence/f1.1/campaign/count/manifest.json),
   [retained alias](evidence/f1.1/campaign/initrd-info-alias/manifest.json) and
-  [unmapped framebuffer](evidence/f1.1/campaign/framebuffer-unmapped/manifest.json).
+  [unmapped framebuffer](evidence/f1.1/campaign/framebuffer-unmapped/manifest.json), plus
+  [initrd slice-size denial](evidence/f1.1/campaign/initrd-slice-overflow/manifest.json).
 - Firmware transition: [growth/stale/regrowth success](evidence/f1.1/campaign/firmware-grow-stale/serial.log),
   [byte-capacity denial](evidence/f1.1/campaign/firmware-capacity/manifest.json) and
   [four actual stale-key rejections](evidence/f1.1/campaign/firmware-stale-exhaustion/serial.log).
@@ -45,7 +52,8 @@ The final range review found that a firmware-retained initrd extent could exceed
 now rejects that size before use. A pure host boundary test and the
 `initrd-slice-overflow` VM fixture cover a disjoint, nonoverflowing giant retained
 extent; map coverage alone is insufficient. The interrupted isolated full-suite
-run is not counted as a complete pass; the final source must run the entire gate.
+run is retained separately and not counted as a complete pass. The entire gate
+subsequently passed on the final source with the original budgets unchanged.
 
 ## Exit and ownership policy
 
@@ -79,7 +87,8 @@ this does not authenticate firmware, GOP, DMA or the device itself.
 
 Allocation injection covers the three explicit retained-page boundaries. Final
 map storage allocates nothing. UEFI filesystem/pool allocator internals are not
-reimplemented or claimed as exhaustively injected. A pool allocation panic takes the existing fatal halt path. Optional initrd
+reimplemented or claimed as exhaustively injected. A pool allocation panic takes
+the existing fatal halt path. Optional initrd
 file-read errors retain the existing fallback-to-empty policy; this campaign
 does not claim those typed filesystem errors prevent a handoff.
 

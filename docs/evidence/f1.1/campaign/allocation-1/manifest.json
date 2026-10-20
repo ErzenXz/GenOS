@@ -1,7 +1,7 @@
 {
   "case": "allocation-1",
   "status": "passed",
-  "commit": "2fd882ba1a873add83e5e7c8cfb58af46fb1a252",
+  "commit": "dfe9a0bbaa713a0756859f8a836be742099e0784",
   "source_clean": true,
   "reference_profile": "genos-q35-tcg-v4",
   "reference_environment_match": true,
@@ -16,6 +16,6 @@
   "rust": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6",
   "qemu": "QEMU emulator version 11.1.2\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers",
   "fixture_sha256": "00cc49e8846ea8e6b64b47bd2ea77e4b96af24c2df5379ace812880878f64325",
-  "image_sha256": "8b6072672811d1cb4cd753bcacbd2d105d1220d963f450b582dc26e660a1c78a",
+  "image_sha256": "ab3e75fe1668191e4ee00b7b0249e466d25da8e4b5a817c0dde30959d69adf2e",
   "serial_sha256": "8539c984895bb1c6b8c5d013c57301d75323cdb0545992106255615262fe7ebe"
 }

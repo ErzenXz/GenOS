@@ -1,7 +1,7 @@
 {
   "case": "firmware-stale-exhaustion",
   "status": "passed",
-  "commit": "2fd882ba1a873add83e5e7c8cfb58af46fb1a252",
+  "commit": "dfe9a0bbaa713a0756859f8a836be742099e0784",
   "source_clean": true,
   "reference_profile": "genos-q35-tcg-v4",
   "reference_environment_match": true,
@@ -16,6 +16,6 @@
   "rust": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6",
   "qemu": "QEMU emulator version 11.1.2\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers",
   "fixture_sha256": "39c12f88d82767304e5b96c8987ef2d7b98ce621b1beaf004be931abeb05d874",
-  "image_sha256": "782348cd0735cfcd2d67d6f17623181135e314bdb3139e08d5e71af7cea66cee",
+  "image_sha256": "a172a7fbe8f9973467c7d56593ecdb6d381de1730221a84ad57c4cec0de293bc",
   "serial_sha256": "89e4189e7026f7ba4fd5d103405f7e716cb0afd4a7f56e76f7728275a591b6fa"
 }

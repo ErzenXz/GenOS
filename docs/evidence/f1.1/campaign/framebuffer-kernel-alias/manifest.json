@@ -1,7 +1,7 @@
 {
   "case": "framebuffer-kernel-alias",
   "status": "passed",
-  "commit": "2fd882ba1a873add83e5e7c8cfb58af46fb1a252",
+  "commit": "dfe9a0bbaa713a0756859f8a836be742099e0784",
   "source_clean": true,
   "reference_profile": "genos-q35-tcg-v4",
   "reference_environment_match": true,
@@ -16,6 +16,6 @@
   "rust": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6",
   "qemu": "QEMU emulator version 11.1.2\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers",
   "fixture_sha256": "52d8885efdf77b7c1ef386cc8ff32956700a866f9c223331ca521b0946531c0e",
-  "image_sha256": "bc9cb521e4ebdd30eef855a677d1fd419d76bb33c45e8cfceb794af359f8afe2",
+  "image_sha256": "5fbd5bfe36f689f841c209e0273821b52f3db26f3f358032fd0883de5743c6b9",
   "serial_sha256": "d2055680e0f85f1c5239975997aab6ed9ed215c3710e172448f4e5b0d7b49846"
 }

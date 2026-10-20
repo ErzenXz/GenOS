@@ -191,12 +191,14 @@ must not deepen a known ownership or isolation violation.
   nonzero x87 metadata qualification remains F1.2.
 - [x] The [kernel ELF load plan](docs/KERNEL_ELF.md) validates the whole image before allocation/copy; six malformed-image VM cases prove rejection before kernel entry and explicit QMP guest shutdown.
 - [x] Seven kernel stacks have fourteen inaccessible guards with boot-time mapping readback; four selected CPU faults prove exact guard addresses and deliberate containment.
-- [ ] **F1.1:** validate complete BootInfo and firmware maps: descriptor count/stride/version, checked ranges, map growth, stale exit keys, overlap and reserved kernel/firmware/device memory. Capacity exhaustion must not silently truncate.
-  **Partial:** the [close-out checklist](docs/F11_BOOT_HANDOFF.md) now maps
-  descriptor/handoff/device admission, allocation-free bounded map growth and
-  stale-key exit retry, and retained-page allocation rollback to production code
-  and targeted tests. Committed firmware fault-campaign and full-suite evidence
-  remain pending before this item can be checked.
+- [x] **F1.1:** validate complete BootInfo and firmware maps: descriptor count/stride/version, checked ranges, map growth, stale exit keys, overlap and reserved kernel/firmware/device memory. Capacity exhaustion must not silently truncate.
+  **Implemented, local evidence:** the [criteria checklist](docs/F11_BOOT_HANDOFF.md)
+  and [retained close-out record](docs/F11_CLOSE_OUT_EVIDENCE.json) cover all
+  descriptor/handoff/device admission criteria, bounded allocation-free map
+  growth/stale-key retry, all three retained-page allocation-failure cutoffs and
+  initrd slice-size rejection. On clean `dfe9a0b`, all 19 VM cases, 1,621 bounded
+  host exit-fault paths and the full `cargo xtask test` pass on `genos-q35-tcg-v4`.
+  The byte/read/exit limits and trusted typed-pointer boundary remain explicit.
 - [ ] **F1.2:** inventory all process-visible register state. Implement a bounded, CPUID-validated eager XSTATE save/restore policy, with a justified narrower fallback; define initial state and kernel FPU/SIMD use. Test every enabled component through preemption, syscall, fault and reuse.
   **Blocked: nonzero FOP/FIP/FDP qualification needs a CPU backend that preserves those fields (for example Linux x86_64 KVM), unavailable on this macOS arm64 host.** The [acceptance checklist and evidence map](docs/CPU_STATE.md#f12-acceptance-checklist-and-evidence-map) enumerate every criterion. The bounded eager FXSAVE64/selector/zero-base policy has local evidence, now extended to eight peers with x87-live and MMX-live #UD, private MXCSR status, pending #MF, reuse and four-peer allocation rollback. The strict `cargo xtask test-xstate-metadata` probe retains nonzero metadata comparisons and fails on pinned TCG instead of accepting zero-only evidence. [Close-out results](docs/VERIFICATION.md#october-19-f12-close-out-audit) retain the exact successful payload gate and failed metadata qualification; F1.2 remains unchecked until the final criterion passes.
 - [x] **F1.3:** give boot, privilege, interrupt and emergency stacks inaccessible guards and usage measurements. Overflow must reach controlled containment instead of adjacent corruption or unexplained reset.
