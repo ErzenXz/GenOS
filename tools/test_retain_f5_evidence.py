@@ -218,6 +218,30 @@ class RetainedF5Tests(unittest.TestCase):
         with self.assertRaises(ValueError):
             inspect(self.source, "cancellation")
 
+    def test_new_context_device_budget_and_table_proofs_replay_after_retention(self):
+        from test_irq_context_harness import good as context_log
+        from test_irq_device_harness import good as device_log
+        from test_irq_budget_harness import good as budget_log
+        from test_arch_table_access_harness import valid_log as table_log
+        from test_irq_budget import CASES as budgets
+        from test_arch_table_access import CASES as tables
+        campaigns = [("context", "context", context_log()),
+                     ("device", "device", device_log()),
+                     *[("budget", case, budget_log(case)) for case in budgets],
+                     *[("tables", case, table_log(case)) for case in tables]]
+        for family, case, serial in campaigns:
+            with self.subTest(family=family, case=case):
+                self.manifest["case"] = case
+                self.set_artifact("serial.log", serial)
+                self.write_manifest()
+                destination = self.root / "new-proofs"
+                retain(self.source, destination, family)
+                self.assertEqual(inspect(destination / family / case, family)[0], case)
+                self.set_artifact("serial.log", serial + "continued\n")
+                self.write_manifest()
+                with self.assertRaises(ValueError):
+                    inspect(self.source, family)
+
     def test_allocator_delay_replays_keyboard_injection_and_live_status(self):
         self.manifest["case"] = "irq-deferred"
         self.set_artifact("serial.log", memory_log("irq-deferred"))

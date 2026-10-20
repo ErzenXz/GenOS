@@ -18,6 +18,10 @@ import test_input_irq
 import test_interrupt_admission
 import test_irq_guards
 import test_irq_cancellation
+import test_irq_context
+import test_irq_device
+import test_irq_budget
+import test_arch_table_access
 import terminal_uart_fixture
 import test_memory_access
 from test_cpu_paging import validate_qmp
@@ -30,6 +34,10 @@ REQUIRED = {
     "memory": {"irq-deferred"},
     "admission": set(test_interrupt_admission.HALTS),
     "cancellation": {"cancellation"},
+    "context": {"context"},
+    "device": {"device"},
+    "budget": set(test_irq_budget.CASES),
+    "tables": set(test_arch_table_access.CASES),
 }
 VALIDATORS = {
     "guards": test_irq_guards.validate_log,
@@ -37,6 +45,10 @@ VALIDATORS = {
     "memory": test_memory_access.validate_log,
     "admission": test_interrupt_admission.validate_log,
     "cancellation": lambda serial, case: test_irq_cancellation.validate_log(serial),
+    "context": lambda serial, case: test_irq_context.validate_log(serial),
+    "device": lambda serial, case: test_irq_device.validate_log(serial),
+    "budget": test_irq_budget.validate_log,
+    "tables": test_arch_table_access.validate_log,
 }
 RAW = {"build.log", "fixture.patch", "qemu-command.json", "qemu.log",
        "qmp.json", "serial.log"}
@@ -129,7 +141,7 @@ def inspect(directory: Path, family: str) -> tuple[str, dict[str, str]]:
         raise ValueError("unsupported family or linked campaign")
     digest(directory / "manifest.json")
     manifest = json.loads((directory / "manifest.json").read_text())
-    case = manifest.get("case", family if family in {"input", "cancellation"} else None)
+    case = manifest.get("case", family if family in {"input", "cancellation", "context", "device"} else None)
     if (manifest.get("status") != "passed" or manifest.get("source_clean") is not True
             or manifest.get("reference_environment_match") is not True
             or manifest.get("reference_profile") != "genos-q35-tcg-v4"
