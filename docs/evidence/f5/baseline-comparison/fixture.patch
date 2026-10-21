@@ -1,0 +1,10 @@
+--- a/tools/xtask/src/main.rs
++++ b/tools/xtask/src/main.rs
+@@ -108,6 +108,7 @@
+             _ => Err("usage: cargo xtask check-gfs2-downgrade MANIFEST".into()),
+         },
+         "test" => test(),
++        "test-input-only" => smoke_serial_terminal_input(),
+         "test-network" => test_network(),
+         "new-app" => match args.next() {
+             Some(path) if args.next().is_none() => sdk::new_app(Path::new(&path)),

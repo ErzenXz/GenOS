@@ -362,3 +362,35 @@ The updated lexical inventory records this source change without claiming a
 whole-kernel semantic proof. Rollback restores the matched prior kernel image
 and its storage/layout/assembly together; no live CPU state is transferable.
 Userspace ABI and persistent formats are unchanged.
+
+### Full-suite result and environment boundary
+
+The mandated `cargo xtask test` was run twice after clean commits (`ef89e6c`
+and `0400bc8`). Both passed 612 kernel and 103 xtask host tests. The first stopped
+at the unchanged 60-second held-serial deadline: readiness at 49,512 ms left less
+than the required 12-second hold. The retry passed that phase (33,344 ms readiness,
+46,682 ms completion), then stopped at the unchanged 30-second serial-input
+startup deadline. A subsequent full-run preflight could not bind host TCP 18080;
+no other process was stopped. The [index](F5_CLOSE_OUT_EVIDENCE.json) and tracked
+raw failed logs/manifests retain each outcome. No test or budget was removed,
+skipped or increased.
+
+An [isolated baseline comparison](evidence/f5/baseline-comparison/comparison.json)
+built original `9c0bdae` with only an added xtask command routing to the existing
+serial-input test. It then booted the baseline and the actual `0400bc8` image
+sequentially, with identical initial data bytes and the unchanged 30-second
+policy. Both failed before readiness/challenge. Host load rose from 11.54 to
+32.31 during baseline and to 41.84 during current on ten logical CPUs. This
+reproduces the failure on unchanged source; varying load prevents a relative
+performance conclusion. The full suite remains **not passed** on this host.
+The commits are retained under the requested environmental-failure exception;
+a complete rerun needs host capacity for the existing wall-clock budgets and
+exclusive TCP 18080. F5.3/F5.4 checkboxes identify their retained local contracts,
+not an all-green full suite or release promotion.
+
+All 354 Python tests pass after registering four pre-existing network/growth
+test files in the wiring audit, including the feature-gated production growth
+module. Strict library, validation-binary and release-binary Clippy passed;
+formatting, dependency directions, Markdown links and the refreshed lexical
+inventory also pass. F5.2's complete-span and combined-workload criteria remain
+local engineering work, independently of the full-suite host constraint.

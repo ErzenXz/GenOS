@@ -301,7 +301,7 @@
   ],
   "retention_note": "Specialized F5 raw proofs are tracked separately and replayable. Full-suite regression log, exit record and original manifest contents are retained; regenerable images/build trees are removed.",
   "october_21": {
-    "status": "targeted passed; full suite pending",
+    "status": "targeted passed; full suite not passed on this host",
     "implementation_commit": "a90b553e605a1f9339498516d9b44499cfe30a21",
     "kernel_tree_oid": "33be26283280c2d896cd50754abddd20ee1d40e9",
     "cases": [
@@ -443,7 +443,17 @@
     ],
     "full_suite": {
       "command": "cargo xtask test",
-      "status": "pending"
+      "status": "failed; environmental exception retained",
+      "last_commit": "0400bc848871f54c296c860a5160fc6dc2b3a857",
+      "exit_code": 1,
+      "kernel_tests_passed": 612,
+      "xtask_tests_passed": 103,
+      "reason": "Unchanged serial-input 30-second deadline before readiness; base9c0bdae reproduces the same deadline failure. Host load varied above logical CPU capacity and a later full-run preflight found external TCP18080 in use. No relative runtime equivalence or all-green full suite is claimed.",
+      "rerun_dependency": "Host capacity for unchanged wall-clock budgets and exclusive host TCP18080",
+      "result": "docs/evidence/f5/close-out-full-input-deadline.json",
+      "log": "docs/evidence/f5/close-out-full-input-deadline.log",
+      "baseline_comparison": "docs/evidence/f5/baseline-comparison/comparison.json",
+      "preflight": "docs/evidence/f5/close-out-preflight-port.json"
     },
     "full_suite_attempts": [
       {
@@ -473,6 +483,26 @@
     ],
     "test_wiring_followup": "Register four pre-existing network/growth test files; list production kernel tests with growth-provider enabled. No tests/budgets removed.",
     "python_tests": 354,
-    "python_log": "docs/evidence/f5/close-out-python-all.log"
+    "python_log": "docs/evidence/f5/close-out-python-all.log",
+    "baseline_comparison_files": {
+      "docs/evidence/f5/baseline-comparison/baseline/manifest.txt": "c821fe1eae2b05d75670e297ebd2de6a14e0843ac8caa04a8be0775826fcf43b",
+      "docs/evidence/f5/baseline-comparison/baseline/qemu.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "docs/evidence/f5/baseline-comparison/baseline/serial.log": "5aa6eb76eb3ca23da48fa4a7234936b745a1eee70a555bebc6905207e2c8dcf6",
+      "docs/evidence/f5/baseline-comparison/baseline-command.log": "fef7bf6806ea62e4291cf904e3d909b496318b31da51e0791a0752b4e645a4e2",
+      "docs/evidence/f5/baseline-comparison/build.log": "8e926f9494cf02499d33589783351b53d266ad62047dd5f23bb5642e6badfad8",
+      "docs/evidence/f5/baseline-comparison/comparison.json": "6e07b3ed9fb66f19e9dc8be04c7a446560ccf4556aba6654e5d2fa5e18687335",
+      "docs/evidence/f5/baseline-comparison/current/manifest.txt": "4856e55a344dc2c3b1177b69c2a525e47a2443c1dd98ee52b2db883bee31bacd",
+      "docs/evidence/f5/baseline-comparison/current/qemu.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "docs/evidence/f5/baseline-comparison/current/serial.log": "82acfdb5504d45a06efa06278c864e41e1f20164db803b239ed5c831e8842c97",
+      "docs/evidence/f5/baseline-comparison/current-command.log": "4f1129be0a4526b7f6803e5654959f7e72e35257523370b44ebdcc45d577a824",
+      "docs/evidence/f5/baseline-comparison/fixture.patch": "a24440ddbc53dc4f0ac19f3501969641c053ae9b4a34653a832d89c4da2ad212"
+    },
+    "quality_files": {
+      "docs/evidence/f5/close-out-host.log": "6dd304fca550c9d26ab121cde3c6d843197a247ea4479c9011a2f214894a9ac7",
+      "docs/evidence/f5/close-out-python-harness.log": "c5b07e82c83fb6e729a8ee4ec5801bf691788665a66fbacd1e14002552233f51",
+      "docs/evidence/f5/close-out-python-all.log": "47f87fc10ee13e05b77e398d5fe123b002387b48121362bccf22e2c0ae50bc2e",
+      "docs/evidence/f5/close-out-release-clippy.log": "d4ef149cb137ae540b39eddca5ae6895459330614f45db22916ae5db988f2a81",
+      "docs/evidence/f5/close-out-preflight-port.json": "1bfb8c655e14355b31b3ccfed6f8475c6d95937fdd3312c1197de7564d1bc7ca"
+    }
   }
 }
