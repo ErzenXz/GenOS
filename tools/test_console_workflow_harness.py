@@ -34,6 +34,8 @@ def transcript(phase):
             elif line == "@canceled-stages":
                 line = "pipeline stages=137,137,130"
             lines.append(line)
+            if line == "BOOT_MODE normal":
+                lines.append("Usable memory bytes: 4096000 regions=11")
     return lines
 
 
@@ -134,6 +136,20 @@ class WorkflowHarnessTests(unittest.TestCase):
                         lines[index].replace(" pid=", " pid=9")):
                 with self.assertRaises(ValueError):
                     replay("write", lines[:index] + [bad] + lines[index + 1:])
+
+    def test_reboot_baseline_tracks_its_validated_map_without_accepting_live_growth(self):
+        lines = transcript("write")
+        reboot = lines.index("POWER_PLATFORM_REQUEST action=reboot")
+        changed = lines[:reboot] + [line.replace("4096000", "4100096").replace(
+            "frames_total=1000 live=100 free=900", "frames_total=1001 live=100 free=901")
+            for line in lines[reboot:]]
+        proof, _ = replay("write", changed)
+        self.assertEqual(proof.baselines, [(1000, 100, 900), (1001, 100, 901)])
+        for bad in ("frames_total=1001 live=101 free=900", "frames_total=1002 live=100 free=902"):
+            with self.assertRaises(ValueError):
+                replay("write", [line.replace("frames_total=1001 live=100 free=901", bad) for line in changed])
+        with self.assertRaises(ValueError):
+            replay("write", [line for line in changed if not line.startswith("Usable memory bytes:")])
 
     def test_concurrent_task_and_pid_aliases_fail(self):
         lines = transcript("write")

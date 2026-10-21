@@ -66,6 +66,8 @@ class WorkflowProof:
         self.steps = [(None, ["BOOT_MODE normal", "@restore", "PERSISTENT_STORAGE_READY", "GENOS_READY", BANNER, "NORMAL_SHELL_READY"])]
         self.step = self.reply = 0
         self.baseline = None
+        self.baselines = []
+        self.usable_frames = None
         self.jobs = set()
         self.children = {}
         self.restores = []
@@ -146,6 +148,7 @@ class WorkflowProof:
             add("pwd", ["/"])
             add("ps", ["no jobs"])
             add("quota", ["child quota=8"])
+            add("mem", ["@memory", "consistent=yes"])
             add("cat /USER/PROJECT/NOTE", [nonce, "second"])
             add("cat /USER/PROJECT/COPY", [nonce, "second"])
             add("hex /USER/PROJECT/NOTE", ["@job:1", *hex_lines(self.data)])
@@ -165,6 +168,13 @@ class WorkflowProof:
                 "BOOTLOADER_PANIC", "RECOVERY_CONSOLE_READY", "_FAILED", "USER_CONSOLE_WRITE",
                 "BOOT_MODE validation", "userspace lifecycle error")):
             raise ValueError("guest failure or wrong policy: " + line)
+        if line.startswith("Usable memory bytes:"):
+            match = re.fullmatch(r"Usable memory bytes: ([1-9][0-9]*) regions=([1-9][0-9]*)", line)
+            if (match is None or int(match[1]) % 4096 or self.usable_frames is not None
+                    or self.complete or not (self.step == 0 or "POWER_REQUEST action=reboot" in self.steps[self.step][1])):
+                raise ValueError("wrong/duplicate boot memory map")
+            self.usable_frames = int(match[1]) // 4096
+            return None
         replies = [] if self.complete else self.steps[self.step][1]
         expected = replies[self.reply] if self.reply < len(replies) else None
         matched = line == expected
@@ -182,8 +192,12 @@ class WorkflowProof:
             if match is None:
                 raise ValueError("malformed memory sample")
             sample = tuple(map(int, match.groups()))
-            if sample[0] != sample[1] + sample[2] or self.baseline not in (None, sample):
+            if (sample[0] != sample[1] + sample[2] or sample[0] != self.usable_frames
+                    or self.baseline not in (None, sample)
+                    or (self.baseline is None and self.baselines and sample[1] != self.baselines[0][1])):
                 raise ValueError("frame leak/inconsistent accounting")
+            if self.baseline is None:
+                self.baselines.append(sample)
             self.baseline = sample
             matched = True
         if expected == "@canceled-stages" and line.startswith("pipeline stages="):
@@ -202,6 +216,8 @@ class WorkflowProof:
                 self.live_peak = 8
         if line == "POWER_PLATFORM_REQUEST action=reboot" and matched:
             self.children.clear()
+            self.baseline = None
+            self.usable_frames = None
         # A spawned child can run before launch_job prints its announcement.
         # Require the identity exactly once and ordered stdout independently;
         # neither can complete this command without the other.
@@ -327,7 +343,7 @@ def boot_connected(root: Path, evidence: Path, disk: Path, proof: WorkflowProof,
                         validate_remount_qmp(monitor.messages)
                         events = []
                     return {"guest_events": events, "concurrent_applications": proof.live_peak,
-                        "recovered_generations": proof.restores, "steps": len(proof.steps), "frame_baseline": proof.baseline,
+                        "recovered_generations": proof.restores, "frame_baselines_per_boot": proof.baselines, "steps": len(proof.steps), "frame_baseline": proof.baseline,
                         "native_and_init_processes": len(proof.jobs), "generation": proof.generation,
                         "elapsed_ms": round((time.monotonic() - started) * 1000)}
             raise TimeoutError(f"workflow deadline: step={proof.step} reply={proof.reply}")
