@@ -676,6 +676,40 @@
       "original": "build/scripting-evidence/1792575975304631000/normal/session/fixtures.json",
       "retained": "runs/scripting-evidence/1792575975304631000/normal/session/fixtures.json",
       "sha256": "ebb6611b4024b48bc3dadec95a5c41bb23015d314de9f65e91f8b7d7bbccbc02"
+    },
+    {
+      "original": "/private/tmp/genos-merged-full-acceptance.log",
+      "retained": "full-acceptance-host-timeout.txt",
+      "sha256": "1b4bceffb41008e9bf5d96fac7b9aff77c33468cfbb403874632612269d8f11a"
+    },
+    {
+      "original": "build/validation-evidence/1792576276467028000/serial-persistence-create/manifest.txt",
+      "retained": "runs/validation-evidence/1792576276467028000/serial-persistence-create/manifest.txt",
+      "sha256": "0d510ea6fe6cf3e691b1dde23efa32fd04f88c72decaffba18626d7a5ac81ee9"
+    },
+    {
+      "original": "build/validation-evidence/1792576276467028000/serial-persistence-create/serial.log",
+      "retained": "runs/validation-evidence/1792576276467028000/serial-persistence-create/serial.log",
+      "sha256": "5295829cb7831fe63e2cae715440f0c7bea416a0dd01db4eb8cb3d578d3b91e6"
+    },
+    {
+      "original": "build/validation-evidence/1792576276467028000/serial-persistence-create/qemu.log",
+      "retained": "runs/validation-evidence/1792576276467028000/serial-persistence-create/qemu.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     }
-  ]
+  ],
+  "latest_full_run": {
+    "command": "cargo xtask test",
+    "source_commit": "c60fa04",
+    "source_clean": true,
+    "exit_code": 1,
+    "status": "failed; full acceptance remains unverified",
+    "failure": "60000ms pre-ready serial-persistence-create timeout; progressing lifecycle stress",
+    "host_load_average": [
+      23.78,
+      18.93,
+      17.65
+    ],
+    "output": "full-acceptance-host-timeout.txt"
+  }
 }

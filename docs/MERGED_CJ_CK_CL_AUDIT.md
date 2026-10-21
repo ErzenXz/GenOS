@@ -101,3 +101,21 @@ boots with `USER_COORDINATION_RETRY_OK ticks=24 polls_per_tick=8 reclaimed=true`
 The original failure and all targeted raw logs/manifests are retained in the
 same run index. This corrects the harness's dispatch/time model and adds an
 adversarial case; it does not omit a scenario or relax a success assertion.
+
+## Latest full-suite result: failed; acceptance remains unverified
+
+The complete `cargo xtask test` on clean `c60fa04` exited **1**. Host tests passed,
+but `serial-persistence-create` exceeded its unchanged 60,000-ms pre-ready
+deadline. Its UART contains successful coordination/retry markers and continued
+process launch/kill/reap stress through PID 72; no guest failure marker or
+freshness challenge occurred before timeout. Host load averages were
+23.78 / 18.93 / 17.65. The full output and raw failed run are retained and hashed
+in the same index. This is **not** a green merged-source acceptance result.
+
+The focused QMP and coordination fixes have passing targeted evidence, and every
+newly checked roadmap item has retained criterion evidence as audited above.
+Finishing the requested acceptance still requires one uninterrupted complete
+run on a host able to meet the original deadlines. No unrelated workload was
+stopped, no wall deadline or success assertion was relaxed, and no test was
+skipped. Further full retries were stopped under continuing external host
+contention rather than claiming separate partial runs compose a full pass.
