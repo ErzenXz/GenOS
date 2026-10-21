@@ -616,3 +616,35 @@ fn active_and_passive_ports_never_share_wire_authority() {
     stack.cancel_tcp_passive_stream(collision);
     assert_eq!(stack.passive_owner_count(owner), 0);
 }
+
+#[test]
+fn active_mailbox_backpressure_preserves_following_fin_without_peer_retry() {
+    let (mut stack, local_seq) = connected();
+    let port = stack.async_tcp.unwrap().local_port;
+    stack
+        .device
+        .incoming
+        .push_back(frame(&stack, port, REMOTE_SEQ, local_seq, 0x18, b"reply"));
+    stack
+        .device
+        .incoming
+        .push_back(frame(&stack, port, REMOTE_SEQ + 5, local_seq, 0x11, &[]));
+    stack.pump_passive_rx(2);
+    stack.pump_passive_rx(2);
+    assert_eq!(
+        stack.device.incoming.len(),
+        1,
+        "mailbox saturation must backpressure the NIC queue"
+    );
+    assert!(matches!(stack.poll_tcp_async(2), AsyncTcpProgress::Pending));
+    stack.pump_passive_rx(2);
+    assert!(
+        matches!(stack.poll_tcp_async(2), AsyncTcpProgress::Complete { bytes, len: 5 } if &bytes[..5] == b"reply")
+    );
+    assert!(stack.device.incoming.is_empty());
+    assert!(stack.async_tcp.is_none());
+    assert!(matches!(
+        stack.active_rx.owner,
+        crate::network_device::PacketOwner::Free
+    ));
+}

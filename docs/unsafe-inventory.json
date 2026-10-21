@@ -439,14 +439,14 @@
       "sha256": "735ad2635d14832ac29c876592bcbbd8aa6182b048e01475181016202213d917"
     },
     {
-      "lines": 3416,
+      "lines": 3413,
       "path": "kernel/src/network.rs",
-      "sha256": "51cd379510e4691401e0da172a23bb9424036ea47951016085db3b47e03a8253"
+      "sha256": "0bc9f25c351197a17a96e4ffc6adde40069a313d7a49f1fcf1a7bad592d7089c"
     },
     {
-      "lines": 618,
+      "lines": 650,
       "path": "kernel/src/network_active_tests.rs",
-      "sha256": "46cda87c669dbd964e76b7770329e6ee00f12e958cc92f600eeceff8a93c45a0"
+      "sha256": "e02ddcbb3a788b40cc2858c57871d042cedf265d5d3c027cf127f63e614c0cb9"
     },
     {
       "lines": 218,

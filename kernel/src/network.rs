@@ -957,12 +957,10 @@ impl NetworkStack {
             self.active_rx = PacketBuffer::empty();
             return AsyncUdpProgress::Failed;
         }
-        if {
-            self.async_icmp = Some(operation);
-            let received = self.receive_active_rx(tick);
-            self.async_icmp = None;
-            received
-        } {
+        self.async_icmp = Some(operation);
+        let have_frame = self.receive_active_rx(tick);
+        self.async_icmp = None;
+        if have_frame {
             let frame = &self.rx.bytes[..self.rx.len];
             match operation.phase {
                 AsyncUdpPhase::Resolve => {
@@ -1049,12 +1047,10 @@ impl NetworkStack {
 
         let mut received = false;
         for _ in 0..ASYNC_UDP_RX_POLLS_PER_TICK {
-            if {
-                self.async_udp = Some(operation);
-                let received = self.receive_active_rx(tick);
-                self.async_udp = None;
-                received
-            } {
+            self.async_udp = Some(operation);
+            let have_frame = self.receive_active_rx(tick);
+            self.async_udp = None;
+            if have_frame {
                 received = true;
                 break;
             }
@@ -1201,12 +1197,10 @@ impl NetworkStack {
 
         let mut received = false;
         for _ in 0..ASYNC_TCP_RX_POLLS_PER_TICK {
-            if {
-                self.async_tcp = Some(operation);
-                let received = self.receive_active_rx(tick);
-                self.async_tcp = None;
-                received
-            } {
+            self.async_tcp = Some(operation);
+            let have_frame = self.receive_active_rx(tick);
+            self.async_tcp = None;
+            if have_frame {
                 received = true;
                 break;
             }
@@ -1528,7 +1522,10 @@ impl NetworkStack {
     /// poll budget, decode it exactly once, and route it to the stream slot,
     /// handshake slot, or pending-SYN cell that owns its exact peer tuple.
     fn pump_passive_rx(&mut self, tick: u64) {
-        if !self.available {
+        // Preserve the next NIC frame while the single active mailbox is full.
+        // The active poll runs on every coordinator advance and drains it first;
+        // pulling another frame here would drop a following FIN/data burst.
+        if self.active_rx.owner != PacketOwner::Free || !self.available {
             return;
         }
         let mut received = false;
