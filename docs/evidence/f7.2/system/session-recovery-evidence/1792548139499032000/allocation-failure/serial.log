@@ -1,0 +1,77 @@
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01HBdsDxe: loading Boot0001 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+BdsDxe: starting Boot0001 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+GenOS UEFI loader v1
+Loaded \EFI\GENOS\KERNEL.ELF
+Loaded \EFI\GENOS\INITRD.GRD
+Loading kernel ELF
+Loading initrd
+GenOS kernel entered
+BOOT_MODE normal
+BOOT_MEMORY_MAP_VALIDATED
+CPU_XSTATE_READY mode=fxsave64 bytes=512 user=x87,mmx,sse,sse2 kernel=soft-float
+SMP_DISABLED policy=bsp-only active_cpus=1 initial_apic_id=0 cpuid_max_logical_per_package=0
+GDT/TSS initialized
+IDT initialized
+CPU_AUX_STATE_READY selectors=private fsbase=0 gsbase=0 kernelgsbase=0 debug=off ldt=off
+CPU_FAST_ENTRY_DISABLED syscall=off sysenter=off
+CPU_MACHINE_CHECK_READY available=1 policy=halt
+EXCEPTION_NESTING_READY policy=halt terminal=double-fault ist_slots=5
+RECOVERY_BOUNDARY_OK
+Usable memory bytes: 480210944 regions=9
+FRAME_ALLOCATOR_BITMAP_READY capacity_gib=8
+CPU_TLB_POLICY_READY pcid=off global=off
+PAGING_CLONE_BEGIN root=0x1f801000
+PAGING_READY root=0x1000 tables=1029
+CPU_PROTECTIONS_READY nx=1 wp=1 smep=1 smap=1
+KERNEL_IMAGE_PROTECTED text=rx rodata=r data=rw-nx
+KERNEL_STACK_GUARDS_READY stacks=7 guards=14 bytes=4096
+EXCEPTION_ENTRY_READY vectors=256 fatal_ist=dedicated
+IRQ_READY
+IDT_READONLY_READY
+PHYSICAL_ALIAS_POLICY_READY identity=only user_alias=sealed direct=nx
+IRQ_HARDWARE_ON
+ENTROPY_UNAVAILABLE secrets=unsupported
+NETWORK_DEVICE_UNAVAILABLE
+RAMFS_TEMP_CLEAN_OK
+RAMFS_TEMP_READY path=/TMP/SESSION.TXT
+RAMFS_TEMPORARY_READY
+PCI_STORAGE_CONTROLLER_UNAVAILABLE
+PERSISTENT_STORAGE_UNAVAILABLE
+VFS_READY
+TASKS_READY
+SCHED_READY
+RUNTIME_COORDINATOR_READY
+SERVER_TERMINAL_READY mode=serial ui=off
+SERIAL_TERMINAL_READY port=com1
+GENOS_READY
+
+GenOS shell - type help to list commands.
+[?2004h
+NORMAL_SHELL_READY
+genos> exit 1
+SESSION_ALLOCATION_FAILURE_ARMED cutoff=0
+SHELL_SESSION_RESTART_FAILED policy=stop
+userspace lifecycle error
+[?2004l
+RECOVERY_CONSOLE_READY
+read-only mounted RAM view; type help
+recovery> mount readonly
+recovery mount unavailable; prior view retained
+recovery> status
+recovery view=mounted-ram access=readonly
+state=error
+recovery> cat /TMP/SESSION.TXT
+session-only RAM data
+recovery read complete
+recovery> export /TMP/SESSION.TXT
+RECOVERY_EXPORT_BEGIN bytes=21
+hex=73657373696f6e2d6f6e6c792052414d2064617461
+RECOVERY_EXPORT_END
+recovery> cat /SESSION_1792548178380831000
+recovery file unavailable
+recovery> help
+recovery: help status ls cat /PATH export /PATH
+mount readonly: recover media snapshot; no writes or durability acknowledgement
+backup; authorize restore, restore begin, data OFFSET HEX, restore commit
+authorize repair, repair: one local-console write attempt; Ctrl-C cancels
+recovery> 

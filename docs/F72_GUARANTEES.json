@@ -1,0 +1,1976 @@
+{
+  "schema_version": 1,
+  "roadmap_item": "F7.2",
+  "scope": "Current experimental single-BSP public contract families; finite host evidence plus separately linked VM checklists. Not a release qualification or every-site unsafe proof.",
+  "runs": {
+    "f72": {
+      "source_commit": "beda05fd875c93bdc92f69645a33645fe925f37a",
+      "log": "docs/evidence/f7.2/full-suite.txt",
+      "sha256": "bbbdbe16b05479ccab16711129f40b5a08f49a51f4b399b4b6dcc017cf60dd32",
+      "result": "docs/evidence/f7.2/result.json",
+      "result_sha256": "9d75da62d1f3c73211b5834ccafc2244edb39f846608b5375ec125ecdae5d5f7"
+    }
+  },
+  "proofs": {
+    "firmware_exit::tests::map_growth_before_and_after_stale_exit_uses_latest_key_and_bytes": {
+      "run": "f72",
+      "source": "bootloader/src/firmware_exit.rs",
+      "test": "firmware_exit::tests::map_growth_before_and_after_stale_exit_uses_latest_key_and_bytes"
+    },
+    "firmware_exit::tests::capacity_malformed_map_and_firmware_failure_never_attempt_exit": {
+      "run": "f72",
+      "source": "bootloader/src/firmware_exit.rs",
+      "test": "firmware_exit::tests::capacity_malformed_map_and_firmware_failure_never_attempt_exit"
+    },
+    "firmware_exit::tests::exhaustion_and_nonstale_exit_errors_stop_with_exact_budgets": {
+      "run": "f72",
+      "source": "bootloader/src/firmware_exit.rs",
+      "test": "firmware_exit::tests::exhaustion_and_nonstale_exit_errors_stop_with_exact_budgets"
+    },
+    "pages::tests::each_retained_allocation_failure_reclaims_exact_predecessors": {
+      "run": "f72",
+      "source": "bootloader/src/pages.rs",
+      "test": "pages::tests::each_retained_allocation_failure_reclaims_exact_predecessors"
+    },
+    "boot_memory::tests::extended_and_unaligned_descriptors_use_returned_stride": {
+      "run": "f72",
+      "source": "crates/abi/src/boot_memory.rs",
+      "test": "boot_memory::tests::extended_and_unaligned_descriptors_use_returned_stride"
+    },
+    "boot_memory::tests::retained_objects_must_be_disjoint_and_failures_leave_input_unchanged": {
+      "run": "f72",
+      "source": "crates/abi/src/boot_memory.rs",
+      "test": "boot_memory::tests::retained_objects_must_be_disjoint_and_failures_leave_input_unchanged"
+    },
+    "boot_memory::tests::rejects_capacity_instead_of_truncating": {
+      "run": "f72",
+      "source": "crates/abi/src/boot_memory.rs",
+      "test": "boot_memory::tests::rejects_capacity_instead_of_truncating"
+    },
+    "boot_memory::tests::initrd_slice_size_bound_is_checked_before_borrowing_and_failure_is_immutable": {
+      "run": "f72",
+      "source": "crates/abi/src/boot_memory.rs",
+      "test": "boot_memory::tests::initrd_slice_size_bound_is_checked_before_borrowing_and_failure_is_immutable"
+    },
+    "kernel_elf::tests::valid_image_copies_exact_bytes_and_zeroes_bss_padding_and_holes": {
+      "run": "f72",
+      "source": "bootloader/src/kernel_elf_tests.rs",
+      "test": "kernel_elf::tests::valid_image_copies_exact_bytes_and_zeroes_bss_padding_and_holes"
+    },
+    "kernel_elf::tests::every_truncated_prefix_is_rejected_before_it_can_produce_a_load_plan": {
+      "run": "f72",
+      "source": "bootloader/src/kernel_elf_tests.rs",
+      "test": "kernel_elf::tests::every_truncated_prefix_is_rejected_before_it_can_produce_a_load_plan"
+    },
+    "kernel_elf::tests::program_table_overflow_overlap_and_capacity_are_rejected": {
+      "run": "f72",
+      "source": "bootloader/src/kernel_elf_tests.rs",
+      "test": "kernel_elf::tests::program_table_overflow_overlap_and_capacity_are_rejected"
+    },
+    "pages::tests::rejected_destination_releases_actual_returned_allocation": {
+      "run": "f72",
+      "source": "bootloader/src/pages.rs",
+      "test": "pages::tests::rejected_destination_releases_actual_returned_allocation"
+    },
+    "cpu_context::tests::fresh_frame_contains_only_the_declared_token_entry_and_return_state": {
+      "run": "f72",
+      "source": "kernel/src/cpu_context.rs",
+      "test": "cpu_context::tests::fresh_frame_contains_only_the_declared_token_entry_and_return_state"
+    },
+    "xstate::tests::rejects_lazy_and_extended_state_modes": {
+      "run": "f72",
+      "source": "kernel/src/xstate.rs",
+      "test": "xstate::tests::rejects_lazy_and_extended_state_modes"
+    },
+    "boot_cpu::tests::simultaneous_claims_grant_exactly_one_owner": {
+      "run": "f72",
+      "source": "kernel/src/boot_cpu.rs",
+      "test": "boot_cpu::tests::simultaneous_claims_grant_exactly_one_owner"
+    },
+    "cpu_entry::tests::return_snapshot_requires_every_pointer_retired": {
+      "run": "f72",
+      "source": "kernel/src/cpu_entry.rs",
+      "test": "cpu_entry::tests::return_snapshot_requires_every_pointer_retired"
+    },
+    "context_slot::tests::repeated_contexts_never_observe_a_previous_publication": {
+      "run": "f72",
+      "source": "kernel/src/context_slot.rs",
+      "test": "context_slot::tests::repeated_contexts_never_observe_a_previous_publication"
+    },
+    "irq_schedule_tests::seeded_irq_delay_nested_failure_exhaustion_cleanup_and_replay": {
+      "run": "f72",
+      "source": "kernel/src/irq_schedule_tests.rs",
+      "test": "irq_schedule_tests::seeded_irq_delay_nested_failure_exhaustion_cleanup_and_replay"
+    },
+    "execution_state::tests::irq_rejects_nested_entry_repeated_rank_and_unmasked_scope": {
+      "run": "f72",
+      "source": "kernel/src/execution_state.rs",
+      "test": "execution_state::tests::irq_rejects_nested_entry_repeated_rank_and_unmasked_scope"
+    },
+    "execution_state::tests::full_rank_capacity_denies_reentry_without_losing_outer_scopes": {
+      "run": "f72",
+      "source": "kernel/src/execution_state.rs",
+      "test": "execution_state::tests::full_rank_capacity_denies_reentry_without_losing_outer_scopes"
+    },
+    "cpu_local::tests::delayed_delivery_after_receive_cancellation_cannot_reuse_stale_waiter": {
+      "run": "f72",
+      "source": "kernel/src/cpu_local_tests.rs",
+      "test": "cpu_local::tests::delayed_delivery_after_receive_cancellation_cannot_reuse_stale_waiter"
+    },
+    "execution_state::tests::unwind_releases_irq_and_scopes_preserving_interrupted_owner": {
+      "run": "f72",
+      "source": "kernel/src/execution_state.rs",
+      "test": "execution_state::tests::unwind_releases_irq_and_scopes_preserving_interrupted_owner"
+    },
+    "ownership_schedule_tests::seeded_allocation_copy_and_cancellation_recovery_fails_again": {
+      "run": "f72",
+      "source": "kernel/src/ownership_schedule_tests.rs",
+      "test": "ownership_schedule_tests::seeded_allocation_copy_and_cancellation_recovery_fails_again"
+    },
+    "frame_grant::tests::denied_buffer_releases_preserve_bitmap_identity_and_every_byte": {
+      "run": "f72",
+      "source": "kernel/src/frame_grant.rs",
+      "test": "frame_grant::tests::denied_buffer_releases_preserve_bitmap_identity_and_every_byte"
+    },
+    "ownership_schedule_tests::physical_exhaustion_repeats_then_reuses_all_reclaimed_frames": {
+      "run": "f72",
+      "source": "kernel/src/ownership_schedule_tests.rs",
+      "test": "ownership_schedule_tests::physical_exhaustion_repeats_then_reuses_all_reclaimed_frames"
+    },
+    "frame_grant::tests::device_pin_capacity_is_global_and_cleanup_reuses_every_slot": {
+      "run": "f72",
+      "source": "kernel/src/frame_grant.rs",
+      "test": "frame_grant::tests::device_pin_capacity_is_global_and_cleanup_reuses_every_slot"
+    },
+    "user_copy::tests::every_alignment_and_length_covers_exactly_the_original_range": {
+      "run": "f72",
+      "source": "kernel/src/user_copy.rs",
+      "test": "user_copy::tests::every_alignment_and_length_covers_exactly_the_original_range"
+    },
+    "user_copy::tests::later_page_failure_yields_no_transfer_plan": {
+      "run": "f72",
+      "source": "kernel/src/user_copy.rs",
+      "test": "user_copy::tests::later_page_failure_yields_no_transfer_plan"
+    },
+    "userspace_copy::tests::copy_failure_returns_no_payload_and_preserves_destination": {
+      "run": "f72",
+      "source": "kernel/src/userspace_copy.rs",
+      "test": "userspace_copy::tests::copy_failure_returns_no_payload_and_preserves_destination"
+    },
+    "userspace_copy::tests::kernel_buffer_refuses_exhaustion_without_losing_previous_prefix": {
+      "run": "f72",
+      "source": "kernel/src/userspace_copy.rs",
+      "test": "userspace_copy::tests::kernel_buffer_refuses_exhaustion_without_losing_previous_prefix"
+    },
+    "userspace_copy::tests::eof_still_checks_permission_and_cleanup_revokes_old_owner": {
+      "run": "f72",
+      "source": "kernel/src/userspace_copy.rs",
+      "test": "userspace_copy::tests::eof_still_checks_permission_and_cleanup_revokes_old_owner"
+    },
+    "user_heap::tests::first_fit_partial_unmap_and_reuse_preserve_other_pages": {
+      "run": "f72",
+      "source": "kernel/src/user_heap.rs",
+      "test": "user_heap::tests::first_fit_partial_unmap_and_reuse_preserve_other_pages"
+    },
+    "user_heap::tests::invalid_foreign_unowned_and_double_unmap_are_atomic": {
+      "run": "f72",
+      "source": "kernel/src/user_heap.rs",
+      "test": "user_heap::tests::invalid_foreign_unowned_and_double_unmap_are_atomic"
+    },
+    "user_heap::tests::exhaustion_and_fragmentation_never_call_backend": {
+      "run": "f72",
+      "source": "kernel/src/user_heap.rs",
+      "test": "user_heap::tests::exhaustion_and_fragmentation_never_call_backend"
+    },
+    "user_heap::tests::every_mapping_failure_rolls_back_in_reverse_without_publishing_authority": {
+      "run": "f72",
+      "source": "kernel/src/user_heap.rs",
+      "test": "user_heap::tests::every_mapping_failure_rolls_back_in_reverse_without_publishing_authority"
+    },
+    "process_handle::tests::exact_encoding_target_and_owner_registry_are_preserved": {
+      "run": "f72",
+      "source": "kernel/src/process_handle.rs",
+      "test": "process_handle::tests::exact_encoding_target_and_owner_registry_are_preserved"
+    },
+    "endpoint::tests::exact_handle_owner_tag_generation_and_registry_are_required": {
+      "run": "f72",
+      "source": "kernel/src/endpoint.rs",
+      "test": "endpoint::tests::exact_handle_owner_tag_generation_and_registry_are_required"
+    },
+    "process_handle::tests::registry_exhaustion_or_collision_publishes_nothing_and_spends_generation": {
+      "run": "f72",
+      "source": "kernel/src/process_handle.rs",
+      "test": "process_handle::tests::registry_exhaustion_or_collision_publishes_nothing_and_spends_generation"
+    },
+    "endpoint::tests::generation_exhaustion_never_wraps_into_earlier_authority": {
+      "run": "f72",
+      "source": "kernel/src/endpoint.rs",
+      "test": "endpoint::tests::generation_exhaustion_never_wraps_into_earlier_authority"
+    },
+    "endpoint::tests::closing_receive_retires_queue_and_waiter_but_preserves_other_sends": {
+      "run": "f72",
+      "source": "kernel/src/endpoint.rs",
+      "test": "endpoint::tests::closing_receive_retires_queue_and_waiter_but_preserves_other_sends"
+    },
+    "process_handle::tests::close_reuse_and_owner_cleanup_never_reissue_old_authority": {
+      "run": "f72",
+      "source": "kernel/src/process_handle.rs",
+      "test": "process_handle::tests::close_reuse_and_owner_cleanup_never_reissue_old_authority"
+    },
+    "native_spawn::tests::successful_child_has_exact_grants_owned_startup_and_explicit_scope": {
+      "run": "f72",
+      "source": "kernel/src/native_spawn_tests.rs",
+      "test": "native_spawn::tests::successful_child_has_exact_grants_owned_startup_and_explicit_scope"
+    },
+    "native_spawn::tests::invalid_elf_abi_and_authority_reject_before_backend_construction": {
+      "run": "f72",
+      "source": "kernel/src/native_spawn_tests.rs",
+      "test": "native_spawn::tests::invalid_elf_abi_and_authority_reject_before_backend_construction"
+    },
+    "native_spawn::tests::every_private_construction_cutoff_releases_partial_resources_without_moving_streams": {
+      "run": "f72",
+      "source": "kernel/src/native_spawn_tests.rs",
+      "test": "native_spawn::tests::every_private_construction_cutoff_releases_partial_resources_without_moving_streams"
+    },
+    "native_spawn::tests::dropping_unpublished_child_restores_parent_and_reclaims_backend_reservations": {
+      "run": "f72",
+      "source": "kernel/src/native_spawn_tests.rs",
+      "test": "native_spawn::tests::dropping_unpublished_child_restores_parent_and_reclaims_backend_reservations"
+    },
+    "native_spawn::tests::backend_panic_reclaims_each_partial_reservation_without_moving_streams": {
+      "run": "f72",
+      "source": "kernel/src/native_spawn_tests.rs",
+      "test": "native_spawn::tests::backend_panic_reclaims_each_partial_reservation_without_moving_streams"
+    },
+    "stored_program::tests::complete_container_validation_and_name_bounds": {
+      "run": "f72",
+      "source": "kernel/src/stored_program.rs",
+      "test": "stored_program::tests::complete_container_validation_and_name_bounds"
+    },
+    "stored_program::tests::envelope_and_whole_elf_admission": {
+      "run": "f72",
+      "source": "kernel/src/stored_program.rs",
+      "test": "stored_program::tests::envelope_and_whole_elf_admission"
+    },
+    "stored_program::tests::table_exhaustion_preserves_every_entry_and_reuse_denies_stale": {
+      "run": "f72",
+      "source": "kernel/src/stored_program.rs",
+      "test": "stored_program::tests::table_exhaustion_preserves_every_entry_and_reuse_denies_stale"
+    },
+    "stored_program::tests::registry_exhaustion_and_bad_image_publish_nothing": {
+      "run": "f72",
+      "source": "kernel/src/stored_program.rs",
+      "test": "stored_program::tests::registry_exhaustion_and_bad_image_publish_nothing"
+    },
+    "stream::tests::partial_io_wraparound_and_backpressure_preserve_exact_bytes": {
+      "run": "f72",
+      "source": "kernel/src/stream.rs",
+      "test": "stream::tests::partial_io_wraparound_and_backpressure_preserve_exact_bytes"
+    },
+    "stream::tests::wrong_owner_registry_kind_rights_and_direction_fail_without_io": {
+      "run": "f72",
+      "source": "kernel/src/stream.rs",
+      "test": "stream::tests::wrong_owner_registry_kind_rights_and_direction_fail_without_io"
+    },
+    "stream::tests::exhaustion_rolls_back_both_registries_and_never_wraps_identifiers": {
+      "run": "f72",
+      "source": "kernel/src/stream.rs",
+      "test": "stream::tests::exhaustion_rolls_back_both_registries_and_never_wraps_identifiers"
+    },
+    "stream::tests::waits_are_exact_one_shot_cancelable_and_recheck_readiness": {
+      "run": "f72",
+      "source": "kernel/src/stream.rs",
+      "test": "stream::tests::waits_are_exact_one_shot_cancelable_and_recheck_readiness"
+    },
+    "stream::tests::close_while_blocked_retires_wait_and_reuse_never_revives_it": {
+      "run": "f72",
+      "source": "kernel/src/stream.rs",
+      "test": "stream::tests::close_while_blocked_retires_wait_and_reuse_never_revives_it"
+    },
+    "supervision::tests::crash_storm_preserves_other_group_bytes_and_console_authority": {
+      "run": "f72",
+      "source": "kernel/src/supervision.rs",
+      "test": "supervision::tests::crash_storm_preserves_other_group_bytes_and_console_authority"
+    },
+    "supervision::tests::invalid_admission_and_reserved_capacity_never_start_or_evict_groups": {
+      "run": "f72",
+      "source": "kernel/src/supervision.rs",
+      "test": "supervision::tests::invalid_admission_and_reserved_capacity_never_start_or_evict_groups"
+    },
+    "supervision::tests::backward_time_and_identifier_exhaustion_preserve_live_authority": {
+      "run": "f72",
+      "source": "kernel/src/supervision.rs",
+      "test": "supervision::tests::backward_time_and_identifier_exhaustion_preserve_live_authority"
+    },
+    "supervision::tests::running_remove_and_backoff_stop_withdraw_discovery_and_cancel_retries": {
+      "run": "f72",
+      "source": "kernel/src/supervision.rs",
+      "test": "supervision::tests::running_remove_and_backoff_stop_withdraw_discovery_and_cancel_retries"
+    },
+    "supervision::tests::clean_exit_explicit_stop_and_drop_cancel_without_restart_or_double_cleanup": {
+      "run": "f72",
+      "source": "kernel/src/supervision.rs",
+      "test": "supervision::tests::clean_exit_explicit_stop_and_drop_cancel_without_restart_or_double_cleanup"
+    },
+    "vfs::tests::vfs_create_write_read_delete": {
+      "run": "f72",
+      "source": "kernel/src/vfs.rs",
+      "test": "vfs::tests::vfs_create_write_read_delete"
+    },
+    "vfs::tests::oversized_file_operations_preserve_existing_data_and_namespace": {
+      "run": "f72",
+      "source": "kernel/src/vfs.rs",
+      "test": "vfs::tests::oversized_file_operations_preserve_existing_data_and_namespace"
+    },
+    "vfs::tests::namespace_quota_denial_preserves_files_and_remove_reclaims_slot": {
+      "run": "f72",
+      "source": "kernel/src/vfs.rs",
+      "test": "vfs::tests::namespace_quota_denial_preserves_files_and_remove_reclaims_slot"
+    },
+    "file_tools::tests::cancellation_and_drop_at_every_chunk_preserve_namespace_and_bytes": {
+      "run": "f72",
+      "source": "kernel/src/file_tools_tests.rs",
+      "test": "file_tools::tests::cancellation_and_drop_at_every_chunk_preserve_namespace_and_bytes"
+    },
+    "file_tool_command::tests::exact_limits_failure_cleanup_and_reuse_use_no_temporary_node": {
+      "run": "f72",
+      "source": "kernel/src/file_tool_command_tests.rs",
+      "test": "file_tool_command::tests::exact_limits_failure_cleanup_and_reuse_use_no_temporary_node"
+    },
+    "file_tool_command::tests::real_commands_resolve_cwd_and_publish_copy_move_and_each_edit": {
+      "run": "f72",
+      "source": "kernel/src/file_tool_command_tests.rs",
+      "test": "file_tool_command::tests::real_commands_resolve_cwd_and_publish_copy_move_and_each_edit"
+    },
+    "file_tool_command::tests::denied_traversals_read_only_names_and_invalid_lines_preserve_the_whole_vfs": {
+      "run": "f72",
+      "source": "kernel/src/file_tool_command_tests.rs",
+      "test": "file_tool_command::tests::denied_traversals_read_only_names_and_invalid_lines_preserve_the_whole_vfs"
+    },
+    "file_tools::tests::node_exhaustion_and_bad_destinations_preserve_existing_files_and_reclaim": {
+      "run": "f72",
+      "source": "kernel/src/file_tools_tests.rs",
+      "test": "file_tools::tests::node_exhaustion_and_bad_destinations_preserve_existing_files_and_reclaim"
+    },
+    "file_tools::tests::partial_reader_failure_invalid_count_and_byte_exhaustion_retire_staging": {
+      "run": "f72",
+      "source": "kernel/src/file_tools_tests.rs",
+      "test": "file_tools::tests::partial_reader_failure_invalid_count_and_byte_exhaustion_retire_staging"
+    },
+    "storage_under_test::commit_tests::successful_flush_is_durable_and_rejections_issue_no_device_commands": {
+      "run": "f72",
+      "source": "kernel/src/storage_tests.rs",
+      "test": "storage_under_test::commit_tests::successful_flush_is_durable_and_rejections_issue_no_device_commands"
+    },
+    "storage_under_test::commit_tests::final_flush_failure_can_mean_old_or_new_media_but_never_acknowledges_success": {
+      "run": "f72",
+      "source": "kernel/src/storage_tests.rs",
+      "test": "storage_under_test::commit_tests::final_flush_failure_can_mean_old_or_new_media_but_never_acknowledges_success"
+    },
+    "storage_under_test::commit_tests::full_volume_and_saturated_counters_keep_the_last_complete_snapshot": {
+      "run": "f72",
+      "source": "kernel/src/storage_tests.rs",
+      "test": "storage_under_test::commit_tests::full_volume_and_saturated_counters_keep_the_last_complete_snapshot"
+    },
+    "storage_under_test::commit_tests::every_write_and_flush_error_quarantines_without_replaying_dirty_data": {
+      "run": "f72",
+      "source": "kernel/src/storage_tests.rs",
+      "test": "storage_under_test::commit_tests::every_write_and_flush_error_quarantines_without_replaying_dirty_data"
+    },
+    "storage_under_test::commit_tests::every_repair_failure_can_be_followed_by_another_failure_without_losing_the_source": {
+      "run": "f72",
+      "source": "kernel/src/storage_tests.rs",
+      "test": "storage_under_test::commit_tests::every_repair_failure_can_be_followed_by_another_failure_without_losing_the_source"
+    },
+    "storage_transfer::tests::backup_restore_preserve_exact_generations_and_recovered_snapshot": {
+      "run": "f72",
+      "source": "tools/xtask/src/storage_transfer.rs",
+      "test": "storage_transfer::tests::backup_restore_preserve_exact_generations_and_recovered_snapshot"
+    },
+    "storage_transfer::tests::aliases_symlinks_directories_and_fifo_sources_are_refused": {
+      "run": "f72",
+      "source": "tools/xtask/src/storage_transfer.rs",
+      "test": "storage_transfer::tests::aliases_symlinks_directories_and_fifo_sources_are_refused"
+    },
+    "storage_transfer::tests::temporary_name_exhaustion_preserves_other_owners_and_reclaims_own_name": {
+      "run": "f72",
+      "source": "tools/xtask/src/storage_transfer.rs",
+      "test": "storage_transfer::tests::temporary_name_exhaustion_preserves_other_owners_and_reclaims_own_name"
+    },
+    "storage_transfer::tests::process_interruption_at_each_step_recovers_complete_snapshot": {
+      "run": "f72",
+      "source": "tools/xtask/src/storage_transfer.rs",
+      "test": "storage_transfer::tests::process_interruption_at_each_step_recovers_complete_snapshot"
+    },
+    "storage_transfer::tests::publication_failures_preserve_source_cleanup_and_retry_outcomes": {
+      "run": "f72",
+      "source": "tools/xtask/src/storage_transfer.rs",
+      "test": "storage_transfer::tests::publication_failures_preserve_source_cleanup_and_retry_outcomes"
+    },
+    "file_snapshot::tests::concurrent_opens_and_partial_reads_keep_their_own_samples": {
+      "run": "f72",
+      "source": "kernel/src/file_snapshot.rs",
+      "test": "file_snapshot::tests::concurrent_opens_and_partial_reads_keep_their_own_samples"
+    },
+    "file_snapshot::tests::snapshots_are_read_only_and_owned_by_one_process_table": {
+      "run": "f72",
+      "source": "kernel/src/file_snapshot.rs",
+      "test": "file_snapshot::tests::snapshots_are_read_only_and_owned_by_one_process_table"
+    },
+    "file_snapshot::tests::exhausted_oversized_or_duplicate_attachment_cannot_replace_a_sample": {
+      "run": "f72",
+      "source": "kernel/src/file_snapshot.rs",
+      "test": "file_snapshot::tests::exhausted_oversized_or_duplicate_attachment_cannot_replace_a_sample"
+    },
+    "file_snapshot::tests::authority_close_reuse_and_owner_cleanup_prevent_stale_reads": {
+      "run": "f72",
+      "source": "kernel/src/file_snapshot.rs",
+      "test": "file_snapshot::tests::authority_close_reuse_and_owner_cleanup_prevent_stale_reads"
+    },
+    "socket::tests::receive_is_partial_bounded_and_lossless": {
+      "run": "f72",
+      "source": "kernel/src/socket.rs",
+      "test": "socket::tests::receive_is_partial_bounded_and_lossless"
+    },
+    "socket::tests::malformed_slot_bytes_are_rejected_without_mutating_live_sockets": {
+      "run": "f72",
+      "source": "kernel/src/socket.rs",
+      "test": "socket::tests::malformed_slot_bytes_are_rejected_without_mutating_live_sockets"
+    },
+    "network_transport::network::schedule_tests::seeded_loss_exhaustion_and_reset_leave_no_stream_owner": {
+      "run": "f72",
+      "source": "kernel/src/network_schedule_tests.rs",
+      "test": "network_transport::network::schedule_tests::seeded_loss_exhaustion_and_reset_leave_no_stream_owner"
+    },
+    "network_transport::network::schedule_tests::seeded_udp_active_tcp_and_accepted_cancellation_recovery_fails_again": {
+      "run": "f72",
+      "source": "kernel/src/network_schedule_tests.rs",
+      "test": "network_transport::network::schedule_tests::seeded_udp_active_tcp_and_accepted_cancellation_recovery_fails_again"
+    },
+    "socket::tests::shutdown_cancels_queued_work_and_owner_exit_reclaims_everything": {
+      "run": "f72",
+      "source": "kernel/src/socket.rs",
+      "test": "socket::tests::shutdown_cancels_queued_work_and_owner_exit_reclaims_everything"
+    },
+    "network_device_under_test::completion_tests::dynamic_tx_page_retires_only_after_terminal_reset": {
+      "run": "f72",
+      "source": "kernel/src/network_device.rs",
+      "test": "network_device_under_test::completion_tests::dynamic_tx_page_retires_only_after_terminal_reset"
+    },
+    "network_device_under_test::completion_tests::unknown_reset_and_late_zero_do_not_authorize_dma_reuse": {
+      "run": "f72",
+      "source": "kernel/src/network_device.rs",
+      "test": "network_device_under_test::completion_tests::unknown_reset_and_late_zero_do_not_authorize_dma_reuse"
+    },
+    "dma_buffer::tests::allocation_and_pin_exhaustion_roll_back_only_unpublished_storage": {
+      "run": "f72",
+      "source": "kernel/src/dma_buffer.rs",
+      "test": "dma_buffer::tests::allocation_and_pin_exhaustion_roll_back_only_unpublished_storage"
+    },
+    "network_device_under_test::completion_tests::power_stop_observes_bounded_reset_and_never_reuses_dma": {
+      "run": "f72",
+      "source": "kernel/src/network_device.rs",
+      "test": "network_device_under_test::completion_tests::power_stop_observes_bounded_reset_and_never_reuses_dma"
+    },
+    "dma_buffer::tests::drop_after_unknown_reset_retains_pin_identity_and_every_byte": {
+      "run": "f72",
+      "source": "kernel/src/dma_buffer.rs",
+      "test": "dma_buffer::tests::drop_after_unknown_reset_retains_pin_identity_and_every_byte"
+    },
+    "console_mode::tests::all_modes_restore_baseline_and_repeated_changes_keep_first_snapshot": {
+      "run": "f72",
+      "source": "kernel/src/console_mode.rs",
+      "test": "console_mode::tests::all_modes_restore_baseline_and_repeated_changes_keep_first_snapshot"
+    },
+    "console_mode::tests::invalid_bits_cannot_acquire_or_change_an_owned_mode": {
+      "run": "f72",
+      "source": "kernel/src/console_mode.rs",
+      "test": "console_mode::tests::invalid_bits_cannot_acquire_or_change_an_owned_mode"
+    },
+    "console_mode::tests::exclusive_owner_exhaustion_and_stale_release_preserve_live_mode": {
+      "run": "f72",
+      "source": "kernel/src/console_mode.rs",
+      "test": "console_mode::tests::exclusive_owner_exhaustion_and_stale_release_preserve_live_mode"
+    },
+    "console_interrupt::tests::repeated_lifecycle_cleanup_cannot_leak_cancellation_between_arms": {
+      "run": "f72",
+      "source": "kernel/src/console_interrupt.rs",
+      "test": "console_interrupt::tests::repeated_lifecycle_cleanup_cannot_leak_cancellation_between_arms"
+    },
+    "console_mode::tests::thousand_cleanup_and_slot_reuse_cycles_preserve_exact_owner": {
+      "run": "f72",
+      "source": "kernel/src/console_mode.rs",
+      "test": "console_mode::tests::thousand_cleanup_and_slot_reuse_cycles_preserve_exact_owner"
+    },
+    "pipeline_run::tests::three_native_stages_retain_partial_bytes_and_four_parent_endpoint_ceiling": {
+      "run": "f72",
+      "source": "userspace/shell/src/pipeline_run_tests.rs",
+      "test": "pipeline_run::tests::three_native_stages_retain_partial_bytes_and_four_parent_endpoint_ceiling"
+    },
+    "pipeline_run::tests::unsupported_stage_counts_reject_before_any_resource_admission": {
+      "run": "f72",
+      "source": "userspace/shell/src/pipeline_run_tests.rs",
+      "test": "pipeline_run::tests::unsupported_stage_counts_reject_before_any_resource_admission"
+    },
+    "pipeline_run::tests::pair_and_spawn_exhaustion_roll_back_every_boundary": {
+      "run": "f72",
+      "source": "userspace/shell/src/pipeline_run_tests.rs",
+      "test": "pipeline_run::tests::pair_and_spawn_exhaustion_roll_back_every_boundary"
+    },
+    "pipeline_run::tests::parked_pipeline_cancellation_counts_only_two_waits_and_deadline_reclaims": {
+      "run": "f72",
+      "source": "userspace/shell/src/pipeline_run_tests.rs",
+      "test": "pipeline_run::tests::parked_pipeline_cancellation_counts_only_two_waits_and_deadline_reclaims"
+    },
+    "pipeline_run::tests::running_pipeline_interrupts_before_io_and_with_partial_output_without_hold": {
+      "run": "f72",
+      "source": "userspace/shell/src/pipeline_run_tests.rs",
+      "test": "pipeline_run::tests::running_pipeline_interrupts_before_io_and_with_partial_output_without_hold"
+    },
+    "pipeline_run::tests::failed_control_poll_reclaims_all_children_files_and_streams": {
+      "run": "f72",
+      "source": "userspace/shell/src/pipeline_run_tests.rs",
+      "test": "pipeline_run::tests::failed_control_poll_reclaims_all_children_files_and_streams"
+    },
+    "script::tests::sequential_comments_quotes_variables_and_crlf_execute": {
+      "run": "f72",
+      "source": "userspace/shell/src/script.rs",
+      "test": "script::tests::sequential_comments_quotes_variables_and_crlf_execute"
+    },
+    "script::tests::all_syntax_is_checked_before_any_effect_including_skipped_branches": {
+      "run": "f72",
+      "source": "userspace/shell/src/script.rs",
+      "test": "script::tests::all_syntax_is_checked_before_any_effect_including_skipped_branches"
+    },
+    "script::tests::total_step_budget_accepts_exact_limit_then_rejects_one_more_line": {
+      "run": "f72",
+      "source": "userspace/shell/src/script.rs",
+      "test": "script::tests::total_step_budget_accepts_exact_limit_then_rejects_one_more_line"
+    },
+    "script::tests::storage_short_reads_close_before_execution_and_repeated_runs_reclaim": {
+      "run": "f72",
+      "source": "userspace/shell/src/script.rs",
+      "test": "script::tests::storage_short_reads_close_before_execution_and_repeated_runs_reclaim"
+    },
+    "power::tests::shutdown_and_reset_issue_once_and_exhaust_without_retry": {
+      "run": "f72",
+      "source": "kernel/src/power.rs",
+      "test": "power::tests::shutdown_and_reset_issue_once_and_exhaust_without_retry"
+    },
+    "power::tests::unknown_chipset_or_invalid_pm_mapping_has_no_power_side_effect": {
+      "run": "f72",
+      "source": "kernel/src/power.rs",
+      "test": "power::tests::unknown_chipset_or_invalid_pm_mapping_has_no_power_side_effect"
+    },
+    "storage_under_test::commit_tests::power_drain_seals_mount_and_flushes_without_writing_or_changing_snapshot": {
+      "run": "f72",
+      "source": "kernel/src/storage_tests.rs",
+      "test": "storage_under_test::commit_tests::power_drain_seals_mount_and_flushes_without_writing_or_changing_snapshot"
+    },
+    "validation_run::tests::actual_child_io_rejects_stale_incomplete_duplicate_and_early_exit_evidence": {
+      "run": "f72",
+      "source": "tools/xtask/src/validation_run.rs",
+      "test": "validation_run::tests::actual_child_io_rejects_stale_incomplete_duplicate_and_early_exit_evidence"
+    },
+    "sdk::tests::export_does_not_overwrite_an_existing_project": {
+      "run": "f72",
+      "source": "tools/xtask/src/sdk.rs",
+      "test": "sdk::tests::export_does_not_overwrite_an_existing_project"
+    },
+    "evidence_contract::tests::every_required_proof_rejects_omission_embedding_and_wrong_phase": {
+      "run": "f72",
+      "source": "tools/xtask/src/evidence_contract.rs",
+      "test": "evidence_contract::tests::every_required_proof_rejects_omission_embedding_and_wrong_phase"
+    },
+    "normal_boot::tests::repetition_budget_is_explicit_and_bounded": {
+      "run": "f72",
+      "source": "tools/xtask/src/normal_boot.rs",
+      "test": "normal_boot::tests::repetition_budget_is_explicit_and_bounded"
+    },
+    "validation_run::tests::failed_and_abandoned_runs_retain_distinct_manifests": {
+      "run": "f72",
+      "source": "tools/xtask/src/validation_run.rs",
+      "test": "validation_run::tests::failed_and_abandoned_runs_retain_distinct_manifests"
+    },
+    "programs::tests::every_opened_file_is_closed_on_errors": {
+      "run": "f72",
+      "source": "tools/xtask/src/programs.rs",
+      "test": "programs::tests::every_opened_file_is_closed_on_errors"
+    },
+    "entropy::tests::rdrand_only_is_supported_and_matches_the_maintained_generator": {
+      "run": "f72",
+      "source": "kernel/src/entropy.rs",
+      "test": "entropy::tests::rdrand_only_is_supported_and_matches_the_maintained_generator"
+    },
+    "entropy::tests::stuck_extreme_and_repeated_words_latch_failure_without_partial_output": {
+      "run": "f72",
+      "source": "kernel/src/entropy.rs",
+      "test": "entropy::tests::stuck_extreme_and_repeated_words_latch_failure_without_partial_output"
+    },
+    "entropy::tests::retries_are_bounded_and_transient_exhaustion_can_recover": {
+      "run": "f72",
+      "source": "kernel/src/entropy.rs",
+      "test": "entropy::tests::retries_are_bounded_and_transient_exhaustion_can_recover"
+    },
+    "entropy::tests::successful_reseed_changes_stream_and_request_limit_has_no_side_effect": {
+      "run": "f72",
+      "source": "kernel/src/entropy.rs",
+      "test": "entropy::tests::successful_reseed_changes_stream_and_request_limit_has_no_side_effect"
+    },
+    "entropy::tests::partial_seed_failure_retires_scratch_and_subword_requests_charge_full_words": {
+      "run": "f72",
+      "source": "kernel/src/entropy.rs",
+      "test": "entropy::tests::partial_seed_failure_retires_scratch_and_subword_requests_charge_full_words"
+    },
+    "entropy::tests::quota_reseed_failure_drops_old_state_and_checks_across_seed_boundaries": {
+      "run": "f72",
+      "source": "kernel/src/entropy.rs",
+      "test": "entropy::tests::quota_reseed_failure_drops_old_state_and_checks_across_seed_boundaries"
+    },
+    "display::framebuffer::tests::direct_rgb_and_bgr_writes_preserve_padding_and_tail_canaries": {
+      "run": "f72",
+      "source": "kernel/src/display/framebuffer.rs",
+      "test": "display::framebuffer::tests::direct_rgb_and_bgr_writes_preserve_padding_and_tail_canaries"
+    },
+    "display::framebuffer::tests::rejects_invalid_layouts_and_short_owned_buffers": {
+      "run": "f72",
+      "source": "kernel/src/display/framebuffer.rs",
+      "test": "display::framebuffer::tests::rejects_invalid_layouts_and_short_owned_buffers"
+    },
+    "display::framebuffer::tests::extreme_rectangles_clip_without_overflow_or_outside_writes": {
+      "run": "f72",
+      "source": "kernel/src/display/framebuffer.rs",
+      "test": "display::framebuffer::tests::extreme_rectangles_clip_without_overflow_or_outside_writes"
+    },
+    "display::framebuffer::tests::independent_surfaces_do_not_share_a_backbuffer": {
+      "run": "f72",
+      "source": "kernel/src/display/framebuffer.rs",
+      "test": "display::framebuffer::tests::independent_surfaces_do_not_share_a_backbuffer"
+    },
+    "display::framebuffer::tests::buffered_present_overlay_and_restore_have_separate_ownership": {
+      "run": "f72",
+      "source": "kernel/src/display/framebuffer.rs",
+      "test": "display::framebuffer::tests::buffered_present_overlay_and_restore_have_separate_ownership"
+    },
+    "tick_clock::tests::first_hardware_tick_preserves_every_fallback_boundary": {
+      "run": "f72",
+      "source": "kernel/src/tick_clock.rs",
+      "test": "tick_clock::tests::first_hardware_tick_preserves_every_fallback_boundary"
+    },
+    "tick_clock::tests::polling_and_hardware_interleavings_never_reverse_or_double_count": {
+      "run": "f72",
+      "source": "kernel/src/tick_clock.rs",
+      "test": "tick_clock::tests::polling_and_hardware_interleavings_never_reverse_or_double_count"
+    },
+    "tick_clock::tests::logical_ticks_saturate_through_polling_and_hardware_transition": {
+      "run": "f72",
+      "source": "kernel/src/tick_clock.rs",
+      "test": "tick_clock::tests::logical_ticks_saturate_through_polling_and_hardware_transition"
+    },
+    "tick_clock::tests::hardware_from_boot_stops_fallback_across_multiple_poll_periods": {
+      "run": "f72",
+      "source": "kernel/src/tick_clock.rs",
+      "test": "tick_clock::tests::hardware_from_boot_stops_fallback_across_multiple_poll_periods"
+    },
+    "path_policy::tests::directory_scope_resolves_relative_navigation_and_preserves_root": {
+      "run": "f72",
+      "source": "kernel/src/path_policy.rs",
+      "test": "path_policy::tests::directory_scope_resolves_relative_navigation_and_preserves_root"
+    },
+    "path_policy::tests::ambiguous_and_noncanonical_paths_are_rejected_before_authority": {
+      "run": "f72",
+      "source": "kernel/src/path_policy.rs",
+      "test": "path_policy::tests::ambiguous_and_noncanonical_paths_are_rejected_before_authority"
+    },
+    "path_policy::tests::directory_scope_checks_output_length_before_fixed_text_can_truncate": {
+      "run": "f72",
+      "source": "kernel/src/path_policy.rs",
+      "test": "path_policy::tests::directory_scope_checks_output_length_before_fixed_text_can_truncate"
+    },
+    "path_policy::tests::vfs_uses_the_same_creation_policy_without_partial_insertion": {
+      "run": "f72",
+      "source": "kernel/src/path_policy.rs",
+      "test": "path_policy::tests::vfs_uses_the_same_creation_policy_without_partial_insertion"
+    },
+    "ramfs::tests::valid_archive_borrows_exact_binary_bytes_and_finds_named_records": {
+      "run": "f72",
+      "source": "kernel/src/ramfs.rs",
+      "test": "ramfs::tests::valid_archive_borrows_exact_binary_bytes_and_finds_named_records"
+    },
+    "ramfs::tests::declared_count_keeps_trailing_bytes_out_of_iteration": {
+      "run": "f72",
+      "source": "kernel/src/ramfs.rs",
+      "test": "ramfs::tests::declared_count_keeps_trailing_bytes_out_of_iteration"
+    },
+    "ramfs::tests::every_truncation_and_malformed_later_record_publish_no_prefix": {
+      "run": "f72",
+      "source": "kernel/src/ramfs.rs",
+      "test": "ramfs::tests::every_truncation_and_malformed_later_record_publish_no_prefix"
+    },
+    "ramfs::tests::raw_boot_boundary_checks_ranges_before_borrow_and_preserves_valid_lifetime": {
+      "run": "f72",
+      "source": "kernel/src/ramfs.rs",
+      "test": "ramfs::tests::raw_boot_boundary_checks_ranges_before_borrow_and_preserves_valid_lifetime"
+    },
+    "ramfs::tests::count_exhaustion_is_bounded_and_rejection_allows_fresh_admission": {
+      "run": "f72",
+      "source": "kernel/src/ramfs.rs",
+      "test": "ramfs::tests::count_exhaustion_is_bounded_and_rejection_allows_fresh_admission"
+    },
+    "ramfs::tests::dropped_partial_iteration_and_repeated_end_leave_borrowed_archive_intact": {
+      "run": "f72",
+      "source": "kernel/src/ramfs.rs",
+      "test": "ramfs::tests::dropped_partial_iteration_and_repeated_end_leave_borrowed_archive_intact"
+    },
+    "ramfs::tests::failed_iterator_retires_remaining_work_even_for_wrapping_offsets": {
+      "run": "f72",
+      "source": "kernel/src/ramfs.rs",
+      "test": "ramfs::tests::failed_iterator_retires_remaining_work_even_for_wrapping_offsets"
+    }
+  },
+  "families": [
+    {
+      "id": "firmware",
+      "contract": "docs/KERNEL_ELF.md",
+      "guarantee": "Retained firmware allocations and bounded ExitBootServices retries precede handoff.",
+      "modes": {
+        "success": {
+          "status": "evidence",
+          "reason": "Latest map/key reaches handoff after stale exit.",
+          "proofs": [
+            "firmware_exit::tests::map_growth_before_and_after_stale_exit_uses_latest_key_and_bytes"
+          ]
+        },
+        "negative": {
+          "status": "evidence",
+          "reason": "Malformed map/firmware errors never attempt exit.",
+          "proofs": [
+            "firmware_exit::tests::capacity_malformed_map_and_firmware_failure_never_attempt_exit"
+          ]
+        },
+        "exhaustion": {
+          "status": "evidence",
+          "reason": "Exact retry ceiling terminates.",
+          "proofs": [
+            "firmware_exit::tests::exhaustion_and_nonstale_exit_errors_stop_with_exact_budgets"
+          ]
+        },
+        "cancellation": {
+          "status": "not-applicable",
+          "reason": "Pre-runtime synchronous firmware transition has no application cancel operation; failures stop handoff."
+        },
+        "cleanup": {
+          "status": "evidence",
+          "reason": "Every retained allocation cutoff frees exactly its predecessors.",
+          "proofs": [
+            "pages::tests::each_retained_allocation_failure_reclaims_exact_predecessors"
+          ]
+        }
+      }
+    },
+    {
+      "id": "handoff",
+      "contract": "docs/F11_BOOT_HANDOFF.md",
+      "guarantee": "BootInfo version, ranges and device provenance are admitted before use.",
+      "modes": {
+        "success": {
+          "status": "evidence",
+          "reason": "Unaligned extended descriptors obey returned stride.",
+          "proofs": [
+            "boot_memory::tests::extended_and_unaligned_descriptors_use_returned_stride"
+          ]
+        },
+        "negative": {
+          "status": "evidence",
+          "reason": "Malformed metadata and retained overlaps fail without mutation.",
+          "proofs": [
+            "boot_memory::tests::retained_objects_must_be_disjoint_and_failures_leave_input_unchanged"
+          ]
+        },
+        "exhaustion": {
+          "status": "evidence",
+          "reason": "Map capacity refuses rather than truncates.",
+          "proofs": [
+            "boot_memory::tests::rejects_capacity_instead_of_truncating"
+          ]
+        },
+        "cancellation": {
+          "status": "not-applicable",
+          "reason": "Synchronous immutable pre-runtime admission has no cancellation API."
+        },
+        "cleanup": {
+          "status": "evidence",
+          "reason": "Rejected initrd slice bounds leave handoff unchanged.",
+          "proofs": [
+            "boot_memory::tests::initrd_slice_size_bound_is_checked_before_borrowing_and_failure_is_immutable"
+          ]
+        }
+      }
+    },
+    {
+      "id": "kernel-elf",
+      "contract": "docs/KERNEL_ELF.md",
+      "guarantee": "Immutable load plan validates complete kernel ELF before copying.",
+      "modes": {
+        "success": {
+          "status": "evidence",
+          "reason": "Copies exact bytes; BSS, padding and holes zeroed.",
+          "proofs": [
+            "kernel_elf::tests::valid_image_copies_exact_bytes_and_zeroes_bss_padding_and_holes"
+          ]
+        },
+        "negative": {
+          "status": "evidence",
+          "reason": "Every truncated prefix rejects before load plan.",
+          "proofs": [
+            "kernel_elf::tests::every_truncated_prefix_is_rejected_before_it_can_produce_a_load_plan"
+          ]
+        },
+        "exhaustion": {
+          "status": "evidence",
+          "reason": "Program table overflow/capacity rejects.",
+          "proofs": [
+            "kernel_elf::tests::program_table_overflow_overlap_and_capacity_are_rejected"
+          ]
+        },
+        "cancellation": {
+          "status": "not-applicable",
+          "reason": "Synchronous loader admission has no runtime cancellation point."
+        },
+        "cleanup": {
+          "status": "evidence",
+          "reason": "Rejected destination frees the actual allocation.",
+          "proofs": [
+            "pages::tests::rejected_destination_releases_actual_returned_allocation"
+          ]
+        }
+      }
+    },
+    {
+      "id": "initrd",
+      "contract": "docs/COMPATIBILITY.md",
+      "guarantee": "Immutable GRD1 archives publish only completely admitted file records.",
+      "modes": {
+        "success": {
+          "status": "evidence",
+          "reason": "Complete admitted archive borrows exact binary bytes; declared count keeps trailing bytes out of iteration.",
+          "proofs": [
+            "ramfs::tests::valid_archive_borrows_exact_binary_bytes_and_finds_named_records",
+            "ramfs::tests::declared_count_keeps_trailing_bytes_out_of_iteration"
+          ]
+        },
+        "negative": {
+          "status": "evidence",
+          "reason": "Every truncation and malformed later record publishes no prefix; raw boundary rejects invalid numeric ranges before borrowing.",
+          "proofs": [
+            "ramfs::tests::every_truncation_and_malformed_later_record_publish_no_prefix",
+            "ramfs::tests::raw_boot_boundary_checks_ranges_before_borrow_and_preserves_valid_lifetime"
+          ]
+        },
+        "exhaustion": {
+          "status": "evidence",
+          "reason": "Impossible counts are byte-bounded; rejected construction allows fresh successful admission.",
+          "proofs": [
+            "ramfs::tests::count_exhaustion_is_bounded_and_rejection_allows_fresh_admission"
+          ]
+        },
+        "cancellation": {
+          "status": "not-applicable",
+          "reason": "Immutable borrowed archive has no asynchronous work or cancellation authority."
+        },
+        "cleanup": {
+          "status": "evidence",
+          "reason": "Abandoned iteration leaves bytes intact; terminal/wrapping-offset failure retires all remaining work.",
+          "proofs": [
+            "ramfs::tests::dropped_partial_iteration_and_repeated_end_leave_borrowed_archive_intact",
+            "ramfs::tests::failed_iterator_retires_remaining_work_even_for_wrapping_offsets"
+          ]
+        }
+      }
+    },
+    {
+      "id": "cpu",
+      "contract": "docs/CPU_FEATURES.md",
+      "guarantee": "One admitted BSP, legacy saved state and exact native return policy.",
+      "modes": {
+        "success": {
+          "status": "evidence",
+          "reason": "Fresh return frame has only declared state.",
+          "proofs": [
+            "cpu_context::tests::fresh_frame_contains_only_the_declared_token_entry_and_return_state"
+          ]
+        },
+        "negative": {
+          "status": "evidence",
+          "reason": "Lazy/extended state modes rejected.",
+          "proofs": [
+            "xstate::tests::rejects_lazy_and_extended_state_modes"
+          ]
+        },
+        "exhaustion": {
+          "status": "evidence",
+          "reason": "Repeated/competing claims admit one CPU.",
+          "proofs": [
+            "boot_cpu::tests::simultaneous_claims_grant_exactly_one_owner"
+          ]
+        },
+        "cancellation": {
+          "status": "not-applicable",
+          "reason": "CPU feature admission/return validation is synchronous; process cancellation uses lifecycle cleanup."
+        },
+        "cleanup": {
+          "status": "evidence",
+          "reason": "All consumed assembly pointers retire; repeated contexts see no prior publication.",
+          "proofs": [
+            "cpu_entry::tests::return_snapshot_requires_every_pointer_retired",
+            "context_slot::tests::repeated_contexts_never_observe_a_previous_publication"
+          ]
+        }
+      }
+    },
+    {
+      "id": "irq",
+      "contract": "docs/IRQ_GUARDS.md",
+      "guarantee": "Single-BSP scopes reject forbidden reentry and preserve interrupted ownership.",
+      "modes": {
+        "success": {
+          "status": "evidence",
+          "reason": "Bounded deterministic IRQ schedules replay exact state.",
+          "proofs": [
+            "irq_schedule_tests::seeded_irq_delay_nested_failure_exhaustion_cleanup_and_replay"
+          ]
+        },
+        "negative": {
+          "status": "evidence",
+          "reason": "Nested/rank/unmasked scope rejected before access.",
+          "proofs": [
+            "execution_state::tests::irq_rejects_nested_entry_repeated_rank_and_unmasked_scope"
+          ]
+        },
+        "exhaustion": {
+          "status": "evidence",
+          "reason": "Full rank capacity preserves outer scopes.",
+          "proofs": [
+            "execution_state::tests::full_rank_capacity_denies_reentry_without_losing_outer_scopes"
+          ]
+        },
+        "cancellation": {
+          "status": "evidence",
+          "reason": "Delayed IRQ cannot reuse canceled waiter.",
+          "proofs": [
+            "cpu_local::tests::delayed_delivery_after_receive_cancellation_cannot_reuse_stale_waiter"
+          ]
+        },
+        "cleanup": {
+          "status": "evidence",
+          "reason": "Unwind releases IRQ/scopes, preserving interrupted owner.",
+          "proofs": [
+            "execution_state::tests::unwind_releases_irq_and_scopes_preserving_interrupted_owner"
+          ]
+        }
+      }
+    },
+    {
+      "id": "frames",
+      "contract": "docs/MEMORY.md",
+      "guarantee": "Owned frame grants reject stale identity; reclamation respects mappings/pins.",
+      "modes": {
+        "success": {
+          "status": "evidence",
+          "reason": "Allocation/copy/cancel schedules restore exact accounting.",
+          "proofs": [
+            "ownership_schedule_tests::seeded_allocation_copy_and_cancellation_recovery_fails_again"
+          ]
+        },
+        "negative": {
+          "status": "evidence",
+          "reason": "Denied releases preserve bitmap, identity and bytes.",
+          "proofs": [
+            "frame_grant::tests::denied_buffer_releases_preserve_bitmap_identity_and_every_byte"
+          ]
+        },
+        "exhaustion": {
+          "status": "evidence",
+          "reason": "Repeated physical exhaustion recovers all frames.",
+          "proofs": [
+            "ownership_schedule_tests::physical_exhaustion_repeats_then_reuses_all_reclaimed_frames"
+          ]
+        },
+        "cancellation": {
+          "status": "evidence",
+          "reason": "Canceled/replaced waits and failed copies cannot retain grants.",
+          "proofs": [
+            "ownership_schedule_tests::seeded_allocation_copy_and_cancellation_recovery_fails_again"
+          ]
+        },
+        "cleanup": {
+          "status": "evidence",
+          "reason": "Device pin capacity and cleanup reuse every slot.",
+          "proofs": [
+            "frame_grant::tests::device_pin_capacity_is_global_and_cleanup_reuses_every_slot"
+          ]
+        }
+      }
+    },
+    {
+      "id": "user-copy",
+      "contract": "docs/MEMORY.md",
+      "guarantee": "Complete user ranges and permissions resolve before payload transfer.",
+      "modes": {
+        "success": {
+          "status": "evidence",
+          "reason": "All alignments/lengths cover exactly original range.",
+          "proofs": [
+            "user_copy::tests::every_alignment_and_length_covers_exactly_the_original_range"
+          ]
+        },
+        "negative": {
+          "status": "evidence",
+          "reason": "Later page failure yields no plan or destination mutation.",
+          "proofs": [
+            "user_copy::tests::later_page_failure_yields_no_transfer_plan",
+            "userspace_copy::tests::copy_failure_returns_no_payload_and_preserves_destination"
+          ]
+        },
+        "exhaustion": {
+          "status": "evidence",
+          "reason": "Kernel copy buffer ceiling preserves old prefix.",
+          "proofs": [
+            "userspace_copy::tests::kernel_buffer_refuses_exhaustion_without_losing_previous_prefix"
+          ]
+        },
+        "cancellation": {
+          "status": "evidence",
+          "reason": "Repeated copy failures and cancellation preserve original bytes/authority.",
+          "proofs": [
+            "ownership_schedule_tests::seeded_allocation_copy_and_cancellation_recovery_fails_again"
+          ]
+        },
+        "cleanup": {
+          "status": "evidence",
+          "reason": "Cleanup revokes old owner even on EOF.",
+          "proofs": [
+            "userspace_copy::tests::eof_still_checks_permission_and_cleanup_revokes_old_owner"
+          ]
+        }
+      }
+    },
+    {
+      "id": "heap",
+      "contract": "docs/USER_HEAP.md",
+      "guarantee": "Bounded owned RW/NX heap maps/unmaps roll back failed construction.",
+      "modes": {
+        "success": {
+          "status": "evidence",
+          "reason": "First-fit partial unmap/reuse preserves other pages.",
+          "proofs": [
+            "user_heap::tests::first_fit_partial_unmap_and_reuse_preserve_other_pages"
+          ]
+        },
+        "negative": {
+          "status": "evidence",
+          "reason": "Foreign/unowned/double unmap is atomic.",
+          "proofs": [
+            "user_heap::tests::invalid_foreign_unowned_and_double_unmap_are_atomic"
+          ]
+        },
+        "exhaustion": {
+          "status": "evidence",
+          "reason": "Exhaustion/fragmentation never enters backend.",
+          "proofs": [
+            "user_heap::tests::exhaustion_and_fragmentation_never_call_backend"
+          ]
+        },
+        "cancellation": {
+          "status": "not-applicable",
+          "reason": "Admitted map/unmap executes synchronously; no deferred heap cancel operation exists."
+        },
+        "cleanup": {
+          "status": "evidence",
+          "reason": "Every backend map cutoff rolls back in reverse before publication.",
+          "proofs": [
+            "user_heap::tests::every_mapping_failure_rolls_back_in_reverse_without_publishing_authority"
+          ]
+        }
+      }
+    },
+    {
+      "id": "handles-ipc",
+      "contract": "docs/USERSPACE.md",
+      "guarantee": "Typed owner-local handles and endpoint generations cannot regain retired authority.",
+      "modes": {
+        "success": {
+          "status": "evidence",
+          "reason": "Exact handle encoding, target and registry preserved.",
+          "proofs": [
+            "process_handle::tests::exact_encoding_target_and_owner_registry_are_preserved"
+          ]
+        },
+        "negative": {
+          "status": "evidence",
+          "reason": "Every endpoint identity component must match.",
+          "proofs": [
+            "endpoint::tests::exact_handle_owner_tag_generation_and_registry_are_required"
+          ]
+        },
+        "exhaustion": {
+          "status": "evidence",
+          "reason": "Registry exhaustion publishes nothing; generation never wraps.",
+          "proofs": [
+            "process_handle::tests::registry_exhaustion_or_collision_publishes_nothing_and_spends_generation",
+            "endpoint::tests::generation_exhaustion_never_wraps_into_earlier_authority"
+          ]
+        },
+        "cancellation": {
+          "status": "evidence",
+          "reason": "Receive close retires queued waiter while preserving other sends.",
+          "proofs": [
+            "endpoint::tests::closing_receive_retires_queue_and_waiter_but_preserves_other_sends"
+          ]
+        },
+        "cleanup": {
+          "status": "evidence",
+          "reason": "Close/reuse/owner cleanup never reissues old process authority.",
+          "proofs": [
+            "process_handle::tests::close_reuse_and_owner_cleanup_never_reissue_old_authority"
+          ]
+        }
+      }
+    },
+    {
+      "id": "spawn",
+      "contract": "docs/NATIVE_SPAWN.md",
+      "guarantee": "Private native construction publishes complete child startup/grants atomically.",
+      "modes": {
+        "success": {
+          "status": "evidence",
+          "reason": "Child owns exact startup and grants.",
+          "proofs": [
+            "native_spawn::tests::successful_child_has_exact_grants_owned_startup_and_explicit_scope"
+          ]
+        },
+        "negative": {
+          "status": "evidence",
+          "reason": "ELF/ABI/authority reject before backend.",
+          "proofs": [
+            "native_spawn::tests::invalid_elf_abi_and_authority_reject_before_backend_construction"
+          ]
+        },
+        "exhaustion": {
+          "status": "evidence",
+          "reason": "Every private construction cutoff reclaims without moving streams.",
+          "proofs": [
+            "native_spawn::tests::every_private_construction_cutoff_releases_partial_resources_without_moving_streams"
+          ]
+        },
+        "cancellation": {
+          "status": "evidence",
+          "reason": "Dropping unpublished operation restores parent and reservations.",
+          "proofs": [
+            "native_spawn::tests::dropping_unpublished_child_restores_parent_and_reclaims_backend_reservations"
+          ]
+        },
+        "cleanup": {
+          "status": "evidence",
+          "reason": "Backend panic reclaims every partial reservation.",
+          "proofs": [
+            "native_spawn::tests::backend_panic_reclaims_each_partial_reservation_without_moving_streams"
+          ]
+        }
+      }
+    },
+    {
+      "id": "stored-programs",
+      "contract": "docs/STORED_PROGRAMS.md",
+      "guarantee": "Stored executable envelope and whole ELF validate before launch authority.",
+      "modes": {
+        "success": {
+          "status": "evidence",
+          "reason": "Complete container/name admission.",
+          "proofs": [
+            "stored_program::tests::complete_container_validation_and_name_bounds"
+          ]
+        },
+        "negative": {
+          "status": "evidence",
+          "reason": "Envelope/whole ELF admission rejects malformed content.",
+          "proofs": [
+            "stored_program::tests::envelope_and_whole_elf_admission"
+          ]
+        },
+        "exhaustion": {
+          "status": "evidence",
+          "reason": "Full metadata table preserves entries and denies stale reuse.",
+          "proofs": [
+            "stored_program::tests::table_exhaustion_preserves_every_entry_and_reuse_denies_stale"
+          ]
+        },
+        "cancellation": {
+          "status": "not-applicable",
+          "reason": "Executable admission is synchronous; admitted child work uses native spawn/lifecycle cancellation."
+        },
+        "cleanup": {
+          "status": "evidence",
+          "reason": "Registry exhaustion and bad image publish no executable.",
+          "proofs": [
+            "stored_program::tests::registry_exhaustion_and_bad_image_publish_nothing"
+          ]
+        }
+      }
+    },
+    {
+      "id": "streams",
+      "contract": "docs/STREAMS.md",
+      "guarantee": "Bounded byte streams preserve partial bytes, EOF/backpressure and exact waiter identity.",
+      "modes": {
+        "success": {
+          "status": "evidence",
+          "reason": "Partial I/O/wrap/backpressure preserves exact bytes.",
+          "proofs": [
+            "stream::tests::partial_io_wraparound_and_backpressure_preserve_exact_bytes"
+          ]
+        },
+        "negative": {
+          "status": "evidence",
+          "reason": "Wrong owner/kind/rights/direction denied before I/O.",
+          "proofs": [
+            "stream::tests::wrong_owner_registry_kind_rights_and_direction_fail_without_io"
+          ]
+        },
+        "exhaustion": {
+          "status": "evidence",
+          "reason": "Both registries roll back, identifiers never wrap.",
+          "proofs": [
+            "stream::tests::exhaustion_rolls_back_both_registries_and_never_wraps_identifiers"
+          ]
+        },
+        "cancellation": {
+          "status": "evidence",
+          "reason": "Waits are exact, one-shot, cancelable and readiness rechecked.",
+          "proofs": [
+            "stream::tests::waits_are_exact_one_shot_cancelable_and_recheck_readiness"
+          ]
+        },
+        "cleanup": {
+          "status": "evidence",
+          "reason": "Parked close retires waiter and reuse never revives it.",
+          "proofs": [
+            "stream::tests::close_while_blocked_retires_wait_and_reuse_never_revives_it"
+          ]
+        }
+      }
+    },
+    {
+      "id": "supervision",
+      "contract": "docs/SERVICE_SUPERVISION.md",
+      "guarantee": "Bounded supervised groups preserve unrelated console/peer authority across restart.",
+      "modes": {
+        "success": {
+          "status": "evidence",
+          "reason": "Crash storm preserves peer bytes and console authority.",
+          "proofs": [
+            "supervision::tests::crash_storm_preserves_other_group_bytes_and_console_authority"
+          ]
+        },
+        "negative": {
+          "status": "evidence",
+          "reason": "Invalid/reserved admission cannot evict groups.",
+          "proofs": [
+            "supervision::tests::invalid_admission_and_reserved_capacity_never_start_or_evict_groups"
+          ]
+        },
+        "exhaustion": {
+          "status": "evidence",
+          "reason": "Identifier exhaustion/backward time preserve live authority.",
+          "proofs": [
+            "supervision::tests::backward_time_and_identifier_exhaustion_preserve_live_authority"
+          ]
+        },
+        "cancellation": {
+          "status": "evidence",
+          "reason": "Running remove/backoff stop withdraw discovery and cancel retry.",
+          "proofs": [
+            "supervision::tests::running_remove_and_backoff_stop_withdraw_discovery_and_cancel_retries"
+          ]
+        },
+        "cleanup": {
+          "status": "evidence",
+          "reason": "Exit/stop/drop clean once and do not restart.",
+          "proofs": [
+            "supervision::tests::clean_exit_explicit_stop_and_drop_cancel_without_restart_or_double_cleanup"
+          ]
+        }
+      }
+    },
+    {
+      "id": "vfs",
+      "contract": "docs/VFS_TRANSACTIONS.md",
+      "guarantee": "Canonical bounded namespaces preserve bytes and nodes on refusal.",
+      "modes": {
+        "success": {
+          "status": "evidence",
+          "reason": "Create/write/read/delete production VFS.",
+          "proofs": [
+            "vfs::tests::vfs_create_write_read_delete"
+          ]
+        },
+        "negative": {
+          "status": "evidence",
+          "reason": "Oversized file operations preserve namespace/data.",
+          "proofs": [
+            "vfs::tests::oversized_file_operations_preserve_existing_data_and_namespace"
+          ]
+        },
+        "exhaustion": {
+          "status": "evidence",
+          "reason": "Namespace quota refusal preserves files and removal recovers slot.",
+          "proofs": [
+            "vfs::tests::namespace_quota_denial_preserves_files_and_remove_reclaims_slot"
+          ]
+        },
+        "cancellation": {
+          "status": "evidence",
+          "reason": "File operations cancel/drop at every chunk before namespace publication.",
+          "proofs": [
+            "file_tools::tests::cancellation_and_drop_at_every_chunk_preserve_namespace_and_bytes"
+          ]
+        },
+        "cleanup": {
+          "status": "evidence",
+          "reason": "Exact command limits clean staging and allow reuse without temporary node.",
+          "proofs": [
+            "file_tool_command::tests::exact_limits_failure_cleanup_and_reuse_use_no_temporary_node"
+          ]
+        }
+      }
+    },
+    {
+      "id": "file-tools",
+      "contract": "docs/FILE_TOOLS.md",
+      "guarantee": "Bounded copy/move/edit stage complete output before namespace publication.",
+      "modes": {
+        "success": {
+          "status": "evidence",
+          "reason": "Real commands resolve cwd and publish copy/move/edit.",
+          "proofs": [
+            "file_tool_command::tests::real_commands_resolve_cwd_and_publish_copy_move_and_each_edit"
+          ]
+        },
+        "negative": {
+          "status": "evidence",
+          "reason": "Denied traversals/read-only paths/invalid edits preserve whole VFS.",
+          "proofs": [
+            "file_tool_command::tests::denied_traversals_read_only_names_and_invalid_lines_preserve_the_whole_vfs"
+          ]
+        },
+        "exhaustion": {
+          "status": "evidence",
+          "reason": "Node exhaustion preserves existing files and reclaims staging.",
+          "proofs": [
+            "file_tools::tests::node_exhaustion_and_bad_destinations_preserve_existing_files_and_reclaim"
+          ]
+        },
+        "cancellation": {
+          "status": "evidence",
+          "reason": "Cancel/drop every chunk preserves namespace and bytes.",
+          "proofs": [
+            "file_tools::tests::cancellation_and_drop_at_every_chunk_preserve_namespace_and_bytes"
+          ]
+        },
+        "cleanup": {
+          "status": "evidence",
+          "reason": "Partial/bad reader and byte exhaustion retire staging.",
+          "proofs": [
+            "file_tools::tests::partial_reader_failure_invalid_count_and_byte_exhaustion_retire_staging"
+          ]
+        }
+      }
+    },
+    {
+      "id": "storage",
+      "contract": "docs/STORAGE.md",
+      "guarantee": "Acknowledged GFS2 snapshot and unknown-outcome quarantine obey bounded device assumptions.",
+      "modes": {
+        "success": {
+          "status": "evidence",
+          "reason": "Successful flush durable; refusal issues no device commands.",
+          "proofs": [
+            "storage_under_test::commit_tests::successful_flush_is_durable_and_rejections_issue_no_device_commands"
+          ]
+        },
+        "negative": {
+          "status": "evidence",
+          "reason": "Failed final flush acknowledges neither old nor new complete possible outcome.",
+          "proofs": [
+            "storage_under_test::commit_tests::final_flush_failure_can_mean_old_or_new_media_but_never_acknowledges_success"
+          ]
+        },
+        "exhaustion": {
+          "status": "evidence",
+          "reason": "Full volume/saturated counters keep last complete snapshot.",
+          "proofs": [
+            "storage_under_test::commit_tests::full_volume_and_saturated_counters_keep_the_last_complete_snapshot"
+          ]
+        },
+        "cancellation": {
+          "status": "not-applicable",
+          "reason": "After synchronous commit admission no cancellation point exists. Before admission, runtime gates canceled work; see VFS/file-tools cancellation and actual Ring 3 checklist."
+        },
+        "cleanup": {
+          "status": "evidence",
+          "reason": "Every write/flush failure quarantines without replaying dirty data; recovery can fail again.",
+          "proofs": [
+            "storage_under_test::commit_tests::every_write_and_flush_error_quarantines_without_replaying_dirty_data",
+            "storage_under_test::commit_tests::every_repair_failure_can_be_followed_by_another_failure_without_losing_the_source"
+          ]
+        }
+      }
+    },
+    {
+      "id": "offline-storage",
+      "contract": "docs/STORAGE.md",
+      "guarantee": "Offline backup/restore/manifest/selection publishes complete old/new authority without replacing another owner.",
+      "modes": {
+        "success": {
+          "status": "evidence",
+          "reason": "Backup/restore preserve exact generations and recovered snapshot.",
+          "proofs": [
+            "storage_transfer::tests::backup_restore_preserve_exact_generations_and_recovered_snapshot"
+          ]
+        },
+        "negative": {
+          "status": "evidence",
+          "reason": "Aliases/symlinks/directories/FIFOs rejected.",
+          "proofs": [
+            "storage_transfer::tests::aliases_symlinks_directories_and_fifo_sources_are_refused"
+          ]
+        },
+        "exhaustion": {
+          "status": "evidence",
+          "reason": "Temporary-name exhaustion preserves other owners and reclaims own name.",
+          "proofs": [
+            "storage_transfer::tests::temporary_name_exhaustion_preserves_other_owners_and_reclaims_own_name"
+          ]
+        },
+        "cancellation": {
+          "status": "evidence",
+          "reason": "Process interruption at every step leaves complete selected snapshot.",
+          "proofs": [
+            "storage_transfer::tests::process_interruption_at_each_step_recovers_complete_snapshot"
+          ]
+        },
+        "cleanup": {
+          "status": "evidence",
+          "reason": "Publication failures preserve source, cleanup and retry outcomes.",
+          "proofs": [
+            "storage_transfer::tests::publication_failures_preserve_source_cleanup_and_retry_outcomes"
+          ]
+        }
+      }
+    },
+    {
+      "id": "diagnostics",
+      "contract": "docs/MEMORY.md",
+      "guarantee": "Open memory diagnostic snapshots remain immutable, bounded and owner-local.",
+      "modes": {
+        "success": {
+          "status": "evidence",
+          "reason": "Concurrent opens and partial reads retain independent samples.",
+          "proofs": [
+            "file_snapshot::tests::concurrent_opens_and_partial_reads_keep_their_own_samples"
+          ]
+        },
+        "negative": {
+          "status": "evidence",
+          "reason": "Samples read-only and local to one process table.",
+          "proofs": [
+            "file_snapshot::tests::snapshots_are_read_only_and_owned_by_one_process_table"
+          ]
+        },
+        "exhaustion": {
+          "status": "evidence",
+          "reason": "Exhausted/oversized/duplicate attachment cannot replace sample.",
+          "proofs": [
+            "file_snapshot::tests::exhausted_oversized_or_duplicate_attachment_cannot_replace_a_sample"
+          ]
+        },
+        "cancellation": {
+          "status": "not-applicable",
+          "reason": "Snapshot table attachment/read is synchronous; async file cancellation revokes through owner cleanup."
+        },
+        "cleanup": {
+          "status": "evidence",
+          "reason": "Close/reuse/owner cleanup prevents stale reads.",
+          "proofs": [
+            "file_snapshot::tests::authority_close_reuse_and_owner_cleanup_prevent_stale_reads"
+          ]
+        }
+      }
+    },
+    {
+      "id": "network",
+      "contract": "docs/TCP_REQUIREMENTS.md",
+      "guarantee": "Bounded socket/protocol subset binds exact owner/request and retires canceled peers.",
+      "modes": {
+        "success": {
+          "status": "evidence",
+          "reason": "Partial receive is bounded and lossless.",
+          "proofs": [
+            "socket::tests::receive_is_partial_bounded_and_lossless"
+          ]
+        },
+        "negative": {
+          "status": "evidence",
+          "reason": "Malformed slot bytes cannot mutate live sockets.",
+          "proofs": [
+            "socket::tests::malformed_slot_bytes_are_rejected_without_mutating_live_sockets"
+          ]
+        },
+        "exhaustion": {
+          "status": "evidence",
+          "reason": "Loss/retransmit exhaustion/reset leaves no stream owner.",
+          "proofs": [
+            "network_transport::network::schedule_tests::seeded_loss_exhaustion_and_reset_leave_no_stream_owner"
+          ]
+        },
+        "cancellation": {
+          "status": "evidence",
+          "reason": "UDP/active/passive TCP cancellation rejects old completions even when recovery fails.",
+          "proofs": [
+            "network_transport::network::schedule_tests::seeded_udp_active_tcp_and_accepted_cancellation_recovery_fails_again"
+          ]
+        },
+        "cleanup": {
+          "status": "evidence",
+          "reason": "Shutdown cancels queue and owner exit reclaims everything.",
+          "proofs": [
+            "socket::tests::shutdown_cancels_queued_work_and_owner_exit_reclaims_everything"
+          ]
+        }
+      }
+    },
+    {
+      "id": "dma",
+      "contract": "docs/VIRTIO_PROFILE.md",
+      "guarantee": "Trusted coherent VirtIO ownership retires dynamic TX only after observed terminal reset.",
+      "modes": {
+        "success": {
+          "status": "evidence",
+          "reason": "Dynamic TX page retires after terminal reset.",
+          "proofs": [
+            "network_device_under_test::completion_tests::dynamic_tx_page_retires_only_after_terminal_reset"
+          ]
+        },
+        "negative": {
+          "status": "evidence",
+          "reason": "Unknown reset/late zero cannot authorize reuse.",
+          "proofs": [
+            "network_device_under_test::completion_tests::unknown_reset_and_late_zero_do_not_authorize_dma_reuse"
+          ]
+        },
+        "exhaustion": {
+          "status": "evidence",
+          "reason": "Allocation/pin exhaustion rolls back unpublished storage only.",
+          "proofs": [
+            "dma_buffer::tests::allocation_and_pin_exhaustion_roll_back_only_unpublished_storage"
+          ]
+        },
+        "cancellation": {
+          "status": "evidence",
+          "reason": "Power stop performs bounded reset and never reuses exposed DMA.",
+          "proofs": [
+            "network_device_under_test::completion_tests::power_stop_observes_bounded_reset_and_never_reuses_dma"
+          ]
+        },
+        "cleanup": {
+          "status": "evidence",
+          "reason": "Unknown reset retains pin identity and all bytes after drop.",
+          "proofs": [
+            "dma_buffer::tests::drop_after_unknown_reset_retains_pin_identity_and_every_byte"
+          ]
+        }
+      }
+    },
+    {
+      "id": "terminal",
+      "contract": "docs/JOBS.md",
+      "guarantee": "Exclusive console modes/input and bounded editor preserve owner on stale/foreign operations.",
+      "modes": {
+        "success": {
+          "status": "evidence",
+          "reason": "All modes restore baseline; repeated changes retain first snapshot.",
+          "proofs": [
+            "console_mode::tests::all_modes_restore_baseline_and_repeated_changes_keep_first_snapshot"
+          ]
+        },
+        "negative": {
+          "status": "evidence",
+          "reason": "Invalid bits cannot acquire/change owned mode.",
+          "proofs": [
+            "console_mode::tests::invalid_bits_cannot_acquire_or_change_an_owned_mode"
+          ]
+        },
+        "exhaustion": {
+          "status": "evidence",
+          "reason": "Exclusive owner exhaustion/stale release preserves live mode.",
+          "proofs": [
+            "console_mode::tests::exclusive_owner_exhaustion_and_stale_release_preserve_live_mode"
+          ]
+        },
+        "cancellation": {
+          "status": "evidence",
+          "reason": "Lifecycle cleanup cannot leak cancellation to next arm.",
+          "proofs": [
+            "console_interrupt::tests::repeated_lifecycle_cleanup_cannot_leak_cancellation_between_arms"
+          ]
+        },
+        "cleanup": {
+          "status": "evidence",
+          "reason": "Thousand cleanup/slot-reuse cycles preserve exact owner.",
+          "proofs": [
+            "console_mode::tests::thousand_cleanup_and_slot_reuse_cycles_preserve_exact_owner"
+          ]
+        }
+      }
+    },
+    {
+      "id": "pipelines",
+      "contract": "docs/PIPELINES.md",
+      "guarantee": "Bounded native pipeline stages preserve partial I/O and reclaim all members/endpoints.",
+      "modes": {
+        "success": {
+          "status": "evidence",
+          "reason": "Three native stages preserve bytes within endpoint ceiling.",
+          "proofs": [
+            "pipeline_run::tests::three_native_stages_retain_partial_bytes_and_four_parent_endpoint_ceiling"
+          ]
+        },
+        "negative": {
+          "status": "evidence",
+          "reason": "Unsupported stage count rejects before admission.",
+          "proofs": [
+            "pipeline_run::tests::unsupported_stage_counts_reject_before_any_resource_admission"
+          ]
+        },
+        "exhaustion": {
+          "status": "evidence",
+          "reason": "Pair/spawn exhaustion rolls back every boundary.",
+          "proofs": [
+            "pipeline_run::tests::pair_and_spawn_exhaustion_roll_back_every_boundary"
+          ]
+        },
+        "cancellation": {
+          "status": "evidence",
+          "reason": "Parked cancellation/timeout reclaims; running interrupt preserves partial output.",
+          "proofs": [
+            "pipeline_run::tests::parked_pipeline_cancellation_counts_only_two_waits_and_deadline_reclaims",
+            "pipeline_run::tests::running_pipeline_interrupts_before_io_and_with_partial_output_without_hold"
+          ]
+        },
+        "cleanup": {
+          "status": "evidence",
+          "reason": "Failed control poll reclaims children/files/streams.",
+          "proofs": [
+            "pipeline_run::tests::failed_control_poll_reclaims_all_children_files_and_streams"
+          ]
+        }
+      }
+    },
+    {
+      "id": "scripts",
+      "contract": "docs/SCRIPTING.md",
+      "guarantee": "Bounded native script syntax/expansion and work budgets reject before partial dispatch.",
+      "modes": {
+        "success": {
+          "status": "evidence",
+          "reason": "Sequential quotes/variables/CRLF execute.",
+          "proofs": [
+            "script::tests::sequential_comments_quotes_variables_and_crlf_execute"
+          ]
+        },
+        "negative": {
+          "status": "evidence",
+          "reason": "All syntax checked before effects including skipped branches.",
+          "proofs": [
+            "script::tests::all_syntax_is_checked_before_any_effect_including_skipped_branches"
+          ]
+        },
+        "exhaustion": {
+          "status": "evidence",
+          "reason": "Total work limit accepts exact bound then rejects one more.",
+          "proofs": [
+            "script::tests::total_step_budget_accepts_exact_limit_then_rejects_one_more_line"
+          ]
+        },
+        "cancellation": {
+          "status": "not-applicable",
+          "reason": "The bounded synchronous interpreter exposes no whole-script cancel operation. It closes its source before executing and owns no child process; command effects already completed are not rolled back."
+        },
+        "cleanup": {
+          "status": "evidence",
+          "reason": "Storage short reads close before execute; repeated runs reclaim.",
+          "proofs": [
+            "script::tests::storage_short_reads_close_before_execution_and_repeated_runs_reclaim"
+          ]
+        }
+      }
+    },
+    {
+      "id": "power",
+      "contract": "docs/GUEST_POWER.md",
+      "guarantee": "Console-authorized Q35/ICH9 ordered power request stops owned work and never retries hardware issue.",
+      "modes": {
+        "success": {
+          "status": "evidence",
+          "reason": "Shutdown/reset issue once and terminate at exact ceiling.",
+          "proofs": [
+            "power::tests::shutdown_and_reset_issue_once_and_exhaust_without_retry"
+          ]
+        },
+        "negative": {
+          "status": "evidence",
+          "reason": "Unknown chipset/invalid mapping has no power effects.",
+          "proofs": [
+            "power::tests::unknown_chipset_or_invalid_pm_mapping_has_no_power_side_effect"
+          ]
+        },
+        "exhaustion": {
+          "status": "evidence",
+          "reason": "Shutdown/reset issue budget cannot be replenished.",
+          "proofs": [
+            "power::tests::shutdown_and_reset_issue_once_and_exhaust_without_retry"
+          ]
+        },
+        "cancellation": {
+          "status": "evidence",
+          "reason": "Socket shutdown cancels queued work before power stop.",
+          "proofs": [
+            "socket::tests::shutdown_cancels_queued_work_and_owner_exit_reclaims_everything"
+          ]
+        },
+        "cleanup": {
+          "status": "evidence",
+          "reason": "Storage drain seals without snapshot changes or writes; device reset bounded.",
+          "proofs": [
+            "storage_under_test::commit_tests::power_drain_seals_mount_and_flushes_without_writing_or_changing_snapshot",
+            "network_device_under_test::completion_tests::power_stop_observes_bounded_reset_and_never_reuses_dma"
+          ]
+        }
+      }
+    },
+    {
+      "id": "sdk-evidence",
+      "contract": "docs/SDK.md",
+      "guarantee": "Matched SDK export and source/profile-specific evidence cannot overwrite or promote stale/failed runs.",
+      "modes": {
+        "success": {
+          "status": "evidence",
+          "reason": "Actual child I/O validates current live proof.",
+          "proofs": [
+            "validation_run::tests::actual_child_io_rejects_stale_incomplete_duplicate_and_early_exit_evidence"
+          ]
+        },
+        "negative": {
+          "status": "evidence",
+          "reason": "SDK cannot overwrite existing project; omitted/embedded/wrong-phase proofs reject.",
+          "proofs": [
+            "sdk::tests::export_does_not_overwrite_an_existing_project",
+            "evidence_contract::tests::every_required_proof_rejects_omission_embedding_and_wrong_phase"
+          ]
+        },
+        "exhaustion": {
+          "status": "evidence",
+          "reason": "Repetition budget explicit and bounded.",
+          "proofs": [
+            "normal_boot::tests::repetition_budget_is_explicit_and_bounded"
+          ]
+        },
+        "cancellation": {
+          "status": "evidence",
+          "reason": "Failed/abandoned runs retain distinct manifests.",
+          "proofs": [
+            "validation_run::tests::failed_and_abandoned_runs_retain_distinct_manifests"
+          ]
+        },
+        "cleanup": {
+          "status": "evidence",
+          "reason": "Every opened SDK utility file closes on errors.",
+          "proofs": [
+            "programs::tests::every_opened_file_is_closed_on_errors"
+          ]
+        }
+      }
+    },
+    {
+      "id": "entropy",
+      "contract": "docs/SECURITY.md",
+      "guarantee": "Bounded CPU-seeded ChaCha20 service refuses uncertain/repeated seeds and scrubs retired state.",
+      "modes": {
+        "success": {
+          "status": "evidence",
+          "reason": "Maintained generator known output from admitted CPU seed.",
+          "proofs": [
+            "entropy::tests::rdrand_only_is_supported_and_matches_the_maintained_generator"
+          ]
+        },
+        "negative": {
+          "status": "evidence",
+          "reason": "Stuck/extreme/repeated CPU words latch failure without partial output.",
+          "proofs": [
+            "entropy::tests::stuck_extreme_and_repeated_words_latch_failure_without_partial_output"
+          ]
+        },
+        "exhaustion": {
+          "status": "evidence",
+          "reason": "Bounded retries can recover; request limit does not mutate output.",
+          "proofs": [
+            "entropy::tests::retries_are_bounded_and_transient_exhaustion_can_recover",
+            "entropy::tests::successful_reseed_changes_stream_and_request_limit_has_no_side_effect"
+          ]
+        },
+        "cancellation": {
+          "status": "not-applicable",
+          "reason": "Synchronous bounded fill has no pending cancellation token or retained caller buffer."
+        },
+        "cleanup": {
+          "status": "evidence",
+          "reason": "Partial seed failure retires scratch; failed reseed drops old state.",
+          "proofs": [
+            "entropy::tests::partial_seed_failure_retires_scratch_and_subword_requests_charge_full_words",
+            "entropy::tests::quota_reseed_failure_drops_old_state_and_checks_across_seed_boundaries"
+          ]
+        }
+      }
+    },
+    {
+      "id": "framebuffer",
+      "contract": "docs/FRAMEBUFFER_OWNERSHIP.md",
+      "guarantee": "Borrowed/owned diagnostic framebuffer respects admitted extent, row padding and scoped ownership.",
+      "modes": {
+        "success": {
+          "status": "evidence",
+          "reason": "RGB/BGR writes preserve padding and tail canaries.",
+          "proofs": [
+            "display::framebuffer::tests::direct_rgb_and_bgr_writes_preserve_padding_and_tail_canaries"
+          ]
+        },
+        "negative": {
+          "status": "evidence",
+          "reason": "Invalid layout/short buffer rejected.",
+          "proofs": [
+            "display::framebuffer::tests::rejects_invalid_layouts_and_short_owned_buffers"
+          ]
+        },
+        "exhaustion": {
+          "status": "evidence",
+          "reason": "Extreme geometry clips without overflow/outside writes.",
+          "proofs": [
+            "display::framebuffer::tests::extreme_rectangles_clip_without_overflow_or_outside_writes"
+          ]
+        },
+        "cancellation": {
+          "status": "not-applicable",
+          "reason": "Synchronous drawing exposes no pending cancellation operation."
+        },
+        "cleanup": {
+          "status": "evidence",
+          "reason": "Independent surfaces have no shared backbuffer; overlay restore keeps ownership separate.",
+          "proofs": [
+            "display::framebuffer::tests::independent_surfaces_do_not_share_a_backbuffer",
+            "display::framebuffer::tests::buffered_present_overlay_and_restore_have_separate_ownership"
+          ]
+        }
+      }
+    },
+    {
+      "id": "clock",
+      "contract": "docs/TICK_CLOCK.md",
+      "guarantee": "Logical fallback-to-hardware time never reverses or double counts; not calibrated wall time.",
+      "modes": {
+        "success": {
+          "status": "evidence",
+          "reason": "First hardware tick preserves every fallback boundary.",
+          "proofs": [
+            "tick_clock::tests::first_hardware_tick_preserves_every_fallback_boundary"
+          ]
+        },
+        "negative": {
+          "status": "evidence",
+          "reason": "All tested interleavings cannot reverse/double count.",
+          "proofs": [
+            "tick_clock::tests::polling_and_hardware_interleavings_never_reverse_or_double_count"
+          ]
+        },
+        "exhaustion": {
+          "status": "evidence",
+          "reason": "Logical ticks saturate across both modes.",
+          "proofs": [
+            "tick_clock::tests::logical_ticks_saturate_through_polling_and_hardware_transition"
+          ]
+        },
+        "cancellation": {
+          "status": "not-applicable",
+          "reason": "Clock observation/advance is synchronous and owns no pending request. Wait cancellation is owned by IPC/streams."
+        },
+        "cleanup": {
+          "status": "evidence",
+          "reason": "Hardware transition stops fallback across multiple poll periods.",
+          "proofs": [
+            "tick_clock::tests::hardware_from_boot_stops_fallback_across_multiple_poll_periods"
+          ]
+        }
+      }
+    },
+    {
+      "id": "paths",
+      "contract": "docs/USERSPACE.md",
+      "guarantee": "Canonical resolution stays within owned namespaces and checks every directory before navigation.",
+      "modes": {
+        "success": {
+          "status": "evidence",
+          "reason": "Relative navigation resolves and preserves root.",
+          "proofs": [
+            "path_policy::tests::directory_scope_resolves_relative_navigation_and_preserves_root"
+          ]
+        },
+        "negative": {
+          "status": "evidence",
+          "reason": "Ambiguous/noncanonical paths reject before authority.",
+          "proofs": [
+            "path_policy::tests::ambiguous_and_noncanonical_paths_are_rejected_before_authority"
+          ]
+        },
+        "exhaustion": {
+          "status": "evidence",
+          "reason": "Output bounds checked before fixed text truncation.",
+          "proofs": [
+            "path_policy::tests::directory_scope_checks_output_length_before_fixed_text_can_truncate"
+          ]
+        },
+        "cancellation": {
+          "status": "not-applicable",
+          "reason": "Pure bounded pathname resolution retains no pending work and exposes no cancellation operation."
+        },
+        "cleanup": {
+          "status": "evidence",
+          "reason": "Rejected creation leaves no partial node.",
+          "proofs": [
+            "path_policy::tests::vfs_uses_the_same_creation_policy_without_partial_insertion"
+          ]
+        }
+      }
+    }
+  ],
+  "reviews": {
+    "failures": {
+      "status": "open",
+      "document": "docs/F72_REVIEW.md",
+      "reason": "Fresh exact-old-source clock and cycle-232 VM counterexamples are retained. Exhaustive inventory/review of every historical fixed failure and its boundary evidence remains incomplete."
+    },
+    "unsafe": {
+      "status": "evidence",
+      "document": "docs/F72_UNSAFE_REVIEW.md",
+      "reason": "The roadmap branch retains 621 per-site semantic review records for the current source, including nine unsafe impls and three unsafe traits. F7.2 critical-path notes remain bounded historical evidence; independent review and hardware qualification retain their separate status."
+    }
+  }
+}

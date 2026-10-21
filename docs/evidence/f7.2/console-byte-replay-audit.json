@@ -1,0 +1,14 @@
+{
+  "source_commit": "7a2fde21fd4609cced05a2e5179a4b1115dc4585",
+  "implementation_unchanged_from": "beda05fd875c93bdc92f69645a33645fe925f37a",
+  "manifest_file_hashes_verified": 8,
+  "encoded_raw_streams": [
+    "remount/serial.bin",
+    "write/serial.bin"
+  ],
+  "original_full_suite_raw_streams_missing": [
+    "system/console-workflow-evidence/1792548527792675000/write/serial.bin",
+    "system/console-workflow-evidence/1792548527792675000/remount/serial.bin"
+  ],
+  "original_record_not_promoted_to_self_contained": true
+}

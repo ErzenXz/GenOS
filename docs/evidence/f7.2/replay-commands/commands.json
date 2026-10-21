@@ -1,0 +1,44 @@
+[
+  {
+    "name": "old-clock",
+    "command": [
+      "python3",
+      "tools/test_tick_clock.py",
+      "--source-ref",
+      "0530eefeffc47b69806d6a7b6b8d203a6eab48f6"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 12.677,
+    "interpretation": "Passed because selected 0530eef already contains the logical-clock fix; not an old failure reproduction."
+  },
+  {
+    "name": "pre-fix-clock",
+    "command": [
+      "python3",
+      "tools/test_tick_clock.py",
+      "--source-ref",
+      "be6b221ada834de69cd0ccc2942d0dbc3908e705"
+    ],
+    "exit_code": 1,
+    "elapsed_seconds": 12.886
+  },
+  {
+    "name": "old-lifecycle",
+    "command": [
+      "python3",
+      "/tmp/genos-f72-replay-lifecycle.py"
+    ],
+    "exit_code": 1,
+    "elapsed_seconds": 35.36,
+    "interpretation": "Guest reproduced the exact cycle-232/site-6503 panic; initial one-off validator incorrectly expected a panic message absent from this kernel. Attempt remains failed-reproduction."
+  },
+  {
+    "name": "old-lifecycle-retry",
+    "command": [
+      "python3",
+      "/tmp/genos-f72-replay-lifecycle.py"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 35.253
+  }
+]

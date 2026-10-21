@@ -1,0 +1,37 @@
+[
+  {
+    "path": "system/power-evidence/1792548496374347000/failed-flush/blkdebug.conf",
+    "sha256": "c8725c1562d14b8e71da3894a3d0fdd1c01ad6f4a1e715e9ef9532f5c749664a",
+    "method": "Exact tools/test_power.py:FLUSH_FAILURE from recorded implementation"
+  },
+  {
+    "path": "system/recovery-transfer-evidence/1792548113345606000/failed-flush/backup.sha256",
+    "sha256": "bab25e9e59d0042641941889ffbc009766c7c7623a99eb7a077a94c25c06a8ac",
+    "method": "Exact result.backup_sha256 plus newline, as recorded writer specifies"
+  },
+  {
+    "path": "system/recovery-transfer-evidence/1792548113345606000/failed-flush/blkdebug.conf",
+    "sha256": "27045c9c34e2eeeb2479a6f86b0be63cace6d78c72a49c249f0aa1e6c9722d8b",
+    "method": "Exact tools/test_recovery_transfer.py:FLUSH_FAILURE from recorded implementation"
+  },
+  {
+    "path": "system/recovery-transfer-evidence/1792548113345606000/failed-repair/backup.sha256",
+    "sha256": "1f9560a5bc6cefa1f67f918f1fced3f45a92075ca423af506917d1f7368af6f9",
+    "method": "Exact result.backup_sha256 plus newline, as recorded writer specifies"
+  },
+  {
+    "path": "system/recovery-transfer-evidence/1792548113345606000/failed-repair/blkdebug.conf",
+    "sha256": "27045c9c34e2eeeb2479a6f86b0be63cace6d78c72a49c249f0aa1e6c9722d8b",
+    "method": "Exact tools/test_recovery_transfer.py:FLUSH_FAILURE from recorded implementation"
+  },
+  {
+    "path": "system/recovery-transfer-evidence/1792548113345606000/host-stop/backup.sha256",
+    "sha256": "277cbbdf7c4687439bf2ce0d8f6fa30895ce1eb69b18dc6a140cef1e644c391b",
+    "method": "Exact result.backup_sha256 plus newline, as recorded writer specifies"
+  },
+  {
+    "path": "system/recovery-transfer-evidence/1792548113345606000/roundtrip/backup.sha256",
+    "sha256": "8071a3e93f3ea51763da65794206346883b81e3fc855b62b97f33a8cadbfc4d9",
+    "method": "Exact result.backup_sha256 plus newline, as recorded writer specifies"
+  }
+]

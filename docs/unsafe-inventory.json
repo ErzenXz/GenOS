@@ -84,6 +84,11 @@
       "sha256": "ddb9a1d93843daaff1d6f020ddb633bb9ba2826b75d4163da98b0cf080f70f35"
     },
     {
+      "lines": 19,
+      "path": "docs/evidence/f7.2/baseline-fixture.rs",
+      "sha256": "d6156607d5549b3d22202415ff4b6ae8a0d95bd020d5037b6aa583b6a4cf64a0"
+    },
+    {
       "lines": 88,
       "path": "kernel/build.rs",
       "sha256": "6241fecabd3af6e05bdef4788518e2f60e73e347768beaa70fd3b2bc536ab4fd"
@@ -549,9 +554,9 @@
       "sha256": "7c6d825681d724e6866811cf5fe6a9b764c3c195760f41cbf4b8ac2054256717"
     },
     {
-      "lines": 143,
+      "lines": 291,
       "path": "kernel/src/ramfs.rs",
-      "sha256": "f71128bd4f7297f2501166067627f58ff28feb0720a3c8759ddaa6f7139da4a4"
+      "sha256": "49625c4edbba49ee63dbe2f20822a277e66d6ed3e0ff274ae4606273097a9900"
     },
     {
       "lines": 56,
@@ -954,9 +959,9 @@
       "sha256": "5cd225e003495cfb46a4fb84a942042b520a80728d9ad39eb5a3298800a9cd5e"
     },
     {
-      "lines": 2959,
+      "lines": 2972,
       "path": "tools/xtask/src/main.rs",
-      "sha256": "75f9575ccd459fd91d7022f78b38bc3207d30e2c028c2187a16caf8ee4dad6cb"
+      "sha256": "cc7b0baa9641500002235c67c21d99c4fdab4eea01209a0b0c12e19310622431"
     },
     {
       "lines": 969,

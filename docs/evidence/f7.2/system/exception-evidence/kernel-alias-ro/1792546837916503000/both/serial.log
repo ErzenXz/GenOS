@@ -1,0 +1,36 @@
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01HBdsDxe: loading Boot0001 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+BdsDxe: starting Boot0001 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+GenOS UEFI loader v1
+Loaded \EFI\GENOS\KERNEL.ELF
+Loaded \EFI\GENOS\INITRD.GRD
+Loading kernel ELF
+Loading initrd
+GenOS kernel entered
+BOOT_MODE validation
+BOOT_MEMORY_MAP_VALIDATED
+CPU_XSTATE_READY mode=fxsave64 bytes=512 user=x87,mmx,sse,sse2 kernel=soft-float
+SMP_DISABLED policy=bsp-only active_cpus=1 initial_apic_id=0 cpuid_max_logical_per_package=0
+GDT/TSS initialized
+IDT initialized
+CPU_AUX_STATE_READY selectors=private fsbase=0 gsbase=0 kernelgsbase=0 debug=off ldt=off
+CPU_FAST_ENTRY_DISABLED syscall=off sysenter=off
+CPU_MACHINE_CHECK_READY available=1 policy=halt
+EXCEPTION_NESTING_READY policy=halt terminal=double-fault ist_slots=5
+RECOVERY_BOUNDARY_OK
+Usable memory bytes: 481284096 regions=10
+FRAME_ALLOCATOR_BITMAP_READY capacity_gib=8
+CPU_TLB_POLICY_READY pcid=off global=off
+PAGING_CLONE_BEGIN root=0x1f801000
+PAGING_READY root=0x1000 tables=1029
+CPU_PROTECTIONS_READY nx=1 wp=1 smep=1 smap=1
+KERNEL_IMAGE_PROTECTED text=rx rodata=r data=rw-nx
+KERNEL_STACK_GUARDS_READY stacks=7 guards=14 bytes=4096
+EXCEPTION_ENTRY_READY vectors=256 fatal_ist=dedicated
+IRQ_READY
+IDT_READONLY_READY
+PHYSICAL_ALIAS_POLICY_READY identity=only user_alias=sealed direct=nx
+KERNEL_EXCEPTION_PROBE_ARMED
+CPU_ALIAS_DENIALS_READY wx=true foreign=true unchanged=true
+CPU_PROTECTION_PROBE_TARGET address=0x552000
+EXCEPTION_FRAME vector=14 cpl=0 error=0x3 rip=0x205addd cs=0x8 rflags=0x10006 rsp=0x22f3ad0 ss=0x10 cr2=0x552000
+EXCEPTION_FATAL_HALT

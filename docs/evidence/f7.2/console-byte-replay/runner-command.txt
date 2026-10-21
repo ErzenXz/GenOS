@@ -1,0 +1,9 @@
+   Compiling xtask v0.1.0 (/Users/erzen/Projects/GenOS-wt/CI-close-f7.2/tools/xtask)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.92s
+     Running `target/debug/xtask test-console-workflow`
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.086s
+
+OK
+CONSOLE_WORKFLOW status=passed evidence=/Users/erzen/Projects/GenOS-wt/CI-close-f7.2/build/console-workflow-evidence/1792549139575814000

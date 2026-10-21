@@ -1,0 +1,50 @@
+--- a/kernel/src/main.rs
++++ b/kernel/src/main.rs
+@@ -95,6 +95,47 @@
+     // The modern VirtIO network path uses MSI-X for normal RX/TX completion.
+     // Enable interrupts before DHCP so the boot networking proof exercises the
+     // same completion path as the runtime instead of silently polling.
++    arch::disable_interrupts();
++    if interrupts::hardware_ticks() != 0 { serial::println("TICK_CLOCK_FAILED early-irq"); arch::halt_loop(); }
++    for _ in 0..(3 * 4096) { interrupts::poll_fallback_tick(); }
++    let before = interrupts::ticks();
++    if before != 3 || arch::interrupts_enabled() {
++        serial::println("TICK_CLOCK_FAILED fallback"); arch::halt_loop();
++    }
++    serial::println("TICK_CLOCK_ARMED fallback=3 hardware=0 if=0");
++    interrupts::enable();
++    let (mut first, mut first_irqs, mut last, mut irqs) = (0, 0, before, 0);
++    let (mut monotonic, mut stopped, mut enabled) = (true, true, true);
++    for _ in 0..100_000_000 {
++        let (tick, polled, raw, masked) = arch::without_interrupts(|| {
++            let tick = interrupts::ticks();
++            (tick, interrupts::poll_fallback_tick(), interrupts::hardware_ticks(), !arch::interrupts_enabled())
++        });
++        enabled &= masked && arch::interrupts_enabled();
++        monotonic &= tick >= last && polled >= tick;
++        last = polled;
++        if raw != 0 {
++            stopped &= tick == polled;
++            if first_irqs == 0 { first = tick; first_irqs = raw; }
++        }
++        irqs = raw;
++        if irqs >= 3 { break; }
++        core::hint::spin_loop();
++    }
++    arch::disable_interrupts();
++    irqs = interrupts::hardware_ticks();
++    let disabled = !arch::interrupts_enabled();
++    let final_tick = interrupts::ticks();
++    stopped &= final_tick == interrupts::poll_fallback_tick();
++    let disabled = disabled && !arch::interrupts_enabled();
++    serial::print("TICK_CLOCK_RESULT");
++    for (label, value) in [(" before=", before), (" first=", first), (" final=", final_tick),
++        (" first_irqs=", first_irqs), (" irqs=", irqs), (" monotonic=", u64::from(monotonic)),
++        (" fallback_stopped=", u64::from(stopped)), (" if_enabled=", u64::from(enabled)),
++        (" if_disabled=", u64::from(disabled))] {
++        serial::print(label); serial::print_u64(value);
++    }
++    serial::println(""); arch::halt_loop();
+     interrupts::enable();
+     network::init();
+     let initrd = ramfs::RamFs::from_initrd(boot_info.initrd.base, boot_info.initrd.size);

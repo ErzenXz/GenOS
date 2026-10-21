@@ -1,0 +1,28 @@
+{
+  "scope": "Only this worktree ignored/regenerable outputs; no tracked evidence removed",
+  "removed": [
+    {
+      "path": "target",
+      "allocated_kib_before": 1218224,
+      "removed": true
+    },
+    {
+      "path": "build",
+      "allocated_kib_before": 97776,
+      "removed": true
+    }
+  ],
+  "allocated_kib_total": 1442040,
+  "supplemental_console_cleanup": [
+    {
+      "path": "target",
+      "allocated_kib_before": 106028,
+      "removed": true
+    },
+    {
+      "path": "build",
+      "allocated_kib_before": 20012,
+      "removed": true
+    }
+  ]
+}

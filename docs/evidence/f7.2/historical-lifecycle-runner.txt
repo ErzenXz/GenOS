@@ -1,0 +1,54 @@
+from pathlib import Path
+import ast,hashlib,io,json,os,subprocess,sys,tarfile,tempfile,time
+source=Path.cwd();sys.path.insert(0,str(source/'tools'))
+from test_lifecycle_churn import patch_fixture
+from test_cpu_paging import boot
+from test_exception_entry import firmware_path
+from reference_vm import environment
+commit='19f53ad248e5ff9f10fc967b794250e16f71ba1a'
+harness_commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+assert not subprocess.check_output(['git','status','--porcelain'])
+original=subprocess.check_output(['git','cat-file','blob',commit+':tools/test_lifecycle_churn.py'])
+module=ast.parse(original)
+fixture=next(ast.literal_eval(node.value) for node in module.body if isinstance(node,ast.Assign) and any(isinstance(target,ast.Name) and target.id=='FIXTURE' for target in node.targets))
+archive=subprocess.check_output(['git','archive','--format=tar',commit])
+evidence=source/'build/f72-historical-lifecycle'/str(time.time_ns());evidence.mkdir(parents=True)
+record={'status':'incomplete','source_commit':commit,'harness_commit':harness_commit,'source_clean':True,'archive_sha256':hashlib.sha256(archive).hexdigest(),'template_source':'tools/test_lifecycle_churn.py:FIXTURE','template_sha256':hashlib.sha256(fixture.encode()).hexdigest(),'cycles_requested':234,'expected_failure':True,'scope':'Fresh old-production-source failure reproduction, not original historical artifact or duration qualification.'}
+record.update(environment(firmware_path(),source))
+record['archive_profile']=subprocess.check_output(['git','cat-file','blob',commit+':tools/reference-vm.conf'],text=True)
+record['profile_note']='Archived v3 settings are executed on actual QEMU 11.1.2/ARM TCG. Current harness environment is recorded separately; no v3 reference qualification is claimed.'
+def validate(log):
+    lines=log.replace('\r','').splitlines()
+    begins=[line for line in lines if line.startswith('LIFECYCLE_CHURN_BEGIN ')]
+    done=[line for line in lines if line.startswith('LIFECYCLE_CHURN_CYCLE ')]
+    assert len(begins)==232,(len(begins),begins[-2:])
+    assert len(done)==231,(len(done),done[-2:])
+    assert begins[-1]=='LIFECYCLE_CHURN_BEGIN cycle=232 mode=kill',begins[-1]
+    assert 'KERNEL PANIC\nat kernel/src/userspace.rs:6503\n' in log,log[-1200:]
+    assert begins == [f'LIFECYCLE_CHURN_BEGIN cycle={cycle} mode={"kill" if cycle % 2 == 0 else "exit"}' for cycle in range(1,233)]
+    assert [int(line.split('cycle=',1)[1].split()[0]) for line in done] == list(range(1,232))
+    production = subprocess.check_output(['git','cat-file','blob',commit+':kernel/src/userspace.rs'],text=True)
+    assert production.splitlines()[6502].strip() == 'let count = PING_COUNT.fetch_add(1, Ordering::AcqRel) + 1;'
+    assert log.count('KERNEL PANIC')==1
+    assert 'LIFECYCLE_CHURN_COMPLETE' not in log
+    record['observed']={'begun_cycles':len(begins),'completed_cycles':len(done),'panic_site':'kernel/src/userspace.rs:6503','statement':'PING_COUNT.fetch_add(1, Ordering::AcqRel) + 1'}
+try:
+    with tempfile.TemporaryDirectory(prefix='genos-f72-old-lifecycle-') as temporary:
+        root=Path(temporary)/'source';root.mkdir()
+        with tarfile.open(fileobj=io.BytesIO(archive),mode='r:') as tree:tree.extractall(root,filter='data')
+        patch=patch_fixture(root,234,template=fixture)
+        (evidence/'fixture.patch').write_text(patch)
+        record['fixture_sha256']=hashlib.sha256(patch.encode()).hexdigest()
+        with (evidence/'build.log').open('w') as output:
+            built=subprocess.run(['cargo','xtask','build-test'],cwd=root,stdout=output,stderr=subprocess.STDOUT,timeout=600,env={**os.environ,'CARGO_NET_OFFLINE':'true'})
+        assert built.returncode==0,(evidence,built.returncode)
+        record['image_sha256']=hashlib.sha256((root/'build/genos.img').read_bytes()).hexdigest()
+        boot(root,evidence,1800,halt_marker='KERNEL PANIC',validate_serial=validate)
+        record['status']='reproduced-failure'
+except BaseException as error:
+    record.update(status='failed-reproduction',failure=f'{type(error).__name__}: {error}')
+    raise
+finally:
+    record['files_sha256']={str(path.relative_to(evidence)):hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(evidence.rglob('*')) if path.is_file()}
+    (evidence/'manifest.json').write_text(json.dumps(record,indent=2)+'\n')
+    print(json.dumps({'evidence':str(evidence),'status':record['status']}),flush=True)
