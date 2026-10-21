@@ -443,7 +443,8 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
   cycle-232 and backward-clock counterexamples now retain serial/QMP and fixtures.
   Remaining: exhaustive historical counterexample and guarantee-boundary
   evidence review. F4.4 retains its separate implemented local status; merging
-  the parser requires refreshed source identities and targeted verification.
+  the parser has refreshed source identities and targeted host verification
+  in the [integration record](docs/evidence/f72-merge-2026-10-21/result.json).
   These are local engineering/evidence gaps; no unavailable-host blocker or
   F7.2 gate closure is claimed.
 - [x] **F7.3:** retain migration/downgrade/rollback plans for every public format/interface and a release-specific limitations snapshot.

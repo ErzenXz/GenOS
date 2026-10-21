@@ -55,6 +55,15 @@ records remain in [this item's capsule](evidence/f7.2/README.md). That historica
 evidence-only follow-up changed no runtime or test implementation. The current merge combines
 F7.2 whole-archive validation with F4.4 borrowed-slice admission; historical
 evidence is not relabeled as execution on the current commit.
+The [merge host record](evidence/f72-merge-2026-10-21/result.json) and
+[output](evidence/f72-merge-2026-10-21/host-tests.txt) refresh the 11 references
+whose source changed in the merge: firmware pages, DMA buffers and RamFs.
+They ran on clean merge `02da0b3` (634 kernel and 22 bootloader library tests).
+The remaining 132 references retain their byte-identical historical sources.
+The obsolete raw-constructor proof is replaced by the borrowed-input malformed
+archive test; boot range admission remains separately mapped under handoff.
+This refresh does not claim a new complete VM or `cargo xtask test` run.
+
 The initial collector omitted the full run's two final-console byte streams;
 the capsule records that gap and retains a separate successful console rerun
 with losslessly encoded raw bytes and all manifest-listed hashes verified.

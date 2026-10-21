@@ -9,7 +9,7 @@ review, hardware certification or proof that unsafe code has no defects.
 
 | Criterion | Implementation and local evidence |
 | --- | --- |
-| [x] Every current site has a semantic record | [Manifest](unsafe-review/manifest.json) pins all 223 Rust/assembly files, including safe caller context, plus C/header/linker sources. All 621 lexical sites have path, line, column, category and construct digest, with individually recorded obligations, aliasing/lifetime, synchronization, assembly and failure containment. [Architecture: 159](unsafe-review/architecture.json), [memory: 148](unsafe-review/memory.json), [clients: 181](unsafe-review/clients.json), [drivers/runtime: 133](unsafe-review/drivers-runtime.json). |
+| [x] Every current site has a semantic record | [Manifest](unsafe-review/manifest.json) pins all 224 Rust/assembly files, including safe caller context, plus C/header/linker sources. All 621 lexical sites have path, line, column, category and construct digest, with individually recorded obligations, aliasing/lifetime, synchronization, assembly and failure containment. [Architecture: 159](unsafe-review/architecture.json), [memory: 148](unsafe-review/memory.json), [clients: 181](unsafe-review/clients.json), [drivers/runtime: 133](unsafe-review/drivers-runtime.json). |
 | [x] Caller obligations and reference lifetime | Bootloader allocation/free, initrd admission, process publication, user-copy, page tables, FFI callbacks and fixture accesses are recorded with their actual callers. RamFs now consumes a borrowed slice; raw conversion lives only at validated boot handoff. Firmware page release is explicitly unsafe. |
 | [x] Aliasing and synchronization | Records distinguish raw CPU/device backing from ordinary exclusive Rust borrows, active MMU roots from inactive construction, interrupt publication from completion authority, and permanent retention from reset-authorized page release. Existing [root/caller review](F4_CALLER_REVIEW.md) supplies the ownership map. |
 | [x] Assembly clobbers, stack and return behavior | All six assembly files, inline/global/naked assembly, privileged helpers and entry callback declarations have records, covering register/flag constraints, interrupt/iret frames, ABI alignment, xstate/segment handoff and return-pointer retirement. The intentional Ring 3 guard store now uses assembly instead of a Rust invalid-pointer volatile write. |
@@ -125,3 +125,20 @@ growth provider, 22 bootloader tests, 21 compile-fail doctests, 103 xtask tests,
 16 parser-stress tests, 383 Python harness tests, formatting, Markdown links and
 strict kernel/bootloader/init target Clippy. The refreshed inventory and all 621
 review records pass their checkers. The complete VM regression was not rerun.
+
+
+F7.2 merge `02da0b3` keeps the borrowed-slice initrd API and adds complete
+archive admission before file publication. The safe parser retires malformed
+iteration with checked bounds and preserves caller-owned immutable storage.
+The boot raw slice and all 621 unsafe construct/context identities are unchanged;
+review of the safe parser, combined xtask checks and historical baseline fixture
+adds no unsafe obligations. Their full source identities are refreshed in the
+inventory and semantic-review manifest. The added retained baseline fixture
+accounts for the 224th scanned source file.
+
+The [clean merge host record](evidence/f72-merge-2026-10-21/result.json) retains
+634 kernel and 22 bootloader tests, including eight combined RamFs regressions.
+Local targeted checks also passed normal and validation kernel builds, 19 kernel
+compile-fail doctests, 103 xtask tests and the inventory/review/evidence checker
+regressions. These checks supplement the historical full-suite capsule above;
+the complete VM regression was not rerun for this merge.

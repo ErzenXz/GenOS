@@ -9,6 +9,13 @@
       "sha256": "bbbdbe16b05479ccab16711129f40b5a08f49a51f4b399b4b6dcc017cf60dd32",
       "result": "docs/evidence/f7.2/result.json",
       "result_sha256": "9d75da62d1f3c73211b5834ccafc2244edb39f846608b5375ec125ecdae5d5f7"
+    },
+    "merge-host": {
+      "source_commit": "02da0b38b138ffa47e5bec675a775b51704e1589",
+      "log": "docs/evidence/f72-merge-2026-10-21/host-tests.txt",
+      "sha256": "47ad599c910e53ca313431802e69420e299c81f50b26e056bbc3a663bf5838c2",
+      "result": "docs/evidence/f72-merge-2026-10-21/result.json",
+      "result_sha256": "491e5a06dd70c4011dc100cb2103bfd03080cf27cbc2b0040d43c819cfe4494e"
     }
   },
   "proofs": {
@@ -28,7 +35,7 @@
       "test": "firmware_exit::tests::exhaustion_and_nonstale_exit_errors_stop_with_exact_budgets"
     },
     "pages::tests::each_retained_allocation_failure_reclaims_exact_predecessors": {
-      "run": "f72",
+      "run": "merge-host",
       "source": "bootloader/src/pages.rs",
       "test": "pages::tests::each_retained_allocation_failure_reclaims_exact_predecessors"
     },
@@ -68,7 +75,7 @@
       "test": "kernel_elf::tests::program_table_overflow_overlap_and_capacity_are_rejected"
     },
     "pages::tests::rejected_destination_releases_actual_returned_allocation": {
-      "run": "f72",
+      "run": "merge-host",
       "source": "bootloader/src/pages.rs",
       "test": "pages::tests::rejected_destination_releases_actual_returned_allocation"
     },
@@ -463,7 +470,7 @@
       "test": "network_device_under_test::completion_tests::unknown_reset_and_late_zero_do_not_authorize_dma_reuse"
     },
     "dma_buffer::tests::allocation_and_pin_exhaustion_roll_back_only_unpublished_storage": {
-      "run": "f72",
+      "run": "merge-host",
       "source": "kernel/src/dma_buffer.rs",
       "test": "dma_buffer::tests::allocation_and_pin_exhaustion_roll_back_only_unpublished_storage"
     },
@@ -473,7 +480,7 @@
       "test": "network_device_under_test::completion_tests::power_stop_observes_bounded_reset_and_never_reuses_dma"
     },
     "dma_buffer::tests::drop_after_unknown_reset_retains_pin_identity_and_every_byte": {
-      "run": "f72",
+      "run": "merge-host",
       "source": "kernel/src/dma_buffer.rs",
       "test": "dma_buffer::tests::drop_after_unknown_reset_retains_pin_identity_and_every_byte"
     },
@@ -693,39 +700,39 @@
       "test": "path_policy::tests::vfs_uses_the_same_creation_policy_without_partial_insertion"
     },
     "ramfs::tests::valid_archive_borrows_exact_binary_bytes_and_finds_named_records": {
-      "run": "f72",
+      "run": "merge-host",
       "source": "kernel/src/ramfs.rs",
       "test": "ramfs::tests::valid_archive_borrows_exact_binary_bytes_and_finds_named_records"
     },
     "ramfs::tests::declared_count_keeps_trailing_bytes_out_of_iteration": {
-      "run": "f72",
+      "run": "merge-host",
       "source": "kernel/src/ramfs.rs",
       "test": "ramfs::tests::declared_count_keeps_trailing_bytes_out_of_iteration"
     },
     "ramfs::tests::every_truncation_and_malformed_later_record_publish_no_prefix": {
-      "run": "f72",
+      "run": "merge-host",
       "source": "kernel/src/ramfs.rs",
       "test": "ramfs::tests::every_truncation_and_malformed_later_record_publish_no_prefix"
     },
-    "ramfs::tests::raw_boot_boundary_checks_ranges_before_borrow_and_preserves_valid_lifetime": {
-      "run": "f72",
-      "source": "kernel/src/ramfs.rs",
-      "test": "ramfs::tests::raw_boot_boundary_checks_ranges_before_borrow_and_preserves_valid_lifetime"
-    },
     "ramfs::tests::count_exhaustion_is_bounded_and_rejection_allows_fresh_admission": {
-      "run": "f72",
+      "run": "merge-host",
       "source": "kernel/src/ramfs.rs",
       "test": "ramfs::tests::count_exhaustion_is_bounded_and_rejection_allows_fresh_admission"
     },
     "ramfs::tests::dropped_partial_iteration_and_repeated_end_leave_borrowed_archive_intact": {
-      "run": "f72",
+      "run": "merge-host",
       "source": "kernel/src/ramfs.rs",
       "test": "ramfs::tests::dropped_partial_iteration_and_repeated_end_leave_borrowed_archive_intact"
     },
     "ramfs::tests::failed_iterator_retires_remaining_work_even_for_wrapping_offsets": {
-      "run": "f72",
+      "run": "merge-host",
       "source": "kernel/src/ramfs.rs",
       "test": "ramfs::tests::failed_iterator_retires_remaining_work_even_for_wrapping_offsets"
+    },
+    "ramfs::tests::malformed_and_exhausted_images_never_yield_out_of_extent_bytes": {
+      "run": "merge-host",
+      "source": "kernel/src/ramfs.rs",
+      "test": "ramfs::tests::malformed_and_exhausted_images_never_yield_out_of_extent_bytes"
     }
   },
   "families": [
@@ -861,10 +868,10 @@
         },
         "negative": {
           "status": "evidence",
-          "reason": "Every truncation and malformed later record publishes no prefix; raw boundary rejects invalid numeric ranges before borrowing.",
+          "reason": "Malformed or truncated records reject the whole borrowed archive without publishing a prefix; boot handoff range checks remain separately covered by the handoff family.",
           "proofs": [
             "ramfs::tests::every_truncation_and_malformed_later_record_publish_no_prefix",
-            "ramfs::tests::raw_boot_boundary_checks_ranges_before_borrow_and_preserves_valid_lifetime"
+            "ramfs::tests::malformed_and_exhausted_images_never_yield_out_of_extent_bytes"
           ]
         },
         "exhaustion": {
