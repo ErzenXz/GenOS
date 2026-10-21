@@ -75,6 +75,14 @@ impl BufferUse {
     pub const fn address(self) -> u64 {
         self.grant.address
     }
+
+    pub(crate) const fn allocation(self) -> Grant {
+        self.grant
+    }
+
+    pub(crate) const fn peer(self) -> Owner {
+        self.peer
+    }
 }
 
 /// Exact imported mapping authority; copying does not create another mapping.

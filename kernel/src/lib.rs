@@ -16,6 +16,7 @@ pub mod cpu_paging;
 pub mod dhcp;
 pub mod diagnostic_counter;
 pub mod display;
+pub mod dma_buffer;
 pub mod elf;
 pub mod endpoint;
 pub mod entropy;

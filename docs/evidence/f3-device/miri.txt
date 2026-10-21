@@ -1,0 +1,56 @@
+   Compiling zeroize v1.9.1
+   Compiling rand_core v0.10.1
+   Compiling cfg-if v1.0.4
+   Compiling kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/CD-close-f3/kernel)
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CD-close-f3/crates/abi)
+   Compiling chacha20 v0.10.2
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.67s
+     Running unittests src/lib.rs (target/miri/aarch64-apple-darwin/debug/build/kernel/deacc688973906af/out/kernel-deacc688973906af)
+warning: use of deprecated method `core::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+  --> kernel/src/diagnostic_counter.rs:19:14
+   |
+19 |             .fetch_update(Ordering::AcqRel, Ordering::Acquire, |value| {
+   |              ^^^^^^^^^^^^
+   |
+   = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+   |
+19 -             .fetch_update(Ordering::AcqRel, Ordering::Acquire, |value| {
+19 +             .try_update(Ordering::AcqRel, Ordering::Acquire, |value| {
+   |
+
+warning: use of deprecated method `core::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+  --> kernel/src/process_handle.rs:42:14
+   |
+42 |             .fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
+   |              ^^^^^^^^^^^^
+   |
+help: replace the use of the deprecated method
+   |
+42 -             .fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
+42 +             .try_update(Ordering::AcqRel, Ordering::Acquire, |current| {
+   |
+
+warning: use of deprecated method `core::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+  --> kernel/src/stored_program.rs:13:10
+   |
+13 |         .fetch_update(Ordering::AcqRel, Ordering::Acquire, |next| {
+   |          ^^^^^^^^^^^^
+   |
+help: replace the use of the deprecated method
+   |
+13 -         .fetch_update(Ordering::AcqRel, Ordering::Acquire, |next| {
+13 +         .try_update(Ordering::AcqRel, Ordering::Acquire, |next| {
+   |
+
+
+running 4 tests
+test dma_buffer::tests::allocation_and_pin_exhaustion_roll_back_only_unpublished_storage ... ok
+test dma_buffer::tests::denied_retirement_or_scrub_never_frees_or_erases_storage ... ok
+test dma_buffer::tests::drop_after_unknown_reset_retains_pin_identity_and_every_byte ... ok
+test dma_buffer::tests::observed_reset_scrubs_once_and_stale_tokens_cannot_release_reuse ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 609 filtered out; finished in 0.66s
+
+warning: 3 warnings emitted
+

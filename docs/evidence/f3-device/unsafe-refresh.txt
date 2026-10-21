@@ -1,0 +1,4 @@
+CHANGED source/context: kernel/src/network_device.rs
+unsafe_block: 379 -> 384 (+5)
+Wrote 598 lexical sites across 215 source files to /Users/erzen/Projects/GenOS-wt/CD-close-f3/docs/unsafe-inventory.json
+Baseline replacement records source context; it does not certify unsafe code as reviewed or safe.

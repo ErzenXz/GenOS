@@ -1,0 +1,24 @@
+status=passed
+run_id=1792540775500230000
+label=network
+reference_profile=genos-q35-tcg-v4
+reference_environment_match=true
+reference_mismatches=
+firmware_path=/opt/homebrew/share/qemu/edk2-x86_64-code.fd
+firmware_sha256=33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a
+profile_sha256=afac48c0d5072a9684cc950d36bbb53a746a4da591d3431cd7c018750affd3e5
+rust="rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6"
+qemu="QEMU emulator version 11.1.2\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers"
+commit=bdc2a8c13bcd85ca01139623cb8188afadedf9d9
+working_tree_status=""
+image_sha256=d8ab5c4208b966b99e049c59d9dfce35d1cb6d16747cce6f49766d22d3842a90
+data_image_initial_sha256=b4d1d350f6685736dd4818d020073d94c5ac49522fc5f33f16abdbba15dcea00
+budget_ms=120000
+minimum_after_ready_ms=0
+command="qemu-system-x86_64" "-machine" "pc-q35-8.2" "-cpu" "qemu64-v1,smep=on,smap=on" "-accel" "tcg,thread=single" "-m" "512M" "-boot" "strict=on,menu=off" "-device" "ide-hd,drive=genos-boot,bus=ide.0,unit=0,bootindex=1" "-smp" "1,sockets=1,cores=1,threads=1" "-drive" "if=pflash,format=raw,readonly=on,file=/opt/homebrew/share/qemu/edk2-x86_64-code.fd" "-drive" "if=none,id=genos-boot,format=raw,snapshot=on,file=build/genos.img" "-device" "piix3-ide,id=genos-storage" "-drive" "if=none,id=genos-data,format=raw,cache=writeback,file=build/genos-data-test.img" "-device" "ide-hd,drive=genos-data,bus=genos-storage.0,unit=0" "-netdev" "user,id=net0,ipv4=on,net=10.0.2.0/24,host=10.0.2.2,dhcpstart=10.0.2.15,dns=10.0.2.3,ipv6=on,ipv6-net=fec0::/64,ipv6-host=fec0::2,ipv6-dns=fec0::3,hostfwd=tcp:127.0.0.1:61492-:18081" "-device" "virtio-net-pci,disable-legacy=on,netdev=net0,mac=52:54:00:12:34:56" "-display" "none" "-monitor" "none" "-serial" "stdio" "-no-reboot"
+boot_ready_ms=46077
+fresh_serial_challenge=true
+completed_ms=47997
+serial_log_sha256=235a52a15fdf96631f40344033a6035cbc4a704a0cf5bd0c8d2538cae9a4e117
+qemu_log_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+failure=None

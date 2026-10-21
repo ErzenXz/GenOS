@@ -24,6 +24,7 @@ from test_scripting import disk_fixture
 
 CASES = ("shutdown", "reboot", "unavailable", "failed-flush")
 NETWORK_READY = ["VIRTIO_NET_MSIX_READY vector=48 queues=rx,tx",
+                 "FRAME_DEVICE_PINNED device=virtio-tx pages=1",
                  "NETWORK_DEVICE_READY driver=virtio-net-pci transport=modern-pci"]
 FLUSH_FAILURE = '[inject-error]\nevent = "flush_to_disk"\nerrno = "5"\nonce = "on"\nimmediately = "off"\n'
 DIRTY_ID = "genos-power-dirty-unused-sector"
@@ -52,7 +53,10 @@ class Proof:
         self.steps.append((f"echo {nonce}", [nonce]))
         drain = "POWER_STORAGE_UNAVAILABLE" if case == "unavailable" else "POWER_STORAGE_DRAINED"
         records = [f"POWER_REQUEST action={self.action}", "POWER_SERVICES_STOPPED",
-                   "POWER_PROCESSES_STOPPED", "POWER_NETWORK_STOPPED"]
+                   "POWER_PROCESSES_STOPPED"]
+        if case in ("shutdown", "reboot"):
+            records.append("FRAME_DEVICE_RETIRED device=virtio-tx reset=true reclaimed=true")
+        records.append("POWER_NETWORK_STOPPED")
         if case == "failed-flush":
             records += ["ATA_COMMAND_ERROR phase=complete status=0x41 error=0x4",
                         "POWER_STORAGE_FAILED policy=recovery", "RECOVERY_CONSOLE_READY"]
@@ -99,7 +103,7 @@ class Proof:
             matched = any(line == f"job 1 task={self.child[0]} pid={self.child[1]} {state}"
                           for state in ("ready", "sleeping", "waiting"))
         if not matched:
-            if line in self.reserved or line.startswith(("POWER_", "RECOVERY_", "BOOT_MODE ", "NORMAL_SHELL_READY", "NETWORK_DEVICE_", "VIRTIO_NET_MSIX_", "job 1 ")):
+            if line in self.reserved or line.startswith(("POWER_", "RECOVERY_", "BOOT_MODE ", "NORMAL_SHELL_READY", "NETWORK_DEVICE_", "VIRTIO_NET_MSIX_", "FRAME_DEVICE_", "job 1 ")):
                 raise ValueError(f"missing, duplicate or unordered power evidence: {line}; expected {expected}")
             return None
         if line.startswith("POWER_PLATFORM_REQUEST"):

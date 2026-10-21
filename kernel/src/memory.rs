@@ -201,7 +201,7 @@ pub unsafe fn cancel_shared_mapping(token: SharedMapping) -> bool {
 pub unsafe fn retire_mapping(owner: Owner, frame: u64, address: u64) -> Option<Grant> {
     with_memory(|_, grants| grants.retire(owner, frame, address))
 }
-// Available to future dynamic-buffer consumers; current device storage is permanent.
+// CPU leases and the dynamic VirtIO TX allocation share this bounded use table.
 #[allow(dead_code)]
 pub fn share_buffer(grant: Grant, borrower: Owner) -> Option<BufferUse> {
     with_memory(|_, grants| grants.share_buffer(grant, borrower))

@@ -6,13 +6,12 @@ existing ATA and NE2000 paths transfer host bytes through PIO; NE2000's remote-D
 registers address onboard NIC RAM, not bus-master host buffers. No VirtIO block,
 USB, graphics or other bus-master driver is added.
 
-The [permanent claim](PERMANENT_DMA.md) retains queue/buffer storage through
+The [permanent claim](PERMANENT_DMA.md) retains queue/RX storage through
 failure, drop and unknown reset completion. `virtio_profile::Startup` now retains
 one reset/negotiation attempt per driver owner. Zero/exhausted reset budgets and
 negotiation failures consume that attempt. A late zero status cannot authorize
 another negotiation, queue reconstruction or reuse. The outer initialization
-refusal still precedes discovery and register access. No live reset, restart,
-removal, buffer freeing or scrub/reclaim API exists.
+refusal still precedes discovery and register access. The [F3 TX consumer](F3_DEVICE_RETIREMENT.md) now allocates/pins a separate page before publication and retires it only after observed terminal reset. Restart/removal and general DMA reclamation remain unimplemented.
 
 RX descriptors have fixed addresses, full 2048-byte backing extents, WRITE set,
 and no chain/indirection/next fields. After validating the complete used prefix,
@@ -80,8 +79,9 @@ quiescence protocol and faulted device execution proving that timeout, FAILED,
 late completion and unknown reset never authorize reuse. Hardware visibility,
 PCI BAR/mapping provenance, physical-address admission, noncoherent DMA/cache
 maintenance, IOMMU isolation and SMP require separate qualification. The existing
-permanent quarantine policy intentionally retains all allocations instead of
-claiming those capabilities.
+quarantine policy intentionally retains all allocations on unknown outcomes.
+Only the scoped terminal-reset TX consumer may reclaim its dynamic page; queues
+and RX remain permanent.
 
 Rollback reverts the driver/profile and associated tests together; no disk,
 packet protocol or application ABI migration is needed. No remote CI or physical

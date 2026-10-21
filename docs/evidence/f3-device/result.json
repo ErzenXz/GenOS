@@ -1,0 +1,278 @@
+{
+  "source_commit": "bdc2a8c13bcd85ca01139623cb8188afadedf9d9",
+  "status": "F3.1 implemented with local evidence; F3.2 partial",
+  "profile": "genos-q35-tcg-v4; QEMU 11.1.2 TCG; one BSP; trusted modern VirtIO; no IOMMU/ATS",
+  "commands": {
+    "targeted": {
+      "command": [
+        "python3",
+        "-c",
+        "import subprocess; commands=[[\"cargo\",\"test\",\"-p\",\"kernel\",\"--lib\",\"network_device_under_test\"],[\"cargo\",\"test\",\"-p\",\"kernel\",\"--lib\",\"dma_buffer\"],[\"cargo\",\"test\",\"-p\",\"kernel\",\"--lib\",\"frame_grant\"],[\"cargo\",\"test\",\"-p\",\"kernel\",\"--doc\"],[\"python3\",\"-m\",\"unittest\",\"discover\",\"-s\",\"tools\",\"-p\",\"test_power_harness.py\"],[\"python3\",\"tools/check_docs.py\"],[\"python3\",\"tools/check_unsafe.py\",\"--check\"],[\"cargo\",\"fmt\",\"--all\",\"--\",\"--check\"]]; [subprocess.run(c,check=True) for c in commands]"
+      ],
+      "source_commit": "bdc2a8c13bcd85ca01139623cb8188afadedf9d9",
+      "source_clean_before": true,
+      "started_utc": "2026-10-20T23:45:01.465487+00:00",
+      "archive_sha256": "1b93f35e35dec154a365b7785b8bd19e035bd69de0a61bb4c589802fac469e8f",
+      "exit_code": 0,
+      "elapsed_seconds": 9.530165333002515,
+      "source_clean_after": true,
+      "log_sha256": "eca0564a0eed1f667d4005f37a8a9825bcd2a5e380655aaf6544f17712503340"
+    },
+    "miri": {
+      "command": [
+        "cargo",
+        "+nightly-2026-09-21",
+        "miri",
+        "test",
+        "--locked",
+        "-p",
+        "kernel",
+        "--lib",
+        "dma_buffer::tests",
+        "--",
+        "--test-threads=1"
+      ],
+      "source_commit": "bdc2a8c13bcd85ca01139623cb8188afadedf9d9",
+      "source_clean_before": true,
+      "started_utc": "2026-10-20T23:44:52.010461+00:00",
+      "archive_sha256": "1b93f35e35dec154a365b7785b8bd19e035bd69de0a61bb4c589802fac469e8f",
+      "exit_code": 0,
+      "elapsed_seconds": 24.719307874998776,
+      "source_clean_after": true,
+      "log_sha256": "53cbbc95510aaa0ca1e2f3b44a943ab01b980e8c69a43a124b35e098ab9c22ba"
+    },
+    "power": {
+      "command": [
+        "cargo",
+        "xtask",
+        "test-power"
+      ],
+      "source_commit": "bdc2a8c13bcd85ca01139623cb8188afadedf9d9",
+      "source_clean_before": true,
+      "started_utc": "2026-10-20T23:55:53.411560+00:00",
+      "archive_sha256": "1b93f35e35dec154a365b7785b8bd19e035bd69de0a61bb4c589802fac469e8f",
+      "exit_code": 0,
+      "elapsed_seconds": 59.771063542000775,
+      "source_clean_after": true,
+      "log_sha256": "4c947433c08252e66f727b9a971896686ed47c16113633c1bfd26402a7e54b8f"
+    },
+    "memory": {
+      "command": [
+        "cargo",
+        "xtask",
+        "test-memory"
+      ],
+      "source_commit": "bdc2a8c13bcd85ca01139623cb8188afadedf9d9",
+      "source_clean_before": true,
+      "started_utc": "2026-10-20T23:57:26.678582+00:00",
+      "archive_sha256": "1b93f35e35dec154a365b7785b8bd19e035bd69de0a61bb4c589802fac469e8f",
+      "exit_code": 0,
+      "elapsed_seconds": 77.65641758299898,
+      "source_clean_after": true,
+      "log_sha256": "8bf948701ef2c46c6cd124000617708fcac8db092cd05b963a1a5e2d8bed8911"
+    },
+    "network": {
+      "command": [
+        "cargo",
+        "xtask",
+        "test-network"
+      ],
+      "source_commit": "bdc2a8c13bcd85ca01139623cb8188afadedf9d9",
+      "source_clean_before": true,
+      "started_utc": "2026-10-20T23:59:25.122200+00:00",
+      "archive_sha256": "1b93f35e35dec154a365b7785b8bd19e035bd69de0a61bb4c589802fac469e8f",
+      "exit_code": 1,
+      "elapsed_seconds": 101.84247500000492,
+      "source_clean_after": true,
+      "log_sha256": "b06c5b119c3ac097e8ed7ac6113aa469d7fc44f261922ba9a81783c2b35f12b5"
+    },
+    "initial-full-suite": {
+      "command": [
+        "cargo",
+        "xtask",
+        "test"
+      ],
+      "source_commit": "bdc2a8c13bcd85ca01139623cb8188afadedf9d9",
+      "source_clean_before": true,
+      "started_utc": "2026-10-20T23:45:25.323106+00:00",
+      "archive_sha256": "1b93f35e35dec154a365b7785b8bd19e035bd69de0a61bb4c589802fac469e8f",
+      "exit_code": 1,
+      "elapsed_seconds": 265.9162852090012,
+      "source_clean_after": true,
+      "log_sha256": "c677b79ad874b727a465a79fdfccd9cc8dd390fccc38f5a1ba3d3812394a7b4c"
+    },
+    "full-suite": {
+      "command": [
+        "cargo",
+        "xtask",
+        "test"
+      ],
+      "source_commit": "bdc2a8c13bcd85ca01139623cb8188afadedf9d9",
+      "source_clean_before": true,
+      "started_utc": "2026-10-20T23:51:08.461905+00:00",
+      "archive_sha256": "1b93f35e35dec154a365b7785b8bd19e035bd69de0a61bb4c589802fac469e8f",
+      "exit_code": 1,
+      "elapsed_seconds": 166.96523937500024,
+      "source_clean_after": true,
+      "log_sha256": "634836bf1fa5466d5e6febf29e3bc167136eb3e7f11bf9178a55777e41be1f67"
+    },
+    "baseline-serial": {
+      "command": [
+        "cargo",
+        "xtask",
+        "test-serial"
+      ],
+      "source_commit": "9c0bdae8d25a610621cd31ca924b125e1d61998d",
+      "source_clean_before": true,
+      "started_utc": "2026-10-20T23:54:29.164871+00:00",
+      "archive_sha256": "c75c4b2c1f03e31a0e5c77072bb27e807c2b7a5c0b6ff305c82409b8d291e7c1",
+      "exit_code": 1,
+      "elapsed_seconds": 38.345566834002966,
+      "source_clean_after": true,
+      "log_sha256": "13433755b3ee8c4101cbdec750a6d30bf8e57861801adbcca27e5422e4bc9225"
+    },
+    "baseline-network": {
+      "command": [
+        "cargo",
+        "xtask",
+        "test-network"
+      ],
+      "source_commit": "9c0bdae8d25a610621cd31ca924b125e1d61998d",
+      "source_clean_before": true,
+      "started_utc": "2026-10-21T00:01:49.965523+00:00",
+      "archive_sha256": "c75c4b2c1f03e31a0e5c77072bb27e807c2b7a5c0b6ff305c82409b8d291e7c1",
+      "exit_code": 1,
+      "elapsed_seconds": 100.31591795799613,
+      "source_clean_after": true,
+      "log_sha256": "f91b8ed12dd08bb00e0824d45f30035a6a91fb5d842106fb7b3b98b06e14e0b8"
+    },
+    "baseline-network-retry": {
+      "command": [
+        "cargo",
+        "xtask",
+        "test-network"
+      ],
+      "source_commit": "9c0bdae8d25a610621cd31ca924b125e1d61998d",
+      "source_clean_before": true,
+      "started_utc": "2026-10-21T00:04:34.937194+00:00",
+      "archive_sha256": "c75c4b2c1f03e31a0e5c77072bb27e807c2b7a5c0b6ff305c82409b8d291e7c1",
+      "exit_code": 1,
+      "elapsed_seconds": 127.98961087499629,
+      "source_clean_after": true,
+      "log_sha256": "1838290176050cd3bdf089fb8c6fb3a0e2bd3f32579241cf410f884f3dd8be88"
+    }
+  },
+  "miri_flags": "-Zmiri-strict-provenance -Zmiri-seed=1",
+  "miri_sysroot_setup": "MIRI_SYSROOT=<temporary>/miri-sysroot CARGO_NET_OFFLINE=true cargo +nightly-2026-09-21 miri setup; installed sources only",
+  "full_suite_exception": {
+    "status": "Nonpassing; do not infer an uninterrupted full-suite pass",
+    "first": "30-second no-NIC serial-input deadline before challenge",
+    "retry": "60-second no-NIC serial deadline after shell ready",
+    "baseline": "Untouched 9c0bdae test-serial reproduces the 30-second serial-input deadline mid-challenge",
+    "decision": "Keep commits under the requested environmental-failure exception; unchanged TCG timing budgets, no test or budget weakened",
+    "network": "Changed source passes HTTP phase then misses 30-second no-HTTP deadline during lifecycle churn. Both baseline network runs instead fail earlier with a closed host channel; identical no-HTTP baseline failure was not reproduced."
+  },
+  "audit": {
+    "scope": "New dynamic TX consumer and adapter; extends the historical f3-sharing current-consumer audit",
+    "source_sha256": {
+      "kernel/src/dma_buffer.rs": "bc689067559a51b108426882422e635f5cdce91993dea4201b482c5c4faf9073",
+      "kernel/src/network_dma.rs": "14a4f7658a703a606fd97e7fcddee997cf6f5fefcfca09f1c18d72dc2a7474cb",
+      "kernel/src/network_device.rs": "9f40bc08dffef89a5a3b927b47ea4e6bafe271836696cd599ef3fcf42e17fe7f",
+      "kernel/src/frame_grant.rs": "51c9ca5fa6c93d4f7fa8cbf8025fd92c4edacdf9a434b22f33588971955b6412",
+      "kernel/src/memory.rs": "b0546e0b17735d015e6642250e6b2524b3ad708c6170d51d9330a97d53443ac3",
+      "kernel/src/main.rs": "9c78a33c6c3c0cdfa1bde3ab38d88b9c7700257fd5757042b25cb1f65042e085",
+      "tools/test_power.py": "d67995736b9e6b14dce234e80a8de7af3e03e30cf7d9e9995cb54d272b4d9dc3",
+      "tools/test_pure_rust.py": "20abd12a3ff71f91ef32b69d30f5e0e62888c18b95d7d98c820e029aaf0a718d"
+    },
+    "boundaries": [
+      "One exclusive grant/pin stored in CPU-only queue tail; size and hardware-extent assertions retained",
+      "No page reference escapes synchronous raw TX writes; exact queue completion controls byte reuse, never allocation release",
+      "Terminal reset readback before descriptor unlink, exact pin retirement, scrub/free; unknown outcome retains authority",
+      "No IOMMU/ATS context exists on admitted trusted profile; physical/device-isolation/SMP proof not inferred"
+    ],
+    "unsafe_inventory": "598 lexical sites, 215 source files match after scoped source review; inventory is not semantic safety certification"
+  },
+  "remaining_F3_2": [
+    "IOMMU isolation and device-translation policy/invalidations need implementation and evidence",
+    "Other dynamic drivers need retirement proofs; RX/queues stay permanent",
+    "Physical x86_64 device quiescence/cache/bus qualification blocked on unavailable named hardware",
+    "Future SMP acknowledged retirement is unimplemented; AP admission disabled"
+  ],
+  "retained_filename_map": {
+    "power/*/serial.txt": "original serial.log",
+    "power/*/qmp.txt": "original qmp.log",
+    "power/*/qmp-commands.txt": "original qmp-commands.log"
+  },
+  "files_sha256": {
+    "baseline-input-manifest.txt": "28412b1de172f9eba98cf636184d34aa503c6f62da8837b75d715f13b1867bb7",
+    "baseline-input-serial.txt": "b8094a1f583dfdc2f249dceeff269ab89abaf9addc2b5e7bbd694bb3e55dd292",
+    "baseline-network-manifest.txt": "5fecb83af7fce9906d2268e6a5f4f6f54879135fd74b2f1cd65cb3af72385340",
+    "baseline-network-qemu.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "baseline-network-retry-manifest.txt": "fa828e30b54fadf8d4485ba220ac0c5a9d22485e7502ba7ffc81e908c1935fe2",
+    "baseline-network-retry-qemu.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "baseline-network-retry-serial.txt": "5229a0760a64fca57c8f95ccfbc24ef57af2efe6dd68e87afe3a3437b5925593",
+    "baseline-network-retry.json": "7c334e9099ed7037d1e5b9d4af12da01ce18f18019dfc0717cff2e53e191c70a",
+    "baseline-network-retry.txt": "1838290176050cd3bdf089fb8c6fb3a0e2bd3f32579241cf410f884f3dd8be88",
+    "baseline-network-serial.txt": "3e3ca1dbf69061ed9b3ef1154cf9268e7c1bc59bb3be47f29d7211abfc09f859",
+    "baseline-network.json": "cda1087ce6dc35807c7be5715757ab8e9aa7e6e258f4552c76d74769fa426958",
+    "baseline-network.txt": "f91b8ed12dd08bb00e0824d45f30035a6a91fb5d842106fb7b3b98b06e14e0b8",
+    "baseline-serial.json": "81c6f66f72e3a5793be000a2eba38af9e33c289565b36e0e23b84ac513a0165a",
+    "baseline-serial.txt": "13433755b3ee8c4101cbdec750a6d30bf8e57861801adbcca27e5422e4bc9225",
+    "clippy-kernel.txt": "596a51904172a9f45f3ca797a3982884cd788294fa0375817f3d46415c8e8d55",
+    "clippy-lib.txt": "53c18d87be0935cc6855c3433d3159b87df61177a7d396e5071cb0f1128d6963",
+    "full-suite.json": "8a06b5add75748abfc2d0f39df740840951400abb70a116015eec4676eec3a27",
+    "full-suite.txt": "634836bf1fa5466d5e6febf29e3bc167136eb3e7f11bf9178a55777e41be1f67",
+    "initial-full-suite.json": "59d81d7f8f04a27a9b5c0bb8b8a555285e210370df41fab05e02c9b7368bcb59",
+    "initial-full-suite.txt": "c677b79ad874b727a465a79fdfccd9cc8dd390fccc38f5a1ba3d3812394a7b4c",
+    "initial-input-manifest.txt": "3d5197b3f8b84332a1caa1a24e5d83f5f765ceb931e3a410c683bb4b45e1519b",
+    "initial-serial-input.txt": "3b4b4552e2d5fbab92cbac718675228d15accc749151481aa062ea4b461b29ae",
+    "memory-manifest.txt": "413352f0c516027112bfea93a83173e795caa676cbe8ad7683bf787906581c8c",
+    "memory-serial.txt": "aec31dd74ef093f305059f6179519769d0b8e3234c63b3294d3c806eb6efc074",
+    "memory.json": "0e54da6fe481922a2f1ee25f7ddb6dc930f33839a71d3c9d55c7598194ec2b74",
+    "memory.txt": "8bf948701ef2c46c6cd124000617708fcac8db092cd05b963a1a5e2d8bed8911",
+    "miri-setup.txt": "0dd5d3317d40985acdf7c1ca288903fa42ff04f921d93695f8d454d8e1a9dcb0",
+    "miri.json": "95dc6057cde66ff1a5cae5ee79d0f7fbb63839fab82a500c697d01146b374477",
+    "miri.txt": "53cbbc95510aaa0ca1e2f3b44a943ab01b980e8c69a43a124b35e098ab9c22ba",
+    "network-with-http-manifest.txt": "3f9eb4068f7f16d3b3906cd89ca09c95944f53c6d4c01b93874316b65cc1fb7d",
+    "network-with-http-qemu.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "network-with-http-serial.txt": "235a52a15fdf96631f40344033a6035cbc4a704a0cf5bd0c8d2538cae9a4e117",
+    "network-without-http-manifest.txt": "9a22f1bda4b4cb57df14e4dd0647d4796977b3b718678f3cb8fe20d3d0499aaf",
+    "network-without-http-serial.txt": "604b1102a8e18d392402f5a385bffa281bb1f88be1a9815b2d86561cfd6687e4",
+    "network.json": "02513c0eb07b260822c2a240c313803bd3cd52f734e2e7219c51789dde8f7a18",
+    "network.txt": "b06c5b119c3ac097e8ed7ac6113aa469d7fc44f261922ba9a81783c2b35f12b5",
+    "power/failed-flush/challenge.json": "8d86284a3ac55b4be15022d9c593aa07f07ef91c3c0ad00d6e2616aa24bf4e30",
+    "power/failed-flush/manifest.json": "c0c871cf5a026e18969c07661803ac760a83e036e5e4127bcccbfc6664da1d00",
+    "power/failed-flush/qemu-command.json": "f165e6be5f699a0c405f4e302c2c5dd8da71223a0aba47864c7d4f3af36a096e",
+    "power/failed-flush/qmp-commands.txt": "138796344c517013946ec39faf105af279138dadd11262e3091b1644dab2e3d4",
+    "power/failed-flush/qmp.txt": "68abf23a7696102daf8aa9b2e275b6a4b0d5060cb87c4f13671bbd2e4ac8c655",
+    "power/failed-flush/serial.txt": "2b894d64daa4cba466aa66caba460d98472d27435b3ddfcb93338d1c69dede2f",
+    "power/reboot/challenge.json": "922f20800b1287f193dd54b608e24122b4f909646250d80d20617f9bf89449ca",
+    "power/reboot/manifest.json": "b3726a4ddf7434a82361514b44bf1b554fe7bd309c25058041f0069990bbd385",
+    "power/reboot/qemu-command.json": "5ae1f322605693056e3534ce67ce2f67f9b87b99af6af570b3880954817f1da6",
+    "power/reboot/qmp-commands.txt": "fa702cc268f2a540a3f8b48e429477146fa496152c2a4438cd744635ab37e38e",
+    "power/reboot/qmp.txt": "e7038cb4a49f958f34985c31dee6411760cb72e8107905f2acb1eb80ccaa0626",
+    "power/reboot/serial.txt": "942e843908c4e9f78d27409f94d5f7cc1d63e58cd489faa5d6958d452e494751",
+    "power/shutdown/challenge.json": "a8c6d245dfc6689a761f0e96c4f7676fd9675a884c9fe024015b68195ec33b20",
+    "power/shutdown/manifest.json": "aa95f0067a66942cb9f283b46a3356d5a0ede16aee89c80abba92bf64de45ef4",
+    "power/shutdown/qemu-command.json": "05240bdb8f6b7b641e2d9acb39edf26a7381dcd4cd10899029a46a786eefb9dd",
+    "power/shutdown/qmp-commands.txt": "fa702cc268f2a540a3f8b48e429477146fa496152c2a4438cd744635ab37e38e",
+    "power/shutdown/qmp.txt": "7b2710ab72cd42cdd5d4bb373151beff1843bd9585853216126a1976aad34cc8",
+    "power/shutdown/serial.txt": "a84b2f46e295cc3885ee5c129e2d142b64994ed61ba64b48ad29cff99eead151",
+    "power/unavailable/challenge.json": "d738898fb5253a8ca6b9a59bd4a86c751426863c877c4d7be46a6c21f35bb07a",
+    "power/unavailable/manifest.json": "fbac500c8b22096675d05f368c49bc8f1e8f6d6926a9acc79cfac5df3d1ba372",
+    "power/unavailable/qemu-command.json": "90d5ead3c50a4abf496b97d5c1ecefa6593f0175eeca8602508bb0f40119338e",
+    "power/unavailable/qmp-commands.txt": "fa702cc268f2a540a3f8b48e429477146fa496152c2a4438cd744635ab37e38e",
+    "power/unavailable/qmp.txt": "d5e3c99f455ae5962f9065a8c4233a29b79bcd460a9a4d51b83cddf6c325f64c",
+    "power/unavailable/serial.txt": "95b34d6b4edd78a2adc0fee4581e27ee639ee017fd9e36c6e93218432f84b7b9",
+    "power.json": "c70d11df23f80f40fd1da27de79754a8e3935c805fcbf64c4fe7f0533289fc7a",
+    "power.txt": "4c947433c08252e66f727b9a971896686ed47c16113633c1bfd26402a7e54b8f",
+    "retry-serial-manifest.txt": "60945c385576d303667f21970fe31c8fefeeb60309120962afedfd711ef0e86e",
+    "retry-serial.txt": "fdd2c3094715549cde1b726630a3f3a4eebb216c61f0da963b4cbe41dd64ff05",
+    "run.py": "7d854e5579098def3d7f0789767379fbdb7563f5e1ae0bb0fba6b9f553dc653b",
+    "targeted.json": "a2483ab8e0a5aa4376d810aac2c6ec151ea80d2d3883eec1b62023340d7a5d49",
+    "targeted.txt": "eca0564a0eed1f667d4005f37a8a9825bcd2a5e380655aaf6544f17712503340",
+    "unsafe-refresh.txt": "7c34674ba4a421e037bb9c6c05ebad9c874eda326cb689035feffb99615995fd",
+    "README.md": "2dd0fb012f137c439782c8a0577f73d8ca8bb1ff06586ff84ee280e37210f6fb"
+  },
+  "criterion_checklist": "docs/FRAME_GRANTS.md#f31f32-acceptance-checklist-and-retained-evidence"
+}
