@@ -211,8 +211,9 @@ The separate audited
 180-minute job cannot establish the longer soak targets; those need an appropriate
 dedicated test environment. A separate local [10,000-cycle Ring 3 workload](LIFECYCLE_QUALIFICATION.md)
 now passes exact per-cycle reclamation; it does not replace mixed-pressure soak
-qualification. Coverage-guided fuzzing and semantic unsafe review remain
-open. See [current evidence](VERIFICATION.md) and [research](research/README.md).
+qualification. Coverage-guided fuzzing retains separate qualification requirements.
+The [unsafe-boundary source review](F4_UNSAFE_REVIEW.md) records F4.4 local evidence
+and reference assumptions. See [current evidence](VERIFICATION.md) and [research](research/README.md).
 
 ## Target CI lanes
 

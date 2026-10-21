@@ -1680,7 +1680,7 @@
     "kind": "unsafe_block",
     "sha256": "50186d9a7d77dfe38edd5d0704065d86a97bbbd4828acec4840c1ae7c217dd32",
     "disposition": "reviewed",
-    "caller_obligations": "read_register only receives fixed CMOS indices from dormant presentation read(); never IRQ/emergency or concurrent selector owner.",
+    "caller_obligations": "read_register only receives fixed CMOS indices from dormant presentation read(); never IRQ/emergency or concurrent selector owner. Fixed register indices are below 0x80, so the port-0x70 write clears the NMI-disable bit; the dormant caller must permit enabling NMI and cannot rely on this helper preserving an NMI mask.",
     "aliasing_lifetime": "Port bytes only, no Rust memory alias; time never supplies authority or entropy.",
     "synchronization": "Current sole caller dormant BSP UI. Adding any CMOS writer requires explicit selector synchronization.",
     "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",

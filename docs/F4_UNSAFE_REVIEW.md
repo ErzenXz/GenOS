@@ -1,7 +1,7 @@
 # F4.4 unsafe-boundary review
 
-**Partial: semantic source review and fixes implemented; committed full
-regression qualification pending.** This is an agent-assisted source review for
+**Implemented, local evidence:** all criteria below have retained source and
+execution evidence; full regression passed on clean `15418aa`. This is an agent-assisted source review for
 the admitted single-BSP x86_64 reference profile. It is not an independent human
 review, hardware certification or proof that unsafe code has no defects.
 
@@ -16,7 +16,7 @@ review, hardware certification or proof that unsafe code has no defects.
 | [x] Unsafe Send/Sync and implementer contracts | ScopedCell requires T: Send and nonescaping callbacks; PermanentDma requires T: Send, irreversible claim and non-Sync token. ContextSlot/BSP ownership, TableMemory, both PageAllocator implementations and all BufferMemory implementations are recorded. Both allocation traits require unsafe implementation because safe ownership wrappers rely on backend allocation/retirement guarantees. |
 | [x] Negative, exhaustion and cleanup regressions | New initrd truncation/count/length/UTF-8/exhaustion/lifetime tests, firmware-free and unsafe-adapter compile-fail tests, invalid table depth/cycle tests and real FFI callback null/length/geometry rejection/reuse tests accompany existing rollback, pin exhaustion, reset retention, borrow escape and stale-authority tests. Source/test paths accompany each entry; execution results are recorded below. |
 | [x] Missing/stale records fail closed | [Checker](../tools/check_unsafe_review.py) compares current identities/digests and full source/caller context, requiring all five review dimensions plus existing evidence. [Nine tests](../tools/test_unsafe_review.py) cover omissions, duplicates, changed constructs/callers/C/header/linker context, schema, nonlocal/symlink/missing evidence, repeated denial without mutation and valid retry. cargo xtask test runs checker tests and current coverage first. |
-| [ ] Required committed full regression | Commit implementation first, then retain complete cargo xtask test result on clean source with unchanged VM profile, tests and deadlines. |
+| [x] Required committed full regression | [Result](evidence/f4-unsafe/full.json) and [complete output](evidence/f4-unsafe/full.txt): cargo xtask test passed on clean 15418aa11ce78877a2c5d4d74318af074656d1cb in 2478.09 seconds, including 628 kernel tests, 103 xtask tests, all 188 protection cases and the final console workflow. No test, profile or deadline was weakened or skipped. |
 
 Records are human-readable JSON, not inferred safety comments. Repeated text is
 used where several lexical constructs implement one reviewed boundary; site
@@ -24,6 +24,9 @@ identity still distinguishes declarations, calls, nested assembly and test-only
 accesses. References include executable tests and contracts; a contract file
 alone does not establish execution. Command evidence identifies what ran.
 Inventory counts are coverage denominators, not safety scores.
+The large record delta is the complete site audit; Rust behavior/API changes
+remain limited to four boundary fixes. Records land together so the checker
+cannot accept a partially populated review.
 
 ## Defects and contract corrections
 
@@ -85,12 +88,25 @@ test-target Clippy diagnostic also exposed existing test-only drop_non_drop and
 host-model large-enum lints in unchanged source; these are not represented as
 passing production checks and no lint was suppressed.
 
-Full command qualification remains pending below. Regenerable target/build output
-is not the retained review record.
+Full qualification passed on clean `15418aa11ce78877a2c5d4d74318af074656d1cb`,
+with clean working-tree checks before and after. The [hashed capsule index](evidence/f4-unsafe/index.json)
+binds the command, source-context manifest, review records and retained text.
+It includes [ten validation-phase manifests](evidence/f4-unsafe/validation-manifests.json),
+[188 protection manifests](evidence/f4-unsafe/protection-manifests.txt),
+[actual memory/cleanup serial](evidence/f4-unsafe/serial-memory/serial.log),
+[guard-fault fixture and results](evidence/f4-unsafe/guard/manifest.json),
+[terminal-reset TX reclamation](evidence/f4-unsafe/power/shutdown/manifest.json)
+and the [final console workflow](evidence/f4-unsafe/console-workflow/manifest.json).
+Normal debug/release/recovery manifests are retained alongside them. Rust 1.97.0,
+QEMU 11.1.2, firmware/image/fixture hashes and genos-q35-tcg-v4 plus its four
+protection variants are recorded in those manifests. Execution used ARM-hosted
+TCG, not KVM. Runtime and compiler source did not change after this successful
+run; the final commit retains evidence and updates review/status prose only.
+Regenerable target/build output is not the retained review record.
 
 The [first full invocation](evidence/f4-unsafe/interrupted-first-full.json) on
 clean aadade0 was deliberately interrupted after host, validation, allocation and
 initial protection phases to correct the PageAllocator backend contract. Its
 [partial output](evidence/f4-unsafe/interrupted-first-full.txt) is retained as
-interrupted, not passing qualification. The corrected commit must run the entire
-suite with unchanged tests and deadlines.
+interrupted, not passing qualification. The corrected 15418aa commit subsequently
+passed the entire suite with unchanged tests and deadlines.
