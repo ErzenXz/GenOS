@@ -110,3 +110,18 @@ initial protection phases to correct the PageAllocator backend contract. Its
 [partial output](evidence/f4-unsafe/interrupted-first-full.txt) is retained as
 interrupted, not passing qualification. The corrected 15418aa commit subsequently
 passed the entire suite with unchanged tests and deadlines.
+
+## Merge integration validation
+
+Merge `2b92d0a` preserves F6.2's additional storage roundtrip assertion: apply
+an encoded snapshot to a fresh namespace and compare it with the original.
+Review of the complete harness found no new unsafe sites or changed caller
+obligations; only that file's source identity is refreshed in the inventory and
+review manifest. The retained capsule above still describes `15418aa`, including
+its original manifest digest, rather than a full regression of this merge.
+
+Local merge checks passed: validation-image build, 639 kernel tests with the
+growth provider, 22 bootloader tests, 21 compile-fail doctests, 103 xtask tests,
+16 parser-stress tests, 383 Python harness tests, formatting, Markdown links and
+strict kernel/bootloader/init target Clippy. The refreshed inventory and all 621
+review records pass their checkers. The complete VM regression was not rerun.

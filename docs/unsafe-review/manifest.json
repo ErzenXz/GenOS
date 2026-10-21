@@ -898,8 +898,8 @@
     },
     {
       "path": "tools/parser-stress/src/storage.rs",
-      "sha256": "7c9c3b3ea1b04a05a87f7fc22cd7ba65701db64845f31d687e0db0a41cfa710e",
-      "lines": 152
+      "sha256": "ade7816515c6a95ecab07712c64abe08b7b5ca3d19a8ac8a480290d0509e3ff5",
+      "lines": 157
     },
     {
       "path": "tools/parser-stress/src/syscalls.rs",
