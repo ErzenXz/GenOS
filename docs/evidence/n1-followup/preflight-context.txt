@@ -1,0 +1,15 @@
+commit=3222c18a6673eb8722b36734aa83518fa311c144
+started_utc=2026-10-21T03:24:49.781781+00:00
+$ cargo xtask test
+   Compiling xtask v0.1.0 (/Users/erzen/Projects/GenOS-wt/CL-close-n1.1-n1.2/tools/xtask)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.56s
+     Running `target/debug/xtask test`
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.014s
+
+OK
+Unsafe review rejected: review source/caller context changed; review it before refreshing records
+xtask: python3 exited with exit status: 1
+
+EXIT_CODE=1

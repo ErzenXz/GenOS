@@ -327,7 +327,7 @@ fn slow_readers_cannot_starve_other_owner_retry_exhaustion_or_cleanup() {
         let slot = script.stack.stream_slot(peer).unwrap();
         let operation = script.stack.passive_streams[slot].unwrap();
         assert_eq!(operation.receive_len, 128);
-        assert_eq!(operation.deferred.unwrap().len, 128);
+        assert_eq!(operation.deferred.len(), 128);
         assert_eq!(receive_window(&operation), 0);
         assert_eq!(
             app.push_receive(owner, handles[index], b"overflow"),

@@ -1,0 +1,465 @@
+//! Bounded active-client admission regressions through the production wire paths.
+use super::*;
+
+const TARGET: [u8; 4] = [10, 0, 0, 2];
+const REMOTE_PORT: u16 = 9001;
+const REMOTE_SEQ: u32 = 1000;
+const REQUEST: &[u8] = b"query";
+
+fn stack() -> NetworkStack {
+    let mut stack = NetworkStack::new();
+    stack.available = true;
+    stack.address = [10, 0, 0, 1];
+    stack.subnet = [255, 255, 255, 0];
+    stack
+}
+
+fn arp(stack: &NetworkStack) -> std::vec::Vec<u8> {
+    let mut frame = std::vec![0; 42];
+    frame[..6].copy_from_slice(&stack.device.mac());
+    frame[6..12].copy_from_slice(&[2; 6]);
+    frame[12..14].copy_from_slice(&0x0806u16.to_be_bytes());
+    frame[14..16].copy_from_slice(&1u16.to_be_bytes());
+    frame[16..18].copy_from_slice(&0x0800u16.to_be_bytes());
+    frame[18..22].copy_from_slice(&[6, 4, 0, 2]);
+    frame[22..28].copy_from_slice(&[2; 6]);
+    frame[28..32].copy_from_slice(&TARGET);
+    frame[32..38].copy_from_slice(&stack.device.mac());
+    frame[38..42].copy_from_slice(&stack.address);
+    frame
+}
+
+fn frame(
+    stack: &NetworkStack,
+    port: u16,
+    seq: u32,
+    ack: u32,
+    flags: u8,
+    payload: &[u8],
+) -> std::vec::Vec<u8> {
+    let mut sender = self::stack();
+    sender.address = TARGET;
+    sender
+        .send_tcp_with_window(
+            stack.device.mac(),
+            stack.address,
+            REMOTE_PORT,
+            port,
+            seq,
+            ack,
+            flags,
+            payload,
+            256,
+        )
+        .unwrap();
+    sender.device.outgoing.pop().unwrap()
+}
+
+fn inject(
+    stack: &mut NetworkStack,
+    seq: u32,
+    ack: u32,
+    flags: u8,
+    payload: &[u8],
+    tick: u64,
+) -> AsyncTcpProgress {
+    let port = stack.async_tcp.unwrap().local_port;
+    stack
+        .device
+        .incoming
+        .push_back(frame(stack, port, seq, ack, flags, payload));
+    stack.poll_tcp_async(tick)
+}
+
+fn syn() -> NetworkStack {
+    let mut stack = stack();
+    assert!(stack.start_tcp_async(TARGET, REMOTE_PORT, REQUEST, 0));
+    stack.device.incoming.push_back(arp(&stack));
+    assert!(matches!(stack.poll_tcp_async(0), AsyncTcpProgress::Pending));
+    assert!(matches!(
+        stack.async_tcp.unwrap().phase,
+        AsyncTcpPhase::Syn { .. }
+    ));
+    stack
+}
+
+fn connected() -> (NetworkStack, u32) {
+    let mut stack = syn();
+    let initial = stack.async_tcp.unwrap().initial_seq;
+    assert!(matches!(
+        inject(
+            &mut stack,
+            REMOTE_SEQ - 1,
+            initial.wrapping_add(1),
+            0x12,
+            &[],
+            1
+        ),
+        AsyncTcpProgress::Pending
+    ));
+    let AsyncTcpPhase::Response {
+        local_seq,
+        remote_seq,
+        ..
+    } = stack.async_tcp.unwrap().phase
+    else {
+        panic!("handshake did not establish");
+    };
+    assert_eq!(remote_seq, REMOTE_SEQ);
+    (stack, local_seq)
+}
+
+fn assert_empty_response(stack: &NetworkStack, deadline: u64) {
+    let operation = stack.async_tcp.unwrap();
+    assert_eq!(operation.deadline, deadline);
+    let AsyncTcpPhase::Response {
+        remote_seq, len, ..
+    } = operation.phase
+    else {
+        panic!("response phase lost");
+    };
+    assert_eq!(remote_seq, REMOTE_SEQ);
+    assert_eq!(len, 0);
+}
+
+fn assert_no_data_ack(stack: &NetworkStack, since: usize, limit: u32) {
+    for frame in &stack.device.outgoing[since..] {
+        let ip = parse_ipv4_frame(frame).unwrap();
+        let tcp = parse_tcp(ip.payload).unwrap();
+        assert!(
+            tcp.flags & 0x10 == 0 || tcp.acknowledgment <= limit,
+            "discarded bytes must not be acknowledged"
+        );
+    }
+}
+
+#[test]
+fn async_syn_reset_requires_acknowledgment_of_this_syn() {
+    let mut stack = syn();
+    let operation = stack.async_tcp.unwrap();
+    for (flags, ack) in [
+        (0x04, 0),
+        (0x14, operation.initial_seq),
+        (0x14, operation.initial_seq.wrapping_add(2)),
+    ] {
+        assert!(matches!(
+            inject(&mut stack, 77, ack, flags, &[], 1),
+            AsyncTcpProgress::Pending
+        ));
+        assert_eq!(stack.async_tcp.unwrap().deadline, operation.deadline);
+        assert_eq!(stack.async_tcp.unwrap().attempts, operation.attempts);
+    }
+    assert!(matches!(
+        inject(
+            &mut stack,
+            77,
+            operation.initial_seq.wrapping_add(1),
+            0x14,
+            b"discard",
+            2
+        ),
+        AsyncTcpProgress::Failed
+    ));
+    assert!(stack.async_tcp.is_none());
+    assert!(stack.start_tcp_async(TARGET, REMOTE_PORT, REQUEST, 3));
+}
+
+#[test]
+fn async_synchronized_reset_requires_exact_sequence_and_bounds_challenges() {
+    let (mut stack, ack) = connected();
+    let deadline = stack.async_tcp.unwrap().deadline;
+    let sent = stack.device.outgoing.len();
+    for seq in [REMOTE_SEQ - 1, REMOTE_SEQ + 65536] {
+        assert!(matches!(
+            inject(&mut stack, seq, ack, 0x14, &[], 2),
+            AsyncTcpProgress::Pending
+        ));
+        assert_empty_response(&stack, deadline);
+    }
+    assert_eq!(stack.device.outgoing.len(), sent);
+    for _ in 0..3 {
+        assert!(matches!(
+            inject(&mut stack, REMOTE_SEQ + 1, ack, 0x14, &[], 3),
+            AsyncTcpProgress::Pending
+        ));
+        assert_empty_response(&stack, deadline);
+    }
+    assert_eq!(stack.device.outgoing.len(), sent + 1);
+    assert!(matches!(
+        inject(&mut stack, REMOTE_SEQ, ack, 0x14, b"discard", 4),
+        AsyncTcpProgress::Failed
+    ));
+    assert!(stack.async_tcp.is_none());
+    assert!(stack.start_tcp_async(TARGET, REMOTE_PORT, REQUEST, 5));
+}
+
+#[test]
+fn async_data_and_fin_require_ack_and_current_send_acknowledgment() {
+    let (mut stack, ack) = connected();
+    let deadline = stack.async_tcp.unwrap().deadline;
+    for (flags, bad_ack, payload) in [
+        (0x08, ack, &b"bad"[..]),
+        (0x01, ack, &b""[..]),
+        (0x19, ack.wrapping_add(1), &b"bad"[..]),
+    ] {
+        assert!(matches!(
+            inject(&mut stack, REMOTE_SEQ, bad_ack, flags, payload, 2),
+            AsyncTcpProgress::Pending
+        ));
+        assert_empty_response(&stack, deadline);
+    }
+    let AsyncTcpProgress::Complete { bytes, len } =
+        inject(&mut stack, REMOTE_SEQ, ack, 0x19, b"good", 3)
+    else {
+        panic!("valid response rejected");
+    };
+    assert_eq!(&bytes[..len], b"good");
+    assert!(stack.async_tcp.is_none());
+}
+
+#[test]
+fn async_out_of_order_fin_cannot_complete_or_advance_receive_sequence() {
+    let (mut stack, ack) = connected();
+    let deadline = stack.async_tcp.unwrap().deadline;
+    assert!(matches!(
+        inject(&mut stack, REMOTE_SEQ + 4, ack, 0x11, &[], 2),
+        AsyncTcpProgress::Pending
+    ));
+    assert_empty_response(&stack, deadline);
+    let AsyncTcpProgress::Complete { bytes, len } =
+        inject(&mut stack, REMOTE_SEQ, ack, 0x19, b"done", 3)
+    else {
+        panic!("gap repair failed");
+    };
+    assert_eq!(&bytes[..len], b"done");
+}
+
+#[test]
+fn async_response_capacity_is_exact_and_overflow_fails_without_acknowledging_loss() {
+    for len in [
+        ASYNC_TCP_BUFFER_CAPACITY - 1,
+        ASYNC_TCP_BUFFER_CAPACITY,
+        ASYNC_TCP_BUFFER_CAPACITY + 1,
+    ] {
+        let (mut stack, ack) = connected();
+        let sent = stack.device.outgoing.len();
+        let payload = std::vec![b'x'; len];
+        let result = inject(&mut stack, REMOTE_SEQ, ack, 0x19, &payload, 2);
+        if len <= ASYNC_TCP_BUFFER_CAPACITY {
+            let AsyncTcpProgress::Complete { bytes, len: actual } = result else {
+                panic!("bounded response failed");
+            };
+            assert_eq!(actual, len);
+            assert_eq!(&bytes[..actual], payload);
+        } else {
+            assert!(matches!(result, AsyncTcpProgress::Failed));
+            assert_no_data_ack(&stack, sent, REMOTE_SEQ);
+        }
+        assert!(stack.async_tcp.is_none());
+        assert!(stack.start_tcp_async(TARGET, REMOTE_PORT, REQUEST, 3));
+    }
+}
+
+#[test]
+fn async_response_transmit_failure_and_retry_exhaustion_release_operation() {
+    let (mut stack, ack) = connected();
+    stack.device.fail_transmit = true;
+    assert!(matches!(
+        inject(&mut stack, REMOTE_SEQ, ack, 0x19, b"data", 2),
+        AsyncTcpProgress::Failed
+    ));
+    assert!(stack.async_tcp.is_none());
+    stack.device.fail_transmit = false;
+    assert!(stack.start_tcp_async(TARGET, REMOTE_PORT, REQUEST, 3));
+    stack.cancel_socket_async();
+    let (mut stack, _) = connected();
+    for _ in 0..RETRIES - 1 {
+        let deadline = stack.async_tcp.unwrap().deadline;
+        assert!(matches!(
+            stack.poll_tcp_async(deadline),
+            AsyncTcpProgress::Pending
+        ));
+    }
+    let deadline = stack.async_tcp.unwrap().deadline;
+    assert!(matches!(
+        stack.poll_tcp_async(deadline),
+        AsyncTcpProgress::Failed
+    ));
+    assert!(stack.async_tcp.is_none());
+    assert!(stack.start_tcp_async(TARGET, REMOTE_PORT, REQUEST, deadline + 1));
+}
+
+#[test]
+fn owned_tcp_rejects_oversize_payload_instead_of_truncating_fin_position() {
+    let bytes = [0u8; 1401];
+    let packet = net::TcpPacket {
+        source_port: REMOTE_PORT,
+        destination_port: 49152,
+        sequence: REMOTE_SEQ,
+        acknowledgment: 7,
+        flags: 0x19,
+        window: 256,
+        maximum_segment_size: None,
+        payload: &bytes,
+    };
+    assert!(TcpOwned::from_packet(packet).is_none());
+    let bounded = net::TcpPacket {
+        payload: &bytes[..1400],
+        ..packet
+    };
+    assert_eq!(TcpOwned::from_packet(bounded).unwrap().len, 1400);
+    // Exercise the production decoder too: this valid IPv4/TCP frame fits the
+    // device MTU although the transaction's owned payload storage is smaller.
+    let mut stack = stack();
+    let mut sender = self::stack();
+    sender.address = TARGET;
+    let mut segment = std::vec![0u8; 20 + bytes.len()];
+    segment[..2].copy_from_slice(&REMOTE_PORT.to_be_bytes());
+    segment[2..4].copy_from_slice(&49152u16.to_be_bytes());
+    segment[4..8].copy_from_slice(&REMOTE_SEQ.to_be_bytes());
+    segment[12] = 5 << 4;
+    segment[13] = 0x19;
+    let mut pseudo = std::vec![0u8; 12 + segment.len()];
+    pseudo[..4].copy_from_slice(&TARGET);
+    pseudo[4..8].copy_from_slice(&stack.address);
+    pseudo[9] = 6;
+    pseudo[10..12].copy_from_slice(&(segment.len() as u16).to_be_bytes());
+    pseudo[12..].copy_from_slice(&segment);
+    let sum = net::checksum(&pseudo);
+    segment[16..18].copy_from_slice(&sum.to_be_bytes());
+    assert!(sender.send_ipv4(stack.device.mac(), stack.address, 6, &segment));
+    stack
+        .device
+        .incoming
+        .push_back(sender.device.outgoing.pop().unwrap());
+    assert!(stack.receive_ipv4());
+    assert!(stack.decode_tcp_reply(TARGET, REMOTE_PORT, 49152).is_none());
+}
+
+fn compatibility_script(payload: &[u8], invalid_fin_first: bool) -> NetworkStack {
+    let mut stack = stack();
+    let port = stack.next_port;
+    let initial = 0x1020_3040u32 ^ u32::from(port);
+    let ack = initial.wrapping_add(1 + REQUEST.len() as u32);
+    stack.device.incoming.push_back(arp(&stack));
+    stack.device.incoming.push_back(frame(
+        &stack,
+        port,
+        REMOTE_SEQ - 1,
+        initial.wrapping_add(1),
+        0x12,
+        &[],
+    ));
+    if invalid_fin_first {
+        stack
+            .device
+            .incoming
+            .push_back(frame(&stack, port, REMOTE_SEQ + 4, ack, 0x11, &[]));
+    }
+    stack
+        .device
+        .incoming
+        .push_back(frame(&stack, port, REMOTE_SEQ, ack, 0x19, payload));
+    stack
+}
+
+#[test]
+fn compatibility_fin_after_gap_does_not_complete_before_contiguous_data() {
+    let mut stack = compatibility_script(b"done", true);
+    let mut output = [0; 4];
+    assert_eq!(
+        stack.tcp_exchange(TARGET, REMOTE_PORT, REQUEST, &mut output),
+        Some(4)
+    );
+    assert_eq!(&output, b"done");
+}
+
+#[test]
+fn compatibility_response_overflow_is_explicit_and_never_acknowledges_discarded_bytes() {
+    for capacity in [0, 3, 4, 5] {
+        let mut stack = compatibility_script(b"done", false);
+        let mut output = std::vec![0; capacity];
+        let result = stack.tcp_exchange(TARGET, REMOTE_PORT, REQUEST, &mut output);
+        if capacity < 4 {
+            assert_eq!(result, None);
+            assert_no_data_ack(&stack, 1, REMOTE_SEQ);
+        } else {
+            assert_eq!(result, Some(4));
+            assert_eq!(&output[..4], b"done");
+        }
+    }
+}
+
+#[test]
+fn active_destination_denial_preserves_port_and_transmit_authority() {
+    for target in [
+        [0; 4],
+        [255; 4],
+        [224, 0, 0, 1],
+        [239, 255, 255, 250],
+        [127, 0, 0, 1],
+        [10, 0, 0, 255],
+    ] {
+        let mut stack = stack();
+        let port = stack.next_port;
+        assert!(!stack.start_tcp_async(target, REMOTE_PORT, REQUEST, 0));
+        assert!(stack.async_tcp.is_none());
+        assert_eq!(stack.next_port, port);
+        assert!(stack.device.outgoing.is_empty());
+        let mut output = [0; 4];
+        assert_eq!(
+            stack.tcp_exchange(target, REMOTE_PORT, REQUEST, &mut output),
+            None
+        );
+        assert_eq!(stack.next_port, port);
+        assert!(stack.device.outgoing.is_empty());
+    }
+}
+
+#[test]
+fn async_truncated_corrupt_and_foreign_tuple_frames_cannot_mutate_response() {
+    let (mut stack, ack) = connected();
+    let port = stack.async_tcp.unwrap().local_port;
+    let deadline = stack.async_tcp.unwrap().deadline;
+    let good = frame(&stack, port, REMOTE_SEQ, ack, 0x19, b"good");
+    for cut in 0..good.len() {
+        stack.device.incoming.push_back(good[..cut].to_vec());
+        assert!(matches!(stack.poll_tcp_async(2), AsyncTcpProgress::Pending));
+        assert_empty_response(&stack, deadline);
+    }
+    let mut corrupt = good.clone();
+    *corrupt.last_mut().unwrap() ^= 1;
+    stack.device.incoming.push_back(corrupt);
+    assert!(matches!(stack.poll_tcp_async(2), AsyncTcpProgress::Pending));
+    assert_empty_response(&stack, deadline);
+    stack
+        .device
+        .incoming
+        .push_back(frame(&stack, port + 1, REMOTE_SEQ, ack, 0x19, b"foreign"));
+    assert!(matches!(stack.poll_tcp_async(2), AsyncTcpProgress::Pending));
+    assert_empty_response(&stack, deadline);
+    stack.device.incoming.push_back(good);
+    let AsyncTcpProgress::Complete { bytes, len } = stack.poll_tcp_async(3) else {
+        panic!("valid response rejected after invalid frames");
+    };
+    assert_eq!(&bytes[..len], b"good");
+}
+
+#[test]
+fn async_overflow_after_partial_response_never_acknowledges_discarded_suffix() {
+    let (mut stack, ack) = connected();
+    let prefix = std::vec![b'a'; ASYNC_TCP_BUFFER_CAPACITY - 1];
+    assert!(matches!(
+        inject(&mut stack, REMOTE_SEQ, ack, 0x18, &prefix, 2),
+        AsyncTcpProgress::Pending
+    ));
+    let next = REMOTE_SEQ + prefix.len() as u32;
+    let sent = stack.device.outgoing.len();
+    assert!(matches!(
+        inject(&mut stack, next, ack, 0x19, b"bb", 3),
+        AsyncTcpProgress::Failed
+    ));
+    assert_no_data_ack(&stack, sent, next);
+    assert!(stack.async_tcp.is_none());
+    assert!(stack.start_tcp_async(TARGET, REMOTE_PORT, REQUEST, 4));
+}
