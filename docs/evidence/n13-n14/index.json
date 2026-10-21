@@ -1,0 +1,50 @@
+{
+  "status": "implementation committed; native/full runs pending",
+  "roadmap_items": [
+    "N1.3",
+    "N1.4"
+  ],
+  "baseline_commit": "956acde94755cd2e1b9aea2caacc6e40bddacb14",
+  "criteria": "../../TCP_OWNER_FAIRNESS.md",
+  "targeted": {
+    "command": [
+      "cargo",
+      "test",
+      "-p",
+      "kernel",
+      "network_transport",
+      "--",
+      "--nocapture"
+    ],
+    "capture_env": "GENOS_TCP_CAPTURE_DIR=/tmp/genos-cm-captures",
+    "transport_tests": 79,
+    "exit_code": 0,
+    "transcript": "targeted.txt",
+    "capture_index": "host-captures.json",
+    "clean_source": false
+  },
+  "checks": "checks.json",
+  "negative_control": {
+    "command": [
+      "cargo",
+      "test",
+      "-p",
+      "kernel",
+      "owner_ingress_work_is_shared_bounded_and_reclaimed_at_next_tick",
+      "--",
+      "--nocapture"
+    ],
+    "change": "Temporarily bypass only the route_passive_segment owner ingress guard; restore source in finally.",
+    "exit_code": 101,
+    "expected_responses": 8,
+    "observed_responses": 64,
+    "transcript": "negative-control.txt",
+    "capture": "negative-tcp-fairness-54130003.pcap.gz"
+  },
+  "shell_build": {
+    "text_bytes": 32756,
+    "limit_bytes": 32768,
+    "transcript": "shell-build.txt",
+    "note": "The verified PING prefix changes only its I byte to O; bounded completed counter and shared code layout retain every proof and budget."
+  }
+}

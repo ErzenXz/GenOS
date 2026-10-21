@@ -575,20 +575,17 @@ references, not an automatic filesystem selection. See [storage/platform researc
   transient DNS-stage failure and successful baseline/current network controls.
   These are implementation gaps, not an unavailable hardware or reviewer dependency.
 - [ ] **N1.3:** prove fairness across different process owners, not only clients of one listener; stalled/malicious peers must stay inside per-owner memory, work, retry and lifetime budgets.
-  **Partial, local host evidence:** transport admission now enforces the combined
-  two-handshake/stream ceiling by exact process slot/incarnation. Two-owner wire
-  and socket-queue scripts exercise saturated application/receive storage,
-  round-robin service, retry/idle expiry, reset, exhaustion, rollback and reuse.
-  Duplicate SYNs cannot add transmissions or extend scheduled retries. Live
-  multi-process Ring 3 evidence, ingress scheduling under floods and active-client
-  fairness during continuous passive service remain open.
+  **Partial, close-out validation pending:** exact-owner admission/retry bounds
+  now include a shared receive/admission work ledger, simultaneous active/passive
+  dispatch and a 64-seed, 6,400-round two-owner mixed-pressure campaign. Native
+  multi-process capture and clean-source full regression are being validated;
+  the [criterion map](docs/TCP_OWNER_FAIRNESS.md) records each required result.
 - [ ] **N1.4:** use scripted wire/application/timing cases, packet capture and retained failure seeds. Include loss, delay, corruption, duplicate ACK/data, slow readers, peer death and exhaustion.
-  **Partial, local host evidence:** retained seeds `0x5413_0001`/`0x5413_0002`
-  combine wire packets, application backpressure and explicit scheduler ticks;
-  optional Ethernet PCAPs include a reproduced pre-fix duplicate-SYN failure.
-  These supplement the earlier partial-ACK scripts; broad generated schedules,
-  on-device multi-owner captures and longer mixed-pressure campaigns remain open.
-  See [replay commands and evidence](docs/TCP_REQUIREMENTS.md#cross-owner-budget-scripts-n13n14).
+  **Partial, close-out validation pending:** fixed seeds `0x54130001`–`0x54130003`
+  and generated seeds `0x54140000`–`0x5414003f` drive wire/application/timing
+  schedules with per-seed captures, backpressure, peer death, exhaustion and
+  reclamation. The [criterion map](docs/TCP_OWNER_FAIRNESS.md) distinguishes
+  synthetic host captures from native NIC and full-regression evidence.
 - [x] **N1.5:** establish throughput/latency/CPU/memory/queue baselines before multiqueue, offloads, larger windows or alternative congestion algorithms become defaults.
   **Implemented, retained local baseline:** three measured-release samples and three same-image/fresh-disk fault samples cover bounded UDP/TCP throughput/latency, host CPU, guest frame/static-memory and observed queue counters. The [criterion map](docs/PERFORMANCE.md#close-out-criteria-and-evidence-map) and [raw index](docs/evidence/c5-performance/README.md) preserve precise TCG profiles, spread and rejected attempts. The [full regression](docs/evidence/c5-performance/full-result.json) passes on clean `10d6069`; bulk saturation and hardware performance are outside this baseline.
 

@@ -1,0 +1,6 @@
+$ cargo clippy -p kernel --lib -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
+$ cargo fmt --all -- --check
+$ python3 tools/check_docs.py
+Markdown link validation passed
+$ git diff --check

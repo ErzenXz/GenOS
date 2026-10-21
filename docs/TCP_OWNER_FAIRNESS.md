@@ -1,0 +1,83 @@
+# N1.3/N1.4 owner fairness qualification
+
+This checklist qualifies the experimental single-interface IPv4 TCP profile,
+with four handshake slots, four passive stream slots, two reservations per exact
+process slot/incarnation, 128 application bytes and 256 transport receive bytes
+per stream. It does not qualify the unfinished general TCP features in the
+[N1.1/N1.2 matrix](TCP_REQUIREMENTS.md). Local QEMU uses x86_64 TCG on an ARM
+macOS host, not KVM or a physical NIC.
+
+## Close-out criteria and evidence map
+
+Every row needs a passing retained run; source names alone are not evidence.
+The [run index](evidence/n13-n14/index.json) identifies commands, source commits,
+seeds, hashes and failures without replacing them with subsequent successes.
+
+| Criterion | Implementation and retained regression | Result |
+| --- | --- | --- |
+| Combined per-owner memory/admission, exhaustion, failed construction, exact incarnation, cleanup and reuse | `network_fairness_tests.rs`: `owner_limits_combine_handshakes_streams_and_distinguish_incarnations`, `handshake_exhaustion_and_establishment_transfer_preserve_owner_budget` | Pending retained run |
+| Per-owner receive work shared across both transport arrays/callers, bounded overflow and next-tick recovery | Same file: `owner_ingress_work_is_shared_bounded_and_reclaimed_at_next_tick`, seed `0x54130003` | Pending retained run |
+| Stalled/malicious peer retries and expiry do not postpone another owner's useful traffic | Same file: seeds `0x54130001`/`0x54130002`, duplicate SYN, slow readers, lost sends, reset, exact retry counts and reclamation | Pending retained run |
+| Active clients progress during continuous passive service without discarding another owner's frames | `network_active_tests.rs`: `active_tcp_progresses_while_passive_owners_remain_continuously_live`, mailbox/collision regressions; `network_tests.rs`: `udp_reply_survives_passive_pump_and_active_scan_has_fixed_frame_budget`, expired ICMP mailbox regression | Pending retained run |
+| Real independent Ring 3 owners use validated coordinator identities and the NIC, with application and wire witnesses | Native network smoke, independent `OWNER.APP` and shell listeners; QEMU filter-dump capture and host protocol transcript | Pending retained run |
+| Scripted loss, delay, corruption/truncation, duplicate ACK/data, slow reader, peer death and exhaustion have retained seeds and captures | Fixed fairness scripts plus `network_owner_schedule_tests.rs` generated campaign | Pending retained run |
+| Longer mixed pressure repeats all reclamation checks across generated owner schedules | 64 seeds `0x54140000`–`0x5414003f`, 100 rounds/seed, 25,600 passive stream lifecycles | Pending retained run |
+| Clean-source complete regression passes without weaker checks/budgets | `cargo xtask test`, after committing implementing source | Pending retained run |
+
+## Work and lifetime contract
+
+`route_passive_segment` charges an exact known owner before its handshake/stream
+state machine runs. The fixed eight-entry ledger allows eight visits per owner
+per scheduler tick, across both arrays and all callers. Excess frames are dropped
+without a response or state change. Cancellation and recreation in the same tick
+do not refund credit; a full ledger denies a new identity until the next tick.
+Parsing/classification still uses a global bounded receive path. Unowned SYNs,
+IPv6 control frames and traffic dropped before reaching the guest are outside
+this known-owner state-machine budget. No upstream packet delivery share or
+resistance to a saturated external link is claimed.
+
+The active receive step scans at most eight frames per call. It routes passive
+frames to their owners, and the passive pump retains at most one matching active
+frame, preserving first arrival. Invalid checksums/tuples do not reserve that
+cell. Cancellation, replacement and stop clear it; dequeue revalidates identity.
+Active TCP ports avoid all existing passive ports with a bounded nine-candidate
+search; passive admission refuses an active TCP port. The coordinator services
+both classes on every advance. There is still one active operation globally;
+this work does not create general concurrent active byte streams.
+
+The existing scheduled SYN retry policy allows three transmissions and expiry
+at tick 75 with regular polling. Lost passive data uses its existing RTO/backoff
+and three-transmission budget. Idle receive sessions expire after 200 ticks
+without useful progress; duplicate data/SYNs cannot buy lifetime. Responsive
+persist or useful traffic may retain a session; no absolute session-age limit
+is imposed on progressing connections. Queues and per-owner visits stay bounded.
+
+## Reproduction
+
+From a clean committed source tree:
+
+```sh
+GENOS_TCP_CAPTURE_DIR=/tmp/genos-n13-captures cargo test -p kernel network_transport -- --nocapture
+cargo clippy -p kernel --lib -- -D warnings
+cargo fmt --all -- --check
+python3 tools/check_docs.py
+cargo xtask test-network
+cargo xtask test
+```
+
+Host captures record synthetic scheduler ticks. The separate QEMU filter-dump
+records actual guest NIC frames; its timestamps are emulator timestamps rather
+than a latency qualification. Generated seeds identify deterministic schedules,
+not random fuzz discovery. The mixed-pressure campaign is repeated synthetic
+time, not a multi-day wall-clock soak. N1.3/N1.4 do not require Linux/KVM,
+physical hardware, an independent reviewer or a particular multi-day duration;
+those remain separate roadmap qualifications.
+
+## Review and rollback
+
+The change adds fixed static metadata and one frame mailbox; no per-packet
+allocation, ABI or disk format changes. Safe callers continue to run under the
+existing IRQ-masked network owner. The child probe owns disjoint process-local
+fields; its unsafe references need the same retained source-context review as
+the existing startup probes. Reverting returns to active/passive mutual
+exclusion; preserve the new scripts if changing dispatch, budgets or ownership.

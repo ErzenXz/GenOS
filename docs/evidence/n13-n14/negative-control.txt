@@ -1,0 +1,22 @@
+   Compiling kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/kernel)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.83s
+     Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
+
+running 1 test
+TCP fairness script seed=0x54130003
+
+thread 'network_transport::network::tests::fairness::owner_ingress_work_is_shared_bounded_and_reclaimed_at_next_tick' (14542954) panicked at kernel/src/network_fairness_tests.rs:504:5:
+assertion `left == right` failed
+  left: 64
+ right: 8
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test network_transport::network::tests::fairness::owner_ingress_work_is_shared_bounded_and_reclaimed_at_next_tick ... FAILED
+
+failures:
+
+failures:
+    network_transport::network::tests::fairness::owner_ingress_work_is_shared_bounded_and_reclaimed_at_next_tick
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 675 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p kernel --lib`

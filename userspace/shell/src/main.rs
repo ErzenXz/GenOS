@@ -227,7 +227,6 @@ pub extern "C" fn _start(console: u64, supervisor: u64) -> ! {
 
 #[cfg(feature = "validation-boot")]
 #[cold]
-#[inline(never)]
 fn run_startup_validation(console: u64, supervisor: u64) {
     // SAFETY: the kernel updates the aligned preemption counter in this process
     // header on timer return; volatile reads observe it without creating a
@@ -289,7 +288,7 @@ fn run_startup_validation(console: u64, supervisor: u64) {
     if !prove_history() {
         runtime::exit(244);
     }
-    if !prove_socket_capabilities(console) {
+    if !prove_socket_capabilities(console, supervisor) {
         runtime::exit(241);
     }
     if !prove_network(console) {
@@ -301,7 +300,8 @@ fn run_startup_validation(console: u64, supervisor: u64) {
 }
 
 #[cfg(feature = "validation-boot")]
-fn prove_socket_capabilities(console: u64) -> bool {
+#[cold]
+fn prove_socket_capabilities(console: u64, supervisor: u64) -> bool {
     let config = unsafe { &mut *addr_of_mut!(DATA.network_config) };
     let network_available = match runtime::network_config(config) {
         runtime::ERROR_UNAVAILABLE => false,
@@ -379,7 +379,7 @@ fn prove_socket_capabilities(console: u64) -> bool {
     if !prove_listener_authority(console, status) {
         return false;
     }
-    if network_available && !prove_passive_tcp_accept(console, status) {
+    if network_available && !prove_passive_tcp_accept(console, supervisor, status) {
         return false;
     }
     let message = static_text!(b"nonblocking socket capabilities ready");
@@ -387,6 +387,8 @@ fn prove_socket_capabilities(console: u64) -> bool {
 }
 
 #[cfg(feature = "validation-boot")]
+#[inline(never)]
+#[cold]
 fn prove_listener_authority(console: u64, status: &mut runtime::UserSocketStatus) -> bool {
     const PORT: u16 = 18081;
     let listener = runtime::socket_open(runtime::SOCKET_PROTOCOL_TCP_STREAM);
@@ -436,10 +438,13 @@ fn prove_listener_authority(console: u64, status: &mut runtime::UserSocketStatus
 
 #[cfg(feature = "validation-boot")]
 #[inline(never)]
-fn prove_passive_tcp_accept(console: u64, status: &mut runtime::UserSocketStatus) -> bool {
+fn prove_passive_tcp_accept(
+    console: u64,
+    supervisor: u64,
+    status: &mut runtime::UserSocketStatus,
+) -> bool {
     const PORT: u16 = 18081;
     const REQUEST_PREFIX: &[u8] = static_text!(b"GENOS_PING");
-    const RESPONSE_PREFIX: &[u8] = static_text!(b"GENOS_PONG");
     const MAX_CLIENTS: usize = 2;
     const PHASE_RECEIVE: u8 = 0;
     const PHASE_DRAIN: u8 = 1;
@@ -468,16 +473,12 @@ fn prove_passive_tcp_accept(console: u64, status: &mut runtime::UserSocketStatus
     // close, and a client that fails or resets is closed so its slot serves a
     // replacement. Waiting for one client never starves another stream.
     let mut clients: [Option<(u64, u8, u8)>; MAX_CLIENTS] = [None; MAX_CLIENTS];
-    let mut accepted_total = 0usize;
-    let mut completed = 0usize;
-    let mut idle_iterations = 0usize;
+    let mut accepted_any = false;
+    let mut completed = 0u32;
     let mut wait_cursor = 0usize;
-    for _ in 0..400 {
-        if accepted_total == 0 {
-            idle_iterations += 1;
-            if idle_iterations > 80 {
-                break;
-            }
+    for iteration in 0..400 {
+        if !accepted_any && iteration >= 80 {
+            break;
         }
         if let Some(free) = clients.iter().position(Option::is_none) {
             let handle = runtime::socket_accept(listener);
@@ -503,8 +504,14 @@ fn prove_passive_tcp_accept(console: u64, status: &mut runtime::UserSocketStatus
                     return false;
                 }
                 clients[free] = Some((handle, PHASE_RECEIVE, 0));
-                accepted_total += 1;
-                if accepted_total == 1 {
+                if !accepted_any {
+                    accepted_any = true;
+                    launch_job(
+                        console,
+                        supervisor,
+                        runtime::PROCESS_MODE_NORMAL,
+                        Some((b"OWNER.APP", b"OWNER.APP")),
+                    );
                     let message = static_text!(b"passive TCP accept ready");
                     if runtime::console_write(console, message, runtime::CONSOLE_LINE_STATUS)
                         != message.len() as u64
@@ -558,9 +565,8 @@ fn prove_passive_tcp_accept(console: u64, status: &mut runtime::UserSocketStatus
                     // Answer in place: GENOS_PING<suffix> becomes
                     // GENOS_PONG<suffix>, so each client can verify its own
                     // stream's exact response.
-                    for (target, source) in input.iter_mut().zip(RESPONSE_PREFIX) {
-                        *target = *source;
-                    }
+                    // The validated prefixes differ only at byte seven.
+                    input[7] ^= b'I' ^ b'O';
                     if runtime::socket_send(handle, &input[..length]) != length as u64 {
                         return false;
                     }
@@ -593,7 +599,7 @@ fn prove_passive_tcp_accept(console: u64, status: &mut runtime::UserSocketStatus
                 _ => return false,
             }
         }
-        if completed >= MAX_CLIENTS {
+        if completed as usize >= MAX_CLIENTS {
             break;
         }
         let mut wait_target = listener;
@@ -639,9 +645,10 @@ fn prove_passive_tcp_accept(console: u64, status: &mut runtime::UserSocketStatus
     if runtime::socket_close(listener) != 0 {
         return false;
     }
-    if accepted_total == 0 {
+    if !accepted_any {
         return true;
     }
+    control_job(console, b"1", true);
     if completed == 0 {
         return false;
     }
@@ -657,7 +664,7 @@ fn prove_passive_tcp_accept(console: u64, status: &mut runtime::UserSocketStatus
     {
         return false;
     }
-    if completed >= MAX_CLIENTS {
+    if completed as usize >= MAX_CLIENTS {
         let message = static_text!(b"concurrent passive TCP streams ready");
         return runtime::console_write(console, message, runtime::CONSOLE_LINE_STATUS)
             == message.len() as u64;

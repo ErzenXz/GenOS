@@ -10,16 +10,16 @@ const OWNER_B: SocketOwner = SocketOwner {
     incarnation: 7,
 };
 
-struct Script {
-    stack: NetworkStack,
+pub(super) struct Script {
+    pub(super) stack: NetworkStack,
     seed: u64,
     frames: Vec<(u64, Vec<u8>)>,
     transmitted: usize,
-    tick: u64,
+    pub(super) tick: u64,
 }
 
 impl Script {
-    fn new(seed: u64) -> Self {
+    pub(super) fn new(seed: u64) -> Self {
         std::eprintln!("TCP fairness script seed={seed:#x}");
         Self {
             stack: stack(),
@@ -30,7 +30,7 @@ impl Script {
         }
     }
 
-    fn record(&mut self, tick: u64) {
+    pub(super) fn record(&mut self, tick: u64) {
         self.tick = tick;
         for frame in &self.stack.device.outgoing[self.transmitted..] {
             self.frames.push((tick, frame.clone()));
@@ -39,7 +39,7 @@ impl Script {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn packet(
+    pub(super) fn packet(
         &mut self,
         peer: TcpServerPeer,
         seq: u32,
@@ -54,7 +54,7 @@ impl Script {
         self.frame(frame, tick);
     }
 
-    fn frame(&mut self, frame: Vec<u8>, tick: u64) {
+    pub(super) fn frame(&mut self, frame: Vec<u8>, tick: u64) {
         self.record(tick);
         self.frames.push((tick, frame.clone()));
         self.stack.device.incoming.push_back(frame);
@@ -62,7 +62,7 @@ impl Script {
         self.record(tick);
     }
 
-    fn poll(&mut self, tick: u64) -> PassiveTcpStreamProgress {
+    pub(super) fn poll(&mut self, tick: u64) -> PassiveTcpStreamProgress {
         let result = self.stack.poll_tcp_passive_stream(tick);
         self.record(tick);
         result
@@ -482,4 +482,68 @@ fn handshake_exhaustion_and_establishment_transfer_preserve_owner_budget() {
     stack.cancel_tcp_passive_stream(existing);
     stack.cancel_tcp_passive_stream(established);
     assert_eq!(stack.passive_owner_count(OWNER), 0);
+}
+
+#[test]
+fn owner_ingress_work_is_shared_bounded_and_reclaimed_at_next_tick() {
+    let mut script = Script::new(0x5413_0003);
+    let peers = [peer(41000), peer(41001), peer(42000)];
+    for (index, peer) in peers.into_iter().enumerate() {
+        assert!(script.stack.start_tcp_passive_stream(
+            peer,
+            EarlyStreamData::empty(),
+            if index < 2 { OWNER } else { OWNER_B },
+            0
+        ));
+    }
+    let before = script.stack.device.outgoing.len();
+    for index in 0..64 {
+        let peer = peers[index % 2];
+        script.packet(peer, 999, 5000, 0x18, 256, b"x", 1);
+    }
+    assert_eq!(script.stack.device.outgoing.len() - before, 8);
+    // The sibling owner still gets its own allowance in the very same tick.
+    script.packet(peers[2], 1000, 5000, 0x18, 256, b"useful", 1);
+    let slot = script.stack.stream_slot(peers[2]).unwrap();
+    assert_eq!(script.stack.passive_streams[slot].unwrap().receive_len, 6);
+    // Cancellation/reallocation cannot replenish an attacker's tick charge.
+    script.stack.cancel_tcp_passive_stream(peers[0]);
+    assert!(script
+        .stack
+        .start_tcp_passive_stream(peers[0], EarlyStreamData::empty(), OWNER, 1));
+    script.packet(peers[0], 1000, 5000, 0x18, 256, b"later", 1);
+    let slot = script.stack.stream_slot(peers[0]).unwrap();
+    assert_eq!(script.stack.passive_streams[slot].unwrap().receive_len, 0);
+    script.packet(peers[0], 1000, 5000, 0x18, 256, b"later", 2);
+    assert_eq!(script.stack.passive_streams[slot].unwrap().receive_len, 5);
+    // Ledger exhaustion denies rather than forgetting earlier charges.
+    for slot in 2..8 {
+        assert!(script.stack.admit_owner_ingress(
+            SocketOwner {
+                slot,
+                incarnation: 1
+            },
+            2
+        ));
+    }
+    assert!(script.stack.admit_owner_ingress(OWNER_B, 2));
+    assert!(!script.stack.admit_owner_ingress(
+        SocketOwner {
+            slot: 9,
+            incarnation: 1
+        },
+        2
+    ));
+    assert!(script.stack.admit_owner_ingress(
+        SocketOwner {
+            slot: 9,
+            incarnation: 1
+        },
+        3
+    ));
+    for peer in peers {
+        script.stack.cancel_tcp_passive_stream(peer);
+    }
+    assert_eq!(script.stack.passive_owner_count(OWNER), 0);
+    assert_eq!(script.stack.passive_owner_count(OWNER_B), 0);
 }

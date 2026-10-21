@@ -321,13 +321,11 @@ under `build/validation-evidence/` and `build/normal-evidence/`.
 `build/tcp-fairness-clippy.log`. This evidence paragraph follows in a
 documentation-only commit; no live multi-process network test is claimed.
 
-Remaining N1.3/N1.4 criteria include live multi-process scheduling/coordinator
-mapping, owner-aware ingress work scheduling, active-client fairness during
-continuous passive service, on-device multi-owner capture, generated adversarial
-schedules and longer mixed-pressure campaigns. The shared receive pump processes
-bounded frames per call but does not guarantee a packet share per owner. Passive
-sessions can still defer unrelated active UDP/TCP work. These gaps keep both
-roadmap items open.
+The 2026-10-21 close-out extends this historical slice with shared receive
+work budgets, active/passive dispatch, a generated mixed-owner campaign and
+native multi-process capture. The current acceptance checklist and retained
+run map are in [owner fairness qualification](TCP_OWNER_FAIRNESS.md). The older
+logs above describe their original source, not the later implementation.
 
 Rollback restores coordinator-owned counting and the former duplicate-SYN behavior;
 there is no storage or ABI migration. Retain the scripts when changing admission

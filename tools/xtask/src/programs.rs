@@ -2,7 +2,7 @@
 use std::{fs, path::Path};
 
 const COMMON: &str = include_str!("../../../userspace/programs/common.rs");
-const SOURCES: [(&str, &str, &str); 4] = [
+const SOURCES: [(&str, &str, &str); 5] = [
     (
         "head",
         "HEAD.APP",
@@ -23,6 +23,7 @@ const SOURCES: [(&str, &str, &str); 4] = [
         "PIPE.APP",
         include_str!("../../../userspace/programs/pipe.rs"),
     ),
+    ("tcp-owner", "OWNER.APP", include_str!("tcp_owner_probe.rs")),
 ];
 
 fn envelope(elf: &[u8], abi: u64) -> Vec<u8> {

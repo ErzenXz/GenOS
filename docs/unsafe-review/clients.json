@@ -2717,7 +2717,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 235,
+    "line": 234,
     "column": 11,
     "kind": "unsafe_block",
     "sha256": "db837173c8eceec233591522bf0de812603ef97a1bceaa74ec7066cec02ce819",
@@ -2738,7 +2738,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 242,
+    "line": 241,
     "column": 17,
     "kind": "unsafe_block",
     "sha256": "adfe84fd63799b0eaac409d6b94b535efba0aef3233e2943b4c8777b0cf9243a",
@@ -2759,7 +2759,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 275,
+    "line": 274,
     "column": 34,
     "kind": "unsafe_block",
     "sha256": "2df2b1d4c8b510742ac0369ad4cebb3cf13fe1dd89a167a936828f906738f54f",
@@ -2843,7 +2843,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 537,
+    "line": 544,
     "column": 39,
     "kind": "unsafe_block",
     "sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
@@ -2864,7 +2864,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 695,
+    "line": 702,
     "column": 18,
     "kind": "unsafe_block",
     "sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
@@ -2885,7 +2885,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 843,
+    "line": 850,
     "column": 18,
     "kind": "unsafe_block",
     "sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
@@ -2906,7 +2906,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 881,
+    "line": 888,
     "column": 18,
     "kind": "unsafe_block",
     "sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
@@ -2927,7 +2927,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 891,
+    "line": 898,
     "column": 18,
     "kind": "unsafe_block",
     "sha256": "1ef1736fd577dcaf2bef291493115e0c4b5e6b418504ed9c90d5e63318541fbd",
@@ -2948,7 +2948,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 908,
+    "line": 915,
     "column": 18,
     "kind": "unsafe_block",
     "sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
@@ -2969,7 +2969,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 986,
+    "line": 993,
     "column": 18,
     "kind": "unsafe_block",
     "sha256": "881e325bd7e57ae4f087ae77e294b243c42acb38236f1d43674842e1846da2de",
@@ -2990,7 +2990,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1029,
+    "line": 1036,
     "column": 22,
     "kind": "unsafe_block",
     "sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
@@ -3008,7 +3008,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1199,
+    "line": 1206,
     "column": 33,
     "kind": "unsafe_block",
     "sha256": "adfe84fd63799b0eaac409d6b94b535efba0aef3233e2943b4c8777b0cf9243a",
@@ -3029,7 +3029,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1236,
+    "line": 1243,
     "column": 22,
     "kind": "unsafe_block",
     "sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
@@ -3050,7 +3050,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1321,
+    "line": 1328,
     "column": 28,
     "kind": "unsafe_block",
     "sha256": "39c056ef7070ba2f230ba0ac7fe376b13f5a8a3702de3716e6649a98a61aef9b",
@@ -3071,7 +3071,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1363,
+    "line": 1370,
     "column": 13,
     "kind": "static_mut",
     "sha256": "ea25e23aed6abf6419568399b01f152e9df4ee592807709f472ca945daa36d9e",
@@ -3093,7 +3093,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1365,
+    "line": 1372,
     "column": 22,
     "kind": "unsafe_block",
     "sha256": "f0b4da054df2a46fbfa722a82679e6838c5df7c0ab5f829bc2af82371aebf6dd",
@@ -3115,7 +3115,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1399,
+    "line": 1406,
     "column": 18,
     "kind": "unsafe_block",
     "sha256": "1ef1736fd577dcaf2bef291493115e0c4b5e6b418504ed9c90d5e63318541fbd",
@@ -3136,7 +3136,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1411,
+    "line": 1418,
     "column": 18,
     "kind": "unsafe_block",
     "sha256": "9b0faf22487e9f78f57c688516ae0edc0637af65bae4e8463d90be5a9d119913",
@@ -3157,7 +3157,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1470,
+    "line": 1477,
     "column": 16,
     "kind": "unsafe_block",
     "sha256": "229939fce7355052cceb17694cf3dcf6159609eb21a7a70e110584b07679302c",
@@ -3177,7 +3177,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1501,
+    "line": 1508,
     "column": 14,
     "kind": "unsafe_block",
     "sha256": "d5debf7dab1dd25435ff74e46e0da8009d989ddd7bf4e0db4f54e55cf1159454",
@@ -3198,7 +3198,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1502,
+    "line": 1509,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "bcfd10e082c2b7f8c9c4ae9379b32fdca189ebbf793165af3e1978d9d574a278",
@@ -3219,7 +3219,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1506,
+    "line": 1513,
     "column": 18,
     "kind": "unsafe_block",
     "sha256": "9b0faf22487e9f78f57c688516ae0edc0637af65bae4e8463d90be5a9d119913",
@@ -3240,7 +3240,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1526,
+    "line": 1533,
     "column": 16,
     "kind": "unsafe_block",
     "sha256": "229939fce7355052cceb17694cf3dcf6159609eb21a7a70e110584b07679302c",
@@ -3260,7 +3260,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1529,
+    "line": 1536,
     "column": 22,
     "kind": "unsafe_block",
     "sha256": "9b0faf22487e9f78f57c688516ae0edc0637af65bae4e8463d90be5a9d119913",
@@ -3281,7 +3281,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1560,
+    "line": 1567,
     "column": 16,
     "kind": "unsafe_block",
     "sha256": "229939fce7355052cceb17694cf3dcf6159609eb21a7a70e110584b07679302c",
@@ -3301,7 +3301,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1566,
+    "line": 1573,
     "column": 18,
     "kind": "unsafe_block",
     "sha256": "8c6f4e15450f8ab3d54cfd0a7cf877a3c4aee5edd21ba6e73ab9f825897f498f",
@@ -3322,7 +3322,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1568,
+    "line": 1575,
     "column": 22,
     "kind": "unsafe_block",
     "sha256": "9b0faf22487e9f78f57c688516ae0edc0637af65bae4e8463d90be5a9d119913",
@@ -3343,7 +3343,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1574,
+    "line": 1581,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "14994e6c69879bdd1727e45e95a2ca766d52a69aa793d49314f18cdee0f9fae9",
@@ -3364,7 +3364,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1575,
+    "line": 1582,
     "column": 22,
     "kind": "unsafe_block",
     "sha256": "584b9827d3733dc78eafaffbd26855a79f135ebbd2e283b39f6989332a491eec",
@@ -3385,7 +3385,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1669,
+    "line": 1676,
     "column": 22,
     "kind": "unsafe_block",
     "sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
@@ -3406,7 +3406,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1719,
+    "line": 1726,
     "column": 18,
     "kind": "unsafe_block",
     "sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
@@ -3427,7 +3427,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1766,
+    "line": 1773,
     "column": 17,
     "kind": "unsafe_block",
     "sha256": "adfe84fd63799b0eaac409d6b94b535efba0aef3233e2943b4c8777b0cf9243a",
@@ -3448,7 +3448,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1791,
+    "line": 1798,
     "column": 18,
     "kind": "unsafe_block",
     "sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
@@ -3469,7 +3469,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1825,
+    "line": 1832,
     "column": 16,
     "kind": "unsafe_block",
     "sha256": "652d957c69800dbcfcaf92653b694705b5499538c15a13e98edd5120628f4b60",
@@ -3490,7 +3490,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1851,
+    "line": 1858,
     "column": 16,
     "kind": "unsafe_block",
     "sha256": "652d957c69800dbcfcaf92653b694705b5499538c15a13e98edd5120628f4b60",
@@ -3511,7 +3511,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1981,
+    "line": 1988,
     "column": 22,
     "kind": "unsafe_block",
     "sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
@@ -3532,7 +3532,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 2005,
+    "line": 2012,
     "column": 21,
     "kind": "unsafe_block",
     "sha256": "adfe84fd63799b0eaac409d6b94b535efba0aef3233e2943b4c8777b0cf9243a",
@@ -3553,7 +3553,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 2049,
+    "line": 2056,
     "column": 22,
     "kind": "unsafe_block",
     "sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
@@ -3574,7 +3574,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 2117,
+    "line": 2124,
     "column": 18,
     "kind": "unsafe_block",
     "sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
@@ -3651,6 +3651,60 @@
       "userspace/shell/src/pipeline_run_tests.rs",
       "tools/test_pipelines.py",
       "docs/STREAMS.md"
+    ]
+  },
+  {
+    "path": "tools/xtask/src/tcp_owner_probe.rs",
+    "line": 13,
+    "column": 1,
+    "kind": "static_mut",
+    "sha256": "15cb1dfe276a59f63aec7a32f05d4109816d6b2a728382771276126c6bee1c4f",
+    "disposition": "reviewed",
+    "assembly": "n/a: no assembly at this site; synchronous ABI wrappers own the trap boundary.",
+    "caller_obligations": "The separately loaded native OWNER.APP starts once in its own admitted address space. Its ProcessData begins with the ABI process header; buffer/status bounds are fixed and syscall sizes/results are checked.",
+    "aliasing_lifetime": "This child owns DATA exclusively. Buffer and status references select disjoint fields, do not escape cross_owner_child, and stay live only through synchronous bounded syscalls. The kernel timer updates only the disjoint header.",
+    "synchronization": "One Ring 3 thread, no shared address space or reentrant userspace handler. Static initialization precedes entry; no simultaneous reference is formed to either borrowed field.",
+    "failure_containment": "Construction errors exit 239 and process teardown revokes owned sockets. The bounded loop closes stream/listener, denies the stale stream handle, and reports success only after the echoed send drains; panic exits 101.",
+    "evidence": [
+      "tools/xtask/src/tcp_owner_probe.rs",
+      "docs/TCP_OWNER_FAIRNESS.md",
+      "kernel/src/network_fairness_tests.rs"
+    ]
+  },
+  {
+    "path": "tools/xtask/src/tcp_owner_probe.rs",
+    "line": 43,
+    "column": 18,
+    "kind": "unsafe_block",
+    "sha256": "7c68fc97b5407678d6f8eb6e6dd71f9e1505d81aaa79389873e79eda12980126",
+    "disposition": "reviewed",
+    "assembly": "n/a: no assembly at this site; synchronous ABI wrappers own the trap boundary.",
+    "caller_obligations": "The separately loaded native OWNER.APP starts once in its own admitted address space. Its ProcessData begins with the ABI process header; buffer/status bounds are fixed and syscall sizes/results are checked.",
+    "aliasing_lifetime": "This child owns DATA exclusively. Buffer and status references select disjoint fields, do not escape cross_owner_child, and stay live only through synchronous bounded syscalls. The kernel timer updates only the disjoint header.",
+    "synchronization": "One Ring 3 thread, no shared address space or reentrant userspace handler. Static initialization precedes entry; no simultaneous reference is formed to either borrowed field.",
+    "failure_containment": "Construction errors exit 239 and process teardown revokes owned sockets. The bounded loop closes stream/listener, denies the stale stream handle, and reports success only after the echoed send drains; panic exits 101.",
+    "evidence": [
+      "tools/xtask/src/tcp_owner_probe.rs",
+      "docs/TCP_OWNER_FAIRNESS.md",
+      "kernel/src/network_fairness_tests.rs"
+    ]
+  },
+  {
+    "path": "tools/xtask/src/tcp_owner_probe.rs",
+    "line": 45,
+    "column": 18,
+    "kind": "unsafe_block",
+    "sha256": "bdaa056bfe8c71b2720c4c5e12e6c273e59a5c34ef38fe221d7feb0720251e0e",
+    "disposition": "reviewed",
+    "assembly": "n/a: no assembly at this site; synchronous ABI wrappers own the trap boundary.",
+    "caller_obligations": "The separately loaded native OWNER.APP starts once in its own admitted address space. Its ProcessData begins with the ABI process header; buffer/status bounds are fixed and syscall sizes/results are checked.",
+    "aliasing_lifetime": "This child owns DATA exclusively. Buffer and status references select disjoint fields, do not escape cross_owner_child, and stay live only through synchronous bounded syscalls. The kernel timer updates only the disjoint header.",
+    "synchronization": "One Ring 3 thread, no shared address space or reentrant userspace handler. Static initialization precedes entry; no simultaneous reference is formed to either borrowed field.",
+    "failure_containment": "Construction errors exit 239 and process teardown revokes owned sockets. The bounded loop closes stream/listener, denies the stale stream handle, and reports success only after the echoed send drains; panic exits 101.",
+    "evidence": [
+      "tools/xtask/src/tcp_owner_probe.rs",
+      "docs/TCP_OWNER_FAIRNESS.md",
+      "kernel/src/network_fairness_tests.rs"
     ]
   }
 ]

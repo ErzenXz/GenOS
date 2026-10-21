@@ -1,0 +1,44 @@
+[
+  {
+    "command": [
+      "cargo",
+      "clippy",
+      "-p",
+      "kernel",
+      "--lib",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "started_utc": "2026-10-21T10:10:47.729409+00:00",
+    "exit_code": 0
+  },
+  {
+    "command": [
+      "cargo",
+      "fmt",
+      "--all",
+      "--",
+      "--check"
+    ],
+    "started_utc": "2026-10-21T10:10:47.862448+00:00",
+    "exit_code": 0
+  },
+  {
+    "command": [
+      "python3",
+      "tools/check_docs.py"
+    ],
+    "started_utc": "2026-10-21T10:10:48.677085+00:00",
+    "exit_code": 0
+  },
+  {
+    "command": [
+      "git",
+      "diff",
+      "--check"
+    ],
+    "started_utc": "2026-10-21T10:10:48.949950+00:00",
+    "exit_code": 0
+  }
+]

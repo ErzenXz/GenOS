@@ -11,7 +11,7 @@ fn owner_for_slot(slot: usize) -> SocketOwner {
     }
 }
 
-fn peer(port: u16) -> TcpServerPeer {
+pub(super) fn peer(port: u16) -> TcpServerPeer {
     TcpServerPeer {
         target: u32::from_be_bytes([10, 0, 0, 2]),
         remote_port: port,
@@ -53,7 +53,7 @@ fn packet(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn wire_frame(
+pub(super) fn wire_frame(
     stack: &NetworkStack,
     peer: TcpServerPeer,
     seq: u32,
@@ -604,6 +604,9 @@ fn partial_ack_cancellation_and_transmit_failure_release_slots() {
 #[path = "network_fairness_tests.rs"]
 mod fairness;
 
+#[path = "network_owner_schedule_tests.rs"]
+mod owner_schedule;
+
 #[path = "network_reassembly_tests.rs"]
 mod reassembly;
 
@@ -777,8 +780,16 @@ fn icmp_echo_budgets_timeouts_and_failed_transmits_release_slot() {
         AsyncUdpProgress::Failed
     ));
     assert!(stack.async_icmp.is_none());
-    let (mut stack, _) = connected();
-    assert!(!stack.start_icmp_async([10, 0, 0, 2], b"echo", 0));
+    let (mut stack, passive) = connected();
+    assert!(stack.start_icmp_async([10, 0, 0, 2], b"echo", 0));
+    assert!(matches!(
+        stack.poll_icmp_async(0),
+        AsyncUdpProgress::Pending
+    ));
+    assert!(stack.stream_slot(passive).is_some());
+    stack.cancel_socket_async();
+    stack.cancel_tcp_passive_stream(passive);
+    assert!(stack.passive_streams.iter().all(Option::is_none));
 }
 
 #[test]
@@ -882,3 +893,89 @@ fn invalid_passive_sources_cannot_reserve_slots_or_provoke_replies() {
 
 #[path = "network_option_tests.rs"]
 mod option;
+
+#[test]
+fn udp_reply_survives_passive_pump_and_active_scan_has_fixed_frame_budget() {
+    let (mut stack, passive) = connected();
+    assert!(stack.start_udp_async([10, 0, 0, 2], 9000, b"query", 0));
+    stack.async_udp.as_mut().unwrap().phase = AsyncUdpPhase::Response { mac: [2; 6] };
+    stack.async_udp.as_mut().unwrap().deadline = 25;
+    let operation = stack.async_udp.unwrap();
+    let mut sender = self::stack();
+    sender.address = operation.target;
+    sender
+        .send_udp_raw(
+            stack.device.mac(),
+            sender.address,
+            stack.address,
+            operation.remote_port,
+            operation.local_port,
+            b"answer",
+        )
+        .unwrap();
+    stack
+        .device
+        .incoming
+        .push_back(sender.device.outgoing.pop().unwrap());
+    stack.pump_passive_rx(1);
+    assert!(
+        matches!(stack.poll_udp_async(1), AsyncUdpProgress::Complete { bytes, len: 6 } if &bytes[..6] == b"answer")
+    );
+    assert!(stack.stream_slot(passive).is_some());
+    assert!(stack.start_udp_async(operation.target, 9000, b"again", 2));
+    for _ in 0..32 {
+        stack
+            .device
+            .incoming
+            .push_back(wire_frame(&stack, passive, 999, 5000, 0x18, 256, b"x"));
+    }
+    let sent = stack.device.outgoing.len();
+    assert!(matches!(stack.poll_udp_async(2), AsyncUdpProgress::Pending));
+    assert_eq!(
+        stack.device.incoming.len(),
+        24,
+        "one active poll scans at most eight frames"
+    );
+    // Eight bounded duplicate replies plus this request's first ARP.
+    assert_eq!(stack.device.outgoing.len() - sent, 9);
+    assert!(matches!(stack.poll_udp_async(2), AsyncUdpProgress::Pending));
+    assert_eq!(stack.device.incoming.len(), 16);
+    assert_eq!(
+        stack.device.outgoing.len() - sent,
+        9,
+        "same-tick polling cannot replenish an owner's work"
+    );
+    stack.cancel_socket_async();
+    stack.cancel_tcp_passive_stream(passive);
+    assert!(stack.passive_streams.iter().all(Option::is_none));
+}
+
+#[test]
+fn retained_icmp_reply_expires_with_request_and_cannot_cross_protocol_reuse() {
+    let mut stack = resolving_echo();
+    let operation = stack.async_icmp.unwrap();
+    stack.async_icmp.as_mut().unwrap().attempts = RETRIES;
+    stack.device.incoming.push_back(icmp_reply(
+        &stack,
+        operation.target,
+        stack.address,
+        &echo_packet(operation),
+    ));
+    stack.pump_passive_rx(operation.deadline);
+    assert!(!matches!(stack.active_rx.owner, PacketOwner::Free));
+    assert!(matches!(
+        stack.poll_icmp_async(operation.deadline),
+        AsyncUdpProgress::Failed
+    ));
+    assert!(matches!(stack.active_rx.owner, PacketOwner::Free));
+    assert!(stack.start_udp_async(operation.target, 9000, b"replacement", operation.deadline));
+    assert!(matches!(
+        stack.poll_udp_async(operation.deadline),
+        AsyncUdpProgress::Pending
+    ));
+    assert!(matches!(
+        stack.async_udp.unwrap().phase,
+        AsyncUdpPhase::Resolve
+    ));
+    stack.cancel_socket_async();
+}

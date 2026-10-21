@@ -463,3 +463,156 @@ fn async_overflow_after_partial_response_never_acknowledges_discarded_suffix() {
     assert!(stack.async_tcp.is_none());
     assert!(stack.start_tcp_async(TARGET, REMOTE_PORT, REQUEST, 4));
 }
+
+#[test]
+fn active_tcp_progresses_while_passive_owners_remain_continuously_live() {
+    let mut stack = stack();
+    let passive = super::tests::peer(41000);
+    let owner = SocketOwner {
+        slot: 0,
+        incarnation: 1,
+    };
+    assert!(stack.start_tcp_passive_stream(passive, EarlyStreamData::empty(), owner, 0));
+    assert!(stack.start_tcp_async(TARGET, REMOTE_PORT, REQUEST, 0));
+    // The passive pump encounters ARP before the active poll. It must retain it.
+    stack.device.incoming.push_back(arp(&stack));
+    stack.pump_passive_rx(0);
+    assert!(!matches!(
+        stack.active_rx.owner,
+        crate::network_device::PacketOwner::Free
+    ));
+    assert!(matches!(stack.poll_tcp_async(0), AsyncTcpProgress::Pending));
+    let operation = stack.async_tcp.unwrap();
+    // An active poll sees passive data first: dispatch without losing it.
+    stack.device.incoming.push_back(super::tests::wire_frame(
+        &stack, passive, 1000, 5000, 0x18, 256, b"passive",
+    ));
+    stack.device.incoming.push_back(frame(
+        &stack,
+        operation.local_port,
+        REMOTE_SEQ - 1,
+        operation.initial_seq.wrapping_add(1),
+        0x12,
+        &[],
+    ));
+    assert!(matches!(stack.poll_tcp_async(1), AsyncTcpProgress::Pending));
+    let slot = stack.stream_slot(passive).unwrap();
+    assert_eq!(
+        &stack.passive_streams[slot].unwrap().receive[..7],
+        b"passive"
+    );
+    let AsyncTcpPhase::Response { local_seq, .. } = stack.async_tcp.unwrap().phase else {
+        panic!("continuous passive service starved active handshake")
+    };
+    stack.device.incoming.push_back(frame(
+        &stack,
+        operation.local_port,
+        REMOTE_SEQ,
+        local_seq,
+        0x19,
+        b"reply",
+    ));
+    stack.pump_passive_rx(2);
+    assert!(
+        matches!(stack.poll_tcp_async(2), AsyncTcpProgress::Complete { bytes, len: 5 } if &bytes[..5] == b"reply")
+    );
+    assert_eq!(stack.passive_owner_count(owner), 1);
+    assert!(stack.consume_tcp_passive_stream_receive(passive));
+    stack.cancel_tcp_passive_stream(passive);
+    assert_eq!(stack.passive_owner_count(owner), 0);
+    assert!(matches!(
+        stack.active_rx.owner,
+        crate::network_device::PacketOwner::Free
+    ));
+}
+
+#[test]
+fn shared_active_mailbox_is_bounded_first_arrival_and_cleared_on_cancel() {
+    let mut stack = syn();
+    let operation = stack.async_tcp.unwrap();
+    let valid = frame(
+        &stack,
+        operation.local_port,
+        REMOTE_SEQ - 1,
+        operation.initial_seq.wrapping_add(1),
+        0x12,
+        &[],
+    );
+    let mut corrupt = valid.clone();
+    *corrupt.last_mut().unwrap() ^= 1;
+    stack.device.incoming.push_back(corrupt);
+    stack.pump_passive_rx(1);
+    assert!(matches!(
+        stack.active_rx.owner,
+        crate::network_device::PacketOwner::Free
+    ));
+    stack.device.incoming.push_back(valid.clone());
+    stack.pump_passive_rx(1);
+    let saved = stack.active_rx.bytes;
+    let len = stack.active_rx.len;
+    stack.device.incoming.push_back(frame(
+        &stack,
+        operation.local_port,
+        9999,
+        operation.initial_seq.wrapping_add(1),
+        0x12,
+        &[],
+    ));
+    stack.pump_passive_rx(1);
+    assert_eq!(stack.active_rx.len, len);
+    assert_eq!(stack.active_rx.bytes, saved);
+    stack.cancel_socket_async();
+    assert!(matches!(
+        stack.active_rx.owner,
+        crate::network_device::PacketOwner::Free
+    ));
+    assert!(stack.start_tcp_async(TARGET, REMOTE_PORT, REQUEST, 2));
+    stack.device.incoming.push_back(valid);
+    assert!(matches!(stack.poll_tcp_async(2), AsyncTcpProgress::Pending));
+    assert!(matches!(
+        stack.async_tcp.unwrap().phase,
+        AsyncTcpPhase::Resolve
+    ));
+    assert!(stack.stop_for_power());
+    assert!(matches!(
+        stack.active_rx.owner,
+        crate::network_device::PacketOwner::Free
+    ));
+}
+
+#[test]
+fn active_and_passive_ports_never_share_wire_authority() {
+    let mut stack = stack();
+    let owner = SocketOwner {
+        slot: 0,
+        incarnation: 1,
+    };
+    let mut passive = super::tests::peer(REMOTE_PORT);
+    passive.local_port = stack.next_port;
+    assert!(stack.start_tcp_passive_stream(passive, EarlyStreamData::empty(), owner, 0));
+    assert!(stack.start_tcp_async(TARGET, REMOTE_PORT, REQUEST, 0));
+    let port = stack.async_tcp.unwrap().local_port;
+    assert_ne!(port, passive.local_port);
+    let mut collision = passive;
+    collision.local_port = port;
+    let sent = stack.device.outgoing.len();
+    assert!(!stack.start_tcp_passive_stream(collision, EarlyStreamData::empty(), owner, 0));
+    assert!(!stack.start_tcp_passive(
+        PassiveTcpSyn {
+            target: collision.target,
+            remote_port: collision.remote_port,
+            local_port: port,
+            remote_sequence: 999,
+            source_mac: [2; 6],
+        },
+        owner,
+        0
+    ));
+    assert_eq!(stack.device.outgoing.len(), sent);
+    assert_eq!(stack.passive_owner_count(owner), 1);
+    stack.cancel_socket_async();
+    assert!(stack.start_tcp_passive_stream(collision, EarlyStreamData::empty(), owner, 1));
+    stack.cancel_tcp_passive_stream(passive);
+    stack.cancel_tcp_passive_stream(collision);
+    assert_eq!(stack.passive_owner_count(owner), 0);
+}
