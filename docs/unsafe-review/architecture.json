@@ -3073,7 +3073,7 @@
     "sha256": "1ce4663b156e2b31a7a1bb19883297fddbea69ede98c58c8740262baad696427"
   },
   {
-    "caller_obligations": "Site kernel/src/spawn_runtime_probe.S:1:1 (assembly_file): spawn_runtime_probe::run stores exact GAPP image then invokes production runtime launch, stdio/argument admission and selected child modes.",
+    "caller_obligations": "Site kernel/src/spawn_runtime_probe.S:1:1 (assembly_file): spawn_runtime_probe::run stores exact GAPP image then invokes production runtime launch, stdio/argument admission and selected child modes. SEC1/SEC2 extends the immutable Ring 3 fixture with executable/discovery, READ-to-WRITE/MANAGE and zero-headroom heap denials; the ELF data extent includes the new bounded pathname.",
     "aliasing_lifetime": "Linked GRD1/GAPP/ELF bytes immutable; production loader separately copies user code/data into owned mappings. Child launch blob is read only after its ABI version/length checks, with no kernel function call into fixture bytes.",
     "synchronization": "Parent/child storage and register state are private; handles are per-process capabilities. Context switches save state through production entry; no simultaneous kernel borrow of Ring3 memory.",
     "assembly": "INT0x80 macros clear unused argument registers, keep selected inputs, use exact ABI syscall numbers. Child checks initial RSP mod16=8 and launch-data version/length; uses no SysV64 kernel call. Exit UD2 is an unexpected-return sentinel.",
@@ -3081,14 +3081,15 @@
     "evidence": [
       "kernel/src/spawn_runtime_probe.rs",
       "kernel/src/native_spawn.rs",
-      "kernel/src/runtime.rs"
+      "kernel/src/runtime.rs",
+      "docs/SECURITY.md"
     ],
     "disposition": "reviewed",
     "path": "kernel/src/spawn_runtime_probe.S",
     "line": 1,
     "column": 1,
     "kind": "assembly_file",
-    "sha256": "01bfb30a664d079eccf393e3f353427f2c362f98f39cbf72e2b3c9d364ec9799"
+    "sha256": "f903337c9f6463546fb42b5030a37a3dbc748f86c8a52d83987ebc3da9047fc5"
   },
   {
     "caller_obligations": "Site kernel/src/stream_probe.S:1:1 (assembly_file): stream_probe::run supplies role/handles/expected errors and executes via production ELF loader/int0x80; fixture code never executes at CPL0.",

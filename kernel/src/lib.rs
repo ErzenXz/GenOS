@@ -56,6 +56,7 @@ pub mod recovery_console;
 pub mod request;
 pub mod restart;
 pub mod rx_queue;
+pub mod sandbox;
 pub mod scheduler;
 pub mod scoped_cell;
 pub mod segments;

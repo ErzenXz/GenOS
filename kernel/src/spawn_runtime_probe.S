@@ -30,7 +30,7 @@ genos_spawn_elf:
     .quad 4096, {user_code}, {user_code}
     .quad spawn_code_end - spawn_code, spawn_code_end - spawn_code, 4096
     .long 1, 6
-    .quad 8192, {user_data}, {user_data}, 145, 4096, 4096
+    .quad 8192, {user_data}, {user_data}, 153, 4096, 4096
     .zero 4096 - (. - genos_spawn_elf)
 spawn_code:
     movabs rbx, {user_data}
@@ -146,6 +146,35 @@ spawn_child:
     spawn_call 38
     cmp rax, -2
     jne spawn_fail
+    mov edi, 1
+    spawn_call 20
+    cmp rax, -2
+    jne spawn_fail
+    lea rdi, [rbx + 145]
+    mov esi, 8
+    spawn_call 54
+    cmp rax, -2
+    jne spawn_fail
+    // READ cwd cannot mint WRITE or MANAGE file capabilities.
+    lea rdi, [rbx + 145]
+    mov esi, 8
+    mov edx, 3
+    spawn_call 16
+    cmp rax, -2
+    jne spawn_fail
+    lea rdi, [rbx + 145]
+    mov esi, 8
+    mov edx, 5
+    spawn_call 16
+    cmp rax, -2
+    jne spawn_fail
+    // The six initial leaves consume the continuing page budget.
+    mov edi, 1
+    xor esi, esi
+    xor edx, edx
+    spawn_call 52
+    cmp rax, -3
+    jne spawn_fail
     // Absolute namespace escape fails before any VFS request is queued.
     lea rdi, [rbx + 134]
     mov esi, 11
@@ -193,6 +222,7 @@ spawn_code_end:
     .zero 8192 - (. - genos_spawn_elf)
     .zero 128
     .ascii "outerr/README.TXT"
+    .ascii "FILE.TXT"
 .global genos_spawn_elf_end
 genos_spawn_elf_end:
 .global genos_spawn_storage_end

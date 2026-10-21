@@ -185,6 +185,11 @@ impl ProcessManager {
                 |plan, private| {
                     private.build(pid, 0, &plan.image)?;
                     let process = private.process.as_mut().unwrap();
+                    let initial_pages = usize::from(plan.image.page_count())
+                        + kernel::native_image::USER_STACK_PAGES;
+                    let heap_limit = (plan.budget.mapped_pages - initial_pages)
+                        .min(kernel::user_heap::PAGE_CAPACITY);
+                    assert!(process.heap.set_limit(heap_limit));
                     let mut startup = wire;
                     // Executable/directory handles remain with the parent. The
                     // child's directory authority is the explicit confined scope.

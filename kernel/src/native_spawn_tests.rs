@@ -663,3 +663,28 @@ fn backend_panic_reclaims_each_partial_reservation_without_moving_streams() {
         fixture.unchanged();
     }
 }
+
+#[test]
+fn continuing_registry_limit_survives_publication_and_cleanup() {
+    let mut fixture = Fixture::new();
+    let bytes = image();
+    let mut request = fixture.request();
+    request.budget.handles = 3;
+    let child = fixture
+        .context(&bytes)
+        .construct::<_, (), 4>(&request, (), |_, _| Ok(()))
+        .unwrap()
+        .publish();
+    let (_, mut registry, _) = child.into_parts();
+    assert_eq!(registry.remaining_capacity(), 0);
+    assert!(!registry.register(99, HandleKind::File, 1));
+    fixture.streams.close_owner(&mut registry, CHILD);
+    assert_eq!(registry.remaining_capacity(), 3);
+    registry.clear();
+    for handle in 100..103 {
+        assert!(registry.register(handle, HandleKind::File, 1));
+    }
+    assert!(!registry.register(103, HandleKind::File, 1));
+    fixture.streams.close_owner(&mut fixture.peers, PEER);
+    assert_eq!(fixture.streams.live_streams(), 0);
+}

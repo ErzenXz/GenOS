@@ -680,6 +680,9 @@ impl RuntimeCoordinator {
             return;
         };
         if !self.services.backend_mut().vfs_request_active(request) {
+            if let Some(update) = self.services.backend_mut().reject_vfs_request(request) {
+                batch.push(RuntimeEvent::Process(update));
+            }
             serial::trace::println("USER_VFS_STALE_REQUEST_DROPPED");
             return;
         }

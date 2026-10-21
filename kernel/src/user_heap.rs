@@ -40,11 +40,25 @@ pub trait Backend {
 
 pub struct Heap {
     owned: u32,
+    limit: usize,
 }
 
 impl Heap {
     pub const fn new() -> Self {
-        Self { owned: 0 }
+        Self {
+            owned: 0,
+            limit: PAGE_CAPACITY,
+        }
+    }
+
+    /// Attenuate the continuing leaf budget after image/stack admission.
+    /// Invalid reductions leave both the limit and live mappings unchanged.
+    pub fn set_limit(&mut self, limit: usize) -> bool {
+        if limit > self.limit || limit < self.mapped_pages() as usize {
+            return false;
+        }
+        self.limit = limit;
+        true
     }
 
     pub const fn mapped_pages(&self) -> u64 {
@@ -53,6 +67,9 @@ impl Heap {
 
     pub fn map(&mut self, pages: u64, backend: &mut impl Backend) -> Result<u64, Error> {
         let pages = page_count(pages)?;
+        if pages > self.limit - self.mapped_pages() as usize {
+            return Err(Error::Unavailable);
+        }
         let start = (0..=PAGE_CAPACITY - pages)
             .find(|&start| self.owned & mask(start, pages) == 0)
             .ok_or(Error::Unavailable)?;
@@ -149,6 +166,30 @@ mod tests {
             self.mapped &= !bit;
             self.retired.push(address);
         }
+    }
+
+    #[test]
+    fn continuing_limit_denies_before_backend_and_reclaims_after_unmap() {
+        let mut heap = Heap::new();
+        let mut memory = Memory::default();
+        assert!(!heap.set_limit(PAGE_CAPACITY + 1));
+        assert!(heap.set_limit(2));
+        assert!(!heap.set_limit(3));
+        assert_eq!(heap.map(3, &mut memory), Err(Error::Unavailable));
+        assert_eq!(memory.attempts, 0);
+        assert_eq!(heap.map(2, &mut memory), Ok(BASE));
+        assert!(!heap.set_limit(1));
+        assert_eq!(heap.map(1, &mut memory), Err(Error::Unavailable));
+        assert_eq!(memory.attempts, 2);
+        assert_eq!(heap.unmap(BASE, 2, &mut memory), Ok(()));
+        assert_eq!(heap.map(3, &mut memory), Err(Error::Unavailable));
+        assert_eq!(heap.map(2, &mut memory), Ok(BASE));
+        assert_eq!(heap.unmap(BASE, 2, &mut memory), Ok(()));
+        assert!(heap.set_limit(0));
+        assert_eq!(heap.map(1, &mut memory), Err(Error::Unavailable));
+        assert_eq!(memory.mapped, 0);
+        assert_eq!(memory.attempts, 4);
+        assert_eq!(Heap::new().map(3, &mut memory), Ok(BASE));
     }
 
     #[test]

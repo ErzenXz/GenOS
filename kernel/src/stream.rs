@@ -445,7 +445,7 @@ impl<const P: usize, const B: usize> StreamPool<P, B> {
         if source.0 == target.0 {
             return Err(StreamError::InvalidOwner);
         }
-        if grants.len() > W - target.1.len() {
+        if grants.len() > target.1.remaining_capacity() {
             return Err(StreamError::Exhausted);
         }
         for (index, &(handle, expected)) in grants.iter().enumerate() {
@@ -650,6 +650,44 @@ mod tests {
         assert!(reader.register(r, HandleKind::StreamRead, 1));
         assert!(pool.owner_registry_is_consistent(&reader, 11));
         assert!(pool.owner_registry_is_consistent(&writer, 22));
+    }
+
+    #[test]
+    fn moves_and_creation_respect_attenuated_registry_capacity_atomically() {
+        let (mut pool, mut reader, mut writer, r, w) = pair();
+        let mut child = Registry::new();
+        assert!(child.set_limit(1));
+        assert!(child.register(1, HandleKind::File, 1));
+        assert_eq!(
+            pool.move_ends(
+                (11, &mut reader),
+                (33, &mut child),
+                &[(r, HandleKind::StreamRead)]
+            ),
+            Err(StreamError::Exhausted)
+        );
+        assert!(reader.allows(r, HandleKind::StreamRead, 1));
+        assert_eq!(
+            pool.create((33, &mut child), (22, &mut writer)),
+            Err(StreamError::Exhausted)
+        );
+        assert_eq!(pool.live_streams(), 1);
+        assert!(child.unregister(1, HandleKind::File));
+        pool.move_ends(
+            (11, &mut reader),
+            (33, &mut child),
+            &[(r, HandleKind::StreamRead)],
+        )
+        .unwrap();
+        assert!(!child.has_capacity());
+        pool.write(&writer, 22, w, b"x").unwrap();
+        let mut out = [0];
+        assert_eq!(pool.read(&child, 33, r, &mut out), Ok(1));
+        assert_eq!(out, *b"x");
+        pool.close_owner(&mut child, 33);
+        assert_eq!(child.remaining_capacity(), 1);
+        pool.close_owner(&mut writer, 22);
+        assert_eq!(pool.live_streams(), 0);
     }
 
     #[test]

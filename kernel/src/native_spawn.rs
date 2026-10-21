@@ -33,7 +33,7 @@ pub struct WorkingDirectory {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Budget {
-    /// Image plus stack leaf pages; page-table/owner quotas remain backend work.
+    /// Continuing image, stack and heap leaf-page ceiling; table/owner quotas remain backend work.
     pub mapped_pages: usize,
     pub handles: usize,
     /// Argument/environment payload bytes, including one terminator per string.
@@ -284,6 +284,7 @@ impl<'a, 'image, const N: usize, const P: usize, const B: usize> Context<'a, 'im
             return Err(Error::Budget);
         }
         let mut registry = HandleTable::new();
+        assert!(registry.set_limit(budget.handles));
         let grants = [
             (request.stdio[0], HandleKind::StreamRead),
             (request.stdio[1], HandleKind::StreamWrite),
