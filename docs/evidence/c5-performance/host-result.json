@@ -1,0 +1,13 @@
+{
+  "source_commit": "1c69ae0a627430add3b39e151eea1eab9ff5569f",
+  "source_clean": true,
+  "exit_code": 0,
+  "command": [
+    "cargo",
+    "test",
+    "-p",
+    "kernel",
+    "--lib",
+    "network_device_under_test::completion_tests"
+  ]
+}

@@ -16,7 +16,7 @@ def fixture(directory, label='network'):
     directory.mkdir(parents=True)
     budget = dict.fromkeys(BUDGET_FIELDS, 1)
     budget.update(bytes=1075, elapsed_ticks=154, throughput_milli_bytes_per_tick=6980,
-                  queue_capacity=8)
+                  queue_capacity=8, irq_completions=2)
     sample = dict.fromkeys(SAMPLE_FIELDS, 1)
     sample.update(bytes=1075, elapsed=154)
     text = '\n'.join(marker + ' ' + ' '.join(f'{k}={v}' for k, v in values.items())
@@ -66,7 +66,7 @@ class NetworkPerformanceTests(unittest.TestCase):
                     extract(directory, COMMIT, 'network')
 
     def test_raw_sample_cross_checks_and_required_memory(self):
-        for mutation in ('missing', 'duplicate', 'zero', 'active', 'mismatch'):
+        for mutation in ('missing', 'duplicate', 'zero', 'active', 'mismatch', 'buffered', 'device_mismatch'):
             with self.subTest(mutation=mutation), tempfile.TemporaryDirectory() as temporary:
                 directory = Path(temporary) / 'network'
                 fixture(directory)
@@ -81,6 +81,10 @@ class NetworkPerformanceTests(unittest.TestCase):
                     text = text.replace('stack_bytes=24', 'stack_bytes=0')
                 elif mutation == 'active':
                     text = text.replace('active_streams=0', 'active_streams=5')
+                elif mutation == 'buffered':
+                    text = text.replace('max_buffered=1', 'max_buffered=257')
+                elif mutation == 'device_mismatch':
+                    text = '\n'.join(line.replace('notifications=1', 'notifications=2') if line.startswith('NETWORK_REGRESSION_SAMPLE ') else line for line in text.splitlines())
                 else:
                     text = text.replace('elapsed=154', 'elapsed=155')
                 serial.write_text(text)

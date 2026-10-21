@@ -83,12 +83,15 @@ def extract(directory: Path, commit: str, label: str) -> dict:
         pairs = {'bytes': 'bytes', 'elapsed_ticks': 'elapsed', 'retransmissions': 'retrans',
                  'reordered': 'reorder', 'max_stream_bytes': 'max_stream',
                  'congestion_events': 'congestion', 'cwnd_min': 'cwnd_min',
-                 'cwnd_max': 'cwnd_max', 'max_ack_ticks': 'ack'}
+                 'cwnd_max': 'cwnd_max', 'max_ack_ticks': 'ack', 'frames': 'frames',
+                 'notifications': 'notifications', 'recovery_polls': 'polls',
+                 'recovery_completions': 'recovery'}
         if any(budget[a] != sample[b] for a, b in pairs.items()):
             raise ValueError('regression budget/sample workload mismatch')
         if (budget['elapsed_ticks'] == 0 or budget['bytes'] == 0
                 or budget['throughput_milli_bytes_per_tick'] != budget['bytes'] * 1000 // budget['elapsed_ticks']
-                or budget['max_buffered'] > 1024 or budget['queue_capacity'] != 8):
+                or budget['max_buffered'] > 256
+                or budget['irq_completions'] != sample['rx_irq'] + sample['tx_irq'] or budget['queue_capacity'] != 8):
             raise ValueError('invalid throughput or bounded resource sample')
         result.update(budget=budget, sample=sample)
         memory = record(text, 'NETWORK_MEMORY_SAMPLE', MEMORY_FIELDS)
