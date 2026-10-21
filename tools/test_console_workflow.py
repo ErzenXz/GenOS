@@ -79,7 +79,10 @@ class WorkflowProof:
             self.steps.append((command, replies))
             # A unique command/result fence separates repeated replies and rejects
             # late/duplicated evidence from an earlier operation.
-            fence = f"{nonce}_{len(self.steps)}"
+            # Commands carry the full challenge in project bytes. A compact
+            # campaign suffix plus monotonic step fences repeated responses
+            # without making eight busy children service long echo lines.
+            fence = f"WF_{nonce[3:][-6:]}_{len(self.steps)}"
             self.steps.append((("echo " + fence + "\r").encode(), [fence]))
 
         if phase == "write":
@@ -116,6 +119,7 @@ class WorkflowProof:
             add("wait 1", ["job still running"])
             for job in range(1, 9):
                 add(f"kill {job}", [f"killed job {job}"])
+            for job in range(1, 9):
                 add(f"wait {job}", [f"reaped job {job} killed status=137"])
             add("wait 1", ["job not found"])
             add("ps", ["no jobs"])
