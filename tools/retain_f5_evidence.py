@@ -37,7 +37,10 @@ REQUIRED = {
     "context": {"context"},
     "device": {"device"},
     "budget": set(test_irq_budget.CASES),
-    "tables": set(test_arch_table_access.CASES),
+    # This archive predates CF's additional IDT/stack cases. Its inventory is
+    # historical; expanding the live suite must not rewrite the required proof
+    # set of an existing campaign. The live runner still executes every CASE.
+    "tables": {"gdt-repeat", "tss-preclaimed", "if-enabled"},
     "entry": {"irq-pf", "irq-nmi", "ist-release-unowned"},
     "retirement": {"cancellation"},
 }
@@ -160,13 +163,17 @@ def inspect(directory: Path, family: str) -> tuple[str, dict[str, str]]:
         raise ValueError("unsupported family or linked campaign")
     digest(directory / "manifest.json")
     manifest = json.loads((directory / "manifest.json").read_text())
+    # Individual new campaigns may use the expanded live table suite; only
+    # whole-archive verification is bound to the historical required inventory.
+    supported_cases = (set(test_arch_table_access.CASES) if family == "tables"
+                       else REQUIRED[family])
     case = manifest.get("case", "cancellation" if family == "retirement" else
                         family if family in {"input", "cancellation", "context", "device"} else None)
     if (manifest.get("status") != "passed" or manifest.get("source_clean") is not True
             or manifest.get("reference_environment_match") is not True
             or manifest.get("reference_profile") != "genos-q35-tcg-v4"
             or not re.fullmatch(r"[0-9a-f]{40}", manifest.get("commit", ""))
-            or case not in REQUIRED[family]):
+            or case not in supported_cases):
         raise ValueError("unqualified campaign identity/status/profile")
     for identity in ("image_sha256", "fixture_sha256", "firmware_sha256", "profile_sha256"):
         if not re.fullmatch(r"[0-9a-f]{64}", manifest.get(identity, "")):

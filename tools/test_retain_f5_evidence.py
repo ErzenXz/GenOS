@@ -40,6 +40,10 @@ REGISTERS = "HLT=1 RIP=0000000000400002 RCX=0000000000000000 R12=000000000000000
 
 
 class RetainedF5Tests(unittest.TestCase):
+    def test_complete_historical_archive_replays(self):
+        archive = Path(__file__).resolve().parents[1] / "docs/evidence/f5"
+        self.assertEqual(verify(archive), 35)
+
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
