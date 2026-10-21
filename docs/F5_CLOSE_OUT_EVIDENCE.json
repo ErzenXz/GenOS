@@ -457,6 +457,18 @@
           "docs/evidence/f5/close-out-full-deadline.json": "ff3026d6a795f71b792664d7023e59686b10f911a56029c02b23f2a0acb22663",
           "docs/evidence/f5/close-out-full-deadline.log": "b60594c6f1e3110ff9f4b18dade4df31a65e2dac5e55284a80da32ace555a1b0"
         }
+      },
+      {
+        "status": "failed",
+        "commit": "0400bc848871f54c296c860a5160fc6dc2b3a857",
+        "reason": "Held serial passed (33344 ms readiness, 46682 ms completion); the next serial-input boot exceeded its unchanged 30000 ms budget before readiness. No kernel panic observed. Host load at start 15.94 on 10 logical CPUs; cause not established.",
+        "files": {
+          "docs/evidence/f5/close-out-full-input-deadline-manifest.txt": "9f6440f2449407f8e4ed6cd566519371db98a9cfc69b43be6b5898bee813a6af",
+          "docs/evidence/f5/close-out-full-input-deadline-manifests.json": "d5e547d3cec224519cbd0aa0a9c253bf1ae5e3cf71e4b5403b474e8cc664a85a",
+          "docs/evidence/f5/close-out-full-input-deadline-serial.log": "f6bfd85980f4b3f04d330785cb5b4beb16afffbea8b0fce2aefc0e9cab4fa141",
+          "docs/evidence/f5/close-out-full-input-deadline.json": "934301a555bf56f4f6470d9edf9011a6f8d57eeb8c5442da03fc511dcad5a0b7",
+          "docs/evidence/f5/close-out-full-input-deadline.log": "d32810e9d306c88c74a6f0593912b63ab3db90beef5c11670ea874b0d39c73e4"
+        }
       }
     ],
     "test_wiring_followup": "Register four pre-existing network/growth test files; list production kernel tests with growth-provider enabled. No tests/budgets removed.",
