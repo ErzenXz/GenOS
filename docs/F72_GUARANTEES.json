@@ -23,6 +23,13 @@
       "sha256": "f7652402493d25b75d4a9eeea4e5cb1f9ddee186ba111d2a84d84de4a1e37acf",
       "result": "docs/evidence/c5-workflow/process-handles-result.json",
       "result_sha256": "4190c4287ed3f43b09434c178e6c826c48ee7a4b3bcf50aa00c52ea1ea48ac1d"
+    },
+    "c5-console": {
+      "source_commit": "2562d555ea30f2acbf9f5de0251fecb5c234bc4e",
+      "log": "docs/evidence/c5-workflow/normal-host.txt",
+      "sha256": "de001c6aef81e792f2a66cf1dcfd93bbfb41c0fba97fe22edad15685851a9cb3",
+      "result": "docs/evidence/c5-workflow/normal-host-result.json",
+      "result_sha256": "1904c6331ec0c742408705a68b18c55932c99bb374bcfd29219da8fbb1a7d2de"
     }
   },
   "proofs": {
@@ -597,7 +604,7 @@
       "test": "evidence_contract::tests::every_required_proof_rejects_omission_embedding_and_wrong_phase"
     },
     "normal_boot::tests::repetition_budget_is_explicit_and_bounded": {
-      "run": "f72",
+      "run": "c5-console",
       "source": "tools/xtask/src/normal_boot.rs",
       "test": "normal_boot::tests::repetition_budget_is_explicit_and_bounded"
     },
