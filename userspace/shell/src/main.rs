@@ -70,7 +70,7 @@ const HELP: &[&[u8]] = &[
     static_text!(b"Lines: edit PATH LINE TEXT | addline PATH TEXT | delline PATH LINE"),
     static_text!(b"Paths: pwd | cd [PATH] | mkdir PATH | rm PATH"),
     static_text!(b"Programs: NAME PATH or run NAME PATH; run init [hold]"),
-    static_text!(b"Jobs: ps | kill/wait JOB"),
+    static_text!(b"Jobs: ps | kill/wait JOB | quota [0..8]"),
     static_text!(b"Pipes: see docs"),
     static_text!(b"Use /USER/... for files; JOB is the number shown by run or ps."),
 ];
@@ -1122,6 +1122,29 @@ fn execute(console: u64, supervisor: u64) {
             Some((program, argument)),
         ),
         Command::Ps => list_jobs(console),
+        Command::Quota(limit) => {
+            let result = if runtime::check_compatibility(
+                runtime::ABI_VERSION,
+                runtime::IMAGE_LAYOUT_VERSION,
+                runtime::FEATURE_PROCESS_QUOTA,
+            ) == 0
+            {
+                runtime::process_quota(supervisor, limit)
+            } else {
+                runtime::ERROR_UNAVAILABLE
+            };
+            if handle_error(result) {
+                let _ =
+                    runtime::console_write(console, b"quota rejected", runtime::CONSOLE_LINE_ERROR);
+            } else {
+                let mut output = [0; LINE_CAPACITY];
+                let mut len = 0;
+                append(&mut output, &mut len, b"child quota=");
+                append_u64(&mut output, &mut len, result);
+                let _ =
+                    runtime::console_write(console, &output[..len], runtime::CONSOLE_LINE_OUTPUT);
+            }
+        }
         Command::Kill(id) => control_job(console, id, false),
         Command::Wait(id) => control_job(console, id, true),
         Command::Unknown => {

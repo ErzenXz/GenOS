@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Qualify a bounded normal-console workflow over two cold QEMU boots.
+"""Qualify the C5 console workflow, guest reboot and eight concurrent children.
 
-This is host-stop/remount evidence, not guest shutdown, native pipelines or the
-C5 eight-concurrent-application qualification. No guest source is patched.
+Use the unpatched normal release image and disposable media on the reference VM.
 """
 from __future__ import annotations
 
@@ -19,13 +18,16 @@ import time
 from reference_vm import environment, load_profile, qemu_args
 from test_exception_entry import firmware_path, require_clean_source
 from test_scripting import disk_fixture
+from test_kernel_elf import QmpMonitor, connect_qmp
+from test_power import validate_qmp
+from test_pipelines import snapshot_files
 
 BANNER = "GenOS shell - type help to list commands."
 HELP = "Use /USER/... for files; JOB is the number shown by run or ps."
 QUOTAS = {
-    "managed_processes_including_shell": ("kernel/src/userspace.rs", "MAX_ASYNC_PROCESSES", 4),
-    "child_handles_per_process": ("crates/abi/src/lib.rs", "USER_PROCESS_HANDLE_CAPACITY", 3),
-    "registry_entries_per_process": ("kernel/src/userspace.rs", "HANDLE_TABLE_CAPACITY", 20),
+    "managed_processes_including_shell": ("kernel/src/userspace.rs", "MAX_ASYNC_PROCESSES", 9),
+    "child_handles_per_process": ("crates/abi/src/lib.rs", "USER_PROCESS_HANDLE_CAPACITY", 8),
+    "registry_entries_per_process": ("kernel/src/userspace.rs", "HANDLE_TABLE_CAPACITY", 32),
     "file_handles_per_process": ("crates/abi/src/lib.rs", "USER_FILE_HANDLE_CAPACITY", 4),
     "socket_handles_per_process": ("crates/abi/src/lib.rs", "USER_SOCKET_HANDLE_CAPACITY", 4),
     "stream_handles_per_process": ("crates/abi/src/lib.rs", "USER_STREAM_HANDLE_CAPACITY", 4),
@@ -61,10 +63,13 @@ class WorkflowProof:
             raise ValueError("invalid workflow phase/nonce")
         self.phase, self.nonce = phase, nonce
         self.data = (nonce + "\nsecond\n").encode()
-        self.steps = [(None, ["BOOT_MODE normal", "@restore", "PERSISTENT_STORAGE_READY", "GENOS_READY", "NORMAL_SHELL_READY"])]
+        self.steps = [(None, ["BOOT_MODE normal", "@restore", "PERSISTENT_STORAGE_READY", "GENOS_READY", BANNER, "NORMAL_SHELL_READY"])]
         self.step = self.reply = 0
         self.baseline = None
         self.jobs = set()
+        self.children = {}
+        self.restores = []
+        self.live_peak = 0
         self.generation = None
         self.awaiting_job = False
 
@@ -89,22 +94,33 @@ class WorkflowProof:
             add("addline NOTE second", ["file tool saved"])
             add("edit NOTE 9 LOST", ["file tool failed; unchanged or storage quarantined"])
             add("cat NOTE", [nonce, "second"])
-            # Eight distinct native processes, sequentially; no concurrency claim.
-            for job in range(1, 9):
-                add("wc NOTE", [f"@job:{job}", f"lines=2 words=2 bytes={len(self.data)}"])
-                add("help", [HELP])  # scheduler turn before reap, as normal_boot
-                add(f"wait {job}", [f"reaped job {job} exited status=0"])
-            for job in range(9, 12):
-                add("run init hold", [f"@job:{job}"])
-            add("run init hold", ["job table full"])
-            add("wait 9", ["job still running"])
-            for job in range(9, 12):
-                add(f"kill {job}", [f"killed job {job}"])
-                add(f"wait {job}", [f"reaped job {job} killed status=137"])
-            add("wait 9", ["job not found"])
+            # Native byte streams in the same persistent project workflow.
+            add("touch COPY", ["file touched"])
+            add("cat < NOTE | cat > COPY", ["pipeline stages=0,0", "pipeline status=0"])
+            add("cat COPY", [nonce, "second"])
+            self.steps.append((b"gen | cat | hold\r", ["pipeline parked"]))
+            add(b"\x03", ["pipeline canceled waits=2", "@canceled-stages", "pipeline status=130"])
             add("ps", ["no jobs"])
             add("mem", ["@memory", "consistent=yes"])
-            add("run init hold", ["@job:12"])
+            add("quota", ["child quota=8"])
+            add("quota 0", ["child quota=0"])
+            add("run init hold", ["process launch failed"])
+            add("quota 9", ["quota rejected"])
+            add("quota 8", ["child quota=8"])
+            for job in range(1, 9):
+                add("run init hold", [f"@job:{job}"])
+            # Identity-matched live state for all eight in one ps snapshot.
+            add("ps", [f"@live:{job}" for job in range(1, 9)])
+            add("quota 7", ["quota rejected"])
+            add("run init hold", ["job table full"])
+            add("wait 1", ["job still running"])
+            for job in range(1, 9):
+                add(f"kill {job}", [f"killed job {job}"])
+                add(f"wait {job}", [f"reaped job {job} killed status=137"])
+            add("wait 1", ["job not found"])
+            add("ps", ["no jobs"])
+            add("mem", ["@memory", "consistent=yes"])
+            add("run init hold", ["@job:9"])
             add("exit 1", ["SHELL_SESSION_RESTARTED", BANNER])
             add("pwd", ["/"])
             add("ps", ["no jobs"])
@@ -118,6 +134,22 @@ class WorkflowProof:
         add("wait 1", ["reaped job 1 exited status=0"])
         add("ps", ["no jobs"])
         add("mem", ["@memory", "consistent=yes"])
+        if phase == "write":
+            self.steps.append((b"reboot\r", ["POWER_REQUEST action=reboot", "POWER_SERVICES_STOPPED",
+                "POWER_PROCESSES_STOPPED", "POWER_NETWORK_STOPPED", "POWER_STORAGE_DRAINED",
+                "POWER_PLATFORM_REQUEST action=reboot", "BOOT_MODE normal", "@restore",
+                "PERSISTENT_STORAGE_READY", "GENOS_READY", BANNER, "NORMAL_SHELL_READY"]))
+            add("pwd", ["/"])
+            add("ps", ["no jobs"])
+            add("quota", ["child quota=8"])
+            add("cat /USER/PROJECT/NOTE", [nonce, "second"])
+            add("cat /USER/PROJECT/COPY", [nonce, "second"])
+            add("hex /USER/PROJECT/NOTE", ["@job:1", *hex_lines(self.data)])
+            add("help", [HELP])
+            add("wait 1", ["reaped job 1 exited status=0"])
+            add("mem", ["@memory", "consistent=yes"])
+        else:
+            add("cat /USER/PROJECT/COPY", [nonce, "second"])
         self.reserved = {line for _, replies in self.steps for line in replies if not line.startswith("@")}
 
     @property
@@ -134,9 +166,12 @@ class WorkflowProof:
         matched = line == expected
         if expected == "@restore" and line.startswith("PERSISTENT_STORAGE_"):
             match = re.fullmatch(r"PERSISTENT_STORAGE_RESTORED generation=([1-9][0-9]*)", line)
-            if match is None or (self.phase == "write" and match[1] != "1"):
+            if match is None or (self.phase == "write" and not self.restores and match[1] != "1"):
                 raise ValueError("missing/wrong recovered snapshot")
             self.generation = int(match[1])
+            if self.restores and self.generation <= self.restores[-1]:
+                raise ValueError("guest reboot failed to recover acknowledged writes")
+            self.restores.append(self.generation)
             matched = True
         if expected == "@memory" and line.startswith("frames_total="):
             match = re.fullmatch(r"frames_total=(\d+) live=(\d+) free=(\d+)", line)
@@ -147,6 +182,19 @@ class WorkflowProof:
                 raise ValueError("frame leak/inconsistent accounting")
             self.baseline = sample
             matched = True
+        if expected == "@canceled-stages" and line.startswith("pipeline stages="):
+            if re.fullmatch(r"pipeline stages=(130|137),(130|137),(130|137)", line) is None:
+                raise ValueError("wrong canceled pipeline status")
+            matched = True
+        if expected and expected.startswith("@live:"):
+            job = expected.split(":")[1]
+            task, pid = self.children[job]
+            matched = line in [f"job {job} task={task} pid={pid} {state}"
+                              for state in ("ready", "sleeping", "waiting")]
+            if matched and job == "8":
+                self.live_peak = 8
+        if line == "POWER_PLATFORM_REQUEST action=reboot" and matched:
+            self.children.clear()
         # A spawned child can run before launch_job prints its announcement.
         # Require the identity exactly once and ordered stdout independently;
         # neither can complete this command without the other.
@@ -161,17 +209,18 @@ class WorkflowProof:
             if line.startswith("job "):
                 job = replies[0].split(":")[1]
                 match = re.fullmatch(r"job " + job + r" started task=([1-9][0-9]*) pid=([1-9][0-9]*)", line)
-                if match is None or not self.awaiting_job or tuple(match.groups()) in self.jobs:
+                if match is None or not self.awaiting_job or (len(self.restores), *match.groups()) in self.jobs:
                     raise ValueError("wrong/duplicate child identity")
-                self.jobs.add(tuple(match.groups()))
+                self.jobs.add((len(self.restores), *match.groups()))
+                self.children[job] = tuple(match.groups())
                 self.awaiting_job = False
                 matched = True
             elif self.reply < len(replies) and line == expected:
                 self.reply += 1
                 matched = True
         if not matched:
-            if (line in self.reserved and not (self.step == 0 and line == BANNER)
-                    or line.startswith(("WF_", "frames_total=", "job ", "reaped job ", "000000", "lines=", "PERSISTENT_STORAGE_", "SHELL_SESSION_", "BOOT_MODE ", "GENOS_READY", "NORMAL_SHELL_READY"))):
+            if (line in self.reserved
+                    or line.startswith(("WF_", "frames_total=", "job ", "reaped job ", "000000", "lines=", "PERSISTENT_STORAGE_", "SHELL_SESSION_", "BOOT_MODE ", "GENOS_READY", BANNER, "NORMAL_SHELL_READY", "pipeline ", "POWER_", "child quota=", "quota rejected"))):
                 raise ValueError(f"unordered workflow evidence: {line!r}; expected {expected!r}")
             return None
         if not native:
@@ -189,18 +238,29 @@ def digest(path: Path) -> str:
 
 
 def boot(root: Path, evidence: Path, disk: Path, proof: WorkflowProof, timeout: int) -> dict:
+    with tempfile.TemporaryDirectory(prefix="genos-workflow-qmp-", dir="/tmp") as temporary:
+        return boot_connected(root, evidence, disk, proof, timeout, Path(temporary) / "qmp")
+
+
+def boot_connected(root: Path, evidence: Path, disk: Path, proof: WorkflowProof, timeout: int, qmp_path: Path) -> dict:
     profile = load_profile(root)
     args = qemu_args(root=root) + ["-drive", f"if=pflash,format=raw,readonly=on,file={firmware_path()}",
         "-drive", profile["boot_drive"] + ",file=build/genos.img", "-device", profile["storage_controller"],
         "-drive", f"if=none,id=genos-data,format=raw,file={disk}", "-device", profile["storage_device"],
-        "-net", "none", "-display", "none", "-monitor", "none", "-serial", "stdio", "-no-reboot"]
+        "-net", "none", "-display", "none", "-monitor", "none", "-serial", "stdio", "-S", "-qmp", f"unix:{qmp_path},server=on,wait=off"]
     (evidence / "qemu-command.json").write_text(json.dumps(args, indent=2) + "\n")
     started = time.monotonic()
     pending = bytearray()
     total = 0
-    with (evidence / "serial.bin").open("wb") as serial, (evidence / "qemu.log").open("wb") as stderr:
+    with ((evidence / "serial.bin").open("wb") as serial, (evidence / "qemu.log").open("wb") as stderr,
+          (evidence / "qmp.log").open("wb") as received, (evidence / "qmp-commands.log").open("wb") as sent):
         guest = subprocess.Popen(args, cwd=root, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=stderr)
+        connection = None
         try:
+            deadline = started + timeout
+            connection = connect_qmp(qmp_path, guest, deadline)
+            monitor = QmpMonitor(connection, received, sent)
+            monitor.start(deadline)
             completed = None
             while time.monotonic() - started < timeout:
                 if guest.poll() is not None:
@@ -225,14 +285,30 @@ def boot(root: Path, evidence: Path, disk: Path, proof: WorkflowProof, timeout: 
                             guest.stdin.flush()
                     if proof.complete and completed is None:
                         completed = time.monotonic()
+                try:
+                    if monitor.read(min(deadline, time.monotonic() + 0.005)) is None:
+                        raise RuntimeError("QMP disconnected before completion")
+                except TimeoutError:
+                    pass
                 if completed is not None and time.monotonic() - completed >= 0.5:
                     if bytes(pending) != b"genos> ":
                         raise ValueError("unexpected trailing serial bytes")
-                    return {"steps": len(proof.steps), "frame_baseline": proof.baseline,
+                    if proof.phase == "write":
+                        events = validate_qmp(monitor.messages, "reboot")
+                        if proof.live_peak != 8 or len(proof.restores) != 2:
+                            raise ValueError("missing concurrent children or guest reboot")
+                    else:
+                        events = [m for m in monitor.messages if m.get("event") in ("RESET", "SHUTDOWN", "STOP", "GUEST_PANICKED")]
+                        if events:
+                            raise ValueError("unexpected guest power/fault on fresh boot")
+                    return {"guest_events": events, "concurrent_applications": proof.live_peak,
+                        "recovered_generations": proof.restores, "steps": len(proof.steps), "frame_baseline": proof.baseline,
                         "native_and_init_processes": len(proof.jobs), "generation": proof.generation,
                         "elapsed_ms": round((time.monotonic() - started) * 1000)}
             raise TimeoutError(f"workflow deadline: step={proof.step} reply={proof.reply}")
         finally:
+            if connection is not None:
+                connection.close()
             guest.terminate()
             try:
                 guest.wait(timeout=5)
@@ -267,7 +343,13 @@ def campaign(root: Path, evidence: Path, timeout: int) -> dict:
                 raise
             finally:
                 (evidence / "progress.json").write_text(json.dumps(result, indent=2) + "\n")
-        if result["phases"]["remount"]["generation"] <= 1:
+        generation, files = snapshot_files(disk.read_bytes())
+        for path in ("/USER/PROJECT/NOTE", "/USER/PROJECT/COPY"):
+            if files.get(path) != bytes.fromhex(result["expected_file_hex"]):
+                raise ValueError("independent snapshot bytes mismatch: " + path)
+        result["independent_snapshot_generation"] = generation
+        result["independent_project_hex"] = {path: data.hex() for path, data in files.items() if path.startswith("/USER/PROJECT/")}
+        if result["phases"]["remount"]["generation"] != generation or generation <= 1:
             raise ValueError("fresh boot did not recover a new snapshot")
         if result["write_disk_sha256"] != result["remount_disk_sha256"]:
             raise ValueError("read-only workflow unexpectedly mutated disk on remount")
@@ -280,7 +362,7 @@ def main():
     evidence = root / "build/console-workflow-evidence" / str(time.time_ns())
     evidence.mkdir(parents=True)
     record = {"status": "incomplete", "commit": commit, "source_clean": True,
-        "scope": "bounded workflow; host stop and fresh boot; no native pipeline or eight-live-app proof",
+        "scope": "combined native pipeline/cancellation/session/guest-reboot workflow; eight concurrent children plus shell; host fresh-boot readback",
         "budget_seconds_per_boot": 120}
     try:
         record["quotas_compile_time"] = quotas(root)

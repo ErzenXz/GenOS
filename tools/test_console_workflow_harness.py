@@ -13,15 +13,26 @@ def transcript(phase):
     proof = WorkflowProof(phase, "WF_123")
     lines = []
     pid = 100
+    children = {}
+    restores = 0
     for _, replies in proof.steps:
         for line in replies:
             if line == "@restore":
-                line = "PERSISTENT_STORAGE_RESTORED generation=" + ("1" if phase == "write" else "7")
+                line = "PERSISTENT_STORAGE_RESTORED generation=" + ("1" if phase == "write" and restores == 0 else "12")
+                restores += 1
             elif line == "@memory":
                 line = "frames_total=1000 live=100 free=900"
             elif line.startswith("@job:"):
                 pid += 1
-                line = f"job {line.split(':')[1]} started task={pid + 100} pid={pid}"
+                job = line.split(':')[1]
+                children[job] = (pid + 100, pid)
+                line = f"job {job} started task={pid + 100} pid={pid}"
+            elif line.startswith("@live:"):
+                job = line.split(':')[1]
+                task, child_pid = children[job]
+                line = f"job {job} task={task} pid={child_pid} sleeping"
+            elif line == "@canceled-stages":
+                line = "pipeline stages=137,137,130"
             lines.append(line)
     return lines
 
@@ -43,7 +54,7 @@ class WorkflowHarnessTests(unittest.TestCase):
         for phase in ("write", "remount"):
             proof, commands = replay(phase, transcript(phase))
             self.assertEqual(commands, [command for command, _ in proof.steps[1:]])
-            self.assertEqual(len(proof.jobs), 13 if phase == "write" else 1)
+            self.assertEqual(len(proof.jobs), 11 if phase == "write" else 1)
             self.assertEqual(proof.baseline, (1000, 100, 900))
             self.assertTrue(proof.data.endswith(b"\nsecond\n"))
 
@@ -111,15 +122,38 @@ class WorkflowHarnessTests(unittest.TestCase):
             with self.subTest(failure=failure), self.assertRaises(ValueError):
                 replay("write", lines + [failure])
 
+    def test_eight_live_children_require_matching_identities_and_live_states(self):
+        lines = transcript("write")
+        live = [i for i, line in enumerate(lines) if " pid=" in line and " started " not in line]
+        self.assertEqual(len(live), 8)
+        proof, _ = replay("write", lines)
+        self.assertEqual(proof.live_peak, 8)
+        self.assertEqual(proof.restores, [1, 12])
+        for index in live:
+            for bad in (lines[index].replace("sleeping", "exited status=0"),
+                        lines[index].replace(" pid=", " pid=9")):
+                with self.assertRaises(ValueError):
+                    replay("write", lines[:index] + [bad] + lines[index + 1:])
+
+    def test_reboot_requires_new_snapshot_and_ordered_drain(self):
+        lines = transcript("write")
+        index = next(i for i, line in enumerate(lines) if line.endswith("generation=12"))
+        for bad in ("PERSISTENT_STORAGE_RESTORED generation=1", "PERSISTENT_STORAGE_RESTORED generation=0"):
+            with self.assertRaises(ValueError):
+                replay("write", lines[:index] + [bad] + lines[index + 1:])
+        index = lines.index("POWER_STORAGE_DRAINED")
+        with self.assertRaises(ValueError):
+            replay("write", lines[:index] + lines[index + 1:])
+
     def test_exact_hex_covers_newlines_and_partial_final_chunk(self):
         self.assertEqual(hex_lines(bytes(range(18))), [
             "00000000: 00 01 02 03 04 05 06 07 08 09 0a 0b 0c 0d 0e 0f", "00000010: 10 11"])
 
     def test_current_quotas_are_read_from_source_and_drift_fails(self):
         result = quotas(ROOT)
-        self.assertEqual(result["managed_processes_including_shell"]["value"], 4)
-        self.assertEqual(result["child_handles_per_process"]["value"], 3)
-        with patch.object(Path, "read_text", return_value="const MAX_ASYNC_PROCESSES: usize = 9;"):
+        self.assertEqual(result["managed_processes_including_shell"]["value"], 9)
+        self.assertEqual(result["child_handles_per_process"]["value"], 8)
+        with patch.object(Path, "read_text", return_value="const MAX_ASYNC_PROCESSES: usize = 4;"):
             with self.assertRaisesRegex(ValueError, "quota changed"):
                 quotas(ROOT)
 
@@ -142,6 +176,20 @@ class WorkflowHarnessTests(unittest.TestCase):
             with patch("test_console_workflow.disk_fixture", side_effect=ValueError("setup failure")):
                 with self.assertRaisesRegex(ValueError, "setup failure"):
                     campaign(ROOT, Path(temporary), 1)
+
+    def test_successful_boots_with_wrong_disk_bytes_fail_and_remove_disk(self):
+        seen = []
+        def fake_boot(root, output, disk, proof, timeout):
+            seen.append(disk)
+            # The unchanged real fixture has no saved project: passing serial
+            # proofs alone must never establish persistent-byte correctness.
+            return {"generation": 12}
+        with tempfile.TemporaryDirectory(prefix="genos-workflow-test-") as temporary:
+            with patch("test_console_workflow.boot", side_effect=fake_boot):
+                with self.assertRaisesRegex(ValueError, "independent snapshot bytes mismatch"):
+                    campaign(ROOT, Path(temporary), 1)
+            self.assertEqual(len(seen), 2)
+            self.assertTrue(all(not disk.exists() for disk in seen))
 
     def test_early_guest_exit_is_reaped_and_timeout_escalates_to_kill(self):
         guest = Mock()

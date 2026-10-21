@@ -1,56 +1,66 @@
-# Bounded console workflow (C5 partial)
+# Console workflow and concurrent application acceptance (C5)
 
-`cargo xtask test-console-workflow` builds an unpatched normal release image,
-then drives the real serial shell on the 512 MiB `genos-q35-tcg-v4` reference.
-The same gate runs at the end of `cargo xtask test`. Both require clean committed
-source. Each boot has a 120-second deadline, a 1 MiB serial limit and a settling
-interval. No existing test budget changes.
+This document decomposes only the C5 end-to-end workflow and eight-application
+workload bullets. The other C5 release, soak, performance and independent
+reproduction criteria remain separate and open.
 
-The first boot edits a command with cursor/delete keys, cancels an unsubmitted
-write with Ctrl-C and checks that its file is absent. It creates `/USER/PROJECT`,
-saves and edits `NOTE`, rejects an invalid line edit and reopens the saved text.
-Eight separately launched native `wc` processes read that file sequentially;
-each must report the exact byte/line/word counts and exit status zero before
-reaping. Three held init jobs fill the child-job table, a fourth is denied, and
-a live reap is denied. Kill/reap, stale reap denial, empty job listing and exact
-physical frame-baseline recovery follow. A further held child is cleaned up
-by nonzero shell exit and replacement; the replacement must accept commands,
-reset cwd, have no jobs and recover the same physical frame baseline. Native
-`hex` verifies every saved byte, including final LF, before and after remount.
+`cargo xtask test-console-workflow` builds an unpatched normal release image and
+drives its actual Ring 3 serial shell on the 512 MiB, one-CPU
+`genos-q35-tcg-v4` reference, without a NIC. The same gate runs at the end of
+`cargo xtask test`. Both require clean committed source. Each supervised VM has
+its unchanged 120-second deadline, 1 MiB serial limit and settling interval.
+This local offline profile uses ASCII commands, GFS2 v3 on legacy ATA with
+successful flushes honored by QEMU/trusted host storage, and trusted console
+supervisor authority. Physical power loss, hostile input/security qualification,
+TLS, multiuser identity, additional CPUs and physical devices are excluded.
 
-The host terminates QEMU after acknowledged saves and launches a fresh VM using
-the same disposable data image. This is **host stop and fresh boot**, as defined
-in [CONTEXT.md](../CONTEXT.md), not guest shutdown/reboot. The second VM must
-recover a newer snapshot, reopen the project and reproduce the exact hexadecimal
-bytes and zero utility status. Its reads must leave the entire disk hash unchanged.
-The storage assumption is successful ATA flushes honored by QEMU and trusted host
-storage; this is not a physical power-loss experiment. The independent
-[storage failure matrix](STORAGE.md) remains required.
+## Acceptance checklist and evidence map
 
-`tools/test_console_workflow_harness.py` rejects every omitted, duplicated or
-incorrectly ordered response in both phases (child identity and stdout may
-interleave), foreign nonces, embedded boot markers,
-wrong policy/snapshot, malformed hexadecimal output, reused child identities,
-inconsistent/leaked frame samples, late faults and unexpected late evidence.
-It also checks quota drift, disk cleanup on setup/either-boot failure, and VM
-termination/kill/reap on early exit. Live evidence keeps raw serial bytes,
-QEMU stderr/arguments, build output, source/image/environment identities, expected
-file hex, phase counters, disk hashes and a manifest even on failure. VM disks
-use a system temporary directory and are removed on success or exception.
+The executable checklist is `tools/test_console_workflow.py::WorkflowProof`.
+The retained run below must pass every row before either roadmap checkbox closes.
+
+| Criterion | Required proof and implementation |
+| --- | --- |
+| [ ] Boot and edit/cancel commands | Exact normal boot/banner/input-ready sequence; cursor/delete editing; Ctrl-C of an unsubmitted write and absent-file readback. |
+| [ ] Create a project and edit/save/reopen files | `/USER/PROJECT/NOTE`; write, replace line, append line, reject invalid edit without mutation; exact text and hexadecimal bytes. |
+| [ ] Native launch and pipe data | Real `pipe` native image via two-stage `cat < NOTE \| cat > COPY`; both stages zero; copied project bytes reopened. `hex` exits zero and is reaped. |
+| [ ] Cancel stuck work and recover shell | Real three-stage `gen \| cat \| hold`, parked marker, Ctrl-C, canceled statuses/130, no jobs and exact frame baseline. Explicit kill/reap and stale reap denial. |
+| [ ] Replace shell with a live child | Held child, nonzero shell exit, replacement banner, cwd reset, no jobs and exact frame baseline. |
+| [ ] Guest reboot and durable bytes | Ordered guest power cleanup/drain; exactly one QMP `RESET` with guest=true/reason=guest-reset; fresh boot restores newer generation and exact NOTE/COPY bytes, `hex` status zero. No host reset command. |
+| [ ] Eight simultaneous applications plus shell within 512 MiB | Eight distinct native init children, all identity-matched ready/sleeping/waiting in one `ps`, with the command-serving shell alive. Ninth job rejected; live reap rejected; kill/reap all eight and restore exact physical frame baseline. |
+| [ ] Actual selectable quota and exhaustion/cleanup | Kernel child quota query, zero (deny launch), invalid 9, restore 8, shrink below eight occupied records rejected; process-handle host tests and native validation authority/zero/exhaustion probe. |
+| [ ] Independent persistence and harness refusal/cleanup | Additional host stop/fresh boot preserves disk hash; independent checksummed snapshot decoder compares both complete files. Host regressions reject omission, duplication, reordering, wrong live identity/state, wrong reboot generation, frame leaks and forged bytes; remove temporary disks/QMP sockets on every exit and reap VMs. |
+
+Pipelines use actual native processes; held init applications are real Ring 3
+processes with their normal runtime/scheduler/authority and resource cleanup.
+The concurrency proof establishes a workload floor of eight applications plus
+shell, with held workloads; it is not a sustained busy-app or 72-hour soak result.
+The manifest counts announced init/hex child identities separately from pipeline
+stages, which have their own whole-pipeline status records.
 
 ## Actual quotas
 
-These are compile-time configuration constants, not runtime-selectable quotas.
-The harness records the current values and source names, and refuses drift until
-the workload and documentation are reviewed. Raising limits requires rebuilding
-and requalifying; this test neither raises them nor advertises configurable
-per-spawn budgets.
+The runtime-selectable **child-record quota** is a per-owner admission limit:
+`quota` queries it and `quota N` selects 0 through 8. Zero refuses new children.
+Occupied records include completed children until reap. Shrinking below that
+count fails without changing the limit or killing children. The limit survives
+ordinary reap/cleanup within its owner and a new shell starts at 8. This does not
+resize backing arrays or persist configuration. Shell launch, native spawn and
+pipeline spawn share the same kernel `ProcessHandles::allocate` enforcement.
+Only the exact owner's typed lifecycle capability with USE rights authorizes
+query/change. See [ADR 0026](adr/0026-console-process-quota.md).
+
+Other quotas remain fixed configuration constants, explicitly published here.
+Raising those ceilings requires rebuilding and requalification. ABI 19 optional
+call 68 / feature 512 adds quota control without changing layouts; SystemInfo
+reports the backing child capacity. Native spawn's individual construction budgets
+remain the separate [C1 contract](NATIVE_SPAWN.md).
 
 | Resource | Current value | Configuration source |
 | --- | --- | --- |
-| Managed asynchronous processes including shell | 4 | `kernel/src/userspace.rs`: `MAX_ASYNC_PROCESSES` |
-| Child handles / shell jobs per process | 3 | `crates/abi/src/lib.rs`: `USER_PROCESS_HANDLE_CAPACITY` |
-| Unified registry entries per process | 20 | `kernel/src/userspace.rs`: `HANDLE_TABLE_CAPACITY` |
+| Managed asynchronous processes including shell | 9 | `kernel/src/userspace.rs`: `MAX_ASYNC_PROCESSES` |
+| Child handles / shell jobs per process | 8 backing/default; selectable 0..8 | `crates/abi/src/lib.rs`: `USER_PROCESS_HANDLE_CAPACITY`; `kernel/src/process_handle.rs` |
+| Unified registry entries per process | 32 | `kernel/src/userspace.rs`: `HANDLE_TABLE_CAPACITY` |
 | File / socket / stream handles per process | 4 each | `crates/abi/src/lib.rs`: `USER_{FILE,SOCKET,STREAM}_HANDLE_CAPACITY` |
 | Streams / bytes per stream | 8 / 32 | `crates/abi/src/lib.rs`: `USER_STREAM_{CAPACITY,BUFFER_CAPACITY}` |
 | Heap pages per process | 32 (128 KiB) | `crates/abi/src/lib.rs`: `USER_HEAP_PAGE_CAPACITY` |
@@ -58,17 +68,18 @@ per-spawn budgets.
 | Global frame grants | 8192 | `kernel/src/frame_grant.rs`: `GRANT_CAPACITY` |
 | VFS nodes / bytes per file / bytes per path | 32 / 512 / 64 | `kernel/src/vfs.rs`: `MAX_{NODES,FILE_BYTES,PATH_BYTES}` |
 
-The concurrency peak here is three held applications plus the shell. Eight
-sequential utility processes establish launch/reap reuse, **not** the C5 floor
-of eight applications plus shell concurrently. This retained combined-workflow slice uses explicit `kill`/`wait` for held workloads
-and Ctrl-C for pending input. Native pipelines and foreground pipeline Ctrl-C now
-have separate [C3 evidence](JOBS.md#native-foreground-interruption); they have not
-been qualified within this combined workload. Guest-initiated reboot within this combined workload, larger concurrent application capacity and the
-remaining C5 prerequisites, sustained mixed workload, measurements and independent
-reproduction remain open. Separate [C4 power acceptance](GUEST_POWER.md) now covers
-ordered guest reboot and persistence. Neither C5 checkbox is checked by this slice.
+`quotas()` reads these constants and rejects drift. The registry accommodates all
+fixed per-owner handle classes together; increasing concurrency does not grant
+new file/socket/stream authority. The workload retains unchanged stream, mapped
+image, heap and physical-frame ceilings. Process slot keys remain generation-bound.
 
-## Local evidence
+## Close-out execution record
+
+Pending clean-source VM and full-suite qualification. Checkboxes above remain
+open until retained passing evidence is committed. The earlier slice below does
+not qualify the new runtime quota/concurrency contract.
+
+## Historical bounded-slice evidence
 
 Clean implementation commit `582133ba6d6e6d867ef0d43cd243bfa805d1c594`
 passed `cargo xtask test-console-workflow` and the complete `cargo xtask test`

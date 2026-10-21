@@ -66,6 +66,7 @@ The initial working directory and namespace root are `/`.
 | `run init` | Start the built-in example process |
 | `run init hold` | Keep the example running for lifecycle testing |
 | `ps` | Show jobs owned by this shell, with exit codes for terminated jobs |
+| `quota [N]` | Query/select the kernel child-record admission limit (0..8); zero denies launches, and occupied records prevent shrinking below their count. See [C5 quotas](CONSOLE_WORKFLOW.md#actual-quotas). |
 | `kill JOB` | Stop the named shell job |
 | `wait JOB` | Reap a finished job and print its state and exit code; report if it is still running |
 

@@ -4,6 +4,32 @@
 use super::*;
 
 impl ProcessManager {
+    pub(super) fn complete_process_quota(
+        &mut self,
+        index: usize,
+        supervisor: u64,
+        operation: u64,
+        limit: u64,
+    ) {
+        let owner = self.slots[index].as_mut().expect("selected process exists");
+        let result = if !owner
+            .handles
+            .allows(supervisor, HandleKind::Lifecycle, HANDLE_RIGHT_USE)
+        {
+            genos_abi::USER_ERROR_INVALID_ARGUMENT
+        } else if operation == genos_abi::USER_PROCESS_QUOTA_GET && limit == 0 {
+            owner.process_handles.limit() as u64
+        } else if operation == genos_abi::USER_PROCESS_QUOTA_SET
+            && usize::try_from(limit).is_ok_and(|limit| owner.process_handles.set_limit(limit))
+        {
+            owner.process_handles.limit() as u64
+        } else {
+            genos_abi::USER_ERROR_INVALID_ARGUMENT
+        };
+        owner.process.context.rax = result;
+        owner.state = ManagedState::Ready;
+    }
+
     pub(super) fn block_process_launch(
         &mut self,
         index: usize,

@@ -818,6 +818,25 @@ pub(super) fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProces
             frame.rax = syscall::error_code(syscall::SyscallError::InvalidArgument);
             0
         }
+        Ok(SyscallAction::ProcessQuota {
+            supervisor,
+            operation,
+            limit,
+        }) => {
+            if syscall::lifecycle_capability_valid(process.lifecycle_handle, supervisor) {
+                frame.rax = 0;
+                process.context = *frame;
+                process.event = ProcessEvent::ProcessQuota {
+                    supervisor,
+                    operation,
+                    limit,
+                };
+                1
+            } else {
+                frame.rax = genos_abi::USER_ERROR_INVALID_ARGUMENT;
+                0
+            }
+        }
         Ok(SyscallAction::ProcessLaunch {
             supervisor,
             image,
