@@ -75,3 +75,29 @@ protection gate now executes those regressions. An unchanged NX-stack probe
 subsequently passed all four CPU profiles on clean `aecb649`. Host load later
 spiked again to 68.98, so unrelated workloads remain a material timing variable;
 no other process was stopped and no test budget was extended.
+
+## Coordination probe dispatch/timer mismatch
+
+The next full run on clean `d1f9d88` passed serial input in 23,873 ms, all 188
+protection cases, normal/recovery boots, recovery failures/transfers and session
+recovery. Validation scripting then reported `USER_COORDINATION_FAILED`.
+The retained syntax-case UART shows two early timer preemptions, the child's
+initial connect refusal and ten-tick retry sleep, then successful child exit 7,
+parent message receipt, endpoint close and exact parent output. Its final exit
+had not been dispatched when the probe's 24 one-dispatch iterations ended.
+
+Commit `70bffb4` separates bounded dispatcher work from synthetic elapsed time,
+using the neighboring fan-in probe's existing eight-polls-per-tick policy and
+stopping each inner loop on idle. The 24-tick horizon, all original observations,
+both exact exit statuses, wait/reap/active/reclaimed checks and host deadlines
+remain mandatory. Each round now also restores its exact physical-frame count.
+No production scheduler behavior changes.
+
+A second native round delays the parent until tick 10, forcing real denied
+connect and ten-tick retry sleep. The probe requires that retry observation;
+it does not inject or claim deterministic hardware preemption. Clean `70bffb4`
+passed all ten targeted scripting cases, including five separate validation
+boots with `USER_COORDINATION_RETRY_OK ticks=24 polls_per_tick=8 reclaimed=true`.
+The original failure and all targeted raw logs/manifests are retained in the
+same run index. This corrects the harness's dispatch/time model and adds an
+adversarial case; it does not omit a scenario or relax a success assertion.

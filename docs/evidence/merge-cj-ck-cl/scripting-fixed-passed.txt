@@ -1,0 +1,17 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running `target/debug/xtask test-scripting`
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.038s
+
+OK
+SCRIPTING_OK mode=normal case=session evidence=/Users/erzen/Projects/GenOS/build/scripting-evidence/1792575975304631000/normal/session
+SCRIPTING_OK mode=normal case=startup evidence=/Users/erzen/Projects/GenOS/build/scripting-evidence/1792575975304631000/normal/startup
+SCRIPTING_OK mode=normal case=syntax evidence=/Users/erzen/Projects/GenOS/build/scripting-evidence/1792575975304631000/normal/syntax
+SCRIPTING_OK mode=normal case=unreadable evidence=/Users/erzen/Projects/GenOS/build/scripting-evidence/1792575975304631000/normal/unreadable
+SCRIPTING_OK mode=normal case=startup-runtime evidence=/Users/erzen/Projects/GenOS/build/scripting-evidence/1792575975304631000/normal/startup-runtime
+SCRIPTING_OK mode=validation case=session evidence=/Users/erzen/Projects/GenOS/build/scripting-evidence/1792575975304631000/validation/session
+SCRIPTING_OK mode=validation case=startup evidence=/Users/erzen/Projects/GenOS/build/scripting-evidence/1792575975304631000/validation/startup
+SCRIPTING_OK mode=validation case=syntax evidence=/Users/erzen/Projects/GenOS/build/scripting-evidence/1792575975304631000/validation/syntax
+SCRIPTING_OK mode=validation case=unreadable evidence=/Users/erzen/Projects/GenOS/build/scripting-evidence/1792575975304631000/validation/unreadable
+SCRIPTING_OK mode=validation case=startup-runtime evidence=/Users/erzen/Projects/GenOS/build/scripting-evidence/1792575975304631000/validation/startup-runtime
