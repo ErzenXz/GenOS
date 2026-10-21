@@ -137,8 +137,13 @@ combined dynamic-TX interrupt/reset proof was not retained. Full
 full-suite deadline failures for this source. See the
 [CD/CE/CF acceptance and audit](docs/VERIFICATION.md#october-21-cdcecf-merged-acceptance-and-roadmap-audit).
 
-Current bounds matter: 4 managed asynchronous process slots including the shell;
-20 unified handles per process including 4 file and 4 socket handles; 32 VFS nodes;
+The CJ/CK/CL batch adds retained local evidence for N1.5 and the two C5
+workflow/concurrency items. Its [criterion audit](docs/MERGED_CJ_CK_CL_AUDIT.md)
+checks every newly completed item; full C5 qualification remains open.
+
+Current bounds matter: 9 managed asynchronous process slots including the shell;
+32 unified handles per process including 4 file and 4 socket handles; 8 child
+records per owner with a selectable admission quota of 0..8; 32 VFS nodes;
 512-byte files; 64-byte paths; 80-byte console writes; 128-byte socket queues;
 32 heap pages per process within the existing 64-frame owner quota;
 4 global passive handshake slots and 4 stream slots, with a combined 2-slot
@@ -853,7 +858,7 @@ thresholds supplied by a standard or proof that no defects remain.
 - [ ] Require zero unexplained reset, hang, mixed committed state, authority leak or post-warmup unbounded resource growth. Use exact resource baselines and bounded-cache explanations, not aggregate “looks stable” logs.
 - [ ] Run the storage failure/recovery matrix independently of normal workloads, plus the applicable network/device matrix. Successful writes survive remount under the stated device fault model.
 - [ ] Measure cold/warm boot-to-input-ready, idle CPU/wakeups/memory, input/command latency, syscall/process/stream/storage cost and worst observed IRQ-masked time. Publish raw samples, spread and correctness results; freeze budgets from evidence rather than inventing performance wins.
-  **Partial, implemented with local evidence:** the [criteria and results](docs/PERFORMANCE.md) retain three cold/warm measured-release samples, checked workload costs, idle resources, network baselines, raw data/spread and evidence-derived budget proposals. Remaining local implementation: instrument complete raw CLI, already-masked and assembly IF-off spans; callback maxima do not cover them. A later candidate must evaluate predeclared acceptance budgets. This is not a KVM/hardware dependency; C5 stays unchecked.
+  **Partial, implemented with local evidence:** the [criteria and results](docs/PERFORMANCE.md) retain three cold/warm measured-release samples, checked workload costs, idle resources, network baselines, raw data/spread and evidence-derived budget proposals. Remaining local implementation: instrument complete raw CLI, already-masked and assembly IF-off spans; callback maxima do not cover them. A later candidate must evaluate predeclared acceptance budgets. This is not a KVM/hardware dependency; full C5 qualification remains open.
 - [ ] Have an independent clean environment reproduce the candidate image/workflow and complete Stage 10's independent console release checklist. Use a dedicated test environment capable of the required uninterrupted soak; the current 180-minute scheduled job cannot establish a 24/72-hour run.
 
 ## Stage 8 — Modern hardware, SMP, and power management
