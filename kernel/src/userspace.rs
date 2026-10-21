@@ -4821,42 +4821,77 @@ pub fn run_lifecycle_probe(vfs: &mut RamVfs) {
     crate::serial::trace::println("USER_KILL_OK");
     crate::serial::trace::println("USER_WAIT_OK");
 
-    let (parent_pid, child_pid) = manager
-        .spawn_coordination_pair(PARENT_TASK, CHILD_TASK)
-        .unwrap_or_else(|_| fail("USER_PAIR_SPAWN_FAILED"));
-    let mut outputs = OutputLatch::new();
-    let mut saw_parent_wait = false;
-    let mut saw_child_sleep = false;
-    let mut saw_child_exit = false;
-    let mut saw_parent_exit = false;
-    for tick in 1..=24 {
-        if let Some(update) = manager.poll(tick) {
-            outputs.observe(&update);
-            saw_parent_wait |= update.pid == parent_pid && update.state == ManagedState::Waiting;
-            saw_child_sleep |= update.pid == child_pid && update.state == ManagedState::Sleeping;
-            saw_child_exit |= update.pid == child_pid
-                && update.state == ManagedState::Exited
-                && update.exit_code == 7;
-            saw_parent_exit |= update.pid == parent_pid
-                && update.state == ManagedState::Exited
-                && update.exit_code == 0;
+    // Dispatch work and elapsed synthetic time are separate. A dispatch is
+    // not a full timer tick: drain bounded runnable work like the fan-in probe,
+    // preserving the 24-tick horizon and every wait/message/exit assertion.
+    // The delayed-parent round forces denied connect + ten-tick retry sleep.
+    for delayed_parent in [false, true] {
+        let coordination_frames = memory::allocated_frames();
+        let (parent_pid, child_pid) = manager
+            .spawn_coordination_pair(PARENT_TASK, CHILD_TASK)
+            .unwrap_or_else(|_| fail("USER_PAIR_SPAWN_FAILED"));
+        if delayed_parent {
+            let parent = manager
+                .slots
+                .iter_mut()
+                .flatten()
+                .find(|managed| managed.process.pid == parent_pid)
+                .unwrap();
+            parent.state = ManagedState::Sleeping;
+            parent.wake_at = 10;
         }
-    }
-    if !saw_parent_wait
-        || !saw_child_sleep
-        || !saw_child_exit
-        || !saw_parent_exit
-        || outputs.text(parent_pid).is_empty()
-    {
-        fail("USER_COORDINATION_FAILED");
-    }
-    if !matches!(manager.wait(CHILD_TASK), Ok(result) if result.pid == child_pid && result.exit_code == 7)
-        || !matches!(manager.wait(PARENT_TASK), Ok(result) if result.pid == parent_pid && result.exit_code == 0)
-        || manager.live_count() != 0
-        || active_process_count() != 0
-        || reclaimed_frame_count() < reclaimed_before + 40
-    {
-        fail("USER_COORDINATION_REAP_FAILED");
+        let mut saw_connect_retry = false;
+        let mut outputs = OutputLatch::new();
+        let mut saw_parent_wait = false;
+        let mut saw_child_sleep = false;
+        let mut saw_child_exit = false;
+        let mut saw_parent_exit = false;
+        for tick in 1..=24 {
+            for _ in 0..PROBE_POLL_BUDGET {
+                let Some(update) = manager.poll(tick) else {
+                    break;
+                };
+                saw_connect_retry |= update.pid == child_pid
+                    && manager.slots.iter().flatten().any(|managed| {
+                        managed.process.pid == child_pid
+                            && managed.process.event == ProcessEvent::Sleep(10)
+                    });
+                outputs.observe(&update);
+                saw_parent_wait |=
+                    update.pid == parent_pid && update.state == ManagedState::Waiting;
+                saw_child_sleep |=
+                    update.pid == child_pid && update.state == ManagedState::Sleeping;
+                saw_child_exit |= update.pid == child_pid
+                    && update.state == ManagedState::Exited
+                    && update.exit_code == 7;
+                saw_parent_exit |= update.pid == parent_pid
+                    && update.state == ManagedState::Exited
+                    && update.exit_code == 0;
+            }
+        }
+        if !saw_parent_wait
+            || !saw_child_sleep
+            || !saw_child_exit
+            || !saw_parent_exit
+            || outputs.text(parent_pid).is_empty()
+            || delayed_parent && !saw_connect_retry
+        {
+            fail("USER_COORDINATION_FAILED");
+        }
+        if !matches!(manager.wait(CHILD_TASK), Ok(result) if result.pid == child_pid && result.exit_code == 7)
+            || !matches!(manager.wait(PARENT_TASK), Ok(result) if result.pid == parent_pid && result.exit_code == 0)
+            || manager.live_count() != 0
+            || active_process_count() != 0
+            || reclaimed_frame_count() < reclaimed_before + 40
+            || memory::allocated_frames() != coordination_frames
+        {
+            fail("USER_COORDINATION_REAP_FAILED");
+        }
+        if delayed_parent {
+            crate::serial::trace::println(
+                "USER_COORDINATION_RETRY_OK ticks=24 polls_per_tick=8 reclaimed=true",
+            );
+        }
     }
     crate::serial::trace::println("USER_SLEEP_OK");
     crate::serial::trace::println("USER_CHILD_WAIT_OK");

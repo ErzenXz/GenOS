@@ -824,9 +824,9 @@
       "sha256": "a7ff92dd20c4cda869b7a4d9ecf560cdf1537759aaa44ef0885c16ae6d7616d9"
     },
     {
-      "lines": 6370,
+      "lines": 6405,
       "path": "kernel/src/userspace.rs",
-      "sha256": "f6f255046b0ec728a1c2d6aec7052a034ceb368e9b3cfa5f01a101af2c17fc56"
+      "sha256": "72d994dd29fa04a718250bae0f44a78750ba81d598e2dcc4b2d77070a6fa395d"
     },
     {
       "lines": 347,
@@ -5632,50 +5632,50 @@
       "column": 5,
       "construct_sha256": "d54e9da3a8f4355ad30e078230cb082c4516dcbb5c7e9b9a741e7f206cb87081",
       "context": "    // those callbacks use the slot's checked, non-escaping mutable borrow. The\n    // assembly entry guard halts nested/emergency entries before another Rust\n    // callback. Root restoration precedes unpublication and IF restoration.\n    unsafe {\n        CURRENT_PROCESS.run(process_pointer, || {\n            paging::activate(space);\n            // All field pointers derive from the same original process pointer;",
-      "context_start_line": 6026,
-      "end_line": 6041,
+      "context_start_line": 6061,
+      "end_line": 6076,
       "kind": "unsafe_block",
-      "line": 6029,
+      "line": 6064,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 21,
       "construct_sha256": "9a85270d40a4be6774bae5de5a9b01e2b689b3ff81020e650597b14c0ccdf993",
       "context": "        // SAFETY: IRQ assembly owns the complete saved GPR/return frame on its\n        // disjoint TSS stack. Its borrow ends before assembly restores the frame;\n        // the current process lives in the suspended coordinator's storage.\n        let frame = unsafe { &mut *frame };\n        if !process.preemption_armed {\n            return false;\n        }",
-      "context_start_line": 6090,
-      "end_line": 6093,
+      "context_start_line": 6125,
+      "end_line": 6128,
       "kind": "unsafe_block",
-      "line": 6093,
+      "line": 6128,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 17,
       "construct_sha256": "9a85270d40a4be6774bae5de5a9b01e2b689b3ff81020e650597b14c0ccdf993",
       "context": "    // SAFETY: the interrupt gate owns this complete, aligned saved frame on the\n    // privilege stack. Entry ownership excludes nested Rust, and process storage\n    // is disjoint. The frame borrow ends before assembly restore/nonlocal exit.\n    let frame = unsafe { &mut *frame };\n    with_current_process(|process| dispatch_syscall(frame, process)).unwrap_or_else(|| {\n        crate::serial::trace::println(\"USER_PROCESS_MISSING\");\n        1",
-      "context_start_line": 6144,
-      "end_line": 6147,
+      "context_start_line": 6179,
+      "end_line": 6182,
       "kind": "unsafe_block",
-      "line": 6147,
+      "line": 6182,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 9,
       "construct_sha256": "98384fcaf00edc724dae187ecd01b995ae500246c87f2fa8edb6d25c195c022a",
       "context": "        // entries. run_slice keeps the published process live and suspends its owner\n        // borrow; xstate assembly has finished before Rust and resumes after it.\n        // No callback switches context/enables IF or returns a process reference.\n        unsafe { CURRENT_PROCESS.with_current(access) }.unwrap_or_else(|_| {\n            crate::serial::println(\"CPU_LOCAL_ACCESS_REJECTED policy=halt\");\n            arch::halt_loop();\n        })",
-      "context_start_line": 6162,
-      "end_line": 6165,
+      "context_start_line": 6197,
+      "end_line": 6200,
       "kind": "unsafe_block",
-      "line": 6165,
+      "line": 6200,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 5,
       "construct_sha256": "3e9a5561a7918f56cd09f3ed60eba0c18c94fb637e82c0325eac5579331a2f0a",
       "context": "}\n\nfn channel_message_bytes(message: &UserChannelMessage) -> &[u8] {\n    unsafe {\n        core::slice::from_raw_parts(\n            core::ptr::from_ref(message).cast::<u8>(),\n            core::mem::size_of::<UserChannelMessage>(),",
-      "context_start_line": 6223,
-      "end_line": 6231,
+      "context_start_line": 6258,
+      "end_line": 6266,
       "kind": "unsafe_block",
-      "line": 6226,
+      "line": 6261,
       "path": "kernel/src/userspace.rs"
     },
     {

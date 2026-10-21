@@ -813,8 +813,8 @@
     },
     {
       "path": "kernel/src/userspace.rs",
-      "sha256": "f6f255046b0ec728a1c2d6aec7052a034ceb368e9b3cfa5f01a101af2c17fc56",
-      "lines": 6370
+      "sha256": "72d994dd29fa04a718250bae0f44a78750ba81d598e2dcc4b2d77070a6fa395d",
+      "lines": 6405
     },
     {
       "path": "kernel/src/userspace_copy.rs",
