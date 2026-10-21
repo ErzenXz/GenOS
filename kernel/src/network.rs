@@ -3228,10 +3228,6 @@ pub fn cancel_tcp_passive(failure: PassiveTcpFailure) {
     })
 }
 
-pub fn tcp_passive_active() -> bool {
-    with_network(|stack| stack.passive_tcp.iter().any(Option::is_some))
-}
-
 pub fn start_tcp_passive_stream(
     peer: TcpServerPeer,
     early: EarlyStreamData,

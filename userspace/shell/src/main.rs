@@ -510,7 +510,7 @@ fn prove_passive_tcp_accept(
                         console,
                         supervisor,
                         runtime::PROCESS_MODE_NORMAL,
-                        Some((b"OWNER.APP", b"OWNER.APP")),
+                        Some((b"owner", b"owner")),
                     );
                     let message = static_text!(b"passive TCP accept ready");
                     if runtime::console_write(console, message, runtime::CONSOLE_LINE_STATUS)
