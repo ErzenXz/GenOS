@@ -106,7 +106,10 @@ extern "sysv64" fn kernel_main(boot_info: &'static BootInfo) -> ! {
     });
     #[cfg(not(feature = "memory-test-faults"))]
     network::init();
-    let initrd = ramfs::RamFs::from_initrd(boot_info.initrd.base, boot_info.initrd.size);
+    // SAFETY: validate_boot_info admitted this loader-retained allocation. The
+    // allocator excludes retained pages; kernel code never mutates this archive
+    // and supervisor identity mappings retain it for the boot lifetime.
+    let initrd = unsafe { ramfs::RamFs::from_initrd(boot_info.initrd.base, boot_info.initrd.size) };
     if !userspace::register_program_storage(initrd.bytes()) {
         serial::println("PROGRAM_STORAGE_FAILED");
         arch::halt_loop();

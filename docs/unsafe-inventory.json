@@ -6,9 +6,9 @@
     "naked_asm_macro": 1,
     "static_mut": 9,
     "unsafe_attribute": 1,
-    "unsafe_block": 398,
+    "unsafe_block": 401,
     "unsafe_extern": 10,
-    "unsafe_fn": 100,
+    "unsafe_fn": 101,
     "unsafe_impl": 4,
     "unsafe_trait": 1
   },
@@ -82,6 +82,11 @@
       "lines": 367,
       "path": "crates/abi/tests/user_abi.rs",
       "sha256": "ddb9a1d93843daaff1d6f020ddb633bb9ba2826b75d4163da98b0cf080f70f35"
+    },
+    {
+      "lines": 19,
+      "path": "docs/evidence/f7.2/baseline-fixture.rs",
+      "sha256": "d6156607d5549b3d22202415ff4b6ae8a0d95bd020d5037b6aa583b6a4cf64a0"
     },
     {
       "lines": 88,
@@ -389,14 +394,14 @@
       "sha256": "e439cd99aa1d6cd70b4ad5e8770286fcc0f06f26ee34b2b55b34523ac6a6affa"
     },
     {
-      "lines": 140,
+      "lines": 141,
       "path": "kernel/src/lib.rs",
-      "sha256": "c0c400a150a7a25fc3f3258ffc176a1adff8a10644e7df0303b890399f01a884"
+      "sha256": "821ef7ad4facf4ee5c6328f2a382fad57deca8f2e7580a719e29c482e971cc01"
     },
     {
-      "lines": 354,
+      "lines": 357,
       "path": "kernel/src/main.rs",
-      "sha256": "56aebdff683e97c2617d5ecb56d378e1ff2a40138d67084677e519580ce8cc66"
+      "sha256": "3c2d4edfeeef7b2da61d2932521e1604f3c803d31553a04923de1927e24766a6"
     },
     {
       "lines": 445,
@@ -549,9 +554,9 @@
       "sha256": "7c6d825681d724e6866811cf5fe6a9b764c3c195760f41cbf4b8ac2054256717"
     },
     {
-      "lines": 95,
+      "lines": 271,
       "path": "kernel/src/ramfs.rs",
-      "sha256": "dc9bef8597bf5895eb48080e3aff5c631b33b3b2e709ee18896ca2023c3a29c8"
+      "sha256": "6257eb79cb7a58fe82e24bd0ad6ebb08f878b9437361f61c64dab64438c772ae"
     },
     {
       "lines": 56,
@@ -954,9 +959,9 @@
       "sha256": "5cd225e003495cfb46a4fb84a942042b520a80728d9ad39eb5a3298800a9cd5e"
     },
     {
-      "lines": 2957,
+      "lines": 2970,
       "path": "tools/xtask/src/main.rs",
-      "sha256": "5539f356f5a993eb261df44f9ed46cb11bb0b004bb676838273d44ffc6522248"
+      "sha256": "df615d8b1f430103068f790124ccbb59a89cf8a93fb190739609a64bcad88c94"
     },
     {
       "lines": 969,
@@ -3187,60 +3192,60 @@
       "column": 9,
       "construct_sha256": "c310339d010c2c279dec79e3d8bdc635ba9247882638991d300a61bbe205ffc0",
       "context": "    pub fn halt_loop() -> ! {\n        panic!(\"unexpected privileged halt in host test\")\n    }\n    pub unsafe fn inb(_: u16) -> u8 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inw(_: u16) -> u16 {",
-      "context_start_line": 111,
-      "end_line": 116,
+      "context_start_line": 112,
+      "end_line": 117,
       "kind": "unsafe_fn",
-      "line": 114,
+      "line": 115,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "17c7b12b790576fd937eb7f726ddfd58cd1f981940ec1fb7386e9d0084b8af7f",
       "context": "    pub unsafe fn inb(_: u16) -> u8 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inw(_: u16) -> u16 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inl(_: u16) -> u32 {",
-      "context_start_line": 114,
-      "end_line": 119,
+      "context_start_line": 115,
+      "end_line": 120,
       "kind": "unsafe_fn",
-      "line": 117,
+      "line": 118,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "3f568f289ddbf53aced0e01a8c08b8663d90f40db51a5e1be26743d1cdb1909d",
       "context": "    pub unsafe fn inw(_: u16) -> u16 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inl(_: u16) -> u32 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outb(_: u16, _: u8) {",
-      "context_start_line": 117,
-      "end_line": 122,
+      "context_start_line": 118,
+      "end_line": 123,
       "kind": "unsafe_fn",
-      "line": 120,
+      "line": 121,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "00dea65152448b96d0d5ddf452abeaf12431daf027379b4aebfe7ac7e715a65b",
       "context": "    pub unsafe fn inl(_: u16) -> u32 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outb(_: u16, _: u8) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outw(_: u16, _: u16) {",
-      "context_start_line": 120,
-      "end_line": 125,
+      "context_start_line": 121,
+      "end_line": 126,
       "kind": "unsafe_fn",
-      "line": 123,
+      "line": 124,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "1a6c18dc0212beeffb26ec78ecbc3d296d3fd9d71a685cb427653cb62ab59fa2",
       "context": "    pub unsafe fn outb(_: u16, _: u8) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outw(_: u16, _: u16) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outl(_: u16, _: u32) {",
-      "context_start_line": 123,
-      "end_line": 128,
+      "context_start_line": 124,
+      "end_line": 129,
       "kind": "unsafe_fn",
-      "line": 126,
+      "line": 127,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "238b04576c64e3b2b07a66a69a9a15c9f6c008fa62d62f5039892dedddb70d60",
       "context": "    pub unsafe fn outw(_: u16, _: u16) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outl(_: u16, _: u32) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n}",
-      "context_start_line": 126,
-      "end_line": 131,
+      "context_start_line": 127,
+      "end_line": 132,
       "kind": "unsafe_fn",
-      "line": 129,
+      "line": 130,
       "path": "kernel/src/lib.rs"
     },
     {
@@ -3261,6 +3266,16 @@
       "end_line": 50,
       "kind": "unsafe_extern",
       "line": 47,
+      "path": "kernel/src/main.rs"
+    },
+    {
+      "column": 18,
+      "construct_sha256": "59310fd934124001355fe1c8f929a39c17ceaa12dbe4daf067d870b5095b8ecc",
+      "context": "    // SAFETY: validate_boot_info admitted this loader-retained allocation. The\n    // allocator excludes retained pages; kernel code never mutates this archive\n    // and supervisor identity mappings retain it for the boot lifetime.\n    let initrd = unsafe { ramfs::RamFs::from_initrd(boot_info.initrd.base, boot_info.initrd.size) };\n    if !userspace::register_program_storage(initrd.bytes()) {\n        serial::println(\"PROGRAM_STORAGE_FAILED\");\n        arch::halt_loop();",
+      "context_start_line": 109,
+      "end_line": 112,
+      "kind": "unsafe_block",
+      "line": 112,
       "path": "kernel/src/main.rs"
     },
     {
@@ -5064,13 +5079,43 @@
       "path": "kernel/src/power_platform.rs"
     },
     {
+      "column": 9,
+      "construct_sha256": "33a1331cf8b7e8277ec5914464bcc68e20be31df37b899bf3c76c36b3fd87ecf",
+      "context": "    /// For nonzero `base` and an admitted size, the complete range must be one\n    /// readable allocation, immutable and mapped for `'a`. The caller must have\n    /// validated the boot handoff and excluded reclamation or mutable aliases.\n    pub unsafe fn from_initrd(base: u64, size: u64) -> Self {\n        let (Ok(base), Ok(size)) = (usize::try_from(base), usize::try_from(size)) else {\n            return Self::empty();\n        };",
+      "context_start_line": 20,
+      "end_line": 36,
+      "kind": "unsafe_fn",
+      "line": 23,
+      "path": "kernel/src/ramfs.rs"
+    },
+    {
       "column": 21,
-      "construct_sha256": "2cd8f1c480f4a9dd57afe349a0608637b0d2fb66e7fc646ee69a4b96cecaaca8",
-      "context": "                count: 0,\n            };\n        }\n        let bytes = unsafe { slice::from_raw_parts(base as *const u8, size as usize) };\n        if bytes.get(0..4) != Some(MAGIC) {\n            return Self {\n                bytes: &[],",
-      "context_start_line": 21,
-      "end_line": 24,
+      "construct_sha256": "1cba01038da5aa0a8b92a683a86372741f173bb59cfb7633d54e87fd17a1d40e",
+      "context": "        // lifetime. The checks above reject null, oversized and wrapping ranges\n        // before borrowing. Parsing only reads this boot-retained allocation;\n        // no mutable references escape or interrupt-sensitive state is changed.\n        let bytes = unsafe { slice::from_raw_parts(base as *const u8, size) };\n        Self::from_bytes(bytes)\n    }\n",
+      "context_start_line": 31,
+      "end_line": 34,
       "kind": "unsafe_block",
-      "line": 24,
+      "line": 34,
+      "path": "kernel/src/ramfs.rs"
+    },
+    {
+      "column": 22,
+      "construct_sha256": "c8aceba34eba75480540b891b45b79310e3d2a33d366ddada24ff52c45693316",
+      "context": "    fn raw_boot_boundary_checks_ranges_before_borrow_and_preserves_valid_lifetime() {\n        // SAFETY: Every invalid range is refused before a pointer is borrowed.\n        for (base, size) in [(0, 8), (1, 7), (1, u64::MAX), (u64::MAX, 8)] {\n            let fs = unsafe { RamFs::from_initrd(base, size) };\n            assert!(fs.bytes().is_empty());\n        }\n        let bytes = archive(&[(\"INIT.ELF\", b\"owned by fixture\")]);",
+      "context_start_line": 260,
+      "end_line": 263,
+      "kind": "unsafe_block",
+      "line": 263,
+      "path": "kernel/src/ramfs.rs"
+    },
+    {
+      "column": 18,
+      "construct_sha256": "d37cc4b7233dee1acd89a37ae6d00f3c8fb15fa5353d358f81199923165ca0ba",
+      "context": "        }\n        let bytes = archive(&[(\"INIT.ELF\", b\"owned by fixture\")]);\n        // SAFETY: `bytes` is one immutable live allocation throughout this scope.\n        let fs = unsafe { RamFs::from_initrd(bytes.as_ptr() as u64, bytes.len() as u64) };\n        assert_eq!(fs.find(\"INIT.ELF\").unwrap().data, b\"owned by fixture\");\n    }\n}",
+      "context_start_line": 265,
+      "end_line": 268,
+      "kind": "unsafe_block",
+      "line": 268,
       "path": "kernel/src/ramfs.rs"
     },
     {

@@ -1,0 +1,173 @@
+"""Negative, exhaustion and cleanup regressions for the F7.2 evidence gate."""
+
+import copy
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+import check_guarantees as gate
+
+
+class GuaranteeTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="genos-guarantee-test-")
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.source = b"#[test]\nfn exact_case() {}\n"
+        files = {
+            "src/lib.rs": self.source,
+            "docs/contract.md": b"Bounded fixture contract\n",
+            "docs/log.txt": b"test tests::exact_case ... ok\n",
+            "docs/result.json": json.dumps({
+                "source_commit": "a" * 40, "source_clean": True, "exit_code": 0,
+            }).encode(),
+        }
+        for name, raw in files.items():
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(raw)
+        mode = {"status": "evidence", "reason": "Exact fixture assertion", "proofs": ["case"]}
+        self.data = {
+            "schema_version": 1, "roadmap_item": "F7.2",
+            "runs": {"host": {
+                "source_commit": "a" * 40, "log": "docs/log.txt",
+                "sha256": gate.digest(files["docs/log.txt"]),
+                "result": "docs/result.json", "result_sha256": gate.digest(files["docs/result.json"]),
+            }},
+            "proofs": {"case": {"run": "host", "source": "src/lib.rs", "test": "tests::exact_case"}},
+            "families": [{
+                "id": key, "contract": "docs/contract.md", "guarantee": "Fixture bound",
+                "modes": {name: copy.deepcopy(mode) for name in gate.MODES},
+            } for key in sorted(gate.FAMILIES)],
+            "reviews": {key: {
+                "document": "docs/contract.md", "status": "evidence", "reason": "Fixture review",
+            } for key in ("unsafe", "failures")},
+        }
+
+    def check(self, **kwargs):
+        return gate.check(self.root, self.data, replay=lambda *_: self.source, **kwargs)
+
+    def rejects(self, fragment):
+        with self.assertRaisesRegex(ValueError, fragment):
+            self.check()
+
+    def update_record(self, **fields):
+        path = self.root / "docs/result.json"
+        record = json.loads(path.read_bytes())
+        record.update(fields)
+        path.write_text(json.dumps(record))
+        self.data["runs"]["host"]["result_sha256"] = gate.digest(path.read_bytes())
+
+    def test_complete_fixture_and_explicit_partial_status(self):
+        self.assertEqual(self.check(complete=True), [])
+        self.data["reviews"]["unsafe"]["status"] = "open"
+        self.assertEqual(len(self.check()), 1)
+        with self.assertRaisesRegex(ValueError, "F7.2 remains open"):
+            self.check(complete=True)
+
+    def test_missing_duplicate_and_unknown_family_cannot_reduce_scope(self):
+        baseline = copy.deepcopy(self.data)
+        self.data["families"].pop()
+        self.rejects("family count")
+        self.data = copy.deepcopy(baseline)
+        self.data["families"][0]["id"] = self.data["families"][1]["id"]
+        self.rejects("family")
+        self.data = baseline
+        self.data["families"][0]["id"] = "invented"
+        self.rejects("family")
+
+    def test_each_missing_mode_is_rejected(self):
+        baseline = copy.deepcopy(self.data)
+        for name in gate.MODES:
+            self.data = copy.deepcopy(baseline)
+            del self.data["families"][0]["modes"][name]
+            self.rejects("mode")
+
+    def test_open_and_na_need_reasons_and_cannot_carry_success_proofs(self):
+        modes = self.data["families"][0]["modes"]
+        modes["negative"] = {"status": "not-applicable", "reason": "Synchronous fixture"}
+        self.assertEqual(self.check(), [])
+        modes["success"] = {"status": "not-applicable", "reason": "Cannot waive success"}
+        self.rejects("invalid N/A")
+        modes["success"] = {"status": "open", "reason": "Missing output", "proofs": ["case"]}
+        self.rejects("open cell promotes")
+        modes["success"] = {"status": "open", "reason": " "}
+        self.rejects("missing assertion")
+
+    def test_missing_and_changed_log_or_result_are_rejected(self):
+        path = self.root / "docs/log.txt"
+        path.write_text("test tests::exact_case ... FAILED\n")
+        self.rejects("changed log")
+        path.unlink()
+        self.rejects("missing retained")
+
+    def test_failed_dirty_or_wrong_revision_record_cannot_be_relabelled(self):
+        self.update_record(exit_code=1)
+        self.rejects("failed run")
+        self.update_record(exit_code=0, source_clean=False)
+        self.rejects("dirty run")
+        self.update_record(source_clean=True, source_commit="b" * 40)
+        self.rejects("source mismatch")
+
+    def test_malformed_result_is_refused_without_crashing(self):
+        (self.root / "docs/result.json").write_text("[]")
+        self.data["runs"]["host"]["result_sha256"] = gate.digest(b"[]")
+        self.rejects("malformed result")
+
+    def test_missing_duplicate_embedded_or_failed_success_line_is_rejected(self):
+        for text in ("", "prefix test tests::exact_case ... ok\n",
+                     "test tests::exact_case ... FAILED\n",
+                     "test tests::exact_case ... ok\n" * 2):
+            (self.root / "docs/log.txt").write_text(text)
+            self.data["runs"]["host"]["sha256"] = gate.digest(text.encode())
+            self.rejects("missing/duplicate successful test")
+
+    def test_source_must_match_executed_revision_and_contain_test(self):
+        (self.root / "src/lib.rs").write_bytes(self.source + b"// drift\n")
+        self.rejects("source changed")
+        self.source = b"// no test function\n"
+        (self.root / "src/lib.rs").write_bytes(self.source)
+        self.rejects("test source absent")
+
+    def test_unretained_absolute_parent_and_symlink_paths_are_rejected(self):
+        baseline = copy.deepcopy(self.data)
+        (self.root / "docs/link").symlink_to(self.root / "docs/log.txt")
+        for path in ("build/log.txt", "target/log.txt", "../log.txt", "/tmp/log.txt", "docs//log.txt", "docs/link"):
+            self.data = copy.deepcopy(baseline)
+            self.data["runs"]["host"]["log"] = path
+            self.rejects("path")
+
+    def test_reference_empty_duplicate_unknown_and_exhaustion_refuse(self):
+        mode = self.data["families"][0]["modes"]["success"]
+        for refs, message in (([], "reference budget"), (["case"] * 9, "reference budget"),
+                              (["case", "case"], "duplicate proof"), (["missing"], "unknown proof")):
+            mode["proofs"] = refs
+            self.rejects(message)
+
+    def test_file_budget_rejects_before_reading(self):
+        with (self.root / "docs/log.txt").open("wb") as stream:
+            stream.truncate(gate.MAX_FILE + 1)
+        self.rejects("file budget")
+
+    def test_review_omission_and_unknown_status_cannot_promote(self):
+        del self.data["reviews"]["unsafe"]
+        self.rejects("missing review")
+
+    def test_duplicate_json_keys_fail_closed(self):
+        with self.assertRaisesRegex(ValueError, "duplicate JSON key"):
+            json.loads('{"success":1,"success":2}', object_pairs_hook=gate.object_pairs)
+
+    def test_refusal_leaves_all_files_intact_and_allows_retry(self):
+        before = {p.relative_to(self.root): p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+        self.data["reviews"]["unsafe"]["status"] = "open"
+        with self.assertRaises(ValueError):
+            self.check(complete=True)
+        after = {p.relative_to(self.root): p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+        self.assertEqual(before, after)
+        self.data["reviews"]["unsafe"]["status"] = "evidence"
+        self.assertEqual(self.check(complete=True), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

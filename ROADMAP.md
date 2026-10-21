@@ -416,6 +416,16 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
 - [x] **F7.1:** produce buildable, reviewable commits; separate mechanical moves from behavior where possible and explain inseparable large changes.
   Four focused committed source steps each linked a validation boot image from an immutable source archive; follow-up harness and documentation commits are separated. Exact archive manifests and commit differences are retained locally. PR #9 is merged; independent review/reproduction remains F0.5/F7.4.
 - [ ] **F7.2:** map each public guarantee to success, negative, exhaustion, cancellation and cleanup evidence; review the actual failing cases and unsafe sites.
+  **Partial, local implementation:** the [30-family criteria/evidence map](docs/F72_REVIEW.md)
+  and checked source/result index distinguish all five modes and justified N/A
+  cases. Production GRD1 admission now rejects a malformed later record before
+  publishing its valid prefix, with an explicit unsafe boot-pointer boundary and
+  seven parser regressions. The [retained old-source counterexample](docs/evidence/f7.2/README.md)
+  stays failed; critical caller/assembly/DMA paths and all four unsafe impls have
+  a bounded source review. Remaining: exhaustive historical counterexample and
+  every-site F4.4 semantic review, and original cycle-232/backward-clock raw
+  failures or fresh exact-old-source system reproductions. These are local
+  engineering/evidence gaps; no unavailable-host blocker or gate closure is claimed.
 - [x] **F7.3:** retain migration/downgrade/rollback plans for every public format/interface and a release-specific limitations snapshot.
   [The 20-boundary inventory](docs/COMPATIBILITY.md) has matched-bundle, data-preserving rollback and candidate-limit plans. This closes the local planning slice only; a promoted release still needs exact-version mixed-version/rejection/rollback execution and reviewer sign-off.
 - [ ] **F7.4:** require reproducible performance experiments and independent clean-build review. Do not optimize by removing required correctness work or relaxing a failing budget after the fact.

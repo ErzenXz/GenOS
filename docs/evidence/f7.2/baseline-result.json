@@ -1,0 +1,23 @@
+{
+  "source_commit": "c5d821b05541cec548eb4e4e5727efd345f22ca0",
+  "production_source": "kernel/src/ramfs.rs",
+  "production_sha256": "dc9bef8597bf5895eb48080e3aff5c631b33b3b2e709ee18896ca2023c3a29c8",
+  "fixture": "baseline-fixture.rs",
+  "fixture_sha256": "d6156607d5549b3d22202415ff4b6ae8a0d95bd020d5037b6aa583b6a4cf64a0",
+  "compile_command": [
+    "rustc",
+    "--edition=2021",
+    "--test",
+    "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-f72-baseline-j132ysz5/ramfs.rs",
+    "-o",
+    "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-f72-baseline-j132ysz5/test-ramfs"
+  ],
+  "command": [
+    "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-f72-baseline-j132ysz5/test-ramfs",
+    "--nocapture"
+  ],
+  "exit_code": 101,
+  "expected_failure": true,
+  "log_sha256": "e87a13919c6dd9d3bcd4714871b38636d17d0055ab669159a57fad74595dbf55",
+  "conclusion": "A malformed second name publishes the valid first record. This is an actual deterministic old-source counterexample, not a passing negative test."
+}
