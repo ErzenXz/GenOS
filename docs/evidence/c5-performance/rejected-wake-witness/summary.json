@@ -1,0 +1,86 @@
+{
+  "status": "failed",
+  "commit": "d8b173d467cb05b7e06afefc7a485056d5558185",
+  "command": [
+    "cargo",
+    "xtask",
+    "bench-network",
+    "3"
+  ],
+  "host": {
+    "system": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "machine": "arm64"
+  },
+  "scope": "validation network-test-faults, single-CPU x86_64 TCG, 512 MiB; not hardware timing",
+  "cpu_scope": "one whole bench-network child tree: builds, host servers, all fault boots, host-fixture readiness waits, one no-HTTP boot and production restore; not per-boot or guest network CPU",
+  "cache_policy": "one network image build, fresh seeded data disk each fault boot, same checkout and host caches; no cache eviction",
+  "memory_scope": "stack_bytes is NetworkStack static footprint; reserved_dma_bytes is permanent VirtIO DMA plus TX page, not RSS or all network memory; active_streams/pending_syns are occupancy at budget acceptance, not cleanup proof; rx_batch_max and tx_outstanding_max are observed admitted completed-RX and published-TX maxima; max_buffered is observed receive bytes; max_stream_bytes is transfer size, not memory; queue_capacity is configured descriptors, not observed occupancy",
+  "remaining": [
+    "guest network CPU attribution",
+    "guest total allocated memory and network dynamic allocation attribution",
+    "bulk sustained throughput and nonfaulted RTT"
+  ],
+  "requested_samples": 3,
+  "campaign_timeout_seconds": 900,
+  "samples": [],
+  "manifests_before": [
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792554074239979000/network/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792554119496123000/network-without-http/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792554615774991000/network/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792554717361751000/network/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792554755216284000/network-without-http/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792554790968770000/network/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792554829854209000/network-without-http/manifest.txt"
+  ],
+  "host_campaign": {
+    "exit_code": 1,
+    "wall_seconds": 194.92460245799884,
+    "host_campaign_user_cpu_seconds": 331.250275,
+    "host_campaign_system_cpu_seconds": 5.555308
+  },
+  "manifests_after": [
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792554074239979000/network/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792554119496123000/network-without-http/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792554615774991000/network/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792554717361751000/network/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792554755216284000/network-without-http/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792554790968770000/network/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792554829854209000/network-without-http/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792555185804591000/network/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792555219637522000/network/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792555253418805000/network/manifest.txt"
+  ],
+  "retained_runs": [
+    {
+      "original_manifest": "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792555185804591000/network/manifest.txt",
+      "directory": "sample-001/network",
+      "run_id": "1792555185804591000",
+      "label": "network"
+    },
+    {
+      "original_manifest": "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792555219637522000/network/manifest.txt",
+      "directory": "sample-002/network",
+      "run_id": "1792555219637522000",
+      "label": "network"
+    },
+    {
+      "original_manifest": "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792555253418805000/network/manifest.txt",
+      "directory": "sample-003/network",
+      "run_id": "1792555253418805000",
+      "label": "network"
+    }
+  ],
+  "failure": "bench-network failed with exit 1; see bench-network.log",
+  "files_sha256": {
+    "bench-network.log": "ae3bd65967e29cb300b12b45d1a1de13a909b52a3559d5d7717f4ff1a5c49b56",
+    "sample-001/network/manifest.txt": "9a82e4df0b80238f36dffa4641255de70c6afd98b7abe7aba6ab3a0146aa1648",
+    "sample-001/network/qemu.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "sample-001/network/serial.log": "fcf1f0b826b3189e6b072d298f44261f289f2c9c51db91a9522457de3db971c0",
+    "sample-002/network/manifest.txt": "651d684bfa4eb0c52eaccad60b34e87808cc5052b12ea1ad01450d27bc0aedaf",
+    "sample-002/network/qemu.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "sample-002/network/serial.log": "100196dfea66c34ed923e03ea457ec6516c65af21d1f68cdc980d86b3a4745d1",
+    "sample-003/network/manifest.txt": "275401cec94c099d75ac7053c236312ff6e66a4ddaefc7f022dc165efdb9aaa5",
+    "sample-003/network/qemu.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "sample-003/network/serial.log": "aefe73ca1ec4fc36d3f7a88b7f727dfdbd91bb33522e57f1f79dc2460bc977a2"
+  }
+}

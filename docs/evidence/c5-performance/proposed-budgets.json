@@ -1,0 +1,165 @@
+{
+  "status": "frozen proposal for subsequent runs; not retroactive qualification",
+  "profile": "genos-q35-tcg-v4-perf-release-v1",
+  "source_commit": "1c69ae0a627430add3b39e151eea1eab9ff5569f",
+  "baseline_manifest_sha256": "34eebc280a9fc67e044d544446e6e397ee08f178ebac239cecf63b357bb6fbdb",
+  "rationale": "Three samples calibrate loose investigation triggers: twice worst observed wall plus 20ms (two 10ms host receive poll quanta), 25ms minimum; half lowest observed throughput. TCG host scheduling is uncontrolled. No original correctness bound is replaced or relaxed. A candidate run must freeze and evaluate its own declared acceptance budgets before qualification.",
+  "metrics": {
+    "cold_launch_to_input_roundtrip_ms": {
+      "ceiling": 4313,
+      "unit": "host command wall milliseconds",
+      "observed": {
+        "n": 3,
+        "min": 2115.842209,
+        "median": 2132.405708,
+        "max": 2146.00625,
+        "range": 30.164040999999997
+      }
+    },
+    "single_key_echo_ms": {
+      "ceiling": 25,
+      "unit": "host command wall milliseconds",
+      "observed": {
+        "n": 3,
+        "min": 0.051458,
+        "median": 0.082,
+        "max": 0.095875,
+        "range": 0.044417000000000005
+      }
+    },
+    "input_command_echo_ms": {
+      "ceiling": 740,
+      "unit": "host command wall milliseconds",
+      "observed": {
+        "n": 3,
+        "min": 358.056,
+        "median": 358.287666,
+        "max": 359.685208,
+        "range": 1.6292080000000055
+      }
+    },
+    "ping128_command_wall_ms": {
+      "ceiling": 226,
+      "unit": "host command wall milliseconds",
+      "observed": {
+        "n": 3,
+        "min": 100.611458,
+        "median": 102.046708,
+        "max": 102.798875,
+        "range": 2.1874169999999964
+      }
+    },
+    "stream128_command_wall_ms": {
+      "ceiling": 1617,
+      "unit": "host command wall milliseconds",
+      "observed": {
+        "n": 3,
+        "min": 790.484208,
+        "median": 792.480375,
+        "max": 798.310792,
+        "range": 7.826584000000025
+      }
+    },
+    "storage_write_ack_ms": {
+      "ceiling": 893,
+      "unit": "host command wall milliseconds",
+      "observed": {
+        "n": 3,
+        "min": 425.737667,
+        "median": 426.081584,
+        "max": 436.255,
+        "range": 10.517333000000008
+      }
+    },
+    "storage_reopen_read_ms": {
+      "ceiling": 330,
+      "unit": "host command wall milliseconds",
+      "observed": {
+        "n": 3,
+        "min": 147.153,
+        "median": 153.961709,
+        "max": 154.719625,
+        "range": 7.566625000000016
+      }
+    },
+    "process_launch_execute_reap_ms": {
+      "ceiling": 654,
+      "unit": "host command wall milliseconds",
+      "observed": {
+        "n": 3,
+        "min": 315.5175,
+        "median": 316.530042,
+        "max": 316.557,
+        "range": 1.0395000000000323
+      }
+    },
+    "pipeline_128_bytes_ms": {
+      "ceiling": 1189,
+      "unit": "host command wall milliseconds",
+      "observed": {
+        "n": 3,
+        "min": 583.942042,
+        "median": 584.09225,
+        "max": 584.152416,
+        "range": 0.21037400000000162
+      }
+    },
+    "udp_8x128_command_wall_ms": {
+      "ceiling": 474,
+      "unit": "host command wall milliseconds",
+      "observed": {
+        "n": 3,
+        "min": 222.257334,
+        "median": 222.677917,
+        "max": 226.815417,
+        "range": 4.5580830000000105
+      }
+    },
+    "udp_payload_bytes_per_second": {
+      "floor": 2257,
+      "unit": "returned payload bytes / whole command wall second",
+      "observed": {
+        "n": 3,
+        "min": 4514.684290618569,
+        "median": 4598.570050392558,
+        "max": 4607.272037196308,
+        "range": 92.58774657773847
+      }
+    },
+    "tcp_8x128_command_wall_ms": {
+      "ceiling": 941,
+      "unit": "host command wall milliseconds",
+      "observed": {
+        "n": 3,
+        "min": 439.812916,
+        "median": 445.559041,
+        "max": 460.399417,
+        "range": 20.586501000000055
+      }
+    },
+    "tcp_payload_bytes_per_second": {
+      "floor": 1112,
+      "unit": "returned payload bytes / whole command wall second",
+      "observed": {
+        "n": 3,
+        "min": 2224.1557269391587,
+        "median": 2298.236385691476,
+        "max": 2328.2626833996846,
+        "range": 104.10695646052591
+      }
+    },
+    "warm_guest_reboot_to_input_roundtrip_ms": {
+      "ceiling": 5389,
+      "unit": "host command wall milliseconds",
+      "observed": {
+        "n": 3,
+        "min": 2667.527709,
+        "median": 2672.757834,
+        "max": 2684.078875,
+        "range": 16.551166000000194
+      }
+    }
+  },
+  "sampled_masked_callback_ceiling_raw_tsc": 6362000,
+  "callback_scope": "Observed Rust callback only; raw CLI, nested already-masked and assembly spans remain unmeasured. This is not a complete IRQ-masked latency budget."
+}

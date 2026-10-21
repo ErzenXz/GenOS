@@ -10,18 +10,20 @@ Status follows [ROADMAP.md](../ROADMAP.md#status-language). The measured slice t
 the C5 measurement bullet and the named N1.5 baseline, not C5 qualification.
 Complete IF-off span instrumentation remains local implementation work; the
 callback maxima cannot close that part of C5.
-The retained run directories are populated only after a clean committed campaign.
+The [retained evidence index](evidence/c5-performance/README.md) maps each run to its
+source/profile and preserves rejected attempts. Full regression status is recorded
+in that index; no complete C5 qualification is claimed.
 
 | Criterion | Implementation and required retained evidence | Status |
 | --- | --- | --- |
-| Exact source, compiler, host CPU/OS, firmware, devices, image and commands; explicit cache policy | `tools/perf_console.py`, `tools/perf_network.py`; campaign manifests and per-boot command JSON | Pending campaign |
-| Cold and warm boot to actual input owner | Three fresh QEMU processes/disks and three native guest reboots; readiness plus current nonce roundtrip | Pending campaign |
-| Idle CPU, wakeups and memory | Two-second idle window; raw macOS process resource counters, hardware timer IRQ deltas, guest frame counts and host RSS | Pending campaign |
-| Input and command response | Single serial key echo plus a checked echo command; host monotonic timestamps | Pending campaign |
-| Syscall, process, stream and storage costs | 128 checked ping calls, 128 checked 32-byte stream roundtrips, native WC launch/execute/reap, two-stage 128-byte pipeline, save acknowledgement and reopen; exact bytes after reboot | Pending campaign |
+| Exact source, compiler, host CPU/OS, firmware, devices, image and commands; explicit cache policy | [Release manifest](evidence/c5-performance/release/manifest.json), [fault summary](evidence/c5-performance/network/summary.json) and per-boot command JSON | Implemented, local evidence |
+| Cold and warm boot to actual input owner | Three fresh QEMU processes/disks and three native guest reboots; readiness plus current nonce roundtrip; [raw samples and spread](evidence/c5-performance/release/manifest.json) | Implemented, local evidence |
+| Idle CPU, wakeups and memory | Two-second idle window; raw macOS process resource counters, hardware timer IRQ deltas, guest frame counts and host RSS; [raw samples and spread](evidence/c5-performance/release/manifest.json) | Implemented, local evidence |
+| Input and command response | Single serial key echo plus a checked echo command; host monotonic timestamps; [raw samples and spread](evidence/c5-performance/release/manifest.json) | Implemented, local evidence |
+| Syscall, process, stream and storage costs | 128 checked ping calls, 128 checked 32-byte stream roundtrips, native WC launch/execute/reap, two-stage 128-byte pipeline, save acknowledgement and reopen; exact bytes after reboot; [raw samples and spread](evidence/c5-performance/release/manifest.json) | Implemented, local evidence |
 | Complete worst observed IRQ-masked span | Read-only callback counts/maxima cover only the scope below; raw CLI, already-masked and assembly spans still need instrumentation | Partial; local implementation remains |
-| N1.5 throughput, latency, CPU, memory and queue baseline | Eight checked UDP and eight checked TCP exchanges; repeated existing concurrent TCP fault workload; host CPU, guest frame/static memory and receive-buffer/queue context | Pending campaign |
-| Samples, spread, failures, correctness and budgets | Raw serial/event/manifest files; all samples plus min/median/max/range; retained full committed-source test output; evidence-derived candidate budgets | Pending campaign |
+| N1.5 throughput, latency, CPU, memory and queue baseline | Eight checked UDP and eight checked TCP exchanges; repeated existing concurrent TCP fault workload; host CPU, guest frame/static memory and receive-buffer/queue context; [release samples](evidence/c5-performance/release/manifest.json) and [fault samples/spread](evidence/c5-performance/network/summary.json) | Implemented, local baseline; full regression recorded in index |
+| Samples, spread, failures, correctness and budgets | Raw serial/event/manifest files; all samples plus min/median/max/range; [correctness evidence](evidence/c5-performance/README.md) and [evidence-derived budget proposal](evidence/c5-performance/proposed-budgets.json) | Baseline evidence retained; candidate budget qualification remains open |
 
 ## Profiles and reproduction
 
@@ -161,3 +163,78 @@ The queue counters record admitted RX completed-batch size only after the full
 descriptor check, and published TX depth only after notification. Existing
 coalesced-completion, invalid-admission and timeout tests now assert the observed
 maxima; no descriptor, address, DMA lifetime or queue budget changed.
+
+## Retained local results
+
+Release source `1c69ae0a627430add3b39e151eea1eab9ff5569f` ran on Apple M2 Pro
+Mac14,9 with 16 GiB host RAM, macOS 27.0.1, Rust 1.97.0, QEMU 11.1.2 and the
+pinned firmware. The complete identity and image digest are in the release
+manifest. Three cold launches and three guest reboots passed every probe.
+Guest sources are unchanged in fault-campaign source
+`d8b173d467cb05b7e06afefc7a485056d5558185`; its tooling and image identity are
+recorded separately. Host load and thermal state were not controlled.
+
+| Measured quantity, three samples | Min | Median | Max | Range |
+| --- | ---: | ---: | ---: | ---: |
+| Cold boot + input (ms) | 2115.842 | 2132.406 | 2146.006 | 30.164 |
+| Warm guest reboot + input (ms) | 2667.528 | 2672.758 | 2684.079 | 16.551 |
+| Idle QEMU CPU (%) | 99.930 | 100.039 | 100.147 | 0.217 |
+| Idle QEMU RSS (KiB) | 143056.000 | 143520.000 | 144000.000 | 944.000 |
+| Single serial key echo (ms) | 0.051 | 0.082 | 0.096 | 0.044 |
+| Echo command (ms) | 358.056 | 358.288 | 359.685 | 1.629 |
+| 128 ping command (ms) | 100.611 | 102.047 | 102.799 | 2.187 |
+| 128 stream roundtrips command (ms) | 790.484 | 792.480 | 798.311 | 7.827 |
+| Native WC launch/execute/reap (ms) | 315.517 | 316.530 | 316.557 | 1.040 |
+| 128-byte pipeline (ms) | 583.942 | 584.092 | 584.152 | 0.210 |
+| Storage write acknowledgement (ms) | 425.738 | 426.082 | 436.255 | 10.517 |
+| Storage reopen/read (ms) | 147.153 | 153.962 | 154.720 | 7.567 |
+| Eight UDP exchanges command (ms) | 222.257 | 222.678 | 226.815 | 4.558 |
+| UDP returned payload (B/s) | 4514.684 | 4598.570 | 4607.272 | 92.588 |
+| Eight TCP exchanges command (ms) | 439.813 | 445.559 | 460.399 | 20.587 |
+| TCP returned payload (B/s) | 2224.156 | 2298.236 | 2328.263 | 104.107 |
+| Both network commands QEMU CPU (s) | 0.670 | 0.671 | 0.684 | 0.015 |
+| Sampled masked callback maximum (raw TSC) | 3115000.000 | 3164000.000 | 3181000.000 | 66000.000 |
+
+Every release sample had exactly 1280 allocated guest frames before and after
+all work, zero active stream/SYN slots after cleanup, a 6304-byte NetworkStack
+and 32768-byte static DMA/TX reservation. RX admitted completed-batch maximum was
+three; TX published depth maximum was one. Guest timer IRQ deltas were 221 over
+the snapshot-bracketed idle interval; raw host interrupt-wakeup deltas were
+401–403 during the two-second CPU interval, with zero package-idle wakeups.
+Warm reboots retained one more usable/allocated kernel frame and one additional
+firmware memory-map region pair; free frames stayed 115980. This is a separate
+boot map, not within-boot allocator growth. Kernel/firmware reservations outside
+the managed allocator are not counted as allocated guest frames.
+
+The accepted fault campaign uses one image SHA256
+`d9a8f02279c645cfce6ab24fa4f251832d98c06c71366f5b95a58b90eccba6a2` and identical
+initial data-disk hashes in all three boots. All three and the separate no-HTTP
+boot passed. Raw results are in the fault summary:
+
+| Fault workload, three samples | Min | Median | Max | Range |
+| --- | ---: | ---: | ---: | ---: |
+| Guest elapsed ticks | 82 | 90 | 94 | 12 |
+| Returned payload milli-bytes/tick | 11436 | 11944 | 13109 | 1673 |
+| Largest ACK observation (ticks) | 1 | 1 | 1 | 0 |
+| Receive-buffer high-water (bytes) | 256 | 256 | 256 | 0 |
+| Recovery polls | 419 | 423 | 471 | 52 |
+
+Every fault sample observed 1075 payload bytes, three retransmissions/congestion
+events, one reorder, RX completed-batch maximum two and TX published depth one.
+The memory snapshot occurs at budget acceptance with one active stream; it is
+not the later cleanup sample. Whole-campaign host CPU was 237.859 s user
+plus 7.143 s system over 137.317 s wall. Builds can run on multiple host
+cores, so this sum is not one-vCPU network time or a per-boot sample.
+
+Earlier attempts remain under the evidence index: unreliable buffered-marker
+timing, missing diagnostics, a host-port bind failure, changing rebuilt images
+and a missing wake witness. The latter's third boot reached all network budgets
+but not USER_SOCKET_WAIT_WAKE; the unchanged retry passed. Its cause remains
+unresolved. No existing timeout, marker, stack/queue capacity or regression
+budget was weakened or omitted to admit the retry.
+
+The frozen budget file proposes loose investigation triggers from these samples;
+it is not a retroactive pass criterion. Complete IF-disabled span instrumentation
+and a later candidate run evaluated against predeclared acceptance budgets remain
+local work before closing the full C5 measurement bullet. Hardware timing,
+independent reproduction and long-run console qualification remain separate rows.
