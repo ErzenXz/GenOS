@@ -3183,3 +3183,33 @@ The documentation follow-up passed `git diff --check`, repository Markdown link
 validation, all 75 local anchors in the four edited Markdown files, the frozen
 checklist counter and verification of all 106 indexed manifest hashes/statuses
 plus both tracked output hashes.
+
+### October 21 F3 dynamic TX adoption and terminal retirement
+
+Clean implementation `bdc2a8c13bcd85ca01139623cb8188afadedf9d9` adopts one
+order-0 VirtIO TX grant with a lifetime device pin. Terminal reset readback
+precedes descriptor unlink, exact-token retirement, scrub and release; timeout,
+FAILED and late zero retain the allocation. The CPU-only token fits outside all
+hardware queue extents without increasing the 4096-byte queue or use-table budgets.
+
+[Retained evidence](evidence/f3-device/README.md) includes 613 passing kernel host
+cases, focused driver/grant tests and seventeen compile-fail examples, four pinned
+strict-provenance Miri cases, strict Clippy, matching scoped unsafe inventory,
+memory rollback and all four native power cases. Actual shutdown/reboot require
+reset/reclamation before network stop plus native QMP guest events. HTTP-enabled
+network execution passed; the complete network gate missed its no-HTTP deadline.
+
+Neither full `cargo xtask test` run passed: unchanged no-NIC 30-second serial-input
+and 60-second serial deadlines expired. Untouched `9c0bdae` also missed the
+30-second serial-input deadline mid-challenge. Its two network comparisons failed
+earlier with closed host channels, so no identical no-HTTP baseline failure or
+complete network-gate pass is claimed. Exact commits, clean-tree checks, hashes,
+serials and failure manifests remain retained. Tests/budgets were not weakened.
+Commits are retained under the requested unrelated-environmental-failure exception.
+
+The [criterion checklist](FRAME_GRANTS.md#f31f32-acceptance-checklist-and-retained-evidence)
+now closes F3.1 for its current-profile owner/sharing/pinned-buffer and driver-adoption
+criteria. F3.2 stays partial for device isolation, translation policy and broader
+driver retirement. Physical quiescence/cache/bus qualification is blocked on an
+unavailable named x86_64 machine/device. AP admission remains disabled; no SMP,
+physical device or hostile-DMA containment result is inferred.

@@ -35,8 +35,12 @@ It assumes the device follows that contract. It cannot contain arbitrary DMA.
 
 ## Criteria and retained evidence
 
-The source tests are retained in git. Fresh clean-source execution results and
-serial/monitor artifacts will be linked here after qualification.
+The source tests and [clean-source results](evidence/f3-device/README.md) are
+retained in git: native/strict checks, four pinned Miri tests, memory rollback and
+all four real power cases passed on `bdc2a8c`. HTTP-enabled network execution also
+passed. Full-suite and no-HTTP deadlines remain nonpassing; the result retains
+the untouched-baseline serial deadline and failed network comparisons. No
+uninterrupted whole-suite or complete network-gate pass is claimed.
 
 | Criterion | Evidence |
 | --- | --- |

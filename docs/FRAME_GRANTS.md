@@ -215,8 +215,9 @@ qualification results remain separate from these implementation contracts.
 ## F3.1/F3.2 acceptance checklist and retained evidence
 
 This checklist expands the complete current F3.1/F3.2 roadmap text, including its
-remaining-work paragraphs. **Partial, local evidence:** neither item is closed.
-Dynamic TX adoption is implemented; clean-source VM qualification is recorded in
+remaining-work paragraphs. **Implemented, local evidence:** F3.1 is closed for
+the scoped current-profile criteria below. **Partial:** F3.2 remains open.
+Dynamic TX adoption and clean-source VM qualification are recorded in
 [F3 device retirement](F3_DEVICE_RETIREMENT.md). An unchecked software criterion
 needs implementation, not external permission;
 it is not labeled Blocked. The supported profile admits one BSP. Future SMP
@@ -242,8 +243,8 @@ present in this fresh worktree and are not treated as fresh execution evidence.
 | A physical address alone cannot authorize release. | [x] Two retained `Grant` compile-fail examples reject field construction and passing an integer to `Ledger::release`. `buffer_uses_reject_foreign_owner_kind_and_mapped_frames` denies address recovery of buffer authority; owner/kind/slot/address forgery tests deny physical preparation. |
 | Define explicit sharing. | [x] The kernel-only lease policy above fixes ownership, peer identity, aliasing obligations, four-use capacity, exact retirement and denial behavior. `shared_buffer_requires_each_exact_lease_before_release` and both capacity tests cover admission, replay and cleanup. The next row records the separate user-mapping policy and evidence. |
 | User shared mappings (explicit remaining criterion in the roadmap). | [x] Read-only NX cross-root sharing, root/allocation-bound tokens, quota charges, creator revocation and both teardown orders are implemented above. Five `frame_grant::tests::imported_*` regressions and `paging::run_shared_mapping_probe` cover authority, capacity/generation/quota failures, three table cutoffs, byte preservation and cleanup. The [retained clean-commit result](evidence/f3-sharing/result.json), [memory manifest](evidence/f3-sharing/memory-manifest.txt), [serial proof](evidence/f3-sharing/memory-serial.txt) and [Miri log](evidence/f3-sharing/miri.txt) identify the tested source. No sharing syscall or writable sharing is advertised. |
-| Define pinned device buffers. | [x] Exclusive `BufferUse` device tokens prevent release and CPU sharing until exact-token retirement. `device_pin_is_exclusive_and_stale_pin_cannot_retire_repin`, global-capacity and byte-preservation tests, plus `FRAME_BUFFER_USE_READY`, cover the simulated pin policy. No hardware quiescence is inferred. |
-| Dynamic-driver adoption (explicit remaining criterion in the roadmap). | Partial pending retained clean-source qualification: `VirtioNet` allocates/pins one TX page before DRIVER_OK. `dma_buffer::tests` covers exhaustion, rollback, stale authority and scrub; `dynamic_tx_page_retires_only_after_terminal_reset` executes the real driver through completion, timeout, terminal reset and late-zero denial. The power harness requires real QEMU reset/reclamation before network stop. Queues/RX remain permanent. See [device criteria](F3_DEVICE_RETIREMENT.md). |
+| Define pinned device buffers. | [x] Exclusive `BufferUse` device tokens prevent release and CPU sharing until exact-token retirement. `device_pin_is_exclusive_and_stale_pin_cannot_retire_repin`, global-capacity and byte-preservation tests, plus `FRAME_BUFFER_USE_READY`, cover the simulated pin policy. The token policy itself infers no hardware quiescence; the dynamic consumer below establishes the scoped reset boundary. |
+| Dynamic-driver adoption (explicit remaining criterion in the roadmap). | [x] `VirtioNet` allocates/pins one TX page before DRIVER_OK. `dma_buffer::tests` covers exhaustion, rollback, stale authority and scrub; `dynamic_tx_page_retires_only_after_terminal_reset` executes the real driver through completion, timeout, terminal reset and late-zero denial. [Retained clean-source proof](evidence/f3-device/README.md) covers actual HTTP execution and native QEMU shutdown/reboot reset/reclamation before network stop, plus host fault schedules and pinned Miri. Queues/RX remain permanent; no arbitrary-device claim is inferred. |
 
 ### F3.2 — Retirement before scrub and reuse
 
@@ -300,4 +301,4 @@ remain required by `cargo xtask test-memory`; no new marker replaces them.
 
 Compatibility is unchanged: no ABI, storage or image migration. Rollback must
 revert the paging entry adapter, pure entry helpers and their tests together.
-The broader remaining rows above keep F3.1/F3.2 unchecked.
+The broader remaining rows above keep F3.2 unchecked. The [new consumer audit](evidence/f3-device/result.json) extends the historical audit with the dynamic TX wrapper, adapter, queue-tail extent and terminal-reset boundary.

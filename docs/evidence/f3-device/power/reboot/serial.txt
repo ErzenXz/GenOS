@@ -1,0 +1,154 @@
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01HBdsDxe: loading Boot0002 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+BdsDxe: starting Boot0002 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+GenOS UEFI loader v1
+Loaded \EFI\GENOS\KERNEL.ELF
+Loaded \EFI\GENOS\INITRD.GRD
+Loading kernel ELF
+Loading initrd
+GenOS kernel entered
+BOOT_MODE normal
+BOOT_MEMORY_MAP_VALIDATED
+CPU_XSTATE_READY mode=fxsave64 bytes=512 user=x87,mmx,sse,sse2 kernel=soft-float
+SMP_DISABLED policy=bsp-only active_cpus=1 initial_apic_id=0 cpuid_max_logical_per_package=0
+GDT/TSS initialized
+IDT initialized
+CPU_AUX_STATE_READY selectors=private fsbase=0 gsbase=0 kernelgsbase=0 debug=off ldt=off
+CPU_FAST_ENTRY_DISABLED syscall=off sysenter=off
+CPU_MACHINE_CHECK_READY available=1 policy=halt
+EXCEPTION_NESTING_READY policy=halt terminal=double-fault ist_slots=5
+RECOVERY_BOUNDARY_OK
+Usable memory bytes: 479289344 regions=10
+FRAME_ALLOCATOR_BITMAP_READY capacity_gib=8
+CPU_TLB_POLICY_READY pcid=off global=off
+PAGING_CLONE_BEGIN root=0x1f801000
+PAGING_READY root=0x1000 tables=1029
+CPU_PROTECTIONS_READY nx=1 wp=1 smep=1 smap=1
+KERNEL_IMAGE_PROTECTED text=rx rodata=r data=rw-nx
+KERNEL_STACK_GUARDS_READY stacks=7 guards=14 bytes=4096
+EXCEPTION_ENTRY_READY vectors=256 fatal_ist=dedicated
+IRQ_READY
+IDT_READONLY_READY
+PHYSICAL_ALIAS_POLICY_READY identity=only user_alias=sealed direct=nx
+IRQ_HARDWARE_ON
+ENTROPY_UNAVAILABLE secrets=unsupported
+VIRTIO_NET_FEATURES_OK version=1 mac=true offloads=false
+VIRTIO_NET_MSIX_READY vector=48 queues=rx,tx
+FRAME_DEVICE_PINNED device=virtio-tx pages=1
+VIRTIO_NET_QUEUES_READY rx=8 tx=8 layout=split
+NETWORK_DEVICE_READY driver=virtio-net-pci transport=modern-pci
+PACKET_OWNERSHIP_READY buffers=8 states=free,driver,stack
+IPV6_AUTOCONFIG_STARTED
+NETWORK_DHCP_READY address=10.0.2.15 gateway=10.0.2.2 dns=10.0.2.3
+ETHERNET_ARP_IPV4_UDP_READY
+NETWORK_ICMP_ECHO_OK
+NETWORK_TIMEOUT_POLICY_READY retries=3 bounded_poll=true
+RAMFS_TEMP_CLEAN_OK
+RAMFS_TEMP_READY path=/TMP/SESSION.TXT
+RAMFS_TEMPORARY_READY
+PCI_STORAGE_CONTROLLER_READY vendor=0x8086 device=0x7010 prog_if=0x80 io=0x1f0 control=0x3f6
+BLOCK_DEVICE_READY driver=ata-pio sector_bytes=512
+PARTITION_DISCOVERED scheme=mbr type=0x7f start=64 sectors=16320
+BLOCK_CACHE_READY entries=8 policy=write-back
+PERSISTENT_STORAGE_RESTORED generation=1
+PERSISTENT_STORAGE_READY
+BLOCK_CACHE_STATS hits=1 misses=121 writebacks=0
+BLOCK_CACHE_HIT_OK
+VFS_READY
+TASKS_READY
+SCHED_READY
+RUNTIME_COORDINATOR_READY
+SERVER_TERMINAL_READY mode=serial ui=off
+SERIAL_TERMINAL_READY port=com1
+GENOS_READY
+
+GenOS shell - type help to list commands.
+[?2004h
+NORMAL_SHELL_READY
+genos> run init hold
+hello from INIT.ELF in ring 3
+job 1 started task=257 pid=5
+genos> ps
+job 1 task=257 pid=5 ready
+genos> write /USER/POWER.TXT POWER_1792540583816302000
+file written
+genos> echo POWER_1792540583816302000
+POWER_1792540583816302000
+genos> reboot
+POWER_REQUEST action=reboot
+POWER_SERVICES_STOPPED
+POWER_PROCESSES_STOPPED
+FRAME_DEVICE_RETIRED device=virtio-tx reset=true reclaimed=true
+POWER_NETWORK_STOPPED
+POWER_STORAGE_DRAINED
+POWER_PLATFORM_REQUEST action=reboot
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01HBdsDxe: loading Boot0002 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+BdsDxe: starting Boot0002 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+GenOS UEFI loader v1
+Loaded \EFI\GENOS\KERNEL.ELF
+Loaded \EFI\GENOS\INITRD.GRD
+Loading kernel ELF
+Loading initrd
+GenOS kernel entered
+BOOT_MODE normal
+BOOT_MEMORY_MAP_VALIDATED
+CPU_XSTATE_READY mode=fxsave64 bytes=512 user=x87,mmx,sse,sse2 kernel=soft-float
+SMP_DISABLED policy=bsp-only active_cpus=1 initial_apic_id=0 cpuid_max_logical_per_package=0
+GDT/TSS initialized
+IDT initialized
+CPU_AUX_STATE_READY selectors=private fsbase=0 gsbase=0 kernelgsbase=0 debug=off ldt=off
+CPU_FAST_ENTRY_DISABLED syscall=off sysenter=off
+CPU_MACHINE_CHECK_READY available=1 policy=halt
+EXCEPTION_NESTING_READY policy=halt terminal=double-fault ist_slots=5
+RECOVERY_BOUNDARY_OK
+Usable memory bytes: 479293440 regions=12
+FRAME_ALLOCATOR_BITMAP_READY capacity_gib=8
+CPU_TLB_POLICY_READY pcid=off global=off
+PAGING_CLONE_BEGIN root=0x1f801000
+PAGING_READY root=0x1000 tables=1029
+CPU_PROTECTIONS_READY nx=1 wp=1 smep=1 smap=1
+KERNEL_IMAGE_PROTECTED text=rx rodata=r data=rw-nx
+KERNEL_STACK_GUARDS_READY stacks=7 guards=14 bytes=4096
+EXCEPTION_ENTRY_READY vectors=256 fatal_ist=dedicated
+IRQ_READY
+IDT_READONLY_READY
+PHYSICAL_ALIAS_POLICY_READY identity=only user_alias=sealed direct=nx
+IRQ_HARDWARE_ON
+ENTROPY_UNAVAILABLE secrets=unsupported
+VIRTIO_NET_FEATURES_OK version=1 mac=true offloads=false
+VIRTIO_NET_MSIX_READY vector=48 queues=rx,tx
+FRAME_DEVICE_PINNED device=virtio-tx pages=1
+VIRTIO_NET_QUEUES_READY rx=8 tx=8 layout=split
+NETWORK_DEVICE_READY driver=virtio-net-pci transport=modern-pci
+PACKET_OWNERSHIP_READY buffers=8 states=free,driver,stack
+IPV6_AUTOCONFIG_STARTED
+NETWORK_DHCP_READY address=10.0.2.15 gateway=10.0.2.2 dns=10.0.2.3
+ETHERNET_ARP_IPV4_UDP_READY
+NETWORK_ICMP_ECHO_OK
+NETWORK_TIMEOUT_POLICY_READY retries=3 bounded_poll=true
+RAMFS_TEMP_CLEAN_OK
+RAMFS_TEMP_READY path=/TMP/SESSION.TXT
+RAMFS_TEMPORARY_READY
+PCI_STORAGE_CONTROLLER_READY vendor=0x8086 device=0x7010 prog_if=0x80 io=0x1f0 control=0x3f6
+BLOCK_DEVICE_READY driver=ata-pio sector_bytes=512
+PARTITION_DISCOVERED scheme=mbr type=0x7f start=64 sectors=16320
+BLOCK_CACHE_READY entries=8 policy=write-back
+PERSISTENT_STORAGE_RESTORED generation=3
+PERSISTENT_STORAGE_READY
+BLOCK_CACHE_STATS hits=1 misses=121 writebacks=0
+BLOCK_CACHE_HIT_OK
+VFS_READY
+TASKS_READY
+SCHED_READY
+RUNTIME_COORDINATOR_READY
+SERVER_TERMINAL_READY mode=serial ui=off
+SERIAL_TERMINAL_READY port=com1
+GENOS_READY
+
+GenOS shell - type help to list commands.
+[?2004h
+NORMAL_SHELL_READY
+genos> cat /USER/POWER.TXT
+POWER_1792540583816302000
+genos> echo POWER_1792540583816302000_ALIVE
+POWER_1792540583816302000_ALIVE
+genos> 

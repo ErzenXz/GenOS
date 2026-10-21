@@ -1,7 +1,8 @@
 # Single-buffer VirtIO TX ownership
 
 The current split TX queue publishes descriptor zero with one 2048-byte
-buffer extent backed by one dynamically pinned 4096-byte page. Queue capacity remains eight, but only one TX descriptor may be in flight.
+buffer extent backed by one dynamically pinned 4096-byte page. Queue capacity
+remains eight, but only one TX descriptor may be in flight.
 `kernel/src/tx_queue.rs` owns the available/used counters and publication phase;
 `network_device.rs` invokes it before touching the TX buffer or descriptor.
 
@@ -32,10 +33,10 @@ the same eight-entry constant as the production descriptor arrays.
 This follows the split-ring ownership and reset boundaries in
 [VirtIO 1.2](https://docs.oasis-open.org/virtio/virtio/v1.2/virtio-v1.2.html),
 sections 2.4 and 2.7: a timeout alone does not return a live descriptor to the
-driver. The implementation adds no reset/restart path. It does not claim that
-quarantine stops DMA or that setting FAILED would establish quiescence. Existing
-queue/buffer storage remains permanently reserved; it is not freed, scrubbed or
-reused by the CPU after quarantine. Global network initialization remains limited
+driver. Quarantine and FAILED do not establish quiescence. Terminal stop now
+reclaims the dynamic TX page only after observing reset completion; there is no
+restart path. Queue/RX storage remains permanently reserved. Until that reset,
+the quarantined TX page is neither scrubbed nor reused by the CPU. Global network initialization remains limited
 to one attempt by the [coordinator adapter](COORDINATOR_ACCESS.md).
 
 ## Evidence and limits
@@ -83,4 +84,4 @@ buffer/descriptor/available-ring/notification state.
 backing with one order-0 page and a sealed device-use pin. Queue completion keeps
 its existing byte-ownership contract; only terminal reset permits allocation
 retirement, descriptor unlink and scrub/release. RX/queues stay permanent. The
-historical no-release statements above describe the earlier implementation.
+pure queue state machine grants no allocation-release authority by itself.

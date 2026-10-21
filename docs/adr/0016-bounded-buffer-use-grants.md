@@ -86,3 +86,10 @@ retirement/release denial, final scrub, frame reuse and return to baseline. The
 harness rejects omitted, duplicate, forged and reordered records; normal kernels
 must omit this marker. No hardware performs DMA in this probe. Full suite results
 and retained evidence are recorded separately in [VERIFICATION.md](../VERIFICATION.md).
+
+## Current consumer continuation
+
+The [F3 VirtIO TX consumer](../F3_DEVICE_RETIREMENT.md) adopts one device pin
+through the queue lifetime. Exact completion controls byte reuse, while only
+terminal reset permits allocation-pin retirement and scrub/release. RX/queues
+remain permanent. [Read-only user imports](../FRAME_GRANTS.md#read-only-user-sharing-and-revocation) separately close the earlier general-user-sharing remaining criterion for their scoped RO/NX kernel-only API. IOMMU/physical/SMP obligations remain open.

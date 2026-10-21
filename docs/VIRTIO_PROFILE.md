@@ -17,7 +17,7 @@ certification. No VirtIO 1.3 draft extension is selected.
 | Queues | RX 0/TX 1, eight entries each, split layout; one in-flight TX buffer, eight RX buffers |
 | Header/frame | Modern 12-byte header; 2048-byte backing buffers; stack frame bound 1518 bytes |
 | Interrupts | One shared MSI-X entry, IDT vector 48 |
-| Address/ownership | Coherent x86_64 identity-mapped DMA, permanent allocation, one CPU coordinator; trusted device |
+| Address/ownership | Coherent x86_64 identity-mapped DMA, permanent queues/RX and a dynamically pinned TX page, one CPU coordinator; trusted device |
 
 The existing `FrameDevice` interface supplies init, MAC, bounded transmit and
 receive. `virtio_profile.rs` now owns the startup feature/status contract; the
@@ -37,7 +37,7 @@ aligned for the current 64-bit queue-address accesses.
 
 Failure preserves the permanent DMA claim, queue memory and buffer storage.
 FAILED, a timeout, software drop or a late completion does not prove quiescence.
-There is no live reset/restart/removal or reclaim operation. Existing
+The [F3 TX consumer](F3_DEVICE_RETIREMENT.md) reclaims its dynamic page only after observed terminal reset; queues/RX remain permanent. There is no restart/removal or general reclaim operation. Existing
 [TX](TX_QUEUE_OWNERSHIP.md) and [RX](RX_QUEUE_OWNERSHIP.md) quarantine policies
 reject malformed used indices and prevent subsequent CPU buffer reuse.
 
