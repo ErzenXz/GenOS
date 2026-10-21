@@ -150,7 +150,7 @@ fn ipv6_only_and_dual_stack_deliver_udp_through_the_real_frame_pump() {
         assert_eq!(stack.available, ipv4);
         assert_eq!(stack.address, if ipv4 { [10, 0, 0, 1] } else { [0; 4] });
         let host = stack.ipv6.as_ref().unwrap();
-        let address = host.route.unwrap().address;
+        let address = host.address.unwrap().address;
         // IPv6 control packets remain routable after application completion.
         stack
             .device
@@ -247,4 +247,82 @@ fn ipv4_only_discovery_timeout_preserves_ipv4_and_device_failure_retires_udp() {
         Ok(ipv6::UdpProgress::Failed)
     );
     assert!(stack.rx.owner == PacketOwner::Free);
+}
+
+#[test]
+fn live_ra_withdrawal_and_recovery_preserve_ipv4_and_exact_udp_ownership() {
+    for ipv4 in [false, true] {
+        let mut stack = configured(ipv4);
+        let remote = ipv6::UdpEndpoint {
+            address: ROUTER,
+            port: 53,
+        };
+        let id = stack
+            .ipv6
+            .as_mut()
+            .unwrap()
+            .start_udp(remote, b"old", 204)
+            .unwrap();
+        stack.advance_control(204);
+        let old_reply = udp_response(&stack, b"late");
+        let lease = stack.ipv6.as_ref().unwrap().address;
+        let mut ra = [0; 16];
+        ra[0] = 134;
+        stack
+            .device
+            .incoming
+            .push_back(icmp(ROUTER, ipv6::ALL_NODES, 255, &ra));
+        stack.advance_control(205);
+        if ipv4 {
+            stack.pump_passive_rx(205);
+        }
+        let host = stack.ipv6.as_mut().unwrap();
+        assert!(host.route.is_none());
+        assert_eq!(host.address, lease);
+        assert_eq!(host.udp_progress(id), Ok(ipv6::UdpProgress::Failed));
+        assert_eq!(
+            host.start_udp(remote, b"denied", 206),
+            Err(ipv6::UdpError::NoRoute)
+        );
+        stack.device.incoming.push_back(advertisement());
+        stack.advance_control(206);
+        if ipv4 {
+            stack.pump_passive_rx(206);
+        }
+        assert_eq!(stack.ipv6.as_ref().unwrap().state, ipv6::State::Ready);
+        stack.advance_control(207); // recovered router echo, no repeated DAD
+        let packet = ipv6::parse_frame(stack.device.outgoing.last().unwrap()).unwrap();
+        assert_eq!(packet.payload[0], 128);
+        let next = stack
+            .ipv6
+            .as_mut()
+            .unwrap()
+            .start_udp(remote, b"new", 208)
+            .unwrap();
+        stack.advance_control(208);
+        let reply = udp_response(&stack, b"current");
+        stack.device.incoming.push_back(old_reply);
+        stack.advance_control(209);
+        if ipv4 {
+            stack.pump_passive_rx(209);
+        }
+        assert_eq!(
+            stack.ipv6.as_mut().unwrap().udp_progress(next),
+            Ok(ipv6::UdpProgress::Pending)
+        );
+        stack.device.incoming.push_back(reply);
+        stack.advance_control(210);
+        if ipv4 {
+            stack.pump_passive_rx(210);
+        }
+        let ipv6::UdpProgress::Complete { bytes, len } =
+            stack.ipv6.as_mut().unwrap().udp_progress(next).unwrap()
+        else {
+            panic!("recovered exchange missing; ipv4={ipv4}");
+        };
+        assert_eq!(&bytes[..len], b"current");
+        assert!(stack.rx.owner == PacketOwner::Free);
+        assert_eq!(stack.available, ipv4);
+        assert_eq!(stack.address, if ipv4 { [10, 0, 0, 1] } else { [0; 4] });
+    }
 }

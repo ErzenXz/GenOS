@@ -53,8 +53,7 @@ impl Host {
     /// No IPv4-mapped, multicast, loopback or unspecified conversion is implied.
     pub fn select_source(&self, destination: Address, tick: u64) -> Option<Address> {
         let route = self.route?;
-        if self.state != State::Ready
-            || tick >= route.valid_until
+        if matches!(self.state, State::LinkLocalDad | State::Duplicate)
             || tick >= route.router_until
             || self.neighbor_failed(tick)
         {
@@ -62,10 +61,10 @@ impl Host {
         }
         if is_link_local(destination) {
             Some(self.link_local)
-        } else if (destination[0] & 0xe0 == 0x20 || destination[0] & 0xfe == 0xfc)
-            && tick < route.preferred_until
-        {
-            Some(route.address)
+        } else if destination[0] & 0xe0 == 0x20 || destination[0] & 0xfe == 0xfc {
+            self.address
+                .filter(|a| self.address_ready && tick < a.preferred_until && tick < a.valid_until)
+                .map(|a| a.address)
         } else {
             None
         }
@@ -97,7 +96,10 @@ impl Host {
             .ok_or(UdpError::NoRoute)?;
         let route = self.route.ok_or(UdpError::NoRoute)?;
         if remote.address != route.router
-            && (is_link_local(remote.address) || remote.address[..8] == route.address[..8])
+            && (is_link_local(remote.address)
+                || self
+                    .address
+                    .is_some_and(|a| remote.address[..8] == a.address[..8]))
         {
             return Err(UdpError::NoRoute);
         }
@@ -159,14 +161,9 @@ impl Host {
         let Some(exchange) = &self.udp else {
             return false;
         };
-        self.state == State::Ready
+        self.owns_address(exchange.local.address, tick)
             && self.route.is_some_and(|r| {
-                tick < r.valid_until
-                    && tick < r.router_until
-                    && r.router == exchange.router
-                    && r.router_mac == exchange.mac
-                    && (exchange.local.address == self.link_local
-                        || exchange.local.address == r.address)
+                tick < r.router_until && r.router == exchange.router && r.router_mac == exchange.mac
             })
     }
 

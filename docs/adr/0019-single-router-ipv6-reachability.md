@@ -52,3 +52,25 @@ IPv6 library tests and full `cargo xtask test` on a clean commit; retain exact
 command results separately from remote integration claims. Native network
 tests retain existing SLAAC/router-echo requirements; general peer and live NUD
 failure qualification remain open.
+
+## October 21 bounded RA lifecycle continuation
+
+`Host` now owns separate `AddressLease` and default `Route` state. Router loss
+retains valid local address ownership, including DAD in progress; address expiry
+retains the router and link-local transport. Known-router RAs renew/withdraw
+routing and refresh matching PIOs without repeating completed DAD. Parsing
+validates the whole options list before mutation. Missing options preserve
+settings; changed MACs create STALE entries and fail pinned UDP. Address
+reductions use the unauthenticated two-hour rule, and preferred-zero addresses
+cannot initiate global UDP or the bootstrap echo. Initial no-default-router
+prefixes still complete DAD. Nonzero advertised timers apply to subsequent
+NUD confirmations/probes and DAD, rounded upward to the 100 Hz clock.
+
+This replaces the earlier combined-expiry/no-live-RA limitation for one address
+and one resolved router. A valid different prefix cannot evict the occupied
+address slot. Multiple addresses/routers, independent on-link prefix routes,
+randomized ReachableTime, general address resolution, errors/PMTU and native
+live-RA qualification remain open. The [criterion/evidence map](../IPV6.md#n2-acceptance-checklist-and-retained-evidence-map)
+records the bounded implementation and missing N2 criteria. There is no ABI or
+persistent-format migration; reverting the continuation restores combined
+expiry and fixed timers. IPv4 and existing validation budgets are unchanged.

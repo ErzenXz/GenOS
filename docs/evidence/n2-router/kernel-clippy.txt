@@ -1,0 +1,4 @@
+$ cargo clippy -p kernel --lib -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
+
+exit_status=0
