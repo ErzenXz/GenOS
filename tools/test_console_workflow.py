@@ -18,7 +18,7 @@ import time
 from reference_vm import environment, load_profile, qemu_args
 from test_exception_entry import firmware_path, require_clean_source
 from test_scripting import disk_fixture
-from test_kernel_elf import QmpMonitor, connect_qmp
+from test_kernel_elf import CAPABILITIES_ID, START_ID, QmpMonitor, connect_qmp
 from test_power import validate_qmp
 from test_pipelines import snapshot_files
 
@@ -192,6 +192,9 @@ class WorkflowProof:
             matched = line in [f"job {job} task={task} pid={pid} {state}"
                               for state in ("ready", "sleeping", "waiting")]
             if matched and job == "8":
+                concurrent = [self.children[str(job)] for job in range(1, 9)]
+                if any(len({child[field] for child in concurrent}) != 8 for field in (0, 1)):
+                    raise ValueError("aliased concurrent process identities")
                 self.live_peak = 8
         if line == "POWER_PLATFORM_REQUEST action=reboot" and matched:
             self.children.clear()
@@ -235,6 +238,22 @@ class WorkflowProof:
 
 def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def validate_remount_qmp(messages: list[dict]) -> None:
+    if (not messages or not isinstance(messages[0], dict)
+            or not isinstance(messages[0].get("QMP"), dict)
+            or any(not isinstance(m, dict) or sum(key in m for key in ("QMP", "event", "return", "error")) != 1
+                   for m in messages)
+            or sum("QMP" in m for m in messages) != 1
+            or any("error" in m for m in messages)):
+        raise ValueError("invalid fresh-boot QMP transcript")
+    replies = [m for m in messages if "return" in m]
+    if replies != [{"return": {}, "id": identity} for identity in (CAPABILITIES_ID, START_ID)]:
+        raise ValueError("unexpected fresh-boot QMP command")
+    events = [m["event"] for m in messages if "event" in m]
+    if events.count("RESUME") != 1 or any(event not in ("RESUME", "RTC_CHANGE") for event in events):
+        raise ValueError("unexpected fresh-boot QMP event")
 
 
 def boot(root: Path, evidence: Path, disk: Path, proof: WorkflowProof, timeout: int) -> dict:
@@ -285,11 +304,14 @@ def boot_connected(root: Path, evidence: Path, disk: Path, proof: WorkflowProof,
                             guest.stdin.flush()
                     if proof.complete and completed is None:
                         completed = time.monotonic()
-                try:
-                    if monitor.read(min(deadline, time.monotonic() + 0.005)) is None:
-                        raise RuntimeError("QMP disconnected before completion")
-                except TimeoutError:
-                    pass
+                # Do not add a QMP timeout to every UART fragment. Serial is
+                # byte-oriented; waiting on an idle monitor throttles input.
+                if b"\n" in monitor.pending or select.select([connection], [], [], 0)[0]:
+                    try:
+                        if monitor.read(min(deadline, time.monotonic() + 0.005)) is None:
+                            raise RuntimeError("QMP disconnected before completion")
+                    except TimeoutError:
+                        pass
                 if completed is not None and time.monotonic() - completed >= 0.5:
                     if bytes(pending) != b"genos> ":
                         raise ValueError("unexpected trailing serial bytes")
@@ -298,9 +320,8 @@ def boot_connected(root: Path, evidence: Path, disk: Path, proof: WorkflowProof,
                         if proof.live_peak != 8 or len(proof.restores) != 2:
                             raise ValueError("missing concurrent children or guest reboot")
                     else:
-                        events = [m for m in monitor.messages if m.get("event") in ("RESET", "SHUTDOWN", "STOP", "GUEST_PANICKED")]
-                        if events:
-                            raise ValueError("unexpected guest power/fault on fresh boot")
+                        validate_remount_qmp(monitor.messages)
+                        events = []
                     return {"guest_events": events, "concurrent_applications": proof.live_peak,
                         "recovered_generations": proof.restores, "steps": len(proof.steps), "frame_baseline": proof.baseline,
                         "native_and_init_processes": len(proof.jobs), "generation": proof.generation,

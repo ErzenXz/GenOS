@@ -4,7 +4,7 @@ import tempfile
 from unittest.mock import patch, Mock
 import unittest
 
-from test_console_workflow import WorkflowProof, boot, campaign, hex_lines, quotas
+from test_console_workflow import WorkflowProof, boot, campaign, hex_lines, quotas, validate_remount_qmp
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -134,6 +134,28 @@ class WorkflowHarnessTests(unittest.TestCase):
                         lines[index].replace(" pid=", " pid=9")):
                 with self.assertRaises(ValueError):
                     replay("write", lines[:index] + [bad] + lines[index + 1:])
+
+    def test_concurrent_task_and_pid_aliases_fail(self):
+        lines = transcript("write")
+        for field in ("task", "pid"):
+            changed = []
+            for line in lines:
+                # Preserve task/pid agreement between launch and live snapshot;
+                # only independent process-identity uniqueness detects this.
+                line = __import__('re').sub(rf"{field}=\d+", field + "=999", line)
+                changed.append(line)
+            with self.assertRaisesRegex(ValueError, "aliased concurrent"):
+                replay("write", changed)
+
+    def test_fresh_boot_qmp_rejects_device_errors_host_controls_and_unknown_commands(self):
+        from test_kernel_elf import CAPABILITIES_ID, START_ID
+        messages = [{"QMP": {}}, {"return": {}, "id": CAPABILITIES_ID},
+                    {"event": "RESUME"}, {"return": {}, "id": START_ID}]
+        validate_remount_qmp(messages)
+        for bad in ({"event": "BLOCK_IO_ERROR"}, {"event": "RESET"}, {"error": {}},
+                    {"return": {}, "id": "host-reset"}, {"event": "RESUME"}, {"QMP": {}}):
+            with self.assertRaises(ValueError):
+                validate_remount_qmp(messages + [bad])
 
     def test_reboot_requires_new_snapshot_and_ordered_drain(self):
         lines = transcript("write")
