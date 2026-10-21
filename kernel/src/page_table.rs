@@ -131,6 +131,8 @@ pub unsafe fn clone_supervisor(
 /// # Safety
 /// Root is a private tree returned or partially built by clone_supervisor.
 /// Leaf frames are borrowed; every non-leaf child is a new table allocation.
+/// `level` must match the clone's depth (1..=4). The root must be unpublished,
+/// with all CPU translations retired, before any table can be released.
 pub unsafe fn release_clone(memory: &mut impl TableMemory, root: u64, level: u8) {
     if level > 1 {
         for slot in 0..512 {
@@ -299,6 +301,36 @@ mod tests {
             assert_eq!(memory.tables, baseline);
         }
     }
+    #[test]
+    fn invalid_clone_depth_does_not_read_or_allocate() {
+        for level in [0, 5, u8::MAX] {
+            let mut memory = source();
+            memory.budget = 7;
+            let baseline = memory.tables.clone();
+            // SAFETY: invalid depth is rejected before source access, so a
+            // deliberately absent table ID cannot reach the backend's read.
+            assert!(unsafe { clone_supervisor(&mut memory, u64::MAX, level) }.is_none());
+            assert_eq!(memory.budget, 7);
+            assert_eq!(memory.tables, baseline);
+            assert!(memory.owned.is_empty());
+        }
+    }
+
+    #[test]
+    fn cyclic_identity_tree_rejects_without_mutation_or_allocation() {
+        let mut memory = source();
+        memory.tables.get_mut(&0x1000).unwrap().fill(0);
+        memory.tables.get_mut(&0x1000).unwrap()[0] = 0x1003;
+        memory.budget = 7;
+        let baseline = memory.tables.clone();
+        // SAFETY: the cycle always points to readable initialized table RAM.
+        // Its finite depth becomes a nonidentity leaf and must fail admission.
+        assert!(!unsafe { identity_mappings(&memory, 0x1000) });
+        assert_eq!(memory.tables, baseline);
+        assert_eq!(memory.budget, 7);
+        assert!(memory.owned.is_empty());
+    }
+
     #[test]
     fn success_removes_user_bits_without_owning_or_freeing_leaf_frames() {
         let mut memory = source();

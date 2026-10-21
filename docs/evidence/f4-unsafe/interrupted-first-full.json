@@ -1,0 +1,14 @@
+{
+  "command": [
+    "cargo",
+    "xtask",
+    "test"
+  ],
+  "source_commit": "aadade0b007bd22d29968e52f769e41e22a949f8",
+  "exit_code": 130,
+  "status": "interrupted, not a passing qualification",
+  "reason": "Stopped by agent to correct independently confirmed PageAllocator implementer-contract gap before spending remaining protection campaign on incomplete source. Tests and budgets unchanged; final source will rerun complete suite.",
+  "clean_before": true,
+  "log_sha256": "fc04a721ccdd77fa9126f85feea81e7593427e13afd3c93e750710aca5e8df07",
+  "status_after_recording": "?? docs/evidence/f4-unsafe/interrupted-first-full.txt\n"
+}

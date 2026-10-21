@@ -279,7 +279,7 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
 
 ### F4 — Kernel ownership and decomposition
 
-**Owner:** each subsystem maintainer. **Status:** decomposition adapters implemented; full merged regression now passes, while the remaining F4-specific qualification and unsafe-boundary review stay open.
+**Owner:** each subsystem maintainer. **Status:** decomposition adapters implemented; retained full regressions pass on their recorded sources, while F4.1/F4.2 qualification remains open. F4.4 has local unsafe-boundary review evidence.
 
 - [x] Endpoint authority and canonical pathname policy execute in host-tested modules; a lexical unsafe/assembly inventory retains source context.
 - [ ] **F4.1:** split process state, CPU context, scheduler policy, ELF loading, user-copy, lifecycle, syscalls and remaining typed handles into modules with clear failure/cleanup interfaces.
@@ -303,7 +303,14 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
   [Criteria and retained evidence](docs/F4_CLOSE_OUT.md#f42-criteria).
 - [x] **F4.3:** keep rendering/terminal presentation outside storage, scheduling, lifecycle and transport ownership. Add dependency checks that fail on forbidden imports/mutation paths.
   Neutral text/geometry types replaced authority-module imports from display; a checked dependency rule rejects forbidden imports and mutable authority borrows in presentation. The normal reference boot passed on `3e55272`; [module contract](docs/MODULE_DEPENDENCIES.md). This does not close F4.2/F4.4.
-- [ ] **F4.4:** review caller obligations, aliasing, synchronization, assembly clobbers and failure containment at every unsafe boundary, including unsafe Send/Sync. Inventory presence alone does not close this review.
+- [x] **F4.4:** review caller obligations, aliasing, synchronization, assembly clobbers and failure containment at every unsafe boundary, including unsafe Send/Sync. Inventory presence alone does not close this review.
+  **Implemented, local evidence:** [621 per-site semantic records and criterion map](docs/F4_UNSAFE_REVIEW.md)
+  cover current Rust/assembly boundaries and pin caller/FFI/linker source context.
+  Initrd lifetime, firmware free, failed-pin backend and intentional-fault
+  boundaries are corrected with negative/exhaustion/cleanup coverage.
+  Full cargo xtask test passed on clean `15418aa`, including all 188 protection
+  cases. [Hashed retained execution](docs/evidence/f4-unsafe/index.json) records
+  source/profile and cleanup proof; no independent-human or hardware certification is claimed.
 - [x] **F4.5:** document ABI, scheduler, interrupt, storage and driver decisions, compatibility and rollback; remove or migrate dormant tests so they really compile against production modules.
   [ADRs 0009–0012](docs/adr/README.md) record the current ABI, single-BSP scheduler/interrupt, driver and GFS2 trade-offs with failure and rollback boundaries; [COMPATIBILITY.md](docs/COMPATIBILITY.md) tracks public formats. A [test-wiring guard](tools/test_kernel_test_wiring.py) checks every standalone kernel test file and proves its named tests compile through production modules, including exception, file/job/recovery, IPv6/network/storage and native spawn tests. The new ADRs remain Proposed and do not close F4.1/F4.2/F4.4 or release review.
 

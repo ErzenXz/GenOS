@@ -236,8 +236,10 @@ unsafe extern "C" {
 /// Enter only inside the admitted BSP's ContextSlot publication, with IF clear.
 ///
 /// # Safety
-/// Context/field pointers must refer to the same live stationary process and a
-/// valid saved frame. The coordinator suspends all references while published;
+/// `context` must point to a live, valid immutable saved-frame snapshot until
+/// the trampoline returns; run_slice supplies its local copy. The xstate and
+/// segment pointers refer to the same live stationary published process.
+/// The coordinator suspends all process references while published;
 /// assembly accesses fields only outside scoped Rust entry borrows. The caller
 /// restores the kernel root before retiring publication. Emergency entry halts.
 pub(super) unsafe fn enter(

@@ -45,7 +45,7 @@ FRAME = re.compile(
     r" rsp=0x([0-9a-fA-F]+) ss=0x([0-9a-fA-F]+)"
     r" cr2=0x([0-9a-fA-F]+)$", re.MULTILINE,
 )
-GUARD_WRITE = "write_volatile(runtime::STACK_GUARD as *mut u64, token);"
+GUARD_WRITE = "core::arch::asm!(\"mov qword ptr [{address}], {value}\", address = in(reg) runtime::STACK_GUARD, value = in(reg) token, options(nostack, preserves_flags));"
 USER_READY = ("USER_RECLAIM_OK", "USER_PREEMPT_OK", "USER_FAULT_ISOLATED",
               "USER_ISOLATION_OK", "USERMODE_READY")
 

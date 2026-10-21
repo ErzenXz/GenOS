@@ -194,7 +194,7 @@ class CpuFeatureHarnessTests(unittest.TestCase):
             init.parent.mkdir(parents=True)
             userspace.parent.mkdir(parents=True)
             for name, (_, statement, _) in ISA.items():
-                init.write_text('write_volatile(runtime::STACK_GUARD as *mut u64, token);\n')
+                init.write_text('core::arch::asm!(\"mov qword ptr [{address}], {value}\", address = in(reg) runtime::STACK_GUARD, value = in(reg) token, options(nostack, preserves_flags));\n')
                 userspace.write_text('if !xstate_probe::run() {\n}\nconst FAULT_EXIT_CODE: u8 = 128 + 14;\n'
                                      'faulting.fault_vector == 14\nfaulting.fault_error == 0x6\n'
                                      'faulting.fault_address == paging::USER_STACK_GUARD\n')

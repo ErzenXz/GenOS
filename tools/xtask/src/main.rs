@@ -340,6 +340,8 @@ fn run_with_data(data: &Path, read_only: bool) -> Result<(), String> {
 }
 
 fn test() -> Result<(), String> {
+    run_tool("python3", ["tools/test_unsafe_review.py"])?;
+    run_tool("python3", ["tools/check_unsafe_review.py"])?;
     cargo(["test", "-p", "genos_abi"])?;
     cargo(["test", "-p", "bootloader", "--lib"])?;
     cargo(["test", "-p", "kernel", "--lib"])?;

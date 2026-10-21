@@ -33,6 +33,12 @@ never completion authority. A bounded recovery poll covers a lost interrupt.
 
 ## Local evidence
 
+The [F4.4 review](F4_UNSAFE_REVIEW.md) makes BufferMemory an unsafe implementer
+contract: safe construction relies on fresh unpublished allocation and failed
+pin admission retaining no authority. Both production and host adapters state
+their ledger/ownership obligations; compile-fail coverage rejects a safe impl.
+This does not change reset authorization or the DMA profile above.
+
 - `cargo test -p kernel --lib virtio_profile`: seven tests cover reset budget
   exhaustion, delayed completion, feature/status rejection and 32 denied repeat
   attempts after success/failure/late zero without additional config accesses.

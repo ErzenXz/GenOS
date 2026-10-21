@@ -106,7 +106,21 @@ extern "sysv64" fn kernel_main(boot_info: &'static BootInfo) -> ! {
     });
     #[cfg(not(feature = "memory-test-faults"))]
     network::init();
-    let initrd = ramfs::RamFs::from_initrd(boot_info.initrd.base, boot_info.initrd.size);
+    // SAFETY: validate_boot_info admitted this nonempty retained extent, bounded
+    // by isize::MAX and disjoint from the kernel/BootInfo. The firmware handoff
+    // keeps its initialized bytes mapped and immutable for the complete boot;
+    // the frame allocator excludes retained pages and no device owns this image.
+    let initrd_bytes = if boot_info.initrd.size == 0 {
+        &[]
+    } else {
+        unsafe {
+            core::slice::from_raw_parts(
+                boot_info.initrd.base as *const u8,
+                boot_info.initrd.size as usize,
+            )
+        }
+    };
+    let initrd = ramfs::RamFs::from_initrd(initrd_bytes);
     if !userspace::register_program_storage(initrd.bytes()) {
         serial::println("PROGRAM_STORAGE_FAILED");
         arch::halt_loop();

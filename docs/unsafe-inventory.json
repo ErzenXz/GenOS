@@ -1,16 +1,16 @@
 {
   "counts": {
-    "asm_macro": 68,
+    "asm_macro": 69,
     "assembly_file": 6,
     "global_asm_macro": 7,
     "naked_asm_macro": 1,
     "static_mut": 9,
     "unsafe_attribute": 1,
-    "unsafe_block": 398,
+    "unsafe_block": 403,
     "unsafe_extern": 10,
-    "unsafe_fn": 100,
-    "unsafe_impl": 4,
-    "unsafe_trait": 1
+    "unsafe_fn": 103,
+    "unsafe_impl": 9,
+    "unsafe_trait": 3
   },
   "files": [
     {
@@ -54,9 +54,9 @@
       "sha256": "1521a58ef436eaccb24aed388c371b0c2c4555999a075f561b7bff4ccbb83ed4"
     },
     {
-      "lines": 214,
+      "lines": 256,
       "path": "bootloader/src/pages.rs",
-      "sha256": "e6c5139c34db0175e87108480849211b3a70835d69c47a4e026814746c7c6ade"
+      "sha256": "2a6017f84be70e1092e3bd6cd6e0ee06b6abb428f205c298509b0650b1412581"
     },
     {
       "lines": 710,
@@ -219,9 +219,9 @@
       "sha256": "fe808003015c8b35948c27a98ef844f90c897e3d3aab7c6dd7f0f4043bb78db6"
     },
     {
-      "lines": 234,
+      "lines": 261,
       "path": "kernel/src/dma_buffer.rs",
-      "sha256": "bc689067559a51b108426882422e635f5cdce91993dea4201b482c5c4faf9073"
+      "sha256": "819d3b43b69c8af4671a7d9e2b078121319d1c164daae564a3ac7e77081a8bbd"
     },
     {
       "lines": 285,
@@ -309,9 +309,9 @@
       "sha256": "fa13a581202601561fea392b29e239eb17457eab66ec8a0c046f507a74b0b7e5"
     },
     {
-      "lines": 600,
+      "lines": 656,
       "path": "kernel/src/growth_provider_tests.rs",
-      "sha256": "0af4ac73e7f7e8fe1f6b2871a76c90de210a7a785392987830dfa952f737019d"
+      "sha256": "570ff99a836357978a75943d977dc05c1be36f66bf93af31ac0c68838966cb9a"
     },
     {
       "lines": 529,
@@ -389,14 +389,14 @@
       "sha256": "e439cd99aa1d6cd70b4ad5e8770286fcc0f06f26ee34b2b55b34523ac6a6affa"
     },
     {
-      "lines": 140,
+      "lines": 141,
       "path": "kernel/src/lib.rs",
-      "sha256": "c0c400a150a7a25fc3f3258ffc176a1adff8a10644e7df0303b890399f01a884"
+      "sha256": "821ef7ad4facf4ee5c6328f2a382fad57deca8f2e7580a719e29c482e971cc01"
     },
     {
-      "lines": 354,
+      "lines": 368,
       "path": "kernel/src/main.rs",
-      "sha256": "56aebdff683e97c2617d5ecb56d378e1ff2a40138d67084677e519580ce8cc66"
+      "sha256": "80b0f0096896774cefc1b6c129341f4fe9c16863b224d667b45822e8a66e8bd4"
     },
     {
       "lines": 445,
@@ -449,9 +449,9 @@
       "sha256": "9f40bc08dffef89a5a3b927b47ea4e6bafe271836696cd599ef3fcf42e17fe7f"
     },
     {
-      "lines": 106,
+      "lines": 112,
       "path": "kernel/src/network_dma.rs",
-      "sha256": "14a4f7658a703a606fd97e7fcddee997cf6f5fefcfca09f1c18d72dc2a7474cb"
+      "sha256": "7388a3fa938517230eea22ef78ff9bc69fc5791ad2368832d855289d33ef8f5b"
     },
     {
       "lines": 485,
@@ -494,9 +494,9 @@
       "sha256": "30c4438b5e72904e42e9f3dd6c0176216ee0931aa48448e53996a8bfc71b64b7"
     },
     {
-      "lines": 319,
+      "lines": 351,
       "path": "kernel/src/page_table.rs",
-      "sha256": "fbcc98b7d20a50a7469df18c957556fdbfbd2a6d0010f9a7d8d3d92937f6a920"
+      "sha256": "e16b126afd3c2f36c8f353f259dd62641eac209507c382a63adb203880a43d14"
     },
     {
       "lines": 1836,
@@ -549,9 +549,9 @@
       "sha256": "7c6d825681d724e6866811cf5fe6a9b764c3c195760f41cbf4b8ac2054256717"
     },
     {
-      "lines": 95,
+      "lines": 143,
       "path": "kernel/src/ramfs.rs",
-      "sha256": "dc9bef8597bf5895eb48080e3aff5c631b33b3b2e709ee18896ca2023c3a29c8"
+      "sha256": "f71128bd4f7297f2501166067627f58ff28feb0720a3c8759ddaa6f7139da4a4"
     },
     {
       "lines": 56,
@@ -804,9 +804,9 @@
       "sha256": "a51ebaa3f802b9848712e00ba722c2a510e6485215a932a6c7491391d79f2f73"
     },
     {
-      "lines": 262,
+      "lines": 264,
       "path": "kernel/src/userspace_entry.rs",
-      "sha256": "e4ed98a92692f4c320f2b02ef61eb1ccaeaf4ff49281d677c7b6dc17c8405507"
+      "sha256": "cedd2c7e0375df95db9e33a5412a1c087ea4fc7aefaca7387ed44ae423475070"
     },
     {
       "lines": 241,
@@ -954,9 +954,9 @@
       "sha256": "5cd225e003495cfb46a4fb84a942042b520a80728d9ad39eb5a3298800a9cd5e"
     },
     {
-      "lines": 2957,
+      "lines": 2959,
       "path": "tools/xtask/src/main.rs",
-      "sha256": "5539f356f5a993eb261df44f9ed46cb11bb0b004bb676838273d44ffc6522248"
+      "sha256": "75f9575ccd459fd91d7022f78b38bc3207d30e2c028c2187a16caf8ee4dad6cb"
     },
     {
       "lines": 969,
@@ -1014,9 +1014,9 @@
       "sha256": "e6bc6594de4f6a3a7b7331c445bd6f990b9e010514180efd405853b49d53add9"
     },
     {
-      "lines": 471,
+      "lines": 475,
       "path": "userspace/init/src/main.rs",
-      "sha256": "a479f57ef340579a4c1aac0f19eb6688af5f48f7262321046e007fcb0d07d93c"
+      "sha256": "9c123a05f6a4587b9cf7df491260d426d5073a1b09ae0c12c2242f4a57dd346e"
     },
     {
       "lines": 359,
@@ -1324,13 +1324,83 @@
       "path": "bootloader/src/main.rs"
     },
     {
+      "column": 5,
+      "construct_sha256": "5121210b06210d2bb4e0f1b3efdb67ae44f35c1d13bcdc09f7535e3a415f9647",
+      "context": "///     unsafe fn free(&self, _: u64, _: usize) {}\n/// }\n/// ```\npub unsafe trait PageAllocator {\n    type Error;\n\n    fn allocate(&self, address: Option<u64>, pages: usize, code: bool) -> Result<u64, Self::Error>;",
+      "context_start_line": 23,
+      "end_line": 44,
+      "kind": "unsafe_trait",
+      "line": 26,
+      "path": "bootloader/src/pages.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "d78dec74e59b1fed9cd1dbf79912f7d46214e240e805763c78f6523f3f5378e5",
+      "context": "    ///     allocator.free(0x200000, 1);\n    /// }\n    /// ```\n    unsafe fn free(&self, address: u64, pages: usize);\n}\n\npub struct Pages<A: PageAllocator> {",
+      "context_start_line": 40,
+      "end_line": 43,
+      "kind": "unsafe_fn",
+      "line": 43,
+      "path": "bootloader/src/pages.rs"
+    },
+    {
+      "column": 9,
+      "construct_sha256": "bc4f0b09958b5f2789fe707c661e6d80c48436abeaa2b825c1bbe4a927d86e19",
+      "context": "        // construction stores its exact pair. Pages is not Clone and exposes\n        // only raw pointers. Callers end all\n        // accesses before drop and retain the owner before exiting firmware.\n        unsafe { self.allocator.free(self.address, self.pages) };\n    }\n}\n",
+      "context_start_line": 84,
+      "end_line": 87,
+      "kind": "unsafe_block",
+      "line": 87,
+      "path": "bootloader/src/pages.rs"
+    },
+    {
+      "column": 1,
+      "construct_sha256": "51417439b165862e68d9f44f3f86ebcd3c5a412a1ae63da4673975e175b2a241",
+      "context": "// SAFETY: successful UEFI allocate_pages reserves the requested fresh extent\n// until exact free_pages or handoff retention. Failure injection publishes no\n// allocation. No adapter operation independently frees an outstanding owner.\nunsafe impl PageAllocator for UefiAllocator {\n    type Error = uefi::Status;\n\n    fn allocate(&self, address: Option<u64>, pages: usize, code: bool) -> Result<u64, Self::Error> {",
+      "context_start_line": 115,
+      "end_line": 153,
+      "kind": "unsafe_impl",
+      "line": 118,
+      "path": "bootloader/src/pages.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "d96a1e15a5752ce2ddeeb740a880515720482f4f6054adbbf716a9685b647c47",
+      "context": "        .map_err(|error| error.status())\n    }\n\n    unsafe fn free(&self, address: u64, pages: usize) {\n        // SAFETY: Pages owns this exact firmware allocation and is not Clone.\n        // All references/copies have ceased before its pre-exit drop. Callers\n        // transfer ownership with retain before boot-service use is forbidden.",
+      "context_start_line": 140,
+      "end_line": 152,
+      "kind": "unsafe_fn",
+      "line": 143,
+      "path": "bootloader/src/pages.rs"
+    },
+    {
       "column": 22,
       "construct_sha256": "4e88c227c00b1b7f6f5784122f25ea2f150868decc9466c852b182a608eeba2c",
       "context": "        // SAFETY: Pages owns this exact firmware allocation and is not Clone.\n        // All references/copies have ceased before its pre-exit drop. Callers\n        // transfer ownership with retain before boot-service use is forbidden.\n        let result = unsafe {\n            uefi::boot::free_pages(core::ptr::NonNull::new(address as *mut u8).unwrap(), pages)\n        };\n        assert!(result.is_ok(), \"firmware page cleanup failed\");",
-      "context_start_line": 105,
-      "end_line": 110,
+      "context_start_line": 144,
+      "end_line": 149,
       "kind": "unsafe_block",
-      "line": 108,
+      "line": 147,
+      "path": "bootloader/src/pages.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "3c0d76adb1698ceced31dff98ce4cc960fd67c74688010af6d506a8957be07cd",
+      "context": "    // SAFETY: this model retains each returned address/count in its live list\n    // until one exact free; duplicate identities assert before publication.\n    // It exposes synthetic addresses only, with no dereferenced host storage.\n    unsafe impl PageAllocator for Firmware {\n        type Error = ();\n\n        fn allocate(&self, address: Option<u64>, pages: usize, _code: bool) -> Result<u64, ()> {",
+      "context_start_line": 173,
+      "end_line": 202,
+      "kind": "unsafe_impl",
+      "line": 176,
+      "path": "bootloader/src/pages.rs"
+    },
+    {
+      "column": 9,
+      "construct_sha256": "4ba251847c48b6a85b5028218fe9aef34e005c67798c2801b931992505e206d1",
+      "context": "            Ok(address)\n        }\n\n        unsafe fn free(&self, address: u64, pages: usize) {\n            let mut state = self.0.borrow_mut();\n            let index = state\n                .live",
+      "context_start_line": 189,
+      "end_line": 201,
+      "kind": "unsafe_fn",
+      "line": 192,
       "path": "bootloader/src/pages.rs"
     },
     {
@@ -2465,58 +2535,38 @@
     },
     {
       "column": 5,
+      "construct_sha256": "b190db7002a3f72701e541d3592257301b01ae2bea16d459e5c170b4ab264fa8",
+      "context": "///     unsafe fn free_buffer(&mut self, _: Grant) -> bool { false }\n/// }\n/// ```\npub unsafe trait BufferMemory {\n    fn allocate_buffer(&mut self) -> Option<Grant>;\n    fn pin_buffer(&mut self, grant: Grant, peer: Owner) -> Option<BufferUse>;\n",
+      "context_start_line": 31,
+      "end_line": 45,
+      "kind": "unsafe_trait",
+      "line": 34,
+      "path": "kernel/src/dma_buffer.rs"
+    },
+    {
+      "column": 5,
       "construct_sha256": "6d0189a32550205f10abdff8166de7eed9bc736092dd90c5ff804b508007d77f",
       "context": "\n    /// # Safety\n    /// Retire device access and translations, and every CPU access, first.\n    unsafe fn retire_pin(&mut self, token: BufferUse, peer: Owner) -> bool;\n\n    /// # Safety\n    /// Retire all references, translations and device uses before scrubbing.",
-      "context_start_line": 13,
-      "end_line": 16,
+      "context_start_line": 37,
+      "end_line": 40,
       "kind": "unsafe_fn",
-      "line": 16,
+      "line": 40,
       "path": "kernel/src/dma_buffer.rs"
     },
     {
       "column": 5,
       "construct_sha256": "ff4c3608f860389ca9278b5c813dbb0204a66a660d7e72c9277bd9a8b7e3d841",
       "context": "\n    /// # Safety\n    /// Retire all references, translations and device uses before scrubbing.\n    unsafe fn free_buffer(&mut self, grant: Grant) -> bool;\n}\n\n/// Neither cloning nor dropping supplies retirement authority. The driver must",
-      "context_start_line": 17,
-      "end_line": 20,
+      "context_start_line": 41,
+      "end_line": 44,
       "kind": "unsafe_fn",
-      "line": 20,
+      "line": 44,
       "path": "kernel/src/dma_buffer.rs"
     },
     {
       "column": 21,
       "construct_sha256": "9b140404e3ce609d0a723dcd6eb95d3f0b8780931a5f22299899c38c199dadee",
       "context": "        let Some(pin) = memory.pin_buffer(grant, peer) else {\n            // SAFETY: this fresh allocation has never escaped or reached a\n            // descriptor. Failed pin admission publishes no device authority.\n            assert!(unsafe { memory.free_buffer(grant) });\n            return None;\n        };\n        Some(Self { pin })",
-      "context_start_line": 32,
-      "end_line": 35,
-      "kind": "unsafe_block",
-      "line": 35,
-      "path": "kernel/src/dma_buffer.rs"
-    },
-    {
-      "column": 9,
-      "construct_sha256": "5bf24dfcb624e6c58f3145310079d525ab56ef9fc18633f412c8949a88ecd2b5",
-      "context": "    /// and a late status change after a failed reset do not satisfy this contract.\n    /// No old descriptor/address may be accessed after this call. False is a\n    /// terminal denial: the allocation remains retained, never implicitly freed.\n    pub unsafe fn release_after_reset(self, memory: &mut impl BufferMemory) -> bool {\n        // SAFETY: caller established terminal reset and retired every access.\n        if !unsafe { memory.retire_pin(self.pin, self.pin.peer()) } {\n            return false;",
-      "context_start_line": 50,
-      "end_line": 60,
-      "kind": "unsafe_fn",
-      "line": 53,
-      "path": "kernel/src/dma_buffer.rs"
-    },
-    {
-      "column": 13,
-      "construct_sha256": "816937b98e5bb85c55fb2a2a112a57557e1bc2d072218cb6a697d8371facd42d",
-      "context": "    /// terminal denial: the allocation remains retained, never implicitly freed.\n    pub unsafe fn release_after_reset(self, memory: &mut impl BufferMemory) -> bool {\n        // SAFETY: caller established terminal reset and retired every access.\n        if !unsafe { memory.retire_pin(self.pin, self.pin.peer()) } {\n            return false;\n        }\n        // SAFETY: the exact last device pin has now retired; no references escape.",
-      "context_start_line": 52,
-      "end_line": 55,
-      "kind": "unsafe_block",
-      "line": 55,
-      "path": "kernel/src/dma_buffer.rs"
-    },
-    {
-      "column": 9,
-      "construct_sha256": "05b030624196033995157360ea5344ad496a6892006a47f45280d4c7736b446f",
-      "context": "            return false;\n        }\n        // SAFETY: the exact last device pin has now retired; no references escape.\n        unsafe { memory.free_buffer(self.pin.allocation()) }\n    }\n}\n",
       "context_start_line": 56,
       "end_line": 59,
       "kind": "unsafe_block",
@@ -2525,78 +2575,98 @@
     },
     {
       "column": 9,
+      "construct_sha256": "5bf24dfcb624e6c58f3145310079d525ab56ef9fc18633f412c8949a88ecd2b5",
+      "context": "    /// and a late status change after a failed reset do not satisfy this contract.\n    /// No old descriptor/address may be accessed after this call. False is a\n    /// terminal denial: the allocation remains retained, never implicitly freed.\n    pub unsafe fn release_after_reset(self, memory: &mut impl BufferMemory) -> bool {\n        // SAFETY: caller established terminal reset and retired every access.\n        if !unsafe { memory.retire_pin(self.pin, self.pin.peer()) } {\n            return false;",
+      "context_start_line": 74,
+      "end_line": 84,
+      "kind": "unsafe_fn",
+      "line": 77,
+      "path": "kernel/src/dma_buffer.rs"
+    },
+    {
+      "column": 13,
+      "construct_sha256": "816937b98e5bb85c55fb2a2a112a57557e1bc2d072218cb6a697d8371facd42d",
+      "context": "    /// terminal denial: the allocation remains retained, never implicitly freed.\n    pub unsafe fn release_after_reset(self, memory: &mut impl BufferMemory) -> bool {\n        // SAFETY: caller established terminal reset and retired every access.\n        if !unsafe { memory.retire_pin(self.pin, self.pin.peer()) } {\n            return false;\n        }\n        // SAFETY: the exact last device pin has now retired; no references escape.",
+      "context_start_line": 76,
+      "end_line": 79,
+      "kind": "unsafe_block",
+      "line": 79,
+      "path": "kernel/src/dma_buffer.rs"
+    },
+    {
+      "column": 9,
+      "construct_sha256": "05b030624196033995157360ea5344ad496a6892006a47f45280d4c7736b446f",
+      "context": "            return false;\n        }\n        // SAFETY: the exact last device pin has now retired; no references escape.\n        unsafe { memory.free_buffer(self.pin.allocation()) }\n    }\n}\n",
+      "context_start_line": 80,
+      "end_line": 83,
+      "kind": "unsafe_block",
+      "line": 83,
+      "path": "kernel/src/dma_buffer.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "ef23f042421ef03863f023aac72fa2f54d7268fc0d06e3a9e12cb1b569eb13fb",
+      "context": "    // SAFETY: allocation marks a fresh model page owned before returning its\n    // exact grant; the ledger publishes no pin on refusal. No model page has\n    // hardware/reference users, and release validates identity/pins before scrub.\n    unsafe impl<const N: usize> BufferMemory for Memory<N> {\n        fn allocate_buffer(&mut self) -> Option<Grant> {\n            let index = self.allocated.iter().position(|live| !live)?;\n            let grant = self.ledger.allocate(Owner::KERNEL, Kind::Buffer, || {",
+      "context_start_line": 122,
+      "end_line": 157,
+      "kind": "unsafe_impl",
+      "line": 125,
+      "path": "kernel/src/dma_buffer.rs"
+    },
+    {
+      "column": 9,
       "construct_sha256": "a3c7fe9a29e28c09cd467960a84b88b1af6ad4c77e130eb5b390b3e72f288613",
       "context": "            self.ledger.pin_device_buffer(grant, peer)\n        }\n\n        unsafe fn retire_pin(&mut self, token: BufferUse, peer: Owner) -> bool {\n            !self.deny_retire && self.ledger.retire_buffer_use(token, peer)\n        }\n",
-      "context_start_line": 110,
-      "end_line": 115,
+      "context_start_line": 137,
+      "end_line": 142,
       "kind": "unsafe_fn",
-      "line": 113,
+      "line": 140,
       "path": "kernel/src/dma_buffer.rs"
     },
     {
       "column": 9,
       "construct_sha256": "4c1dd56171bca8aab14ee1aec78adc5ae6cf183e8fa894e80c686f66cad3c6af",
       "context": "            !self.deny_retire && self.ledger.retire_buffer_use(token, peer)\n        }\n\n        unsafe fn free_buffer(&mut self, grant: Grant) -> bool {\n            self.ledger.release(grant, |address| {\n                if self.deny_free {\n                    return false;",
-      "context_start_line": 114,
-      "end_line": 129,
+      "context_start_line": 141,
+      "end_line": 156,
       "kind": "unsafe_fn",
-      "line": 117,
+      "line": 144,
       "path": "kernel/src/dma_buffer.rs"
     },
     {
       "column": 21,
       "construct_sha256": "2821948da4b1a5ddccb259fcb14e909bb8a2e202b26c757554277e51679fe170",
       "context": "        assert_eq!(memory.bytes[0], [0x71; 4096]);\n        for buffer in buffers {\n            // SAFETY: fixtures have no hardware, translations or CPU references.\n            assert!(unsafe { buffer.release_after_reset(&mut memory) });\n        }\n        assert_eq!(memory.live(), 0);\n        assert_eq!(memory.scrubs, 5);",
-      "context_start_line": 145,
-      "end_line": 148,
+      "context_start_line": 172,
+      "end_line": 175,
       "kind": "unsafe_block",
-      "line": 148,
+      "line": 175,
       "path": "kernel/src/dma_buffer.rs"
     },
     {
       "column": 17,
       "construct_sha256": "2821948da4b1a5ddccb259fcb14e909bb8a2e202b26c757554277e51679fe170",
       "context": "        assert!(PinnedBuffer::allocate(&mut memory, peer).is_none());\n        assert_eq!(memory.scrubs, 0);\n        // SAFETY: no hardware or escaping references in the fixture.\n        assert!(unsafe { buffer.release_after_reset(&mut memory) });\n        assert_eq!(memory.live(), 0);\n    }\n",
-      "context_start_line": 156,
-      "end_line": 159,
+      "context_start_line": 183,
+      "end_line": 186,
       "kind": "unsafe_block",
-      "line": 159,
+      "line": 186,
       "path": "kernel/src/dma_buffer.rs"
     },
     {
       "column": 17,
       "construct_sha256": "9b140404e3ce609d0a723dcd6eb95d3f0b8780931a5f22299899c38c199dadee",
       "context": "        // Explicitly clean the test's retained allocation after simulated reset.\n        assert!(memory.ledger.retire_buffer_use(pin, peer));\n        // SAFETY: fixture device never ran and no references escape.\n        assert!(unsafe { memory.free_buffer(grant) });\n    }\n\n    #[test]",
-      "context_start_line": 178,
-      "end_line": 181,
+      "context_start_line": 205,
+      "end_line": 208,
       "kind": "unsafe_block",
-      "line": 181,
+      "line": 208,
       "path": "kernel/src/dma_buffer.rs"
     },
     {
       "column": 17,
       "construct_sha256": "2821948da4b1a5ddccb259fcb14e909bb8a2e202b26c757554277e51679fe170",
       "context": "        let (grant, pin, address) = (buffer.pin.allocation(), buffer.pin, buffer.address());\n        memory.bytes[0].fill(0xff);\n        // SAFETY: simulate terminal reset, with no hardware or references.\n        assert!(unsafe { buffer.release_after_reset(&mut memory) });\n        assert_eq!(memory.bytes[0], [0; 4096]);\n        assert_eq!(memory.scrubs, 1);\n        let replacement = PinnedBuffer::allocate(&mut memory, peer).unwrap();",
-      "context_start_line": 189,
-      "end_line": 192,
-      "kind": "unsafe_block",
-      "line": 192,
-      "path": "kernel/src/dma_buffer.rs"
-    },
-    {
-      "column": 17,
-      "construct_sha256": "04b0cc8fec83126362d9a04f6913e8a91b0cda0ab627eda4c6a183b6236923fc",
-      "context": "        assert_eq!(memory.bytes[0], [0x3c; 4096]);\n        assert_eq!(memory.scrubs, 1);\n        // SAFETY: no device or references in fixture.\n        assert!(unsafe { replacement.release_after_reset(&mut memory) });\n        assert_eq!(memory.live(), 0);\n        assert_eq!(memory.scrubs, 2);\n    }",
-      "context_start_line": 200,
-      "end_line": 203,
-      "kind": "unsafe_block",
-      "line": 203,
-      "path": "kernel/src/dma_buffer.rs"
-    },
-    {
-      "column": 22,
-      "construct_sha256": "2821948da4b1a5ddccb259fcb14e909bb8a2e202b26c757554277e51679fe170",
-      "context": "            memory.deny_retire = deny_retire;\n            memory.deny_free = !deny_retire;\n            // SAFETY: no device/references; inject an adapter denial after reset.\n            assert!(!unsafe { buffer.release_after_reset(&mut memory) });\n            assert_eq!(memory.live(), 1);\n            assert_eq!(memory.scrubs, 0);\n            assert_eq!(memory.bytes[0], [0x9d; 4096]);",
       "context_start_line": 216,
       "end_line": 219,
       "kind": "unsafe_block",
@@ -2604,13 +2674,33 @@
       "path": "kernel/src/dma_buffer.rs"
     },
     {
-      "column": 21,
-      "construct_sha256": "9b140404e3ce609d0a723dcd6eb95d3f0b8780931a5f22299899c38c199dadee",
-      "context": "                assert!(memory.ledger.retire_buffer_use(pin, peer));\n            }\n            // SAFETY: the retained test authority has no device or references.\n            assert!(unsafe { memory.free_buffer(grant) });\n            assert_eq!(memory.live(), 0);\n        }\n    }",
+      "column": 17,
+      "construct_sha256": "04b0cc8fec83126362d9a04f6913e8a91b0cda0ab627eda4c6a183b6236923fc",
+      "context": "        assert_eq!(memory.bytes[0], [0x3c; 4096]);\n        assert_eq!(memory.scrubs, 1);\n        // SAFETY: no device or references in fixture.\n        assert!(unsafe { replacement.release_after_reset(&mut memory) });\n        assert_eq!(memory.live(), 0);\n        assert_eq!(memory.scrubs, 2);\n    }",
       "context_start_line": 227,
       "end_line": 230,
       "kind": "unsafe_block",
       "line": 230,
+      "path": "kernel/src/dma_buffer.rs"
+    },
+    {
+      "column": 22,
+      "construct_sha256": "2821948da4b1a5ddccb259fcb14e909bb8a2e202b26c757554277e51679fe170",
+      "context": "            memory.deny_retire = deny_retire;\n            memory.deny_free = !deny_retire;\n            // SAFETY: no device/references; inject an adapter denial after reset.\n            assert!(!unsafe { buffer.release_after_reset(&mut memory) });\n            assert_eq!(memory.live(), 1);\n            assert_eq!(memory.scrubs, 0);\n            assert_eq!(memory.bytes[0], [0x9d; 4096]);",
+      "context_start_line": 243,
+      "end_line": 246,
+      "kind": "unsafe_block",
+      "line": 246,
+      "path": "kernel/src/dma_buffer.rs"
+    },
+    {
+      "column": 21,
+      "construct_sha256": "9b140404e3ce609d0a723dcd6eb95d3f0b8780931a5f22299899c38c199dadee",
+      "context": "                assert!(memory.ledger.retire_buffer_use(pin, peer));\n            }\n            // SAFETY: the retained test authority has no device or references.\n            assert!(unsafe { memory.free_buffer(grant) });\n            assert_eq!(memory.live(), 0);\n        }\n    }",
+      "context_start_line": 254,
+      "end_line": 257,
+      "kind": "unsafe_block",
+      "line": 257,
       "path": "kernel/src/dma_buffer.rs"
     },
     {
@@ -2955,6 +3045,26 @@
     },
     {
       "column": 5,
+      "construct_sha256": "a5043c168b39a260444ad5ef67998a6b69705eee3afbe72cef1ed1ba3421e6f0",
+      "context": "    // every nonnull buffer covers 4096 initialized bytes. Oversized lengths\n    // deliberately exercise rejection before either pointer is dereferenced.\n    // Callbacks are sequential; no C or device retains these stack pointers.\n    unsafe {\n        let null = core::ptr::null_mut();\n        assert_eq!(read::<Disk>(null, 0, 0, bytes.as_mut_ptr(), 512), -5);\n        assert_eq!(program::<Disk>(null, 0, 0, bytes.as_ptr(), 512), -5);",
+      "context_start_line": 610,
+      "end_line": 636,
+      "kind": "unsafe_block",
+      "line": 613,
+      "path": "kernel/src/growth_provider_tests.rs"
+    },
+    {
+      "column": 9,
+      "construct_sha256": "4b9ebe53a64db9100d773c25654ce484b4158b6d60edfe1c25051aa7f7ad8e33",
+      "context": "    let context = core::ptr::from_mut(&mut guard).cast::<c_void>();\n    // SAFETY: the same live-guard and full initialized-buffer bounds as above.\n    assert_eq!(\n        unsafe { read::<Disk>(context, 0, 0, bytes.as_mut_ptr(), 512) },\n        0\n    );\n    assert_eq!(&bytes[..512], &[0xff; 512]);",
+      "context_start_line": 644,
+      "end_line": 647,
+      "kind": "unsafe_block",
+      "line": 647,
+      "path": "kernel/src/growth_provider_tests.rs"
+    },
+    {
+      "column": 5,
       "construct_sha256": "64b4199ef6840158839283b60a4ba15688d199297ba9a4b2df41d149642ff3ee",
       "context": "    with_input(|state| state.configure_pointer(width, height));\n    // SAFETY: the BSP owns PS/2 configuration with IF clear, and no state borrow\n    // is held during these bounded controller/ACK waits. This is not runtime IRQ work.\n    unsafe { enable_ps2_mouse() };\n}\n\n// Read at most one ready byte. IRQ callers cannot consume the other device's",
       "context_start_line": 39,
@@ -3187,60 +3297,60 @@
       "column": 9,
       "construct_sha256": "c310339d010c2c279dec79e3d8bdc635ba9247882638991d300a61bbe205ffc0",
       "context": "    pub fn halt_loop() -> ! {\n        panic!(\"unexpected privileged halt in host test\")\n    }\n    pub unsafe fn inb(_: u16) -> u8 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inw(_: u16) -> u16 {",
-      "context_start_line": 111,
-      "end_line": 116,
+      "context_start_line": 112,
+      "end_line": 117,
       "kind": "unsafe_fn",
-      "line": 114,
+      "line": 115,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "17c7b12b790576fd937eb7f726ddfd58cd1f981940ec1fb7386e9d0084b8af7f",
       "context": "    pub unsafe fn inb(_: u16) -> u8 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inw(_: u16) -> u16 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inl(_: u16) -> u32 {",
-      "context_start_line": 114,
-      "end_line": 119,
+      "context_start_line": 115,
+      "end_line": 120,
       "kind": "unsafe_fn",
-      "line": 117,
+      "line": 118,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "3f568f289ddbf53aced0e01a8c08b8663d90f40db51a5e1be26743d1cdb1909d",
       "context": "    pub unsafe fn inw(_: u16) -> u16 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inl(_: u16) -> u32 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outb(_: u16, _: u8) {",
-      "context_start_line": 117,
-      "end_line": 122,
+      "context_start_line": 118,
+      "end_line": 123,
       "kind": "unsafe_fn",
-      "line": 120,
+      "line": 121,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "00dea65152448b96d0d5ddf452abeaf12431daf027379b4aebfe7ac7e715a65b",
       "context": "    pub unsafe fn inl(_: u16) -> u32 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outb(_: u16, _: u8) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outw(_: u16, _: u16) {",
-      "context_start_line": 120,
-      "end_line": 125,
+      "context_start_line": 121,
+      "end_line": 126,
       "kind": "unsafe_fn",
-      "line": 123,
+      "line": 124,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "1a6c18dc0212beeffb26ec78ecbc3d296d3fd9d71a685cb427653cb62ab59fa2",
       "context": "    pub unsafe fn outb(_: u16, _: u8) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outw(_: u16, _: u16) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outl(_: u16, _: u32) {",
-      "context_start_line": 123,
-      "end_line": 128,
+      "context_start_line": 124,
+      "end_line": 129,
       "kind": "unsafe_fn",
-      "line": 126,
+      "line": 127,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "238b04576c64e3b2b07a66a69a9a15c9f6c008fa62d62f5039892dedddb70d60",
       "context": "    pub unsafe fn outw(_: u16, _: u16) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outl(_: u16, _: u32) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n}",
-      "context_start_line": 126,
-      "end_line": 131,
+      "context_start_line": 127,
+      "end_line": 132,
       "kind": "unsafe_fn",
-      "line": 129,
+      "line": 130,
       "path": "kernel/src/lib.rs"
     },
     {
@@ -3261,6 +3371,16 @@
       "end_line": 50,
       "kind": "unsafe_extern",
       "line": 47,
+      "path": "kernel/src/main.rs"
+    },
+    {
+      "column": 9,
+      "construct_sha256": "4673c59929a8a15d448a221ebf46fd0bf09ab518c19f3bf39025dcbc7ed4bac0",
+      "context": "    let initrd_bytes = if boot_info.initrd.size == 0 {\n        &[]\n    } else {\n        unsafe {\n            core::slice::from_raw_parts(\n                boot_info.initrd.base as *const u8,\n                boot_info.initrd.size as usize,",
+      "context_start_line": 113,
+      "end_line": 121,
+      "kind": "unsafe_block",
+      "line": 116,
       "path": "kernel/src/main.rs"
     },
     {
@@ -3934,63 +4054,83 @@
       "path": "kernel/src/network_device.rs"
     },
     {
+      "column": 1,
+      "construct_sha256": "048a92a94bba4950a7c20c967fafd7e74af73e2456e380413d671c043bda566a",
+      "context": "// SAFETY: memory allocates a fresh exclusive zeroed Buffer grant; pin failure\n// publishes no device authority. Exact ledger checks protect retirement/release,\n// and callers separately establish that all CPU/device accesses have retired.\nunsafe impl BufferMemory for DriverFrames {\n    fn allocate_buffer(&mut self) -> Option<Grant> {\n        crate::memory::alloc_frame(Owner::KERNEL, Kind::Buffer)\n    }",
+      "context_start_line": 21,
+      "end_line": 40,
+      "kind": "unsafe_impl",
+      "line": 24,
+      "path": "kernel/src/network_dma.rs"
+    },
+    {
       "column": 5,
       "construct_sha256": "06418e279f81852e4c5fbbc364e76f62bc1b94eb4008a05890ef3ba133ba9a64",
       "context": "    fn pin_buffer(&mut self, grant: Grant, peer: Owner) -> Option<BufferUse> {\n        crate::memory::pin_device_buffer(grant, peer)\n    }\n    unsafe fn retire_pin(&mut self, token: BufferUse, peer: Owner) -> bool {\n        // SAFETY: the driver observed terminal reset before invoking this adapter.\n        unsafe { crate::memory::retire_buffer_use(token, peer) }\n    }",
-      "context_start_line": 25,
-      "end_line": 31,
+      "context_start_line": 28,
+      "end_line": 34,
       "kind": "unsafe_fn",
-      "line": 28,
+      "line": 31,
       "path": "kernel/src/network_dma.rs"
     },
     {
       "column": 9,
       "construct_sha256": "fa1662fd8d139cdccf4738b27a79e2730a2697a5a1aa80cd967f48ea07520c4a",
       "context": "    }\n    unsafe fn retire_pin(&mut self, token: BufferUse, peer: Owner) -> bool {\n        // SAFETY: the driver observed terminal reset before invoking this adapter.\n        unsafe { crate::memory::retire_buffer_use(token, peer) }\n    }\n    unsafe fn free_buffer(&mut self, grant: Grant) -> bool {\n        // SAFETY: unpublished construction rollback or reset-retired TX page;",
-      "context_start_line": 27,
-      "end_line": 30,
+      "context_start_line": 30,
+      "end_line": 33,
       "kind": "unsafe_block",
-      "line": 30,
+      "line": 33,
       "path": "kernel/src/network_dma.rs"
     },
     {
       "column": 5,
       "construct_sha256": "58b6e5d1fa9e07ba691c4ba512f63ad7e37c81cbc972e96455a2db8a152023da",
       "context": "        // SAFETY: the driver observed terminal reset before invoking this adapter.\n        unsafe { crate::memory::retire_buffer_use(token, peer) }\n    }\n    unsafe fn free_buffer(&mut self, grant: Grant) -> bool {\n        // SAFETY: unpublished construction rollback or reset-retired TX page;\n        // no raw byte reference escapes the driver's synchronous operations.\n        unsafe { crate::memory::free_frame(grant) }",
-      "context_start_line": 29,
-      "end_line": 36,
+      "context_start_line": 32,
+      "end_line": 39,
       "kind": "unsafe_fn",
-      "line": 32,
+      "line": 35,
       "path": "kernel/src/network_dma.rs"
     },
     {
       "column": 9,
       "construct_sha256": "2e2d200ea926b8c3067616c63d111e0e1f783ea758b8a3b2ed927b5c71e47202",
       "context": "    unsafe fn free_buffer(&mut self, grant: Grant) -> bool {\n        // SAFETY: unpublished construction rollback or reset-retired TX page;\n        // no raw byte reference escapes the driver's synchronous operations.\n        unsafe { crate::memory::free_frame(grant) }\n    }\n}\n",
-      "context_start_line": 32,
-      "end_line": 35,
+      "context_start_line": 35,
+      "end_line": 38,
       "kind": "unsafe_block",
-      "line": 35,
+      "line": 38,
+      "path": "kernel/src/network_dma.rs"
+    },
+    {
+      "column": 1,
+      "construct_sha256": "bf9f36ae5d7db848bb8eb3285d22f68ed9924a5bc879c827258565e2199c80cb",
+      "context": "// SAFETY: this host fixture owns one live aligned page and refuses a second\n// allocation. Its ledger creates fresh grants and atomic pin admission; denied\n// pins publish nothing. No device runs, and release scrubs only the exact grant.\nunsafe impl BufferMemory for DriverFrames {\n    fn allocate_buffer(&mut self) -> Option<Grant> {\n        if self.allocated || self.deny_allocation {\n            return None;",
+      "context_start_line": 79,
+      "end_line": 112,
+      "kind": "unsafe_impl",
+      "line": 82,
       "path": "kernel/src/network_dma.rs"
     },
     {
       "column": 5,
       "construct_sha256": "4f5d36a6b4b0b3bbe1a8b27126c7aa8376020db0588f54942b18bc9f6e438bd4",
       "context": "        }\n        self.ledger.pin_device_buffer(grant, peer)\n    }\n    unsafe fn retire_pin(&mut self, token: BufferUse, peer: Owner) -> bool {\n        self.ledger.retire_buffer_use(token, peer)\n    }\n    unsafe fn free_buffer(&mut self, grant: Grant) -> bool {",
-      "context_start_line": 92,
-      "end_line": 97,
+      "context_start_line": 98,
+      "end_line": 103,
       "kind": "unsafe_fn",
-      "line": 95,
+      "line": 101,
       "path": "kernel/src/network_dma.rs"
     },
     {
       "column": 5,
       "construct_sha256": "5479055d47f8d59e4ee3e0534fdba1c1f8966a5848316aebaf9f1cffd240aa2f",
       "context": "    unsafe fn retire_pin(&mut self, token: BufferUse, peer: Owner) -> bool {\n        self.ledger.retire_buffer_use(token, peer)\n    }\n    unsafe fn free_buffer(&mut self, grant: Grant) -> bool {\n        self.ledger.release(grant, |_| {\n            self.page.0.fill(0);\n            self.allocated = false;",
-      "context_start_line": 95,
-      "end_line": 105,
+      "context_start_line": 101,
+      "end_line": 111,
       "kind": "unsafe_fn",
-      "line": 98,
+      "line": 104,
       "path": "kernel/src/network_dma.rs"
     },
     {
@@ -4116,121 +4256,141 @@
     {
       "column": 5,
       "construct_sha256": "7a973ca42638241eeee86417fc2a76803d222817cd5ca060bbe0f1e16521eae3",
-      "context": "/// # Safety\n/// Root is a private tree returned or partially built by clone_supervisor.\n/// Leaf frames are borrowed; every non-leaf child is a new table allocation.\npub unsafe fn release_clone(memory: &mut impl TableMemory, root: u64, level: u8) {\n    if level > 1 {\n        for slot in 0..512 {\n            let entry = memory.read(root, slot);",
-      "context_start_line": 131,
-      "end_line": 146,
+      "context": "/// Leaf frames are borrowed; every non-leaf child is a new table allocation.\n/// `level` must match the clone's depth (1..=4). The root must be unpublished,\n/// with all CPU translations retired, before any table can be released.\npub unsafe fn release_clone(memory: &mut impl TableMemory, root: u64, level: u8) {\n    if level > 1 {\n        for slot in 0..512 {\n            let entry = memory.read(root, slot);",
+      "context_start_line": 133,
+      "end_line": 148,
       "kind": "unsafe_fn",
-      "line": 134,
+      "line": 136,
       "path": "kernel/src/page_table.rs"
     },
     {
       "column": 5,
       "construct_sha256": "7384e33c381f47a7fa277194fb6570c4dcb34aef02aa1e1751a221c40222159c",
       "context": "        budget: usize,\n    }\n    // SAFETY: BTreeMap owns each table independently and bounds-checks access.\n    unsafe impl TableMemory for Memory {\n        fn allocate(&mut self) -> Option<u64> {\n            if self.budget == 0 {\n                return None;",
-      "context_start_line": 156,
-      "end_line": 186,
+      "context_start_line": 158,
+      "end_line": 188,
       "kind": "unsafe_impl",
-      "line": 159,
+      "line": 161,
       "path": "kernel/src/page_table.rs"
     },
     {
       "column": 9,
       "construct_sha256": "30c022dc90253fd774300a5a897d3543c0bf54e853f03ae365e424ebf26b5ef8",
       "context": "            self.owned.insert(self.next);\n            Some(self.next)\n        }\n        unsafe fn read(&self, table: u64, slot: usize) -> u64 {\n            self.tables[&table][slot]\n        }\n        unsafe fn write(&mut self, table: u64, slot: usize, entry: u64) {",
-      "context_start_line": 167,
-      "end_line": 172,
+      "context_start_line": 169,
+      "end_line": 174,
       "kind": "unsafe_fn",
-      "line": 170,
+      "line": 172,
       "path": "kernel/src/page_table.rs"
     },
     {
       "column": 9,
       "construct_sha256": "74ee82b4f66cb82a8931b4e0b89c59203d454fd610f607c4922137272fd1a22f",
       "context": "        unsafe fn read(&self, table: u64, slot: usize) -> u64 {\n            self.tables[&table][slot]\n        }\n        unsafe fn write(&mut self, table: u64, slot: usize, entry: u64) {\n            self.tables.get_mut(&table).unwrap()[slot] = entry;\n        }\n        fn release(&mut self, table: u64) {",
-      "context_start_line": 170,
-      "end_line": 175,
+      "context_start_line": 172,
+      "end_line": 177,
       "kind": "unsafe_fn",
-      "line": 173,
+      "line": 175,
       "path": "kernel/src/page_table.rs"
     },
     {
       "column": 9,
       "construct_sha256": "27d26dfa843b3b912bac902f56573c7f7412e0f420a8d1e3239ac8962a3f34de",
       "context": "        let pointer = entries.as_mut_ptr();\n        // SAFETY: this fixture owns the live aligned array until all raw accesses\n        // finish. Sequential writes simulate MMU flags without a host data race.\n        unsafe {\n            for slot in 0..512 {\n                write_entry(pointer, slot, (slot as u64 + 1) << 12 | PRESENT);\n            }",
-      "context_start_line": 190,
-      "end_line": 204,
+      "context_start_line": 192,
+      "end_line": 206,
       "kind": "unsafe_block",
-      "line": 193,
+      "line": 195,
       "path": "kernel/src/page_table.rs"
     },
     {
       "column": 9,
       "construct_sha256": "df6b6e2f8bd85de205ba763518bc96c7f433b3f7fb10e580f6d42c386951950b",
       "context": "        let pointer = entries.as_mut_ptr();\n        // SAFETY: independent fixture RAM has no hardware walkers or other\n        // writers. Every copied result is a value, not a retained table borrow.\n        unsafe {\n            for slot in 0..512 {\n                pointer.add(slot).write((slot as u64 + 1) << 12 | PRESENT);\n                let entry = read_inactive_entry(pointer, slot);",
-      "context_start_line": 211,
-      "end_line": 222,
+      "context_start_line": 213,
+      "end_line": 224,
       "kind": "unsafe_block",
-      "line": 214,
+      "line": 216,
       "path": "kernel/src/page_table.rs"
     },
     {
       "column": 45,
       "construct_sha256": "45182875c2b756918557ebf5a05e7ce6d1a192f8ef17f588d76f34adb4e888d9",
       "context": "            // SAFETY: deliberately invalid pointers must never be accessed: the\n            // index assertion precedes pointer arithmetic or a volatile access.\n            assert!(\n                std::panic::catch_unwind(|| unsafe { read_entry(core::ptr::null(), slot) })\n                    .is_err()\n            );\n            assert!(std::panic::catch_unwind(|| unsafe {",
-      "context_start_line": 229,
-      "end_line": 232,
+      "context_start_line": 231,
+      "end_line": 234,
       "kind": "unsafe_block",
-      "line": 232,
+      "line": 234,
       "path": "kernel/src/page_table.rs"
     },
     {
       "column": 49,
       "construct_sha256": "c1ebea52984813180acd72f988cf7ca4e3b6a749c94d76dddd1e3b582af05579",
       "context": "                std::panic::catch_unwind(|| unsafe { read_entry(core::ptr::null(), slot) })\n                    .is_err()\n            );\n            assert!(std::panic::catch_unwind(|| unsafe {\n                write_entry(core::ptr::null_mut(), slot, u64::MAX)\n            })\n            .is_err());",
-      "context_start_line": 232,
-      "end_line": 237,
+      "context_start_line": 234,
+      "end_line": 239,
       "kind": "unsafe_block",
-      "line": 235,
+      "line": 237,
       "path": "kernel/src/page_table.rs"
     },
     {
       "column": 49,
       "construct_sha256": "168261b1117a4fa3b4880b40d2836a835c5ed8484dd86ce9debc89d8ba5b190e",
       "context": "                write_entry(core::ptr::null_mut(), slot, u64::MAX)\n            })\n            .is_err());\n            assert!(std::panic::catch_unwind(|| unsafe {\n                read_inactive_entry(core::ptr::null(), slot)\n            })\n            .is_err());",
-      "context_start_line": 236,
-      "end_line": 241,
+      "context_start_line": 238,
+      "end_line": 243,
       "kind": "unsafe_block",
-      "line": 239,
+      "line": 241,
       "path": "kernel/src/page_table.rs"
     },
     {
       "column": 9,
       "construct_sha256": "bda1d22e9cc1025d1571c729ee38c73564dbe82b22d7aa565c7871aca875f41c",
       "context": "        memory.tables.get_mut(&0x2000).unwrap()[1] = 0x4000_0083;\n        let original = memory.tables.clone();\n        // SAFETY: all fixture child tables are present initialized storage.\n        unsafe {\n            assert!(identity_mappings(&memory, 0x1000));\n            assert_eq!(memory.tables, original);\n            memory.tables.get_mut(&0x2000).unwrap()[1] = 0x83;",
-      "context_start_line": 273,
-      "end_line": 287,
+      "context_start_line": 275,
+      "end_line": 289,
       "kind": "unsafe_block",
-      "line": 276,
+      "line": 278,
       "path": "kernel/src/page_table.rs"
     },
     {
       "column": 21,
       "construct_sha256": "477b1c498d2219104e7f3e5c25513372abd7e5df141be64dfae001e0fe8664e7",
       "context": "            memory.budget = budget;\n            let baseline = memory.tables.clone();\n            // SAFETY: fixture is a fully initialized four-level tree.\n            assert!(unsafe { clone_supervisor(&mut memory, 0x1000, 4) }.is_none());\n            assert!(memory.owned.is_empty());\n            assert_eq!(memory.tables, baseline);\n        }",
-      "context_start_line": 294,
-      "end_line": 297,
+      "context_start_line": 296,
+      "end_line": 299,
       "kind": "unsafe_block",
-      "line": 297,
+      "line": 299,
+      "path": "kernel/src/page_table.rs"
+    },
+    {
+      "column": 21,
+      "construct_sha256": "e5f57cd02ae0ec90226256229d20c564c0ba428d13daedb33b6769a2e8c47cfe",
+      "context": "            let baseline = memory.tables.clone();\n            // SAFETY: invalid depth is rejected before source access, so a\n            // deliberately absent table ID cannot reach the backend's read.\n            assert!(unsafe { clone_supervisor(&mut memory, u64::MAX, level) }.is_none());\n            assert_eq!(memory.budget, 7);\n            assert_eq!(memory.tables, baseline);\n            assert!(memory.owned.is_empty());",
+      "context_start_line": 309,
+      "end_line": 312,
+      "kind": "unsafe_block",
+      "line": 312,
+      "path": "kernel/src/page_table.rs"
+    },
+    {
+      "column": 18,
+      "construct_sha256": "f0986fb2981e2f44b464157887b64163a660311a01c608d9d9dd791e0b6d0107",
+      "context": "        let baseline = memory.tables.clone();\n        // SAFETY: the cycle always points to readable initialized table RAM.\n        // Its finite depth becomes a nonidentity leaf and must fail admission.\n        assert!(!unsafe { identity_mappings(&memory, 0x1000) });\n        assert_eq!(memory.tables, baseline);\n        assert_eq!(memory.budget, 7);\n        assert!(memory.owned.is_empty());",
+      "context_start_line": 325,
+      "end_line": 328,
+      "kind": "unsafe_block",
+      "line": 328,
       "path": "kernel/src/page_table.rs"
     },
     {
       "column": 9,
       "construct_sha256": "6e4284411b88a2d37db9dbf878021e63e7e58d58cae19d8a00bfa28137edd2e4",
       "context": "        memory.budget = 7;\n        let baseline = memory.tables.clone();\n        // SAFETY: valid fixture tree; returned clone remains exclusively owned.\n        unsafe {\n            let root = clone_supervisor(&mut memory, 0x1000, 4).unwrap();\n            assert_eq!(memory.owned.len(), 7);\n            for table in &memory.owned {",
-      "context_start_line": 305,
-      "end_line": 315,
+      "context_start_line": 337,
+      "end_line": 347,
       "kind": "unsafe_block",
-      "line": 308,
+      "line": 340,
       "path": "kernel/src/page_table.rs"
     },
     {
@@ -5064,16 +5224,6 @@
       "path": "kernel/src/power_platform.rs"
     },
     {
-      "column": 21,
-      "construct_sha256": "2cd8f1c480f4a9dd57afe349a0608637b0d2fb66e7fc646ee69a4b96cecaaca8",
-      "context": "                count: 0,\n            };\n        }\n        let bytes = unsafe { slice::from_raw_parts(base as *const u8, size as usize) };\n        if bytes.get(0..4) != Some(MAGIC) {\n            return Self {\n                bytes: &[],",
-      "context_start_line": 21,
-      "end_line": 24,
-      "kind": "unsafe_block",
-      "line": 24,
-      "path": "kernel/src/ramfs.rs"
-    },
-    {
       "column": 5,
       "construct_sha256": "50186d9a7d77dfe38edd5d0704065d86a97bbbd4828acec4840c1ae7c217dd32",
       "context": "\n#[allow(dead_code)]\nfn read_register(register: u8) -> u8 {\n    unsafe {\n        arch::outb(CMOS_ADDRESS, register);\n        arch::inb(CMOS_DATA)\n    }",
@@ -5516,31 +5666,31 @@
     {
       "column": 12,
       "construct_sha256": "d6c2684673d4663d3d23e9900735cd3413621fc6bc3ed2df15598d23e80d74c2",
-      "context": "/// valid saved frame. The coordinator suspends all references while published;\n/// assembly accesses fields only outside scoped Rust entry borrows. The caller\n/// restores the kernel root before retiring publication. Emergency entry halts.\npub(super) unsafe fn enter(\n    context: *const UserContext,\n    xstate: *mut kernel::xstate::State,\n    segments: *mut kernel::segments::State,",
-      "context_start_line": 240,
-      "end_line": 262,
+      "context": "/// The coordinator suspends all process references while published;\n/// assembly accesses fields only outside scoped Rust entry borrows. The caller\n/// restores the kernel root before retiring publication. Emergency entry halts.\npub(super) unsafe fn enter(\n    context: *const UserContext,\n    xstate: *mut kernel::xstate::State,\n    segments: *mut kernel::segments::State,",
+      "context_start_line": 242,
+      "end_line": 264,
       "kind": "unsafe_fn",
-      "line": 243,
+      "line": 245,
       "path": "kernel/src/userspace_entry.rs"
     },
     {
       "column": 5,
       "construct_sha256": "932633ba882c7d03095d4c523a674ffb143e69ad8230000fc0bf47f290ac0012",
       "context": "    }\n    // SAFETY: the caller holds the one current-process publication with IF\n    // clear and supplies the original live field pointers under this contract.\n    unsafe { genos_enter_user_context(context, xstate, segments) };\n    // SAFETY: the trampoline has returned and no Rust borrow of these assembly\n    // words exists. IF is still clear; this reads bits without dereferencing any\n    // consumed pointer. Refusal halts before root/publication retirement.",
-      "context_start_line": 251,
-      "end_line": 254,
+      "context_start_line": 253,
+      "end_line": 256,
       "kind": "unsafe_block",
-      "line": 254,
+      "line": 256,
       "path": "kernel/src/userspace_entry.rs"
     },
     {
       "column": 8,
       "construct_sha256": "0eb1fe1d62937257d2f25cd7778021e60714a05ff1c0e813143d03207036c854",
       "context": "    // SAFETY: the trampoline has returned and no Rust borrow of these assembly\n    // words exists. IF is still clear; this reads bits without dereferencing any\n    // consumed pointer. Refusal halts before root/publication retirement.\n    if unsafe { genos_user_entry_retired() } != 1 {\n        crate::serial::println(\"USER_ENTRY_RETIREMENT_REJECTED policy=halt\");\n        crate::arch::halt_loop();\n    }",
-      "context_start_line": 255,
-      "end_line": 258,
+      "context_start_line": 257,
+      "end_line": 260,
       "kind": "unsafe_block",
-      "line": 258,
+      "line": 260,
       "path": "kernel/src/userspace_entry.rs"
     },
     {
@@ -5735,102 +5885,112 @@
     },
     {
       "column": 9,
-      "construct_sha256": "8914f1da159518fbe123c91187c3112c5abd7a0c6333c6e7cedf86d3c006849e",
-      "context": "    }\n\n    if token == FAULT_TOKEN {\n        unsafe {\n            write_volatile(runtime::STACK_GUARD as *mut u64, token);\n        }\n        return 254;",
-      "context_start_line": 215,
-      "end_line": 220,
+      "construct_sha256": "88224c566743f48ead8ea4dde59a6662c352e063c746ea65e47d0a5bca3c8678",
+      "context": "        // Assembly expresses the CPU fault without requiring a valid Rust\n        // pointer; no Rust reference is formed. The kernel terminates this\n        // process and reclaims its mappings; there is no successful store.\n        unsafe {\n            core::arch::asm!(\"mov qword ptr [{address}], {value}\", address = in(reg) runtime::STACK_GUARD, value = in(reg) token, options(nostack, preserves_flags));\n        }\n        return 254;",
+      "context_start_line": 219,
+      "end_line": 224,
       "kind": "unsafe_block",
-      "line": 218,
+      "line": 222,
+      "path": "userspace/init/src/main.rs"
+    },
+    {
+      "column": 25,
+      "construct_sha256": "f8e297e33d187bf35167be01f90cfea1f745e3b36937ecd8f69cc3353c7dc7e6",
+      "context": "        // pointer; no Rust reference is formed. The kernel terminates this\n        // process and reclaims its mappings; there is no successful store.\n        unsafe {\n            core::arch::asm!(\"mov qword ptr [{address}], {value}\", address = in(reg) runtime::STACK_GUARD, value = in(reg) token, options(nostack, preserves_flags));\n        }\n        return 254;\n    }",
+      "context_start_line": 220,
+      "end_line": 223,
+      "kind": "asm_macro",
+      "line": 223,
       "path": "userspace/init/src/main.rs"
     },
     {
       "column": 40,
       "construct_sha256": "22e14ae6ae987b5a56e8e5b12c35cceb57ff1d3e526dc7d2d8b3e7980c57bac1",
       "context": "        return code;\n    }\n\n    let reported = runtime::report_u64(unsafe { addr_of!(PROCESS_DATA.header.token) });\n    if reported == token {\n        0\n    } else {",
-      "context_start_line": 246,
-      "end_line": 249,
+      "context_start_line": 250,
+      "end_line": 253,
       "kind": "unsafe_block",
-      "line": 249,
+      "line": 253,
       "path": "userspace/init/src/main.rs"
     },
     {
       "column": 19,
       "construct_sha256": "b9be2b829a11a82e45b47379237ac5834c8f4ca6c09b2ac84b8e16bba0632a4a",
       "context": "#[inline(always)]\nfn parent_program(child: u8) -> Option<u8> {\n    let handle = publish();\n    let message = unsafe { &mut *addr_of_mut!(PROCESS_DATA.channel) };\n    if !handle_ok(handle)\n        || child_status(child) != 7\n        || !expect(handle, child, COORDINATION_MESSAGE, message)",
-      "context_start_line": 274,
-      "end_line": 277,
+      "context_start_line": 278,
+      "end_line": 281,
       "kind": "unsafe_block",
-      "line": 277,
+      "line": 281,
       "path": "userspace/init/src/main.rs"
     },
     {
       "column": 19,
       "construct_sha256": "b9be2b829a11a82e45b47379237ac5834c8f4ca6c09b2ac84b8e16bba0632a4a",
       "context": "    if !handle_ok(handle) || !nap(FANIN_RECEIVER_TICKS) {\n        return Some(228);\n    }\n    let message = unsafe { &mut *addr_of_mut!(PROCESS_DATA.channel) };\n    for (sender, value) in [\n        (producer_a, FANIN_A1),\n        (producer_b, FANIN_B1),",
-      "context_start_line": 294,
-      "end_line": 297,
+      "context_start_line": 298,
+      "end_line": 301,
       "kind": "unsafe_block",
-      "line": 297,
+      "line": 301,
       "path": "userspace/init/src/main.rs"
     },
     {
       "column": 16,
       "construct_sha256": "b020bdd0eefc16188ceb0191fa41f1bbfd8fd561465ecb8cd9432926d5087cf6",
       "context": "\n#[inline(always)]\nfn file_program() -> Option<u8> {\n    let info = unsafe { &mut *addr_of_mut!(PROCESS_DATA.system_info) };\n    if runtime::system_info(info) != core::mem::size_of::<runtime::UserSystemInfo>() as u64\n        || info.abi_version != runtime::ABI_VERSION\n        || info.page_size != runtime::PAGE_SIZE",
-      "context_start_line": 345,
-      "end_line": 348,
+      "context_start_line": 349,
+      "end_line": 352,
       "kind": "unsafe_block",
-      "line": 348,
+      "line": 352,
       "path": "userspace/init/src/main.rs"
     },
     {
       "column": 16,
       "construct_sha256": "d3a4fff8704f6f128a9ae6aeb2a3de3290321a2a01a04549d9dbdc697403b33a",
       "context": "    if !handle_ok(handle) {\n        return Some(245);\n    }\n    let stat = unsafe { &mut *addr_of_mut!(PROCESS_DATA.file_stat) };\n    if !stat_of(handle, stat)\n        || stat.size != README_CONTENT.len() as u64\n        || stat.offset != 0",
-      "context_start_line": 372,
-      "end_line": 375,
+      "context_start_line": 376,
+      "end_line": 379,
       "kind": "unsafe_block",
-      "line": 375,
+      "line": 379,
       "path": "userspace/init/src/main.rs"
     },
     {
       "column": 18,
       "construct_sha256": "831447b9e6bbc478fa23a20b486565bd7f0ed960c34e3d402f2fe37959abf913",
       "context": "    {\n        return Some(244);\n    }\n    let buffer = unsafe { &mut *addr_of_mut!(PROCESS_DATA.file_buffer) };\n    if read_at(handle, &mut buffer[..FIRST_READ_BYTES]) != FIRST_READ_BYTES as u64\n        || !stat_of(handle, stat)\n        || stat.offset != FIRST_READ_BYTES as u64",
-      "context_start_line": 381,
-      "end_line": 384,
+      "context_start_line": 385,
+      "end_line": 388,
       "kind": "unsafe_block",
-      "line": 384,
+      "line": 388,
       "path": "userspace/init/src/main.rs"
     },
     {
       "column": 16,
       "construct_sha256": "d3a4fff8704f6f128a9ae6aeb2a3de3290321a2a01a04549d9dbdc697403b33a",
       "context": "    if !handle_ok(handle) {\n        return Some(238);\n    }\n    let stat = unsafe { &mut *addr_of_mut!(PROCESS_DATA.file_stat) };\n    if !stat_of(handle, stat)\n        || (stat.size != 0 && stat.size != WRITE_CONTENT.len() as u64)\n        || stat.offset != 0",
-      "context_start_line": 410,
-      "end_line": 413,
+      "context_start_line": 414,
+      "end_line": 417,
       "kind": "unsafe_block",
-      "line": 413,
+      "line": 417,
       "path": "userspace/init/src/main.rs"
     },
     {
       "column": 18,
       "construct_sha256": "831447b9e6bbc478fa23a20b486565bd7f0ed960c34e3d402f2fe37959abf913",
       "context": "        return Some(235);\n    }\n    let read_handle = runtime::open_file(USER_NOTE_PATH);\n    let buffer = unsafe { &mut *addr_of_mut!(PROCESS_DATA.file_buffer) };\n    if !handle_ok(read_handle)\n        || write_at(read_handle, b\"!\") != runtime::ERROR_INVALID_ARGUMENT\n        || read_at(read_handle, buffer) != WRITE_CONTENT.len() as u64",
-      "context_start_line": 430,
-      "end_line": 433,
+      "context_start_line": 434,
+      "end_line": 437,
       "kind": "unsafe_block",
-      "line": 433,
+      "line": 437,
       "path": "userspace/init/src/main.rs"
     },
     {
       "column": 17,
       "construct_sha256": "9550eac950a8740076c46907fd951c6be91016561d7eda8946f34a642223b932",
       "context": "    if !say(INPUT_PROMPT) {\n        return Some(232);\n    }\n    let event = unsafe { &mut *addr_of_mut!(PROCESS_DATA.input_event) };\n    let result = runtime::wait_input(event, runtime::INPUT_MASK_KEYBOARD);\n    if result == runtime::ERROR_UNAVAILABLE {\n        return Some(if say(INPUT_BUSY) { 0 } else { 231 });",
-      "context_start_line": 447,
-      "end_line": 450,
+      "context_start_line": 451,
+      "end_line": 454,
       "kind": "unsafe_block",
-      "line": 450,
+      "line": 454,
       "path": "userspace/init/src/main.rs"
     },
     {

@@ -1,0 +1,2560 @@
+[
+  {
+    "path": "kernel/src/cpu_local_tests.rs",
+    "line": 105,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "fed052b80feef635161253a506f2d9139388086a7ce38376b1f7434307a4385d",
+    "disposition": "reviewed",
+    "caller_obligations": "context_changes_deny_nested_ownership_and_retire_before_next_dispatch: synchronous schedule owns stationary process storage or sole leaked aligned permanent DMA claim; initialized fields only.",
+    "aliasing_lifetime": "Process owner unused during ContextSlot publication; host DMA fixture has no live device or other raw owner. Local config remains live.",
+    "synchronization": "One thread schedules events; no volatile host-thread races; delayed IRQ occurs after masked scope retires.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Tests assert recursive/context denial, exhaustion, stale rejection, exact cleanup and timeout retaining claim without reuse.",
+    "evidence": [
+      "kernel/src/cpu_local_tests.rs",
+      "kernel/src/context_slot.rs",
+      "kernel/src/network_device.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/device_reset_schedule_tests.rs",
+    "line": 67,
+    "column": 17,
+    "kind": "unsafe_block",
+    "sha256": "2be03aee015ddfdd4ceafe8e6b727cc57c9b510d2ed610e77c687a88eaae329b",
+    "disposition": "reviewed",
+    "caller_obligations": "seeded_device_failure_reset_timeout_and_failed_recovery_preserve_dma: synchronous schedule owns stationary process storage or sole leaked aligned permanent DMA claim; initialized fields only.",
+    "aliasing_lifetime": "Process owner unused during ContextSlot publication; host DMA fixture has no live device or other raw owner. Local config remains live.",
+    "synchronization": "One thread schedules events; no volatile host-thread races; delayed IRQ occurs after masked scope retires.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Tests assert recursive/context denial, exhaustion, stale rejection, exact cleanup and timeout retaining claim without reuse.",
+    "evidence": [
+      "kernel/src/device_reset_schedule_tests.rs",
+      "kernel/src/context_slot.rs",
+      "kernel/src/network_device.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/entropy.rs",
+    "line": 146,
+    "column": 21,
+    "kind": "unsafe_block",
+    "sha256": "e56da521768c33514292c27851a9834c8ffe7b543b1387555197d59e07e5800f",
+    "disposition": "reviewed",
+    "caller_obligations": "X86Source::sample rechecks exact CPUID-gated RDSEED/RDRAND before intrinsic.",
+    "aliasing_lifetime": "Intrinsic writes exclusively owned aligned local word, no escaped pointer; only carry-success output is consumed.",
+    "synchronization": "Global generator serialized by ScopedCell; sample itself has no mutable shared state.",
+    "assembly": "Compiler intrinsic owns register/flag outputs and feature contract; no handwritten asm constraints here.",
+    "failure_containment": "Absent feature/failed carry returns None. Retry quota, stuck-word health latch and zeroized failed reseed preserve caller bytes.",
+    "evidence": [
+      "kernel/src/entropy.rs",
+      "docs/SECURITY.md"
+    ]
+  },
+  {
+    "path": "kernel/src/input_hw.rs",
+    "line": 42,
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "64b4199ef6840158839283b60a4ba15688d199297ba9a4b2df41d149642ff3ee",
+    "disposition": "reviewed",
+    "caller_obligations": "init: BSP/IF-clear controller ownership; init requires mask, poll/IRQ enter private Input scope, boot config never runs as IRQ work.",
+    "aliasing_lifetime": "PIO only; InputState borrow confined to higher-ranked ScopedCell callback, returns owned events.",
+    "synchronization": "Mask spans execution-scope and cell acquisition; no IRQ waits for a held lock. Poll <=8 bytes; setup waits <=100000 status samples.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "No-ready/wrong-source byte is not consumed, bounded queue overflow drops/counts. Setup ACK is best effort, not proof mouse works. Reentry/unmasked context halts.",
+    "evidence": [
+      "kernel/src/input_hw.rs",
+      "kernel/src/input_state.rs",
+      "tools/test_input_irq.py",
+      "docs/INPUT_OWNERSHIP.md"
+    ]
+  },
+  {
+    "path": "kernel/src/input_hw.rs",
+    "line": 50,
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "9f7e337ce074c3007ed53146c95a5b6a11ae575b31988ca50f842c760f50a35b",
+    "disposition": "reviewed",
+    "caller_obligations": "read_controller: BSP/IF-clear controller ownership; init requires mask, poll/IRQ enter private Input scope, boot config never runs as IRQ work.",
+    "aliasing_lifetime": "PIO only; InputState borrow confined to higher-ranked ScopedCell callback, returns owned events.",
+    "synchronization": "Mask spans execution-scope and cell acquisition; no IRQ waits for a held lock. Poll <=8 bytes; setup waits <=100000 status samples.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "No-ready/wrong-source byte is not consumed, bounded queue overflow drops/counts. Setup ACK is best effort, not proof mouse works. Reentry/unmasked context halts.",
+    "evidence": [
+      "kernel/src/input_hw.rs",
+      "kernel/src/input_state.rs",
+      "tools/test_input_irq.py",
+      "docs/INPUT_OWNERSHIP.md"
+    ]
+  },
+  {
+    "path": "kernel/src/input_hw.rs",
+    "line": 111,
+    "column": 1,
+    "kind": "unsafe_fn",
+    "sha256": "80b9ad13b41cda496ef5072ab5e0e0b1ecb5c241c9afcc4a44a2b2c8e13b9e17",
+    "disposition": "reviewed",
+    "caller_obligations": "enable_ps2_mouse: BSP/IF-clear controller ownership; init requires mask, poll/IRQ enter private Input scope, boot config never runs as IRQ work.",
+    "aliasing_lifetime": "PIO only; InputState borrow confined to higher-ranked ScopedCell callback, returns owned events.",
+    "synchronization": "Mask spans execution-scope and cell acquisition; no IRQ waits for a held lock. Poll <=8 bytes; setup waits <=100000 status samples.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "No-ready/wrong-source byte is not consumed, bounded queue overflow drops/counts. Setup ACK is best effort, not proof mouse works. Reentry/unmasked context halts.",
+    "evidence": [
+      "kernel/src/input_hw.rs",
+      "kernel/src/input_state.rs",
+      "tools/test_input_irq.py",
+      "docs/INPUT_OWNERSHIP.md"
+    ]
+  },
+  {
+    "path": "kernel/src/input_hw.rs",
+    "line": 129,
+    "column": 1,
+    "kind": "unsafe_fn",
+    "sha256": "934de42d48a9f8dd7e2813444fceff0fdb0fc0a024dff4568f707f150d9e19a0",
+    "disposition": "reviewed",
+    "caller_obligations": "mouse_write: BSP/IF-clear controller ownership; init requires mask, poll/IRQ enter private Input scope, boot config never runs as IRQ work.",
+    "aliasing_lifetime": "PIO only; InputState borrow confined to higher-ranked ScopedCell callback, returns owned events.",
+    "synchronization": "Mask spans execution-scope and cell acquisition; no IRQ waits for a held lock. Poll <=8 bytes; setup waits <=100000 status samples.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "No-ready/wrong-source byte is not consumed, bounded queue overflow drops/counts. Setup ACK is best effort, not proof mouse works. Reentry/unmasked context halts.",
+    "evidence": [
+      "kernel/src/input_hw.rs",
+      "kernel/src/input_state.rs",
+      "tools/test_input_irq.py",
+      "docs/INPUT_OWNERSHIP.md"
+    ]
+  },
+  {
+    "path": "kernel/src/input_hw.rs",
+    "line": 137,
+    "column": 1,
+    "kind": "unsafe_fn",
+    "sha256": "6c9afb38129d7488fcd176ae18327ffbcebc60e6600ca2104f523c7ac4bd01c6",
+    "disposition": "reviewed",
+    "caller_obligations": "mouse_read_ack: BSP/IF-clear controller ownership; init requires mask, poll/IRQ enter private Input scope, boot config never runs as IRQ work.",
+    "aliasing_lifetime": "PIO only; InputState borrow confined to higher-ranked ScopedCell callback, returns owned events.",
+    "synchronization": "Mask spans execution-scope and cell acquisition; no IRQ waits for a held lock. Poll <=8 bytes; setup waits <=100000 status samples.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "No-ready/wrong-source byte is not consumed, bounded queue overflow drops/counts. Setup ACK is best effort, not proof mouse works. Reentry/unmasked context halts.",
+    "evidence": [
+      "kernel/src/input_hw.rs",
+      "kernel/src/input_state.rs",
+      "tools/test_input_irq.py",
+      "docs/INPUT_OWNERSHIP.md"
+    ]
+  },
+  {
+    "path": "kernel/src/input_hw.rs",
+    "line": 143,
+    "column": 1,
+    "kind": "unsafe_fn",
+    "sha256": "b5516aaa98d252436c9449e89413dcdb151298a909e84b044c496f79d5a1ea9e",
+    "disposition": "reviewed",
+    "caller_obligations": "wait_write: BSP/IF-clear controller ownership; init requires mask, poll/IRQ enter private Input scope, boot config never runs as IRQ work.",
+    "aliasing_lifetime": "PIO only; InputState borrow confined to higher-ranked ScopedCell callback, returns owned events.",
+    "synchronization": "Mask spans execution-scope and cell acquisition; no IRQ waits for a held lock. Poll <=8 bytes; setup waits <=100000 status samples.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "No-ready/wrong-source byte is not consumed, bounded queue overflow drops/counts. Setup ACK is best effort, not proof mouse works. Reentry/unmasked context halts.",
+    "evidence": [
+      "kernel/src/input_hw.rs",
+      "kernel/src/input_state.rs",
+      "tools/test_input_irq.py",
+      "docs/INPUT_OWNERSHIP.md"
+    ]
+  },
+  {
+    "path": "kernel/src/input_hw.rs",
+    "line": 151,
+    "column": 1,
+    "kind": "unsafe_fn",
+    "sha256": "cee53fa56d1ab610755eaa897df5cae19481fe73439f84c6c516f4a39c3ee9b9",
+    "disposition": "reviewed",
+    "caller_obligations": "wait_read: BSP/IF-clear controller ownership; init requires mask, poll/IRQ enter private Input scope, boot config never runs as IRQ work.",
+    "aliasing_lifetime": "PIO only; InputState borrow confined to higher-ranked ScopedCell callback, returns owned events.",
+    "synchronization": "Mask spans execution-scope and cell acquisition; no IRQ waits for a held lock. Poll <=8 bytes; setup waits <=100000 status samples.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "No-ready/wrong-source byte is not consumed, bounded queue overflow drops/counts. Setup ACK is best effort, not proof mouse works. Reentry/unmasked context halts.",
+    "evidence": [
+      "kernel/src/input_hw.rs",
+      "kernel/src/input_state.rs",
+      "tools/test_input_irq.py",
+      "docs/INPUT_OWNERSHIP.md"
+    ]
+  },
+  {
+    "path": "kernel/src/lib.rs",
+    "line": 115,
+    "column": 9,
+    "kind": "unsafe_fn",
+    "sha256": "c310339d010c2c279dec79e3d8bdc635ba9247882638991d300a61bbe205ffc0",
+    "disposition": "reviewed",
+    "caller_obligations": "Host-only inb mirrors privileged signature but must never simulate success.",
+    "aliasing_lifetime": "No dereference, reference or device operation; scalar parameters discarded.",
+    "synchronization": "Only cfg(test); always panics before any privileged effect.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Unexpected hardware access fails test instead of executing on host.",
+    "evidence": [
+      "kernel/src/lib.rs",
+      "kernel/src/network_device.rs",
+      "kernel/src/storage_tests.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/lib.rs",
+    "line": 118,
+    "column": 9,
+    "kind": "unsafe_fn",
+    "sha256": "17c7b12b790576fd937eb7f726ddfd58cd1f981940ec1fb7386e9d0084b8af7f",
+    "disposition": "reviewed",
+    "caller_obligations": "Host-only inw mirrors privileged signature but must never simulate success.",
+    "aliasing_lifetime": "No dereference, reference or device operation; scalar parameters discarded.",
+    "synchronization": "Only cfg(test); always panics before any privileged effect.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Unexpected hardware access fails test instead of executing on host.",
+    "evidence": [
+      "kernel/src/lib.rs",
+      "kernel/src/network_device.rs",
+      "kernel/src/storage_tests.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/lib.rs",
+    "line": 121,
+    "column": 9,
+    "kind": "unsafe_fn",
+    "sha256": "3f568f289ddbf53aced0e01a8c08b8663d90f40db51a5e1be26743d1cdb1909d",
+    "disposition": "reviewed",
+    "caller_obligations": "Host-only inl mirrors privileged signature but must never simulate success.",
+    "aliasing_lifetime": "No dereference, reference or device operation; scalar parameters discarded.",
+    "synchronization": "Only cfg(test); always panics before any privileged effect.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Unexpected hardware access fails test instead of executing on host.",
+    "evidence": [
+      "kernel/src/lib.rs",
+      "kernel/src/network_device.rs",
+      "kernel/src/storage_tests.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/lib.rs",
+    "line": 124,
+    "column": 9,
+    "kind": "unsafe_fn",
+    "sha256": "00dea65152448b96d0d5ddf452abeaf12431daf027379b4aebfe7ac7e715a65b",
+    "disposition": "reviewed",
+    "caller_obligations": "Host-only outb mirrors privileged signature but must never simulate success.",
+    "aliasing_lifetime": "No dereference, reference or device operation; scalar parameters discarded.",
+    "synchronization": "Only cfg(test); always panics before any privileged effect.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Unexpected hardware access fails test instead of executing on host.",
+    "evidence": [
+      "kernel/src/lib.rs",
+      "kernel/src/network_device.rs",
+      "kernel/src/storage_tests.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/lib.rs",
+    "line": 127,
+    "column": 9,
+    "kind": "unsafe_fn",
+    "sha256": "1a6c18dc0212beeffb26ec78ecbc3d296d3fd9d71a685cb427653cb62ab59fa2",
+    "disposition": "reviewed",
+    "caller_obligations": "Host-only outw mirrors privileged signature but must never simulate success.",
+    "aliasing_lifetime": "No dereference, reference or device operation; scalar parameters discarded.",
+    "synchronization": "Only cfg(test); always panics before any privileged effect.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Unexpected hardware access fails test instead of executing on host.",
+    "evidence": [
+      "kernel/src/lib.rs",
+      "kernel/src/network_device.rs",
+      "kernel/src/storage_tests.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/lib.rs",
+    "line": 130,
+    "column": 9,
+    "kind": "unsafe_fn",
+    "sha256": "238b04576c64e3b2b07a66a69a9a15c9f6c008fa62d62f5039892dedddb70d60",
+    "disposition": "reviewed",
+    "caller_obligations": "Host-only outl mirrors privileged signature but must never simulate success.",
+    "aliasing_lifetime": "No dereference, reference or device operation; scalar parameters discarded.",
+    "synchronization": "Only cfg(test); always panics before any privileged effect.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Unexpected hardware access fails test instead of executing on host.",
+    "evidence": [
+      "kernel/src/lib.rs",
+      "kernel/src/network_device.rs",
+      "kernel/src/storage_tests.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/main.rs",
+    "line": 33,
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "ecdd5baaf627b0f1dbc1eb34b355ce715c7949c2e7c7818004f8f2e8b626c74d",
+    "disposition": "reviewed",
+    "caller_obligations": "_start consumes exclusive BSP boot claim before nonreturning stack transfer; BootInfo lives for boot.",
+    "aliasing_lifetime": "Old stack never resumes; permanent stack claim precedes RSP switch.",
+    "synchronization": "Repeated/non-BSP entry refuses before claim; assembly clears IF.",
+    "assembly": "System V transfer uses rdi for BootInfo, switches claimed stack and jumps to nonreturning kernel_main; naked assembly owns RSP/return behavior.",
+    "failure_containment": "Refused entry halts, no stack release/retry grant.",
+    "evidence": [
+      "kernel/src/main.rs",
+      "kernel/src/arch.rs",
+      "tools/test_cpu_features.py"
+    ]
+  },
+  {
+    "path": "kernel/src/main.rs",
+    "line": 47,
+    "column": 5,
+    "kind": "unsafe_extern",
+    "sha256": "5fc371419d50e735843307056ed217e53c36b5534020f785efc18ad8ef55c831",
+    "disposition": "reviewed",
+    "caller_obligations": "Use immutable linker text/data bounds as addresses only, with ordered linker layout.",
+    "aliasing_lifetime": "Never read symbols as live u8 objects or form a covering image reference.",
+    "synchronization": "Admitted BSP before allocator setup.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Invalid bound/retained boot extent halts before allocator initialization; BootInfo reference validity is a prior firmware obligation.",
+    "evidence": [
+      "kernel/src/main.rs",
+      "kernel/linker.ld",
+      "crates/abi/src/boot_memory.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/main.rs",
+    "line": 116,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "4673c59929a8a15d448a221ebf46fd0bf09ab518c19f3bf39025dcbc7ed4bac0",
+    "disposition": "fixed",
+    "caller_obligations": "Create slice only for nonempty initrd after validate_boot_info admitted retained, disjoint, isize-bounded extent. Trusted firmware supplies initialized mapped bytes.",
+    "aliasing_lifetime": "Retained boot allocation excludes frame reuse and device writes; immutable view lives for registered ELF users. Safe RamFs accepts borrowed slice, never fabricates integer-derived lifetimes.",
+    "synchronization": "One admitted BSP, no image writer or device owner; empty handoff uses &[] avoiding null raw slice.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Invalid boot ranges halt before raw conversion; malformed archive fails bounded parser. Physical presence relies on trusted handoff, not address arithmetic alone.",
+    "evidence": [
+      "kernel/src/main.rs",
+      "kernel/src/ramfs.rs",
+      "crates/abi/src/boot_memory.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 463,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "c2305149c658716e104b194b62e9615fa831e20b420d3db6edab277e2111918b",
+    "disposition": "reviewed",
+    "caller_obligations": "status: Read status byte only in admitted common region. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
+    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
+    "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 468,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "8bc5f88f1dd33428f87455f40a6e4cf6e671119c033d9cd7332a993de569e860",
+    "disposition": "reviewed",
+    "caller_obligations": "set_status: Write status byte only in admitted common region. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
+    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
+    "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 474,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "55db4f98ec58506678a40bdf20c26ea145113bb670d350dd4789cb385ac46829",
+    "disposition": "reviewed",
+    "caller_obligations": "device_features: Select/read both feature banks with exclusive bank selection. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
+    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
+    "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 485,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "0a12b08d6b4b694b07bace4822226dd26de572b2de66471718f64f978756d638",
+    "disposition": "reviewed",
+    "caller_obligations": "driver_features: Select/read both driver banks; negotiation checks exact readback. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
+    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
+    "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 496,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "1cfb8baac4b8bf4f7bef2089830a763fcb1d77ce4e9a67df2903b400a0405d9d",
+    "disposition": "reviewed",
+    "caller_obligations": "set_driver_features: Select/write both driver banks before FEATURES_OK and queue publication. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
+    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
+    "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 566,
+    "column": 26,
+    "kind": "unsafe_block",
+    "sha256": "a1d5d1b06a6674298619445b6c0f708c05193f49376dfc51c72f028c9a58d0e6",
+    "disposition": "reviewed",
+    "caller_obligations": "stop_with: Take optional CPU-only TX metadata only after observed terminal reset. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
+    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
+    "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 570,
+    "column": 17,
+    "kind": "unsafe_block",
+    "sha256": "2808f5480f146737e0dc121236b9005c2951b071a72226d61eb641314e0d2f3a",
+    "disposition": "reviewed",
+    "caller_obligations": "stop_with: Clear descriptor 0 address after reset before releasing TX page. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
+    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
+    "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 578,
+    "column": 21,
+    "kind": "unsafe_block",
+    "sha256": "90e75290c1013eb7cf6ac80a581654315eabecf21a5b740f027143be636343e1",
+    "disposition": "reviewed",
+    "caller_obligations": "stop_with: Retire pin/free only after ready=false, terminal reset and descriptor clear. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
+    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
+    "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 599,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "31662c2a9993b1e4e2c2e2a5520c71e1c7885073e68cb60a7944f7d1b15d6b80",
+    "disposition": "reviewed",
+    "caller_obligations": "allocate_tx_buffer: Publish newly pinned TX allocation into CPU-only tail, outside all DMA extents. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
+    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
+    "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 608,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "8639f55ca4216ee0e77979faf2d4a5f3d095360f1221f00e1c3f23c0655f82ee",
+    "disposition": "reviewed",
+    "caller_obligations": "has_tx_buffer: Borrow only optional CPU-only metadata; no device address covers it. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
+    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
+    "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 614,
+    "column": 31,
+    "kind": "unsafe_block",
+    "sha256": "ec9702a8a542d13f7c7be75f106066007b18faf9669867fed79cd537a0931ea9",
+    "disposition": "reviewed",
+    "caller_obligations": "tx_buffer_address: Copy pinned TX address, ending metadata borrow before payload mutation. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
+    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
+    "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 621,
+    "column": 13,
+    "kind": "unsafe_block",
+    "sha256": "a19a6aabe8ba033662939f125bb4ebd5ea901981d8fedca039b17186daae0af6",
+    "disposition": "reviewed",
+    "caller_obligations": "tx_buffer_address: Host-only fallback returns live fixture TX buffer; production halts if no pin. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
+    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
+    "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 634,
+    "column": 26,
+    "kind": "unsafe_block",
+    "sha256": "20d211d2ac77c4e1163dc9de0a3141cc3c6d13d074512a13348d35caf5aa1604",
+    "disposition": "reviewed",
+    "caller_obligations": "fail: Read common status after ready=false; do not infer reset. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
+    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
+    "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 636,
+    "column": 13,
+    "kind": "unsafe_block",
+    "sha256": "303e3c564e2353fc7482a2575a974e1102bd10fa97b66964000783017b9a40b2",
+    "disposition": "reviewed",
+    "caller_obligations": "fail: Set FAILED preserving status; this never releases queue backing. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
+    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
+    "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 647,
+    "column": 5,
+    "kind": "unsafe_fn",
+    "sha256": "d730964678b18c32e895c123693e8d9916450b12c2c6455dae029fdb86834449",
+    "disposition": "reviewed",
+    "caller_obligations": "configure_queue: Admit size >=8, disabled queue and MSI-X readback before queue enable. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
+    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
+    "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 685,
+    "column": 5,
+    "kind": "unsafe_fn",
+    "sha256": "d23031a4c5a723f579af71dc6dae276a9e13861efebd42ca53b4ee827d04a31e",
+    "disposition": "reviewed",
+    "caller_obligations": "prepare_receive_queue: Publish exactly eight fixed RX buffer extents once after startup reset. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
+    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
+    "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 706,
+    "column": 5,
+    "kind": "unsafe_fn",
+    "sha256": "8eaa653bd2a9f7c10ed479f653e347fce8063296e1b70ba223b0ef37db7068d8",
+    "disposition": "reviewed",
+    "caller_obligations": "notify: Notify only checked aligned two-byte aperture and queue ID 0/1. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
+    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
+    "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 735,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "7cecc7c54ac34db34c2dcadafbf90209a6f670479494767cd6271cdeae0fe79b",
+    "disposition": "reviewed",
+    "caller_obligations": "init: Admit trusted PCI regions, observed reset, exact profile, stable MAC, MSI-X and pinned TX before DRIVER_OK. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
+    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
+    "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 838,
+    "column": 20,
+    "kind": "unsafe_block",
+    "sha256": "f6a76f746e52f3d9c52da47824c9b5fd920d2e130de4a5bde702c131fb326500",
+    "disposition": "reviewed",
+    "caller_obligations": "transmit: Read idle used index before reserving or writing any TX payload. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
+    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
+    "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 855,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "effd3dac7fccf2f8f949df11de0bd4eecbd97b283d0dec62f670476ad2e6e797",
+    "disposition": "reviewed",
+    "caller_obligations": "transmit: Reserve TxQueue then bound/copy payload into pinned CPU-owned TX page; acquire exact completion before reuse. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
+    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
+    "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 942,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "3e2633595cea482c64134db081566ce7699584a0e334378dbb2dcabcda9d41dd",
+    "disposition": "reviewed",
+    "caller_obligations": "receive: Acquire used prefix; validate all <=8 IDs/lengths/duplicates and exact fixed descriptor extents before first copy or repost. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
+    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
+    "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 1161,
+    "column": 1,
+    "kind": "unsafe_fn",
+    "sha256": "2ee31ee5f45f126d2d0710bdf878538913aa4629bfb5201255cf48da5539eafc",
+    "disposition": "reviewed",
+    "caller_obligations": "configure_msix: caller supplies trusted discovered table with a live mapped writable, u32-aligned, nonwrapping 16-byte extent. Discovery checks BAR+offset; validity of all four u32 accesses at offsets 0/4/8/12 depends on the trusted reference-device mapping contract. Mask function/table entry 0 before programming.",
+    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
+    "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 1221,
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "9b9fb0a37b350e17a9e226b40cf0a59d1d20a7fc967580bcf97dcec692857417",
+    "disposition": "reviewed",
+    "caller_obligations": "pci_read_u32: Serialize CF8 address select and CFC scalar read. Private transfer inputs are bounded PROM/header/frame slices, not unbounded userspace lengths.",
+    "aliasing_lifetime": "Scalar PIO does not create a host memory alias. Slice indexing checks caller extents; odd transfer rounding never reads/writes beyond the slice.",
+    "synchronization": "Admitted BSP coordinator owns CF8/CFC and NIC selectors; IRQ publishes atomics only, NE2000 IMR is disabled.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Absent device, malformed ring geometry and finite polling exhaustion return failure; no host frame is reclaimed by port I/O.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 1233,
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "e6df77d0221046a67acc99f17d50ef095960fec40924a527d0addc5dc1deda00",
+    "disposition": "reviewed",
+    "caller_obligations": "pci_write_u32: Serialize CF8 address select and CFC scalar write. Private transfer inputs are bounded PROM/header/frame slices, not unbounded userspace lengths.",
+    "aliasing_lifetime": "Scalar PIO does not create a host memory alias. Slice indexing checks caller extents; odd transfer rounding never reads/writes beyond the slice.",
+    "synchronization": "Admitted BSP coordinator owns CF8/CFC and NIC selectors; IRQ publishes atomics only, NE2000 IMR is disabled.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Absent device, malformed ring geometry and finite polling exhaustion return failure; no host frame is reclaimed by port I/O.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 1250,
+    "column": 1,
+    "kind": "unsafe_fn",
+    "sha256": "e9e83a8b536ee6519faa114b6f25307a434100740e711f9db99811851d4382eb",
+    "disposition": "reviewed",
+    "caller_obligations": "mmio_read_u8: private caller supplies admitted live MMIO base plus bounded fixed offset, aligned for scalar width; base+offset must not wrap.",
+    "aliasing_lifetime": "One raw volatile scalar, no covering reference. Trusted mapped reference PCI regions live throughout driver; host stand-ins retain aligned RAM.",
+    "synchronization": "Sole BSP coordinator serializes access; IRQ never touches common registers. Publication sites add queue fences; volatile alone is not a synchronization primitive.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Negotiation validates profile/readback before queue use. Malformed/unmapped hostile BARs are outside trusted reference device contract; timeout/failure retains DMA.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 1254,
+    "column": 1,
+    "kind": "unsafe_fn",
+    "sha256": "373761bf6d432441e12f94927265a4e6323004fd3c49e87c3e4c86d4865a0dfa",
+    "disposition": "reviewed",
+    "caller_obligations": "mmio_read_u16: private caller supplies admitted live MMIO base plus bounded fixed offset, aligned for scalar width; base+offset must not wrap.",
+    "aliasing_lifetime": "One raw volatile scalar, no covering reference. Trusted mapped reference PCI regions live throughout driver; host stand-ins retain aligned RAM.",
+    "synchronization": "Sole BSP coordinator serializes access; IRQ never touches common registers. Publication sites add queue fences; volatile alone is not a synchronization primitive.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Negotiation validates profile/readback before queue use. Malformed/unmapped hostile BARs are outside trusted reference device contract; timeout/failure retains DMA.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 1258,
+    "column": 1,
+    "kind": "unsafe_fn",
+    "sha256": "35916b450fbc97ad17adc4592cb778bc5a099dfe391047c73e74780a4461f33b",
+    "disposition": "reviewed",
+    "caller_obligations": "mmio_read_u32: private caller supplies admitted live MMIO base plus bounded fixed offset, aligned for scalar width; base+offset must not wrap.",
+    "aliasing_lifetime": "One raw volatile scalar, no covering reference. Trusted mapped reference PCI regions live throughout driver; host stand-ins retain aligned RAM.",
+    "synchronization": "Sole BSP coordinator serializes access; IRQ never touches common registers. Publication sites add queue fences; volatile alone is not a synchronization primitive.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Negotiation validates profile/readback before queue use. Malformed/unmapped hostile BARs are outside trusted reference device contract; timeout/failure retains DMA.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 1262,
+    "column": 1,
+    "kind": "unsafe_fn",
+    "sha256": "c5bf5e9644b9e6ff3509daf175849128b18f8d96b025bd9c408554c9bdd4457f",
+    "disposition": "reviewed",
+    "caller_obligations": "mmio_write_u8: private caller supplies admitted live MMIO base plus bounded fixed offset, aligned for scalar width; base+offset must not wrap.",
+    "aliasing_lifetime": "One raw volatile scalar, no covering reference. Trusted mapped reference PCI regions live throughout driver; host stand-ins retain aligned RAM.",
+    "synchronization": "Sole BSP coordinator serializes access; IRQ never touches common registers. Publication sites add queue fences; volatile alone is not a synchronization primitive.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Negotiation validates profile/readback before queue use. Malformed/unmapped hostile BARs are outside trusted reference device contract; timeout/failure retains DMA.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 1266,
+    "column": 1,
+    "kind": "unsafe_fn",
+    "sha256": "b8435bcf714ac0a31ec5c2fb98d248bd586bd06cf2ccbe6d4b9ae2458a4fa717",
+    "disposition": "reviewed",
+    "caller_obligations": "mmio_write_u16: private caller supplies admitted live MMIO base plus bounded fixed offset, aligned for scalar width; base+offset must not wrap.",
+    "aliasing_lifetime": "One raw volatile scalar, no covering reference. Trusted mapped reference PCI regions live throughout driver; host stand-ins retain aligned RAM.",
+    "synchronization": "Sole BSP coordinator serializes access; IRQ never touches common registers. Publication sites add queue fences; volatile alone is not a synchronization primitive.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Negotiation validates profile/readback before queue use. Malformed/unmapped hostile BARs are outside trusted reference device contract; timeout/failure retains DMA.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 1270,
+    "column": 1,
+    "kind": "unsafe_fn",
+    "sha256": "bd2fba263873c0ab5c1e85f03c0d2fb9b2b2174ad306261ef4cd2ce54316e8c6",
+    "disposition": "reviewed",
+    "caller_obligations": "mmio_write_u32: private caller supplies admitted live MMIO base plus bounded fixed offset, aligned for scalar width; base+offset must not wrap.",
+    "aliasing_lifetime": "One raw volatile scalar, no covering reference. Trusted mapped reference PCI regions live throughout driver; host stand-ins retain aligned RAM.",
+    "synchronization": "Sole BSP coordinator serializes access; IRQ never touches common registers. Publication sites add queue fences; volatile alone is not a synchronization primitive.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Negotiation validates profile/readback before queue use. Malformed/unmapped hostile BARs are outside trusted reference device contract; timeout/failure retains DMA.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 1274,
+    "column": 1,
+    "kind": "unsafe_fn",
+    "sha256": "f915debd93090a431069d0b77c45d1fc5fb46708a876c969438c64a4817c5cea",
+    "disposition": "reviewed",
+    "caller_obligations": "mmio_write_u64: private caller supplies admitted live MMIO base plus bounded fixed offset, aligned for scalar width; base+offset must not wrap.",
+    "aliasing_lifetime": "One raw volatile scalar, no covering reference. Trusted mapped reference PCI regions live throughout driver; host stand-ins retain aligned RAM.",
+    "synchronization": "Sole BSP coordinator serializes access; IRQ never touches common registers. Publication sites add queue fences; volatile alone is not a synchronization primitive.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Negotiation validates profile/readback before queue use. Malformed/unmapped hostile BARs are outside trusted reference device contract; timeout/failure retains DMA.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 1311,
+    "column": 24,
+    "kind": "unsafe_block",
+    "sha256": "46844d2f71ee5ca4662462eef5fe8e0e42595362b19545c728943f4c7c6e7588",
+    "disposition": "reviewed",
+    "caller_obligations": "remote_read: Read even-rounded remote words into bounds-checked output bytes. Private transfer inputs are bounded PROM/header/frame slices, not unbounded userspace lengths.",
+    "aliasing_lifetime": "Scalar PIO does not create a host memory alias. Slice indexing checks caller extents; odd transfer rounding never reads/writes beyond the slice.",
+    "synchronization": "Admitted BSP coordinator owns CF8/CFC and NIC selectors; IRQ publishes atomics only, NE2000 IMR is disabled.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Absent device, malformed ring geometry and finite polling exhaustion return failure; no host frame is reclaimed by port I/O.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 1334,
+    "column": 13,
+    "kind": "unsafe_block",
+    "sha256": "7596704153e50ce6fb2c0c31fa160248387ee2a38aad2fca4e49f282b2ff1d70",
+    "disposition": "reviewed",
+    "caller_obligations": "remote_write: Write even-rounded remote words, padding odd final input with zero. Private transfer inputs are bounded PROM/header/frame slices, not unbounded userspace lengths.",
+    "aliasing_lifetime": "Scalar PIO does not create a host memory alias. Slice indexing checks caller extents; odd transfer rounding never reads/writes beyond the slice.",
+    "synchronization": "Admitted BSP coordinator owns CF8/CFC and NIC selectors; IRQ publishes atomics only, NE2000 IMR is disabled.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Absent device, malformed ring geometry and finite polling exhaustion return failure; no host frame is reclaimed by port I/O.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 1356,
+    "column": 21,
+    "kind": "unsafe_block",
+    "sha256": "d7ccd53f13a3afaefffea046e8c5daf4826e43b02fd1a3242359f599d3b68381",
+    "disposition": "reviewed",
+    "caller_obligations": "init: Probe fixed legacy reset register; 0xff means absent. Private transfer inputs are bounded PROM/header/frame slices, not unbounded userspace lengths.",
+    "aliasing_lifetime": "Scalar PIO does not create a host memory alias. Slice indexing checks caller extents; odd transfer rounding never reads/writes beyond the slice.",
+    "synchronization": "Admitted BSP coordinator owns CF8/CFC and NIC selectors; IRQ publishes atomics only, NE2000 IMR is disabled.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Absent device, malformed ring geometry and finite polling exhaustion return failure; no host frame is reclaimed by port I/O.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 1360,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "7238e9e2594a3255e42108c880bc85fba1f145861b09e34fe6be4239d13c611f",
+    "disposition": "reviewed",
+    "caller_obligations": "init: Return sampled reset byte then bound reset-complete poll. Private transfer inputs are bounded PROM/header/frame slices, not unbounded userspace lengths.",
+    "aliasing_lifetime": "Scalar PIO does not create a host memory alias. Slice indexing checks caller extents; odd transfer rounding never reads/writes beyond the slice.",
+    "synchronization": "Admitted BSP coordinator owns CF8/CFC and NIC selectors; IRQ publishes atomics only, NE2000 IMR is disabled.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Absent device, malformed ring geometry and finite polling exhaustion return failure; no host frame is reclaimed by port I/O.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 1473,
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "778c96d15d1e55b8d66214b76bff28739942c274276d2f7180caa146e0060c86",
+    "disposition": "reviewed",
+    "caller_obligations": "ne2000_write: Write fixed legacy NIC byte port from serialized driver. Private transfer inputs are bounded PROM/header/frame slices, not unbounded userspace lengths.",
+    "aliasing_lifetime": "Scalar PIO does not create a host memory alias. Slice indexing checks caller extents; odd transfer rounding never reads/writes beyond the slice.",
+    "synchronization": "Admitted BSP coordinator owns CF8/CFC and NIC selectors; IRQ publishes atomics only, NE2000 IMR is disabled.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Absent device, malformed ring geometry and finite polling exhaustion return failure; no host frame is reclaimed by port I/O.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 1477,
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "3d13644024622077f4d2c83f1843e2b8d804dbf53c351a2aff67962181bb6d9e",
+    "disposition": "reviewed",
+    "caller_obligations": "ne2000_read: Read fixed legacy NIC byte port from serialized driver. Private transfer inputs are bounded PROM/header/frame slices, not unbounded userspace lengths.",
+    "aliasing_lifetime": "Scalar PIO does not create a host memory alias. Slice indexing checks caller extents; odd transfer rounding never reads/writes beyond the slice.",
+    "synchronization": "Admitted BSP coordinator owns CF8/CFC and NIC selectors; IRQ publishes atomics only, NE2000 IMR is disabled.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Absent device, malformed ring geometry and finite polling exhaustion return failure; no host frame is reclaimed by port I/O.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 1576,
+    "column": 13,
+    "kind": "unsafe_block",
+    "sha256": "2a51966fbe0f7681d9d95061a7f5a9286e995ffa37f502663dc5c515229e642b",
+    "disposition": "reviewed",
+    "caller_obligations": "dynamic_tx_page_retires_only_after_terminal_reset: Inject late completion after reset/timeout; assert page scrubbing only on observed reset.",
+    "aliasing_lifetime": "Sole host DmaClaim owns live aligned leaked backing. Local config/notify RAM remains live across calls; no device/other host thread touches it. Only initialized fields, not padding, are read.",
+    "synchronization": "Synchronous fixture injection precedes driver observation; volatile is not used to synchronize host threads. Shared metric assertions are restricted to the completion fixture.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Assertions cover denial, queue preservation, reset-only page retirement, exact cleanup or permanent claim non-reuse. Forged addresses are compared without following them.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 1611,
+    "column": 13,
+    "kind": "unsafe_block",
+    "sha256": "40d2a00c0e0f9dbd2c73f07abb13f1ccb04c4508a33e7045b4116c61c5c83f3c",
+    "disposition": "reviewed",
+    "caller_obligations": "dynamic_tx_admission_failure_preserves_existing_dma: Seed queue index before failed allocation/pinning.",
+    "aliasing_lifetime": "Sole host DmaClaim owns live aligned leaked backing. Local config/notify RAM remains live across calls; no device/other host thread touches it. Only initialized fields, not padding, are read.",
+    "synchronization": "Synchronous fixture injection precedes driver observation; volatile is not used to synchronize host threads. Shared metric assertions are restricted to the completion fixture.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Assertions cover denial, queue preservation, reset-only page retirement, exact cleanup or permanent claim non-reuse. Forged addresses are compared without following them.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 1620,
+    "column": 17,
+    "kind": "unsafe_block",
+    "sha256": "50c07f41ae239daead9a04e7a340cbad57e0e3022cd841a1a1984d097366e69a",
+    "disposition": "reviewed",
+    "caller_obligations": "dynamic_tx_admission_failure_preserves_existing_dma: Read index after failure to assert queue unchanged.",
+    "aliasing_lifetime": "Sole host DmaClaim owns live aligned leaked backing. Local config/notify RAM remains live across calls; no device/other host thread touches it. Only initialized fields, not padding, are read.",
+    "synchronization": "Synchronous fixture injection precedes driver observation; volatile is not used to synchronize host threads. Shared metric assertions are restricted to the completion fixture.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Assertions cover denial, queue preservation, reset-only page retirement, exact cleanup or permanent claim non-reuse. Forged addresses are compared without following them.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 1646,
+    "column": 17,
+    "kind": "unsafe_block",
+    "sha256": "8b3b61c2de65c365332b6cfb3b747358cbd4ae5556bfaa648bba4d25e8deb88f",
+    "disposition": "reviewed",
+    "caller_obligations": "power_stop_observes_bounded_reset_and_never_reuses_dma: Snapshot initialized buffers across bounded stop/retry; permanent claim cannot be reacquired.",
+    "aliasing_lifetime": "Sole host DmaClaim owns live aligned leaked backing. Local config/notify RAM remains live across calls; no device/other host thread touches it. Only initialized fields, not padding, are read.",
+    "synchronization": "Synchronous fixture injection precedes driver observation; volatile is not used to synchronize host threads. Shared metric assertions are restricted to the completion fixture.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Assertions cover denial, queue preservation, reset-only page retirement, exact cleanup or permanent claim non-reuse. Forged addresses are compared without following them.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 1744,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "076ee83702a9905ad22b5d516d9a4ac483de1f4a9a4edc43699ef071a4b9cd89",
+    "disposition": "reviewed",
+    "caller_obligations": "repeated_initialization_cannot_touch_exposed_dma_or_reset_registers: Seed exposed queue state then catch repeated-init fatal refusal before I/O.",
+    "aliasing_lifetime": "Sole host DmaClaim owns live aligned leaked backing. Local config/notify RAM remains live across calls; no device/other host thread touches it. Only initialized fields, not padding, are read.",
+    "synchronization": "Synchronous fixture injection precedes driver observation; volatile is not used to synchronize host threads. Shared metric assertions are restricted to the completion fixture.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Assertions cover denial, queue preservation, reset-only page retirement, exact cleanup or permanent claim non-reuse. Forged addresses are compared without following them.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 1783,
+    "column": 13,
+    "kind": "unsafe_block",
+    "sha256": "57c91aaebfc054c46175b0c1e9d7e49af27d6cd72d689e8638e98a387472c319",
+    "disposition": "reviewed",
+    "caller_obligations": "unavailable_or_failed_device_preserves_dma_and_denies_reclaim: Snapshot initialized DMA fields across unavailable/failure paths.",
+    "aliasing_lifetime": "Sole host DmaClaim owns live aligned leaked backing. Local config/notify RAM remains live across calls; no device/other host thread touches it. Only initialized fields, not padding, are read.",
+    "synchronization": "Synchronous fixture injection precedes driver observation; volatile is not used to synchronize host threads. Shared metric assertions are restricted to the completion fixture.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Assertions cover denial, queue preservation, reset-only page retirement, exact cleanup or permanent claim non-reuse. Forged addresses are compared without following them.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 1821,
+    "column": 13,
+    "kind": "unsafe_block",
+    "sha256": "11e048c52a6e047fde6168119504641ef98f02385e52f17e230274ad80700d0d",
+    "disposition": "reviewed",
+    "caller_obligations": "unknown_reset_and_late_zero_do_not_authorize_dma_reuse: Use live aligned RAM common-config for failed reset and late zero; neither authorizes reuse.",
+    "aliasing_lifetime": "Sole host DmaClaim owns live aligned leaked backing. Local config/notify RAM remains live across calls; no device/other host thread touches it. Only initialized fields, not padding, are read.",
+    "synchronization": "Synchronous fixture injection precedes driver observation; volatile is not used to synchronize host threads. Shared metric assertions are restricted to the completion fixture.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Assertions cover denial, queue preservation, reset-only page retirement, exact cleanup or permanent claim non-reuse. Forged addresses are compared without following them.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 1866,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "45ece2562fcd37c8675191ceec33764b1a1a93b3d36637f9ba3bf98bff84b4c9",
+    "disposition": "reviewed",
+    "caller_obligations": "dma_completion_ownership_rejects_reuse_after_timeout_or_invalid_tx: Initialize sole host queue and first synthetic completion batch.",
+    "aliasing_lifetime": "Sole host DmaClaim owns live aligned leaked backing. Local config/notify RAM remains live across calls; no device/other host thread touches it. Only initialized fields, not padding, are read.",
+    "synchronization": "Synchronous fixture injection precedes driver observation; volatile is not used to synchronize host threads. Shared metric assertions are restricted to the completion fixture.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Assertions cover denial, queue preservation, reset-only page retirement, exact cleanup or permanent claim non-reuse. Forged addresses are compared without following them.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 1898,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "7d94986ab09a0cd623f83ee5d1568d8495eb00e0311ee00dabb4db89e99c3b4d",
+    "disposition": "reviewed",
+    "caller_obligations": "dma_completion_ownership_rejects_reuse_after_timeout_or_invalid_tx: Publish new two-entry batch after first batch drains.",
+    "aliasing_lifetime": "Sole host DmaClaim owns live aligned leaked backing. Local config/notify RAM remains live across calls; no device/other host thread touches it. Only initialized fields, not padding, are read.",
+    "synchronization": "Synchronous fixture injection precedes driver observation; volatile is not used to synchronize host threads. Shared metric assertions are restricted to the completion fixture.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Assertions cover denial, queue preservation, reset-only page retirement, exact cleanup or permanent claim non-reuse. Forged addresses are compared without following them.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 1910,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "6cac5ddb695438ffc089af9a28d68c4e6cc20f492dd93f9268044153a957f883",
+    "disposition": "reviewed",
+    "caller_obligations": "dma_completion_ownership_rejects_reuse_after_timeout_or_invalid_tx: Inject newer completion while immutable old batch drains.",
+    "aliasing_lifetime": "Sole host DmaClaim owns live aligned leaked backing. Local config/notify RAM remains live across calls; no device/other host thread touches it. Only initialized fields, not padding, are read.",
+    "synchronization": "Synchronous fixture injection precedes driver observation; volatile is not used to synchronize host threads. Shared metric assertions are restricted to the completion fixture.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Assertions cover denial, queue preservation, reset-only page retirement, exact cleanup or permanent claim non-reuse. Forged addresses are compared without following them.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 1933,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "c7ef7e4c3c2ccbbf9e7dce41cfcc9062965958c613ffd907ea0ec380a1dddb84",
+    "disposition": "reviewed",
+    "caller_obligations": "dma_completion_ownership_rejects_reuse_after_timeout_or_invalid_tx: Inject no-IRQ completion to exercise bounded recovery.",
+    "aliasing_lifetime": "Sole host DmaClaim owns live aligned leaked backing. Local config/notify RAM remains live across calls; no device/other host thread touches it. Only initialized fields, not padding, are read.",
+    "synchronization": "Synchronous fixture injection precedes driver observation; volatile is not used to synchronize host threads. Shared metric assertions are restricted to the completion fixture.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Assertions cover denial, queue preservation, reset-only page retirement, exact cleanup or permanent claim non-reuse. Forged addresses are compared without following them.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 1962,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "f44a4bd736aa69fa5a83312436a5d5a70f56f24e9199f79bc1c99800c89480e7",
+    "disposition": "reviewed",
+    "caller_obligations": "dma_completion_ownership_rejects_reuse_after_timeout_or_invalid_tx: Inject two completions across u16 used-index wrap.",
+    "aliasing_lifetime": "Sole host DmaClaim owns live aligned leaked backing. Local config/notify RAM remains live across calls; no device/other host thread touches it. Only initialized fields, not padding, are read.",
+    "synchronization": "Synchronous fixture injection precedes driver observation; volatile is not used to synchronize host threads. Shared metric assertions are restricted to the completion fixture.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Assertions cover denial, queue preservation, reset-only page retirement, exact cleanup or permanent claim non-reuse. Forged addresses are compared without following them.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 1974,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "a8f603db4416f721a6d79f8d098e6fe027a1ab9a9f74fccce43e39b0036f72d8",
+    "disposition": "reviewed",
+    "caller_obligations": "dma_completion_ownership_rejects_reuse_after_timeout_or_invalid_tx: Inject impossible used advance; quarantine before copying.",
+    "aliasing_lifetime": "Sole host DmaClaim owns live aligned leaked backing. Local config/notify RAM remains live across calls; no device/other host thread touches it. Only initialized fields, not padding, are read.",
+    "synchronization": "Synchronous fixture injection precedes driver observation; volatile is not used to synchronize host threads. Shared metric assertions are restricted to the completion fixture.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Assertions cover denial, queue preservation, reset-only page retirement, exact cleanup or permanent claim non-reuse. Forged addresses are compared without following them.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 2001,
+    "column": 13,
+    "kind": "unsafe_block",
+    "sha256": "87e92ba04c7b8d2c8a12a89034077b6522443beff825a922ab5956a1e35fdc7e",
+    "disposition": "reviewed",
+    "caller_obligations": "dma_completion_ownership_rejects_reuse_after_timeout_or_invalid_tx: Inject bad ID/duplicate/length in second entry; first entry must not copy or repost.",
+    "aliasing_lifetime": "Sole host DmaClaim owns live aligned leaked backing. Local config/notify RAM remains live across calls; no device/other host thread touches it. Only initialized fields, not padding, are read.",
+    "synchronization": "Synchronous fixture injection precedes driver observation; volatile is not used to synchronize host threads. Shared metric assertions are restricted to the completion fixture.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Assertions cover denial, queue preservation, reset-only page retirement, exact cleanup or permanent claim non-reuse. Forged addresses are compared without following them.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 2044,
+    "column": 13,
+    "kind": "unsafe_block",
+    "sha256": "849657fa9f5dda8b44a32cd1e666898d1043aff1a604d51f44b0e504c919c95e",
+    "disposition": "reviewed",
+    "caller_obligations": "dma_completion_ownership_rejects_reuse_after_timeout_or_invalid_tx: Corrupt descriptor extent/flags including arbitrary address; compare metadata without dereferencing corruption.",
+    "aliasing_lifetime": "Sole host DmaClaim owns live aligned leaked backing. Local config/notify RAM remains live across calls; no device/other host thread touches it. Only initialized fields, not padding, are read.",
+    "synchronization": "Synchronous fixture injection precedes driver observation; volatile is not used to synchronize host threads. Shared metric assertions are restricted to the completion fixture.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Assertions cover denial, queue preservation, reset-only page retirement, exact cleanup or permanent claim non-reuse. Forged addresses are compared without following them.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 2093,
+    "column": 13,
+    "kind": "unsafe_block",
+    "sha256": "0a35a33344efa95c90fc866268c445bef05925a50bab74b2b1b27f307e411abd",
+    "disposition": "reviewed",
+    "caller_obligations": "dma_completion_ownership_rejects_reuse_after_timeout_or_invalid_tx: Inject legal DMA extent above packet budget; drop/repost while preserving caller bytes.",
+    "aliasing_lifetime": "Sole host DmaClaim owns live aligned leaked backing. Local config/notify RAM remains live across calls; no device/other host thread touches it. Only initialized fields, not padding, are read.",
+    "synchronization": "Synchronous fixture injection precedes driver observation; volatile is not used to synchronize host threads. Shared metric assertions are restricted to the completion fixture.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Assertions cover denial, queue preservation, reset-only page retirement, exact cleanup or permanent claim non-reuse. Forged addresses are compared without following them.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 2124,
+    "column": 13,
+    "kind": "unsafe_block",
+    "sha256": "9a4335cf4dff84a77cf07bf54695216ca584612ed1924d1d4361f0c555064b8f",
+    "disposition": "reviewed",
+    "caller_obligations": "dma_completion_ownership_rejects_reuse_after_timeout_or_invalid_tx: Inject unsolicited TX used index; no payload/descriptor/notification mutation allowed.",
+    "aliasing_lifetime": "Sole host DmaClaim owns live aligned leaked backing. Local config/notify RAM remains live across calls; no device/other host thread touches it. Only initialized fields, not padding, are read.",
+    "synchronization": "Synchronous fixture injection precedes driver observation; volatile is not used to synchronize host threads. Shared metric assertions are restricted to the completion fixture.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Assertions cover denial, queue preservation, reset-only page retirement, exact cleanup or permanent claim non-reuse. Forged addresses are compared without following them.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 2162,
+    "column": 13,
+    "kind": "unsafe_block",
+    "sha256": "1d5260232d8c393bd32cddb73aa0bcd1e636fff309365a8a811c361b6f85bc40",
+    "disposition": "reviewed",
+    "caller_obligations": "dma_completion_ownership_rejects_reuse_after_timeout_or_invalid_tx: Queue completion only through synchronous after-notify hook.",
+    "aliasing_lifetime": "Sole host DmaClaim owns live aligned leaked backing. Local config/notify RAM remains live across calls; no device/other host thread touches it. Only initialized fields, not padding, are read.",
+    "synchronization": "Synchronous fixture injection precedes driver observation; volatile is not used to synchronize host threads. Shared metric assertions are restricted to the completion fixture.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Assertions cover denial, queue preservation, reset-only page retirement, exact cleanup or permanent claim non-reuse. Forged addresses are compared without following them.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 2189,
+    "column": 17,
+    "kind": "unsafe_block",
+    "sha256": "e15eae76ef08c25f53eb69d3102413e7bacd9290d6b40077a89345b67d837b13",
+    "disposition": "reviewed",
+    "caller_obligations": "dma_completion_ownership_rejects_reuse_after_timeout_or_invalid_tx: Inject late plausible completion after timeout/corruption; latched quarantine prevents any reuse.",
+    "aliasing_lifetime": "Sole host DmaClaim owns live aligned leaked backing. Local config/notify RAM remains live across calls; no device/other host thread touches it. Only initialized fields, not padding, are read.",
+    "synchronization": "Synchronous fixture injection precedes driver observation; volatile is not used to synchronize host threads. Shared metric assertions are restricted to the completion fixture.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Assertions cover denial, queue preservation, reset-only page retirement, exact cleanup or permanent claim non-reuse. Forged addresses are compared without following them.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/rx_queue.rs",
+      "kernel/src/tx_queue.rs",
+      "kernel/src/virtio_profile.rs",
+      "docs/F4_CALLER_REVIEW.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_dma.rs",
+    "line": 24,
+    "column": 1,
+    "kind": "unsafe_impl",
+    "sha256": "048a92a94bba4950a7c20c967fafd7e74af73e2456e380413d671c043bda566a",
+    "disposition": "fixed",
+    "caller_obligations": "new_peer: fresh Buffer allocation and pin admission must never publish on error; unsafe retirement/free callers must end all aliases and observe terminal reset or unpublished construction.",
+    "aliasing_lifetime": "Production exact owner/generation ledger allocates fresh zeroed frames. Host fixture owns one live aligned Box page, refuses second allocation and clears only exact successful release.",
+    "synchronization": "Production delegates to masked scoped memory owner; host fixture is synchronous, no real device.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Wrong-owner/stale/pinned release denied, failed pin rolls back, release scrubs. Adapter does not itself establish device quiescence.",
+    "evidence": [
+      "kernel/src/network_dma.rs",
+      "kernel/src/dma_buffer.rs",
+      "kernel/src/frame_grant.rs",
+      "kernel/src/network_device.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/network_dma.rs",
+    "line": 31,
+    "column": 5,
+    "kind": "unsafe_fn",
+    "sha256": "06418e279f81852e4c5fbbc364e76f62bc1b94eb4008a05890ef3ba133ba9a64",
+    "disposition": "reviewed",
+    "caller_obligations": "retire_pin: fresh Buffer allocation and pin admission must never publish on error; unsafe retirement/free callers must end all aliases and observe terminal reset or unpublished construction.",
+    "aliasing_lifetime": "Production exact owner/generation ledger allocates fresh zeroed frames. Host fixture owns one live aligned Box page, refuses second allocation and clears only exact successful release.",
+    "synchronization": "Production delegates to masked scoped memory owner; host fixture is synchronous, no real device.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Wrong-owner/stale/pinned release denied, failed pin rolls back, release scrubs. Adapter does not itself establish device quiescence.",
+    "evidence": [
+      "kernel/src/network_dma.rs",
+      "kernel/src/dma_buffer.rs",
+      "kernel/src/frame_grant.rs",
+      "kernel/src/network_device.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/network_dma.rs",
+    "line": 33,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "fa1662fd8d139cdccf4738b27a79e2730a2697a5a1aa80cd967f48ea07520c4a",
+    "disposition": "reviewed",
+    "caller_obligations": "retire_pin: fresh Buffer allocation and pin admission must never publish on error; unsafe retirement/free callers must end all aliases and observe terminal reset or unpublished construction.",
+    "aliasing_lifetime": "Production exact owner/generation ledger allocates fresh zeroed frames. Host fixture owns one live aligned Box page, refuses second allocation and clears only exact successful release.",
+    "synchronization": "Production delegates to masked scoped memory owner; host fixture is synchronous, no real device.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Wrong-owner/stale/pinned release denied, failed pin rolls back, release scrubs. Adapter does not itself establish device quiescence.",
+    "evidence": [
+      "kernel/src/network_dma.rs",
+      "kernel/src/dma_buffer.rs",
+      "kernel/src/frame_grant.rs",
+      "kernel/src/network_device.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/network_dma.rs",
+    "line": 35,
+    "column": 5,
+    "kind": "unsafe_fn",
+    "sha256": "58b6e5d1fa9e07ba691c4ba512f63ad7e37c81cbc972e96455a2db8a152023da",
+    "disposition": "reviewed",
+    "caller_obligations": "free_buffer: fresh Buffer allocation and pin admission must never publish on error; unsafe retirement/free callers must end all aliases and observe terminal reset or unpublished construction.",
+    "aliasing_lifetime": "Production exact owner/generation ledger allocates fresh zeroed frames. Host fixture owns one live aligned Box page, refuses second allocation and clears only exact successful release.",
+    "synchronization": "Production delegates to masked scoped memory owner; host fixture is synchronous, no real device.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Wrong-owner/stale/pinned release denied, failed pin rolls back, release scrubs. Adapter does not itself establish device quiescence.",
+    "evidence": [
+      "kernel/src/network_dma.rs",
+      "kernel/src/dma_buffer.rs",
+      "kernel/src/frame_grant.rs",
+      "kernel/src/network_device.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/network_dma.rs",
+    "line": 38,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "2e2d200ea926b8c3067616c63d111e0e1f783ea758b8a3b2ed927b5c71e47202",
+    "disposition": "reviewed",
+    "caller_obligations": "free_buffer: fresh Buffer allocation and pin admission must never publish on error; unsafe retirement/free callers must end all aliases and observe terminal reset or unpublished construction.",
+    "aliasing_lifetime": "Production exact owner/generation ledger allocates fresh zeroed frames. Host fixture owns one live aligned Box page, refuses second allocation and clears only exact successful release.",
+    "synchronization": "Production delegates to masked scoped memory owner; host fixture is synchronous, no real device.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Wrong-owner/stale/pinned release denied, failed pin rolls back, release scrubs. Adapter does not itself establish device quiescence.",
+    "evidence": [
+      "kernel/src/network_dma.rs",
+      "kernel/src/dma_buffer.rs",
+      "kernel/src/frame_grant.rs",
+      "kernel/src/network_device.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/network_dma.rs",
+    "line": 82,
+    "column": 1,
+    "kind": "unsafe_impl",
+    "sha256": "bf9f36ae5d7db848bb8eb3285d22f68ed9924a5bc879c827258565e2199c80cb",
+    "disposition": "fixed",
+    "caller_obligations": "bytes: fresh Buffer allocation and pin admission must never publish on error; unsafe retirement/free callers must end all aliases and observe terminal reset or unpublished construction.",
+    "aliasing_lifetime": "Production exact owner/generation ledger allocates fresh zeroed frames. Host fixture owns one live aligned Box page, refuses second allocation and clears only exact successful release.",
+    "synchronization": "Production delegates to masked scoped memory owner; host fixture is synchronous, no real device.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Wrong-owner/stale/pinned release denied, failed pin rolls back, release scrubs. Adapter does not itself establish device quiescence.",
+    "evidence": [
+      "kernel/src/network_dma.rs",
+      "kernel/src/dma_buffer.rs",
+      "kernel/src/frame_grant.rs",
+      "kernel/src/network_device.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/network_dma.rs",
+    "line": 101,
+    "column": 5,
+    "kind": "unsafe_fn",
+    "sha256": "4f5d36a6b4b0b3bbe1a8b27126c7aa8376020db0588f54942b18bc9f6e438bd4",
+    "disposition": "reviewed",
+    "caller_obligations": "retire_pin: fresh Buffer allocation and pin admission must never publish on error; unsafe retirement/free callers must end all aliases and observe terminal reset or unpublished construction.",
+    "aliasing_lifetime": "Production exact owner/generation ledger allocates fresh zeroed frames. Host fixture owns one live aligned Box page, refuses second allocation and clears only exact successful release.",
+    "synchronization": "Production delegates to masked scoped memory owner; host fixture is synchronous, no real device.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Wrong-owner/stale/pinned release denied, failed pin rolls back, release scrubs. Adapter does not itself establish device quiescence.",
+    "evidence": [
+      "kernel/src/network_dma.rs",
+      "kernel/src/dma_buffer.rs",
+      "kernel/src/frame_grant.rs",
+      "kernel/src/network_device.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/network_dma.rs",
+    "line": 104,
+    "column": 5,
+    "kind": "unsafe_fn",
+    "sha256": "5479055d47f8d59e4ee3e0534fdba1c1f8966a5848316aebaf9f1cffd240aa2f",
+    "disposition": "reviewed",
+    "caller_obligations": "free_buffer: fresh Buffer allocation and pin admission must never publish on error; unsafe retirement/free callers must end all aliases and observe terminal reset or unpublished construction.",
+    "aliasing_lifetime": "Production exact owner/generation ledger allocates fresh zeroed frames. Host fixture owns one live aligned Box page, refuses second allocation and clears only exact successful release.",
+    "synchronization": "Production delegates to masked scoped memory owner; host fixture is synchronous, no real device.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Wrong-owner/stale/pinned release denied, failed pin rolls back, release scrubs. Adapter does not itself establish device quiescence.",
+    "evidence": [
+      "kernel/src/network_dma.rs",
+      "kernel/src/dma_buffer.rs",
+      "kernel/src/frame_grant.rs",
+      "kernel/src/network_device.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/power_platform.rs",
+    "line": 11,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "6c744d02e0cd35bda377496f2f89bdda9ab1ecad1add9ae36b16822cf0df896f",
+    "disposition": "reviewed",
+    "caller_obligations": "pci: power coordinator calls after service/dispatch stop, device retirement and successful storage drain; power::request admits chipset and PMBASE.",
+    "aliasing_lifetime": "Scalar PCI or fixed-width I/O, no memory reference.",
+    "synchronization": "Single BSP sole selector owner after runtime stop; IRQ does not perform PCI access.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Unknown chipset/drain/readback error refuses before command; bounded one-attempt stop/reset returns explicit failure if still running.",
+    "evidence": [
+      "kernel/src/power_platform.rs",
+      "kernel/src/power.rs",
+      "tools/test_power.py"
+    ]
+  },
+  {
+    "path": "kernel/src/power_platform.rs",
+    "line": 29,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "749ce014f949ec9f3c081ff64a77c899cc8573de6a61f5f11a7da1ef18342711",
+    "disposition": "reviewed",
+    "caller_obligations": "write_word: power coordinator calls after service/dispatch stop, device retirement and successful storage drain; power::request admits chipset and PMBASE.",
+    "aliasing_lifetime": "Scalar PCI or fixed-width I/O, no memory reference.",
+    "synchronization": "Single BSP sole selector owner after runtime stop; IRQ does not perform PCI access.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Unknown chipset/drain/readback error refuses before command; bounded one-attempt stop/reset returns explicit failure if still running.",
+    "evidence": [
+      "kernel/src/power_platform.rs",
+      "kernel/src/power.rs",
+      "tools/test_power.py"
+    ]
+  },
+  {
+    "path": "kernel/src/power_platform.rs",
+    "line": 34,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "bfa0cc28b7a5e4424d6a83b8f1e352bfc7797d99304e8c66f628d014e3a001a4",
+    "disposition": "reviewed",
+    "caller_obligations": "write_byte: power coordinator calls after service/dispatch stop, device retirement and successful storage drain; power::request admits chipset and PMBASE.",
+    "aliasing_lifetime": "Scalar PCI or fixed-width I/O, no memory reference.",
+    "synchronization": "Single BSP sole selector owner after runtime stop; IRQ does not perform PCI access.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Unknown chipset/drain/readback error refuses before command; bounded one-attempt stop/reset returns explicit failure if still running.",
+    "evidence": [
+      "kernel/src/power_platform.rs",
+      "kernel/src/power.rs",
+      "tools/test_power.py"
+    ]
+  },
+  {
+    "path": "kernel/src/rtc.rs",
+    "line": 95,
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "50186d9a7d77dfe38edd5d0704065d86a97bbbd4828acec4840c1ae7c217dd32",
+    "disposition": "reviewed",
+    "caller_obligations": "read_register only receives fixed CMOS indices from dormant presentation read(); never IRQ/emergency or concurrent selector owner. Fixed register indices are below 0x80, so the port-0x70 write clears the NMI-disable bit; the dormant caller must permit enabling NMI and cannot rely on this helper preserving an NMI mask.",
+    "aliasing_lifetime": "Port bytes only, no Rust memory alias; time never supplies authority or entropy.",
+    "synchronization": "Current sole caller dormant BSP UI. Adding any CMOS writer requires explicit selector synchronization.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "No waiting/allocation; unqualified update-in-progress/BCD can display inconsistent time, without memory/ownership effects.",
+    "evidence": [
+      "kernel/src/rtc.rs",
+      "docs/KNOWN_LIMITATIONS.md"
+    ]
+  },
+  {
+    "path": "kernel/src/serial.rs",
+    "line": 8,
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "8692c342d4ee49ed3812a07a3a0e6760e2347acfb025afc0978d316340d62195",
+    "disposition": "reviewed",
+    "caller_obligations": "init: use fixed COM1 ports on admitted BSP; init sets divisor before normal device activity.",
+    "aliasing_lifetime": "Scalar byte PIO, live local formatter buffers only; no shared mutable Rust storage.",
+    "synchronization": "Single BSP ordinary/diagnostic output may interleave bytes; no waiting lock. Terminal emergency writer is separate assembly.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "RX checks ready; TX finite status budget drops bytes on timeout to preserve halt progress; multi-byte text atomicity is not guaranteed.",
+    "evidence": [
+      "kernel/src/serial.rs",
+      "kernel/src/serial_transport.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/serial.rs",
+    "line": 83,
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "9727e77add24495144e27d8891b09c653e8d772c0e151df43d1fa88a9a25da6e",
+    "disposition": "reviewed",
+    "caller_obligations": "read_byte: use fixed COM1 ports on admitted BSP; init sets divisor before normal device activity.",
+    "aliasing_lifetime": "Scalar byte PIO, live local formatter buffers only; no shared mutable Rust storage.",
+    "synchronization": "Single BSP ordinary/diagnostic output may interleave bytes; no waiting lock. Terminal emergency writer is separate assembly.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "RX checks ready; TX finite status budget drops bytes on timeout to preserve halt progress; multi-byte text atomicity is not guaranteed.",
+    "evidence": [
+      "kernel/src/serial.rs",
+      "kernel/src/serial_transport.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/serial.rs",
+    "line": 106,
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "f6b4cb548b4216d389db0ac4fd84860042291ae0239b354b0ae314508d86aae5",
+    "disposition": "reviewed",
+    "caller_obligations": "write_byte: use fixed COM1 ports on admitted BSP; init sets divisor before normal device activity.",
+    "aliasing_lifetime": "Scalar byte PIO, live local formatter buffers only; no shared mutable Rust storage.",
+    "synchronization": "Single BSP ordinary/diagnostic output may interleave bytes; no waiting lock. Terminal emergency writer is separate assembly.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "RX checks ready; TX finite status budget drops bytes on timeout to preserve halt progress; multi-byte text atomicity is not guaranteed.",
+    "evidence": [
+      "kernel/src/serial.rs",
+      "kernel/src/serial_transport.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/service_probe.rs",
+    "line": 9,
+    "column": 1,
+    "kind": "global_asm_macro",
+    "sha256": "0f328e8856615f79c5f63946d8feef4b5ad30e65902e248169339ffdc9337717",
+    "disposition": "reviewed",
+    "caller_obligations": "service_probe.rs/linked fixture declarations: ordered linked labels enclose immutable boot-lifetime ELF bytes, validated again by production loader.",
+    "aliasing_lifetime": "Shared byte view only spans fixture rodata; later execution uses separately owned copied Ring 3 mappings.",
+    "synchronization": "Validation-only linked once; admitted BSP serializes fixture runs.",
+    "assembly": "global_asm emits immutable ELF bytes/labels with declared constants. Encapsulated user instructions use int 0x80 and private user stack; not called through Rust ABI. Reviewed entry stubs capture GPR/xstate effects.",
+    "failure_containment": "Loader rejects malformed bytes, fixture refuses success on mismatch; process reclamation checked after runs.",
+    "evidence": [
+      "kernel/src/service_probe.rs",
+      "kernel/src/service_probe.S",
+      "kernel/src/userspace_image.rs",
+      "kernel/src/userspace_entry.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/service_probe.rs",
+    "line": 10,
+    "column": 1,
+    "kind": "unsafe_extern",
+    "sha256": "e2c35e472ddce5c86f1fa7aad9f6c337a4c590bdf9837ec7b49dcc0ca2380249",
+    "disposition": "reviewed",
+    "caller_obligations": "service_probe.rs/linked fixture declarations: ordered linked labels enclose immutable boot-lifetime ELF bytes, validated again by production loader.",
+    "aliasing_lifetime": "Shared byte view only spans fixture rodata; later execution uses separately owned copied Ring 3 mappings.",
+    "synchronization": "Validation-only linked once; admitted BSP serializes fixture runs.",
+    "assembly": "global_asm emits immutable ELF bytes/labels with declared constants. Encapsulated user instructions use int 0x80 and private user stack; not called through Rust ABI. Reviewed entry stubs capture GPR/xstate effects.",
+    "failure_containment": "Loader rejects malformed bytes, fixture refuses success on mismatch; process reclamation checked after runs.",
+    "evidence": [
+      "kernel/src/service_probe.rs",
+      "kernel/src/service_probe.S",
+      "kernel/src/userspace_image.rs",
+      "kernel/src/userspace_entry.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/service_probe.rs",
+    "line": 20,
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "2289fdeeaf1378b1d3aac23ad8db3a4c6ea53234fa32c4c2814c8451261251b9",
+    "disposition": "reviewed",
+    "caller_obligations": "service_probe.rs/image: ordered linked labels enclose immutable boot-lifetime ELF bytes, validated again by production loader.",
+    "aliasing_lifetime": "Shared byte view only spans fixture rodata; later execution uses separately owned copied Ring 3 mappings.",
+    "synchronization": "Validation-only linked once; admitted BSP serializes fixture runs.",
+    "assembly": "global_asm emits immutable ELF bytes/labels with declared constants. Encapsulated user instructions use int 0x80 and private user stack; not called through Rust ABI. Reviewed entry stubs capture GPR/xstate effects.",
+    "failure_containment": "Loader rejects malformed bytes, fixture refuses success on mismatch; process reclamation checked after runs.",
+    "evidence": [
+      "kernel/src/service_probe.rs",
+      "kernel/src/service_probe.S",
+      "kernel/src/userspace_image.rs",
+      "kernel/src/userspace_entry.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/spawn_runtime_probe.rs",
+    "line": 5,
+    "column": 1,
+    "kind": "global_asm_macro",
+    "sha256": "12634a8ca258a3745c8f35b1df41435ec6670f38316a957258bc32d6e538769b",
+    "disposition": "reviewed",
+    "caller_obligations": "spawn_runtime_probe.rs/linked fixture declarations: ordered linked labels enclose immutable boot-lifetime ELF bytes, validated again by production loader.",
+    "aliasing_lifetime": "Shared byte view only spans fixture rodata; later execution uses separately owned copied Ring 3 mappings.",
+    "synchronization": "Validation-only linked once; admitted BSP serializes fixture runs.",
+    "assembly": "global_asm emits immutable ELF bytes/labels with declared constants. Encapsulated user instructions use int 0x80 and private user stack; not called through Rust ABI. Reviewed entry stubs capture GPR/xstate effects.",
+    "failure_containment": "Loader rejects malformed bytes, fixture refuses success on mismatch; process reclamation checked after runs.",
+    "evidence": [
+      "kernel/src/spawn_runtime_probe.rs",
+      "kernel/src/spawn_runtime_probe.S",
+      "kernel/src/userspace_image.rs",
+      "kernel/src/userspace_entry.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/spawn_runtime_probe.rs",
+    "line": 7,
+    "column": 1,
+    "kind": "unsafe_extern",
+    "sha256": "0ad6a0e68529900c03bbf0ba813fd9bb20c04c9e30de30661e67c84fcbe29080",
+    "disposition": "reviewed",
+    "caller_obligations": "spawn_runtime_probe.rs/linked fixture declarations: ordered linked labels enclose immutable boot-lifetime ELF bytes, validated again by production loader.",
+    "aliasing_lifetime": "Shared byte view only spans fixture rodata; later execution uses separately owned copied Ring 3 mappings.",
+    "synchronization": "Validation-only linked once; admitted BSP serializes fixture runs.",
+    "assembly": "global_asm emits immutable ELF bytes/labels with declared constants. Encapsulated user instructions use int 0x80 and private user stack; not called through Rust ABI. Reviewed entry stubs capture GPR/xstate effects.",
+    "failure_containment": "Loader rejects malformed bytes, fixture refuses success on mismatch; process reclamation checked after runs.",
+    "evidence": [
+      "kernel/src/spawn_runtime_probe.rs",
+      "kernel/src/spawn_runtime_probe.S",
+      "kernel/src/userspace_image.rs",
+      "kernel/src/userspace_entry.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/spawn_runtime_probe.rs",
+    "line": 32,
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "1234048a47ad3ea9f946398e831908b721a036e08d242646ff6ec5368455fcb9",
+    "disposition": "reviewed",
+    "caller_obligations": "spawn_runtime_probe.rs/images: ordered linked labels enclose immutable boot-lifetime ELF bytes, validated again by production loader.",
+    "aliasing_lifetime": "Shared byte view only spans fixture rodata; later execution uses separately owned copied Ring 3 mappings.",
+    "synchronization": "Validation-only linked once; admitted BSP serializes fixture runs.",
+    "assembly": "global_asm emits immutable ELF bytes/labels with declared constants. Encapsulated user instructions use int 0x80 and private user stack; not called through Rust ABI. Reviewed entry stubs capture GPR/xstate effects.",
+    "failure_containment": "Loader rejects malformed bytes, fixture refuses success on mismatch; process reclamation checked after runs.",
+    "evidence": [
+      "kernel/src/spawn_runtime_probe.rs",
+      "kernel/src/spawn_runtime_probe.S",
+      "kernel/src/userspace_image.rs",
+      "kernel/src/userspace_entry.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/storage.rs",
+    "line": 1025,
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "9b9fb0a37b350e17a9e226b40cf0a59d1d20a7fc967580bcf97dcec692857417",
+    "disposition": "reviewed",
+    "caller_obligations": "pci_read: BSP storage coordinator owns admitted IDE channel/PCI selector. Sector transfers use exact 512-byte arrays and bounded LBA28; status/command phase validated before I/O.",
+    "aliasing_lifetime": "Scalar PIO and checked array indices only; no DMA or raw RAM alias. Four alternate-status reads settle selection/command before polling.",
+    "synchronization": "Scoped storage owner serializes transactions; IDE is polling with nIEN and IRQ handlers do not access CF8/CFC or ATA channel.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Finite poll/status budget rejects ERR/DF/timeout. Commit failure quarantines persistent mutations and preserves acknowledged snapshot semantics; partial reads cannot become a valid unchecked generation.",
+    "evidence": [
+      "kernel/src/storage.rs",
+      "kernel/src/storage_tests.rs",
+      "kernel/src/storage_device_tests.rs",
+      "docs/STORAGE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/storage.rs",
+    "line": 1037,
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "e6df77d0221046a67acc99f17d50ef095960fec40924a527d0addc5dc1deda00",
+    "disposition": "reviewed",
+    "caller_obligations": "pci_write: BSP storage coordinator owns admitted IDE channel/PCI selector. Sector transfers use exact 512-byte arrays and bounded LBA28; status/command phase validated before I/O.",
+    "aliasing_lifetime": "Scalar PIO and checked array indices only; no DMA or raw RAM alias. Four alternate-status reads settle selection/command before polling.",
+    "synchronization": "Scoped storage owner serializes transactions; IDE is polling with nIEN and IRQ handlers do not access CF8/CFC or ATA channel.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Finite poll/status budget rejects ERR/DF/timeout. Commit failure quarantines persistent mutations and preserves acknowledged snapshot semantics; partial reads cannot become a valid unchecked generation.",
+    "evidence": [
+      "kernel/src/storage.rs",
+      "kernel/src/storage_tests.rs",
+      "kernel/src/storage_device_tests.rs",
+      "docs/STORAGE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/storage.rs",
+    "line": 1077,
+    "column": 20,
+    "kind": "unsafe_block",
+    "sha256": "b6c2e28b1a512b697b865c2d2605574ae1464e1fe87e45ec36085a6c267c4765",
+    "disposition": "reviewed",
+    "caller_obligations": "ata_read_sector: BSP storage coordinator owns admitted IDE channel/PCI selector. Sector transfers use exact 512-byte arrays and bounded LBA28; status/command phase validated before I/O.",
+    "aliasing_lifetime": "Scalar PIO and checked array indices only; no DMA or raw RAM alias. Four alternate-status reads settle selection/command before polling.",
+    "synchronization": "Scoped storage owner serializes transactions; IDE is polling with nIEN and IRQ handlers do not access CF8/CFC or ATA channel.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Finite poll/status budget rejects ERR/DF/timeout. Commit failure quarantines persistent mutations and preserves acknowledged snapshot semantics; partial reads cannot become a valid unchecked generation.",
+    "evidence": [
+      "kernel/src/storage.rs",
+      "kernel/src/storage_tests.rs",
+      "kernel/src/storage_device_tests.rs",
+      "docs/STORAGE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/storage.rs",
+    "line": 1088,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "be0ff1069cb8aa9aa3f1837195abc696b4e51ce4a5c99a228282a3d8b7ba0c2b",
+    "disposition": "reviewed",
+    "caller_obligations": "ata_write_sector: BSP storage coordinator owns admitted IDE channel/PCI selector. Sector transfers use exact 512-byte arrays and bounded LBA28; status/command phase validated before I/O.",
+    "aliasing_lifetime": "Scalar PIO and checked array indices only; no DMA or raw RAM alias. Four alternate-status reads settle selection/command before polling.",
+    "synchronization": "Scoped storage owner serializes transactions; IDE is polling with nIEN and IRQ handlers do not access CF8/CFC or ATA channel.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Finite poll/status budget rejects ERR/DF/timeout. Commit failure quarantines persistent mutations and preserves acknowledged snapshot semantics; partial reads cannot become a valid unchecked generation.",
+    "evidence": [
+      "kernel/src/storage.rs",
+      "kernel/src/storage_tests.rs",
+      "kernel/src/storage_device_tests.rs",
+      "docs/STORAGE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/storage.rs",
+    "line": 1111,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "39fb5b3290e3deb9acbbd6a8e26f746c506be1b7e1ab2fa3d390cf4ba47f7c96",
+    "disposition": "reviewed",
+    "caller_obligations": "status: BSP storage coordinator owns admitted IDE channel/PCI selector. Sector transfers use exact 512-byte arrays and bounded LBA28; status/command phase validated before I/O.",
+    "aliasing_lifetime": "Scalar PIO and checked array indices only; no DMA or raw RAM alias. Four alternate-status reads settle selection/command before polling.",
+    "synchronization": "Scoped storage owner serializes transactions; IDE is polling with nIEN and IRQ handlers do not access CF8/CFC or ATA channel.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Finite poll/status budget rejects ERR/DF/timeout. Commit failure quarantines persistent mutations and preserves acknowledged snapshot semantics; partial reads cannot become a valid unchecked generation.",
+    "evidence": [
+      "kernel/src/storage.rs",
+      "kernel/src/storage_tests.rs",
+      "kernel/src/storage_device_tests.rs",
+      "docs/STORAGE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/storage.rs",
+    "line": 1116,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "57668df09e4419fd137d79a80108670d73d892a55c5c87556868dc71179ef9c6",
+    "disposition": "reviewed",
+    "caller_obligations": "error: BSP storage coordinator owns admitted IDE channel/PCI selector. Sector transfers use exact 512-byte arrays and bounded LBA28; status/command phase validated before I/O.",
+    "aliasing_lifetime": "Scalar PIO and checked array indices only; no DMA or raw RAM alias. Four alternate-status reads settle selection/command before polling.",
+    "synchronization": "Scoped storage owner serializes transactions; IDE is polling with nIEN and IRQ handlers do not access CF8/CFC or ATA channel.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Finite poll/status budget rejects ERR/DF/timeout. Commit failure quarantines persistent mutations and preserves acknowledged snapshot semantics; partial reads cannot become a valid unchecked generation.",
+    "evidence": [
+      "kernel/src/storage.rs",
+      "kernel/src/storage_tests.rs",
+      "kernel/src/storage_device_tests.rs",
+      "docs/STORAGE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/storage.rs",
+    "line": 1121,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "69e9b0e41c4923ab3ec47571a4b7949ea03e27c6ed7c0b5b2fd6a3aa6019c41b",
+    "disposition": "reviewed",
+    "caller_obligations": "command: BSP storage coordinator owns admitted IDE channel/PCI selector. Sector transfers use exact 512-byte arrays and bounded LBA28; status/command phase validated before I/O.",
+    "aliasing_lifetime": "Scalar PIO and checked array indices only; no DMA or raw RAM alias. Four alternate-status reads settle selection/command before polling.",
+    "synchronization": "Scoped storage owner serializes transactions; IDE is polling with nIEN and IRQ handlers do not access CF8/CFC or ATA channel.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Finite poll/status budget rejects ERR/DF/timeout. Commit failure quarantines persistent mutations and preserves acknowledged snapshot semantics; partial reads cannot become a valid unchecked generation.",
+    "evidence": [
+      "kernel/src/storage.rs",
+      "kernel/src/storage_tests.rs",
+      "kernel/src/storage_device_tests.rs",
+      "docs/STORAGE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/storage.rs",
+    "line": 1134,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "a9b28101e81cf6379c8314e8c45282db5b0aafc0d88a01d16cdef6025009797e",
+    "disposition": "reviewed",
+    "caller_obligations": "ata_settle: BSP storage coordinator owns admitted IDE channel/PCI selector. Sector transfers use exact 512-byte arrays and bounded LBA28; status/command phase validated before I/O.",
+    "aliasing_lifetime": "Scalar PIO and checked array indices only; no DMA or raw RAM alias. Four alternate-status reads settle selection/command before polling.",
+    "synchronization": "Scoped storage owner serializes transactions; IDE is polling with nIEN and IRQ handlers do not access CF8/CFC or ATA channel.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Finite poll/status budget rejects ERR/DF/timeout. Commit failure quarantines persistent mutations and preserves acknowledged snapshot semantics; partial reads cannot become a valid unchecked generation.",
+    "evidence": [
+      "kernel/src/storage.rs",
+      "kernel/src/storage_tests.rs",
+      "kernel/src/storage_device_tests.rs",
+      "docs/STORAGE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/storage.rs",
+    "line": 1152,
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "1c3568d37ec78c26a09ee4e8a3519cb61e5ac7b0a63206fe913df634ad113fcc",
+    "disposition": "reviewed",
+    "caller_obligations": "select_sector: BSP storage coordinator owns admitted IDE channel/PCI selector. Sector transfers use exact 512-byte arrays and bounded LBA28; status/command phase validated before I/O.",
+    "aliasing_lifetime": "Scalar PIO and checked array indices only; no DMA or raw RAM alias. Four alternate-status reads settle selection/command before polling.",
+    "synchronization": "Scoped storage owner serializes transactions; IDE is polling with nIEN and IRQ handlers do not access CF8/CFC or ATA channel.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Finite poll/status budget rejects ERR/DF/timeout. Commit failure quarantines persistent mutations and preserves acknowledged snapshot semantics; partial reads cannot become a valid unchecked generation.",
+    "evidence": [
+      "kernel/src/storage.rs",
+      "kernel/src/storage_tests.rs",
+      "kernel/src/storage_device_tests.rs",
+      "docs/STORAGE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/storage.rs",
+    "line": 1159,
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "53d123d711d1896a0c03dd213641e2fac1f7c90f667e0df01a4d7274f01cdace",
+    "disposition": "reviewed",
+    "caller_obligations": "select_sector: BSP storage coordinator owns admitted IDE channel/PCI selector. Sector transfers use exact 512-byte arrays and bounded LBA28; status/command phase validated before I/O.",
+    "aliasing_lifetime": "Scalar PIO and checked array indices only; no DMA or raw RAM alias. Four alternate-status reads settle selection/command before polling.",
+    "synchronization": "Scoped storage owner serializes transactions; IDE is polling with nIEN and IRQ handlers do not access CF8/CFC or ATA channel.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Finite poll/status budget rejects ERR/DF/timeout. Commit failure quarantines persistent mutations and preserves acknowledged snapshot semantics; partial reads cannot become a valid unchecked generation.",
+    "evidence": [
+      "kernel/src/storage.rs",
+      "kernel/src/storage_tests.rs",
+      "kernel/src/storage_device_tests.rs",
+      "docs/STORAGE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/stream_probe.rs",
+    "line": 8,
+    "column": 1,
+    "kind": "global_asm_macro",
+    "sha256": "cbcfa830f10416766d36e404a6d6cdbe5db46d234659d9fcd70e1310a1feb7c8",
+    "disposition": "reviewed",
+    "caller_obligations": "stream_probe.rs/linked fixture declarations: ordered linked labels enclose immutable boot-lifetime ELF bytes, validated again by production loader.",
+    "aliasing_lifetime": "Shared byte view only spans fixture rodata; later execution uses separately owned copied Ring 3 mappings.",
+    "synchronization": "Validation-only linked once; admitted BSP serializes fixture runs.",
+    "assembly": "global_asm emits immutable ELF bytes/labels with declared constants. Encapsulated user instructions use int 0x80 and private user stack; not called through Rust ABI. Reviewed entry stubs capture GPR/xstate effects.",
+    "failure_containment": "Loader rejects malformed bytes, fixture refuses success on mismatch; process reclamation checked after runs.",
+    "evidence": [
+      "kernel/src/stream_probe.rs",
+      "kernel/src/stream_probe.S",
+      "kernel/src/userspace_image.rs",
+      "kernel/src/userspace_entry.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/stream_probe.rs",
+    "line": 14,
+    "column": 1,
+    "kind": "unsafe_extern",
+    "sha256": "e87a195b0c6c960224ca9ad98e168fa01677a7439b73e923558cd050eca2f905",
+    "disposition": "reviewed",
+    "caller_obligations": "stream_probe.rs/linked fixture declarations: ordered linked labels enclose immutable boot-lifetime ELF bytes, validated again by production loader.",
+    "aliasing_lifetime": "Shared byte view only spans fixture rodata; later execution uses separately owned copied Ring 3 mappings.",
+    "synchronization": "Validation-only linked once; admitted BSP serializes fixture runs.",
+    "assembly": "global_asm emits immutable ELF bytes/labels with declared constants. Encapsulated user instructions use int 0x80 and private user stack; not called through Rust ABI. Reviewed entry stubs capture GPR/xstate effects.",
+    "failure_containment": "Loader rejects malformed bytes, fixture refuses success on mismatch; process reclamation checked after runs.",
+    "evidence": [
+      "kernel/src/stream_probe.rs",
+      "kernel/src/stream_probe.S",
+      "kernel/src/userspace_image.rs",
+      "kernel/src/userspace_entry.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/stream_probe.rs",
+    "line": 24,
+    "column": 17,
+    "kind": "unsafe_block",
+    "sha256": "2289fdeeaf1378b1d3aac23ad8db3a4c6ea53234fa32c4c2814c8451261251b9",
+    "disposition": "reviewed",
+    "caller_obligations": "stream_probe.rs/run: ordered linked labels enclose immutable boot-lifetime ELF bytes, validated again by production loader.",
+    "aliasing_lifetime": "Shared byte view only spans fixture rodata; later execution uses separately owned copied Ring 3 mappings.",
+    "synchronization": "Validation-only linked once; admitted BSP serializes fixture runs.",
+    "assembly": "global_asm emits immutable ELF bytes/labels with declared constants. Encapsulated user instructions use int 0x80 and private user stack; not called through Rust ABI. Reviewed entry stubs capture GPR/xstate effects.",
+    "failure_containment": "Loader rejects malformed bytes, fixture refuses success on mismatch; process reclamation checked after runs.",
+    "evidence": [
+      "kernel/src/stream_probe.rs",
+      "kernel/src/stream_probe.S",
+      "kernel/src/userspace_image.rs",
+      "kernel/src/userspace_entry.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/stream_probe.rs",
+    "line": 146,
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "c315896d5bcd07d661499e722e9ff632f9f7d4fe6d97b8e42fa496d8fe24fb15",
+    "disposition": "reviewed",
+    "caller_obligations": "stream_probe.rs/put: Write one u64 only after offset<=4088 check.",
+    "aliasing_lifetime": "Inactive process exclusively owns page until cleanup; no Ring 3/device/reference alias overlaps; unaligned typed access where needed.",
+    "synchronization": "Single BSP between dispatches, kernel root active.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Construction/copy-out and bounds checks precede access. Failure withholds success; fault/kill/exhaustion runs reclaim exact frame/process counts.",
+    "evidence": [
+      "kernel/src/stream_probe.rs",
+      "kernel/src/stream_probe.S",
+      "kernel/src/userspace_image.rs",
+      "kernel/src/userspace_entry.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/stream_probe.rs",
+    "line": 203,
+    "column": 25,
+    "kind": "unsafe_block",
+    "sha256": "c146e9be579f9e9c4550208accc0d9ea9ec238dee182b8a60867e0629c0405e3",
+    "disposition": "reviewed",
+    "caller_obligations": "stream_probe.rs/lifecycle: Read handles at offsets128/136 only after successful stream-create copy-out.",
+    "aliasing_lifetime": "Inactive process exclusively owns page until cleanup; no Ring 3/device/reference alias overlaps; unaligned typed access where needed.",
+    "synchronization": "Single BSP between dispatches, kernel root active.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Construction/copy-out and bounds checks precede access. Failure withholds success; fault/kill/exhaustion runs reclaim exact frame/process counts.",
+    "evidence": [
+      "kernel/src/stream_probe.rs",
+      "kernel/src/stream_probe.S",
+      "kernel/src/userspace_image.rs",
+      "kernel/src/userspace_entry.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/stream_probe.rs",
+    "line": 385,
+    "column": 27,
+    "kind": "unsafe_block",
+    "sha256": "8b718a9d38a5fef2e93a17300f51ddc07dc39fc614a4b63acf91a414818f65f3",
+    "disposition": "reviewed",
+    "caller_obligations": "stream_probe.rs/pool_exhaustion: Read u64 handle at128 after successful create, before testing global pool exhaustion.",
+    "aliasing_lifetime": "Inactive process exclusively owns page until cleanup; no Ring 3/device/reference alias overlaps; unaligned typed access where needed.",
+    "synchronization": "Single BSP between dispatches, kernel root active.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Construction/copy-out and bounds checks precede access. Failure withholds success; fault/kill/exhaustion runs reclaim exact frame/process counts.",
+    "evidence": [
+      "kernel/src/stream_probe.rs",
+      "kernel/src/stream_probe.S",
+      "kernel/src/userspace_image.rs",
+      "kernel/src/userspace_entry.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/userspace.rs",
+    "line": 1869,
+    "column": 29,
+    "kind": "unsafe_block",
+    "sha256": "fe3c67f2a642ca920ca0bd07db860e11290edecbd4538d33bf626ab8d5aff2ff",
+    "disposition": "reviewed",
+    "caller_obligations": "complete_socket_status: serialize only repr(C) UserSocketStatus, five u64s; all fields and every array/reserved byte initialized and no implicit padding in reviewed ABI layout.",
+    "aliasing_lifetime": "Shared byte view is exactly size_of live immutable record; synchronous user copy ends before record drops. Cannot expose arbitrary T or uninitialized padding.",
+    "synchronization": "Coordinator owns record/snapshot; user-copy resolves exact process-owned writable mappings.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Length mismatch or invalid/failed copy returns error before publishing completion. Future ABI layout changes require renewed padding review.",
+    "evidence": [
+      "kernel/src/userspace.rs",
+      "crates/abi/src/lib.rs",
+      "kernel/src/userspace_copy.rs",
+      "kernel/src/user_copy.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/userspace.rs",
+    "line": 2151,
+    "column": 33,
+    "kind": "unsafe_block",
+    "sha256": "07ad3750ae8cfdfcd8d74d5633eae93dabb717364113fb540ec3957ec5ee45d2",
+    "disposition": "reviewed",
+    "caller_obligations": "complete_directory_read: serialize only repr(C) UserDirectoryEntry, four u64s plus fully initialized name array; all fields and every array/reserved byte initialized and no implicit padding in reviewed ABI layout.",
+    "aliasing_lifetime": "Shared byte view is exactly size_of live immutable record; synchronous user copy ends before record drops. Cannot expose arbitrary T or uninitialized padding.",
+    "synchronization": "Coordinator owns record/snapshot; user-copy resolves exact process-owned writable mappings.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Length mismatch or invalid/failed copy returns error before publishing completion. Future ABI layout changes require renewed padding review.",
+    "evidence": [
+      "kernel/src/userspace.rs",
+      "crates/abi/src/lib.rs",
+      "kernel/src/userspace_copy.rs",
+      "kernel/src/user_copy.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/userspace.rs",
+    "line": 2933,
+    "column": 21,
+    "kind": "unsafe_block",
+    "sha256": "82861082af2167042927b49e242128a137b1a5a53421fc474865ec7f3a02a510",
+    "disposition": "reviewed",
+    "caller_obligations": "deliver_input_owned: serialize only repr(C) UserInputEvent, four initialized 64-bit words; all fields and every array/reserved byte initialized and no implicit padding in reviewed ABI layout.",
+    "aliasing_lifetime": "Shared byte view is exactly size_of live immutable record; synchronous user copy ends before record drops. Cannot expose arbitrary T or uninitialized padding.",
+    "synchronization": "Coordinator owns record/snapshot; user-copy resolves exact process-owned writable mappings.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Length mismatch or invalid/failed copy returns error before publishing completion. Future ABI layout changes require renewed padding review.",
+    "evidence": [
+      "kernel/src/userspace.rs",
+      "crates/abi/src/lib.rs",
+      "kernel/src/userspace_copy.rs",
+      "kernel/src/user_copy.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/userspace.rs",
+    "line": 3224,
+    "column": 25,
+    "kind": "unsafe_block",
+    "sha256": "87ecc97ca918ce699cac443d5a424e743b596b96b2a0ca686a0db088eb2a22b5",
+    "disposition": "reviewed",
+    "caller_obligations": "complete_file_stat: serialize only repr(C) UserFileStat, four u64s; all fields and every array/reserved byte initialized and no implicit padding in reviewed ABI layout.",
+    "aliasing_lifetime": "Shared byte view is exactly size_of live immutable record; synchronous user copy ends before record drops. Cannot expose arbitrary T or uninitialized padding.",
+    "synchronization": "Coordinator owns record/snapshot; user-copy resolves exact process-owned writable mappings.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Length mismatch or invalid/failed copy returns error before publishing completion. Future ABI layout changes require renewed padding review.",
+    "evidence": [
+      "kernel/src/userspace.rs",
+      "crates/abi/src/lib.rs",
+      "kernel/src/userspace_copy.rs",
+      "kernel/src/user_copy.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/userspace.rs",
+    "line": 4003,
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "de56fdd1748a31c30f23e86806333e71337ff780ed7992d9ce519557739688b8",
+    "disposition": "reviewed",
+    "caller_obligations": "user_process_status_bytes: serialize only repr(C) UserProcessStatus, eight u64s; all fields and every array/reserved byte initialized and no implicit padding in reviewed ABI layout.",
+    "aliasing_lifetime": "Shared byte view is exactly size_of live immutable record; synchronous user copy ends before record drops. Cannot expose arbitrary T or uninitialized padding.",
+    "synchronization": "Coordinator owns record/snapshot; user-copy resolves exact process-owned writable mappings.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Length mismatch or invalid/failed copy returns error before publishing completion. Future ABI layout changes require renewed padding review.",
+    "evidence": [
+      "kernel/src/userspace.rs",
+      "crates/abi/src/lib.rs",
+      "kernel/src/userspace_copy.rs",
+      "kernel/src/user_copy.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/userspace.rs",
+    "line": 4011,
+    "column": 29,
+    "kind": "unsafe_fn",
+    "sha256": "7105bd854c1001e7f949bf6f9f55f225a21cc2eed5788df010c6b5e4ea23acdd",
+    "disposition": "reviewed",
+    "caller_obligations": "Return genos_syscall_stub address for IDT installation only, never a normal ABI call.",
+    "aliasing_lifetime": "Immutable executable address; no Rust memory view.",
+    "synchronization": "Boot-only gate setup and guarded entry thereafter.",
+    "assembly": "Unsafe extern pointer is an IDT target; actual interrupt stack/GPR/iret contract is in global assembly, not an ordinary C return.",
+    "failure_containment": "Normalized stub contains user faults or terminal kernel fault; ordinary C-call invocation is invalid.",
+    "evidence": [
+      "kernel/src/userspace.rs",
+      "kernel/src/arch.rs",
+      "kernel/src/interrupt_entry.S"
+    ]
+  },
+  {
+    "path": "kernel/src/userspace.rs",
+    "line": 5917,
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "d54e9da3a8f4355ad30e078230cb082c4516dcbb5c7e9b9a741e7f206cb87081",
+    "disposition": "reviewed",
+    "caller_obligations": "run_slice: admitted BSP with IF clear and nonnested ContextSlot publication. The context pointer addresses a live immutable local UserContext snapshot, distinct from stationary process-owned xstate/segments; it is not an assembly-provided TSS frame.",
+    "aliasing_lifetime": "run_slice suspends owner borrow during publication. Scoped callback process/frame borrows end before xstate/segment restoration; frame and process storage are disjoint.",
+    "synchronization": "Assembly guard refuses nested/emergency Rust; ContextSlot refuses recursive publication/reborrow. Restore root before unpublish/IF restore. Callbacks cannot switch or enable IF.",
+    "assembly": "External C callbacks receive normalized GPR/iret frame with System V alignment. Assembly owns register/xstate save/restore; no Rust owner borrow spans its raw process access.",
+    "failure_containment": "Invalid frame/root becomes exact-process fault, missing/reentrant process refuses/halts. Entry wrapper checks four consumed return words retired before continuation.",
+    "evidence": [
+      "kernel/src/userspace.rs",
+      "kernel/src/context_slot.rs",
+      "kernel/src/userspace_entry.rs",
+      "tools/test_user_entry_retirement.py"
+    ]
+  },
+  {
+    "path": "kernel/src/userspace.rs",
+    "line": 5981,
+    "column": 21,
+    "kind": "unsafe_block",
+    "sha256": "9a85270d40a4be6774bae5de5a9b01e2b689b3ff81020e650597b14c0ccdf993",
+    "disposition": "reviewed",
+    "caller_obligations": "timer_preempt: admitted BSP with IF clear; assembly supplies complete aligned UserContext frame on separate TSS stack, ContextSlot supplies exact stationary active process.",
+    "aliasing_lifetime": "run_slice suspends owner borrow during publication. Scoped callback process/frame borrows end before xstate/segment restoration; frame and process storage are disjoint.",
+    "synchronization": "Assembly guard refuses nested/emergency Rust; ContextSlot refuses recursive publication/reborrow. Restore root before unpublish/IF restore. Callbacks cannot switch or enable IF.",
+    "assembly": "External C callbacks receive normalized GPR/iret frame with System V alignment. Assembly owns register/xstate save/restore; no Rust owner borrow spans its raw process access.",
+    "failure_containment": "Invalid frame/root becomes exact-process fault, missing/reentrant process refuses/halts. Entry wrapper checks four consumed return words retired before continuation.",
+    "evidence": [
+      "kernel/src/userspace.rs",
+      "kernel/src/context_slot.rs",
+      "kernel/src/userspace_entry.rs",
+      "tools/test_user_entry_retirement.py"
+    ]
+  },
+  {
+    "path": "kernel/src/userspace.rs",
+    "line": 6035,
+    "column": 17,
+    "kind": "unsafe_block",
+    "sha256": "9a85270d40a4be6774bae5de5a9b01e2b689b3ff81020e650597b14c0ccdf993",
+    "disposition": "reviewed",
+    "caller_obligations": "genos_syscall_rust: admitted BSP with IF clear; assembly supplies complete aligned UserContext frame on separate TSS stack, ContextSlot supplies exact stationary active process.",
+    "aliasing_lifetime": "run_slice suspends owner borrow during publication. Scoped callback process/frame borrows end before xstate/segment restoration; frame and process storage are disjoint.",
+    "synchronization": "Assembly guard refuses nested/emergency Rust; ContextSlot refuses recursive publication/reborrow. Restore root before unpublish/IF restore. Callbacks cannot switch or enable IF.",
+    "assembly": "External C callbacks receive normalized GPR/iret frame with System V alignment. Assembly owns register/xstate save/restore; no Rust owner borrow spans its raw process access.",
+    "failure_containment": "Invalid frame/root becomes exact-process fault, missing/reentrant process refuses/halts. Entry wrapper checks four consumed return words retired before continuation.",
+    "evidence": [
+      "kernel/src/userspace.rs",
+      "kernel/src/context_slot.rs",
+      "kernel/src/userspace_entry.rs",
+      "tools/test_user_entry_retirement.py"
+    ]
+  },
+  {
+    "path": "kernel/src/userspace.rs",
+    "line": 6053,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "98384fcaf00edc724dae187ecd01b995ae500246c87f2fa8edb6d25c195c022a",
+    "disposition": "reviewed",
+    "caller_obligations": "with_current_process: admitted BSP with IF clear; assembly supplies complete aligned UserContext frame on separate TSS stack, ContextSlot supplies exact stationary active process.",
+    "aliasing_lifetime": "run_slice suspends owner borrow during publication. Scoped callback process/frame borrows end before xstate/segment restoration; frame and process storage are disjoint.",
+    "synchronization": "Assembly guard refuses nested/emergency Rust; ContextSlot refuses recursive publication/reborrow. Restore root before unpublish/IF restore. Callbacks cannot switch or enable IF.",
+    "assembly": "External C callbacks receive normalized GPR/iret frame with System V alignment. Assembly owns register/xstate save/restore; no Rust owner borrow spans its raw process access.",
+    "failure_containment": "Invalid frame/root becomes exact-process fault, missing/reentrant process refuses/halts. Entry wrapper checks four consumed return words retired before continuation.",
+    "evidence": [
+      "kernel/src/userspace.rs",
+      "kernel/src/context_slot.rs",
+      "kernel/src/userspace_entry.rs",
+      "tools/test_user_entry_retirement.py"
+    ]
+  },
+  {
+    "path": "kernel/src/userspace.rs",
+    "line": 6114,
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "3e9a5561a7918f56cd09f3ed60eba0c18c94fb637e82c0325eac5579331a2f0a",
+    "disposition": "reviewed",
+    "caller_obligations": "channel_message_bytes: serialize only repr(C) UserChannelMessage, two u64s; all fields and every array/reserved byte initialized and no implicit padding in reviewed ABI layout.",
+    "aliasing_lifetime": "Shared byte view is exactly size_of live immutable record; synchronous user copy ends before record drops. Cannot expose arbitrary T or uninitialized padding.",
+    "synchronization": "Coordinator owns record/snapshot; user-copy resolves exact process-owned writable mappings.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Length mismatch or invalid/failed copy returns error before publishing completion. Future ABI layout changes require renewed padding review.",
+    "evidence": [
+      "kernel/src/userspace.rs",
+      "crates/abi/src/lib.rs",
+      "kernel/src/userspace_copy.rs",
+      "kernel/src/user_copy.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/userspace_image.rs",
+    "line": 84,
+    "column": 13,
+    "kind": "unsafe_block",
+    "sha256": "01b1e4d9a9b69276d7a79823069678f966923e414a8ccc27775c966ef3ad4ed5",
+    "disposition": "reviewed",
+    "caller_obligations": "load_elf: Plan validated immutable source/page bounds; fresh destination Grant owned by inactive root; free only when map failed before publication.",
+    "aliasing_lifetime": "New zeroed physical leaf is private, disjoint from kernel ELF bytes, has no user/device/reference alias. Copy ends before mapping publish.",
+    "synchronization": "BSP coordinator, masked allocator/paging ownership; process slot publishes last.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Failed map frees unpublished leaf; any later error destroys partial root. PrivateProcess Drop reclaims late-admission failure; stale/pinned frees denied.",
+    "evidence": [
+      "kernel/src/userspace_image.rs",
+      "kernel/src/native_image.rs",
+      "tools/xtask/src/main.rs",
+      "kernel/src/userspace_lifecycle.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/userspace_image.rs",
+    "line": 104,
+    "column": 17,
+    "kind": "unsafe_block",
+    "sha256": "8cf459abc9a606b039474399786b252ac1ab049ae364809925ce81f334952799",
+    "disposition": "reviewed",
+    "caller_obligations": "load_elf: Plan validated immutable source/page bounds; fresh destination Grant owned by inactive root; free only when map failed before publication.",
+    "aliasing_lifetime": "New zeroed physical leaf is private, disjoint from kernel ELF bytes, has no user/device/reference alias. Copy ends before mapping publish.",
+    "synchronization": "BSP coordinator, masked allocator/paging ownership; process slot publishes last.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Failed map frees unpublished leaf; any later error destroys partial root. PrivateProcess Drop reclaims late-admission failure; stale/pinned frees denied.",
+    "evidence": [
+      "kernel/src/userspace_image.rs",
+      "kernel/src/native_image.rs",
+      "tools/xtask/src/main.rs",
+      "kernel/src/userspace_lifecycle.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/userspace_image.rs",
+    "line": 171,
+    "column": 17,
+    "kind": "unsafe_block",
+    "sha256": "115ebd1bcaf880b808e28b54c5ca45bf4e8f857bbebb555b44443af5218371aa",
+    "disposition": "reviewed",
+    "caller_obligations": "build_process_from_plan: Plan validated immutable source/page bounds; fresh destination Grant owned by inactive root; free only when map failed before publication.",
+    "aliasing_lifetime": "New zeroed physical leaf is private, disjoint from kernel ELF bytes, has no user/device/reference alias. Copy ends before mapping publish.",
+    "synchronization": "BSP coordinator, masked allocator/paging ownership; process slot publishes last.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Failed map frees unpublished leaf; any later error destroys partial root. PrivateProcess Drop reclaims late-admission failure; stale/pinned frees denied.",
+    "evidence": [
+      "kernel/src/userspace_image.rs",
+      "kernel/src/native_image.rs",
+      "tools/xtask/src/main.rs",
+      "kernel/src/userspace_lifecycle.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/userspace_syscall.rs",
+    "line": 170,
+    "column": 25,
+    "kind": "unsafe_block",
+    "sha256": "9124d97c8c61e594c310c9638b19e1f6f785442ca9ec42d26b73f5e952a79530",
+    "disposition": "reviewed",
+    "caller_obligations": "dispatch_syscall: serialize only repr(C) UserSystemInfo, all u64 fields; all fields and every array/reserved byte initialized and no implicit padding in reviewed ABI layout.",
+    "aliasing_lifetime": "Shared byte view is exactly size_of live immutable record; synchronous user copy ends before record drops. Cannot expose arbitrary T or uninitialized padding.",
+    "synchronization": "Coordinator owns record/snapshot; user-copy resolves exact process-owned writable mappings.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Length mismatch or invalid/failed copy returns error before publishing completion. Future ABI layout changes require renewed padding review.",
+    "evidence": [
+      "kernel/src/userspace_syscall.rs",
+      "crates/abi/src/lib.rs",
+      "kernel/src/userspace_copy.rs",
+      "kernel/src/user_copy.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/userspace_syscall.rs",
+    "line": 408,
+    "column": 33,
+    "kind": "unsafe_block",
+    "sha256": "06631acf0a569978cd6bf44f89628a406b0b3a1d307bec8f67622797147db9a2",
+    "disposition": "reviewed",
+    "caller_obligations": "dispatch_syscall: serialize only repr(C) UserNetworkConfig, four u32s plus six MAC and two explicit reserved bytes; all fields and every array/reserved byte initialized and no implicit padding in reviewed ABI layout.",
+    "aliasing_lifetime": "Shared byte view is exactly size_of live immutable record; synchronous user copy ends before record drops. Cannot expose arbitrary T or uninitialized padding.",
+    "synchronization": "Coordinator owns record/snapshot; user-copy resolves exact process-owned writable mappings.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Length mismatch or invalid/failed copy returns error before publishing completion. Future ABI layout changes require renewed padding review.",
+    "evidence": [
+      "kernel/src/userspace_syscall.rs",
+      "crates/abi/src/lib.rs",
+      "kernel/src/userspace_copy.rs",
+      "kernel/src/user_copy.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/xstate_probe.rs",
+    "line": 10,
+    "column": 1,
+    "kind": "global_asm_macro",
+    "sha256": "dd9e107c103c7f952c853eb25e8229e56f1c057fa9b08d104bab62a56c88f21d",
+    "disposition": "reviewed",
+    "caller_obligations": "xstate_probe.rs/linked fixture declarations: ordered linked labels enclose immutable boot-lifetime ELF bytes, validated again by production loader.",
+    "aliasing_lifetime": "Shared byte view only spans fixture rodata; later execution uses separately owned copied Ring 3 mappings.",
+    "synchronization": "Validation-only linked once; admitted BSP serializes fixture runs.",
+    "assembly": "global_asm emits immutable ELF bytes/labels with declared constants. Encapsulated user instructions use int 0x80 and private user stack; not called through Rust ABI. Reviewed entry stubs capture GPR/xstate effects.",
+    "failure_containment": "Loader rejects malformed bytes, fixture refuses success on mismatch; process reclamation checked after runs.",
+    "evidence": [
+      "kernel/src/xstate_probe.rs",
+      "kernel/src/xstate_probe.S",
+      "kernel/src/userspace_image.rs",
+      "kernel/src/userspace_entry.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/xstate_probe.rs",
+    "line": 21,
+    "column": 1,
+    "kind": "unsafe_extern",
+    "sha256": "97519af3dd04652fcc791fc42ef50497b289730cf59f892a4db1bfbfe34dd018",
+    "disposition": "reviewed",
+    "caller_obligations": "xstate_probe.rs/linked fixture declarations: ordered linked labels enclose immutable boot-lifetime ELF bytes, validated again by production loader.",
+    "aliasing_lifetime": "Shared byte view only spans fixture rodata; later execution uses separately owned copied Ring 3 mappings.",
+    "synchronization": "Validation-only linked once; admitted BSP serializes fixture runs.",
+    "assembly": "global_asm emits immutable ELF bytes/labels with declared constants. Encapsulated user instructions use int 0x80 and private user stack; not called through Rust ABI. Reviewed entry stubs capture GPR/xstate effects.",
+    "failure_containment": "Loader rejects malformed bytes, fixture refuses success on mismatch; process reclamation checked after runs.",
+    "evidence": [
+      "kernel/src/xstate_probe.rs",
+      "kernel/src/xstate_probe.S",
+      "kernel/src/userspace_image.rs",
+      "kernel/src/userspace_entry.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/xstate_probe.rs",
+    "line": 31,
+    "column": 17,
+    "kind": "unsafe_block",
+    "sha256": "2289fdeeaf1378b1d3aac23ad8db3a4c6ea53234fa32c4c2814c8451261251b9",
+    "disposition": "reviewed",
+    "caller_obligations": "xstate_probe.rs/run: ordered linked labels enclose immutable boot-lifetime ELF bytes, validated again by production loader.",
+    "aliasing_lifetime": "Shared byte view only spans fixture rodata; later execution uses separately owned copied Ring 3 mappings.",
+    "synchronization": "Validation-only linked once; admitted BSP serializes fixture runs.",
+    "assembly": "global_asm emits immutable ELF bytes/labels with declared constants. Encapsulated user instructions use int 0x80 and private user stack; not called through Rust ABI. Reviewed entry stubs capture GPR/xstate effects.",
+    "failure_containment": "Loader rejects malformed bytes, fixture refuses success on mismatch; process reclamation checked after runs.",
+    "evidence": [
+      "kernel/src/xstate_probe.rs",
+      "kernel/src/xstate_probe.S",
+      "kernel/src/userspace_image.rs",
+      "kernel/src/userspace_entry.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/xstate_probe.rs",
+    "line": 54,
+    "column": 21,
+    "kind": "unsafe_block",
+    "sha256": "ae006e7a592a65e22899738dafb6a3665bbb350b85226ee15a90fc68aa35c940",
+    "disposition": "reviewed",
+    "caller_obligations": "xstate_probe.rs/run: Populate segment/x87/MMX patterns only at bounded offsets96,128..192,512..1024.",
+    "aliasing_lifetime": "Inactive process exclusively owns page until cleanup; no Ring 3/device/reference alias overlaps; unaligned typed access where needed.",
+    "synchronization": "Single BSP between dispatches, kernel root active.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Construction/copy-out and bounds checks precede access. Failure withholds success; fault/kill/exhaustion runs reclaim exact frame/process counts.",
+    "evidence": [
+      "kernel/src/xstate_probe.rs",
+      "kernel/src/xstate_probe.S",
+      "kernel/src/userspace_image.rs",
+      "kernel/src/userspace_entry.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/xstate_probe.rs",
+    "line": 194,
+    "column": 16,
+    "kind": "unsafe_block",
+    "sha256": "3e6764a4818ce4b9998c734545f31bbe9afe6183548196c6eaf8d46be9f06409",
+    "disposition": "reviewed",
+    "caller_obligations": "xstate_probe.rs/observed: Borrow live private 4096-byte page after run_slice restores kernel root, before unconditional reclaim.",
+    "aliasing_lifetime": "Inactive process exclusively owns page until cleanup; no Ring 3/device/reference alias overlaps; unaligned typed access where needed.",
+    "synchronization": "Single BSP between dispatches, kernel root active.",
+    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
+    "failure_containment": "Construction/copy-out and bounds checks precede access. Failure withholds success; fault/kill/exhaustion runs reclaim exact frame/process counts.",
+    "evidence": [
+      "kernel/src/xstate_probe.rs",
+      "kernel/src/xstate_probe.S",
+      "kernel/src/userspace_image.rs",
+      "kernel/src/userspace_entry.rs"
+    ]
+  }
+]

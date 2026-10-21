@@ -213,7 +213,9 @@ dedicated test environment. A separate local [10,000-cycle Ring 3 workload](LIFE
 now passes exact per-cycle reclamation; it does not replace mixed-pressure soak
 qualification. All nineteen F6.2 coverage targets now have bounded committed-source
 [campaign evidence](../tools/coverage-fuzz/README.md#f62-acceptance-checklist-and-evidence-map);
-semantic unsafe review remains open. See [current evidence](VERIFICATION.md)
+coverage-guided fuzzing retains separate qualification requirements.
+The [unsafe-boundary source review](F4_UNSAFE_REVIEW.md) records F4.4 local evidence
+and reference assumptions. See [current evidence](VERIFICATION.md)
 and [research](research/README.md).
 
 ## Target CI lanes

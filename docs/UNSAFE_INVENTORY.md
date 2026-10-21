@@ -1,5 +1,10 @@
 # Unsafe source inventory
 
+The separate [F4.4 semantic review](F4_UNSAFE_REVIEW.md) records current per-site
+obligations and source identity. `python3 tools/check_unsafe_review.py` checks
+coverage/staleness; neither checker infers a semantic verdict. Its criterion
+table owns current qualification; F4.2 migration notes below are historical.
+
 `tools/check_unsafe.py` inventories lexical Rust `unsafe` blocks, functions, impls,
 traits, extern blocks, attributes, otherwise unclassified unsafe keywords, and
 `static mut` declarations (including extern declarations and macro bodies).
@@ -68,10 +73,9 @@ This is a lexical inventory, not a Rust compiler frontend, ownership analysis,
 call graph, or semantic proof. In unusual Rust type syntax, the construct digest
 may cover a smaller lexical group than an entire declaration; the full-file digest
 still detects every source change. The tool does not infer caller obligations or
-protected invariants, and it does not mark any site as reviewed. The F4 requirement
-to document those obligations and invariants for every unsafe boundary remains
-open until a human-readable safety review actually records them. Such a review
-must examine the complete source and callers, not just the nearby context excerpt.
+protected invariants, and it does not mark any site as reviewed. The separate
+[semantic records](F4_UNSAFE_REVIEW.md) examine complete source and callers,
+rather than treating nearby context excerpts as the review.
 
 ## Mutable kernel globals (F4.2)
 

@@ -7,7 +7,31 @@
 
 use crate::frame_grant::{BufferUse, Grant, Owner};
 
-pub trait BufferMemory {
+/// Allocation and pin admission used by the safe construction path.
+///
+/// # Safety
+/// A successful allocation must be fresh, exclusively owned, and unpublished:
+/// no references, user translations or device accesses from a previous use may
+/// survive its return. An allocator-controlled raw physical mapping may remain;
+/// it must not authorize concurrent accesses to the allocation.
+/// A failed pin must publish no access authority or retain any use of the grant,
+/// so the caller may immediately free that still-unpublished allocation. A
+/// successful pin must retain that exact allocation until explicit retirement.
+/// Retirement/free must validate exact identity and reject stale or pinned
+/// authority before releasing storage. Returning false must retain storage.
+///
+/// ```compile_fail
+/// use kernel::dma_buffer::BufferMemory;
+/// use kernel::frame_grant::{BufferUse, Grant, Owner};
+/// struct Unreviewed;
+/// impl BufferMemory for Unreviewed {
+///     fn allocate_buffer(&mut self) -> Option<Grant> { None }
+///     fn pin_buffer(&mut self, _: Grant, _: Owner) -> Option<BufferUse> { None }
+///     unsafe fn retire_pin(&mut self, _: BufferUse, _: Owner) -> bool { false }
+///     unsafe fn free_buffer(&mut self, _: Grant) -> bool { false }
+/// }
+/// ```
+pub unsafe trait BufferMemory {
     fn allocate_buffer(&mut self) -> Option<Grant>;
     fn pin_buffer(&mut self, grant: Grant, peer: Owner) -> Option<BufferUse>;
 
@@ -95,7 +119,10 @@ mod tests {
         }
     }
 
-    impl<const N: usize> BufferMemory for Memory<N> {
+    // SAFETY: allocation marks a fresh model page owned before returning its
+    // exact grant; the ledger publishes no pin on refusal. No model page has
+    // hardware/reference users, and release validates identity/pins before scrub.
+    unsafe impl<const N: usize> BufferMemory for Memory<N> {
         fn allocate_buffer(&mut self) -> Option<Grant> {
             let index = self.allocated.iter().position(|live| !live)?;
             let grant = self.ledger.allocate(Owner::KERNEL, Kind::Buffer, || {
