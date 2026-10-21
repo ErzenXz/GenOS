@@ -1,0 +1,28 @@
+{
+  "roadmap_items": [
+    "N1.1",
+    "N1.2"
+  ],
+  "status": "Partial",
+  "baseline_commit": "a9ce0fc23eb183f081acc9d9e16ac0ecc4c67d2b",
+  "targeted": {
+    "transport": 72,
+    "parser": 9,
+    "reassembly": 5,
+    "timing": 3,
+    "all_exit_codes": 0,
+    "transcript": "targeted.txt",
+    "commands": "targeted.json"
+  },
+  "full_test": "pending committed-source gate",
+  "scope": "Bounded option walking, sparse passive intervals/right edge, responsive queued passive persist, active reset/ACK/FIN admission and response overflow. No complete TCP conformance.",
+  "remaining": [
+    "multiple outbound flights and fast recovery",
+    "simultaneous open and TIME-WAIT/tuple reuse/ISNs",
+    "handshake/active/SYN-loss fallback timing",
+    "full RFC5681 congestion algorithms",
+    "ordinary-flight zero-window contraction",
+    "general active streams and reliable local FIN completion",
+    "MSS negotiation, urgent and all remaining unchecked RFC9293 criteria"
+  ]
+}

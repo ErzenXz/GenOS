@@ -101,7 +101,7 @@ fn duplicates_are_acknowledged_without_duplicate_delivery() {
     packet(&mut stack, peer, 1000, 5000, 0x18, 256, b"hello", 1);
     packet(&mut stack, peer, 1000, 5000, 0x18, 256, b"hello", 2);
     assert_eq!(op(&stack).receive_len, 5);
-    assert!(op(&stack).deferred.is_none());
+    assert!(op(&stack).deferred.is_empty());
     assert_eq!(last_tcp(&stack).acknowledgment, 1005);
     assert!(stack.consume_tcp_passive_stream_receive(peer));
     assert_eq!(op(&stack).receive_len, 0);
@@ -237,7 +237,8 @@ fn zero_window_persists_with_bounded_probes_and_releases_its_slot() {
         stack.poll_tcp_passive_stream(tick);
     }
     assert!(stack.device.outgoing.len() <= 3);
-    assert_eq!(last_tcp(&stack).sequence, 4999);
+    assert_eq!(last_tcp(&stack).sequence, 5000);
+    assert_eq!(last_tcp(&stack).payload, b"p");
     assert_eq!(op(&stack).send_len, 7);
     assert_eq!(stack.tcp_congestion_events, 0);
     assert!(
@@ -844,3 +845,40 @@ fn icmp_echo_cancellation_rejects_delayed_reply_and_never_reuses_exhausted_tags(
     assert!(stack.async_icmp.is_none());
     assert!(stack.start_udp_async(old.target, 53, b"query", 4));
 }
+
+#[path = "network_persist_tests.rs"]
+mod persist;
+
+#[test]
+fn invalid_passive_sources_cannot_reserve_slots_or_provoke_replies() {
+    let mut stack = stack();
+    stack.subnet = [255, 255, 255, 0];
+    for source in [
+        [0; 4],
+        [0, 1, 2, 3],
+        [127, 0, 0, 1],
+        [224, 0, 0, 1],
+        [239, 255, 0, 1],
+        [240, 0, 0, 1],
+        [255; 4],
+        [10, 0, 0, 255],
+    ] {
+        let mut peer = peer(40000);
+        peer.target = u32::from_be_bytes(source);
+        packet(&mut stack, peer, 1000, 0, 0x02, 65535, &[], 1);
+        assert!(stack.pending_syns.iter().all(Option::is_none));
+        assert!(stack.passive_tcp.iter().all(Option::is_none));
+        assert!(stack.passive_streams.iter().all(Option::is_none));
+        assert!(stack.device.outgoing.is_empty());
+        assert!(stack.rx.owner == PacketOwner::Free);
+    }
+    let peer = peer(40000);
+    packet(&mut stack, peer, 1000, 0, 0x02, 65535, &[], 2);
+    assert!(matches!(
+        stack.poll_tcp_passive(2),
+        PassiveTcpProgress::Syn(_)
+    ));
+}
+
+#[path = "network_option_tests.rs"]
+mod option;
