@@ -2426,7 +2426,7 @@
   },
   {
     "path": "kernel/src/userspace_syscall.rs",
-    "line": 170,
+    "line": 194,
     "column": 25,
     "kind": "unsafe_block",
     "sha256": "9124d97c8c61e594c310c9638b19e1f6f785442ca9ec42d26b73f5e952a79530",
@@ -2445,7 +2445,7 @@
   },
   {
     "path": "kernel/src/userspace_syscall.rs",
-    "line": 408,
+    "line": 432,
     "column": 33,
     "kind": "unsafe_block",
     "sha256": "06631acf0a569978cd6bf44f89628a406b0b3a1d307bec8f67622797147db9a2",

@@ -839,9 +839,9 @@
       "sha256": "648908e138c228d8a0a197798e3d040e3cb4a4f591660da02dcda3450345e991"
     },
     {
-      "lines": 926,
+      "lines": 936,
       "path": "kernel/src/userspace_syscall.rs",
-      "sha256": "e14fa539fad693e2ee76176bbefcb35984e4d4618356d962b3715dda3071e1b8"
+      "sha256": "8b75d9824c0282f20aaac1ffd676e5af39eed6305489ab81a68680f16513e798"
     },
     {
       "lines": 602,
@@ -5732,20 +5732,20 @@
       "column": 25,
       "construct_sha256": "9124d97c8c61e594c310c9638b19e1f6f785442ca9ec42d26b73f5e952a79530",
       "context": "                socket_buffer_capacity: USER_SOCKET_BUFFER_CAPACITY,\n                socket_status_size: core::mem::size_of::<UserSocketStatus>() as u64,\n            };\n            let bytes = unsafe {\n                core::slice::from_raw_parts(\n                    core::ptr::addr_of!(info).cast::<u8>(),\n                    core::mem::size_of::<UserSystemInfo>(),",
-      "context_start_line": 167,
-      "end_line": 175,
+      "context_start_line": 191,
+      "end_line": 199,
       "kind": "unsafe_block",
-      "line": 170,
+      "line": 194,
       "path": "kernel/src/userspace_syscall.rs"
     },
     {
       "column": 33,
       "construct_sha256": "06631acf0a569978cd6bf44f89628a406b0b3a1d307bec8f67622797147db9a2",
       "context": "            });\n            frame.rax = result\n                .filter(|config| {\n                    let bytes = unsafe {\n                        core::slice::from_raw_parts(\n                            core::ptr::from_ref(config).cast::<u8>(),\n                            core::mem::size_of::<UserNetworkConfig>(),",
-      "context_start_line": 405,
-      "end_line": 413,
+      "context_start_line": 429,
+      "end_line": 437,
       "kind": "unsafe_block",
-      "line": 408,
+      "line": 432,
       "path": "kernel/src/userspace_syscall.rs"
     },
     {

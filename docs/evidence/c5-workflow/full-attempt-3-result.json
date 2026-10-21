@@ -1,0 +1,11 @@
+{
+  "source_commit": "b36a37953e70bb67f2c805d9eaca88b569b5dfe3",
+  "source_clean_at_start": true,
+  "command": [
+    "cargo",
+    "xtask",
+    "test"
+  ],
+  "exit_code": 1,
+  "failure": "network privilege stack remaining3984 below unchanged4096 minimum"
+}

@@ -828,8 +828,8 @@
     },
     {
       "path": "kernel/src/userspace_syscall.rs",
-      "sha256": "e14fa539fad693e2ee76176bbefcb35984e4d4618356d962b3715dda3071e1b8",
-      "lines": 926
+      "sha256": "8b75d9824c0282f20aaac1ffd676e5af39eed6305489ab81a68680f16513e798",
+      "lines": 936
     },
     {
       "path": "kernel/src/vfs.rs",
