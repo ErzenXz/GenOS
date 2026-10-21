@@ -428,8 +428,8 @@
     },
     {
       "path": "kernel/src/network.rs",
-      "sha256": "62c795b64be0faeab850a8240604b312896ba100a24e7c248f3d2f8686ff0a36",
-      "lines": 3236
+      "sha256": "18a2cafc0e2ad58e7115e7ea540a2e724f2c665b7b161ca3276d966c026efa43",
+      "lines": 3237
     },
     {
       "path": "kernel/src/network_active_tests.rs",

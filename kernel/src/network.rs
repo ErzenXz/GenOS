@@ -2060,9 +2060,10 @@ impl NetworkStack {
         let mut any_active = false;
         for offset in 0..PASSIVE_TCP_STREAM_SLOTS {
             let index = (self.passive_stream_cursor + offset) % PASSIVE_TCP_STREAM_SLOTS;
-            let Some(mut operation) = self.passive_streams[index] else {
+            let Some(operation) = self.passive_streams[index].as_ref() else {
                 continue;
             };
+            let mut operation = *operation;
             any_active = true;
             if operation.reset {
                 self.passive_streams[index] = None;
@@ -3065,7 +3066,7 @@ pub fn tcp_passive_stream_peers() -> [Option<TcpServerPeer>; PASSIVE_TCP_STREAM_
     with_network(|stack| {
         let mut peers = [None; PASSIVE_TCP_STREAM_SLOTS];
         for (peer, slot) in peers.iter_mut().zip(stack.passive_streams.iter()) {
-            *peer = slot.map(|operation| operation.peer);
+            *peer = slot.as_ref().map(|operation| operation.peer);
         }
         peers
     })
