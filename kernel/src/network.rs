@@ -2173,6 +2173,25 @@ impl NetworkStack {
                 && self.passive_streams.iter().all(Option::is_none)
             {
                 self.regression_sample_reported = true;
+                serial::print("NETWORK_MEMORY_SAMPLE stack_bytes=");
+                serial::print_u64(core::mem::size_of::<NetworkStack>() as u64);
+                serial::print(" reserved_dma_bytes=");
+                serial::print_u64(crate::network_device::reserved_dma_bytes() as u64);
+                serial::print(" active_streams=");
+                serial::print_u64(
+                    self.passive_streams
+                        .iter()
+                        .filter(|slot| slot.is_some())
+                        .count() as u64,
+                );
+                serial::print(" pending_syns=");
+                serial::print_u64(
+                    self.pending_syns
+                        .iter()
+                        .filter(|slot| slot.is_some())
+                        .count() as u64,
+                );
+                serial::println("");
                 serial::print("NETWORK_REGRESSION_SAMPLE bytes=");
                 serial::print_u64(self.tcp_payload_bytes);
                 serial::print(" elapsed=");
@@ -2909,6 +2928,27 @@ pub fn advance_control(tick: u64) {
         // RuntimeCoordinator is the sole network owner; interrupt handlers only
         // publish device readiness and never access this protocol state.
         stack.advance_control(tick);
+    })
+}
+
+/// Snapshot copies only; this does not expose protocol-state references.
+#[cfg(feature = "performance-metrics")]
+pub fn performance_snapshot() -> (usize, usize, usize, usize) {
+    with_network(|stack| {
+        (
+            core::mem::size_of::<NetworkStack>(),
+            stack
+                .passive_streams
+                .iter()
+                .filter(|slot| slot.is_some())
+                .count(),
+            stack
+                .pending_syns
+                .iter()
+                .filter(|slot| slot.is_some())
+                .count(),
+            stack.tcp_max_buffered,
+        )
     })
 }
 

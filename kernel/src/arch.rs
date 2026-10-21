@@ -852,13 +852,13 @@ pub fn disable_interrupts() {
 pub fn without_interrupts<R>(operation: impl FnOnce() -> R) -> R {
     struct Restore {
         enabled: bool,
-        #[cfg(feature = "validation-boot")]
+        #[cfg(any(feature = "validation-boot", feature = "performance-metrics"))]
         start: u64,
     }
     impl Drop for Restore {
         fn drop(&mut self) {
             if self.enabled {
-                #[cfg(feature = "validation-boot")]
+                #[cfg(any(feature = "validation-boot", feature = "performance-metrics"))]
                 {
                     // One outer scope per enabled->masked transition. Nested
                     // scopes and IRQ callbacks do not double-count the interval.
@@ -875,7 +875,7 @@ pub fn without_interrupts<R>(operation: impl FnOnce() -> R) -> R {
     disable_interrupts();
     let _restore = Restore {
         enabled,
-        #[cfg(feature = "validation-boot")]
+        #[cfg(any(feature = "validation-boot", feature = "performance-metrics"))]
         start: if enabled { timestamp_cycles() } else { 0 },
     };
     operation()
@@ -902,12 +902,12 @@ pub fn with_execution_scope<R>(scope: Scope, operation: impl FnOnce() -> R) -> R
 }
 
 pub fn with_irq_context<R>(operation: impl FnOnce() -> R) -> R {
-    #[cfg(feature = "validation-boot")]
+    #[cfg(any(feature = "validation-boot", feature = "performance-metrics"))]
     let start = timestamp_cycles();
     let result = EXECUTION
         .try_irq(!interrupts_enabled(), operation)
         .unwrap_or_else(|_| reject_execution());
-    #[cfg(feature = "validation-boot")]
+    #[cfg(any(feature = "validation-boot", feature = "performance-metrics"))]
     {
         let elapsed = timestamp_cycles().wrapping_sub(start);
         if !crate::cpu::BSP.interrupts.irq_work.observe(elapsed) {
@@ -918,7 +918,7 @@ pub fn with_irq_context<R>(operation: impl FnOnce() -> R) -> R {
 }
 
 /// Observation for validation instrumentation, not permission to borrow state.
-#[cfg(feature = "validation-boot")]
+#[cfg(any(feature = "validation-boot", feature = "performance-metrics"))]
 pub fn in_irq_context() -> bool {
     EXECUTION.in_irq()
 }
@@ -926,7 +926,7 @@ pub fn in_irq_context() -> bool {
 /// Sample returning Rust IRQ callbacks, including scope admission/retirement and
 /// device EOI. Assembly entry, xstate and IRET/trampoline tails are excluded.
 /// Read/reset only with IF clear, outside an IRQ callback.
-#[cfg(feature = "validation-boot")]
+#[cfg(any(feature = "validation-boot", feature = "performance-metrics"))]
 #[allow(dead_code)]
 pub fn irq_latency(reset: bool) -> (u64, u64) {
     if interrupts_enabled() || in_irq_context() {
@@ -949,7 +949,7 @@ fn reject_execution() -> ! {
 /// Diagnostic observation only. Call with IF clear, outside a measured scope.
 /// The sample covers post-CLI timestamp to callback retirement, excluding the
 /// recorder tail before STI. Raw CLI/entry/IRET spans are not measured here.
-#[cfg(feature = "validation-boot")]
+#[cfg(any(feature = "validation-boot", feature = "performance-metrics"))]
 #[allow(dead_code)]
 pub fn masked_latency(reset: bool) -> (u64, u64) {
     if interrupts_enabled() {
@@ -965,7 +965,7 @@ pub fn masked_latency(reset: bool) -> (u64, u64) {
 
 /// Configure sampled callback budgets for one validation campaign. Zero keeps
 /// observation only. This does not cover assembly tails or pending-edge delay.
-#[cfg(feature = "validation-boot")]
+#[cfg(any(feature = "validation-boot", feature = "performance-metrics"))]
 #[allow(dead_code)]
 pub fn configure_latency_budgets(masked: u64, irq: u64) {
     if interrupts_enabled() || in_irq_context() {
@@ -975,7 +975,7 @@ pub fn configure_latency_budgets(masked: u64, irq: u64) {
     crate::cpu::BSP.interrupts.irq_work.configure(irq);
 }
 
-#[cfg(feature = "validation-boot")]
+#[cfg(any(feature = "validation-boot", feature = "performance-metrics"))]
 fn reject_latency(kind: &str) -> ! {
     disable_interrupts();
     crate::serial::print("LATENCY_BUDGET_REJECTED kind=");

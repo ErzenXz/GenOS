@@ -37,3 +37,6 @@ memory-test-faults = ["validation-boot"]
 
 # Strict nonzero x87 metadata qualification; a TCG limitation is a failed run.
 xstate-metadata-test = ["validation-boot"]
+
+# Observational callback timers for the separately labeled performance image.
+performance-metrics = []

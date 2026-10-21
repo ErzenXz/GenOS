@@ -9,6 +9,8 @@ mod memory;
 mod network;
 mod network_device;
 mod paging;
+#[cfg(feature = "performance-metrics")]
+mod performance;
 mod power_platform;
 mod ramfs;
 mod rtc;
@@ -218,6 +220,14 @@ extern "sysv64" fn kernel_main(boot_info: &'static BootInfo) -> ! {
     if !memory::report().is_ok_and(|report| vfs.write("/MEMORY.STATUS", report.as_bytes()).is_ok())
     {
         serial::println("MEMORY_STATUS_FAILED");
+        arch::halt_loop();
+    }
+    #[cfg(feature = "performance-metrics")]
+    if vfs
+        .write("/PERF.STATUS", b"measured release snapshot\n")
+        .is_err()
+    {
+        serial::println("PERFORMANCE_STATUS_FAILED");
         arch::halt_loop();
     }
     let _ = vfs.mkdir("/USER");

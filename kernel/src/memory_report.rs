@@ -28,6 +28,13 @@ impl Write for Report {
     }
 }
 impl Report {
+    pub fn empty() -> Self {
+        Self {
+            bytes: [0; 512],
+            len: 0,
+        }
+    }
+
     pub fn new(
         stats: AllocatorStats,
         consistent: bool,
@@ -69,6 +76,17 @@ mod tests {
     use super::*;
 
     #[test]
+    fn snapshot_capacity_refuses_overflow_without_partial_append() {
+        let mut report = Report::empty();
+        assert_eq!(report.as_bytes(), b"");
+        assert!(report
+            .write_str(core::str::from_utf8(&[b'x'; 512]).unwrap())
+            .is_ok());
+        assert_eq!(report.write_str("overflow"), Err(core::fmt::Error));
+        assert_eq!(report.as_bytes().len(), 512);
+    }
+
+    #[test]
     fn maximum_supported_counts_and_saturated_counters_fit_one_file() {
         let stats = AllocatorStats {
             total: 2_097_152,
@@ -100,7 +118,9 @@ mod tests {
         assert!(report.as_bytes().len() <= 512);
         let mut report = report;
         let retained = report.as_bytes().to_vec();
-        assert!(report.write_str(&"x".repeat(512)).is_err());
+        assert!(report
+            .write_str(core::str::from_utf8(&[b'x'; 512]).unwrap())
+            .is_err());
         assert_eq!(report.as_bytes(), retained);
     }
 }

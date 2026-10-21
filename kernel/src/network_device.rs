@@ -380,6 +380,12 @@ impl VirtioDmaMemory {
 
 static VIRTIO_DMA: PermanentDma<VirtioDmaMemory> = PermanentDma::new(VirtioDmaMemory::new());
 
+/// Permanent DMA storage plus the separately granted one-page TX buffer.
+#[cfg(any(feature = "performance-metrics", feature = "network-test-faults"))]
+pub fn reserved_dma_bytes() -> usize {
+    core::mem::size_of::<VirtioDmaMemory>() + 4096
+}
+
 fn reject_device_init() -> ! {
     arch::disable_interrupts();
     serial::println("NETWORK_DEVICE_INIT_REJECTED policy=halt");
