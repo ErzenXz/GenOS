@@ -1,0 +1,19 @@
+{
+  "command": "cargo xtask test",
+  "source_commit": "b5f733f6a7a03f64fc03abd56d47a0b617fdc19d",
+  "source_clean": true,
+  "exit_code": 0,
+  "runtime_changes_after_run": false,
+  "supplemental_python_tests": 364,
+  "supplemental_python_exit_code": 0,
+  "files_sha256": {
+    "python-tests.txt": "4fe715a8327e231e6ee0b8d5fa80e084310f6d6cf46456e984501f9ecc4f6e21",
+    "normal-release-manifest.txt": "f0137bb08eb085db48d8bbf22789422abf3b9061bb0afcdb7b4d47188ef9e0e3",
+    "validation-manifests.json": "d2a8f914bd12e1d8b3aafa22d8b06ee0cf8c040c07186f1377ace95ea44a3ba6",
+    "full-suite.txt": "9defc65c0f59a2b4a9705948f22c7d3b738a5d26bdd8851683b88b33eab43a9f",
+    "memory-serial.txt": "56d6f15444c2d92a9a95e89656bf5b771143a6bf71222d6bda218cbb3bb11634",
+    "normal-recovery-manifest.txt": "9455ac73f6d5159af5d8135353a8a3013550a2b76fc7d4983131b6eaa260bb3c",
+    "protection-manifests.txt": "dcd6b8599e3ff2eb6618b41802b9d2f601a06675ccd5da381615770582454bcf",
+    "normal-normal-debug-manifest.txt": "75abc3539f617c103ec82742150cd66dca66b2dbfd75692e62702e2e1030efc9"
+  }
+}

@@ -3213,3 +3213,43 @@ criteria. F3.2 stays partial for device isolation, translation policy and broade
 driver retirement. Physical quiescence/cache/bus qualification is blocked on an
 unavailable named x86_64 machine/device. AP admission remains disabled; no SMP,
 physical device or hostile-DMA containment result is inferred.
+
+## October 21 CD/CE/CF merged acceptance and roadmap audit
+
+Full `cargo xtask test` **passed (exit 0)** on clean merged
+`b5f733f6a7a03f64fc03abd56d47a0b617fdc19d` (use the exact source identity in
+[the result manifest](evidence/cd-ce-cf/result.json)). The retained
+[complete command output](evidence/cd-ce-cf/full-suite.txt),
+[validation manifests](evidence/cd-ce-cf/validation-manifests.json),
+[188 protection-case manifests](evidence/cd-ce-cf/protection-manifests.txt) and
+[memory serial](evidence/cd-ce-cf/memory-serial.txt) record the unchanged gates.
+This includes 624 kernel host tests, growth-provider checks, 103 xtask tests,
+network with/without HTTP, SDK execution, all allocation cutoffs, four CPU feature
+profiles, normal debug/release/recovery boots, session recovery, both scripting
+and pipeline modes, console modes, all four power cases and the final console
+workflow. Earlier failed branch runs remain historical evidence. No test,
+assertion, profile or deadline was weakened or skipped.
+
+The skeptical audit compared every checkbox newly checked since
+`9c0bdae8d25a610621cd31ca924b125e1d61998d`. Exactly three changed:
+
+| Item | Decision and retained criterion evidence |
+| --- | --- |
+| F3.1 | Keep checked. `frame_grant` tests exercise sealed owner/allocation identity, stale/foreign/address-only denial, CPU sharing and exclusive pins. Cross-root imports exercise readonly authority, quotas, rollback and revocation. `network_device` tests exercise the actual dynamic TX consumer, timeout, reset and reclamation. The [retained F3 manifest](evidence/f3-device/result.json), [host/compile-fail results](evidence/f3-device/targeted.txt), Miri, real [memory](evidence/f3-device/memory-serial.txt) and [shutdown](evidence/f3-device/power/shutdown/serial.txt) proofs cover the literal criterion; archived hashes match. |
+| F5.3 | Keep checked. Production `cpu_local`/`cpu::BSP` and architecture companion own current process, paging, scheduler and interrupt/entry state. Retained [128-context proof](evidence/f5/context/context/manifest.json), [retirement](evidence/f5/retirement/cancellation/manifest.json), entry/table refusals and [four-vCPU BSP admission](evidence/f5/quad/manifest.json) exercise publication, CR3 retirement, cleared return pointers, reclamation and exactly one active CPU. The [caller/criterion map](CPU_LOCAL.md#f53-and-f54-acceptance-checklists) identifies each interface. |
+| F5.4 | Revert to unchecked, Partial. Allocation, context and request-cancellation schedules have retained passing evidence. The retained device schedule tests the historical permanent TX claim. Current merged production instead releases a dynamic pinned TX page after reset. The merged targeted rerun passed, but its raw records were discarded, as recorded in [CE merge validation](CPU_LOCAL.md#october-21-ce-merge-validation). Missing: retained combined delayed/nested completion/reset serial and QMP records, fixture and identity hashes proving forward progress, ownership and exact dynamic-page reclamation. Separate F3 power/reset tests and the full suite do not exercise that combined schedule. |
+
+The audit also found an evidence-replay merge conflict: CF expanded the live
+table suite from three to eight cases, while the F5 historical archive still
+contains its original three. Commit `56756b9` separates the immutable historical
+required inventory from supported live cases. All eight live cases remain
+supported/tested; no proof validation is bypassed. A regression replays the entire
+tracked archive. All **35 retained F5 proofs** replay; all **364 Python tests**
+pass ([output](evidence/cd-ce-cf/python-tests.txt)). Kernel/runtime source is
+unchanged after the full run; subsequent changes concern replay and documentation.
+
+The pre-batch checklist was 68/100. Keeping F3.1 and F5.3 and reverting F5.4 leaves
+**70/100**, including **46/60** foundations; `console_progress.py` verifies the
+frozen criterion text and count. F4 items stay unchecked pending their complete
+criterion close-out review, but their earlier full-suite deadline blocker is now
+resolved. This audit does not promote additional unchecked criteria.

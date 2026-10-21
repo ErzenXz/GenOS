@@ -253,7 +253,9 @@ or reference CPU-count policy changes; there is no live state migration.
 
 ## F5.3 and F5.4 acceptance checklists
 
-F5.3 and F5.4 are **Implemented, local evidence** for the one admitted BSP.
+F5.3 is **Implemented, local evidence** for the one admitted BSP. F5.4 is
+**Partial**: retained permanent-TX schedules do not prove the merged dynamic-TX
+delivery/reset path; the merged rerun below discarded its raw proof.
 The October 21 criterion map extends the October 20 allocation/cancellation
 proofs with architecture ownership and actual pending-PIT/device schedules.
 
@@ -272,7 +274,7 @@ proofs with architecture ownership and actual pending-PIT/device schedules.
 | Delayed request cancellation, stale completion and forward progress | Implemented bounded schedule: the same case exercises 3 protocols × shutdown/close/kill × before/after cleanup × 2 IF states = **36** nested masking schedules. It preserves production forged/stale authority rejection and slot-reuse checks; PIT must advance after every release and all frames/processes return to baseline |
 | Nested hardware entry containment | Implemented terminal policy only: real IRQ #PF/NMI/#MC, same-IST #PF and syscall reentry proofs in the [F5.1 map](IRQ_GUARDS.md#october-20-retained-close-out). Recoverable arbitrary nesting is not the admitted policy |
 | Adversarial context publication/CR3-switch/retirement windows | Implemented bounded schedule: [128 contexts](evidence/f5/context/context/manifest.json), 64 per caller IF state, eight windows per slice. Actual CR3 and slot state are checked while a real PIT request is pending, including both post-MOV-CR3/pre-metadata windows; no IRQ service while masked. Every context preempts, retires all return pointers and reclaims ten frames |
-| Actual device completion during delayed/nested delivery | Historical source-specific proof for permanent VirtIO DMA: [128 real used-ring completions](evidence/f5/device/device/manifest.json), 64 per IF state, nested masking, Busy denial and subsequent PIT/MSI-X progress. A 129th hardware completion is cancelled before software retirement, quarantined and reset; stale retirement/republication is denied and the permanent claim remains owned over sixteen retries. The merged dynamic TX page/pin retirement schedule needs targeted validation; this archive does not prove that combined path |
+| Actual device completion during delayed/nested delivery | Historical source-specific proof for permanent VirtIO DMA: [128 real used-ring completions](evidence/f5/device/device/manifest.json), 64 per IF state, nested masking, Busy denial and subsequent PIT/MSI-X progress. A 129th hardware completion is cancelled before software retirement, quarantined and reset; stale retirement/republication is denied and the permanent claim remains owned over sixteen retries. The merged dynamic TX page/pin retirement schedule passed a targeted rerun, but its raw records were discarded. Retained serial/QMP, fixture and identity hashes for that combined path are still required |
 
 Run `python3 tools/test_irq_cancellation.py` from clean committed source. The
 archived fixture adds only scheduling hooks in main, userspace and the existing

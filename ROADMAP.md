@@ -1,6 +1,6 @@
 # GenOS roadmap
 
-**Updated: 2026-10-20. Foundation series after `98c8b38`; exact tested commits are in [VERIFICATION.md](docs/VERIFICATION.md). Current level: Experimental.**
+**Updated: 2026-10-21. Foundation series after `98c8b38`; exact tested commits are in [VERIFICATION.md](docs/VERIFICATION.md). Current level: Experimental.**
 
 GenOS is an independent Rust operating system. The immediate product goal is a
 reliable kernel and useful terminal on a precisely defined reference machine.
@@ -74,9 +74,9 @@ own implementation decision and tests.
 | --- | --- | --- |
 | Boot and exceptions | UEFI map/handoff and kernel ELF admission; BSP/reentry guard; 2 MiB owned kernel stack; normalized exceptions; fourteen stack guard pages and measured usage; protected IDT | Exhaustive firmware map/exit retries, nested/return-fault qualification or complete CPU-state qualification |
 | Page protection | NX/WP and supported SMEP/SMAP; user mapping and linked kernel section permissions; reference-profile physical alias sealing | Every mapping/device profile, DMA lifetime or arbitrary firmware topology |
-| Memory | Owner/generation grants, pinned user mappings, bounded kernel-buffer CPU leases/device pins, rollback, RAM hygiene, local translation retirement, bounded owner quotas, scoped IRQ access and per-open `mem` snapshots | User shared mappings, driver adoption/device quiescence, raw kernel-reference retirement or complete synchronization |
+| Memory | Owner/generation grants, pinned user mappings, read-only user sharing, bounded kernel-buffer CPU leases/device pins, dynamic VirtIO TX adoption, rollback, RAM hygiene, local translation retirement, bounded owner quotas, scoped IRQ access and per-open `mem` snapshots | Broader driver retirement/device quiescence, raw kernel-reference retirement or complete synchronization |
 | Processes and authority | Ring 3, preemption, private eager x87/MMX/SSE state, typed handles, exact deferred request identity, bounded owned heap, exact ABI/layout/feature negotiation, capability-explicit spawn, bounded streams and lifecycle cleanup | Sustained heap pressure, tailored namespaces, full CPU-state qualification or stable application compatibility |
-| Modules | Host-tested endpoint, pathname, CPU context, scheduler, native image admission and process-handle modules; lexical unsafe inventory | Complete decomposition, caller-invariant audit or automatic semantic safety proof |
+| Modules | Endpoint, pathname, CPU context, scheduler, native image, typed handle and process construction/copy/lifecycle/syscall modules; lexical unsafe inventory | Complete criterion close-out and caller-invariant audit or automatic semantic safety proof |
 | Terminal | Quiet normal session; bounded editing and quoting; kernel-owned working directories and relative paths; session replacement; file/job commands, installed native utilities, bounded pipelines, DNS/ICMP tools, `mem` and ordered guest shutdown/reboot | Mutable-storage executable launch/search paths or full foreground job control |
 | Storage | Bounded GFS2 snapshots, ATA/PCI discovery, host inspection/repair, uncertain-commit write quarantine, atomic RAM mount, offline tools, authorized serial backup/restore/repair and a 2,361-image fault corpus | General filesystem capacity, live reconciliation, physical power-loss qualification or production data safety |
 | Network | Modern VirtIO/MSI-X, IPv4, bounded concurrent TCP, socket waits and fault tests | General Internet TCP behavior, multi-process fairness at scale, arbitrary streams or secure traffic |
@@ -120,18 +120,22 @@ Full C3 job control and C5 qualification remain unchecked.
 
 After the BJ/BK/BL merged-source test and criterion audit, the historical count was
 **67/100**: **43/60** kernel foundations, **6/8** bounded storage, **18/19**
-applications and terminal, and **0/13** console qualification. This batch changes
+applications and terminal, and **0/13** console qualification. That batch changed
 only F5.1 from unchecked to checked, from a pre-batch count of **66/100**.
 Its interrupt-sharing criteria have retained passing local evidence; F1.2,
 F3.1/F3.2 and F5.2–F5.4 were unchecked at that audit; later local F3.1
 evidence and current F5 status are recorded below. See the
 [merged acceptance and audit](docs/VERIFICATION.md#october-20-bjbkbl-merged-acceptance-and-roadmap-audit).
 
-The merged checklist currently audits at **71/100**: **47/60** kernel foundations,
+The CD/CE/CF batch started at **68/100** on `9c0bdae`. After its criterion audit,
+the merged checklist audits at **70/100**: **46/60** kernel foundations,
 **6/8** bounded storage, **18/19** applications and terminal, and **0/13**
 console qualification. This count records the scoped evidence beside each item;
-merged-source targeted validation and the historical full-suite failures remain
-separate results.
+F3.1 and F5.3 retain passing local evidence. F5.4 returns to Partial because the
+combined dynamic-TX interrupt/reset proof was not retained. Full
+`cargo xtask test` passed on clean merged `b5f733f`, superseding the earlier
+full-suite deadline failures for this source. See the
+[CD/CE/CF acceptance and audit](docs/VERIFICATION.md#october-21-cdcecf-merged-acceptance-and-roadmap-audit).
 
 Current bounds matter: 4 managed asynchronous process slots including the shell;
 20 unified handles per process including 4 file and 4 socket handles; 32 VFS nodes;
@@ -149,9 +153,9 @@ per-owner ceiling; 8192 live dynamic frame grants
 | --- | --- | --- |
 | **F0.5 — Independent reference reproduction** | PR #9 integrated with all required checks passing; independent artifact acquisition and review remain | Another reviewer reproduces the documented reference and retained artifact identities |
 | **F1.2/F1.4 — Complete context and fault qualification** | Eager legacy state, private selectors, bounded zero-base/debug policy, fourteen guards and terminal entry ownership exist | Complete declared CPU-profile qualification and exact nested/return-fault evidence |
-| **F3.1/F3.2/F2.3 — Finish sharing, device and profile policy** | Reference-profile aliases, bounded read-only user sharing, user copies, local retirement, quotas and kernel-buffer leases/device pins have proofs | Broader sharing, dynamic-driver adoption/device quiescence, new-consumer lifetime proofs and additional hardware/feature profiles |
+| **F3.2/F2.3 — Finish device and profile policy** | Reference-profile aliases, bounded read-only user sharing, dynamic VirtIO TX adoption, user copies, local retirement, quotas and kernel-buffer leases/device pins have proofs | Broader sharing/device retirement, device quiescence/isolation, new-consumer lifetime proofs and additional hardware/feature profiles |
 | **S2 — Grow recoverable storage** | S1 failure semantics and the 1,906-image host model are qualified within stated device assumptions; offline GFS2 backup/read-only restore exists | Scalable file format, provider migration and physical-device qualification |
-| **F4/F5 — Extract and guard remaining state** | Interrupt-sharing guards have local evidence; broader ownership and concurrency qualification remain partial | Remaining ownership interfaces, bounded IRQ/masked duration and complete adversarial context/cancellation/device schedules |
+| **F4/F5 — Qualify ownership and concurrency** | Decomposition and CPU-local interfaces exist; broader ownership and concurrency qualification remain partial | F4 criterion close-out, bounded IRQ/masked duration and retained combined dynamic-TX delivery/reset schedules |
 | **F6 — Coverage and sustained failures** | Mutation counts and short boots leave important state spaces unexplored | Coverage-guided targets, repeatable fault schedules, retained regressions and sustained-run accounting |
 | **C1 → C2/C3 → C4 → C5** | Build application/stream/storage contracts before shell syntax depends on them | Complete visible console workflows, then stability qualification |
 
@@ -250,7 +254,7 @@ these remaining CPU-state and hardware obligations.
 - [x] Private-field owner/generation grants, exact user mapping pins, stale-root denial and unlink-before-release now use one production ledger; host and VM probes exercise denied authority and exact reclamation.
 - [x] `/MEMORY.STATUS` captures immutable bytes per open handle; Ring 3 interleaved reads retain the original report while a live process changes allocation, then close/reuse and kill/reap restore the baseline.
 - [x] **F3.1:** make grants carry enforceable owner/allocation identity; define explicit sharing and pinned device buffers. A physical address alone must not authorize release.
-  **Implemented, local evidence:** the [criterion checklist](docs/FRAME_GRANTS.md#f31f32-acceptance-checklist-and-retained-evidence) maps sealed owner/allocation identity, explicit CPU leases/read-only NX imports, exclusive device pins, address-only denial, exhaustion and cleanup to retained tests. The real VirtIO TX consumer now pins one order-0 page before publication and releases it only after terminal reset. [Clean-source evidence on `bdc2a8c`](docs/evidence/f3-device/README.md) retains host/Miri, memory rollback, HTTP execution and native shutdown/reboot reset/reclamation. Queues/RX remain permanent. Full-suite TCG deadline failures and the untouched-baseline comparison are retained; no whole-suite pass is claimed.
+  **Implemented, local evidence:** the [criterion checklist](docs/FRAME_GRANTS.md#f31f32-acceptance-checklist-and-retained-evidence) maps sealed owner/allocation identity, explicit CPU leases/read-only NX imports, exclusive device pins, address-only denial, exhaustion and cleanup to retained tests. The real VirtIO TX consumer now pins one order-0 page before publication and releases it only after terminal reset. [Clean-source evidence on `bdc2a8c`](docs/evidence/f3-device/README.md) retains host/Miri, memory rollback, HTTP execution and native shutdown/reboot reset/reclamation. Queues/RX remain permanent. Earlier full-suite TCG deadline failures and the untouched-baseline comparison remain retained; clean merged `b5f733f` now passes the full suite (see the acceptance audit above).
 - [ ] **F3.2:** retire references, mappings, translations and device use before scrubbing/reuse. Wrong-owner, stale-generation, duplicate, aliased and pinned releases must leave state and bytes unchanged.
   **Partial, local evidence:** user PTE pins, inactive-root construction/teardown, CR3 retirement with PCID/global retention disabled, and unlink-before-release are implemented. Buffer release rejects every outstanding lease/pin before scrubbing; stale/foreign retirement is denied. The [criterion checklist and current reusable-page caller audit](docs/FRAME_GRANTS.md#f31f32-acceptance-checklist-and-retained-evidence) record volatile table-entry access without escaping static references and clone rollback that unlinks before child release. The current reusable-page caller audit now includes imported alias revocation and validation-only raw reads; future consumers require a new lifetime proof. Terminal reset retirement is now implemented for the trusted coherent VirtIO TX page; physical-device quiescence, device-translation policy and isolation remain open. Future SMP requires the separate acknowledged shootdown contract.
   The single-buffer [VirtIO TX queue](docs/TX_QUEUE_OWNERSHIP.md) now quarantines
@@ -275,26 +279,28 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
 
 ### F4 — Kernel ownership and decomposition
 
-**Owner:** each subsystem maintainer. **Status:** endpoint/path, CPU/scheduler, native image admission and typed process-handle seams extracted; wider decomposition open.
+**Owner:** each subsystem maintainer. **Status:** decomposition adapters implemented; full merged regression now passes, while the remaining F4-specific qualification and unsafe-boundary review stay open.
 
 - [x] Endpoint authority and canonical pathname policy execute in host-tested modules; a lexical unsafe/assembly inventory retains source context.
 - [ ] **F4.1:** split process state, CPU context, scheduler policy, ELF loading, user-copy, lifecycle, syscalls and remaining typed handles into modules with clear failure/cleanup interfaces.
-  **Blocked:** the remaining adapters are implemented on `9d651ff`; direct
+  **Partial qualification:** the remaining adapters are implemented on `9d651ff`; direct
   process-owner exhaustion/cleanup, copy-adapter host regressions and real
   lifecycle/copy-out/stale-request validation boots have retained local proof.
-  Fresh all-cutoff construction/protection and full regression qualification
-  need a reference-VM execution window within the existing deadlines. Five
-  clean `cargo xtask test` runs expired; the unchanged starting source also
-  reproduced the serial deadline. See the [criterion map and raw evidence](docs/F4_CLOSE_OUT.md#october-21-retained-execution-and-blocker).
+  Five earlier clean full runs expired, including a starting-source comparison.
+  Clean merged `b5f733f` now passes all-cutoff construction, all 188 protection
+  cases and the full regression within unchanged deadlines. A complete F4.1
+  criterion close-out review remains outstanding; this new-checkbox audit does
+  not promote it. See the [criterion map and historical evidence](docs/F4_CLOSE_OUT.md#october-21-retained-execution-and-blocker).
 - [ ] **F4.2:** classify every mutable object as boot-only, coordinator-owned, IRQ-shared or emergency-safe; replace raw global mutation with scoped access that cannot leak mutable borrows.
-  **Blocked:** [ownership roots and callers](docs/F4_CALLER_REVIEW.md) are
+  **Partial qualification:** [ownership roots and callers](docs/F4_CALLER_REVIEW.md) are
   classified/reviewed; IDT and all seven stacks now use permanent raw claims,
   and scoped BSP entry clears/checks all four consumed assembly pointers.
   Eight table/stack refusals, four omitted-clear refusals, three nested-fault
   VM cases and scoped borrow/exhaustion/cleanup host tests passed on clean
-  `9d651ff`. Required full qualification remains blocked by the unchanged
-  reference deadlines on the contended ARM/TCG host; no KVM or hardware
-  requirement is asserted. [Criteria and retained evidence](docs/F4_CLOSE_OUT.md#f42-criteria).
+  `9d651ff`. The prior full-regression deadline blocker is resolved by the
+  passing merged `b5f733f` run. A complete F4.2 criterion close-out review
+  remains outstanding; no KVM or hardware requirement is asserted.
+  [Criteria and retained evidence](docs/F4_CLOSE_OUT.md#f42-criteria).
 - [x] **F4.3:** keep rendering/terminal presentation outside storage, scheduling, lifecycle and transport ownership. Add dependency checks that fail on forbidden imports/mutation paths.
   Neutral text/geometry types replaced authority-module imports from display; a checked dependency rule rejects forbidden imports and mutable authority borrows in presentation. The normal reference boot passed on `3e55272`; [module contract](docs/MODULE_DEPENDENCIES.md). This does not close F4.2/F4.4.
 - [ ] **F4.4:** review caller obligations, aliasing, synchronization, assembly clobbers and failure containment at every unsafe boundary, including unsafe Send/Sync. Inventory presence alone does not close this review.
@@ -303,7 +309,7 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
 
 ### F5 — Explicit single-core and concurrency model
 
-**Owner:** architecture, scheduler and device coordinators. **Status:** F5.1/F5.3/F5.4 have retained local evidence for the BSP policy; complete-span and mixed-workload latency remain partial under F5.2.
+**Owner:** architecture, scheduler and device coordinators. **Status:** F5.1/F5.3 have retained local evidence for the BSP policy; F5.4 lacks retained combined dynamic-TX delivery/reset proof, and complete-span/mixed-workload latency remain partial under F5.2.
 
 - [x] Non-BSP/repeated entry is rejected; one/four-vCPU reference tests still admit one kernel CPU.
 - [x] IRQ rules and scoped allocator access exist; nested IF preservation has a real CPU probe.
@@ -333,8 +339,8 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
   criterion map](docs/CPU_LOCAL.md#october-21-architecture-boundary-and-delivery-evidence)
   retain layout/refusal tests, 128 real dispatch/reclamation cycles and four-vCPU
   BSP admission. Exactly one CPU remains admitted; no SMP execution is claimed.
-- [x] **F5.4:** test delayed/nested interrupt delivery during allocation, context changes, request cancellation and device completion, with forward progress and ownership checks.
-  **Implemented, local evidence:** the [criterion map](docs/CPU_LOCAL.md#f53-and-f54-acceptance-checklists)
+- [ ] **F5.4:** test delayed/nested interrupt delivery during allocation, context changes, request cancellation and device completion, with forward progress and ownership checks.
+  **Partial, local evidence:** the [criterion map](docs/CPU_LOCAL.md#f53-and-f54-acceptance-checklists)
   combines delayed allocation/exhaustion, 128 repeated contexts with observed
   pending PIT requests across eight publication/CR3/retirement windows, 36 fresh
   cancellation/stale-completion schedules, and historical permanent-DMA evidence
@@ -345,8 +351,13 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
   active-last retirement proofs retain the terminal nesting policy. Raw logs,
   fixtures, hashes and live QMP records are tracked in `docs/evidence/f5/` and
   replayed by `python3 tools/retain_f5_evidence.py --verify`. This closes finite
-  BSP schedules; arbitrary interleavings, physical DMA and sustained latency
-  qualification remain outside this evidence.
+  BSP schedules only for the historical permanent-TX implementation. The merged
+  dynamic-TX fixture's raw proof was discarded: retained serial/QMP records,
+  fixture and identity hashes proving combined delayed/nested completion,
+  forward progress, reset and exact dynamic-page reclamation are still missing.
+  F3.1's separate reset/power evidence does not exercise that combined schedule.
+  Arbitrary interleavings, physical DMA and sustained latency qualification
+  remain outside this evidence.
 - [x] **F5.5:** define local TLB retirement now and the future acknowledged cross-CPU shootdown contract. Actual SMP implementation belongs to Stage 8 and cannot be enabled early.
   [The local ordering and future acknowledgment contract](docs/TLB_RETIREMENT.md) documents disabled PCID/global retention, conservative invalidation/CR3 switches and real-CPU root/reuse tests. AP admission remains disabled; no cross-CPU shootdown code is claimed.
 
