@@ -1,0 +1,13 @@
+{
+  "argv": [
+    "python3",
+    "tools/test_user_entry_retirement.py"
+  ],
+  "commit": "9d651ffb9b53cac794059c6d215f6565ccff7ea7",
+  "source_clean": true,
+  "started_utc": "2026-10-20T23:52:12Z",
+  "status": "passed",
+  "exit_code": 0,
+  "duration_s": 157.261,
+  "log_sha256": "8c13b4f9b98045331a6a352f723394e7ed9fa8b3481a956c93e67403105dc9b4"
+}

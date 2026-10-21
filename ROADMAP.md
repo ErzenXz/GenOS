@@ -271,70 +271,22 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
 
 - [x] Endpoint authority and canonical pathname policy execute in host-tested modules; a lexical unsafe/assembly inventory retains source context.
 - [ ] **F4.1:** split process state, CPU context, scheduler policy, ELF loading, user-copy, lifecycle, syscalls and remaining typed handles into modules with clear failure/cleanup interfaces.
-  The native saved frame/return policy and bounded process/socket scheduling now
-  live in host-tested `cpu_context` and `scheduler` modules. Whole-image native ELF
-  admission now lives in `native_image`, with a bounded immutable plan validated
-  before root allocation and exercised by parser stress/allocation injection.
-  Bounds and active-root authority stay with the process coordinator; mapping,
-  construction, lifecycle and syscall coordination are still open. See the
-  [module contract](docs/MODULE_DEPENDENCIES.md#cpu-context-and-bounded-scheduling).
-  The [current-process slot](docs/CPU_LOCAL.md) now scopes entry borrows and
-  separates syscall entry from action handling. Typed publish-once INIT/shell
-  slices now replace raw global address/length pairs and validate both images
-  before publication. Typed process-handle allocation, lookup, close and metadata
-  revocation now live in host-tested `process_handle`, with unchanged shared-registry
-  and generation semantics; target liveness and child rollback remain coordinator-owned.
-  Full `cargo xtask test` passed on clean `7e05b57`; retained evidence and remaining
-  boundaries are in the [typed-handle contract](docs/MODULE_DEPENDENCIES.md#typed-process-handles).
-  Partial close-out: [typed file ownership](docs/F4_CLOSE_OUT.md#typed-file-owner-contract)
-  now owns metadata, snapshots, revocation and bounded generation allocation;
-  overflow into PID bits is refused permanently. The
-  [criterion/evidence checklist](docs/F4_CLOSE_OUT.md#f41-criteria) lists process
-  state, construction/mapping, lifecycle, user-copy and syscall adapters still open.
-  Full `cargo xtask test` passed on clean `2781d6e`;
-  [tracked execution records](docs/F4_CLOSE_OUT.md#retained-execution) include the
-  new file-owner regressions and all failed full-run attempts.
+  **Blocked:** the remaining adapters are implemented on `9d651ff`; direct
+  process-owner exhaustion/cleanup, copy-adapter host regressions and real
+  lifecycle/copy-out/stale-request validation boots have retained local proof.
+  Fresh all-cutoff construction/protection and full regression qualification
+  need a reference-VM execution window within the existing deadlines. Five
+  clean `cargo xtask test` runs expired; the unchanged starting source also
+  reproduced the serial deadline. See the [criterion map and raw evidence](docs/F4_CLOSE_OUT.md#october-21-retained-execution-and-blocker).
 - [ ] **F4.2:** classify every mutable object as boot-only, coordinator-owned, IRQ-shared or emergency-safe; replace raw global mutation with scoped access that cannot leak mutable borrows.
-  [PS/2 input state](docs/INPUT_OWNERSHIP.md) now groups six raw globals behind
-  one scoped IRQ/coordinator adapter, including read observations. A real delayed
-  keyboard delivery fixture exercises borrow retirement and caller IF preservation;
-  wider global classification and ownership remain open.
-  Partial: memory and input now own their storage in `ScopedCell`, removing
-  both remaining subsystem `static mut STATE` declarations and unsafe pointer
-  publication. [The ownership map and unsafe checks](docs/UNSAFE_INVENTORY.md#mutable-kernel-globals-f42)
-  record remaining architecture/assembly globals and inventory `static mut`
-  declarations explicitly. Scoped allocator/input exhaustion, reentry and cleanup
-  tests cover the bounded migration; architecture backing, DMA and the complete
-  caller-invariant audit remain open. Full `cargo xtask test` and the five memory
-  access/one input IRQ VM fixtures passed on clean `c2f30c6`; retained local
-  evidence is linked from the ownership map.
-  The [physical memory adapter](docs/MEMORY_ACCESS.md) now scopes bitmap,
-  grant-ledger and allocation-fault state together, with one-time initialization,
-  phase/reentry refusal and a real delayed-IRQ allocation fixture. Remaining
-  coordinator/device objects still need the complete audit.
-  [Network and storage coordinator scopes](docs/COORDINATOR_ACCESS.md) now replace
-  raw protocol state, ATA port and scratch-buffer globals, with non-waiting
-  reentry refusal and one-attempt initialization. DMA/device ownership and
-  remaining globals still require review.
-  The [permanent VirtIO allocation](docs/PERMANENT_DMA.md) replaces four raw DMA
-  globals with one irreversible claim, retaining memory after failed initialization
-  or owner drop and rejecting repeated discovery before hardware I/O. Wider DMA
-  qualification and the remaining globals stay open.
-  [Persistent VFS mutations](docs/VFS_TRANSACTIONS.md) now hold one rollback
-  snapshot borrow through capture, mutation, commit and restore/status publication,
-  replacing the raw global copies. The inventory classifies the remaining globals;
-  scoped-access migration and the complete caller review remain incomplete.
-  The dormant [framebuffer boundary](docs/FRAMEBUFFER_OWNERSHIP.md) now borrows
-  caller-owned buffers and explicitly requires unsafe MMIO construction, with
-  checked raster/layout admission. Actual display hardware and remaining shared
-  objects still need qualification.
-  Partial close-out: GDT/TSS now use irreversible raw CPU claims, preserving
-  packed-field access and hardware lifetime without mutable Rust references.
-  The [caller review and criterion map](docs/F4_CLOSE_OUT.md#f42-criteria) list
-  IDT/stack/assembly backing and the complete caller audit still open.
-  Three table-refusal and three real nested-fault VM cases passed on clean
-  `2781d6e`; tracked raw proofs and full-suite evidence replay with
-  `python3 docs/evidence/f4/replay.py`.
+  **Blocked:** [ownership roots and callers](docs/F4_CALLER_REVIEW.md) are
+  classified/reviewed; IDT and all seven stacks now use permanent raw claims,
+  and scoped BSP entry clears/checks all four consumed assembly pointers.
+  Eight table/stack refusals, four omitted-clear refusals, three nested-fault
+  VM cases and scoped borrow/exhaustion/cleanup host tests passed on clean
+  `9d651ff`. Required full qualification remains blocked by the unchanged
+  reference deadlines on the contended ARM/TCG host; no KVM or hardware
+  requirement is asserted. [Criteria and retained evidence](docs/F4_CLOSE_OUT.md#f42-criteria).
 - [x] **F4.3:** keep rendering/terminal presentation outside storage, scheduling, lifecycle and transport ownership. Add dependency checks that fail on forbidden imports/mutation paths.
   Neutral text/geometry types replaced authority-module imports from display; a checked dependency rule rejects forbidden imports and mutable authority borrows in presentation. The normal reference boot passed on `3e55272`; [module contract](docs/MODULE_DEPENDENCIES.md). This does not close F4.2/F4.4.
 - [ ] **F4.4:** review caller obligations, aliasing, synchronization, assembly clobbers and failure containment at every unsafe boundary, including unsafe Send/Sync. Inventory presence alone does not close this review.

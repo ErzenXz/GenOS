@@ -1,0 +1,17 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "kernel",
+    "--lib",
+    "userspace_copy"
+  ],
+  "commit": "9d651ffb9b53cac794059c6d215f6565ccff7ea7",
+  "source_clean": true,
+  "started_utc": "2026-10-20T23:45:51Z",
+  "status": "passed",
+  "exit_code": 0,
+  "duration_s": 0.114,
+  "log_sha256": "143271573ae1bcee75fcf4d6ad9f6e0968ebcf0c5c6cdd3c5da31adf147f2f59"
+}

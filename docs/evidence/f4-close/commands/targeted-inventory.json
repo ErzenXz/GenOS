@@ -1,0 +1,14 @@
+{
+  "argv": [
+    "python3",
+    "tools/check_unsafe.py",
+    "--check"
+  ],
+  "commit": "9d651ffb9b53cac794059c6d215f6565ccff7ea7",
+  "source_clean": true,
+  "started_utc": "2026-10-20T23:47:23Z",
+  "status": "passed",
+  "exit_code": 0,
+  "duration_s": 2.324,
+  "log_sha256": "72fa6465044ae19ef9f5111b7fc37aceca40d04cd2915262bc212afa1b07acad"
+}

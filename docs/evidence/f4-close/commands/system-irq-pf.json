@@ -1,0 +1,15 @@
+{
+  "argv": [
+    "python3",
+    "tools/test_fault_containment.py",
+    "--case",
+    "irq-pf"
+  ],
+  "commit": "9d651ffb9b53cac794059c6d215f6565ccff7ea7",
+  "source_clean": true,
+  "started_utc": "2026-10-20T23:54:50Z",
+  "status": "passed",
+  "exit_code": 0,
+  "duration_s": 26.089,
+  "log_sha256": "152cb7e8765e70a352ec890dd99e5b91595e9071ff9e25cb40c8f0d22ef03073"
+}

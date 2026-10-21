@@ -1,0 +1,14 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
+
+running 7 tests
+test permanent_dma::tests::moving_token_preserves_the_static_storage_address ... ok
+test permanent_dma::tests::independent_aligned_storage_retains_provenance_and_tail_bytes ... ok
+test permanent_dma::tests::claim_is_exclusive_and_drop_never_releases_it ... ok
+test permanent_dma::tests::assembly_offset_and_isolated_payload_page_match_claim_pointer ... ok
+test permanent_dma::tests::denied_claims_preserve_owned_bytes ... ok
+test permanent_dma::tests::competing_threads_create_exactly_one_send_but_not_sync_claim ... ok
+test permanent_dma::tests::unwind_does_not_authorize_reinitialization ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 606 filtered out; finished in 0.00s
+

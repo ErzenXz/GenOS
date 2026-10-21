@@ -1,0 +1,29 @@
+   Compiling xtask v0.1.0 (/Users/erzen/Projects/GenOS-wt/CF-close-f4/tools/xtask)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.75s
+     Running `target/debug/xtask test-serial`
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.33s
+    Finished `userspace` profile [optimized] target(s) in 0.12s
+    Finished `userspace` profile [optimized] target(s) in 0.06s
+   Compiling kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/CF-close-f4/kernel)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 29.61s
+Created build/sdk-programs/head (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CF-close-f4/build/sdk-programs/head)
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CF-close-f4/build/sdk-programs/head/sdk/abi)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CF-close-f4/build/sdk-programs/head/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 4.90s
+Created build/sdk-programs/wc (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CF-close-f4/build/sdk-programs/wc/sdk/abi)
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CF-close-f4/build/sdk-programs/wc)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CF-close-f4/build/sdk-programs/wc/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 2.87s
+Created build/sdk-programs/hex (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CF-close-f4/build/sdk-programs/hex)
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CF-close-f4/build/sdk-programs/hex/sdk/abi)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CF-close-f4/build/sdk-programs/hex/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 7.04s
+Created build/sdk-programs/pipe (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CF-close-f4/build/sdk-programs/pipe/sdk/abi)
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CF-close-f4/build/sdk-programs/pipe)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CF-close-f4/build/sdk-programs/pipe/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 5.08s
+xtask: validation deadline expired after 30000 ms (challenge_issued=false, response=false); evidence: build/validation-evidence/1792541998649739000/serial-input

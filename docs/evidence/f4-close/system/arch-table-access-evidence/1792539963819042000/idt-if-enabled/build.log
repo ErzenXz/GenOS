@@ -1,0 +1,57 @@
+   Compiling xtask v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-arch-table-access-b9xa0gk9/source/tools/xtask)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.20s
+     Running `target/debug/xtask build-test`
+   Compiling proc-macro2 v1.0.106
+   Compiling unicode-ident v1.0.24
+   Compiling quote v1.0.45
+   Compiling bitflags v2.13.0
+   Compiling uguid v2.2.1
+   Compiling bit_field v0.10.3
+   Compiling cfg-if v1.0.4
+   Compiling log v0.4.32
+   Compiling genos_abi v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-arch-table-access-b9xa0gk9/source/crates/abi)
+   Compiling ucs2 v0.3.3
+   Compiling uefi-raw v0.13.0
+   Compiling syn v2.0.117
+   Compiling ptr_meta_derive v0.3.1
+   Compiling uefi-macros v0.19.0
+   Compiling ptr_meta v0.3.1
+   Compiling uefi v0.36.1
+   Compiling bootloader v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-arch-table-access-b9xa0gk9/source/bootloader)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.41s
+   Compiling genos-init v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-arch-table-access-b9xa0gk9/source/userspace/init)
+   Compiling genos_abi v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-arch-table-access-b9xa0gk9/source/crates/abi)
+   Compiling genos-user-runtime v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-arch-table-access-b9xa0gk9/source/userspace/runtime)
+    Finished `userspace` profile [optimized] target(s) in 0.72s
+   Compiling genos_abi v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-arch-table-access-b9xa0gk9/source/crates/abi)
+   Compiling genos-shell v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-arch-table-access-b9xa0gk9/source/userspace/shell)
+   Compiling genos-user-runtime v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-arch-table-access-b9xa0gk9/source/userspace/runtime)
+    Finished `userspace` profile [optimized] target(s) in 1.56s
+   Compiling kernel v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-arch-table-access-b9xa0gk9/source/kernel)
+   Compiling cfg-if v1.0.4
+   Compiling rand_core v0.10.1
+   Compiling cpufeatures v0.3.1
+   Compiling zeroize v1.9.1
+   Compiling genos_abi v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-arch-table-access-b9xa0gk9/source/crates/abi)
+   Compiling chacha20 v0.10.2
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.68s
+Created build/sdk-programs/head (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos_abi v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-arch-table-access-b9xa0gk9/source/build/sdk-programs/head/sdk/abi)
+   Compiling genos-app v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-arch-table-access-b9xa0gk9/source/build/sdk-programs/head)
+   Compiling genos-user-runtime v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-arch-table-access-b9xa0gk9/source/build/sdk-programs/head/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.74s
+Created build/sdk-programs/wc (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos_abi v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-arch-table-access-b9xa0gk9/source/build/sdk-programs/wc/sdk/abi)
+   Compiling genos-app v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-arch-table-access-b9xa0gk9/source/build/sdk-programs/wc)
+   Compiling genos-user-runtime v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-arch-table-access-b9xa0gk9/source/build/sdk-programs/wc/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.59s
+Created build/sdk-programs/hex (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos-app v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-arch-table-access-b9xa0gk9/source/build/sdk-programs/hex)
+   Compiling genos_abi v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-arch-table-access-b9xa0gk9/source/build/sdk-programs/hex/sdk/abi)
+   Compiling genos-user-runtime v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-arch-table-access-b9xa0gk9/source/build/sdk-programs/hex/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.65s
+Created build/sdk-programs/pipe (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos_abi v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-arch-table-access-b9xa0gk9/source/build/sdk-programs/pipe/sdk/abi)
+   Compiling genos-app v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-arch-table-access-b9xa0gk9/source/build/sdk-programs/pipe)
+   Compiling genos-user-runtime v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-arch-table-access-b9xa0gk9/source/build/sdk-programs/pipe/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.71s

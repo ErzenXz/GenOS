@@ -1,0 +1,12 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
+
+running 5 tests
+test userspace_copy::tests::kernel_buffer_refuses_exhaustion_without_losing_previous_prefix ... ok
+test userspace_copy::tests::eof_still_checks_permission_and_cleanup_revokes_old_owner ... ok
+test userspace_copy::tests::copy_failure_returns_no_payload_and_preserves_destination ... ok
+test userspace_copy::tests::bounds_reject_before_transfer_and_capacity_is_exact ... ok
+test userspace_copy::tests::text_display_substitution_does_not_change_launch_names ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 0.01s
+

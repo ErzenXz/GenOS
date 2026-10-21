@@ -1,0 +1,3 @@
+Validation
+target/x86_64-unknown-none/debug/kernel
+target/x86_64-unknown-uefi/debug/bootloader.efi

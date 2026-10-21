@@ -1,11 +1,16 @@
 # F4.1 and F4.2 criterion and evidence map
 
-**Partial pending execution.** The October 21 continuation extracts the remaining
-process state, construction, lifecycle, syscall and copy adapters and migrates
-IDT/stack backing to permanent raw CPU claims. It adds observable retirement of
-all userspace entry pointers. The criterion map below retains prior evidence;
-new rows remain unchecked until clean-source VM/full-suite execution is retained.
-There is no external dependency justifying `Blocked`.
+**Blocked: required regression qualification needs a reference-VM execution
+window that completes the unchanged 30/60-second phase budgets.** The remaining
+process adapters, IDT/stack ownership and entry retirement are implemented on
+`9d651ff`. Twelve targeted commands and fifteen VM cases passed. Five full runs
+expired under host contention; the unchanged starting commit also reproduced the
+30-second deadline. Neither roadmap item is closed. No KVM, physical hardware,
+reviewer or multi-day qualification is claimed to be necessary for these seams.
+
+The [current retained execution](#october-21-retained-execution-and-blocker)
+separates passing local proof from uncompleted full qualification. Earlier
+October 20 evidence remains historical on its named source.
 
 ## F4.1 criteria
 
@@ -14,15 +19,16 @@ contain implemented slices; their final column names the missing acceptance.
 
 | Criterion | Implementation and retained local evidence | Remaining acceptance |
 | --- | --- | --- |
-| [ ] Process state | `userspace_state::{UserProcess,ManagedProcess}` and pending records; direct `state_owner_probe` exercises real file authority exhaustion, wrong rights/stale lookup, pending cancellation, generation/request preservation and exact frame reclamation | Retain fresh VM/full execution |
-| [x] CPU context | `cpu_context`, `context_slot`, `cpu_local`; [existing context contract](MODULE_DEPENDENCIES.md#cpu-context-and-bounded-scheduling), fresh host tests in the full regression below | No remaining work for the saved-frame/policy slice; architecture assembly remains F4.2 work |
-| [x] Scheduler policy | `scheduler::RoundRobin` and `cpu_local::CpuScheduler`; host subset/capacity/fairness tests in the full regression below | Dispatch and wake coordination still belongs with the process coordinator |
-| [ ] ELF loading and construction | `native_image::Plan` validates complete input before allocation; [native-image contract](MODULE_DEPENDENCIES.md#native-image-admission); allocation rollback in the full regression below | `userspace_image` now owns these construction/rollback operations; retain fresh allocation-injection/full execution |
-| [ ] User-copy | `user_copy::Plan` has full-resolution and page/range rejection host tests; existing protection/copy-out tests in the full regression below | `userspace_copy` now owns adapters through the process-bound `Memory` interface; five new host tests; retain fresh paging/copy-out VM/full execution |
-| [ ] Lifecycle | Shared `ProcessKey`/`RequestSequence` identity and existing launch/reap/cancellation/cleanup probes in the full regression below | `userspace_lifecycle` now owns launch/status/kill/reap/parent wait and terminal coordination; retain fresh failed publication/copy-out/teardown VM/full execution |
-| [ ] Syscalls | Pure `syscall` decode/actions and CPU-local process entry exist | `userspace_syscall` now owns dispatch/action-to-event adaptation; frame/root checks precede dispatch; retain fresh VM/full execution |
-| [x] Typed process handles | `process_handle`; [contract and earlier evidence](MODULE_DEPENDENCIES.md#typed-process-handles), six host tests and real stale-generation VM probe rerun below | None for this metadata/registry seam; target liveness stays lifecycle-owned |
-| [x] Typed file handles | `file_handle::FileHandles`; nine new host tests, immutable-metadata compile-fail case, dependency tests and real file/lifecycle/stream probes below | None for this metadata/snapshot/registry seam; pending request validation, VFS commit and copy-out stay coordinator-owned |
+| [x] Process state | `userspace_state::{UserProcess,ManagedProcess}` and pending records; [real owner probe](evidence/f4-close/system/validation-evidence/1792540659534714000/serial-persistence-create/serial.log) records `PROCESS_OWNER_READY` for capacity/rights/stale denial, pending read cancellation, generation/request preservation and exact reclamation | Full qualification below |
+| [x] CPU context | `cpu_context`, `context_slot`, `cpu_local`; [fresh 613-test kernel run](evidence/f4-close/commands/full-input-deadline-1.txt), [17 compile-fail checks](evidence/f4-close/commands/targeted-doc.txt) and the passing validation boot above | Full qualification below |
+| [x] Scheduler policy | `scheduler::RoundRobin` and `cpu_local::CpuScheduler`; subset/capacity/fairness tests in the same kernel run, plus real scheduling in the passing validation boot | Dispatch and wake coordination remains with the coordinator by design; full qualification below |
+| [ ] ELF loading and construction | `native_image::Plan` plus `userspace_image::{load_elf,build_process_from_plan,PrivateProcess}`; host admission tests and real private-child startup-copy rollback in the passing validation boot | Fresh all-cutoff physical allocation injection (`cargo xtask test-memory`) was not reached by the failed full runs; earlier source evidence does not replace that rerun |
+| [x] User-copy | `userspace_copy::Memory` binds the extracted adapters to one process space; [five host regressions](evidence/f4-close/commands/targeted-copy.txt), plus `USER_COPY_READY` and failed copy-out/stale-request proofs in the passing validation boot | Full qualification below |
+| [x] Lifecycle | `userspace_lifecycle` owns launch/status/kill/reap/child wait and terminal coordination; `USER_ROLLBACK_FULL_TABLE_OK`, `USER_ROLLBACK_LAUNCH_REFUSED_OK`, `USER_ROLLBACK_COPYOUT_OK`, `USER_ROLLBACK_CANCELLATION_OK` and supervisor/257-launch stale-generation proofs in the passing validation boot | Full qualification below |
+| [x] Syscalls | `userspace_syscall` owns action-to-event adaptation after captured-frame/active-root checks; host decode tests and real Ring 3 lifecycle/file/stream/socket/console probes in the passing validation boot | Full qualification below |
+| [x] Typed process handles | `process_handle`; six fresh host tests in the kernel run and real stale-generation/lifecycle probes in the passing validation boot | None for metadata/registry seam; target liveness remains lifecycle-owned |
+| [x] Typed file handles | `file_handle`; nine fresh host tests, immutable-metadata compile-fail proof and direct file-owner exhaustion/reuse/cleanup VM probe | None for metadata/snapshot/registry seam; VFS commit and copy-out remain coordinator-owned |
+| [ ] Required full regression | [Five complete command/exit records](evidence/f4-close/index.json), all on clean `9d651ff` | Obtain a passing `cargo xtask test` on the clean implementation source without skipping tests or changing budgets |
 
 ## Remaining process adapter boundaries
 
@@ -109,14 +115,15 @@ check also restores the overflow defect. No persistent migration is involved.
 
 | Criterion | Implementation and retained local evidence | Remaining acceptance |
 | --- | --- | --- |
-| [x] Classify every production mutable object | [Ownership map](UNSAFE_INVENTORY.md#mutable-kernel-globals-f42), including CPU aliases, boot publication, IRQ atomics, DMA and assembly symbols | Reclassification must follow each ownership migration; the lexical inventory detects source drift, not semantic classification omissions |
-| [ ] Scoped coordinator/IRQ objects without escaping mutable borrows | `ScopedCell`, memory/input/network/storage/entropy/VFS adapters; [scoped contract](COORDINATOR_ACCESS.md), host reentry/exhaustion/cleanup and compile-fail tests rerun below; [retained IRQ campaign](F5_CLOSE_OUT_EVIDENCE.json) | [Caller review](F4_CALLER_REVIEW.md#scoped-coordinator-and-irq-state) records all coordinator/IRQ roots and their aliases, refusal and retirement; retain fresh execution |
-| [x] Boot publication | `boot_image::ImageSlot`, `BootClaim`, one-attempt memory/device initialization; host and existing VM phase refusals | No remaining work for the documented immutable-image/phase slices |
-| [ ] Permanent CPU/device backing | `PermanentDma` and VirtIO permanent claim; claim/drop/unwind/competition and compile-fail tests rerun below | [Device caller review](F4_CALLER_REVIEW.md#permanent-device-backing-and-hardware-pointers) records CPU/device projections and failed-reset retention; wider DMA hardware qualification stays outside this ownership seam |
-| [x] GDT/TSS backing | `arch::{GDT,TSS}` now use permanent claims; three new real-VM refusal fixtures and positive normal/protection boots below | None for the one-shot raw-backing migration; this does not audit all architecture state |
-| [ ] IDT and stack backing | `arch::IDT` and all seven stacks now use permanent raw claims; payload-offset/layout host test and five new real-VM refusal schedules | Retain fresh table/stack/entry execution |
-| [ ] Assembly entry/return state | `entry_guard.S` retains one assembly owner and active-last retirement; `userspace_entry::enter` checks IF and all-four pointer retirement under ContextSlot publication; [review](F4_CALLER_REVIEW.md#architecture-and-assembly-boundary) | Retain fresh omitted-clear and nested-entry VM schedules |
-| [ ] Complete caller-invariant review | [Caller review](F4_CALLER_REVIEW.md) follows every mutable ownership root, including stack-owned records and permanent hardware backing | Retain matching execution. F4.4 semantic review of every unsafe site remains independently open |
+| [x] Classify every production mutable ownership root | [Ownership map](UNSAFE_INVENTORY.md#mutable-kernel-globals-f42), [complete root/caller review](F4_CALLER_REVIEW.md), [matching lexical inventory](evidence/f4-close/commands/targeted-inventory.txt) | Reclassification follows future ownership changes; inventory alone is not semantic review |
+| [x] Scoped coordinator/IRQ objects without escaping mutable borrows | `ScopedCell` and coordinator/IRQ adapters; caller review, fresh reentry/exhaustion/cleanup tests in the kernel run, and 17 compile-fail checks | Full qualification below; wider unsafe-site review remains F4.4 |
+| [x] Boot publication | `boot_image::ImageSlot`, `BootClaim`, one-attempt initialization and fresh host phase/publication refusals; real table/IF refusal cases | Full qualification below |
+| [x] Permanent CPU/device backing | `PermanentDma` plus [device pointer/reset-retention review](F4_CALLER_REVIEW.md#permanent-device-backing-and-hardware-pointers); [seven claim/drop/unwind/competition/layout tests](evidence/f4-close/commands/targeted-permanent.txt), fresh production reset/quarantine host tests | No claim of broader DMA hardware qualification, device quiescence after unknown reset, or SMP |
+| [x] GDT/TSS backing | Permanent raw claims and packed field projections; [fresh table campaign](evidence/f4-close/commands/system-tables.txt), passing real validation boot and three nested faults | Full qualification below |
+| [x] IDT and stack backing | Permanent claims preserve isolated read-only payload, guard geometry and naked-entry payload offset; same eight-case table/stack campaign, layout host test and three real nested-fault cases | Fresh full CPU-protection/profile matrix remains part of qualification below |
+| [x] Assembly entry/return state | `userspace_entry::enter` scopes the trampoline to ContextSlot and checks IF/all-four retirement; [four omitted-clear VM cases](evidence/f4-close/commands/system-retirement.txt), [three nested faults](evidence/f4-close/index.json) and [caller review](F4_CALLER_REVIEW.md#architecture-and-assembly-boundary); entry guard retains active-last retirement | Full qualification below; no recoverable arbitrary nesting or SMP claim |
+| [x] Complete mutable-root caller-invariant review | [Caller review](F4_CALLER_REVIEW.md) covers aliases, context, raw hardware lifetime, refusal/retirement and reference escape for every current ownership root; matching targeted/VM proof is retained | Semantic review of every unsafe site remains independently open under F4.4 |
+| [ ] Required full regression | Five clean-source runs stopped at unchanged deadlines; starting source also failed the serial deadline | Obtain a passing full run, including current protection/allocation/normal/release workflows, on the existing TCG reference profile |
 
 ## GDT/TSS caller review
 
@@ -176,6 +183,69 @@ clear fixtures preserve that production observer/refusal and force one stale wor
 The [complete ownership-root review](F4_CALLER_REVIEW.md) records mutable aliases,
 execution context, hardware lifetime and failure/retirement for the current BSP
 profile. It does not complete F4.4's semantic review of every unsafe site.
+
+## October 21 retained execution and blocker
+
+Implementation source is `9d651ffb9b53cac794059c6d215f6565ccff7ea7`.
+The [capsule index](evidence/f4-close/index.json) retains raw text and hashes
+outside regenerable `build/` and `target/`. It records qualification as **blocked**,
+not passed. Passing targeted commands include five copy-adapter tests, seven
+permanent-claim tests, seventeen compile-fail tests, 103 xtask tests, 237 Python
+harness tests, eight dependency tests, strict library/normal/validation Clippy,
+formatting, docs and the reviewed unsafe inventory. The failed full runs also
+passed all 613 kernel host tests and their other host prerequisites.
+
+All fifteen real-VM cases passed on clean implementation source with matching
+`genos-q35-tcg-v4`, Rust 1.97.0 and QEMU 11.1.2 under ARM-hosted TCG: eight
+GDT/TSS/IDT/stack claim/IF cases, four omitted return-RSP/return-RIP/xstate/segment
+clear cases, and IRQ page-fault/NMI/machine-check containment. Each retains fixture
+patch, build output, image/source identity, raw serial and live QMP proof.
+The first full run completed persistence-create and persistence-restore validation
+boots, including the direct process-owner, lifecycle, stale-request, failed-copy
+and 257-launch proofs. It did not complete the subsequent serial-input phase.
+
+Five full attempts, all on the same clean implementation source, remain failed:
+
+- [Attempt 1](evidence/f4-close/commands/full-input-deadline-1.json): 30-second serial-input deadline; boot ready at 29,041 ms; the fresh challenge was issued and echoed before timeout.
+- [Attempt 2](evidence/f4-close/commands/full-input-deadline-2.json): same deadline before challenge issuance.
+- [Attempt 3](evidence/f4-close/commands/full-create-deadline-3.json): 60-second persistence-create deadline while the 257-launch probe was still progressing.
+- [Attempt 4](evidence/f4-close/commands/full-create-deadline-4.json): same deadline during late console/service validation.
+- [Attempt 5](evidence/f4-close/commands/full-create-deadline-5.json): same deadline under renewed host contention.
+
+Attempts 4/5 used `RUST_TEST_THREADS=1` and `CARGO_BUILD_JOBS=2` to reduce host
+concurrency. No test, VM profile, validator or deadline was weakened or skipped.
+[Timestamped host samples](evidence/f4-close/commands/host-load.txt) and command
+logs retain severe contention; one retained load average was 87.54 and an SDK
+build rose from about 0.6 seconds to 21.67 seconds. These are environment
+observations, not a controlled performance comparison or complete root cause.
+
+Two clean-source diagnostics temporarily selected the exact starting commit
+`9c0bdae8d25a610621cd31ca924b125e1d61998d` in this worktree and restored the F4
+branch afterward. [The first](evidence/f4-close/commands/baseline-serial.json)
+failed `USER_COORDINATION_FAILED`; [the second](evidence/f4-close/commands/baseline-serial-2.json)
+reproduced the 30-second serial-input deadline before challenge issuance. The
+implementation commits are kept under the requested environmental-failure
+exception. No other job was stopped and no reset/rewrite of earlier commits was
+performed. This does not claim absence of an unmeasured performance regression.
+
+The outstanding dependency is an execution window that can finish the existing
+reference VM budgets, followed by fresh all-cutoff allocation/protection/normal
+and release qualification and a complete `cargo xtask test`. Those workflows were
+not reached by these full attempts. Both roadmap items remain unchecked. F4.4,
+wider DMA/hardware qualification and SMP remain outside this close-out slice.
+
+Replay passing proofs and the explicitly failed qualification records without a
+VM, and verify rejection of changed/missing/falsified proof:
+
+```sh
+python3 docs/evidence/f4-close/replay.py
+python3 docs/evidence/f4-close/replay_checks.py
+```
+
+The historical capsule below still replays its original three table cases; its
+helper now pins that historical set rather than importing the expanded campaign.
+All historical raw proofs are preserved. No binaries or build trees are retained
+in the new capsule.
 
 ## Retained execution
 

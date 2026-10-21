@@ -109,7 +109,7 @@ not a completed caller-invariant or hardware concurrency review.
 | `arch::{BOOT_STACK,INTERRUPT_STACK,PRIVILEGE_STACK}` | Coordinator-owned active stack backing after boot setup; hardware/RSP access, not ordinary callback-owned Rust values. Permanent raw claims precede naked entry/initial clearing; geometry is payload-relative. [Caller review](F4_CALLER_REVIEW.md#architecture-and-assembly-boundary). |
 | `arch::TSS` | Emergency-safe role: permanent claimed raw backing, boot-only Rust initialization with packed-field writes; entry assembly later owns IST field writes. See the [caller review](F4_CLOSE_OUT.md#gdt-tss-caller-review). |
 | `arch::{DOUBLE_FAULT_STACK,NMI_STACK,MACHINE_CHECK_STACK,DEBUG_STACK}` | Emergency-safe role required; dedicated permanently claimed raw stacks shared with entry assembly; emergency paths are terminal. [Caller review](F4_CALLER_REVIEW.md#architecture-and-assembly-boundary). |
-| `entry_guard.S::{genos_entry_config,genos_entry_parent,genos_entry_active}` | Boot-only config publication (also declared extern in `arch`); emergency-safe assembly guard role for parent/active state. Raw assembly ownership remains. |
+| `entry_guard.S::{genos_entry_config,genos_entry_parent,genos_entry_active}` | Boot-only config publication (also declared extern in `arch`); emergency-safe assembly guard role for parent/active state. [Caller review](F4_CALLER_REVIEW.md#architecture-and-assembly-boundary) records its assembly-only active-last protocol. |
 | `userspace_entry` assembly `genos_user_{return_rsp,return_rip,xstate,segments}` | Coordinator-owned entry/return backing for one active BSP process; ContextSlot scopes one assembly owner; all four words retire before root/unpublication. [Caller review](F4_CALLER_REVIEW.md#architecture-and-assembly-boundary). |
 
 The remaining raw mutable Rust kernel declaration is the extern assembly entry
@@ -158,3 +158,17 @@ refusal before writes. This removes two raw mutable declarations without forming
 references over CPU-visible memory. The [criterion map and caller review](F4_CLOSE_OUT.md)
 record exact remaining architecture, DMA and assembly criteria plus retained tests.
 F4.2 remains Partial; this does not complete the every-caller review.
+
+
+### October 21 continuation and qualification blocker
+
+All seven stacks and IDT now use permanent raw claims; `userspace_entry` scopes
+and checks all-four pointer retirement. The [mutable-root caller review](F4_CALLER_REVIEW.md)
+covers the coordinator, IRQ, CPU, boot, DMA, assembly and stack-owned records.
+Eight table/stack refusals, four retirement refusals and three nested-fault VM
+cases passed on clean `9d651ff`, alongside fresh scoped host/compile-fail proof.
+The [retained criterion map](F4_CLOSE_OUT.md#october-21-retained-execution-and-blocker)
+records five full-run deadline failures and matching starting-source failure
+under host contention. F4.2 remains unchecked and Blocked pending full current
+reference qualification; F4.4 remains independently open. The earlier Partial
+notes describe their dated sources rather than an unperformed current migration.
