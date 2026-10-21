@@ -1,0 +1,4 @@
+{
+  "admitted": false,
+  "reason": "Two network correctness commands passed but their rebuilt boot image SHA256 values differed; the strict collector refused to pool images. Replaced by one build and repeated fresh-disk boots."
+}

@@ -110,6 +110,19 @@ fn main() {
         },
         "test" => test(),
         "test-network" => test_network(),
+        "bench-network" => match args.next() {
+            Some(count) if args.next().is_none() => count
+                .parse::<usize>()
+                .map_err(|_| "usage: cargo xtask bench-network 3..100".to_string())
+                .and_then(|count| {
+                    if (3..=100).contains(&count) {
+                        test_network_samples(count, true)
+                    } else {
+                        Err("network sample count must be 3..100".into())
+                    }
+                }),
+            _ => Err("usage: cargo xtask bench-network 3..100".into()),
+        },
         "new-app" => match args.next() {
             Some(path) if args.next().is_none() => sdk::new_app(Path::new(&path)),
             _ => Err("usage: cargo xtask new-app PATH (a new directory)".to_string()),
@@ -1243,10 +1256,43 @@ fn restore_production_after(result: Result<(), String>) -> Result<(), String> {
 }
 
 fn test_network() -> Result<(), String> {
+    test_network_samples(1, false)
+}
+
+fn test_network_samples(count: usize, measurement: bool) -> Result<(), String> {
     let result = (|| {
         build_network_test_image()?;
-        ensure_test_data_image(false)?;
-        smoke_network_qemu()
+        for sample in 0..count {
+            if measurement {
+                // No guest is running: this is a host fixture dependency, not
+                // an extension of any existing guest deadline. Never evict an
+                // unrelated listener; time out if its port stays unavailable.
+                let started = Instant::now();
+                loop {
+                    match TcpListener::bind((Ipv4Addr::LOCALHOST, 18080)) {
+                        Ok(probe) => {
+                            drop(probe);
+                            break;
+                        }
+                        Err(error)
+                            if error.kind() == std::io::ErrorKind::AddrInUse
+                                && started.elapsed() < Duration::from_secs(90) =>
+                        {
+                            thread::sleep(Duration::from_millis(100))
+                        }
+                        Err(error) => return Err(format!("network fixture unavailable: {error}")),
+                    }
+                }
+                println!(
+                    "NETWORK_SAMPLE index={} host_fixture_wait_ms={}",
+                    sample + 1,
+                    started.elapsed().as_millis()
+                );
+            }
+            ensure_test_data_image(measurement)?;
+            smoke_network_qemu()?;
+        }
+        Ok(())
     })();
     restore_production_after(result)?;
     let normal_server_result = (|| {

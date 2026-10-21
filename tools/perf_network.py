@@ -1,6 +1,7 @@
 """Retain repeated validation fault-workload measurements, never hardware claims.
 
 Usage: python3 tools/perf_network.py --output /tmp/genos-network --samples 3
+One bench-network campaign builds the fault image once and reuses it.
 The existing test-network correctness budgets remain authoritative. Guest tick
 throughput includes deliberate response loss/reordering, not bulk TCP capacity.
 """
@@ -19,7 +20,7 @@ import statistics
 import subprocess
 import time
 
-COMMAND = ['cargo', 'xtask', 'test-network']
+COMMAND = ['cargo', 'xtask', 'bench-network']
 BUDGET_FIELDS = set(('bytes elapsed_ticks throughput_milli_bytes_per_tick max_ack_ticks '
                      'retransmissions reordered max_buffered max_stream_bytes congestion_events '
                      'cwnd_min cwnd_max irq_completions recovery_completions recovery_polls '
@@ -116,11 +117,11 @@ def source(root: Path) -> str:
     return subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip()
 
 
-def run_command(root: Path, log: Path, timeout: int) -> dict:
+def run_command(root: Path, log: Path, timeout: int, count: int) -> dict:
     before = resource.getrusage(resource.RUSAGE_CHILDREN)
     started = time.monotonic()
     with log.open('wb') as stream:
-        child = subprocess.Popen(COMMAND, cwd=root, stdout=stream, stderr=subprocess.STDOUT,
+        child = subprocess.Popen([*COMMAND, str(count)], cwd=root, stdout=stream, stderr=subprocess.STDOUT,
                                  start_new_session=True)
         try:
             status = child.wait(timeout=timeout)
@@ -134,56 +135,95 @@ def run_command(root: Path, log: Path, timeout: int) -> dict:
             raise
     after = resource.getrusage(resource.RUSAGE_CHILDREN)
     metrics = {'wall_seconds': time.monotonic() - started,
-               'host_test_network_user_cpu_seconds': after.ru_utime - before.ru_utime,
-               'host_test_network_system_cpu_seconds': after.ru_stime - before.ru_stime}
-    if status:
-        raise ValueError(f'test-network failed with exit {status}; see {log}')
-    return metrics
+               'host_campaign_user_cpu_seconds': after.ru_utime - before.ru_utime,
+               'host_campaign_system_cpu_seconds': after.ru_stime - before.ru_stime}
+    return {'exit_code': status, **metrics}
+
+
+def retain_fresh(output: Path, fresh: set[Path]) -> list[dict]:
+    """Copy every new manifest directory even when the command or audit failed."""
+    retained = []
+    indices = {}
+    def order(path):
+        run_id = path.parent.parent.name
+        return (0, int(run_id), str(path)) if run_id.isascii() and run_id.isdecimal() else (1, 0, str(path))
+    for path in sorted(fresh, key=order):
+        label = path.parent.name
+        indices[label] = indices.get(label, 0) + 1
+        index = indices[label]
+        if label == 'network':
+            destination = output / f'sample-{index:03d}' / 'network'
+        elif label == 'network-without-http':
+            destination = output / ('without-http' if index == 1 else f'without-http-{index:03d}')
+        else:
+            destination = output / 'other-evidence' / path.parent.parent.name / label
+        entry = {'original_manifest': str(path), 'directory': str(destination.relative_to(output)),
+                 'run_id': path.parent.parent.name, 'label': label}
+        try:
+            shutil.copytree(path.parent, destination)
+        except OSError as error:
+            entry['copy_error'] = str(error)
+        retained.append(entry)
+    return retained
 
 
 def collect(root: Path, output: Path, count: int, timeout: int = 900) -> dict:
-    if not 3 <= count <= 100 or not 1 <= timeout <= 3600:
-        raise ValueError('require 3..100 samples and 1..3600 second deadline')
+    if not 3 <= count <= 100 or not 1 <= timeout <= 14400:
+        raise ValueError('require 3..100 samples and 1..14400 second campaign deadline')
     commit = source(root)
     output.mkdir(parents=True, exist_ok=False)
-    result = {'status': 'incomplete', 'commit': commit, 'command': COMMAND,
+    result = {'status': 'incomplete', 'commit': commit, 'command': [*COMMAND, str(count)],
               'host': {'system': platform.platform(), 'machine': platform.machine()},
               'scope': 'validation network-test-faults, single-CPU x86_64 TCG, 512 MiB; not hardware timing',
-              'cpu_scope': 'whole test-network child tree: builds, host server, both VM boots; not guest network CPU',
-              'cache_policy': 'same checkout and build cache; rebuilt by test-network each sample; no cache eviction',
+              'cpu_scope': 'one whole bench-network child tree: builds, host servers, all fault boots, host-fixture readiness waits, one no-HTTP boot and production restore; not per-boot or guest network CPU',
+              'cache_policy': 'one network image build, fresh seeded data disk each fault boot, same checkout and host caches; no cache eviction',
               'memory_scope': 'stack_bytes is NetworkStack static footprint; reserved_dma_bytes is permanent VirtIO DMA plus TX page, not RSS or all network memory; active_streams/pending_syns are occupancy at budget acceptance, not cleanup proof; rx_batch_max and tx_outstanding_max are observed admitted completed-RX and published-TX maxima; max_buffered is observed receive bytes; max_stream_bytes is transfer size, not memory; queue_capacity is configured descriptors, not observed occupancy',
               'remaining': ['guest network CPU attribution', 'guest total allocated memory and network dynamic allocation attribution',
                             'bulk sustained throughput and nonfaulted RTT'],
-              'samples': []}
+              'requested_samples': count, 'campaign_timeout_seconds': timeout, 'samples': []}
+    evidence = root / 'build/validation-evidence'
+    before = set(evidence.glob('*/*/manifest.txt'))
+    result['manifests_before'] = sorted(str(path) for path in before)
     try:
-        for index in range(count):
-            if source(root) != commit:
-                raise ValueError('source changed during measurement')
-            before = set((root / 'build/validation-evidence').glob('*/*/manifest.txt'))
-            destination = output / f'sample-{index + 1:03d}'
-            destination.mkdir()
-            metrics = run_command(root, destination / 'test-network.log', timeout)
-            after = set((root / 'build/validation-evidence').glob('*/*/manifest.txt'))
-            entries = {}
-            for label in ('network', 'network-without-http'):
-                matches = [path.parent for path in after - before if path.parent.name == label]
-                if len(matches) != 1:
-                    raise ValueError(f'expected one fresh {label} manifest; found {len(matches)}')
-                shutil.copytree(matches[0], destination / label)
-                entries[label] = extract(destination / label, commit, label)
-                if result['samples']:
-                    previous = result['samples'][0][label]['manifest']
-                    identity = ('reference_profile', 'profile_sha256', 'firmware_sha256',
-                                'rust', 'qemu', 'image_sha256')
-                    if any(entries[label]['manifest'][key] != previous[key] for key in identity):
-                        raise ValueError(f'{label} image or environment changed between samples')
-            if source(root) != commit:
-                raise ValueError('source changed during test-network')
-            result['samples'].append({'index': index + 1, 'metrics': metrics, **entries})
+        try:
+            result['host_campaign'] = run_command(root, output / 'bench-network.log', timeout, count)
+        finally:
+            after = set(evidence.glob('*/*/manifest.txt'))
+            result['manifests_after'] = sorted(str(path) for path in after)
+            result['retained_runs'] = retain_fresh(output, after - before)
+        if result['host_campaign']['exit_code']:
+            raise ValueError(f"bench-network failed with exit {result['host_campaign']['exit_code']}; see bench-network.log")
+        if source(root) != commit:
+            raise ValueError('source changed during bench-network')
+        entries = result['retained_runs']
+        if any('copy_error' in row for row in entries):
+            raise ValueError('failed to retain campaign evidence')
+        if any(not row['run_id'].isascii() or not row['run_id'].isdecimal() for row in entries):
+            raise ValueError('nonnumeric validation run identity')
+        networks = [row for row in entries if row['label'] == 'network']
+        normal = [row for row in entries if row['label'] == 'network-without-http']
+        if len(networks) != count or len(normal) != 1 or len(entries) != count + 1:
+            raise ValueError(f'expected {count} fresh network manifests and one no-HTTP manifest; found {len(networks)} and {len(normal)}')
+        identity = ('reference_profile', 'profile_sha256', 'firmware_sha256',
+                    'rust', 'qemu', 'image_sha256', 'data_image_initial_sha256')
+        for index, row in enumerate(networks, 1):
+            sample = extract(output / row['directory'], commit, 'network')
+            if sample['manifest'].get('run_id') != row['run_id']:
+                raise ValueError('manifest run_id does not match retained directory')
+            if result['samples']:
+                previous = result['samples'][0]['network']['manifest']
+                if any(sample['manifest'][key] != previous[key] for key in identity):
+                    raise ValueError('network image or environment changed between samples')
+            result['samples'].append({'index': index, 'network': sample})
+        result['without_http'] = extract(output / normal[0]['directory'], commit, 'network-without-http')
+        if result['without_http']['manifest'].get('run_id') != normal[0]['run_id']:
+            raise ValueError('no-HTTP manifest run_id does not match retained directory')
+        # The no-fault image differs intentionally, but host/profile identity must match.
+        for key in identity[:-2]:
+            if result['without_http']['manifest'][key] != result['samples'][0]['network']['manifest'][key]:
+                raise ValueError('no-HTTP environment differs from fault campaign')
         result['spread'] = {key: spread([row['network'][key] for row in result['samples']])
-                            for key in ('budget', 'sample')}
-        result['spread']['host'] = spread([row['metrics'] for row in result['samples']])
-        result['spread']['guest_memory'] = spread([row['network']['guest_memory'] for row in result['samples']])
+                            for key in ('budget', 'sample', 'guest_memory')}
         result['status'] = 'passed'
     except BaseException as error:
         result['status'] = 'failed'

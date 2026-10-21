@@ -52,8 +52,14 @@ these timers and this file. No validation boot probes run in this image. The
 The separate network collector measures **validation/network-test-faults**, with
 the development kernel and deliberate loss, reordering and congestion. Its
 throughput and ACK ticks are not pooled with the measured-release wall samples.
-Its exact commands, image hashes, guest samples and both network/no-HTTP serial
-logs remain alongside every sample. The legacy `cargo xtask bench` measures a
+Its exact commands, image hash, guest samples and each network serial log
+remain alongside every sample, with one separate no-HTTP proof. The
+`cargo xtask bench-network COUNT` lane builds the fault image once and repeats
+fresh partitioned data disks against that same image. The ordinary
+`test-network` path keeps its original single-run behavior. A bounded 90-second
+host-port readiness wait occurs before a benchmark VM starts; guest deadlines
+and all correctness budgets are unchanged. Whole-campaign host CPU includes
+builds, the readiness wait, three fault boots and the separate no-HTTP boot. The legacy `cargo xtask bench` measures a
 validation boot including teardown and polling; the old 3.886-second report has
 no retained raw logs here and is not current acceptance evidence.
 
@@ -102,7 +108,7 @@ no retained raw logs here and is not current acceptance evidence.
   request; these are the compatibility synchronous bounded-poll syscalls, not
   asynchronous-stream saturation. Payload throughput counts returned application
   bytes only. Batch wall latency includes setup/polling/serial command submission and completion.
-  Host QEMU CPU covers the complete `perfnet` command, with raw before/after
+  Host QEMU CPU covers the `perfudp` and `perftcp` command batches, with raw before/after
   counters; it is not guest network-only CPU attribution.
 - NetworkStack bytes and reserved VirtIO DMA bytes are bounded static allocation
   footprints, not all network memory or peak RSS. The DMA reservation includes

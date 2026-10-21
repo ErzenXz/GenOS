@@ -1,0 +1,4 @@
+{
+  "admitted": false,
+  "reason": "TCP 18080 bind failed before guest launch. No listener was stopped. A later untouched retry started after the port became available."
+}
