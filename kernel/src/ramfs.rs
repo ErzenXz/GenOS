@@ -1,4 +1,4 @@
-use core::{slice, str};
+use core::str;
 
 const MAGIC: &[u8; 4] = b"GRD1";
 
@@ -14,15 +14,18 @@ pub struct RamFs<'a> {
 }
 
 impl<'a> RamFs<'a> {
-    pub fn from_initrd(base: u64, size: u64) -> Self {
-        if base == 0 || size < 8 {
-            return Self {
-                bytes: &[],
-                count: 0,
-            };
-        }
-        let bytes = unsafe { slice::from_raw_parts(base as *const u8, size as usize) };
-        if bytes.get(0..4) != Some(MAGIC) {
+    /// Borrow an already admitted image. The caller owns its storage lifetime;
+    /// parsing cannot manufacture a reference from an arbitrary physical address.
+    ///
+    /// ```compile_fail
+    /// let fs = {
+    ///     let image = [0u8; 8];
+    ///     kernel::ramfs::RamFs::from_initrd(&image)
+    /// };
+    /// let _ = fs.bytes();
+    /// ```
+    pub fn from_initrd(bytes: &'a [u8]) -> Self {
+        if bytes.len() < 8 || bytes.get(0..4) != Some(MAGIC) {
             return Self {
                 bytes: &[],
                 count: 0,
@@ -92,4 +95,49 @@ fn read_u32(bytes: &[u8], offset: usize) -> Option<u32> {
     Some(u32::from_le_bytes(
         bytes.get(offset..offset + 4)?.try_into().ok()?,
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn image_borrows_exact_storage_and_iterator_exhausts_without_mutation() {
+        let image = b"GRD1\x01\0\0\0\x01\0\x03\0\0\0Aabc";
+        {
+            let fs = RamFs::from_initrd(image);
+            assert_eq!(fs.bytes().as_ptr(), image.as_ptr());
+            assert_eq!(fs.count(), 1);
+            let mut files = fs.iter();
+            let file = files.next().unwrap();
+            assert_eq!(file.name, "A");
+            assert_eq!(file.data, b"abc");
+            assert!(files.next().is_none());
+            assert!(files.next().is_none());
+            assert!(fs.find("missing").is_none());
+            assert_eq!(fs.find("A").unwrap().data, b"abc");
+        }
+        // Ending one view neither clears nor retires the caller's allocation.
+        assert_eq!(RamFs::from_initrd(image).bytes(), image);
+    }
+
+    #[test]
+    fn malformed_and_exhausted_images_never_yield_out_of_extent_bytes() {
+        let image = b"GRD1\x01\0\0\0\x01\0\x03\0\0\0Aabc";
+        for length in 0..image.len() {
+            assert!(RamFs::from_initrd(&image[..length]).iter().next().is_none());
+        }
+        for bytes in [
+            &b"BAD!\0\0\0\0"[..],
+            &b"GRD1\xff\xff\xff\xff"[..],
+            &b"GRD1\x01\0\0\0\xff\xff\xff\xff\xff\xff"[..],
+            &b"GRD1\x01\0\0\0\x01\0\0\0\0\0\xff"[..],
+        ] {
+            let fs = RamFs::from_initrd(bytes);
+            let mut files = fs.iter();
+            for _ in 0..4 {
+                assert!(files.next().is_none());
+            }
+        }
+    }
 }

@@ -598,3 +598,59 @@ fn mounted_command_exhaustion_quarantines_and_cleanup_cannot_reset_budget() {
     let mut fs = Provider::mount(storage.as_mut(), &mut adapter).unwrap();
     assert_eq!(fs.metadata(path("/exhausted")), Err(Error::Provider(-2)));
 }
+
+#[test]
+fn callback_admission_rejects_nulls_lengths_and_geometry_before_io() {
+    let disk = Disk::new(16);
+    let mut adapter = disk.adapter(false);
+    let mut guard = adapter.operation(32).unwrap();
+    let context = core::ptr::from_mut(&mut guard).cast::<c_void>();
+    let mut bytes = [0xa5; 4096];
+    // SAFETY: each nonnull context is this live, exclusively accessed guard;
+    // every nonnull buffer covers 4096 initialized bytes. Oversized lengths
+    // deliberately exercise rejection before either pointer is dereferenced.
+    // Callbacks are sequential; no C or device retains these stack pointers.
+    unsafe {
+        let null = core::ptr::null_mut();
+        assert_eq!(read::<Disk>(null, 0, 0, bytes.as_mut_ptr(), 512), -5);
+        assert_eq!(program::<Disk>(null, 0, 0, bytes.as_ptr(), 512), -5);
+        assert_eq!(erase::<Disk>(null, 0), -5);
+        assert_eq!(sync::<Disk>(null), -5);
+        assert_eq!(read::<Disk>(context, 0, 0, null.cast(), 512), -5);
+        assert_eq!(program::<Disk>(context, 0, 0, null.cast(), 512), -5);
+        for length in [0, 4097, u32::MAX] {
+            assert_eq!(read::<Disk>(context, 0, 0, bytes.as_mut_ptr(), length), -5);
+            assert_eq!(program::<Disk>(context, 0, 0, bytes.as_ptr(), length), -5);
+        }
+        for (block, offset, length) in [(16, 0, 512), (0, 1, 512), (0, 0, 1), (0, 4096, 512)] {
+            assert_eq!(
+                read::<Disk>(context, block, offset, bytes.as_mut_ptr(), length),
+                -5
+            );
+            assert_eq!(
+                program::<Disk>(context, block, offset, bytes.as_ptr(), length),
+                -5
+            );
+        }
+        assert_eq!(erase::<Disk>(context, 16), -5);
+    }
+    assert_eq!(bytes, [0xa5; 4096]);
+    assert_eq!(guard.counts().total(), 0);
+    drop(guard);
+    assert_eq!(disk.calls(), 0);
+    assert!(!adapter.quarantined());
+    // Denied callbacks did not leave a dirty operation or consume later access.
+    let mut guard = adapter.operation(1).unwrap();
+    let context = core::ptr::from_mut(&mut guard).cast::<c_void>();
+    // SAFETY: the same live-guard and full initialized-buffer bounds as above.
+    assert_eq!(
+        unsafe { read::<Disk>(context, 0, 0, bytes.as_mut_ptr(), 512) },
+        0
+    );
+    assert_eq!(&bytes[..512], &[0xff; 512]);
+    assert_eq!(&bytes[512..], &[0xa5; 3584]);
+    assert_eq!(guard.counts().total(), 1);
+    drop(guard);
+    assert_eq!(disk.calls(), 1);
+    assert!(!adapter.quarantined());
+}

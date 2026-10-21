@@ -18,7 +18,10 @@ impl DriverFrames {
 }
 
 #[cfg(not(test))]
-impl BufferMemory for DriverFrames {
+// SAFETY: memory allocates a fresh exclusive zeroed Buffer grant; pin failure
+// publishes no device authority. Exact ledger checks protect retirement/release,
+// and callers separately establish that all CPU/device accesses have retired.
+unsafe impl BufferMemory for DriverFrames {
     fn allocate_buffer(&mut self) -> Option<Grant> {
         crate::memory::alloc_frame(Owner::KERNEL, Kind::Buffer)
     }
@@ -73,7 +76,10 @@ impl DriverFrames {
 }
 
 #[cfg(test)]
-impl BufferMemory for DriverFrames {
+// SAFETY: this host fixture owns one live aligned page and refuses a second
+// allocation. Its ledger creates fresh grants and atomic pin admission; denied
+// pins publish nothing. No device runs, and release scrubs only the exact grant.
+unsafe impl BufferMemory for DriverFrames {
     fn allocate_buffer(&mut self) -> Option<Grant> {
         if self.allocated || self.deny_allocation {
             return None;

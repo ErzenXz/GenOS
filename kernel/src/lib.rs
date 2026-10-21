@@ -50,6 +50,7 @@ pub mod pipeline_redirect;
 pub mod power;
 pub mod process_handle;
 pub mod protection;
+pub mod ramfs;
 pub mod recovery;
 pub mod recovery_console;
 pub mod request;

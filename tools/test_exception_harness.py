@@ -117,7 +117,7 @@ class EvidenceTests(unittest.TestCase):
                 init.parent.mkdir(parents=True)
                 kernel.parent.mkdir(parents=True)
                 init.write_text("while unsafe { read_volatile(addr_of!(PROCESS_DATA.header.preemptions)) } == 0 {\n}\n"
-                                "write_volatile(runtime::STACK_GUARD as *mut u64, token);\n")
+                                "core::arch::asm!(\"mov qword ptr [{address}], {value}\", address = in(reg) runtime::STACK_GUARD, value = in(reg) token, options(nostack, preserves_flags));\n")
                 kernel.write_text(original)
                 linker.write_text('ASSERT(SIZEOF(.text) <= 4096, "init text budget");\n')
                 cargo = root / "Cargo.toml"
@@ -367,7 +367,7 @@ class EvidenceTests(unittest.TestCase):
             kernel = root / "kernel/src/userspace.rs"
             init.parent.mkdir(parents=True)
             kernel.parent.mkdir(parents=True)
-            init.write_text("write_volatile(runtime::STACK_GUARD as *mut u64, token);\n")
+            init.write_text("core::arch::asm!(\"mov qword ptr [{address}], {value}\", address = in(reg) runtime::STACK_GUARD, value = in(reg) token, options(nostack, preserves_flags));\n")
             kernel.write_text("if !xstate_probe::run() {\n}\nconst FAULT_EXIT_CODE: u8 = 128 + 14;\n"
                               "faulting.fault_vector == 14\n"
                               "faulting.fault_error == 0x6\n"

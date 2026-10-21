@@ -8,7 +8,20 @@ pub trait PageAllocator {
     type Error;
 
     fn allocate(&self, address: Option<u64>, pages: usize, code: bool) -> Result<u64, Self::Error>;
-    fn free(&self, address: u64, pages: usize);
+    /// Release exactly one allocation returned by this allocator.
+    ///
+    /// # Safety
+    /// `address` and `pages` must describe a live allocation returned by this
+    /// allocator. No reference or access may survive the release, and firmware
+    /// allocators must still be in the boot-services phase.
+    ///
+    /// ```compile_fail
+    /// use bootloader::pages::PageAllocator;
+    /// fn release_without_ownership<A: PageAllocator>(allocator: &A) {
+    ///     allocator.free(0x200000, 1);
+    /// }
+    /// ```
+    unsafe fn free(&self, address: u64, pages: usize);
 }
 
 pub struct Pages<A: PageAllocator> {
@@ -48,7 +61,10 @@ impl<A: PageAllocator> Pages<A> {
 
 impl<A: PageAllocator> Drop for Pages<A> {
     fn drop(&mut self) {
-        self.allocator.free(self.address, self.pages);
+        // SAFETY: construction stores the exact successful allocation pair;
+        // Pages is not Clone and exposes only raw pointers. Callers end all
+        // accesses before drop and retain the owner before exiting firmware.
+        unsafe { self.allocator.free(self.address, self.pages) };
     }
 }
 
@@ -101,7 +117,7 @@ impl PageAllocator for UefiAllocator {
         .map_err(|error| error.status())
     }
 
-    fn free(&self, address: u64, pages: usize) {
+    unsafe fn free(&self, address: u64, pages: usize) {
         // SAFETY: Pages owns this exact firmware allocation and is not Clone.
         // All references/copies have ceased before its pre-exit drop. Callers
         // transfer ownership with retain before boot-service use is forbidden.
@@ -147,7 +163,7 @@ mod tests {
             Ok(address)
         }
 
-        fn free(&self, address: u64, pages: usize) {
+        unsafe fn free(&self, address: u64, pages: usize) {
             let mut state = self.0.borrow_mut();
             let index = state
                 .live

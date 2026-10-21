@@ -1,0 +1,86 @@
+# F4.4 unsafe-boundary review
+
+**Partial: semantic source review and fixes implemented; committed full
+regression qualification pending.** This is an agent-assisted source review for
+the admitted single-BSP x86_64 reference profile. It is not an independent human
+review, hardware certification or proof that unsafe code has no defects.
+
+## Criteria and retained evidence
+
+| Criterion | Implementation and local evidence |
+| --- | --- |
+| [x] Every current site has a semantic record | [Manifest](unsafe-review/manifest.json) pins all 223 Rust/assembly files, including safe caller context, plus C/header/linker sources. All 618 lexical sites have path, line, column, category and construct digest, with individually recorded obligations, aliasing/lifetime, synchronization, assembly and failure containment. [Architecture: 159](unsafe-review/architecture.json), [memory: 148](unsafe-review/memory.json), [clients: 178](unsafe-review/clients.json), [drivers/runtime: 133](unsafe-review/drivers-runtime.json). |
+| [x] Caller obligations and reference lifetime | Bootloader allocation/free, initrd admission, process publication, user-copy, page tables, FFI callbacks and fixture accesses are recorded with their actual callers. RamFs now consumes a borrowed slice; raw conversion lives only at validated boot handoff. Firmware page release is explicitly unsafe. |
+| [x] Aliasing and synchronization | Records distinguish raw CPU/device backing from ordinary exclusive Rust borrows, active MMU roots from inactive construction, interrupt publication from completion authority, and permanent retention from reset-authorized page release. Existing [root/caller review](F4_CALLER_REVIEW.md) supplies the ownership map. |
+| [x] Assembly clobbers, stack and return behavior | All six assembly files, inline/global/naked assembly, privileged helpers and entry callback declarations have records, covering register/flag constraints, interrupt/iret frames, ABI alignment, xstate/segment handoff and return-pointer retirement. The intentional Ring 3 guard store now uses assembly instead of a Rust invalid-pointer volatile write. |
+| [x] Unsafe Send/Sync and implementer contracts | ScopedCell requires T: Send and nonescaping callbacks; PermanentDma requires T: Send, irreversible claim and non-Sync token. ContextSlot/BSP ownership, TableMemory and all BufferMemory implementations are recorded. BufferMemory is now an unsafe trait because safe construction relies on fresh unpublished allocation and atomic failed-pin admission. |
+| [x] Negative, exhaustion and cleanup regressions | New initrd truncation/count/length/UTF-8/exhaustion/lifetime tests, firmware-free and unsafe-adapter compile-fail tests, invalid table depth/cycle tests and real FFI callback null/length/geometry rejection/reuse tests accompany existing rollback, pin exhaustion, reset retention, borrow escape and stale-authority tests. Source/test paths accompany each entry; execution results are recorded below. |
+| [x] Missing/stale records fail closed | [Checker](../tools/check_unsafe_review.py) compares current identities/digests and full source/caller context, requiring all five review dimensions plus existing evidence. [Nine tests](../tools/test_unsafe_review.py) cover omissions, duplicates, changed constructs/callers/C/header/linker context, schema, nonlocal/symlink/missing evidence, repeated denial without mutation and valid retry. cargo xtask test runs checker tests and current coverage first. |
+| [ ] Required committed full regression | Commit implementation first, then retain complete cargo xtask test result on clean source with unchanged VM profile, tests and deadlines. |
+
+Records are human-readable JSON, not inferred safety comments. Repeated text is
+used where several lexical constructs implement one reviewed boundary; site
+identity still distinguishes declarations, calls, nested assembly and test-only
+accesses. References include executable tests and contracts; a contract file
+alone does not establish execution. Command evidence identifies what ran.
+Inventory counts are coverage denominators, not safety scores.
+
+## Defects and contract corrections
+
+- Safe `RamFs::from_initrd(base, size)` constructed arbitrary-lifetime slices
+  from integers. It now accepts a borrowed slice. The sole raw conversion follows
+  validate_boot_info in kernel boot, handles empty input without a null slice,
+  and states retained-memory, mapping and immutability assumptions.
+- Safe `PageAllocator::free` exposed unchecked firmware address/count release.
+  It now requires unsafe exact-allocation/phase/retirement obligations;
+  noncloneable Pages Drop supplies them.
+- Safe `PinnedBuffer::allocate` performed unsafe failed-pin cleanup without
+  implementer obligations. BufferMemory now requires unsafe implementation with
+  fresh unpublished allocation and no-effect pin refusal. Production/model
+  adapters document why they satisfy that contract.
+- Init's fault token used write_volatile on an unmapped guard, violating Rust's
+  valid-pointer requirement. Explicit mov assembly expresses the CPU fault with
+  register inputs, normal memory effects, no stack use and unchanged flags.
+  Exception fixture substitutions target that same instruction.
+- userspace_entry::enter now distinguishes its live immutable context snapshot
+  from stationary process-owned xstate/segments. Clone release explicitly requires
+  matching depth and retired/unpublished root translations.
+
+## Scope and maintenance
+
+Review covers all repository lexical sites, including dormant code, test cfgs,
+macros and fixture data. The scanner does not expand dependency macros or audit
+external Rust/firmware implementations. The C provider remains a pinned trusted
+vendored dependency; review checks its Rust/C boundary, pointers, ABI and callbacks,
+and the manifest pins C/header context. Trusted firmware, mapped PCI BARs and
+coherent cooperative devices are explicit reference assumptions, not established
+by pointer arithmetic or volatile access. SMP, hostile-device DMA isolation,
+noncoherent hardware and recoverable arbitrary nested Rust entry retain separate
+roadmap requirements. No unavailable KVM, physical machine, human reviewer or
+multi-day run is required for this source-review criterion on the TCG profile.
+
+For a source change, inspect the full changed boundary and callers, update its
+records (including shifted positions), then explicitly refresh manifest source
+hashes and lexical baseline. The checker has no command that labels new code
+reviewed or fabricates semantic text. New C/header/linker files require review.
+Python/configuration changes still need ordinary review; this manifest is not an
+arbitrary repository integrity tool.
+
+Rollback reverts affected API/callers and records together. No disk format,
+syscall ABI or queue capacity changes. Reverting API/fault fixes restores their
+documented defects. Local execution does not establish remote integration.
+
+## Command evidence
+
+The [targeted command manifest](evidence/f4-unsafe/targeted.json) and
+[complete output](evidence/f4-unsafe/targeted.txt) retain all 17 successful commands,
+bound to the source-context manifest digest. They include 373 Python harness
+tests (nine checker regressions), 19 kernel compile-fail doctests, the firmware
+free compile-fail test, 22 bootloader unit tests, focused initrd/DMA/table/provider
+tests, formatting, Markdown links and strict production-target Clippy. A broader
+test-target Clippy diagnostic also exposed existing test-only drop_non_drop and
+host-model large-enum lints in unchanged source; these are not represented as
+passing production checks and no lint was suppressed.
+
+Full command qualification remains pending below. Regenerable target/build output
+is not the retained review record.
