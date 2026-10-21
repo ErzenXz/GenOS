@@ -1,0 +1,127 @@
+--- a/kernel/src/main.rs
++++ b/kernel/src/main.rs
+@@ -193,6 +193,7 @@
+         serial::println("RUNTIME_ROLLBACK_READY");
+         userspace::run_process_generation_stress_probe();
+         serial::println("PROCESS_GENERATION_STRESS_READY");
++        userspace::run_lifecycle_churn_probe();
+         if let Some(application) = initrd.find("SDK.ELF") {
+             if !userspace::run_sdk_probe(application.data) {
+                 serial::println("SDK_APPLICATION_FAILED");
+--- a/kernel/src/userspace.rs
++++ b/kernel/src/userspace.rs
+@@ -7408,3 +7408,114 @@
+     crate::serial::println(marker);
+     arch::halt_loop();
+ }
++
++pub fn run_lifecycle_churn_probe() {
++    const CYCLES: u64 = 234;
++    const TASK: u32 = 0x1600;
++    const POLLS: usize = 8;
++    assert!(crate::arch::interrupts_enabled());
++    assert_eq!(active_process_count(), 0);
++    let baseline = memory::allocated_frames();
++    let reclaimed_before = reclaimed_frame_count();
++    let ticks_before = crate::interrupts::ticks();
++    let mut manager = ProcessManager::new();
++    let mut previous_incarnation = 0;
++    let mut total_frames = 0;
++    let mut seen = [false; 256];
++    let mut pid_reused = false;
++    crate::serial::print("LIFECYCLE_CHURN_WINDOW cycles=");
++    crate::serial::print_u64(CYCLES);
++    crate::serial::print(" baseline=");
++    crate::serial::print_u64(baseline);
++    crate::serial::println("");
++    for cycle in 1..=CYCLES {
++        let hold = cycle % 2 == 0;
++        crate::serial::print("LIFECYCLE_CHURN_BEGIN cycle=");
++        crate::serial::print_u64(cycle);
++        crate::serial::print(" mode=");
++        crate::serial::println(if hold { "kill" } else { "exit" });
++        let pid = manager.spawn_init(TASK, hold).expect("churn spawn");
++        pid_reused |= seen[pid as usize];
++        seen[pid as usize] = true;
++        let managed = manager.slots[0].as_ref().expect("churn slot");
++        let incarnation = managed.key.incarnation;
++        assert_eq!(managed.key.slot, 0);
++        assert!(incarnation > previous_incarnation);
++        assert!(managed.handle_table_is_consistent());
++        previous_incarnation = incarnation;
++        let allocated = memory::allocated_frames().checked_sub(baseline).expect("churn allocation");
++        assert!(allocated > 0);
++        assert_eq!(manager.live_count(), 1);
++        assert_eq!(active_process_count(), 1);
++        let mut output_seen = false;
++        let mut exited = false;
++        for _ in 0..POLLS {
++            let update = manager.poll(crate::interrupts::ticks()).expect("churn dispatch");
++            assert_eq!(update.pid, pid);
++            assert!(update.vfs_request.is_none() && update.lifecycle_request.is_none()
++                && update.socket_request.is_none());
++            output_seen |= !update.output.is_empty();
++            if hold {
++                assert_eq!(update.state, ManagedState::Ready);
++                if output_seen { break; }
++            } else if update.state == ManagedState::Exited {
++                assert_eq!(update.exit_code, 0);
++                exited = true;
++                break;
++            } else {
++                assert_eq!(update.state, ManagedState::Ready);
++            }
++        }
++        assert!(output_seen, "churn must execute Ring 3 output");
++        if hold {
++            let killed = manager.kill(TASK).expect("churn kill");
++            assert_eq!(killed.pid, pid);
++            assert_eq!(killed.state, ManagedState::Killed);
++            assert_eq!(killed.exit_code, 137);
++        } else { assert!(exited, "churn exit deadline"); }
++        let result = manager.wait(TASK).expect("churn reap");
++        assert_eq!(result.pid, pid);
++        assert_eq!(result.state, if hold { ManagedState::Killed } else { ManagedState::Exited });
++        assert_eq!(result.exit_code, if hold { 137 } else { 0 });
++        assert!(manager.wait(TASK).is_err());
++        assert!(manager.kill(TASK).is_err());
++        assert_eq!(manager.live_count(), 0);
++        assert!(manager.slots.iter().all(Option::is_none));
++        assert_eq!(active_process_count(), 0);
++        assert_eq!(memory::allocated_frames(), baseline);
++        total_frames += allocated;
++        assert_eq!(reclaimed_frame_count() - reclaimed_before, total_frames);
++        let report = memory::report().expect("churn memory report");
++        assert!(report.as_bytes().windows(b"consistent=yes\n".len())
++            .any(|window| window == b"consistent=yes\n"));
++        assert!(crate::arch::interrupts_enabled());
++        crate::serial::print("LIFECYCLE_CHURN_CYCLE cycle=");
++        crate::serial::print_u64(cycle);
++        crate::serial::print(" pid=");
++        crate::serial::print_u64(pid as u64);
++        crate::serial::print(" incarnation=");
++        crate::serial::print_u64(incarnation);
++        crate::serial::print(" live=");
++        crate::serial::print_u64(memory::allocated_frames());
++        crate::serial::print(" reclaimed=");
++        crate::serial::print_u64(total_frames);
++        crate::serial::println(" active=0 slots=0 output=1 consistent=yes if=restored");
++    }
++    assert!(CYCLES < 253 || pid_reused);
++    assert!(crate::interrupts::ticks() > ticks_before);
++    crate::serial::print("LIFECYCLE_CHURN_COMPLETE cycles=");
++    crate::serial::print_u64(CYCLES);
++    crate::serial::print(" exits=");
++    crate::serial::print_u64(CYCLES.div_ceil(2));
++    crate::serial::print(" kills=");
++    crate::serial::print_u64(CYCLES / 2);
++    crate::serial::print(" reclaimed=");
++    crate::serial::print_u64(total_frames);
++    crate::serial::print(" baseline=");
++    crate::serial::print_u64(baseline);
++    crate::serial::print(" ticks=");
++    crate::serial::print_u64(crate::interrupts::ticks() - ticks_before);
++    crate::serial::println(" active=0 slots=0");
++    crate::arch::disable_interrupts();
++    crate::arch::halt_loop();
++}

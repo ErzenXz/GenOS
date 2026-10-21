@@ -26,10 +26,10 @@ SMP, arbitrary Internet peers and stable-version support are not public promises
   impls, in the [bounded source review](F72_UNSAFE_REVIEW.md).
 - [ ] Complete the semantic caller review at **every** remaining unsafe boundary
   under F4.4. The lexical inventory and the bounded review are not substitutes.
-- [ ] Recover the missing original cycle-232 overflow and backward-clock raw
-  failure records, or retain fresh exact-old-source system reproductions with
-  their fixtures, source/profile identities and outcomes. Permanent host tests
-  and later system passes exist; they do not recreate those original records.
+- [x] Retain fresh exact-old-source system reproductions of the cycle-232
+  overflow and backward clock, with fixtures, source/profile identities,
+  serial/QMP and outcomes in the [capsule](evidence/f7.2/README.md).
+  The original historical records are still absent; these are new reproductions.
 - [ ] Finish an exhaustive historical counterexample/unsafe-site audit before
   claiming every public guarantee has all required retained boundary evidence.
   The host-layer map and linked system checklists are a review aid, not proof
@@ -44,10 +44,12 @@ Separate execution/qualification gates retain their own status.
 Every row has all five mode cells in the JSON map. Each evidence cell states the
 assertion, not just a test count. Test references resolve to the exact successful
 `test NAME ... ok` line in a SHA-256-pinned retained log and to the byte-identical
-source file at that run's Git revision. Most inherited host proofs use clean
-`b5f733f` and its [result record](evidence/cd-ce-cf/result.json) and
-[full output](evidence/cd-ce-cf/full-suite.txt). Fresh initrd evidence is retained
-in [this item's capsule](evidence/f7.2/README.md). Historical evidence is not
+source file at that run's Git revision. All 143 test references now use clean
+`beda05f` and its [result record](evidence/f7.2/result.json) and
+[full output](evidence/f7.2/full-suite.txt): 631 kernel tests, all 188 CPU mapping
+cases and the final console workflow passed in 2,471.137 seconds. Raw system
+records remain in [this item's capsule](evidence/f7.2/README.md). The evidence-only
+follow-up changes no runtime or test implementation. Historical evidence is not
 relabeled as execution on the current commit.
 
 | Map family | Public contract and boundary evidence |
@@ -97,8 +99,8 @@ qualification requirements must not be inferred from a host test result.
 | Pressure warmup omitted `/USER`; lifecycle fixture used a stale stream API. | [Retained F6.6 review and raw failures](evidence/f6.6/README.md) distinguish fixture bugs from production corruption. Both were fixed before acceptance; failures remain retained. |
 | Serial/no-HTTP/observation/full-pipeline deadlines and occupied TCP port. | [F6.4 actual attempt review](FAULT_SCHEDULES.md#retained-result-and-reconstruction) and [F6.6 attempts](evidence/f6.6/README.md) retain failed outputs and later unchanged-budget passes. Contention is not established as the cause of every timeout. No budget or validator is waived. |
 | Network validation missed its 120,000 ms challenge deadline. | [Retained failed and later passing network records](evidence/merge-2026-10-20/index.json) preserve source/image/command identity. No cause is established by this review. A later pass does not make the failed run pass. |
-| Diagnostic byte counter panicked at lifecycle cycle 232. | [Original failure description](LIFECYCLE_QUALIFICATION.md#diagnostic-overflow-found-by-this-workload), production `diagnostic_counter::tests::{byte_boundary_does_not_panic_wrap_or_repeat_a_boot_milestone,totals_saturate_even_for_an_overflowing_increment}` and retained later 10,000-cycle execution. Original raw failure is absent here: remains open. |
-| First hardware tick selected a smaller clock after fallback progress. | [Historical verification](VERIFICATION.md#october-13-monotonic-clock-and-immutable-coverage-campaigns), production `tick_clock::tests::{first_hardware_tick_preserves_every_fallback_boundary,polling_and_hardware_interleavings_never_reverse_or_double_count}` and retained later host output. Original raw failed `before=3 first=1` system record is absent: remains open. |
+| Diagnostic byte counter panicked at lifecycle cycle 232. | [Original failure description](LIFECYCLE_QUALIFICATION.md#diagnostic-overflow-found-by-this-workload), production `diagnostic_counter::tests::{byte_boundary_does_not_panic_wrap_or_repeat_a_boot_milestone,totals_saturate_even_for_an_overflowing_increment}` and retained later 10,000-cycle execution. The [fresh old-source reproduction](evidence/f7.2/system/f72-historical-lifecycle/1792548795989794000/manifest.json) retains all 231 completed cycles, cycle 232's original panic at `userspace.rs:6503`, fixture and live QMP. The first one-off observation check incorrectly expected panic-message text; its failed attempt is retained separately. |
+| First hardware tick selected a smaller clock after fallback progress. | [Historical verification](VERIFICATION.md#october-13-monotonic-clock-and-immutable-coverage-campaigns), production `tick_clock::tests::{first_hardware_tick_preserves_every_fallback_boundary,polling_and_hardware_interleavings_never_reverse_or_double_count}` and fresh full-suite output. The [fresh pre-fix source run](evidence/f7.2/system/tick-clock-evidence/1792548704839359000/manifest.json) retains `before=3 first=1 final=3 monotonic=0`, with live QMP; its ordinary validator correctly fails. A separately retained fixed historical source passes `before=3 first=4 final=6`. |
 | Malformed zero socket slot and RX coalescing/completion ownership regressions. | Permanent binary input `tools/parser-stress/corpus/socket-zero-slot.bin`, `socket::tests::malformed_slot_bytes_are_rejected_without_mutating_live_sockets` and real production device completion tests. These are retained regression inputs, not reconstructed original crash transcripts. |
 
 Expected injected failures (OOM cutoffs, bad copies, failed flush/reset, malformed
@@ -128,6 +130,9 @@ reviewed family set, rather than silently reducing coverage.
 This is an engineering consistency check, not authenticated attestation or an
 automatic proof that a test name establishes the stated guarantee. Assertions,
 N/A reasons, source/caller review and exhaustive inventory still need review.
+Historical Git blobs are captured before their size is checked: the gate bounds
+accepted file sizes, not Git's temporary stdout allocation. It is a reviewed
+local-repository tool, without a process-memory limit for arbitrary repositories.
 No changed unsafe inventory is automatically accepted. The parser change rejects
 malformed archives earlier; valid GRD1 and tolerated trailing bytes retain their
 format. Matched boot bundle rollback needs no persistent-data migration. Revert

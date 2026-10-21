@@ -1,0 +1,39 @@
+{"evidence": "/Users/erzen/Projects/GenOS-wt/CI-close-f7.2/build/f72-historical-lifecycle/1792548717611494000", "status": "failed-reproduction"}
+Traceback (most recent call last):
+  File "/tmp/genos-f72-replay-lifecycle.py", line 42, in <module>
+    boot(root,evidence,1800,halt_marker='KERNEL PANIC',validate_serial=validate)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/erzen/Projects/GenOS-wt/CI-close-f7.2/tools/test_cpu_paging.py", line 156, in boot
+    validate_serial(serial.read_text(errors='replace'))
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/genos-f72-replay-lifecycle.py", line 27, in validate
+    assert 'attempt to add with overflow' in log,log[-1200:]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: IT pid=6 code=0
+USER_FRAMES_RECLAIMED pid=6 frames=10
+USER_WAIT_REAPED pid=6
+LIFECYCLE_CHURN_CYCLE cycle=229 pid=6 incarnation=229 live=1263 reclaimed=2290 active=0 slots=0 output=1 consistent=yes if=restored
+LIFECYCLE_CHURN_BEGIN cycle=230 mode=kill
+USER_ELF_LOADED pid=7 root=0x550000
+USER_ASYNC_SPAWN pid=7 task=5632 mode=hold
+USER_PREEMPT pid=7
+USER_OUTPUT pid=7 text=hello from INIT.ELF in ring 3
+USER_FRAMES_RECLAIMED pid=7 frames=10
+USER_KILLED pid=7 task=5632
+USER_WAIT_REAPED pid=7
+LIFECYCLE_CHURN_CYCLE cycle=230 pid=7 incarnation=230 live=1263 reclaimed=2300 active=0 slots=0 output=1 consistent=yes if=restored
+LIFECYCLE_CHURN_BEGIN cycle=231 mode=exit
+USER_ELF_LOADED pid=8 root=0x550000
+USER_ASYNC_SPAWN pid=8 task=5632 mode=normal
+USER_PREEMPT pid=8
+USER_OUTPUT pid=8 text=hello from INIT.ELF in ring 3
+USER_EXIT pid=8 code=0
+USER_FRAMES_RECLAIMED pid=8 frames=10
+USER_WAIT_REAPED pid=8
+LIFECYCLE_CHURN_CYCLE cycle=231 pid=8 incarnation=231 live=1263 reclaimed=2310 active=0 slots=0 output=1 consistent=yes if=restored
+LIFECYCLE_CHURN_BEGIN cycle=232 mode=kill
+USER_ELF_LOADED pid=9 root=0x550000
+USER_ASYNC_SPAWN pid=9 task=5632 mode=hold
+KERNEL PANIC
+at kernel/src/userspace.rs:6503
+

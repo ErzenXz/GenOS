@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "/Users/erzen/Projects/GenOS-wt/CI-close-f7.2/tools/test_tick_clock.py", line 160, in <module>
+    main()
+    ~~~~^^
+  File "/Users/erzen/Projects/GenOS-wt/CI-close-f7.2/tools/test_tick_clock.py", line 147, in main
+    boot(root, evidence, options.timeout, halt_marker=MARKER, validate_serial=validate_log)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/erzen/Projects/GenOS-wt/CI-close-f7.2/tools/test_cpu_paging.py", line 156, in boot
+    validate_serial(serial.read_text(errors='replace'))
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/erzen/Projects/GenOS-wt/CI-close-f7.2/tools/test_tick_clock.py", line 101, in validate_log
+    raise ValueError("clock regressed, stopped or violated IRQ/IF transition")
+ValueError: clock regressed, stopped or violated IRQ/IF transition

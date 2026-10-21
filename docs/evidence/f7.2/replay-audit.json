@@ -1,0 +1,8 @@
+{
+  "historical_records": 4,
+  "hashed_files_checked": 32,
+  "live_qmp_checks": 4,
+  "counterexample_observations_match": true,
+  "strict_completion_exit_code": 1,
+  "strict_completion_expected_failure": true
+}

@@ -422,9 +422,12 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
   publishing its valid prefix, with an explicit unsafe boot-pointer boundary and
   seven parser regressions. The [retained old-source counterexample](docs/evidence/f7.2/README.md)
   stays failed; critical caller/assembly/DMA paths and all four unsafe impls have
-  a bounded source review. Remaining: exhaustive historical counterexample and
-  every-site F4.4 semantic review, and original cycle-232/backward-clock raw
-  failures or fresh exact-old-source system reproductions. These are local
+  a bounded source review. Clean `beda05f` passed full `cargo xtask test` (631
+  kernel tests, all 188 CPU mapping cases, final console workflow); 143 exact
+  host-test references and raw VM records are retained. Fresh exact-old-source
+  cycle-232 and backward-clock counterexamples now retain serial/QMP and fixtures.
+  Remaining: exhaustive historical counterexample and every-site F4.4 semantic
+  review. These are local
   engineering/evidence gaps; no unavailable-host blocker or gate closure is claimed.
 - [x] **F7.3:** retain migration/downgrade/rollback plans for every public format/interface and a release-specific limitations snapshot.
   [The 20-boundary inventory](docs/COMPATIBILITY.md) has matched-bundle, data-preserving rollback and candidate-limit plans. This closes the local planning slice only; a promoted release still needs exact-version mixed-version/rejection/rollback execution and reviewer sign-off.

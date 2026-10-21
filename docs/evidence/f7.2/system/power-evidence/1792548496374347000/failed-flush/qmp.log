@@ -1,0 +1,8 @@
+{"QMP": {"version": {"qemu": {"micro": 2, "minor": 1, "major": 11}, "package": ""}, "capabilities": ["oob"]}}
+{"return": {}, "id": "genos-capabilities"}
+{"timestamp": {"seconds": 1792548522, "microseconds": 645105}, "event": "RESUME"}
+{"return": {}, "id": "genos-start"}
+{"timestamp": {"seconds": 1792548523, "microseconds": 598924}, "event": "RTC_CHANGE", "data": {"offset": -1, "qom-path": "/machine/unattached/device[2]/rtc"}}
+{"timestamp": {"seconds": 1792548523, "microseconds": 721955}, "event": "RTC_CHANGE", "data": {"offset": 0, "qom-path": "/machine/unattached/device[2]/rtc"}}
+{"return": "", "id": "genos-power-dirty-unused-sector"}
+{"timestamp": {"seconds": 1792548526, "microseconds": 686034}, "event": "BLOCK_IO_ERROR", "data": {"device": "genos-data", "nospace": false, "node-name": "#block1171", "qom-path": "/machine/peripheral-anon/device[1]", "reason": "Input/output error", "operation": "write", "action": "report"}}

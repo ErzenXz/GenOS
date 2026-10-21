@@ -5,7 +5,8 @@ than treating the lexical [inventory](UNSAFE_INVENTORY.md) as semantic review.
 Scope is the admitted single BSP, identity-mapped coherent x86 reference and
 trusted VirtIO device. It records a bounded author-side review, not independent
 review, physical qualification, or completion of F4.4's every-site review.
-No new runtime defect was identified in these inspected paths. This statement
+No additional runtime defect was identified in the corrected paths below. The
+old RamFs counterexample and its fix are recorded separately. This statement
 does not establish that uninspected sites are correct.
 
 ## Reviewed obligations and failure containment
