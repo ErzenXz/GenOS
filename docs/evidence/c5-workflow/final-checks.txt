@@ -1,0 +1,33 @@
+$ cargo fmt --all -- --check
+exit_code=0
+
+$ cargo clippy -p xtask --all-targets -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.02s
+exit_code=0
+
+$ python3 tools/check_docs.py
+Markdown link validation passed
+exit_code=0
+
+$ python3 tools/check_unsafe_review.py
+Unsafe review coverage matches: 622 individually recorded lexical sites.
+Coverage and source identity do not prove semantic correctness.
+exit_code=0
+
+$ python3 tools/check_guarantees.py
+F7.2 map consistent: 30 families, 143 executed test references
+F7.2 Partial: review/failures: Fresh exact-old-source clock and cycle-232 VM counterexamples are retained. Exhaustive inventory/review of every historical fixed failure and its boundary evidence remains incomplete.
+exit_code=0
+
+$ python3 tools/console_progress.py
+74% — 74/100 original console checklist entries (target50%).
+Kernel foundations: 48/60
+Storage: 6/8
+Applications and terminal: 18/19
+Console qualification: 2/13
+Original checklist entries, not effort, time remaining or a stability certification; QEMU console scope excludes GUI and physical hardware.
+exit_code=0
+
+$ git diff --cached --check -- . :(exclude)docs/evidence/c5-workflow/full-workflow/write/serial.txt :(exclude)docs/evidence/c5-workflow/full-workflow/write/qmp.txt :(exclude)docs/evidence/c5-workflow/full-workflow/remount/serial.txt :(exclude)docs/evidence/c5-workflow/full-workflow/remount/qmp.txt
+exit_code=0
+Raw UART/QMP bytes are preserved; default whitespace check reports CRLF/prompt trailing blanks in the four excluded captures.

@@ -1,6 +1,6 @@
 # ADR-0026: Bounded selectable child admission
 
-- **Status:** Proposed
+- **Status:** Accepted; implemented with local evidence
 - **Date:** 2026-10-21
 - **Decision owners:** process/console maintainers
 - **Related roadmap gate:** C5 workflow and concurrent application workload

@@ -823,24 +823,28 @@ choices, not prerequisites for GenOS's own launch/stream model.
 
 ### C5 — Stable console reference acceptance
 
-**Status: proposed targets, all unexecuted as a complete qualification.** Freeze the
+**Status: Partial.** The workflow and eight-application floor have implemented
+local evidence below; the remaining targets are unexecuted as a complete
+qualification. Freeze the
 profile and numeric budgets before the candidate run; changing a target requires
 rationale and retained earlier failures. These are GenOS engineering targets, not
 thresholds supplied by a standard or proof that no defects remain.
 
 - [ ] R1, S1/S2 and C1–C4 pass; publish the exact supported storage/network/encoding/security profile and all excluded capabilities.
-- [ ] Demonstrate an end-to-end workflow: boot, edit/cancel commands, create a project, edit/save/reopen files, launch native programs, pipe data, cancel a stuck workload, recover the shell, reboot and verify durable bytes.
-  Partial: the [combined workflow checklist](docs/CONSOLE_WORKFLOW.md#acceptance-checklist-and-evidence-map)
-  now drives native pipelines, stuck-work Ctrl-C, shell replacement and ordered
-  guest reboot with QMP and exact saved-byte checks. Clean-source VM and full-suite
-  qualification of this close-out remains pending; earlier host-stop evidence
-  alone does not close the criterion.
-- [ ] Exercise at least eight application processes plus the shell within the 512 MiB reference workload; publish actual configurable quotas. This is a workload floor, not an architectural ceiling.
-  Partial: nine process slots/eight child records and a kernel-enforced selectable
-  child admission quota (0..8) are implemented. The combined workflow requires
-  eight identity-matched live children plus the shell, exhaustion, cleanup and
-  exact frame recovery. [Actual fixed/selectable quotas](docs/CONSOLE_WORKFLOW.md#actual-quotas)
-  are published; clean-source VM and full-suite evidence remains pending.
+- [x] Demonstrate an end-to-end workflow: boot, edit/cancel commands, create a project, edit/save/reopen files, launch native programs, pipe data, cancel a stuck workload, recover the shell, reboot and verify durable bytes.
+  Implemented, local evidence: the [criterion-to-evidence checklist](docs/CONSOLE_WORKFLOW.md#acceptance-checklist-and-evidence-map)
+  maps native pipelines, cancellation, shell replacement, QMP-proven guest reboot
+  and independently decoded saved bytes to tracked raw records. The complete
+  `cargo xtask test` passed clean source `852c7f1`; see the
+  [execution record](docs/CONSOLE_WORKFLOW.md#close-out-execution-record).
+- [x] Exercise at least eight application processes plus the shell within the 512 MiB reference workload; publish actual configurable quotas. This is a workload floor, not an architectural ceiling.
+  Implemented, local evidence: nine global process slots/eight child records,
+  kernel-enforced per-owner admission quota 0..8, eight distinct live native
+  children in one process snapshot while the shell responds, excess/shrink/reap
+  rejection and exact cleanup frame recovery. The [actual quotas](docs/CONSOLE_WORKFLOW.md#actual-quotas)
+  and [full-suite workload evidence](docs/CONSOLE_WORKFLOW.md#close-out-execution-record)
+  retain the 512 MiB one-CPU TCG proof; held children do not establish a busy-app
+  or sustained/soak result.
 - [ ] Complete 1000 fresh boots; at least 10000 launch/exit/fault/kill/reap cycles in sustained runs; and a 72-hour mixed terminal/storage/process workload on one boot.
 - [ ] Require zero unexplained reset, hang, mixed committed state, authority leak or post-warmup unbounded resource growth. Use exact resource baselines and bounded-cache explanations, not aggregate “looks stable” logs.
 - [ ] Run the storage failure/recovery matrix independently of normal workloads, plus the applicable network/device matrix. Successful writes survive remount under the stated device fault model.

@@ -1,0 +1,70 @@
+{
+  "commit": "852c7f153379d290e43a44c29202db572a5e7697",
+  "load_segments": [
+    {
+      "artifact": "target/x86_64-unknown-none/userspace/deps/genos_shell-9cbb37dc619e9297",
+      "sha256": "3ec177086724a94952caa1c003a42e658e84bdbb3c99de710246d4e42828d938",
+      "segments": [
+        {
+          "flags": 4,
+          "file_bytes": 2288,
+          "memory_bytes": 2288
+        },
+        {
+          "flags": 5,
+          "file_bytes": 32740,
+          "memory_bytes": 32740
+        },
+        {
+          "flags": 6,
+          "file_bytes": 4074,
+          "memory_bytes": 4074
+        }
+      ]
+    },
+    {
+      "artifact": "target/x86_64-unknown-none/userspace/deps/genos_shell-f7ca4ed323115878",
+      "sha256": "c9a40abb5373311050f015e48b9b0a431a94fa43b1e8bf057ce86b19b68ef87f",
+      "segments": [
+        {
+          "flags": 4,
+          "file_bytes": 1872,
+          "memory_bytes": 1872
+        },
+        {
+          "flags": 5,
+          "file_bytes": 24580,
+          "memory_bytes": 24580
+        },
+        {
+          "flags": 6,
+          "file_bytes": 3250,
+          "memory_bytes": 3250
+        }
+      ]
+    },
+    {
+      "artifact": "target/x86_64-unknown-none/userspace/deps/genos_shell-96788ec5e6bb4d68",
+      "sha256": "3ec177086724a94952caa1c003a42e658e84bdbb3c99de710246d4e42828d938",
+      "segments": [
+        {
+          "flags": 4,
+          "file_bytes": 2288,
+          "memory_bytes": 2288
+        },
+        {
+          "flags": 5,
+          "file_bytes": 32740,
+          "memory_bytes": 32740
+        },
+        {
+          "flags": 6,
+          "file_bytes": 4074,
+          "memory_bytes": 4074
+        }
+      ]
+    }
+  ],
+  "rx_limit_bytes": 32768,
+  "rw_limit_bytes": 4096
+}
