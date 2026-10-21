@@ -171,7 +171,7 @@ class WorkflowProof:
         if line.startswith("Usable memory bytes:"):
             match = re.fullmatch(r"Usable memory bytes: ([1-9][0-9]*) regions=([1-9][0-9]*)", line)
             if (match is None or int(match[1]) % 4096 or self.usable_frames is not None
-                    or self.complete or not (self.step == 0 or "POWER_REQUEST action=reboot" in self.steps[self.step][1])):
+                    or self.complete or self.steps[self.step][1][self.reply] != "@restore"):
                 raise ValueError("wrong/duplicate boot memory map")
             self.usable_frames = int(match[1]) // 4096
             return None
