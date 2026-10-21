@@ -149,3 +149,30 @@ python3 -m unittest discover -s tools -p test_coverage_fuzz_harness.py
 
 This checklist records local implementation evidence only. Campaign lengths are
 bounded smoke tests, not exhaustive exploration or whole-kernel safety claims.
+
+## Compact retained evidence
+
+After all nineteen targets run on one clean commit with 10,000 inputs, seed
+47454 and `--require-growth`, retain their evidence before removing build output:
+
+```sh
+python3 tools/audit_coverage_fuzz.py docs/evidence/f6.2/campaigns --retain build/coverage-fuzz/evidence/RUN1 build/coverage-fuzz/evidence/RUN2 # supply all nineteen run directories
+python3 tools/audit_coverage_fuzz.py docs/evidence/f6.2/campaigns
+```
+
+Retention first verifies every original artifact hash. The compact record keeps
+the original manifests, complete libFuzzer logs and every final corpus input as
+hex bytes in `corpus.json`, including unchanged initial fixtures. It omits the
+regenerable executable, runtime archive and source tar; their original hashes
+remain in the manifests. The audit checks the source tar identity by regenerating
+`git archive` for the recorded commit, checks its tree and runtime lock, verifies
+seed identities against that source, and requires exact completed counts,
+nonzero coverage and newly selected corpus units for every target. An unresolved
+crash, missing target/input or changed log refuses acceptance. The audit needs
+the tested Git commit available locally; no remote check is implied.
+
+To replay a discovered corpus input, decode its hex value into a temporary raw
+file and use the matching `parser-stress --target TARGET --input FILE` command
+above. Original regression fixtures retain their explicit accept/reject oracle;
+newly selected coverage inputs assert the target invariants without an invented
+parser-acceptance expectation.

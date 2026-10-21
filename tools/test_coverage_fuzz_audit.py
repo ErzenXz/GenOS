@@ -1,0 +1,83 @@
+"""Negative tests for F6.2 retained campaign admission."""
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from audit_coverage_fuzz import audit, digest, retain, validate
+from test_coverage_fuzz_harness import GOOD
+
+
+class CoverageAuditTests(unittest.TestCase):
+    def setUp(self):
+        self.output = GOOD.replace("100", "10000").encode()
+        self.corpus = {"udp-valid.bin": b"seed".hex(), "discovery": b"new".hex()}
+        self.manifest = {
+            "target": "udp", "status": "pass", "source_dirty": False,
+            "runs": 10000, "seed": 47454, "coverage": 8, "features": 9,
+            "new_units_added": 5,
+            "initial_corpus_sha256": {"udp-valid.bin": digest(b"seed")},
+            "files_sha256": {"run.log": digest(self.output),
+                             "corpus/udp-valid.bin": digest(b"seed"),
+                             "corpus/discovery": digest(b"new")},
+            "command": ["fuzzer", "corpus", "-runs=10000", "-seed=47454",
+                        "-max_len=65536", "-print_final_stats=1"],
+        }
+
+    def test_completed_campaign_is_admitted(self):
+        validate(self.manifest, self.output, self.corpus)
+
+    def test_incomplete_dirty_under_budget_or_wrong_seed_is_refused(self):
+        for key, value in (("status", "incomplete"), ("source_dirty", True),
+                           ("runs", 9999), ("seed", 0), ("target", "all"),
+                           ("coverage", 7), ("new_units_added", 0)):
+            with self.subTest(key=key), self.assertRaises((ValueError, RuntimeError)):
+                validate({**self.manifest, key: value}, self.output, self.corpus)
+
+    def test_altered_missing_extra_and_oversize_corpus_are_refused(self):
+        for corpus in ({}, {**self.corpus, "discovery": "00"},
+                       {**self.corpus, "extra": "00"},
+                       {**self.corpus, "discovery": "00" * 65537},
+                       {**self.corpus, "../escape": "00"}):
+            with self.subTest(keys=list(corpus)), self.assertRaises(ValueError):
+                validate(self.manifest, self.output, corpus)
+
+    def test_missing_seed_crash_and_changed_budget_are_refused(self):
+        for key, value in (("initial_corpus_sha256", {}),
+                           ("initial_corpus_sha256", {"udp-valid.bin": "wrong"}),
+                           ("files_sha256", {**self.manifest["files_sha256"], "artifacts/crash": "hash"}),
+                           ("command", self.manifest["command"] + ["-runs=10000"])):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                validate({**self.manifest, key: value}, self.output, self.corpus)
+
+    def test_modified_or_partial_log_is_refused(self):
+        for output in (self.output + b"changed", self.output.split(b"DONE")[0]):
+            with self.assertRaises((ValueError, RuntimeError)):
+                validate(self.manifest, output, self.corpus)
+
+    def test_missing_or_duplicate_target_cannot_publish_index(self):
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            original = root / "original"
+            (original / "corpus").mkdir(parents=True)
+            (original / "manifest.json").write_text(json.dumps({**self.manifest, "source_revision": "source"}))
+            (original / "run.log").write_bytes(self.output)
+            for name, encoded in self.corpus.items():
+                (original / "corpus" / name).write_bytes(bytes.fromhex(encoded))
+            for paths in ([original], [original, original]):
+                with self.assertRaises(ValueError):
+                    retain(paths, root / "retained")
+                self.assertFalse((root / "retained").exists())
+            # A complete valid run can still be checked after a refused publish.
+            validate(self.manifest, self.output, self.corpus)
+
+    def test_incomplete_index_refused_before_git_lookup(self):
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "index.json").write_text(json.dumps({"schema_version": 1, "targets": {}}))
+            with self.assertRaises(ValueError):
+                audit(root)
+
+
+if __name__ == "__main__":
+    unittest.main()

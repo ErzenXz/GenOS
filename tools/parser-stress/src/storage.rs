@@ -67,6 +67,11 @@ fn check_slot(slot: &[u8; SLOT_BYTES]) -> bool {
     let sum = checksum(&roundtrip);
     roundtrip[20..24].copy_from_slice(&sum.to_le_bytes());
     assert_eq!(validate_snapshot(&roundtrip), validated);
+    let mut restored = RamVfs::new();
+    restored.init_root();
+    restored.mkdir("/USER").unwrap();
+    apply_snapshot(&mut restored, &roundtrip).unwrap();
+    assert_eq!(namespace(&restored), namespace(&live));
     // Exhausted and colliding destinations must reject atomically, then allow
     // reuse once the caller supplies a fresh namespace.
     let mut full = RamVfs::new();
