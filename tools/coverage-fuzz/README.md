@@ -180,6 +180,7 @@ parser-acceptance expectation.
 Nineteen campaigns on clean `3fe6d37` completed 10,000 inputs each with seed
 47454, nonzero coverage and newly selected corpus units. The
 [retained index](../../docs/F62_CLOSE_OUT_EVIDENCE.json) distinguishes these
-completed host campaigns from the pending final full-suite rerun. Every target
+completed host campaigns from the complete passing `cargo xtask test`
+on clean `d5f4fd2` (188 CPU access cases and the final console workflow). Every target
 row above links its complete log; adjacent manifests and `corpus.json` retain
 identities and exact input bytes. The compact records total about 1.5 MiB.
