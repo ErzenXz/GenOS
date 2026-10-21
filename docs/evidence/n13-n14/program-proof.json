@@ -1,0 +1,16 @@
+{
+  "command": [
+    "cargo",
+    "test",
+    "-p",
+    "xtask",
+    "programs::tests::every_opened_file_is_closed_on_errors",
+    "--",
+    "--exact"
+  ],
+  "source_commit": "2d7e069f20975df610b56b59ea1878b69b91e5a2",
+  "source_clean": true,
+  "started_utc": "2026-10-21T10:35:06.504519+00:00",
+  "exit_code": 0,
+  "finished_utc": "2026-10-21T10:35:07.452553+00:00"
+}
