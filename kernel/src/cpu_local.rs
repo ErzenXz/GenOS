@@ -46,13 +46,9 @@ pub struct InterruptLocal {
     pub mouse_irqs: AtomicU64,
     pub network_irqs: AtomicU64,
     #[cfg(feature = "validation-boot")]
-    pub masked_samples: AtomicU64,
+    pub masked_work: crate::latency_budget::LatencyBudget,
     #[cfg(feature = "validation-boot")]
-    pub masked_max_cycles: AtomicU64,
-    #[cfg(feature = "validation-boot")]
-    pub irq_samples: AtomicU64,
-    #[cfg(feature = "validation-boot")]
-    pub irq_max_cycles: AtomicU64,
+    pub irq_work: crate::latency_budget::LatencyBudget,
 }
 
 impl InterruptLocal {
@@ -64,13 +60,9 @@ impl InterruptLocal {
             mouse_irqs: AtomicU64::new(0),
             network_irqs: AtomicU64::new(0),
             #[cfg(feature = "validation-boot")]
-            masked_samples: AtomicU64::new(0),
+            masked_work: crate::latency_budget::LatencyBudget::new(),
             #[cfg(feature = "validation-boot")]
-            masked_max_cycles: AtomicU64::new(0),
-            #[cfg(feature = "validation-boot")]
-            irq_samples: AtomicU64::new(0),
-            #[cfg(feature = "validation-boot")]
-            irq_max_cycles: AtomicU64::new(0),
+            irq_work: crate::latency_budget::LatencyBudget::new(),
         }
     }
 }

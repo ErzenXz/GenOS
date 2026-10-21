@@ -1,0 +1,31 @@
+{
+  "status": "passed",
+  "commit": "147ad2e0bd27071c76a6528d7e43732eb4350ca3",
+  "source_clean": true,
+  "archive_sha256": "8e13717d2b4fe47c757dbab2823a71f6be4c814b8be270427d759ac1ee436fbc",
+  "scope": "Pending PIT delivery at eight context publication/root/retirement windows.\n\nFixtures delay real IRQ0 while observing the PIC IRR, actual CR3 and the\nproduction publication slot. They never enable IF inside a live transition.\n",
+  "reference_profile": "genos-q35-tcg-v4",
+  "reference_environment_match": true,
+  "execution_profile": "genos-q35-tcg-v4",
+  "cpu_backend": "tcg",
+  "cpu_model": "qemu64-v1,smep=on,smap=on",
+  "accelerator": "tcg,thread=single",
+  "reference_mismatches": [],
+  "firmware_path": "/opt/homebrew/share/qemu/edk2-x86_64-code.fd",
+  "firmware_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+  "profile_sha256": "afac48c0d5072a9684cc950d36bbb53a746a4da591d3431cd7c018750affd3e5",
+  "rust": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6",
+  "qemu": "QEMU emulator version 11.1.2\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers",
+  "fixture_sha256": "2221132c1a863332301827e2fe88bb4c040ea599adb139caafc1860587f9f954",
+  "image_sha256": "df047a4fbb5c092242db9fdee87fcbd98699fb37049a2fc9f3c4fc5f155abe61",
+  "files_sha256": {
+    "build.log": "621cc9d8a88da1698893f93be8352d7e3d2c6808ef0ee7a6a8ce8b7df005862f",
+    "fixture.patch": "2221132c1a863332301827e2fe88bb4c040ea599adb139caafc1860587f9f954",
+    "qemu-command.json": "29854891f3dc8e3d0fdcb1ac26c7f9995a1890a495ad94ff1a4d12cceaa0a5ba",
+    "qemu.log": "e623942e723eb37260e6ff1fb79f8e4269d6ffd4551f65e8e8977fd3e0dc72e6",
+    "qmp-received.jsonl": "afba65385bb3ab3c14be5ce89a251313e938b18936a4ad580a6e3fece0ce5ee1",
+    "qmp-sent.jsonl": "416f23c9564b14264d63a6f89268b7bef32a4828cbc895b3776e692bec67babb",
+    "qmp.json": "a8e0acbce2dfefcb56c317afd8b7ad21c33e0fcf167cc345aca200eae5ed1809",
+    "serial.log": "8e1bfc3c1359f9bd1ae1bfec15e48032b2d2d77976693af5720756876c0701b7"
+  }
+}

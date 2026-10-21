@@ -1,0 +1,166 @@
+--- a/kernel/src/main.rs
++++ b/kernel/src/main.rs
+@@ -173,6 +173,7 @@
+         serial::println("MEMORY_ROLLBACK_FAILED");
+         arch::halt_loop();
+     }
++    userspace::run_irq_context_probe(init_program.data);
+     if cfg!(feature = "validation-boot") {
+         userspace::run_probe(init_program.data);
+         let dynamic_probe = match userspace::launch_init() {
+--- a/kernel/src/userspace.rs
++++ b/kernel/src/userspace.rs
+@@ -7561,6 +7561,7 @@
+     }
+     let space = process.space;
+     let process_pointer = core::ptr::NonNull::from(&mut *process);
++    if IRQ_CONTEXT_ARMED.load(Ordering::Relaxed) { irq_context_window(0, paging::active_root(), paging::active_root(), false); }
+     // SAFETY: only the admitted BSP can dispatch, with IF clear. The caller's
+     // exclusive process borrow keeps the object stationary/live throughout the
+     // trampoline. Suspend all use of that owner reference while published.
+@@ -7570,7 +7571,9 @@
+     // callback. Root restoration precedes unpublication and IF restoration.
+     unsafe {
+         CURRENT_PROCESS.run(process_pointer, || {
++            if IRQ_CONTEXT_ARMED.load(Ordering::Relaxed) { irq_context_window(1, paging::active_root(), paging::active_root(), true); }
+             paging::activate(space);
++            if IRQ_CONTEXT_ARMED.load(Ordering::Relaxed) { irq_context_window(3, space.root(), space.root(), true); }
+             // All field pointers derive from the same original process pointer;
+             // no owner reborrow invalidates them while the process is published.
+             genos_enter_user_context(
+@@ -7578,10 +7581,13 @@
+                 core::ptr::addr_of_mut!((*process_pointer.as_ptr()).xstate),
+                 core::ptr::addr_of_mut!((*process_pointer.as_ptr()).segments),
+             );
++            if IRQ_CONTEXT_ARMED.load(Ordering::Relaxed) { irq_context_window(4, space.root(), space.root(), true); }
+             paging::activate_kernel();
++            if IRQ_CONTEXT_ARMED.load(Ordering::Relaxed) { irq_context_window(6, IRQ_CONTEXT_KERNEL.load(Ordering::Relaxed), IRQ_CONTEXT_KERNEL.load(Ordering::Relaxed), true); }
+         })
+     }
+     .expect("nested process dispatch");
++    if IRQ_CONTEXT_ARMED.load(Ordering::Relaxed) { irq_context_window(7, paging::active_root(), paging::active_root(), false); }
+     if restore_interrupts {
+         arch::enable_interrupts();
+     }
+@@ -8919,3 +8925,111 @@
+ #[cfg(feature = "memory-test-faults")]
+ #[path = "spawn_runtime_probe.rs"]
+ mod spawn_runtime_probe;
++
++static IRQ_CONTEXT_ARMED: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
++static IRQ_CONTEXT_STAGE: core::sync::atomic::AtomicU64 = core::sync::atomic::AtomicU64::new(0);
++static IRQ_CONTEXT_WINDOWS: core::sync::atomic::AtomicU64 = core::sync::atomic::AtomicU64::new(0);
++static IRQ_CONTEXT_KERNEL: core::sync::atomic::AtomicU64 = core::sync::atomic::AtomicU64::new(0);
++
++fn irq_context_window(stage: u64, hardware: u64, metadata: u64, published: bool) {
++    assert!(!arch::interrupts_enabled());
++    assert_eq!(IRQ_CONTEXT_STAGE.fetch_add(1, Ordering::Relaxed) % 8, stage);
++    let before = crate::interrupts::hardware_ticks();
++    arch::without_interrupts(|| arch::without_interrupts(|| {
++        let mut pending = false;
++        for _ in 0..10_000_000 {
++            let irr: u8;
++            // SAFETY: fixture owns the BSP with IF clear; reading PIC IRR
++            // neither acknowledges IRQ0 nor mutates its mask. No Rust holder
++            // or entry callback is interrupted by these fixed port operations.
++            unsafe {
++                core::arch::asm!("out dx, al", in("dx") 0x20u16, in("al") 0x0au8, options(nomem, nostack));
++                core::arch::asm!("in al, dx", in("dx") 0x20u16, out("al") irr, options(nomem, nostack));
++            }
++            if irr & 1 != 0 { pending = true; break; }
++            core::hint::spin_loop();
++        }
++        assert!(pending, "PIT did not become pending");
++        assert_eq!(crate::interrupts::hardware_ticks(), before);
++        let actual: u64;
++        // SAFETY: CPL0 read only; source is an actual CR3 observation on the
++        // admitted BSP, not a replacement for the production root validator.
++        unsafe { core::arch::asm!("mov {}, cr3", out(reg) actual, options(nomem, nostack, preserves_flags)); }
++        assert_eq!(actual, hardware);
++        assert_eq!(paging::active_root(), metadata);
++        assert_eq!(with_current_process(|_| ()).is_some(), published);
++        assert!(!arch::interrupts_enabled());
++    }));
++    assert!(!arch::interrupts_enabled());
++    IRQ_CONTEXT_WINDOWS.fetch_add(1, Ordering::Relaxed);
++}
++
++pub(crate) fn irq_context_root_window(target: u64, observed: u64) {
++    if IRQ_CONTEXT_ARMED.load(Ordering::Relaxed) {
++        let stage = IRQ_CONTEXT_STAGE.load(Ordering::Relaxed) % 8;
++        assert!(stage == 2 || stage == 5);
++        assert_eq!(observed, target);
++        let previous = paging::active_root();
++        assert_ne!(previous, target);
++        irq_context_window(stage, target, previous, true);
++    }
++}
++
++pub fn run_irq_context_probe(elf: &[u8]) {
++    let baseline = memory::allocated_frames();
++    let active = active_process_count();
++    let root = paging::active_root();
++    IRQ_CONTEXT_KERNEL.store(root, Ordering::Relaxed);
++    crate::serial::println("IRQ_CONTEXT_WINDOW phases=2 cycles=64 windows=8 pending=pic-irr");
++    for enabled in [true, false] {
++        for cycle in 0..64 {
++            if enabled { arch::enable_interrupts(); } else { arch::disable_interrupts(); }
++            let mut process = require_process(build_process(2, TOKEN_A, elf));
++            process.preemption_armed = true;
++            let before = crate::interrupts::hardware_ticks();
++            IRQ_CONTEXT_WINDOWS.store(0, Ordering::Relaxed);
++            IRQ_CONTEXT_STAGE.store(0, Ordering::Relaxed);
++            IRQ_CONTEXT_ARMED.store(true, Ordering::Relaxed);
++            let mut slices = 0;
++            for _ in 0..64 {
++                run_slice(&mut process);
++                slices += 1;
++                if process.preemptions > 0 || process.completed { break; }
++            }
++            IRQ_CONTEXT_ARMED.store(false, Ordering::Relaxed);
++            assert!(process.preemptions > 0);
++            assert_eq!(arch::interrupts_enabled(), enabled);
++            assert_eq!(paging::active_root(), root);
++            let windows = IRQ_CONTEXT_WINDOWS.load(Ordering::Relaxed);
++            assert_eq!(windows, slices * 8);
++            assert_eq!(IRQ_CONTEXT_STAGE.load(Ordering::Relaxed), windows);
++            arch::without_interrupts(|| {
++                assert!(with_current_process(|_| ()).is_none());
++                assert!(arch::entry_retired());
++            });
++            assert!(reclaim_process(&mut process).is_ok());
++            assert_eq!(memory::allocated_frames(), baseline);
++            assert_eq!(active_process_count(), active);
++            arch::enable_interrupts();
++            let after = crate::interrupts::hardware_ticks();
++            let mut progress = false;
++            for _ in 0..100_000_000 {
++                if crate::interrupts::hardware_ticks() > after { progress = true; break; }
++                core::hint::spin_loop();
++            }
++            assert!(progress);
++            if !enabled { arch::disable_interrupts(); }
++            assert_eq!(arch::interrupts_enabled(), enabled);
++            let delivered = crate::interrupts::hardware_ticks().saturating_sub(before);
++            crate::serial::print("IRQ_CONTEXT_CYCLE enabled=");
++            crate::serial::print_u64(u64::from(enabled));
++            for (label, value) in [(" cycle=", cycle), (" slices=", slices), (" windows=", windows),
++                (" preemptions=", process.preemptions), (" delivered=", delivered)] {
++                crate::serial::print(label); crate::serial::print_u64(value);
++            }
++            crate::serial::println(" reclaimed=1 unpublished=1 retired=1");
++        }
++    }
++    crate::serial::println("IRQ_CONTEXT_RESULT contexts=128 pending=observed roots=readback ownership=preserved frames=reclaimed if=preserved");
++    arch::halt_loop();
++}
+--- a/kernel/src/paging.rs
++++ b/kernel/src/paging.rs
+@@ -699,6 +699,7 @@
+         "CPU root publication requires IF clear"
+     );
+     let observed = read_cr3();
++    crate::userspace::irq_context_root_window(target, observed);
+     if let Err(error) = CPU_PAGING.record_switch(target, observed) {
+         crate::serial::print("CPU_LOCAL_ROOT_REJECTED reason=");
+         crate::serial::print(match error {

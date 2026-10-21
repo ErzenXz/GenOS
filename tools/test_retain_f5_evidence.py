@@ -206,6 +206,33 @@ class RetainedF5Tests(unittest.TestCase):
             validate_containment_qmp(containment_qmp(case, REGISTERS), case,
                                      containment_log(case), REGISTERS + "changed")
 
+    def test_transition_replay_requires_observed_halt_then_nmi_then_live_status(self):
+        case = "ist-release-unowned"
+        registers = "HLT=1 RIP=0000000000400002\n"
+        monitor = {"execute": "human-monitor-command", "arguments": {"command-line": "info registers"}}
+        commands = [({"execute": "query-kvm"}, {"enabled": False, "present": False}),
+                    (monitor, registers), ({"execute": "inject-nmi"}, {}),
+                    ({"execute": "query-status"}, {"status": "running", "running": True})]
+        transcript = []
+        for request, response in commands:
+            transcript += [{"request": {"execute": "qmp_capabilities"}}, {"response": {"return": {}}},
+                           {"request": request}, {"response": {"return": response}}]
+        self.manifest["case"] = case
+        self.set_artifact("serial.log", containment_log(case))
+        self.set_artifact("registers.log", registers)
+        self.set_artifact("qmp.json", json.dumps(transcript))
+        self.write_manifest()
+        self.assertEqual(inspect(self.source, "entry")[0], case)
+        for bad in (transcript[:8] + transcript[12:], transcript[:-4],
+                    transcript[:8] + transcript[8:12] * 2 + transcript[12:]):
+            with self.assertRaises(ValueError):
+                validate_containment_qmp(bad, case, containment_log(case), registers)
+        for old, new in [("HLT=1", "HLT=0"), ("RIP=0000000000400002", "RIP=0000000000400003")]:
+            bad_registers = registers.replace(old, new)
+            bad_transcript = json.loads(json.dumps(transcript).replace(old, new))
+            with self.assertRaises(ValueError):
+                validate_containment_qmp(bad_transcript, case, containment_log(case), bad_registers)
+
     def test_cancellation_is_retained_and_replayed(self):
         del self.manifest["case"]
         self.set_artifact("serial.log", cancellation_log())
@@ -217,6 +244,31 @@ class RetainedF5Tests(unittest.TestCase):
         self.write_manifest()
         with self.assertRaises(ValueError):
             inspect(self.source, "cancellation")
+
+    def test_new_context_device_budget_and_table_proofs_replay_after_retention(self):
+        from test_irq_context_harness import good as context_log
+        from test_irq_device_harness import good as device_log
+        from test_irq_budget_harness import good as budget_log
+        from test_arch_table_access_harness import valid_log as table_log
+        from test_irq_budget import CASES as budgets
+        from test_arch_table_access import CASES as tables
+        campaigns = [("context", "context", context_log()),
+                     ("device", "device", device_log()),
+                     ("retirement", "cancellation", cancellation_log()),
+                     *[("budget", case, budget_log(case)) for case in budgets],
+                     *[("tables", case, table_log(case)) for case in tables]]
+        for family, case, serial in campaigns:
+            with self.subTest(family=family, case=case):
+                self.manifest["case"] = case
+                self.set_artifact("serial.log", serial)
+                self.write_manifest()
+                destination = self.root / "new-proofs"
+                retain(self.source, destination, family)
+                self.assertEqual(inspect(destination / family / case, family)[0], case)
+                self.set_artifact("serial.log", serial + "continued\n")
+                self.write_manifest()
+                with self.assertRaises(ValueError):
+                    inspect(self.source, family)
 
     def test_allocator_delay_replays_keyboard_injection_and_live_status(self):
         self.manifest["case"] = "irq-deferred"

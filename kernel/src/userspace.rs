@@ -5295,15 +5295,15 @@ genos_enter_user_context:
     push r14
     push r15
     pushfq
-    mov [rip + genos_user_return_rsp], rsp
+    mov [rip + {cpu_arch} + {return_rsp}], rsp
     lea rax, [rip + genos_user_return]
-    mov [rip + genos_user_return_rip], rax
+    mov [rip + {cpu_arch} + {return_rip}], rax
 
     // RSI is the private aligned 512-byte image, RDX the private selectors.
     // Both remain supervisor-mapped and immovable until the BSP trampoline,
     // with IF clear outside Ring 3. Only CPU-captured or initial selectors enter.
-    mov [rip + genos_user_xstate], rsi
-    mov [rip + genos_user_segments], rdx
+    mov [rip + {cpu_arch} + {return_xstate}], rsi
+    mov [rip + {cpu_arch} + {return_segments}], rdx
     fxrstor64 [rsi]
     mov ds, [rdx + {seg_ds}]
     mov es, [rdx + {seg_es}]
@@ -5403,10 +5403,14 @@ genos_syscall_stub:
 genos_leave_userspace:
     // Every Ring 3 entry saved xstate before calling Rust. Do not save again:
     // only the entry capture is authoritative for the interrupted process.
-    mov qword ptr [rip + genos_user_xstate], 0
-    mov qword ptr [rip + genos_user_segments], 0
-    mov rsp, [rip + genos_user_return_rsp]
-    jmp [rip + genos_user_return_rip]
+    mov qword ptr [rip + {cpu_arch} + {return_xstate}], 0
+    mov qword ptr [rip + {cpu_arch} + {return_segments}], 0
+    mov rax, [rip + {cpu_arch} + {return_rsp}]
+    mov rdx, [rip + {cpu_arch} + {return_rip}]
+    mov qword ptr [rip + {cpu_arch} + {return_rsp}], 0
+    mov qword ptr [rip + {cpu_arch} + {return_rip}], 0
+    mov rsp, rax
+    jmp rdx
 
     // Assembly-only helpers: caller already saved RAX, and the linked kernel
     // target forbids compiler-generated floating-point/SIMD instructions.
@@ -5416,9 +5420,9 @@ genos_leave_userspace:
     // origin IRQs never call these helpers; unexpected restore faults halt.
     .global genos_save_user_xstate
 genos_save_user_xstate:
-    mov rax, [rip + genos_user_xstate]
+    mov rax, [rip + {cpu_arch} + {return_xstate}]
     fxsave64 [rax]
-    mov rax, [rip + genos_user_segments]
+    mov rax, [rip + {cpu_arch} + {return_segments}]
     mov [rax + {seg_ds}], ds
     mov [rax + {seg_es}], es
     mov [rax + {seg_fs}], fs
@@ -5434,25 +5438,14 @@ genos_save_user_xstate:
 
     .global genos_restore_user_xstate
 genos_restore_user_xstate:
-    mov rax, [rip + genos_user_xstate]
+    mov rax, [rip + {cpu_arch} + {return_xstate}]
     fxrstor64 [rax]
-    mov rax, [rip + genos_user_segments]
+    mov rax, [rip + {cpu_arch} + {return_segments}]
     mov ds, [rax + {seg_ds}]
     mov es, [rax + {seg_es}]
     mov fs, [rax + {seg_fs}]
     mov gs, [rax + {seg_gs}]
     ret
-
-    .section .bss
-    .balign 8
-genos_user_return_rsp:
-    .quad 0
-genos_user_return_rip:
-    .quad 0
-genos_user_xstate:
-    .quad 0
-genos_user_segments:
-    .quad 0
 
     .section .text
 "#,
@@ -5481,6 +5474,15 @@ genos_user_segments:
     seg_fs = const core::mem::offset_of!(kernel::segments::State, fs),
     seg_gs = const core::mem::offset_of!(kernel::segments::State, gs),
     kernel_data = const 0x10,
+    cpu_arch = sym crate::cpu::BSP_ARCH,
+    return_rsp = const core::mem::offset_of!(crate::arch::Architecture, user_return)
+        + core::mem::offset_of!(kernel::cpu_entry::ReturnState, rsp),
+    return_rip = const core::mem::offset_of!(crate::arch::Architecture, user_return)
+        + core::mem::offset_of!(kernel::cpu_entry::ReturnState, rip),
+    return_xstate = const core::mem::offset_of!(crate::arch::Architecture, user_return)
+        + core::mem::offset_of!(kernel::cpu_entry::ReturnState, xstate),
+    return_segments = const core::mem::offset_of!(crate::arch::Architecture, user_return)
+        + core::mem::offset_of!(kernel::cpu_entry::ReturnState, segments),
 );
 
 unsafe extern "C" {

@@ -49,7 +49,13 @@ global_asm!(
     config_slots = const core::mem::offset_of!(kernel::exception::EntryConfig, slots),
     config_tops = const core::mem::offset_of!(kernel::exception::EntryConfig, tops),
     config_terminal = const core::mem::offset_of!(kernel::exception::EntryConfig, terminal_top),
-    config_bytes = const core::mem::size_of::<kernel::exception::EntryConfig>(),
+    cpu_arch = sym crate::cpu::BSP_ARCH,
+    entry_config = const core::mem::offset_of!(crate::arch::Architecture, entry)
+        + core::mem::offset_of!(kernel::cpu_entry::EntryState, config),
+    entry_parent = const core::mem::offset_of!(crate::arch::Architecture, entry)
+        + core::mem::offset_of!(kernel::cpu_entry::EntryState, parent),
+    entry_active = const core::mem::offset_of!(crate::arch::Architecture, entry)
+        + core::mem::offset_of!(kernel::cpu_entry::EntryState, active),
     exception_error = const core::mem::offset_of!(ExceptionFrame, error),
     user_rip = const userspace::USER_CONTEXT_RIP_OFFSET,
     user_cs = const userspace::USER_CONTEXT_CS_OFFSET,

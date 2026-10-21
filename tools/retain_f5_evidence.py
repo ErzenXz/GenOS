@@ -18,6 +18,10 @@ import test_input_irq
 import test_interrupt_admission
 import test_irq_guards
 import test_irq_cancellation
+import test_irq_context
+import test_irq_device
+import test_irq_budget
+import test_arch_table_access
 import terminal_uart_fixture
 import test_memory_access
 from test_cpu_paging import validate_qmp
@@ -30,6 +34,12 @@ REQUIRED = {
     "memory": {"irq-deferred"},
     "admission": set(test_interrupt_admission.HALTS),
     "cancellation": {"cancellation"},
+    "context": {"context"},
+    "device": {"device"},
+    "budget": set(test_irq_budget.CASES),
+    "tables": set(test_arch_table_access.CASES),
+    "entry": {"irq-pf", "irq-nmi", "ist-release-unowned"},
+    "retirement": {"cancellation"},
 }
 VALIDATORS = {
     "guards": test_irq_guards.validate_log,
@@ -37,6 +47,12 @@ VALIDATORS = {
     "memory": test_memory_access.validate_log,
     "admission": test_interrupt_admission.validate_log,
     "cancellation": lambda serial, case: test_irq_cancellation.validate_log(serial),
+    "context": lambda serial, case: test_irq_context.validate_log(serial),
+    "device": lambda serial, case: test_irq_device.validate_log(serial),
+    "budget": test_irq_budget.validate_log,
+    "tables": test_arch_table_access.validate_log,
+    "entry": test_fault_containment.validate_log,
+    "retirement": lambda serial, case: test_irq_cancellation.validate_log(serial),
 }
 RAW = {"build.log", "fixture.patch", "qemu-command.json", "qemu.log",
        "qmp.json", "serial.log"}
@@ -103,6 +119,21 @@ def validate_containment_qmp(messages: list[dict], case: str, serial: str,
         expected_result = {} if case == "irq-nmi" else ""
         if body != [(inject, expected_result), ({"execute": "query-status"}, statuses[0])]:
             raise ValueError("missing, failed or reordered containment injection")
+    elif case in test_fault_containment.TRANSITIONS:
+        register_request = {"execute": "human-monitor-command", "arguments": {"command-line": "info registers"}}
+        injection = ({"execute": "inject-nmi"}, {})
+        injections = [index for index, pair in enumerate(body) if pair == injection]
+        if (len(injections) != 1 or injections[0] < 1
+                or body[injections[0] + 1:] != [({"execute": "query-status"}, statuses[0])]
+                or any(request != register_request or not isinstance(value, str)
+                       for request, value in body[:injections[0]])
+                or not isinstance(registers, str)
+                or body[injections[0] - 1][1].replace("\r\n", "\n") != registers.replace("\r\n", "\n")):
+            raise ValueError("missing, failed or unordered transition observation/injection")
+        sites = re.findall(r"^ENTRY_TRANSITION_SITE rip=0x([0-9a-f]+)$", serial.replace("\r", ""), re.MULTILINE)
+        if len(sites) != 1:
+            raise ValueError("missing unique transition barrier")
+        test_fault_containment.validate_transition_registers(registers, int(sites[0], 16), case)
     elif case == "irq-uart-exhaustion":
         register_request = {"execute": "human-monitor-command", "arguments": {"command-line": "info registers"}}
         status_positions = [i for i, pair in enumerate(body) if pair[0] == {"execute": "query-status"}]
@@ -129,7 +160,8 @@ def inspect(directory: Path, family: str) -> tuple[str, dict[str, str]]:
         raise ValueError("unsupported family or linked campaign")
     digest(directory / "manifest.json")
     manifest = json.loads((directory / "manifest.json").read_text())
-    case = manifest.get("case", family if family in {"input", "cancellation"} else None)
+    case = manifest.get("case", "cancellation" if family == "retirement" else
+                        family if family in {"input", "cancellation", "context", "device"} else None)
     if (manifest.get("status") != "passed" or manifest.get("source_clean") is not True
             or manifest.get("reference_environment_match") is not True
             or manifest.get("reference_profile") != "genos-q35-tcg-v4"
@@ -141,7 +173,7 @@ def inspect(directory: Path, family: str) -> tuple[str, dict[str, str]]:
             raise ValueError("missing image/fixture/environment identity")
     hashes = dict(manifest.get("files_sha256", {}))
     # Containment predates the shared files_sha256 manifest convention.
-    if family == "containment":
+    if family in {"containment", "entry"}:
         hashes.update({name: value for key, value in manifest.items()
                        if key.endswith("_sha256")
                        and (name := key.removesuffix("_sha256")) in RAW | {"registers.log"}})
@@ -155,7 +187,9 @@ def inspect(directory: Path, family: str) -> tuple[str, dict[str, str]]:
             raise ValueError(f"artifact hash mismatch: {name}")
     if hashes["fixture.patch"] != manifest.get("fixture_sha256"):
         raise ValueError("fixture identity mismatch")
-    if family == "containment" and case == "irq-uart-exhaustion" and "registers.log" not in hashes:
+    if (family in {"containment", "entry"}
+            and (case == "irq-uart-exhaustion" or case in test_fault_containment.TRANSITIONS)
+            and "registers.log" not in hashes):
         raise ValueError("terminal exhaustion lacks register observations")
     serial = (directory / "serial.log").read_text()
     if family == "input":
@@ -164,9 +198,9 @@ def inspect(directory: Path, family: str) -> tuple[str, dict[str, str]]:
     else:
         VALIDATORS[family](serial, case)
         messages = json.loads((directory / "qmp.json").read_text())
-        if family == "containment":
+        if family in {"containment", "entry"}:
             registers = ((directory / "registers.log").read_text()
-                         if case == "irq-uart-exhaustion" else None)
+                         if case == "irq-uart-exhaustion" or case in test_fault_containment.TRANSITIONS else None)
             validate_containment_qmp(messages, case, serial, registers)
         elif family == "memory":
             # The allocator delay fixture injects a real keyboard byte through

@@ -1,0 +1,8 @@
+{
+  "time": 1792541150.4600031,
+  "command": "cargo xtask test",
+  "status": "not started: TCP 18080 preflight unavailable",
+  "commit": "bfd290905df9b9767ec1463a5f31152db19715b0",
+  "load": "2:05  1 user, load averages: 28.57 18.98 23.48",
+  "logical_cpus": 10
+}

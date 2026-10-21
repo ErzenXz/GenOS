@@ -1,0 +1,75 @@
+{
+  "base_source": "9c0bdae8d25a610621cd31ca924b125e1d61998d",
+  "archive_sha256": "c75c4b2c1f03e31a0e5c77072bb27e807c2b7a5c0b6ff305c82409b8d291e7c1",
+  "fixture_patch_sha256": "a24440ddbc53dc4f0ac19f3501969641c053ae9b4a34653a832d89c4da2ad212",
+  "fixture_commit": "7b78e40b6b3fb13cb8ba2efe153cb8b85f8a2b7f",
+  "temp_root": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-f5-base-w1jjez7c",
+  "build_start_unix": 1792541228.709379,
+  "load": "2:07  1 user, load averages: 19.53 18.22 22.80",
+  "current_source": "bfd290905df9b9767ec1463a5f31152db19715b0",
+  "build_exit": 0,
+  "build_end_unix": 1792541286.3376179,
+  "build_end_load": "2:08  1 user, load averages: 12.93 16.77 21.96",
+  "data_snapshot_sha256": "9237ad9867f42462e4f1871a001223ae2078bab05a7eb34fab5bdc28565ae2b0",
+  "data_snapshot_source": "current worktree generated build/genos-data-test.img copied identically before each boot",
+  "current_image_source": "0400bc848871f54c296c860a5160fc6dc2b3a857",
+  "runs": [
+    {
+      "name": "baseline",
+      "image_sha256": "ccff3ebd1da24587f687850c50702481a109bf894851d030dfc033e45b73d2ee",
+      "image_source": "9c0bdae8d25a610621cd31ca924b125e1d61998d",
+      "xtask_fixture_commit": "7b78e40b6b3fb13cb8ba2efe153cb8b85f8a2b7f",
+      "start_unix": 1792541299.45948,
+      "load_before": "2:08  1 user, load averages: 11.54 16.35 21.75",
+      "exit_code": 1,
+      "end_unix": 1792541330.447673,
+      "load_after": "2:08  1 user, load averages: 32.31 20.94 23.20",
+      "wall_seconds": 30.988193035125732,
+      "original_evidence_directory": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-f5-base-w1jjez7c/build/validation-evidence/1792541299645443000/serial-input"
+    },
+    {
+      "name": "current",
+      "image_sha256": "6377d27d7945aafc7be020621c860e9889bd9cf5c84e4ac1689c977b065a14da",
+      "image_source": "0400bc848871f54c296c860a5160fc6dc2b3a857",
+      "xtask_fixture_commit": "7b78e40b6b3fb13cb8ba2efe153cb8b85f8a2b7f",
+      "start_unix": 1792541330.682732,
+      "load_before": "2:08  1 user, load averages: 32.31 20.94 23.20",
+      "exit_code": 1,
+      "end_unix": 1792541363.455977,
+      "load_after": "2:09  1 user, load averages: 41.84 24.43 24.39",
+      "wall_seconds": 32.773244857788086,
+      "original_evidence_directory": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-f5-base-w1jjez7c/build/validation-evidence/1792541331458078000/serial-input"
+    }
+  ],
+  "build_command": [
+    "cargo",
+    "xtask",
+    "build-test"
+  ],
+  "build_environment": {
+    "CARGO_BUILD_JOBS": "2"
+  },
+  "run_command": [
+    "cargo",
+    "xtask",
+    "test-input-only"
+  ],
+  "logical_cpus": 10,
+  "sysctl_note": "Direct sysctl hw.logicalcpu denied by sandbox; Python os.cpu_count used.",
+  "current_image_matches_full_suite_manifest": true,
+  "result": "Both original9c kernel and current0400 image exceeded unchanged30s serial-input policy before GENOS_READY/challenge; host load varied substantially, so this demonstrates baseline reproducibility of deadline failure, not absence of any relative runtime regression.",
+  "temporary_tree_kib": 468536,
+  "temporary_tree_removed": true,
+  "retained_files_sha256": {
+    "baseline/manifest.txt": "c821fe1eae2b05d75670e297ebd2de6a14e0843ac8caa04a8be0775826fcf43b",
+    "baseline/qemu.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "baseline/serial.log": "5aa6eb76eb3ca23da48fa4a7234936b745a1eee70a555bebc6905207e2c8dcf6",
+    "baseline-command.log": "fef7bf6806ea62e4291cf904e3d909b496318b31da51e0791a0752b4e645a4e2",
+    "build.log": "8e926f9494cf02499d33589783351b53d266ad62047dd5f23bb5642e6badfad8",
+    "current/manifest.txt": "4856e55a344dc2c3b1177b69c2a525e47a2443c1dd98ee52b2db883bee31bacd",
+    "current/qemu.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "current/serial.log": "82acfdb5504d45a06efa06278c864e41e1f20164db803b239ed5c831e8842c97",
+    "current-command.log": "4f1129be0a4526b7f6803e5654959f7e72e35257523370b44ebdcc45d577a824",
+    "fixture.patch": "a24440ddbc53dc4f0ac19f3501969641c053ae9b4a34653a832d89c4da2ad212"
+  }
+}

@@ -43,7 +43,7 @@ def patch_fixture(root: Path, case: str) -> str:
     window = f'    serial::println("COORDINATOR_ACCESS_WINDOW case={case}");\n'
     returned = '    serial::println("COORDINATOR_ACCESS_RETURNED"); arch::halt_loop();\n'
     if module == 'runtime':
-        anchor = '    network::init();'
+        anchor = '    #[cfg(not(feature = "memory-test-faults"))]\n    network::init();'
         after[names[0]] = replace_once(after[names[0]], anchor,
             window + '    runtime::run_borrow_probe();\n' + returned + anchor)
         after[names[1]] += '''
@@ -59,7 +59,7 @@ pub fn run_borrow_probe() {
 }
 '''
     elif module == 'network':
-        anchor = '    network::init();'
+        anchor = '    #[cfg(not(feature = "memory-test-faults"))]\n    network::init();'
         call = ('    network::run_device_repeat_probe();\n' if case == 'network-device-repeat'
                 else '    network::run_borrow_probe();\n' if case.endswith('borrow') else anchor + '\n')
         after[names[0]] = replace_once(after[names[0]], anchor, anchor + '\n' + window + call + returned)
@@ -84,7 +84,7 @@ pub fn run_borrow_probe() {
     else:
         # Isolate software ownership before validation boot's intentional user
         # exceptions. No dedicated data disk is attached or required here.
-        anchor = '    network::init();'
+        anchor = '    #[cfg(not(feature = "memory-test-faults"))]\n    network::init();'
         setup = '    let mut probe_vfs = RamVfs::new(); probe_vfs.init_root();\n'
         first = '' if case.endswith('borrow') else '    let _ = storage::mount_or_create(&mut probe_vfs);\n'
         call = ('    storage::run_borrow_probe(&mut probe_vfs);\n' if case.endswith('borrow')

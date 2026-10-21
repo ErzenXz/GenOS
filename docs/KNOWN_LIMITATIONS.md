@@ -129,7 +129,10 @@ partial reads and metadata retain that captured version until close/revocation.
 Other process, address-space, scheduler, runtime and device state still needs a full
 ownership/context audit. Local IRQ masking does not protect NMIs or other CPUs.
 One [BSP runtime record and owned scheduler companion](CPU_LOCAL.md#bsp-runtime-record)
-group the scoped Rust CPU-local objects. Architecture entry/return state, complete
+group the scoped Rust CPU-local objects. A permanent architecture companion now
+groups tables/stacks and audited entry/return state; finite pending-PIT, real
+VirtIO completion/cancellation/reset and cleanup schedules have retained local
+evidence. Complete masked-duration/mixed-workload latency budgets, wider
 lock-order coverage and acknowledged cross-CPU TLB retirement remain open;
 SMP remains disabled. **Roadmap:** F3, F5, H-SMP.
 

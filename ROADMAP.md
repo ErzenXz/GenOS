@@ -118,13 +118,20 @@ newly checked C4 items have real retained local evidence on clean `dd4a4f0`;
 see the [merged acceptance and audit](docs/VERIFICATION.md#october-20-bdbebf-merged-acceptance-and-roadmap-audit).
 Full C3 job control and C5 qualification remain unchecked.
 
-After the BJ/BK/BL merged-source test and criterion audit, the current count is
+After the BJ/BK/BL merged-source test and criterion audit, the historical count was
 **67/100**: **43/60** kernel foundations, **6/8** bounded storage, **18/19**
 applications and terminal, and **0/13** console qualification. This batch changes
 only F5.1 from unchecked to checked, from a pre-batch count of **66/100**.
 Its interrupt-sharing criteria have retained passing local evidence; F1.2,
-F3.2 and F5.2–F5.4 remain unchecked; later local F3.1 evidence is recorded below. See the
+F3.1/F3.2 and F5.2–F5.4 were unchecked at that audit; later local F3.1
+evidence and current F5 status are recorded below. See the
 [merged acceptance and audit](docs/VERIFICATION.md#october-20-bjbkbl-merged-acceptance-and-roadmap-audit).
+
+The merged checklist currently audits at **71/100**: **47/60** kernel foundations,
+**6/8** bounded storage, **18/19** applications and terminal, and **0/13**
+console qualification. This count records the scoped evidence beside each item;
+merged-source targeted validation and the historical full-suite failures remain
+separate results.
 
 Current bounds matter: 4 managed asynchronous process slots including the shell;
 20 unified handles per process including 4 file and 4 socket handles; 32 VFS nodes;
@@ -344,7 +351,7 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
 
 ### F5 — Explicit single-core and concurrency model
 
-**Owner:** architecture, scheduler and device coordinators. **Status:** F5.1 implemented with retained local evidence; latency, architecture-local state and complete adversarial schedules remain partial.
+**Owner:** architecture, scheduler and device coordinators. **Status:** F5.1/F5.3/F5.4 have retained local evidence for the BSP policy; complete-span and mixed-workload latency remain partial under F5.2.
 
 - [x] Non-BSP/repeated entry is rejected; one/four-vCPU reference tests still admit one kernel CPU.
 - [x] IRQ rules and scoped allocator access exist; nested IF preservation has a real CPU probe.
@@ -359,44 +366,35 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
   identify exact source/profile and each proof. Terminal nested entry still halts;
   this does not qualify recoverable nesting, SMP or masked-duration budgets.
 - [ ] **F5.2:** bound IRQ work and masked duration; move blocking/expensive device work to coordinators. Record worst observed latency under the declared workload.
-  Partial: timer success and invalid-frame rejection now defer copy/trace/fault
-  diagnostics to coordinator resumption; deferred heap transactions start after
-  caller IF restoration. Historical two-phase timer/heap fixture results report
-  zero IRQ UART attempts, operation IF, exhaustion/denial and exact reclamation.
-  The retained October 20 rerun records 384 allocation/input/clock callback
-  samples, maximum 1,608,000 TSC cycles, in
-  `docs/evidence/f5/guards/workload/`; the invalid-frame case also retains
-  returning Rust IRQ samples. These sampled
-  intervals exclude assembly/IRET tails and are not duration budgets. The
-  [criterion checklist](docs/IRQ_GUARDS.md#f52) leaves raw CLI/entry/IRET spans,
-  masked syscall/teardown work, mixed storage/network/process measurement,
-  adversarial completion/cancellation schedules and evidence-based budgets open.
-- [ ] **F5.3:** put current process/address space/scheduler-local/interrupt-local state behind a per-CPU-ready interface, while retaining exactly one active CPU in R1.
-  A [scoped current-process binding](docs/CPU_LOCAL.md) now replaces the raw global
-  mutable-reference helper. CPU-local paging metadata now replaces raw root/seal
-  globals, with irreversible bootstrap admission and hardware CR3 readback before
-  publishing root switches. The complete per-CPU boundary still needs architecture
-  entry/return ownership and a full caller audit; no SMP support is implied.
-  The [logical tick clock](docs/TICK_CLOCK.md) now scopes fallback and IRQ updates
-  together. A retained real-PIT counterexample observed 3 → 1 on prior main;
-  the corrected fixture observes 3 → 4 → 6 with caller IF preserved. Remaining
-  architecture-local objects and masked-latency qualification stay open.
-  Partial: one [BSP runtime record](docs/CPU_LOCAL.md#bsp-runtime-record) now
-  groups current-process, paging, execution-scope, clock and IRQ accounting state;
-  a manager-owned CPU scheduler companion groups dispatch/wakeup cursors without
-  publishing its movable process array. Architecture tables/stacks and assembly
-  entry/return state remain BSP-specific and need review before this item closes.
-- [ ] **F5.4:** test delayed/nested interrupt delivery during allocation, context changes, request cancellation and device completion, with forward progress and ownership checks.
-  Partial: deterministic host schedules combine production CPU-local ownership,
-  allocation, cancellation and completion policies. A real-PIT allocation fixture
-  tests delayed delivery, nested masking, ownership and reclamation. A new
-  [real-PIT cancellation fixture](docs/CPU_LOCAL.md#f53-and-f54-acceptance-checklists)
-  adds two real context preemptions and 36 delayed socket cancellation/stale
-  completion schedules across both caller IF states, with exact reclamation.
-  Raw evidence is tracked in `docs/evidence/f5/cancellation/`. Adversarial
-  context publication/retirement windows, actual device/DMA completion schedules
-  and broader stress remain open. Fixed masking spins do not prove an exact
-  pending PIT edge or a latency bound.
+  Partial: expensive timer/device work remains deferred to coordinators. The
+  [sampled-callback regression campaign](docs/IRQ_GUARDS.md#october-21-sampled-callback-budgets)
+  retains 384 masked samples (maximum 38,411,000 TSC cycles) and 48 returning
+  IRQ samples (maximum 1,887,000), with enforced validation caps and real
+  exceeded-cap halts. Complete raw CLI/entry/IRET spans, masked syscall/teardown
+  work and a combined storage/network/process latency campaign still lack
+  full-span budgets. These are local engineering gaps, not an external blocker.
+- [x] **F5.3:** put current process/address space/scheduler-local/interrupt-local state behind a per-CPU-ready interface, while retaining exactly one active CPU in R1.
+  **Implemented, local evidence:** scoped runtime/scheduler records plus one
+  architecture companion now own tables, all seven stacks, entry ownership and
+  trampoline return/xstate/selector pointers. The IDT retains its isolated sealed
+  page; every trampoline pointer clears before return. The [caller audit and
+  criterion map](docs/CPU_LOCAL.md#october-21-architecture-boundary-and-delivery-evidence)
+  retain layout/refusal tests, 128 real dispatch/reclamation cycles and four-vCPU
+  BSP admission. Exactly one CPU remains admitted; no SMP execution is claimed.
+- [x] **F5.4:** test delayed/nested interrupt delivery during allocation, context changes, request cancellation and device completion, with forward progress and ownership checks.
+  **Implemented, local evidence:** the [criterion map](docs/CPU_LOCAL.md#f53-and-f54-acceptance-checklists)
+  combines delayed allocation/exhaustion, 128 repeated contexts with observed
+  pending PIT requests across eight publication/CR3/retirement windows, 36 fresh
+  cancellation/stale-completion schedules, and historical permanent-DMA evidence
+  for 128 real VirtIO completions and terminal cancellation/reset with ownership
+  retained. The merged driver instead pins a dynamic TX page and releases it
+  after observed terminal reset; targeted validation of that combined delivery
+  schedule is pending. Fresh nested #PF/NMI and
+  active-last retirement proofs retain the terminal nesting policy. Raw logs,
+  fixtures, hashes and live QMP records are tracked in `docs/evidence/f5/` and
+  replayed by `python3 tools/retain_f5_evidence.py --verify`. This closes finite
+  BSP schedules; arbitrary interleavings, physical DMA and sustained latency
+  qualification remain outside this evidence.
 - [x] **F5.5:** define local TLB retirement now and the future acknowledged cross-CPU shootdown contract. Actual SMP implementation belongs to Stage 8 and cannot be enabled early.
   [The local ordering and future acknowledgment contract](docs/TLB_RETIREMENT.md) documents disabled PCID/global retention, conservative invalidation/CR3 switches and real-CPU root/reuse tests. AP admission remains disabled; no cross-CPU shootdown code is claimed.
 

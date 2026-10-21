@@ -43,7 +43,7 @@ INVALID_RESULT = re.compile(r"^IRQ_GUARD_INVALID_RESULT phases=2 faults=2 reclai
 RETURN_REJECTED = "USER_RETURN_REJECTED origin=user policy=terminate"
 HEAP_RESULT = ("IRQ_GUARD_HEAP_RESULT phases=2 operations=8 if_enabled=1 if_disabled=1"
                " operation_if=1 exited=1 reclaimed=1")
-ANCHOR = "    network::init();"
+ANCHOR = "    #[cfg(not(feature = \"memory-test-faults\"))]\n    network::init();"
 WORKLOAD = '''    let baseline = memory::allocated_frames();
     arch::disable_interrupts();
     arch::masked_latency(true);

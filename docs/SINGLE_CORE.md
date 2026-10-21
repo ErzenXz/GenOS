@@ -102,11 +102,12 @@ The [execution-scope hierarchy](IRQ_GUARDS.md) covers network, storage, memory,
 input and clock adapters, with separate ordinary-IRQ ranks and non-waiting
 context refusal. It does not cover every mutable object. The Rust CPU-local
 runtime objects now share a [BSP record and owned scheduler companion](CPU_LOCAL.md#bsp-runtime-record).
-Remaining architecture assembly and runtime/device globals still require explicit
-ownership, IRQ-safe access and per-CPU abstractions. Before a second CPU can run, GenOS needs a reviewed AP
-startup/parking protocol, per-CPU GDT/TSS/stacks and process state, IRQ-safe
-synchronization and lock ordering, address-space sharing rules, TLB
-shootdowns and delayed/nested interrupt stress proofs. None is implied by
+Its [architecture companion](CPU_LOCAL.md#october-21-architecture-boundary-and-delivery-evidence)
+now groups tables/stacks and assembly entry/return state. Wider runtime/device
+ownership still needs review. Before a second CPU can run, GenOS needs a reviewed
+AP startup/parking protocol, separate instances of those CPU records and stacks,
+IRQ-safe synchronization and lock ordering, address-space sharing rules, TLB
+shootdowns and cross-CPU delayed/nested interrupt stress proofs. None is implied by
 the admission gate. See [known limitations](KNOWN_LIMITATIONS.md).
 
 The current process binding, paging metadata and ordinary IRQ state now have
