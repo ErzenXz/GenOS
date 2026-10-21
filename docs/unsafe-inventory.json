@@ -964,9 +964,9 @@
       "sha256": "cc7b0baa9641500002235c67c21d99c4fdab4eea01209a0b0c12e19310622431"
     },
     {
-      "lines": 969,
+      "lines": 984,
       "path": "tools/xtask/src/normal_boot.rs",
-      "sha256": "12faadb12986bd2fc3e5036dcaaf695af5f3e39e3ea06281383055b6c18e95c3"
+      "sha256": "a9fec594f4346ee20210fcd4137d60282ca7904fea0ffbac9a8fd4e8a4342131"
     },
     {
       "lines": 326,
