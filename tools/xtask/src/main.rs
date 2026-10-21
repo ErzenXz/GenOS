@@ -2031,7 +2031,9 @@ fn smoke_network_without_http_server() -> Result<(), String> {
             &firmware,
             Path::new(TEST_DATA_IMAGE),
             evidence_contract::Contract::network(true),
-            validation_run::RunPolicy::boot(30, 0),
+            // Match the main network gate on cross-architecture TCG hosts.
+            // Required protocol proofs and freshness checks remain unchanged.
+            validation_run::RunPolicy::boot(120, 0),
             |_| Ok(()),
         )
     })();
