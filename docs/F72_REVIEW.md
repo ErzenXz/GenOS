@@ -51,6 +51,9 @@ cases and the final console workflow passed in 2,471.137 seconds. Raw system
 records remain in [this item's capsule](evidence/f7.2/README.md). The evidence-only
 follow-up changes no runtime or test implementation. Historical evidence is not
 relabeled as execution on the current commit.
+The initial collector omitted the full run's two final-console byte streams;
+the capsule records that gap and retains a separate successful console rerun
+with losslessly encoded raw bytes and all manifest-listed hashes verified.
 
 | Map family | Public contract and boundary evidence |
 | --- | --- |

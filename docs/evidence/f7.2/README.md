@@ -25,6 +25,47 @@ through the recorded Git revisions. [F5 archive replay](f5-replay.txt) additiona
 validated all 35 previously retained IRQ proofs. The final file hash index covers
 the capsule. This evidence-only follow-up changes no runtime or test implementation.
 
+### Retention correction and complete console-byte replay
+
+The initial collector selected UTF-8 files by suffix, with a 2 MiB file cap.
+It omitted seven small `.conf`/`.sha256` files and the final console workflow's
+two `serial.bin` byte streams before regenerable output was removed. The original
+full-suite result is valid, but that console record is **not a self-contained
+raw archive**. Its absent streams are listed explicitly in the
+[supplemental audit](console-byte-replay-audit.json); they were not reconstructed
+or relabeled as a different run.
+
+The [seven auxiliary files](reconstructed-auxiliary.json) were reconstructed
+from the recorded backup hash fields or exact fixture constants at `beda05f`.
+Every reconstructed byte sequence matches its original manifest SHA-256; the
+provenance is recorded separately from original raw captures.
+
+`cargo xtask test-console-workflow` then passed on clean `7a2fde2` in 67.049
+seconds with all implementation files unchanged from `beda05f`. Its complete
+[manifest](console-byte-replay/manifest.json),
+[runner result](console-byte-replay/runner-result.json), command/progress/QEMU
+records and both raw serial streams are retained. The `.bin` streams use
+lossless `zlib-base64` JSON records with decoded byte length and SHA-256, avoiding
+a suffix-based omission. The [audit](console-byte-replay-audit.json) verifies all
+eight manifest-listed files, including decoded stream bytes. Decode and check:
+
+```sh
+python3 - <<'PY'
+from pathlib import Path
+import base64, hashlib, json, zlib
+for path in Path('docs/evidence/f7.2/console-byte-replay').glob('*/serial.bin.json'):
+    entry = json.loads(path.read_text())
+    raw = zlib.decompress(base64.b64decode(entry['zlib_base64'], validate=True))
+    assert len(raw) == entry['bytes']
+    assert hashlib.sha256(raw).hexdigest() == entry['sha256']
+    print(path, len(raw), entry['sha256'])
+PY
+```
+
+This is a fresh console run, not a replacement identity for the full run. No
+existing acceptance check or deadline changed. Regenerated output was removed
+again after this retention; [cleanup](cleanup.json) records both passes.
+
 ## Fresh historical counterexamples
 
 The [commands and outcomes](replay-commands/commands.json) retain every attempt.

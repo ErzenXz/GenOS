@@ -1,0 +1,33 @@
+{
+  "nonce": "WF_1792549156088718000",
+  "expected_file_hex": "57465f313739323534393135363038383731383030300a7365636f6e640a",
+  "initial_disk_sha256": "12e5fc65aa66f42d7de4747a0f5f5c2f1de1a3ba3040c56ef2385b2cdea90fc1",
+  "phases": {
+    "write": {
+      "steps": 121,
+      "frame_baseline": [
+        117472,
+        1279,
+        116193
+      ],
+      "native_and_init_processes": 13,
+      "generation": 1,
+      "elapsed_ms": 42255,
+      "status": "passed"
+    },
+    "remount": {
+      "steps": 15,
+      "frame_baseline": [
+        117472,
+        1279,
+        116193
+      ],
+      "native_and_init_processes": 1,
+      "generation": 7,
+      "elapsed_ms": 5396,
+      "status": "passed"
+    }
+  },
+  "write_disk_sha256": "c466311723d7b08ae62e286a42275d8dbc36852aa8cc62388cc4829775c23473",
+  "remount_disk_sha256": "c466311723d7b08ae62e286a42275d8dbc36852aa8cc62388cc4829775c23473"
+}

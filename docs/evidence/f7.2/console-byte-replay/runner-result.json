@@ -1,0 +1,12 @@
+{
+  "command": [
+    "cargo",
+    "xtask",
+    "test-console-workflow"
+  ],
+  "source_commit": "7a2fde21fd4609cced05a2e5179a4b1115dc4585",
+  "source_clean": true,
+  "source_clean_after": true,
+  "exit_code": 0,
+  "elapsed_seconds": 67.049
+}
