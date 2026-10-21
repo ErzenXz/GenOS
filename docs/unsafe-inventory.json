@@ -349,29 +349,34 @@
       "sha256": "d886d06089edc9bbdc6ff44e06ce83618badf5dfc6b6d8a397cbd1d78ba46ab1"
     },
     {
-      "lines": 665,
+      "lines": 619,
       "path": "kernel/src/ipv6.rs",
-      "sha256": "2106f8b392a89256eec3cc60dbe560d32087c97fe3855456b36a653a7f8d4a61"
+      "sha256": "0b80a9929933c957930887aef0d28d1f7fa2d85b1eeb3ab7d5369ebda23c23db"
     },
     {
-      "lines": 168,
+      "lines": 174,
       "path": "kernel/src/ipv6_neighbor.rs",
-      "sha256": "a9d578648ea9f3d6e05024f267ddcc8063263d67c61f17d99f67b4213addca02"
+      "sha256": "d7968a87219ca401230b9fb6cd9614a29092e6f6b8063e3de7047562fb162f06"
     },
     {
-      "lines": 327,
+      "lines": 765,
       "path": "kernel/src/ipv6_neighbor_tests.rs",
-      "sha256": "f097b677154050a152380babcbf05b33898d453538f8bf11617ebe80ac89aa03"
+      "sha256": "f56102d4e5c4b3a9b064ed372b1de3d2c0b9c786e09a360ccb672460bd4c08eb"
     },
     {
-      "lines": 545,
+      "lines": 201,
+      "path": "kernel/src/ipv6_router.rs",
+      "sha256": "2134a7d552c038babb22f79d792f5acf17040e135911f9dd72acab80affe59b7"
+    },
+    {
+      "lines": 577,
       "path": "kernel/src/ipv6_tests.rs",
-      "sha256": "9b9b582af67b3581afb18ace054f9c3190e61a98080e6989a05e5613280f3a77"
+      "sha256": "39c9896f7309fa4051c206d13e6a56e39ff4d49100e194932a90804dd0bc9b24"
     },
     {
-      "lines": 275,
+      "lines": 272,
       "path": "kernel/src/ipv6_udp.rs",
-      "sha256": "fad22183c23b372118d8c8e694e646eb8f0e7adfbf6694b7f5ced06938dfb6ac"
+      "sha256": "8a2c6fdaf2b565c4d6e29dd81260250a197fdb99d36c7f9652b83131b9bbe83a"
     },
     {
       "lines": 315,
@@ -469,9 +474,9 @@
       "sha256": "67c86206b802fc8836df1732a48376b7007b8c9b228daabd8ac6c8f8ea1b7568"
     },
     {
-      "lines": 250,
+      "lines": 328,
       "path": "kernel/src/network_ipv6_tests.rs",
-      "sha256": "2b6108d043b60d256158992c48c1df7ebdcc35e8a50d1bb3f2beec76df3ed3b0"
+      "sha256": "1c61f2817aa04903403eec11339c18b9d6856c55d1eff8fd05980b1a48495093"
     },
     {
       "lines": 153,

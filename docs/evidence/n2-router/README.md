@@ -29,6 +29,25 @@ not environmental failures, and are not described as passing checks. No lint
 suppression, inventory exclusion, unrelated source edit or skipped test was
 introduced. The complete `cargo xtask test` remains the required acceptance run.
 
+## Source-context review and first acceptance attempt
+
+The [first full attempt](full-attempt-1.json) on clean `27c686a` failed the
+existing safe-caller-context identity check before other tests;
+[its complete output](full-attempt-1.txt) is retained. The seven changed Rust
+files (including the new router module) contain no unsafe sites. Review of
+their complete changed code and the `NetworkStack` caller confirms all wire
+accesses are bounded before indexing/copy, the caller supplies fixed frame
+storage under the existing network owner, no references escape, and timers
+and output remain allocation-free/bounded. An independent agent review found
+the initial no-router DAD and deprecated-echo cases; both were fixed before
+the committed host tests above.
+
+The source-context manifest and lexical baseline are refreshed for exactly
+those seven files. All lexical sites/digests, semantic review records and other
+source identities are unchanged. This required identity refresh does not
+weaken the guard or infer any new unsafe-code guarantee. The full gate must
+run again on the follow-up clean commit.
+
 The 14 added regressions cover live RA renewal and absent options; every wire
 truncation and checksum-valid invalid/duplicate trailing options; MAC changes;
 router withdrawal/exhaustion/recovery; independent address/router expiry;
