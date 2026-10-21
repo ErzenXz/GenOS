@@ -107,6 +107,12 @@ def qmp_command(channel: Path, request: dict, transcript: list) -> object:
                 return message
 
             greeting = receive()
+            # Startup can emit RESUME after accepting the socket but before
+            # sending the greeting. Retain asynchronous events without treating
+            # them as the greeting or granting command authority. receive()
+            # keeps the original whole-exchange deadline and byte/message caps.
+            while "event" in greeting and "QMP" not in greeting:
+                greeting = receive()
             if not isinstance(greeting.get("QMP"), dict):
                 raise RuntimeError("QMP greeting missing")
             answer = None

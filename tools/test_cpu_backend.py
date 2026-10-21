@@ -135,6 +135,24 @@ class QmpTests(unittest.TestCase):
             with self.subTest(responses=responses), self.assertRaises(RuntimeError):
                 self.exchange(responses)
 
+    def test_startup_events_require_a_real_greeting_before_commands(self):
+        # The retained failed NX-stack boot received RESUME as its first frame.
+        resume = {"timestamp": {"seconds": 1792572021, "microseconds": 838343},
+                  "event": "RESUME"}
+        result = {"present": False, "enabled": False}
+        self.assertEqual(self.exchange([
+            resume, {"QMP": {"version": {}}},
+            {"return": {}, "id": "genos-cpu-capabilities"},
+            {"return": result, "id": "genos-cpu-request"},
+        ]), result)
+        self.assertEqual(self.transcript[0], {"direction": "received", "message": resume})
+        for responses in ([resume], [resume, {}], [resume, {"return": {}}],
+                          [resume, {"QMP": None}], [resume] * QMP_MESSAGE_LIMIT):
+            with self.subTest(responses=len(responses)), self.assertRaises(RuntimeError):
+                self.exchange(responses)
+            self.wire.write.assert_not_called()
+
+
     def test_invalid_request_is_rejected_before_connecting(self):
         for request in ({}, {"execute": 1}, {"execute": "query-kvm", "id": "genos-cpu-capabilities"}):
             with patch("cpu_backend.socket.socket") as opened, self.assertRaises(ValueError):
@@ -171,7 +189,8 @@ class QmpTests(unittest.TestCase):
 
     def test_deadline_bounds_trickling_and_buffered_events(self):
         for chunks in ([b'{"Q', b'MP":{}}\n'],
-                       [b'{"QMP":{}}\n{"event":"STOP"}\n']):
+                       [b'{"QMP":{}}\n{"event":"STOP"}\n'],
+                       [b'{"event":"RESUME"}\n{"QMP":{}}\n']):
             with self.subTest(chunks=chunks), \
                     patch("cpu_backend.socket.socket") as opened, \
                     patch("cpu_backend.time.monotonic", side_effect=[0, 1, 11]):

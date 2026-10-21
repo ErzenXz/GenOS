@@ -934,6 +934,18 @@ fn smoke_interactive_qemu(
 }
 
 fn test_protections() -> Result<(), String> {
+    run_tool(
+        "python3",
+        [
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tools",
+            "-p",
+            "test_cpu_backend.py",
+        ],
+    )?;
     // Existing build-and-boot CI runs this entry point and retains serial*.log.
     // Expand the suite here without changing workflow definitions or grants.
     let host_status = Command::new("python3")
