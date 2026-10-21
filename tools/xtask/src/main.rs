@@ -2889,7 +2889,12 @@ mod tests {
         assert!(driver.contains("tcp_congestion_events"));
         assert!(driver.contains("TCP_CONGESTION_BACKOFF"));
         assert!(driver.contains("pump_passive_rx"));
-        assert!(driver.contains("DeferredTcpSegment"));
+        assert!(driver.contains("deferred: kernel::tcp_reassembly::TcpReassembly"));
+        let reassembly = include_str!("../../../kernel/src/tcp_reassembly.rs");
+        assert!(reassembly.contains("PAYLOAD_CAPACITY: usize = 128"));
+        assert!(reassembly.contains("RECEIVE_WINDOW: u32 = 256"));
+        assert!(reassembly.contains("pub fn contiguous_end"));
+        assert!(reassembly.contains("pub fn drain_prefix"));
         assert!(driver.contains("receive_window"));
         assert!(driver.contains("tcp_retransmissions"));
         assert!(driver.contains("ASYNC_UDP_RX_POLLS_PER_TICK"));

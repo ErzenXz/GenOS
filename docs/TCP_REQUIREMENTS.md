@@ -224,6 +224,14 @@ No check was suppressed. The
 [preflight transcript](evidence/n1-followup/preflight-context.txt) retains that
 failure separately from the subsequent full gate.
 
+The next full gate on clean `b093002` passed 666 kernel tests, then the
+xtask network-architecture test rejected its obsolete `DeferredTcpSegment`
+source-name check (102 other xtask tests passed). The architecture test now
+requires the actual sparse queue field, unchanged 128/256 payload/window bounds
+and independent ACK/delivery methods. Its checks were updated for the refactor;
+no behavioral regression, proof, timeout or budget was removed. The
+[transcript](evidence/n1-followup/preflight-queue-check.txt) retains this failure.
+
 Rollback restores one deferred interval, shrinking free-space windows, timer-only
 persist expiry, tuple-only active resets and compatibility truncation behavior.
 There is no disk/ABI migration. Preserve regression scripts if reverting.
