@@ -37,6 +37,13 @@
       "sha256": "838e534f10064855c116f92c1e15b3fd1a46b7516eb22ae6fa8360a98c2496b3",
       "result": "docs/evidence/c5-performance/host-result.json",
       "result_sha256": "702b3bbb8333208abcf08a4e247438ac13f4fe5a48dde6a0de732a2f89f32068"
+    },
+    "sec-host": {
+      "source_commit": "0a22fda48c943d7b00ee3ff488c1604dd493e753",
+      "log": "docs/evidence/sec1-sec2/targeted.txt",
+      "sha256": "9aa480b452e7da52924640634252ddda21978307509d364c847e549668c58cd3",
+      "result": "docs/evidence/sec1-sec2/targeted-result.json",
+      "result_sha256": "c32adb19641ef5db03446f4653547b8f00b52d90b51dc265b6a7d7b1e32dffc1"
     }
   },
   "proofs": {
@@ -196,22 +203,22 @@
       "test": "userspace_copy::tests::eof_still_checks_permission_and_cleanup_revokes_old_owner"
     },
     "user_heap::tests::first_fit_partial_unmap_and_reuse_preserve_other_pages": {
-      "run": "f72",
+      "run": "sec-host",
       "source": "kernel/src/user_heap.rs",
       "test": "user_heap::tests::first_fit_partial_unmap_and_reuse_preserve_other_pages"
     },
     "user_heap::tests::invalid_foreign_unowned_and_double_unmap_are_atomic": {
-      "run": "f72",
+      "run": "sec-host",
       "source": "kernel/src/user_heap.rs",
       "test": "user_heap::tests::invalid_foreign_unowned_and_double_unmap_are_atomic"
     },
     "user_heap::tests::exhaustion_and_fragmentation_never_call_backend": {
-      "run": "f72",
+      "run": "sec-host",
       "source": "kernel/src/user_heap.rs",
       "test": "user_heap::tests::exhaustion_and_fragmentation_never_call_backend"
     },
     "user_heap::tests::every_mapping_failure_rolls_back_in_reverse_without_publishing_authority": {
-      "run": "f72",
+      "run": "sec-host",
       "source": "kernel/src/user_heap.rs",
       "test": "user_heap::tests::every_mapping_failure_rolls_back_in_reverse_without_publishing_authority"
     },
@@ -246,27 +253,27 @@
       "test": "process_handle::tests::close_reuse_and_owner_cleanup_never_reissue_old_authority"
     },
     "native_spawn::tests::successful_child_has_exact_grants_owned_startup_and_explicit_scope": {
-      "run": "f72",
+      "run": "sec-host",
       "source": "kernel/src/native_spawn_tests.rs",
       "test": "native_spawn::tests::successful_child_has_exact_grants_owned_startup_and_explicit_scope"
     },
     "native_spawn::tests::invalid_elf_abi_and_authority_reject_before_backend_construction": {
-      "run": "f72",
+      "run": "sec-host",
       "source": "kernel/src/native_spawn_tests.rs",
       "test": "native_spawn::tests::invalid_elf_abi_and_authority_reject_before_backend_construction"
     },
     "native_spawn::tests::every_private_construction_cutoff_releases_partial_resources_without_moving_streams": {
-      "run": "f72",
+      "run": "sec-host",
       "source": "kernel/src/native_spawn_tests.rs",
       "test": "native_spawn::tests::every_private_construction_cutoff_releases_partial_resources_without_moving_streams"
     },
     "native_spawn::tests::dropping_unpublished_child_restores_parent_and_reclaims_backend_reservations": {
-      "run": "f72",
+      "run": "sec-host",
       "source": "kernel/src/native_spawn_tests.rs",
       "test": "native_spawn::tests::dropping_unpublished_child_restores_parent_and_reclaims_backend_reservations"
     },
     "native_spawn::tests::backend_panic_reclaims_each_partial_reservation_without_moving_streams": {
-      "run": "f72",
+      "run": "sec-host",
       "source": "kernel/src/native_spawn_tests.rs",
       "test": "native_spawn::tests::backend_panic_reclaims_each_partial_reservation_without_moving_streams"
     },
@@ -291,27 +298,27 @@
       "test": "stored_program::tests::registry_exhaustion_and_bad_image_publish_nothing"
     },
     "stream::tests::partial_io_wraparound_and_backpressure_preserve_exact_bytes": {
-      "run": "f72",
+      "run": "sec-host",
       "source": "kernel/src/stream.rs",
       "test": "stream::tests::partial_io_wraparound_and_backpressure_preserve_exact_bytes"
     },
     "stream::tests::wrong_owner_registry_kind_rights_and_direction_fail_without_io": {
-      "run": "f72",
+      "run": "sec-host",
       "source": "kernel/src/stream.rs",
       "test": "stream::tests::wrong_owner_registry_kind_rights_and_direction_fail_without_io"
     },
     "stream::tests::exhaustion_rolls_back_both_registries_and_never_wraps_identifiers": {
-      "run": "f72",
+      "run": "sec-host",
       "source": "kernel/src/stream.rs",
       "test": "stream::tests::exhaustion_rolls_back_both_registries_and_never_wraps_identifiers"
     },
     "stream::tests::waits_are_exact_one_shot_cancelable_and_recheck_readiness": {
-      "run": "f72",
+      "run": "sec-host",
       "source": "kernel/src/stream.rs",
       "test": "stream::tests::waits_are_exact_one_shot_cancelable_and_recheck_readiness"
     },
     "stream::tests::close_while_blocked_retires_wait_and_reuse_never_revives_it": {
-      "run": "f72",
+      "run": "sec-host",
       "source": "kernel/src/stream.rs",
       "test": "stream::tests::close_while_blocked_retires_wait_and_reuse_never_revives_it"
     },
@@ -606,12 +613,12 @@
       "test": "sdk::tests::export_does_not_overwrite_an_existing_project"
     },
     "evidence_contract::tests::every_required_proof_rejects_omission_embedding_and_wrong_phase": {
-      "run": "f72",
+      "run": "sec-host",
       "source": "tools/xtask/src/evidence_contract.rs",
       "test": "evidence_contract::tests::every_required_proof_rejects_omission_embedding_and_wrong_phase"
     },
     "normal_boot::tests::repetition_budget_is_explicit_and_bounded": {
-      "run": "c5-console",
+      "run": "sec-host",
       "source": "tools/xtask/src/normal_boot.rs",
       "test": "normal_boot::tests::repetition_budget_is_explicit_and_bounded"
     },

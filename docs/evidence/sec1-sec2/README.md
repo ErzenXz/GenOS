@@ -6,10 +6,13 @@ amplification and discarded continuing native-spawn quotas, and revalidates live
 VFS authority before deferred dispatch. It does not implement authenticated
 users/sessions, migrate legacy developer launches, or qualify physical entropy.
 
-Development checks passed 675 kernel host tests, sixteen evidence-contract tests,
-strict target Clippy and the actual memory-validation gate. These pre-commit
-checks are preliminary; clean committed-source acceptance and retained artifact
-identities will be recorded here after qualification. The memory probe executes
+Clean implementation `0a22fda48c943d7b00ee3ff488c1604dd493e753` passed 675
+kernel host tests, all 103 xtask tests and strict library/target Clippy.
+[Targeted output](targeted.txt) and [result](targeted-result.json) retain
+commands, exact source, clean-tree checks and exit zero. Sixteen F7.2 proof
+references whose source changed are rebound to this fresh execution without
+promoting that separate gate. A pre-commit memory-validation gate also passed;
+clean full-suite acceptance and artifact identities will follow qualification. The memory probe executes
 Ring 3 denied syscalls and heap exhaustion, real manager handle/page close/reuse,
 all six revoked VFS operation kinds, one error wakeup, replay denial and exact
 frame/process reclamation. The evidence parser requires both new proofs uniquely
