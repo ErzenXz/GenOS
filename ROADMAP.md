@@ -302,7 +302,7 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
   remains outstanding; no KVM or hardware requirement is asserted.
   [Criteria and retained evidence](docs/F4_CLOSE_OUT.md#f42-criteria).
 - [x] **F4.3:** keep rendering/terminal presentation outside storage, scheduling, lifecycle and transport ownership. Add dependency checks that fail on forbidden imports/mutation paths.
-  Neutral text/geometry types replaced authority-module imports from display; a checked dependency rule rejects forbidden imports and mutable authority borrows in presentation. The normal reference boot passed on `3e55272`; [module contract](docs/MODULE_DEPENDENCIES.md). This does not close F4.2/F4.4.
+  Neutral text/geometry types replaced authority-module imports from display; a checked dependency rule rejects forbidden imports and mutable authority borrows in presentation. The normal reference boot passed on `3e55272`; [module contract](docs/MODULE_DEPENDENCIES.md). This slice does not close F4.2; F4.4 has separate review evidence below.
 - [x] **F4.4:** review caller obligations, aliasing, synchronization, assembly clobbers and failure containment at every unsafe boundary, including unsafe Send/Sync. Inventory presence alone does not close this review.
   **Implemented, local evidence:** [621 per-site semantic records and criterion map](docs/F4_UNSAFE_REVIEW.md)
   cover current Rust/assembly boundaries and pin caller/FFI/linker source context.
@@ -312,7 +312,7 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
   cases. [Hashed retained execution](docs/evidence/f4-unsafe/index.json) records
   source/profile and cleanup proof; no independent-human or hardware certification is claimed.
 - [x] **F4.5:** document ABI, scheduler, interrupt, storage and driver decisions, compatibility and rollback; remove or migrate dormant tests so they really compile against production modules.
-  [ADRs 0009–0012](docs/adr/README.md) record the current ABI, single-BSP scheduler/interrupt, driver and GFS2 trade-offs with failure and rollback boundaries; [COMPATIBILITY.md](docs/COMPATIBILITY.md) tracks public formats. A [test-wiring guard](tools/test_kernel_test_wiring.py) checks every standalone kernel test file and proves its named tests compile through production modules, including exception, file/job/recovery, IPv6/network/storage and native spawn tests. The new ADRs remain Proposed and do not close F4.1/F4.2/F4.4 or release review.
+  [ADRs 0009–0012](docs/adr/README.md) record the current ABI, single-BSP scheduler/interrupt, driver and GFS2 trade-offs with failure and rollback boundaries; [COMPATIBILITY.md](docs/COMPATIBILITY.md) tracks public formats. A [test-wiring guard](tools/test_kernel_test_wiring.py) checks every standalone kernel test file and proves its named tests compile through production modules, including exception, file/job/recovery, IPv6/network/storage and native spawn tests. The new ADRs remain Proposed and do not close F4.1/F4.2 or release review; F4.4 has separate review evidence above.
 
 ### F5 — Explicit single-core and concurrency model
 
@@ -370,7 +370,7 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
 
 ### F6 — Test boot, release boot, fuzzing, and fault injection
 
-**Owner:** subsystem test owners and harness tooling. **Status:** useful local layers; coverage/long-run gates incomplete.
+**Owner:** subsystem test owners and harness tooling. **Status:** coverage-guided campaigns have local evidence; single-boot long-run qualification remains incomplete.
 
 - [x] Explicit normal/validation policies; normal interactive tests use visible results and reject development trace leakage.
 - [x] Retained deterministic ELF/network/socket mutation inputs, exact fault evidence parsers, allocation injection and selected packet/storage failures exist.
@@ -447,6 +447,9 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
   in the [integration record](docs/evidence/f72-merge-2026-10-21/result.json).
   These are local engineering/evidence gaps; no unavailable-host blocker or
   F7.2 gate closure is claimed.
+  The [post-merge batch audit](docs/evidence/merge-batch-2026-10-21/README.md)
+  retains a full passing regression on clean `ea3ca5e` and rechecks F4.4/F6.2;
+  the remaining F7.2 review above stays open.
 - [x] **F7.3:** retain migration/downgrade/rollback plans for every public format/interface and a release-specific limitations snapshot.
   [The 20-boundary inventory](docs/COMPATIBILITY.md) has matched-bundle, data-preserving rollback and candidate-limit plans. This closes the local planning slice only; a promoted release still needs exact-version mixed-version/rejection/rollback execution and reviewer sign-off.
 - [ ] **F7.4:** require reproducible performance experiments and independent clean-build review. Do not optimize by removing required correctness work or relaxing a failing budget after the fact.
