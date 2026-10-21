@@ -388,8 +388,8 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
   cancellation/stale-completion schedules, and historical permanent-DMA evidence
   for 128 real VirtIO completions and terminal cancellation/reset with ownership
   retained. The merged driver instead pins a dynamic TX page and releases it
-  after observed terminal reset; targeted validation of that combined delivery
-  schedule is pending. Fresh nested #PF/NMI and
+  after observed terminal reset; the combined delivery/reset fixture passed
+  on merged source `98ed382` (see the [merge validation](docs/CPU_LOCAL.md#october-21-ce-merge-validation)). Fresh nested #PF/NMI and
   active-last retirement proofs retain the terminal nesting policy. Raw logs,
   fixtures, hashes and live QMP records are tracked in `docs/evidence/f5/` and
   replayed by `python3 tools/retain_f5_evidence.py --verify`. This closes finite

@@ -346,8 +346,8 @@ must preserve the DMA claim, available index and buffer. That recorded source
 used permanent DMA storage with no allocator pin to release or reclaim on reset.
 The merged driver retains permanent queue/RX storage but pins a dynamic TX page
 and releases that page only after observed terminal reset; see the
-[dynamic TX evidence](evidence/f3-device/README.md). Targeted validation of the
-merged delayed-completion/reset schedule is pending. The historical F5 archive
+[dynamic TX evidence](evidence/f3-device/README.md). The merged delayed-completion/reset schedule passed on `98ed382`; see
+[merge validation](#october-21-ce-merge-validation). The historical F5 archive
 does not prove dynamic TX retirement, physical DMA or recoverable device reset.
 
 Reproduce from clean committed source with `python3 tools/test_irq_context.py`,
@@ -399,3 +399,34 @@ module. Strict library, validation-binary and release-binary Clippy passed;
 formatting, dependency directions, Markdown links and the refreshed lexical
 inventory also pass. F5.2's complete-span and combined-workload criteria remain
 local engineering work, independently of the full-suite host constraint.
+
+
+### October 21 CE merge validation
+
+Merged source `98ed382` preserves the target branch's dynamic TX ownership and
+CE's architecture companion, return retirement and sampled budgets. Fixture
+anchors now select normal network initialization uniquely despite the separate
+memory-fault initialization path. The device fixture checks permanent queue
+ownership alongside dynamic TX reclamation and cleared descriptors; its parser
+continues to replay the historical permanent-TX records.
+
+The following checks passed on that merged source:
+
+- `cargo test --workspace --locked`, including 618 kernel and 103 xtask tests.
+- `python3 -m unittest discover -s tools`: 355 tests.
+- `cargo xtask build-test` and `cargo clippy -p kernel --lib --locked -- -D warnings`.
+- `python3 tools/test_irq_device.py`: 128 actual completions, terminal reset,
+  one TX frame reclaimed, empty descriptor and sixteen denied stale retries.
+- `python3 tools/test_irq_context.py`: 128 contexts with pending-PIT windows,
+  CR3 readback, pointer retirement, IF preservation and frame reclamation.
+- `python3 tools/test_irq_budget.py --case normal`: sampled callback caps pass.
+- Formatting, dependency directions, lexical inventory and replay of all 35
+  retained F5 proofs pass. The checklist audits at 71/100, with 47/60 foundations.
+
+These fresh VM runs used clean committed source and unchanged fixture deadlines.
+Their transient build/log output was discarded after validation; the existing
+tracked historical proofs remain intact. This targeted run does not replace
+an uninterrupted `cargo xtask test` pass or close F5.2. An additional Clippy run
+including `--tests` reports twelve `drop_non_drop` errors in the unchanged
+`storage_device_tests.rs` and `device_reset_schedule_tests.rs`; those files are
+identical to the pre-merge target and were not changed here.
