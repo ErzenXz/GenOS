@@ -11,8 +11,8 @@ the C5 measurement bullet and the named N1.5 baseline, not C5 qualification.
 Complete IF-off span instrumentation remains local implementation work; the
 callback maxima cannot close that part of C5.
 The [retained evidence index](evidence/c5-performance/README.md) maps each run to its
-source/profile and preserves rejected attempts. Full regression status is recorded
-in that index; no complete C5 qualification is claimed.
+source/profile and preserves rejected attempts. The [full regression result](evidence/c5-performance/full-result.json)
+passes on clean `10d6069`; no complete C5 qualification is claimed.
 
 | Criterion | Implementation and required retained evidence | Status |
 | --- | --- | --- |

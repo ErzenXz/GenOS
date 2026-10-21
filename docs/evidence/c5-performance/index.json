@@ -1,8 +1,10 @@
 {
   "schema_version": 1,
-  "status": "measurement evidence retained; full regression pending",
+  "status": "N1.5 scoped local baseline implemented; C5 partial; full regression passed",
   "files_sha256": {
-    "README.md": "b2c2000c4c5c8eb7aab74734bf8500ed5a95eb56b4c801d60bc764cb51229a15",
+    "README.md": "a6b2cb3557e45c3e8e4e3d88efbcab80b5f8ab0ef728d6ffcac5a4b679dbfccf",
+    "full-regression.txt": "54efd592f3d2ae1324a8fc6332482c1057eb9345c1f00eb13c10ed2a89463684",
+    "full-result.json": "a83b81ea69df2f0f22904b11243b8319800631bcd7a12c0ea9afae084749ce7c",
     "host-result.json": "702b3bbb8333208abcf08a4e247438ac13f4fe5a48dde6a0de732a2f89f32068",
     "host-tests.txt": "838e534f10064855c116f92c1e15b3fd1a46b7516eb22ae6fa8360a98c2496b3",
     "network/bench-network.log": "3117a92684063c347663b720942200339414bc68fc6d0edbb595c888546a4f1e",
@@ -92,5 +94,10 @@
     "release/sample-003/qemu.txt": "ccb14c301e5f3ed08c0e521050af2151d03be674d947a7756530ca4076a1deca",
     "release/sample-003/sample.json": "e868e5ed646e70ab89a987663d2c265bf4d6dc5ddfd11f731502eb5392d9e118",
     "release/sample-003/serial.bin": "77dc42d03471e1cf96e15b833a495b38bb4a4310f4b3d03d7c49fbdf8f778404"
+  },
+  "full_regression": {
+    "source_commit": "10d6069cfcc4fd2d7dd36f8088493f7595950d79",
+    "result": "full-result.json",
+    "exit_code": 0
   }
 }

@@ -581,8 +581,8 @@ references, not an automatic filesystem selection. See [storage/platform researc
   These supplement the earlier partial-ACK scripts; broad generated schedules,
   on-device multi-owner captures and longer mixed-pressure campaigns remain open.
   See [replay commands and evidence](docs/TCP_REQUIREMENTS.md#cross-owner-budget-scripts-n13n14).
-- [ ] **N1.5:** establish throughput/latency/CPU/memory/queue baselines before multiqueue, offloads, larger windows or alternative congestion algorithms become defaults.
-  **Partial, retained local baselines:** three measured-release samples and three same-image/fresh-disk fault samples cover bounded UDP/TCP throughput/latency, host CPU, guest frame/static-memory and observed queue counters. The [criterion map](docs/PERFORMANCE.md#close-out-criteria-and-evidence-map) and [raw index](docs/evidence/c5-performance/README.md) preserve scope, spread and rejected attempts; the full committed-source regression remains pending.
+- [x] **N1.5:** establish throughput/latency/CPU/memory/queue baselines before multiqueue, offloads, larger windows or alternative congestion algorithms become defaults.
+  **Implemented, retained local baseline:** three measured-release samples and three same-image/fresh-disk fault samples cover bounded UDP/TCP throughput/latency, host CPU, guest frame/static-memory and observed queue counters. The [criterion map](docs/PERFORMANCE.md#close-out-criteria-and-evidence-map) and [raw index](docs/evidence/c5-performance/README.md) preserve precise TCG profiles, spread and rejected attempts. The [full regression](docs/evidence/c5-performance/full-result.json) passes on clean `10d6069`; bulk saturation and hardware performance are outside this baseline.
 
 Network methods and specification revisions: [network/hardware research](docs/research/2026-09-network-hardware.md).
 

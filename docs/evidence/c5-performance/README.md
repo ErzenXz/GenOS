@@ -21,10 +21,18 @@ define host/guest, callback/full-mask and small-exchange/bulk boundaries.
   audit reasons. None supplies accepted performance summaries. The final wake
   failure remains unexplained; the successful unchanged retry is not a fix.
 
-Full committed-source regression: pending. The complete C5 measurement bullet
-remains Partial because complete raw CLI/already-masked/assembly IF-off spans
-are uninstrumented and candidate budget qualification has not run. N1.5's named
-baseline has its raw measurement dimensions; final local status follows regression.
+Full committed-source regression: **passed** on clean
+`10d6069cfcc4fd2d7dd36f8088493f7595950d79`; [raw output](full-regression.txt)
+and [result](full-result.json) retain the exact command and source. This covers
+the 19 collector tests, existing host/guest correctness gates, all 188 CPU
+mapping-access cases, recovery, scripting, pipelines, console modes, power and
+the final console workflow. No timeout, test or resource budget was relaxed.
+
+N1.5's scoped TCG baseline is implemented with retained local evidence. The
+complete C5 measurement bullet remains Partial because complete raw
+CLI/already-masked/assembly IF-off spans are uninstrumented and candidate budget
+qualification has not run. The final evidence-only commit does not alter the
+tested implementation.
 
 `index.json` hashes all retained files except itself. Each campaign's original
 manifest also hashes its own raw files; temporary original media paths in QEMU
