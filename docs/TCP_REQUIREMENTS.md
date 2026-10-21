@@ -31,7 +31,7 @@ below retain their original scope. No complete TCP conformance is claimed.
 
 | Requirement / reference | Code owner in [network.rs](../kernel/src/network.rs) | Positive and negative regression cases | Scope and remaining criteria |
 | --- | --- | --- | --- |
-| Header bounds, checksum and tuple admission: 9293 §3.1, §3.10.7 | `decode_passive_segment`, `pump_passive_rx`; `net::parse_tcp` | `checksum_corruption_and_foreign_tuple_never_change_stream_state` feeds every frame truncation, a corrupted checksum and a foreign port; valid packet delivery in `duplicates_are_acknowledged_without_duplicate_delivery` | Bounded IPv4 admission. TCP option semantics and reserved/control-bit combinations need a complete audit; passing framing checks does not validate options. |
+| Header bounds, checksum and tuple admission: 9293 §3.1, §3.10.7 | `decode_passive_segment`, `pump_passive_rx`; `net::parse_tcp` | `checksum_corruption_and_foreign_tuple_never_change_stream_state` feeds every frame truncation, a corrupted checksum and a foreign port; valid packet delivery in `duplicates_are_acknowledged_without_duplicate_delivery` | Bounded IPv4 admission. OPTIONS adds structural EOL/NOP/MSS/unknown-TLV validation and malformed-length nonmutation through active/passive decoders. Negotiated option semantics and reserved/control-bit combinations still need a complete audit. |
 | Passive SYN/ACK admission: 9293 §3.5, §3.10.7 | `start_tcp_passive`, `handle_handshake_segment` | `net::tests::passive_tcp_handshake_requires_exact_bounded_packets` checks valid SYN/final ACK and wrong sequence; QEMU `USER_SOCKET_PASSIVE_LISTEN_READY` through accepted-child markers exercises real handshake | Full SYN-RECEIVED retransmit/reset and early-data fault matrix remains open. Active open is a separate bounded transaction. |
 | Cumulative sequence and ACK arithmetic: 9293 §3.4, §3.10.7.4; timer restart: 6298 §5.3 | `sequence_in_window`, `handle_stream_segment` | `sequence_wrap_preserves_order_and_exact_send_completion`; `forged_ack_cannot_change_peer_window_or_complete_send`; new `partial_ack_retransmits_only_suffix_across_wrap_and_wire_faults` and `partial_ack_cannot_ack_unsent_bytes_or_postpone_with_duplicates` | New slice retires only an acknowledged prefix within the outstanding flight and retransmits its suffix; duplicate/old ACKs do not restart its timer and ACKs cannot consume queued unsent bytes. Multiple outbound flights remain open. |
 | Ordered reassembly and duplicate suppression: 9293 §3.8, §3.10.7.4 | `handle_stream_segment`, `consume_tcp_passive_stream_receive` | `duplicates_are_acknowledged_without_duplicate_delivery`; `deferred_data_and_fin_wait_until_every_gap_closes`; `overlap_cannot_deliver_conflicting_deferred_bytes` | SPARSE regressions in the checklist hold arbitrary disjoint intervals within 128 queued payload bytes, retain first arrivals and ordered FIN, and recover from full storage without eviction. Passive gap/overlap/wrap and advertised right-edge cases are covered. General active reassembly remains open. |
@@ -56,9 +56,9 @@ admitted contiguous bytes; an unadmitted suffix/FIN remains the sender's retry r
 held bytes are never evicted. Active/handshake timing and zero-window contraction
 with an ordinary outstanding flight remain interoperability gaps.
 
-SACK, timestamps, window scaling, ECN, urgent-data semantics, path-MTU adaptation
-and general TCP option processing are outside the declared implementation
-evidence. Optional negotiated extensions must be distinguished from mandatory
+SACK, timestamps, window scaling, ECN, urgent-data semantics, path-MTU adaptation,
+negotiated extension semantics and MSS transport behavior are outside the declared
+implementation evidence. Bounded structural option walking is implemented. Optional negotiated extensions must be distinguished from mandatory
 base behavior during the remaining RFC Appendix B audit. Simultaneous open,
 TIME-WAIT and complete handshake/active retransmission timing are missing
 behaviors, not malformed-peer cases. IPv6 application streams and the active client need separate matrices.
@@ -231,6 +231,36 @@ requires the actual sparse queue field, unchanged 128/256 payload/window bounds
 and independent ACK/delivery methods. Its checks were updated for the refactor;
 no behavioral regression, proof, timeout or budget was removed. The
 [transcript](evidence/n1-followup/preflight-queue-check.txt) retains this failure.
+
+The complete clean-source `cargo xtask test` passed on
+`98ff6747b0d7b2ffa7cf355d19e1ec6e91ec44c5`, 2026-10-21 03:35:43–04:13:45 UTC:
+666 kernel, 103 xtask and 56 shell host tests; both VirtIO network variants;
+SDK and allocation rollback; all 188 CPU mapping-access cases; normal debug/release
+and recovery boots; session/recovery-transfer, scripting, both pipeline modes,
+console modes, power and final console workflow. See the
+[full transcript](evidence/n1-followup/full-test.txt),
+[command identity/result](evidence/n1-followup/full-test.json) and
+[artifact hashes/run index](evidence/n1-followup/index.json).
+Full-run network phases `1792553908090348000`/`1792553944511825000` passed in
+30,722/24,537 ms under their unchanged 120,000/30,000 ms deadlines. The retained
+raw serial bytes match their original manifest hashes; the deterministic phase
+keeps three loss retransmissions/congestion events, one reorder, a 256-byte peak
+receive payload budget and 1024 stream bytes.
+
+An earlier full run of the same clean `98ff674` stopped before TCP scenarios:
+the initial DNS UDP request timed out, the shell exited 241, and its replacement
+produced a second `USER_SOCKET_UDP_TIMEOUT` proof. The
+[failure transcript](evidence/n1-followup/network-failed-full.txt) and serial bytes
+remain retained. Original baseline `a9ce0fc` passed the
+[same network command](evidence/n1-followup/baseline-network.txt), as did the
+[unchanged-current retry](evidence/n1-followup/network-retry.txt), followed by the
+complete full-suite pass above. The transient failure's root cause is not
+established; no proof, retry policy or deadline was relaxed. This is local TCG
+evidence, not remote integration or full TCP-profile closure.
+
+The final retention commit changes documentation/evidence only; executable source
+and reviewed source identities match the successful `98ff674` run. This
+worktree's generated `target/` and `build/` are removed after evidence retention.
 
 Rollback restores one deferred interval, shrinking free-space windows, timer-only
 persist expiry, tuple-only active resets and compatibility truncation behavior.

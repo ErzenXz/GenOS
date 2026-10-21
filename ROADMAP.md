@@ -565,6 +565,9 @@ references, not an automatic filesystem selection. See [storage/platform researc
   handshake/active timers, full RFC congestion behavior, zero-window contraction
   with an ordinary flight outstanding, general active streams/reliable close,
   and the unchecked RFC criteria. See the [current criterion evidence](docs/TCP_REQUIREMENTS.md#n11n12-follow-up-2026-10-21).
+  Clean-source full `cargo xtask test` passed on `98ff674`; the
+  [retained run index](docs/evidence/n1-followup/index.json) includes the earlier
+  transient DNS-stage failure and successful baseline/current network controls.
   These are implementation gaps, not an unavailable hardware or reviewer dependency.
 - [ ] **N1.3:** prove fairness across different process owners, not only clients of one listener; stalled/malicious peers must stay inside per-owner memory, work, retry and lifetime budgets.
   **Partial, local host evidence:** transport admission now enforces the combined

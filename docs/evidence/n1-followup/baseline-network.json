@@ -1,0 +1,12 @@
+{
+  "command": [
+    "cargo",
+    "xtask",
+    "test-network"
+  ],
+  "commit": "a9ce0fc23eb183f081acc9d9e16ac0ecc4c67d2b",
+  "clean_source": true,
+  "started_utc": "2026-10-21T03:31:52.928409+00:00",
+  "finished_utc": "2026-10-21T03:33:12.343876+00:00",
+  "exit_code": 0
+}
