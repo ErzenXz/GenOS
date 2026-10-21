@@ -50,4 +50,28 @@ subsequent command echo. It cannot distinguish late submission at the global
 An unchanged `cargo xtask test-recovery` subsequently passed interactive recovery
 and every failure/transfer case. A temporary host idle-sleep inhibitor was enabled
 for continued testing; this is not evidence that sleep caused the failure.
-Earlier failures will remain retained with the eventual complete run result.
+The [retained run index](evidence/merge-cj-ck-cl/index.json) includes the failed
+full runs, raw serial/manifests, unchanged passing replays and their hashes.
+
+## Host contention and QMP startup race
+
+A further clean `a930c07` full run again exceeded the 30-second pre-ready gate.
+Host `uptime` then reported load averages 25.19 / 83.68 / 105.06. Testing paused
+until the one-minute load fell to 9.30. The next unchanged full run passed serial
+input at 25,474 ms and passed storage, network and memory gates, but failed the
+NX-stack base profile before guest execution: `QMP greeting missing`.
+
+Its retained `qmp.json` contains a real asynchronous `RESUME` event as the first
+received frame. The client assumed the first frame must be the greeting. Commit
+`aecb649` retains bounded startup events while still requiring an actual QMP
+greeting before sending commands. The original 10-second whole-exchange deadline,
+64-message/1-MiB caps, matched response IDs, capability negotiation, accelerator
+readback and all guest fault assertions remain mandatory.
+
+All 15 backend regressions passed, including the captured event ordering,
+missing/malformed greeting refusal without command writes, event floods and
+deadline exhaustion even when the greeting is already buffered. The full
+protection gate now executes those regressions. An unchanged NX-stack probe
+subsequently passed all four CPU profiles on clean `aecb649`. Host load later
+spiked again to 68.98, so unrelated workloads remain a material timing variable;
+no other process was stopped and no test budget was extended.

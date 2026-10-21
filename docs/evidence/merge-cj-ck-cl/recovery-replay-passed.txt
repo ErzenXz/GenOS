@@ -1,0 +1,39 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.25s
+     Running `target/debug/xtask test-recovery`
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
+    Finished `userspace` profile [optimized] target(s) in 0.03s
+    Finished `userspace` profile [optimized] target(s) in 0.02s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.09s
+Created build/sdk-programs/head (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS/build/sdk-programs/head/sdk/abi)
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS/build/sdk-programs/head)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS/build/sdk-programs/head/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 2.35s
+Created build/sdk-programs/wc (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS/build/sdk-programs/wc)
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS/build/sdk-programs/wc/sdk/abi)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS/build/sdk-programs/wc/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 1.11s
+Created build/sdk-programs/hex (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS/build/sdk-programs/hex)
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS/build/sdk-programs/hex/sdk/abi)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS/build/sdk-programs/hex/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 1.48s
+Created build/sdk-programs/pipe (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS/build/sdk-programs/pipe/sdk/abi)
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS/build/sdk-programs/pipe)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS/build/sdk-programs/pipe/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.84s
+recovery boot passed: no startup proofs; real uname, launch/status/kill/reap and persistent file I/O
+SESSION_FAILURE_OK case=ShellFault evidence=build/session-failure-evidence/1792570963044835000/ShellFault
+SESSION_FAILURE_OK case=MissingDisk evidence=build/session-failure-evidence/1792570973704254000/MissingDisk
+SESSION_FAILURE_OK case=FailedFlush evidence=build/session-failure-evidence/1792570984653991000/FailedFlush
+........
+----------------------------------------------------------------------
+Ran 8 tests in 2.833s
+
+OK
+RECOVERY_TRANSFER_OK case=roundtrip evidence=/Users/erzen/Projects/GenOS/build/recovery-transfer-evidence/1792571001965833000/roundtrip
+RECOVERY_TRANSFER_OK case=failed-flush evidence=/Users/erzen/Projects/GenOS/build/recovery-transfer-evidence/1792571001965833000/failed-flush
+RECOVERY_TRANSFER_OK case=failed-repair evidence=/Users/erzen/Projects/GenOS/build/recovery-transfer-evidence/1792571001965833000/failed-repair
+RECOVERY_TRANSFER_OK case=host-stop evidence=/Users/erzen/Projects/GenOS/build/recovery-transfer-evidence/1792571001965833000/host-stop

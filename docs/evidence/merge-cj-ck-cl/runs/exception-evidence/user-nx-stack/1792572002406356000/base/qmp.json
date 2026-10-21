@@ -1,0 +1,12 @@
+[
+  {
+    "direction": "received",
+    "message": {
+      "timestamp": {
+        "seconds": 1792572021,
+        "microseconds": 838343
+      },
+      "event": "RESUME"
+    }
+  }
+]
