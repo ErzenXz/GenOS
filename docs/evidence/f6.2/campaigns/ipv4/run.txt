@@ -1,0 +1,34 @@
+WARNING: Failed to find function "__sanitizer_acquire_crash_state". Reason dlsym(RTLD_DEFAULT, __sanitizer_acquire_crash_state): symbol not found.
+WARNING: Failed to find function "__sanitizer_print_stack_trace". Reason dlsym(RTLD_DEFAULT, __sanitizer_print_stack_trace): symbol not found.
+WARNING: Failed to find function "__sanitizer_set_death_callback". Reason dlsym(RTLD_DEFAULT, __sanitizer_set_death_callback): symbol not found.
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 47454
+INFO: Loaded 1 modules   (7339 inline 8-bit counters): 7339 [0x100f934a0, 0x100f9514b), 
+INFO: Loaded 1 PC tables (7339 PCs): 7339 [0x100f95150,0x100fb1c00), 
+INFO:        2 files found in /Users/erzen/Projects/GenOS-wt/CG-close-f6.2/build/coverage-fuzz/evidence/1792545610486039000/corpus
+INFO: seed corpus: files: 2 min: 45b max: 45b total: 90b rss: 25Mb
+#3	INITED cov: 22 ft: 22 corp: 2/90b exec/s: 0 rss: 25Mb
+#4	NEW    cov: 23 ft: 23 corp: 3/135b lim: 45 exec/s: 0 rss: 25Mb L: 45/45 MS: 1 ChangeBit-
+#5	NEW    cov: 25 ft: 25 corp: 4/180b lim: 45 exec/s: 0 rss: 25Mb L: 45/45 MS: 1 ChangeBit-
+#6	NEW    cov: 26 ft: 26 corp: 5/225b lim: 45 exec/s: 0 rss: 25Mb L: 45/45 MS: 1 CopyPart-
+#30	NEW    cov: 28 ft: 28 corp: 6/234b lim: 45 exec/s: 0 rss: 25Mb L: 9/45 MS: 4 ShuffleBytes-ChangeBit-EraseBytes-CrossOver-
+#47	REDUCE cov: 28 ft: 28 corp: 6/226b lim: 45 exec/s: 0 rss: 25Mb L: 37/45 MS: 2 ChangeByte-EraseBytes-
+#67	NEW    cov: 29 ft: 29 corp: 7/270b lim: 45 exec/s: 0 rss: 25Mb L: 44/45 MS: 5 CopyPart-ChangeByte-CopyPart-ChangeBinInt-EraseBytes-
+#144	REDUCE cov: 29 ft: 29 corp: 7/260b lim: 45 exec/s: 0 rss: 25Mb L: 35/45 MS: 2 ChangeByte-EraseBytes-
+#197	REDUCE cov: 29 ft: 29 corp: 7/250b lim: 45 exec/s: 0 rss: 25Mb L: 34/45 MS: 3 ShuffleBytes-EraseBytes-InsertByte-
+#222	NEW    cov: 29 ft: 30 corp: 8/295b lim: 45 exec/s: 0 rss: 25Mb L: 45/45 MS: 5 CopyPart-ChangeBit-CopyPart-CopyPart-ChangeBit-
+#274	REDUCE cov: 29 ft: 30 corp: 8/279b lim: 45 exec/s: 0 rss: 25Mb L: 21/45 MS: 2 ChangeBit-EraseBytes-
+#439	REDUCE cov: 29 ft: 30 corp: 8/274b lim: 45 exec/s: 0 rss: 25Mb L: 16/45 MS: 5 ShuffleBytes-ChangeBinInt-ShuffleBytes-ChangeBit-EraseBytes-
+#497	NEW    cov: 31 ft: 32 corp: 9/319b lim: 45 exec/s: 0 rss: 25Mb L: 45/45 MS: 3 ChangeBinInt-CopyPart-ChangeBinInt-
+#503	NEW    cov: 37 ft: 38 corp: 10/364b lim: 45 exec/s: 0 rss: 25Mb L: 45/45 MS: 1 ShuffleBytes-
+#542	NEW    cov: 38 ft: 39 corp: 11/409b lim: 45 exec/s: 0 rss: 26Mb L: 45/45 MS: 4 ChangeByte-ChangeBinInt-ChangeBinInt-CrossOver-
+#635	REDUCE cov: 38 ft: 39 corp: 11/401b lim: 45 exec/s: 0 rss: 26Mb L: 1/45 MS: 3 ChangeBinInt-ChangeBit-CrossOver-
+#996	NEW    cov: 40 ft: 41 corp: 12/446b lim: 45 exec/s: 0 rss: 26Mb L: 45/45 MS: 1 ShuffleBytes-
+#1217	REDUCE cov: 40 ft: 41 corp: 12/444b lim: 45 exec/s: 0 rss: 26Mb L: 14/45 MS: 1 EraseBytes-
+#10000	DONE   cov: 40 ft: 41 corp: 12/444b lim: 131 exec/s: 0 rss: 26Mb
+Done 10000 runs in 0 second(s)
+stat::number_of_executed_units: 10000
+stat::average_exec_per_sec:     0
+stat::new_units_added:          17
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              26

@@ -12,6 +12,12 @@ class CoverageAuditTests(unittest.TestCase):
     def setUp(self):
         self.output = GOOD.replace("100", "10000").encode()
         self.corpus = {"udp-valid.bin": b"seed".hex(), "discovery": b"new".hex()}
+        self.artifacts = {
+            "source.tar": b"source",
+            "genos-coverage-fuzz": b"executable",
+            "runtime/libFuzzer.a": b"runtime",
+            "build.log": b"build",
+        }
         self.manifest = {
             "target": "udp", "status": "pass", "source_dirty": False,
             "runs": 10000, "seed": 47454, "coverage": 8, "features": 9,
@@ -19,13 +25,46 @@ class CoverageAuditTests(unittest.TestCase):
             "initial_corpus_sha256": {"udp-valid.bin": digest(b"seed")},
             "files_sha256": {"run.log": digest(self.output),
                              "corpus/udp-valid.bin": digest(b"seed"),
-                             "corpus/discovery": digest(b"new")},
+                             "corpus/discovery": digest(b"new"),
+                             **{name: digest(data) for name, data in self.artifacts.items()}},
+            "source_archive_sha256": digest(b"source"),
+            "executable_sha256": digest(b"executable"),
+            "runtime_archive_sha256": digest(b"runtime"),
             "command": ["fuzzer", "corpus", "-runs=10000", "-seed=47454",
                         "-max_len=65536", "-print_final_stats=1"],
         }
 
     def test_completed_campaign_is_admitted(self):
         validate(self.manifest, self.output, self.corpus)
+
+    def test_missing_required_original_artifacts_are_refused(self):
+        for name in (*self.artifacts, "run.log"):
+            files = dict(self.manifest["files_sha256"])
+            del files[name]
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                validate({**self.manifest, "files_sha256": files},
+                         self.output, self.corpus)
+
+    def test_missing_or_inconsistent_artifact_identity_fields_are_refused(self):
+        for field in ("source_archive_sha256", "executable_sha256",
+                      "runtime_archive_sha256"):
+            for missing in (False, True):
+                manifest = dict(self.manifest)
+                if missing:
+                    del manifest[field]
+                else:
+                    manifest[field] = digest(b"other")
+                with self.subTest(field=field, missing=missing), self.assertRaises(ValueError):
+                    validate(manifest, self.output, self.corpus)
+
+    def test_duplicate_conflicting_and_bare_budget_options_are_refused(self):
+        for flag in ("-runs=10000", "-runs=1", "-runs",
+                     "-seed=1", "-seed", "-max_len=999999", "-max_len",
+                     "-print_final_stats=0", "-print_final_stats"):
+            command = self.manifest["command"] + [flag]
+            with self.subTest(flag=flag), self.assertRaises(ValueError):
+                validate({**self.manifest, "command": command},
+                         self.output, self.corpus)
 
     def test_incomplete_dirty_under_budget_or_wrong_seed_is_refused(self):
         for key, value in (("status", "incomplete"), ("source_dirty", True),
@@ -62,6 +101,10 @@ class CoverageAuditTests(unittest.TestCase):
             (original / "corpus").mkdir(parents=True)
             (original / "manifest.json").write_text(json.dumps({**self.manifest, "source_revision": "source"}))
             (original / "run.log").write_bytes(self.output)
+            for name, data in self.artifacts.items():
+                destination = original / name
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_bytes(data)
             for name, encoded in self.corpus.items():
                 (original / "corpus" / name).write_bytes(bytes.fromhex(encoded))
             for paths in ([original], [original, original]):

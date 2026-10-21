@@ -1,0 +1,28 @@
+WARNING: Failed to find function "__sanitizer_acquire_crash_state". Reason dlsym(RTLD_DEFAULT, __sanitizer_acquire_crash_state): symbol not found.
+WARNING: Failed to find function "__sanitizer_print_stack_trace". Reason dlsym(RTLD_DEFAULT, __sanitizer_print_stack_trace): symbol not found.
+WARNING: Failed to find function "__sanitizer_set_death_callback". Reason dlsym(RTLD_DEFAULT, __sanitizer_set_death_callback): symbol not found.
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 47454
+INFO: Loaded 1 modules   (7339 inline 8-bit counters): 7339 [0x1050134a0, 0x10501514b), 
+INFO: Loaded 1 PC tables (7339 PCs): 7339 [0x105015150,0x105031c00), 
+INFO:        1 files found in /Users/erzen/Projects/GenOS-wt/CG-close-f6.2/build/coverage-fuzz/evidence/1792545646715141000/corpus
+INFO: seed corpus: files: 1 min: 11b max: 11b total: 11b rss: 25Mb
+#2	INITED cov: 9 ft: 9 corp: 1/11b exec/s: 0 rss: 25Mb
+#3	NEW    cov: 11 ft: 11 corp: 2/22b lim: 11 exec/s: 0 rss: 25Mb L: 11/11 MS: 1 ChangeBit-
+#31	NEW    cov: 12 ft: 12 corp: 3/29b lim: 11 exec/s: 0 rss: 25Mb L: 7/11 MS: 3 ShuffleBytes-ChangeBit-EraseBytes-
+#51	REDUCE cov: 12 ft: 12 corp: 3/28b lim: 11 exec/s: 0 rss: 25Mb L: 6/11 MS: 5 ChangeBit-ChangeByte-InsertByte-CrossOver-EraseBytes-
+#98	REDUCE cov: 12 ft: 12 corp: 3/27b lim: 11 exec/s: 0 rss: 25Mb L: 10/11 MS: 2 CrossOver-InsertRepeatedBytes-
+#152	REDUCE cov: 12 ft: 12 corp: 3/26b lim: 11 exec/s: 0 rss: 25Mb L: 9/11 MS: 4 ShuffleBytes-ChangeBinInt-ChangeBit-EraseBytes-
+#162	REDUCE cov: 12 ft: 12 corp: 3/25b lim: 11 exec/s: 0 rss: 25Mb L: 8/11 MS: 5 InsertByte-EraseBytes-ChangeByte-EraseBytes-InsertRepeatedBytes-
+#234	REDUCE cov: 12 ft: 12 corp: 3/24b lim: 11 exec/s: 0 rss: 25Mb L: 5/11 MS: 2 CopyPart-EraseBytes-
+#346	REDUCE cov: 12 ft: 12 corp: 3/22b lim: 11 exec/s: 0 rss: 25Mb L: 3/11 MS: 2 CrossOver-EraseBytes-
+#386	REDUCE cov: 12 ft: 12 corp: 3/21b lim: 11 exec/s: 0 rss: 25Mb L: 2/11 MS: 5 ChangeBinInt-CopyPart-ShuffleBytes-ShuffleBytes-EraseBytes-
+#437	REDUCE cov: 12 ft: 12 corp: 3/20b lim: 11 exec/s: 0 rss: 25Mb L: 1/11 MS: 1 EraseBytes-
+#1690	REDUCE cov: 12 ft: 12 corp: 3/19b lim: 21 exec/s: 0 rss: 25Mb L: 10/10 MS: 3 EraseBytes-CrossOver-ChangeBit-
+#10000	DONE   cov: 12 ft: 12 corp: 3/19b lim: 98 exec/s: 0 rss: 26Mb
+Done 10000 runs in 0 second(s)
+stat::number_of_executed_units: 10000
+stat::average_exec_per_sec:     0
+stat::new_units_added:          11
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              26

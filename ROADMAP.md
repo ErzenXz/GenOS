@@ -375,8 +375,10 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
   targets cover MBR partitions, GFS2 snapshots, DNS, Ethernet/ARP/ICMP and syscall
   sequences; retained malformed inputs and exact replay commands are listed in
   the [criteria/evidence checklist](tools/coverage-fuzz/README.md#f62-acceptance-checklist-and-evidence-map).
-  The gate remains open pending fresh committed-source campaigns for all targets;
-  no remote integration is claimed.
+  Fresh clean-source campaigns on `3fe6d37` completed 10,000 inputs per target
+  with nonzero coverage and corpus growth; [retained evidence](docs/F62_CLOSE_OUT_EVIDENCE.json)
+  includes logs and exact corpus bytes. The final committed-source full-suite
+  rerun remains pending; no remote integration is claimed.
 - [x] **F6.3:** run Miri on compatible pure Rust modules; pilot bounded model checking on small ownership/generation models. Pin tool versions and expose unsupported cases. Neither tool is a whole-kernel proof.
   Pinned nightly Miri now covers 136 production-selected pure Rust tests, including boot/interrupt phases, logical clock transition, syscall diagnostics, permanent DMA claims, RX/TX ownership, scoped framebuffer and VFS snapshot additions; see [scope and exclusions](docs/PURE_RUST_VERIFICATION.md). The bounded ownership model explored 3,257,436 sequences/19,248,492 transitions through depth six, including a retained injected pin-bypass counterexample. CPU/device execution, unsafe sites outside the selected modules and unbounded executions are not covered.
 - [x] **F6.4:** expand deterministic allocation, copy failure, cancellation, partial I/O, power-loss, packet corruption/loss/reordering/zero-window, IRQ and device-reset schedules. Test recovery failing again.

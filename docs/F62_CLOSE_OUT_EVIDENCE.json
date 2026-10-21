@@ -1,0 +1,145 @@
+{
+  "roadmap_item": "F6.2",
+  "status": "Partial: full committed-source suite pending",
+  "campaign_source_revision": "3fe6d37333b5a4d2d7f626666ba4b4d2587f8768",
+  "campaign_source_clean": true,
+  "campaign_count": 19,
+  "executed_inputs": 190000,
+  "final_corpus_inputs_retained": 1053,
+  "campaigns": {
+    "arp": {
+      "runs": 10000,
+      "coverage": 23,
+      "features": 27,
+      "new_units_added": 17
+    },
+    "boot-map": {
+      "runs": 10000,
+      "coverage": 38,
+      "features": 39,
+      "new_units_added": 26
+    },
+    "descriptors": {
+      "runs": 10000,
+      "coverage": 38,
+      "features": 63,
+      "new_units_added": 56
+    },
+    "dhcp": {
+      "runs": 10000,
+      "coverage": 43,
+      "features": 86,
+      "new_units_added": 42
+    },
+    "dns": {
+      "runs": 10000,
+      "coverage": 69,
+      "features": 117,
+      "new_units_added": 156
+    },
+    "elf": {
+      "runs": 10000,
+      "coverage": 30,
+      "features": 32,
+      "new_units_added": 62
+    },
+    "ethernet": {
+      "runs": 10000,
+      "coverage": 11,
+      "features": 11,
+      "new_units_added": 9
+    },
+    "handles": {
+      "runs": 10000,
+      "coverage": 176,
+      "features": 696,
+      "new_units_added": 261
+    },
+    "icmp": {
+      "runs": 10000,
+      "coverage": 38,
+      "features": 59,
+      "new_units_added": 42
+    },
+    "ipv4": {
+      "runs": 10000,
+      "coverage": 40,
+      "features": 41,
+      "new_units_added": 17
+    },
+    "ipv6": {
+      "runs": 10000,
+      "coverage": 39,
+      "features": 48,
+      "new_units_added": 36
+    },
+    "native-elf": {
+      "runs": 10000,
+      "coverage": 64,
+      "features": 74,
+      "new_units_added": 182
+    },
+    "partitions": {
+      "runs": 10000,
+      "coverage": 21,
+      "features": 21,
+      "new_units_added": 23
+    },
+    "paths": {
+      "runs": 10000,
+      "coverage": 93,
+      "features": 246,
+      "new_units_added": 151
+    },
+    "snapshots": {
+      "runs": 10000,
+      "coverage": 204,
+      "features": 434,
+      "new_units_added": 68
+    },
+    "socket": {
+      "runs": 10000,
+      "coverage": 209,
+      "features": 802,
+      "new_units_added": 374
+    },
+    "syscalls": {
+      "runs": 10000,
+      "coverage": 272,
+      "features": 949,
+      "new_units_added": 336
+    },
+    "tcp": {
+      "runs": 10000,
+      "coverage": 12,
+      "features": 12,
+      "new_units_added": 9
+    },
+    "udp": {
+      "runs": 10000,
+      "coverage": 12,
+      "features": 12,
+      "new_units_added": 11
+    }
+  },
+  "retained_root": "docs/evidence/f6.2",
+  "audit_command": [
+    "python3",
+    "tools/audit_coverage_fuzz.py",
+    "docs/evidence/f6.2/campaigns"
+  ],
+  "regression_replay": "49 retained fixtures and all 24797 proper prefixes; 0 mutations",
+  "preliminary_full_suite": {
+    "source_revision": "3fe6d37333b5a4d2d7f626666ba4b4d2587f8768",
+    "exit_code": 130,
+    "result": "Interrupted deliberately to apply reviewed audit fixes before complete rerun; not acceptance evidence",
+    "log": "full-suite-interrupted.txt"
+  },
+  "full_suite": null,
+  "limits": [
+    "Bounded host-only campaigns; not exhaustive or whole-kernel coverage",
+    "Syscall target covers admission and typed registries, not CPU entry/user-copy/coordinator execution",
+    "MBR only; GPT and future package/update formats are not implemented",
+    "No physical DMA, storage durability, SMP or remote CI qualification"
+  ]
+}

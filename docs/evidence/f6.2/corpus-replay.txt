@@ -1,0 +1,12 @@
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CG-close-f6.2/crates/abi)
+   Compiling zeroize v1.9.1
+   Compiling kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/CG-close-f6.2/kernel)
+   Compiling cfg-if v1.0.4
+   Compiling genos-shell v0.1.0 (/Users/erzen/Projects/GenOS-wt/CG-close-f6.2/userspace/shell)
+   Compiling rand_core v0.10.1
+   Compiling chacha20 v0.10.2
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CG-close-f6.2/userspace/runtime)
+   Compiling genos-parser-stress v0.1.0 (/Users/erzen/Projects/GenOS-wt/CG-close-f6.2/tools/parser-stress)
+    Finished `release` profile [optimized] target(s) in 3.07s
+     Running `tools/parser-stress/target/release/genos-parser-stress --iterations 0`
+PASS parser stress: seed=0x47454e4f53 target=all corpus=49 truncations=24797 mutations=0

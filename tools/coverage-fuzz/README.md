@@ -78,22 +78,22 @@ seed coverage are checked by `../test_coverage_fuzz_harness.py`.
 
 | Criterion / target | Production boundary and invariant | Local evidence |
 | --- | --- | --- |
-| [ ] Boot maps / `boot-map` | ABI UEFI decoder; complete aligned, disjoint regions and runtime-memory exclusion | Campaign pending |
-| [ ] ELF / `elf`, `native-elf` | ELF parser and native plan; bounded segments, unique pages, entry admission, W^X | Campaign pending |
-| [ ] Paths / `paths` | Path policy/VFS; canonical component bounds and failed mutation preserves namespace | Campaign pending |
-| [ ] Partitions / `partitions` | `storage_format::parse_partition`; exact 512-byte MBR, supported type, first eligible extent and checked LBA end | Campaign pending |
-| [ ] Snapshots / `snapshots` | `storage_format`; 20,480-byte GFS2 slot, checksum, ordered namespace, duplicate refusal, roundtrip, collision/full-destination atomic rollback | Campaign pending |
-| [ ] Ethernet / `ethernet` | `net::parse_ethernet`; header fields and exact borrowed payload extent | Campaign pending |
-| [ ] ARP / `arp` | `net::parse_arp_reply`; Ethernet/IPv4 types, hardware lengths, reply operation and exact peer IPs | Campaign pending |
-| [ ] IP / `ipv4`, `ipv6` | Production frame admission; checksums, lengths, fragmentation/extension policy and bounded transport slices | Campaign pending |
-| [ ] ICMP / `icmp` | `net::parse_icmp_echo_reply`; reply type/code, checksum, tag and exact payload | Campaign pending |
-| [ ] UDP / `udp` | Production length admission and payload bounds | Campaign pending |
-| [ ] DHCP / `dhcp` | Production OFFER/ACK parser; 1,472-byte cap, transaction/type isolation, options and mandatory END | Campaign pending |
-| [ ] DNS / `dns` | Production shell A/AAAA decoder/query writer; 512-byte/32-record/name-traversal budgets, exact question/transaction, pointer cycle refusal and atomic failed query construction | Campaign pending |
-| [ ] TCP / `tcp` | Production header/classifier admission, payload bounds and wrapping handshake sequences | Campaign pending |
-| [ ] Descriptors / `descriptors` | Production eight-entry RX batch/single-buffer TX states; exact index/length/identity, quarantine and no reuse after invalid completion | Campaign pending |
-| [ ] Syscall/handle sequences / `syscalls`, `handles`, `socket` | Bounded dispatch/typed registries and sockets; independent owner/type/rights models, refusal preserves authority, exhaustion, revocation and cleanup/reuse | Campaign pending |
-| [ ] Fixed counterexamples | Every fixed case retained with invariant and deterministic replay command | See regression retention below; execution pending |
+| [x] Boot maps / `boot-map` | ABI UEFI decoder; complete aligned, disjoint regions and runtime-memory exclusion | [boot-map](../../docs/evidence/f6.2/campaigns/boot-map/run.txt) |
+| [x] ELF / `elf`, `native-elf` | ELF parser and native plan; bounded segments, unique pages, entry admission, W^X | [elf](../../docs/evidence/f6.2/campaigns/elf/run.txt), [native-elf](../../docs/evidence/f6.2/campaigns/native-elf/run.txt) |
+| [x] Paths / `paths` | Path policy/VFS; canonical component bounds and failed mutation preserves namespace | [paths](../../docs/evidence/f6.2/campaigns/paths/run.txt) |
+| [x] Partitions / `partitions` | `storage_format::parse_partition`; exact 512-byte MBR, supported type, first eligible extent and checked LBA end | [partitions](../../docs/evidence/f6.2/campaigns/partitions/run.txt) |
+| [x] Snapshots / `snapshots` | `storage_format`; 20,480-byte GFS2 slot, checksum, ordered namespace, duplicate refusal, roundtrip, collision/full-destination atomic rollback | [snapshots](../../docs/evidence/f6.2/campaigns/snapshots/run.txt) |
+| [x] Ethernet / `ethernet` | `net::parse_ethernet`; header fields and exact borrowed payload extent | [ethernet](../../docs/evidence/f6.2/campaigns/ethernet/run.txt) |
+| [x] ARP / `arp` | `net::parse_arp_reply`; Ethernet/IPv4 types, hardware lengths, reply operation and exact peer IPs | [arp](../../docs/evidence/f6.2/campaigns/arp/run.txt) |
+| [x] IP / `ipv4`, `ipv6` | Production frame admission; checksums, lengths, fragmentation/extension policy and bounded transport slices | [ipv4](../../docs/evidence/f6.2/campaigns/ipv4/run.txt), [ipv6](../../docs/evidence/f6.2/campaigns/ipv6/run.txt) |
+| [x] ICMP / `icmp` | `net::parse_icmp_echo_reply`; reply type/code, checksum, tag and exact payload | [icmp](../../docs/evidence/f6.2/campaigns/icmp/run.txt) |
+| [x] UDP / `udp` | Production length admission and payload bounds | [udp](../../docs/evidence/f6.2/campaigns/udp/run.txt) |
+| [x] DHCP / `dhcp` | Production OFFER/ACK parser; 1,472-byte cap, transaction/type isolation, options and mandatory END | [dhcp](../../docs/evidence/f6.2/campaigns/dhcp/run.txt) |
+| [x] DNS / `dns` | Production shell A/AAAA decoder/query writer; 512-byte/32-record/name-traversal budgets, exact question/transaction, pointer cycle refusal and atomic failed query construction | [dns](../../docs/evidence/f6.2/campaigns/dns/run.txt) |
+| [x] TCP / `tcp` | Production header/classifier admission, payload bounds and wrapping handshake sequences | [tcp](../../docs/evidence/f6.2/campaigns/tcp/run.txt) |
+| [x] Descriptors / `descriptors` | Production eight-entry RX batch/single-buffer TX states; exact index/length/identity, quarantine and no reuse after invalid completion | [descriptors](../../docs/evidence/f6.2/campaigns/descriptors/run.txt) |
+| [x] Syscall/handle sequences / `syscalls`, `handles`, `socket` | Bounded dispatch/typed registries and sockets; independent owner/type/rights models, refusal preserves authority, exhaustion, revocation and cleanup/reuse | [syscalls](../../docs/evidence/f6.2/campaigns/syscalls/run.txt), [handles](../../docs/evidence/f6.2/campaigns/handles/run.txt), [socket](../../docs/evidence/f6.2/campaigns/socket/run.txt) |
+| [x] Fixed counterexamples | Every fixed case retained with invariant and deterministic replay command | [49 fixtures / 24,797 prefixes](../../docs/evidence/f6.2/corpus-replay.txt), [boundary/cleanup tests](../../docs/evidence/f6.2/parser-tests.txt); replay commands below |
 
 `snapshots` tests both the original zero-padded input and a checksum-repaired
 copy. The latter exposes structural admission to mutation without requiring a
@@ -144,7 +144,7 @@ Full retained-corpus/prefix replay and target boundary/cleanup tests:
 
 ```sh
 cargo test --manifest-path tools/parser-stress/Cargo.toml --offline --locked
-python3 -m unittest discover -s tools -p test_coverage_fuzz_harness.py
+python3 -m unittest discover -s tools -p 'test_coverage_fuzz_*.py'
 ```
 
 This checklist records local implementation evidence only. Campaign lengths are
@@ -176,3 +176,10 @@ file and use the matching `parser-stress --target TARGET --input FILE` command
 above. Original regression fixtures retain their explicit accept/reject oracle;
 newly selected coverage inputs assert the target invariants without an invented
 parser-acceptance expectation.
+
+Nineteen campaigns on clean `3fe6d37` completed 10,000 inputs each with seed
+47454, nonzero coverage and newly selected corpus units. The
+[retained index](../../docs/F62_CLOSE_OUT_EVIDENCE.json) distinguishes these
+completed host campaigns from the pending final full-suite rerun. Every target
+row above links its complete log; adjacent manifests and `corpus.json` retain
+identities and exact input bytes. The compact records total about 1.5 MiB.

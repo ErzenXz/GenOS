@@ -1,0 +1,26 @@
+WARNING: Failed to find function "__sanitizer_acquire_crash_state". Reason dlsym(RTLD_DEFAULT, __sanitizer_acquire_crash_state): symbol not found.
+WARNING: Failed to find function "__sanitizer_print_stack_trace". Reason dlsym(RTLD_DEFAULT, __sanitizer_print_stack_trace): symbol not found.
+WARNING: Failed to find function "__sanitizer_set_death_callback". Reason dlsym(RTLD_DEFAULT, __sanitizer_set_death_callback): symbol not found.
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 47454
+INFO: Loaded 1 modules   (7339 inline 8-bit counters): 7339 [0x100deb4a0, 0x100ded14b), 
+INFO: Loaded 1 PC tables (7339 PCs): 7339 [0x100ded150,0x100e09c00), 
+INFO:        2 files found in /Users/erzen/Projects/GenOS-wt/CG-close-f6.2/build/coverage-fuzz/evidence/1792545654669819000/corpus
+INFO: seed corpus: files: 2 min: 20b max: 20b total: 40b rss: 25Mb
+#3	INITED cov: 11 ft: 11 corp: 2/40b exec/s: 0 rss: 25Mb
+#17	NEW    cov: 12 ft: 12 corp: 3/56b lim: 20 exec/s: 0 rss: 25Mb L: 16/20 MS: 4 ChangeBit-ShuffleBytes-ChangeBit-EraseBytes-
+#44	REDUCE cov: 12 ft: 12 corp: 3/53b lim: 20 exec/s: 0 rss: 25Mb L: 13/20 MS: 2 CopyPart-EraseBytes-
+#69	REDUCE cov: 12 ft: 12 corp: 3/52b lim: 20 exec/s: 0 rss: 25Mb L: 12/20 MS: 5 CrossOver-ChangeByte-CopyPart-EraseBytes-EraseBytes-
+#109	REDUCE cov: 12 ft: 12 corp: 3/50b lim: 20 exec/s: 0 rss: 25Mb L: 10/20 MS: 5 ChangeBit-ChangeBit-ChangeBinInt-CrossOver-EraseBytes-
+#120	REDUCE cov: 12 ft: 12 corp: 3/48b lim: 20 exec/s: 0 rss: 25Mb L: 8/20 MS: 1 EraseBytes-
+#128	REDUCE cov: 12 ft: 12 corp: 3/45b lim: 20 exec/s: 0 rss: 25Mb L: 5/20 MS: 3 ChangeBinInt-InsertByte-EraseBytes-
+#159	REDUCE cov: 12 ft: 12 corp: 3/43b lim: 20 exec/s: 0 rss: 25Mb L: 3/20 MS: 1 EraseBytes-
+#277	REDUCE cov: 12 ft: 12 corp: 3/42b lim: 20 exec/s: 0 rss: 25Mb L: 2/20 MS: 3 ChangeBinInt-ChangeByte-EraseBytes-
+#305	REDUCE cov: 12 ft: 12 corp: 3/41b lim: 20 exec/s: 0 rss: 25Mb L: 1/20 MS: 3 ShuffleBytes-ChangeBit-EraseBytes-
+#10000	DONE   cov: 12 ft: 12 corp: 3/41b lim: 115 exec/s: 0 rss: 26Mb
+Done 10000 runs in 0 second(s)
+stat::number_of_executed_units: 10000
+stat::average_exec_per_sec:     0
+stat::new_units_added:          9
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              26

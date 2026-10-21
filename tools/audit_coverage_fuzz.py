@@ -28,6 +28,16 @@ def validate(manifest: dict, output: bytes, corpus: dict[str, str]) -> None:
     if stats["new_units_added"] == 0:
         raise ValueError("campaign lacks coverage-selected corpus growth")
     files = manifest["files_sha256"]
+    required = {"source.tar", "genos-coverage-fuzz", "runtime/libFuzzer.a",
+                "build.log", "run.log"}
+    if not required.issubset(files):
+        raise ValueError("campaign lacks required original artifacts")
+    for field, artifact in (
+            ("source_archive_sha256", "source.tar"),
+            ("executable_sha256", "genos-coverage-fuzz"),
+            ("runtime_archive_sha256", "runtime/libFuzzer.a")):
+        if manifest.get(field) != files[artifact]:
+            raise ValueError("campaign artifact identity fields disagree")
     if digest(output) != files["run.log"]:
         raise ValueError("run log hash mismatch")
     expected_corpus = {name.removeprefix("corpus/"): value for name, value in files.items()
@@ -53,7 +63,10 @@ def validate(manifest: dict, output: bytes, corpus: dict[str, str]) -> None:
     command = manifest["command"]
     for flag in (f"-runs={manifest['runs']}", "-seed=47454", "-max_len=65536",
                  "-print_final_stats=1"):
-        if command.count(flag) != 1:
+        option = flag.split("=", 1)[0]
+        matches = [arg for arg in command
+                   if arg == option or arg.startswith(option + "=")]
+        if matches != [flag]:
             raise ValueError("campaign command does not match its budget")
 
 
