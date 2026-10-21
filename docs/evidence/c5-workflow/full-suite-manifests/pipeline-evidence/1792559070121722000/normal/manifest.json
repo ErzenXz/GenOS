@@ -1,0 +1,63 @@
+{
+  "reference_profile": "genos-q35-tcg-v4",
+  "reference_environment_match": true,
+  "execution_profile": "genos-q35-tcg-v4",
+  "cpu_backend": "tcg",
+  "cpu_model": "qemu64-v1,smep=on,smap=on",
+  "accelerator": "tcg,thread=single",
+  "reference_mismatches": [],
+  "firmware_path": "/opt/homebrew/share/qemu/edk2-x86_64-code.fd",
+  "firmware_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+  "profile_sha256": "afac48c0d5072a9684cc950d36bbb53a746a4da591d3431cd7c018750affd3e5",
+  "rust": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6",
+  "qemu": "QEMU emulator version 11.1.2\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers",
+  "commit": "852c7f153379d290e43a44c29202db572a5e7697",
+  "source_clean": true,
+  "mode": "normal",
+  "shell": {
+    "ro": 1872,
+    "rx": 24580,
+    "rw": 3250,
+    "sha256": "c9a40abb5373311050f015e48b9b0a431a94fa43b1e8bf057ce86b19b68ef87f"
+  },
+  "image_sha256": "394778eb29b9de02b337fde72bd95acc7465fb8a00ddf8531b04e63c889eb5ee",
+  "status": "passed",
+  "result": {
+    "frame_baseline": [
+      117215,
+      1280,
+      115935
+    ],
+    "steps": 122,
+    "nonce": "PIPE_1792559072938640000",
+    "fixture_sha256": "230057d69014647afe7da92b4ab637e40b5833630d3b7045d24f6efd83e5174a",
+    "generation": 32,
+    "outputs": {
+      "OUT": {
+        "bytes": 512,
+        "sha256": "adeaa1923e04d370daac2ab09a819e85d636f4bdea5b5790609734b4b147f100"
+      },
+      "APP": {
+        "bytes": 512,
+        "sha256": "adeaa1923e04d370daac2ab09a819e85d636f4bdea5b5790609734b4b147f100"
+      },
+      "EARLY": {
+        "bytes": 3,
+        "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+      },
+      "FULL": {
+        "bytes": 512,
+        "sha256": "8142abfb514fff78b671f4e447bd1509cf7ea1708f374e36c4daad63ee3dd94b"
+      }
+    }
+  },
+  "files_sha256": {
+    "decoded-files.json": "82db60a5e8ad4de187396644c36ae71c669d9eb7f89750e6a151c86ee76ce0df",
+    "outputs.json": "d83d1b858f6d79850ac28b657ef2b97fb270ec9132fa42110848a22cb0007441",
+    "serial.log": "c284948c1ce7abd6b02e760b71b714ad7d7fc96e58df802a7c11576bffc34b45",
+    "qemu-command.json": "3eaee98459b10a282eee8fc56e202776d58de847d0cef88581df11372738e609",
+    "qemu.log": "b892e8771394b985e994cd09fcd6bf90fbbaa932ccbaf65d553eb3598926a905",
+    "fixtures.json": "7149485f7f12ad36f30d759a587010538f45f0914c82cb03599a7c15096c1712",
+    "build.log": "017dcb73bca49142a9636f9eaa9b7162eb44f5131bd10eb672c0c8668ac771c2"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "source_commit": "2562d555ea30f2acbf9f5de0251fecb5c234bc4e",
+  "source_clean": true,
+  "command": [
+    "cargo",
+    "xtask",
+    "test-release"
+  ],
+  "exit_code": 0,
+  "runs": [
+    {
+      "original_manifest": "build/normal-evidence/1792556825589234000/normal-debug/manifest.txt",
+      "retained_manifest": "docs/evidence/c5-workflow/focused-normal/normal-debug/manifest.txt",
+      "sha256": "ce56e303c19988c9fa9a6b5e2c437c1fc844ea74641056a516686ad787bcfc4c"
+    },
+    {
+      "original_manifest": "build/normal-evidence/1792556882930677000/release/manifest.txt",
+      "retained_manifest": "docs/evidence/c5-workflow/focused-normal/release/manifest.txt",
+      "sha256": "f4f77a5ceb05450f82f6247adadbb0d39ef70ff852eada2cad34d2af5ea2ab8a"
+    }
+  ]
+}

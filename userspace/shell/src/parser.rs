@@ -43,6 +43,7 @@ pub enum Command<'a> {
         hold: bool,
     },
     Ps,
+    Quota(Option<u64>),
     Kill(&'a [u8]),
     Wait(&'a [u8]),
     Unknown,
@@ -54,7 +55,7 @@ pub const INPUT_CAPACITY: usize = 80;
 pub const WORD_CAPACITY: usize = 16;
 
 /// NUL-separated spellings shared with terminal completion.
-pub const COMMAND_WORDS: &[u8] = b"help\0uname\0net\0mem\0clear\0pwd\0cd\0exit\0ps\0ls\0echo\0cat\0stat\0touch\0mkdir\0rm\0write\0append\0run\0head\0wc\0hex\0kill\0wait\0cp\0mv\0edit\0addline\0delline\0source\0ping\0dns\0shutdown\0reboot\0";
+pub const COMMAND_WORDS: &[u8] = b"help\0uname\0net\0mem\0clear\0pwd\0cd\0exit\0ps\0ls\0echo\0cat\0stat\0touch\0mkdir\0rm\0write\0append\0run\0head\0wc\0hex\0kill\0wait\0cp\0mv\0edit\0addline\0delline\0source\0ping\0dns\0shutdown\0reboot\0quota\0";
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ParseError {
@@ -165,7 +166,7 @@ impl ParsedLine {
         // Unknown verbs share installed-program dispatch with the utility
         // shortcuts. Invalid built-in syntax never falls through to launch.
         let opcode = command_opcode(verb);
-        const ARITY: [(u8, u8); 35] = [
+        const ARITY: [(u8, u8); 36] = [
             (1, 1),
             (1, 1),
             (1, 1),
@@ -200,6 +201,7 @@ impl ParsedLine {
             (2, 4), // dns; either one hostname or hostname/server/port
             (1, 1), // shutdown
             (1, 1), // reboot
+            (1, 2), // quota
             (2, 2), // installed program
         ];
         let (minimum, maximum) = ARITY[opcode];
@@ -208,6 +210,12 @@ impl ParsedLine {
         }
         let argument = (self.count == 2).then(|| self.word(1));
         match opcode {
+            34 => match argument {
+                Some(value) => parse_exit_code(value).map_or(Command::Unknown, |limit| {
+                    Command::Quota(Some(u64::from(limit)))
+                }),
+                None => Command::Quota(None),
+            },
             32 | 33 => Command::Power((opcode - 32) as u64),
             0 => Command::Help,
             1 => Command::Uname,
@@ -254,7 +262,7 @@ impl ParsedLine {
                     Command::Unknown
                 }
             }
-            19..=21 | 34 => Command::Run {
+            19..=21 | 35 => Command::Run {
                 program: verb,
                 argument: self.word(1),
             },
@@ -317,8 +325,9 @@ fn parse_line_number(input: &[u8]) -> Option<u64> {
 fn command_opcode(verb: &[u8]) -> usize {
     COMMAND_WORDS
         .split(|byte| *byte == 0)
+        .take(35) // Exclude the final empty completion spelling.
         .position(|candidate| candidate == verb)
-        .unwrap_or(34)
+        .unwrap_or(35)
 }
 
 fn parse_exit_code(input: &[u8]) -> Option<u8> {
@@ -784,6 +793,31 @@ mod tests {
                     argument: b"a"
                 }
             );
+        }
+    }
+    #[test]
+    fn quota_syntax_is_bounded_and_not_program_dispatch() {
+        assert_eq!(
+            ParsedLine::new(b"quota").unwrap().command(),
+            Command::Quota(None)
+        );
+        for limit in 0..=255 {
+            let input = std::format!("quota {limit}");
+            assert_eq!(
+                ParsedLine::new(input.as_bytes()).unwrap().command(),
+                Command::Quota(Some(limit))
+            );
+        }
+        for input in [
+            b"quota 256".as_slice(),
+            b"quota 257",
+            b"quota 99999999999999999999",
+            b"quota -1",
+            b"quota ''",
+            b"quota x",
+            b"quota 1 2",
+        ] {
+            assert_eq!(ParsedLine::new(input).unwrap().command(), Command::Unknown);
         }
     }
 }

@@ -58,12 +58,14 @@ impl Default for GenerationSequence {
 
 pub struct ProcessHandles {
     entries: [Option<ProcessCapability>; CAPACITY],
+    limit: usize,
 }
 
 impl ProcessHandles {
     pub const fn new() -> Self {
         Self {
             entries: [None; CAPACITY],
+            limit: CAPACITY,
         }
     }
 
@@ -75,6 +77,9 @@ impl ProcessHandles {
         generations: &GenerationSequence,
         handles: &mut HandleTable<H>,
     ) -> Option<u64> {
+        if !self.has_capacity() {
+            return None;
+        }
         let slot = self.entries.iter().position(Option::is_none)?;
         let generation = generations.allocate()?;
         let handle = TAG | (generation << 8) | (slot as u64 + 1);
@@ -130,7 +135,22 @@ impl ProcessHandles {
     }
 
     pub fn has_capacity(&self) -> bool {
-        self.entries.iter().any(Option::is_none)
+        self.len() < self.limit
+    }
+
+    pub fn limit(&self) -> usize {
+        self.limit
+    }
+
+    /// Lowering the admission quota never revokes occupied child records.
+    /// Zero disables new children while existing records remain independently
+    /// authorized. Cleanup preserves policy; a new owner receives the default.
+    pub fn set_limit(&mut self, limit: usize) -> bool {
+        if limit > CAPACITY || limit < self.len() {
+            return false;
+        }
+        self.limit = limit;
+        true
     }
 
     /// Checks this subsystem's entries; the coordinator checks the total count
@@ -157,6 +177,49 @@ mod tests {
         slot: 2,
         incarnation: 77,
     };
+
+    #[test]
+    fn runtime_quota_exhaustion_shrink_reuse_and_cleanup() {
+        let generations = GenerationSequence::new();
+        let mut entries = ProcessHandles::new();
+        let mut handles = HandleTable::<20>::new();
+        assert_eq!(entries.limit(), CAPACITY);
+        assert!(!entries.set_limit(usize::MAX));
+        assert!(!entries.set_limit(CAPACITY + 1));
+        assert!(entries.set_limit(0));
+        assert!(!entries.has_capacity());
+        assert_eq!(entries.allocate(TARGET, &generations, &mut handles), None);
+        assert!(handles.is_empty());
+        assert!(entries.set_limit(1));
+        let first = entries
+            .allocate(TARGET, &generations, &mut handles)
+            .unwrap();
+        assert!(!entries.set_limit(0));
+        assert_eq!(entries.limit(), 1);
+        assert_eq!(entries.allocate(TARGET, &generations, &mut handles), None);
+        assert!(entries.close(first, &mut handles));
+        let second = entries
+            .allocate(TARGET, &generations, &mut handles)
+            .unwrap();
+        assert_ne!(first, second);
+        assert_eq!(entries.get(first, &handles), None);
+        assert!(entries.set_limit(CAPACITY));
+        while entries.has_capacity() {
+            entries
+                .allocate(TARGET, &generations, &mut handles)
+                .unwrap();
+        }
+        assert_eq!(entries.len(), CAPACITY);
+        assert!(!entries.set_limit(CAPACITY - 1));
+        handles.clear();
+        entries.clear();
+        assert_eq!(entries.limit(), CAPACITY);
+        assert!(entries.set_limit(0));
+        entries.clear();
+        assert_eq!(entries.limit(), 0);
+        assert!(!entries.has_capacity());
+        assert_eq!(ProcessHandles::new().limit(), CAPACITY);
+    }
 
     #[test]
     fn exact_encoding_target_and_owner_registry_are_preserved() {

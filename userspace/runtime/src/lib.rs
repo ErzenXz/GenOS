@@ -1010,3 +1010,23 @@ pub use genos_abi::{
     USER_FEATURE_POWER as FEATURE_POWER, USER_POWER_REBOOT as POWER_REBOOT,
     USER_POWER_SHUTDOWN as POWER_SHUTDOWN,
 };
+
+/// Requires FEATURE_PROCESS_QUOTA. Returns the actual child-record admission
+/// limit on get/set, or an ABI error. Zero disables new children.
+pub const FEATURE_PROCESS_QUOTA: u64 = genos_abi::USER_FEATURE_PROCESS_QUOTA;
+pub fn process_quota(supervisor: u64, limit: Option<u64>) -> u64 {
+    let operation = if limit.is_some() {
+        genos_abi::USER_PROCESS_QUOTA_SET
+    } else {
+        genos_abi::USER_PROCESS_QUOTA_GET
+    };
+    // SAFETY: only scalar ABI arguments cross the existing syscall trap; no
+    // pointer or borrowed reference is exposed. The kernel validates both the
+    // current owner's lifecycle authority and the requested admission limit.
+    unsafe {
+        syscall(
+            genos_abi::USER_SYSCALL_PROCESS_QUOTA,
+            [supervisor, operation, limit.unwrap_or(0), 0, 0, 0],
+        )
+    }
+}

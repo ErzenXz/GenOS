@@ -256,7 +256,7 @@ impl ProcessManager {
     }
 
     pub(super) fn wake_stream_waiters(&mut self, tick: u64) {
-        // At most four slots, one exact token per process. Rechecking before
+        // A bounded manager table, one exact token per process. Rechecking before
         // every dispatch includes peer I/O/close/death between park and wake.
         for managed in self.slots.iter_mut().flatten() {
             if managed.state != ManagedState::Waiting || managed.blocked_on != BlockReason::Stream {

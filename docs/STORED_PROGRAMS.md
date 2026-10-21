@@ -166,7 +166,7 @@ by this item.
 | Closed executable, mismatched/replayed/canceled completion | Stored probe denies each, preserves the valid pending request after forgery, and denies old owner incarnations |
 | Exit/fault/kill and terminal status copy-out | Shared supervisor cleanup probes cover exit/fault/kill; stored probe kills/reaps each image, preserves authority on failed copy-out and denies stale handles after retry |
 
-PID exhaustion is unreachable with this adapter's four process slots and 255
+PID exhaustion is unreachable with this adapter's nine process slots and 255
 nonzero PID candidates. After immutable ELF admission, mapping addresses and
 permissions come only from the validated plan; recoverable physical allocation
 failures are injected at every actual boundary. No recoverable allocation occurs

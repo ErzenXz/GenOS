@@ -72,6 +72,11 @@ pub(super) enum ProcessEvent {
         argument: FixedText,
         stdio: Option<[u64; 2]>,
     },
+    ProcessQuota {
+        supervisor: u64,
+        operation: u64,
+        limit: u64,
+    },
     ProcessLaunch {
         supervisor: u64,
         image: u64,

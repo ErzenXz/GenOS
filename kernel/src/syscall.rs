@@ -251,6 +251,11 @@ pub enum SyscallAction {
         argument_address: u64,
         argument_length: u64,
     },
+    ProcessQuota {
+        supervisor: u64,
+        operation: u64,
+        limit: u64,
+    },
     ProcessLaunch {
         supervisor: u64,
         image: u64,
@@ -742,6 +747,19 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
                 argument_length: args[3],
             })
         }
+        genos_abi::USER_SYSCALL_PROCESS_QUOTA
+            if args[0] != 0
+                && ((args[1] == genos_abi::USER_PROCESS_QUOTA_GET && args[2] == 0)
+                    || (args[1] == genos_abi::USER_PROCESS_QUOTA_SET
+                        && args[2] <= genos_abi::USER_PROCESS_HANDLE_CAPACITY))
+                && args[3..] == [0; 3] =>
+        {
+            Ok(SyscallAction::ProcessQuota {
+                supervisor: args[0],
+                operation: args[1],
+                limit: args[2],
+            })
+        }
         SYSCALL_PROCESS_LAUNCH
             if args[0] != 0
                 && args[1] == genos_abi::USER_PROCESS_IMAGE_INIT
@@ -1021,6 +1039,7 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
         | genos_abi::USER_SYSCALL_POWER
         | SYSCALL_READ_DIRECTORY
         | SYSCALL_TRUNCATE_HANDLE
+        | genos_abi::USER_SYSCALL_PROCESS_QUOTA
         | SYSCALL_PROCESS_LAUNCH
         | SYSCALL_PROCESS_STATUS
         | SYSCALL_PROCESS_KILL
@@ -2101,6 +2120,49 @@ mod tests {
         ] {
             assert_eq!(
                 dispatch(SYSCALL_NATIVE_SPAWN, args),
+                Err(SyscallError::InvalidArgument)
+            );
+        }
+    }
+    #[test]
+    fn process_quota_requires_exact_bounded_arguments() {
+        use genos_abi::*;
+        for limit in 0..=USER_PROCESS_HANDLE_CAPACITY {
+            assert_eq!(
+                dispatch(
+                    USER_SYSCALL_PROCESS_QUOTA,
+                    [7, USER_PROCESS_QUOTA_SET, limit, 0, 0, 0]
+                ),
+                Ok(SyscallAction::ProcessQuota {
+                    supervisor: 7,
+                    operation: USER_PROCESS_QUOTA_SET,
+                    limit
+                })
+            );
+        }
+        assert_eq!(
+            dispatch(
+                USER_SYSCALL_PROCESS_QUOTA,
+                [7, USER_PROCESS_QUOTA_GET, 0, 0, 0, 0]
+            ),
+            Ok(SyscallAction::ProcessQuota {
+                supervisor: 7,
+                operation: USER_PROCESS_QUOTA_GET,
+                limit: 0
+            })
+        );
+        for args in [
+            [0, 0, 0, 0, 0, 0],
+            [7, 0, 1, 0, 0, 0],
+            [7, 2, 0, 0, 0, 0],
+            [7, 1, USER_PROCESS_HANDLE_CAPACITY + 1, 0, 0, 0],
+            [7, 1, u64::MAX, 0, 0, 0],
+            [7, 1, 0, 1, 0, 0],
+            [7, 0, 0, 0, 1, 0],
+            [7, 0, 0, 0, 0, 1],
+        ] {
+            assert_eq!(
+                dispatch(USER_SYSCALL_PROCESS_QUOTA, args),
                 Err(SyscallError::InvalidArgument)
             );
         }

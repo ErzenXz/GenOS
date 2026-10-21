@@ -179,8 +179,10 @@ The [bounded scripting language](SCRIPTING.md) now executes `source`, optional
 startup/cwd configuration and path/line error recovery. Scripts exclude native
 launch, recursive sourcing, session exit and pipeline/redirection syntax.
 
-There are four managed asynchronous process slots including the shell. Each process
-has 20 unified handle slots, with four file and four socket handles. There is one
+There are nine managed asynchronous process slots including the shell. Each process
+has 32 unified handle slots, with four file and four socket handles. The
+[child-record quota](CONSOLE_WORKFLOW.md#actual-quotas) is selectable from zero
+to eight per owner; backing arrays and other quotas remain fixed. There is one
 published endpoint per process and small fixed message/queue budgets. The current
 scheduler does not establish fairness/priority behavior for broad workloads, quotas,
 priority inversion or multicore scaling. Full POSIX, fork and dynamic linking are

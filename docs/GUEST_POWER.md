@@ -38,7 +38,7 @@ then performs these steps synchronously, without allocation:
 1. Withdraw discovery and close the three-entry service supervisor. Its existing
    exact-instance stop cancels retries, revokes authority and kills/reclaims all
    members, including partial construction.
-2. Attempt cleanup of every slot in the four-entry process manager, including
+2. Attempt cleanup of every slot in the fixed-capacity process manager, including
    the shell, live children and already terminal processes. Cancel the bounded
    VFS/lifecycle/socket requests and passive TCP arrays; late replies cannot
    identify an active owner.

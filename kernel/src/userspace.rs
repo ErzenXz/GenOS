@@ -109,10 +109,10 @@ const TOKEN_FANIN_RECEIVER_MODE: u64 = 0xc000_0000_0000_0000;
 const TOKEN_FANIN_PRODUCER_A_MODE: u64 = 0xd000_0000_0000_0000;
 const TOKEN_FANIN_PRODUCER_B_MODE: u64 = 0xe000_0000_0000_0000;
 const FILE_HANDLE_CAPACITY: usize = USER_FILE_HANDLE_CAPACITY as usize;
-const HANDLE_TABLE_CAPACITY: usize = 20;
+const HANDLE_TABLE_CAPACITY: usize = 32;
 const HANDLE_RIGHT_USE: u64 = 1;
 const ENDPOINT_QUEUE_CAPACITY: usize = USER_ENDPOINT_QUEUE_CAPACITY;
-pub const MAX_ASYNC_PROCESSES: usize = 4;
+pub const MAX_ASYNC_PROCESSES: usize = 9;
 
 static PROBE_PASSED: AtomicBool = AtomicBool::new(false);
 static CONTEXT_PASSED: AtomicBool = AtomicBool::new(false);
@@ -1287,6 +1287,11 @@ impl ProcessManager {
                         .block_namespace_mutation(index, parent, name, BlockReason::PathRemove)
                         .map(UserVfsRequest::RemovePath);
                 }
+                ProcessEvent::ProcessQuota {
+                    supervisor,
+                    operation,
+                    limit,
+                } => self.complete_process_quota(index, supervisor, operation, limit),
                 ProcessEvent::ProcessLaunch {
                     supervisor,
                     image,
@@ -4076,6 +4081,7 @@ pub fn run_probe(elf_bytes: &'static [u8]) {
                 | ProcessEvent::ExecutableOpen(_)
                 | ProcessEvent::SpawnExplicit { .. }
                 | ProcessEvent::NativeSpawn { .. }
+                | ProcessEvent::ProcessQuota { .. }
                 | ProcessEvent::ProcessLaunch { .. }
                 | ProcessEvent::ProcessStatus { .. }
                 | ProcessEvent::ProcessKill { .. }
@@ -5472,6 +5478,89 @@ pub fn run_transactional_rollback_probe() {
         .map(|managed| managed.process.lifecycle_handle)
         .unwrap_or_else(|| fail("USER_ROLLBACK_OWNER_MISSING"));
 
+    // Admission quotas use the owner's authoritative lifecycle record, not
+    // merely a syntactically valid supervisor token.
+    for operation in [
+        genos_abi::USER_PROCESS_QUOTA_GET,
+        genos_abi::USER_PROCESS_QUOTA_SET,
+    ] {
+        manager.complete_process_quota(owner_index, supervisor ^ 1, operation, 0);
+        if manager.slots[owner_index]
+            .as_ref()
+            .unwrap()
+            .process
+            .context
+            .rax
+            != genos_abi::USER_ERROR_INVALID_ARGUMENT
+        {
+            fail("USER_QUOTA_FOREIGN_ACCEPTED");
+        }
+    }
+    for (kind, rights) in [
+        (HandleKind::File, HANDLE_RIGHT_USE),
+        (HandleKind::Lifecycle, 0),
+    ] {
+        let owner = manager.slots[owner_index].as_mut().unwrap();
+        assert!(owner.handles.unregister(supervisor, HandleKind::Lifecycle));
+        assert!(owner.handles.register(supervisor, kind, rights));
+        manager.complete_process_quota(
+            owner_index,
+            supervisor,
+            genos_abi::USER_PROCESS_QUOTA_SET,
+            0,
+        );
+        let owner = manager.slots[owner_index].as_mut().unwrap();
+        if owner.process.context.rax != genos_abi::USER_ERROR_INVALID_ARGUMENT
+            || owner.process_handles.limit() != PROCESS_HANDLE_CAPACITY
+        {
+            fail("USER_QUOTA_AUTHORITY_ACCEPTED");
+        }
+        assert!(owner.handles.unregister(supervisor, kind));
+        assert!(owner
+            .handles
+            .register(supervisor, HandleKind::Lifecycle, HANDLE_RIGHT_USE));
+    }
+    manager.complete_process_quota(
+        owner_index,
+        supervisor,
+        genos_abi::USER_PROCESS_QUOTA_SET,
+        0,
+    );
+    if manager.slots[owner_index]
+        .as_ref()
+        .unwrap()
+        .process
+        .context
+        .rax
+        != 0
+        || manager
+            .block_process_launch(
+                owner_index,
+                supervisor,
+                USER_PROCESS_IMAGE_INIT,
+                USER_PROCESS_MODE_HOLD,
+            )
+            .is_some()
+        || active_process_count() != active_before + 1
+    {
+        fail("USER_QUOTA_ZERO_ADMITTED");
+    }
+    manager.complete_process_quota(
+        owner_index,
+        supervisor,
+        genos_abi::USER_PROCESS_QUOTA_SET,
+        PROCESS_HANDLE_CAPACITY as u64,
+    );
+    if manager.slots[owner_index]
+        .as_ref()
+        .unwrap()
+        .process
+        .context
+        .rax
+        != PROCESS_HANDLE_CAPACITY as u64
+    {
+        fail("USER_QUOTA_RESTORE_FAILED");
+    }
     for ordinal in 0..PROCESS_HANDLE_CAPACITY {
         let request = manager
             .block_process_launch(
@@ -5485,6 +5574,29 @@ pub fn run_transactional_rollback_probe() {
             .complete_process_launch(request, Some(0x1210 + ordinal as u32))
             .unwrap_or_else(|_| fail("USER_ROLLBACK_FILL_LAUNCH_FAILED"));
     }
+    manager.complete_process_quota(
+        owner_index,
+        supervisor,
+        genos_abi::USER_PROCESS_QUOTA_SET,
+        (PROCESS_HANDLE_CAPACITY - 1) as u64,
+    );
+    if manager.slots[owner_index]
+        .as_ref()
+        .unwrap()
+        .process
+        .context
+        .rax
+        != genos_abi::USER_ERROR_INVALID_ARGUMENT
+        || manager.slots[owner_index]
+            .as_ref()
+            .unwrap()
+            .process_handles
+            .limit()
+            != PROCESS_HANDLE_CAPACITY
+    {
+        fail("USER_QUOTA_SHRINK_ACCEPTED");
+    }
+    crate::serial::trace::println("USER_PROCESS_QUOTA_OK");
     let full_active = active_process_count();
     if manager.live_count() != MAX_ASYNC_PROCESSES
         || manager

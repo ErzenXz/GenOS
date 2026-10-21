@@ -341,6 +341,7 @@ fn console_interruption_and_power_are_independently_negotiated_extensions() {
         USER_FEATURE_CONSOLE_INTERRUPT,
         USER_FEATURE_POWER,
         USER_FEATURE_CONSOLE_MODE,
+        USER_FEATURE_PROCESS_QUOTA,
     ];
     let mut advertised = 0;
     for feature in features {
@@ -364,4 +365,14 @@ fn console_modes_preserve_existing_calls_and_use_a_distinct_feature() {
     assert_eq!(USER_CONSOLE_MODE_ECHO, 1);
     assert_eq!(USER_CONSOLE_MODE_LITERAL, 2);
     assert_eq!(USER_CONSOLE_MODE_ECHO & USER_CONSOLE_MODE_LITERAL, 0);
+}
+
+#[test]
+fn process_quota_extension_keeps_distinct_call_and_feature() {
+    use genos_abi::*;
+    assert_eq!(USER_SYSCALL_PROCESS_QUOTA, 68);
+    assert_eq!(USER_FEATURE_PROCESS_QUOTA, 512);
+    assert_eq!(USER_PROCESS_HANDLE_CAPACITY, 8);
+    assert_eq!(USER_PROCESS_QUOTA_GET, 0);
+    assert_eq!(USER_PROCESS_QUOTA_SET, 1);
 }

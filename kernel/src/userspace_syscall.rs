@@ -23,6 +23,30 @@ fn capture_console_mode(
     1
 }
 
+// Quota calls are scalar and shallow. Keep their context/event temporaries off
+// the shared debug dispatcher frame used by nested network and device paths.
+#[inline(never)]
+fn capture_process_quota(
+    frame: &mut UserContext,
+    process: &mut UserProcess,
+    supervisor: u64,
+    operation: u64,
+    limit: u64,
+) -> u64 {
+    if !syscall::lifecycle_capability_valid(process.lifecycle_handle, supervisor) {
+        frame.rax = genos_abi::USER_ERROR_INVALID_ARGUMENT;
+        return 0;
+    }
+    frame.rax = 0;
+    process.context = *frame;
+    process.event = ProcessEvent::ProcessQuota {
+        supervisor,
+        operation,
+        limit,
+    };
+    1
+}
+
 pub(super) fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProcess) -> u64 {
     if !valid_user_frame(frame, process) {
         crate::serial::println("USER_RETURN_REJECTED origin=user policy=terminate");
@@ -818,6 +842,11 @@ pub(super) fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProces
             frame.rax = syscall::error_code(syscall::SyscallError::InvalidArgument);
             0
         }
+        Ok(SyscallAction::ProcessQuota {
+            supervisor,
+            operation,
+            limit,
+        }) => capture_process_quota(frame, process, supervisor, operation, limit),
         Ok(SyscallAction::ProcessLaunch {
             supervisor,
             image,

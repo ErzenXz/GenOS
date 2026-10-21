@@ -1,0 +1,12 @@
+{
+  "source_commit": "9c869599fb2fd2aed330e293d8102755ce59490e",
+  "source_clean_at_start": true,
+  "command": [
+    "cargo",
+    "xtask",
+    "test"
+  ],
+  "exit_code": 1,
+  "mapping_access_runs_passed": 188,
+  "failure": "normal fixture expected third-child backing exhaustion after capacity increased to eight"
+}

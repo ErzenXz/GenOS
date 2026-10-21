@@ -1,0 +1,188 @@
+{
+  "status": "passed",
+  "commit": "852c7f153379d290e43a44c29202db572a5e7697",
+  "source_clean": true,
+  "scope": "combined native pipeline/cancellation/session/guest-reboot workflow; eight concurrent children plus shell; host fresh-boot readback",
+  "budget_seconds_per_boot": 120,
+  "quotas_compile_time": {
+    "managed_processes_including_shell": {
+      "value": 9,
+      "source": "kernel/src/userspace.rs",
+      "constant": "MAX_ASYNC_PROCESSES"
+    },
+    "child_handles_per_process": {
+      "value": 8,
+      "source": "crates/abi/src/lib.rs",
+      "constant": "USER_PROCESS_HANDLE_CAPACITY"
+    },
+    "registry_entries_per_process": {
+      "value": 32,
+      "source": "kernel/src/userspace.rs",
+      "constant": "HANDLE_TABLE_CAPACITY"
+    },
+    "file_handles_per_process": {
+      "value": 4,
+      "source": "crates/abi/src/lib.rs",
+      "constant": "USER_FILE_HANDLE_CAPACITY"
+    },
+    "socket_handles_per_process": {
+      "value": 4,
+      "source": "crates/abi/src/lib.rs",
+      "constant": "USER_SOCKET_HANDLE_CAPACITY"
+    },
+    "stream_handles_per_process": {
+      "value": 4,
+      "source": "crates/abi/src/lib.rs",
+      "constant": "USER_STREAM_HANDLE_CAPACITY"
+    },
+    "streams": {
+      "value": 8,
+      "source": "crates/abi/src/lib.rs",
+      "constant": "USER_STREAM_CAPACITY"
+    },
+    "stream_bytes": {
+      "value": 32,
+      "source": "crates/abi/src/lib.rs",
+      "constant": "USER_STREAM_BUFFER_CAPACITY"
+    },
+    "heap_pages_per_process": {
+      "value": 32,
+      "source": "crates/abi/src/lib.rs",
+      "constant": "USER_HEAP_PAGE_CAPACITY"
+    },
+    "frames_per_owner_including_tables": {
+      "value": 64,
+      "source": "kernel/src/frame_grant.rs",
+      "constant": "USER_FRAME_LIMIT"
+    },
+    "global_frame_grants": {
+      "value": 8192,
+      "source": "kernel/src/frame_grant.rs",
+      "constant": "GRANT_CAPACITY"
+    },
+    "vfs_nodes": {
+      "value": 32,
+      "source": "kernel/src/vfs.rs",
+      "constant": "MAX_NODES"
+    },
+    "file_bytes": {
+      "value": 512,
+      "source": "kernel/src/vfs.rs",
+      "constant": "MAX_FILE_BYTES"
+    },
+    "path_bytes": {
+      "value": 64,
+      "source": "kernel/src/vfs.rs",
+      "constant": "MAX_PATH_BYTES"
+    }
+  },
+  "environment": {
+    "reference_profile": "genos-q35-tcg-v4",
+    "reference_environment_match": true,
+    "execution_profile": "genos-q35-tcg-v4",
+    "cpu_backend": "tcg",
+    "cpu_model": "qemu64-v1,smep=on,smap=on",
+    "accelerator": "tcg,thread=single",
+    "reference_mismatches": [],
+    "firmware_path": "/opt/homebrew/share/qemu/edk2-x86_64-code.fd",
+    "firmware_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+    "profile_sha256": "afac48c0d5072a9684cc950d36bbb53a746a4da591d3431cd7c018750affd3e5",
+    "rust": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6",
+    "qemu": "QEMU emulator version 11.1.2\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers"
+  },
+  "image_sha256": "0db5fe48cf1ab5db9a00c30e74ca2983ba8e71e7cbbc4e678da58f75efb335da",
+  "result": {
+    "nonce": "WF_1792559282374042000",
+    "expected_file_hex": "57465f313739323535393238323337343034323030300a7365636f6e640a",
+    "initial_disk_sha256": "12e5fc65aa66f42d7de4747a0f5f5c2f1de1a3ba3040c56ef2385b2cdea90fc1",
+    "phases": {
+      "write": {
+        "guest_events": [
+          {
+            "timestamp": {
+              "seconds": 1792559358,
+              "microseconds": 860340
+            },
+            "event": "RESET",
+            "data": {
+              "guest": true,
+              "reason": "guest-reset"
+            }
+          }
+        ],
+        "concurrent_applications": 8,
+        "recovered_generations": [
+          1,
+          10
+        ],
+        "frame_baselines_per_boot": [
+          [
+            117471,
+            1280,
+            116191
+          ],
+          [
+            117472,
+            1280,
+            116192
+          ]
+        ],
+        "steps": 151,
+        "frame_baseline": [
+          117472,
+          1280,
+          116192
+        ],
+        "native_and_init_processes": 11,
+        "generation": 10,
+        "elapsed_ms": 82267,
+        "status": "passed"
+      },
+      "remount": {
+        "guest_events": [],
+        "concurrent_applications": 0,
+        "recovered_generations": [
+          10
+        ],
+        "frame_baselines_per_boot": [
+          [
+            117471,
+            1280,
+            116191
+          ]
+        ],
+        "steps": 17,
+        "frame_baseline": [
+          117471,
+          1280,
+          116191
+        ],
+        "native_and_init_processes": 1,
+        "generation": 10,
+        "elapsed_ms": 4897,
+        "status": "passed"
+      }
+    },
+    "write_disk_sha256": "0d08f2dfc446a020be0fc6a924716fdb53ff6f10f782262260fc359caa48ab8c",
+    "remount_disk_sha256": "0d08f2dfc446a020be0fc6a924716fdb53ff6f10f782262260fc359caa48ab8c",
+    "independent_snapshot_generation": 10,
+    "independent_project_hex": {
+      "/USER/PROJECT/NOTE": "57465f313739323535393238323337343034323030300a7365636f6e640a",
+      "/USER/PROJECT/COPY": "57465f313739323535393238323337343034323030300a7365636f6e640a"
+    }
+  },
+  "files_sha256": {
+    "progress.json": "14c09ebce8325d078106c6d41ad87edb06981d2aa71daecb4c0c11371bb97705",
+    "build.log": "ff61ff27cf625fb9d760391fe10da036e8eefbf63feacaf5365607b5bd10685b",
+    "write/serial.bin": "d9f3664b479db7712f71311876cc02e27f1a21ea7ca77d91135b7cc76e408632",
+    "write/qmp-commands.log": "fa702cc268f2a540a3f8b48e429477146fa496152c2a4438cd744635ab37e38e",
+    "write/qemu-command.json": "ffd1a7808fac6539c0f96aa3e047391116032b8f729e9473591e30c458a31e65",
+    "write/qemu.log": "ef07afcd9729e43026acf4217a8fe4cf70dfff45c5c745a654df4179030c42ab",
+    "write/qmp.log": "08bcb9632c7e5430f0cf86ec8e982b67743787ee69c50d74626f70c3f0002c56",
+    "remount/serial.bin": "1e4a78985ccbd8d5dd509a490f782f64f2d7f869c128146d3fc943b562c87e82",
+    "remount/qmp-commands.log": "fa702cc268f2a540a3f8b48e429477146fa496152c2a4438cd744635ab37e38e",
+    "remount/qemu-command.json": "d9f86be19b00e97c7b13d986f4bf3c213fda6e7f6078e16e2f31e0cb0220d440",
+    "remount/qemu.log": "ef07afcd9729e43026acf4217a8fe4cf70dfff45c5c745a654df4179030c42ab",
+    "remount/qmp.log": "25c225bcdd9c416065b6a9ee9d029b37a0b4ad9a5fdd9b5a41b390bd0bf74103"
+  }
+}

@@ -542,7 +542,7 @@ pub fn run() {
         );
     }
     let (_, image) = images();
-    for slot in 2..4 {
+    for slot in 2..MAX_ASYNC_PROCESSES {
         let key = manager.allocate_key(slot).unwrap();
         manager.slots[slot] = Some(ManagedProcess::new(
             key,
@@ -554,15 +554,15 @@ pub fn run() {
     let request = queued(&mut manager, wire);
     check(
         manager
-            .complete_process_launch(request, Some(TASK + 4))
+            .complete_process_launch(request, Some(TASK + MAX_ASYNC_PROCESSES as u32))
             .is_ok(),
     );
     check(
         manager.slots[0].as_ref().unwrap().process.context.rax == genos_abi::USER_ERROR_UNAVAILABLE,
     );
-    for slot in 2..4 {
-        check(manager.kill(TASK + slot).is_ok());
-        check(manager.wait(TASK + slot).is_ok());
+    for slot in 2..MAX_ASYNC_PROCESSES {
+        check(manager.kill(TASK + slot as u32).is_ok());
+        check(manager.wait(TASK + slot as u32).is_ok());
     }
     check(memory::allocated_frames() == frames);
     let parent = manager.slots[0].as_ref().unwrap();
