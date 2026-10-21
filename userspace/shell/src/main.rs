@@ -61,7 +61,9 @@ const READY: &[u8] = b"SHELL.ELF ready - filesystem, network, and process contro
 #[cfg(not(feature = "validation-boot"))]
 const READY: &[u8] = static_text!(b"GenOS shell - type help to list commands.");
 const HELP: &[&[u8]] = &[
-    static_text!(b"Commands: help clear uname net mem perf perfnet"),
+    static_text!(b"Commands: help clear uname net mem"),
+    #[cfg(not(feature = "validation-boot"))]
+    static_text!(b"Perf: perf perfping perfstream perfnet perfudp perftcp"),
     static_text!(b"Network: ping IPV4 | dns NAME [SERVER_IPV4 PORT]"),
     static_text!(b"Text: echo TEXT (quotes/backslash escapes)"),
     static_text!(b"Scripts: source PATH; optional startup /USER/STARTUP.SH"),
@@ -1001,9 +1003,13 @@ fn execute(console: u64, supervisor: u64) {
         let _ = runtime::console_write(console, &prompt[..3 + copy], runtime::CONSOLE_LINE_PROMPT);
     }
     #[cfg(not(feature = "validation-boot"))]
-    if line == b"perf" {
+    if line == b"perf" || line == b"perfping" || line == b"perfstream" {
         let mut io = PerfIo(console);
-        let succeeded = perf::run(&mut io);
+        let succeeded = match line {
+            b"perfping" => perf::run_ping(&mut io),
+            b"perfstream" => perf::run_stream(&mut io),
+            _ => perf::run(&mut io),
+        };
         perf::Io::mark(
             &mut io,
             if succeeded {
@@ -1016,13 +1022,17 @@ fn execute(console: u64, supervisor: u64) {
         return;
     }
     #[cfg(not(feature = "validation-boot"))]
-    if line == b"perfnet" {
+    if line == b"perfnet" || line == b"perfudp" || line == b"perftcp" {
         // SAFETY: the synchronous shell command exclusively borrows this ABI
         // data-page field; the editor occupies a distinct field. Compatibility
         // network copy-out admits this page, but not user stack buffers.
         let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };
         let mut io = PerfNetIo { console, buffer };
-        let succeeded = perf::run_network(&mut io);
+        let succeeded = match line {
+            b"perfudp" => perf::run_protocol(&mut io, false),
+            b"perftcp" => perf::run_protocol(&mut io, true),
+            _ => perf::run_network(&mut io),
+        };
         perf::NetIo::mark(
             &mut io,
             if succeeded {

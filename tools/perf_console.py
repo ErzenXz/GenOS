@@ -260,7 +260,7 @@ class Session:
                 item = matches[0]
                 remaining.remove(item)
                 times[item] = time.monotonic_ns() - started
-            elif any(line == item for item in expected):
+            elif any(line == item or item.endswith("*") and line.startswith(item[:-1]) for item in expected):
                 raise ValueError("duplicate command evidence")
         self.prompt(deadline)
         elapsed = time.monotonic_ns() - started
@@ -293,11 +293,12 @@ class Session:
         return {"total": samples[0][0], "live": samples[0][1], "free": samples[0][2]}
 
     def metrics(self):
-        result = self.command("cat /PERF.STATUS", ["PERF_NET *"])
+        result = self.command("cat /PERF.STATUS", ["PERF_QUEUE *"])
         schema = {"PERF_CLOCK": "ticks timer_irqs keyboard_irqs mouse_irqs network_irqs",
                   "PERF_MASKED": "samples max_tsc irq_samples irq_max_tsc",
                   "PERF_MEMORY": "stack_bytes reserved_dma_bytes",
-                  "PERF_NET": "active_streams pending_syns max_buffered queue_capacity"}
+                  "PERF_NET": "active_streams pending_syns max_buffered queue_capacity",
+                  "PERF_QUEUE": "rx_batch_max tx_outstanding_max"}
         output = {}
         for marker, names in schema.items():
             records = [line for line in result["lines"] if line.startswith(marker + " ")]
@@ -316,7 +317,7 @@ def spread(values):
 
 def run_sample(root, directory, disk, nonce):
     session = Session(root, directory, disk)
-    result = {}
+    result = {"data_image_initial_sha256": digest(disk)}
     try:
         session.ready()
         # Readiness ends after a nonce is returned by the actual input owner.
@@ -341,13 +342,14 @@ def run_sample(root, directory, disk, nonce):
         result["single_key_echo_ms"] = session.input_echo(nonce)
         result["input_command_echo_ms"] = session.command("echo " + nonce + "_INPUT", [nonce + "_INPUT"])["wall_ms"]
         result["denied_write"] = session.command("write /PERF.STATUS invalid", ["file change denied; use /USER/FILE"])
-        perf = session.command("perf", ["PERF_BEGIN timing=host_serial_wall", "PERF_SYSCALL operations=128 correct=true",
-            "PERF_STREAM_BEGIN", "PERF_STREAM rounds=128 bytes=4096 correct=true",
+        ping = session.command("perfping", ["PERF_BEGIN timing=host_serial_wall",
+            "PERF_SYSCALL operations=128 correct=true", "PERF_OK"])
+        stream = session.command("perfstream", ["PERF_STREAM_BEGIN",
+            "PERF_STREAM rounds=128 bytes=4096 correct=true",
             "PERF_CHECKS capacity=32 full=blocked empty=blocked stale=denied cleanup=reused", "PERF_OK"])
-        t = perf["response_ns"]
-        result["ping128_batch_serial_wall_ms"] = (t["PERF_SYSCALL operations=128 correct=true"] - t["PERF_BEGIN timing=host_serial_wall"]) / 1e6
-        result["stream128_batch_serial_wall_ms"] = (t["PERF_STREAM rounds=128 bytes=4096 correct=true"] - t["PERF_STREAM_BEGIN"]) / 1e6
-        result["guest_probe"] = perf
+        result["ping128_command_wall_ms"] = ping["wall_ms"]
+        result["stream128_command_wall_ms"] = stream["wall_ms"]
+        result["guest_probe"] = {"ping": ping, "stream": stream}
         result["storage_write_ack_ms"] = session.command("write /USER/OUT " + nonce, ["file written"])["wall_ms"]
         result["storage_reopen_read_ms"] = session.command("cat /USER/OUT", [nonce])["wall_ms"]
         launched = time.monotonic_ns()
@@ -358,21 +360,30 @@ def run_sample(root, directory, disk, nonce):
         result["pipeline_128_bytes_ms"] = session.command("cat < /USER/IN | cat > /USER/OUT", ["pipeline stages=0,0", "pipeline status=0"])["wall_ms"]
         session.command("cat /USER/OUT", [DATA[:80], DATA[80:]])
         cpu_net_before = cpu_sample(session.guest.pid)
-        result["network_probe"] = session.command("perfnet", ["PERF_UDP_BEGIN", "PERF_UDP rounds=8 bytes=1024 correct=true",
-            "PERF_TCP_BEGIN", "PERF_TCP rounds=8 bytes=1024 correct=true", "PERF_NET_OK"])
+        result["network_probe"] = {}
+        for protocol in ("UDP", "TCP"):
+            probe = session.command("perf" + protocol.lower(), [f"PERF_{protocol}_BEGIN",
+                f"PERF_{protocol} rounds=8 bytes=1024 correct=true", "PERF_NET_OK"])
+            result["network_probe"][protocol.lower()] = probe
+            elapsed = probe["wall_ms"] / 1000
+            result[protocol.lower() + "_8x128_command_wall_ms"] = probe["wall_ms"]
+            result[protocol.lower() + "_payload_bytes_per_second"] = 1024 / elapsed
         cpu_net_after = cpu_sample(session.guest.pid)
         result["network_host_samples"] = {"before": cpu_net_before, "after": cpu_net_after}
         result["network_qemu_cpu_seconds"] = cpu_net_after["cpu_seconds"] - cpu_net_before["cpu_seconds"]
-        t = result["network_probe"]["response_ns"]
-        for protocol in ("UDP", "TCP"):
-            elapsed = (t[f"PERF_{protocol} rounds=8 bytes=1024 correct=true"] - t[f"PERF_{protocol}_BEGIN"]) / 1e9
-            result[protocol.lower() + "_8x128_wall_ms"] = elapsed * 1000
-            result[protocol.lower() + "_payload_bytes_per_second"] = 1024 / elapsed
         result["resource_baseline"] = baseline
         result["resource_after"] = session.memory()
         if result["resource_after"] != baseline:
             raise ValueError("guest frame baseline changed after cleanup")
         result["final_metrics"] = session.metrics()
+        result["guest_live_frames"] = baseline["live"]
+        result["masked_callback_samples"] = result["final_metrics"]["PERF_MASKED"]["samples"]
+        result["masked_callback_max_tsc"] = result["final_metrics"]["PERF_MASKED"]["max_tsc"]
+        result["irq_callback_max_tsc"] = result["final_metrics"]["PERF_MASKED"]["irq_max_tsc"]
+        result["rx_batch_high_water"] = result["final_metrics"]["PERF_QUEUE"]["rx_batch_max"]
+        result["tx_outstanding_high_water"] = result["final_metrics"]["PERF_QUEUE"]["tx_outstanding_max"]
+        result["network_stack_bytes"] = result["final_metrics"]["PERF_MEMORY"]["stack_bytes"]
+        result["network_reserved_dma_bytes"] = result["final_metrics"]["PERF_MEMORY"]["reserved_dma_bytes"]
         if result["final_metrics"]["PERF_NET"]["active_streams"] or result["final_metrics"]["PERF_NET"]["pending_syns"]:
             raise ValueError("network slots not reclaimed")
         # A native guest reboot uses the same QEMU process and data volume.
@@ -383,6 +394,7 @@ def run_sample(root, directory, disk, nonce):
         result["warm_guest_reboot_to_input_roundtrip_ms"] = (time.monotonic_ns() - warm_started) / 1e6
         session.command("cat /USER/OUT", [DATA[:80], DATA[80:]])
         result["post_reboot_memory"] = session.memory()
+        result["data_image_final_sha256"] = digest(disk)
         return result
     finally:
         session.close()

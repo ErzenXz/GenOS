@@ -38,5 +38,11 @@ pub fn report() -> Result<Report, core::fmt::Error> {
         "PERF_NET active_streams={} pending_syns={} max_buffered={} queue_capacity=8",
         streams, syns, buffered
     )?;
+    let (rx, tx) = crate::network_device::queue_high_water();
+    writeln!(
+        out,
+        "PERF_QUEUE rx_batch_max={} tx_outstanding_max={}",
+        rx, tx
+    )?;
     Ok(out)
 }

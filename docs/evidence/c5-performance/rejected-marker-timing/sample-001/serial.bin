@@ -1,0 +1,274 @@
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01HBdsDxe: loading Boot0002 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+BdsDxe: starting Boot0002 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+GenOS UEFI loader v1
+Loaded \EFI\GENOS\KERNEL.ELF
+Loaded \EFI\GENOS\INITRD.GRD
+Loading kernel ELF
+Loading initrd
+GenOS kernel entered
+BOOT_MODE normal
+BOOT_MEMORY_MAP_VALIDATED
+CPU_XSTATE_READY mode=fxsave64 bytes=512 user=x87,mmx,sse,sse2 kernel=soft-float
+SMP_DISABLED policy=bsp-only active_cpus=1 initial_apic_id=0 cpuid_max_logical_per_package=0
+GDT/TSS initialized
+IDT initialized
+CPU_AUX_STATE_READY selectors=private fsbase=0 gsbase=0 kernelgsbase=0 debug=off ldt=off
+CPU_FAST_ENTRY_DISABLED syscall=off sysenter=off
+CPU_MACHINE_CHECK_READY available=1 policy=halt
+EXCEPTION_NESTING_READY policy=halt terminal=double-fault ist_slots=5
+RECOVERY_BOUNDARY_OK
+Usable memory bytes: 480301056 regions=10
+FRAME_ALLOCATOR_BITMAP_READY capacity_gib=8
+CPU_TLB_POLICY_READY pcid=off global=off
+PAGING_CLONE_BEGIN root=0x1f801000
+PAGING_READY root=0x1000 tables=1029
+CPU_PROTECTIONS_READY nx=1 wp=1 smep=1 smap=1
+KERNEL_IMAGE_PROTECTED text=rx rodata=r data=rw-nx
+KERNEL_STACK_GUARDS_READY stacks=7 guards=14 bytes=4096
+EXCEPTION_ENTRY_READY vectors=256 fatal_ist=dedicated
+IRQ_READY
+IDT_READONLY_READY
+PHYSICAL_ALIAS_POLICY_READY identity=only user_alias=sealed direct=nx
+IRQ_HARDWARE_ON
+ENTROPY_UNAVAILABLE secrets=unsupported
+VIRTIO_NET_FEATURES_OK version=1 mac=true offloads=false
+VIRTIO_NET_MSIX_READY vector=48 queues=rx,tx
+FRAME_DEVICE_PINNED device=virtio-tx pages=1
+VIRTIO_NET_QUEUES_READY rx=8 tx=8 layout=split
+NETWORK_DEVICE_READY driver=virtio-net-pci transport=modern-pci
+PACKET_OWNERSHIP_READY buffers=8 states=free,driver,stack
+IPV6_AUTOCONFIG_STARTED
+NETWORK_DHCP_READY address=10.0.2.15 gateway=10.0.2.2 dns=10.0.2.3
+ETHERNET_ARP_IPV4_UDP_READY
+NETWORK_ICMP_ECHO_OK
+NETWORK_TIMEOUT_POLICY_READY retries=3 bounded_poll=true
+RAMFS_TEMP_CLEAN_OK
+RAMFS_TEMP_READY path=/TMP/SESSION.TXT
+RAMFS_TEMPORARY_READY
+PCI_STORAGE_CONTROLLER_READY vendor=0x8086 device=0x7010 prog_if=0x80 io=0x1f0 control=0x3f6
+BLOCK_DEVICE_READY driver=ata-pio sector_bytes=512
+PARTITION_DISCOVERED scheme=mbr type=0x7f start=64 sectors=16320
+BLOCK_CACHE_READY entries=8 policy=write-back
+PERSISTENT_STORAGE_RESTORED generation=1
+PERSISTENT_STORAGE_READY
+BLOCK_CACHE_STATS hits=1 misses=121 writebacks=0
+BLOCK_CACHE_HIT_OK
+VFS_READY
+TASKS_READY
+SCHED_READY
+RUNTIME_COORDINATOR_READY
+SERVER_TERMINAL_READY mode=serial ui=off
+SERIAL_TERMINAL_READY port=com1
+GENOS_READY
+
+GenOS shell - type help to list commands.
+[?2004h
+NORMAL_SHELL_READY
+genos> echo PERF_1792554013246304000
+PERF_1792554013246304000
+genos> echo WARMUP
+WARMUP
+genos> mem
+memory allocator
+frames_total=117261 live=1280 free=115981
+peak_live=1280 regions=10
+allocations=1280 releases=0
+allocation_failures=0
+invalid_releases=0
+preparation_failures=0
+consistent=yes
+grants_live=1280 capacity=8192 kernel=1263 user=17
+grant_denials=0 grant_exhaustion=0
+owner_limit=64 quota_denials=0
+genos> cat /PERF.STATUS
+PERF_CLOCK ticks=97 timer_irqs=97 keyboard_irqs=0 mouse_irqs=0 network_irqs=5
+PERF_MASKED samples=7988 max_tsc=8333000 irq_samples=102 irq_max_tsc=274000
+PERF_MEMORY stack_bytes=6304 reserved_dma_bytes=28672
+PERF_NET active_streams=0 pending_syns=0 max_buffered=0 queue_capacity=8
+genos> cat /PERF.STATUS
+PERF_CLOCK ticks=317 timer_irqs=317 keyboard_irqs=0 mouse_irqs=0 network_irqs=9
+PERF_MASKED samples=247260 max_tsc=8333000 irq_samples=326 irq_max_tsc=274000
+PERF_MEMORY stack_bytes=6304 reserved_dma_bytes=28672
+PERF_NET active_streams=0 pending_syns=0 max_buffered=0 queue_capacity=8
+genos> echo PERF_1792554013246304000_KEY
+PERF_1792554013246304000_KEY
+genos> echo PERF_1792554013246304000_INPUT
+PERF_1792554013246304000_INPUT
+genos> write /PERF.STATUS invalid
+file change denied; use /USER/FILE
+genos> perf
+PERF_BEGIN timing=host_serial_wall
+PERF_SYSCALL operations=128 correct=true
+PERF_STREAM_BEGIN
+PERF_STREAM rounds=128 bytes=4096 correct=true
+PERF_CHECKS capacity=32 full=blocked empty=blocked stale=denied cleanup=reused
+PERF_OK
+genos> write /USER/OUT PERF_1792554013246304000
+file written
+genos> cat /USER/OUT
+PERF_1792554013246304000
+genos> wc /USER/IN
+job 1 started task=257 pid=5
+lines=0 words=1 bytes=128
+genos> help
+Commands: help clear uname net mem perf perfnet
+Network: ping IPV4 | dns NAME [SERVER_IPV4 PORT]
+Text: echo TEXT (quotes/backslash escapes)
+Scripts: source PATH; optional startup /USER/STARTUP.SH
+Session: exit [0..255] | shutdown | reboot
+Files: ls [PATH] | cat PATH | stat PATH | touch PATH
+Write: write PATH TEXT | append PATH TEXT
+Tools: cp SOURCE TARGET | mv SOURCE TARGET (replace files)
+Lines: edit PATH LINE TEXT | addline PATH TEXT | delline PATH LINE
+Paths: pwd | cd [PATH] | mkdir PATH | rm PATH
+Programs: NAME PATH or run NAME PATH; run init [hold]
+Jobs: ps | kill/wait JOB
+Pipes: see docs
+Use /USER/... for files; JOB is the number shown by run or ps.
+genos> wait 1
+reaped job 1 exited status=0
+genos> cat < /USER/IN | cat > /USER/OUT
+pipeline stages=0,0
+pipeline status=0
+genos> cat /USER/OUT
+ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ
+ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ
+genos> perfnet
+PERF_UDP_BEGIN
+PERF_UDP rounds=8 bytes=1024 correct=true
+PERF_TCP_BEGIN
+TCP_CONNECT_READY
+TCP_DATA_READY
+TCP_CLOSE_READY
+TCP_CONNECT_READY
+TCP_DATA_READY
+TCP_CLOSE_READY
+TCP_CONNECT_READY
+TCP_DATA_READY
+TCP_CLOSE_READY
+TCP_CONNECT_READY
+TCP_DATA_READY
+TCP_CLOSE_READY
+TCP_CONNECT_READY
+TCP_DATA_READY
+TCP_CLOSE_READY
+TCP_CONNECT_READY
+TCP_DATA_READY
+TCP_CLOSE_READY
+TCP_CONNECT_READY
+TCP_DATA_READY
+TCP_CLOSE_READY
+TCP_CONNECT_READY
+TCP_DATA_READY
+TCP_CLOSE_READY
+PERF_TCP rounds=8 bytes=1024 correct=true
+PERF_NET_OK
+genos> mem
+memory allocator
+frames_total=117261 live=1280 free=115981
+peak_live=1300 regions=10
+allocations=1310 releases=30
+allocation_failures=0
+invalid_releases=0
+preparation_failures=0
+consistent=yes
+grants_live=1280 capacity=8192 kernel=1263 user=17
+grant_denials=0 grant_exhaustion=0
+owner_limit=64 quota_denials=0
+genos> cat /PERF.STATUS
+PERF_CLOCK ticks=709 timer_irqs=709 keyboard_irqs=0 mouse_irqs=0 network_irqs=25
+PERF_MASKED samples=477698 max_tsc=8333000 irq_samples=734 irq_max_tsc=274000
+PERF_MEMORY stack_bytes=6304 reserved_dma_bytes=28672
+PERF_NET active_streams=0 pending_syns=0 max_buffered=0 queue_capacity=8
+genos> reboot
+POWER_REQUEST action=reboot
+POWER_SERVICES_STOPPED
+POWER_PROCESSES_STOPPED
+FRAME_DEVICE_RETIRED device=virtio-tx reset=true reclaimed=true
+POWER_NETWORK_STOPPED
+POWER_STORAGE_DRAINED
+POWER_PLATFORM_REQUEST action=reboot
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01HBdsDxe: loading Boot0002 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+BdsDxe: starting Boot0002 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+GenOS UEFI loader v1
+Loaded \EFI\GENOS\KERNEL.ELF
+Loaded \EFI\GENOS\INITRD.GRD
+Loading kernel ELF
+Loading initrd
+GenOS kernel entered
+BOOT_MODE normal
+BOOT_MEMORY_MAP_VALIDATED
+CPU_XSTATE_READY mode=fxsave64 bytes=512 user=x87,mmx,sse,sse2 kernel=soft-float
+SMP_DISABLED policy=bsp-only active_cpus=1 initial_apic_id=0 cpuid_max_logical_per_package=0
+GDT/TSS initialized
+IDT initialized
+CPU_AUX_STATE_READY selectors=private fsbase=0 gsbase=0 kernelgsbase=0 debug=off ldt=off
+CPU_FAST_ENTRY_DISABLED syscall=off sysenter=off
+CPU_MACHINE_CHECK_READY available=1 policy=halt
+EXCEPTION_NESTING_READY policy=halt terminal=double-fault ist_slots=5
+RECOVERY_BOUNDARY_OK
+Usable memory bytes: 480305152 regions=12
+FRAME_ALLOCATOR_BITMAP_READY capacity_gib=8
+CPU_TLB_POLICY_READY pcid=off global=off
+PAGING_CLONE_BEGIN root=0x1f801000
+PAGING_READY root=0x1000 tables=1029
+CPU_PROTECTIONS_READY nx=1 wp=1 smep=1 smap=1
+KERNEL_IMAGE_PROTECTED text=rx rodata=r data=rw-nx
+KERNEL_STACK_GUARDS_READY stacks=7 guards=14 bytes=4096
+EXCEPTION_ENTRY_READY vectors=256 fatal_ist=dedicated
+IRQ_READY
+IDT_READONLY_READY
+PHYSICAL_ALIAS_POLICY_READY identity=only user_alias=sealed direct=nx
+IRQ_HARDWARE_ON
+ENTROPY_UNAVAILABLE secrets=unsupported
+VIRTIO_NET_FEATURES_OK version=1 mac=true offloads=false
+VIRTIO_NET_MSIX_READY vector=48 queues=rx,tx
+FRAME_DEVICE_PINNED device=virtio-tx pages=1
+VIRTIO_NET_QUEUES_READY rx=8 tx=8 layout=split
+NETWORK_DEVICE_READY driver=virtio-net-pci transport=modern-pci
+PACKET_OWNERSHIP_READY buffers=8 states=free,driver,stack
+IPV6_AUTOCONFIG_STARTED
+NETWORK_DHCP_READY address=10.0.2.15 gateway=10.0.2.2 dns=10.0.2.3
+ETHERNET_ARP_IPV4_UDP_READY
+NETWORK_ICMP_ECHO_OK
+NETWORK_TIMEOUT_POLICY_READY retries=3 bounded_poll=true
+RAMFS_TEMP_CLEAN_OK
+RAMFS_TEMP_READY path=/TMP/SESSION.TXT
+RAMFS_TEMPORARY_READY
+PCI_STORAGE_CONTROLLER_READY vendor=0x8086 device=0x7010 prog_if=0x80 io=0x1f0 control=0x3f6
+BLOCK_DEVICE_READY driver=ata-pio sector_bytes=512
+PARTITION_DISCOVERED scheme=mbr type=0x7f start=64 sectors=16320
+BLOCK_CACHE_READY entries=8 policy=write-back
+PERSISTENT_STORAGE_RESTORED generation=6
+PERSISTENT_STORAGE_READY
+BLOCK_CACHE_STATS hits=1 misses=121 writebacks=0
+BLOCK_CACHE_HIT_OK
+VFS_READY
+TASKS_READY
+SCHED_READY
+RUNTIME_COORDINATOR_READY
+SERVER_TERMINAL_READY mode=serial ui=off
+SERIAL_TERMINAL_READY port=com1
+GENOS_READY
+
+GenOS shell - type help to list commands.
+[?2004h
+NORMAL_SHELL_READY
+genos> echo PERF_1792554013246304000_WARM
+PERF_1792554013246304000_WARM
+genos> cat /USER/OUT
+ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ
+ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ
+genos> mem
+memory allocator
+frames_total=117262 live=1281 free=115981
+peak_live=1281 regions=12
+allocations=1281 releases=0
+allocation_failures=0
+invalid_releases=0
+preparation_failures=0
+consistent=yes
+grants_live=1281 capacity=8192 kernel=1264 user=17
+grant_denials=0 grant_exhaustion=0
+owner_limit=64 quota_denials=0
+genos> 

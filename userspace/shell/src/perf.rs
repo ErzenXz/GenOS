@@ -14,6 +14,10 @@ pub trait Io {
 }
 
 pub fn run(io: &mut impl Io) -> bool {
+    run_ping(io) && run_stream(io)
+}
+
+pub fn run_ping(io: &mut impl Io) -> bool {
     io.mark(b"PERF_BEGIN timing=host_serial_wall");
     for _ in 0..128 {
         if io.ping() != PING_REPLY {
@@ -21,6 +25,10 @@ pub fn run(io: &mut impl Io) -> bool {
         }
     }
     io.mark(b"PERF_SYSCALL operations=128 correct=true");
+    true
+}
+
+pub fn run_stream(io: &mut impl Io) -> bool {
     let Ok(pair) = io.create() else {
         return false;
     };
@@ -81,26 +89,28 @@ pub trait NetIo {
 }
 
 pub fn run_network(io: &mut impl NetIo) -> bool {
+    run_protocol(io, false) && run_protocol(io, true)
+}
+
+pub fn run_protocol(io: &mut impl NetIo, tcp: bool) -> bool {
     let input = [b'Z'; 128];
     let mut output = [0; 128];
-    for tcp in [false, true] {
-        io.mark(if tcp {
-            b"PERF_TCP_BEGIN"
-        } else {
-            b"PERF_UDP_BEGIN"
-        });
-        for _ in 0..8 {
-            output.fill(0);
-            if io.exchange(tcp, &input, &mut output) != 128 || output != input {
-                return false;
-            }
+    io.mark(if tcp {
+        b"PERF_TCP_BEGIN"
+    } else {
+        b"PERF_UDP_BEGIN"
+    });
+    for _ in 0..8 {
+        output.fill(0);
+        if io.exchange(tcp, &input, &mut output) != 128 || output != input {
+            return false;
         }
-        io.mark(if tcp {
-            b"PERF_TCP rounds=8 bytes=1024 correct=true"
-        } else {
-            b"PERF_UDP rounds=8 bytes=1024 correct=true"
-        });
     }
+    io.mark(if tcp {
+        b"PERF_TCP rounds=8 bytes=1024 correct=true"
+    } else {
+        b"PERF_UDP rounds=8 bytes=1024 correct=true"
+    });
     true
 }
 
@@ -277,6 +287,72 @@ mod tests {
                     .markers
                     .iter()
                     .any(|line| line.starts_with(b"PERF_TCP rounds=")));
+            }
+        }
+    }
+    #[test]
+    fn isolated_ping_and_stream_preserve_work_counts_and_failure_cleanup() {
+        for (probe, expected) in [
+            (run_ping as fn(&mut Fake) -> bool, 128),
+            (run_stream as fn(&mut Fake) -> bool, 268),
+        ] {
+            let mut io = Fake::new(0);
+            assert!(probe(&mut io));
+            assert_eq!(io.calls, expected);
+            for fail in 1..=expected {
+                let mut io = Fake::new(fail);
+                assert!(!probe(&mut io), "call {fail}");
+                assert_eq!(io.closes.len(), io.creates * 2);
+                assert!(!io.live);
+            }
+        }
+    }
+
+    struct ProtocolEcho {
+        tcp: bool,
+        calls: usize,
+        fail: usize,
+        corrupt: bool,
+    }
+    impl NetIo for ProtocolEcho {
+        fn exchange(&mut self, tcp: bool, input: &[u8], output: &mut [u8]) -> u64 {
+            assert_eq!(tcp, self.tcp);
+            assert_eq!(input, [b'Z'; 128]);
+            self.calls += 1;
+            if self.calls == self.fail {
+                if !self.corrupt {
+                    return 127;
+                }
+                output.fill(0);
+            } else {
+                output.copy_from_slice(input);
+            }
+            128
+        }
+        fn mark(&mut self, _: &[u8]) {}
+    }
+    #[test]
+    fn isolated_network_phases_admit_only_selected_protocol_and_exact_responses() {
+        for tcp in [false, true] {
+            let mut io = ProtocolEcho {
+                tcp,
+                calls: 0,
+                fail: 0,
+                corrupt: false,
+            };
+            assert!(run_protocol(&mut io, tcp));
+            assert_eq!(io.calls, 8);
+            for fail in 1..=8 {
+                for corrupt in [false, true] {
+                    let mut io = ProtocolEcho {
+                        tcp,
+                        calls: 0,
+                        fail,
+                        corrupt,
+                    };
+                    assert!(!run_protocol(&mut io, tcp));
+                    assert_eq!(io.calls, fail);
+                }
             }
         }
     }

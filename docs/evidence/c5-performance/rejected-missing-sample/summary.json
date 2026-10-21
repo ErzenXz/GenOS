@@ -1,0 +1,31 @@
+{
+  "status": "failed",
+  "commit": "f93c7d0a962bc5992f8708765db6a3e51ead47a3",
+  "command": [
+    "cargo",
+    "xtask",
+    "test-network"
+  ],
+  "host": {
+    "system": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "machine": "arm64"
+  },
+  "scope": "validation network-test-faults, single-CPU x86_64 TCG, 512 MiB; not hardware timing",
+  "cpu_scope": "whole test-network child tree: builds, host server, both VM boots; not guest network CPU",
+  "cache_policy": "same checkout and build cache; rebuilt by test-network each sample; no cache eviction",
+  "memory_scope": "stack_bytes is NetworkStack static footprint; reserved_dma_bytes is permanent VirtIO DMA plus TX page, not RSS or all network memory; active_streams/pending_syns are post-workload occupancy, not peaks; max_buffered is observed receive bytes; max_stream_bytes is transfer size, not memory; queue_capacity is configured descriptors, not observed occupancy",
+  "remaining": [
+    "guest network CPU attribution",
+    "guest total allocated memory and network dynamic allocation attribution",
+    "observed descriptor queue occupancy high-water",
+    "bulk sustained throughput and nonfaulted RTT"
+  ],
+  "samples": [],
+  "failure": "expected exactly one NETWORK_REGRESSION_SAMPLE, found 0",
+  "files_sha256": {
+    "sample-001/network/manifest.txt": "f9d5f59835028ca989dbe2caa103695d4726587fee7268d238237ee898daaeed",
+    "sample-001/network/qemu.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "sample-001/network/serial.log": "2c7d16053788d309e0199cd238ea7b65d541a881f4d3f4031c991a99eeadf4d8",
+    "sample-001/test-network.log": "fb86d19a3c2db2b6e1bde909883384858a3e10f2b6fc6d09394a2e892e6c624e"
+  }
+}

@@ -20,7 +20,7 @@ def fixture(directory, label='network'):
     sample = dict.fromkeys(SAMPLE_FIELDS, 1)
     sample.update(bytes=1075, elapsed=154)
     text = '\n'.join(marker + ' ' + ' '.join(f'{k}={v}' for k, v in values.items())
-                     for marker, values in [('NETWORK_MEMORY_SAMPLE', dict(stack_bytes=24, reserved_dma_bytes=4096, active_streams=0, pending_syns=0)),
+                     for marker, values in [('NETWORK_MEMORY_SAMPLE', dict(stack_bytes=24, reserved_dma_bytes=4096, active_streams=0, pending_syns=0, rx_batch_max=2, tx_outstanding_max=1)),
                                             ('NETWORK_REGRESSION_BUDGET_OK', budget),
                                             ('NETWORK_REGRESSION_SAMPLE', sample)]) + '\n'
     (directory / 'serial.log').write_text(text)
@@ -76,11 +76,11 @@ class NetworkPerformanceTests(unittest.TestCase):
                 if mutation == 'missing':
                     text = '\n'.join(line for line in text.splitlines() if not line.startswith('NETWORK_MEMORY_SAMPLE '))
                 elif mutation == 'duplicate':
-                    text += 'NETWORK_MEMORY_SAMPLE stack_bytes=24 reserved_dma_bytes=4096 active_streams=0 pending_syns=0\n'
+                    text += 'NETWORK_MEMORY_SAMPLE stack_bytes=24 reserved_dma_bytes=4096 active_streams=0 pending_syns=0 rx_batch_max=2 tx_outstanding_max=1\n'
                 elif mutation == 'zero':
                     text = text.replace('stack_bytes=24', 'stack_bytes=0')
                 elif mutation == 'active':
-                    text = text.replace('active_streams=0', 'active_streams=1')
+                    text = text.replace('active_streams=0', 'active_streams=5')
                 else:
                     text = text.replace('elapsed=154', 'elapsed=155')
                 serial.write_text(text)

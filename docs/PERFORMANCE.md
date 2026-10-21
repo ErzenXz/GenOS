@@ -6,8 +6,10 @@ comparison, throughput improvement or hardware interrupt-latency bound is claime
 
 ## Close-out criteria and evidence map
 
-Status follows [ROADMAP.md](../ROADMAP.md#status-language). The measurements close
-only the C5 measurement bullet and the named N1.5 baseline, not C5 qualification.
+Status follows [ROADMAP.md](../ROADMAP.md#status-language). The measured slice targets
+the C5 measurement bullet and the named N1.5 baseline, not C5 qualification.
+Complete IF-off span instrumentation remains local implementation work; the
+callback maxima cannot close that part of C5.
 The retained run directories are populated only after a clean committed campaign.
 
 | Criterion | Implementation and required retained evidence | Status |
@@ -17,7 +19,7 @@ The retained run directories are populated only after a clean committed campaign
 | Idle CPU, wakeups and memory | Two-second idle window; raw macOS process resource counters, hardware timer IRQ deltas, guest frame counts and host RSS | Pending campaign |
 | Input and command response | Single serial key echo plus a checked echo command; host monotonic timestamps | Pending campaign |
 | Syscall, process, stream and storage costs | 128 checked ping calls, 128 checked 32-byte stream roundtrips, native WC launch/execute/reap, two-stage 128-byte pipeline, save acknowledgement and reopen; exact bytes after reboot | Pending campaign |
-| Worst observed masked/IRQ callback interval | Read-only per-CPU sample counts/maxima in raw emulated TSC units; scope/exclusions below | Pending campaign |
+| Complete worst observed IRQ-masked span | Read-only callback counts/maxima cover only the scope below; raw CLI, already-masked and assembly spans still need instrumentation | Partial; local implementation remains |
 | N1.5 throughput, latency, CPU, memory and queue baseline | Eight checked UDP and eight checked TCP exchanges; repeated existing concurrent TCP fault workload; host CPU, guest frame/static memory and receive-buffer/queue context | Pending campaign |
 | Samples, spread, failures, correctness and budgets | Raw serial/event/manifest files; all samples plus min/median/max/range; retained full committed-source test output; evidence-derived candidate budgets | Pending campaign |
 
@@ -45,7 +47,7 @@ userspace profile. `cargo xtask build-perf` enables only `performance-metrics`,
 which records the existing masked/IRQ callback timers and serves `/PERF.STATUS`
 through immutable read-only capability snapshots. Normal release builds omit
 these timers and this file. No validation boot probes run in this image. The
-`perf`/`perfnet` commands perform work only when explicitly invoked.
+`perfping`/`perfstream`/`perfudp`/`perftcp` commands perform work only when explicitly invoked.
 
 The separate network collector measures **validation/network-test-faults**, with
 the development kernel and deliberate loss, reordering and congestion. Its
@@ -70,6 +72,8 @@ no retained raw logs here and is not current acceptance evidence.
 - All wall durations include host scheduling, serial transport and measurement
   work. Batched syscall/stream samples include marker output and guest scheduling;
   they must not be divided into a claim about isolated trap/copy CPU latency.
+  Each phase is a separate command timed from host submission to checked result
+  and prompt; buffered marker-to-marker intervals are diagnostic only.
   Every ping result, stream byte, capacity denial, stale denial and reallocation
   is checked. The native-process sample includes help and explicit reap.
 - GFS2 save cost includes the existing truncate plus write acknowledgements.
@@ -97,17 +101,20 @@ no retained raw logs here and is not current acceptance evidence.
   protocol against host loopback services. TCP includes connection/FIN per
   request; these are the compatibility synchronous bounded-poll syscalls, not
   asynchronous-stream saturation. Payload throughput counts returned application
-  bytes only. Batch wall latency includes setup/polling/serial phase markers.
+  bytes only. Batch wall latency includes setup/polling/serial command submission and completion.
   Host QEMU CPU covers the complete `perfnet` command, with raw before/after
   counters; it is not guest network-only CPU attribution.
 - NetworkStack bytes and reserved VirtIO DMA bytes are bounded static allocation
   footprints, not all network memory or peak RSS. The DMA reservation includes
-  permanent RX/TX queue and RX buffer storage plus the one-page TX grant. Live
+  permanent RX/TX queue and RX buffer storage including owner-wrapper alignment, plus the one-page TX grant. Live
   guest frames are checked before and after all work. Quiescent stream/SYN slot
   occupancy must return to zero. The fault workload also publishes observed
   receive-buffer high-water, configured descriptor capacity, congestion/window,
-  notifications, IRQ completions and recovery work. Descriptor occupancy peaks,
-  dynamic allocation attribution and bulk sustained bandwidth are not measured.
+  notifications, IRQ completions and recovery work. Observed admitted completed RX batch and outstanding TX descriptor maxima are
+  recorded after validation/publication. RX device-owned posted buffers are
+  fixed at eight; TX admits one outstanding descriptor despite its eight-entry
+  ring. These samples are not continuous device-internal occupancy. Dynamic
+  allocation attribution and bulk sustained bandwidth are not measured.
   More demanding workloads require new baselines before tuning for them.
 
 ## Correctness and failure coverage
@@ -143,3 +150,8 @@ observational. Snapshot collection acquires/retire scopes sequentially, and
 never returns subsystem references. Inventory/source hashes and shifted review
 locations were refreshed after inspecting these callers, without changing the
 older per-site review conclusions. No source-review claim is independent review.
+
+The queue counters record admitted RX completed-batch size only after the full
+descriptor check, and published TX depth only after notification. Existing
+coalesced-completion, invalid-admission and timeout tests now assert the observed
+maxima; no descriptor, address, DMA lifetime or queue budget changed.

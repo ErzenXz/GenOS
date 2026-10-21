@@ -24,7 +24,7 @@ BUDGET_FIELDS = set(('bytes elapsed_ticks throughput_milli_bytes_per_tick max_ac
                      'retransmissions reordered max_buffered max_stream_bytes congestion_events '
                      'cwnd_min cwnd_max irq_completions recovery_completions recovery_polls '
                      'frames notifications queue_capacity observed_tick').split())
-MEMORY_FIELDS = {'stack_bytes', 'reserved_dma_bytes', 'active_streams', 'pending_syns'}
+MEMORY_FIELDS = {'stack_bytes', 'reserved_dma_bytes', 'active_streams', 'pending_syns', 'rx_batch_max', 'tx_outstanding_max'}
 SAMPLE_FIELDS = set(('bytes elapsed retrans reorder max_stream congestion cwnd_min cwnd_max '
                      'ack irqs rx_irq tx_irq recovery polls frames notifications').split())
 
@@ -92,8 +92,8 @@ def extract(directory: Path, commit: str, label: str) -> dict:
             raise ValueError('invalid throughput or bounded resource sample')
         result.update(budget=budget, sample=sample)
         memory = record(text, 'NETWORK_MEMORY_SAMPLE', MEMORY_FIELDS)
-        if memory['stack_bytes'] == 0 or memory['reserved_dma_bytes'] == 0 or memory['active_streams'] != 0 or memory['pending_syns'] != 0:
-            raise ValueError('invalid static memory or nonquiescent cleanup sample')
+        if memory['stack_bytes'] == 0 or memory['reserved_dma_bytes'] == 0 or memory['active_streams'] > 4 or memory['pending_syns'] > 4 or not 1 <= memory['rx_batch_max'] <= 8 or memory['tx_outstanding_max'] != 1:
+            raise ValueError('invalid memory or bounded queue sample')
         result['guest_memory'] = memory
     return result
 
@@ -148,9 +148,9 @@ def collect(root: Path, output: Path, count: int, timeout: int = 900) -> dict:
               'scope': 'validation network-test-faults, single-CPU x86_64 TCG, 512 MiB; not hardware timing',
               'cpu_scope': 'whole test-network child tree: builds, host server, both VM boots; not guest network CPU',
               'cache_policy': 'same checkout and build cache; rebuilt by test-network each sample; no cache eviction',
-              'memory_scope': 'stack_bytes is NetworkStack static footprint; reserved_dma_bytes is permanent VirtIO DMA plus TX page, not RSS or all network memory; active_streams/pending_syns are post-workload occupancy, not peaks; max_buffered is observed receive bytes; max_stream_bytes is transfer size, not memory; queue_capacity is configured descriptors, not observed occupancy',
+              'memory_scope': 'stack_bytes is NetworkStack static footprint; reserved_dma_bytes is permanent VirtIO DMA plus TX page, not RSS or all network memory; active_streams/pending_syns are occupancy at budget acceptance, not cleanup proof; rx_batch_max and tx_outstanding_max are observed admitted completed-RX and published-TX maxima; max_buffered is observed receive bytes; max_stream_bytes is transfer size, not memory; queue_capacity is configured descriptors, not observed occupancy',
               'remaining': ['guest network CPU attribution', 'guest total allocated memory and network dynamic allocation attribution',
-                            'observed descriptor queue occupancy high-water', 'bulk sustained throughput and nonfaulted RTT'],
+                            'bulk sustained throughput and nonfaulted RTT'],
               'samples': []}
     try:
         for index in range(count):

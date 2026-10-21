@@ -79,6 +79,10 @@ class ConsolePerformanceTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 session.command("perf", ["A", "B"])
         session = self.session()
+        session.line = Mock(side_effect=["M a=1", "M a=1", "B"])
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            session.command("perf", ["M *", "B"])
+        session = self.session()
         session.line = Mock(side_effect=["A", "B"])
         session.prompt = Mock()
         self.assertEqual(session.command("perf", ["A", "B"])["lines"], ["A", "B"])
@@ -86,13 +90,14 @@ class ConsolePerformanceTests(unittest.TestCase):
     def test_failed_sample_always_reaps_guest_and_writes_partial_record(self):
         with tempfile.TemporaryDirectory(prefix="genos-perf-test-") as temporary:
             directory = Path(temporary)
+            (directory / "disk").write_bytes(b"fixture")
             session = Mock()
             session.ready.side_effect = TimeoutError("injected deadline")
             with patch.object(perf, "Session", return_value=session):
                 with self.assertRaises(TimeoutError):
                     perf.run_sample(directory, directory, directory / "disk", "PERF_1")
             session.close.assert_called_once()
-            self.assertEqual((directory / "sample.json").read_text(), "{}\n")
+            self.assertIn("data_image_initial_sha256", (directory / "sample.json").read_text())
 
     def test_local_echo_payloads_and_cleanup(self):
         with perf.EchoServices(tcp_port=0, udp_port=0) as services:

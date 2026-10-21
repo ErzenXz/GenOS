@@ -428,8 +428,8 @@
     },
     {
       "path": "kernel/src/network.rs",
-      "sha256": "d94c4e0e9cb81059cb93bbb8963a3d7d4619312ffd53c2dfeec1abb830d7b675",
-      "lines": 3207
+      "sha256": "7a930e9797203ebbe6e13d85d90a5fb2b1bfb1c8fd26fdcc73216b5edc5b804a",
+      "lines": 3211
     },
     {
       "path": "kernel/src/network_close_tests.rs",
@@ -438,8 +438,8 @@
     },
     {
       "path": "kernel/src/network_device.rs",
-      "sha256": "c4a5d73d705a6bfc0399010b1e2ba12a81d4a984475cadd5aa954cc0804546ce",
-      "lines": 2223
+      "sha256": "955e27367e8983bcec9914957d0f6266d26ded617210469bb89a9017420c53c0",
+      "lines": 2251
     },
     {
       "path": "kernel/src/network_dma.rs",
@@ -503,8 +503,8 @@
     },
     {
       "path": "kernel/src/performance.rs",
-      "sha256": "454791afd51e17b6f2b30314423e0e2288dbead26bdf8c8255056e9482eee997",
-      "lines": 42
+      "sha256": "b5e2dbe13ba85193e7b30c18ea4faafcb2e1ba57d8734783c1273d9f4d995576",
+      "lines": 48
     },
     {
       "path": "kernel/src/permanent_dma.rs",
@@ -1083,8 +1083,8 @@
     },
     {
       "path": "userspace/shell/src/main.rs",
-      "sha256": "d142aad7ac7dbd17849bcb3362c73985aae93bb2a1aab6ae30d34e80355a4c0a",
-      "lines": 2171
+      "sha256": "413e250164f7c9c77bc3fd16e09dab0f29ec01c9226c794203c609d4933ca554",
+      "lines": 2181
     },
     {
       "path": "userspace/shell/src/parser.rs",
@@ -1093,8 +1093,8 @@
     },
     {
       "path": "userspace/shell/src/perf.rs",
-      "sha256": "e0f5e3f30b22b04758fb4fd3f36bbb3b02e2cadc8e62002b5d840c5ff525dd89",
-      "lines": 283
+      "sha256": "784474d54b1eb41a637bd9f9ff966fcf33d424524c7a6bbaab0d4c8eff09af12",
+      "lines": 359
     },
     {
       "path": "userspace/shell/src/pipeline.rs",
