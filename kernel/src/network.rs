@@ -2168,11 +2168,57 @@ impl NetworkStack {
                 .rx_interrupt_completions
                 .saturating_add(device.tx_interrupt_completions);
             let throughput = self.tcp_payload_bytes.saturating_mul(1_000) / elapsed;
+            let within_budget = self.tcp_retransmissions >= 1
+                && self.tcp_retransmissions <= 12
+                && self.tcp_reordered_segments >= 1
+                && self.tcp_max_buffered <= PASSIVE_TCP_RECEIVE_CAPACITY
+                && self.tcp_max_stream_bytes >= PASSIVE_TCP_MAX_CWND as u64
+                && self.tcp_congestion_events >= 3
+                && self.tcp_min_cwnd == PASSIVE_TCP_MSS
+                && self.tcp_max_cwnd > PASSIVE_TCP_MSS
+                && self.tcp_max_cwnd <= PASSIVE_TCP_MAX_CWND
+                && self.tcp_max_ack_latency <= PASSIVE_TCP_RETRY_TICKS * 4
+                && elapsed <= PASSIVE_TCP_STREAM_IDLE_TICKS * 4
+                && throughput > 0
+                && device.interrupts > 0
+                && device.rx_interrupt_completions > 0
+                && device.tx_interrupt_completions > 0
+                && device.recovery_completions <= device_frames / 16 + 1
+                && interrupt_completions > device.recovery_completions.saturating_mul(8)
+                && device_frames > 0
+                && device.queue_notifications <= device_frames.saturating_mul(3)
+                && device.recovery_polls <= device_frames.saturating_mul(128);
+            if !within_budget {
+                return;
+            }
             if !self.regression_sample_reported
                 && self.tcp_max_stream_bytes >= PASSIVE_TCP_MAX_CWND as u64
-                && self.passive_streams.iter().all(Option::is_none)
             {
                 self.regression_sample_reported = true;
+                serial::print("NETWORK_MEMORY_SAMPLE stack_bytes=");
+                serial::print_u64(core::mem::size_of::<NetworkStack>() as u64);
+                serial::print(" reserved_dma_bytes=");
+                serial::print_u64(crate::network_device::reserved_dma_bytes() as u64);
+                serial::print(" active_streams=");
+                serial::print_u64(
+                    self.passive_streams
+                        .iter()
+                        .filter(|slot| slot.is_some())
+                        .count() as u64,
+                );
+                serial::print(" pending_syns=");
+                serial::print_u64(
+                    self.pending_syns
+                        .iter()
+                        .filter(|slot| slot.is_some())
+                        .count() as u64,
+                );
+                let (rx, tx) = crate::network_device::queue_high_water();
+                serial::print(" rx_batch_max=");
+                serial::print_u64(rx);
+                serial::print(" tx_outstanding_max=");
+                serial::print_u64(tx);
+                serial::println("");
                 serial::print("NETWORK_REGRESSION_SAMPLE bytes=");
                 serial::print_u64(self.tcp_payload_bytes);
                 serial::print(" elapsed=");
@@ -2206,29 +2252,6 @@ impl NetworkStack {
                 serial::print(" notifications=");
                 serial::print_u64(device.queue_notifications);
                 serial::println("");
-            }
-            let within_budget = self.tcp_retransmissions >= 1
-                && self.tcp_retransmissions <= 12
-                && self.tcp_reordered_segments >= 1
-                && self.tcp_max_buffered <= PASSIVE_TCP_RECEIVE_CAPACITY
-                && self.tcp_max_stream_bytes >= PASSIVE_TCP_MAX_CWND as u64
-                && self.tcp_congestion_events >= 3
-                && self.tcp_min_cwnd == PASSIVE_TCP_MSS
-                && self.tcp_max_cwnd > PASSIVE_TCP_MSS
-                && self.tcp_max_cwnd <= PASSIVE_TCP_MAX_CWND
-                && self.tcp_max_ack_latency <= PASSIVE_TCP_RETRY_TICKS * 4
-                && elapsed <= PASSIVE_TCP_STREAM_IDLE_TICKS * 4
-                && throughput > 0
-                && device.interrupts > 0
-                && device.rx_interrupt_completions > 0
-                && device.tx_interrupt_completions > 0
-                && device.recovery_completions <= device_frames / 16 + 1
-                && interrupt_completions > device.recovery_completions.saturating_mul(8)
-                && device_frames > 0
-                && device.queue_notifications <= device_frames.saturating_mul(3)
-                && device.recovery_polls <= device_frames.saturating_mul(128);
-            if !within_budget {
-                return;
             }
             self.regression_reported = true;
             serial::print("NETWORK_REGRESSION_BUDGET_OK bytes=");
@@ -2909,6 +2932,27 @@ pub fn advance_control(tick: u64) {
         // RuntimeCoordinator is the sole network owner; interrupt handlers only
         // publish device readiness and never access this protocol state.
         stack.advance_control(tick);
+    })
+}
+
+/// Snapshot copies only; this does not expose protocol-state references.
+#[cfg(feature = "performance-metrics")]
+pub fn performance_snapshot() -> (usize, usize, usize, usize) {
+    with_network(|stack| {
+        (
+            core::mem::size_of::<NetworkStack>(),
+            stack
+                .passive_streams
+                .iter()
+                .filter(|slot| slot.is_some())
+                .count(),
+            stack
+                .pending_syns
+                .iter()
+                .filter(|slot| slot.is_some())
+                .count(),
+            stack.tcp_max_buffered,
+        )
     })
 }
 

@@ -83,7 +83,7 @@
     },
     {
       "path": "kernel/src/arch.rs",
-      "sha256": "8621116cab9ccf16efc23caa9ba98da0c6bfec533fc4eab9ad9a6a8112ed4188",
+      "sha256": "6c0db9fdd998d43fadc7375875ba02f88ca7e0b0e3322738d3bf30ab9b05a5a1",
       "lines": 1071
     },
     {
@@ -148,7 +148,7 @@
     },
     {
       "path": "kernel/src/cpu_local.rs",
-      "sha256": "30a3f1fd26de5f6b0e5fb9973fe464aeab35d0a25b20898dbf5703f28c7c6f04",
+      "sha256": "f6735e59b4eaab496a531875fb66f806829555cf081ff3331823fb08396da1bc",
       "lines": 117
     },
     {
@@ -388,8 +388,8 @@
     },
     {
       "path": "kernel/src/main.rs",
-      "sha256": "80b0f0096896774cefc1b6c129341f4fe9c16863b224d667b45822e8a66e8bd4",
-      "lines": 368
+      "sha256": "657ea040acffee6b61aea6fc745e999601438898903d38a576e283949a08a56f",
+      "lines": 378
     },
     {
       "path": "kernel/src/memory.rs",
@@ -398,8 +398,8 @@
     },
     {
       "path": "kernel/src/memory_report.rs",
-      "sha256": "f96e69719d196c32f4da72b7efdf93eaa2fe4b9950b6c551bbe41ce4c7e3e845",
-      "lines": 106
+      "sha256": "2df874349b849d6befe3d17219903c65fcab4b31f24fdbaa9e7d7895ef33a320",
+      "lines": 126
     },
     {
       "path": "kernel/src/native_image.rs",
@@ -428,8 +428,8 @@
     },
     {
       "path": "kernel/src/network.rs",
-      "sha256": "830e17b83290454b59e477bfac314ee129cc7ce7a9fc25209f45e37684c61607",
-      "lines": 3167
+      "sha256": "7a930e9797203ebbe6e13d85d90a5fb2b1bfb1c8fd26fdcc73216b5edc5b804a",
+      "lines": 3211
     },
     {
       "path": "kernel/src/network_close_tests.rs",
@@ -438,8 +438,8 @@
     },
     {
       "path": "kernel/src/network_device.rs",
-      "sha256": "9f40bc08dffef89a5a3b927b47ea4e6bafe271836696cd599ef3fcf42e17fe7f",
-      "lines": 2217
+      "sha256": "955e27367e8983bcec9914957d0f6266d26ded617210469bb89a9017420c53c0",
+      "lines": 2251
     },
     {
       "path": "kernel/src/network_dma.rs",
@@ -500,6 +500,11 @@
       "path": "kernel/src/path_policy.rs",
       "sha256": "d6369af772712a8c5dc5c30c6c619efa7787a64379269d0f1c3394309009bef8",
       "lines": 304
+    },
+    {
+      "path": "kernel/src/performance.rs",
+      "sha256": "b5e2dbe13ba85193e7b30c18ea4faafcb2e1ba57d8734783c1273d9f4d995576",
+      "lines": 48
     },
     {
       "path": "kernel/src/permanent_dma.rs",
@@ -583,8 +588,8 @@
     },
     {
       "path": "kernel/src/runtime.rs",
-      "sha256": "e8a57e04c493038c1d41303fe8a2d35eb68187f8db4b8b893566cf17f2dbdf1a",
-      "lines": 1364
+      "sha256": "25094975a91c97c66066259423727be990824cffe7b17bffd9d6b7ab88585c95",
+      "lines": 1374
     },
     {
       "path": "kernel/src/rx_queue.rs",
@@ -948,8 +953,8 @@
     },
     {
       "path": "tools/xtask/src/main.rs",
-      "sha256": "cc7b0baa9641500002235c67c21d99c4fdab4eea01209a0b0c12e19310622431",
-      "lines": 2972
+      "sha256": "472db2be36fe4c67e830b725c4d77b6410aa651174891e8d7c50269e091bd297",
+      "lines": 3035
     },
     {
       "path": "tools/xtask/src/normal_boot.rs",
@@ -1073,18 +1078,23 @@
     },
     {
       "path": "userspace/shell/src/lib.rs",
-      "sha256": "8f8c52f80e298533ae1e9bae36dd8403d146449e36c2e41e1e0dc1d81f669b8a",
-      "lines": 14
+      "sha256": "e6db3cf6fd9b089522a9d36074f5fef7de22a52b9083eb8fe10ef41a330730a9",
+      "lines": 15
     },
     {
       "path": "userspace/shell/src/main.rs",
-      "sha256": "73f6915e9057deab482506608c61b64ca0b1091f02c77ad30971690d9ed75bab",
-      "lines": 2117
+      "sha256": "607ed5e8259133be7929fe48e5d39b25667473bf0360ee281c13b4b07ad1e012",
+      "lines": 2211
     },
     {
       "path": "userspace/shell/src/parser.rs",
       "sha256": "4d3ee30e89697e8336525e1c100c9057fc48ed0ec45b1c0d690728d1ec97d312",
       "lines": 823
+    },
+    {
+      "path": "userspace/shell/src/perf.rs",
+      "sha256": "784474d54b1eb41a637bd9f9ff966fcf33d424524c7a6bbaab0d4c8eff09af12",
+      "lines": 359
     },
     {
       "path": "userspace/shell/src/pipeline.rs",

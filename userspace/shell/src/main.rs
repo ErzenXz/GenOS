@@ -20,6 +20,8 @@ macro_rules! static_text {
     }};
 }
 
+#[cfg(not(feature = "validation-boot"))]
+mod perf;
 mod pipeline_native;
 mod traps;
 
@@ -60,6 +62,8 @@ const READY: &[u8] = b"SHELL.ELF ready - filesystem, network, and process contro
 const READY: &[u8] = static_text!(b"GenOS shell - type help to list commands.");
 const HELP: &[&[u8]] = &[
     static_text!(b"Commands: help clear uname net mem"),
+    #[cfg(not(feature = "validation-boot"))]
+    static_text!(b"Perf: perf perfping perfstream perfnet perfudp perftcp"),
     static_text!(b"Network: ping IPV4 | dns NAME [SERVER_IPV4 PORT]"),
     static_text!(b"Text: echo TEXT (quotes/backslash escapes)"),
     static_text!(b"Scripts: source PATH; optional startup /USER/STARTUP.SH"),
@@ -997,6 +1001,48 @@ fn execute(console: u64, supervisor: u64) {
             *target = *source;
         }
         let _ = runtime::console_write(console, &prompt[..3 + copy], runtime::CONSOLE_LINE_PROMPT);
+    }
+    #[cfg(not(feature = "validation-boot"))]
+    if line == b"perf" || line == b"perfping" || line == b"perfstream" {
+        let mut io = PerfIo(console);
+        let succeeded = match line {
+            b"perfping" => perf::run_ping(&mut io),
+            b"perfstream" => perf::run_stream(&mut io),
+            _ => perf::run(&mut io),
+        };
+        perf::Io::mark(
+            &mut io,
+            if succeeded {
+                b"PERF_OK"
+            } else {
+                b"PERF_FAILED"
+            },
+        );
+        editor.clear_line();
+        return;
+    }
+    #[cfg(not(feature = "validation-boot"))]
+    if line == b"perfnet" || line == b"perfudp" || line == b"perftcp" {
+        // SAFETY: the synchronous shell command exclusively borrows this ABI
+        // data-page field; the editor occupies a distinct field. Compatibility
+        // network copy-out admits this page, but not user stack buffers.
+        let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };
+        let mut io = PerfNetIo { console, buffer };
+        let succeeded = match line {
+            b"perfudp" => perf::run_protocol(&mut io, false),
+            b"perftcp" => perf::run_protocol(&mut io, true),
+            _ => perf::run_network(&mut io),
+        };
+        perf::NetIo::mark(
+            &mut io,
+            if succeeded {
+                b"PERF_NET_OK"
+            } else {
+                b"PERF_NET_FAILED"
+            },
+        );
+        editor.clear_line();
+        return;
     }
     if genos_shell::pipeline::has_operators(line) {
         pipeline_native::execute(console, supervisor, line);
@@ -2114,4 +2160,52 @@ fn matches(actual: &[u8], expected: &[u8]) -> bool {
 #[panic_handler]
 fn panic(_info: &PanicInfo) -> ! {
     runtime::exit(250)
+}
+
+#[cfg(not(feature = "validation-boot"))]
+struct PerfIo(u64);
+#[cfg(not(feature = "validation-boot"))]
+impl perf::Io for PerfIo {
+    fn ping(&mut self) -> u64 {
+        runtime::ping()
+    }
+    fn create(&mut self) -> Result<runtime::UserStreamPair, runtime::StreamError> {
+        runtime::stream_create()
+    }
+    fn read(&mut self, handle: u64, output: &mut [u8]) -> Result<usize, runtime::StreamError> {
+        runtime::stream_read(handle, output)
+    }
+    fn write(&mut self, handle: u64, input: &[u8]) -> Result<usize, runtime::StreamError> {
+        runtime::stream_write(handle, input)
+    }
+    fn close(&mut self, handle: u64) -> Result<(), runtime::StreamError> {
+        runtime::stream_close(handle)
+    }
+    fn mark(&mut self, message: &[u8]) {
+        let _ = runtime::console_write(self.0, message, runtime::CONSOLE_LINE_STATUS);
+    }
+}
+
+#[cfg(not(feature = "validation-boot"))]
+struct PerfNetIo<'a> {
+    console: u64,
+    buffer: &'a mut [u8; runtime::FILE_READ_MAX],
+}
+#[cfg(not(feature = "validation-boot"))]
+impl perf::NetIo for PerfNetIo<'_> {
+    fn exchange(&mut self, tcp: bool, input: &[u8], output: &mut [u8]) -> u64 {
+        let buffer = &mut self.buffer[..output.len()];
+        let result = if tcp {
+            runtime::tcp_exchange(0x0a00_0202, 18080, input, buffer)
+        } else {
+            runtime::udp_exchange(0x0a00_0202, 18081, input, buffer)
+        };
+        if result == output.len() as u64 {
+            output.copy_from_slice(buffer);
+        }
+        result
+    }
+    fn mark(&mut self, message: &[u8]) {
+        let _ = runtime::console_write(self.console, message, runtime::CONSOLE_LINE_STATUS);
+    }
 }

@@ -61,6 +61,7 @@ fn main() {
         }
         "build-xstate-metadata" => build_mode(BuildMode::Validation, Some("xstate-metadata-test")),
         "build-release" => build_mode(BuildMode::Release, None),
+        "build-perf" => build_mode(BuildMode::MeasuredRelease, None),
         "test-release" => test_normal_boots(),
         "test-diagnostics" => test_diagnostics(),
         "reference-check" => find_ovmf_code().and_then(|firmware| reference_vm::check(&firmware)),
@@ -109,6 +110,19 @@ fn main() {
         },
         "test" => test(),
         "test-network" => test_network(),
+        "bench-network" => match args.next() {
+            Some(count) if args.next().is_none() => count
+                .parse::<usize>()
+                .map_err(|_| "usage: cargo xtask bench-network 3..100".to_string())
+                .and_then(|count| {
+                    if (3..=100).contains(&count) {
+                        test_network_samples(count, true)
+                    } else {
+                        Err("network sample count must be 3..100".into())
+                    }
+                }),
+            _ => Err("usage: cargo xtask bench-network 3..100".into()),
+        },
         "new-app" => match args.next() {
             Some(path) if args.next().is_none() => sdk::new_app(Path::new(&path)),
             _ => Err("usage: cargo xtask new-app PATH (a new directory)".to_string()),
@@ -161,18 +175,19 @@ enum BuildMode {
     Normal,
     Validation,
     Release,
+    MeasuredRelease,
 }
 
 impl BuildMode {
     fn kernel_path(self) -> &'static str {
-        if self == Self::Release {
+        if matches!(self, Self::Release | Self::MeasuredRelease) {
             "target/x86_64-unknown-none/release/kernel"
         } else {
             "target/x86_64-unknown-none/debug/kernel"
         }
     }
     fn bootloader_path(self) -> &'static str {
-        if self == Self::Release {
+        if matches!(self, Self::Release | Self::MeasuredRelease) {
             "target/x86_64-unknown-uefi/release/bootloader.efi"
         } else {
             "target/x86_64-unknown-uefi/debug/bootloader.efi"
@@ -203,7 +218,7 @@ fn build_mode_for(mode: BuildMode, fault: Option<&str>, default_data: bool) -> R
         "--target",
         "x86_64-unknown-uefi",
     ];
-    if mode == BuildMode::Release {
+    if matches!(mode, BuildMode::Release | BuildMode::MeasuredRelease) {
         loader.push("--release");
     }
     cargo(loader)?;
@@ -245,7 +260,7 @@ fn build_mode_for(mode: BuildMode, fault: Option<&str>, default_data: bool) -> R
         return Err(format!("shell build exited with {status}"));
     }
     let mut kernel = vec!["build", "-p", "kernel", "--target", "x86_64-unknown-none"];
-    if mode == BuildMode::Release {
+    if matches!(mode, BuildMode::Release | BuildMode::MeasuredRelease) {
         kernel.push("--release");
     }
     let features = match fault {
@@ -257,6 +272,9 @@ fn build_mode_for(mode: BuildMode, fault: Option<&str>, default_data: bool) -> R
     };
     if mode == BuildMode::Validation {
         kernel.extend(["--features", features]);
+    }
+    if mode == BuildMode::MeasuredRelease {
+        kernel.extend(["--features", "performance-metrics"]);
     }
     cargo(kernel)?;
     write_initrd(Path::new(INITRD))?;
@@ -370,6 +388,18 @@ fn test() -> Result<(), String> {
     ])?;
     cargo(["test", "-p", "genos-shell", "--lib"])?;
     cargo(["test", "-p", "xtask"])?;
+    run_tool(
+        "python3",
+        [
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tools",
+            "-p",
+            "test_perf_*.py",
+        ],
+    )?;
     run_tool("python3", ["tools/test_storage_manifest.py"])?;
     build_validation()?;
     ensure_test_data_image(true)?;
@@ -1226,10 +1256,43 @@ fn restore_production_after(result: Result<(), String>) -> Result<(), String> {
 }
 
 fn test_network() -> Result<(), String> {
+    test_network_samples(1, false)
+}
+
+fn test_network_samples(count: usize, measurement: bool) -> Result<(), String> {
     let result = (|| {
         build_network_test_image()?;
-        ensure_test_data_image(false)?;
-        smoke_network_qemu()
+        for sample in 0..count {
+            if measurement {
+                // No guest is running: this is a host fixture dependency, not
+                // an extension of any existing guest deadline. Never evict an
+                // unrelated listener; time out if its port stays unavailable.
+                let started = Instant::now();
+                loop {
+                    match TcpListener::bind((Ipv4Addr::LOCALHOST, 18080)) {
+                        Ok(probe) => {
+                            drop(probe);
+                            break;
+                        }
+                        Err(error)
+                            if error.kind() == std::io::ErrorKind::AddrInUse
+                                && started.elapsed() < Duration::from_secs(90) =>
+                        {
+                            thread::sleep(Duration::from_millis(100))
+                        }
+                        Err(error) => return Err(format!("network fixture unavailable: {error}")),
+                    }
+                }
+                println!(
+                    "NETWORK_SAMPLE index={} host_fixture_wait_ms={}",
+                    sample + 1,
+                    started.elapsed().as_millis()
+                );
+            }
+            ensure_test_data_image(measurement)?;
+            smoke_network_qemu()?;
+        }
+        Ok(())
     })();
     restore_production_after(result)?;
     let normal_server_result = (|| {

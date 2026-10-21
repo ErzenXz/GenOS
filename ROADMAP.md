@@ -581,7 +581,8 @@ references, not an automatic filesystem selection. See [storage/platform researc
   These supplement the earlier partial-ACK scripts; broad generated schedules,
   on-device multi-owner captures and longer mixed-pressure campaigns remain open.
   See [replay commands and evidence](docs/TCP_REQUIREMENTS.md#cross-owner-budget-scripts-n13n14).
-- [ ] **N1.5:** establish throughput/latency/CPU/memory/queue baselines before multiqueue, offloads, larger windows or alternative congestion algorithms become defaults.
+- [x] **N1.5:** establish throughput/latency/CPU/memory/queue baselines before multiqueue, offloads, larger windows or alternative congestion algorithms become defaults.
+  **Implemented, retained local baseline:** three measured-release samples and three same-image/fresh-disk fault samples cover bounded UDP/TCP throughput/latency, host CPU, guest frame/static-memory and observed queue counters. The [criterion map](docs/PERFORMANCE.md#close-out-criteria-and-evidence-map) and [raw index](docs/evidence/c5-performance/README.md) preserve precise TCG profiles, spread and rejected attempts. The [full regression](docs/evidence/c5-performance/full-result.json) passes on clean `10d6069`; bulk saturation and hardware performance are outside this baseline.
 
 Network methods and specification revisions: [network/hardware research](docs/research/2026-09-network-hardware.md).
 
@@ -849,6 +850,7 @@ thresholds supplied by a standard or proof that no defects remain.
 - [ ] Require zero unexplained reset, hang, mixed committed state, authority leak or post-warmup unbounded resource growth. Use exact resource baselines and bounded-cache explanations, not aggregate “looks stable” logs.
 - [ ] Run the storage failure/recovery matrix independently of normal workloads, plus the applicable network/device matrix. Successful writes survive remount under the stated device fault model.
 - [ ] Measure cold/warm boot-to-input-ready, idle CPU/wakeups/memory, input/command latency, syscall/process/stream/storage cost and worst observed IRQ-masked time. Publish raw samples, spread and correctness results; freeze budgets from evidence rather than inventing performance wins.
+  **Partial, implemented with local evidence:** the [criteria and results](docs/PERFORMANCE.md) retain three cold/warm measured-release samples, checked workload costs, idle resources, network baselines, raw data/spread and evidence-derived budget proposals. Remaining local implementation: instrument complete raw CLI, already-masked and assembly IF-off spans; callback maxima do not cover them. A later candidate must evaluate predeclared acceptance budgets. This is not a KVM/hardware dependency; C5 stays unchecked.
 - [ ] Have an independent clean environment reproduce the candidate image/workflow and complete Stage 10's independent console release checklist. Use a dedicated test environment capable of the required uninterrupted soak; the current 180-minute scheduled job cannot establish a 24/72-hour run.
 
 ## Stage 8 — Modern hardware, SMP, and power management

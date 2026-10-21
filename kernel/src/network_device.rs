@@ -380,11 +380,22 @@ impl VirtioDmaMemory {
 
 static VIRTIO_DMA: PermanentDma<VirtioDmaMemory> = PermanentDma::new(VirtioDmaMemory::new());
 
+/// Permanent DMA storage plus the separately granted one-page TX buffer.
+#[cfg(any(feature = "performance-metrics", feature = "network-test-faults"))]
+pub fn reserved_dma_bytes() -> usize {
+    core::mem::size_of::<PermanentDma<VirtioDmaMemory>>() + 4096
+}
+
 fn reject_device_init() -> ! {
     arch::disable_interrupts();
     serial::println("NETWORK_DEVICE_INIT_REJECTED policy=halt");
     arch::halt_loop()
 }
+
+#[cfg(any(test, feature = "performance-metrics", feature = "network-test-faults"))]
+static VIRTIO_RX_BATCH_HIGH_WATER: AtomicU64 = AtomicU64::new(0);
+#[cfg(any(test, feature = "performance-metrics", feature = "network-test-faults"))]
+static VIRTIO_TX_OUTSTANDING_HIGH_WATER: AtomicU64 = AtomicU64::new(0);
 
 static VIRTIO_INTERRUPT_EPOCH: AtomicU64 = AtomicU64::new(0);
 static VIRTIO_INTERRUPT_PENDING: AtomicBool = AtomicBool::new(false);
@@ -407,6 +418,15 @@ pub struct NetworkDeviceMetrics {
     pub rx_frames: u64,
     pub tx_frames: u64,
     pub queue_notifications: u64,
+}
+
+/// Observed admitted RX completed batch and published single-owner TX depth.
+#[cfg(any(test, feature = "performance-metrics", feature = "network-test-faults"))]
+pub fn queue_high_water() -> (u64, u64) {
+    (
+        VIRTIO_RX_BATCH_HIGH_WATER.load(Ordering::Relaxed),
+        VIRTIO_TX_OUTSTANDING_HIGH_WATER.load(Ordering::Relaxed),
+    )
 }
 
 /// Called by the dedicated MSI-X interrupt stub. The handler deliberately
@@ -876,6 +896,8 @@ impl FrameDevice for VirtioNet {
                 publication.available_index,
             );
             Self::notify(self.tx_notify, VIRTIO_TX_QUEUE);
+            #[cfg(any(test, feature = "performance-metrics", feature = "network-test-faults"))]
+            VIRTIO_TX_OUTSTANDING_HIGH_WATER.fetch_max(1, Ordering::Relaxed);
             // Single-threaded host fixture injects device state only AFTER the
             // actual publication. No volatile host-memory data race is needed.
             #[cfg(test)]
@@ -996,6 +1018,12 @@ impl FrameDevice for VirtioNet {
                         return self.fail();
                     }
                 }
+                #[cfg(any(
+                    test,
+                    feature = "performance-metrics",
+                    feature = "network-test-faults"
+                ))]
+                VIRTIO_RX_BATCH_HIGH_WATER.fetch_max(count as u64, Ordering::Relaxed);
                 self.rx_batch_interrupt = notified;
             }
             let Some(element) = self.rx.take() else {
@@ -1878,6 +1906,8 @@ mod completion_tests {
             }
             (*queue).used.index = 2;
         }
+        VIRTIO_RX_BATCH_HIGH_WATER.store(0, Ordering::Relaxed);
+        VIRTIO_TX_OUTSTANDING_HIGH_WATER.store(0, Ordering::Relaxed);
         VIRTIO_RX_INTERRUPT_COMPLETIONS.store(0, Ordering::Relaxed);
         VIRTIO_RECOVERY_COMPLETIONS.store(0, Ordering::Relaxed);
         VIRTIO_INTERRUPT_PENDING.store(true, Ordering::Release);
@@ -1889,6 +1919,7 @@ mod completion_tests {
             "a coalesced completion must not wait for recovery polling"
         );
         assert_eq!(packet.bytes[0], 2);
+        assert_eq!(queue_high_water(), (2, 0));
         assert_eq!(VIRTIO_RX_INTERRUPT_COMPLETIONS.load(Ordering::Relaxed), 2);
         assert_eq!(VIRTIO_RECOVERY_COMPLETIONS.load(Ordering::Relaxed), 0);
         assert!(!device.receive(&mut packet));
@@ -2120,6 +2151,7 @@ mod completion_tests {
             device.tx_notify = addr_of_mut!(notification) as u64;
             let notifications_before = VIRTIO_QUEUE_NOTIFICATIONS.load(Ordering::Relaxed);
             let frames_before = VIRTIO_TX_FRAMES.load(Ordering::Relaxed);
+            let occupancy_before = queue_high_water();
             // SAFETY: fixture owns the permanent memory, with no hardware DMA.
             unsafe {
                 let memory = device.dma.as_mut_ptr();
@@ -2145,6 +2177,7 @@ mod completion_tests {
                 notifications_before
             );
             assert_eq!(VIRTIO_TX_FRAMES.load(Ordering::Relaxed), frames_before);
+            assert_eq!(queue_high_water(), occupancy_before);
         }
 
         // Exercise the production TX path, including its real polling timeout.
@@ -2169,6 +2202,7 @@ mod completion_tests {
             let irq_before = VIRTIO_TX_INTERRUPT_COMPLETIONS.load(Ordering::Relaxed);
             let recovery_before = VIRTIO_RECOVERY_COMPLETIONS.load(Ordering::Relaxed);
             assert_eq!(device.transmit(&[0x45; 60]), success);
+            assert_eq!(queue_high_water().1, 1);
             assert_eq!(device.tx.is_quarantined(), !success);
             assert_eq!(device.tx.used_index(), u16::from(success));
             assert_eq!(

@@ -727,9 +727,19 @@ impl RuntimeCoordinator {
                         allowed = false;
                     }
                 }
-                if allowed && request.path.as_str().eq_ignore_ascii_case("/MEMORY.STATUS") {
-                    // Capture once, then attach the complete report to the exact
-                    // read-only capability. Other opens cannot replace its bytes.
+                if allowed
+                    && (request.path.as_str().eq_ignore_ascii_case("/MEMORY.STATUS")
+                        || cfg!(feature = "performance-metrics")
+                            && request.path.as_str().eq_ignore_ascii_case("/PERF.STATUS"))
+                {
+                    // Capture once per read-only capability, after owner checks.
+                    #[cfg(feature = "performance-metrics")]
+                    let report = if request.path.as_str().eq_ignore_ascii_case("/PERF.STATUS") {
+                        crate::performance::report().ok()
+                    } else {
+                        crate::memory::report().ok()
+                    };
+                    #[cfg(not(feature = "performance-metrics"))]
                     let report = crate::memory::report().ok();
                     self.services.backend_mut().complete_file_open_snapshot(
                         request,

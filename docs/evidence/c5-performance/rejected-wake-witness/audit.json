@@ -1,0 +1,4 @@
+{
+  "admitted": false,
+  "reason": "Third 120-second network gate did not emit USER_SOCKET_WAIT_WAKE. It reached GENOS_READY and the unchanged byte/ACK/congestion budgets, but wake witnesses were timeout/immediate only. Both first boots passed. An unchanged complete retry passed all three and no-HTTP. Cause is unresolved; this failed gate is not a passing sample or stability proof."
+}

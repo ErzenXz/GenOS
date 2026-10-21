@@ -1,0 +1,1223 @@
+[
+  {
+    "elapsed_ns": 1687965417,
+    "line": "\u001b[2J\u001b[01;01H\u001b[=3h\u001b[2J\u001b[01;01H\u001b[2J\u001b[01;01H\u001b[=3h\u001b[2J\u001b[01;01H\u001b[2J\u001b[01;01H\u001b[=3h\u001b[2J\u001b[01;01HBdsDxe: loading Boot0002 \"UEFI QEMU HARDDISK QM00001 \" from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)"
+  },
+  {
+    "elapsed_ns": 1690770792,
+    "line": "BdsDxe: starting Boot0002 \"UEFI QEMU HARDDISK QM00001 \" from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)"
+  },
+  {
+    "elapsed_ns": 1691813708,
+    "line": "GenOS UEFI loader v1"
+  },
+  {
+    "elapsed_ns": 1720365458,
+    "line": "Loaded \\EFI\\GENOS\\KERNEL.ELF"
+  },
+  {
+    "elapsed_ns": 1722756417,
+    "line": "Loaded \\EFI\\GENOS\\INITRD.GRD"
+  },
+  {
+    "elapsed_ns": 1723103292,
+    "line": "Loading kernel ELF"
+  },
+  {
+    "elapsed_ns": 1726557667,
+    "line": "Loading initrd"
+  },
+  {
+    "elapsed_ns": 1745030208,
+    "line": "GenOS kernel entered"
+  },
+  {
+    "elapsed_ns": 1745196333,
+    "line": "BOOT_MODE normal"
+  },
+  {
+    "elapsed_ns": 1745626042,
+    "line": "BOOT_MEMORY_MAP_VALIDATED"
+  },
+  {
+    "elapsed_ns": 1745813792,
+    "line": "CPU_XSTATE_READY mode=fxsave64 bytes=512 user=x87,mmx,sse,sse2 kernel=soft-float"
+  },
+  {
+    "elapsed_ns": 1745985708,
+    "line": "SMP_DISABLED policy=bsp-only active_cpus=1 initial_apic_id=0 cpuid_max_logical_per_package=0"
+  },
+  {
+    "elapsed_ns": 1746507000,
+    "line": "GDT/TSS initialized"
+  },
+  {
+    "elapsed_ns": 1746786042,
+    "line": "IDT initialized"
+  },
+  {
+    "elapsed_ns": 1746987000,
+    "line": "CPU_AUX_STATE_READY selectors=private fsbase=0 gsbase=0 kernelgsbase=0 debug=off ldt=off"
+  },
+  {
+    "elapsed_ns": 1747057833,
+    "line": "CPU_FAST_ENTRY_DISABLED syscall=off sysenter=off"
+  },
+  {
+    "elapsed_ns": 1747170208,
+    "line": "CPU_MACHINE_CHECK_READY available=1 policy=halt"
+  },
+  {
+    "elapsed_ns": 1747258125,
+    "line": "EXCEPTION_NESTING_READY policy=halt terminal=double-fault ist_slots=5"
+  },
+  {
+    "elapsed_ns": 1747571500,
+    "line": "RECOVERY_BOUNDARY_OK"
+  },
+  {
+    "elapsed_ns": 1748465375,
+    "line": "Usable memory bytes: 480296960 regions=10"
+  },
+  {
+    "elapsed_ns": 1748535167,
+    "line": "FRAME_ALLOCATOR_BITMAP_READY capacity_gib=8"
+  },
+  {
+    "elapsed_ns": 1748636208,
+    "line": "CPU_TLB_POLICY_READY pcid=off global=off"
+  },
+  {
+    "elapsed_ns": 1752437542,
+    "line": "PAGING_CLONE_BEGIN root=0x1f801000"
+  },
+  {
+    "elapsed_ns": 1774138542,
+    "line": "PAGING_READY root=0x1000 tables=1029"
+  },
+  {
+    "elapsed_ns": 1774382625,
+    "line": "CPU_PROTECTIONS_READY nx=1 wp=1 smep=1 smap=1"
+  },
+  {
+    "elapsed_ns": 1775950833,
+    "line": "KERNEL_IMAGE_PROTECTED text=rx rodata=r data=rw-nx"
+  },
+  {
+    "elapsed_ns": 1776487333,
+    "line": "KERNEL_STACK_GUARDS_READY stacks=7 guards=14 bytes=4096"
+  },
+  {
+    "elapsed_ns": 1776766167,
+    "line": "EXCEPTION_ENTRY_READY vectors=256 fatal_ist=dedicated"
+  },
+  {
+    "elapsed_ns": 1776873417,
+    "line": "IRQ_READY"
+  },
+  {
+    "elapsed_ns": 1776906167,
+    "line": "IDT_READONLY_READY"
+  },
+  {
+    "elapsed_ns": 1789073125,
+    "line": "PHYSICAL_ALIAS_POLICY_READY identity=only user_alias=sealed direct=nx"
+  },
+  {
+    "elapsed_ns": 1789619083,
+    "line": "IRQ_HARDWARE_ON"
+  },
+  {
+    "elapsed_ns": 1789742000,
+    "line": "ENTROPY_UNAVAILABLE secrets=unsupported"
+  },
+  {
+    "elapsed_ns": 1790629208,
+    "line": "VIRTIO_NET_FEATURES_OK version=1 mac=true offloads=false"
+  },
+  {
+    "elapsed_ns": 1790800417,
+    "line": "VIRTIO_NET_MSIX_READY vector=48 queues=rx,tx"
+  },
+  {
+    "elapsed_ns": 1791719083,
+    "line": "FRAME_DEVICE_PINNED device=virtio-tx pages=1"
+  },
+  {
+    "elapsed_ns": 1791990292,
+    "line": "VIRTIO_NET_QUEUES_READY rx=8 tx=8 layout=split"
+  },
+  {
+    "elapsed_ns": 1792289958,
+    "line": "NETWORK_DEVICE_READY driver=virtio-net-pci transport=modern-pci"
+  },
+  {
+    "elapsed_ns": 1792401875,
+    "line": "PACKET_OWNERSHIP_READY buffers=8 states=free,driver,stack"
+  },
+  {
+    "elapsed_ns": 1792497375,
+    "line": "IPV6_AUTOCONFIG_STARTED"
+  },
+  {
+    "elapsed_ns": 1794241958,
+    "line": "NETWORK_DHCP_READY address=10.0.2.15 gateway=10.0.2.2 dns=10.0.2.3"
+  },
+  {
+    "elapsed_ns": 1794291125,
+    "line": "ETHERNET_ARP_IPV4_UDP_READY"
+  },
+  {
+    "elapsed_ns": 1794796875,
+    "line": "NETWORK_ICMP_ECHO_OK"
+  },
+  {
+    "elapsed_ns": 1794902208,
+    "line": "NETWORK_TIMEOUT_POLICY_READY retries=3 bounded_poll=true"
+  },
+  {
+    "elapsed_ns": 1798207958,
+    "line": "RAMFS_TEMP_CLEAN_OK"
+  },
+  {
+    "elapsed_ns": 1798232792,
+    "line": "RAMFS_TEMP_READY path=/TMP/SESSION.TXT"
+  },
+  {
+    "elapsed_ns": 1798263958,
+    "line": "RAMFS_TEMPORARY_READY"
+  },
+  {
+    "elapsed_ns": 1799035125,
+    "line": "PCI_STORAGE_CONTROLLER_READY vendor=0x8086 device=0x7010 prog_if=0x80 io=0x1f0 control=0x3f6"
+  },
+  {
+    "elapsed_ns": 1799100958,
+    "line": "BLOCK_DEVICE_READY driver=ata-pio sector_bytes=512"
+  },
+  {
+    "elapsed_ns": 1800069958,
+    "line": "PARTITION_DISCOVERED scheme=mbr type=0x7f start=64 sectors=16320"
+  },
+  {
+    "elapsed_ns": 1800124208,
+    "line": "BLOCK_CACHE_READY entries=8 policy=write-back"
+  },
+  {
+    "elapsed_ns": 1807835333,
+    "line": "PERSISTENT_STORAGE_RESTORED generation=1"
+  },
+  {
+    "elapsed_ns": 1807855458,
+    "line": "PERSISTENT_STORAGE_READY"
+  },
+  {
+    "elapsed_ns": 1808147833,
+    "line": "BLOCK_CACHE_STATS hits=1 misses=121 writebacks=0"
+  },
+  {
+    "elapsed_ns": 1808331708,
+    "line": "BLOCK_CACHE_HIT_OK"
+  },
+  {
+    "elapsed_ns": 1808404458,
+    "line": "VFS_READY"
+  },
+  {
+    "elapsed_ns": 1812471042,
+    "line": "TASKS_READY"
+  },
+  {
+    "elapsed_ns": 1812487792,
+    "line": "SCHED_READY"
+  },
+  {
+    "elapsed_ns": 1812496458,
+    "line": "RUNTIME_COORDINATOR_READY"
+  },
+  {
+    "elapsed_ns": 1812539917,
+    "line": "SERVER_TERMINAL_READY mode=serial ui=off"
+  },
+  {
+    "elapsed_ns": 1812554250,
+    "line": "SERIAL_TERMINAL_READY port=com1"
+  },
+  {
+    "elapsed_ns": 1812567458,
+    "line": "GENOS_READY"
+  },
+  {
+    "elapsed_ns": 1812690167,
+    "line": ""
+  },
+  {
+    "elapsed_ns": 1840203792,
+    "line": "GenOS shell - type help to list commands."
+  },
+  {
+    "elapsed_ns": 1843847000,
+    "line": ""
+  },
+  {
+    "elapsed_ns": 1844052958,
+    "line": "NORMAL_SHELL_READY"
+  },
+  {
+    "elapsed_ns": 1844165833,
+    "command": "echo PERF_1792554493191805000"
+  },
+  {
+    "elapsed_ns": 2133824125,
+    "line": "echo PERF_1792554493191805000"
+  },
+  {
+    "elapsed_ns": 2142546917,
+    "line": "PERF_1792554493191805000"
+  },
+  {
+    "elapsed_ns": 2146010417,
+    "command": "echo WARMUP"
+  },
+  {
+    "elapsed_ns": 2252523583,
+    "line": "echo WARMUP"
+  },
+  {
+    "elapsed_ns": 2263598250,
+    "line": "WARMUP"
+  },
+  {
+    "elapsed_ns": 2266925167,
+    "command": "mem"
+  },
+  {
+    "elapsed_ns": 2292614250,
+    "line": "mem"
+  },
+  {
+    "elapsed_ns": 2309487875,
+    "line": "memory allocator"
+  },
+  {
+    "elapsed_ns": 2311212375,
+    "line": "frames_total=117260 live=1280 free=115980"
+  },
+  {
+    "elapsed_ns": 2312914083,
+    "line": "peak_live=1280 regions=10"
+  },
+  {
+    "elapsed_ns": 2314704833,
+    "line": "allocations=1280 releases=0"
+  },
+  {
+    "elapsed_ns": 2321982958,
+    "line": "allocation_failures=0"
+  },
+  {
+    "elapsed_ns": 2323780083,
+    "line": "invalid_releases=0"
+  },
+  {
+    "elapsed_ns": 2325517958,
+    "line": "preparation_failures=0"
+  },
+  {
+    "elapsed_ns": 2327240958,
+    "line": "consistent=yes"
+  },
+  {
+    "elapsed_ns": 2331281583,
+    "line": "grants_live=1280 capacity=8192 kernel=1263 user=17"
+  },
+  {
+    "elapsed_ns": 2334866250,
+    "line": "grant_denials=0 grant_exhaustion=0"
+  },
+  {
+    "elapsed_ns": 2336568917,
+    "line": "owner_limit=64 quota_denials=0"
+  },
+  {
+    "elapsed_ns": 2347114375,
+    "command": "cat /PERF.STATUS"
+  },
+  {
+    "elapsed_ns": 2502541250,
+    "line": "cat /PERF.STATUS"
+  },
+  {
+    "elapsed_ns": 2517547292,
+    "line": "PERF_CLOCK ticks=74 timer_irqs=74 keyboard_irqs=0 mouse_irqs=0 network_irqs=5"
+  },
+  {
+    "elapsed_ns": 2522661583,
+    "line": "PERF_MASKED samples=46667 max_tsc=920000 irq_samples=79 irq_max_tsc=144000"
+  },
+  {
+    "elapsed_ns": 2524472500,
+    "line": "PERF_MEMORY stack_bytes=6304 reserved_dma_bytes=32768"
+  },
+  {
+    "elapsed_ns": 2531535583,
+    "line": "PERF_NET active_streams=0 pending_syns=0 max_buffered=0 queue_capacity=8"
+  },
+  {
+    "elapsed_ns": 2533266958,
+    "line": "PERF_QUEUE rx_batch_max=1 tx_outstanding_max=1"
+  },
+  {
+    "elapsed_ns": 4554005708,
+    "command": "cat /PERF.STATUS"
+  },
+  {
+    "elapsed_ns": 4712815250,
+    "line": "cat /PERF.STATUS"
+  },
+  {
+    "elapsed_ns": 4725859333,
+    "line": "PERF_CLOCK ticks=295 timer_irqs=295 keyboard_irqs=0 mouse_irqs=0 network_irqs=9"
+  },
+  {
+    "elapsed_ns": 4733045917,
+    "line": "PERF_MASKED samples=308161 max_tsc=920000 irq_samples=304 irq_max_tsc=144000"
+  },
+  {
+    "elapsed_ns": 4734851667,
+    "line": "PERF_MEMORY stack_bytes=6304 reserved_dma_bytes=32768"
+  },
+  {
+    "elapsed_ns": 4740301667,
+    "line": "PERF_NET active_streams=0 pending_syns=0 max_buffered=0 queue_capacity=8"
+  },
+  {
+    "elapsed_ns": 4742067583,
+    "line": "PERF_QUEUE rx_batch_max=1 tx_outstanding_max=1"
+  },
+  {
+    "elapsed_ns": 4754216625,
+    "input_byte": "e",
+    "echo_wall_ms": 0.082
+  },
+  {
+    "elapsed_ns": 5084329750,
+    "line": "cho PERF_1792554493191805000_KEY"
+  },
+  {
+    "elapsed_ns": 5092415042,
+    "line": "PERF_1792554493191805000_KEY"
+  },
+  {
+    "elapsed_ns": 5095904167,
+    "command": "echo PERF_1792554493191805000_INPUT"
+  },
+  {
+    "elapsed_ns": 5443535417,
+    "line": "echo PERF_1792554493191805000_INPUT"
+  },
+  {
+    "elapsed_ns": 5450978792,
+    "line": "PERF_1792554493191805000_INPUT"
+  },
+  {
+    "elapsed_ns": 5454197667,
+    "command": "write /PERF.STATUS invalid"
+  },
+  {
+    "elapsed_ns": 5712938083,
+    "line": "write /PERF.STATUS invalid"
+  },
+  {
+    "elapsed_ns": 5724503208,
+    "line": "file change denied; use /USER/FILE"
+  },
+  {
+    "elapsed_ns": 5731509417,
+    "command": "perfping"
+  },
+  {
+    "elapsed_ns": 5811907458,
+    "line": "perfping"
+  },
+  {
+    "elapsed_ns": 5823053250,
+    "line": "PERF_BEGIN timing=host_serial_wall"
+  },
+  {
+    "elapsed_ns": 5824991958,
+    "line": "PERF_SYSCALL operations=128 correct=true"
+  },
+  {
+    "elapsed_ns": 5826728500,
+    "line": "PERF_OK"
+  },
+  {
+    "elapsed_ns": 5833563875,
+    "command": "perfstream"
+  },
+  {
+    "elapsed_ns": 5932839250,
+    "line": "perfstream"
+  },
+  {
+    "elapsed_ns": 5954836458,
+    "line": "PERF_STREAM_BEGIN"
+  },
+  {
+    "elapsed_ns": 6599511417,
+    "line": "PERF_STREAM rounds=128 bytes=4096 correct=true"
+  },
+  {
+    "elapsed_ns": 6616488958,
+    "line": "PERF_CHECKS capacity=32 full=blocked empty=blocked stale=denied cleanup=reused"
+  },
+  {
+    "elapsed_ns": 6622583667,
+    "line": "PERF_OK"
+  },
+  {
+    "elapsed_ns": 6631887208,
+    "command": "write /USER/OUT PERF_1792554493191805000"
+  },
+  {
+    "elapsed_ns": 7032647125,
+    "line": "write /USER/OUT PERF_1792554493191805000"
+  },
+  {
+    "elapsed_ns": 7064717458,
+    "line": "file written"
+  },
+  {
+    "elapsed_ns": 7068147958,
+    "command": "cat /USER/OUT"
+  },
+  {
+    "elapsed_ns": 7192583458,
+    "line": "cat /USER/OUT"
+  },
+  {
+    "elapsed_ns": 7210371792,
+    "line": "PERF_1792554493191805000"
+  },
+  {
+    "elapsed_ns": 7215306000,
+    "command": "wc /USER/IN"
+  },
+  {
+    "elapsed_ns": 7323175917,
+    "line": "wc /USER/IN"
+  },
+  {
+    "elapsed_ns": 7350688750,
+    "line": "job 1 started task=257 pid=5"
+  },
+  {
+    "elapsed_ns": 7356196833,
+    "line": "lines=0 words=1 bytes=128"
+  },
+  {
+    "elapsed_ns": 7370164667,
+    "command": "help"
+  },
+  {
+    "elapsed_ns": 7403694208,
+    "line": "help"
+  },
+  {
+    "elapsed_ns": 7413226083,
+    "line": "Commands: help clear uname net mem"
+  },
+  {
+    "elapsed_ns": 7414997125,
+    "line": "Perf: perf perfping perfstream perfnet perfudp perftcp"
+  },
+  {
+    "elapsed_ns": 7416751708,
+    "line": "Network: ping IPV4 | dns NAME [SERVER_IPV4 PORT]"
+  },
+  {
+    "elapsed_ns": 7418617292,
+    "line": "Text: echo TEXT (quotes/backslash escapes)"
+  },
+  {
+    "elapsed_ns": 7420319417,
+    "line": "Scripts: source PATH; optional startup /USER/STARTUP.SH"
+  },
+  {
+    "elapsed_ns": 7422038750,
+    "line": "Session: exit [0..255] | shutdown | reboot"
+  },
+  {
+    "elapsed_ns": 7423716208,
+    "line": "Files: ls [PATH] | cat PATH | stat PATH | touch PATH"
+  },
+  {
+    "elapsed_ns": 7431290917,
+    "line": "Write: write PATH TEXT | append PATH TEXT"
+  },
+  {
+    "elapsed_ns": 7432969875,
+    "line": "Tools: cp SOURCE TARGET | mv SOURCE TARGET (replace files)"
+  },
+  {
+    "elapsed_ns": 7434701542,
+    "line": "Lines: edit PATH LINE TEXT | addline PATH TEXT | delline PATH LINE"
+  },
+  {
+    "elapsed_ns": 7436379417,
+    "line": "Paths: pwd | cd [PATH] | mkdir PATH | rm PATH"
+  },
+  {
+    "elapsed_ns": 7441137958,
+    "line": "Programs: NAME PATH or run NAME PATH; run init [hold]"
+  },
+  {
+    "elapsed_ns": 7442807500,
+    "line": "Jobs: ps | kill/wait JOB"
+  },
+  {
+    "elapsed_ns": 7444516667,
+    "line": "Pipes: see docs"
+  },
+  {
+    "elapsed_ns": 7446223958,
+    "line": "Use /USER/... for files; JOB is the number shown by run or ps."
+  },
+  {
+    "elapsed_ns": 7452796750,
+    "command": "wait 1"
+  },
+  {
+    "elapsed_ns": 7513165833,
+    "line": "wait 1"
+  },
+  {
+    "elapsed_ns": 7524761375,
+    "line": "reaped job 1 exited status=0"
+  },
+  {
+    "elapsed_ns": 7531862667,
+    "command": "cat < /USER/IN | cat > /USER/OUT"
+  },
+  {
+    "elapsed_ns": 7852566958,
+    "line": "cat < /USER/IN | cat > /USER/OUT"
+  },
+  {
+    "elapsed_ns": 8107088958,
+    "line": "pipeline stages=0,0"
+  },
+  {
+    "elapsed_ns": 8110779708,
+    "line": "pipeline status=0"
+  },
+  {
+    "elapsed_ns": 8115959875,
+    "command": "cat /USER/OUT"
+  },
+  {
+    "elapsed_ns": 8243400042,
+    "line": "cat /USER/OUT"
+  },
+  {
+    "elapsed_ns": 8255057500,
+    "line": "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ"
+  },
+  {
+    "elapsed_ns": 8260409375,
+    "line": "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ"
+  },
+  {
+    "elapsed_ns": 8272517333,
+    "command": "perfudp"
+  },
+  {
+    "elapsed_ns": 8343022000,
+    "line": "perfudp"
+  },
+  {
+    "elapsed_ns": 8352662375,
+    "line": "PERF_UDP_BEGIN"
+  },
+  {
+    "elapsed_ns": 8487969458,
+    "line": "PERF_UDP rounds=8 bytes=1024 correct=true"
+  },
+  {
+    "elapsed_ns": 8489668875,
+    "line": "PERF_NET_OK"
+  },
+  {
+    "elapsed_ns": 8494782375,
+    "command": "perftcp"
+  },
+  {
+    "elapsed_ns": 8562300250,
+    "line": "perftcp"
+  },
+  {
+    "elapsed_ns": 8573432583,
+    "line": "PERF_TCP_BEGIN"
+  },
+  {
+    "elapsed_ns": 8594883083,
+    "line": "TCP_CONNECT_READY"
+  },
+  {
+    "elapsed_ns": 8613408333,
+    "line": "TCP_DATA_READY"
+  },
+  {
+    "elapsed_ns": 8628052583,
+    "line": "TCP_CLOSE_READY"
+  },
+  {
+    "elapsed_ns": 8646263708,
+    "line": "TCP_CONNECT_READY"
+  },
+  {
+    "elapsed_ns": 8661414542,
+    "line": "TCP_DATA_READY"
+  },
+  {
+    "elapsed_ns": 8674132625,
+    "line": "TCP_CLOSE_READY"
+  },
+  {
+    "elapsed_ns": 8692059208,
+    "line": "TCP_CONNECT_READY"
+  },
+  {
+    "elapsed_ns": 8706895625,
+    "line": "TCP_DATA_READY"
+  },
+  {
+    "elapsed_ns": 8719336667,
+    "line": "TCP_CLOSE_READY"
+  },
+  {
+    "elapsed_ns": 8737168208,
+    "line": "TCP_CONNECT_READY"
+  },
+  {
+    "elapsed_ns": 8751892625,
+    "line": "TCP_DATA_READY"
+  },
+  {
+    "elapsed_ns": 8764444250,
+    "line": "TCP_CLOSE_READY"
+  },
+  {
+    "elapsed_ns": 8781806250,
+    "line": "TCP_CONNECT_READY"
+  },
+  {
+    "elapsed_ns": 8796622208,
+    "line": "TCP_DATA_READY"
+  },
+  {
+    "elapsed_ns": 8809299333,
+    "line": "TCP_CLOSE_READY"
+  },
+  {
+    "elapsed_ns": 8827227208,
+    "line": "TCP_CONNECT_READY"
+  },
+  {
+    "elapsed_ns": 8842418417,
+    "line": "TCP_DATA_READY"
+  },
+  {
+    "elapsed_ns": 8855467583,
+    "line": "TCP_CLOSE_READY"
+  },
+  {
+    "elapsed_ns": 8873235958,
+    "line": "TCP_CONNECT_READY"
+  },
+  {
+    "elapsed_ns": 8887628667,
+    "line": "TCP_DATA_READY"
+  },
+  {
+    "elapsed_ns": 8899973625,
+    "line": "TCP_CLOSE_READY"
+  },
+  {
+    "elapsed_ns": 8917963625,
+    "line": "TCP_CONNECT_READY"
+  },
+  {
+    "elapsed_ns": 8932923708,
+    "line": "TCP_DATA_READY"
+  },
+  {
+    "elapsed_ns": 8946240125,
+    "line": "TCP_CLOSE_READY"
+  },
+  {
+    "elapsed_ns": 8948155917,
+    "line": "PERF_TCP rounds=8 bytes=1024 correct=true"
+  },
+  {
+    "elapsed_ns": 8949968125,
+    "line": "PERF_NET_OK"
+  },
+  {
+    "elapsed_ns": 8955304333,
+    "command": "mem"
+  },
+  {
+    "elapsed_ns": 8982862375,
+    "line": "mem"
+  },
+  {
+    "elapsed_ns": 8995136625,
+    "line": "memory allocator"
+  },
+  {
+    "elapsed_ns": 8998973917,
+    "line": "frames_total=117260 live=1280 free=115980"
+  },
+  {
+    "elapsed_ns": 9000671958,
+    "line": "peak_live=1300 regions=10"
+  },
+  {
+    "elapsed_ns": 9002348500,
+    "line": "allocations=1310 releases=30"
+  },
+  {
+    "elapsed_ns": 9009631167,
+    "line": "allocation_failures=0"
+  },
+  {
+    "elapsed_ns": 9011326333,
+    "line": "invalid_releases=0"
+  },
+  {
+    "elapsed_ns": 9013032917,
+    "line": "preparation_failures=0"
+  },
+  {
+    "elapsed_ns": 9014773667,
+    "line": "consistent=yes"
+  },
+  {
+    "elapsed_ns": 9020139500,
+    "line": "grants_live=1280 capacity=8192 kernel=1263 user=17"
+  },
+  {
+    "elapsed_ns": 9023654708,
+    "line": "grant_denials=0 grant_exhaustion=0"
+  },
+  {
+    "elapsed_ns": 9025466583,
+    "line": "owner_limit=64 quota_denials=0"
+  },
+  {
+    "elapsed_ns": 9035996708,
+    "command": "cat /PERF.STATUS"
+  },
+  {
+    "elapsed_ns": 9192932667,
+    "line": "cat /PERF.STATUS"
+  },
+  {
+    "elapsed_ns": 9206035083,
+    "line": "PERF_CLOCK ticks=710 timer_irqs=710 keyboard_irqs=0 mouse_irqs=0 network_irqs=26"
+  },
+  {
+    "elapsed_ns": 9211525125,
+    "line": "PERF_MASKED samples=538902 max_tsc=3181000 irq_samples=736 irq_max_tsc=144000"
+  },
+  {
+    "elapsed_ns": 9213209375,
+    "line": "PERF_MEMORY stack_bytes=6304 reserved_dma_bytes=32768"
+  },
+  {
+    "elapsed_ns": 9221401458,
+    "line": "PERF_NET active_streams=0 pending_syns=0 max_buffered=0 queue_capacity=8"
+  },
+  {
+    "elapsed_ns": 9223141125,
+    "line": "PERF_QUEUE rx_batch_max=3 tx_outstanding_max=1"
+  },
+  {
+    "elapsed_ns": 9292885125,
+    "line": "reboot"
+  },
+  {
+    "elapsed_ns": 9301648667,
+    "line": "POWER_REQUEST action=reboot"
+  },
+  {
+    "elapsed_ns": 9301811500,
+    "line": "POWER_SERVICES_STOPPED"
+  },
+  {
+    "elapsed_ns": 9322384917,
+    "line": "POWER_PROCESSES_STOPPED"
+  },
+  {
+    "elapsed_ns": 9323145625,
+    "line": "FRAME_DEVICE_RETIRED device=virtio-tx reset=true reclaimed=true"
+  },
+  {
+    "elapsed_ns": 9323211667,
+    "line": "POWER_NETWORK_STOPPED"
+  },
+  {
+    "elapsed_ns": 9323528917,
+    "line": "POWER_STORAGE_DRAINED"
+  },
+  {
+    "elapsed_ns": 9323616750,
+    "line": "POWER_PLATFORM_REQUEST action=reboot"
+  },
+  {
+    "elapsed_ns": 11367126625,
+    "line": "\u001b[2J\u001b[01;01H\u001b[=3h\u001b[2J\u001b[01;01H\u001b[2J\u001b[01;01H\u001b[=3h\u001b[2J\u001b[01;01H\u001b[2J\u001b[01;01H\u001b[=3h\u001b[2J\u001b[01;01HBdsDxe: loading Boot0002 \"UEFI QEMU HARDDISK QM00001 \" from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)"
+  },
+  {
+    "elapsed_ns": 11372442125,
+    "line": "BdsDxe: starting Boot0002 \"UEFI QEMU HARDDISK QM00001 \" from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)"
+  },
+  {
+    "elapsed_ns": 11373334917,
+    "line": "GenOS UEFI loader v1"
+  },
+  {
+    "elapsed_ns": 11401826750,
+    "line": "Loaded \\EFI\\GENOS\\KERNEL.ELF"
+  },
+  {
+    "elapsed_ns": 11404271917,
+    "line": "Loaded \\EFI\\GENOS\\INITRD.GRD"
+  },
+  {
+    "elapsed_ns": 11404593208,
+    "line": "Loading kernel ELF"
+  },
+  {
+    "elapsed_ns": 11456954833,
+    "line": "Loading initrd"
+  },
+  {
+    "elapsed_ns": 11475466208,
+    "line": "GenOS kernel entered"
+  },
+  {
+    "elapsed_ns": 11475642208,
+    "line": "BOOT_MODE normal"
+  },
+  {
+    "elapsed_ns": 11476041667,
+    "line": "BOOT_MEMORY_MAP_VALIDATED"
+  },
+  {
+    "elapsed_ns": 11476230917,
+    "line": "CPU_XSTATE_READY mode=fxsave64 bytes=512 user=x87,mmx,sse,sse2 kernel=soft-float"
+  },
+  {
+    "elapsed_ns": 11476394417,
+    "line": "SMP_DISABLED policy=bsp-only active_cpus=1 initial_apic_id=0 cpuid_max_logical_per_package=0"
+  },
+  {
+    "elapsed_ns": 11476929417,
+    "line": "GDT/TSS initialized"
+  },
+  {
+    "elapsed_ns": 11477216792,
+    "line": "IDT initialized"
+  },
+  {
+    "elapsed_ns": 11477383625,
+    "line": "CPU_AUX_STATE_READY selectors=private fsbase=0 gsbase=0 kernelgsbase=0 debug=off ldt=off"
+  },
+  {
+    "elapsed_ns": 11477448667,
+    "line": "CPU_FAST_ENTRY_DISABLED syscall=off sysenter=off"
+  },
+  {
+    "elapsed_ns": 11477544125,
+    "line": "CPU_MACHINE_CHECK_READY available=1 policy=halt"
+  },
+  {
+    "elapsed_ns": 11477638667,
+    "line": "EXCEPTION_NESTING_READY policy=halt terminal=double-fault ist_slots=5"
+  },
+  {
+    "elapsed_ns": 11477962708,
+    "line": "RECOVERY_BOUNDARY_OK"
+  },
+  {
+    "elapsed_ns": 11478963417,
+    "line": "Usable memory bytes: 480301056 regions=12"
+  },
+  {
+    "elapsed_ns": 11479039000,
+    "line": "FRAME_ALLOCATOR_BITMAP_READY capacity_gib=8"
+  },
+  {
+    "elapsed_ns": 11479251083,
+    "line": "CPU_TLB_POLICY_READY pcid=off global=off"
+  },
+  {
+    "elapsed_ns": 11482877292,
+    "line": "PAGING_CLONE_BEGIN root=0x1f801000"
+  },
+  {
+    "elapsed_ns": 11504296625,
+    "line": "PAGING_READY root=0x1000 tables=1029"
+  },
+  {
+    "elapsed_ns": 11504610625,
+    "line": "CPU_PROTECTIONS_READY nx=1 wp=1 smep=1 smap=1"
+  },
+  {
+    "elapsed_ns": 11506180042,
+    "line": "KERNEL_IMAGE_PROTECTED text=rx rodata=r data=rw-nx"
+  },
+  {
+    "elapsed_ns": 11506726875,
+    "line": "KERNEL_STACK_GUARDS_READY stacks=7 guards=14 bytes=4096"
+  },
+  {
+    "elapsed_ns": 11507023208,
+    "line": "EXCEPTION_ENTRY_READY vectors=256 fatal_ist=dedicated"
+  },
+  {
+    "elapsed_ns": 11507138750,
+    "line": "IRQ_READY"
+  },
+  {
+    "elapsed_ns": 11507176958,
+    "line": "IDT_READONLY_READY"
+  },
+  {
+    "elapsed_ns": 11519091750,
+    "line": "PHYSICAL_ALIAS_POLICY_READY identity=only user_alias=sealed direct=nx"
+  },
+  {
+    "elapsed_ns": 11519679167,
+    "line": "IRQ_HARDWARE_ON"
+  },
+  {
+    "elapsed_ns": 11519815500,
+    "line": "ENTROPY_UNAVAILABLE secrets=unsupported"
+  },
+  {
+    "elapsed_ns": 11520677333,
+    "line": "VIRTIO_NET_FEATURES_OK version=1 mac=true offloads=false"
+  },
+  {
+    "elapsed_ns": 11520849375,
+    "line": "VIRTIO_NET_MSIX_READY vector=48 queues=rx,tx"
+  },
+  {
+    "elapsed_ns": 11521723708,
+    "line": "FRAME_DEVICE_PINNED device=virtio-tx pages=1"
+  },
+  {
+    "elapsed_ns": 11521931542,
+    "line": "VIRTIO_NET_QUEUES_READY rx=8 tx=8 layout=split"
+  },
+  {
+    "elapsed_ns": 11522217250,
+    "line": "NETWORK_DEVICE_READY driver=virtio-net-pci transport=modern-pci"
+  },
+  {
+    "elapsed_ns": 11522322625,
+    "line": "PACKET_OWNERSHIP_READY buffers=8 states=free,driver,stack"
+  },
+  {
+    "elapsed_ns": 11522420083,
+    "line": "IPV6_AUTOCONFIG_STARTED"
+  },
+  {
+    "elapsed_ns": 11524276375,
+    "line": "NETWORK_DHCP_READY address=10.0.2.15 gateway=10.0.2.2 dns=10.0.2.3"
+  },
+  {
+    "elapsed_ns": 11524329042,
+    "line": "ETHERNET_ARP_IPV4_UDP_READY"
+  },
+  {
+    "elapsed_ns": 11524921958,
+    "line": "NETWORK_ICMP_ECHO_OK"
+  },
+  {
+    "elapsed_ns": 11524999375,
+    "line": "NETWORK_TIMEOUT_POLICY_READY retries=3 bounded_poll=true"
+  },
+  {
+    "elapsed_ns": 11528265708,
+    "line": "RAMFS_TEMP_CLEAN_OK"
+  },
+  {
+    "elapsed_ns": 11528285208,
+    "line": "RAMFS_TEMP_READY path=/TMP/SESSION.TXT"
+  },
+  {
+    "elapsed_ns": 11528314667,
+    "line": "RAMFS_TEMPORARY_READY"
+  },
+  {
+    "elapsed_ns": 11529171792,
+    "line": "PCI_STORAGE_CONTROLLER_READY vendor=0x8086 device=0x7010 prog_if=0x80 io=0x1f0 control=0x3f6"
+  },
+  {
+    "elapsed_ns": 11529239917,
+    "line": "BLOCK_DEVICE_READY driver=ata-pio sector_bytes=512"
+  },
+  {
+    "elapsed_ns": 11530162458,
+    "line": "PARTITION_DISCOVERED scheme=mbr type=0x7f start=64 sectors=16320"
+  },
+  {
+    "elapsed_ns": 11530243042,
+    "line": "BLOCK_CACHE_READY entries=8 policy=write-back"
+  },
+  {
+    "elapsed_ns": 11538193333,
+    "line": "PERSISTENT_STORAGE_RESTORED generation=6"
+  },
+  {
+    "elapsed_ns": 11538209125,
+    "line": "PERSISTENT_STORAGE_READY"
+  },
+  {
+    "elapsed_ns": 11538505583,
+    "line": "BLOCK_CACHE_STATS hits=1 misses=121 writebacks=0"
+  },
+  {
+    "elapsed_ns": 11538723542,
+    "line": "BLOCK_CACHE_HIT_OK"
+  },
+  {
+    "elapsed_ns": 11538791125,
+    "line": "VFS_READY"
+  },
+  {
+    "elapsed_ns": 11542775167,
+    "line": "TASKS_READY"
+  },
+  {
+    "elapsed_ns": 11542782542,
+    "line": "SCHED_READY"
+  },
+  {
+    "elapsed_ns": 11542803292,
+    "line": "RUNTIME_COORDINATOR_READY"
+  },
+  {
+    "elapsed_ns": 11542828542,
+    "line": "SERVER_TERMINAL_READY mode=serial ui=off"
+  },
+  {
+    "elapsed_ns": 11542853042,
+    "line": "SERIAL_TERMINAL_READY port=com1"
+  },
+  {
+    "elapsed_ns": 11542863708,
+    "line": "GENOS_READY"
+  },
+  {
+    "elapsed_ns": 11542991792,
+    "line": ""
+  },
+  {
+    "elapsed_ns": 11571171083,
+    "line": "GenOS shell - type help to list commands."
+  },
+  {
+    "elapsed_ns": 11574790458,
+    "line": ""
+  },
+  {
+    "elapsed_ns": 11575031667,
+    "line": "NORMAL_SHELL_READY"
+  },
+  {
+    "elapsed_ns": 11575131083,
+    "command": "echo PERF_1792554493191805000_WARM"
+  },
+  {
+    "elapsed_ns": 11902747167,
+    "line": "echo PERF_1792554493191805000_WARM"
+  },
+  {
+    "elapsed_ns": 11914232875,
+    "line": "PERF_1792554493191805000_WARM"
+  },
+  {
+    "elapsed_ns": 11917719333,
+    "command": "cat /USER/OUT"
+  },
+  {
+    "elapsed_ns": 12042715458,
+    "line": "cat /USER/OUT"
+  },
+  {
+    "elapsed_ns": 12058458500,
+    "line": "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ"
+  },
+  {
+    "elapsed_ns": 12063260292,
+    "line": "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ"
+  },
+  {
+    "elapsed_ns": 12073733917,
+    "command": "mem"
+  },
+  {
+    "elapsed_ns": 12102883458,
+    "line": "mem"
+  },
+  {
+    "elapsed_ns": 12117714500,
+    "line": "memory allocator"
+  },
+  {
+    "elapsed_ns": 12119744500,
+    "line": "frames_total=117261 live=1281 free=115980"
+  },
+  {
+    "elapsed_ns": 12121449167,
+    "line": "peak_live=1281 regions=12"
+  },
+  {
+    "elapsed_ns": 12123136833,
+    "line": "allocations=1281 releases=0"
+  },
+  {
+    "elapsed_ns": 12129753875,
+    "line": "allocation_failures=0"
+  },
+  {
+    "elapsed_ns": 12131535000,
+    "line": "invalid_releases=0"
+  },
+  {
+    "elapsed_ns": 12133235917,
+    "line": "preparation_failures=0"
+  },
+  {
+    "elapsed_ns": 12135055042,
+    "line": "consistent=yes"
+  },
+  {
+    "elapsed_ns": 12140947125,
+    "line": "grants_live=1281 capacity=8192 kernel=1264 user=17"
+  },
+  {
+    "elapsed_ns": 12144505167,
+    "line": "grant_denials=0 grant_exhaustion=0"
+  },
+  {
+    "elapsed_ns": 12146199042,
+    "line": "owner_limit=64 quota_denials=0"
+  }
+]

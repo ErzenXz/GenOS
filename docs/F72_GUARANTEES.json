@@ -30,6 +30,13 @@
       "sha256": "de001c6aef81e792f2a66cf1dcfd93bbfb41c0fba97fe22edad15685851a9cb3",
       "result": "docs/evidence/c5-workflow/normal-host-result.json",
       "result_sha256": "1904c6331ec0c742408705a68b18c55932c99bb374bcfd29219da8fbb1a7d2de"
+    },
+    "c5-host": {
+      "source_commit": "1c69ae0a627430add3b39e151eea1eab9ff5569f",
+      "log": "docs/evidence/c5-performance/host-tests.txt",
+      "sha256": "838e534f10064855c116f92c1e15b3fd1a46b7516eb22ae6fa8360a98c2496b3",
+      "result": "docs/evidence/c5-performance/host-result.json",
+      "result_sha256": "702b3bbb8333208abcf08a4e247438ac13f4fe5a48dde6a0de732a2f89f32068"
     }
   },
   "proofs": {
@@ -474,12 +481,12 @@
       "test": "socket::tests::shutdown_cancels_queued_work_and_owner_exit_reclaims_everything"
     },
     "network_device_under_test::completion_tests::dynamic_tx_page_retires_only_after_terminal_reset": {
-      "run": "f72",
+      "run": "c5-host",
       "source": "kernel/src/network_device.rs",
       "test": "network_device_under_test::completion_tests::dynamic_tx_page_retires_only_after_terminal_reset"
     },
     "network_device_under_test::completion_tests::unknown_reset_and_late_zero_do_not_authorize_dma_reuse": {
-      "run": "f72",
+      "run": "c5-host",
       "source": "kernel/src/network_device.rs",
       "test": "network_device_under_test::completion_tests::unknown_reset_and_late_zero_do_not_authorize_dma_reuse"
     },
@@ -489,7 +496,7 @@
       "test": "dma_buffer::tests::allocation_and_pin_exhaustion_roll_back_only_unpublished_storage"
     },
     "network_device_under_test::completion_tests::power_stop_observes_bounded_reset_and_never_reuses_dma": {
-      "run": "f72",
+      "run": "c5-host",
       "source": "kernel/src/network_device.rs",
       "test": "network_device_under_test::completion_tests::power_stop_observes_bounded_reset_and_never_reuses_dma"
     },
