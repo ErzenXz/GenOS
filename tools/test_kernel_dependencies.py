@@ -52,6 +52,24 @@ class KernelDependencyTests(unittest.TestCase):
         ]:
             self.assertEqual(dependency.violations(path, source), [])
 
+    def test_image_construction_cannot_publish_slots_or_registry_authority(self):
+        path = Path("kernel/src/userspace_image.rs")
+        for source in ["use super::*;", "use super::{ProcessManager};",
+                       "use crate::{network as transport, paging};",
+                       "fn build(registry: &mut HandleTable<20>) {}"]:
+            with self.subTest(source=source):
+                self.assertTrue(dependency.violations(path, source))
+        self.assertEqual(dependency.violations(path, "use crate::{memory, paging};"), [])
+
+    def test_copy_adapter_cannot_acquire_coordinator_or_mapping_authority(self):
+        path = Path("kernel/src/userspace_copy.rs")
+        for source in ["use crate::{runtime as coordinator};",
+                       "fn copy(process: &mut UserProcess) {}",
+                       "use crate::paging::AddressSpace;"]:
+            with self.subTest(source=source):
+                self.assertTrue(dependency.violations(path, source))
+        self.assertEqual(dependency.violations(path, "use crate::{syscall, user_copy};"), [])
+
     def test_renderer_cannot_gain_process_handle_authority(self):
         path = Path("kernel/src/display/manager.rs")
         for source in [

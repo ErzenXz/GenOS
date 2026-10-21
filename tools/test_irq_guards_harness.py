@@ -128,7 +128,9 @@ class IrqGuardsHarnessTests(unittest.TestCase):
     def test_fixture_preserves_production_guards_and_rejects_reinstall(self):
         source = Path(__file__).resolve().parents[1]
         names = ["main.rs", "interrupts.rs", "storage.rs", "userspace.rs",
-                 "arch.rs", "execution_state.rs", "network.rs", "memory.rs", "serial.rs"]
+                 "arch.rs", "execution_state.rs", "network.rs", "memory.rs", "serial.rs",
+                 "userspace_syscall.rs", "userspace_state.rs", "userspace_image.rs",
+                 "userspace_lifecycle.rs", "userspace_entry.rs"]
         for case in CASES:
             with self.subTest(case=case), tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary)
@@ -141,7 +143,9 @@ class IrqGuardsHarnessTests(unittest.TestCase):
                 (root / "userspace/init/src/main.rs").write_text((source / "userspace/init/src/main.rs").read_text())
                 fixture = patch_fixture(root, case)
                 self.assertIn(f"IRQ_GUARD_WINDOW case={case}", fixture)
-                for name in ("arch.rs", "execution_state.rs", "network.rs", "memory.rs"):
+                for name in ("arch.rs", "execution_state.rs", "network.rs", "memory.rs",
+                             "userspace_syscall.rs", "userspace_state.rs", "userspace_image.rs",
+                             "userspace_lifecycle.rs", "userspace_entry.rs"):
                     self.assertEqual((root / "kernel/src" / name).read_text(), originals[name])
                 irq = (root / "kernel/src/interrupts.rs").read_text()
                 if case.startswith("irq-"):

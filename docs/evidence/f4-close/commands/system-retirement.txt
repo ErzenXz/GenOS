@@ -1,0 +1,4 @@
+USER_ENTRY_RETIREMENT_OK case=return_rsp evidence=/Users/erzen/Projects/GenOS-wt/CF-close-f4/build/user-entry-retirement-evidence/1792540334110585000/return_rsp
+USER_ENTRY_RETIREMENT_OK case=return_rip evidence=/Users/erzen/Projects/GenOS-wt/CF-close-f4/build/user-entry-retirement-evidence/1792540334110585000/return_rip
+USER_ENTRY_RETIREMENT_OK case=xstate evidence=/Users/erzen/Projects/GenOS-wt/CF-close-f4/build/user-entry-retirement-evidence/1792540334110585000/xstate
+USER_ENTRY_RETIREMENT_OK case=segments evidence=/Users/erzen/Projects/GenOS-wt/CF-close-f4/build/user-entry-retirement-evidence/1792540334110585000/segments

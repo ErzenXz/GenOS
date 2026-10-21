@@ -1,0 +1,13 @@
+{
+  "argv": [
+    "python3",
+    "tools/check_docs.py"
+  ],
+  "commit": "9d651ffb9b53cac794059c6d215f6565ccff7ea7",
+  "source_clean": true,
+  "started_utc": "2026-10-20T23:47:25Z",
+  "status": "passed",
+  "exit_code": 0,
+  "duration_s": 0.532,
+  "log_sha256": "bca58faa7a12b989637b4d1a577c388ff33b73344f4fb624876bdbe739fcb558"
+}

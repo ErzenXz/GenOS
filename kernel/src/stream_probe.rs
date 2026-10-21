@@ -208,8 +208,8 @@ fn lifecycle(manager: &mut ProcessManager, image: &[u8], scenario: u64) -> bool 
     };
     if writer {
         let mut data = super::FileWriteBuffer::empty();
-        data.bytes[..32].fill(0x5a);
-        data.len = 32;
+        data.buffer_mut()[..32].fill(0x5a);
+        assert!(data.set_len(32));
         manager.complete_stream_write(0, write, data);
         if manager.slots[0].as_ref().unwrap().process.context.rax != 32 {
             return false;
@@ -342,8 +342,8 @@ fn lifecycle(manager: &mut ProcessManager, image: &[u8], scenario: u64) -> bool 
         }
         _ => {
             let mut data = super::FileWriteBuffer::empty();
-            data.bytes[0] = 0x42;
-            data.len = 1;
+            data.buffer_mut()[0] = 0x42;
+            assert!(data.set_len(1));
             manager.complete_stream_write(1, write, data);
             if manager.slots[1].as_ref().unwrap().process.context.rax != 1 {
                 return false;

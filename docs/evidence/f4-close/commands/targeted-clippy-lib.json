@@ -1,0 +1,19 @@
+{
+  "argv": [
+    "cargo",
+    "clippy",
+    "-p",
+    "kernel",
+    "--lib",
+    "--",
+    "-D",
+    "warnings"
+  ],
+  "commit": "9d651ffb9b53cac794059c6d215f6565ccff7ea7",
+  "source_clean": true,
+  "started_utc": "2026-10-20T23:46:39Z",
+  "status": "passed",
+  "exit_code": 0,
+  "duration_s": 13.271,
+  "log_sha256": "069aa4a0487dc7a0f18c7e9708ee881cf10b95247b0099d5a74bdfe2dc849b53"
+}

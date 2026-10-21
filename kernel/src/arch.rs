@@ -29,7 +29,7 @@ const IA32_APIC_BASE: u32 = 0x1b;
 pub fn claim_boot_cpu() -> bool {
     disable_interrupts();
     let (features, apic_base) = boot_cpu_identity();
-    BOOT_CLAIM.claim(features, apic_base)
+    BOOT_CLAIM.claim(features, apic_base) && BOOT_STACK.try_claim().is_ok()
 }
 
 fn boot_cpu_identity() -> (BootFeatures, Option<u64>) {
@@ -92,7 +92,8 @@ pub unsafe extern "sysv64" fn enter_boot_stack(
         "call r9",
         "ud2",
         stack = sym crate::cpu::BSP_ARCH,
-        stack_offset = const core::mem::offset_of!(Architecture, boot_stack),
+        stack_offset = const core::mem::offset_of!(Architecture, boot_stack)
+            + PermanentDma::<GuardedStack<BOOT_STACK_SIZE>>::payload_offset(),
         guard = const GUARD_BYTES,
         words = const BOOT_STACK_SIZE / 8,
         watermark = const kernel::stack::WATERMARK_WORD,
@@ -141,6 +142,9 @@ impl TaskStateSegment {
 #[repr(C, align(4096))]
 struct Idt([IdtEntry; 256]);
 
+// The IDT protection call maps exactly one isolated payload page.
+const _: () = assert!(core::mem::size_of::<Idt>() == 4096);
+
 #[repr(C, packed)]
 #[derive(Clone, Copy)]
 struct IdtEntry {
@@ -187,37 +191,37 @@ impl IdtEntry {
 #[repr(C)]
 pub(crate) struct Architecture {
     // A dedicated complete page: sealing the IDT never covers mutable fields.
-    idt: Idt,
+    idt: PermanentDma<Idt>,
     stack_guards_ready: AtomicBool,
     gdt: PermanentDma<[u64; 7]>,
     tss: PermanentDma<TaskStateSegment>,
     pub(crate) entry: kernel::cpu_entry::EntryState,
     pub(crate) user_return: kernel::cpu_entry::ReturnState,
-    boot_stack: GuardedStack<BOOT_STACK_SIZE>,
-    interrupt_stack: GuardedStack<INTERRUPT_STACK_SIZE>,
-    privilege_stack: GuardedStack<PRIVILEGE_STACK_SIZE>,
-    double_fault_stack: GuardedStack<EMERGENCY_STACK_SIZE>,
-    nmi_stack: GuardedStack<EMERGENCY_STACK_SIZE>,
-    machine_check_stack: GuardedStack<EMERGENCY_STACK_SIZE>,
-    debug_stack: GuardedStack<EMERGENCY_STACK_SIZE>,
+    boot_stack: PermanentDma<GuardedStack<BOOT_STACK_SIZE>>,
+    interrupt_stack: PermanentDma<GuardedStack<INTERRUPT_STACK_SIZE>>,
+    privilege_stack: PermanentDma<GuardedStack<PRIVILEGE_STACK_SIZE>>,
+    double_fault_stack: PermanentDma<GuardedStack<EMERGENCY_STACK_SIZE>>,
+    nmi_stack: PermanentDma<GuardedStack<EMERGENCY_STACK_SIZE>>,
+    machine_check_stack: PermanentDma<GuardedStack<EMERGENCY_STACK_SIZE>>,
+    debug_stack: PermanentDma<GuardedStack<EMERGENCY_STACK_SIZE>>,
 }
 
 impl Architecture {
     pub(crate) const fn new() -> Self {
         Self {
-            idt: Idt([IdtEntry::missing(); 256]),
+            idt: PermanentDma::new(Idt([IdtEntry::missing(); 256])),
             stack_guards_ready: AtomicBool::new(false),
             gdt: PermanentDma::new([0; 7]),
             tss: PermanentDma::new(TaskStateSegment::new()),
             entry: kernel::cpu_entry::EntryState::new(),
             user_return: kernel::cpu_entry::ReturnState::new(),
-            boot_stack: GuardedStack::new(),
-            interrupt_stack: GuardedStack::new(),
-            privilege_stack: GuardedStack::new(),
-            double_fault_stack: GuardedStack::new(),
-            nmi_stack: GuardedStack::new(),
-            machine_check_stack: GuardedStack::new(),
-            debug_stack: GuardedStack::new(),
+            boot_stack: PermanentDma::new(GuardedStack::new()),
+            interrupt_stack: PermanentDma::new(GuardedStack::new()),
+            privilege_stack: PermanentDma::new(GuardedStack::new()),
+            double_fault_stack: PermanentDma::new(GuardedStack::new()),
+            nmi_stack: PermanentDma::new(GuardedStack::new()),
+            machine_check_stack: PermanentDma::new(GuardedStack::new()),
+            debug_stack: PermanentDma::new(GuardedStack::new()),
         }
     }
 }
@@ -225,7 +229,8 @@ impl Architecture {
 const _: () = {
     assert!(core::mem::size_of::<Idt>() == 4096);
     assert!(core::mem::offset_of!(Architecture, idt) == 0);
-    assert!(core::mem::offset_of!(Architecture, gdt) >= 4096);
+    assert!(core::mem::offset_of!(Architecture, gdt) >= core::mem::size_of::<PermanentDma<Idt>>());
+    assert!(PermanentDma::<Idt>::payload_offset() == 4096);
     assert!(core::mem::offset_of!(Architecture, boot_stack).is_multiple_of(4096));
     assert!(core::mem::offset_of!(Architecture, interrupt_stack).is_multiple_of(4096));
     assert!(core::mem::offset_of!(Architecture, privilege_stack).is_multiple_of(4096));
@@ -235,66 +240,54 @@ const _: () = {
     assert!(core::mem::offset_of!(Architecture, debug_stack).is_multiple_of(4096));
 };
 
+// PermanentDma keeps CPU-owned table and stack backing immovable, with one
+// irreversible initialization claim and no Rust references to its payloads.
 // SAFETY: these references cover only the disjoint claim wrappers, never the
 // surrounding architecture record, hardware-owned tables or live stack bytes.
 // The record is permanent; each wrapper keeps its irreversible claim contract.
+static IDT: &PermanentDma<Idt> = unsafe { &*core::ptr::addr_of!(crate::cpu::BSP_ARCH.idt) };
 static GDT: &PermanentDma<[u64; 7]> = unsafe { &*core::ptr::addr_of!(crate::cpu::BSP_ARCH.gdt) };
 static TSS: &PermanentDma<TaskStateSegment> =
     unsafe { &*core::ptr::addr_of!(crate::cpu::BSP_ARCH.tss) };
+
+static BOOT_STACK: &PermanentDma<GuardedStack<BOOT_STACK_SIZE>> =
+    unsafe { &*core::ptr::addr_of!(crate::cpu::BSP_ARCH.boot_stack) };
+static INTERRUPT_STACK: &PermanentDma<GuardedStack<INTERRUPT_STACK_SIZE>> =
+    unsafe { &*core::ptr::addr_of!(crate::cpu::BSP_ARCH.interrupt_stack) };
+static PRIVILEGE_STACK: &PermanentDma<GuardedStack<PRIVILEGE_STACK_SIZE>> =
+    unsafe { &*core::ptr::addr_of!(crate::cpu::BSP_ARCH.privilege_stack) };
+static DOUBLE_FAULT_STACK: &PermanentDma<GuardedStack<EMERGENCY_STACK_SIZE>> =
+    unsafe { &*core::ptr::addr_of!(crate::cpu::BSP_ARCH.double_fault_stack) };
+static NMI_STACK: &PermanentDma<GuardedStack<EMERGENCY_STACK_SIZE>> =
+    unsafe { &*core::ptr::addr_of!(crate::cpu::BSP_ARCH.nmi_stack) };
+static MACHINE_CHECK_STACK: &PermanentDma<GuardedStack<EMERGENCY_STACK_SIZE>> =
+    unsafe { &*core::ptr::addr_of!(crate::cpu::BSP_ARCH.machine_check_stack) };
+static DEBUG_STACK: &PermanentDma<GuardedStack<EMERGENCY_STACK_SIZE>> =
+    unsafe { &*core::ptr::addr_of!(crate::cpu::BSP_ARCH.debug_stack) };
 
 /// These addresses describe reserved storage, without referencing its unmapped
 /// guards. The ordering is also the bounded guard-proof fixture's stack index.
 pub fn stack_regions() -> [(&'static str, StackLayout); 7] {
     [
-        (
-            "boot",
-            core::ptr::addr_of!(crate::cpu::BSP_ARCH)
-                .wrapping_byte_add(core::mem::offset_of!(Architecture, boot_stack))
-                as u64,
-            BOOT_STACK_SIZE,
-        ),
-        (
-            "irq",
-            core::ptr::addr_of!(crate::cpu::BSP_ARCH)
-                .wrapping_byte_add(core::mem::offset_of!(Architecture, interrupt_stack))
-                as u64,
-            INTERRUPT_STACK_SIZE,
-        ),
+        ("boot", BOOT_STACK.as_ptr() as u64, BOOT_STACK_SIZE),
+        ("irq", INTERRUPT_STACK.as_ptr() as u64, INTERRUPT_STACK_SIZE),
         (
             "privilege",
-            core::ptr::addr_of!(crate::cpu::BSP_ARCH)
-                .wrapping_byte_add(core::mem::offset_of!(Architecture, privilege_stack))
-                as u64,
+            PRIVILEGE_STACK.as_ptr() as u64,
             PRIVILEGE_STACK_SIZE,
         ),
         (
             "double-fault",
-            core::ptr::addr_of!(crate::cpu::BSP_ARCH)
-                .wrapping_byte_add(core::mem::offset_of!(Architecture, double_fault_stack))
-                as u64,
+            DOUBLE_FAULT_STACK.as_ptr() as u64,
             EMERGENCY_STACK_SIZE,
         ),
-        (
-            "nmi",
-            core::ptr::addr_of!(crate::cpu::BSP_ARCH)
-                .wrapping_byte_add(core::mem::offset_of!(Architecture, nmi_stack))
-                as u64,
-            EMERGENCY_STACK_SIZE,
-        ),
+        ("nmi", NMI_STACK.as_ptr() as u64, EMERGENCY_STACK_SIZE),
         (
             "machine-check",
-            core::ptr::addr_of!(crate::cpu::BSP_ARCH)
-                .wrapping_byte_add(core::mem::offset_of!(Architecture, machine_check_stack))
-                as u64,
+            MACHINE_CHECK_STACK.as_ptr() as u64,
             EMERGENCY_STACK_SIZE,
         ),
-        (
-            "debug",
-            core::ptr::addr_of!(crate::cpu::BSP_ARCH)
-                .wrapping_byte_add(core::mem::offset_of!(Architecture, debug_stack))
-                as u64,
-            EMERGENCY_STACK_SIZE,
-        ),
+        ("debug", DEBUG_STACK.as_ptr() as u64, EMERGENCY_STACK_SIZE),
     ]
     .map(|(name, base, size)| {
         (
@@ -419,19 +412,7 @@ pub fn init() {
     // stack addresses are initialized before LIDT publishes the new table.
     unsafe {
         init_gdt();
-        let idt_ptr = core::ptr::addr_of_mut!(crate::cpu::BSP_ARCH.idt.0) as *mut IdtEntry;
-        for index in 0..256 {
-            idt_ptr.add(index).write(IdtEntry::new(
-                index,
-                crate::interrupts::vector_handler(index),
-                index == crate::userspace::SYSCALL_VECTOR,
-            ));
-        }
-        let ptr = DescriptorTablePointer {
-            limit: (core::mem::size_of::<Idt>() - 1) as u16,
-            base: core::ptr::addr_of!(crate::cpu::BSP_ARCH.idt) as u64,
-        };
-        asm!("lidt [{}]", in(reg) &ptr, options(readonly, nostack, preserves_flags));
+        init_idt();
     }
     crate::serial::println("IDT initialized");
     if !init_auxiliary_state() {
@@ -670,7 +651,63 @@ pub(crate) fn entry_retired() -> bool {
 }
 
 pub fn idt_address() -> u64 {
-    core::ptr::addr_of!(crate::cpu::BSP_ARCH) as u64
+    IDT.as_ptr() as u64
+}
+
+/// Publish the isolated IDT payload page exactly once, before IRQ enable.
+///
+/// # Safety
+/// The admitted BSP owns table initialization, with IF clear. Every vector
+/// handler is installed before LIDT; later protection maps only the payload page
+/// read-only. The claim flag remains outside that page. No reference covers IDT.
+unsafe fn init_idt() {
+    if interrupts_enabled() {
+        crate::serial::println("ARCH_TABLE_STORAGE_REJECTED reason=irq policy=halt");
+        halt_loop();
+    }
+    let mut claim = IDT.try_claim().unwrap_or_else(|_| {
+        crate::serial::println("ARCH_TABLE_STORAGE_REJECTED reason=idt policy=halt");
+        halt_loop();
+    });
+    let idt = claim.as_mut_ptr();
+    // SAFETY: unique irreversible claim precedes CPU publication. All 256
+    // initialized entries fit the page; no mutable or shared Rust borrow forms.
+    let entries = core::ptr::addr_of_mut!((*idt).0).cast::<IdtEntry>();
+    for index in 0..256 {
+        entries.add(index).write(IdtEntry::new(
+            index,
+            crate::interrupts::vector_handler(index),
+            index == crate::userspace::SYSCALL_VECTOR,
+        ));
+    }
+    let ptr = DescriptorTablePointer {
+        limit: (core::mem::size_of::<Idt>() - 1) as u16,
+        base: idt as u64,
+    };
+    asm!("lidt [{}]", in(reg) &ptr, options(readonly, nostack, preserves_flags));
+}
+
+/// Consume auxiliary-stack initialization authority before clearing any bytes.
+/// Claims never release, including partial failure: live CPU stacks cannot be
+/// retired or initialized again in this boot. The boot stack is already live
+/// under its separate entry claim and is never cleared here.
+fn claim_auxiliary_stacks() {
+    fn claim<const N: usize>(stack: &'static PermanentDma<GuardedStack<N>>) {
+        if stack.try_claim().is_err() {
+            crate::serial::println("ARCH_TABLE_STORAGE_REJECTED reason=stack policy=halt");
+            halt_loop();
+        }
+    }
+    if interrupts_enabled() {
+        crate::serial::println("ARCH_TABLE_STORAGE_REJECTED reason=irq policy=halt");
+        halt_loop();
+    }
+    claim(INTERRUPT_STACK);
+    claim(PRIVILEGE_STACK);
+    claim(DOUBLE_FAULT_STACK);
+    claim(NMI_STACK);
+    claim(MACHINE_CHECK_STACK);
+    claim(DEBUG_STACK);
 }
 
 /// Initialize CPU-visible backing under arch::init's irreversible table claim.
@@ -695,6 +732,7 @@ unsafe fn init_gdt() {
     });
     let gdt = gdt_claim.as_mut_ptr();
     let tss = tss_claim.as_mut_ptr();
+    claim_auxiliary_stacks();
     let regions = stack_regions();
     for (_, region) in &regions[1..] {
         // SAFETY: these six stacks are disjoint and have never been published

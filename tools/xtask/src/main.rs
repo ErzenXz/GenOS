@@ -1083,6 +1083,7 @@ fn test_memory() -> Result<(), String> {
                 "USER_SERVICE_ROLLBACK_READY members=2 allocation_points=20 reclaimed=true",
                 "USER_SERVICE_CONSOLE_READY storms=1 restarts=3 commands=live peer=preserved reclaimed=true",
                 "USER_SERVICE_CONSOLE_PRESSURE_READY allocation=denied console=live peer=preserved reclaimed=true",
+                "PROCESS_OWNER_READY full=denied rights=denied stale=denied pending=revoked generations=preserved reclaimed=true",
                 "USER_FILE_EMPTY_IO_OK authority=true requests=0 reclaimed=true",
                 "USER_STREAMS_READY partial=true copy_atomic=true waits=true canceled=true peers=true exhausted=true reclaimed=true",
                 "USER_SHELL_READY",
@@ -2575,18 +2576,20 @@ mod tests {
     #[test]
     fn every_supervisor_terminal_path_uses_the_same_cleanup() {
         let userspace = include_str!("../../../kernel/src/userspace.rs");
-        let terminal = userspace
+        let lifecycle = include_str!("../../../kernel/src/userspace_lifecycle.rs");
+        let state = include_str!("../../../kernel/src/userspace_state.rs");
+        let terminal = lifecycle
             .find("fn complete_terminal")
             .expect("terminal completion exists");
-        let cleanup = userspace
+        let cleanup = lifecycle
             .find("fn terminate_process_at")
             .expect("central termination exists");
-        let external_kill = userspace.find("pub fn kill").expect("external kill exists");
-        assert!(userspace[terminal..cleanup].contains("terminate_process_at"));
-        assert!(userspace[external_kill..].contains("terminate_process_at"));
-        assert!(userspace[cleanup..].contains("cleanup_supervised_children"));
-        assert!(userspace.contains("self.process.console_handle = 0"));
-        assert!(userspace.contains("self.process.lifecycle_handle = 0"));
+        let external_kill = lifecycle.find("pub fn kill").expect("external kill exists");
+        assert!(lifecycle[terminal..cleanup].contains("terminate_process_at"));
+        assert!(lifecycle[external_kill..].contains("terminate_process_at"));
+        assert!(lifecycle[cleanup..].contains("cleanup_supervised_children"));
+        assert!(state.contains("self.process.console_handle = 0"));
+        assert!(state.contains("self.process.lifecycle_handle = 0"));
         assert!(userspace.contains("USER_SUPERVISOR_NO_STALE_TASKS_OK"));
         assert!(userspace.contains("USER_SUPERVISOR_PENDING_CANCEL_OK"));
     }

@@ -1,0 +1,18 @@
+{
+  "argv": [
+    "cargo",
+    "xtask",
+    "test"
+  ],
+  "commit": "9d651ffb9b53cac794059c6d215f6565ccff7ea7",
+  "source_clean": true,
+  "started_utc": "2026-10-21T00:08:18Z",
+  "status": "failed",
+  "host_environment": {
+    "RUST_TEST_THREADS": "1",
+    "CARGO_BUILD_JOBS": "2"
+  },
+  "exit_code": 1,
+  "duration_s": 276.1,
+  "log_sha256": "2726e8f9af18f23f1c1f489c04cd55e849a092db1040d8c742d3933c704ee036"
+}

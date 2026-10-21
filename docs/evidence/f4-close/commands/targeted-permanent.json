@@ -1,0 +1,17 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "kernel",
+    "--lib",
+    "permanent_dma"
+  ],
+  "commit": "9d651ffb9b53cac794059c6d215f6565ccff7ea7",
+  "source_clean": true,
+  "started_utc": "2026-10-20T23:45:51Z",
+  "status": "passed",
+  "exit_code": 0,
+  "duration_s": 0.105,
+  "log_sha256": "d691ae005655ca8ced9cf5ccdb538b20d0170d3dbf6146494d945fc8aba488d9"
+}

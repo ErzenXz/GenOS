@@ -1,0 +1,19 @@
+{
+  "argv": [
+    "python3",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "tools",
+    "-p",
+    "test_*harness.py"
+  ],
+  "commit": "9d651ffb9b53cac794059c6d215f6565ccff7ea7",
+  "source_clean": true,
+  "started_utc": "2026-10-20T23:47:01Z",
+  "status": "passed",
+  "exit_code": 0,
+  "duration_s": 20.873,
+  "log_sha256": "f8a09635f30a83df1aa781b3edd4dac706a778f41d2752116da237c9b44a6bd0"
+}

@@ -86,7 +86,7 @@ See [memory](MEMORY_ACCESS.md), [input](INPUT_OWNERSHIP.md) and the
 [cell contract](COORDINATOR_ACCESS.md).
 
 The following source map assigns ownership roles to production kernel globals,
-including interior-mutable objects and aliases into `cpu::BSP`. It excludes test
+including interior-mutable objects and aliases into `cpu::BSP` and `cpu::BSP_ARCH`. It excludes test
 statics and immutable linker symbols. Grouped names mean all declarations in the
 named block; aliases are not additional objects. These are current access roles,
 not a completed caller-invariant or hardware concurrency review.
@@ -103,22 +103,26 @@ not a completed caller-invariant or hardware concurrency review.
 | `cpu::BSP.interrupts` (clock, tick/IRQ counters, validation masked-time counters; aliases in `interrupts`/`arch`) | IRQ-shared; masked scoped clock plus atomics; no mutable counter references. |
 | `network_device::{VIRTIO_INTERRUPT_EPOCH,VIRTIO_INTERRUPT_PENDING}` | IRQ-shared; atomic readiness publication. |
 | `network_device` telemetry from `VIRTIO_RX_INTERRUPT_COMPLETIONS` through `VIRTIO_QUEUE_NOTIFICATIONS` | Coordinator-owned; atomic observations/accounting; IRQ handler publishes only epoch/pending. |
-| `network_device::VIRTIO_DMA` | Coordinator-owned CPU claim through `PermanentDma`, with concurrent device DMA. Scoped CPU access does not retire device ownership. |
-| `arch::{BOOT_CLAIM,STACK_GUARDS_READY,IDT}` | Boot-only mutation/publication; IDT remains raw backing and CPU table readers persist. |
-| `arch::GDT` | Boot-only Rust initialization through one irreversible `PermanentDma` claim and raw payload pointer; CPU descriptor accessed/busy-bit writes persist after token drop. See the [caller review](F4_CLOSE_OUT.md#gdt-tss-caller-review). |
-| `arch::{BOOT_STACK,INTERRUPT_STACK,PRIVILEGE_STACK}` | Coordinator-owned active stack backing after boot setup; hardware/RSP access, not ordinary callback-owned Rust values. Raw backing review remains. |
-| `arch::TSS` | Emergency-safe role: permanent claimed raw backing, boot-only Rust initialization with packed-field writes; entry assembly later owns IST field writes. See the [caller review](F4_CLOSE_OUT.md#gdt-tss-caller-review). |
-| `arch::{DOUBLE_FAULT_STACK,NMI_STACK,MACHINE_CHECK_STACK,DEBUG_STACK}` | Emergency-safe role required; dedicated raw stacks shared with entry assembly. Full review remains. |
-| `entry_guard.S::{genos_entry_config,genos_entry_parent,genos_entry_active}` | Boot-only config publication (also declared extern in `arch`); emergency-safe assembly guard role for parent/active state. Raw assembly ownership remains. |
-| `userspace` inline assembly `genos_user_{return_rsp,return_rip,xstate,segments}` | Coordinator-owned entry/return backing for one active BSP process; assembly-only mutation and raw field pointers need the remaining entry/return audit. |
+| `network_device::VIRTIO_DMA` and its CPU-only TX allocation record | Coordinator-owned permanent queue/RX claim, with concurrent device DMA; the separately granted TX page has an exclusive device pin. Only observed terminal reset authorizes descriptor clearing, pin retirement and TX-page release; timeout retains it. |
+| `arch::BOOT_CLAIM`, `BSP_ARCH.{stack_guards_ready,idt}` (`arch` aliases) | Boot-only phase/publication; IDT has an irreversible raw claim and isolated read-only payload page; CPU table readers persist. |
+| `BSP_ARCH.gdt` (`arch::GDT`) | Boot-only Rust initialization through one irreversible `PermanentDma` claim and raw payload pointer; CPU descriptor accessed/busy-bit writes persist after token drop. See the [caller review](F4_CLOSE_OUT.md#gdt-tss-caller-review). |
+| `BSP_ARCH.{boot_stack,interrupt_stack,privilege_stack}` (`arch` aliases) | Coordinator-owned active stack backing after boot setup; hardware/RSP access, not ordinary callback-owned Rust values. Permanent raw claims precede naked entry/initial clearing; geometry is payload-relative. [Caller review](F4_CALLER_REVIEW.md#architecture-and-assembly-boundary). |
+| `BSP_ARCH.tss` (`arch::TSS`) | Emergency-safe role: permanent claimed raw backing, boot-only Rust initialization with packed-field writes; entry assembly later owns IST field writes. See the [caller review](F4_CLOSE_OUT.md#gdt-tss-caller-review). |
+| `BSP_ARCH.{double_fault_stack,nmi_stack,machine_check_stack,debug_stack}` (`arch` aliases) | Emergency-safe role required; dedicated permanently claimed raw stacks shared with entry assembly; emergency paths are terminal. [Caller review](F4_CALLER_REVIEW.md#architecture-and-assembly-boundary). |
+| `BSP_ARCH.entry.{config,parent,active}` (`entry_guard.S` layout offsets) | Boot-only raw config publication; emergency-safe assembly guard role for parent/active state. [Caller review](F4_CALLER_REVIEW.md#architecture-and-assembly-boundary) records its assembly-only active-last protocol. |
+| `BSP_ARCH.user_return.{rsp,rip,xstate,segments}` (`userspace_entry` assembly offsets) | Coordinator-owned entry/return backing for one active BSP process; ContextSlot scopes one assembly owner; all four words retire before root/unpublication. [Caller review](F4_CALLER_REVIEW.md#architecture-and-assembly-boundary). |
 
-The remaining raw Rust declarations are the IDT, architecture stacks and extern
-entry configuration. The lexical `static_mut` category now exposes each in the
-JSON baseline and rejects additions, removals or changed declarations until an
-explicit baseline review. Assembly remains inventoried as whole files/macros;
-this scanner does not infer assembly data declarations, interior mutability or
-ownership classes. Reclassifying a global requires source/caller review and an
-update to this map; the scanner cannot enforce that semantic decision.
+The raw mutable Rust kernel declaration `cpu::BSP_ARCH` owns the complete
+architecture companion. No whole-record Rust reference is formed: disjoint
+claim wrappers supply raw table/stack payloads, while assembly accesses entry
+and return fields using shared checked layout offsets. The boot publisher writes
+raw packed-field addresses once; later assembly consumes config and owns
+parent/active state. No standalone extern entry-config declaration remains.
+IDT and stacks use permanent claims within this companion. The lexical inventory detects declaration/source drift but
+cannot infer ownership classes. The [caller review](F4_CALLER_REVIEW.md) covers
+all global roots and stack-owned coordinator records, including scoped callbacks,
+raw hardware projections, allowed contexts, refusal and retirement. Assembly
+remains inventoried as whole files/macros. F4.4 remains independently open.
 
 Host integration tests in `scoped_state_tests` exercise the production cell with
 input queue overflow/drain/reuse and allocator/ledger exhaustion, denied nested
@@ -126,8 +130,8 @@ access, release/scrubbing and stale-grant rejection. They use bounded metadata
 and simulated page bytes, not privileged I/O. Existing compile-fail cell tests
 reject escaped borrows and non-Send shared storage. VM memory/input fixtures
 exercise the actual adapters and IRQ retirement separately. The full F4.2 gate
-remains open for architecture/assembly scoped ownership, DMA lifetime and the
-complete unsafe caller-invariant review. No SMP or emergency Rust access is added.
+remains open for current-source full regression qualification; F4.4 retains the
+separate semantic review of every unsafe site. No SMP or emergency Rust access is added.
 
 ### Local evidence for the owned-storage migration
 
@@ -157,3 +161,18 @@ refusal before writes. This removes two raw mutable declarations without forming
 references over CPU-visible memory. The [criterion map and caller review](F4_CLOSE_OUT.md)
 record exact remaining architecture, DMA and assembly criteria plus retained tests.
 F4.2 remains Partial; this does not complete the every-caller review.
+
+
+### October 21 continuation and qualification blocker
+
+All seven stacks and IDT now use permanent raw claims inside the BSP architecture
+companion; `userspace_entry` scopes
+and checks all-four pointer retirement. The [mutable-root caller review](F4_CALLER_REVIEW.md)
+covers the coordinator, IRQ, CPU, boot, DMA, assembly and stack-owned records.
+Eight table/stack refusals, four retirement refusals and three nested-fault VM
+cases passed on clean `9d651ff`, alongside fresh scoped host/compile-fail proof.
+The [retained criterion map](F4_CLOSE_OUT.md#october-21-retained-execution-and-blocker)
+records five full-run deadline failures and matching starting-source failure
+under host contention. F4.2 remains unchecked and Blocked pending full current
+reference qualification; F4.4 remains independently open. The earlier Partial
+notes describe their dated sources rather than an unperformed current migration.

@@ -54,7 +54,7 @@ pub(super) fn run() {
                     }
                     7 => forged.target ^= 1,
                     8 => forged.port += 1,
-                    _ => forged.data.bytes[0] ^= 1,
+                    _ => forged.data.buffer_mut()[0] ^= 1,
                 }
                 check(!manager.socket_request_active(forged));
                 check(

@@ -12,6 +12,7 @@ use core::{
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct AlreadyClaimed;
 
+#[repr(C)]
 pub struct PermanentDma<T: 'static> {
     claimed: AtomicBool,
     value: UnsafeCell<T>,
@@ -30,6 +31,20 @@ pub struct DmaClaim<T: 'static> {
 }
 
 impl<T> PermanentDma<T> {
+    /// Offset of the payload from an assembly-visible storage symbol. Metadata
+    /// is outside an aligned payload's pages; mappings must use `as_ptr`, never
+    /// the wrapper address. This constant does not grant access authority.
+    pub const fn payload_offset() -> usize {
+        core::mem::offset_of!(Self, value)
+    }
+
+    /// Describe permanent backing without borrowing its contents. The pointer
+    /// grants no initialization, mutation, or read authority. The unique claim
+    /// and the CPU/device lifetime protocol remain required for dereferencing.
+    pub const fn as_ptr(&self) -> *mut T {
+        self.value.get()
+    }
+
     pub const fn new(value: T) -> Self {
         Self {
             claimed: AtomicBool::new(false),
@@ -193,6 +208,27 @@ mod tests {
                 assert!(matches!(MEMORY.try_claim(), Err(AlreadyClaimed)));
             }
             assert_eq!(claim.as_mut_ptr().read(), [0xa5; 32]);
+        }
+    }
+
+    #[test]
+    fn assembly_offset_and_isolated_payload_page_match_claim_pointer() {
+        #[repr(C, align(4096))]
+        struct Page([u8; 4096]);
+        static MEMORY: PermanentDma<Page> = PermanentDma::new(Page([0; 4096]));
+        let before = MEMORY.as_ptr();
+        let base = core::ptr::addr_of!(MEMORY).addr();
+        assert_eq!(before.addr(), base + PermanentDma::<Page>::payload_offset());
+        assert_eq!(before.addr() % 4096, 0);
+        // The CAS metadata must remain writable when the payload is protected
+        // read-only (IDT) or the first payload page is unmapped (stack guard).
+        assert!(core::ptr::addr_of!(MEMORY.claimed).addr() < before.addr());
+        let mut claim = MEMORY.try_claim().unwrap();
+        assert_eq!(before, claim.as_mut_ptr());
+        drop(claim);
+        for _ in 0..64 {
+            assert!(matches!(MEMORY.try_claim(), Err(AlreadyClaimed)));
+            assert_eq!(MEMORY.as_ptr(), before);
         }
     }
 

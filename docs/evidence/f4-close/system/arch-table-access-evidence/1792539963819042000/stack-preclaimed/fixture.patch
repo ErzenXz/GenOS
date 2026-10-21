@@ -1,0 +1,16 @@
+--- a/kernel/src/arch.rs
++++ b/kernel/src/arch.rs
+@@ -361,7 +361,13 @@
+     // above admit exactly one entrant. IF is clear. All table entries and
+     // stack addresses are initialized before LIDT publishes the new table.
+     unsafe {
++    assert_eq!(interrupts_enabled(), false);
++    crate::serial::println("ARCH_TABLE_ACCESS_WINDOW case=stack-preclaimed if=clear");
++    let _fixture_claim = DEBUG_STACK.try_claim().expect("fresh debug stack");
+         init_gdt();
++    crate::serial::println("ARCH_TABLE_ACCESS_RETURNED");
++    halt_loop();
++
+         init_idt();
+     }
+     crate::serial::println("IDT initialized");

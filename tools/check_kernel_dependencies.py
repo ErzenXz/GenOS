@@ -14,7 +14,7 @@ AUTHORITY = re.compile(
     r"|::\s*(?:runtime|storage|userspace|process_handle|file_handle|network|network_device|paging|memory|ramfs|socket)\b"
 )
 MUTABLE_AUTHORITY = re.compile(
-    r"&\s*mut\s+(?:RamVfs|TaskRegistry|ProcessManager|RuntimeCoordinator|PersistentFs|SocketSet|ProcessHandles|FileHandles|GenerationSequence)\b"
+    r"&\s*mut\s+(?:RamVfs|TaskRegistry|ProcessManager|RuntimeCoordinator|PersistentFs|SocketSet|ProcessHandles|FileHandles|GenerationSequence|UserProcess|ManagedProcess)\b"
 )
 
 # This leaf module may use the shared capability registry and ABI constants, but
@@ -27,11 +27,27 @@ PROCESS_HANDLE_COORDINATION = re.compile(
 )
 
 
+# Private construction may map and destroy roots but cannot publish coordinator
+# slots, authority registries, runtime work or transport operations.
+IMAGE_COORDINATION = re.compile(
+    r"\b(?:ProcessManager|ManagedProcess|HandleTable|ProcessHandles|FileHandles|SocketSet|RamVfs"
+    r"|runtime|network|storage|scheduler)\b|use\s+super\s*::\s*\*"
+)
+COPY_COORDINATION = re.compile(
+    r"\b(?:ProcessManager|ManagedProcess|UserProcess|HandleTable|ProcessHandles|FileHandles"
+    r"|AddressSpace|RamVfs|runtime|network|storage|scheduler)\b"
+)
+
+
 def violations(path: Path, source: str) -> list[str]:
     """Return forbidden source lines; Rust's type checker enforces read-only borrows."""
     relative = path.as_posix()
     if relative.startswith("kernel/src/display/"):
         forbidden = (AUTHORITY, MUTABLE_AUTHORITY)
+    elif relative == "kernel/src/userspace_image.rs":
+        forbidden = (PRESENTATION, IMAGE_COORDINATION)
+    elif relative == "kernel/src/userspace_copy.rs":
+        forbidden = (PRESENTATION, COPY_COORDINATION)
     elif relative in {"kernel/src/process_handle.rs", "kernel/src/file_handle.rs"}:
         forbidden = (PRESENTATION, PROCESS_HANDLE_COORDINATION)
     elif relative.startswith("kernel/src/") and path.name not in COMPOSITION:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise production GDT/TSS claim and IF refusal in archived VM fixtures.
+"""Exercise production table/stack claim and IF refusal in archived VM fixtures.
 
 Only call sites and a deliberate prior claim change. Table storage, claim checks,
 packed writes, descriptor installation and CPU entry remain production code.
@@ -26,15 +26,23 @@ HALTS = {
     'gdt-repeat': 'ARCH_TABLE_STORAGE_REJECTED reason=gdt policy=halt',
     'tss-preclaimed': 'ARCH_TABLE_STORAGE_REJECTED reason=tss policy=halt',
     'if-enabled': 'ARCH_TABLE_STORAGE_REJECTED reason=irq policy=halt',
+    'idt-repeat': 'ARCH_TABLE_STORAGE_REJECTED reason=idt policy=halt',
+    'idt-if-enabled': 'ARCH_TABLE_STORAGE_REJECTED reason=irq policy=halt',
+    'stack-preclaimed': 'ARCH_TABLE_STORAGE_REJECTED reason=stack policy=halt',
+    'stack-repeat': 'ARCH_TABLE_STORAGE_REJECTED reason=stack policy=halt',
+    'stack-if-enabled': 'ARCH_TABLE_STORAGE_REJECTED reason=irq policy=halt',
 }
 CASES = list(HALTS)
+EARLY = {'tss-preclaimed', 'stack-preclaimed'}
+IRQ_ENABLED = {'if-enabled', 'idt-if-enabled', 'stack-if-enabled'}
+LATE = IRQ_ENABLED | {'idt-repeat'}
 TABLE_PROOFS = ['GDT/TSS initialized', 'IDT initialized',
                 'EXCEPTION_NESTING_READY policy=halt terminal=double-fault ist_slots=5']
 RETURNED = 'ARCH_TABLE_ACCESS_RETURNED'
 
 
 def window(case: str) -> str:
-    return f'ARCH_TABLE_ACCESS_WINDOW case={case} if={"set" if case == "if-enabled" else "clear"}'
+    return f'ARCH_TABLE_ACCESS_WINDOW case={case} if={"set" if case in IRQ_ENABLED else "clear"}'
 
 
 def patch_fixture(root: Path, case: str) -> str:
@@ -47,25 +55,31 @@ def patch_fixture(root: Path, case: str) -> str:
         raise ValueError('architecture table fixture already installed')
     after = before.copy()
     main, arch = names
-    expected_if = 'true' if case == 'if-enabled' else 'false'
+    expected_if = 'true' if case in IRQ_ENABLED else 'false'
     armed = (f'    assert_eq!(interrupts_enabled(), {expected_if});\n'
              f'    crate::serial::println("{window(case)}");\n')
     returned = f'    crate::serial::println("{RETURNED}");\n    halt_loop();\n'
-    if case == 'tss-preclaimed':
-        # This consumes only TSS. Production init_gdt must first claim GDT and
-        # then refuse TSS, before any stack clearing, packed writes or LGDT/LTR.
+    if case in EARLY:
+        # Consume one backing claim. Production initialization must refuse
+        # before any auxiliary stack clearing, packed writes or LGDT/LTR.
         anchor = '        init_gdt();'
-        injected = (armed + '    let _fixture_tss_claim = TSS.try_claim().expect("fresh TSS");\n'
+        prior = ('TSS.try_claim().expect("fresh TSS")' if case == 'tss-preclaimed'
+                 else 'DEBUG_STACK.try_claim().expect("fresh debug stack")')
+        injected = (armed + f'    let _fixture_claim = {prior};\n'
                     + anchor + '\n' + returned)
         after[arch] = replace_once(after[arch], anchor, injected)
     else:
-        anchor = '    interrupts::enable();' if case == 'if-enabled' else '    arch::init();'
+        anchor = '    interrupts::enable();' if case in LATE else '    arch::init();'
         after[main] = replace_once(after[main], anchor,
                                   anchor + '\n    arch::run_arch_table_access_probe();')
         # The earlier production initialization remains intact. On repeat the
         # claim must refuse before touching tables already owned by the CPU.
+        if case == 'idt-repeat':
+            armed = '    disable_interrupts();\n' + armed
+        call = ('init_idt();' if case.startswith('idt-') else
+                'claim_auxiliary_stacks();' if case.startswith('stack-') else 'init_gdt();')
         after[arch] += ('\npub fn run_arch_table_access_probe() {\n' + armed
-                        + '    unsafe { init_gdt(); }\n' + returned + '}\n')
+                        + (f'    {call}\n' if case.startswith('stack-') else f'    unsafe {{ {call} }}\n') + returned + '}\n')
     # Prepare every replacement before writing, so an anchor failure cannot
     # leave a partly installed fixture.
     for name in names:
@@ -80,9 +94,9 @@ def validate_log(log: str, case: str) -> None:
         raise ValueError('unknown architecture table access case')
     lines = log.replace('\r', '').splitlines()
     proofs = ['BOOT_MODE validation', 'BOOT_MEMORY_MAP_VALIDATED']
-    if case != 'tss-preclaimed':
+    if case not in EARLY:
         proofs += TABLE_PROOFS
-    if case == 'if-enabled':
+    if case in LATE:
         proofs += ['RECOVERY_BOUNDARY_OK', 'IDT_READONLY_READY', 'IRQ_HARDWARE_ON']
     tail = [window(case), HALTS[case]]
     proofs += tail
@@ -93,9 +107,9 @@ def validate_log(log: str, case: str) -> None:
         raise ValueError('table phases reordered or unexpected continuation')
     if [line for line in lines if '_REJECTED' in line] != [HALTS[case]]:
         raise ValueError('wrong or extra table refusal')
-    if case == 'tss-preclaimed' and any(proof in lines for proof in TABLE_PROOFS):
-        raise ValueError('preclaimed TSS reached table publication')
-    if case != 'if-enabled' and 'IRQ_HARDWARE_ON' in lines:
+    if case in EARLY and any(proof in lines for proof in TABLE_PROOFS):
+        raise ValueError('preclaimed backing reached table publication')
+    if case not in LATE and 'IRQ_HARDWARE_ON' in lines:
         raise ValueError('early table fixture enabled interrupts')
     if any(token in log for token in ['EXCEPTION_FRAME', 'EXCEPTION_TERMINAL',
             'EXCEPTION_FATAL_HALT', 'USER_FAULT', 'KERNEL PANIC', 'BOOTLOADER_PANIC',

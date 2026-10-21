@@ -1,0 +1,8 @@
+ARCH_TABLE_ACCESS_OK case=gdt-repeat evidence=/Users/erzen/Projects/GenOS-wt/CF-close-f4/build/arch-table-access-evidence/1792539963819042000/gdt-repeat
+ARCH_TABLE_ACCESS_OK case=tss-preclaimed evidence=/Users/erzen/Projects/GenOS-wt/CF-close-f4/build/arch-table-access-evidence/1792539963819042000/tss-preclaimed
+ARCH_TABLE_ACCESS_OK case=if-enabled evidence=/Users/erzen/Projects/GenOS-wt/CF-close-f4/build/arch-table-access-evidence/1792539963819042000/if-enabled
+ARCH_TABLE_ACCESS_OK case=idt-repeat evidence=/Users/erzen/Projects/GenOS-wt/CF-close-f4/build/arch-table-access-evidence/1792539963819042000/idt-repeat
+ARCH_TABLE_ACCESS_OK case=idt-if-enabled evidence=/Users/erzen/Projects/GenOS-wt/CF-close-f4/build/arch-table-access-evidence/1792539963819042000/idt-if-enabled
+ARCH_TABLE_ACCESS_OK case=stack-preclaimed evidence=/Users/erzen/Projects/GenOS-wt/CF-close-f4/build/arch-table-access-evidence/1792539963819042000/stack-preclaimed
+ARCH_TABLE_ACCESS_OK case=stack-repeat evidence=/Users/erzen/Projects/GenOS-wt/CF-close-f4/build/arch-table-access-evidence/1792539963819042000/stack-repeat
+ARCH_TABLE_ACCESS_OK case=stack-if-enabled evidence=/Users/erzen/Projects/GenOS-wt/CF-close-f4/build/arch-table-access-evidence/1792539963819042000/stack-if-enabled
