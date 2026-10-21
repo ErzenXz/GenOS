@@ -1,0 +1,14 @@
+{
+  "implementation_commit": "0a22fda48c943d7b00ee3ff488c1604dd493e753",
+  "full_test_commit": "4d44348827f60efedc6d5dbdd98bfdcef7059e37",
+  "kernel_tests": 675,
+  "growth_provider_tests": 11,
+  "xtask_tests": 103,
+  "cpu_mapping_cases": 188,
+  "full_suite_exit_code": 0,
+  "boot_manifests": 13,
+  "harness_manifests": 261,
+  "entropy_variants": 3,
+  "profile": "genos-q35-tcg-v4",
+  "scope": "bounded SEC1/SEC2 slice; top-level items remain partial; no remote, independent reviewer or physical-source qualification"
+}

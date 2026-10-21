@@ -148,6 +148,8 @@ independent crypto/integration review and the
 remaining [Stage 6](../ROADMAP.md#stage-6--security-identity-and-trusted-distribution)
 gates. CPU random instructions alone do not establish those properties.
 
+### Historical entropy slice (2026-10-19)
+
 Historical development checks on 2026-10-19 (the following generated build paths
 are historical pointers, not the retained close-out capsule above): `cargo test -p kernel --lib` passed
 378 tests, including eight entropy and sixteen socket tests; kernel library and
@@ -179,3 +181,18 @@ The resulting inventory check and all eleven inventory regression tests passed.
 Primary references: [Intel DRNG implementation guide](https://www.intel.com/content/www/us/en/developer/articles/guide/intel-digital-random-number-generator-drng-software-implementation-guide.html),
 [RustCrypto crate security/configuration](https://docs.rs/chacha20/0.10.2/chacha20/),
 [ChaCha20Rng contract](https://docs.rs/chacha20/0.10.2/chacha20/struct.ChaCha20Rng.html).
+
+
+## October 21 committed-source close-out attempt
+
+The [retained capsule](evidence/sec1-sec2/README.md) records a complete passing
+`cargo xtask test` on clean `4d44348`, plus all three fresh emulated entropy CPU
+variants. The implementation is `0a22fda`; subsequent commits retain evidence and
+update the source-bound guarantee map without changing runtime/test behavior.
+The memory run requires unique ordered sandbox/quota and six-operation VFS
+revocation/wakeup/replay proofs, alongside existing native-spawn terminal and
+rollback proofs. Normal images reject those validation-only markers. The
+[verification script](evidence/sec1-sec2/verify.py) checks retained hashes and
+source/result identities without generated images. Every checked subcriterion
+above has evidence in this capsule; unchecked software work and named external
+dependencies prevent closing either whole item.
