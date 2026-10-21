@@ -1,0 +1,15 @@
+{
+  "source_commit": "388851ee0817abba519bde41161bef8b7ca5d3c6",
+  "source_clean": true,
+  "exit_code": 0,
+  "command": [
+    "cargo",
+    "test",
+    "--offline",
+    "-p",
+    "kernel",
+    "--lib",
+    "process_handle::tests"
+  ],
+  "completed_unix_ns": 1792553691946993000
+}

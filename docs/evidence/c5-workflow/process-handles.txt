@@ -1,0 +1,14 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
+
+running 7 tests
+test process_handle::tests::runtime_quota_exhaustion_shrink_reuse_and_cleanup ... ok
+test process_handle::tests::registry_exhaustion_or_collision_publishes_nothing_and_spends_generation ... ok
+test process_handle::tests::shared_generation_exhaustion_is_sticky_and_existing_handles_still_close ... ok
+test process_handle::tests::exact_encoding_target_and_owner_registry_are_preserved ... ok
+test process_handle::tests::close_reuse_and_owner_cleanup_never_reissue_old_authority ... ok
+test process_handle::tests::metadata_exhaustion_preserves_entries_and_does_not_spend_a_generation ... ok
+test process_handle::tests::wrong_kind_rights_or_external_revocation_cannot_resolve_or_close_metadata ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 629 filtered out; finished in 0.01s
+

@@ -16,6 +16,13 @@
       "sha256": "47ad599c910e53ca313431802e69420e299c81f50b26e056bbc3a663bf5838c2",
       "result": "docs/evidence/f72-merge-2026-10-21/result.json",
       "result_sha256": "491e5a06dd70c4011dc100cb2103bfd03080cf27cbc2b0040d43c819cfe4494e"
+    },
+    "c5-handles": {
+      "source_commit": "388851ee0817abba519bde41161bef8b7ca5d3c6",
+      "log": "docs/evidence/c5-workflow/process-handles.txt",
+      "sha256": "f7652402493d25b75d4a9eeea4e5cb1f9ddee186ba111d2a84d84de4a1e37acf",
+      "result": "docs/evidence/c5-workflow/process-handles-result.json",
+      "result_sha256": "4190c4287ed3f43b09434c178e6c826c48ee7a4b3bcf50aa00c52ea1ea48ac1d"
     }
   },
   "proofs": {
@@ -195,7 +202,7 @@
       "test": "user_heap::tests::every_mapping_failure_rolls_back_in_reverse_without_publishing_authority"
     },
     "process_handle::tests::exact_encoding_target_and_owner_registry_are_preserved": {
-      "run": "f72",
+      "run": "c5-handles",
       "source": "kernel/src/process_handle.rs",
       "test": "process_handle::tests::exact_encoding_target_and_owner_registry_are_preserved"
     },
@@ -205,7 +212,7 @@
       "test": "endpoint::tests::exact_handle_owner_tag_generation_and_registry_are_required"
     },
     "process_handle::tests::registry_exhaustion_or_collision_publishes_nothing_and_spends_generation": {
-      "run": "f72",
+      "run": "c5-handles",
       "source": "kernel/src/process_handle.rs",
       "test": "process_handle::tests::registry_exhaustion_or_collision_publishes_nothing_and_spends_generation"
     },
@@ -220,7 +227,7 @@
       "test": "endpoint::tests::closing_receive_retires_queue_and_waiter_but_preserves_other_sends"
     },
     "process_handle::tests::close_reuse_and_owner_cleanup_never_reissue_old_authority": {
-      "run": "f72",
+      "run": "c5-handles",
       "source": "kernel/src/process_handle.rs",
       "test": "process_handle::tests::close_reuse_and_owner_cleanup_never_reissue_old_authority"
     },
