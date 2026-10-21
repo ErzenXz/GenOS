@@ -1,0 +1,322 @@
+{
+  "roadmap_item": "F6.2",
+  "status": "Implemented, local evidence",
+  "campaign_source_revision": "3fe6d37333b5a4d2d7f626666ba4b4d2587f8768",
+  "campaign_source_clean": true,
+  "campaign_count": 19,
+  "executed_inputs": 190000,
+  "final_corpus_inputs_retained": 1053,
+  "campaigns": {
+    "arp": {
+      "runs": 10000,
+      "coverage": 23,
+      "features": 27,
+      "new_units_added": 17
+    },
+    "boot-map": {
+      "runs": 10000,
+      "coverage": 38,
+      "features": 39,
+      "new_units_added": 26
+    },
+    "descriptors": {
+      "runs": 10000,
+      "coverage": 38,
+      "features": 63,
+      "new_units_added": 56
+    },
+    "dhcp": {
+      "runs": 10000,
+      "coverage": 43,
+      "features": 86,
+      "new_units_added": 42
+    },
+    "dns": {
+      "runs": 10000,
+      "coverage": 69,
+      "features": 117,
+      "new_units_added": 156
+    },
+    "elf": {
+      "runs": 10000,
+      "coverage": 30,
+      "features": 32,
+      "new_units_added": 62
+    },
+    "ethernet": {
+      "runs": 10000,
+      "coverage": 11,
+      "features": 11,
+      "new_units_added": 9
+    },
+    "handles": {
+      "runs": 10000,
+      "coverage": 176,
+      "features": 696,
+      "new_units_added": 261
+    },
+    "icmp": {
+      "runs": 10000,
+      "coverage": 38,
+      "features": 59,
+      "new_units_added": 42
+    },
+    "ipv4": {
+      "runs": 10000,
+      "coverage": 40,
+      "features": 41,
+      "new_units_added": 17
+    },
+    "ipv6": {
+      "runs": 10000,
+      "coverage": 39,
+      "features": 48,
+      "new_units_added": 36
+    },
+    "native-elf": {
+      "runs": 10000,
+      "coverage": 64,
+      "features": 74,
+      "new_units_added": 182
+    },
+    "partitions": {
+      "runs": 10000,
+      "coverage": 21,
+      "features": 21,
+      "new_units_added": 23
+    },
+    "paths": {
+      "runs": 10000,
+      "coverage": 93,
+      "features": 246,
+      "new_units_added": 151
+    },
+    "snapshots": {
+      "runs": 10000,
+      "coverage": 204,
+      "features": 434,
+      "new_units_added": 68
+    },
+    "socket": {
+      "runs": 10000,
+      "coverage": 209,
+      "features": 802,
+      "new_units_added": 374
+    },
+    "syscalls": {
+      "runs": 10000,
+      "coverage": 272,
+      "features": 949,
+      "new_units_added": 336
+    },
+    "tcp": {
+      "runs": 10000,
+      "coverage": 12,
+      "features": 12,
+      "new_units_added": 9
+    },
+    "udp": {
+      "runs": 10000,
+      "coverage": 12,
+      "features": 12,
+      "new_units_added": 11
+    }
+  },
+  "retained_root": "docs/evidence/f6.2",
+  "audit_command": [
+    "python3",
+    "tools/audit_coverage_fuzz.py",
+    "docs/evidence/f6.2/campaigns"
+  ],
+  "regression_replay": "49 retained fixtures and all 24797 proper prefixes; 0 mutations",
+  "preliminary_full_suite": {
+    "source_revision": "3fe6d37333b5a4d2d7f626666ba4b4d2587f8768",
+    "exit_code": 130,
+    "result": "Interrupted deliberately to apply reviewed audit fixes before complete rerun; not acceptance evidence",
+    "log": "full-suite-interrupted.txt"
+  },
+  "full_suite": {
+    "command": [
+      "cargo",
+      "xtask",
+      "test"
+    ],
+    "source_revision": "d5f4fd23c3b2a7763b3d460c14f09e6c5204f54c",
+    "source_clean_before": true,
+    "source_clean_after": true,
+    "exit_code": 0,
+    "elapsed_seconds": 2409.728,
+    "finished_utc": "2026-10-21T02:13:07.606023+00:00",
+    "log": "full-suite.txt",
+    "cpu_mapping_access_cases": 188,
+    "final_console_workflow": "passed"
+  },
+  "limits": [
+    "Bounded host-only campaigns; not exhaustive or whole-kernel coverage",
+    "Syscall target covers admission and typed registries, not CPU entry/user-copy/coordinator execution",
+    "MBR only; GPT and future package/update formats are not implemented",
+    "No physical DMA, storage durability, SMP or remote CI qualification"
+  ],
+  "targeted_checks": [
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        "tools/parser-stress/Cargo.toml",
+        "--offline",
+        "--locked"
+      ],
+      "exit_code": 0,
+      "log": "parser-tests.txt"
+    },
+    {
+      "command": [
+        "cargo",
+        "run",
+        "--manifest-path",
+        "tools/parser-stress/Cargo.toml",
+        "--release",
+        "--offline",
+        "--locked",
+        "--",
+        "--iterations",
+        "0"
+      ],
+      "exit_code": 0,
+      "log": "corpus-replay.txt"
+    },
+    {
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tools",
+        "-p",
+        "test_coverage_fuzz_*.py"
+      ],
+      "exit_code": 0,
+      "tests": 15,
+      "log": "audit-tests.txt"
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "--manifest-path",
+        "tools/parser-stress/Cargo.toml",
+        "--all-targets",
+        "--offline",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "log": "clippy.txt"
+    },
+    {
+      "command": [
+        "cargo",
+        "fmt",
+        "--manifest-path",
+        "tools/parser-stress/Cargo.toml",
+        "--check"
+      ],
+      "exit_code": 0,
+      "log": "format.txt"
+    },
+    {
+      "command": [
+        "python3",
+        "tools/audit_coverage_fuzz.py",
+        "docs/evidence/f6.2/campaigns"
+      ],
+      "exit_code": 0,
+      "log": "campaign-audit.txt"
+    },
+    {
+      "command": [
+        "python3",
+        "tools/check_docs.py"
+      ],
+      "exit_code": 0,
+      "log": "docs.txt"
+    }
+  ],
+  "retained_sha256": {
+    "audit-tests.txt": "e2372705a5ce463bb97cb594e2ce9dde9891a49c7823367a412fdd824eb4ae41",
+    "campaign-audit.txt": "2bcc63b84a7c2b955ec9cc2e0ab1d6cac866b29c94164072c2690ae03f9660df",
+    "campaigns/arp/corpus.json": "3537ef885fc6526ffdbdce5184d82c896b105b89645f66ad74224368bfc90229",
+    "campaigns/arp/manifest.json": "3d1431cadf69f734fc7e69512e4f2c4be9c81ec9a9b727894b82b19f4a263a76",
+    "campaigns/arp/run.txt": "65c3795aa70598bf0fffd513c5276f17be5af91aaf22d4a5571754bdea7c36a2",
+    "campaigns/boot-map/corpus.json": "b102df8cf9fe5395b112bece687322def002599ff14ee678e9ec946b2802a1bc",
+    "campaigns/boot-map/manifest.json": "47940933bbfa90b6036608a63c3c07e9b1c3517fd19167f588c36d91ab6bfb55",
+    "campaigns/boot-map/run.txt": "8cc9d0d465e9204e4a9c5543d8c0ab41bb122ab03d393ac7b4c81064b613f8df",
+    "campaigns/descriptors/corpus.json": "dbc27095f61e3cd9468d9d50be5b65133d86ac2f9d5309be72819e596573f23b",
+    "campaigns/descriptors/manifest.json": "6c6f1a5a41d3959fdfd9f6c7037c356df17e6ca67c6a7c24f243c837953ca6dd",
+    "campaigns/descriptors/run.txt": "e34ff205dc435214277a21c1f42d9514959eabfd51d49f8306bbea4893beaf9c",
+    "campaigns/dhcp/corpus.json": "aca533fad3cedc84cbe7df6175c448def6aaf46f3f82f7ff83fa9d7ff4aeadbe",
+    "campaigns/dhcp/manifest.json": "821e26d27b8c4a117b3749091906da3ef39b79ae07ad00ebf9aeeb07116de08a",
+    "campaigns/dhcp/run.txt": "33f2f5c63a139ff8b09eac11a9174a2d9afea9ee3506db2adf7368facfb1cb57",
+    "campaigns/dns/corpus.json": "f3c71736ff9427bf737adb836f9eedc592d5b93cbdf1fe4a6e1776fd062684d3",
+    "campaigns/dns/manifest.json": "bc35843d0c604186ced4831b012f4f2c53d3d38f960505dac96d2f04b0c814f2",
+    "campaigns/dns/run.txt": "65a5d2e839e4c0e7e549fddea65581fbd525dda2ee19bce184bbcae0ad0ca6bd",
+    "campaigns/elf/corpus.json": "76df9b31bfc64144af70b158e5417ad9475f62b95b703261f4bfacf23121b81f",
+    "campaigns/elf/manifest.json": "990fb0aff35462eee5c4c6fd6b3546af31dbab764fca20cb02bd48b8cbc1c2e1",
+    "campaigns/elf/run.txt": "07aaa27b13995e5c1531cf75e6a8eb549d6b9d93f536a1fa652118f329c663d1",
+    "campaigns/ethernet/corpus.json": "d463a13539978ccc2a4863f243337c2318de016382d9c33e8e4148c454d098cc",
+    "campaigns/ethernet/manifest.json": "25f532f8eeaf0c8f2ae735f5e690f089b64fe930526c130960607d8f3ecb3b74",
+    "campaigns/ethernet/run.txt": "91ba040bed188614566cfefffaac0e1b9844055d7f704a44ad4c7c63bcbe1be5",
+    "campaigns/handles/corpus.json": "836ac39a55c034d0eb9bfadfe4f5fc44446b6fca4e3f9db52bd7335ed2842db4",
+    "campaigns/handles/manifest.json": "8361a1f88e3c9beda2f36be84bad10e9fcf2d4121a696aeb8d5fcc1cb7434ab4",
+    "campaigns/handles/run.txt": "597cc8e20cb34b47f596c5fbe539dc4e58c3b70fc76683b41fccd7efbec1220f",
+    "campaigns/icmp/corpus.json": "75165020969d0c2b238000bafbc66d0d1de0eba885a333c2cd9744b466b33666",
+    "campaigns/icmp/manifest.json": "d48adf63e921c2e8b0caa8940ca514b2178e0c949260ef9e926f691e1c977832",
+    "campaigns/icmp/run.txt": "a5313d166ef32ab827b55b76052845d8c74d571037a2e78ec5edd7115976843d",
+    "campaigns/index.json": "8015a02cac7377d793d2e2c53fb43ac1cfce0e2df482295197b7ac5079c09074",
+    "campaigns/ipv4/corpus.json": "c0eff4eec45729c0251da2d7ae761afe830b62523f67c0bc1afef850e6cbf8f1",
+    "campaigns/ipv4/manifest.json": "dcded8e766969fd81e133431bff64a24da0cedc36023c9d1ac2fbb111c1fcd9a",
+    "campaigns/ipv4/run.txt": "44ac60600c11850b23bea1499045783d05b784add9cdb91aafe68975594463fb",
+    "campaigns/ipv6/corpus.json": "6183aade81cd6f84a70c6c3e0ad02503d59b778f756e1b461c96757a18ea0c09",
+    "campaigns/ipv6/manifest.json": "3991c16965a20a1b42dbda9de85d73525d1426a30987568a668bb0af18895bb3",
+    "campaigns/ipv6/run.txt": "9ea5647843d1c1053794a34e825e259d7f13454a1907e62ca47bff8c008fd259",
+    "campaigns/native-elf/corpus.json": "efdab32e24d698a33f15f21f423016cc3a6a1916a747b919090f2d41929dddc4",
+    "campaigns/native-elf/manifest.json": "9b6b7d6bb4d70aaabc7274fb1def4961a3714d8113be6a1823b2618056648ac4",
+    "campaigns/native-elf/run.txt": "e1482c90e11e0434a21d2c0c0cc281d9a62c91b7aeaca6db20fe12200c75ae7f",
+    "campaigns/partitions/corpus.json": "1bab75ed3a92fa2f6b66e8e2529b60819c9c727dc04eba44cadd14a1aecf640d",
+    "campaigns/partitions/manifest.json": "073b79eb4b5435b1b3e6e2b291063c948674024e89f340f0e53df2df2749f1c6",
+    "campaigns/partitions/run.txt": "dfd3730f6dd10204e4f043756bcd304c55b1d3f926374f8f9a7e4988c0b08e64",
+    "campaigns/paths/corpus.json": "4ad6bdb26d0a33f185c7a0f30c892d20206841f3e3f601a8f1350332df9a2e5e",
+    "campaigns/paths/manifest.json": "ca54dfcbfac2fc991fdf5f6ae56ff5316485e13db6b7616ffa2ff6a81fecc195",
+    "campaigns/paths/run.txt": "737b6b58f3edf71461a1954f6fb4ed4a5e7a7256ac6662e09acf43accba3cb22",
+    "campaigns/snapshots/corpus.json": "c029373bf216871920b65c04d97be53408d378a5fc47754ed41cf1e8b5480de8",
+    "campaigns/snapshots/manifest.json": "9dc26fb7a946810381c91ff13f3c409438557e381ba2e611fbb319f9b7a4af55",
+    "campaigns/snapshots/run.txt": "f297372648fb2c83860583338b72683653df8bbf99521150c8608aba89f2b1fc",
+    "campaigns/socket/corpus.json": "66dff78af3971b2d54e6e974243b2ca850f7d49f8b519659897d6f5ce44ceed6",
+    "campaigns/socket/manifest.json": "4ea9be886c48b44a155569901a83eee73d6841ef052d8178ea035a5bce632608",
+    "campaigns/socket/run.txt": "98724e592ac7a40f73f7189f2d3e49bf2444a292a23707696bee80548f2d8f15",
+    "campaigns/syscalls/corpus.json": "2e94b5614b55feb11f2ea862e73132da7e6defd8fa90d9b9facc7ce0004b277b",
+    "campaigns/syscalls/manifest.json": "16c077f2074eb000f3956e0f6582d9aac93ba2af6c08fe01bc75fdad22e49322",
+    "campaigns/syscalls/run.txt": "81d39fe82bbbfec423e84956eac4ba6ded4175cc75fd387ca32d2463a9130db1",
+    "campaigns/tcp/corpus.json": "94530dce00199c5a4a3bb1010c141cf49800ab50e677c7f6b95d566753cdc810",
+    "campaigns/tcp/manifest.json": "3156d49e8a6cd85bfcbcb91c21d7d47cc09c53b31b2da90090a06a72459268c7",
+    "campaigns/tcp/run.txt": "21480be922d994683345f17106393a654a39f6710f2405f3c4f74dc530a82a7c",
+    "campaigns/udp/corpus.json": "466bc88978ee330a7f46d5fb05eb580e19b19dcdaeb3371dfeb6f83686786aa8",
+    "campaigns/udp/manifest.json": "448831acc2c5aa9d6e33c3f80d69c1645b6ef3e0ccab7a2acd41bd822e9e0a19",
+    "campaigns/udp/run.txt": "616322f732d3fc93fcc88e45c5390a599307ef8b0f173276a30ccf958efe469c",
+    "campaigns.txt": "bbf219d413eb1d5d8b61dad596cad9b19f3976cde5447f75a89bfe1f6ba9cf9c",
+    "clippy.txt": "f33f39f84f919744e42b8b9556d6e1cacf42e66ce7faa2e497fc47ec22ba3b75",
+    "corpus-replay.txt": "ec8b4fdcfa6982e2958acc201b259b77a8b94f0c934c873310268e3f6086f90b",
+    "docs.txt": "bca58faa7a12b989637b4d1a577c388ff33b73344f4fb624876bdbe739fcb558",
+    "environment.json": "f4a9479bbc03fedcac8a4e983a58cb36d924051f6ccf544ffcfbdfd91da0db63",
+    "format.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "full-suite-interrupted.txt": "fed77bca16a1fff7f07af5d705bb6813821295f0057702565762fd0ae107fccb",
+    "full-suite.json": "905f4f61775750ae3937d9f05833aa1846ce01ab7b8de1f982bdbd218c67fa43",
+    "full-suite.txt": "0f65af3bfa862e4d7f412adf618fea48d30d7c3abd0e61643997dc37bddd73a4",
+    "parser-tests.txt": "d193d194562b399dcae4b32977f37321abc61630d3363b16ee0eee08324f387b",
+    "refused-attempts.json": "981afe0dbd385585a964744fffb2cbca958d9616474cdbc472f85a8216faea26"
+  }
+}

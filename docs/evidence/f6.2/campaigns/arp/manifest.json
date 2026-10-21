@@ -1,0 +1,50 @@
+{
+  "status": "pass",
+  "target": "arp",
+  "runs": 10000,
+  "seed": 47454,
+  "source_revision": "3fe6d37333b5a4d2d7f626666ba4b4d2587f8768",
+  "source_tree": "65e67092755ed8e29cf13943331253627b04845a",
+  "source_dirty": false,
+  "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6\n",
+  "clang": "Apple clang version 21.0.0 (clang-2100.3.34.2)\nTarget: arm64-apple-darwin27.0.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin\n",
+  "source_archive_sha256": "2bc6f43faf18f873322d8fc2b4c74c0dcd305f78ab9dc42e77bd33a1c5892d54",
+  "runtime_commit": "2078da43e25a4623cab2d0d60decddf709aaea28",
+  "runtime_lock_sha256": "f63a6f7301232a32fb918a24bc592a4faed4a096e2f2d31b7964592c5931e0d1",
+  "runtime_archive_sha256": "6b929f7d70eaf37b95cf04076ecf39d55fc30230fb648b14bda733474369d53b",
+  "executable_sha256": "8a8e16650c213c3bf72b5be248a83ba4a552ce4e2ebd1f2f84d34cfd5258a026",
+  "rustflags": "-Cpasses=sancov-module -Cllvm-args=-sanitizer-coverage-level=3 -Cllvm-args=-sanitizer-coverage-inline-8bit-counters -Cllvm-args=-sanitizer-coverage-pc-table -Cllvm-args=-sanitizer-coverage-trace-compares",
+  "initial_corpus_sha256": {
+    "arp-valid.bin": "f52ee2427ca76f4aef654caf05ae1ecda292e4b4e489eed3bb815b5409cd8ac1",
+    "arp-wrong-operation.bin": "f1bd7dba44cfac7f13dd9015edd9558084d6e70c07a47b1a5c15f5b073b0d65e"
+  },
+  "command": [
+    "/Users/erzen/Projects/GenOS-wt/CG-close-f6.2/build/coverage-fuzz/evidence/1792545713427245000/genos-coverage-fuzz",
+    "/Users/erzen/Projects/GenOS-wt/CG-close-f6.2/build/coverage-fuzz/evidence/1792545713427245000/corpus",
+    "-runs=10000",
+    "-seed=47454",
+    "-max_len=65536",
+    "-artifact_prefix=/Users/erzen/Projects/GenOS-wt/CG-close-f6.2/build/coverage-fuzz/evidence/1792545713427245000/artifacts/",
+    "-print_final_stats=1"
+  ],
+  "coverage": 23,
+  "features": 27,
+  "new_units_added": 17,
+  "files_sha256": {
+    "build.log": "8a783155d202bc3834d5b3735115f5cc1082ba17962784cf7aca3f791ef43dca",
+    "corpus/1f9f8a4f05222fcecb97d830bfc083e962a618ec": "fda57ec033ebf0f7d15abc2050573c374f11536dbe673703232f19a51d45b6c6",
+    "corpus/356a192b7913b04c54574d18c28d46e6395428ab": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+    "corpus/566d843182a261b3a2cb814182bb41d20707a793": "a486f13df9bab77c3004fbbd4be247a895e03f7c52df029619740b1c29c90beb",
+    "corpus/56b0c7e0d27734ac8479d3955da73bb19d3ff577": "ca5bafb5fbc24475a7d4ae57368ef547c54765ec2a7c27bf33aa9b294c1dc2bf",
+    "corpus/583a2378172980f8559e4fa5a1472955f4ba54f0": "b2949204705e903f69317b5bfc5424277a16263a95859b56045845ded5bf1ec4",
+    "corpus/5c862ad71923cc9891869664c3cab01d9f1b2d7b": "97e6078c7aeee21e5060c21c1e27188a2df7c609498f761fc55dc86a99801209",
+    "corpus/7cc136d7a92d893bbe5f8f2755b5e7211ca0a4df": "2846d0f21ba0b00096c840d1abd7bb6064bec109a8c8aaf874b0a27adebd0fbc",
+    "corpus/arp-valid.bin": "f52ee2427ca76f4aef654caf05ae1ecda292e4b4e489eed3bb815b5409cd8ac1",
+    "corpus/arp-wrong-operation.bin": "f1bd7dba44cfac7f13dd9015edd9558084d6e70c07a47b1a5c15f5b073b0d65e",
+    "corpus/bd7816581e47139307b5d97bf6a241ebfba149d8": "c790d7b013512b63d153311e613737cb6357fd5140613d782f468aa4acef391e",
+    "genos-coverage-fuzz": "8a8e16650c213c3bf72b5be248a83ba4a552ce4e2ebd1f2f84d34cfd5258a026",
+    "run.log": "65c3795aa70598bf0fffd513c5276f17be5af91aaf22d4a5571754bdea7c36a2",
+    "runtime/libFuzzer.a": "6b929f7d70eaf37b95cf04076ecf39d55fc30230fb648b14bda733474369d53b",
+    "source.tar": "2bc6f43faf18f873322d8fc2b4c74c0dcd305f78ab9dc42e77bd33a1c5892d54"
+  }
+}

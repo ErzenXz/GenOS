@@ -1,0 +1,13 @@
+[
+  {
+    "original_path": "build/coverage-fuzz/evidence/1792545626164856000/manifest.json",
+    "manifest": {
+      "status": "fail",
+      "target": "udp",
+      "runs": 10000,
+      "seed": 47454,
+      "error": "RuntimeError: coverage qualification requires a clean committed source tree",
+      "files_sha256": {}
+    }
+  }
+]

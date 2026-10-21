@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "source_revision": "3fe6d37333b5a4d2d7f626666ba4b4d2587f8768",
+  "targets": {
+    "arp": {
+      "sha256": {
+        "corpus.json": "3537ef885fc6526ffdbdce5184d82c896b105b89645f66ad74224368bfc90229",
+        "manifest.json": "3d1431cadf69f734fc7e69512e4f2c4be9c81ec9a9b727894b82b19f4a263a76",
+        "run.txt": "65c3795aa70598bf0fffd513c5276f17be5af91aaf22d4a5571754bdea7c36a2"
+      }
+    },
+    "boot-map": {
+      "sha256": {
+        "corpus.json": "b102df8cf9fe5395b112bece687322def002599ff14ee678e9ec946b2802a1bc",
+        "manifest.json": "47940933bbfa90b6036608a63c3c07e9b1c3517fd19167f588c36d91ab6bfb55",
+        "run.txt": "8cc9d0d465e9204e4a9c5543d8c0ab41bb122ab03d393ac7b4c81064b613f8df"
+      }
+    },
+    "descriptors": {
+      "sha256": {
+        "corpus.json": "dbc27095f61e3cd9468d9d50be5b65133d86ac2f9d5309be72819e596573f23b",
+        "manifest.json": "6c6f1a5a41d3959fdfd9f6c7037c356df17e6ca67c6a7c24f243c837953ca6dd",
+        "run.txt": "e34ff205dc435214277a21c1f42d9514959eabfd51d49f8306bbea4893beaf9c"
+      }
+    },
+    "dhcp": {
+      "sha256": {
+        "corpus.json": "aca533fad3cedc84cbe7df6175c448def6aaf46f3f82f7ff83fa9d7ff4aeadbe",
+        "manifest.json": "821e26d27b8c4a117b3749091906da3ef39b79ae07ad00ebf9aeeb07116de08a",
+        "run.txt": "33f2f5c63a139ff8b09eac11a9174a2d9afea9ee3506db2adf7368facfb1cb57"
+      }
+    },
+    "dns": {
+      "sha256": {
+        "corpus.json": "f3c71736ff9427bf737adb836f9eedc592d5b93cbdf1fe4a6e1776fd062684d3",
+        "manifest.json": "bc35843d0c604186ced4831b012f4f2c53d3d38f960505dac96d2f04b0c814f2",
+        "run.txt": "65a5d2e839e4c0e7e549fddea65581fbd525dda2ee19bce184bbcae0ad0ca6bd"
+      }
+    },
+    "elf": {
+      "sha256": {
+        "corpus.json": "76df9b31bfc64144af70b158e5417ad9475f62b95b703261f4bfacf23121b81f",
+        "manifest.json": "990fb0aff35462eee5c4c6fd6b3546af31dbab764fca20cb02bd48b8cbc1c2e1",
+        "run.txt": "07aaa27b13995e5c1531cf75e6a8eb549d6b9d93f536a1fa652118f329c663d1"
+      }
+    },
+    "ethernet": {
+      "sha256": {
+        "corpus.json": "d463a13539978ccc2a4863f243337c2318de016382d9c33e8e4148c454d098cc",
+        "manifest.json": "25f532f8eeaf0c8f2ae735f5e690f089b64fe930526c130960607d8f3ecb3b74",
+        "run.txt": "91ba040bed188614566cfefffaac0e1b9844055d7f704a44ad4c7c63bcbe1be5"
+      }
+    },
+    "handles": {
+      "sha256": {
+        "corpus.json": "836ac39a55c034d0eb9bfadfe4f5fc44446b6fca4e3f9db52bd7335ed2842db4",
+        "manifest.json": "8361a1f88e3c9beda2f36be84bad10e9fcf2d4121a696aeb8d5fcc1cb7434ab4",
+        "run.txt": "597cc8e20cb34b47f596c5fbe539dc4e58c3b70fc76683b41fccd7efbec1220f"
+      }
+    },
+    "icmp": {
+      "sha256": {
+        "corpus.json": "75165020969d0c2b238000bafbc66d0d1de0eba885a333c2cd9744b466b33666",
+        "manifest.json": "d48adf63e921c2e8b0caa8940ca514b2178e0c949260ef9e926f691e1c977832",
+        "run.txt": "a5313d166ef32ab827b55b76052845d8c74d571037a2e78ec5edd7115976843d"
+      }
+    },
+    "ipv4": {
+      "sha256": {
+        "corpus.json": "c0eff4eec45729c0251da2d7ae761afe830b62523f67c0bc1afef850e6cbf8f1",
+        "manifest.json": "dcded8e766969fd81e133431bff64a24da0cedc36023c9d1ac2fbb111c1fcd9a",
+        "run.txt": "44ac60600c11850b23bea1499045783d05b784add9cdb91aafe68975594463fb"
+      }
+    },
+    "ipv6": {
+      "sha256": {
+        "corpus.json": "6183aade81cd6f84a70c6c3e0ad02503d59b778f756e1b461c96757a18ea0c09",
+        "manifest.json": "3991c16965a20a1b42dbda9de85d73525d1426a30987568a668bb0af18895bb3",
+        "run.txt": "9ea5647843d1c1053794a34e825e259d7f13454a1907e62ca47bff8c008fd259"
+      }
+    },
+    "native-elf": {
+      "sha256": {
+        "corpus.json": "efdab32e24d698a33f15f21f423016cc3a6a1916a747b919090f2d41929dddc4",
+        "manifest.json": "9b6b7d6bb4d70aaabc7274fb1def4961a3714d8113be6a1823b2618056648ac4",
+        "run.txt": "e1482c90e11e0434a21d2c0c0cc281d9a62c91b7aeaca6db20fe12200c75ae7f"
+      }
+    },
+    "partitions": {
+      "sha256": {
+        "corpus.json": "1bab75ed3a92fa2f6b66e8e2529b60819c9c727dc04eba44cadd14a1aecf640d",
+        "manifest.json": "073b79eb4b5435b1b3e6e2b291063c948674024e89f340f0e53df2df2749f1c6",
+        "run.txt": "dfd3730f6dd10204e4f043756bcd304c55b1d3f926374f8f9a7e4988c0b08e64"
+      }
+    },
+    "paths": {
+      "sha256": {
+        "corpus.json": "4ad6bdb26d0a33f185c7a0f30c892d20206841f3e3f601a8f1350332df9a2e5e",
+        "manifest.json": "ca54dfcbfac2fc991fdf5f6ae56ff5316485e13db6b7616ffa2ff6a81fecc195",
+        "run.txt": "737b6b58f3edf71461a1954f6fb4ed4a5e7a7256ac6662e09acf43accba3cb22"
+      }
+    },
+    "snapshots": {
+      "sha256": {
+        "corpus.json": "c029373bf216871920b65c04d97be53408d378a5fc47754ed41cf1e8b5480de8",
+        "manifest.json": "9dc26fb7a946810381c91ff13f3c409438557e381ba2e611fbb319f9b7a4af55",
+        "run.txt": "f297372648fb2c83860583338b72683653df8bbf99521150c8608aba89f2b1fc"
+      }
+    },
+    "socket": {
+      "sha256": {
+        "corpus.json": "66dff78af3971b2d54e6e974243b2ca850f7d49f8b519659897d6f5ce44ceed6",
+        "manifest.json": "4ea9be886c48b44a155569901a83eee73d6841ef052d8178ea035a5bce632608",
+        "run.txt": "98724e592ac7a40f73f7189f2d3e49bf2444a292a23707696bee80548f2d8f15"
+      }
+    },
+    "syscalls": {
+      "sha256": {
+        "corpus.json": "2e94b5614b55feb11f2ea862e73132da7e6defd8fa90d9b9facc7ce0004b277b",
+        "manifest.json": "16c077f2074eb000f3956e0f6582d9aac93ba2af6c08fe01bc75fdad22e49322",
+        "run.txt": "81d39fe82bbbfec423e84956eac4ba6ded4175cc75fd387ca32d2463a9130db1"
+      }
+    },
+    "tcp": {
+      "sha256": {
+        "corpus.json": "94530dce00199c5a4a3bb1010c141cf49800ab50e677c7f6b95d566753cdc810",
+        "manifest.json": "3156d49e8a6cd85bfcbcb91c21d7d47cc09c53b31b2da90090a06a72459268c7",
+        "run.txt": "21480be922d994683345f17106393a654a39f6710f2405f3c4f74dc530a82a7c"
+      }
+    },
+    "udp": {
+      "sha256": {
+        "corpus.json": "466bc88978ee330a7f46d5fb05eb580e19b19dcdaeb3371dfeb6f83686786aa8",
+        "manifest.json": "448831acc2c5aa9d6e33c3f80d69c1645b6ef3e0ccab7a2acd41bd822e9e0a19",
+        "run.txt": "616322f732d3fc93fcc88e45c5390a599307ef8b0f173276a30ccf958efe469c"
+      }
+    }
+  }
+}

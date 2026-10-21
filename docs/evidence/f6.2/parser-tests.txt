@@ -1,0 +1,60 @@
+   Compiling genos-parser-stress v0.1.0 (/Users/erzen/Projects/GenOS-wt/CG-close-f6.2/tools/parser-stress)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.57s
+     Running unittests src/lib.rs (tools/parser-stress/target/debug/deps/genos_parser_stress-ed25db1c98ed1796)
+
+running 3 tests
+test network::tests::retained_network_cases_reject_truncation_corruption_then_reuse ... ok
+test network::tests::retained_dns_cases_cover_budgets_pointer_cycles_and_reuse ... ok
+test storage::tests::retained_partition_and_snapshot_cases_replay_shared_assertions ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/main.rs (tools/parser-stress/target/debug/deps/genos_parser_stress-143b60a7950f1d56)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cli.rs (tools/parser-stress/target/debug/deps/cli-d654f7df0ad194d7)
+
+running 3 tests
+test new_targets_reach_valid_and_rejected_production_paths ... ok
+test replay_uses_production_acceptance_and_rejects_invalid_cli ... ok
+test retained_corpus_and_truncations_pass ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.03s
+
+     Running tests/handles.rs (tools/parser-stress/target/debug/deps/handles-afe23da1ae18cfe4)
+
+running 4 tests
+test wrong_owner_denial_and_independent_identical_values_survive_clear ... ok
+test empty_partial_and_large_inputs_remain_bounded ... ok
+test exhaustion_duplicate_zero_wrong_type_and_revoke_preserve_live_authority ... ok
+test every_kind_and_authority_bit_round_trip_through_both_owners ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/syscalls.rs (tools/parser-stress/target/debug/deps/syscalls-15aeac85f0d8c629)
+
+running 5 tests
+test dispatch_sequence_denies_wrong_kind_right_owner_and_revocation ... ok
+test full_duplicate_zero_and_cleanup_reuse_preserve_both_owners ... ok
+test retained_syscall_sequence_replays ... ok
+test empty_trailing_partial_and_excess_commands_are_bounded ... ok
+test syscall_argument_boundaries_reserved_fields_overflow_and_all_kinds ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.81s
+
+     Running tests/targets.rs (tools/parser-stress/target/debug/deps/targets-5617b50522c0a4fe)
+
+running 1 test
+test every_registered_target_handles_empty_and_exhausted_input ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+   Doc-tests genos_parser_stress
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

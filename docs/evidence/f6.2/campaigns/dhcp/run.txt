@@ -1,0 +1,64 @@
+WARNING: Failed to find function "__sanitizer_acquire_crash_state". Reason dlsym(RTLD_DEFAULT, __sanitizer_acquire_crash_state): symbol not found.
+WARNING: Failed to find function "__sanitizer_print_stack_trace". Reason dlsym(RTLD_DEFAULT, __sanitizer_print_stack_trace): symbol not found.
+WARNING: Failed to find function "__sanitizer_set_death_callback". Reason dlsym(RTLD_DEFAULT, __sanitizer_set_death_callback): symbol not found.
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 47454
+INFO: Loaded 1 modules   (7339 inline 8-bit counters): 7339 [0x100ffb4a0, 0x100ffd14b), 
+INFO: Loaded 1 PC tables (7339 PCs): 7339 [0x100ffd150,0x101019c00), 
+INFO:        5 files found in /Users/erzen/Projects/GenOS-wt/CG-close-f6.2/build/coverage-fuzz/evidence/1792545699344959000/corpus
+INFO: seed corpus: files: 5 min: 261b max: 265b total: 1313b rss: 25Mb
+#6	INITED cov: 29 ft: 39 corp: 5/1313b exec/s: 0 rss: 25Mb
+#7	NEW    cov: 30 ft: 40 corp: 6/1574b lim: 265 exec/s: 0 rss: 25Mb L: 261/265 MS: 1 ChangeASCIIInt-
+#8	NEW    cov: 31 ft: 41 corp: 7/1839b lim: 265 exec/s: 0 rss: 25Mb L: 265/265 MS: 1 ShuffleBytes-
+#9	NEW    cov: 32 ft: 42 corp: 8/2102b lim: 265 exec/s: 0 rss: 25Mb L: 263/265 MS: 1 ChangeASCIIInt-
+#18	NEW    cov: 33 ft: 43 corp: 9/2321b lim: 265 exec/s: 0 rss: 25Mb L: 219/265 MS: 4 CrossOver-ShuffleBytes-ChangeBit-EraseBytes-
+#36	REDUCE cov: 33 ft: 43 corp: 9/2307b lim: 265 exec/s: 0 rss: 26Mb L: 248/265 MS: 3 CrossOver-ChangeBit-EraseBytes-
+#96	NEW    cov: 33 ft: 44 corp: 10/2569b lim: 265 exec/s: 0 rss: 26Mb L: 262/265 MS: 5 CopyPart-ChangeByte-ChangeBinInt-ChangeASCIIInt-CopyPart-
+#112	NEW    cov: 35 ft: 49 corp: 11/2832b lim: 265 exec/s: 0 rss: 26Mb L: 263/265 MS: 1 ChangeASCIIInt-
+#170	REDUCE cov: 35 ft: 49 corp: 11/2824b lim: 265 exec/s: 0 rss: 26Mb L: 254/265 MS: 3 ChangeASCIIInt-EraseBytes-InsertRepeatedBytes-
+#177	NEW    cov: 37 ft: 54 corp: 12/3089b lim: 265 exec/s: 0 rss: 26Mb L: 265/265 MS: 2 ChangeBit-CrossOver-
+#243	NEW    cov: 37 ft: 58 corp: 13/3354b lim: 265 exec/s: 0 rss: 26Mb L: 265/265 MS: 1 ChangeASCIIInt-
+#295	NEW    cov: 37 ft: 59 corp: 14/3619b lim: 265 exec/s: 0 rss: 26Mb L: 265/265 MS: 2 CrossOver-CrossOver-
+#396	NEW    cov: 37 ft: 63 corp: 15/3880b lim: 265 exec/s: 0 rss: 26Mb L: 261/265 MS: 1 ChangeASCIIInt-
+#503	REDUCE cov: 37 ft: 63 corp: 15/3874b lim: 265 exec/s: 0 rss: 26Mb L: 248/265 MS: 2 ShuffleBytes-EraseBytes-
+#526	REDUCE cov: 37 ft: 63 corp: 15/3705b lim: 265 exec/s: 0 rss: 26Mb L: 50/265 MS: 3 ChangeBit-CrossOver-CrossOver-
+#635	NEW    cov: 38 ft: 64 corp: 16/3967b lim: 265 exec/s: 0 rss: 26Mb L: 262/265 MS: 4 ChangeBit-ChangeBinInt-ShuffleBytes-ChangeByte-
+#704	REDUCE cov: 38 ft: 64 corp: 16/3965b lim: 265 exec/s: 0 rss: 26Mb L: 246/265 MS: 4 CrossOver-ChangeByte-ChangeByte-EraseBytes-
+#725	NEW    cov: 38 ft: 65 corp: 17/4227b lim: 265 exec/s: 0 rss: 26Mb L: 262/265 MS: 1 ChangeASCIIInt-
+#902	REDUCE cov: 38 ft: 65 corp: 17/4224b lim: 265 exec/s: 0 rss: 26Mb L: 262/265 MS: 2 ChangeASCIIInt-EraseBytes-
+#939	NEW    cov: 38 ft: 66 corp: 18/4485b lim: 265 exec/s: 0 rss: 26Mb L: 261/265 MS: 2 ChangeBit-CrossOver-
+#1256	NEW    cov: 38 ft: 67 corp: 19/4750b lim: 265 exec/s: 0 rss: 26Mb L: 265/265 MS: 2 ChangeASCIIInt-ChangeBinInt-
+#1372	REDUCE cov: 38 ft: 67 corp: 19/4749b lim: 265 exec/s: 0 rss: 26Mb L: 49/265 MS: 1 EraseBytes-
+#1402	NEW    cov: 38 ft: 68 corp: 20/5014b lim: 265 exec/s: 0 rss: 26Mb L: 265/265 MS: 5 CrossOver-CrossOver-ChangeByte-ChangeByte-CrossOver-
+#1535	REDUCE cov: 38 ft: 68 corp: 20/5011b lim: 265 exec/s: 0 rss: 26Mb L: 46/265 MS: 3 InsertByte-ChangeByte-EraseBytes-
+#1561	REDUCE cov: 38 ft: 68 corp: 20/4988b lim: 265 exec/s: 0 rss: 26Mb L: 23/265 MS: 1 EraseBytes-
+#1667	NEW    cov: 40 ft: 70 corp: 21/5253b lim: 265 exec/s: 0 rss: 26Mb L: 265/265 MS: 1 ChangeBit-
+#1733	REDUCE cov: 40 ft: 70 corp: 21/5231b lim: 265 exec/s: 0 rss: 26Mb L: 243/265 MS: 1 EraseBytes-
+#2021	REDUCE cov: 40 ft: 70 corp: 21/5212b lim: 265 exec/s: 0 rss: 26Mb L: 4/265 MS: 3 CrossOver-EraseBytes-CrossOver-
+#2022	REDUCE cov: 40 ft: 70 corp: 21/5210b lim: 265 exec/s: 0 rss: 26Mb L: 2/265 MS: 1 EraseBytes-
+#2073	REDUCE cov: 40 ft: 70 corp: 21/5209b lim: 265 exec/s: 0 rss: 26Mb L: 1/265 MS: 1 EraseBytes-
+#2500	NEW    cov: 41 ft: 72 corp: 22/5474b lim: 265 exec/s: 0 rss: 26Mb L: 265/265 MS: 2 CopyPart-ShuffleBytes-
+#2815	NEW    cov: 41 ft: 73 corp: 23/5739b lim: 265 exec/s: 0 rss: 26Mb L: 265/265 MS: 5 ChangeByte-ChangeByte-ChangeByte-ShuffleBytes-ShuffleBytes-
+#3021	NEW    cov: 41 ft: 77 corp: 24/6004b lim: 265 exec/s: 0 rss: 26Mb L: 265/265 MS: 1 ChangeASCIIInt-
+#3462	NEW    cov: 41 ft: 78 corp: 25/6267b lim: 265 exec/s: 0 rss: 26Mb L: 263/265 MS: 1 CopyPart-
+#3764	REDUCE cov: 41 ft: 78 corp: 25/6266b lim: 265 exec/s: 0 rss: 26Mb L: 264/265 MS: 2 ChangeBit-CrossOver-
+#3905	NEW    cov: 41 ft: 79 corp: 26/6531b lim: 265 exec/s: 0 rss: 26Mb L: 265/265 MS: 1 ChangeASCIIInt-
+#3912	REDUCE cov: 41 ft: 81 corp: 27/6793b lim: 265 exec/s: 0 rss: 26Mb L: 262/265 MS: 2 ChangeByte-ChangeBinInt-
+#5593	NEW    cov: 42 ft: 82 corp: 28/7055b lim: 281 exec/s: 0 rss: 26Mb L: 262/265 MS: 1 InsertByte-
+#5969	NEW    cov: 43 ft: 83 corp: 29/7320b lim: 281 exec/s: 0 rss: 26Mb L: 265/265 MS: 1 CopyPart-
+#6244	REDUCE cov: 43 ft: 83 corp: 29/7319b lim: 281 exec/s: 0 rss: 26Mb L: 247/265 MS: 5 ChangeBinInt-CMP-EraseBytes-CMP-CopyPart- DE: "\001\012\0046"-"bS\202c"-
+#6825	NEW    cov: 43 ft: 84 corp: 30/7584b lim: 281 exec/s: 0 rss: 26Mb L: 265/265 MS: 1 CMP- DE: "\000\000\000\000"-
+#7978	NEW    cov: 43 ft: 86 corp: 31/7873b lim: 289 exec/s: 0 rss: 26Mb L: 289/289 MS: 3 CrossOver-CopyPart-InsertRepeatedBytes-
+#8971	REDUCE cov: 43 ft: 86 corp: 31/7868b lim: 297 exec/s: 0 rss: 26Mb L: 241/289 MS: 3 ChangeBinInt-ChangeBit-CrossOver-
+#10000	DONE   cov: 43 ft: 86 corp: 31/7868b lim: 305 exec/s: 0 rss: 26Mb
+###### Recommended dictionary. ######
+"\001\012\0046" # Uses: 116
+"bS\202c" # Uses: 86
+"\000\000\000\000" # Uses: 95
+###### End of recommended dictionary. ######
+Done 10000 runs in 0 second(s)
+stat::number_of_executed_units: 10000
+stat::average_exec_per_sec:     0
+stat::new_units_added:          42
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              26

@@ -369,14 +369,20 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
 - [x] Retained deterministic ELF/network/socket mutation inputs, exact fault evidence parsers, allocation injection and selected packet/storage failures exist.
 - [x] **F6.1:** finish the normal startup cost/dependency audit. Optional devices must fail within declared deadlines and cannot make the local terminal depend on a test server or fixture.
   Real normal release boots without a storage controller, with an empty controller, and with a NIC but no host test service each reached a fresh Ring 3 terminal within the declared 60-second budget. Retained per-run commands, environment/source/image identities and visible `echo`/`net`/`mem` transcripts live under `build/startup-dependency-evidence/`; see [verification](docs/VERIFICATION.md#september-23-dependency-and-format-slices).
-- [ ] **F6.2:** add coverage-guided targets for boot maps, ELF, paths, partitions/snapshots, Ethernet/ARP/IP/ICMP/UDP/DHCP/DNS/TCP, descriptors and syscall/handle operation sequences. Preserve every fixed counterexample with an invariant and replay command.
+- [x] **F6.2:** add coverage-guided targets for boot maps, ELF, paths, partitions/snapshots, Ethernet/ARP/IP/ICMP/UDP/DHCP/DNS/TCP, descriptors and syscall/handle operation sequences. Preserve every fixed counterexample with an invariant and replay command.
   Nineteen host-only libFuzzer targets now cover every listed parser/sequence
   family through production admission and bounded ownership assertions. New
   targets cover MBR partitions, GFS2 snapshots, DNS, Ethernet/ARP/ICMP and syscall
   sequences; retained malformed inputs and exact replay commands are listed in
   the [criteria/evidence checklist](tools/coverage-fuzz/README.md#f62-acceptance-checklist-and-evidence-map).
-  The gate remains open pending fresh committed-source campaigns for all targets;
-  no remote integration is claimed.
+  Implemented, local evidence: clean `3fe6d37` completed 10,000 inputs per target
+  (190,000 total), with nonzero coverage and corpus growth for all nineteen.
+  The [retained index](docs/F62_CLOSE_OUT_EVIDENCE.json) binds full logs, manifests
+  and 1,053 final corpus inputs; 49 regression fixtures and all 24,797 prefixes
+  replayed successfully. The complete `cargo xtask test` passed on clean
+  `d5f4fd2`, including 188 CPU mapping-access cases and the final console workflow.
+  This is bounded host parser and sequence evidence; no exhaustive coverage, physical
+  device qualification or remote integration is claimed.
 - [x] **F6.3:** run Miri on compatible pure Rust modules; pilot bounded model checking on small ownership/generation models. Pin tool versions and expose unsupported cases. Neither tool is a whole-kernel proof.
   Pinned nightly Miri now covers 136 production-selected pure Rust tests, including boot/interrupt phases, logical clock transition, syscall diagnostics, permanent DMA claims, RX/TX ownership, scoped framebuffer and VFS snapshot additions; see [scope and exclusions](docs/PURE_RUST_VERIFICATION.md). The bounded ownership model explored 3,257,436 sequences/19,248,492 transitions through depth six, including a retained injected pin-bypass counterexample. CPU/device execution, unsafe sites outside the selected modules and unbounded executions are not covered.
 - [x] **F6.4:** expand deterministic allocation, copy failure, cancellation, partial I/O, power-loss, packet corruption/loss/reordering/zero-window, IRQ and device-reset schedules. Test recovery failing again.

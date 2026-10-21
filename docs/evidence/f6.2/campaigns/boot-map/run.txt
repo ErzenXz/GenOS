@@ -1,0 +1,47 @@
+WARNING: Failed to find function "__sanitizer_acquire_crash_state". Reason dlsym(RTLD_DEFAULT, __sanitizer_acquire_crash_state): symbol not found.
+WARNING: Failed to find function "__sanitizer_print_stack_trace". Reason dlsym(RTLD_DEFAULT, __sanitizer_print_stack_trace): symbol not found.
+WARNING: Failed to find function "__sanitizer_set_death_callback". Reason dlsym(RTLD_DEFAULT, __sanitizer_set_death_callback): symbol not found.
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 47454
+INFO: Loaded 1 modules   (7339 inline 8-bit counters): 7339 [0x10275f4a0, 0x10276114b), 
+INFO: Loaded 1 PC tables (7339 PCs): 7339 [0x102761150,0x10277dc00), 
+INFO:        2 files found in /Users/erzen/Projects/GenOS-wt/CG-close-f6.2/build/coverage-fuzz/evidence/1792545671153610000/corpus
+INFO: seed corpus: files: 2 min: 4b max: 44b total: 48b rss: 25Mb
+#3	INITED cov: 17 ft: 17 corp: 2/48b exec/s: 0 rss: 25Mb
+#9	NEW    cov: 18 ft: 18 corp: 3/52b lim: 44 exec/s: 0 rss: 25Mb L: 4/44 MS: 1 CrossOver-
+#15	NEW    cov: 19 ft: 19 corp: 4/94b lim: 44 exec/s: 0 rss: 25Mb L: 42/44 MS: 1 EraseBytes-
+#29	NEW    cov: 20 ft: 20 corp: 5/97b lim: 44 exec/s: 0 rss: 25Mb L: 3/44 MS: 4 ChangeByte-ShuffleBytes-ChangeBit-EraseBytes-
+#111	REDUCE cov: 20 ft: 20 corp: 5/96b lim: 44 exec/s: 0 rss: 25Mb L: 2/44 MS: 2 CrossOver-EraseBytes-
+#119	NEW    cov: 21 ft: 21 corp: 6/140b lim: 44 exec/s: 0 rss: 25Mb L: 44/44 MS: 3 ChangeBinInt-ShuffleBytes-CopyPart-
+#120	REDUCE cov: 21 ft: 21 corp: 6/127b lim: 44 exec/s: 0 rss: 25Mb L: 29/44 MS: 1 EraseBytes-
+#128	REDUCE cov: 21 ft: 21 corp: 6/123b lim: 44 exec/s: 0 rss: 25Mb L: 25/44 MS: 3 CopyPart-ShuffleBytes-EraseBytes-
+#138	REDUCE cov: 21 ft: 21 corp: 6/122b lim: 44 exec/s: 0 rss: 25Mb L: 1/44 MS: 5 ChangeBit-ChangeBinInt-ChangeBit-ShuffleBytes-EraseBytes-
+#222	REDUCE cov: 21 ft: 21 corp: 6/114b lim: 44 exec/s: 0 rss: 25Mb L: 17/44 MS: 4 ChangeByte-ChangeBit-ChangeBit-EraseBytes-
+#289	NEW    cov: 23 ft: 23 corp: 7/158b lim: 44 exec/s: 0 rss: 26Mb L: 44/44 MS: 2 ChangeByte-CrossOver-
+#317	NEW    cov: 24 ft: 24 corp: 8/169b lim: 44 exec/s: 0 rss: 26Mb L: 11/44 MS: 3 EraseBytes-ChangeBit-CMP- DE: "\001\000\001\000\000\000\000\000"-
+#333	NEW    cov: 25 ft: 25 corp: 9/213b lim: 44 exec/s: 0 rss: 26Mb L: 44/44 MS: 1 CrossOver-
+#354	REDUCE cov: 25 ft: 25 corp: 9/207b lim: 44 exec/s: 0 rss: 26Mb L: 11/44 MS: 1 EraseBytes-
+#355	REDUCE cov: 25 ft: 25 corp: 9/205b lim: 44 exec/s: 0 rss: 26Mb L: 9/44 MS: 1 EraseBytes-
+#368	NEW    cov: 26 ft: 26 corp: 10/249b lim: 44 exec/s: 0 rss: 26Mb L: 44/44 MS: 3 PersAutoDict-ChangeBit-PersAutoDict- DE: "\001\000\001\000\000\000\000\000"-"\001\000\001\000\000\000\000\000"-
+#510	REDUCE cov: 26 ft: 26 corp: 10/247b lim: 44 exec/s: 0 rss: 26Mb L: 7/44 MS: 2 ChangeByte-EraseBytes-
+#523	NEW    cov: 27 ft: 27 corp: 11/291b lim: 44 exec/s: 0 rss: 26Mb L: 44/44 MS: 3 CopyPart-ChangeBinInt-ChangeByte-
+#554	NEW    cov: 28 ft: 28 corp: 12/335b lim: 44 exec/s: 0 rss: 26Mb L: 44/44 MS: 1 ChangeBinInt-
+#1032	REDUCE cov: 28 ft: 28 corp: 12/331b lim: 44 exec/s: 0 rss: 26Mb L: 7/44 MS: 3 ChangeByte-CopyPart-EraseBytes-
+#1688	REDUCE cov: 28 ft: 28 corp: 12/330b lim: 49 exec/s: 0 rss: 26Mb L: 6/44 MS: 1 EraseBytes-
+#2020	NEW    cov: 29 ft: 29 corp: 13/374b lim: 49 exec/s: 0 rss: 26Mb L: 44/44 MS: 2 ChangeBit-CMP- DE: "\377\377\377\377\377\377\377\034"-
+#2571	REDUCE cov: 29 ft: 29 corp: 13/373b lim: 54 exec/s: 0 rss: 26Mb L: 5/44 MS: 1 EraseBytes-
+#3852	REDUCE cov: 29 ft: 29 corp: 13/370b lim: 64 exec/s: 0 rss: 26Mb L: 4/44 MS: 1 EraseBytes-
+#7720	NEW    cov: 30 ft: 31 corp: 14/454b lim: 100 exec/s: 0 rss: 26Mb L: 84/84 MS: 3 InsertRepeatedBytes-ChangeBit-InsertByte-
+#7727	NEW    cov: 32 ft: 33 corp: 15/538b lim: 100 exec/s: 0 rss: 26Mb L: 84/84 MS: 2 CopyPart-CrossOver-
+#9348	NEW    cov: 38 ft: 39 corp: 16/622b lim: 112 exec/s: 0 rss: 26Mb L: 84/84 MS: 1 CrossOver-
+#10000	DONE   cov: 38 ft: 39 corp: 16/622b lim: 118 exec/s: 0 rss: 26Mb
+###### Recommended dictionary. ######
+"\001\000\001\000\000\000\000\000" # Uses: 443
+"\377\377\377\377\377\377\377\034" # Uses: 338
+###### End of recommended dictionary. ######
+Done 10000 runs in 0 second(s)
+stat::number_of_executed_units: 10000
+stat::average_exec_per_sec:     0
+stat::new_units_added:          26
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              26

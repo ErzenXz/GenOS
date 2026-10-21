@@ -1,0 +1,47 @@
+START elf
+PASS elf: cov=30 ft=32 runs=10000; evidence=/Users/erzen/Projects/GenOS-wt/CG-close-f6.2/build/coverage-fuzz/evidence/1792545595454151000/manifest.json
+START native-elf
+PASS native-elf: cov=64 ft=74 runs=10000; evidence=/Users/erzen/Projects/GenOS-wt/CG-close-f6.2/build/coverage-fuzz/evidence/1792545603079018000/manifest.json
+START ipv4
+PASS ipv4: cov=40 ft=41 runs=10000; evidence=/Users/erzen/Projects/GenOS-wt/CG-close-f6.2/build/coverage-fuzz/evidence/1792545610486039000/manifest.json
+START ipv6
+PASS ipv6: cov=39 ft=48 runs=10000; evidence=/Users/erzen/Projects/GenOS-wt/CG-close-f6.2/build/coverage-fuzz/evidence/1792545617548900000/manifest.json
+START udp
+coverage-fuzz: coverage qualification requires a clean committed source tree
+Traceback (most recent call last):
+  File "<stdin>", line 7, in <module>
+  File "/opt/homebrew/Cellar/python@3.14/3.14.8/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['/opt/homebrew/opt/python@3.14/bin/python3.14', 'tools/test_coverage_fuzz.py', '--target', 'udp', '--runs', '10000', '--seed', '47454', '--require-growth', '--offline']' returned non-zero exit status 1.
+START udp
+PASS udp: cov=12 ft=12 runs=10000; evidence=/Users/erzen/Projects/GenOS-wt/CG-close-f6.2/build/coverage-fuzz/evidence/1792545646715141000/manifest.json
+START tcp
+PASS tcp: cov=12 ft=12 runs=10000; evidence=/Users/erzen/Projects/GenOS-wt/CG-close-f6.2/build/coverage-fuzz/evidence/1792545654669819000/manifest.json
+START socket
+PASS socket: cov=209 ft=802 runs=10000; evidence=/Users/erzen/Projects/GenOS-wt/CG-close-f6.2/build/coverage-fuzz/evidence/1792545662530543000/manifest.json
+START boot-map
+PASS boot-map: cov=38 ft=39 runs=10000; evidence=/Users/erzen/Projects/GenOS-wt/CG-close-f6.2/build/coverage-fuzz/evidence/1792545671153610000/manifest.json
+START paths
+PASS paths: cov=93 ft=246 runs=10000; evidence=/Users/erzen/Projects/GenOS-wt/CG-close-f6.2/build/coverage-fuzz/evidence/1792545678597036000/manifest.json
+START descriptors
+PASS descriptors: cov=38 ft=63 runs=10000; evidence=/Users/erzen/Projects/GenOS-wt/CG-close-f6.2/build/coverage-fuzz/evidence/1792545685468037000/manifest.json
+START handles
+PASS handles: cov=176 ft=696 runs=10000; evidence=/Users/erzen/Projects/GenOS-wt/CG-close-f6.2/build/coverage-fuzz/evidence/1792545692377251000/manifest.json
+START dhcp
+PASS dhcp: cov=43 ft=86 runs=10000; evidence=/Users/erzen/Projects/GenOS-wt/CG-close-f6.2/build/coverage-fuzz/evidence/1792545699344959000/manifest.json
+START ethernet
+PASS ethernet: cov=11 ft=11 runs=10000; evidence=/Users/erzen/Projects/GenOS-wt/CG-close-f6.2/build/coverage-fuzz/evidence/1792545706164822000/manifest.json
+START arp
+PASS arp: cov=23 ft=27 runs=10000; evidence=/Users/erzen/Projects/GenOS-wt/CG-close-f6.2/build/coverage-fuzz/evidence/1792545713427245000/manifest.json
+START icmp
+PASS icmp: cov=38 ft=59 runs=10000; evidence=/Users/erzen/Projects/GenOS-wt/CG-close-f6.2/build/coverage-fuzz/evidence/1792545720252029000/manifest.json
+START dns
+PASS dns: cov=69 ft=117 runs=10000; evidence=/Users/erzen/Projects/GenOS-wt/CG-close-f6.2/build/coverage-fuzz/evidence/1792545727733445000/manifest.json
+START partitions
+PASS partitions: cov=21 ft=21 runs=10000; evidence=/Users/erzen/Projects/GenOS-wt/CG-close-f6.2/build/coverage-fuzz/evidence/1792545734512040000/manifest.json
+START snapshots
+PASS snapshots: cov=204 ft=434 runs=10000; evidence=/Users/erzen/Projects/GenOS-wt/CG-close-f6.2/build/coverage-fuzz/evidence/1792545741250111000/manifest.json
+START syscalls
+PASS syscalls: cov=272 ft=949 runs=10000; evidence=/Users/erzen/Projects/GenOS-wt/CG-close-f6.2/build/coverage-fuzz/evidence/1792545749707377000/manifest.json
+PASS all nineteen committed-source campaigns
