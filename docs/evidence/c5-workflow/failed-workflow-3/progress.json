@@ -1,0 +1,13 @@
+{
+  "nonce": "WF_1792553297115384000",
+  "expected_file_hex": "57465f313739323535333239373131353338343030300a7365636f6e640a",
+  "initial_disk_sha256": "12e5fc65aa66f42d7de4747a0f5f5c2f1de1a3ba3040c56ef2385b2cdea90fc1",
+  "phases": {
+    "write": {
+      "status": "failed",
+      "failure": "frame leak/inconsistent accounting",
+      "step": 147,
+      "reply": 0
+    }
+  }
+}

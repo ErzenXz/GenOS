@@ -1122,29 +1122,7 @@ fn execute(console: u64, supervisor: u64) {
             Some((program, argument)),
         ),
         Command::Ps => list_jobs(console),
-        Command::Quota(limit) => {
-            let result = if runtime::check_compatibility(
-                runtime::ABI_VERSION,
-                runtime::IMAGE_LAYOUT_VERSION,
-                runtime::FEATURE_PROCESS_QUOTA,
-            ) == 0
-            {
-                runtime::process_quota(supervisor, limit)
-            } else {
-                runtime::ERROR_UNAVAILABLE
-            };
-            if handle_error(result) {
-                let _ =
-                    runtime::console_write(console, b"quota rejected", runtime::CONSOLE_LINE_ERROR);
-            } else {
-                let mut output = [0; LINE_CAPACITY];
-                let mut len = 0;
-                append(&mut output, &mut len, b"child quota=");
-                append_u64(&mut output, &mut len, result);
-                let _ =
-                    runtime::console_write(console, &output[..len], runtime::CONSOLE_LINE_OUTPUT);
-            }
-        }
+        Command::Quota(limit) => change_quota(console, supervisor, limit),
         Command::Kill(id) => control_job(console, id, false),
         Command::Wait(id) => control_job(console, id, true),
         Command::Unknown => {
@@ -1417,8 +1395,33 @@ fn prove_process_control(supervisor: u64) -> bool {
     true
 }
 
+// Keep quota negotiation and its fixed-size response off command dispatch's
+// register-heavy path. The admitted quota is one decimal digit (0 through 8).
+#[inline(never)]
+fn change_quota(console: u64, supervisor: u64, limit: Option<u64>) {
+    let supported = runtime::check_compatibility(
+        runtime::ABI_VERSION,
+        runtime::IMAGE_LAYOUT_VERSION,
+        runtime::FEATURE_PROCESS_QUOTA,
+    ) == 0;
+    let result = if supported {
+        runtime::process_quota(supervisor, limit)
+    } else {
+        runtime::ERROR_UNAVAILABLE
+    };
+    if result > runtime::PROCESS_HANDLE_CAPACITY {
+        let _ = runtime::console_write(console, b"quota rejected", runtime::CONSOLE_LINE_ERROR);
+    } else {
+        let mut output = *b"child quota=0";
+        output[12] += result as u8;
+        let _ = runtime::console_write(console, &output, runtime::CONSOLE_LINE_OUTPUT);
+    }
+}
+
 fn launch_job(console: u64, supervisor: u64, mode: u64, native: Option<(&[u8], &[u8])>) {
-    let jobs = unsafe { read_volatile(addr_of!(DATA.jobs)) };
+    // SAFETY: this single shell thread owns the job records. Timer returns
+    // update only DATA.header; no shared job reference survives a local mutation.
+    let jobs = unsafe { &*addr_of!(DATA.jobs) };
     let slot = jobs.iter().position(|job| job.id == 0);
     let Some(slot) = slot else {
         let _ = runtime::console_write(console, b"job table full", runtime::CONSOLE_LINE_ERROR);
@@ -1472,7 +1475,9 @@ fn launch_job(console: u64, supervisor: u64, mode: u64, native: Option<(&[u8], &
 
 fn list_jobs(console: u64) {
     let mut any = false;
-    let jobs = unsafe { read_volatile(addr_of!(DATA.jobs)) };
+    // SAFETY: this single shell thread owns the job records. Timer returns
+    // update only DATA.header; no shared job reference survives a local mutation.
+    let jobs = unsafe { &*addr_of!(DATA.jobs) };
     for job in jobs.iter().filter(|job| job.id != 0) {
         any = true;
         let status = unsafe { &mut *addr_of_mut!(DATA.process_status) };
@@ -1504,7 +1509,9 @@ fn control_job(console: u64, argument: &[u8], reap: bool) {
         let _ = runtime::console_write(console, b"job id required", runtime::CONSOLE_LINE_ERROR);
         return;
     };
-    let jobs = unsafe { read_volatile(addr_of!(DATA.jobs)) };
+    // SAFETY: this single shell thread owns the job records. Timer returns
+    // update only DATA.header; no shared job reference survives a local mutation.
+    let jobs = unsafe { &*addr_of!(DATA.jobs) };
     let slot = jobs.iter().position(|job| job.id == id);
     let Some(slot) = slot else {
         let _ = runtime::console_write(console, b"job not found", runtime::CONSOLE_LINE_ERROR);

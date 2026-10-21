@@ -1,0 +1,217 @@
+[
+  {
+    "original": "build/console-workflow-evidence/1792552898399872000/build.log",
+    "retained": "failed-workflow-1/build.txt",
+    "sha256": "fc9221c10b2855b788f9903ea8376e3b6f5f97b633661190b1ca4a6e647eb163"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792552898399872000/manifest.json",
+    "retained": "failed-workflow-1/manifest.json",
+    "sha256": "1cf4a55e618986ee0d61802fe0ae732b4293c6bd5bb58d49d918f5d5db6bba49"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792552898399872000/progress.json",
+    "retained": "failed-workflow-1/progress.json",
+    "sha256": "068d25a25bc238763842a2ec3e8d79afba1df43f65c3e181a231cacfe1fcf8bb"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792552898399872000/write/qemu-command.json",
+    "retained": "failed-workflow-1/write/qemu-command.json",
+    "sha256": "7ba41c1b0036428877e325eaa5511f8d2f0bad3a6a5cc9284694a60b1b9e4d98"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792552898399872000/write/qemu.log",
+    "retained": "failed-workflow-1/write/qemu.txt",
+    "sha256": "586794376ec4619de444307404e2b87f2534144becef8f9dc06490af8aa2e177"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792552898399872000/write/qmp-commands.log",
+    "retained": "failed-workflow-1/write/qmp-commands.txt",
+    "sha256": "fa702cc268f2a540a3f8b48e429477146fa496152c2a4438cd744635ab37e38e"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792552898399872000/write/qmp.log",
+    "retained": "failed-workflow-1/write/qmp.txt",
+    "sha256": "142099dc6a1c702eed339394cc53bfb0f559d5bda679776dc8d2a76a0f3c7906"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792552898399872000/write/serial.bin",
+    "retained": "failed-workflow-1/write/serial.txt",
+    "sha256": "3a9b97f015dd5d6ad4faf2322e5a23ee0028694e385bd0982da83e85ebf2ee78"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553100791612000/build.log",
+    "retained": "failed-workflow-2/build.txt",
+    "sha256": "efd2758399beb401e3bad582de3dcbf5e64af2fecee13a3e3bd4d2a9186674f8"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553100791612000/manifest.json",
+    "retained": "failed-workflow-2/manifest.json",
+    "sha256": "95f115f13164f23e496c670241e0a5f33355f84e24ac78d6cf744f558e7d8122"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553100791612000/progress.json",
+    "retained": "failed-workflow-2/progress.json",
+    "sha256": "7e952ac0c871553bf3d39724cd17c098d47bc1e3cf8ae4a8a2756de7192adf09"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553100791612000/write/qemu-command.json",
+    "retained": "failed-workflow-2/write/qemu-command.json",
+    "sha256": "457ddfb9b0f2a7060c53681cef905dd6374f431c060696adfca709dcdca36e0d"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553100791612000/write/qemu.log",
+    "retained": "failed-workflow-2/write/qemu.txt",
+    "sha256": "d877a8faecf67d848b0ded9ab20b8d8622196be87c33e63e40144aac29b9b879"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553100791612000/write/qmp-commands.log",
+    "retained": "failed-workflow-2/write/qmp-commands.txt",
+    "sha256": "fa702cc268f2a540a3f8b48e429477146fa496152c2a4438cd744635ab37e38e"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553100791612000/write/qmp.log",
+    "retained": "failed-workflow-2/write/qmp.txt",
+    "sha256": "e8f0d22ca7f08ad74813af256151af89aac0e78238f8f55c9e8c0ab5d630c160"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553100791612000/write/serial.bin",
+    "retained": "failed-workflow-2/write/serial.txt",
+    "sha256": "1e48a848d2a1420ff23af94ce8d8e55a9ee751fbb9ab91f61859a18f369929ed"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553294469194000/build.log",
+    "retained": "failed-workflow-3/build.txt",
+    "sha256": "bd4ded813cd1260063679fa1088fed3d2b327c059a58c1fc5e263a2b56b3e80f"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553294469194000/manifest.json",
+    "retained": "failed-workflow-3/manifest.json",
+    "sha256": "b97067b9b37375e25bc7282a0fef1bcad8b3dd4dd2af63c103cdd10c004f7332"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553294469194000/progress.json",
+    "retained": "failed-workflow-3/progress.json",
+    "sha256": "f9c8f9b4ffa80cf5bcf6b3ba48a2d712cf80c4e4f1e0a55654731a8e89338d94"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553294469194000/write/qemu-command.json",
+    "retained": "failed-workflow-3/write/qemu-command.json",
+    "sha256": "e165800b91de3bbc2a41148e7f9e76d653211388284cdc99b810e18ca9dda693"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553294469194000/write/qemu.log",
+    "retained": "failed-workflow-3/write/qemu.txt",
+    "sha256": "06de4ef847854bfd8e0f0aad3688c41dcf7ea3e359e35b30763a2926c9972052"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553294469194000/write/qmp-commands.log",
+    "retained": "failed-workflow-3/write/qmp-commands.txt",
+    "sha256": "fa702cc268f2a540a3f8b48e429477146fa496152c2a4438cd744635ab37e38e"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553294469194000/write/qmp.log",
+    "retained": "failed-workflow-3/write/qmp.txt",
+    "sha256": "3981d615b62619541e7aa6e70044c0e5fac133645cd85415b1f7bf927e882d9b"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553294469194000/write/serial.bin",
+    "retained": "failed-workflow-3/write/serial.txt",
+    "sha256": "20eafca7d37ffde055391df8a4e515f95f94f940d12a8ec34c054041c0c7bd55"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553537266714000/build.log",
+    "retained": "targeted/build.txt",
+    "sha256": "655f9b59c672304574ba6e00657bcc5ff444672c3dd706be4107e2aba095c93d"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553537266714000/manifest.json",
+    "retained": "targeted/manifest.json",
+    "sha256": "db17fe4ca23d5f4043bcedd9627a3e7970942e0a5a2718c6b54d6f29ae039c2c"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553537266714000/progress.json",
+    "retained": "targeted/progress.json",
+    "sha256": "1bdbbe9d7109dfe5ef5b68e59eb4fc73d339291d8fbdf8153f1e515b416ace50"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553537266714000/remount/qemu-command.json",
+    "retained": "targeted/remount/qemu-command.json",
+    "sha256": "60f0940e39b5fc50dc9b81b3f5880200d023ce8d18dd3d9367f3ab34524569d1"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553537266714000/remount/qemu.log",
+    "retained": "targeted/remount/qemu.txt",
+    "sha256": "e90bed51426eb1710c09c3543632998e10766882bd222036208d84f236d1ba8c"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553537266714000/remount/qmp-commands.log",
+    "retained": "targeted/remount/qmp-commands.txt",
+    "sha256": "fa702cc268f2a540a3f8b48e429477146fa496152c2a4438cd744635ab37e38e"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553537266714000/remount/qmp.log",
+    "retained": "targeted/remount/qmp.txt",
+    "sha256": "d4ca45daf0604555e1dcfaf129771dee70641bc8c0c54d44a32267cf11f453cb"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553537266714000/remount/serial.bin",
+    "retained": "targeted/remount/serial.txt",
+    "sha256": "a0bea92823209bfe940d30baf909247ab5b751a2808b1366a944c8fe0066406c"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553537266714000/write/qemu-command.json",
+    "retained": "targeted/write/qemu-command.json",
+    "sha256": "18b1ed87306c1b3555fbc1150da2637c8a23e1859d1df8651878c7e3dea62063"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553537266714000/write/qemu.log",
+    "retained": "targeted/write/qemu.txt",
+    "sha256": "e90bed51426eb1710c09c3543632998e10766882bd222036208d84f236d1ba8c"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553537266714000/write/qmp-commands.log",
+    "retained": "targeted/write/qmp-commands.txt",
+    "sha256": "fa702cc268f2a540a3f8b48e429477146fa496152c2a4438cd744635ab37e38e"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553537266714000/write/qmp.log",
+    "retained": "targeted/write/qmp.txt",
+    "sha256": "351be8a288d17bea5c545e356cb87b3e91366a46b951c849b54ddae9ce984bcf"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553537266714000/write/serial.bin",
+    "retained": "targeted/write/serial.txt",
+    "sha256": "9732f6f4439eb9549920cefbe48296eb14046c35951dae0cb5c4f171fbaa1cef"
+  },
+  {
+    "original": "/tmp/genos-c5-workflow-targeted.log",
+    "retained": "targeted-command-1.txt",
+    "sha256": "51a2644053f1544ba43d0318faf8bef86fb76eb63d242d6c966f92437ee7ba31"
+  },
+  {
+    "original": "/tmp/genos-c5-workflow-targeted-2.log",
+    "retained": "targeted-command-2.txt",
+    "sha256": "11987df6532cc79a0e9b4a2908cf0ab5b5e4d2a0e0db222e06eeb369bf8d6483"
+  },
+  {
+    "original": "/tmp/genos-c5-workflow-targeted-3.log",
+    "retained": "targeted-command-3.txt",
+    "sha256": "2a1c7b3415f795f36e7287946945f95080209131709b9ff754f53d99653e9dd6"
+  },
+  {
+    "original": "/tmp/genos-c5-workflow-targeted-4.log",
+    "retained": "targeted-command-4.txt",
+    "sha256": "1c34ddb66a8f81528158cb5a56b59c3b452340fee9ddfbe6a03869ecc2365d1a"
+  },
+  {
+    "original": "/tmp/genos-c5-workflow-targeted-5.log",
+    "retained": "targeted-command-5.txt",
+    "sha256": "1229695158836cecf3bcb72d81e41372cbcc72f24c13387bb0c01d0fac2ba9f1"
+  },
+  {
+    "original": "/tmp/genos-c5-full-test.txt",
+    "retained": "full-attempt-2.txt",
+    "sha256": "91221d9bb2778c429f0274b2b3f3a06f9ababf6e820b74fbd1ba7c2a3afa9efc"
+  }
+]

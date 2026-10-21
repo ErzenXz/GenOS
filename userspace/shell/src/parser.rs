@@ -165,17 +165,8 @@ impl ParsedLine {
         // branch tree per spelling inside the fixed-size native shell image.
         // Unknown verbs share installed-program dispatch with the utility
         // shortcuts. Invalid built-in syntax never falls through to launch.
-        if verb == b"quota" {
-            return match self.count {
-                1 => Command::Quota(None),
-                2 => parse_exit_code(self.word(1)).map_or(Command::Unknown, |limit| {
-                    Command::Quota(Some(u64::from(limit)))
-                }),
-                _ => Command::Unknown,
-            };
-        }
         let opcode = command_opcode(verb);
-        const ARITY: [(u8, u8); 35] = [
+        const ARITY: [(u8, u8); 36] = [
             (1, 1),
             (1, 1),
             (1, 1),
@@ -210,6 +201,7 @@ impl ParsedLine {
             (2, 4), // dns; either one hostname or hostname/server/port
             (1, 1), // shutdown
             (1, 1), // reboot
+            (1, 2), // quota
             (2, 2), // installed program
         ];
         let (minimum, maximum) = ARITY[opcode];
@@ -218,6 +210,12 @@ impl ParsedLine {
         }
         let argument = (self.count == 2).then(|| self.word(1));
         match opcode {
+            34 => match argument {
+                Some(value) => parse_exit_code(value).map_or(Command::Unknown, |limit| {
+                    Command::Quota(Some(u64::from(limit)))
+                }),
+                None => Command::Quota(None),
+            },
             32 | 33 => Command::Power((opcode - 32) as u64),
             0 => Command::Help,
             1 => Command::Uname,
@@ -264,7 +262,7 @@ impl ParsedLine {
                     Command::Unknown
                 }
             }
-            19..=21 | 34 => Command::Run {
+            19..=21 | 35 => Command::Run {
                 program: verb,
                 argument: self.word(1),
             },
@@ -327,9 +325,9 @@ fn parse_line_number(input: &[u8]) -> Option<u64> {
 fn command_opcode(verb: &[u8]) -> usize {
     COMMAND_WORDS
         .split(|byte| *byte == 0)
-        .take(34) // quota is classified separately; 34 is installed-program dispatch.
+        .take(35) // Exclude the final empty completion spelling.
         .position(|candidate| candidate == verb)
-        .unwrap_or(34)
+        .unwrap_or(35)
 }
 
 fn parse_exit_code(input: &[u8]) -> Option<u8> {

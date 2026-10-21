@@ -1078,13 +1078,13 @@
     },
     {
       "path": "userspace/shell/src/main.rs",
-      "sha256": "cea8a2f218cc244addad81524a15fd400297262e0eab4afef9c3bc7bb8e1c31e",
-      "lines": 2110
+      "sha256": "73f6915e9057deab482506608c61b64ca0b1091f02c77ad30971690d9ed75bab",
+      "lines": 2117
     },
     {
       "path": "userspace/shell/src/parser.rs",
-      "sha256": "6b337ef6419ec4adc23974bfeff2777d2da7b58c4edfe01d7fef63a37d54a08e",
-      "lines": 825
+      "sha256": "4d3ee30e89697e8336525e1c100c9057fc48ed0ec45b1c0d690728d1ec97d312",
+      "lines": 823
     },
     {
       "path": "userspace/shell/src/pipeline.rs",

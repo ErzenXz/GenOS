@@ -1,0 +1,75 @@
+{
+  "nonce": "WF_1792553539441527000",
+  "expected_file_hex": "57465f313739323535333533393434313532373030300a7365636f6e640a",
+  "initial_disk_sha256": "12e5fc65aa66f42d7de4747a0f5f5c2f1de1a3ba3040c56ef2385b2cdea90fc1",
+  "phases": {
+    "write": {
+      "guest_events": [
+        {
+          "timestamp": {
+            "seconds": 1792553615,
+            "microseconds": 950581
+          },
+          "event": "RESET",
+          "data": {
+            "guest": true,
+            "reason": "guest-reset"
+          }
+        }
+      ],
+      "concurrent_applications": 8,
+      "recovered_generations": [
+        1,
+        10
+      ],
+      "frame_baselines_per_boot": [
+        [
+          117472,
+          1280,
+          116192
+        ],
+        [
+          117473,
+          1280,
+          116193
+        ]
+      ],
+      "steps": 151,
+      "frame_baseline": [
+        117473,
+        1280,
+        116193
+      ],
+      "native_and_init_processes": 11,
+      "generation": 10,
+      "elapsed_ms": 82304,
+      "status": "passed"
+    },
+    "remount": {
+      "guest_events": [],
+      "concurrent_applications": 0,
+      "recovered_generations": [
+        10
+      ],
+      "frame_baselines_per_boot": [
+        [
+          117472,
+          1280,
+          116192
+        ]
+      ],
+      "steps": 17,
+      "frame_baseline": [
+        117472,
+        1280,
+        116192
+      ],
+      "native_and_init_processes": 1,
+      "generation": 10,
+      "elapsed_ms": 4881,
+      "status": "passed"
+    }
+  },
+  "write_disk_sha256": "d62dc88f4a52ce25048d3467782c01719d3009c1a6520b7fd3cdbacb7df76e43",
+  "remount_disk_sha256": "d62dc88f4a52ce25048d3467782c01719d3009c1a6520b7fd3cdbacb7df76e43"
+}

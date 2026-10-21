@@ -1,0 +1,26 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running `target/debug/xtask test-console-workflow`
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 0.153s
+
+OK
+CONSOLE_WORKFLOW status=failed evidence=/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/build/console-workflow-evidence/1792553294469194000
+Traceback (most recent call last):
+  File "/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/tools/test_console_workflow.py", line 416, in <module>
+    main()
+    ~~~~^^
+  File "/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/tools/test_console_workflow.py", line 401, in main
+    record["result"] = campaign(root, evidence, 120)
+                       ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/tools/test_console_workflow.py", line 363, in campaign
+    result["phases"][phase] = boot(root, output, disk, proof, timeout) | {"status": "passed"}
+                              ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/tools/test_console_workflow.py", line 265, in boot
+    return boot_connected(root, evidence, disk, proof, timeout, Path(temporary) / "qmp")
+  File "/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/tools/test_console_workflow.py", line 305, in boot_connected
+    command = proof.observe(line.decode(errors="strict").rstrip("\r"))
+  File "/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/tools/test_console_workflow.py", line 186, in observe
+    raise ValueError("frame leak/inconsistent accounting")
+ValueError: frame leak/inconsistent accounting
+xtask: console workflow gate failed; see build/console-workflow-evidence/
