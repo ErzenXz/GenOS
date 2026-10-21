@@ -1,0 +1,9 @@
+{
+  "command": "cargo xtask test",
+  "source_commit": "6fb86b396a316477990d3d0ab4e36c0b29b87b23",
+  "clean_before": true,
+  "clean_after": true,
+  "exit_status": 0,
+  "elapsed_seconds": 2693.745,
+  "output_sha256": "ec8290569983fbeb0d889c5de2bd2419c6956969e717c5562e49c7ff06f2da30"
+}

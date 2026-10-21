@@ -165,8 +165,11 @@ chasing, IPv6 DNS servers, RDNSS, EDNS queries and DNS-over-TCP fallback remain 
 ### N2 acceptance checklist and retained evidence map
 
 Each checked row describes only its bounded criterion, not the whole N2 item.
-[Current host outputs and command results](evidence/n2-router/README.md) retain
-the new regressions. The historical native dual-stack
+[Current host outputs and passing full acceptance](evidence/n2-router/README.md)
+retain the new regressions and fresh native dual-stack
+[network serial](evidence/n2-router/network/serial.txt) and
+[manifest](evidence/n2-router/network/manifest.txt) on clean `6fb86b3`.
+The historical native dual-stack
 [network serial](evidence/n1-followup/full-validation/1792553908090348000/network/serial.txt)
 and [manifest](evidence/n1-followup/full-validation/1792553908090348000/network/manifest.txt)
 prove SLAAC/DAD/router echo on their recorded clean source/profile, not the new
@@ -178,7 +181,7 @@ RA lifecycle or IPv6 applications. Local tests do not establish remote CI.
 | N2.1 IPv6 Ring 3 socket ABI, UDP/TCP apps, dual bind/connect and general address selection | [ ] No implementation/evidence; IPv4 socket ABI remains. |
 | N2.1 A/AAAA DNS codec and owned lookup API | [x] Retained shell host tests cover both records and parser/transport cleanup; this does not prove a native AAAA query. |
 | N2.1 live AAAA and IPv6-only DNS configuration | [ ] Native AAAA, IPv6 DNS servers/RDNSS and application use remain open. |
-| N2.2 SLAAC/DAD/router echo | [x] Historical native serial/manifest above; current host DAD/conflict regressions are retained. |
+| N2.2 SLAAC/DAD/router echo | [x] Native serial/manifests above; current host DAD/conflict regressions are retained. |
 | N2.2 single resolved router NUD and malformed extension/fragment discard policy | [x] Retained `neighbor_tests` exercise probe exhaustion, NA validation, exact expiry, MAC flags, padding order and all fragment forms; broader extension support remains open. |
 | N2.2 live known-router RA renew/withdraw, advertised timers and independent address/default-router leases | [x] Retained `live_ra_*`, `zero_router_*`, `initial_*`, `address_expiry_*`, `unauthenticated_prefix_*`, `advertised_timers_*`, `renewal_at_*`, `malformed_live_ra_*` and `address_capacity_*` tests; native live-RA proof remains open. |
 | N2.2 general neighbor resolution/cache, randomized NUD timers, independent on-link prefix routes and full declared-node conformance | [ ] No complete implementation/evidence; multiple routers/prefixes, MLD and Redirect remain open. |
@@ -222,7 +225,8 @@ Normal builds retain the control path but suppress these development trace lines
 
 Still open: native IPv4-only/IPv6-only application boot gates, IPv6 userspace
 UDP/TCP socket addressing and demultiplexing, live DNS AAAA and RDNSS, dual-stack
-bind/connect policy, broader source selection and multi-router
+bind/connect policy, broader source selection, native live-RA qualification,
+overlapping renumbering and multi-router
 selection while a route is live, general neighbor resolution/cache, randomized
 NUD timers, independent on-link prefix routes, MLD, DHCPv6,
 privacy addresses, comprehensive ICMPv6 error handling, PMTU, and physical-network
