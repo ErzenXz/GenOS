@@ -9,8 +9,8 @@
     "unsafe_block": 403,
     "unsafe_extern": 10,
     "unsafe_fn": 103,
-    "unsafe_impl": 7,
-    "unsafe_trait": 2
+    "unsafe_impl": 9,
+    "unsafe_trait": 3
   },
   "files": [
     {
@@ -54,9 +54,9 @@
       "sha256": "1521a58ef436eaccb24aed388c371b0c2c4555999a075f561b7bff4ccbb83ed4"
     },
     {
-      "lines": 230,
+      "lines": 256,
       "path": "bootloader/src/pages.rs",
-      "sha256": "ddbbfb2447c5f528547f04c7cb57301057758452bcb154a283cf38f5c6892712"
+      "sha256": "2a6017f84be70e1092e3bd6cd6e0ee06b6abb428f205c298509b0650b1412581"
     },
     {
       "lines": 710,
@@ -1325,52 +1325,82 @@
     },
     {
       "column": 5,
+      "construct_sha256": "5121210b06210d2bb4e0f1b3efdb67ae44f35c1d13bcdc09f7535e3a415f9647",
+      "context": "///     unsafe fn free(&self, _: u64, _: usize) {}\n/// }\n/// ```\npub unsafe trait PageAllocator {\n    type Error;\n\n    fn allocate(&self, address: Option<u64>, pages: usize, code: bool) -> Result<u64, Self::Error>;",
+      "context_start_line": 23,
+      "end_line": 44,
+      "kind": "unsafe_trait",
+      "line": 26,
+      "path": "bootloader/src/pages.rs"
+    },
+    {
+      "column": 5,
       "construct_sha256": "d78dec74e59b1fed9cd1dbf79912f7d46214e240e805763c78f6523f3f5378e5",
       "context": "    ///     allocator.free(0x200000, 1);\n    /// }\n    /// ```\n    unsafe fn free(&self, address: u64, pages: usize);\n}\n\npub struct Pages<A: PageAllocator> {",
-      "context_start_line": 21,
-      "end_line": 24,
+      "context_start_line": 40,
+      "end_line": 43,
       "kind": "unsafe_fn",
-      "line": 24,
+      "line": 43,
       "path": "bootloader/src/pages.rs"
     },
     {
       "column": 9,
       "construct_sha256": "bc4f0b09958b5f2789fe707c661e6d80c48436abeaa2b825c1bbe4a927d86e19",
-      "context": "        // SAFETY: construction stores the exact successful allocation pair;\n        // Pages is not Clone and exposes only raw pointers. Callers end all\n        // accesses before drop and retain the owner before exiting firmware.\n        unsafe { self.allocator.free(self.address, self.pages) };\n    }\n}\n",
-      "context_start_line": 64,
-      "end_line": 67,
+      "context": "        // construction stores its exact pair. Pages is not Clone and exposes\n        // only raw pointers. Callers end all\n        // accesses before drop and retain the owner before exiting firmware.\n        unsafe { self.allocator.free(self.address, self.pages) };\n    }\n}\n",
+      "context_start_line": 84,
+      "end_line": 87,
       "kind": "unsafe_block",
-      "line": 67,
+      "line": 87,
+      "path": "bootloader/src/pages.rs"
+    },
+    {
+      "column": 1,
+      "construct_sha256": "51417439b165862e68d9f44f3f86ebcd3c5a412a1ae63da4673975e175b2a241",
+      "context": "// SAFETY: successful UEFI allocate_pages reserves the requested fresh extent\n// until exact free_pages or handoff retention. Failure injection publishes no\n// allocation. No adapter operation independently frees an outstanding owner.\nunsafe impl PageAllocator for UefiAllocator {\n    type Error = uefi::Status;\n\n    fn allocate(&self, address: Option<u64>, pages: usize, code: bool) -> Result<u64, Self::Error> {",
+      "context_start_line": 115,
+      "end_line": 153,
+      "kind": "unsafe_impl",
+      "line": 118,
       "path": "bootloader/src/pages.rs"
     },
     {
       "column": 5,
       "construct_sha256": "d96a1e15a5752ce2ddeeb740a880515720482f4f6054adbbf716a9685b647c47",
       "context": "        .map_err(|error| error.status())\n    }\n\n    unsafe fn free(&self, address: u64, pages: usize) {\n        // SAFETY: Pages owns this exact firmware allocation and is not Clone.\n        // All references/copies have ceased before its pre-exit drop. Callers\n        // transfer ownership with retain before boot-service use is forbidden.",
-      "context_start_line": 117,
-      "end_line": 129,
+      "context_start_line": 140,
+      "end_line": 152,
       "kind": "unsafe_fn",
-      "line": 120,
+      "line": 143,
       "path": "bootloader/src/pages.rs"
     },
     {
       "column": 22,
       "construct_sha256": "4e88c227c00b1b7f6f5784122f25ea2f150868decc9466c852b182a608eeba2c",
       "context": "        // SAFETY: Pages owns this exact firmware allocation and is not Clone.\n        // All references/copies have ceased before its pre-exit drop. Callers\n        // transfer ownership with retain before boot-service use is forbidden.\n        let result = unsafe {\n            uefi::boot::free_pages(core::ptr::NonNull::new(address as *mut u8).unwrap(), pages)\n        };\n        assert!(result.is_ok(), \"firmware page cleanup failed\");",
-      "context_start_line": 121,
-      "end_line": 126,
+      "context_start_line": 144,
+      "end_line": 149,
       "kind": "unsafe_block",
-      "line": 124,
+      "line": 147,
+      "path": "bootloader/src/pages.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "3c0d76adb1698ceced31dff98ce4cc960fd67c74688010af6d506a8957be07cd",
+      "context": "    // SAFETY: this model retains each returned address/count in its live list\n    // until one exact free; duplicate identities assert before publication.\n    // It exposes synthetic addresses only, with no dereferenced host storage.\n    unsafe impl PageAllocator for Firmware {\n        type Error = ();\n\n        fn allocate(&self, address: Option<u64>, pages: usize, _code: bool) -> Result<u64, ()> {",
+      "context_start_line": 173,
+      "end_line": 202,
+      "kind": "unsafe_impl",
+      "line": 176,
       "path": "bootloader/src/pages.rs"
     },
     {
       "column": 9,
       "construct_sha256": "4ba251847c48b6a85b5028218fe9aef34e005c67798c2801b931992505e206d1",
       "context": "            Ok(address)\n        }\n\n        unsafe fn free(&self, address: u64, pages: usize) {\n            let mut state = self.0.borrow_mut();\n            let index = state\n                .live",
-      "context_start_line": 163,
-      "end_line": 175,
+      "context_start_line": 189,
+      "end_line": 201,
       "kind": "unsafe_fn",
-      "line": 166,
+      "line": 192,
       "path": "bootloader/src/pages.rs"
     },
     {

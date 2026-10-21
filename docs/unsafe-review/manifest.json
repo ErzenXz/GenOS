@@ -43,8 +43,8 @@
     },
     {
       "path": "bootloader/src/pages.rs",
-      "sha256": "ddbbfb2447c5f528547f04c7cb57301057758452bcb154a283cf38f5c6892712",
-      "lines": 230
+      "sha256": "2a6017f84be70e1092e3bd6cd6e0ee06b6abb428f205c298509b0650b1412581",
+      "lines": 256
     },
     {
       "path": "crates/abi/src/boot_memory.rs",

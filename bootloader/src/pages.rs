@@ -4,7 +4,26 @@
 //! starts, firmware frees are forbidden: callers must explicitly retain owners
 //! before that transition, and the final memory map keeps those pages reserved.
 
-pub trait PageAllocator {
+/// Backend for the safe, noncloneable Pages ownership wrapper.
+///
+/// # Safety
+/// Each successful allocation must establish a fresh live allocation identity
+/// for the returned address and requested page count. That exact pair must
+/// remain valid for one matching free until ownership is explicitly retained;
+/// no other operation may release it behind Pages. An exact-address request
+/// must either reserve that address or fail. Raw-pointer users must separately
+/// establish mapping, initialization and access lifetimes before dereferencing.
+///
+/// ```compile_fail
+/// use bootloader::pages::PageAllocator;
+/// struct Unreviewed;
+/// impl PageAllocator for Unreviewed {
+///     type Error = ();
+///     fn allocate(&self, _: Option<u64>, _: usize, _: bool) -> Result<u64, ()> { Err(()) }
+///     unsafe fn free(&self, _: u64, _: usize) {}
+/// }
+/// ```
+pub unsafe trait PageAllocator {
     type Error;
 
     fn allocate(&self, address: Option<u64>, pages: usize, code: bool) -> Result<u64, Self::Error>;
@@ -61,8 +80,9 @@ impl<A: PageAllocator> Pages<A> {
 
 impl<A: PageAllocator> Drop for Pages<A> {
     fn drop(&mut self) {
-        // SAFETY: construction stores the exact successful allocation pair;
-        // Pages is not Clone and exposes only raw pointers. Callers end all
+        // SAFETY: the unsafe backend contract establishes the live allocation;
+        // construction stores its exact pair. Pages is not Clone and exposes
+        // only raw pointers. Callers end all
         // accesses before drop and retain the owner before exiting firmware.
         unsafe { self.allocator.free(self.address, self.pages) };
     }
@@ -92,7 +112,10 @@ pub fn live_allocations() -> usize {
 }
 
 #[cfg(target_os = "uefi")]
-impl PageAllocator for UefiAllocator {
+// SAFETY: successful UEFI allocate_pages reserves the requested fresh extent
+// until exact free_pages or handoff retention. Failure injection publishes no
+// allocation. No adapter operation independently frees an outstanding owner.
+unsafe impl PageAllocator for UefiAllocator {
     type Error = uefi::Status;
 
     fn allocate(&self, address: Option<u64>, pages: usize, code: bool) -> Result<u64, Self::Error> {
@@ -147,7 +170,10 @@ mod tests {
     #[derive(Clone, Default)]
     struct Firmware(Rc<RefCell<State>>);
 
-    impl PageAllocator for Firmware {
+    // SAFETY: this model retains each returned address/count in its live list
+    // until one exact free; duplicate identities assert before publication.
+    // It exposes synthetic addresses only, with no dereferenced host storage.
+    unsafe impl PageAllocator for Firmware {
         type Error = ();
 
         fn allocate(&self, address: Option<u64>, pages: usize, _code: bool) -> Result<u64, ()> {

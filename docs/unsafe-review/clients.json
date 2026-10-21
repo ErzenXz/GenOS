@@ -341,7 +341,26 @@
   },
   {
     "path": "bootloader/src/pages.rs",
-    "line": 24,
+    "line": 26,
+    "column": 5,
+    "kind": "unsafe_trait",
+    "sha256": "5121210b06210d2bb4e0f1b3efdb67ae44f35c1d13bcdc09f7535e3a415f9647",
+    "disposition": "fixed",
+    "caller_obligations": "PageAllocator implementer must establish a fresh live allocation identity for each successful returned address/requested page-count pair, retain it until matching free or handoff retain, and honor exact-address request. Safe Pages construction/Drop rely on this unsafe contract; free caller must retire all accesses and remain in boot-services phase.",
+    "aliasing_lifetime": "Pages is noncloneable and stores exact allocation pair; it exposes only raw pointers, whose dereference requires separate mapping/initialization/access proof. UEFI reserves real exclusive pages; the host model retains unique synthetic identities in its live list without dereferencing synthetic addresses.",
+    "synchronization": "Single boot CPU before ExitBootServices; no asynchronous owner release. UEFI adapter delegates exact reservation/free to firmware and counts owners; host model uses one local RefCell with no device or other thread.",
+    "assembly": "n/a: no assembly; firmware calls use compiler-provided UEFI ABI. No hand-written register or stack clobber contract here.",
+    "failure_containment": "Allocation failure publishes no owner, predecessor Pages drop on loader failure, exact matching free is required, retain intentionally transfers/leaks before firmware exit. Compile-fail tests reject both safe implementations and safe arbitrary free; 22 host tests retain exhaustion/cleanup/malformed ELF coverage.",
+    "evidence": [
+      "bootloader/src/pages.rs",
+      "bootloader/src/kernel_elf_tests.rs",
+      "bootloader/src/firmware_exit.rs",
+      "tools/test_boot_memory.py"
+    ]
+  },
+  {
+    "path": "bootloader/src/pages.rs",
+    "line": 43,
     "column": 5,
     "kind": "unsafe_fn",
     "sha256": "d78dec74e59b1fed9cd1dbf79912f7d46214e240e805763c78f6523f3f5378e5",
@@ -361,7 +380,7 @@
   },
   {
     "path": "bootloader/src/pages.rs",
-    "line": 67,
+    "line": 87,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "bc4f0b09958b5f2789fe707c661e6d80c48436abeaa2b825c1bbe4a927d86e19",
@@ -381,7 +400,26 @@
   },
   {
     "path": "bootloader/src/pages.rs",
-    "line": 120,
+    "line": 118,
+    "column": 1,
+    "kind": "unsafe_impl",
+    "sha256": "51417439b165862e68d9f44f3f86ebcd3c5a412a1ae63da4673975e175b2a241",
+    "disposition": "fixed",
+    "caller_obligations": "PageAllocator implementer must establish a fresh live allocation identity for each successful returned address/requested page-count pair, retain it until matching free or handoff retain, and honor exact-address request. Safe Pages construction/Drop rely on this unsafe contract; free caller must retire all accesses and remain in boot-services phase.",
+    "aliasing_lifetime": "Pages is noncloneable and stores exact allocation pair; it exposes only raw pointers, whose dereference requires separate mapping/initialization/access proof. UEFI reserves real exclusive pages; the host model retains unique synthetic identities in its live list without dereferencing synthetic addresses.",
+    "synchronization": "Single boot CPU before ExitBootServices; no asynchronous owner release. UEFI adapter delegates exact reservation/free to firmware and counts owners; host model uses one local RefCell with no device or other thread.",
+    "assembly": "n/a: no assembly; firmware calls use compiler-provided UEFI ABI. No hand-written register or stack clobber contract here.",
+    "failure_containment": "Allocation failure publishes no owner, predecessor Pages drop on loader failure, exact matching free is required, retain intentionally transfers/leaks before firmware exit. Compile-fail tests reject both safe implementations and safe arbitrary free; 22 host tests retain exhaustion/cleanup/malformed ELF coverage.",
+    "evidence": [
+      "bootloader/src/pages.rs",
+      "bootloader/src/kernel_elf_tests.rs",
+      "bootloader/src/firmware_exit.rs",
+      "tools/test_boot_memory.py"
+    ]
+  },
+  {
+    "path": "bootloader/src/pages.rs",
+    "line": 143,
     "column": 5,
     "kind": "unsafe_fn",
     "sha256": "d96a1e15a5752ce2ddeeb740a880515720482f4f6054adbbf716a9685b647c47",
@@ -401,7 +439,7 @@
   },
   {
     "path": "bootloader/src/pages.rs",
-    "line": 124,
+    "line": 147,
     "column": 22,
     "kind": "unsafe_block",
     "sha256": "4e88c227c00b1b7f6f5784122f25ea2f150868decc9466c852b182a608eeba2c",
@@ -421,7 +459,26 @@
   },
   {
     "path": "bootloader/src/pages.rs",
-    "line": 166,
+    "line": 176,
+    "column": 5,
+    "kind": "unsafe_impl",
+    "sha256": "3c0d76adb1698ceced31dff98ce4cc960fd67c74688010af6d506a8957be07cd",
+    "disposition": "fixed",
+    "caller_obligations": "PageAllocator implementer must establish a fresh live allocation identity for each successful returned address/requested page-count pair, retain it until matching free or handoff retain, and honor exact-address request. Safe Pages construction/Drop rely on this unsafe contract; free caller must retire all accesses and remain in boot-services phase.",
+    "aliasing_lifetime": "Pages is noncloneable and stores exact allocation pair; it exposes only raw pointers, whose dereference requires separate mapping/initialization/access proof. UEFI reserves real exclusive pages; the host model retains unique synthetic identities in its live list without dereferencing synthetic addresses.",
+    "synchronization": "Single boot CPU before ExitBootServices; no asynchronous owner release. UEFI adapter delegates exact reservation/free to firmware and counts owners; host model uses one local RefCell with no device or other thread.",
+    "assembly": "n/a: no assembly; firmware calls use compiler-provided UEFI ABI. No hand-written register or stack clobber contract here.",
+    "failure_containment": "Allocation failure publishes no owner, predecessor Pages drop on loader failure, exact matching free is required, retain intentionally transfers/leaks before firmware exit. Compile-fail tests reject both safe implementations and safe arbitrary free; 22 host tests retain exhaustion/cleanup/malformed ELF coverage.",
+    "evidence": [
+      "bootloader/src/pages.rs",
+      "bootloader/src/kernel_elf_tests.rs",
+      "bootloader/src/firmware_exit.rs",
+      "tools/test_boot_memory.py"
+    ]
+  },
+  {
+    "path": "bootloader/src/pages.rs",
+    "line": 192,
     "column": 9,
     "kind": "unsafe_fn",
     "sha256": "4ba251847c48b6a85b5028218fe9aef34e005c67798c2801b931992505e206d1",

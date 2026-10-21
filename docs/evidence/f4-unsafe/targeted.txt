@@ -2,25 +2,24 @@
 $ python3 tools/test_unsafe_review.py
 .........
 ----------------------------------------------------------------------
-Ran 9 tests in 0.014s
+Ran 9 tests in 0.033s
 
 OK
 
 $ python3 tools/check_unsafe_review.py
-Unsafe review coverage matches: 618 individually recorded lexical sites.
+Unsafe review coverage matches: 621 individually recorded lexical sites.
 Coverage and source identity do not prove semantic correctness.
 
 $ python3 tools/check_unsafe.py --check
-Unsafe inventory matches: 618 lexical sites, 223 source files.
+Unsafe inventory matches: 621 lexical sites, 223 source files.
 
 $ cargo test -p kernel --lib ramfs
-   Compiling kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/CH-close-f4.4/kernel)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.56s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.01s
      Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
 
 running 2 tests
-test ramfs::tests::image_borrows_exact_storage_and_iterator_exhausts_without_mutation ... ok
 test ramfs::tests::malformed_and_exhausted_images_never_yield_out_of_extent_bytes ... ok
+test ramfs::tests::image_borrows_exact_storage_and_iterator_exhausts_without_mutation ... ok
 
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 626 filtered out; finished in 0.00s
 
@@ -30,9 +29,9 @@ $ cargo test -p kernel --lib dma_buffer
      Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
 
 running 4 tests
+test dma_buffer::tests::drop_after_unknown_reset_retains_pin_identity_and_every_byte ... ok
 test dma_buffer::tests::denied_retirement_or_scrub_never_frees_or_erases_storage ... ok
 test dma_buffer::tests::observed_reset_scrubs_once_and_stale_tokens_cannot_release_reuse ... ok
-test dma_buffer::tests::drop_after_unknown_reset_retains_pin_identity_and_every_byte ... ok
 test dma_buffer::tests::allocation_and_pin_exhaustion_roll_back_only_unpublished_storage ... ok
 
 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 624 filtered out; finished in 0.00s
@@ -46,63 +45,61 @@ running 8 tests
 test page_table::tests::inactive_entries_copy_values_without_retaining_table_borrows ... ok
 test page_table::tests::volatile_entries_preserve_neighbors_and_observe_updates ... ok
 test page_table::tests::cyclic_identity_tree_rejects_without_mutation_or_allocation ... ok
-test page_table::tests::firmware_aliases_and_user_window_are_rejected_before_cloning ... ok
 test page_table::tests::invalid_clone_depth_does_not_read_or_allocate ... ok
-test page_table::tests::invalid_entry_indices_fail_before_pointer_access ... ok
+test page_table::tests::firmware_aliases_and_user_window_are_rejected_before_cloning ... ok
 test page_table::tests::success_removes_user_bits_without_owning_or_freeing_leaf_frames ... ok
+test page_table::tests::invalid_entry_indices_fail_before_pointer_access ... ok
 test page_table::tests::every_allocation_failure_restores_the_exact_source_and_frame_set ... ok
 
 test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 620 filtered out; finished in 0.00s
 
 
 $ cargo test -p kernel --lib --features growth-provider growth_provider
-   Compiling kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/CH-close-f4.4/kernel)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.42s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.01s
      Running unittests src/lib.rs (target/debug/deps/kernel-be04e6a74c6f82e4)
 
 running 11 tests
 test growth_provider::tests::callback_admission_rejects_nulls_lengths_and_geometry_before_io ... ok
 test growth_provider::tests::mounted_command_exhaustion_quarantines_and_cleanup_cannot_reset_budget ... ok
 test growth_provider::tests::readonly_and_unreadable_mounts_never_format_or_write ... ok
-test growth_provider::tests::full_volume_failure_preserves_acknowledged_prefix_and_remove_reclaims_blocks ... ok
 test growth_provider::tests::file_ids_never_authorize_another_mount_or_reinitialized_storage ... ok
-test growth_provider::tests::unwinding_disposes_owned_slots_without_io_and_preserves_synced_files ... ok
 test growth_provider::tests::owner_and_pool_exhaustion_admit_before_create_and_cleanup_has_no_io ... ok
+test growth_provider::tests::full_volume_failure_preserves_acknowledged_prefix_and_remove_reclaims_blocks ... ok
+test growth_provider::tests::unwinding_disposes_owned_slots_without_io_and_preserves_synced_files ... ok
 test growth_provider::tests::every_before_after_sector_error_quarantines_without_disposal_commit ... ok
 test growth_provider::tests::pinned_state_and_path_bounds_are_checked_without_legacy_text_truncation ... ok
 test growth_provider::tests::one_mib_binary_file_short_counts_exhaustion_truncate_and_remount ... ok
 test growth_provider::tests::host_namespace_1024_entries_and_exact_255_byte_path_traverse_and_reclaim ... ok
 
-test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 628 filtered out; finished in 2.52s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 628 filtered out; finished in 2.54s
 
 
 $ cargo test -p kernel --doc
-   Compiling kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/CH-close-f4.4/kernel)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.48s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.01s
    Doc-tests kernel
 
 running 19 tests
+test kernel/src/frame_grant.rs - frame_grant::Grant (line 33) - compile fail ... ok
+test kernel/src/display/framebuffer.rs - display::framebuffer::FramebufferDevice<'a>::from_pixels (line 138) - compile fail ... ok
+test kernel/src/file_handle.rs - file_handle::FileHandles::get (line 104) - compile fail ... ok
+test kernel/src/dma_buffer.rs - dma_buffer::BufferMemory (line 23) - compile fail ... ok
 test kernel/src/display/framebuffer.rs - display::framebuffer::FramebufferDevice<'a>::from_pixels (line 146) - compile fail ... ok
 test kernel/src/boot_image.rs - boot_image::ImageSlot::publish (line 31) - compile fail ... ok
 test kernel/src/context_slot.rs - context_slot::ContextSlot<T>::with_current (line 61) - compile fail ... ok
-test kernel/src/display/framebuffer.rs - display::framebuffer::FramebufferDevice<'a>::from_pixels (line 138) - compile fail ... ok
-test kernel/src/frame_grant.rs - frame_grant::Grant (line 33) - compile fail ... ok
-test kernel/src/file_handle.rs - file_handle::FileHandles::get (line 104) - compile fail ... ok
-test kernel/src/dma_buffer.rs - dma_buffer::BufferMemory (line 23) - compile fail ... ok
-test kernel/src/display/framebuffer.rs - display::framebuffer::FramebufferDevice<'a>::from_mmio (line 189) - compile fail ... ok
 test kernel/src/display/framebuffer.rs - display::framebuffer::FramebufferDevice<'a>::from_mmio (line 183) - compile fail ... ok
+test kernel/src/display/framebuffer.rs - display::framebuffer::FramebufferDevice<'a>::from_mmio (line 189) - compile fail ... ok
 test kernel/src/frame_grant.rs - frame_grant::Grant (line 40) - compile fail ... ok
 test kernel/src/permanent_dma.rs - permanent_dma::PermanentDma<T>::try_claim (line 59) - compile fail ... ok
 test kernel/src/ramfs.rs - ramfs::RamFs<'a>::from_initrd (line 20) - compile fail ... ok
 test kernel/src/scoped_cell.rs - scoped_cell::ScopedCell<T>::try_with (line 36) - compile fail ... ok
 test kernel/src/permanent_dma.rs - permanent_dma::PermanentDma<T>::try_claim (line 71) - compile fail ... ok
-test kernel/src/frame_grant.rs - frame_grant::SharedMapping (line 92) - compile fail ... ok
-test kernel/src/permanent_dma.rs - permanent_dma::PermanentDma<T>::try_claim (line 77) - compile fail ... ok
 test kernel/src/permanent_dma.rs - permanent_dma::PermanentDma<T>::try_claim (line 65) - compile fail ... ok
-test kernel/src/vfs_snapshot.rs - vfs_snapshot::VfsSnapshot::with_snapshot (line 21) - compile fail ... ok
 test kernel/src/scoped_cell.rs - scoped_cell::ScopedCell<T>::try_with (line 42) - compile fail ... ok
+test kernel/src/permanent_dma.rs - permanent_dma::PermanentDma<T>::try_claim (line 77) - compile fail ... ok
+test kernel/src/frame_grant.rs - frame_grant::SharedMapping (line 92) - compile fail ... ok
+test kernel/src/vfs_snapshot.rs - vfs_snapshot::VfsSnapshot::with_snapshot (line 21) - compile fail ... ok
 
-test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
 
 
 $ cargo test -p bootloader --lib
@@ -111,24 +108,24 @@ $ cargo test -p bootloader --lib
 
 running 22 tests
 test firmware_exit::tests::stale_retry_revalidates_new_map_and_stops_on_read_failure ... ok
-test kernel_elf::tests::accepts_bounded_informational_notes_null_and_non_executable_stack_only ... ok
-test kernel_elf::tests::byte_decoding_accepts_unaligned_source_and_program_table ... ok
 test firmware_exit::tests::exhaustion_and_nonstale_exit_errors_stop_with_exact_budgets ... ok
-test firmware_exit::tests::map_growth_before_and_after_stale_exit_uses_latest_key_and_bytes ... ok
+test kernel_elf::tests::byte_decoding_accepts_unaligned_source_and_program_table ... ok
 test kernel_elf::tests::accepts_bss_without_file_bytes_but_never_enters_uninitialized_memory ... ok
 test firmware_exit::tests::capacity_malformed_map_and_firmware_failure_never_attempt_exit ... ok
+test kernel_elf::tests::accepts_bounded_informational_notes_null_and_non_executable_stack_only ... ok
+test firmware_exit::tests::map_growth_before_and_after_stale_exit_uses_latest_key_and_bytes ... ok
 test kernel_elf::tests::rejects_loader_requirements_it_cannot_fulfill ... ok
-test kernel_elf::tests::relro_metadata_must_describe_existing_initialized_load_bytes ... ok
-test kernel_elf::tests::source_collision_checks_include_image_holes_and_overflow ... ok
 test kernel_elf::tests::rejects_segment_byte_overlap_page_sharing_and_reverse_order ... ok
 test kernel_elf::tests::rejects_unknown_permissions_and_writable_code ... ok
+test kernel_elf::tests::relro_metadata_must_describe_existing_initialized_load_bytes ... ok
+test kernel_elf::tests::source_collision_checks_include_image_holes_and_overflow ... ok
 test kernel_elf::tests::validates_file_and_identity_mapped_destination_ranges_before_copy ... ok
-test kernel_elf::tests::valid_image_copies_exact_bytes_and_zeroes_bss_padding_and_holes ... ok
 test kernel_elf::tests::validates_loading_header_fields_without_interpreting_unused_section_metadata ... ok
-test pages::tests::each_retained_allocation_failure_reclaims_exact_predecessors ... ok
+test kernel_elf::tests::valid_image_copies_exact_bytes_and_zeroes_bss_padding_and_holes ... ok
 test pages::tests::explicit_handoff_retains_all_pages_without_firmware_frees ... ok
-test pages::tests::rejected_destination_releases_actual_returned_allocation ... ok
 test kernel_elf::tests::validates_page_and_declared_alignment ... ok
+test pages::tests::rejected_destination_releases_actual_returned_allocation ... ok
+test pages::tests::each_retained_allocation_failure_reclaims_exact_predecessors ... ok
 test kernel_elf::tests::program_table_overflow_overlap_and_capacity_are_rejected ... ok
 test kernel_elf::tests::every_truncated_prefix_is_rejected_before_it_can_produce_a_load_plan ... ok
 test firmware_exit::tests::every_bounded_growth_stale_interleaving_and_terminal_boundary ... ok
@@ -140,42 +137,42 @@ $ cargo test -p bootloader --doc
     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.01s
    Doc-tests bootloader
 
-running 1 test
-test bootloader/src/pages.rs - pages::PageAllocator::free (line 18) - compile fail ... ok
+running 2 tests
+test bootloader/src/pages.rs - pages::PageAllocator::free (line 37) - compile fail ... ok
+test bootloader/src/pages.rs - pages::PageAllocator (line 17) - compile fail ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
 
 
 $ python3 -m unittest discover -s tools -p test_*.py
-.................................................................................................................................................................................................................................................................................................................................STORAGE_SCHEDULE_EVIDENCE status=failed evidence=/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/tmp0nzdxiss/build/storage-schedule-evidence/1792546228345285000
-STORAGE_SCHEDULE_EVIDENCE status=failed evidence=/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/tmplhseg83k/build/storage-schedule-evidence/1792546228353035000
-STORAGE_SCHEDULE_EVIDENCE status=failed evidence=/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/tmpgyj1qre1/build/storage-schedule-evidence/1792546228361185000
-STORAGE_SCHEDULE_EVIDENCE status=failed evidence=/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/tmp_lgp3cmi/build/storage-schedule-evidence/1792546228371060000
-STORAGE_SCHEDULE_EVIDENCE status=failed evidence=/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/tmpvig7mcvw/build/storage-schedule-evidence/1792546228378717000
-STORAGE_SCHEDULE_EVIDENCE status=failed evidence=/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/tmpha58clcx/build/storage-schedule-evidence/1792546228387653000
-STORAGE_SCHEDULE_EVIDENCE status=failed evidence=/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/tmpry4ycyxs/build/storage-schedule-evidence/1792546228395084000
-STORAGE_SCHEDULE_EVIDENCE status=failed evidence=/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/tmpngcae50j/build/storage-schedule-evidence/1792546228398166000
-STORAGE_SCHEDULE_EVIDENCE status=failed evidence=/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/tmpqvk4qtdv/build/storage-schedule-evidence/1792546228402616000
-STORAGE_SCHEDULE_EVIDENCE status=failed evidence=/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/tmpn7hg7tp5/build/storage-schedule-evidence/1792546228408904000
-.STORAGE_SCHEDULE_EVIDENCE status=passed evidence=/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/tmpjn2ydicx/build/storage-schedule-evidence/1792546228443056000
+.................................................................................................................................................................................................................................................................................................................................STORAGE_SCHEDULE_EVIDENCE status=failed evidence=/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/tmptdc163ke/build/storage-schedule-evidence/1792546918500457000
+STORAGE_SCHEDULE_EVIDENCE status=failed evidence=/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/tmp7ava_av5/build/storage-schedule-evidence/1792546918507664000
+STORAGE_SCHEDULE_EVIDENCE status=failed evidence=/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/tmpz95_lloi/build/storage-schedule-evidence/1792546918514611000
+STORAGE_SCHEDULE_EVIDENCE status=failed evidence=/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/tmpgxjslxv7/build/storage-schedule-evidence/1792546918521136000
+STORAGE_SCHEDULE_EVIDENCE status=failed evidence=/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/tmpy6ql_885/build/storage-schedule-evidence/1792546918527634000
+STORAGE_SCHEDULE_EVIDENCE status=failed evidence=/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/tmpt2kweqy0/build/storage-schedule-evidence/1792546918533781000
+STORAGE_SCHEDULE_EVIDENCE status=failed evidence=/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/tmpiv8utovu/build/storage-schedule-evidence/1792546918540450000
+STORAGE_SCHEDULE_EVIDENCE status=failed evidence=/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/tmpn4nvmxsm/build/storage-schedule-evidence/1792546918543277000
+STORAGE_SCHEDULE_EVIDENCE status=failed evidence=/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/tmp3hisemu_/build/storage-schedule-evidence/1792546918546627000
+STORAGE_SCHEDULE_EVIDENCE status=failed evidence=/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/tmp7s13stzc/build/storage-schedule-evidence/1792546918552794000
+.STORAGE_SCHEDULE_EVIDENCE status=passed evidence=/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/tmp3wz9fxi7/build/storage-schedule-evidence/1792546918582442000
 ...................................................
 ----------------------------------------------------------------------
-Ran 373 tests in 8.191s
+Ran 373 tests in 8.265s
 
 OK
 
 $ cargo fmt --all --check
 
 $ cargo clippy -p kernel --lib --features growth-provider -- -D warnings
-    Checking kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/CH-close-f4.4/kernel)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.75s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.07s
 
 $ cargo clippy -p kernel --bin kernel --target x86_64-unknown-none --features validation-boot,memory-test-faults -- -D warnings
-    Checking kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/CH-close-f4.4/kernel)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.55s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.03s
 
 $ cargo clippy -p bootloader --target x86_64-unknown-uefi -- -D warnings
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.05s
+    Checking bootloader v0.1.0 (/Users/erzen/Projects/GenOS-wt/CH-close-f4.4/bootloader)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.41s
 
 $ cargo clippy -p genos-init --target x86_64-unknown-none -- -D warnings
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s

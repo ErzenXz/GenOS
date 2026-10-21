@@ -9,11 +9,11 @@ review, hardware certification or proof that unsafe code has no defects.
 
 | Criterion | Implementation and local evidence |
 | --- | --- |
-| [x] Every current site has a semantic record | [Manifest](unsafe-review/manifest.json) pins all 223 Rust/assembly files, including safe caller context, plus C/header/linker sources. All 618 lexical sites have path, line, column, category and construct digest, with individually recorded obligations, aliasing/lifetime, synchronization, assembly and failure containment. [Architecture: 159](unsafe-review/architecture.json), [memory: 148](unsafe-review/memory.json), [clients: 178](unsafe-review/clients.json), [drivers/runtime: 133](unsafe-review/drivers-runtime.json). |
+| [x] Every current site has a semantic record | [Manifest](unsafe-review/manifest.json) pins all 223 Rust/assembly files, including safe caller context, plus C/header/linker sources. All 621 lexical sites have path, line, column, category and construct digest, with individually recorded obligations, aliasing/lifetime, synchronization, assembly and failure containment. [Architecture: 159](unsafe-review/architecture.json), [memory: 148](unsafe-review/memory.json), [clients: 181](unsafe-review/clients.json), [drivers/runtime: 133](unsafe-review/drivers-runtime.json). |
 | [x] Caller obligations and reference lifetime | Bootloader allocation/free, initrd admission, process publication, user-copy, page tables, FFI callbacks and fixture accesses are recorded with their actual callers. RamFs now consumes a borrowed slice; raw conversion lives only at validated boot handoff. Firmware page release is explicitly unsafe. |
 | [x] Aliasing and synchronization | Records distinguish raw CPU/device backing from ordinary exclusive Rust borrows, active MMU roots from inactive construction, interrupt publication from completion authority, and permanent retention from reset-authorized page release. Existing [root/caller review](F4_CALLER_REVIEW.md) supplies the ownership map. |
 | [x] Assembly clobbers, stack and return behavior | All six assembly files, inline/global/naked assembly, privileged helpers and entry callback declarations have records, covering register/flag constraints, interrupt/iret frames, ABI alignment, xstate/segment handoff and return-pointer retirement. The intentional Ring 3 guard store now uses assembly instead of a Rust invalid-pointer volatile write. |
-| [x] Unsafe Send/Sync and implementer contracts | ScopedCell requires T: Send and nonescaping callbacks; PermanentDma requires T: Send, irreversible claim and non-Sync token. ContextSlot/BSP ownership, TableMemory and all BufferMemory implementations are recorded. BufferMemory is now an unsafe trait because safe construction relies on fresh unpublished allocation and atomic failed-pin admission. |
+| [x] Unsafe Send/Sync and implementer contracts | ScopedCell requires T: Send and nonescaping callbacks; PermanentDma requires T: Send, irreversible claim and non-Sync token. ContextSlot/BSP ownership, TableMemory, both PageAllocator implementations and all BufferMemory implementations are recorded. Both allocation traits require unsafe implementation because safe ownership wrappers rely on backend allocation/retirement guarantees. |
 | [x] Negative, exhaustion and cleanup regressions | New initrd truncation/count/length/UTF-8/exhaustion/lifetime tests, firmware-free and unsafe-adapter compile-fail tests, invalid table depth/cycle tests and real FFI callback null/length/geometry rejection/reuse tests accompany existing rollback, pin exhaustion, reset retention, borrow escape and stale-authority tests. Source/test paths accompany each entry; execution results are recorded below. |
 | [x] Missing/stale records fail closed | [Checker](../tools/check_unsafe_review.py) compares current identities/digests and full source/caller context, requiring all five review dimensions plus existing evidence. [Nine tests](../tools/test_unsafe_review.py) cover omissions, duplicates, changed constructs/callers/C/header/linker context, schema, nonlocal/symlink/missing evidence, repeated denial without mutation and valid retry. cargo xtask test runs checker tests and current coverage first. |
 | [ ] Required committed full regression | Commit implementation first, then retain complete cargo xtask test result on clean source with unchanged VM profile, tests and deadlines. |
@@ -33,7 +33,10 @@ Inventory counts are coverage denominators, not safety scores.
   and states retained-memory, mapping and immutability assumptions.
 - Safe `PageAllocator::free` exposed unchecked firmware address/count release.
   It now requires unsafe exact-allocation/phase/retirement obligations;
-  noncloneable Pages Drop supplies them.
+  noncloneable Pages Drop supplies them. PageAllocator itself now also requires
+  unsafe implementation: safe Pages construction trusts a successful backend
+  result to establish the live identity needed by Drop. A second compile-fail
+  test rejects implementations that omit this explicit obligation.
 - Safe `PinnedBuffer::allocate` performed unsafe failed-pin cleanup without
   implementer obligations. BufferMemory now requires unsafe implementation with
   fresh unpublished allocation and no-effect pin refusal. Production/model
@@ -75,8 +78,8 @@ documented defects. Local execution does not establish remote integration.
 The [targeted command manifest](evidence/f4-unsafe/targeted.json) and
 [complete output](evidence/f4-unsafe/targeted.txt) retain all 17 successful commands,
 bound to the source-context manifest digest. They include 373 Python harness
-tests (nine checker regressions), 19 kernel compile-fail doctests, the firmware
-free compile-fail test, 22 bootloader unit tests, focused initrd/DMA/table/provider
+tests (nine checker regressions), 19 kernel compile-fail doctests, the two firmware
+compile-fail tests, 22 bootloader unit tests, focused initrd/DMA/table/provider
 tests, formatting, Markdown links and strict production-target Clippy. A broader
 test-target Clippy diagnostic also exposed existing test-only drop_non_drop and
 host-model large-enum lints in unchanged source; these are not represented as
@@ -84,3 +87,10 @@ passing production checks and no lint was suppressed.
 
 Full command qualification remains pending below. Regenerable target/build output
 is not the retained review record.
+
+The [first full invocation](evidence/f4-unsafe/interrupted-first-full.json) on
+clean aadade0 was deliberately interrupted after host, validation, allocation and
+initial protection phases to correct the PageAllocator backend contract. Its
+[partial output](evidence/f4-unsafe/interrupted-first-full.txt) is retained as
+interrupted, not passing qualification. The corrected commit must run the entire
+suite with unchanged tests and deadlines.

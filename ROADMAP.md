@@ -304,7 +304,7 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
 - [x] **F4.3:** keep rendering/terminal presentation outside storage, scheduling, lifecycle and transport ownership. Add dependency checks that fail on forbidden imports/mutation paths.
   Neutral text/geometry types replaced authority-module imports from display; a checked dependency rule rejects forbidden imports and mutable authority borrows in presentation. The normal reference boot passed on `3e55272`; [module contract](docs/MODULE_DEPENDENCIES.md). This does not close F4.2/F4.4.
 - [ ] **F4.4:** review caller obligations, aliasing, synchronization, assembly clobbers and failure containment at every unsafe boundary, including unsafe Send/Sync. Inventory presence alone does not close this review.
-  **Partial qualification:** [618 per-site semantic records and criterion map](docs/F4_UNSAFE_REVIEW.md)
+  **Partial qualification:** [621 per-site semantic records and criterion map](docs/F4_UNSAFE_REVIEW.md)
   cover current Rust/assembly boundaries and pin caller/FFI/linker source context.
   Initrd lifetime, firmware free, failed-pin backend and intentional-fault
   boundaries are corrected with negative/exhaustion/cleanup coverage.
