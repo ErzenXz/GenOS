@@ -414,6 +414,10 @@ impl RuntimeCoordinator {
             self.finish_iteration(false, tick);
             if self.completed_vfs_requests > initial_vfs
                 && self.completed_lifecycle_launches > initial_lifecycle
+                // An independent network helper may launch while the shell is
+                // still running startup proofs. Keep its timers on real ticks
+                // until the console can accept the transcript commands.
+                && self.console_input_ready()
             {
                 serial::trace::print("HEADLESS_RUNTIME_OK vfs=");
                 serial::trace::print_u64(self.completed_vfs_requests - initial_vfs);

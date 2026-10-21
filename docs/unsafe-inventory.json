@@ -619,9 +619,9 @@
       "sha256": "2427baec1715521d04df4aacc1e1f1bd6e2f6c4e8f7b25ec279993109c5eb8a7"
     },
     {
-      "lines": 1375,
+      "lines": 1379,
       "path": "kernel/src/runtime.rs",
-      "sha256": "b33ad3e1383ad9d4a0976ae71eb4ec6f1825df31e047242e6caa18980a5fd968"
+      "sha256": "0790fdef39fb7d734367e38d6043751f22d4700cc96ae761998a1e6f13ec939a"
     },
     {
       "lines": 254,
