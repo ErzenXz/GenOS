@@ -214,6 +214,16 @@ library Clippy, formatting, links and whitespace checks. The
 [follow-up run index](evidence/n1-followup/index.json) records the committed-source
 full `cargo xtask test` result when available.
 
+The initial clean `3222c18` full gate stopped before host tests because the
+unsafe-review source-context manifest still pinned pre-change safe TCP source.
+The changed safe parsers/transport/callers and sparse queue were reviewed; all
+621 unsafe construct digests, context text and semantic obligations are unchanged.
+Six unchanged host I/O stubs in `lib.rs` move one line due to module registration;
+only those record locations and inventory/context source identities were refreshed.
+No check was suppressed. The
+[preflight transcript](evidence/n1-followup/preflight-context.txt) retains that
+failure separately from the subsequent full gate.
+
 Rollback restores one deferred interval, shrinking free-space windows, timer-only
 persist expiry, tuple-only active resets and compatibility truncation behavior.
 There is no disk/ABI migration. Preserve regression scripts if reverting.
