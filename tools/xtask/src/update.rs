@@ -170,6 +170,12 @@ fn validate_metadata(metadata: &[Option<Vec<u8>>; 5]) -> Result<Signed<Root>> {
     if metadata.iter().flatten().any(|m| m.len() > META_LIMIT) {
         return Err("metadata checkpoint exceeds byte budget".into());
     }
+    // Provisioning has only a root. Every accepted non-root role follows
+    // tough's cached time sample; losing that sample must not silently
+    // turn the next refresh into a first-time clock observation.
+    if metadata[4].is_none() && metadata[1..4].iter().any(Option::is_some) {
+        return Err("missing metadata clock checkpoint; offline recovery required".into());
+    }
     let root: Signed<Root> =
         serde_json::from_slice(metadata[0].as_ref().ok_or("missing trusted root")?)
             .map_err(error)?;

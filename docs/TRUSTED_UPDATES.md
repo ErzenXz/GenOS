@@ -111,6 +111,8 @@ not ELF/firmware/ABI qualification of the image contents.
 
 Missing, unparseable, unsupported or structurally invalid state fails closed,
 including malformed nested role/time checkpoints and invalid image bounds/hashes.
+Cached non-root roles without their clock checkpoint are rejected; the initial
+provisioning root alone may have no clock sample yet.
 An Attempted candidate must carry the exact nonzero selected sequence token;
 earlier phases must carry token zero. A confirmed image at the release floor
 must have that floor's hash.

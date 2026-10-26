@@ -457,6 +457,35 @@ fn update_malformed_nested_cache_and_image_fields_fail_closed() {
 }
 
 #[test]
+fn update_missing_clock_floor_with_cached_roles_fails_closed() {
+    let fixture = RepositoryFixture::new();
+    let (_parent, store) = setup(&fixture);
+    // The initial out-of-band root has not sampled time yet.
+    let mut store = reopen(store);
+    assert!(store.state.metadata[4].is_none());
+    stage(&mut store, &fixture).unwrap();
+    store.recover().unwrap();
+    let dir = store.dir.clone();
+    let trusted = read(&dir.join("state.json"), STATE_LIMIT).unwrap();
+    let mut damaged = store.state.clone();
+    damaged.metadata[4] = None;
+    drop(store);
+    let bytes = serde_json::to_vec(&damaged).unwrap();
+    fs::write(dir.join("state.json"), &bytes).unwrap();
+    assert!(Store::open(&dir)
+        .err()
+        .unwrap()
+        .contains("missing metadata clock checkpoint"));
+    assert_eq!(read(&dir.join("state.json"), STATE_LIMIT).unwrap(), bytes);
+    // An independently retained trusted checkpoint restores availability;
+    // reopening the damaged store itself must not invent a replacement floor.
+    fs::write(dir.join("state.json"), trusted).unwrap();
+    let mut store = Store::open(&dir).unwrap();
+    assert_eq!(store.boot().unwrap().1, 0);
+    assert_eq!(store.state.release_floor, 1);
+}
+
+#[test]
 fn update_inconsistent_phase_tokens_and_confirmed_floor_fail_closed() {
     for phase in [
         Phase::Verified,

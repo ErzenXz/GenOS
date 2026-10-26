@@ -1053,8 +1053,8 @@
     },
     {
       "path": "tools/xtask/src/update.rs",
-      "sha256": "90430f3e5500fd2d3ac7a30877248911e7a34cc386f74f6fb8b26ca1c62a3731",
-      "lines": 762
+      "sha256": "543145fce3c4b9fab406bdfa724c83493ce07f49a10170d181a2f71072a9f8f7",
+      "lines": 768
     },
     {
       "path": "tools/xtask/src/update_fixtures.rs",
@@ -1063,8 +1063,8 @@
     },
     {
       "path": "tools/xtask/src/update_tests.rs",
-      "sha256": "42a2041841c3addb67c21cf37b23dba09b2495721aea9bcf20c1206b9d11217c",
-      "lines": 784
+      "sha256": "eb5f49cbb926e7a31d77e394ca9d4229c4ecbe0976c1868face7d8dd72ae0e25",
+      "lines": 813
     },
     {
       "path": "tools/xtask/src/validation_run.rs",
