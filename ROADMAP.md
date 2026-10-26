@@ -579,7 +579,8 @@ references, not an automatic filesystem selection. See [storage/platform researc
   128-byte queue, with cumulative ACK retirement, a shared oldest-byte timer,
   retry/Karn history and exact failure/cancellation cleanup. Timer-captured retry
   prefixes exclude younger publications until a full RTO has elapsed. Outstanding-flight
-  zero-window contraction now preserves responsive persist, delayed-ACK lifetime
+  zero-window contraction now preserves responsive persist, delayed-ACK lifetime,
+  queued publication when an ACK reopens the window at the old deadline,
   and prior retry history ([criterion evidence](docs/TCP_REQUIREMENTS.md#n11n12-outstanding-flight-persist-2026-10-26)). See the
   [scoped flight evidence](docs/TCP_REQUIREMENTS.md#n11n12-bounded-outbound-publications-2026-10-26).
   Remaining: general segmentation/larger flights, simultaneous open/TIME-WAIT/tuple reuse,

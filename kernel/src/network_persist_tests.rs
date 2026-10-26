@@ -295,6 +295,61 @@ fn duplex_control_sequence_includes_unacknowledged_new_persist_byte_across_wrap(
 }
 
 #[test]
+fn reopening_ack_at_silence_deadline_drains_flight_and_publishes_queued_tail() {
+    for initial in [5000_u32, u32::MAX - 1] {
+        for probe_only in [false, true] {
+            let (mut stack, peer, acknowledged) = if probe_only {
+                let mut stack = stack();
+                let mut peer = peer(40000);
+                peer.local_sequence = initial;
+                assert!(stack.start_tcp_passive_stream(peer, EarlyStreamData::empty(), OWNER, 0));
+                packet(&mut stack, peer, 1000, initial, 0x10, 0, &[], 1);
+                assert!(stack.start_tcp_passive_stream_send(peer, b"abcdef", 2));
+                stack.poll_tcp_passive_stream(102);
+                (stack, peer, 1)
+            } else {
+                let (stack, peer) = contracted_flight(initial);
+                (stack, peer, 3)
+            };
+            let deadline = op(&stack).deadline;
+            // RX is processed before expiry. This valid progress/window ACK
+            // must establish the next data timer even at the old deadline.
+            let frame = wire_frame(
+                &stack,
+                peer,
+                1000,
+                initial.wrapping_add(acknowledged),
+                0x10,
+                3,
+                &[],
+            );
+            stack.device.incoming.push_back(frame);
+            assert!(
+                matches!(
+                    stack.poll_tcp_passive_stream(deadline),
+                    PassiveTcpStreamProgress::Pending
+                ),
+                "reopening ACK must publish queued tail at old silence deadline"
+            );
+            assert_eq!(
+                last_tcp(&stack).sequence,
+                initial.wrapping_add(acknowledged)
+            );
+            assert_eq!(
+                last_tcp(&stack).payload,
+                if probe_only { b"bcd" } else { b"def" }
+            );
+            assert_eq!(op(&stack).send_flight, 3);
+            assert_eq!(op(&stack).deadline, deadline + op(&stack).rto_ticks);
+            assert!(!op(&stack).failed);
+            assert!(!op(&stack).reset);
+            stack.cancel_tcp_passive_stream(peer);
+            assert_eq!(stack.passive_owner_count(OWNER), 0);
+        }
+    }
+}
+
+#[test]
 fn contraction_preserves_prior_data_loss_budget_on_reopening() {
     let (mut stack, peer) = connected();
     packet(&mut stack, peer, 1000, 5000, 0x10, 3, &[], 1);

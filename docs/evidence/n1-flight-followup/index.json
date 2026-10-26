@@ -15,7 +15,8 @@
     "flight-targeted.json",
     "persist-targeted.json",
     "context-targeted.json",
-    "timer-targeted.json"
+    "timer-targeted.json",
+    "reopen-targeted.json"
   ],
   "full_test": {
     "status": "pending clean-commit locked execution"
@@ -40,5 +41,9 @@
     "distinct_rfc9293_appendix_b_ids": 119,
     "missing": 0,
     "extra": 0
-  }
+  },
+  "timer_commit": "1dc703d93cab086f7374d4e1a379b4440a463a85",
+  "queued_reopening_review": "queued-reopening-review.json",
+  "reopening_negative_control": "reopen-negative-control.txt",
+  "reopen_context_review": "reopen-context-review.json"
 }

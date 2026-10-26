@@ -438,8 +438,8 @@
     },
     {
       "path": "kernel/src/network.rs",
-      "sha256": "3d06fdb5191540530f23c9a98d9edaf74d3d817ef54d5220432b1a097e9647c2",
-      "lines": 3502
+      "sha256": "b2585114745768ad93a2c25a560dad0492355c3cd091954d389475ce39220d35",
+      "lines": 3503
     },
     {
       "path": "kernel/src/network_active_tests.rs",
@@ -488,8 +488,8 @@
     },
     {
       "path": "kernel/src/network_persist_tests.rs",
-      "sha256": "5c49505572adb574d54b3b1ed99aae1b0199ebc623b503433d26311f3c6c7ce4",
-      "lines": 523
+      "sha256": "efd5e32db50a520d4eaeb9d72dedb5c3cb35ed647cbd708a278bf320fc8c2f28",
+      "lines": 578
     },
     {
       "path": "kernel/src/network_reassembly_tests.rs",

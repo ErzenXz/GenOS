@@ -2142,10 +2142,11 @@ impl NetworkStack {
                     );
                 } else if previous_window == 0
                     && operation.peer_window != 0
-                    && operation.send_flight != 0
+                    && operation.send_len != 0
                 {
-                    // Resume the oldest-byte timer without forgiving earlier
-                    // loss or sampling data retransmitted as a persist probe.
+                    // Resume outstanding or queued bytes before evaluating
+                    // the old persist silence deadline, even when this ACK
+                    // drained the flight. Preserve prior loss/RTT history.
                     operation.deadline = tick.saturating_add(operation.rto_ticks);
                     operation.retry_prefix = operation.send_flight;
                     operation.persist_probe_outstanding = false;

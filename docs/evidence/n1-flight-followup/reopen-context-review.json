@@ -1,0 +1,38 @@
+{
+  "reviewed_utc": "2026-10-26T21:36:53.904822+00:00",
+  "parent_source_commit": "1dc703d93cab086f7374d4e1a379b4440a463a85",
+  "unsafe_sites_unchanged": true,
+  "lexical_sites": 718,
+  "changed_files": [
+    {
+      "previous": {
+        "path": "kernel/src/network.rs",
+        "sha256": "3d06fdb5191540530f23c9a98d9edaf74d3d817ef54d5220432b1a097e9647c2",
+        "lines": 3502
+      },
+      "current": {
+        "path": "kernel/src/network.rs",
+        "sha256": "b2585114745768ad93a2c25a560dad0492355c3cd091954d389475ce39220d35",
+        "lines": 3503
+      }
+    },
+    {
+      "previous": {
+        "path": "kernel/src/network_persist_tests.rs",
+        "sha256": "5c49505572adb574d54b3b1ed99aae1b0199ebc623b503433d26311f3c6c7ce4",
+        "lines": 523
+      },
+      "current": {
+        "path": "kernel/src/network_persist_tests.rs",
+        "sha256": "efd5e32db50a520d4eaeb9d72dedb5c3cb35ed647cbd708a278bf320fc8c2f28",
+        "lines": 578
+      }
+    }
+  ],
+  "review": [
+    "A sequence/ACK-validated window reopening resumes queued bytes even when this ACK drained the transmitted prefix.",
+    "The new deadline is established before checking the old persist silence expiry; transmitted-prefix authority and prior retry/RTT history remain intact.",
+    "No changes to allocation, byte/slot quotas, slice bounds, unsafe constructs/locations, per-site obligations or ScopedCell/interrupt ownership."
+  ],
+  "limits": "Agent/source review and deterministic wire tests do not supply general TCP or physical-device qualification."
+}

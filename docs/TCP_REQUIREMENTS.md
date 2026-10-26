@@ -486,3 +486,28 @@ and three estimator tests pass, along with strict library Clippy, formatting,
 nine unsafe-review checker regressions, inventory/review identity and Markdown
 links. The [timer context review](evidence/n1-flight-followup/timer-context-review.json)
 retains unchanged 718-site unsafe identities/locations and unchanged obligations.
+
+
+### Reopening at the persist silence deadline
+
+A second read-only review found a boundary regression in the persist deadline
+protection: when a valid ACK simultaneously drained the transmitted prefix and
+reopened the peer window, the queued tail could retain the old silence deadline
+and expire before publication. The [queued run](evidence/n1-flight-followup/queued-reopening-review.json)
+was interrupted before lock acquisition and before a suite phase executed.
+The reopening guard now covers any owned queued send, establishing the new timer
+before checking old expiry, while retaining byte authority and prior retry history.
+
+`reopening_ack_at_silence_deadline_drains_flight_and_publishes_queued_tail` is the
+eighth CONTRACT script. Actual RX arrives at the exact silence deadline; both an
+ordinary prefix and the sole newly probed byte drain while reopening. Normal and
+wrapping sequences must publish the exact queued tail, establish its timer and
+release ownership on cancellation. The [old-guard negative control](evidence/n1-flight-followup/reopen-negative-control.txt)
+fails at the expected tail-publication assertion. The reviewed source context is
+retained in [reopen-context-review.json](evidence/n1-flight-followup/reopen-context-review.json).
+
+[Reopening targeted results](evidence/n1-flight-followup/reopen-targeted.json) and
+the [transcript](evidence/n1-flight-followup/reopen-targeted.txt) retain all 100
+passing transport tests, strict library Clippy, formatting, inventory/review
+identity and Markdown checks. The previous three estimator tests use unchanged
+source and retain their passing execution in the timer transcript above.
