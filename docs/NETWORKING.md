@@ -193,10 +193,21 @@ work; stalled queues do not bypass retry/idle cleanup. The two-owner host script
 and opt-in Ethernet captures are specified in the
 [TCP matrix](TCP_REQUIREMENTS.md#cross-owner-budget-scripts-n13n14). These tests
 exercise real transport and socket queues, with application transfers driven by
-the script. They do not execute process scheduling or the live coordinator.
-Sustained ingress floods can still consume the shared receive path, and active
-client requests remain deferred while passive service is present. Useful ongoing
-traffic can refresh idle lifetime; no absolute session lifetime is claimed.
+the script. The [owner fairness qualification](TCP_OWNER_FAIRNESS.md) adds a live native
+`OWNER.APP` beside the shell, independently verified host exchanges and a NIC
+capture proving overlap. Shared ingress work permits eight state-machine or
+validated admission/refusal visits per exact owner per tick; overflow is dropped
+without replenishing credit on same-tick reuse. Global frame classification and
+upstream packet loss remain separate from this budget. Active clients and
+passive owners now run on every coordinator advance. A fixed one-frame active
+mailbox backpressures further passive reads until drained, preserving following
+data/FIN bursts. Queues, retry policies and idle deadlines remain bounded.
+Pending SYNs and handshake events share an eight-cell rotating cursor, bounding
+service of already queued work even when the first cell is continually refilled.
+The native child accumulates fragmented application requests; its NIC capture
+requires both request fragments before the reply.
+Useful ongoing traffic can refresh idle lifetime; no absolute session lifetime
+is claimed.
 
 
 IPv6 control traffic and one bounded kernel-owned UDP transaction share the

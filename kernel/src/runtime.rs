@@ -414,6 +414,10 @@ impl RuntimeCoordinator {
             self.finish_iteration(false, tick);
             if self.completed_vfs_requests > initial_vfs
                 && self.completed_lifecycle_launches > initial_lifecycle
+                // An independent network helper may launch while the shell is
+                // still running startup proofs. Keep its timers on real ticks
+                // until the console can accept the transcript commands.
+                && self.console_input_ready()
             {
                 serial::trace::print("HEADLESS_RUNTIME_OK vfs=");
                 serial::trace::print_u64(self.completed_vfs_requests - initial_vfs);
@@ -548,10 +552,8 @@ impl RuntimeCoordinator {
         self.complete_lifecycle_request(&mut batch);
         self.complete_vfs_request(tick, &mut batch);
         self.complete_socket_request(tick, &mut batch);
-        if !self.socket_transport_started {
-            self.complete_passive_tcp_stream(tick);
-            self.complete_passive_tcp(tick);
-        }
+        self.complete_passive_tcp_stream(tick);
+        self.complete_passive_tcp(tick);
 
         if let Some(update) = self.services.backend_mut().poll(tick) {
             if let Some(action) = update.power_request {
@@ -903,14 +905,6 @@ impl RuntimeCoordinator {
             return;
         }
         if !self.socket_transport_started {
-            if self.tcp_handshakes.iter().any(Option::is_some)
-                || network::tcp_passive_active()
-                || network::tcp_passive_stream_peers()
-                    .iter()
-                    .any(Option::is_some)
-            {
-                return;
-            }
             let started = match request.protocol {
                 SocketProtocol::Udp => network::start_udp_async(
                     request.target,
@@ -1045,6 +1039,17 @@ impl RuntimeCoordinator {
                     network::reject_tcp_syn(syn);
                     return;
                 };
+                // Charge admission/refusal work to the validated listener owner,
+                // including rejected SYNs when that owner's slots are full.
+                if !network::admit_tcp_owner_ingress(
+                    kernel::socket::SocketOwner {
+                        slot: listener.owner_slot,
+                        incarnation: listener.owner_instance,
+                    },
+                    tick,
+                ) {
+                    return;
+                }
                 let Some(free) = self.tcp_handshakes.iter().position(Option::is_none) else {
                     network::reject_tcp_syn(syn);
                     return;

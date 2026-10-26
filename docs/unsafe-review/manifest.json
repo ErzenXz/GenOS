@@ -428,13 +428,13 @@
     },
     {
       "path": "kernel/src/network.rs",
-      "sha256": "18a2cafc0e2ad58e7115e7ea540a2e724f2c665b7b161ca3276d966c026efa43",
-      "lines": 3237
+      "sha256": "5291f6728a641985ce28c8199e8a8b398e3eb6753c2598a49bca53e2f922f2f7",
+      "lines": 3427
     },
     {
       "path": "kernel/src/network_active_tests.rs",
-      "sha256": "22db46bcc06991a9000e62559e2fa097d8da31164e3acbe6a5fc066128d0e734",
-      "lines": 465
+      "sha256": "063961ed6bda26e0dc48d77a2b3ff196f7e829b6cf28438a7d0828ef1f5be36a",
+      "lines": 703
     },
     {
       "path": "kernel/src/network_close_tests.rs",
@@ -453,8 +453,8 @@
     },
     {
       "path": "kernel/src/network_fairness_tests.rs",
-      "sha256": "67c86206b802fc8836df1732a48376b7007b8c9b228daabd8ac6c8f8ea1b7568",
-      "lines": 485
+      "sha256": "eb00c13ce518520695cf8acd86803db7ffbf052aa0cd31607a84ae7cfb6e67cf",
+      "lines": 776
     },
     {
       "path": "kernel/src/network_ipv6_tests.rs",
@@ -465,6 +465,11 @@
       "path": "kernel/src/network_option_tests.rs",
       "sha256": "faf6e49b708793167498433bec8b95290b6225c37a3ddef8149355b355807bda",
       "lines": 153
+    },
+    {
+      "path": "kernel/src/network_owner_schedule_tests.rs",
+      "sha256": "e5320d34a030d38ec689502aed62ae836e2e67115b2e46bfc3ff05cce942b025",
+      "lines": 209
     },
     {
       "path": "kernel/src/network_persist_tests.rs",
@@ -483,8 +488,8 @@
     },
     {
       "path": "kernel/src/network_tests.rs",
-      "sha256": "08467899a0c75694abcf32effd804d8c0e4bb15ca17ac39ed587ee762dfa949c",
-      "lines": 884
+      "sha256": "93ee304051c5e0254108597bfe20f2e3abdcf17537721984eea167a30a83e002",
+      "lines": 981
     },
     {
       "path": "kernel/src/network_timing_tests.rs",
@@ -603,8 +608,8 @@
     },
     {
       "path": "kernel/src/runtime.rs",
-      "sha256": "25094975a91c97c66066259423727be990824cffe7b17bffd9d6b7ab88585c95",
-      "lines": 1374
+      "sha256": "0790fdef39fb7d734367e38d6043751f22d4700cc96ae761998a1e6f13ec939a",
+      "lines": 1379
     },
     {
       "path": "kernel/src/rx_queue.rs",
@@ -973,8 +978,8 @@
     },
     {
       "path": "tools/xtask/src/main.rs",
-      "sha256": "699ed0b823d358c73c5399d6011e70b553ace97094159fccba5cc610c75df6da",
-      "lines": 3054
+      "sha256": "e76e822d765eb37d81098fe9bb946b693ee74511f15523df69eb188c3ef7ff70",
+      "lines": 3117
     },
     {
       "path": "tools/xtask/src/normal_boot.rs",
@@ -983,8 +988,8 @@
     },
     {
       "path": "tools/xtask/src/programs.rs",
-      "sha256": "6ebe37ab712e65fc45db4d72f479b7273fbd67532c4ceeb5d72127a2a3989221",
-      "lines": 326
+      "sha256": "86dd2e27d5cefc2772d2d86fc2b6c74dc2fc022c043a041460987d2f9e4c3d7e",
+      "lines": 327
     },
     {
       "path": "tools/xtask/src/recovery_boot.rs",
@@ -1020,6 +1025,16 @@
       "path": "tools/xtask/src/storage_transfer.rs",
       "sha256": "da369144cb1b7f12a3da5c478e44df5da9f1f462b8b75b8e3499158864384c29",
       "lines": 657
+    },
+    {
+      "path": "tools/xtask/src/tcp_owner_capture.rs",
+      "sha256": "6a3ff5dbad29c1c0b1403c21226cbd23640e29e82ee553622dc6c13cade92d56",
+      "lines": 199
+    },
+    {
+      "path": "tools/xtask/src/tcp_owner_probe.rs",
+      "sha256": "ee8bf1557e3c7c85a00be6594af1fc0e5b8af892632967867b2f4e42b7da3bdf",
+      "lines": 94
     },
     {
       "path": "tools/xtask/src/validation_run.rs",
@@ -1103,8 +1118,8 @@
     },
     {
       "path": "userspace/shell/src/main.rs",
-      "sha256": "607ed5e8259133be7929fe48e5d39b25667473bf0360ee281c13b4b07ad1e012",
-      "lines": 2211
+      "sha256": "f6a1d6f5c2f13855036e74527e790b96773b4219b828a73961e089fb140fcc95",
+      "lines": 2218
     },
     {
       "path": "userspace/shell/src/parser.rs",

@@ -1,0 +1,22 @@
+    Checking kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/kernel)
+error: this `if` has identical blocks
+  --> kernel/src/userspace_lifecycle.rs:20:80
+   |
+20 |           } else if operation == genos_abi::USER_PROCESS_QUOTA_GET && limit == 0 {
+   |  ________________________________________________________________________________^
+21 | |             owner.process_handles.limit() as u64
+22 | |         } else if operation == genos_abi::USER_PROCESS_QUOTA_SET
+   | |_________^
+   |
+note: same as this
+  --> kernel/src/userspace_lifecycle.rs:24:9
+   |
+24 | /         {
+25 | |             owner.process_handles.limit() as u64
+26 | |         } else {
+   | |_________^
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#if_same_then_else
+   = note: `-D clippy::if-same-then-else` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::if_same_then_else)]`
+
+error: could not compile `kernel` (bin "kernel") due to 1 previous error

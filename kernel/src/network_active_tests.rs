@@ -463,3 +463,241 @@ fn async_overflow_after_partial_response_never_acknowledges_discarded_suffix() {
     assert!(stack.async_tcp.is_none());
     assert!(stack.start_tcp_async(TARGET, REMOTE_PORT, REQUEST, 4));
 }
+
+#[test]
+fn active_tcp_progresses_while_passive_owners_remain_continuously_live() {
+    let mut stack = stack();
+    let peers = [super::tests::peer(41000), super::tests::peer(41001)];
+    let owners = [
+        SocketOwner {
+            slot: 0,
+            incarnation: 1,
+        },
+        SocketOwner {
+            slot: 1,
+            incarnation: 7,
+        },
+    ];
+    for (peer, owner) in peers.into_iter().zip(owners) {
+        assert!(stack.start_tcp_passive_stream(peer, EarlyStreamData::empty(), owner, 0));
+    }
+    assert!(stack.start_tcp_async(TARGET, REMOTE_PORT, REQUEST, 0));
+    // The passive pump encounters ARP before the active poll. It must retain it.
+    stack.device.incoming.push_back(arp(&stack));
+    stack.pump_passive_rx(0);
+    assert!(!matches!(
+        stack.active_rx.owner,
+        crate::network_device::PacketOwner::Free
+    ));
+    assert!(matches!(stack.poll_tcp_async(0), AsyncTcpProgress::Pending));
+    let operation = stack.async_tcp.unwrap();
+    for peer in peers {
+        stack.device.incoming.push_back(super::tests::wire_frame(
+            &stack,
+            peer,
+            peer.remote_sequence,
+            peer.local_sequence,
+            0x18,
+            256,
+            b"p",
+        ));
+    }
+    stack.device.incoming.push_back(frame(
+        &stack,
+        operation.local_port,
+        REMOTE_SEQ - 1,
+        operation.initial_seq.wrapping_add(1),
+        0x12,
+        &[],
+    ));
+    assert!(matches!(stack.poll_tcp_async(1), AsyncTcpProgress::Pending));
+    let AsyncTcpPhase::Response { local_seq, .. } = stack.async_tcp.unwrap().phase else {
+        panic!("active handshake failed")
+    };
+    for peer in peers {
+        let stream = stack.passive_streams[stack.stream_slot(peer).unwrap()].unwrap();
+        assert_eq!(&stream.receive[..stream.receive_len], b"p");
+        assert!(stack.consume_tcp_passive_stream_receive(peer));
+    }
+    // Twelve consecutive scheduler advances carry useful bytes for both owners
+    // before an active response byte. Alternate which receive caller goes first.
+    for round in 0..12u32 {
+        let tick = u64::from(round) + 2;
+        for peer in peers {
+            stack.device.incoming.push_back(super::tests::wire_frame(
+                &stack,
+                peer,
+                peer.remote_sequence + round + 1,
+                peer.local_sequence,
+                0x18,
+                256,
+                &[round as u8],
+            ));
+        }
+        stack.device.incoming.push_back(frame(
+            &stack,
+            operation.local_port,
+            REMOTE_SEQ + round,
+            local_seq,
+            if round == 11 { 0x19 } else { 0x18 },
+            &[round as u8],
+        ));
+        if round % 2 == 0 {
+            stack.pump_passive_rx(tick);
+        }
+        let progress = stack.poll_tcp_async(tick);
+        if round == 11 {
+            let AsyncTcpProgress::Complete { bytes, len } = progress else {
+                panic!("repeated passive service starved active completion")
+            };
+            assert_eq!(&bytes[..len], &(0..12u8).collect::<std::vec::Vec<_>>());
+        } else {
+            assert!(matches!(progress, AsyncTcpProgress::Pending));
+        }
+        for (peer, owner) in peers.into_iter().zip(owners) {
+            let slot = stack.stream_slot(peer).unwrap();
+            let stream = stack.passive_streams[slot].unwrap();
+            assert_eq!(&stream.receive[..stream.receive_len], &[round as u8]);
+            assert_eq!(stream.stream_received_bytes, u64::from(round) + 2);
+            assert!(stack.consume_tcp_passive_stream_receive(peer));
+            assert_eq!(stack.passive_owner_count(owner), 1);
+        }
+        assert!(stack.device.incoming.is_empty());
+    }
+    for (peer, owner) in peers.into_iter().zip(owners) {
+        stack.cancel_tcp_passive_stream(peer);
+        assert_eq!(stack.passive_owner_count(owner), 0);
+        assert!(stack.start_tcp_passive_stream(peer, EarlyStreamData::empty(), owner, 14));
+        stack.cancel_tcp_passive_stream(peer);
+    }
+    assert!(stack.async_tcp.is_none());
+    assert!(stack.start_tcp_async(TARGET, REMOTE_PORT, REQUEST, 14));
+    stack.cancel_socket_async();
+    assert!(matches!(
+        stack.active_rx.owner,
+        crate::network_device::PacketOwner::Free
+    ));
+}
+
+#[test]
+fn shared_active_mailbox_is_bounded_first_arrival_and_cleared_on_cancel() {
+    let mut stack = syn();
+    let operation = stack.async_tcp.unwrap();
+    let valid = frame(
+        &stack,
+        operation.local_port,
+        REMOTE_SEQ - 1,
+        operation.initial_seq.wrapping_add(1),
+        0x12,
+        &[],
+    );
+    let mut corrupt = valid.clone();
+    *corrupt.last_mut().unwrap() ^= 1;
+    stack.device.incoming.push_back(corrupt);
+    stack.pump_passive_rx(1);
+    assert!(matches!(
+        stack.active_rx.owner,
+        crate::network_device::PacketOwner::Free
+    ));
+    stack.device.incoming.push_back(valid.clone());
+    stack.pump_passive_rx(1);
+    let saved = stack.active_rx.bytes;
+    let len = stack.active_rx.len;
+    stack.device.incoming.push_back(frame(
+        &stack,
+        operation.local_port,
+        9999,
+        operation.initial_seq.wrapping_add(1),
+        0x12,
+        &[],
+    ));
+    stack.pump_passive_rx(1);
+    assert_eq!(stack.active_rx.len, len);
+    assert_eq!(stack.active_rx.bytes, saved);
+    stack.cancel_socket_async();
+    assert!(matches!(
+        stack.active_rx.owner,
+        crate::network_device::PacketOwner::Free
+    ));
+    assert!(stack.start_tcp_async(TARGET, REMOTE_PORT, REQUEST, 2));
+    stack.device.incoming.push_back(valid);
+    assert!(matches!(stack.poll_tcp_async(2), AsyncTcpProgress::Pending));
+    assert!(matches!(
+        stack.async_tcp.unwrap().phase,
+        AsyncTcpPhase::Resolve
+    ));
+    assert!(stack.stop_for_power());
+    assert!(matches!(
+        stack.active_rx.owner,
+        crate::network_device::PacketOwner::Free
+    ));
+}
+
+#[test]
+fn active_and_passive_ports_never_share_wire_authority() {
+    let mut stack = stack();
+    let owner = SocketOwner {
+        slot: 0,
+        incarnation: 1,
+    };
+    let mut passive = super::tests::peer(REMOTE_PORT);
+    passive.local_port = stack.next_port;
+    assert!(stack.start_tcp_passive_stream(passive, EarlyStreamData::empty(), owner, 0));
+    assert!(stack.start_tcp_async(TARGET, REMOTE_PORT, REQUEST, 0));
+    let port = stack.async_tcp.unwrap().local_port;
+    assert_ne!(port, passive.local_port);
+    let mut collision = passive;
+    collision.local_port = port;
+    let sent = stack.device.outgoing.len();
+    assert!(!stack.start_tcp_passive_stream(collision, EarlyStreamData::empty(), owner, 0));
+    assert!(!stack.start_tcp_passive(
+        PassiveTcpSyn {
+            target: collision.target,
+            remote_port: collision.remote_port,
+            local_port: port,
+            remote_sequence: 999,
+            source_mac: [2; 6],
+        },
+        owner,
+        0
+    ));
+    assert_eq!(stack.device.outgoing.len(), sent);
+    assert_eq!(stack.passive_owner_count(owner), 1);
+    stack.cancel_socket_async();
+    assert!(stack.start_tcp_passive_stream(collision, EarlyStreamData::empty(), owner, 1));
+    stack.cancel_tcp_passive_stream(passive);
+    stack.cancel_tcp_passive_stream(collision);
+    assert_eq!(stack.passive_owner_count(owner), 0);
+}
+
+#[test]
+fn active_mailbox_backpressure_preserves_following_fin_without_peer_retry() {
+    let (mut stack, local_seq) = connected();
+    let port = stack.async_tcp.unwrap().local_port;
+    stack
+        .device
+        .incoming
+        .push_back(frame(&stack, port, REMOTE_SEQ, local_seq, 0x18, b"reply"));
+    stack
+        .device
+        .incoming
+        .push_back(frame(&stack, port, REMOTE_SEQ + 5, local_seq, 0x11, &[]));
+    stack.pump_passive_rx(2);
+    stack.pump_passive_rx(2);
+    assert_eq!(
+        stack.device.incoming.len(),
+        1,
+        "mailbox saturation must backpressure the NIC queue"
+    );
+    assert!(matches!(stack.poll_tcp_async(2), AsyncTcpProgress::Pending));
+    stack.pump_passive_rx(2);
+    assert!(
+        matches!(stack.poll_tcp_async(2), AsyncTcpProgress::Complete { bytes, len: 5 } if &bytes[..5] == b"reply")
+    );
+    assert!(stack.device.incoming.is_empty());
+    assert!(stack.async_tcp.is_none());
+    assert!(matches!(
+        stack.active_rx.owner,
+        crate::network_device::PacketOwner::Free
+    ));
+}

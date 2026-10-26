@@ -1,0 +1,2 @@
+   Compiling genos-shell v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/userspace/shell)
+    Finished `userspace` profile [optimized] target(s) in 0.65s

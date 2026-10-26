@@ -4,9 +4,9 @@
     "assembly_file": 6,
     "global_asm_macro": 7,
     "naked_asm_macro": 1,
-    "static_mut": 9,
+    "static_mut": 10,
     "unsafe_attribute": 1,
-    "unsafe_block": 405,
+    "unsafe_block": 407,
     "unsafe_extern": 10,
     "unsafe_fn": 103,
     "unsafe_impl": 9,
@@ -439,14 +439,14 @@
       "sha256": "735ad2635d14832ac29c876592bcbbd8aa6182b048e01475181016202213d917"
     },
     {
-      "lines": 3237,
+      "lines": 3427,
       "path": "kernel/src/network.rs",
-      "sha256": "18a2cafc0e2ad58e7115e7ea540a2e724f2c665b7b161ca3276d966c026efa43"
+      "sha256": "5291f6728a641985ce28c8199e8a8b398e3eb6753c2598a49bca53e2f922f2f7"
     },
     {
-      "lines": 465,
+      "lines": 703,
       "path": "kernel/src/network_active_tests.rs",
-      "sha256": "22db46bcc06991a9000e62559e2fa097d8da31164e3acbe6a5fc066128d0e734"
+      "sha256": "063961ed6bda26e0dc48d77a2b3ff196f7e829b6cf28438a7d0828ef1f5be36a"
     },
     {
       "lines": 218,
@@ -464,9 +464,9 @@
       "sha256": "7388a3fa938517230eea22ef78ff9bc69fc5791ad2368832d855289d33ef8f5b"
     },
     {
-      "lines": 485,
+      "lines": 776,
       "path": "kernel/src/network_fairness_tests.rs",
-      "sha256": "67c86206b802fc8836df1732a48376b7007b8c9b228daabd8ac6c8f8ea1b7568"
+      "sha256": "eb00c13ce518520695cf8acd86803db7ffbf052aa0cd31607a84ae7cfb6e67cf"
     },
     {
       "lines": 250,
@@ -477,6 +477,11 @@
       "lines": 153,
       "path": "kernel/src/network_option_tests.rs",
       "sha256": "faf6e49b708793167498433bec8b95290b6225c37a3ddef8149355b355807bda"
+    },
+    {
+      "lines": 209,
+      "path": "kernel/src/network_owner_schedule_tests.rs",
+      "sha256": "e5320d34a030d38ec689502aed62ae836e2e67115b2e46bfc3ff05cce942b025"
     },
     {
       "lines": 169,
@@ -494,9 +499,9 @@
       "sha256": "422eb66cdfe23109974755c35554a4d6ce71d47ce694574d8f510e9aefac096f"
     },
     {
-      "lines": 884,
+      "lines": 981,
       "path": "kernel/src/network_tests.rs",
-      "sha256": "08467899a0c75694abcf32effd804d8c0e4bb15ca17ac39ed587ee762dfa949c"
+      "sha256": "93ee304051c5e0254108597bfe20f2e3abdcf17537721984eea167a30a83e002"
     },
     {
       "lines": 135,
@@ -614,9 +619,9 @@
       "sha256": "2427baec1715521d04df4aacc1e1f1bd6e2f6c4e8f7b25ec279993109c5eb8a7"
     },
     {
-      "lines": 1374,
+      "lines": 1379,
       "path": "kernel/src/runtime.rs",
-      "sha256": "25094975a91c97c66066259423727be990824cffe7b17bffd9d6b7ab88585c95"
+      "sha256": "0790fdef39fb7d734367e38d6043751f22d4700cc96ae761998a1e6f13ec939a"
     },
     {
       "lines": 254,
@@ -984,9 +989,9 @@
       "sha256": "5cd225e003495cfb46a4fb84a942042b520a80728d9ad39eb5a3298800a9cd5e"
     },
     {
-      "lines": 3054,
+      "lines": 3117,
       "path": "tools/xtask/src/main.rs",
-      "sha256": "699ed0b823d358c73c5399d6011e70b553ace97094159fccba5cc610c75df6da"
+      "sha256": "e76e822d765eb37d81098fe9bb946b693ee74511f15523df69eb188c3ef7ff70"
     },
     {
       "lines": 984,
@@ -994,9 +999,9 @@
       "sha256": "a9fec594f4346ee20210fcd4137d60282ca7904fea0ffbac9a8fd4e8a4342131"
     },
     {
-      "lines": 326,
+      "lines": 327,
       "path": "tools/xtask/src/programs.rs",
-      "sha256": "6ebe37ab712e65fc45db4d72f479b7273fbd67532c4ceeb5d72127a2a3989221"
+      "sha256": "86dd2e27d5cefc2772d2d86fc2b6c74dc2fc022c043a041460987d2f9e4c3d7e"
     },
     {
       "lines": 306,
@@ -1032,6 +1037,16 @@
       "lines": 657,
       "path": "tools/xtask/src/storage_transfer.rs",
       "sha256": "da369144cb1b7f12a3da5c478e44df5da9f1f462b8b75b8e3499158864384c29"
+    },
+    {
+      "lines": 199,
+      "path": "tools/xtask/src/tcp_owner_capture.rs",
+      "sha256": "6a3ff5dbad29c1c0b1403c21226cbd23640e29e82ee553622dc6c13cade92d56"
+    },
+    {
+      "lines": 94,
+      "path": "tools/xtask/src/tcp_owner_probe.rs",
+      "sha256": "ee8bf1557e3c7c85a00be6594af1fc0e5b8af892632967867b2f4e42b7da3bdf"
     },
     {
       "lines": 609,
@@ -1114,9 +1129,9 @@
       "sha256": "e6db3cf6fd9b089522a9d36074f5fef7de22a52b9083eb8fe10ef41a330730a9"
     },
     {
-      "lines": 2211,
+      "lines": 2218,
       "path": "userspace/shell/src/main.rs",
-      "sha256": "607ed5e8259133be7929fe48e5d39b25667473bf0360ee281c13b4b07ad1e012"
+      "sha256": "f6a1d6f5c2f13855036e74527e790b96773b4219b828a73961e089fb140fcc95"
     },
     {
       "lines": 823,
@@ -5890,6 +5905,36 @@
     },
     {
       "column": 1,
+      "construct_sha256": "15cb1dfe276a59f63aec7a32f05d4109816d6b2a728382771276126c6bee1c4f",
+      "context": "}\n#[used]\n#[link_section = \".data.process\"]\nstatic mut DATA: ProcessData = ProcessData {\n    header: runtime::UserProcessHeader::empty(),\n    buffer: [0; 128],\n    status: runtime::UserSocketStatus::empty(),",
+      "context_start_line": 10,
+      "end_line": 17,
+      "kind": "static_mut",
+      "line": 13,
+      "path": "tools/xtask/src/tcp_owner_probe.rs"
+    },
+    {
+      "column": 18,
+      "construct_sha256": "7c68fc97b5407678d6f8eb6e6dd71f9e1505d81aaa79389873e79eda12980126",
+      "context": "    }\n    // SAFETY: this single-threaded child exclusively owns these disjoint static\n    // fields. No reference escapes; timer returns update only DATA.header.\n    let buffer = unsafe { &mut *core::ptr::addr_of_mut!(DATA.buffer) };\n    // SAFETY: same private-process ownership; status and buffer are disjoint.\n    let status = unsafe { &mut *core::ptr::addr_of_mut!(DATA.status) };\n    let mut stream = None;",
+      "context_start_line": 40,
+      "end_line": 43,
+      "kind": "unsafe_block",
+      "line": 43,
+      "path": "tools/xtask/src/tcp_owner_probe.rs"
+    },
+    {
+      "column": 18,
+      "construct_sha256": "bdaa056bfe8c71b2720c4c5e12e6c273e59a5c34ef38fe221d7feb0720251e0e",
+      "context": "    // fields. No reference escapes; timer returns update only DATA.header.\n    let buffer = unsafe { &mut *core::ptr::addr_of_mut!(DATA.buffer) };\n    // SAFETY: same private-process ownership; status and buffer are disjoint.\n    let status = unsafe { &mut *core::ptr::addr_of_mut!(DATA.status) };\n    let mut stream = None;\n    let mut received = 0;\n    let mut sent = false;",
+      "context_start_line": 42,
+      "end_line": 45,
+      "kind": "unsafe_block",
+      "line": 45,
+      "path": "tools/xtask/src/tcp_owner_probe.rs"
+    },
+    {
+      "column": 1,
       "construct_sha256": "0cdf0476f73fae312d58e33506f74e266de1de8e9b30af33c1d094e821288a08",
       "context": "\n#[used]\n#[link_section = \".data.process\"]\nstatic mut PROCESS_DATA: ProcessData = ProcessData {\n    header: runtime::UserProcessHeader::empty(),\n    system_info: runtime::UserSystemInfo::empty(),\n    file_stat: runtime::UserFileStat::empty(),",
       "context_start_line": 82,
@@ -6972,36 +7017,36 @@
       "column": 11,
       "construct_sha256": "db837173c8eceec233591522bf0de812603ef97a1bceaa74ec7066cec02ce819",
       "context": "    // SAFETY: the kernel updates the aligned preemption counter in this process\n    // header on timer return; volatile reads observe it without creating a\n    // mutable alias. Only the validation image deliberately waits for a tick.\n    while unsafe { read_volatile(addr_of!(DATA.header.preemptions)) } == 0 {\n        core::hint::spin_loop();\n    }\n    let root = runtime::open_file(b\"/\");",
-      "context_start_line": 232,
-      "end_line": 235,
+      "context_start_line": 231,
+      "end_line": 234,
       "kind": "unsafe_block",
-      "line": 235,
+      "line": 234,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 17,
       "construct_sha256": "adfe84fd63799b0eaac409d6b94b535efba0aef3233e2943b4c8777b0cf9243a",
       "context": "    if handle_error(root) {\n        runtime::exit(249);\n    }\n    let entry = unsafe { &mut *addr_of_mut!(DATA.directory_entry) };\n    if runtime::read_directory(root, 0, entry)\n        != core::mem::size_of::<runtime::UserDirectoryEntry>() as u64\n        || runtime::close_handle(root) != 0",
-      "context_start_line": 239,
-      "end_line": 242,
+      "context_start_line": 238,
+      "end_line": 241,
       "kind": "unsafe_block",
-      "line": 242,
+      "line": 241,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 34,
       "construct_sha256": "2df2b1d4c8b510742ac0369ad4cebb3cf13fe1dd89a167a936828f906738f54f",
       "context": "            // SAFETY: single-threaded startup owns these disjoint output\n            // fields. Timer returns update only the separate process header;\n            // neither reference escapes the synchronous quota probe.\n            let (buffer, stat) = unsafe {\n                (\n                    &mut *addr_of_mut!(DATA.file_buffer),\n                    &mut *addr_of_mut!(DATA.file_stat),",
-      "context_start_line": 272,
-      "end_line": 280,
+      "context_start_line": 271,
+      "end_line": 279,
       "kind": "unsafe_block",
-      "line": 275,
+      "line": 274,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 18,
       "construct_sha256": "1ef1736fd577dcaf2bef291493115e0c4b5e6b418504ed9c90d5e63318541fbd",
-      "context": "\n#[cfg(feature = \"validation-boot\")]\nfn prove_socket_capabilities(console: u64) -> bool {\n    let config = unsafe { &mut *addr_of_mut!(DATA.network_config) };\n    let network_available = match runtime::network_config(config) {\n        runtime::ERROR_UNAVAILABLE => false,\n        length if length == core::mem::size_of::<runtime::UserNetworkConfig>() as u64 => true,",
+      "context": "#[cfg(feature = \"validation-boot\")]\n#[cold]\nfn prove_socket_capabilities(console: u64, supervisor: u64) -> bool {\n    let config = unsafe { &mut *addr_of_mut!(DATA.network_config) };\n    let network_available = match runtime::network_config(config) {\n        runtime::ERROR_UNAVAILABLE => false,\n        length if length == core::mem::size_of::<runtime::UserNetworkConfig>() as u64 => true,",
       "context_start_line": 302,
       "end_line": 305,
       "kind": "unsafe_block",
@@ -7032,256 +7077,236 @@
       "column": 39,
       "construct_sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
       "context": "            }\n            match phase {\n                PHASE_RECEIVE => {\n                    let file_buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };\n                    let input = &mut file_buffer[..runtime::SOCKET_BUFFER_CAPACITY as usize];\n                    let result = runtime::socket_receive(handle, input);\n                    if result == runtime::ERROR_WOULD_BLOCK {",
-      "context_start_line": 534,
-      "end_line": 537,
+      "context_start_line": 541,
+      "end_line": 544,
       "kind": "unsafe_block",
-      "line": 537,
+      "line": 544,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 18,
       "construct_sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
       "context": "    if runtime::socket_send(tcp, request) != request.len() as u64 {\n        return false;\n    }\n    let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };\n    let mut completed = false;\n    for _ in 0..160 {\n        let result = runtime::socket_receive(tcp, buffer);",
-      "context_start_line": 692,
-      "end_line": 695,
+      "context_start_line": 699,
+      "end_line": 702,
       "kind": "unsafe_block",
-      "line": 695,
+      "line": 702,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 18,
       "construct_sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
       "context": "    if handle_error(handle) {\n        return None;\n    }\n    let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };\n    let read = runtime::read_handle(handle, buffer) as usize;\n    if read > buffer.len() || runtime::close_handle(handle) != 0 {\n        return None;",
-      "context_start_line": 840,
-      "end_line": 843,
+      "context_start_line": 847,
+      "end_line": 850,
       "kind": "unsafe_block",
-      "line": 843,
+      "line": 850,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 18,
       "construct_sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
       "context": "    }\n    // SAFETY: this single-threaded startup probe exclusively borrows its\n    // process-local scratch buffer until the synchronous read completes.\n    let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };\n    let read = runtime::read_handle(temp, buffer) as usize;\n    let preserved =\n        read <= buffer.len() && &buffer[..read] == static_text!(b\"session-only RAM data\");",
-      "context_start_line": 878,
-      "end_line": 881,
+      "context_start_line": 885,
+      "end_line": 888,
       "kind": "unsafe_block",
-      "line": 881,
+      "line": 888,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 18,
       "construct_sha256": "1ef1736fd577dcaf2bef291493115e0c4b5e6b418504ed9c90d5e63318541fbd",
       "context": "\n#[cfg(feature = \"validation-boot\")]\nfn prove_network(console: u64) -> bool {\n    let config = unsafe { &mut *addr_of_mut!(DATA.network_config) };\n    let configured = runtime::network_config(config);\n    if configured == runtime::ERROR_UNAVAILABLE {\n        return true;",
-      "context_start_line": 888,
-      "end_line": 891,
+      "context_start_line": 895,
+      "end_line": 898,
       "kind": "unsafe_block",
-      "line": 891,
+      "line": 898,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 18,
       "construct_sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
       "context": "    if genos_shell::dns::query(genos_shell::dns::RecordType::A, &mut query).is_none() {\n        return false;\n    }\n    let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };\n    let dns_len = runtime::udp_exchange(config.dns, 53, &query, buffer);\n    if handle_error(dns_len) || dns_len as usize > buffer.len() {\n        return true;",
-      "context_start_line": 905,
-      "end_line": 908,
+      "context_start_line": 912,
+      "end_line": 915,
       "kind": "unsafe_block",
-      "line": 908,
+      "line": 915,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 18,
       "construct_sha256": "881e325bd7e57ae4f087ae77e294b243c42acb38236f1d43674842e1846da2de",
       "context": "\n#[inline(never)]\nfn execute(console: u64, supervisor: u64) {\n    let editor = unsafe { &mut *addr_of_mut!(DATA.editor) };\n    let len = editor.line().len();\n    let mut command = [0u8; LINE_CAPACITY];\n    for (target, source) in command.iter_mut().zip(editor.line()) {",
-      "context_start_line": 983,
-      "end_line": 986,
+      "context_start_line": 990,
+      "end_line": 993,
       "kind": "unsafe_block",
-      "line": 986,
+      "line": 993,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 22,
       "construct_sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
       "context": "        // SAFETY: the synchronous shell command exclusively borrows this ABI\n        // data-page field; the editor occupies a distinct field. Compatibility\n        // network copy-out admits this page, but not user stack buffers.\n        let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };\n        let mut io = PerfNetIo { console, buffer };\n        let succeeded = match line {\n            b\"perfudp\" => perf::run_protocol(&mut io, false),",
-      "context_start_line": 1026,
-      "end_line": 1029,
+      "context_start_line": 1033,
+      "end_line": 1036,
       "kind": "unsafe_block",
-      "line": 1029,
+      "line": 1036,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 33,
       "construct_sha256": "adfe84fd63799b0eaac409d6b94b535efba0aef3233e2943b4c8777b0cf9243a",
       "context": "                for cursor in 0..=64 {\n                    // SAFETY: the shell thread exclusively owns the ABI-page\n                    // entry for this synchronous syscall; no reference escapes.\n                    let entry = unsafe { &mut *addr_of_mut!(DATA.directory_entry) };\n                    let count = runtime::read_directory(directory, cursor, entry);\n                    if count == 0 {\n                        return Ok(false);",
-      "context_start_line": 1196,
-      "end_line": 1199,
+      "context_start_line": 1203,
+      "end_line": 1206,
       "kind": "unsafe_block",
-      "line": 1199,
+      "line": 1206,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 22,
       "construct_sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
       "context": "    fn read(&mut self, handle: u64, bytes: &mut [u8]) -> Result<usize, ErrorKind> {\n        // SAFETY: exclusive synchronous access to the mapped ABI copy-out page.\n        // Interpreter snapshots live on the stack and cannot receive syscalls.\n        let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };\n        let count = runtime::read_handle(handle, buffer);\n        if count > bytes.len() as u64 || count > buffer.len() as u64 {\n            return Err(ErrorKind::Read);",
-      "context_start_line": 1233,
-      "end_line": 1236,
+      "context_start_line": 1240,
+      "end_line": 1243,
       "kind": "unsafe_block",
-      "line": 1236,
+      "line": 1243,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 28,
       "construct_sha256": "39c056ef7070ba2f230ba0ac7fe376b13f5a8a3702de3716e6649a98a61aef9b",
       "context": "    use genos_shell::{diagnostics, dns};\n    // SAFETY: one shell thread owns the ABI data page; neither field is used by\n    // another command while this command is waiting on its owned socket.\n    let (config, buffer) = unsafe {\n        (\n            &mut *addr_of_mut!(DATA.network_config),\n            &mut *addr_of_mut!(DATA.file_buffer),",
-      "context_start_line": 1318,
-      "end_line": 1326,
+      "context_start_line": 1325,
+      "end_line": 1333,
       "kind": "unsafe_block",
-      "line": 1321,
+      "line": 1328,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 13,
       "construct_sha256": "ea25e23aed6abf6419568399b01f152e9df4ee592807709f472ca945daa36d9e",
       "context": "            }\n            // Wrapping shell-local transaction tags distinguish consecutive\n            // commands; they are not DNS authentication or a source of entropy.\n            static mut QUERY_ID: u16 = 0;\n            // SAFETY: only this single shell thread accesses QUERY_ID.\n            let id = unsafe {\n                QUERY_ID = QUERY_ID.wrapping_add(1);",
-      "context_start_line": 1360,
-      "end_line": 1363,
+      "context_start_line": 1367,
+      "end_line": 1370,
       "kind": "static_mut",
-      "line": 1363,
+      "line": 1370,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 22,
       "construct_sha256": "f0b4da054df2a46fbfa722a82679e6838c5df7c0ab5f829bc2af82371aebf6dd",
       "context": "            // commands; they are not DNS authentication or a source of entropy.\n            static mut QUERY_ID: u16 = 0;\n            // SAFETY: only this single shell thread accesses QUERY_ID.\n            let id = unsafe {\n                QUERY_ID = QUERY_ID.wrapping_add(1);\n                QUERY_ID\n            };",
-      "context_start_line": 1362,
-      "end_line": 1368,
+      "context_start_line": 1369,
+      "end_line": 1375,
       "kind": "unsafe_block",
-      "line": 1365,
+      "line": 1372,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 18,
       "construct_sha256": "1ef1736fd577dcaf2bef291493115e0c4b5e6b418504ed9c90d5e63318541fbd",
       "context": "}\n\nfn network_status(console: u64) {\n    let config = unsafe { &mut *addr_of_mut!(DATA.network_config) };\n    let result = runtime::network_config(config);\n    let message: &[u8] = if result == core::mem::size_of::<runtime::UserNetworkConfig>() as u64 {\n        static_text!(b\"network online - DHCP configuration available\")",
-      "context_start_line": 1396,
-      "end_line": 1399,
+      "context_start_line": 1403,
+      "end_line": 1406,
       "kind": "unsafe_block",
-      "line": 1399,
+      "line": 1406,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 18,
       "construct_sha256": "9b0faf22487e9f78f57c688516ae0edc0637af65bae4e8463d90be5a9d119913",
       "context": "\n#[cfg(feature = \"validation-boot\")]\nfn prove_process_control(supervisor: u64) -> bool {\n    let status = unsafe { &mut *addr_of_mut!(DATA.process_status) };\n    if runtime::process_launch(\n        supervisor ^ 1,\n        runtime::PROCESS_IMAGE_INIT,",
-      "context_start_line": 1408,
-      "end_line": 1411,
+      "context_start_line": 1415,
+      "end_line": 1418,
       "kind": "unsafe_block",
-      "line": 1411,
+      "line": 1418,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 16,
       "construct_sha256": "229939fce7355052cceb17694cf3dcf6159609eb21a7a70e110584b07679302c",
       "context": "fn launch_job(console: u64, supervisor: u64, mode: u64, native: Option<(&[u8], &[u8])>) {\n    // SAFETY: this single shell thread owns the job records. Timer returns\n    // update only DATA.header; no shared job reference survives a local mutation.\n    let jobs = unsafe { &*addr_of!(DATA.jobs) };\n    let slot = jobs.iter().position(|job| job.id == 0);\n    let Some(slot) = slot else {\n        let _ = runtime::console_write(console, b\"job table full\", runtime::CONSOLE_LINE_ERROR);",
-      "context_start_line": 1467,
-      "end_line": 1470,
+      "context_start_line": 1474,
+      "end_line": 1477,
       "kind": "unsafe_block",
-      "line": 1470,
+      "line": 1477,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 14,
       "construct_sha256": "d5debf7dab1dd25435ff74e46e0da8009d989ddd7bf4e0db4f54e55cf1159454",
       "context": "        );\n        return;\n    }\n    let id = unsafe { read_volatile(addr_of!(DATA.next_job_id)) };\n    unsafe {\n        DATA.next_job_id = DATA.next_job_id.saturating_add(1);\n        DATA.jobs[slot] = Job { id, handle };",
-      "context_start_line": 1498,
-      "end_line": 1501,
+      "context_start_line": 1505,
+      "end_line": 1508,
       "kind": "unsafe_block",
-      "line": 1501,
+      "line": 1508,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 5,
       "construct_sha256": "bcfd10e082c2b7f8c9c4ae9379b32fdca189ebbf793165af3e1978d9d574a278",
       "context": "        return;\n    }\n    let id = unsafe { read_volatile(addr_of!(DATA.next_job_id)) };\n    unsafe {\n        DATA.next_job_id = DATA.next_job_id.saturating_add(1);\n        DATA.jobs[slot] = Job { id, handle };\n    }",
-      "context_start_line": 1499,
-      "end_line": 1505,
+      "context_start_line": 1506,
+      "end_line": 1512,
       "kind": "unsafe_block",
-      "line": 1502,
+      "line": 1509,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 18,
       "construct_sha256": "9b0faf22487e9f78f57c688516ae0edc0637af65bae4e8463d90be5a9d119913",
       "context": "        DATA.next_job_id = DATA.next_job_id.saturating_add(1);\n        DATA.jobs[slot] = Job { id, handle };\n    }\n    let status = unsafe { &mut *addr_of_mut!(DATA.process_status) };\n    let mut output = [0u8; LINE_CAPACITY];\n    let mut len = 0usize;\n    append(&mut output, &mut len, b\"job \");",
-      "context_start_line": 1503,
-      "end_line": 1506,
+      "context_start_line": 1510,
+      "end_line": 1513,
       "kind": "unsafe_block",
-      "line": 1506,
+      "line": 1513,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 16,
       "construct_sha256": "229939fce7355052cceb17694cf3dcf6159609eb21a7a70e110584b07679302c",
       "context": "    let mut any = false;\n    // SAFETY: this single shell thread owns the job records. Timer returns\n    // update only DATA.header; no shared job reference survives a local mutation.\n    let jobs = unsafe { &*addr_of!(DATA.jobs) };\n    for job in jobs.iter().filter(|job| job.id != 0) {\n        any = true;\n        let status = unsafe { &mut *addr_of_mut!(DATA.process_status) };",
-      "context_start_line": 1523,
-      "end_line": 1526,
+      "context_start_line": 1530,
+      "end_line": 1533,
       "kind": "unsafe_block",
-      "line": 1526,
+      "line": 1533,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 22,
       "construct_sha256": "9b0faf22487e9f78f57c688516ae0edc0637af65bae4e8463d90be5a9d119913",
       "context": "    let jobs = unsafe { &*addr_of!(DATA.jobs) };\n    for job in jobs.iter().filter(|job| job.id != 0) {\n        any = true;\n        let status = unsafe { &mut *addr_of_mut!(DATA.process_status) };\n        let result = runtime::process_status(job.handle, status);\n        let mut output = [0u8; LINE_CAPACITY];\n        let mut len = 0usize;",
-      "context_start_line": 1526,
-      "end_line": 1529,
+      "context_start_line": 1533,
+      "end_line": 1536,
       "kind": "unsafe_block",
-      "line": 1529,
+      "line": 1536,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 16,
       "construct_sha256": "229939fce7355052cceb17694cf3dcf6159609eb21a7a70e110584b07679302c",
       "context": "    };\n    // SAFETY: this single shell thread owns the job records. Timer returns\n    // update only DATA.header; no shared job reference survives a local mutation.\n    let jobs = unsafe { &*addr_of!(DATA.jobs) };\n    let slot = jobs.iter().position(|job| job.id == id);\n    let Some(slot) = slot else {\n        let _ = runtime::console_write(console, b\"job not found\", runtime::CONSOLE_LINE_ERROR);",
-      "context_start_line": 1557,
-      "end_line": 1560,
+      "context_start_line": 1564,
+      "end_line": 1567,
       "kind": "unsafe_block",
-      "line": 1560,
+      "line": 1567,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 18,
       "construct_sha256": "8c6f4e15450f8ab3d54cfd0a7cf877a3c4aee5edd21ba6e73ab9f825897f498f",
       "context": "        let _ = runtime::console_write(console, b\"job not found\", runtime::CONSOLE_LINE_ERROR);\n        return;\n    };\n    let handle = unsafe { DATA.jobs[slot].handle };\n    let result = if reap {\n        let status = unsafe { &mut *addr_of_mut!(DATA.process_status) };\n        runtime::process_reap(handle, status)",
-      "context_start_line": 1563,
-      "end_line": 1566,
+      "context_start_line": 1570,
+      "end_line": 1573,
       "kind": "unsafe_block",
-      "line": 1566,
+      "line": 1573,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 22,
       "construct_sha256": "9b0faf22487e9f78f57c688516ae0edc0637af65bae4e8463d90be5a9d119913",
       "context": "    };\n    let handle = unsafe { DATA.jobs[slot].handle };\n    let result = if reap {\n        let status = unsafe { &mut *addr_of_mut!(DATA.process_status) };\n        runtime::process_reap(handle, status)\n    } else {\n        runtime::process_kill(handle)",
-      "context_start_line": 1565,
-      "end_line": 1568,
-      "kind": "unsafe_block",
-      "line": 1568,
-      "path": "userspace/shell/src/main.rs"
-    },
-    {
-      "column": 9,
-      "construct_sha256": "14994e6c69879bdd1727e45e95a2ca766d52a69aa793d49314f18cdee0f9fae9",
-      "context": "        runtime::process_kill(handle)\n    };\n    if reap && result == process_status_size() {\n        unsafe { DATA.jobs[slot] = Job::empty() };\n        let status = unsafe { &*addr_of!(DATA.process_status) };\n        let mut output = [0u8; LINE_CAPACITY];\n        let mut len = 0;",
-      "context_start_line": 1571,
-      "end_line": 1574,
-      "kind": "unsafe_block",
-      "line": 1574,
-      "path": "userspace/shell/src/main.rs"
-    },
-    {
-      "column": 22,
-      "construct_sha256": "584b9827d3733dc78eafaffbd26855a79f135ebbd2e283b39f6989332a491eec",
-      "context": "    };\n    if reap && result == process_status_size() {\n        unsafe { DATA.jobs[slot] = Job::empty() };\n        let status = unsafe { &*addr_of!(DATA.process_status) };\n        let mut output = [0u8; LINE_CAPACITY];\n        let mut len = 0;\n        append(&mut output, &mut len, b\"reaped job \");",
       "context_start_line": 1572,
       "end_line": 1575,
       "kind": "unsafe_block",
@@ -7289,103 +7314,123 @@
       "path": "userspace/shell/src/main.rs"
     },
     {
+      "column": 9,
+      "construct_sha256": "14994e6c69879bdd1727e45e95a2ca766d52a69aa793d49314f18cdee0f9fae9",
+      "context": "        runtime::process_kill(handle)\n    };\n    if reap && result == process_status_size() {\n        unsafe { DATA.jobs[slot] = Job::empty() };\n        let status = unsafe { &*addr_of!(DATA.process_status) };\n        let mut output = [0u8; LINE_CAPACITY];\n        let mut len = 0;",
+      "context_start_line": 1578,
+      "end_line": 1581,
+      "kind": "unsafe_block",
+      "line": 1581,
+      "path": "userspace/shell/src/main.rs"
+    },
+    {
+      "column": 22,
+      "construct_sha256": "584b9827d3733dc78eafaffbd26855a79f135ebbd2e283b39f6989332a491eec",
+      "context": "    };\n    if reap && result == process_status_size() {\n        unsafe { DATA.jobs[slot] = Job::empty() };\n        let status = unsafe { &*addr_of!(DATA.process_status) };\n        let mut output = [0u8; LINE_CAPACITY];\n        let mut len = 0;\n        append(&mut output, &mut len, b\"reaped job \");",
+      "context_start_line": 1579,
+      "end_line": 1582,
+      "kind": "unsafe_block",
+      "line": 1582,
+      "path": "userspace/shell/src/main.rs"
+    },
+    {
       "column": 22,
       "construct_sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
       "context": "fn prove_file_mutation(console: u64) -> bool {\n    let existing = file_quota_probe::open_file(MUTATION_PROOF_PATH);\n    let restored = if !handle_error(existing) {\n        let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };\n        let count = file_quota_probe::read_handle(existing, buffer);\n        let restored = count == MUTATION_PROOF_EXPECTED.len() as u64\n            && &buffer[..count as usize] == MUTATION_PROOF_EXPECTED",
-      "context_start_line": 1666,
-      "end_line": 1669,
+      "context_start_line": 1673,
+      "end_line": 1676,
       "kind": "unsafe_block",
-      "line": 1669,
+      "line": 1676,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 18,
       "construct_sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
       "context": "        let _ = file_quota_probe::close_handle(handle);\n        return false;\n    }\n    let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };\n    let count = file_quota_probe::read_handle(handle, buffer);\n    let verified = count == MUTATION_PROOF_EXPECTED.len() as u64\n        && &buffer[..count as usize] == MUTATION_PROOF_EXPECTED;",
-      "context_start_line": 1716,
-      "end_line": 1719,
+      "context_start_line": 1723,
+      "end_line": 1726,
       "kind": "unsafe_block",
-      "line": 1719,
+      "line": 1726,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 17,
       "construct_sha256": "adfe84fd63799b0eaac409d6b94b535efba0aef3233e2943b4c8777b0cf9243a",
       "context": "        && file_quota_probe::remove_path(parent, b\"SHELL.TXT\") == runtime::ERROR_INVALID_ARGUMENT;\n    // SAFETY: no other startup operation holds this process-local output\n    // buffer, and read_directory copies only its bounded ABI structure.\n    let entry = unsafe { &mut *addr_of_mut!(DATA.directory_entry) };\n    let unchanged = !require_empty || runtime::read_directory(parent, 0, entry) == 0;\n    let closed = file_quota_probe::close_handle(parent) == 0;\n    let message: &[u8] = if require_empty {",
-      "context_start_line": 1763,
-      "end_line": 1766,
+      "context_start_line": 1770,
+      "end_line": 1773,
       "kind": "unsafe_block",
-      "line": 1766,
+      "line": 1773,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 18,
       "construct_sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
       "context": "    if handle_error(handle) {\n        return false;\n    }\n    let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };\n    let count = file_quota_probe::read_handle(handle, buffer);\n    let restored = count == MUTATION_PROOF_EXPECTED.len() as u64\n        && &buffer[..count as usize] == MUTATION_PROOF_EXPECTED",
-      "context_start_line": 1788,
-      "end_line": 1791,
+      "context_start_line": 1795,
+      "end_line": 1798,
       "kind": "unsafe_block",
-      "line": 1791,
+      "line": 1798,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 16,
       "construct_sha256": "652d957c69800dbcfcaf92653b694705b5499538c15a13e98edd5120628f4b60",
       "context": "    if handle_error(parent) {\n        return false;\n    }\n    let stat = unsafe { &mut *addr_of_mut!(DATA.file_stat) };\n    let valid_parent = file_quota_probe::stat_handle(parent, stat)\n        == core::mem::size_of::<runtime::UserFileStat>() as u64\n        && stat.kind == runtime::FILE_KIND_DIRECTORY",
-      "context_start_line": 1822,
-      "end_line": 1825,
+      "context_start_line": 1829,
+      "end_line": 1832,
       "kind": "unsafe_block",
-      "line": 1825,
+      "line": 1832,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 16,
       "construct_sha256": "652d957c69800dbcfcaf92653b694705b5499538c15a13e98edd5120628f4b60",
       "context": "        let _ = runtime::console_write(console, FILE_ERROR, runtime::CONSOLE_LINE_ERROR);\n        return;\n    }\n    let stat = unsafe { &mut *addr_of_mut!(DATA.file_stat) };\n    if runtime::stat_handle(handle, stat) != core::mem::size_of::<runtime::UserFileStat>() as u64 {\n        let _ = runtime::close_handle(handle);\n        let _ = runtime::console_write(console, FILE_ERROR, runtime::CONSOLE_LINE_ERROR);",
-      "context_start_line": 1848,
-      "end_line": 1851,
+      "context_start_line": 1855,
+      "end_line": 1858,
       "kind": "unsafe_block",
-      "line": 1851,
+      "line": 1858,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 22,
       "construct_sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
       "context": "\nfn advance_to_end(handle: u64) -> bool {\n    for _ in 0..=64 {\n        let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };\n        let count = runtime::read_handle(handle, buffer);\n        if handle_error(count) {\n            return false;",
-      "context_start_line": 1978,
-      "end_line": 1981,
+      "context_start_line": 1985,
+      "end_line": 1988,
       "kind": "unsafe_block",
-      "line": 1981,
+      "line": 1988,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 21,
       "construct_sha256": "adfe84fd63799b0eaac409d6b94b535efba0aef3233e2943b4c8777b0cf9243a",
       "context": "    }\n    let mut cursor = 0u64;\n    loop {\n        let entry = unsafe { &mut *addr_of_mut!(DATA.directory_entry) };\n        let result = runtime::read_directory(handle, cursor, entry);\n        if result == 0 {\n            break;",
-      "context_start_line": 2002,
-      "end_line": 2005,
+      "context_start_line": 2009,
+      "end_line": 2012,
       "kind": "unsafe_block",
-      "line": 2005,
+      "line": 2012,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 22,
       "construct_sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
       "context": "    // GenOS files are bounded; the extra read establishes EOF at the limit.\n    for iteration in 0..=64 {\n        // SAFETY: the shell thread exclusively owns this ABI-page copy-out buffer.\n        let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };\n        let count = runtime::read_handle(handle, buffer);\n        if count > buffer.len() as u64 || (iteration == 64 && count != 0) {\n            status = 1;",
-      "context_start_line": 2046,
-      "end_line": 2049,
+      "context_start_line": 2053,
+      "end_line": 2056,
       "kind": "unsafe_block",
-      "line": 2049,
+      "line": 2056,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 18,
       "construct_sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
       "context": "fn print_working_directory(console: u64) -> u8 {\n    // SAFETY: the single shell thread owns this fixed buffer in its mapped ABI\n    // data page; no other reference lives across this synchronous syscall.\n    let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };\n    let count = runtime::working_directory(&mut buffer[..runtime::PATH_MAX]);\n    if count == 0 || count > runtime::PATH_MAX as u64 {\n        let _ = runtime::console_write(console, DIRECTORY_ERROR, runtime::CONSOLE_LINE_ERROR);",
-      "context_start_line": 2114,
-      "end_line": 2117,
+      "context_start_line": 2121,
+      "end_line": 2124,
       "kind": "unsafe_block",
-      "line": 2117,
+      "line": 2124,
       "path": "userspace/shell/src/main.rs"
     },
     {

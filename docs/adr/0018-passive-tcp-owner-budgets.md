@@ -35,9 +35,11 @@ metadata; packet/application buffer capacities and global slot counts stay fixed
 
 The coordinator remains responsible for capability validation, process cleanup
 and application transfers. Host scripts combining the production transport and
-socket queues do not prove live multi-process scheduling. Continuous passive
-service can still defer active clients, and a wire flood can consume the shared
-receive path. Idle expiry can refresh when useful traffic progresses.
+socket queues do not prove live multi-process scheduling. The [close-out qualification](../TCP_OWNER_FAIRNESS.md) adds simultaneous
+active/passive dispatch and shared per-owner state-machine/admission work limits.
+The receive path still has global classification work; it cannot guarantee
+upstream delivery under a saturated link. Idle expiry can refresh when useful
+traffic progresses.
 
 ## Verification, migration and rollback
 

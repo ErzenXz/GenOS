@@ -48,6 +48,8 @@ const PASSIVE_TCP_REORDER_SLOTS: usize = 1;
 const PASSIVE_TCP_RECEIVE_CAPACITY: usize =
     PASSIVE_TCP_STREAM_BUFFER_CAPACITY * (1 + PASSIVE_TCP_REORDER_SLOTS);
 const PASSIVE_TCP_PER_OWNER_BUDGET: usize = 2;
+const PASSIVE_TCP_OWNER_RX_PER_TICK: usize = 8;
+const ASYNC_RX_FRAME_BUDGET: usize = 8;
 pub const PASSIVE_TCP_HANDSHAKE_SLOTS: usize = 4;
 pub const PASSIVE_TCP_STREAM_SLOTS: usize = 4;
 
@@ -282,6 +284,10 @@ struct NetworkStack {
     next_port: u16,
     ip_id: u16,
     rx: PacketBuffer,
+    active_rx: PacketBuffer,
+    ingress_tick: Option<u64>,
+    ingress_owners:
+        [Option<(SocketOwner, usize)>; PASSIVE_TCP_HANDSHAKE_SLOTS + PASSIVE_TCP_STREAM_SLOTS],
     ipv6: Option<ipv6::Host>,
     control_tick: u64,
     ipv6_reported: bool,
@@ -293,6 +299,7 @@ struct NetworkStack {
     passive_streams: [Option<PassiveTcpStreamOperation>; PASSIVE_TCP_STREAM_SLOTS],
     passive_stream_cursor: usize,
     pending_syns: [Option<PassiveTcpSyn>; PASSIVE_TCP_HANDSHAKE_SLOTS],
+    passive_admission_cursor: usize,
     tcp_retransmissions: u64,
     tcp_reordered_segments: u64,
     tcp_payload_bytes: u64,
@@ -318,6 +325,7 @@ impl NetworkStack {
         self.passive_tcp.fill(None);
         self.passive_streams.fill(None);
         self.pending_syns.fill(None);
+        self.passive_admission_cursor = 0;
         self.rx = PacketBuffer::empty();
         self.device.stop_for_power()
     }
@@ -383,6 +391,9 @@ impl NetworkStack {
             next_port: 49152,
             ip_id: 1,
             rx: PacketBuffer::empty(),
+            active_rx: PacketBuffer::empty(),
+            ingress_tick: None,
+            ingress_owners: [None; PASSIVE_TCP_HANDSHAKE_SLOTS + PASSIVE_TCP_STREAM_SLOTS],
             ipv6: None,
             control_tick: 0,
             ipv6_reported: false,
@@ -394,6 +405,7 @@ impl NetworkStack {
             passive_streams: [None; PASSIVE_TCP_STREAM_SLOTS],
             passive_stream_cursor: 0,
             pending_syns: [None; PASSIVE_TCP_HANDSHAKE_SLOTS],
+            passive_admission_cursor: 0,
             tcp_retransmissions: 0,
             tcp_reordered_segments: 0,
             tcp_payload_bytes: 0,
@@ -771,12 +783,125 @@ impl NetworkStack {
         }
     }
 
-    fn passive_service_active(&self) -> bool {
-        self.passive_tcp.iter().any(Option::is_some)
-            || self.passive_streams.iter().any(Option::is_some)
+    // At most eight state-machine visits per exact owner per scheduler tick,
+    // shared across both handshake/stream arrays and every receive caller.
+    // Retired identities keep their charge until the next tick.
+    fn admit_owner_ingress(&mut self, owner: SocketOwner, tick: u64) -> bool {
+        if self.ingress_tick != Some(tick) {
+            self.ingress_tick = Some(tick);
+            self.ingress_owners.fill(None);
+        }
+        let index = self
+            .ingress_owners
+            .iter()
+            .position(|entry| entry.is_some_and(|(charged, _)| charged == owner))
+            .or_else(|| self.ingress_owners.iter().position(Option::is_none));
+        let Some(index) = index else {
+            return false;
+        };
+        let (_, count) = self.ingress_owners[index].get_or_insert((owner, 0));
+        if *count >= PASSIVE_TCP_OWNER_RX_PER_TICK {
+            return false;
+        }
+        *count += 1;
+        true
+    }
+
+    fn active_frame_matches(&self) -> bool {
+        let frame = &self.rx.bytes[..self.rx.len];
+        let route = self
+            .async_udp
+            .map(|op| (op.next_hop, op.phase))
+            .or_else(|| self.async_icmp.map(|op| (op.next_hop, op.phase)))
+            .or_else(|| {
+                self.async_tcp.map(|op| {
+                    (
+                        op.next_hop,
+                        match op.phase {
+                            AsyncTcpPhase::Resolve => AsyncUdpPhase::Resolve,
+                            AsyncTcpPhase::Syn { mac } | AsyncTcpPhase::Response { mac, .. } => {
+                                AsyncUdpPhase::Response { mac }
+                            }
+                        },
+                    )
+                })
+            });
+        if route.is_some_and(|(hop, phase)| {
+            matches!(phase, AsyncUdpPhase::Resolve)
+                && net::parse_arp_reply(frame, hop, self.address).is_some()
+        }) {
+            return true;
+        }
+        let Some(ip) = parse_ipv4_frame(frame) else {
+            return false;
+        };
+        if ip.destination != self.address
+            || (ip.protocol != 1
+                && !net::transport_checksum_valid(
+                    ip.source,
+                    ip.destination,
+                    ip.protocol,
+                    ip.payload,
+                ))
+        {
+            return false;
+        }
+        match ip.protocol {
+            6 => self.async_tcp.is_some_and(|op| {
+                ip.source == op.target
+                    && parse_tcp(ip.payload).is_some_and(|tcp| {
+                        tcp.source_port == op.remote_port && tcp.destination_port == op.local_port
+                    })
+            }),
+            17 => self.async_udp.is_some_and(|op| {
+                ip.source == op.target
+                    && parse_udp(ip.payload).is_some_and(|udp| {
+                        udp.source_port == op.remote_port && udp.destination_port == op.local_port
+                    })
+            }),
+            1 => self.async_icmp.is_some_and(|op| {
+                ip.source == op.target
+                    && net::parse_icmp_echo_reply(ip.payload).is_some_and(|(tag, data)| {
+                        tag == op.tag && data == &op.request[..op.request_len]
+                    })
+            }),
+            _ => false,
+        }
+    }
+
+    // A bounded scan routes passive traffic instead of discarding it while an
+    // active request runs. The passive pump retains matching active replies.
+    fn receive_active_rx(&mut self, tick: u64) -> bool {
+        if self.active_rx.owner != PacketOwner::Free {
+            core::mem::swap(&mut self.rx, &mut self.active_rx);
+            self.active_rx.owner = PacketOwner::Free;
+            if self.active_frame_matches() {
+                return true;
+            }
+            self.rx.owner = PacketOwner::Free;
+        }
+        for scanned in 0..ASYNC_RX_FRAME_BUDGET {
+            self.rx.len = 0;
+            if !self.receive_ipv4() {
+                let consumed = scanned != 0 || self.rx.len != 0;
+                self.rx.len = 0;
+                return consumed;
+            }
+            if self.active_frame_matches() {
+                return true;
+            }
+            let segment = self.decode_passive_segment();
+            self.rx.owner = PacketOwner::Free;
+            if let Some(segment) = segment {
+                self.route_passive_segment(segment, tick);
+            }
+        }
+        self.rx.len = 0;
+        true
     }
 
     fn cancel_socket_async(&mut self) {
+        self.active_rx = PacketBuffer::empty();
         self.async_icmp = None;
         self.async_udp = None;
         self.async_tcp = None;
@@ -787,7 +912,6 @@ impl NetworkStack {
             || self.async_icmp.is_some()
             || self.async_udp.is_some()
             || self.async_tcp.is_some()
-            || self.passive_service_active()
             || target == [0; 4]
             || target == [255; 4]
             || target[0] >= 224
@@ -797,6 +921,7 @@ impl NetworkStack {
         {
             return false;
         }
+        self.active_rx = PacketBuffer::empty();
         let tag = self.next_icmp_tag;
         self.next_icmp_tag = tag.checked_add(1).unwrap_or(0);
         let mut bytes = [0; ASYNC_UDP_BUFFER_CAPACITY];
@@ -832,9 +957,13 @@ impl NetworkStack {
             return AsyncUdpProgress::Idle;
         };
         if tick >= operation.deadline && operation.attempts >= RETRIES {
+            self.active_rx = PacketBuffer::empty();
             return AsyncUdpProgress::Failed;
         }
-        if self.receive_ipv4() {
+        self.async_icmp = Some(operation);
+        let have_frame = self.receive_active_rx(tick);
+        self.async_icmp = None;
+        if have_frame {
             let frame = &self.rx.bytes[..self.rx.len];
             match operation.phase {
                 AsyncUdpPhase::Resolve => {
@@ -890,7 +1019,6 @@ impl NetworkStack {
             || self.async_icmp.is_some()
             || self.async_udp.is_some()
             || self.async_tcp.is_some()
-            || self.passive_service_active()
             || target == [0; 4]
             || port == 0
             || request.is_empty()
@@ -898,6 +1026,7 @@ impl NetworkStack {
         {
             return false;
         }
+        self.active_rx = PacketBuffer::empty();
         let mut payload = [0u8; ASYNC_UDP_BUFFER_CAPACITY];
         payload[..request.len()].copy_from_slice(request);
         self.async_udp = Some(AsyncUdpOperation {
@@ -921,7 +1050,10 @@ impl NetworkStack {
 
         let mut received = false;
         for _ in 0..ASYNC_UDP_RX_POLLS_PER_TICK {
-            if self.receive_ipv4() {
+            self.async_udp = Some(operation);
+            let have_frame = self.receive_active_rx(tick);
+            self.async_udp = None;
+            if have_frame {
                 received = true;
                 break;
             }
@@ -1014,7 +1146,6 @@ impl NetworkStack {
             || self.async_icmp.is_some()
             || self.async_udp.is_some()
             || self.async_tcp.is_some()
-            || self.passive_service_active()
             || !tcp_unicast_destination(target, self.address, self.subnet)
             || port == 0
             || request.is_empty()
@@ -1022,7 +1153,26 @@ impl NetworkStack {
         {
             return false;
         }
-        let local_port = self.allocate_port();
+        self.active_rx = PacketBuffer::empty();
+        // At most eight passive local ports are reserved. Nine consecutive
+        // candidates therefore find a distinct port without an unbounded scan.
+        let mut local_port = self.allocate_port();
+        for _ in 0..PASSIVE_TCP_HANDSHAKE_SLOTS + PASSIVE_TCP_STREAM_SLOTS {
+            if !self
+                .passive_tcp
+                .iter()
+                .flatten()
+                .any(|op| op.local_port == local_port)
+                && !self
+                    .passive_streams
+                    .iter()
+                    .flatten()
+                    .any(|op| op.peer.local_port == local_port)
+            {
+                break;
+            }
+            local_port = self.allocate_port();
+        }
         let mut payload = [0u8; ASYNC_TCP_BUFFER_CAPACITY];
         payload[..request.len()].copy_from_slice(request);
         self.async_tcp = Some(AsyncTcpOperation {
@@ -1050,7 +1200,10 @@ impl NetworkStack {
 
         let mut received = false;
         for _ in 0..ASYNC_TCP_RX_POLLS_PER_TICK {
-            if self.receive_ipv4() {
+            self.async_tcp = Some(operation);
+            let have_frame = self.receive_active_rx(tick);
+            self.async_tcp = None;
+            if have_frame {
                 received = true;
                 break;
             }
@@ -1372,7 +1525,10 @@ impl NetworkStack {
     /// poll budget, decode it exactly once, and route it to the stream slot,
     /// handshake slot, or pending-SYN cell that owns its exact peer tuple.
     fn pump_passive_rx(&mut self, tick: u64) {
-        if !self.available {
+        // Preserve the next NIC frame while the single active mailbox is full.
+        // The active poll runs on every coordinator advance and drains it first;
+        // pulling another frame here would drop a following FIN/data burst.
+        if self.active_rx.owner != PacketOwner::Free || !self.available {
             return;
         }
         let mut received = false;
@@ -1384,6 +1540,13 @@ impl NetworkStack {
             core::hint::spin_loop();
         }
         if !received {
+            return;
+        }
+        if self.active_frame_matches() {
+            if self.active_rx.owner == PacketOwner::Free {
+                core::mem::swap(&mut self.rx, &mut self.active_rx);
+            }
+            self.rx.owner = PacketOwner::Free;
             return;
         }
         let segment = self.decode_passive_segment();
@@ -1424,6 +1587,22 @@ impl NetworkStack {
     }
 
     fn route_passive_segment(&mut self, segment: PassiveSegment, tick: u64) {
+        let owner = self
+            .stream_slot_for_tuple(segment.source, segment.remote_port, segment.local_port)
+            .and_then(|index| self.passive_streams[index].map(|op| op.owner))
+            .or_else(|| {
+                self.handshake_slot_for_tuple(
+                    segment.source,
+                    segment.remote_port,
+                    segment.local_port,
+                )
+                .and_then(|index| self.passive_tcp[index].map(|op| op.owner))
+            });
+        if let Some(owner) = owner {
+            if !self.admit_owner_ingress(owner, tick) {
+                return;
+            }
+        }
         if let Some(index) =
             self.stream_slot_for_tuple(segment.source, segment.remote_port, segment.local_port)
         {
@@ -1553,17 +1732,32 @@ impl NetworkStack {
         }
         self.pump_passive_rx(tick);
         let mut any_active = false;
-        for index in 0..PASSIVE_TCP_HANDSHAKE_SLOTS {
+        // One rotation spans both event classes. Refilling a low handshake or
+        // SYN cell cannot postpone already queued work in either array. Every
+        // occupied cell is visited within eight polls even under continuous
+        // completion/refill, without expanding the fixed receive/work budget.
+        let cells = 2 * PASSIVE_TCP_HANDSHAKE_SLOTS;
+        for offset in 0..cells {
+            let index = (self.passive_admission_cursor + offset) % cells;
+            if index >= PASSIVE_TCP_HANDSHAKE_SLOTS {
+                if let Some(syn) = self.pending_syns[index - PASSIVE_TCP_HANDSHAKE_SLOTS].take() {
+                    self.passive_admission_cursor = (index + 1) % cells;
+                    return PassiveTcpProgress::Syn(syn);
+                }
+                continue;
+            }
             let Some(mut operation) = self.passive_tcp[index] else {
                 continue;
             };
             any_active = true;
             if operation.failed {
                 self.passive_tcp[index] = None;
+                self.passive_admission_cursor = (index + 1) % cells;
                 return PassiveTcpProgress::Failed(handshake_failure(&operation));
             }
             if operation.established {
                 self.passive_tcp[index] = None;
+                self.passive_admission_cursor = (index + 1) % cells;
                 return PassiveTcpProgress::Established(
                     TcpServerPeer {
                         target: u32::from_be_bytes(operation.target),
@@ -1579,16 +1773,12 @@ impl NetworkStack {
             if tick >= operation.deadline {
                 if operation.attempts >= RETRIES || self.send_passive_syn_ack(operation).is_none() {
                     self.passive_tcp[index] = None;
+                    self.passive_admission_cursor = (index + 1) % cells;
                     return PassiveTcpProgress::Failed(handshake_failure(&operation));
                 }
                 operation.attempts += 1;
                 operation.deadline = tick.saturating_add(PASSIVE_TCP_RETRY_TICKS);
                 self.passive_tcp[index] = Some(operation);
-            }
-        }
-        for slot in &mut self.pending_syns {
-            if let Some(syn) = slot.take() {
-                return PassiveTcpProgress::Syn(syn);
             }
         }
         if any_active {
@@ -1617,10 +1807,10 @@ impl NetworkStack {
             serial::trace::println("TCP_PASSIVE_OWNER_BUDGET_REFUSED");
             return false;
         }
-        if !self.available
-            || self.async_icmp.is_some()
-            || self.async_udp.is_some()
-            || self.async_tcp.is_some()
+        if self
+            .async_tcp
+            .is_some_and(|op| op.local_port == syn.local_port)
+            || !self.available
             || syn.target == 0
             || syn.remote_port == 0
             || syn.local_port == 0
@@ -1723,10 +1913,10 @@ impl NetworkStack {
             serial::trace::println("TCP_PASSIVE_OWNER_BUDGET_REFUSED");
             return false;
         }
-        if !self.available
-            || self.async_icmp.is_some()
-            || self.async_udp.is_some()
-            || self.async_tcp.is_some()
+        if self
+            .async_tcp
+            .is_some_and(|op| op.local_port == peer.local_port)
+            || !self.available
             || early.len > PASSIVE_TCP_STREAM_BUFFER_CAPACITY
             || self
                 .stream_slot_for_tuple(peer.target.to_be_bytes(), peer.remote_port, peer.local_port)
@@ -3023,6 +3213,10 @@ pub fn poll_tcp_passive(tick: u64) -> PassiveTcpProgress {
     with_network(|stack| stack.poll_tcp_passive(tick))
 }
 
+pub fn admit_tcp_owner_ingress(owner: SocketOwner, tick: u64) -> bool {
+    with_network(|stack| stack.admit_owner_ingress(owner, tick))
+}
+
 pub fn start_tcp_passive(syn: PassiveTcpSyn, owner: SocketOwner, tick: u64) -> bool {
     with_network(|stack| stack.start_tcp_passive(syn, owner, tick))
 }
@@ -3043,10 +3237,6 @@ pub fn cancel_tcp_passive(failure: PassiveTcpFailure) {
     with_network(|stack| {
         stack.cancel_tcp_passive(failure);
     })
-}
-
-pub fn tcp_passive_active() -> bool {
-    with_network(|stack| stack.passive_tcp.iter().any(Option::is_some))
 }
 
 pub fn start_tcp_passive_stream(

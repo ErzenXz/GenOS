@@ -23,6 +23,7 @@ mod sdk;
 mod storage_manifest;
 mod storage_selection;
 mod storage_transfer;
+mod tcp_owner_capture;
 mod validation_run;
 
 const BUILD_DIR: &str = "build";
@@ -1809,6 +1810,12 @@ fn smoke_network_qemu() -> Result<(), String> {
             .map_err(|error| error.to_string())?
             .port();
         drop(inbound_reservation);
+        let owner_reservation = TcpListener::bind("127.0.0.1:0").map_err(|e| e.to_string())?;
+        let owner_host_port = owner_reservation
+            .local_addr()
+            .map_err(|e| e.to_string())?
+            .port();
+        drop(owner_reservation);
         let listener = TcpListener::bind("0.0.0.0:18080")
             .map_err(|error| format!("failed to bind network smoke server: {error}"))?;
         listener
@@ -1866,11 +1873,15 @@ fn smoke_network_qemu() -> Result<(), String> {
         command
             .arg("-netdev")
             .arg(format!(
-                "{},hostfwd=tcp:127.0.0.1:{inbound_host_port}-:18081",
+                "{},hostfwd=tcp:127.0.0.1:{inbound_host_port}-:18081,hostfwd=tcp:127.0.0.1:{owner_host_port}-:18082",
                 reference_vm::profile()?.get("network_backend")
             ))
             .arg("-device")
             .arg(reference_vm::profile()?.get("network_device"));
+        command.arg("-object").arg(format!(
+            "filter-dump,id=n13capture,netdev=net0,file={}",
+            evidence.directory.join("cross-owner.pcap").display()
+        ));
         let (inbound_trigger_sender, inbound_trigger_receiver) = mpsc::channel();
         let (inbound_sender, inbound_receiver) = mpsc::channel();
         let inbound_client = thread::spawn(move || {
@@ -1887,7 +1898,45 @@ fn smoke_network_qemu() -> Result<(), String> {
             let connect_barrier = Arc::new(Barrier::new(2));
             let send_barrier = Arc::new(Barrier::new(2));
             let mut workers = Vec::new();
+            let (owner_done_a, owner_wait_a) = mpsc::channel();
+            let (owner_done_b, owner_wait_b) = mpsc::channel();
+            let mut owner_waits = [owner_wait_a, owner_wait_b].into_iter();
+            // The third connection belongs to a separately spawned Ring 3
+            // process, whose listener is published after the shell accepts.
+            workers.push(thread::spawn(move || -> bool {
+                let address =
+                    SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::LOCALHOST, owner_host_port));
+                let deadline = Instant::now() + Duration::from_secs(20);
+                while Instant::now() < deadline {
+                    if let Ok(mut stream) =
+                        TcpStream::connect_timeout(&address, Duration::from_millis(200))
+                    {
+                        let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
+                        let _ = stream.set_write_timeout(Some(Duration::from_secs(2)));
+                        let _ = stream.set_nodelay(true);
+                        thread::sleep(Duration::from_millis(250));
+                        let mut response = [0u8; 17];
+                        // Exercise real byte-stream receives across scheduler
+                        // advances; the capture gate requires both fragments.
+                        if stream.write_all(b"GENOS_OW").is_ok()
+                            && {
+                                thread::sleep(Duration::from_millis(250));
+                                stream.write_all(b"NER_CHILD").is_ok()
+                            }
+                            && stream.read_exact(&mut response).is_ok()
+                            && &response == b"GENOS_OWNER_CHILD"
+                        {
+                            let _ = owner_done_a.send(());
+                            let _ = owner_done_b.send(());
+                            return true;
+                        }
+                    }
+                    thread::sleep(Duration::from_millis(100));
+                }
+                false
+            }));
             for scenario in 0..2 {
+                let owner_wait = owner_waits.next().expect("two owner barriers");
                 let connect_barrier = Arc::clone(&connect_barrier);
                 let send_barrier = Arc::clone(&send_barrier);
                 workers.push(thread::spawn(move || -> bool {
@@ -1971,6 +2020,12 @@ fn smoke_network_qemu() -> Result<(), String> {
                             thread::sleep(Duration::from_millis(250));
                             continue;
                         }
+                        // Keep the shell-owned streams open until the independent
+                        // owner has echoed its bytes. Failure remains bounded even
+                        // if that owner never accepts or responds.
+                        if owner_wait.recv_timeout(Duration::from_secs(20)).is_err() {
+                            return false;
+                        }
                         let half_closed = stream.shutdown(Shutdown::Write).is_ok();
                         let mut trailing = [0u8; 1];
                         let closed = matches!(stream.read(&mut trailing), Ok(0));
@@ -1989,6 +2044,7 @@ fn smoke_network_qemu() -> Result<(), String> {
             let _ = inbound_sender.send(all_ok);
         });
         let mut inbound_triggered = false;
+        let mut owner_reaped = false;
         let guest_result = evidence.run(
             &mut command,
             &firmware,
@@ -1996,6 +2052,7 @@ fn smoke_network_qemu() -> Result<(), String> {
             evidence_contract::Contract::network(false),
             validation_run::RunPolicy::boot(120, 0),
             |line| {
+                owner_reaped |= line.ends_with(" text=reaped job 1 exited status=0");
                 if !inbound_triggered && line == "USER_SOCKET_PASSIVE_LISTENER_READY" {
                     inbound_trigger_sender.send(()).map_err(|e| e.to_string())?;
                     inbound_triggered = true;
@@ -2014,12 +2071,18 @@ fn smoke_network_qemu() -> Result<(), String> {
         let _ = server.join();
         let _ = inbound_client.join();
         guest_result?;
-        if !server_ok || !inbound_ok {
+        if !server_ok || !inbound_ok || !owner_reaped {
             return Err(format!(
-                "network host protocol witnesses failed: HTTP={server_ok} inbound={inbound_ok}"
+                "network host protocol witnesses failed: HTTP={server_ok} inbound={inbound_ok} owner_reaped={owner_reaped}"
             ));
         }
-        println!("network smoke passed: DHCP, ICMP, DNS, TCP/HTTP, concurrent passive streams, and timeout policy");
+        let capture = fs::read(evidence.directory.join("cross-owner.pcap"))
+            .map_err(|e| format!("missing cross-owner NIC capture: {e}"))?;
+        tcp_owner_capture::verify(&capture)?;
+        fs::write(evidence.directory.join("cross-owner-host.txt"), format!(
+            "independent_ring3_child=true\nchild_reaped=true\nshell_port=18081\nchild_port=18082\nhost_protocol_witnesses=true\nwire_overlap=true\npcap_bytes={}\n", capture.len()
+        )).map_err(|e| e.to_string())?;
+        println!("network smoke passed: DHCP, ICMP, DNS, TCP/HTTP, cross-owner Ring 3 streams and capture, and timeout policy");
         Ok(())
     })();
     evidence.finish(result)
