@@ -1,0 +1,6 @@
+$ cargo test -p kernel network_transport::network::tests::flights
+error: no matching package named `tough` found
+location searched: crates.io index
+required by package `xtask v0.1.0 (/Users/erzen/Projects/GenOS-wt/DC-n1.1-n1.2/tools/xtask)`
+note: offline mode (via `--offline`) can sometimes cause surprising resolution failures
+help: if this error is too confusing you may wish to retry without `--offline`

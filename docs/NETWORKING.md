@@ -237,3 +237,17 @@ See [the protocol decision and scoped review](adr/0020-bounded-console-network-d
 and [criterion evidence](FILE_TOOLS.md#acceptance-checklist-and-retained-evidence).
 This bounded profile supplies neither raw packet access nor general DNS/ICMP
 conformance, authentication, IPv6 echo or network security qualification.
+
+
+### Bounded outbound window growth (N1.1/N1.2, October 26)
+
+Accepted streams can publish the unsent tail of their 128-byte queue while
+earlier bytes remain outstanding, when a validated peer window update admits
+more bytes. Window and congestion admission subtract the entire outstanding
+prefix. One poll publishes at most one new packet per stream; no extra payload
+allocation or ABI capacity is introduced. The oldest-byte timer and retry budget
+span publications; cumulative ACKs retire exact prefixes, and timeout may
+repacketize the remaining transmitted bytes. Mixed send times suppress RTT
+sampling. ACK/window/challenge and cancellation packets use SND.NXT. Default
+full-window sends still fit one packet. General segmentation, fast recovery and
+full congestion validation remain open; see the [scoped matrix](TCP_REQUIREMENTS.md#n11n12-bounded-outbound-publications-2026-10-26).

@@ -604,6 +604,9 @@ fn partial_ack_cancellation_and_transmit_failure_release_slots() {
 #[path = "network_fairness_tests.rs"]
 mod fairness;
 
+#[path = "network_flight_tests.rs"]
+mod flights;
+
 #[path = "network_owner_schedule_tests.rs"]
 mod owner_schedule;
 

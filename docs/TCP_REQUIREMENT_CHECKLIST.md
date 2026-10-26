@@ -10,7 +10,7 @@ Normative criteria are the individually labelled sentences in
 [RFC 9293](https://www.rfc-editor.org/rfc/rfc9293.html#appendix-B), with
 [RFC 6298](https://www.rfc-editor.org/rfc/rfc6298.html) and
 [RFC 5681](https://www.rfc-editor.org/rfc/rfc5681.html) companions below.
-Audit date: 2026-10-21. The RFC body controls if its Appendix B table differs;
+Audit date: 2026-10-26. The RFC body controls if its Appendix B table differs;
 for example, MAY-5 and SHLD-25 retain their body keyword rather than the table's
 column placement. Repeated identifiers (including MUST-20, MUST-46, MUST-56,
 MUST-57, SHLD-5 and MUST-15) include every applicable case, rather than being
@@ -59,6 +59,7 @@ production state machines. Short evidence keys expand to retained source tests:
 | SPARSE | [tcp_reassembly.rs](../kernel/src/tcp_reassembly.rs): five fixed-budget queue regressions; [network_reassembly_tests.rs](../kernel/src/network_reassembly_tests.rs): `sparse_intervals_keep_first_bytes_fin_and_advertised_right_edge_across_wrap`, `singleton_interval_exhaustion_recovers_by_consumption_without_eviction`, `sparse_queue_cancellation_reuse_and_reset_leave_sibling_intact` |
 | PERSIST | [network_persist_tests.rs](../kernel/src/network_persist_tests.rs): four responsive/invalid/silent peer, data-probe ACK, wrap, long-RTO, failure and cancellation cases |
 | ACTIVE | [network_active_tests.rs](../kernel/src/network_active_tests.rs): twelve wire regressions for reset/ACK/FIN admission, destinations, capacity, corruption and cleanup |
+| FLIGHT | [network_flight_tests.rs](../kernel/src/network_flight_tests.rs): five multi-publication window-growth, wrap, ACK/loss/timer, byte/cwnd bounds and cleanup scripts; aggregate retransmitted prefix, no per-packet RTT records |
 | VM | [network contract verification](NETWORKING.md#verification): deterministic VirtIO TCP markers and concurrent host clients; exact completed-run evidence remains in [TCP matrix](TCP_REQUIREMENTS.md#reproduction-and-retained-cases) |
 
 Each row below identifies a criterion by its authoritative ID. The review action
@@ -214,10 +215,10 @@ waive mandatory rows above.
 | [x] 6298 §2.4–2.5 — passive data estimator | RTO tests one-second floor, sixty-second cap, u64 sample extremes and capped backoff; other TCP paths are not covered. |
 | [ ] 6298 §3 | KARN and ACK prove passive retransmitted-flight ambiguity exclusion; qualify per-RTT sampling and active paths. |
 | [x] 6298 §4 — passive data estimator | RTO uses max(one tick,4*RTTVAR) and conservative fractional rounding; zero RTT/low variance/rounding tests retained. |
-| [ ] 6298 §5.1–5.4 | ACK/RETRY cover one-flight timer and prefix restart; add multiple flights, stop-on-final-ACK, no-early-retry and wrap tests. |
+| [ ] 6298 §5.1–5.4 | ACK/RETRY cover one-flight timer and prefix restart; FLIGHT adds multiple publications, stop-on-final-ACK, no-early-retry and wrap tests within 128 bytes. General per-segment timing/active paths remain open. |
 | [ ] 6298 §5.5–5.6 | RTO proves effective passive data backoff and cap, no early retry, exhaustion, cleanup and recovery after a fresh sample. SYN and both active paths remain open. |
 | [ ] 6298 §5.7 | Fixed SYN/data timers do not encode fallback; add lost-SYN transition and post-handshake real-time RTO proof. |
-| [ ] 5681 §3.1 | Passive cwnd/ssthresh counters exercised by VM/ACK; no multiple-flight admission or independent FlightSize numeric oracle. Add slow start, congestion avoidance, per-new-byte ACK growth and timeout cases. |
+| [ ] 5681 §3.1 | Passive cwnd/ssthresh counters exercised by VM/ACK; FLIGHT adds bounded multi-publication admission with a numeric cwnd oracle; no independent complete FlightSize/growth oracle. Add slow start, congestion avoidance, per-new-byte ACK growth and timeout cases. |
 | [ ] 5681 §3.2 | No duplicate-ACK fast retransmit/recovery. Add three-duplicate-ACK, limited duplicate definition, partial recovery and reordered ACK scripts. |
 | [ ] 5681 §4.1 | No idle-window restart qualification; add idle greater than RTO with no data in flight and bounded restart flight. |
 | [ ] 5681 §4.2 | Immediate passive ACKs exist; add in-order/gap/gap-fill, loss/duplication and real-time ACK timing cases. |
@@ -232,7 +233,7 @@ waive mandatory rows above.
 | [ ] Active reset authority | ACTIVE proves SYN-ACK reset authority and synchronized exact/in/out-of-window resets for async; compatibility ignores guessed resets and accepts exact sequence only. Broader compatibility reset generation/challenge policy and complete all-state reset proof remain open. |
 | [ ] Active close authority | ACTIVE proves missing-gap FIN cannot advance or complete either active path. Async still completes immediately after sending FIN; compatibility still omits local FIN. Reliable FIN ACK/retransmission/TIME-WAIT remain open. |
 | [ ] General application streams | Passive repeated 128-byte operations and VM 1024-byte exchange exist; active paths are bounded transactions. Add arbitrary-length repeated send/read interface, backpressure and exact byte totals across every segmentation. |
-| [ ] Multiple segments in flight | Passive send state retains a single outstanding segment; cwnd does not authorize parallel outstanding segments. Add bounded flight records, cumulative/partial ACK retirement, loss recovery, queue saturation and reclamation. |
+| [ ] Multiple segments in flight | FLIGHT publishes additional queued bytes during window growth before earlier ACKs within the existing 128-byte queue, sharing one timer/retry history and repacketizing its outstanding prefix on timeout. Wrap, cumulative/partial ACK, loss, saturation and cleanup pass. General MSS-driven segmentation, larger flights and fast recovery remain open. |
 | [ ] Arbitrary receive intervals | SPARSE implements multiple disjoint intervals without eviction and stable advertised right-edge accounting in passive streams; 128 queued payload positions plus 128 delivery bytes. Active general receive intervals remain open. |
 | [ ] Simultaneous/local-first half-close | CLOSE adds local-first receive after FIN ACK, unread bytes/window, sequence wrap, crossed FIN, bad/duplicate ACKs, exhaustion/cancellation/device failure. Add complete all-close-state reset coverage and TIME-WAIT; simultaneous open remains separate. |
 | [ ] Sequence-space lifetime | WRAP/ACK prove one-flight arithmetic. Add delayed old incarnation segments, port/tuple reuse, ISN reboot policy and retained TIME-WAIT records under exhaustion. |
