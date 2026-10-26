@@ -17,10 +17,9 @@ impl ProcessManager {
             .allows(supervisor, HandleKind::Lifecycle, HANDLE_RIGHT_USE)
         {
             genos_abi::USER_ERROR_INVALID_ARGUMENT
-        } else if operation == genos_abi::USER_PROCESS_QUOTA_GET && limit == 0 {
-            owner.process_handles.limit() as u64
-        } else if operation == genos_abi::USER_PROCESS_QUOTA_SET
-            && usize::try_from(limit).is_ok_and(|limit| owner.process_handles.set_limit(limit))
+        } else if (operation == genos_abi::USER_PROCESS_QUOTA_GET && limit == 0)
+            || (operation == genos_abi::USER_PROCESS_QUOTA_SET
+                && usize::try_from(limit).is_ok_and(|limit| owner.process_handles.set_limit(limit)))
         {
             owner.process_handles.limit() as u64
         } else {

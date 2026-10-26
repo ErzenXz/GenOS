@@ -62,17 +62,7 @@ pub(super) fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProces
     let args = [
         frame.rdi, frame.rsi, frame.rdx, frame.r10, frame.r8, frame.r9,
     ];
-    if process.explicit_spawn
-        && matches!(
-            number,
-            syscall::SYSCALL_WRITE
-                | syscall::SYSCALL_UDP_EXCHANGE
-                | syscall::SYSCALL_TCP_EXCHANGE
-                | syscall::SYSCALL_SOCKET_OPEN
-                | syscall::SYSCALL_CREATE_ENDPOINT
-                | syscall::SYSCALL_CONNECT_ENDPOINT
-                | syscall::SYSCALL_EXECUTABLE_OPEN
-        )
+    if !kernel::sandbox::Profile::for_explicit_spawn(process.explicit_spawn).allows_syscall(number)
     {
         frame.rax = genos_abi::USER_ERROR_INVALID_ARGUMENT;
         return 0;

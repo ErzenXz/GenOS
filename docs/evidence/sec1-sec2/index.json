@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "files_sha256": {
+    "README.md": "78152456c95be869c02f1c6f190cefb4d5e824075284ffef29ac1fbb21ccd283",
+    "boot-manifests.json": "47faa0a35d0d91a5a2ac97159df4e5d003273bcba4cc8f355fa455aa2cff5e3e",
+    "cleanup.json": "01705b4bb3341eb344dc00a94ca1795ef4fd84b6f34309ef1f26e37c50fe8789",
+    "entropy-variants/both/qemu.log": "20ee7edb7db4e44fd2e5e17db51d7b629430efdd6e5a4b348647c64ef8b2a8eb",
+    "entropy-variants/both/result.json": "df9c1132ddfd63c06e6718436a7d4644f9ae97e3caa31c6dd10448739b502317",
+    "entropy-variants/both/serial.log": "179e45a6cbe224f3a68200d4d96174e70d9884c5bb70c6c480f6516a7f72e890",
+    "entropy-variants/rdrand/qemu.log": "20ee7edb7db4e44fd2e5e17db51d7b629430efdd6e5a4b348647c64ef8b2a8eb",
+    "entropy-variants/rdrand/result.json": "046f155d79fb3a3e769eded206223753f441c351f7ef67d2f929841ca7c894c0",
+    "entropy-variants/rdrand/serial.log": "af3927e3efd58b3b252d91c28839703513f8b6f4bae22df51c3612c521728d88",
+    "entropy-variants/rdseed/qemu.log": "20ee7edb7db4e44fd2e5e17db51d7b629430efdd6e5a4b348647c64ef8b2a8eb",
+    "entropy-variants/rdseed/result.json": "5775f2d9893f3bec871ca08ceabcf4419bb2fd49086e6f60c4b922cf936edec3",
+    "entropy-variants/rdseed/serial.log": "0410cfa993f6fc69a2591d6546e606a86d663706c5c6ad6659c1e7f862b09fd2",
+    "entropy-variants/results.json": "0ec7369f731c4d2de729790b50cb8846191f5ee50c2ba37cbb00b5e11dcc01dd",
+    "entropy-variants.py": "623b68960c2d19481f19562833db2c6a94abbd91523304cc65ac65ea0c349a45",
+    "full-result.json": "11128d3d6f7dc079f5267b76c3d84188b2082ccab5593ec7fbed83c339dc9165",
+    "full-suite.txt": "79ab2a7ee4e0f8d0b72f452c89872ed3aaca8eaca01934fced8d85d11b2e30d2",
+    "harness-manifests.json": "314381ca7facdef9cd0ba38b186f6438203137c0b6c0905d09fca5201c75f068",
+    "memory/manifest.txt": "c7aa0e33807e2bcd474d51494bb535e61896aefc4918809fbb8dac8cb8cbcbe3",
+    "memory/qemu.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "memory/serial.log": "d894213110c5c17fa38c6d19a349ec2a0d1bd1493032bc71381404adac68740e",
+    "protection-manifests.txt": "49b2fe4dcb85b66f65b552ce6e36a811799f0dbcc51b5264a7f56ddd1b48a8aa",
+    "summary.json": "bf783b1dc1d641af50040a608e69f379da74b38598d443e179ece88655bf868e",
+    "targeted-result.json": "c32adb19641ef5db03446f4653547b8f00b52d90b51dc265b6a7d7b1e32dffc1",
+    "targeted.txt": "9aa480b452e7da52924640634252ddda21978307509d364c847e549668c58cd3",
+    "verify.py": "92ff2df0c6f78650fcbaea61e8715ee057dc6ab76718f6a3416362d398383bad"
+  }
+}

@@ -37,10 +37,10 @@ It is not an exhaustive unsafe-code or scheduler-interleaving review.
 
 | Boundary and source | Current enforcement and remaining exposure |
 | --- | --- |
-| Cross-process: `capability.rs`, `endpoint.rs`, `userspace.rs`, `user_copy.rs` | The caller's typed registry and exact owner/incarnation/request identify authority; numeric PIDs/addresses alone do not authorize lifecycle control or user copying. Close/exit/fault/kill revoke handles. Endpoint discovery by live PID is intentionally ambient: any process can connect to a published endpoint. Service-specific authorization/attenuated endpoint delegation remain open. |
-| Filesystem: `path_policy.rs`, `userspace.rs`, `runtime.rs` | Canonical case-insensitive paths, namespace roots, rights and live typed handles constrain operations. Writable opens/mutations remain restricted to `/USER`; removal revokes matching handles across processes. Every process currently starts with a root namespace (children inherit parent scope); all may request shared file opens. Namespace confinement is not a multiuser permission system. Deferred VFS admission checks exact parked payload/identity; the audit leaves pre-dispatch live-handle revalidation after independent revocation as additional work. |
-| Services/launch: `userspace.rs`, `runtime.rs` | Console/lifecycle handles and process handles authorize supervisor actions. Normal children receive neither console nor lifecycle handles, but filesystem opens, socket creation and endpoint discovery are still ambient. Native spawn therefore does **not** yet satisfy SEC1's explicit capability-only grant criterion. General spawn/delegation profiles must remove those ambient entry points or explicitly grant them. |
-| Network: `socket.rs`, `userspace.rs`, `runtime.rs` | Process-owned socket generations, per-owner/global listener bounds and exact transport identities constrain dispatch and completion. This change binds deferred transport authorization to the entire admitted destination, port and payload, rather than just payload length. Changed same-length bytes or destination must fail before transmission, preserving the original request. Socket close/owner cleanup retire the retained request. No per-service egress/port policy exists. |
+| Cross-process: `capability.rs`, `endpoint.rs`, `userspace.rs`, `user_copy.rs` | The caller's typed registry and exact owner/incarnation/request identify authority; numeric PIDs/addresses alone do not authorize lifecycle control or user copying. Close/exit/fault/kill revoke handles. The call-63 ScopedReader profile denies endpoint creation/discovery and has no endpoint grants. The legacy developer profile can discover published PIDs. Service supervision delegates send-only endpoints tied to live service/process incarnations; general recipient/permission policy remains open. |
+| Filesystem: `path_policy.rs`, `userspace.rs`, `runtime.rs` | Canonical case-insensitive paths, namespace roots, rights and live typed handles constrain operations. Writable opens/mutations remain restricted to `/USER`; removal revokes matching handles across processes. Legacy developer children inherit parent scope. Call-63 children receive the explicitly selected READ directory as an immutable root/cwd ceiling and may open only READ objects inside it. Writable/manage opens and file-tool mutations are denied. Deferred dispatch now revalidates live rights, kind, path and cursor after exact parked identity; authority loss wakes the exact surviving request once with an error. Namespace confinement is not a multiuser permission system. |
+| Services/launch: `userspace.rs`, `runtime.rs` | Console/lifecycle handles and process handles authorize supervisor actions. Call-63 children receive exactly three moved stdio ends and the explicitly resolved READ directory scope. A default-deny syscall allowlist removes ambient console/network/executable/endpoint entry and mutation calls. Initial handle and mapped-leaf budgets remain enforced during execution. Call-55 and built-in developer launches still use the legacy developer profile, with ambient opens/network/discovery; SEC1 remains incomplete until these launch paths migrate to explicit grants. |
+| Network: `socket.rs`, `userspace.rs`, `runtime.rs` | Process-owned socket generations, per-owner/global listener bounds and exact transport identities constrain dispatch and completion. This change binds deferred transport authorization to the entire admitted destination, port and payload, rather than just payload length. Changed same-length bytes or destination must fail before transmission, preserving the original request. Socket close/owner cleanup retire the retained request. ScopedReader cannot create/discover sockets or use compatibility exchanges. Legacy developer processes retain those paths; no per-service egress/port policy exists. |
 
 The concrete corrected leak was a trusted-service confused-deputy boundary:
 a modified copy of a deferred socket request could select a different peer or
@@ -49,6 +49,34 @@ cannot directly overwrite that kernel request, but the runtime must not treat a
 partially matched request as authorized. Host regressions use the production
 socket state and test altered fields, original-request survival and cleanup.
 Broader hostile Ring 3 syscall campaigns and independent review remain open.
+
+## SEC1/SEC2 acceptance checklist and evidence map
+
+A checked subcriterion applies only to the stated local profile. The containing
+roadmap items remain unchecked while any row is open. [Retained close-out
+results](evidence/sec1-sec2/README.md) identify the tested commits, commands,
+serials, manifests and hashes; test source alone is not execution evidence.
+
+| Criterion | Status and retained local evidence or missing work |
+| --- | --- |
+| [x] SEC1 attacker/firmware/device/CPU assumptions | The asset/trust matrix above names the admitted single-BSP TCG reference, malicious inputs, firmware/device trust, DMA, snapshots and side-channel exclusions. Existing CPU/memory/network evidence is profile-scoped, not hostile-firmware qualification. |
+| [x] SEC1 bounded cross-process/filesystem/service/network source audit | Audit table above, `userspace_authority.rs`, `sandbox.rs`; retained host suite and memory serial cover denied rights, exact deferred socket identity, six VFS authority revocations, replacement/replay denial, one error wakeup and frame/process cleanup. This is a bounded source review, not independent hostile-workload review. |
+| [x] SEC1 call-63 explicit grant/attenuation | `spawn_runtime_probe.S` executes Ring 3 output/socket/endpoint/executable denials, namespace escape and READ-to-WRITE/MANAGE denial; `sandbox()` proves no file-tool admission, continuing quotas and cleanup. Existing spawn probes retain construction failure/terminal-path regressions. |
+| [ ] SEC1 all native launch paths explicit; broader review | Shell call 55 and built-in developer launches retain compatibility ambient authority. Migrate their filesystem/network/discovery/stdout policy and retain shell compatibility tests. General delegation/egress and hostile Ring 3 campaigns remain software work. **Blocked:** independent hostile-workload/source review requires an independent reviewer. |
+| [x] SEC2 bounded entropy/reseed/failure policy | `entropy::tests` in the retained host run cover source absence, retry/health/quota exhaustion, unchanged output, old-state retirement and recovery; the reference boot records `ENTROPY_UNAVAILABLE` without weak fallback. See the exact policy below. |
+| [ ] SEC2 crypto consumer migration and physical source qualification | TCP initial sequences/transaction IDs remain predictable; there is no TLS/key/random syscall consumer. Production entropy consumption and failure policy for future secret-requiring operations remain implementation work. **Blocked:** physical RDSEED/RDRAND qualification needs a named x86_64 CPU/microcode platform; ARM-hosted TCG can only emulate instruction paths. Snapshot rollback resistance is absent. |
+| [ ] SEC2 local user/service/session permissions | Exact process incarnations, handle generations and supervised service instances exist, but no authenticated user, session credential or per-user file ownership database exists. The offline trusted-console profile does not implement multiuser identity. Provisioning, permissions, revocation and negative/cleanup tests remain software work. |
+| [x] SEC2 bounded attenuated delegation and sandbox profile | Call 63 resolves a parent READ directory, confines descendants to that scope, moves exactly three typed exclusive streams and denies mutation/ambient service discovery. `Profile::ScopedReader` is default-deny even for future syscall numbers; `Developer` preserves legacy behavior. Host policy/budget/stream tests plus the memory serial cover admission, denial, exhaustion, slot reuse and cleanup. General cross-user/endpoint delegation remains in the open identity row. |
+| [x] SEC2 continuing handle/page resource limits | `HandleTable::set_limit` and `Heap::set_limit` only attenuate. Stream moves preflight remaining registry capacity; map rejects before backend allocation. The actual manager probe covers zero/one-page headroom, handle exhaustion then close/reuse and exact reclamation. Image/stack plus heap fit the requested leaf budget; mapper owner/table limits remain separate. |
+| [ ] SEC2 wider profile/resource qualification | There are fixed global queue/file/socket/process limits, but no per-identity CPU-time, persistent-storage or network-egress policy. Qualification across those resources and general writable/service profiles remains open; a scoped reader is not a complete hostile-workload sandbox. |
+
+The close-out change deliberately spans the registry, heap, stream, syscall and
+VFS adapters because enforcing an admitted grant at only one entry point leaves
+alternate authority paths. It changes no ABI number, wire record or disk format.
+A matched older kernel/runtime image rolls back behavior; existing live grants
+are not migrated. Call-63 clients needing a file handle must request capacity
+beyond their three stdio ends; clients needing heap leaves must budget beyond
+the initial image plus stack. READ cwd never grants mutation permission.
 
 ## CPU-seeded cryptographic entropy
 
@@ -112,16 +140,18 @@ physical CPU entropy qualification and VM snapshot handling remain open.
 
 ## Review, migration and remaining gates
 
-This adds no userspace ABI or storage format. Rollback restores the previous
+The entropy service adds no userspace ABI or storage format. Rollback restores the previous
 kernel bundle; no seed migration exists. Future crypto consumers must use this
 fallible service, establish their own authentication/time/trust prerequisites,
-and reject unavailable entropy. Before a hardened profile, complete explicit
-spawn/delegation, user/service/session permissions, sandbox/egress policies,
-resource-limit qualification, independent crypto/integration review and the
+and reject unavailable entropy. Before a hardened profile, complete the unchecked acceptance rows above,
+independent crypto/integration review and the
 remaining [Stage 6](../ROADMAP.md#stage-6--security-identity-and-trusted-distribution)
 gates. CPU random instructions alone do not establish those properties.
 
-Local development checks on 2026-10-19: `cargo test -p kernel --lib` passed
+### Historical entropy slice (2026-10-19)
+
+Historical development checks on 2026-10-19 (the following generated build paths
+are historical pointers, not the retained close-out capsule above): `cargo test -p kernel --lib` passed
 378 tests, including eight entropy and sixteen socket tests; kernel library and
 binary strict Clippy passed for `x86_64-unknown-none`. These deterministic tests
 and target builds are not hardware random-source qualification.
@@ -151,3 +181,18 @@ The resulting inventory check and all eleven inventory regression tests passed.
 Primary references: [Intel DRNG implementation guide](https://www.intel.com/content/www/us/en/developer/articles/guide/intel-digital-random-number-generator-drng-software-implementation-guide.html),
 [RustCrypto crate security/configuration](https://docs.rs/chacha20/0.10.2/chacha20/),
 [ChaCha20Rng contract](https://docs.rs/chacha20/0.10.2/chacha20/struct.ChaCha20Rng.html).
+
+
+## October 21 committed-source close-out attempt
+
+The [retained capsule](evidence/sec1-sec2/README.md) records a complete passing
+`cargo xtask test` on clean `4d44348`, plus all three fresh emulated entropy CPU
+variants. The implementation is `0a22fda`; subsequent commits retain evidence and
+update the source-bound guarantee map without changing runtime/test behavior.
+The memory run requires unique ordered sandbox/quota and six-operation VFS
+revocation/wakeup/replay proofs, alongside existing native-spawn terminal and
+rollback proofs. Normal images reject those validation-only markers. The
+[verification script](evidence/sec1-sec2/verify.py) checks retained hashes and
+source/result identities without generated images. Every checked subcriterion
+above has evidence in this capsule; unchecked software work and named external
+dependencies prevent closing either whole item.

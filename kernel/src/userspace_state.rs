@@ -415,6 +415,9 @@ impl ManagedProcess {
         rights: u64,
         snapshot: Option<&[u8]>,
     ) -> Option<u64> {
+        if !self.file_rights_allowed(rights) {
+            return None;
+        }
         self.file_handles
             .allocate(path, info, rights, snapshot, &mut self.handles)
     }
@@ -424,8 +427,16 @@ impl ManagedProcess {
     }
 
     pub(super) fn file_handle(&self, handle: u64, required_rights: u64) -> Option<&FileCapability> {
+        if required_rights != 0 && !self.file_rights_allowed(required_rights) {
+            return None;
+        }
         self.file_handles
             .get(handle, required_rights, &self.handles)
+    }
+
+    pub(super) fn file_rights_allowed(&self, rights: u64) -> bool {
+        kernel::sandbox::Profile::for_explicit_spawn(self.process.explicit_spawn)
+            .allows_file_rights(rights)
     }
 
     pub(super) fn close_file_handle(&mut self, handle: u64) -> bool {

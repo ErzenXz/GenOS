@@ -63,9 +63,12 @@ symlinks or mutable-storage executable loading.
 The child registry starts with exactly the three moved streams. No console,
 lifecycle, executable, file, socket or endpoint handle is inherited. Explicit
 children also reject legacy ambient console output, direct network exchanges,
-socket creation and global endpoint/executable discovery. Ordinary scoped file
-opening and bounded stream/heap operations remain available. This is not a
-sandbox/resource-policy qualification beyond the initial spawn contract.
+socket creation and global endpoint/executable discovery. The ScopedReader
+profile uses a default-deny syscall allowlist and permits only READ file opens
+inside the granted directory. WRITE/MANAGE escalation and file-tool mutations
+are denied. Stream/heap operations remain subject to continuing handle/page
+ceilings. This bounded profile does not establish user authentication, general
+delegation or hostile-workload qualification; see [SEC1/SEC2](SECURITY.md#sec1sec2-acceptance-checklist-and-evidence-map).
 
 Stdin must be a live reader and stdout/stderr distinct live writers, owned by the
 exact caller incarnation and authoritative registry, with use right 1 and no
@@ -76,8 +79,11 @@ non-wrapping handle/wait sequences across process-slot reuse.
 The mapped-page budget covers the complete initial image plus four stack leaves,
 with a ceiling of thirteen leaves (eight RX, one RW, four stack). The initial
 handle budget covers three grants and fits the twenty-entry registry. Startup
-budget covers used string bytes, at most 512. These are construction budgets;
-future charges, CPU time and heap growth are not constrained by this request.
+budget covers used string bytes, at most 512. The handle ceiling persists after publication, close and registry clear.
+Image/stack leaves are deducted from the page budget; heap growth uses only
+the remaining leaves, restored by unmap. New grants/mappings fail before
+publication/allocation when their ceilings are exhausted. CPU time and
+persistent-storage/network quotas are not constrained by this request.
 Page-table/owner accounting retains the mapper's existing 64-frame owner quota;
 the fixed 752-byte startup layout fits already charged stack pages. Existing
 stream limits remain eight 32-byte streams and four owned ends per process.
@@ -118,7 +124,7 @@ in the close-out record below qualify all rows for the documented reference prof
 | [x] Arguments and optional environment admitted without truncation | Eleven `native_spawn::tests` include maximum counts, 512-byte boundaries, absent/empty environment, owned source mutation and invalid env/NUL/count rejection; new wire tests retain canonical serialisation bounds. |
 | [x] Working-directory authority defined | Coordinator exact-scope/authority tests; manager resolver requires READ directory kind; runtime probe rejects regular-file and forged cwd and checks confined child scope; Ring 3 open outside root is denied. |
 | [x] Stdin/stdout/stderr exclusive atomic admission | Coordinator stale/foreign/wrong-kind/rights/busy/duplicate matrices and closed/reused identifiers; stream atomic move/rollback tests; Ring 3 probe reads prequeued stdin, writes independent exact stdout/stderr and verifies donor revocation. |
-| [x] Initial resource budget defined | Coordinator string/budget/ceiling tests; runtime probe denies insufficient mapped pages/handles/startup payload before physical allocation. Continuing charges remain outside this initial contract. |
+| [x] Initial resource budget defined | Coordinator string/budget/ceiling tests; runtime probe denies insufficient mapped pages/handles/startup payload before physical allocation. The SEC1/SEC2 follow-up retains continuing handle/page charges and tests close/unmap reuse; wider resource qualification remains open. |
 | [x] Whole-request validation and private physical construction | `native_spawn_probe` retains all ten allocation cutoffs, startup-copy failure, unpublished rollback and 32 published-close cycles. `spawn_runtime_probe` adds exact deferred identity/replay denial, all ten allocation cutoffs in the real manager, late startup failure, no-task/slot/process-handle/registry exhaustion and canceled-parent completion. |
 | [x] Scheduler publication, persistent pool and lifecycle | Real Ring 3 parent/child fixture covers exit, UD2 fault, kill and parent death with exact frame/active-process baselines, donor denial, buffered EOF and broken peer. Existing stream and supervision probes cover parked wait/cancellation and pool slot reuse. |
 | [x] Independently built storage utility integration | HEAD/WC/HEX use runtime startup decoding and explicit stream I/O; `NATIVE_SPAWN_UTILITIES_READY` in the committed memory gate retains each program with stdin and a scoped file path, forced partial stdout/readiness and exact cleanup. |

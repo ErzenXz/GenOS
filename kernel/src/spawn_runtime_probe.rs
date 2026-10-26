@@ -178,6 +178,8 @@ fn utilities() {
             .unwrap();
         let path = [b"DATA.TXT".as_slice()];
         check(wire.set_strings(if from_file { &path } else { &[] }, None));
+        // A scoped open consumes one continuing registry slot beyond stdio.
+        wire.handles = if from_file { 4 } else { 3 };
         let mut vfs = RamVfs::new();
         vfs.init_root();
         check(vfs.mkdir("/USER").is_ok());
@@ -283,6 +285,116 @@ fn utilities() {
     crate::serial::println(
         "NATIVE_SPAWN_UTILITIES_READY images=3 stdin=true paths=scoped stdout=partial waits=true reclaimed=true",
     );
+}
+
+fn sandbox() {
+    for heap_pages in 0..=1 {
+        let baseline = memory::allocated_frames();
+        let active = active_process_count();
+        let (mut manager, mut wire, _) = fixture(b'x');
+        wire.mapped_pages += heap_pages;
+        let request = queued(&mut manager, wire);
+        check(
+            manager
+                .complete_process_launch(request, Some(TASK + 2))
+                .is_ok(),
+        );
+        let frames = memory::allocated_frames();
+        let path = FixedText::from_str("FILE.TXT");
+        for rights in [
+            USER_FILE_RIGHT_WRITE,
+            USER_FILE_RIGHT_READ | USER_FILE_RIGHT_MANAGE,
+        ] {
+            check(manager.block_file_open(2, path, rights).is_none());
+            check(
+                manager.slots[2].as_ref().unwrap().process.context.rax
+                    == genos_abi::USER_ERROR_INVALID_ARGUMENT,
+            );
+        }
+        let command = kernel::file_tool_command::Command::from_bytes(
+            genos_abi::USER_FILE_TOOL_APPEND,
+            b"FILE.TXT",
+            b"changed",
+            0,
+        )
+        .unwrap();
+        check(manager.block_file_tool(2, command).is_none());
+        check(
+            manager
+                .block_file_open(2, path, USER_FILE_RIGHT_READ)
+                .is_none(),
+        );
+        check(
+            manager.slots[2].as_ref().unwrap().process.context.rax
+                == genos_abi::USER_ERROR_UNAVAILABLE,
+        );
+        check(memory::allocated_frames() == frames);
+        let child = manager.slots[2].as_mut().unwrap();
+        let mut backend = paging::UserHeapBackend(child.process.space);
+        if heap_pages == 0 {
+            check(
+                child.process.heap.map(1, &mut backend)
+                    == Err(kernel::user_heap::Error::Unavailable),
+            );
+        } else {
+            let address = child.process.heap.map(1, &mut backend).unwrap();
+            check(memory::allocated_frames() == frames + 1);
+            check(
+                child.process.heap.map(1, &mut backend)
+                    == Err(kernel::user_heap::Error::Unavailable),
+            );
+            check(child.process.heap.unmap(address, 1, &mut backend).is_ok());
+            check(child.process.heap.map(1, &mut backend) == Ok(address));
+            check(child.process.heap.unmap(address, 1, &mut backend).is_ok());
+        }
+        check(memory::allocated_frames() == frames);
+        // Releasing one grant permits one scoped read handle, never a fourth.
+        check(
+            manager
+                .streams
+                .close(&mut child.handles, stream_owner(child.key), wire.stdio[0])
+                .is_ok(),
+        );
+        let request = manager
+            .block_file_open(2, path, USER_FILE_RIGHT_READ)
+            .unwrap();
+        check(manager.vfs_request_active(UserVfsRequest::Open(request)));
+        check(
+            manager
+                .complete_file_open(
+                    request,
+                    Some(FileOpenInfo {
+                        size: 8,
+                        kind: USER_FILE_KIND_REGULAR,
+                    }),
+                )
+                .is_ok(),
+        );
+        let child = manager.slots[2].as_mut().unwrap();
+        let handle = child.process.context.rax;
+        check(child.file_handle(handle, USER_FILE_RIGHT_READ).is_some());
+        check(child.file_handle(handle, USER_FILE_RIGHT_WRITE).is_none());
+        check(child.close_file_handle(handle));
+        // Two new ends need two available registry slots, atomically.
+        manager.complete_stream_create(2, paging::USER_DATA + 256, 16);
+        check(
+            manager.slots[2].as_ref().unwrap().process.context.rax
+                == genos_abi::USER_ERROR_UNAVAILABLE,
+        );
+        let child = manager.slots[2].as_mut().unwrap();
+        check(
+            manager
+                .streams
+                .close(&mut child.handles, stream_owner(child.key), wire.stdio[1])
+                .is_ok(),
+        );
+        manager.complete_stream_create(2, paging::USER_DATA + 256, 16);
+        check(manager.slots[2].as_ref().unwrap().process.context.rax == 0);
+        check(manager.slots[2].as_ref().unwrap().handles.len() == 3);
+        cleanup(&mut manager);
+        check(memory::allocated_frames() == baseline && active_process_count() == active);
+    }
+    crate::serial::println("SECURITY_SANDBOX_READY readonly=true handles=bounded heap=bounded reuse=true reclaimed=true");
 }
 
 pub fn run() {
@@ -596,5 +708,7 @@ pub fn run() {
     cleanup(&mut manager);
     check(memory::allocated_frames() == baseline && active_process_count() == active);
     crate::serial::println("NATIVE_SPAWN_RUNTIME_ROLLBACK allocation_points=10 startup=denied slots=denied handles=denied canceled=denied frames_unchanged=true");
+    sandbox();
+    super::authority::run();
     utilities();
 }

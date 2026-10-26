@@ -1,0 +1,58 @@
+{
+  "source_commit": "0a22fda48c943d7b00ee3ff488c1604dd493e753",
+  "source_clean": true,
+  "exit_code": 0,
+  "elapsed_seconds": 20.777,
+  "commands": [
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "kernel",
+        "--lib"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "xtask"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "kernel",
+        "--lib",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "kernel",
+        "--bin",
+        "kernel",
+        "--target",
+        "x86_64-unknown-none",
+        "--features",
+        "memory-test-faults",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0
+    }
+  ]
+}

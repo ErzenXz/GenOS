@@ -1,0 +1,17 @@
+{
+  "source_commit": "4d44348827f60efedc6d5dbdd98bfdcef7059e37",
+  "source_clean_before": true,
+  "command": [
+    "cargo",
+    "xtask",
+    "test"
+  ],
+  "environment": {
+    "CARGO_INCREMENTAL": "0"
+  },
+  "uptime_before": "12:05  2 users, load averages: 12.40 34.27 35.86",
+  "exit_code": 0,
+  "elapsed_seconds": 2595.359,
+  "source_clean_after": true,
+  "uptime_after": "12:48  2 users, load averages: 10.26 9.47 10.30"
+}

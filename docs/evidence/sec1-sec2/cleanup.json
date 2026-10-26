@@ -1,0 +1,17 @@
+{
+  "source_tested": "4d44348827f60efedc6d5dbdd98bfdcef7059e37",
+  "removed_generated_directories": {
+    "target": 647872512,
+    "build": 100020224
+  },
+  "total_resident_bytes_removed": 747892736,
+  "tracked_files_in_removed_directories": 0,
+  "ignored_directories_verified": true,
+  "cargo_project_verified": true,
+  "initial_build_directory_was_empty": true,
+  "user_data_removed": false,
+  "retained_evidence": "docs/evidence/sec1-sec2",
+  "space_free_before": 67174400000,
+  "space_free_after": 67584000000,
+  "remaining_generated_directories": []
+}

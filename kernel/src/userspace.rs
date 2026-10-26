@@ -28,6 +28,8 @@ mod lifecycle;
 mod syscall_adapter;
 use syscall_adapter::dispatch_syscall;
 
+#[path = "userspace_authority.rs"]
+mod authority;
 #[path = "userspace_spawn.rs"]
 mod spawn;
 #[path = "userspace_stream.rs"]
@@ -2194,6 +2196,11 @@ impl ProcessManager {
         command: kernel::file_tool_command::Command,
     ) -> Option<FileToolRequest> {
         let managed = self.slots[index].as_mut().expect("selected process exists");
+        if managed.process.explicit_spawn {
+            managed.process.context.rax = genos_abi::USER_ERROR_INVALID_ARGUMENT;
+            managed.state = ManagedState::Ready;
+            return None;
+        }
         let Some(request_id) = managed.allocate_request_id() else {
             managed.process.context.rax = syscall::error_code(syscall::SyscallError::Unavailable);
             managed.state = ManagedState::Ready;
@@ -3008,7 +3015,8 @@ impl ProcessManager {
         };
         let writable = rights & USER_FILE_RIGHT_WRITE != 0;
         let manageable = rights & USER_FILE_RIGHT_MANAGE != 0;
-        if rights == 0
+        if !managed.file_rights_allowed(rights)
+            || rights == 0
             || rights & !USER_FILE_RIGHTS_MASK != 0
             || (writable && manageable)
             || (writable && !is_user_writable_path(path.as_str()))
@@ -3744,6 +3752,10 @@ impl ProcessManager {
     /// before any mutation so a killed or replaced process cannot leave a
     /// stale write behind.
     pub fn vfs_request_active(&self, request: UserVfsRequest) -> bool {
+        self.vfs_request_current(request) && self.vfs_request_authorized(request)
+    }
+
+    pub(super) fn vfs_request_current(&self, request: UserVfsRequest) -> bool {
         self.slots.iter().flatten().any(|managed| {
             if managed.state != ManagedState::Waiting || managed.process.completed {
                 return false;

@@ -24,15 +24,20 @@ struct HandleEntry {
 /// contains the exact value, expected type, and required rights.
 pub struct HandleTable<const N: usize> {
     entries: [Option<HandleEntry>; N],
+    limit: usize,
 }
 
 impl<const N: usize> HandleTable<N> {
     pub const fn new() -> Self {
-        Self { entries: [None; N] }
+        Self {
+            entries: [None; N],
+            limit: N,
+        }
     }
 
     pub fn register(&mut self, handle: u64, kind: HandleKind, rights: u64) -> bool {
-        if handle == 0
+        if !self.has_capacity()
+            || handle == 0
             || self
                 .entries
                 .iter()
@@ -82,7 +87,20 @@ impl<const N: usize> HandleTable<N> {
     }
 
     pub fn has_capacity(&self) -> bool {
-        self.entries.iter().any(Option::is_none)
+        self.remaining_capacity() != 0
+    }
+
+    /// Lower a continuing per-process ceiling without revoking live grants.
+    pub fn set_limit(&mut self, limit: usize) -> bool {
+        if limit > self.limit || limit < self.len() {
+            return false;
+        }
+        self.limit = limit;
+        true
+    }
+
+    pub fn remaining_capacity(&self) -> usize {
+        self.limit - self.len()
     }
 
     pub fn is_empty(&self) -> bool {
@@ -143,5 +161,31 @@ mod tests {
         assert!(handles.has_capacity());
         assert!(!handles.allows(2, HandleKind::Lifecycle, 1));
         assert!(!HandleTable::<0>::new().has_capacity());
+    }
+}
+
+#[cfg(test)]
+mod limit_tests {
+    use super::*;
+
+    #[test]
+    fn attenuated_limit_persists_through_close_and_clear() {
+        let mut table = HandleTable::<4>::new();
+        assert!(table.register(1, HandleKind::File, 1));
+        assert!(!table.set_limit(0));
+        assert!(!table.set_limit(5));
+        assert!(table.set_limit(2));
+        assert!(!table.set_limit(3));
+        assert_eq!(table.remaining_capacity(), 1);
+        assert!(table.register(2, HandleKind::Socket, 1));
+        assert!(!table.register(3, HandleKind::File, 1));
+        assert!(!table.has_capacity());
+        assert!(table.unregister(1, HandleKind::File));
+        assert!(table.register(3, HandleKind::File, 1));
+        table.clear();
+        assert_eq!(table.remaining_capacity(), 2);
+        assert!(table.set_limit(0));
+        assert!(!table.register(4, HandleKind::File, 1));
+        assert_eq!(HandleTable::<4>::new().remaining_capacity(), 4);
     }
 }
