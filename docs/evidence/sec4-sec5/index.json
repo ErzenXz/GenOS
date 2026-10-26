@@ -1,0 +1,222 @@
+{
+  "schema": 1,
+  "source_commit": "5f1a2f980141fdddfa33fbab7fdf2628475e1de1",
+  "full_regression_passed": false,
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 5982,
+      "sha256": "53c74d89f29bf0f468b8f865e75e2bd391268233ec4d7b78b3a36e9f6af1fe86"
+    },
+    {
+      "path": "cleanup.json",
+      "bytes": 1010,
+      "sha256": "13d95c5628850d7ee1d45ac19902207d152f15be9e7e81aefce3c03d3eefa79a"
+    },
+    {
+      "path": "first-full-suite.txt",
+      "bytes": 98756,
+      "sha256": "cb01468527fd5b1629c4e4baf6c4fbe8d1b90d2646c3428b0b365899e4cbdd86"
+    },
+    {
+      "path": "first-result.json",
+      "bytes": 1203,
+      "sha256": "49e24608cf754a775659d02624e87aacf422cd5aa135bcd5e7b487051a83e031"
+    },
+    {
+      "path": "first-targeted.txt",
+      "bytes": 2121,
+      "sha256": "69d45a37dc43a23f3ac9bd1a6dcdc23235d2b8a0132445dea6022bc00eaa8c85"
+    },
+    {
+      "path": "full-suite.txt",
+      "bytes": 127379,
+      "sha256": "8b3ce8aa67511728f2c5a80526ab83b5e82cb12d487c86863fe3e678243a69e8"
+    },
+    {
+      "path": "protection-summary.json",
+      "bytes": 6829,
+      "sha256": "21ea8b6f33cfec148e1e8f690d29e84bbb9349f5ee6d31b0ed136628062b6d16"
+    },
+    {
+      "path": "qemu-before-retry/serial/manifest.txt",
+      "bytes": 1914,
+      "sha256": "e14bd9e8cbf865ad37f04f0352e2baa65a71baa6c9830b132671a35f2820636b"
+    },
+    {
+      "path": "qemu-before-retry/serial/qemu.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "qemu-before-retry/serial/serial.txt",
+      "bytes": 149607,
+      "sha256": "9a52e28d4b9ec859db7c4e65e94c753ab7008061ae41c789885dd58d64a127e9"
+    },
+    {
+      "path": "qemu-before-retry/serial-input/manifest.txt",
+      "bytes": 1936,
+      "sha256": "5c8417b920bbca9054239e2bd63dc7c7293c82bae9c968daa8688d619c1889c1"
+    },
+    {
+      "path": "qemu-before-retry/serial-input/qemu.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "qemu-before-retry/serial-input/serial.txt",
+      "bytes": 45815,
+      "sha256": "cf535696bf1f4838887f21decca90b7131655cf8a067884a3ef00dc527263b66"
+    },
+    {
+      "path": "qemu-before-retry/serial-persistence-create/manifest.txt",
+      "bytes": 1929,
+      "sha256": "794c38ffa9cb2d0797903847538300694ae225804f3007fd4ce588dd25743d9e"
+    },
+    {
+      "path": "qemu-before-retry/serial-persistence-create/qemu.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "qemu-before-retry/serial-persistence-create/serial.txt",
+      "bytes": 149506,
+      "sha256": "e3fc50e00e5fc1227ce3b223ff1eab08b37419b5441a30aaaabcf227cb78af5c"
+    },
+    {
+      "path": "qmp-failure/base/manifest.json",
+      "bytes": 1729,
+      "sha256": "e4f2aab6d4ad53fa2339f5603dbdbdc6d0602381c8c18286862d8d7a602e9c4d"
+    },
+    {
+      "path": "qmp-failure/base/qemu-command.json",
+      "bytes": 794,
+      "sha256": "f1e824bcdb59f500f2c339803265fd8e714eb14daca08203831d07351423eac8"
+    },
+    {
+      "path": "qmp-failure/base/qemu.txt",
+      "bytes": 80,
+      "sha256": "bbc6afd405fbab77c3cd03a3a4b9c671d0957c5d7e3f1e24eaef5ecb179a19bc"
+    },
+    {
+      "path": "qmp-failure/base/qmp.json",
+      "bytes": 1680,
+      "sha256": "70a84848c22a6e672f3b2a090ed3593a740f2618efd6424efd40f0564dff5e28"
+    },
+    {
+      "path": "qmp-failure/base/serial.txt",
+      "bytes": 2043,
+      "sha256": "bd8c08cd71cc7559ed55da782c92d29bd97445d69afadd76deb12237585823ba"
+    },
+    {
+      "path": "qmp-failure/both/manifest.json",
+      "bytes": 1687,
+      "sha256": "e7653f1d1757fce414be678f37a197670b1b3a23217f1b127f8532f37e52e27f"
+    },
+    {
+      "path": "qmp-failure/both/qemu-command.json",
+      "bytes": 792,
+      "sha256": "016c4b97857339a8d1ec21fc2381c06719be758ff7f3b7dec916fb6fcb0b5fc5"
+    },
+    {
+      "path": "qmp-failure/both/qemu.txt",
+      "bytes": 80,
+      "sha256": "bbc6afd405fbab77c3cd03a3a4b9c671d0957c5d7e3f1e24eaef5ecb179a19bc"
+    },
+    {
+      "path": "qmp-failure/both/qmp.json",
+      "bytes": 1680,
+      "sha256": "70a84848c22a6e672f3b2a090ed3593a740f2618efd6424efd40f0564dff5e28"
+    },
+    {
+      "path": "qmp-failure/both/serial.txt",
+      "bytes": 2043,
+      "sha256": "a5570c7beaf21acac3406d9511e75a79f4ebf4811b1e3b6e9614851470cd29b9"
+    },
+    {
+      "path": "qmp-failure/fixture.patch",
+      "bytes": 4181,
+      "sha256": "7e736163bc17f291facc81dae3d3c3ccc0cabc40d73d363f4f124c21e0f5dae2"
+    },
+    {
+      "path": "qmp-failure/manifest.json",
+      "bytes": 1968,
+      "sha256": "c343237503260894f937bf6e419746a81e1deb0069d93a456d916f5f6fab8c56"
+    },
+    {
+      "path": "qmp-failure/smap/manifest.json",
+      "bytes": 1706,
+      "sha256": "28b5f5eeb80b1f07ee9eac5cc516f84c959ec67a7a67b10bb57f96c80966a389"
+    },
+    {
+      "path": "qmp-failure/smap/qemu-command.json",
+      "bytes": 793,
+      "sha256": "46acba5d98d23246eb17ccb632ed541ec5c4a8b92fad830e2fac6cec42183da2"
+    },
+    {
+      "path": "qmp-failure/smap/qemu.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "qmp-failure/smap/qmp.json",
+      "bytes": 3,
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "path": "qmp-failure/smep/manifest.json",
+      "bytes": 1727,
+      "sha256": "2b97210a2df8486a023bc7c54ba934d337dbba73e2b075bd44d28aafb412fb17"
+    },
+    {
+      "path": "qmp-failure/smep/qemu-command.json",
+      "bytes": 793,
+      "sha256": "30c5e141452e102f50d1134e803fab1e966e2931c0a5dbfc57bc58170cfbe5c9"
+    },
+    {
+      "path": "qmp-failure/smep/qemu.txt",
+      "bytes": 80,
+      "sha256": "bbc6afd405fbab77c3cd03a3a4b9c671d0957c5d7e3f1e24eaef5ecb179a19bc"
+    },
+    {
+      "path": "qmp-failure/smep/qmp.json",
+      "bytes": 1680,
+      "sha256": "70a84848c22a6e672f3b2a090ed3593a740f2618efd6424efd40f0564dff5e28"
+    },
+    {
+      "path": "qmp-failure/smep/serial.txt",
+      "bytes": 2043,
+      "sha256": "a86ffe3b307f0bf70eb1d296cc2a3d2f91c1b45c0f90057bda9f088b8bae6782"
+    },
+    {
+      "path": "result.json",
+      "bytes": 366,
+      "sha256": "204b410d51983e0562027d4ca128207e4337bc5ae305e6ad78585ef5307d2e85"
+    },
+    {
+      "path": "second-full-suite.txt",
+      "bytes": 97530,
+      "sha256": "41dd9a3a515e5f502977131a9b2a8c562f0b48f2fb76face190c0eb2b7540ba3"
+    },
+    {
+      "path": "second-result.json",
+      "bytes": 1174,
+      "sha256": "1581342c35d6697ea626ecb2e2deaf3599ea67ac290feab755390b96919d5a0f"
+    },
+    {
+      "path": "second-targeted.txt",
+      "bytes": 12336,
+      "sha256": "dca54c2cc60729b8482c117b1f5335c4d5e66721dff7eadd08119c2f8d6be7cf"
+    },
+    {
+      "path": "source.json",
+      "bytes": 1131,
+      "sha256": "7e2b902a0a92f08a901caac6b44cddbc6e14221f7f14e192b48aa108751b8d2d"
+    },
+    {
+      "path": "verify.py",
+      "bytes": 2227,
+      "sha256": "31e2d5568809f6ac7f7e0ed3c04e6cf96d54575dfa8fea364c2a5ab3a732842a"
+    }
+  ]
+}

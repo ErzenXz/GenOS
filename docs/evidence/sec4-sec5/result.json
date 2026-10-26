@@ -1,0 +1,11 @@
+{
+  "source_commit": "5f1a2f980141fdddfa33fbab7fdf2628475e1de1",
+  "source_clean_before": true,
+  "source_clean_after": true,
+  "full_command": "~/.genos-codex/fulltest",
+  "full_exit_code": 1,
+  "elapsed_seconds": 2976.13,
+  "retry_of": "second-result.json",
+  "host_uptime_after": "13:24  1 user, load averages: 10.73 14.58 18.23",
+  "guest_update_claim": false
+}

@@ -1,0 +1,32 @@
+$ cargo test -p xtask update -- --test-threads=1
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.59s
+     Running unittests src/main.rs (target/debug/deps/xtask-f3dd0519ab91ecee)
+
+running 14 tests
+test update::tests::update_corrupt_state_never_reprovisions_or_selects_a_guess ... ok
+test update::tests::update_every_publication_interruption_preserves_confirmed_image_and_recovery ... ok
+test update::tests::update_every_role_expiry_and_both_rotation_thresholds_are_enforced ... ok
+test update::tests::update_failed_snapshot_refresh_still_retains_timestamp_floor ... ok
+test update::tests::update_metadata_rollback_and_clock_rollback_survive_restart ... ok
+test update::tests::update_provision_requires_out_of_band_pin_and_exclusive_store ... ok
+test update::tests::update_rejects_corruption_truncation_expiry_compatibility_and_exhaustion ... ok
+test update::tests::update_reopen_reclaims_only_reserved_preparations_with_a_directory_budget ... ok
+test update::tests::update_root_work_budget_and_version_exhaustion_are_bounded ... ok
+test update::tests::update_rotation_and_revocation_persist_even_when_later_refresh_fails ... ok
+test update::tests::update_separates_verification_installation_activation_and_health ... ok
+test update::tests::update_slot_reuse_and_attempt_exhaustion_do_not_overwrite_confirmed_image ... ok
+test update::tests::update_stored_bytes_are_rechecked_before_install_boot_and_confirmation ... ok
+test update::tests::update_unconfirmed_boot_falls_back_without_lowering_floors ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 106 filtered out; finished in 12.28s
+
+$ cargo clippy -p xtask --all-targets -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.36s
+$ cargo fmt --all -- --check
+$ python3 tools/check_docs.py
+Markdown link validation passed
+$ python3 tools/check_unsafe_review.py
+Unsafe review coverage matches: 626 individually recorded lexical sites.
+Coverage and source identity do not prove semantic correctness.
+$ python3 tools/check_unsafe.py --check
+Unsafe inventory matches: 626 lexical sites, 239 source files.

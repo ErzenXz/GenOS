@@ -1,6 +1,95 @@
 # SEC4/SEC5 host slice evidence
 
 Implementation and boundaries: [trusted-update contract](../../TRUSTED_UPDATES.md).
-Exact committed-source targeted and full-regression records are retained here
-after execution. No guest update, real boot-health or physical power-cut result
-is claimed. Both containing roadmap items remain Partial.
+Both containing roadmap items remain **Partial**. No guest update, actual
+boot-health confirmation or physical power-cut result is claimed.
+
+## Source and passing scoped checks
+
+Implementation: `f0f1093a` (full hash in the first result), corrected by
+`5f1a2f980141fdddfa33fbab7fdf2628475e1de1`. The latter is the exact clean source
+for the retained final targeted checks and two subsequent locked full attempts.
+Later documentation/evidence commits do not change that Rust source.
+
+[`second-targeted.txt`](second-targeted.txt) and
+[`second-result.json`](second-result.json) retain:
+
+- `cargo test -p xtask`: **124 passed**, zero failed/ignored, with normal parallel
+  test execution. Eighteen update test entries include a subprocess helper; the
+  parent actually executes that helper with a bare relative store and private cwd.
+- Strict xtask Clippy for all targets, workspace formatting, local Markdown links,
+  and both unsafe source/review checks: **passed**. The 626 unsafe sites are
+  unchanged; the three safe host files refresh the source manifests to 239 files.
+- Actual synthetic Ed25519 TUF signatures, both root thresholds, four role expiry
+  denials, revoked keys, failed-refresh root/timestamp retention, metadata/time/
+  image rollback, malformed nested records, compatibility/length/hash denials,
+  directory/root/sequence/image exhaustion, slot reuse, ownership and cleanup.
+- Seven lifecycle operations at 19 fault positions: **60 actual injected
+  publication interruptions plus 73 successful control cases**. Every case
+  reopens an actual filesystem store and checks confirmed-image preservation,
+  persistent floors, staging cleanup and authorized recovery.
+
+[`source.json`](source.json) pins implementation source hashes and records that
+guest sources and existing harness files remain unchanged from assigned base
+`6c172190783ff717a046b7c74fbc457e479d5cac`. Dependencies are host-only; no
+pre-existing locked package version was replaced. This does not certify the
+dependency graph or establish production key custody.
+
+## Full regression attempts: no uninterrupted pass
+
+Every full attempt used `~/.genos-codex/fulltest`; no test, budget, probe or
+assertion was removed, skipped or relaxed. The wrapper held its exclusive
+machine-wide lock. Dependencies used an isolated temporary Cargo cache because
+the sandbox denies host registry writes.
+
+1. **`f0f1093`: failed in new host tests.**
+   [`first-full-suite.txt`](first-full-suite.txt) and
+   [`first-result.json`](first-result.json) retain seven `update store busy`
+   failures during parallel xtask tests. Unrelated concurrent process creation
+   could transiently inherit an open lock description until exec. The follow-up
+   explicitly unlocks on owner drop, with a duplicated-description regression.
+   It also fixes bare-relative provisioning and validates nested cached time/
+   roles instead of letting upstream ignore malformed time. These are real
+   implementation corrections, not environmental exceptions. The earlier serial
+   targeted run is retained as [`first-targeted.txt`](first-targeted.txt); it
+   did not expose the parallel lock-lifetime failure.
+2. **`5f1a2f9`: host gates passed; serial-input deadline failed.**
+   [`second-full-suite.txt`](second-full-suite.txt) retains the original 30,000-ms
+   deadline expiring before readiness/challenge issuance. The same image passed
+   persistence create at 35,759-ms readiness and remount at 41,285 ms.
+   [Manifests and UART](qemu-before-retry/serial-input/manifest.txt) retain the
+   failure while guest lifecycle stress still progresses. The assigned base
+   already retained [serial deadline failures](../../MERGED_CM_CN_CO_AUDIT.md).
+3. **Unchanged `5f1a2f9` retry: host/QEMU gates passed until a host QMP startup failure.**
+   [`full-suite.txt`](full-suite.txt) and [`result.json`](result.json) retain exit 1
+   after 2,976.13 seconds, including 238 seconds waiting for the lock. All host
+   gates passed again, including 700 kernel and 124 xtask tests. Serial input,
+   persistence/storage, both network cases, external SDK, memory/process and
+   allocation rollback gates passed. Thirty-two complete protection groups
+   passed. At `kernel/guard-nmi-upper`, the SMAP-only variant failed with
+   `ConnectionRefusedError: [Errno 61] Connection refused` while opening the
+   QEMU host QMP socket, before capturing any guest serial log. The same exact
+   fixture/image passed base, SMEP-only and both-feature variants.
+
+The final [failed variant](qmp-failure/smap/manifest.json), empty
+[QMP transcript](qmp-failure/smap/qmp.json), command, empty QEMU log, fixture patch
+and other three variant results are retained under `qmp-failure/`.
+[`protection-summary.json`](protection-summary.json) records reached groups.
+The unchanged harness checks whether the QMP socket path exists before connecting;
+connection refusal at that host boundary is an emulator/host startup failure,
+not an observed guest guard-page failure. Its exact scheduling cause is unproven.
+The commits are retained under the task's environmental-failure exception.
+
+**Full regression remains red.** Later protection groups, normal/recovery boots
+and console acceptance tail were not reached in the final attempt. Passing host
+results and partial QEMU progress do not compose an uninterrupted full pass.
+The host updater slice has scoped evidence; no guest update integration or
+containing SEC4/SEC5 gate closure is inferred.
+
+## Capsule verification and cleanup
+
+`index.json` lists byte counts and SHA-256 digests for every retained record;
+`verify.py` checks those identities using Python's standard library. Generated
+images, source archives, SDK copies, Cargo output and temporary registry cache
+are regenerable and are removed after evidence retention. `cleanup.json`
+records the exact removed directories and sizes; tracked evidence stays here.

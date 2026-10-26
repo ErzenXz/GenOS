@@ -184,9 +184,11 @@ real signed Ed25519 TUF fixtures, root rotation and both signature thresholds,
 all four role expiry failures, failed-refresh version retention, clock rollback,
 malformed/signature/hash/length failures, profile/ABI denial, image/root/sequence/
 directory exhaustion, exclusive ownership, staging cleanup, two-slot reuse and
-stale health tokens. The publication matrix covers 7 operations × 19 injected
-boundary positions, reopening a real filesystem store and requiring an intact
-confirmed image and usable recovery. Faults split file writes and surround
+stale health tokens. The publication matrix runs 7 operations × 19 fault-position
+combinations: 60 actual injected interruptions and 73 successful controls whose
+positions lie beyond that operation's boundaries. Every case reopens a real
+filesystem store and requires an intact confirmed image and usable recovery.
+Faults split file writes and surround
 sync/rename boundaries; the old or new selected transaction is permitted.
 These are injected host I/O interruptions, not device power-cut qualification
 or process-stop injection inside the upstream verifier.

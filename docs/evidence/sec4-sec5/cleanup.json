@@ -1,0 +1,27 @@
+{
+  "removed": [
+    {
+      "path": "/Users/erzen/Projects/GenOS-wt/CR-sec4-sec5/target",
+      "allocated_bytes_before": 2508288000,
+      "reason": "ignored regenerable Cargo/build output; no tracked files"
+    },
+    {
+      "path": "/Users/erzen/Projects/GenOS-wt/CR-sec4-sec5/build",
+      "allocated_bytes_before": 73461760,
+      "reason": "ignored regenerable Cargo/build output; no tracked files"
+    },
+    {
+      "path": "/private/tmp/genos-cr-sec4-cargo",
+      "allocated_bytes_before": 264216576,
+      "reason": "task-owned temporary registry cache or scratch logs; retained capsule copied first"
+    },
+    {
+      "path": "/private/tmp/genos-cr-sec4-evidence",
+      "allocated_bytes_before": 1216512,
+      "reason": "task-owned temporary registry cache or scratch logs; retained capsule copied first"
+    }
+  ],
+  "allocated_bytes_removed": 2847182848,
+  "retained_evidence": "/Users/erzen/Projects/GenOS-wt/CR-sec4-sec5/docs/evidence/sec4-sec5",
+  "shared_machine_lock_preserved": true
+}
