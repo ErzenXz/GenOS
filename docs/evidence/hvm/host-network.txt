@@ -1,0 +1,21 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.14s
+     Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
+
+running 14 tests
+test network_device_under_test::completion_tests::descriptor_construction_preserves_backing_extent_and_access_direction ... ok
+test network_device_under_test::completion_tests::denied_startup_never_programs_msix_publishes_queues_or_allocates_tx ... ok
+test network_device_under_test::completion_tests::unavailable_or_failed_device_preserves_dma_and_denies_reclaim ... ok
+test network_device_under_test::completion_tests::power_stop_observes_bounded_reset_and_never_reuses_dma ... ok
+test network_device_under_test::completion_tests::unknown_reset_and_late_zero_do_not_authorize_dma_reuse ... ok
+test network_device_under_test::reset_schedule_tests::seeded_device_failure_reset_timeout_and_failed_recovery_preserve_dma ... ok
+test network_device_under_test::completion_tests::dynamic_tx_admission_failure_preserves_existing_dma ... ok
+test network_device_under_test::completion_tests::lifecycle_timeout_late_zero_and_removed_owner_never_restart_or_release ... ok
+test network_device_under_test::completion_tests::lifecycle_unadmitted_and_allocation_failure_publish_no_restart_authority ... ok
+test network_device_under_test::completion_tests::lifecycle_restart_budget_and_removal_preserve_the_same_dma_owner ... ok
+test network_device_under_test::completion_tests::failed_discovery_requires_reset_before_fallback_and_retains_timed_out_owner ... ok
+test network_device_under_test::completion_tests::repeated_initialization_cannot_touch_exposed_dma_or_reset_registers ... ok
+test network_device_under_test::completion_tests::dynamic_tx_page_retires_only_after_terminal_reset ... ok
+test network_device_under_test::completion_tests::dma_completion_ownership_rejects_reuse_after_timeout_or_invalid_tx ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 714 filtered out; finished in 0.16s
+
