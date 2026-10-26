@@ -141,7 +141,7 @@
   },
   {
     "path": "bootloader/src/main.rs",
-    "line": 102,
+    "line": 106,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "2679fd417abb3b7215921d72ed15bedf7c02caf10ea165767be547d7a7f0adc2",
@@ -161,7 +161,7 @@
   },
   {
     "path": "bootloader/src/main.rs",
-    "line": 136,
+    "line": 140,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "9f2297be5bacfd797e41bb769b09bac1e8eee281c44f88ceaeacf8748374c8b2",
@@ -181,7 +181,7 @@
   },
   {
     "path": "bootloader/src/main.rs",
-    "line": 172,
+    "line": 176,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "f10a906dfcdf551f293da3e39779f86a71b0cabe8f899ed39c1c7d35f711c5f2",
@@ -201,7 +201,7 @@
   },
   {
     "path": "bootloader/src/main.rs",
-    "line": 173,
+    "line": 177,
     "column": 21,
     "kind": "asm_macro",
     "sha256": "a7aa5006220c4bc6aabb88ce0d8e2654f50e79c7f8900254ccd9ee7d3c2f0166",
@@ -221,7 +221,7 @@
   },
   {
     "path": "bootloader/src/main.rs",
-    "line": 178,
+    "line": 182,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "a117eed88f61d5408b8c2ae5e27b36fc52522bc31b9c4d463c86221546e45760",
@@ -241,7 +241,7 @@
   },
   {
     "path": "bootloader/src/main.rs",
-    "line": 179,
+    "line": 183,
     "column": 25,
     "kind": "asm_macro",
     "sha256": "2e5a49cc2ab562815c6e14cd86e2b264d9f51d0a70ad39ebce6d07094d4a41a4",
@@ -261,7 +261,7 @@
   },
   {
     "path": "bootloader/src/main.rs",
-    "line": 187,
+    "line": 191,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "8151a8c3fcee940139942d996bea837d04396b78c780502a5bcc69a7fe2d299a",
@@ -281,7 +281,7 @@
   },
   {
     "path": "bootloader/src/main.rs",
-    "line": 197,
+    "line": 201,
     "column": 25,
     "kind": "asm_macro",
     "sha256": "78f3ef7d8a44f3a618e761f07b621d64fc41af8c3f3fd3f5766907228fe0d6b2",
@@ -301,7 +301,7 @@
   },
   {
     "path": "bootloader/src/main.rs",
-    "line": 202,
+    "line": 206,
     "column": 29,
     "kind": "asm_macro",
     "sha256": "925f40cbafeb62e6a4659d4e57e0029fcdce0135b9e0dba3731adaf2d931e737",
@@ -321,7 +321,7 @@
   },
   {
     "path": "bootloader/src/main.rs",
-    "line": 204,
+    "line": 208,
     "column": 33,
     "kind": "asm_macro",
     "sha256": "9773ef8a932cce548e14aae0e7afb14c6d454fbc86039ba9a25fec17b72317b6",

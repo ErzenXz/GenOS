@@ -1,15 +1,15 @@
 {
   "counts": {
-    "asm_macro": 69,
-    "assembly_file": 6,
-    "global_asm_macro": 7,
-    "naked_asm_macro": 1,
+    "asm_macro": 80,
+    "assembly_file": 7,
+    "global_asm_macro": 8,
+    "naked_asm_macro": 2,
     "static_mut": 10,
-    "unsafe_attribute": 1,
-    "unsafe_block": 407,
-    "unsafe_extern": 10,
-    "unsafe_fn": 103,
-    "unsafe_impl": 9,
+    "unsafe_attribute": 2,
+    "unsafe_block": 418,
+    "unsafe_extern": 12,
+    "unsafe_fn": 105,
+    "unsafe_impl": 10,
     "unsafe_trait": 3
   },
   "files": [
@@ -44,19 +44,24 @@
       "sha256": "b290e5d40e88644c021b03bb63e4e4fd3fa1da1592809e2d37e33571b80d860d"
     },
     {
-      "lines": 6,
+      "lines": 11,
       "path": "bootloader/src/lib.rs",
-      "sha256": "e495aa100ba9fd75779e894d4fd573a7ff1a9db39140eb0be22a661b8f68aee9"
+      "sha256": "e42fd8fc97bb1aab06f6c817ef702045c1c15478ab8874a3cc6cd32f502ab5db"
     },
     {
-      "lines": 210,
+      "lines": 214,
       "path": "bootloader/src/main.rs",
-      "sha256": "1521a58ef436eaccb24aed388c371b0c2c4555999a075f561b7bff4ccbb83ed4"
+      "sha256": "668335f16f4fd00fd53775c3f73403791072361a182d53bebeb87a5103dd249d"
     },
     {
       "lines": 256,
       "path": "bootloader/src/pages.rs",
       "sha256": "2a6017f84be70e1092e3bd6cd6e0ee06b6abb428f205c298509b0650b1412581"
+    },
+    {
+      "lines": 273,
+      "path": "bootloader/src/smp.rs",
+      "sha256": "c1e3b9694b8e70370fe84836c96534a74feda946dae414dc14ffa26630fe6e52"
     },
     {
       "lines": 710,
@@ -399,14 +404,14 @@
       "sha256": "e439cd99aa1d6cd70b4ad5e8770286fcc0f06f26ee34b2b55b34523ac6a6affa"
     },
     {
-      "lines": 143,
+      "lines": 144,
       "path": "kernel/src/lib.rs",
-      "sha256": "40e055e15677f63de0ed5c08d6b129e11a23dfbc1cd90f06e9ba7501ad1626d9"
+      "sha256": "0b4f0e5439c48d636af7088a260df3f680e2609888371635e2307f5c324ef3a2"
     },
     {
-      "lines": 378,
+      "lines": 382,
       "path": "kernel/src/main.rs",
-      "sha256": "657ea040acffee6b61aea6fc745e999601438898903d38a576e283949a08a56f"
+      "sha256": "ced7d9b709ad953bba11a5364267f150342d2e220ddaa5a259333ca89ffd8a95"
     },
     {
       "lines": 445,
@@ -709,6 +714,21 @@
       "sha256": "de957a43ae6dd6a4d8f6385c81e99f2a56aa112a495dbc2865bc6a1c721b884d"
     },
     {
+      "lines": 501,
+      "path": "kernel/src/smp.rs",
+      "sha256": "4def9c55c1d708703947d6628ae54f584a23752bebba2c9e8ca3295bdbce7b44"
+    },
+    {
+      "lines": 69,
+      "path": "kernel/src/smp_entry.S",
+      "sha256": "b4d78cdedd3f2cf648e4098d28ca6cae310c81a073a9717f9d0c6d954ebcbca5"
+    },
+    {
+      "lines": 437,
+      "path": "kernel/src/smp_topology.rs",
+      "sha256": "815cb69c92e97c4398c5fedb998f85ec68b6b9ff93a597caa5336f8f993dd6a1"
+    },
+    {
       "lines": 1770,
       "path": "kernel/src/socket.rs",
       "sha256": "6577af11c07c24ef3d765765fd740264952ec4dc433ffa40b6491e0536bead81"
@@ -1004,9 +1024,9 @@
       "sha256": "96f69bacf2d726f616dd01b18cda3322581767818037827fc895b2b10fcd30eb"
     },
     {
-      "lines": 3119,
+      "lines": 3130,
       "path": "tools/xtask/src/main.rs",
-      "sha256": "063b13b711aac9cdfadc16240eedb76e385cdc64fdee323f109f1f367a622ff6"
+      "sha256": "e61b6b79ab753729a1f3e9290f3169e9a9bb1bdb2978334e0134aed08800bb81"
     },
     {
       "lines": 986,
@@ -1292,100 +1312,100 @@
       "column": 5,
       "construct_sha256": "2679fd417abb3b7215921d72ed15bedf7c02caf10ea165767be547d7a7f0adc2",
       "context": "    // SAFETY: boot_info_ptr is a retained, aligned page allocation; the loaded\n    // ELF supplies the trusted SysV64 kernel entry. Neither operation returns\n    // to boot services, and the handoff object remains live indefinitely.\n    unsafe {\n        addr_of_mut!(*boot_info_ptr).write(boot_info);\n        let entry: KernelEntry = core::mem::transmute(kernel_entry);\n        entry(&*boot_info_ptr);",
-      "context_start_line": 99,
-      "end_line": 106,
+      "context_start_line": 103,
+      "end_line": 110,
       "kind": "unsafe_block",
-      "line": 102,
+      "line": 106,
       "path": "bootloader/src/main.rs"
     },
     {
       "column": 5,
       "construct_sha256": "9f2297be5bacfd797e41bb769b09bac1e8eee281c44f88ceaeacf8748374c8b2",
       "context": "    // SAFETY: the new retained allocation is exclusively owned and spans the\n    // rounded byte length. Source is a separate live pool allocation; no kernel\n    // reference is published until the complete copy and final map admission.\n    unsafe {\n        copy_nonoverlapping(bytes.as_ptr(), allocation.as_ptr(), bytes.len());\n    }\n    Ok((",
-      "context_start_line": 133,
-      "end_line": 138,
+      "context_start_line": 137,
+      "end_line": 142,
       "kind": "unsafe_block",
-      "line": 136,
+      "line": 140,
       "path": "bootloader/src/main.rs"
     },
     {
       "column": 5,
       "construct_sha256": "f10a906dfcdf551f293da3e39779f86a71b0cabe8f899ed39c1c7d35f711c5f2",
       "context": "fn halt_after_exit(message: &[u8]) -> ! {\n    // SAFETY: the loader owns the boot CPU. Disabling interrupts and halting\n    // contains failure without returning to firmware or unwinding page owners.\n    unsafe {\n        core::arch::asm!(\"cli\", options(nomem, nostack));\n    }\n    serial_record(message);",
-      "context_start_line": 169,
-      "end_line": 174,
+      "context_start_line": 173,
+      "end_line": 178,
       "kind": "unsafe_block",
-      "line": 172,
+      "line": 176,
       "path": "bootloader/src/main.rs"
     },
     {
       "column": 21,
       "construct_sha256": "a7aa5006220c4bc6aabb88ce0d8e2654f50e79c7f8900254ccd9ee7d3c2f0166",
       "context": "    // SAFETY: the loader owns the boot CPU. Disabling interrupts and halting\n    // contains failure without returning to firmware or unwinding page owners.\n    unsafe {\n        core::arch::asm!(\"cli\", options(nomem, nostack));\n    }\n    serial_record(message);\n    loop {",
-      "context_start_line": 170,
-      "end_line": 173,
+      "context_start_line": 174,
+      "end_line": 177,
       "kind": "asm_macro",
-      "line": 173,
+      "line": 177,
       "path": "bootloader/src/main.rs"
     },
     {
       "column": 9,
       "construct_sha256": "a117eed88f61d5408b8c2ae5e27b36fc52522bc31b9c4d463c86221546e45760",
       "context": "    serial_record(message);\n    loop {\n        // SAFETY: interrupts are disabled above; deliberately no continuation.\n        unsafe {\n            core::arch::asm!(\"hlt\", options(nomem, nostack));\n        }\n    }",
-      "context_start_line": 175,
-      "end_line": 180,
+      "context_start_line": 179,
+      "end_line": 184,
       "kind": "unsafe_block",
-      "line": 178,
+      "line": 182,
       "path": "bootloader/src/main.rs"
     },
     {
       "column": 25,
       "construct_sha256": "2e5a49cc2ab562815c6e14cd86e2b264d9f51d0a70ad39ebce6d07094d4a41a4",
       "context": "    loop {\n        // SAFETY: interrupts are disabled above; deliberately no continuation.\n        unsafe {\n            core::arch::asm!(\"hlt\", options(nomem, nostack));\n        }\n    }\n}",
-      "context_start_line": 176,
-      "end_line": 179,
+      "context_start_line": 180,
+      "end_line": 183,
       "kind": "asm_macro",
-      "line": 179,
+      "line": 183,
       "path": "bootloader/src/main.rs"
     },
     {
       "column": 5,
       "construct_sha256": "8151a8c3fcee940139942d996bea837d04396b78c780502a5bcc69a7fe2d299a",
       "context": "fn serial_record(message: &[u8]) {\n    // SAFETY: bounded COM1 port access has no memory aliases or firmware calls.\n    // Only the declared AL/DX registers are clobbered on this sole boot CPU.\n    unsafe {\n        for (port, byte) in [\n            (0x3f9u16, 0u8),\n            (0x3fb, 0x80),",
-      "context_start_line": 184,
-      "end_line": 209,
+      "context_start_line": 188,
+      "end_line": 213,
       "kind": "unsafe_block",
-      "line": 187,
+      "line": 191,
       "path": "bootloader/src/main.rs"
     },
     {
       "column": 25,
       "construct_sha256": "78f3ef7d8a44f3a618e761f07b621d64fc41af8c3f3fd3f5766907228fe0d6b2",
       "context": "            (0x3fa, 0xc7),\n            (0x3fc, 0x0b),\n        ] {\n            core::arch::asm!(\"out dx, al\", in(\"dx\") port, in(\"al\") byte, options(nomem, nostack));\n        }\n        for &byte in message {\n            for _ in 0..100_000 {",
-      "context_start_line": 194,
-      "end_line": 197,
+      "context_start_line": 198,
+      "end_line": 201,
       "kind": "asm_macro",
-      "line": 197,
+      "line": 201,
       "path": "bootloader/src/main.rs"
     },
     {
       "column": 29,
       "construct_sha256": "925f40cbafeb62e6a4659d4e57e0029fcdce0135b9e0dba3731adaf2d931e737",
       "context": "        for &byte in message {\n            for _ in 0..100_000 {\n                let status: u8;\n                core::arch::asm!(\"in al, dx\", in(\"dx\") 0x3fdu16, out(\"al\") status, options(nomem, nostack));\n                if status & 0x20 != 0 {\n                    core::arch::asm!(\"out dx, al\", in(\"dx\") 0x3f8u16, in(\"al\") byte, options(nomem, nostack));\n                    break;",
-      "context_start_line": 199,
-      "end_line": 202,
+      "context_start_line": 203,
+      "end_line": 206,
       "kind": "asm_macro",
-      "line": 202,
+      "line": 206,
       "path": "bootloader/src/main.rs"
     },
     {
       "column": 33,
       "construct_sha256": "9773ef8a932cce548e14aae0e7afb14c6d454fbc86039ba9a25fec17b72317b6",
       "context": "                let status: u8;\n                core::arch::asm!(\"in al, dx\", in(\"dx\") 0x3fdu16, out(\"al\") status, options(nomem, nostack));\n                if status & 0x20 != 0 {\n                    core::arch::asm!(\"out dx, al\", in(\"dx\") 0x3f8u16, in(\"al\") byte, options(nomem, nostack));\n                    break;\n                }\n            }",
-      "context_start_line": 201,
-      "end_line": 204,
+      "context_start_line": 205,
+      "end_line": 208,
       "kind": "asm_macro",
-      "line": 204,
+      "line": 208,
       "path": "bootloader/src/main.rs"
     },
     {
@@ -1467,6 +1487,46 @@
       "kind": "unsafe_fn",
       "line": 192,
       "path": "bootloader/src/pages.rs"
+    },
+    {
+      "column": 16,
+      "construct_sha256": "aa1d2bbde39642700b3647b338fa121f5b9f2455b5c995a4f3d1f4cc94d1a287",
+      "context": "            // ACPI allocation covering the bounded byte range. Firmware tables\n            // remain immutable while this BSP copies them; references do not\n            // escape prepare, and no boot-service exit occurs in this scope.\n            Ok(unsafe { core::slice::from_raw_parts(address as *const u8, length) })\n        };\n        let xsdt = xsdt_address(read(rsdp, HEADER_BYTES)?).ok_or(Status::LOAD_ERROR)?;\n        let length = table_length(read(xsdt, HEADER_BYTES)?, b\"XSDT\").ok_or(Status::LOAD_ERROR)?;",
+      "context_start_line": 101,
+      "end_line": 104,
+      "kind": "unsafe_block",
+      "line": 104,
+      "path": "bootloader/src/smp.rs"
+    },
+    {
+      "column": 9,
+      "construct_sha256": "00f331a3b4f88d10320ab77047855f23493633f47a259e071572d5768e81a01c",
+      "context": "        // SAFETY: these fresh exclusive page owners cover both writes; source\n        // firmware bytes are disjoint and remain live until their complete copy.\n        // Zero the remaining bytes so the handoff publishes no allocator residue.\n        unsafe {\n            core::ptr::write_bytes(copy.as_ptr(), 0, TABLE_LIMIT);\n            core::ptr::copy_nonoverlapping(madt.as_ptr(), copy.as_ptr(), madt.len());\n            core::ptr::write_bytes(trampoline.as_ptr(), 0, TABLE_LIMIT);",
+      "context_start_line": 133,
+      "end_line": 140,
+      "kind": "unsafe_block",
+      "line": 136,
+      "path": "bootloader/src/smp.rs"
+    },
+    {
+      "column": 9,
+      "construct_sha256": "595f46e78b6accda68ab80177f1585d433eb5f0af228c97226c5b820e7d40535",
+      "context": "        }\n        // SAFETY: synthetic addresses are never dereferenced; the counter models\n        // exact allocation ownership and each successful pair has distinct pages.\n        unsafe impl crate::pages::PageAllocator for Allocator<'_> {\n            type Error = ();\n            fn allocate(&self, address: Option<u64>, pages: usize, code: bool) -> Result<u64, ()> {\n                assert_eq!(address, self.expected);",
+      "context_start_line": 181,
+      "end_line": 200,
+      "kind": "unsafe_impl",
+      "line": 184,
+      "path": "bootloader/src/smp.rs"
+    },
+    {
+      "column": 13,
+      "construct_sha256": "a91a70ff4b3aab3385cfc8c0df96a572d72ebd36e209aa674fe5bb394eacd5e0",
+      "context": "                self.live.set(self.live.get() + 1);\n                Ok(address.unwrap_or(0x100000))\n            }\n            unsafe fn free(&self, _: u64, pages: usize) {\n                assert_eq!(pages, 1);\n                self.live.set(self.live.get().checked_sub(1).unwrap());\n            }",
+      "context_start_line": 193,
+      "end_line": 199,
+      "kind": "unsafe_fn",
+      "line": 196,
+      "path": "bootloader/src/smp.rs"
     },
     {
       "column": 5,
@@ -3362,90 +3422,90 @@
       "column": 9,
       "construct_sha256": "c310339d010c2c279dec79e3d8bdc635ba9247882638991d300a61bbe205ffc0",
       "context": "    pub fn halt_loop() -> ! {\n        panic!(\"unexpected privileged halt in host test\")\n    }\n    pub unsafe fn inb(_: u16) -> u8 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inw(_: u16) -> u16 {",
-      "context_start_line": 114,
-      "end_line": 119,
+      "context_start_line": 115,
+      "end_line": 120,
       "kind": "unsafe_fn",
-      "line": 117,
+      "line": 118,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "17c7b12b790576fd937eb7f726ddfd58cd1f981940ec1fb7386e9d0084b8af7f",
       "context": "    pub unsafe fn inb(_: u16) -> u8 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inw(_: u16) -> u16 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inl(_: u16) -> u32 {",
-      "context_start_line": 117,
-      "end_line": 122,
+      "context_start_line": 118,
+      "end_line": 123,
       "kind": "unsafe_fn",
-      "line": 120,
+      "line": 121,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "3f568f289ddbf53aced0e01a8c08b8663d90f40db51a5e1be26743d1cdb1909d",
       "context": "    pub unsafe fn inw(_: u16) -> u16 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inl(_: u16) -> u32 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outb(_: u16, _: u8) {",
-      "context_start_line": 120,
-      "end_line": 125,
+      "context_start_line": 121,
+      "end_line": 126,
       "kind": "unsafe_fn",
-      "line": 123,
+      "line": 124,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "00dea65152448b96d0d5ddf452abeaf12431daf027379b4aebfe7ac7e715a65b",
       "context": "    pub unsafe fn inl(_: u16) -> u32 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outb(_: u16, _: u8) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outw(_: u16, _: u16) {",
-      "context_start_line": 123,
-      "end_line": 128,
+      "context_start_line": 124,
+      "end_line": 129,
       "kind": "unsafe_fn",
-      "line": 126,
+      "line": 127,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "1a6c18dc0212beeffb26ec78ecbc3d296d3fd9d71a685cb427653cb62ab59fa2",
       "context": "    pub unsafe fn outb(_: u16, _: u8) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outw(_: u16, _: u16) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outl(_: u16, _: u32) {",
-      "context_start_line": 126,
-      "end_line": 131,
+      "context_start_line": 127,
+      "end_line": 132,
       "kind": "unsafe_fn",
-      "line": 129,
+      "line": 130,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "238b04576c64e3b2b07a66a69a9a15c9f6c008fa62d62f5039892dedddb70d60",
       "context": "    pub unsafe fn outw(_: u16, _: u16) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outl(_: u16, _: u32) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n}",
-      "context_start_line": 129,
-      "end_line": 134,
+      "context_start_line": 130,
+      "end_line": 135,
       "kind": "unsafe_fn",
-      "line": 132,
+      "line": 133,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 5,
       "construct_sha256": "ecdd5baaf627b0f1dbc1eb34b355ce715c7949c2e7c7818004f8f2e8b626c74d",
       "context": "    }\n    // SAFETY: the boot claim grants this CPU exclusive ownership of the kernel\n    // stack. The immutable BootInfo outlives the non-returning transfer.\n    unsafe { arch::enter_boot_stack(boot_info, kernel_main) }\n}\n\n// Keep the large runtime/VFS frame out of the firmware-stack admission shim.",
-      "context_start_line": 32,
-      "end_line": 35,
+      "context_start_line": 34,
+      "end_line": 37,
       "kind": "unsafe_block",
-      "line": 35,
+      "line": 37,
       "path": "kernel/src/main.rs"
     },
     {
       "column": 5,
       "construct_sha256": "5fc371419d50e735843307056ed217e53c36b5534020f785efc18ad8ef55c831",
       "context": "        \"BOOT_MODE normal\"\n    });\n\n    unsafe extern \"C\" {\n        static __kernel_text_start: u8;\n        static __kernel_data_end: u8;\n    }",
-      "context_start_line": 46,
-      "end_line": 52,
+      "context_start_line": 48,
+      "end_line": 54,
       "kind": "unsafe_extern",
-      "line": 49,
+      "line": 51,
       "path": "kernel/src/main.rs"
     },
     {
       "column": 9,
       "construct_sha256": "4673c59929a8a15d448a221ebf46fd0bf09ab518c19f3bf39025dcbc7ed4bac0",
       "context": "    let initrd_bytes = if boot_info.initrd.size == 0 {\n        &[]\n    } else {\n        unsafe {\n            core::slice::from_raw_parts(\n                boot_info.initrd.base as *const u8,\n                boot_info.initrd.size as usize,",
-      "context_start_line": 115,
-      "end_line": 123,
+      "context_start_line": 119,
+      "end_line": 127,
       "kind": "unsafe_block",
-      "line": 118,
+      "line": 122,
       "path": "kernel/src/main.rs"
     },
     {
@@ -5387,6 +5447,276 @@
       "kind": "unsafe_block",
       "line": 20,
       "path": "kernel/src/service_probe.rs"
+    },
+    {
+      "column": 13,
+      "construct_sha256": "c843a2b20e8d28aaac236d9c35ceef0cb0d63bc570c1462eb8993f2c6b29de72",
+      "context": "    stack::{GuardedStack, Layout},\n};\n\ncore::arch::global_asm!(include_str!(\"smp_entry.S\"));\nconst LOW: u64 = 0x8000;\nconst STACK: usize = 16 * 1024;\nconst NX: u64 = 1 << 63;",
+      "context_start_line": 11,
+      "end_line": 14,
+      "kind": "global_asm_macro",
+      "line": 14,
+      "path": "kernel/src/smp.rs"
+    },
+    {
+      "column": 16,
+      "construct_sha256": "da8a0bb8783a8c67436b771394b8689550206741d1a7c6a49418505e3aad7042",
+      "context": "    // SAFETY: the loader handed off this initialized, private, immutable MADT\n    // page. BootInfo validation and retained() bound the mapped loader extent;\n    // neither allocator nor AP writes it. No reference survives this probe.\n    let madt = unsafe { core::slice::from_raw_parts(address as *const u8, 4096) };\n    let bsp = core::arch::x86_64::__cpuid(1).ebx >> 24;\n    let topology = parse_madt(madt, bsp).unwrap_or_else(|_| reject(\"madt\"));\n    let base = read_msr(0x1b);",
+      "context_start_line": 155,
+      "end_line": 158,
+      "kind": "unsafe_block",
+      "line": 158,
+      "path": "kernel/src/smp.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "cbf4ead76ee1c801aadc19bfea2555f5a21ef7cbf588560a05d7be4f97cd77c8",
+      "context": "        reject(\"xapic-or-nx\");\n    }\n    let root = prepare_tables();\n    unsafe extern \"C\" {\n        static smp_trampoline_start: u8;\n        static smp_trampoline_end: u8;\n    }",
+      "context_start_line": 168,
+      "end_line": 174,
+      "kind": "unsafe_extern",
+      "line": 171,
+      "path": "kernel/src/smp.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "7e5272bce81fb206f12d39d0180dd0a510d8344c3df660c0613ca0eb86e9051b",
+      "context": "    // SAFETY: BSP owns the loader-reserved low page, before any INIT. The\n    // source is immutable linked assembly; copy ends before mailbox storage.\n    // All mailbox writes precede IPI publication and are never changed later.\n    unsafe {\n        ptr::copy_nonoverlapping(source, LOW as *mut u8, length);\n        ((LOW + 0xf00) as *mut u32).write(root as u32);\n        ((LOW + 0xf08) as *mut u64).write(ap_entry as *const () as u64);",
+      "context_start_line": 180,
+      "end_line": 206,
+      "kind": "unsafe_block",
+      "line": 183,
+      "path": "kernel/src/smp.rs"
+    },
+    {
+      "column": 33,
+      "construct_sha256": "feaa17b7e7f0f185ced6a5e6a9cb42e7119564e30d775abb7d07368f670c2a6c",
+      "context": "        let storage = ap.architecture.as_ptr();\n        // SAFETY: address calculation only, on permanent disjoint AP storage;\n        // no reference is formed to hardware-written GDT/TSS or the live stack.\n        let (stack, gdt, tss) = unsafe {\n            (\n                Layout::new(ptr::addr_of!((*storage).stack) as u64, STACK).unwrap(),\n                ptr::addr_of!((*storage).gdt) as u64,",
+      "context_start_line": 240,
+      "end_line": 249,
+      "kind": "unsafe_block",
+      "line": 243,
+      "path": "kernel/src/smp.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "1bf60911fbf1127929167f1c28d35da37a409c8ae97a6ca757ed775608cd644c",
+      "context": "        .try_claim()\n        .unwrap_or_else(|_| reject(\"tables-claimed\"));\n    let tables = claim.as_mut_ptr();\n    unsafe extern \"C\" {\n        static __kernel_text_start: u8;\n        static __kernel_text_end: u8;\n        static __kernel_rodata_end: u8;",
+      "context_start_line": 284,
+      "end_line": 292,
+      "kind": "unsafe_extern",
+      "line": 287,
+      "path": "kernel/src/smp.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "3ad8357e7a4836d1545ad9be190f1d6b7c30f49660010eec50b6c51a486de54e",
+      "context": "    // tables before any AP can read CR3. Only immutable kernel/low mappings are\n    // published; no runtime tree or allocator frame is shared. Hardware may\n    // subsequently set A/D bits; Rust never accesses these entries again.\n    unsafe {\n        ptr::addr_of_mut!((*tables).root.0[0]).write(ptr::addr_of!((*tables).pdpt) as u64 | 3);\n        ptr::addr_of_mut!((*tables).pdpt.0[0]).write(ptr::addr_of!((*tables).directory) as u64 | 3);\n        for directory in 0..32 {",
+      "context_start_line": 301,
+      "end_line": 340,
+      "kind": "unsafe_block",
+      "line": 304,
+      "path": "kernel/src/smp.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "54d35293a30be6e937d831dc477ebee4fcc5550745a0f76aa906ed7c45986d20",
+      "context": "    // IF is clear; the temporary low-page GDT remains valid until LGDT. LTR\n    // busy-bit writes use this AP's private GDT. All IDT entries terminate in\n    // assembly without entering BSP state. No Rust reference spans hardware use.\n    unsafe {\n        let stack = Layout::new(ptr::addr_of!((*storage).stack) as u64, STACK).unwrap();\n        let emergency = Layout::new(ptr::addr_of!((*storage).emergency) as u64, STACK).unwrap();\n        ptr::addr_of_mut!((*storage).tss.rsp).write_unaligned([stack.top, 0, 0]);",
+      "context_start_line": 359,
+      "end_line": 410,
+      "kind": "unsafe_block",
+      "line": 362,
+      "path": "kernel/src/smp.rs"
+    },
+    {
+      "column": 9,
+      "construct_sha256": "4f093044f71761047fb5531d5eea0bd654455de0ab31b4f1e4e6f01a92dbed92",
+      "context": "            limit: 39,\n            base: ptr::addr_of!((*storage).gdt) as u64,\n        };\n        asm!(\"lgdt [{}]\",in(reg) &gdt,options(readonly,nostack,preserves_flags));\n        asm!(\"mov ax, 0x18\", \"ltr ax\",out(\"ax\") _,options(nostack,preserves_flags));\n        let handler = ap_fatal as *const () as u64;\n        let gate = u128::from(",
+      "context_start_line": 378,
+      "end_line": 381,
+      "kind": "asm_macro",
+      "line": 381,
+      "path": "kernel/src/smp.rs"
+    },
+    {
+      "column": 9,
+      "construct_sha256": "cac5d660c345ebeff5d18c30e367d3cec8f607c59482a962cb0fa252e922b0ad",
+      "context": "            base: ptr::addr_of!((*storage).gdt) as u64,\n        };\n        asm!(\"lgdt [{}]\",in(reg) &gdt,options(readonly,nostack,preserves_flags));\n        asm!(\"mov ax, 0x18\", \"ltr ax\",out(\"ax\") _,options(nostack,preserves_flags));\n        let handler = ap_fatal as *const () as u64;\n        let gate = u128::from(\n            (handler & 0xffff) | (8 << 16) | (0x8e01 << 32) | (((handler >> 16) & 0xffff) << 48),",
+      "context_start_line": 379,
+      "end_line": 382,
+      "kind": "asm_macro",
+      "line": 382,
+      "path": "kernel/src/smp.rs"
+    },
+    {
+      "column": 9,
+      "construct_sha256": "3e754766c9e8e73ee1037b9a94e0987cb2f96f90b6a5ce15fad4229e5ac877f0",
+      "context": "            limit: 4095,\n            base: ptr::addr_of!((*storage).idt) as u64,\n        };\n        asm!(\"lidt [{}]\",in(reg) &idt,options(readonly,nostack,preserves_flags));\n        let mut observed_gdt = TablePointer { limit: 0, base: 0 };\n        asm!(\"sgdt [{}]\",in(reg) &mut observed_gdt,options(nostack,preserves_flags));\n        let (rsp, root, flags, tr): (u64, u64, u64, u16);",
+      "context_start_line": 391,
+      "end_line": 394,
+      "kind": "asm_macro",
+      "line": 394,
+      "path": "kernel/src/smp.rs"
+    },
+    {
+      "column": 9,
+      "construct_sha256": "aaa51916038d809c5ecdd05b4b41ddad7f972a1d458d2c3ebacda084554757b7",
+      "context": "        };\n        asm!(\"lidt [{}]\",in(reg) &idt,options(readonly,nostack,preserves_flags));\n        let mut observed_gdt = TablePointer { limit: 0, base: 0 };\n        asm!(\"sgdt [{}]\",in(reg) &mut observed_gdt,options(nostack,preserves_flags));\n        let (rsp, root, flags, tr): (u64, u64, u64, u16);\n        asm!(\"mov {}, rsp\",out(reg) rsp,options(nomem,nostack,preserves_flags));\n        asm!(\"mov {}, cr3\",out(reg) root,options(nomem,nostack,preserves_flags));",
+      "context_start_line": 393,
+      "end_line": 396,
+      "kind": "asm_macro",
+      "line": 396,
+      "path": "kernel/src/smp.rs"
+    },
+    {
+      "column": 9,
+      "construct_sha256": "281c6b3989596c9a7ed3ec22b9e65c6184f4b3f68e0f2e116fb3284803886f3e",
+      "context": "        let mut observed_gdt = TablePointer { limit: 0, base: 0 };\n        asm!(\"sgdt [{}]\",in(reg) &mut observed_gdt,options(nostack,preserves_flags));\n        let (rsp, root, flags, tr): (u64, u64, u64, u16);\n        asm!(\"mov {}, rsp\",out(reg) rsp,options(nomem,nostack,preserves_flags));\n        asm!(\"mov {}, cr3\",out(reg) root,options(nomem,nostack,preserves_flags));\n        asm!(\"pushfq\", \"pop {}\",out(reg) flags,options(preserves_flags));\n        asm!(\"str {0:x}\",out(reg) tr,options(nomem,nostack,preserves_flags));",
+      "context_start_line": 395,
+      "end_line": 398,
+      "kind": "asm_macro",
+      "line": 398,
+      "path": "kernel/src/smp.rs"
+    },
+    {
+      "column": 9,
+      "construct_sha256": "94627c4aabc8073af5872bc5cef4a96279f88033ed068f2525fa9ab5d244afae",
+      "context": "        asm!(\"sgdt [{}]\",in(reg) &mut observed_gdt,options(nostack,preserves_flags));\n        let (rsp, root, flags, tr): (u64, u64, u64, u16);\n        asm!(\"mov {}, rsp\",out(reg) rsp,options(nomem,nostack,preserves_flags));\n        asm!(\"mov {}, cr3\",out(reg) root,options(nomem,nostack,preserves_flags));\n        asm!(\"pushfq\", \"pop {}\",out(reg) flags,options(preserves_flags));\n        asm!(\"str {0:x}\",out(reg) tr,options(nomem,nostack,preserves_flags));\n        if tr != 0x18 {",
+      "context_start_line": 396,
+      "end_line": 399,
+      "kind": "asm_macro",
+      "line": 399,
+      "path": "kernel/src/smp.rs"
+    },
+    {
+      "column": 9,
+      "construct_sha256": "9586269ef9e31470ba9a93ad0f3c67325cb10b1f7120db72a04e6e80ef0560d8",
+      "context": "        let (rsp, root, flags, tr): (u64, u64, u64, u16);\n        asm!(\"mov {}, rsp\",out(reg) rsp,options(nomem,nostack,preserves_flags));\n        asm!(\"mov {}, cr3\",out(reg) root,options(nomem,nostack,preserves_flags));\n        asm!(\"pushfq\", \"pop {}\",out(reg) flags,options(preserves_flags));\n        asm!(\"str {0:x}\",out(reg) tr,options(nomem,nostack,preserves_flags));\n        if tr != 0x18 {\n            crate::arch::halt_loop();",
+      "context_start_line": 397,
+      "end_line": 400,
+      "kind": "asm_macro",
+      "line": 400,
+      "path": "kernel/src/smp.rs"
+    },
+    {
+      "column": 9,
+      "construct_sha256": "5dd30324d2d9e5097cbdfa5f2a92b0f339e2a5821751967236d2b1326fefad75",
+      "context": "        asm!(\"mov {}, rsp\",out(reg) rsp,options(nomem,nostack,preserves_flags));\n        asm!(\"mov {}, cr3\",out(reg) root,options(nomem,nostack,preserves_flags));\n        asm!(\"pushfq\", \"pop {}\",out(reg) flags,options(preserves_flags));\n        asm!(\"str {0:x}\",out(reg) tr,options(nomem,nostack,preserves_flags));\n        if tr != 0x18 {\n            crate::arch::halt_loop();\n        }",
+      "context_start_line": 398,
+      "end_line": 401,
+      "kind": "asm_macro",
+      "line": 401,
+      "path": "kernel/src/smp.rs"
+    },
+    {
+      "column": 3,
+      "construct_sha256": "c9887f3c4bc02e445686733c7ae1a086ccd29ba96ed9dca13fe838de6274073e",
+      "context": "    crate::arch::halt_loop()\n}\n\n#[unsafe(naked)]\nunsafe extern \"C\" fn ap_fatal() -> ! {\n    core::arch::naked_asm!(\"cli\", \"2:\", \"hlt\", \"jmp 2b\");\n}",
+      "context_start_line": 421,
+      "end_line": 424,
+      "kind": "unsafe_attribute",
+      "line": 424,
+      "path": "kernel/src/smp.rs"
+    },
+    {
+      "column": 1,
+      "construct_sha256": "857762b5d5d338a4dc3fba7d65b5db28e6903635aafb7e5eaeb967c0f78cb2fe",
+      "context": "}\n\n#[unsafe(naked)]\nunsafe extern \"C\" fn ap_fatal() -> ! {\n    core::arch::naked_asm!(\"cli\", \"2:\", \"hlt\", \"jmp 2b\");\n}\nfn wait_for(ap: &Ap, phase: StartupPhase) -> bool {",
+      "context_start_line": 422,
+      "end_line": 427,
+      "kind": "unsafe_fn",
+      "line": 425,
+      "path": "kernel/src/smp.rs"
+    },
+    {
+      "column": 17,
+      "construct_sha256": "3795eee5e8d292cc1b2c1b4bc4d5b5b791b50d1d310673a68d5a33f867a579fd",
+      "context": "\n#[unsafe(naked)]\nunsafe extern \"C\" fn ap_fatal() -> ! {\n    core::arch::naked_asm!(\"cli\", \"2:\", \"hlt\", \"jmp 2b\");\n}\nfn wait_for(ap: &Ap, phase: StartupPhase) -> bool {\n    for _ in 0..POLLS {",
+      "context_start_line": 423,
+      "end_line": 426,
+      "kind": "naked_asm_macro",
+      "line": 426,
+      "path": "kernel/src/smp.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "ae5445e063b76477f71f9ff85617682a1c252d6f8f90876211ffd40738bfd964",
+      "context": "fn read_msr(msr: u32) -> u64 {\n    let (low, high): (u32, u32);\n    // SAFETY: BSP admission checked CPUID MSR/APIC; this reads only IA32_APIC_BASE.\n    unsafe {\n        asm!(\"rdmsr\",in(\"ecx\") msr,out(\"eax\") low,out(\"edx\") high,options(nomem,nostack,preserves_flags));\n    }\n    u64::from(low) | (u64::from(high) << 32)",
+      "context_start_line": 437,
+      "end_line": 442,
+      "kind": "unsafe_block",
+      "line": 440,
+      "path": "kernel/src/smp.rs"
+    },
+    {
+      "column": 9,
+      "construct_sha256": "b11f4ef19e4265d97ba04a5b905e70a27be21133f1e433952b5ef46c6910fb1e",
+      "context": "    let (low, high): (u32, u32);\n    // SAFETY: BSP admission checked CPUID MSR/APIC; this reads only IA32_APIC_BASE.\n    unsafe {\n        asm!(\"rdmsr\",in(\"ecx\") msr,out(\"eax\") low,out(\"edx\") high,options(nomem,nostack,preserves_flags));\n    }\n    u64::from(low) | (u64::from(high) << 32)\n}",
+      "context_start_line": 438,
+      "end_line": 441,
+      "kind": "asm_macro",
+      "line": 441,
+      "path": "kernel/src/smp.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "76ff3c48382450be4ef7165f5d6c7ca45b7e6822c676f5e57959a99c5e86bf6f",
+      "context": "fn mmio_read(base: u64, offset: u64) -> u32 {\n    // SAFETY: enabled xAPIC base matches validated MADT; fixed aligned offsets\n    // use the QEMU firmware MMIO mapping. BSP alone operates the controller.\n    unsafe { ((base + offset) as *const u32).read_volatile() }\n}\nfn mmio_write(base: u64, offset: u64, value: u32) {\n    // SAFETY: same admitted xAPIC register extent as mmio_read; IF is clear,",
+      "context_start_line": 445,
+      "end_line": 448,
+      "kind": "unsafe_block",
+      "line": 448,
+      "path": "kernel/src/smp.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "ca3916679ec2cb07af96a7fda96530d17292659b7561d32a14e7fd5d441df78e",
+      "context": "fn mmio_write(base: u64, offset: u64, value: u32) {\n    // SAFETY: same admitted xAPIC register extent as mmio_read; IF is clear,\n    // destinations exclude BSP/broadcast and all delivery polling is bounded.\n    unsafe {\n        ((base + offset) as *mut u32).write_volatile(value);\n    }\n}",
+      "context_start_line": 450,
+      "end_line": 455,
+      "kind": "unsafe_block",
+      "line": 453,
+      "path": "kernel/src/smp.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "2727812ecaf83b70094433c18cc5656275578eb3e95fee87d7310a614e007f10",
+      "context": "    let count = (u64::from(micros) * 1_193_182).div_ceil(1_000_000) as u16;\n    // SAFETY: sole BSP, IF clear, no runtime device owners. Fixed PIT/speaker\n    // ports, bounded polling, old speaker gate restored even on timeout.\n    unsafe {\n        let old: u8;\n        asm!(\"in al, dx\",in(\"dx\") 0x61u16,out(\"al\") old,options(nomem,nostack,preserves_flags));\n        crate::arch::outb(0x61, old & !3);",
+      "context_start_line": 477,
+      "end_line": 500,
+      "kind": "unsafe_block",
+      "line": 480,
+      "path": "kernel/src/smp.rs"
+    },
+    {
+      "column": 9,
+      "construct_sha256": "e307c045e41c3963e4ecea87096deb7a0738ce132744cf5e324eb3a87a749f2a",
+      "context": "    // ports, bounded polling, old speaker gate restored even on timeout.\n    unsafe {\n        let old: u8;\n        asm!(\"in al, dx\",in(\"dx\") 0x61u16,out(\"al\") old,options(nomem,nostack,preserves_flags));\n        crate::arch::outb(0x61, old & !3);\n        crate::arch::outb(0x43, 0xb0);\n        crate::arch::outb(0x42, count as u8);",
+      "context_start_line": 479,
+      "end_line": 482,
+      "kind": "asm_macro",
+      "line": 482,
+      "path": "kernel/src/smp.rs"
+    },
+    {
+      "column": 13,
+      "construct_sha256": "628fd455d533213ef1e06abf0e57eb3dbfdcb88da7b33165341482d3fc5f2895",
+      "context": "        let mut done = false;\n        for _ in 0..POLLS {\n            let status: u8;\n            asm!(\"in al, dx\",in(\"dx\") 0x61u16,out(\"al\") status,options(nomem,nostack,preserves_flags));\n            if status & 0x20 != 0 {\n                done = true;\n                break;",
+      "context_start_line": 488,
+      "end_line": 491,
+      "kind": "asm_macro",
+      "line": 491,
+      "path": "kernel/src/smp.rs"
+    },
+    {
+      "column": 1,
+      "construct_sha256": "b4d78cdedd3f2cf648e4098d28ca6cae310c81a073a9717f9d0c6d954ebcbca5",
+      "context": "// Copied to the loader-reserved page at 0x8000. No stack is touched until the\n// AP's physical CPUID identity selects its immutable 16-byte mailbox record.\n.section .rodata.smp_entry,\"a\",@progbits\n.balign 16\n.global smp_trampoline_start\n.global smp_trampoline_end\nsmp_trampoline_start:",
+      "context_start_line": 1,
+      "end_line": 69,
+      "kind": "assembly_file",
+      "line": 1,
+      "path": "kernel/src/smp_entry.S"
     },
     {
       "column": 1,

@@ -33,18 +33,23 @@
     },
     {
       "path": "bootloader/src/lib.rs",
-      "sha256": "e495aa100ba9fd75779e894d4fd573a7ff1a9db39140eb0be22a661b8f68aee9",
-      "lines": 6
+      "sha256": "e42fd8fc97bb1aab06f6c817ef702045c1c15478ab8874a3cc6cd32f502ab5db",
+      "lines": 11
     },
     {
       "path": "bootloader/src/main.rs",
-      "sha256": "1521a58ef436eaccb24aed388c371b0c2c4555999a075f561b7bff4ccbb83ed4",
-      "lines": 210
+      "sha256": "668335f16f4fd00fd53775c3f73403791072361a182d53bebeb87a5103dd249d",
+      "lines": 214
     },
     {
       "path": "bootloader/src/pages.rs",
       "sha256": "2a6017f84be70e1092e3bd6cd6e0ee06b6abb428f205c298509b0650b1412581",
       "lines": 256
+    },
+    {
+      "path": "bootloader/src/smp.rs",
+      "sha256": "c1e3b9694b8e70370fe84836c96534a74feda946dae414dc14ffa26630fe6e52",
+      "lines": 273
     },
     {
       "path": "crates/abi/src/boot_memory.rs",
@@ -388,13 +393,13 @@
     },
     {
       "path": "kernel/src/lib.rs",
-      "sha256": "40e055e15677f63de0ed5c08d6b129e11a23dfbc1cd90f06e9ba7501ad1626d9",
-      "lines": 143
+      "sha256": "0b4f0e5439c48d636af7088a260df3f680e2609888371635e2307f5c324ef3a2",
+      "lines": 144
     },
     {
       "path": "kernel/src/main.rs",
-      "sha256": "657ea040acffee6b61aea6fc745e999601438898903d38a576e283949a08a56f",
-      "lines": 378
+      "sha256": "ced7d9b709ad953bba11a5364267f150342d2e220ddaa5a259333ca89ffd8a95",
+      "lines": 382
     },
     {
       "path": "kernel/src/memory.rs",
@@ -697,6 +702,21 @@
       "lines": 722
     },
     {
+      "path": "kernel/src/smp.rs",
+      "sha256": "4def9c55c1d708703947d6628ae54f584a23752bebba2c9e8ca3295bdbce7b44",
+      "lines": 501
+    },
+    {
+      "path": "kernel/src/smp_entry.S",
+      "sha256": "b4d78cdedd3f2cf648e4098d28ca6cae310c81a073a9717f9d0c6d954ebcbca5",
+      "lines": 69
+    },
+    {
+      "path": "kernel/src/smp_topology.rs",
+      "sha256": "815cb69c92e97c4398c5fedb998f85ec68b6b9ff93a597caa5336f8f993dd6a1",
+      "lines": 437
+    },
+    {
       "path": "kernel/src/socket.rs",
       "sha256": "6577af11c07c24ef3d765765fd740264952ec4dc433ffa40b6491e0536bead81",
       "lines": 1770
@@ -993,8 +1013,8 @@
     },
     {
       "path": "tools/xtask/src/main.rs",
-      "sha256": "063b13b711aac9cdfadc16240eedb76e385cdc64fdee323f109f1f367a622ff6",
-      "lines": 3119
+      "sha256": "e61b6b79ab753729a1f3e9290f3169e9a9bb1bdb2978334e0134aed08800bb81",
+      "lines": 3130
     },
     {
       "path": "tools/xtask/src/normal_boot.rs",
@@ -1208,7 +1228,8 @@
     "docs/unsafe-review/architecture.json",
     "docs/unsafe-review/memory.json",
     "docs/unsafe-review/clients.json",
-    "docs/unsafe-review/drivers-runtime.json"
+    "docs/unsafe-review/drivers-runtime.json",
+    "docs/unsafe-review/smp.json"
   ],
   "auxiliary_files": [
     {

@@ -17,3 +17,8 @@ genos_abi.workspace = true
 
 [target.'cfg(target_os = "uefi")'.dependencies]
 uefi = { version = "0.36.1", features = ["alloc", "global_allocator"] }
+
+[features]
+default = []
+# Explicit AP startup experiment; normal loader/handoff remain unchanged.
+smp-park = []

@@ -17,6 +17,8 @@ mod rtc;
 mod runtime;
 mod serial;
 mod shell;
+#[cfg(feature = "smp-park")]
+mod smp;
 mod storage;
 mod userspace;
 
@@ -67,6 +69,8 @@ extern "sysv64" fn kernel_main(boot_info: &'static BootInfo) -> ! {
     serial::println("BOOT_MEMORY_MAP_VALIDATED");
 
     arch::init();
+    #[cfg(feature = "smp-park")]
+    smp::run(boot_info);
     if !kernel::recovery::boundary_is_minimal() {
         serial::println("RECOVERY_BOUNDARY_FAILED");
         arch::halt_loop();
