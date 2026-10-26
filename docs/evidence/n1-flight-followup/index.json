@@ -13,7 +13,8 @@
   ],
   "targeted": [
     "flight-targeted.json",
-    "persist-targeted.json"
+    "persist-targeted.json",
+    "context-targeted.json"
   ],
   "full_test": {
     "status": "pending clean-commit locked execution"
@@ -26,5 +27,8 @@
     "general active streams/reliable close and active window/persist behavior",
     "broader nonzero shrink/update policy",
     "MSS negotiation, urgent and remaining unchecked RFC9293 criteria"
-  ]
+  ],
+  "persist_commit": "03a1fbc146a29ef547e1bb13c77f02c17d39ffde",
+  "preflight": "queued-preflight.json",
+  "source_context_review": "source-context-review.json"
 }

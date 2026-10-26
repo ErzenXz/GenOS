@@ -265,6 +265,36 @@ fn delayed_data_acks_cannot_shorten_capped_persist_silence_deadline() {
 }
 
 #[test]
+fn duplex_control_sequence_includes_unacknowledged_new_persist_byte_across_wrap() {
+    for initial in [5000_u32, u32::MAX] {
+        let mut stack = stack();
+        let mut peer = peer(40000);
+        peer.local_sequence = initial;
+        assert!(stack.start_tcp_passive_stream(peer, EarlyStreamData::empty(), OWNER, 0));
+        packet(&mut stack, peer, 1000, initial, 0x10, 0, &[], 1);
+        assert!(stack.start_tcp_passive_stream_send(peer, b"pending", 2));
+        stack.poll_tcp_passive_stream(102);
+        assert_eq!(op(&stack).send_flight, 0);
+        assert!(op(&stack).persist_byte_sent);
+        packet(&mut stack, peer, 1000, initial, 0x18, 0, b"read", 103);
+        assert_eq!(last_tcp(&stack).sequence, initial.wrapping_add(1));
+        assert_eq!(last_tcp(&stack).acknowledgment, 1004);
+        assert!(stack.consume_tcp_passive_stream_receive(peer));
+        assert_eq!(last_tcp(&stack).sequence, initial.wrapping_add(1));
+        packet(&mut stack, peer, 1005, 0, 0x04, 0, &[], 104);
+        assert_eq!(last_tcp(&stack).sequence, initial.wrapping_add(1));
+        assert_eq!(
+            op(&stack).send_len,
+            7,
+            "control packets never retire probe bytes"
+        );
+        stack.cancel_tcp_passive_stream(peer);
+        assert_eq!(last_tcp(&stack).sequence, initial.wrapping_add(1));
+        assert_eq!(stack.passive_owner_count(OWNER), 0);
+    }
+}
+
+#[test]
 fn contraction_preserves_prior_data_loss_budget_on_reopening() {
     let (mut stack, peer) = connected();
     packet(&mut stack, peer, 1000, 5000, 0x10, 3, &[], 1);

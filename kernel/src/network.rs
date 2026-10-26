@@ -3065,7 +3065,11 @@ fn sequence_after(value: u32, reference: u32) -> bool {
 fn stream_send_next(operation: &PassiveTcpStreamOperation) -> u32 {
     operation
         .local_sequence
-        .wrapping_add(operation.send_flight as u32)
+        .wrapping_add(
+            operation
+                .send_flight
+                .max(usize::from(operation.persist_byte_sent)) as u32,
+        )
         .wrapping_add(u32::from(operation.fin_sent && !operation.fin_acked))
 }
 

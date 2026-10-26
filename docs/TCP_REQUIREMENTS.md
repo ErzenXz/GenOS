@@ -430,3 +430,22 @@ urgent processing and the remaining unchecked RFC criteria. Nonzero-shrink
 policy and old window-update ordering still need broader qualification. These
 are implementation/evidence gaps; no Linux/KVM, physical hardware, independent
 reviewer or multi-day dependency blocks this software work.
+
+
+### Source-context preflight and probe sequence follow-up
+
+Before the locked full run acquired its lock, a read-only preflight rejected the
+stale unsafe-review source-context identities. The queued run was interrupted
+before executing any suite phase; [its record](evidence/n1-flight-followup/queued-preflight.json)
+is separate from a full-test failure/pass. Review of the four changed safe source
+files preserves all 718 unsafe construct digests and locations, per-site review
+text and obligations. Only source identities/line totals are refreshed in the
+inventory and review manifest; [the context record](evidence/n1-flight-followup/source-context-review.json)
+states the reviewed ownership, slice bounds and unchanged synchronization boundary.
+The check remains mandatory and unmodified.
+
+`duplex_control_sequence_includes_unacknowledged_new_persist_byte_across_wrap`
+adds a seventh CONTRACT script: when persist has sent the first new byte without
+an ordinary flight, ACK/window/challenge/cancellation SEQ must include that byte
+in SND.NXT. Both ordinary and wrapping sequences are checked without retiring
+queued bytes. This complements outstanding-prefix contraction coverage.
