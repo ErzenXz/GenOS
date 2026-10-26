@@ -20,6 +20,8 @@ mod recovery_boot;
 mod recovery_failures;
 mod reference_vm;
 mod sdk;
+#[cfg(feature = "growth-import")]
+mod storage_import;
 mod storage_manifest;
 mod storage_selection;
 mod storage_transfer;
@@ -109,6 +111,26 @@ fn main() {
                 }
             }
             _ => Err(format!("usage: cargo xtask {command} IMAGE MANIFEST")),
+        },
+        "migrate-data" | "verify-migrated-data" => match (args.next(), args.next()) {
+            (Some(source), Some(candidate)) if args.next().is_none() => {
+                #[cfg(feature = "growth-import")]
+                {
+                    if command == "migrate-data" {
+                        storage_import::migrate(Path::new(&source), Path::new(&candidate))
+                    } else {
+                        storage_import::verify(Path::new(&source), Path::new(&candidate))
+                    }
+                }
+                #[cfg(not(feature = "growth-import"))]
+                {
+                    let _ = (source, candidate);
+                    Err("migration commands require --features growth-import".into())
+                }
+            }
+            _ => Err(format!(
+                "usage: cargo run -p xtask --features growth-import -- {command} SOURCE CANDIDATE"
+            )),
         },
         "check-gfs2-downgrade" => match args.next() {
             Some(path) if args.next().is_none() => {
@@ -406,6 +428,16 @@ fn test() -> Result<(), String> {
     ])?;
     cargo(["test", "-p", "genos-shell", "--lib"])?;
     cargo(["test", "-p", "xtask"])?;
+    cargo([
+        "test",
+        "-p",
+        "xtask",
+        "--features",
+        "growth-import",
+        "storage_import",
+    ])?;
+    cargo(["build", "-p", "xtask", "--features", "growth-import"])?;
+    run_tool("python3", ["tools/test_storage_import.py"])?;
     run_tool(
         "python3",
         [

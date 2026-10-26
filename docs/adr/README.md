@@ -72,3 +72,4 @@ Add accepted ADRs to this index in the same pull request.
 
 | 0026 | [Bounded selectable child admission](0026-console-process-quota.md) | Proposed; C5 workflow and concurrency |
 | 0027 | [Offline trusted-update store](0027-offline-trusted-update-store.md) | Proposed; partial SEC4/SEC5 host implementation |
+| 0028 | [Offline littlefs import candidates](0028-offline-littlefs-import-candidates.md) | Proposed; bounded S2.3 host importer |

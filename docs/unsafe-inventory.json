@@ -1054,9 +1054,9 @@
       "sha256": "96f69bacf2d726f616dd01b18cda3322581767818037827fc895b2b10fcd30eb"
     },
     {
-      "lines": 3158,
+      "lines": 3190,
       "path": "tools/xtask/src/main.rs",
-      "sha256": "691e6ed5f5230008cfbeabd20b8d208faa0e7e49a5d1975f3b7825af63d9b4bd"
+      "sha256": "4ee3a988a463e7231ecfc211126b8b5390a3b78a1c98469c467e969742b3bcf8"
     },
     {
       "lines": 986,
@@ -1089,9 +1089,19 @@
       "sha256": "f4d5b86857b6dbb63d54b3b0aff281cc4be55b198127e51cef0f879618b63a17"
     },
     {
-      "lines": 698,
+      "lines": 384,
+      "path": "tools/xtask/src/storage_import.rs",
+      "sha256": "c329e6912994786fb10a66e5b6b350ededf09d2977f398830b47d497cbf9a0c3"
+    },
+    {
+      "lines": 374,
+      "path": "tools/xtask/src/storage_import_tests.rs",
+      "sha256": "946619ad6d90e07478870d163d71622edde6d13b0d23775761ef3b80dcb64b44"
+    },
+    {
+      "lines": 681,
       "path": "tools/xtask/src/storage_manifest.rs",
-      "sha256": "00fc096ecffc840492f553d0093dca6d0652fc6091da53108b7292e48e83ecbb"
+      "sha256": "b865660376632ab307aa3486f0d10f9b1ddd48d7d66ade7d4d238ac685346406"
     },
     {
       "lines": 692,

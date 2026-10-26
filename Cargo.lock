@@ -1381,6 +1381,7 @@ dependencies = [
  "bytes",
  "futures",
  "jiff",
+ "kernel",
  "olpc-cjson",
  "serde",
  "serde_json",

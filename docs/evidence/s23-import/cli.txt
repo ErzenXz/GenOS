@@ -1,0 +1,2 @@
+STORAGE_IMPORT_CLI_OK binary/empty/nested directory roundtrip; exact namespace verification; overwrite/alias/corruption/version/capacity refusal; source preservation/cleanup
+STORAGE_MANIFEST_CLI_OK exact independent manifest; binary/empty/directory data; verification/refusal; 32 oversized entries with every reason; source preservation/cleanup

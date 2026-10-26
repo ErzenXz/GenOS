@@ -521,8 +521,8 @@ not assumed to exist in this worktree.
 | Atomic replacement/rename, including guest syscall and authority integration | `kernel/src/vfs.rs::rename_file`, `file_tool_command.rs`, `file_tool_command_tests.rs`, `file_tool_probe.rs`; [C2 contract](FILE_TOOLS.md#acceptance-checklist-and-retained-evidence). Full namespace, old/new remount, failed-acknowledgement RAM rollback, scope/stale-handle denial, revocation, cancellation and cleanup are exercised by retained host/guest tests. | Implemented for bounded files; directory rename is not advertised. New-provider full-volume replacement remains part of its qualification. |
 | Metadata and filename policy | `path_policy.rs` and tests; `VfsNode`, `vfs_snapshot.rs`; `storage_transfer` exact decoded entry equality; versioned `storage_manifest` explicitly records absent metadata and rejects unknown metadata profiles. Case-insensitive ASCII `[A-Za-z0-9._-]`, preserved spelling, canonical paths, directory/file kind, byte length and ordering are defined and preserved. | Partial: no persisted timestamps, ownership, mode or richer metadata model; define/version it with the selected provider and test roundtrip/refusal before closing. |
 | Backup/export/restore and authority | `storage_transfer` host tests and [offline contract](#offline-gfs2-backupexport-and-read-only-restore-s23); [C4 protocol](SERIAL_RECOVERY.md#guest-snapshot-backup-restore-and-repair) with `storage_recovery_tests.rs`, `tools/test_recovery_transfer.py` and independent serial decoder. | Implemented for GFS2: exact raw export, separate read-only restore, local one-use guest authority, upload abort/exhaustion/cleanup and old/new recovery. Repeat on new provider. |
-| Versioned format migration, independent comparison and retained source | [ADR-0008](adr/0008-bounded-littlefs-growth.md#migration-downgrade-and-rollback) requires a separately identified littlefs volume/envelope and complete path/kind/length/hash manifest after import/reopen. GFS2 recovery selection supplies version/refusal/identity checks; `storage_manifest.rs` and `tools/test_storage_manifest.py` supply retained source path/kind/order/length/SHA-256 manifests and bounded comparison. | Partial: source manifests implemented; littlefs provider and versioned envelope, cross-format import, richer metadata manifest, importer quota/unsupported-entry refusal, independent target decoder and retained migrated-image corpus remain open. This is missing implementation, not an external blocker. |
-| Interrupted migration activation/selection and recovery | `storage_selection.rs` eight-checkpoint initial/update failure and repeated process-loss tests, actual `run-selected` release-boot harness; missing/corrupt/partial/mismatched records fail closed. | Partial: current evidence is GFS2-to-GFS2 read-only selection only. Repeat through actual importer and new-provider selected guest boot, including second import/recovery failure. |
+| Versioned format migration, independent comparison and retained source | [ADR-0008](adr/0008-bounded-littlefs-growth.md#migration-downgrade-and-rollback) requires a separately identified littlefs volume/envelope and complete path/kind/length/hash manifest after import/reopen. GFS2 recovery selection supplies version/refusal/identity checks; `storage_manifest.rs` and `tools/test_storage_manifest.py` supply retained source path/kind/order/length/SHA-256 manifests and bounded comparison. | Partial: source manifests and the [offline candidate importer](#offline-littlefs-import-candidates-october-26) implement a versioned envelope, cross-format population, source identity retention, exact read-only target comparison and importer quota/unsupported-entry refusal. Target reopen shares the pinned decoder; independent target decoding/manifests, richer metadata and broader retained migrated-media fault campaigns remain open. This is missing implementation, not an external blocker. |
+| Interrupted migration activation/selection and recovery | `storage_selection.rs` eight-checkpoint initial/update failure and repeated process-loss tests, actual `run-selected` release-boot harness; missing/corrupt/partial/mismatched records fail closed. | Partial: selection evidence is GFS2-to-GFS2 only. The offline littlefs importer now repeats process loss before/after candidate publication and device errors during conversion, with no activation. New-provider selected guest boot, interrupted activation and second recovery failure remain open. |
 | Old GFS2 read-only access and downgrade | Existing `0x7e` guest mount, raw restore, serial recovery and selector candidate policy retain old data without conversion or default-image mutation. | Legacy access and manifest bounds preflight implemented: `downgrade_reports_all_unrepresentable_entries_and_all_reasons_without_conversion` and the CLI harness enumerate oversized paths/files/entries without mutation. Actual new-provider extraction/conversion and richer metadata refusal remain unimplemented; synthetic manifests are not converted-media evidence. |
 | Physical power-loss qualification named by prior Partial note | Host process exits, production block callback faults and modeled torn/reordered/lost writes remain separate from physical cuts, as required by [S1 storage contract](#ata-and-host-cache-contract). | External dependency: physical device/controller/cache identity, controllable power-cut fixture and retained repeated-cut/flush evidence; unavailable in this VM-only worktree. This does not excuse missing provider/importer code. |
 
@@ -965,3 +965,81 @@ unmodified upstream whitespace in the pinned licence/C/header inputs. Their
 bytes are preserved to match the retained upstream hashes. Generated output is
 removed after evidence retention. No complete final-source VM gate, remote CI,
 independent review, physical-device or C5 qualification is claimed.
+
+
+## Offline littlefs import candidates (October 26)
+
+**Partial: real offline conversion, without guest routing or activation.**
+[ADR-0028](adr/0028-offline-littlefs-import-candidates.md) defines the bounded
+interface and rollback policy. Stop all source/destination writers and use a
+trusted exclusively owned directory:
+
+```sh
+cargo run -p xtask --features growth-import -- migrate-data SOURCE.img NEW_CANDIDATE.img
+cargo run -p xtask --features growth-import -- verify-migrated-data SOURCE.img CANDIDATE.img
+```
+
+The independently decoded GFS2 v3 source is unchanged. All entries pass the
+versioned source-manifest quotas/name policy before candidate writes. Unsupported
+kinds, directory payloads, case aliases, missing parents and incompatible parent
+spelling are refused. Source limits still apply: 30 persistent entries, 512-byte
+files and 64-byte paths. Wider manifest limits do not enlarge the source decoder.
+No timestamps, modes or ownership are synthesized.
+
+The 8 MiB image uses partition type `0x7d`, distinct from legacy `0x7e/0x7f`.
+At LBA 64, a 4096-byte header region contains canonical `GENOS-MIGRATION 1`, source
+`GFS2-3`, target `littlefs-2.1`, `policy=ascii-ci-v1`, `metadata=absent`, `features=0`,
+source SHA-256, embedded manifest length/SHA-256, fixed volume geometry and body
+SHA-256 checksum. A 384 KiB region retains the exact ordered source manifest;
+remaining aligned blocks hold the pinned littlefs volume. Header/manifest padding
+is zero. Unknown envelope fields/versions, changed source identity, noncanonical
+reserved bytes, malformed manifests and unexpected geometry fail before mount.
+Checksums do not authenticate an untrusted image/operator.
+
+The host constructs the candidate in memory through the real bounded provider,
+using synced short-write loops. It then drops the provider and reopens through a
+separate read-only adapter, enumerates the entire tree (including unexpected
+entries), and compares exact paths, kinds, lengths and binary payloads. littlefs
+iteration order differs from GFS2; the embedded manifest preserves source order,
+while target comparison uses exact full paths. The provider is case-sensitive;
+future guest routing must enforce the declared case-insensitive namespace policy.
+
+Only after successful comparison does the existing private-file/sync/readback/
+no-replace-link/directory-sync protocol publish the candidate. Readback validates
+the complete namespace again and compares every image byte. Unix mode is `0600`.
+No existing destination, alias or symlink is replaced. Ordinary errors clean up
+owned temporary files; process loss may leave unselected `.genos-transfer-*`
+orphans. A post-publication error reports uncertain acknowledgement. In-memory
+provider flushes alone do not establish host artifact durability. Conversion
+errors and pre-publication interruptions preserve the source and leave no candidate
+authority; publication can leave only an absent or complete destination. Existing
+selection records are untouched, and neither VM launcher mounts this candidate.
+
+`storage_import_tests.rs` and `tools/test_storage_import.py` retain real-provider
+roundtrip, binary/empty/nested data, source identity and manifest corruption,
+unsupported policy/quotas, device errors before/after each conversion command,
+full-volume refusal, 344 read-only recovery fault schedules each repeated twice,
+target namespace mismatch, eight ordinary publication
+failures and sixteen actual child-process cuts (including repeat interruption),
+retry, source preservation and cleanup tests. The full test gate explicitly
+enables `growth-import`; normal kernels and ordinary xtask builds retain their
+features. Target reopen uses the same C decoder and is not an independent
+corruption oracle. Independent target decoding/manifests, richer metadata,
+guest runtime routing/activation, recovery-write fault qualification, actual
+downgrade conversion, broader migrated-media corpus and physical cuts remain open.
+
+
+### October 26 importer execution record
+
+The retained [targeted output](evidence/s23-import/targeted.txt),
+[xtask regression output](evidence/s23-import/xtask.txt),
+[CLI results](evidence/s23-import/cli.txt) and
+[strict host Clippy result](evidence/s23-import/clippy.txt) record the bounded
+importer and legacy-manifest regressions. The feature uses the existing pinned
+`sha2` dependency for both source/manifest hashes; it does not launch a Python
+hasher for every namespace entry. No new registry dependency or toolchain was
+introduced. The shared Cargo cache was read-only in this worktree sandbox; a
+temporary writable cache supplied existing-lockfile crates without changing the
+lockfile's registry versions. The required committed-source full-suite result
+will be retained separately after execution; these targeted results alone do not
+close the gate.
