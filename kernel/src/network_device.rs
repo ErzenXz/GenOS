@@ -473,7 +473,7 @@ pub fn metrics() -> NetworkDeviceMetrics {
 /// Isolated validation image only: the caller runs this before the global
 /// network coordinator and halts afterwards. Logical removal retains the sole
 /// stopped owner; it does not implement physical PCI hot-unplug.
-#[cfg(feature = "network-test-faults")]
+#[cfg(feature = "hvm-test")]
 pub fn hvm_lifecycle_probe() -> bool {
     let mut network = NetworkDevice::new();
     if !network.discover() {
@@ -504,7 +504,7 @@ pub fn hvm_lifecycle_probe() -> bool {
     true
 }
 
-#[cfg(feature = "network-test-faults")]
+#[cfg(feature = "hvm-test")]
 fn hvm_packet_roundtrip(network: &mut NetworkDevice) -> bool {
     // Independent host response: an ARP request to the pinned user-network
     // gateway. Completion alone cannot satisfy reception after reconstruction.
