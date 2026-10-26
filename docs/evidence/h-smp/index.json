@@ -1,0 +1,221 @@
+{
+  "source_commit": "2cd366e16d4c5e8f98f56b37bcfacf88e9406ca6",
+  "source_clean_at_runs": true,
+  "smp_execution_profile": "genos-q35-tcg-smp-park-v1",
+  "smp_command": "~/.genos-codex/fulltest cargo xtask test-smp",
+  "smp_result": "passed: dual, quad, capacity, timeout",
+  "targeted_result": "passed: 12 topology/state tests, 4 loader tests, 6 SMP evidence tests, 8 BSP evidence tests, formatting, strict kernel/loader feature Clippy and unsafe checks",
+  "default_command": "~/.genos-codex/fulltest",
+  "default_exit_codes": [
+    1,
+    1
+  ],
+  "default_result": "Both unchanged attempts passed host gates and persistence creation/remount; serial-input expired at original 30000ms deadline before readiness. No tests/budgets changed; later gates not reached.",
+  "default_starting_revision_failure_record": "../../MERGED_CM_CN_CO_AUDIT.md",
+  "environment_assessment": "Host-timing limitation under saturated shared host: 10 logical CPUs, observed load 12-15. Second full attempt reached boot readiness at 40111ms (create) and 31300ms (remount). Same serial-input timeout retained at starting revision. Exclusive root cause is not established; no default full acceptance claimed.",
+  "remaining": [
+    "AP scheduling/run queues",
+    "runtime synchronization and CPU-local selection",
+    "acknowledged TLB shootdowns",
+    "concurrent mapping/lifecycle/delayed acknowledgement reuse tests",
+    "default uninterrupted full suite on a sufficiently available host"
+  ],
+  "artifacts": {
+    "default/1793013435409784000/serial-persistence-create/manifest.txt": {
+      "sha256": "c2c37637aa2534f76bb8725901303a19eeffa6244afcff62422140ebd1ca95c6",
+      "bytes": 1929
+    },
+    "default/1793013435409784000/serial-persistence-create/qemu.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "default/1793013435409784000/serial-persistence-create/serial.log": {
+      "sha256": "bc2251d528694247dec30a25a4191e4f331a49b26b8c5e59d93b992aa3051eec",
+      "bytes": 149506
+    },
+    "default/1793013463878998000/serial/manifest.txt": {
+      "sha256": "1f5c54c5a59db917259057557fe82fad90717a18b87fdfd329891c1c600c0599",
+      "bytes": 1914
+    },
+    "default/1793013463878998000/serial/qemu.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "default/1793013463878998000/serial/serial.log": {
+      "sha256": "a9f01f3e7d466afbdf06bc7a6f4288df5f8d5cd6536db64f68c09eff6b5539d0",
+      "bytes": 149607
+    },
+    "default/1793013505232319000/serial-input/manifest.txt": {
+      "sha256": "3c4af6d28b72ec3d82b4997a25a51f0745c0024332370e8184c38625c790a2c2",
+      "bytes": 1936
+    },
+    "default/1793013505232319000/serial-input/qemu.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "default/1793013505232319000/serial-input/serial.log": {
+      "sha256": "f5ea35942971fcfac2c38674555c62fd946da2fc4b58d9d1478406a6220ad70a",
+      "bytes": 117598
+    },
+    "default/1793013619763611000/serial-persistence-create/manifest.txt": {
+      "sha256": "b0f567a53ce79cb0903e622a63ba337b8fdc18474eadac335af2e43974a46859",
+      "bytes": 1929
+    },
+    "default/1793013619763611000/serial-persistence-create/qemu.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "default/1793013619763611000/serial-persistence-create/serial.log": {
+      "sha256": "a3aafd360a5361dd08232897ccf0b84a877c4e320acb1537575e999a81c028ea",
+      "bytes": 149525
+    },
+    "default/1793013662787247000/serial/manifest.txt": {
+      "sha256": "127b1d3627b37286ec4a676af51bfcabab365231b4dd8a13b9ffea27425e79f4",
+      "bytes": 1914
+    },
+    "default/1793013662787247000/serial/qemu.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "default/1793013662787247000/serial/serial.log": {
+      "sha256": "03d8126e545d0838f10e9e69974507ba0879376d77052d6e2fbc80ecdef3e105",
+      "bytes": 149607
+    },
+    "default/1793013708239405000/serial-input/manifest.txt": {
+      "sha256": "79204ae70e68dbdaeb3723f1afefc2fcf21948eda412a0a6d2470f4be35162ca",
+      "bytes": 1936
+    },
+    "default/1793013708239405000/serial-input/qemu.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "default/1793013708239405000/serial-input/serial.log": {
+      "sha256": "8553b535ac88770e7ed0c18a057a3b9dd0971ea0a8d94b930ae361c7c2cdfd28",
+      "bytes": 72603
+    },
+    "environment.json": {
+      "sha256": "b5da42147596439c7b8a2907458e014beb5de9792acf45c6b8787637c181ae51",
+      "bytes": 426
+    },
+    "full-attempt-1.txt": {
+      "sha256": "afc2b927cf2a388ffb5c218ba6f65ddb7a6a5d9f43112be79556f6176ca5a168",
+      "bytes": 95998
+    },
+    "full-attempt-2.txt": {
+      "sha256": "1f739c806ac513fd5e3293c929771422801774d1766d992df531c578efff6277",
+      "bytes": 95328
+    },
+    "smp/capacity/build-command.json": {
+      "sha256": "447bd58c9e0c90f39543911d62b9f17ab0bde35e56a337cb3825141f4ef4f4c5",
+      "bytes": 32
+    },
+    "smp/capacity/fixture.patch": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "smp/capacity/manifest.json": {
+      "sha256": "0e196d91bd3ede28da2bec3adc2f7240b80dfa6781ead83e77464acc7717a689",
+      "bytes": 1842
+    },
+    "smp/capacity/qemu-command.json": {
+      "sha256": "acaaa533bdc27023323e87dc83f6c2991e0cba74f69e816bf5fab37ef470cb29",
+      "bytes": 690
+    },
+    "smp/capacity/qemu.log": {
+      "sha256": "79ec3eb237d59b6ed720c643330b304d148bdcb5f7a8f77e7d502453ca35d699",
+      "bytes": 80
+    },
+    "smp/capacity/serial.log": {
+      "sha256": "896259401893463236286a986f839ee601794fcf386f6c31470b4a44eb1246ae",
+      "bytes": 1023
+    },
+    "smp/dual/build-command.json": {
+      "sha256": "447bd58c9e0c90f39543911d62b9f17ab0bde35e56a337cb3825141f4ef4f4c5",
+      "bytes": 32
+    },
+    "smp/dual/build.log": {
+      "sha256": "18e00edaeef48d0cca76d88f25fab10aadb96eef0730e49bf7b08f84eb1c1cc5",
+      "bytes": 5485
+    },
+    "smp/dual/fixture.patch": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "smp/dual/manifest.json": {
+      "sha256": "9a3ff124ffeced95b07f05207d57b3856efe475b1ffc8d97cbc8f192d6b1a13f",
+      "bytes": 1929
+    },
+    "smp/dual/qemu-command.json": {
+      "sha256": "fe02f27f3896132d955573d90ebb755250c133e8d3f7cbaea1cf77e94a5f2256",
+      "bytes": 686
+    },
+    "smp/dual/qemu.log": {
+      "sha256": "79ec3eb237d59b6ed720c643330b304d148bdcb5f7a8f77e7d502453ca35d699",
+      "bytes": 80
+    },
+    "smp/dual/serial.log": {
+      "sha256": "418f03e6bca7d74a14ea6e41ce45ebf57d89c51a4b520ed3c67dceb414d54301",
+      "bytes": 1204
+    },
+    "smp/quad/build-command.json": {
+      "sha256": "447bd58c9e0c90f39543911d62b9f17ab0bde35e56a337cb3825141f4ef4f4c5",
+      "bytes": 32
+    },
+    "smp/quad/fixture.patch": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "smp/quad/manifest.json": {
+      "sha256": "1f4ab6de173e883e94daa7cee23c42915585b1a21d355dfc2db0c0dca8c000e8",
+      "bytes": 1838
+    },
+    "smp/quad/qemu-command.json": {
+      "sha256": "d427d779af06a2e2102077c56cb281dfb07203ce7441f92d57bd4c64f04243b3",
+      "bytes": 686
+    },
+    "smp/quad/qemu.log": {
+      "sha256": "79ec3eb237d59b6ed720c643330b304d148bdcb5f7a8f77e7d502453ca35d699",
+      "bytes": 80
+    },
+    "smp/quad/serial.log": {
+      "sha256": "0165bec0b53b0ad0af3945fc6b127a72fb52b8ea2191d153a16447ead9ec8b5d",
+      "bytes": 1468
+    },
+    "smp/timeout/build-command.json": {
+      "sha256": "447bd58c9e0c90f39543911d62b9f17ab0bde35e56a337cb3825141f4ef4f4c5",
+      "bytes": 32
+    },
+    "smp/timeout/build.log": {
+      "sha256": "ff49c0941e423750c872bc535c87f432e80d488901428fb8876c9fdd17f52d30",
+      "bytes": 3595
+    },
+    "smp/timeout/fixture.patch": {
+      "sha256": "40a467726c3175058db2681e62e9327246499d9134be3acb272582efaecf3ade",
+      "bytes": 330
+    },
+    "smp/timeout/manifest.json": {
+      "sha256": "e4935c99340980855979b14e2ca455bf179f10175a5662c3fcd1f010ddbf4cf1",
+      "bytes": 1935
+    },
+    "smp/timeout/qemu-command.json": {
+      "sha256": "f6e5483cb76a25d122f60296181516681387236a11378af0cd68476afb6e9741",
+      "bytes": 689
+    },
+    "smp/timeout/qemu.log": {
+      "sha256": "79ec3eb237d59b6ed720c643330b304d148bdcb5f7a8f77e7d502453ca35d699",
+      "bytes": 80
+    },
+    "smp/timeout/serial.log": {
+      "sha256": "4368a4c1bdc705e69748534bf07aed44c71838e68ce311286f31a64160397322",
+      "bytes": 1072
+    },
+    "smp-profile.txt": {
+      "sha256": "c814f00735c3777970993a5f38560194da242fed7279b96a5244949bc3303c81",
+      "bytes": 784
+    },
+    "targeted.txt": {
+      "sha256": "873d360cf5f62489d31329ad6b8c98935de3c5438ca8c482c7238abf8dc75902",
+      "bytes": 3049
+    }
+  }
+}

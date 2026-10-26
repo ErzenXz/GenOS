@@ -1,0 +1,622 @@
+[
+  {
+    "caller_obligations": "Site bootloader/src/smp.rs:104:16 (unsafe_block): The pre-exit BSP may read only lengths 1..4096 fully contained in one ACPI_RECLAIM or ACPI_NON_VOLATILE memory descriptor; reject null, overflow and MMIO before dereference.",
+    "aliasing_lifetime": "The slice borrows live immutable firmware ACPI storage; map and firmware remain live until validation/copy ends. No reference escapes prepare or survives firmware exit.",
+    "synchronization": "Only the loader BSP reads tables before ExitBootServices; no AP starts in this module.",
+    "assembly": "No assembly; identity-mapped firmware addresses are checked before integer-to-pointer conversion.",
+    "failure_containment": "Unbacked or malformed tables return LOAD_ERROR before allocation/publication; checksum and length validation bound subsequent reads.",
+    "path": "bootloader/src/smp.rs",
+    "line": 104,
+    "column": 16,
+    "kind": "unsafe_block",
+    "sha256": "aa1d2bbde39642700b3647b338fa121f5b9f2455b5c995a4f3d1f4cc94d1a287",
+    "disposition": "reviewed",
+    "evidence": [
+      "bootloader/src/smp.rs",
+      "kernel/src/smp_topology.rs",
+      "tools/test_smp.py",
+      "tools/test_smp_harness.py",
+      "docs/SMP_PARKING.md"
+    ]
+  },
+  {
+    "caller_obligations": "Site bootloader/src/smp.rs:136:9 (unsafe_block): The unique Pages owners must cover the fresh MADT-copy page and exact 0x8000 trampoline page; the immutable source MADT length is at most 4096.",
+    "aliasing_lifetime": "PageAllocator promises fresh disjoint allocations. Raw zero/copy operations end before owners transfer; destination bytes have no simultaneous references. Remaining copy bytes are initialized zero.",
+    "synchronization": "Only the BSP writes these pages before exit and before AP INIT; owners remain private until the BootInfo handoff.",
+    "assembly": "No inline assembly. The low page is later populated with the bounded linked trampoline by kernel BSP code.",
+    "failure_containment": "Failure of either allocation or later command-line preparation drops all acquired owners; retain occurs only after all preparation succeeds and before exit attempts.",
+    "path": "bootloader/src/smp.rs",
+    "line": 136,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "00f331a3b4f88d10320ab77047855f23493633f47a259e071572d5768e81a01c",
+    "disposition": "reviewed",
+    "evidence": [
+      "bootloader/src/smp.rs",
+      "kernel/src/smp_topology.rs",
+      "tools/test_smp.py",
+      "tools/test_smp_harness.py",
+      "docs/SMP_PARKING.md"
+    ]
+  },
+  {
+    "caller_obligations": "Site bootloader/src/smp.rs:184:9 (unsafe_impl): Host-only reserve regression allocator: exactly one page per allocation; exact low-page requests must match 0x8000 and code=true. Call free once only for a successful live allocation.",
+    "aliasing_lifetime": "Synthetic addresses are never dereferenced. Each successful allocation increments the shared Cell; distinct synthetic page addresses model exclusive owners.",
+    "synchronization": "The test is single-threaded; Cell is confined to its test and is not published as a concurrent allocator.",
+    "assembly": "No assembly or real firmware allocator is exercised by this synthetic backend.",
+    "failure_containment": "Both failure positions and success/drop assert exact live-page counts; checked_sub rejects duplicate frees and RAII reclaims the first page after second-allocation failure.",
+    "path": "bootloader/src/smp.rs",
+    "line": 184,
+    "column": 9,
+    "kind": "unsafe_impl",
+    "sha256": "595f46e78b6accda68ab80177f1585d433eb5f0af228c97226c5b820e7d40535",
+    "disposition": "reviewed",
+    "evidence": [
+      "bootloader/src/smp.rs",
+      "kernel/src/smp_topology.rs",
+      "tools/test_smp.py",
+      "tools/test_smp_harness.py",
+      "docs/SMP_PARKING.md"
+    ]
+  },
+  {
+    "caller_obligations": "Site bootloader/src/smp.rs:196:13 (unsafe_fn): Host-only reserve regression allocator: exactly one page per allocation; exact low-page requests must match 0x8000 and code=true. Call free once only for a successful live allocation.",
+    "aliasing_lifetime": "Synthetic addresses are never dereferenced. Each successful allocation increments the shared Cell; distinct synthetic page addresses model exclusive owners.",
+    "synchronization": "The test is single-threaded; Cell is confined to its test and is not published as a concurrent allocator.",
+    "assembly": "No assembly or real firmware allocator is exercised by this synthetic backend.",
+    "failure_containment": "Both failure positions and success/drop assert exact live-page counts; checked_sub rejects duplicate frees and RAII reclaims the first page after second-allocation failure.",
+    "path": "bootloader/src/smp.rs",
+    "line": 196,
+    "column": 13,
+    "kind": "unsafe_fn",
+    "sha256": "a91a70ff4b3aab3385cfc8c0df96a572d72ebd36e209aa674fe5bb394eacd5e0",
+    "disposition": "reviewed",
+    "evidence": [
+      "bootloader/src/smp.rs",
+      "kernel/src/smp_topology.rs",
+      "tools/test_smp.py",
+      "tools/test_smp_harness.py",
+      "docs/SMP_PARKING.md"
+    ]
+  },
+  {
+    "caller_obligations": "Site kernel/src/smp.rs:14:13 (global_asm_macro): Only the opt-in terminal image may copy/execute this linked reset-mode trampoline; BSP validates MSR/APIC/NX, reserves 0x8000, fills root/entry/mailboxes before targeted INIT-SIPI-SIPI, and starts each slot once.",
+    "aliasing_lifetime": "Low page and isolated page tables are permanent. Four immutable 16-byte mailboxes select disjoint guarded AP stacks using physical CPUID identity; no shared stack is touched before matching. GDT code/data descriptors have accessed bits preset so hardware need not write the RX low page.",
+    "synchronization": "CLI precedes descriptor/paging changes; no AP enters BSP runtime or scheduler. BSP sends targeted IPIs only after all mailbox writes and state.start. AP Rust report uses release/acquire, not UART writes.",
+    "assembly": "16-bit entry zeroes DS/ES/SS, loads the low GDT, enables PAE/LME/NXE/WP/paging and far-jumps to selector8; 64-bit entry loads selector16, bounds mailbox scan at four, aligns private RSP and passes index in RDI through SysV64 CALL. CPUID clobbers EAX/EBX/ECX/EDX before stack use. Target is softfloat/no-redzone; no SIMD/XSAVE requirement is introduced.",
+    "failure_containment": "Unknown AP identities halt without stack or BSP state. Unexpected Rust return halts. No relocation-dependent linked absolute pointer is executed before mailbox loading; no release/rejoin exists. Early bootstrap faults remain terminal and are not recoverable service claims.",
+    "path": "kernel/src/smp.rs",
+    "line": 14,
+    "column": 13,
+    "kind": "global_asm_macro",
+    "sha256": "c843a2b20e8d28aaac236d9c35ceef0cb0d63bc570c1462eb8993f2c6b29de72",
+    "disposition": "reviewed",
+    "evidence": [
+      "kernel/src/smp.rs",
+      "kernel/src/smp_topology.rs",
+      "tools/test_smp.py",
+      "tools/test_smp_harness.py",
+      "docs/SMP_PARKING.md"
+    ]
+  },
+  {
+    "caller_obligations": "Site kernel/src/smp.rs:158:16 (unsafe_block): run is reached only after BSP admission and full BootInfo validation, with IF clear. Parse exactly one unique nonzero page-aligned command-line pointer fully contained in a Bootloader-owned 4096-byte region.",
+    "aliasing_lifetime": "The retained private MADT page is initialized by loader and remains immutable for boot lifetime. No allocator/AP writes the page; the temporary slice never escapes run.",
+    "synchronization": "Only BSP accesses this copied firmware table before AP startup. Topology construction is pure and returns no partial publication.",
+    "assembly": "No assembly in this construct; firmware identity mapping is the named QEMU/OVMF pre-runtime mapping.",
+    "failure_containment": "Duplicate/missing/misaligned/out-of-range handoff rejects terminally. MADT checksum, declared length, record bounds, CPU capacity and BSP identity are validated before INIT.",
+    "path": "kernel/src/smp.rs",
+    "line": 158,
+    "column": 16,
+    "kind": "unsafe_block",
+    "sha256": "da8a0bb8783a8c67436b771394b8689550206741d1a7c6a49418505e3aad7042",
+    "disposition": "reviewed",
+    "evidence": [
+      "kernel/src/smp.rs",
+      "kernel/src/smp_topology.rs",
+      "tools/test_smp.py",
+      "tools/test_smp_harness.py",
+      "docs/SMP_PARKING.md"
+    ]
+  },
+  {
+    "caller_obligations": "Site kernel/src/smp.rs:171:5 (unsafe_extern): Use linker-defined image/trampoline boundary symbols only as addresses. Kernel image is loaded identity-mapped and linked with the repository kernel linker script.",
+    "aliasing_lifetime": "Symbols denote permanent immutable linked storage/boundaries. addr_of creates pointers without dereferencing extern static payloads.",
+    "synchronization": "BSP reads layout before publishing AP roots or mailboxes; these boundaries never mutate.",
+    "assembly": "Extern declarations have no callable ABI; assembly trampoline start/end bound copy length and linker text/rodata/data boundaries bound AP permission mappings.",
+    "failure_containment": "Trampoline must fit before mailbox offset0xf00; kernel end must fit the fixed 64MiB AP map. Violations halt before AP startup.",
+    "path": "kernel/src/smp.rs",
+    "line": 171,
+    "column": 5,
+    "kind": "unsafe_extern",
+    "sha256": "cbf4ead76ee1c801aadc19bfea2555f5a21ef7cbf588560a05d7be4f97cd77c8",
+    "disposition": "reviewed",
+    "evidence": [
+      "kernel/src/smp.rs",
+      "kernel/src/smp_topology.rs",
+      "tools/test_smp.py",
+      "tools/test_smp_harness.py",
+      "docs/SMP_PARKING.md"
+    ]
+  },
+  {
+    "caller_obligations": "Site kernel/src/smp.rs:183:5 (unsafe_block): BSP exclusively initializes the loader-reserved 0x8000 page before INIT; linked trampoline length must fit 0xf00, leaving aligned mailbox storage for four entries.",
+    "aliasing_lifetime": "Source linked bytes and low page are disjoint. Raw permanent architecture pointers compute per-AP stack tops without a whole-record/stack borrow; mailboxes are immutable after publication.",
+    "synchronization": "BSP writes all ids, stacks, root and entry before state.start and targeted MMIO IPIs. AP CPUID selects one slot; APS metadata uses atomic ids.",
+    "assembly": "Mailbox root is u32 because static tables are below64MiB; entry/top pointers are u64. Trampoline loads root at0x8f00, entry at0x8f08 and 16-byte records from0x8f20.",
+    "failure_containment": "All low/static resources remain reserved on success and failure. Capacity and parser denial occur before IPIs; no partially started slot is recycled.",
+    "path": "kernel/src/smp.rs",
+    "line": 183,
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "7e5272bce81fb206f12d39d0180dd0a510d8344c3df660c0613ca0eb86e9051b",
+    "disposition": "reviewed",
+    "evidence": [
+      "kernel/src/smp.rs",
+      "kernel/src/smp_topology.rs",
+      "tools/test_smp.py",
+      "tools/test_smp_harness.py",
+      "docs/SMP_PARKING.md"
+    ]
+  },
+  {
+    "caller_obligations": "Site kernel/src/smp.rs:243:33 (unsafe_block): BSP computes expected addresses only after acquiring the AP Reported phase; address geometry must use the same immutable ApArchitecture layout as AP entry.",
+    "aliasing_lifetime": "addr_of projects raw fields in permanently live UnsafeCell-backed storage; no reference covers live stack, GDT busy-bit writes or TSS.",
+    "synchronization": "Acquire observation of Reported orders relaxed integer observations written by AP. BSP never mutates the architecture payload.",
+    "assembly": "No assembly; expected stack range/GDT/TSS addresses are compared with AP-observed hardware metadata.",
+    "failure_containment": "Wrong root, descriptor address, stack range or IF observation rejects terminally while retaining every slot; it cannot authorize ordinary runtime.",
+    "path": "kernel/src/smp.rs",
+    "line": 243,
+    "column": 33,
+    "kind": "unsafe_block",
+    "sha256": "feaa17b7e7f0f185ced6a5e6a9cb42e7119564e30d775abb7d07368f670c2a6c",
+    "disposition": "reviewed",
+    "evidence": [
+      "kernel/src/smp.rs",
+      "kernel/src/smp_topology.rs",
+      "tools/test_smp.py",
+      "tools/test_smp_harness.py",
+      "docs/SMP_PARKING.md"
+    ]
+  },
+  {
+    "caller_obligations": "Site kernel/src/smp.rs:287:5 (unsafe_extern): Use linker-defined image/trampoline boundary symbols only as addresses. Kernel image is loaded identity-mapped and linked with the repository kernel linker script.",
+    "aliasing_lifetime": "Symbols denote permanent immutable linked storage/boundaries. addr_of creates pointers without dereferencing extern static payloads.",
+    "synchronization": "BSP reads layout before publishing AP roots or mailboxes; these boundaries never mutate.",
+    "assembly": "Extern declarations have no callable ABI; assembly trampoline start/end bound copy length and linker text/rodata/data boundaries bound AP permission mappings.",
+    "failure_containment": "Trampoline must fit before mailbox offset0xf00; kernel end must fit the fixed 64MiB AP map. Violations halt before AP startup.",
+    "path": "kernel/src/smp.rs",
+    "line": 287,
+    "column": 5,
+    "kind": "unsafe_extern",
+    "sha256": "1bf60911fbf1127929167f1c28d35da37a409c8ae97a6ca757ed775608cd644c",
+    "disposition": "reviewed",
+    "evidence": [
+      "kernel/src/smp.rs",
+      "kernel/src/smp_topology.rs",
+      "tools/test_smp.py",
+      "tools/test_smp_harness.py",
+      "docs/SMP_PARKING.md"
+    ]
+  },
+  {
+    "caller_obligations": "Site kernel/src/smp.rs:304:5 (unsafe_block): BSP holds TABLES unique irreversible claim, before any AP uses CR3. Linker image start/end and every guarded static stack must lie in the fixed mapped image below64MiB.",
+    "aliasing_lifetime": "Raw writes initialize owned page-aligned root/PDPT/directory/leaves. No Rust reference spans hardware A/D mutation; after publication Rust never reads/writes entries again.",
+    "synchronization": "All tree links/leaves and inaccessible stack guards are installed before AP startup. No runtime address-space tree or allocator frame is shared with APs.",
+    "assembly": "CR3 consumes the page-aligned physical root. Identity leaves map text RX, rodata R/NX and data RW/NX, and low trampoline RX. CPU A/D writes are hardware-owned after publication.",
+    "failure_containment": "Image-capacity/duplicate-claim failure halts. Static tables and guards stay permanent; there is no mutation/reclaim/shootdown path after AP startup.",
+    "path": "kernel/src/smp.rs",
+    "line": 304,
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "3ad8357e7a4836d1545ad9be190f1d6b7c30f49660010eec50b6c51a486de54e",
+    "disposition": "reviewed",
+    "evidence": [
+      "kernel/src/smp.rs",
+      "kernel/src/smp_topology.rs",
+      "tools/test_smp.py",
+      "tools/test_smp_harness.py",
+      "docs/SMP_PARKING.md"
+    ]
+  },
+  {
+    "caller_obligations": "Site kernel/src/smp.rs:362:5 (unsafe_block): Only the physical AP matching the immutable atomic id and Starting phase can obtain its permanent architecture claim. Rust entry uses that slot private guarded stack, IF clear and isolated CR3.",
+    "aliasing_lifetime": "AP holds the only architecture claim. Raw table field writes are disjoint from live stack; packed TSS uses write_unaligned. No whole-payload Rust reference exists. Local packed descriptor pointers remain live across their individual instructions.",
+    "synchronization": "Bootstrap is single-writer per AP; GDT/TSS/IDT initialized before Reported release publication. BSP uses acquire phase observation then copies integer metadata only.",
+    "assembly": "Raw descriptor initialization uses unaligned packed TSS writes; GDT entry3/4 encodes a 104-byte available64-bit TSS, iomap beyond limit; all IDT gates use selector8 and private IST1 to assembly-only fatal halt.",
+    "failure_containment": "Duplicate claim/id/state or wrong TR halts locally; BSP report deadline rejects terminally. All vectors enter nonreturning assembly fatal handler, never BSP Rust fault state. Claims never release; no scheduling/rejoin follows Parked.",
+    "path": "kernel/src/smp.rs",
+    "line": 362,
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "54d35293a30be6e937d831dc477ebee4fcc5550745a0f76aa906ed7c45986d20",
+    "disposition": "reviewed",
+    "evidence": [
+      "kernel/src/smp.rs",
+      "kernel/src/smp_topology.rs",
+      "tools/test_smp.py",
+      "tools/test_smp_harness.py",
+      "docs/SMP_PARKING.md"
+    ]
+  },
+  {
+    "caller_obligations": "Site kernel/src/smp.rs:381:9 (asm_macro): Only the physical AP matching the immutable atomic id and Starting phase can obtain its permanent architecture claim. Rust entry uses that slot private guarded stack, IF clear and isolated CR3.",
+    "aliasing_lifetime": "AP holds the only architecture claim. Raw table field writes are disjoint from live stack; packed TSS uses write_unaligned. No whole-payload Rust reference exists. Local packed descriptor pointers remain live across their individual instructions.",
+    "synchronization": "Bootstrap is single-writer per AP; GDT/TSS/IDT initialized before Reported release publication. BSP uses acquire phase observation then copies integer metadata only.",
+    "assembly": "LGDT reads packed 10-byte local pointer to five permanent GDT entries; readonly/nostack/preserves_flags declared. Compiler memory ordering preserves prior table stores.",
+    "failure_containment": "Duplicate claim/id/state or wrong TR halts locally; BSP report deadline rejects terminally. All vectors enter nonreturning assembly fatal handler, never BSP Rust fault state. Claims never release; no scheduling/rejoin follows Parked.",
+    "path": "kernel/src/smp.rs",
+    "line": 381,
+    "column": 9,
+    "kind": "asm_macro",
+    "sha256": "4f093044f71761047fb5531d5eea0bd654455de0ab31b4f1e4e6f01a92dbed92",
+    "disposition": "reviewed",
+    "evidence": [
+      "kernel/src/smp.rs",
+      "kernel/src/smp_topology.rs",
+      "tools/test_smp.py",
+      "tools/test_smp_harness.py",
+      "docs/SMP_PARKING.md"
+    ]
+  },
+  {
+    "caller_obligations": "Site kernel/src/smp.rs:382:9 (asm_macro): Only the physical AP matching the immutable atomic id and Starting phase can obtain its permanent architecture claim. Rust entry uses that slot private guarded stack, IF clear and isolated CR3.",
+    "aliasing_lifetime": "AP holds the only architecture claim. Raw table field writes are disjoint from live stack; packed TSS uses write_unaligned. No whole-payload Rust reference exists. Local packed descriptor pointers remain live across their individual instructions.",
+    "synchronization": "Bootstrap is single-writer per AP; GDT/TSS/IDT initialized before Reported release publication. BSP uses acquire phase observation then copies integer metadata only.",
+    "assembly": "LTR loads selector0x18 with AX explicitly clobbered; hardware may set busy bit in this AP private writable GDT. No nomem/readonly claim hides that write; flags preserved.",
+    "failure_containment": "Duplicate claim/id/state or wrong TR halts locally; BSP report deadline rejects terminally. All vectors enter nonreturning assembly fatal handler, never BSP Rust fault state. Claims never release; no scheduling/rejoin follows Parked.",
+    "path": "kernel/src/smp.rs",
+    "line": 382,
+    "column": 9,
+    "kind": "asm_macro",
+    "sha256": "cac5d660c345ebeff5d18c30e367d3cec8f607c59482a962cb0fa252e922b0ad",
+    "disposition": "reviewed",
+    "evidence": [
+      "kernel/src/smp.rs",
+      "kernel/src/smp_topology.rs",
+      "tools/test_smp.py",
+      "tools/test_smp_harness.py",
+      "docs/SMP_PARKING.md"
+    ]
+  },
+  {
+    "caller_obligations": "Site kernel/src/smp.rs:394:9 (asm_macro): Only the physical AP matching the immutable atomic id and Starting phase can obtain its permanent architecture claim. Rust entry uses that slot private guarded stack, IF clear and isolated CR3.",
+    "aliasing_lifetime": "AP holds the only architecture claim. Raw table field writes are disjoint from live stack; packed TSS uses write_unaligned. No whole-payload Rust reference exists. Local packed descriptor pointers remain live across their individual instructions.",
+    "synchronization": "Bootstrap is single-writer per AP; GDT/TSS/IDT initialized before Reported release publication. BSP uses acquire phase observation then copies integer metadata only.",
+    "assembly": "LIDT reads packed 10-byte local pointer with limit4095; all256 permanent gates already initialized to terminal IST1 handler. readonly/nostack/preserves_flags declared.",
+    "failure_containment": "Duplicate claim/id/state or wrong TR halts locally; BSP report deadline rejects terminally. All vectors enter nonreturning assembly fatal handler, never BSP Rust fault state. Claims never release; no scheduling/rejoin follows Parked.",
+    "path": "kernel/src/smp.rs",
+    "line": 394,
+    "column": 9,
+    "kind": "asm_macro",
+    "sha256": "3e754766c9e8e73ee1037b9a94e0987cb2f96f90b6a5ce15fad4229e5ac877f0",
+    "disposition": "reviewed",
+    "evidence": [
+      "kernel/src/smp.rs",
+      "kernel/src/smp_topology.rs",
+      "tools/test_smp.py",
+      "tools/test_smp_harness.py",
+      "docs/SMP_PARKING.md"
+    ]
+  },
+  {
+    "caller_obligations": "Site kernel/src/smp.rs:396:9 (asm_macro): Only the physical AP matching the immutable atomic id and Starting phase can obtain its permanent architecture claim. Rust entry uses that slot private guarded stack, IF clear and isolated CR3.",
+    "aliasing_lifetime": "AP holds the only architecture claim. Raw table field writes are disjoint from live stack; packed TSS uses write_unaligned. No whole-payload Rust reference exists. Local packed descriptor pointers remain live across their individual instructions.",
+    "synchronization": "Bootstrap is single-writer per AP; GDT/TSS/IDT initialized before Reported release publication. BSP uses acquire phase observation then copies integer metadata only.",
+    "assembly": "SGDT writes the packed local pointer; no readonly/nomem claim; nostack/preserves_flags valid. Copied base is published as an owned integer.",
+    "failure_containment": "Duplicate claim/id/state or wrong TR halts locally; BSP report deadline rejects terminally. All vectors enter nonreturning assembly fatal handler, never BSP Rust fault state. Claims never release; no scheduling/rejoin follows Parked.",
+    "path": "kernel/src/smp.rs",
+    "line": 396,
+    "column": 9,
+    "kind": "asm_macro",
+    "sha256": "aaa51916038d809c5ecdd05b4b41ddad7f972a1d458d2c3ebacda084554757b7",
+    "disposition": "reviewed",
+    "evidence": [
+      "kernel/src/smp.rs",
+      "kernel/src/smp_topology.rs",
+      "tools/test_smp.py",
+      "tools/test_smp_harness.py",
+      "docs/SMP_PARKING.md"
+    ]
+  },
+  {
+    "caller_obligations": "Site kernel/src/smp.rs:398:9 (asm_macro): Only the physical AP matching the immutable atomic id and Starting phase can obtain its permanent architecture claim. Rust entry uses that slot private guarded stack, IF clear and isolated CR3.",
+    "aliasing_lifetime": "AP holds the only architecture claim. Raw table field writes are disjoint from live stack; packed TSS uses write_unaligned. No whole-payload Rust reference exists. Local packed descriptor pointers remain live across their individual instructions.",
+    "synchronization": "Bootstrap is single-writer per AP; GDT/TSS/IDT initialized before Reported release publication. BSP uses acquire phase observation then copies integer metadata only.",
+    "assembly": "MOV from RSP writes declared integer register without stack/memory/flags mutation; observation must lie within this AP private usable stack.",
+    "failure_containment": "Duplicate claim/id/state or wrong TR halts locally; BSP report deadline rejects terminally. All vectors enter nonreturning assembly fatal handler, never BSP Rust fault state. Claims never release; no scheduling/rejoin follows Parked.",
+    "path": "kernel/src/smp.rs",
+    "line": 398,
+    "column": 9,
+    "kind": "asm_macro",
+    "sha256": "281c6b3989596c9a7ed3ec22b9e65c6184f4b3f68e0f2e116fb3284803886f3e",
+    "disposition": "reviewed",
+    "evidence": [
+      "kernel/src/smp.rs",
+      "kernel/src/smp_topology.rs",
+      "tools/test_smp.py",
+      "tools/test_smp_harness.py",
+      "docs/SMP_PARKING.md"
+    ]
+  },
+  {
+    "caller_obligations": "Site kernel/src/smp.rs:399:9 (asm_macro): Only the physical AP matching the immutable atomic id and Starting phase can obtain its permanent architecture claim. Rust entry uses that slot private guarded stack, IF clear and isolated CR3.",
+    "aliasing_lifetime": "AP holds the only architecture claim. Raw table field writes are disjoint from live stack; packed TSS uses write_unaligned. No whole-payload Rust reference exists. Local packed descriptor pointers remain live across their individual instructions.",
+    "synchronization": "Bootstrap is single-writer per AP; GDT/TSS/IDT initialized before Reported release publication. BSP uses acquire phase observation then copies integer metadata only.",
+    "assembly": "MOV from CR3 writes declared integer register only; nomem/nostack/preserves_flags apply. Compare observed root with separately prepared isolated AP root.",
+    "failure_containment": "Duplicate claim/id/state or wrong TR halts locally; BSP report deadline rejects terminally. All vectors enter nonreturning assembly fatal handler, never BSP Rust fault state. Claims never release; no scheduling/rejoin follows Parked.",
+    "path": "kernel/src/smp.rs",
+    "line": 399,
+    "column": 9,
+    "kind": "asm_macro",
+    "sha256": "94627c4aabc8073af5872bc5cef4a96279f88033ed068f2525fa9ab5d244afae",
+    "disposition": "reviewed",
+    "evidence": [
+      "kernel/src/smp.rs",
+      "kernel/src/smp_topology.rs",
+      "tools/test_smp.py",
+      "tools/test_smp_harness.py",
+      "docs/SMP_PARKING.md"
+    ]
+  },
+  {
+    "caller_obligations": "Site kernel/src/smp.rs:400:9 (asm_macro): Only the physical AP matching the immutable atomic id and Starting phase can obtain its permanent architecture claim. Rust entry uses that slot private guarded stack, IF clear and isolated CR3.",
+    "aliasing_lifetime": "AP holds the only architecture claim. Raw table field writes are disjoint from live stack; packed TSS uses write_unaligned. No whole-payload Rust reference exists. Local packed descriptor pointers remain live across their individual instructions.",
+    "synchronization": "Bootstrap is single-writer per AP; GDT/TSS/IDT initialized before Reported release publication. BSP uses acquire phase observation then copies integer metadata only.",
+    "assembly": "PUSHFQ/POP balances the AP private stack and exposes declared integer output; preserves_flags valid; nostack is intentionally absent. BSP requires IF bit9 clear.",
+    "failure_containment": "Duplicate claim/id/state or wrong TR halts locally; BSP report deadline rejects terminally. All vectors enter nonreturning assembly fatal handler, never BSP Rust fault state. Claims never release; no scheduling/rejoin follows Parked.",
+    "path": "kernel/src/smp.rs",
+    "line": 400,
+    "column": 9,
+    "kind": "asm_macro",
+    "sha256": "9586269ef9e31470ba9a93ad0f3c67325cb10b1f7120db72a04e6e80ef0560d8",
+    "disposition": "reviewed",
+    "evidence": [
+      "kernel/src/smp.rs",
+      "kernel/src/smp_topology.rs",
+      "tools/test_smp.py",
+      "tools/test_smp_harness.py",
+      "docs/SMP_PARKING.md"
+    ]
+  },
+  {
+    "caller_obligations": "Site kernel/src/smp.rs:401:9 (asm_macro): Only the physical AP matching the immutable atomic id and Starting phase can obtain its permanent architecture claim. Rust entry uses that slot private guarded stack, IF clear and isolated CR3.",
+    "aliasing_lifetime": "AP holds the only architecture claim. Raw table field writes are disjoint from live stack; packed TSS uses write_unaligned. No whole-payload Rust reference exists. Local packed descriptor pointers remain live across their individual instructions.",
+    "synchronization": "Bootstrap is single-writer per AP; GDT/TSS/IDT initialized before Reported release publication. BSP uses acquire phase observation then copies integer metadata only.",
+    "assembly": "STR writes the declared 16-bit selector output via x register modifier; nomem/nostack/preserves_flags valid. Selector must equal private TSS entry0x18.",
+    "failure_containment": "Duplicate claim/id/state or wrong TR halts locally; BSP report deadline rejects terminally. All vectors enter nonreturning assembly fatal handler, never BSP Rust fault state. Claims never release; no scheduling/rejoin follows Parked.",
+    "path": "kernel/src/smp.rs",
+    "line": 401,
+    "column": 9,
+    "kind": "asm_macro",
+    "sha256": "5dd30324d2d9e5097cbdfa5f2a92b0f339e2a5821751967236d2b1326fefad75",
+    "disposition": "reviewed",
+    "evidence": [
+      "kernel/src/smp.rs",
+      "kernel/src/smp_topology.rs",
+      "tools/test_smp.py",
+      "tools/test_smp_harness.py",
+      "docs/SMP_PARKING.md"
+    ]
+  },
+  {
+    "caller_obligations": "Site kernel/src/smp.rs:424:3 (unsafe_attribute): Only AP private IDT gates may target ap_fatal with valid private IST1; no normal Rust ABI call or return frame is consumed.",
+    "aliasing_lifetime": "Naked handler uses no Rust stack reference, globals, UART or table mutation; private emergency backing remains permanent.",
+    "synchronization": "CLI prevents ordinary IRQ service; NMI/fault arrivals terminate without acquiring BSP locks or entering shared runtime.",
+    "assembly": "Naked CLI/HLT/JMP has no prologue, epilogue or IRET. Error-code/no-error-code stack differences are irrelevant because the handler never reads or returns through the frame.",
+    "failure_containment": "Terminal local halt only; no recovery, stack reclamation, acknowledgement or successful AP report is fabricated.",
+    "path": "kernel/src/smp.rs",
+    "line": 424,
+    "column": 3,
+    "kind": "unsafe_attribute",
+    "sha256": "c9887f3c4bc02e445686733c7ae1a086ccd29ba96ed9dca13fe838de6274073e",
+    "disposition": "reviewed",
+    "evidence": [
+      "kernel/src/smp.rs",
+      "kernel/src/smp_topology.rs",
+      "tools/test_smp.py",
+      "tools/test_smp_harness.py",
+      "docs/SMP_PARKING.md"
+    ]
+  },
+  {
+    "caller_obligations": "Site kernel/src/smp.rs:425:1 (unsafe_fn): Only AP private IDT gates may target ap_fatal with valid private IST1; no normal Rust ABI call or return frame is consumed.",
+    "aliasing_lifetime": "Naked handler uses no Rust stack reference, globals, UART or table mutation; private emergency backing remains permanent.",
+    "synchronization": "CLI prevents ordinary IRQ service; NMI/fault arrivals terminate without acquiring BSP locks or entering shared runtime.",
+    "assembly": "Naked CLI/HLT/JMP has no prologue, epilogue or IRET. Error-code/no-error-code stack differences are irrelevant because the handler never reads or returns through the frame.",
+    "failure_containment": "Terminal local halt only; no recovery, stack reclamation, acknowledgement or successful AP report is fabricated.",
+    "path": "kernel/src/smp.rs",
+    "line": 425,
+    "column": 1,
+    "kind": "unsafe_fn",
+    "sha256": "857762b5d5d338a4dc3fba7d65b5db28e6903635aafb7e5eaeb967c0f78cb2fe",
+    "disposition": "reviewed",
+    "evidence": [
+      "kernel/src/smp.rs",
+      "kernel/src/smp_topology.rs",
+      "tools/test_smp.py",
+      "tools/test_smp_harness.py",
+      "docs/SMP_PARKING.md"
+    ]
+  },
+  {
+    "caller_obligations": "Site kernel/src/smp.rs:426:17 (naked_asm_macro): Only AP private IDT gates may target ap_fatal with valid private IST1; no normal Rust ABI call or return frame is consumed.",
+    "aliasing_lifetime": "Naked handler uses no Rust stack reference, globals, UART or table mutation; private emergency backing remains permanent.",
+    "synchronization": "CLI prevents ordinary IRQ service; NMI/fault arrivals terminate without acquiring BSP locks or entering shared runtime.",
+    "assembly": "Naked CLI/HLT/JMP has no prologue, epilogue or IRET. Error-code/no-error-code stack differences are irrelevant because the handler never reads or returns through the frame.",
+    "failure_containment": "Terminal local halt only; no recovery, stack reclamation, acknowledgement or successful AP report is fabricated.",
+    "path": "kernel/src/smp.rs",
+    "line": 426,
+    "column": 17,
+    "kind": "naked_asm_macro",
+    "sha256": "3795eee5e8d292cc1b2c1b4bc4d5b5b791b50d1d310673a68d5a33f867a579fd",
+    "disposition": "reviewed",
+    "evidence": [
+      "kernel/src/smp.rs",
+      "kernel/src/smp_topology.rs",
+      "tools/test_smp.py",
+      "tools/test_smp_harness.py",
+      "docs/SMP_PARKING.md"
+    ]
+  },
+  {
+    "caller_obligations": "Site kernel/src/smp.rs:440:5 (unsafe_block): BSP admission already established CPUID MSR/APIC before this private helper; its only caller supplies IA32_APIC_BASE0x1b.",
+    "aliasing_lifetime": "RDMSR returns integer EDX:EAX only and creates no borrowed hardware storage.",
+    "synchronization": "Sole BSP reads base with IF clear before any AP INIT. The value is compared against MADT and x2APIC/enabled bits.",
+    "assembly": "ECX input and EAX/EDX outputs declared; nomem/nostack/preserves_flags valid. No write or speculative unsupported MSR read occurs.",
+    "failure_containment": "Unsupported x2APIC/disabled APIC/base mismatch rejects before IPIs; no retry/reuse of partially started CPU state follows.",
+    "path": "kernel/src/smp.rs",
+    "line": 440,
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "ae5445e063b76477f71f9ff85617682a1c252d6f8f90876211ffd40738bfd964",
+    "disposition": "reviewed",
+    "evidence": [
+      "kernel/src/smp.rs",
+      "kernel/src/smp_topology.rs",
+      "tools/test_smp.py",
+      "tools/test_smp_harness.py",
+      "docs/SMP_PARKING.md"
+    ]
+  },
+  {
+    "caller_obligations": "Site kernel/src/smp.rs:441:9 (asm_macro): BSP admission already established CPUID MSR/APIC before this private helper; its only caller supplies IA32_APIC_BASE0x1b.",
+    "aliasing_lifetime": "RDMSR returns integer EDX:EAX only and creates no borrowed hardware storage.",
+    "synchronization": "Sole BSP reads base with IF clear before any AP INIT. The value is compared against MADT and x2APIC/enabled bits.",
+    "assembly": "ECX input and EAX/EDX outputs declared; nomem/nostack/preserves_flags valid. No write or speculative unsupported MSR read occurs.",
+    "failure_containment": "Unsupported x2APIC/disabled APIC/base mismatch rejects before IPIs; no retry/reuse of partially started CPU state follows.",
+    "path": "kernel/src/smp.rs",
+    "line": 441,
+    "column": 9,
+    "kind": "asm_macro",
+    "sha256": "b11f4ef19e4265d97ba04a5b905e70a27be21133f1e433952b5ef46c6910fb1e",
+    "disposition": "reviewed",
+    "evidence": [
+      "kernel/src/smp.rs",
+      "kernel/src/smp_topology.rs",
+      "tools/test_smp.py",
+      "tools/test_smp_harness.py",
+      "docs/SMP_PARKING.md"
+    ]
+  },
+  {
+    "caller_obligations": "Site kernel/src/smp.rs:448:5 (unsafe_block): Only BSP accesses fixed aligned xAPIC offsets through a MADT base validated equal to enabled IA32_APIC_BASE; firmware mapping/cache attributes are the named QEMU/OVMF profile.",
+    "aliasing_lifetime": "Raw volatile u32 access creates no MMIO Rust reference. APIC register extent is device storage, disjoint from static AP tables/stacks.",
+    "synchronization": "BSP is sole controller writer with IF clear. AP destinations exclude BSP and broadcast. ICR delivery-status polling is bounded, and initialization precedes targeted publication.",
+    "assembly": "Volatile MMIO, no inline assembly at this site. ICR high destination is written before low command; ordered x86 MMIO delivers INIT/deassert/SIPI sequence.",
+    "failure_containment": "Delivery exhaustion fails startup and retains permanent resources. MMIO delivery completion alone is not AP report, park acknowledgement or TLB invalidation acknowledgement.",
+    "path": "kernel/src/smp.rs",
+    "line": 448,
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "76ff3c48382450be4ef7165f5d6c7ca45b7e6822c676f5e57959a99c5e86bf6f",
+    "disposition": "reviewed",
+    "evidence": [
+      "kernel/src/smp.rs",
+      "kernel/src/smp_topology.rs",
+      "tools/test_smp.py",
+      "tools/test_smp_harness.py",
+      "docs/SMP_PARKING.md"
+    ]
+  },
+  {
+    "caller_obligations": "Site kernel/src/smp.rs:453:5 (unsafe_block): Only BSP accesses fixed aligned xAPIC offsets through a MADT base validated equal to enabled IA32_APIC_BASE; firmware mapping/cache attributes are the named QEMU/OVMF profile.",
+    "aliasing_lifetime": "Raw volatile u32 access creates no MMIO Rust reference. APIC register extent is device storage, disjoint from static AP tables/stacks.",
+    "synchronization": "BSP is sole controller writer with IF clear. AP destinations exclude BSP and broadcast. ICR delivery-status polling is bounded, and initialization precedes targeted publication.",
+    "assembly": "Volatile MMIO, no inline assembly at this site. ICR high destination is written before low command; ordered x86 MMIO delivers INIT/deassert/SIPI sequence.",
+    "failure_containment": "Delivery exhaustion fails startup and retains permanent resources. MMIO delivery completion alone is not AP report, park acknowledgement or TLB invalidation acknowledgement.",
+    "path": "kernel/src/smp.rs",
+    "line": 453,
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "ca3916679ec2cb07af96a7fda96530d17292659b7561d32a14e7fd5d441df78e",
+    "disposition": "reviewed",
+    "evidence": [
+      "kernel/src/smp.rs",
+      "kernel/src/smp_topology.rs",
+      "tools/test_smp.py",
+      "tools/test_smp_harness.py",
+      "docs/SMP_PARKING.md"
+    ]
+  },
+  {
+    "caller_obligations": "Site kernel/src/smp.rs:480:5 (unsafe_block): Only BSP terminal startup owns PITchannel2 and speaker-control ports; IF clear and no runtime device owner. Callers use fixed10000/200us delays whose PIT counts fit u16.",
+    "aliasing_lifetime": "Port reads yield integer bytes and create no shared memory references. Saved port0x61 control byte remains local until restoration.",
+    "synchronization": "Channel2 is reprogrammed one-shot with gate low then enabled. All polls have fixed POLLS bound; no IRQ callback runs inside the operation.",
+    "assembly": "IN uses DX=0x61, AL output, nomem/nostack/preserves_flags; OUT uses existing privileged arch helper. Read OUT2 bit5 after programming channel2 via0x43/0x42. The whole unsafe block restores original gate/speaker control on both completion and exhaustion.",
+    "failure_containment": "A failed delay reports startup failure and halts without reclaiming AP backing. Port0x61 is restored on every return; the terminal profile does not resume a previous PITchannel2 runtime owner.",
+    "path": "kernel/src/smp.rs",
+    "line": 480,
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "2727812ecaf83b70094433c18cc5656275578eb3e95fee87d7310a614e007f10",
+    "disposition": "reviewed",
+    "evidence": [
+      "kernel/src/smp.rs",
+      "kernel/src/smp_topology.rs",
+      "tools/test_smp.py",
+      "tools/test_smp_harness.py",
+      "docs/SMP_PARKING.md"
+    ]
+  },
+  {
+    "caller_obligations": "Site kernel/src/smp.rs:482:9 (asm_macro): Only BSP terminal startup owns PITchannel2 and speaker-control ports; IF clear and no runtime device owner. Callers use fixed10000/200us delays whose PIT counts fit u16.",
+    "aliasing_lifetime": "Port reads yield integer bytes and create no shared memory references. Saved port0x61 control byte remains local until restoration.",
+    "synchronization": "Channel2 is reprogrammed one-shot with gate low then enabled. All polls have fixed POLLS bound; no IRQ callback runs inside the operation.",
+    "assembly": "IN uses DX=0x61, AL output, nomem/nostack/preserves_flags; OUT uses existing privileged arch helper. Read OUT2 bit5 after programming channel2 via0x43/0x42. The whole unsafe block restores original gate/speaker control on both completion and exhaustion.",
+    "failure_containment": "A failed delay reports startup failure and halts without reclaiming AP backing. Port0x61 is restored on every return; the terminal profile does not resume a previous PITchannel2 runtime owner.",
+    "path": "kernel/src/smp.rs",
+    "line": 482,
+    "column": 9,
+    "kind": "asm_macro",
+    "sha256": "e307c045e41c3963e4ecea87096deb7a0738ce132744cf5e324eb3a87a749f2a",
+    "disposition": "reviewed",
+    "evidence": [
+      "kernel/src/smp.rs",
+      "kernel/src/smp_topology.rs",
+      "tools/test_smp.py",
+      "tools/test_smp_harness.py",
+      "docs/SMP_PARKING.md"
+    ]
+  },
+  {
+    "caller_obligations": "Site kernel/src/smp.rs:491:13 (asm_macro): Only BSP terminal startup owns PITchannel2 and speaker-control ports; IF clear and no runtime device owner. Callers use fixed10000/200us delays whose PIT counts fit u16.",
+    "aliasing_lifetime": "Port reads yield integer bytes and create no shared memory references. Saved port0x61 control byte remains local until restoration.",
+    "synchronization": "Channel2 is reprogrammed one-shot with gate low then enabled. All polls have fixed POLLS bound; no IRQ callback runs inside the operation.",
+    "assembly": "IN uses DX=0x61, AL output, nomem/nostack/preserves_flags; OUT uses existing privileged arch helper. Read OUT2 bit5 after programming channel2 via0x43/0x42. The whole unsafe block restores original gate/speaker control on both completion and exhaustion.",
+    "failure_containment": "A failed delay reports startup failure and halts without reclaiming AP backing. Port0x61 is restored on every return; the terminal profile does not resume a previous PITchannel2 runtime owner.",
+    "path": "kernel/src/smp.rs",
+    "line": 491,
+    "column": 13,
+    "kind": "asm_macro",
+    "sha256": "628fd455d533213ef1e06abf0e57eb3dbfdcb88da7b33165341482d3fc5f2895",
+    "disposition": "reviewed",
+    "evidence": [
+      "kernel/src/smp.rs",
+      "kernel/src/smp_topology.rs",
+      "tools/test_smp.py",
+      "tools/test_smp_harness.py",
+      "docs/SMP_PARKING.md"
+    ]
+  },
+  {
+    "caller_obligations": "Site kernel/src/smp_entry.S:1:1 (assembly_file): Only the opt-in terminal image may copy/execute this linked reset-mode trampoline; BSP validates MSR/APIC/NX, reserves 0x8000, fills root/entry/mailboxes before targeted INIT-SIPI-SIPI, and starts each slot once.",
+    "aliasing_lifetime": "Low page and isolated page tables are permanent. Four immutable 16-byte mailboxes select disjoint guarded AP stacks using physical CPUID identity; no shared stack is touched before matching. GDT code/data descriptors have accessed bits preset so hardware need not write the RX low page.",
+    "synchronization": "CLI precedes descriptor/paging changes; no AP enters BSP runtime or scheduler. BSP sends targeted IPIs only after all mailbox writes and state.start. AP Rust report uses release/acquire, not UART writes.",
+    "assembly": "16-bit entry zeroes DS/ES/SS, loads the low GDT, enables PAE/LME/NXE/WP/paging and far-jumps to selector8; 64-bit entry loads selector16, bounds mailbox scan at four, aligns private RSP and passes index in RDI through SysV64 CALL. CPUID clobbers EAX/EBX/ECX/EDX before stack use. Target is softfloat/no-redzone; no SIMD/XSAVE requirement is introduced.",
+    "failure_containment": "Unknown AP identities halt without stack or BSP state. Unexpected Rust return halts. No relocation-dependent linked absolute pointer is executed before mailbox loading; no release/rejoin exists. Early bootstrap faults remain terminal and are not recoverable service claims.",
+    "path": "kernel/src/smp_entry.S",
+    "line": 1,
+    "column": 1,
+    "kind": "assembly_file",
+    "sha256": "b4d78cdedd3f2cf648e4098d28ca6cae310c81a073a9717f9d0c6d954ebcbca5",
+    "disposition": "reviewed",
+    "evidence": [
+      "kernel/src/smp_entry.S",
+      "kernel/src/smp_topology.rs",
+      "tools/test_smp.py",
+      "tools/test_smp_harness.py",
+      "docs/SMP_PARKING.md"
+    ]
+  }
+]

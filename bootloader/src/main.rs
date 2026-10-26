@@ -74,6 +74,8 @@ fn boot_main() -> Result<(), Status> {
     boot_info.bootloader_version = BOOTLOADER_VERSION;
     boot_info.initrd = initrd_info;
     boot_info.set_cmdline(CMDLINE);
+    #[cfg(feature = "smp-park")]
+    let smp = bootloader::smp::prepare(&mut boot_info)?;
 
     // Release file/protocol owners before ExitBootServices. Loaded segments,
     // initrd and BootInfo have separate retained page allocations.
@@ -88,6 +90,8 @@ fn boot_main() -> Result<(), Status> {
         pages.retain();
     }
     boot_info_pages.retain();
+    #[cfg(feature = "smp-park")]
+    smp.retain();
     let memory_map = match firmware::exit() {
         Ok(map) => map,
         Err(_) => halt_after_exit(b"BOOT_FIRMWARE_EXIT_REJECTED\r\n"),

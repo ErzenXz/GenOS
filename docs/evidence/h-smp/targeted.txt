@@ -1,0 +1,67 @@
+$ git rev-parse HEAD
+2cd366e16d4c5e8f98f56b37bcfacf88e9406ca6
+exit=0
+$ cargo fmt --all -- --check
+exit=0
+$ cargo test -p kernel --lib smp_topology
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.10s
+     Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
+
+running 12 tests
+test smp_topology::tests::discovers_nonzero_bsp_in_firmware_order_and_ignores_disabled ... ok
+test smp_topology::tests::reserved_processor_flags_are_rejected ... ok
+test smp_topology::tests::all_input_prefixes_fail_without_publication ... ok
+test smp_topology::tests::enabled_x2apic_is_not_silently_omitted ... ok
+test smp_topology::tests::rejects_signature_checksum_length_and_oversize ... ok
+test smp_topology::tests::malformed_records_cannot_loop_or_overrun ... ok
+test smp_topology::tests::physical_broadcast_destination_is_never_an_ap_identity ... ok
+test smp_topology::tests::capacity_duplicate_and_missing_bsp_fail_closed ... ok
+test smp_topology::tests::one_valid_address_override_is_required_and_bounded ... ok
+test smp_topology::tests::startup_is_one_way_and_never_admits_scheduling ... ok
+test smp_topology::tests::timeout_quarantines_late_report_without_recycling ... ok
+test smp_topology::tests::competing_report_and_timeout_cannot_reopen_failed_slot ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 700 filtered out; finished in 0.01s
+
+exit=0
+$ cargo test -p bootloader --lib smp
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running unittests src/lib.rs (target/debug/deps/bootloader-414be00d1793514f)
+
+running 4 tests
+test smp::tests::physical_ranges_reject_overflow_truncation_and_empty_reads ... ok
+test smp::tests::rsdp_requires_both_checksums_revision_and_bounded_length ... ok
+test smp::tests::allocation_failures_reclaim_every_owned_page ... ok
+test smp::tests::table_bounds_checksum_and_signature ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.00s
+
+exit=0
+$ python3 -m unittest discover -s tools -p test_smp_harness.py
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.004s
+
+OK
+exit=0
+$ python3 -m unittest discover -s tools -p test_bsp_harness.py
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.016s
+
+OK
+exit=0
+$ cargo clippy -p kernel --target x86_64-unknown-none --features smp-park -- -D warnings
+    Checking kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/CQ-hsmp/kernel)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.36s
+exit=0
+$ cargo clippy -p bootloader --target x86_64-unknown-uefi --features smp-park -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.05s
+exit=0
+$ python3 tools/check_unsafe.py
+Unsafe inventory matches: 657 lexical sites, 240 source files.
+exit=0
+$ python3 tools/check_unsafe_review.py
+Unsafe review coverage matches: 657 individually recorded lexical sites.
+Coverage and source identity do not prove semantic correctness.
+exit=0

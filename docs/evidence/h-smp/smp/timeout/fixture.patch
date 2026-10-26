@@ -1,0 +1,11 @@
+--- a/kernel/src/smp.rs
++++ b/kernel/src/smp.rs
+@@ -17,7 +17,7 @@
+ const NX: u64 = 1 << 63;
+ const POLLS: usize = 20_000_000;
+ // Immutable-archive fault fixture changes only this constant, never the protocol.
+-const SUPPRESS_REPORT: bool = false;
++const SUPPRESS_REPORT: bool = true;
+ 
+ #[repr(C, packed)]
+ struct TablePointer {

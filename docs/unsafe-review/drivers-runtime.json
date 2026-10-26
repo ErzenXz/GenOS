@@ -187,7 +187,7 @@
   },
   {
     "path": "kernel/src/lib.rs",
-    "line": 120,
+    "line": 121,
     "column": 9,
     "kind": "unsafe_fn",
     "sha256": "c310339d010c2c279dec79e3d8bdc635ba9247882638991d300a61bbe205ffc0",
@@ -205,7 +205,7 @@
   },
   {
     "path": "kernel/src/lib.rs",
-    "line": 123,
+    "line": 124,
     "column": 9,
     "kind": "unsafe_fn",
     "sha256": "17c7b12b790576fd937eb7f726ddfd58cd1f981940ec1fb7386e9d0084b8af7f",
@@ -223,7 +223,7 @@
   },
   {
     "path": "kernel/src/lib.rs",
-    "line": 126,
+    "line": 127,
     "column": 9,
     "kind": "unsafe_fn",
     "sha256": "3f568f289ddbf53aced0e01a8c08b8663d90f40db51a5e1be26743d1cdb1909d",
@@ -241,7 +241,7 @@
   },
   {
     "path": "kernel/src/lib.rs",
-    "line": 129,
+    "line": 130,
     "column": 9,
     "kind": "unsafe_fn",
     "sha256": "00dea65152448b96d0d5ddf452abeaf12431daf027379b4aebfe7ac7e715a65b",
@@ -259,7 +259,7 @@
   },
   {
     "path": "kernel/src/lib.rs",
-    "line": 132,
+    "line": 133,
     "column": 9,
     "kind": "unsafe_fn",
     "sha256": "1a6c18dc0212beeffb26ec78ecbc3d296d3fd9d71a685cb427653cb62ab59fa2",
@@ -277,7 +277,7 @@
   },
   {
     "path": "kernel/src/lib.rs",
-    "line": 135,
+    "line": 136,
     "column": 9,
     "kind": "unsafe_fn",
     "sha256": "238b04576c64e3b2b07a66a69a9a15c9f6c008fa62d62f5039892dedddb70d60",
@@ -295,7 +295,7 @@
   },
   {
     "path": "kernel/src/main.rs",
-    "line": 38,
+    "line": 40,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "ecdd5baaf627b0f1dbc1eb34b355ce715c7949c2e7c7818004f8f2e8b626c74d",
@@ -313,7 +313,7 @@
   },
   {
     "path": "kernel/src/main.rs",
-    "line": 52,
+    "line": 54,
     "column": 5,
     "kind": "unsafe_extern",
     "sha256": "5fc371419d50e735843307056ed217e53c36b5534020f785efc18ad8ef55c831",
@@ -331,7 +331,7 @@
   },
   {
     "path": "kernel/src/main.rs",
-    "line": 123,
+    "line": 127,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "4673c59929a8a15d448a221ebf46fd0bf09ab518c19f3bf39025dcbc7ed4bac0",

@@ -873,7 +873,7 @@ thresholds supplied by a standard or proof that no defects remain.
 
 ## Stage 8 — Modern hardware, SMP, and power management
 
-**Status: bounded modern VM profiles have retained local evidence; physical hardware and SMP expansion remain planned.** These are
+**Status: bounded modern VM profiles have retained local evidence; physical hardware and runtime SMP expansion remain planned.** These are
 separate profiles, not a demand to implement every device before the first VM console.
 
 - [x] **H-VM:** define modern VirtIO block/network/console profiles and device interfaces. Pin a reviewed specification revision and negotiated features; legacy ATA/PIC paths remain explicitly labeled until replaced and proven.
@@ -891,7 +891,7 @@ separate profiles, not a demand to implement every device before the first VM co
   or migration of the ordinary filesystem/interactive console is claimed.
 - [ ] **H-DMA (partial):** existing VirtIO-net permanent lifetime/quarantine now adds fixed-direction descriptor checks, idle TX used-index admission, completion acquire ordering and one-shot startup reset admission. Local host tests cover malformed descriptors/indices, coalesced/lost interrupts and repeated reset denial, including late zero after unknown reset. See [DMA ownership](docs/DMA_OWNERSHIP.md). Live reset/restart/removal, faulted device-DMA visibility/quiescence and physical/noncoherent platform qualification remain open.
 - [ ] **H-PC:** choose one physical x86_64 machine after a discovery report; implement its ACPI/APIC/MSI-X, storage and input path, with NVMe/xHCI as target interfaces. Record firmware and device revisions, timeout/flush/reset and recovery outcomes.
-- [ ] **H-SMP:** only after F5, implement AP startup/parking, per-CPU tables/stacks/state, run queues, synchronization and acknowledged TLB shootdowns. Test simultaneous mapping/lifecycle changes and delayed acknowledgements before page reuse.
+- [ ] **H-SMP (partial):** non-default `smp-park` image implements bounded ACPI MADT discovery, targeted INIT-SIPI-SIPI startup, private AP stacks/GDT/TSS/IDT/state and acknowledged terminal parking. See [AP parking and SMP design](docs/SMP_PARKING.md) for the separate two/four-CPU test profile and retained evidence. R1 remains one admitted runtime CPU. Run queues, runtime synchronization, acknowledged TLB shootdowns and concurrent mapping/lifecycle/delayed-acknowledgement reuse tests remain open; AP scheduling is disabled.
 - [ ] **H-IOMMU:** implement and verify the selected DMA-isolation policy before claiming containment against untrusted devices; document trusted-device assumptions until then.
 - [ ] **H-POWER:** add supported idle states, shutdown/reset, then suspend/resume, thermal/battery and hotplug/error behavior as separate hardware workloads. Preserve storage and ownership through failures.
 

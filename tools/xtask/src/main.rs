@@ -51,6 +51,8 @@ fn main() {
     let command = args.next().unwrap_or_else(|| "build".to_string());
     let result = match command.as_str() {
         "build" => build(),
+        "build-smp" => build_mode(BuildMode::Normal, Some("smp-park")),
+        "test-smp" => run_tool("python3", ["tools/test_smp.py"]),
         "build-test" => build_validation(),
         "test-virtio" => test_virtio(),
         "build-memory-test" => build_mode(BuildMode::Validation, Some("memory-test-faults")),
@@ -209,7 +211,7 @@ fn build_mode(mode: BuildMode, fault: Option<&str>) -> Result<(), String> {
 }
 
 fn build_mode_for(mode: BuildMode, fault: Option<&str>, default_data: bool) -> Result<(), String> {
-    if fault.is_some() && mode != BuildMode::Validation {
+    if fault.is_some() && fault != Some("smp-park") && mode != BuildMode::Validation {
         return Err("fault injection requires validation boot".to_string());
     }
     fs::create_dir_all(BUILD_DIR).map_err(|e| e.to_string())?;
@@ -222,6 +224,9 @@ fn build_mode_for(mode: BuildMode, fault: Option<&str>, default_data: bool) -> R
     ];
     if matches!(mode, BuildMode::Release | BuildMode::MeasuredRelease) {
         loader.push("--release");
+    }
+    if fault == Some("smp-park") {
+        loader.extend(["--features", "smp-park"]);
     }
     cargo(loader)?;
     cargo([
@@ -270,10 +275,11 @@ fn build_mode_for(mode: BuildMode, fault: Option<&str>, default_data: bool) -> R
         Some("hvm-test") => "hvm-test",
         Some("memory-test-faults") => "validation-boot,memory-test-faults",
         Some("xstate-metadata-test") => "validation-boot,xstate-metadata-test",
+        Some("smp-park") => "smp-park",
         Some(_) => return Err("unknown validation fault mode".to_string()),
         None => "validation-boot",
     };
-    if mode == BuildMode::Validation {
+    if mode == BuildMode::Validation || fault == Some("smp-park") {
         kernel.extend(["--features", features]);
     }
     if mode == BuildMode::MeasuredRelease {
@@ -288,7 +294,12 @@ fn build_mode_for(mode: BuildMode, fault: Option<&str>, default_data: bool) -> R
     fs::write(
         "build/image-mode.txt",
         format!(
-            "{mode:?}\n{}\n{}\n",
+            "{}\n{}\n{}\n",
+            if fault == Some("smp-park") {
+                "SmpPark".to_string()
+            } else {
+                format!("{mode:?}")
+            },
             mode.kernel_path(),
             mode.bootloader_path()
         ),

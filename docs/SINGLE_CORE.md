@@ -1,5 +1,9 @@
 # BSP admission and the current single-core contract
 
+The default/R1 contract below remains unchanged. The separate non-default
+[AP parking experiment](SMP_PARKING.md) starts APs only into permanent terminal
+records and isolated page tables; it never admits them to runtime scheduling.
+
 GenOS admits exactly one hardware-designated bootstrap processor (BSP) to
 kernel initialization. This closes the accidental-entry part of roadmap F5;
 it does not complete the concurrency gate or provide SMP support.

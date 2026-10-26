@@ -1,5 +1,9 @@
 # CPU-local ownership on the BSP
 
+The default/R1 contract below remains unchanged. The separate non-default
+[AP parking experiment](SMP_PARKING.md) starts APs only into permanent terminal
+records and isolated page tables; it never admits them to runtime scheduling.
+
 The current-process binding uses `kernel::context_slot::ContextSlot<UserProcess>`.
 The slot holds a raw publication pointer and an atomic borrow flag; it does not
 return a global mutable reference. It is one part of F4.1/F4.2/F5.3. It is not an
