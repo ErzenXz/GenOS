@@ -3272,3 +3272,18 @@ The [run index](evidence/merged-cm-cn-co/index.json) retains outputs, actual raw
 failures and exact source identities. An earlier unchanged full retry passed
 serial input in 27,392 ms; this is not an uninterrupted full-suite pass. No
 assertion, case or deadline was weakened and no functional cause was established.
+
+## October 26 H-VM modern TCG profile close-out
+
+Clean unchanged `a6693a35b4997a801cf7fb7849e13616a2f458d7` passed
+`~/.genos-codex/fulltest` (`cargo xtask test`), including 730 kernel and 106
+build-tool host tests, the existing VM regression suites and all five isolated
+modern VirtIO cases. The [result](evidence/hvm/full-a6693a3/result.json) records
+6,864.87 seconds including a rounded 3,775-second lock wait; the
+[full output](evidence/hvm/full-a6693a3/fulltest.txt) and
+[nine-criterion hashed evidence map](evidence/hvm/closeout-index.json) are retained.
+The [profile contract](VIRTIO_PROFILE.md) links actual block/console/network I/O,
+restart/removal, startup refusal, legacy labels, negative/exhaustion/cleanup
+fixtures and strict normal/validation/H-VM production kernel Clippy results.
+This closes H-VM's bounded trusted, coherent, single-CPU TCG profile with local
+evidence. Physical/hotplug/general DMA gates and remote integration remain separate.

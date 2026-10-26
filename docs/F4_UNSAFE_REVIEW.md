@@ -158,4 +158,8 @@ seven network lifecycle records now state the bounded restart contract. The
 manifest pins the changed caller context. Host fixtures use synchronous RAM;
 the [modern VM matrix](VIRTIO_PROFILE.md) separately executes devices. TCG MMIO
 behavior is assumed; no physical PAT/MTRR, hostile-device or noncoherent-platform
-qualification is inferred. The full locked run is required before H-VM closure.
+qualification is inferred. Close-out adds sticky startup-reset exhaustion across
+later lifecycle calls and clears console queue/payload fields only after observed
+reset; typed DMA writes make no padding-byte scrub guarantee. The updated 687-site
+inventory/review checks and the [complete locked run on clean `a6693a3`](evidence/hvm/full-a6693a3/result.json)
+pass, with [retained host and VM evidence](VIRTIO_PROFILE.md).

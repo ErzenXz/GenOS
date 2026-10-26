@@ -1,0 +1,12 @@
+{
+  "case": "legacy-block",
+  "passed": true,
+  "elapsed_seconds": 2.8269529579993105,
+  "expected_markers": [
+    "HVM_BLOCK_ABSENT",
+    "HVM_PROFILE_FAILED"
+  ],
+  "block_sha256": "5647f05ec18958947d32874eeb788fa396a05d0bab7c1b71f112ceb7e9b31eee",
+  "serial_sha256": "c08b40baad9a43ac5e2fe1ac9fb3c836cf0b79791de6c2378bd9c3323883bb0f",
+  "console_sha256": "591b05f44d15cb9b28a658c53e0abd51943299d4a6648b0ae461bda69e4ee489"
+}

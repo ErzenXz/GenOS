@@ -37,7 +37,9 @@ bounded startup reset and exact feature admission precede queue clearing.
 A reset timeout or negotiation failure never authorizes DMA reuse. [TX quarantine](TX_QUEUE_OWNERSHIP.md) and
 [RX batch admission](RX_QUEUE_OWNERSHIP.md) retain their failure policies. A
 software timeout, token drop or FAILED status does not establish DMA quiescence.
-The memory is never freed, scrubbed or returned for reuse after failure. This is
+Failure alone never authorizes scrubbing or queue reconstruction; acknowledged
+terminal reset separately permits the bounded H-VM same-owner restart. The
+permanent allocation is never freed or returned to another owner. This is
 CPU ownership and lifetime enforcement, not a physical-memory capability, mapping
 proof, cache-coherence guarantee, hostile-device defense or IOMMU isolation.
 [DMA ownership](DMA_OWNERSHIP.md) now checks fixed descriptor directions/extents,
@@ -67,4 +69,8 @@ validator rejects that execution. Qualification identities and results belong in
 
 The [F3 TX continuation](F3_DEVICE_RETIREMENT.md) moves only production TX bytes
 to one dynamically pinned frame. Queue/RX storage retains this permanent claim;
-terminal reset can reclaim TX but never reclaims or reinitializes this storage.
+terminal reset can reclaim TX but never releases queue/RX storage. The bounded
+[H-VM lifecycle](VIRTIO_PROFILE.md) may reconstruct queues within the same claim
+only after acknowledged terminal reset. Startup/stop reset exhaustion denies
+reconstruction permanently, including after late zero; permanent allocations
+are never returned for another owner to claim.

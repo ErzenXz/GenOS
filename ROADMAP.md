@@ -873,20 +873,22 @@ thresholds supplied by a standard or proof that no defects remain.
 
 ## Stage 8 — Modern hardware, SMP, and power management
 
-**Status: partial modern VM network profile; block/console, physical hardware and SMP expansion remain planned.** These are
+**Status: bounded modern VM profiles have retained local evidence; physical hardware and SMP expansion remain planned.** These are
 separate profiles, not a demand to implement every device before the first VM console.
 
-- [ ] **H-VM:** define modern VirtIO block/network/console profiles and device interfaces. Pin a reviewed specification revision and negotiated features; legacy ATA/PIC paths remain explicitly labeled until replaced and proven.
-  **Partial, implemented with local evidence:** the [criteria/evidence map](docs/VIRTIO_PROFILE.md)
-  now defines modern block/network/single-port console profiles pinned to VirtIO
+- [x] **H-VM:** define modern VirtIO block/network/console profiles and device interfaces. Pin a reviewed specification revision and negotiated features; legacy ATA/PIC paths remain explicitly labeled until replaced and proven.
+  **Implemented, local evidence:** the [criteria/evidence map](docs/VIRTIO_PROFILE.md)
+  and [hashed close-out index](docs/evidence/hvm/closeout-index.json) cover VirtIO
   1.2 CS01, exact feature masks, bounded split queues, shared PCI/BAR/mapping
   admission, same-owner bounded restart and logical removal. Host tests cover
-  malformed completions, feature/refusal/reset exhaustion, cleanup and denied
-  reuse; development TCG execution covers block read/write/flush, console byte
-  challenges, network TX/RX across restart and faulted startup. ATA PIO/PIC are
-  labeled legacy. Remaining: retain the clean-commit complete locked suite and
-  committed-source VM evidence before checking H-VM. Physical hotplug, general
-  DMA reclamation and hostile/noncoherent devices belong to separate gates.
+  malformed completions, feature/refusal/reset exhaustion, sticky startup reset
+  failure, acknowledged console scrub, cleanup and denied reuse. The complete
+  locked suite passed on clean unchanged `a6693a3`, including all five committed-source
+  TCG cases: block read/write/flush, distinct console byte challenges, network
+  TX/RX across restart/removal and faulted startup. [Retained result](docs/evidence/hvm/full-a6693a3/result.json).
+  ATA PIO/PIC remain labeled legacy. Physical hotplug, general DMA reclamation
+  and hostile/noncoherent devices belong to separate gates; no remote integration
+  or migration of the ordinary filesystem/interactive console is claimed.
 - [ ] **H-DMA (partial):** existing VirtIO-net permanent lifetime/quarantine now adds fixed-direction descriptor checks, idle TX used-index admission, completion acquire ordering and one-shot startup reset admission. Local host tests cover malformed descriptors/indices, coalesced/lost interrupts and repeated reset denial, including late zero after unknown reset. See [DMA ownership](docs/DMA_OWNERSHIP.md). Live reset/restart/removal, faulted device-DMA visibility/quiescence and physical/noncoherent platform qualification remain open.
 - [ ] **H-PC:** choose one physical x86_64 machine after a discovery report; implement its ACPI/APIC/MSI-X, storage and input path, with NVMe/xHCI as target interfaces. Record firmware and device revisions, timeout/flush/reset and recovery outcomes.
 - [ ] **H-SMP:** only after F5, implement AP startup/parking, per-CPU tables/stacks/state, run queues, synchronization and acknowledged TLB shootdowns. Test simultaneous mapping/lifecycle changes and delayed acknowledgements before page reuse.

@@ -23,7 +23,7 @@ the device performed its operation. Failed/malformed completion, unexpected
 device status, or timeout disables further I/O; late completion cannot restore
 readiness. CPU memory is not cleared while quiescence is unknown.
 
-`stop` requests reset and scrubs the permanent page only after zero status is
+`stop` requests reset and clears queue and buffer fields only after zero status is
 observed. Stop outcome is sticky: after reset timeout, every further stop,
 restart, initialize or removal attempt performs no configuration I/O and cannot
 clear quarantined DMA, including after a late zero status. `restart` allows at most four attempts using that same page, requires
@@ -66,8 +66,10 @@ completion, reset and PCI register helpers against synchronous host-RAM devices:
 | Four-attempt restart budget, same-page ownership and sticky removal denial | `restart_requires_quiescence_and_reuses_one_permanent_page` |
 
 Host-RAM tests do not establish hardware DMA ordering or storage durability.
-The H-VM profile evidence map owns the separately retained QEMU execution
-results; no QEMU result is asserted by this document alone. General unplug,
+The [H-VM evidence map](VIRTIO_PROFILE.md) retains QEMU execution on clean
+`a6693a3`: [read/write/flush, restart and logical removal](evidence/hvm/full-a6693a3/vm/normal/serial.txt),
+with [host backend extent/hash checks](evidence/hvm/full-a6693a3/vm/normal/result.json).
+General unplug,
 reclamation, noncoherent platforms and physical devices remain outside this
 reference profile. ATA PIO remains the separately labeled legacy filesystem
 backend until its replacement is independently verified.

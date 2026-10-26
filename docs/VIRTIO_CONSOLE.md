@@ -33,7 +33,7 @@ does not claim a latency or wall-clock timeout guarantee.
 `stop(polls)` performs one reset attempt per active lifecycle. Zero or exhausted
 sampling budgets return `Timeout`; repeated stop calls retain the first result
 and do no configuration I/O. Observed zero establishes quiescence for the
-trusted reference device and scrubs the retained DMA page. Startup reset
+trusted reference device and clears retained queue and buffer fields. Startup reset
 exhaustion also permanently denies later stop/restart/remove register I/O,
 including after a late zero. Only a successful stop admits `restart(polls)`, with
 four restart attempts per permanent owner in addition to initial startup. Each
@@ -64,8 +64,10 @@ No IOMMU, noncoherent host, physical device or SMP qualification is implied.
 Targeted command: `cargo test -p kernel --lib virtio_console`. Host fixtures
 exercise production queue logic with host RAM as DMA/register storage; their
 plain register fixture does not emulate feature banking or successful two-queue
-PCI selection. Live device startup and byte transfer need separate retained
-QEMU evidence. Faulted device DMA visibility and reset-delay behavior are not
-established by these fixtures. Successful live restart and logical removal need separate retained QEMU
-evidence; physical hot-unplug, dynamic reclamation and faulted hardware reset
-remain outside this permanently reserved profile.
+PCI selection. Live startup, two distinct byte exchanges, acknowledged restart
+and logical removal passed on clean `a6693a3`; the [normal trace](evidence/hvm/full-a6693a3/vm/normal/serial.txt)
+and [received console bytes](evidence/hvm/full-a6693a3/vm/normal/console.txt) are
+retained with the [profile evidence map](VIRTIO_PROFILE.md). Faulted device DMA
+visibility and reset-delay behavior are not established by these fixtures.
+Physical hot-unplug, dynamic reclamation and faulted hardware reset remain
+outside this permanently reserved profile.

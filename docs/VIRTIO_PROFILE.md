@@ -56,9 +56,10 @@ status do not prove quiescence. Reset outcome is sticky, including startup
 reset exhaustion; failed reset denies all
 subsequent restart/reuse. Observed successful reset permits at most four restarts
 in the same permanent DMA owner, with fresh negotiation/queue admission. Network
-scrubs/frees its dynamic TX page before reconstruction; block/console scrub but
-retain permanent pages. Logical removal stops the device and denies later
-I/O/restart while retaining permanent storage. Physical hot-unplug and dynamic
+scrubs/frees its dynamic TX page before reconstruction; block/console clear queue
+and buffer fields but retain permanent allocations. Logical removal attempts
+reset and denies later I/O/restart, retaining storage even when quiescence is
+unknown. Physical hot-unplug and dynamic
 queue reclamation are outside these profiles. See [DMA ownership](DMA_OWNERSHIP.md),
 [TX](TX_QUEUE_OWNERSHIP.md) and [RX](RX_QUEUE_OWNERSHIP.md).
 
@@ -67,20 +68,44 @@ queue reclamation are outside these profiles. See [DMA ownership](DMA_OWNERSHIP.
 The checklist records implementation and local evidence only. Remote integration
 and broader H-DMA/H-PC qualification remain separate gates.
 
-| Criterion | Implementation | Executable evidence |
+| Criterion | Implementation | Retained local evidence |
 | --- | --- | --- |
-| Reviewed spec, three identities, exact features, bounded interfaces | This contract and linked block/console contracts | `virtio_profile::tests::each_modern_profile_selects_only_its_required_mask`; linked device test maps |
-| Success, missing/refused/unexpected features and exhausted startup | Production `Startup` and driver adapters | `cargo test -p kernel --lib virtio_`; denied production network startup fixture; live writable/RO/undersized queue cases |
-| PCI chain/BAR/notification and mapping admission before MMIO | `virtio_pci.rs`, `virtio_bus.rs`, `paging::admits_device_region` | `virtio_pci::tests`, notification tests; modern-device execution and transitional-ID refusal |
-| Actual block read/write/flush and console bytes both directions | `SectorIo` and single-port console | `tools/test_virtio_vm.py`: disposable sector 3, host backend extent/hash check, two distinct byte challenges |
-| Live stop/reset/restart/removal within one owner | Three lifecycle implementations | QEMU: block read after restart, second console exchange, network TX after restart, removal denial |
-| Negative completion, exhaustion and cleanup | Sticky quarantine/reset; four-restart budgets; permanent claims | Linked block/console fixture maps; `network_device_under_test` lifecycle/descriptor/index/timeout tests; exact TX scrub/free counts |
-| Faulted device startup denies preferred-path success | Writable block policy, queue capacity, modern identity, network MSI-X requirement | QEMU cases `readonly-block`, `small-queue`, `legacy-block`, `network-no-msix`; strict traces reject missing/duplicate/reordered markers |
-| Legacy ATA/PIC explicitly labeled until replacement is proven | `STORAGE_PROFILE ata-pio-legacy`, `INTERRUPT_PROFILE pic8259-pit-legacy network=msix`, NE2000 fallback name | Normal boot logs; no VirtIO filesystem replacement claim |
-| Complete committed-source regression gate | `cargo xtask test` includes isolated modern matrix | Pending locked clean-commit run; selected results belong in `docs/evidence/hvm/` |
+| Reviewed spec, three identities, exact features, bounded interfaces | This contract and linked block/console contracts | [Host output](evidence/hvm/full-a6693a3/fulltest.txt): `each_modern_profile_selects_only_its_required_mask`; [VM identity/pins](evidence/hvm/full-a6693a3/vm/source.json) |
+| Success, missing/refused/unexpected features and exhausted startup | Production `Startup` and driver adapters | Host output: `virtio_profile`, `virtio_block`, `virtio_console` and `denied_startup_never_programs_msix_publishes_queues_or_allocates_tx`; writable/RO/undersized queue VM cases below |
+| PCI chain/BAR/notification and mapping admission before MMIO | `virtio_pci.rs`, `virtio_bus.rs`, `paging::admits_device_region` | Host output: all `virtio_pci::tests` and notification bounds; [modern execution](evidence/hvm/full-a6693a3/vm/normal/result.json), [transitional-ID refusal](evidence/hvm/full-a6693a3/vm/legacy-block/result.json) |
+| Actual block read/write/flush and console bytes both directions | `SectorIo` and single-port console | [Normal result](evidence/hvm/full-a6693a3/vm/normal/result.json), [trace](evidence/hvm/full-a6693a3/vm/normal/serial.txt), [two distinct byte challenges](evidence/hvm/full-a6693a3/vm/normal/console.txt); disposable sector 3 with host backend extent/hash check |
+| Live stop/reset/restart/removal within one owner | Three lifecycle implementations | Normal trace: block read after restart, second console exchange, network TX/RX after restart and removal denial; two acknowledged TX-page retirements |
+| Negative completion, exhaustion and cleanup | Sticky startup/stop quarantine; four-restart budgets; permanent claims | Host output: linked block/console fixture maps and `network_device_under_test` tests, including startup timeout/late-zero lifecycle denial, acknowledged console scrub and exact TX scrub/free counts |
+| Faulted device startup denies preferred-path success | Writable block policy, queue capacity, modern identity, network MSI-X requirement | [Read-only](evidence/hvm/full-a6693a3/vm/readonly-block/result.json), [small queue](evidence/hvm/full-a6693a3/vm/small-queue/result.json), transitional-ID and [no-MSI-X](evidence/hvm/full-a6693a3/vm/network-no-msix/result.json) refusals; [eight harness tests](evidence/hvm/closeout-host-314fa71/host-harness.txt) reject missing/duplicate/reordered markers and source/environment replacement |
+| Legacy ATA/PIC explicitly labeled until replacement is proven | `STORAGE_PROFILE ata-pio-legacy`, `INTERRUPT_PROFILE pic8259-pit-legacy network=msix`, NE2000 fallback name | [Normal boot serial](evidence/hvm/full-a6693a3/legacy-normal-debug/serial.txt) and [manifest](evidence/hvm/full-a6693a3/legacy-normal-debug/manifest.txt); no VirtIO filesystem replacement claim |
+| Complete committed-source regression gate | `cargo xtask test` includes isolated modern matrix | [Locked complete result](evidence/hvm/full-a6693a3/result.json), host/full output and five-case VM matrix on clean unchanged `a6693a35b4997a801cf7fb7849e13616a2f458d7` |
 
 - [x] Profiles, admission and host negative/exhaustion/cleanup tests implemented.
-- [ ] Retain passing committed-source VM matrix and complete locked regression run.
+- [x] Retain passing committed-source VM matrix and complete locked regression run.
+
+The [close-out index](evidence/hvm/closeout-index.json) maps all nine criteria to
+retained files, with artifact and implementation-source SHA256 values. Raw logs
+retain their original bytes, including CR/ANSI sequences and trailing blank
+lines; their hashes are not computed from normalized display text. The final
+locked command passed on 2026-10-26 with a clean unchanged tree before and after;
+its 6,864.87-second wall time includes a rounded 3,775-second machine-wide lock
+wait. It passed 730 kernel and 106 build-tool host tests, the existing VM
+regression suites and all five H-VM cases. The VM manifest records matching
+Rust/QEMU/firmware pins and an unchanged image and environment.
+
+Targeted [33 VirtIO tests](evidence/hvm/closeout-host-314fa71/host-virtio.txt),
+[14 network fixtures](evidence/hvm/closeout-host-ac8a267/host-network.txt) and
+[eight harness tests](evidence/hvm/closeout-host-314fa71/host-harness.txt) also pass.
+[Development mutation checks](evidence/hvm/closeout-host-314fa71/mutations.json)
+fail when startup-reset quarantine or acknowledged console scrubbing is removed;
+they are explicitly recorded as dirty development fixtures. Strict production
+[normal](evidence/hvm/closeout-host-ac8a267/clippy-kernel-result.json),
+[validation](evidence/hvm/closeout-host-ac8a267/clippy-validation-result.json) and
+[H-VM](evidence/hvm/closeout-host-ac8a267/clippy-hvm-result.json) kernel Clippy
+passed on `ac8a267`, whose Rust sources are unchanged in `a6693a3`. The earlier
+[complete `0afe43e` run](evidence/hvm/full-0afe43e/result.json) is retained with
+its subsequent lint failure; `ac8a267` corrects the two H-VM-only helper feature
+gates, and the final complete run above covers that correction.
 
 Host fixtures use synchronous RAM and do not establish hardware DMA visibility.
 The isolated `hvm-test` image halts before global network/VFS startup, uses only a

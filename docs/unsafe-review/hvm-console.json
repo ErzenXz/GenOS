@@ -222,10 +222,10 @@
     "kind": "unsafe_block",
     "sha256": "28e182fbdba984e33ee321d83d178320690001a7105923ba6b9652f159bc8306",
     "caller_obligations": "Site kernel/src/virtio_console.rs:465:17: Console::stop observed zero device status after its reset write; Startup rejects prior unknown reset and sticky stop outcome excludes repeated attempts.",
-    "aliasing_lifetime": "The sole Console owns the consumed static DMA page. A raw volatile whole-page write scrubs fields without creating a DMA reference; storage remains permanently reserved.",
+    "aliasing_lifetime": "The sole Console owns the consumed static DMA page. A typed volatile write clears queue and buffer fields without creating a DMA reference; the allocation remains permanently reserved. Padding bytes carry no scrub guarantee.",
     "synchronization": "Acquire follows observed reset before scrubbing. The trusted coherent TCG device has stopped DMA; one polling coordinator excludes IRQ or sibling accesses.",
     "assembly": "No assembly at this site; the production boundary uses the reviewed volatile access and coherent TCG ordering assumptions.",
-    "failure_containment": "Unknown reset exits before this write. Success clears pending bytes without reclaiming or publishing the permanent page; restart separately requires fresh negotiation.",
+    "failure_containment": "Unknown reset exits before this write. Success clears pending payload and queue fields without reclaiming or publishing the permanent allocation; restart separately requires fresh negotiation.",
     "evidence": [
       "docs/VIRTIO_PROFILE.md",
       "kernel/src/virtio_console.rs"

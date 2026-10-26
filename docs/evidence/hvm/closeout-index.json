@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "roadmap_item": "H-VM",
+  "status": "implemented-local-evidence",
+  "source_commit": "a6693a35b4997a801cf7fb7849e13616a2f458d7",
+  "profile": "genos-modern-virtio-tcg-v1",
+  "source_sha256": {
+    "kernel/src/virtio_profile.rs": "75d248be387e7d012f89c4c67405f7aa9a30db92c4b3761e22b20bf41efbfcdc",
+    "kernel/src/virtio_pci.rs": "0a6f5af1be684ce91a86107c4dec2bb41b65555b75c370761256ba10ab44400f",
+    "kernel/src/virtio_pci_tests.rs": "1979c42a5b37534f2c62df9424d001373c67e27048e91df4d1909e31e903cf69",
+    "kernel/src/virtio_bus.rs": "f7c271f1eee98dd77e400a6fc66bc90a8b87322dd0286b184f648d4af27b9733",
+    "kernel/src/virtio_block.rs": "af57d3a575fba9d0e540f44bc57353ec0302e23cbf7d52f07c97425496f414a3",
+    "kernel/src/virtio_console.rs": "5f67869983cf1de492db7ecdfa4fe661b12a3672e8e79de25f53962b88db11b1",
+    "kernel/src/virtio_vm_probe.rs": "e2047076dc5e3db40eca19d157974cf4124ee2011161075795fdcab871f0c493",
+    "kernel/src/network_device.rs": "91f954a56a60f4aa0ed0c9521cafc1e6bac593fd0e6862e6ca517db884536beb",
+    "kernel/src/main.rs": "3bd8268d8a070f62f0fd264c7b4c2d87427640a8e0369645546a1bb847a3b6ac",
+    "kernel/src/storage.rs": "1ee001869995fc6cf21801b8d55712097575cb6b56c4bf7863dc8068d39aeea6",
+    "kernel/src/interrupts.rs": "8b77f4e056186d52800f1a3766ad9a7f5c7198ee5cc8703b4f556d2cdac3c933",
+    "tools/test_virtio_vm.py": "4c5fed4481a7e38a5e8820de480ef289498d28ca761062dd9246a1a10b35a96d",
+    "tools/test_virtio_vm_harness.py": "b83b5fb1f17219fe2e67ac3c3370e5713f076f84fb65c21d17459b5aff9499cd",
+    "tools/xtask/src/main.rs": "bedaf0b35e6c233daf1eea5101c68660cb38ba3ea3f488fc1466e173fa2de340",
+    "tools/reference-vm.conf": "afac48c0d5072a9684cc950d36bbb53a746a4da591d3431cd7c018750affd3e5"
+  },
+  "criteria": [
+    {
+      "id": "profiles-features",
+      "status": "passed",
+      "evidence": [
+        "docs/evidence/hvm/full-a6693a3/fulltest.txt",
+        "docs/evidence/hvm/full-a6693a3/vm/source.json"
+      ]
+    },
+    {
+      "id": "startup-admission",
+      "status": "passed",
+      "evidence": [
+        "docs/evidence/hvm/full-a6693a3/fulltest.txt",
+        "docs/evidence/hvm/full-a6693a3/vm/readonly-block/result.json",
+        "docs/evidence/hvm/full-a6693a3/vm/small-queue/result.json"
+      ]
+    },
+    {
+      "id": "pci-and-mapping",
+      "status": "passed",
+      "evidence": [
+        "docs/evidence/hvm/full-a6693a3/fulltest.txt",
+        "docs/evidence/hvm/full-a6693a3/vm/normal/result.json",
+        "docs/evidence/hvm/full-a6693a3/vm/legacy-block/result.json"
+      ]
+    },
+    {
+      "id": "block-and-console-io",
+      "status": "passed",
+      "evidence": [
+        "docs/evidence/hvm/full-a6693a3/vm/normal/result.json",
+        "docs/evidence/hvm/full-a6693a3/vm/normal/serial.txt",
+        "docs/evidence/hvm/full-a6693a3/vm/normal/console.txt"
+      ]
+    },
+    {
+      "id": "live-lifecycle",
+      "status": "passed",
+      "evidence": [
+        "docs/evidence/hvm/full-a6693a3/vm/normal/serial.txt",
+        "docs/evidence/hvm/full-a6693a3/fulltest.txt"
+      ]
+    },
+    {
+      "id": "negative-exhaustion-cleanup",
+      "status": "passed",
+      "evidence": [
+        "docs/evidence/hvm/full-a6693a3/fulltest.txt",
+        "docs/evidence/hvm/full-a6693a3/vm/normal/serial.txt"
+      ]
+    },
+    {
+      "id": "faulted-startup",
+      "status": "passed",
+      "evidence": [
+        "docs/evidence/hvm/full-a6693a3/vm/readonly-block/result.json",
+        "docs/evidence/hvm/full-a6693a3/vm/small-queue/result.json",
+        "docs/evidence/hvm/full-a6693a3/vm/legacy-block/result.json",
+        "docs/evidence/hvm/full-a6693a3/vm/network-no-msix/result.json"
+      ]
+    },
+    {
+      "id": "legacy-labels",
+      "status": "passed",
+      "evidence": [
+        "docs/evidence/hvm/full-a6693a3/legacy-normal-debug/serial.txt",
+        "docs/evidence/hvm/full-a6693a3/legacy-normal-debug/manifest.txt"
+      ]
+    },
+    {
+      "id": "committed-regression",
+      "status": "passed",
+      "evidence": [
+        "docs/evidence/hvm/full-a6693a3/result.json",
+        "docs/evidence/hvm/full-a6693a3/fulltest.txt",
+        "docs/evidence/hvm/full-a6693a3/vm/source.json"
+      ]
+    }
+  ],
+  "artifacts_sha256": {
+    "docs/evidence/hvm/full-a6693a3/fulltest.txt": "18aad2dd214e67246d1baf2cac584b5c731c47e00264d96ea7ccb3e71b55d1a3",
+    "docs/evidence/hvm/full-a6693a3/legacy-normal-debug/manifest.txt": "d9c68b900d9594ca2724bfd85e1d13c78d572c3a8f1c8eb3f60f55b467258a55",
+    "docs/evidence/hvm/full-a6693a3/legacy-normal-debug/qemu.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "docs/evidence/hvm/full-a6693a3/legacy-normal-debug/serial.txt": "ae0faf407466123a2d0112195bacb8c33eaca7be75092c1a79fd0d4e9fd79abb",
+    "docs/evidence/hvm/full-a6693a3/result.json": "086b459019b7b8e850e8e1ed96dfc3c6809eaea4ef13e6a9744763191785cc0d",
+    "docs/evidence/hvm/full-a6693a3/vm/legacy-block/command.json": "e868788c30c918b4f4042c0d985d986c8478cfa3da21b92a70ca9398b07f59ac",
+    "docs/evidence/hvm/full-a6693a3/vm/legacy-block/console.txt": "591b05f44d15cb9b28a658c53e0abd51943299d4a6648b0ae461bda69e4ee489",
+    "docs/evidence/hvm/full-a6693a3/vm/legacy-block/qemu.txt": "980c0dfb5b6fd0aae0cf2a6dd1ac8dfd651c9f264d229b4f98aadd7cb71ef863",
+    "docs/evidence/hvm/full-a6693a3/vm/legacy-block/result.json": "dd0b14ad1c0284d6541494d52684120d3579a03ae88df41aa4a0419069d60d81",
+    "docs/evidence/hvm/full-a6693a3/vm/legacy-block/serial.txt": "c08b40baad9a43ac5e2fe1ac9fb3c836cf0b79791de6c2378bd9c3323883bb0f",
+    "docs/evidence/hvm/full-a6693a3/vm/network-no-msix/command.json": "4c47a2b86dda425b02d488feac735137400d95f5b3c02b5ac39dbb7d970bf391",
+    "docs/evidence/hvm/full-a6693a3/vm/network-no-msix/console.txt": "d4dd3905da5d818417230d0d80e9d61c88508583aece527be85ff64ef7701384",
+    "docs/evidence/hvm/full-a6693a3/vm/network-no-msix/qemu.txt": "980c0dfb5b6fd0aae0cf2a6dd1ac8dfd651c9f264d229b4f98aadd7cb71ef863",
+    "docs/evidence/hvm/full-a6693a3/vm/network-no-msix/result.json": "7b291b20dde904b2fe74dabdbc1bbc95c5171b6931ab5b227a167bda8004ca0d",
+    "docs/evidence/hvm/full-a6693a3/vm/network-no-msix/serial.txt": "f02e1ba8d3769da499a457a667b96623e2a9ffed8f466c8e1ece50a9f4135db2",
+    "docs/evidence/hvm/full-a6693a3/vm/normal/command.json": "ab335f3db954f4d0bac2fbdbfb70acbac0ffddc292b444909d31d59614eaaeb0",
+    "docs/evidence/hvm/full-a6693a3/vm/normal/console.txt": "d4dd3905da5d818417230d0d80e9d61c88508583aece527be85ff64ef7701384",
+    "docs/evidence/hvm/full-a6693a3/vm/normal/qemu.txt": "980c0dfb5b6fd0aae0cf2a6dd1ac8dfd651c9f264d229b4f98aadd7cb71ef863",
+    "docs/evidence/hvm/full-a6693a3/vm/normal/result.json": "8746d8a65eccb37a47069f7a6ec56cfc2c413db964c93b829195a512aff24f3e",
+    "docs/evidence/hvm/full-a6693a3/vm/normal/serial.txt": "5d4f76b905f18c16d055c5a19f99f24ab7281332753ed0e5f25c8d32d4b099b3",
+    "docs/evidence/hvm/full-a6693a3/vm/readonly-block/command.json": "d7ea0940a648edd30016fbfa5ebd1ccc41ad6676637b3a07416c6a12d14cadd4",
+    "docs/evidence/hvm/full-a6693a3/vm/readonly-block/console.txt": "591b05f44d15cb9b28a658c53e0abd51943299d4a6648b0ae461bda69e4ee489",
+    "docs/evidence/hvm/full-a6693a3/vm/readonly-block/qemu.txt": "980c0dfb5b6fd0aae0cf2a6dd1ac8dfd651c9f264d229b4f98aadd7cb71ef863",
+    "docs/evidence/hvm/full-a6693a3/vm/readonly-block/result.json": "e00715d35ed7220107c1798c8f8646a5e69fd415428ee405d9a41967e68441e1",
+    "docs/evidence/hvm/full-a6693a3/vm/readonly-block/serial.txt": "b19c811f8a03cdcd0fe16eb75d16e05035c40217ef5b59580a5f0141210122be",
+    "docs/evidence/hvm/full-a6693a3/vm/small-queue/command.json": "c0fdcc3ebe609680fbd5a8a932d7f9a4afe16234fc03d655d3df4c50fb1e0bf0",
+    "docs/evidence/hvm/full-a6693a3/vm/small-queue/console.txt": "591b05f44d15cb9b28a658c53e0abd51943299d4a6648b0ae461bda69e4ee489",
+    "docs/evidence/hvm/full-a6693a3/vm/small-queue/qemu.txt": "980c0dfb5b6fd0aae0cf2a6dd1ac8dfd651c9f264d229b4f98aadd7cb71ef863",
+    "docs/evidence/hvm/full-a6693a3/vm/small-queue/result.json": "3361df090b3eb9d737de3c799922a4618d02095391c39bac74e087d4dd63f810",
+    "docs/evidence/hvm/full-a6693a3/vm/small-queue/serial.txt": "b19c811f8a03cdcd0fe16eb75d16e05035c40217ef5b59580a5f0141210122be",
+    "docs/evidence/hvm/full-a6693a3/vm/source.json": "14d76046f79755c050c2e49c42d2f198ced371d64e5a920f614e0ed943063402"
+  },
+  "scope_exclusions": [
+    "physical hotplug",
+    "general DMA reclamation",
+    "hostile or noncoherent devices",
+    "IOMMU isolation",
+    "SMP",
+    "ordinary filesystem or interactive console migration"
+  ],
+  "raw_capture_format": "Command/serial/chardev logs retain original bytes, including CR, ANSI sequences and trailing blank lines; artifact hashes bind those original bytes."
+}
