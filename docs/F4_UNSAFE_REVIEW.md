@@ -9,7 +9,7 @@ review, hardware certification or proof that unsafe code has no defects.
 
 | Criterion | Implementation and local evidence |
 | --- | --- |
-| [x] Every current site has a semantic record | [Manifest](unsafe-review/manifest.json) pins all 224 Rust/assembly files, including safe caller context, plus C/header/linker sources. All 621 lexical sites have path, line, column, category and construct digest, with individually recorded obligations, aliasing/lifetime, synchronization, assembly and failure containment. [Architecture: 159](unsafe-review/architecture.json), [memory: 148](unsafe-review/memory.json), [clients: 181](unsafe-review/clients.json), [drivers/runtime: 133](unsafe-review/drivers-runtime.json). |
+| [x] Every current site has a semantic record | [Manifest](unsafe-review/manifest.json) pins all 236 current Rust/assembly files, including safe caller context, plus C/header/linker sources. All 626 current lexical sites have path, line, column, category and construct digest, with individually recorded obligations, aliasing/lifetime, synchronization, assembly and failure containment. [Architecture: 159](unsafe-review/architecture.json), [memory: 148](unsafe-review/memory.json), [clients: 186](unsafe-review/clients.json), [drivers/runtime: 133](unsafe-review/drivers-runtime.json). |
 | [x] Caller obligations and reference lifetime | Bootloader allocation/free, initrd admission, process publication, user-copy, page tables, FFI callbacks and fixture accesses are recorded with their actual callers. RamFs now consumes a borrowed slice; raw conversion lives only at validated boot handoff. Firmware page release is explicitly unsafe. |
 | [x] Aliasing and synchronization | Records distinguish raw CPU/device backing from ordinary exclusive Rust borrows, active MMU roots from inactive construction, interrupt publication from completion authority, and permanent retention from reset-authorized page release. Existing [root/caller review](F4_CALLER_REVIEW.md) supplies the ownership map. |
 | [x] Assembly clobbers, stack and return behavior | All six assembly files, inline/global/naked assembly, privileged helpers and entry callback declarations have records, covering register/flag constraints, interrupt/iret frames, ABI alignment, xstate/segment handoff and return-pointer retirement. The intentional Ring 3 guard store now uses assembly instead of a Rust invalid-pointer volatile write. |
@@ -51,6 +51,10 @@ cannot accept a partially populated review.
 - userspace_entry::enter now distinguishes its live immutable context snapshot
   from stationary process-owned xstate/segments. Clone release explicitly requires
   matching depth and retired/unpublished root translations.
+
+The original clean `15418aa` execution below reviewed 621 sites. The current
+source-context manifest and checker cover 626 after subsequent source changes;
+that historical full run is not an exact-current-source result.
 
 ## Scope and maintenance
 

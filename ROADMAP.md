@@ -1,6 +1,6 @@
 # GenOS roadmap
 
-**Updated: 2026-10-21. Foundation series after `98c8b38`; exact tested commits are in [VERIFICATION.md](docs/VERIFICATION.md). Current level: Experimental.**
+**Updated: 2026-10-26. Foundation series after `98c8b38`; exact tested commits are in [VERIFICATION.md](docs/VERIFICATION.md). Current level: Experimental.**
 
 GenOS is an independent Rust operating system. The immediate product goal is a
 reliable kernel and useful terminal on a precisely defined reference machine.
@@ -128,7 +128,7 @@ evidence and current F5 status are recorded below. See the
 [merged acceptance and audit](docs/VERIFICATION.md#october-20-bjbkbl-merged-acceptance-and-roadmap-audit).
 
 The CD/CE/CF batch started at **68/100** on `9c0bdae`. After its criterion audit,
-the merged checklist audits at **70/100**: **46/60** kernel foundations,
+the historical merged checklist audited at **70/100**: **46/60** kernel foundations,
 **6/8** bounded storage, **18/19** applications and terminal, and **0/13**
 console qualification. This count records the scoped evidence beside each item;
 F3.1 and F5.3 retain passing local evidence. F5.4 returns to Partial because the
@@ -140,6 +140,14 @@ full-suite deadline failures for this source. See the
 The CJ/CK/CL batch adds retained local evidence for N1.5 and the two C5
 workflow/concurrency items. Its [criterion audit](docs/MERGED_CJ_CK_CL_AUDIT.md)
 checks every newly completed item; full C5 qualification remains open.
+
+After CM/CN/CO, the [October 26 two-base audit](docs/MERGED_CM_CN_CO_AUDIT.md)
+retains all nine newly checked items since `9c0bdae`, including N1.3/N1.4 since
+`956acde`. The original console checklist currently counts **74/100**:
+**48/60** kernel foundations, **6/8** bounded storage, **18/19** applications
+and terminal, and **2/13** console qualification. Stage 6 network criteria sit
+outside that frozen denominator. Criterion evidence and a green merged full
+regression are separate requirements; the audit records the latest run outcome.
 
 Current bounds matter: 9 managed asynchronous process slots including the shell;
 32 unified handles per process including 4 file and 4 socket handles; 8 child
@@ -309,7 +317,7 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
 - [x] **F4.3:** keep rendering/terminal presentation outside storage, scheduling, lifecycle and transport ownership. Add dependency checks that fail on forbidden imports/mutation paths.
   Neutral text/geometry types replaced authority-module imports from display; a checked dependency rule rejects forbidden imports and mutable authority borrows in presentation. The normal reference boot passed on `3e55272`; [module contract](docs/MODULE_DEPENDENCIES.md). This slice does not close F4.2; F4.4 has separate review evidence below.
 - [x] **F4.4:** review caller obligations, aliasing, synchronization, assembly clobbers and failure containment at every unsafe boundary, including unsafe Send/Sync. Inventory presence alone does not close this review.
-  **Implemented, local evidence:** [621 per-site semantic records and criterion map](docs/F4_UNSAFE_REVIEW.md)
+  **Implemented, local evidence:** [626 current per-site semantic records and criterion map](docs/F4_UNSAFE_REVIEW.md)
   cover current Rust/assembly boundaries and pin caller/FFI/linker source context.
   Initrd lifetime, firmware free, failed-pin backend and intentional-fault
   boundaries are corrected with negative/exhaustion/cleanup coverage.
