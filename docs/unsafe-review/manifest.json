@@ -1033,8 +1033,8 @@
     },
     {
       "path": "tools/xtask/src/tcp_owner_probe.rs",
-      "sha256": "0a36d1a444bf7c65b9dbe2726829aea9ed190c6e992315eb596aa7129aef3346",
-      "lines": 91
+      "sha256": "ee8bf1557e3c7c85a00be6594af1fc0e5b8af892632967867b2f4e42b7da3bdf",
+      "lines": 94
     },
     {
       "path": "tools/xtask/src/validation_run.rs",

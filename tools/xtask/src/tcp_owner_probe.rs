@@ -56,7 +56,10 @@ fn cross_owner_child() -> bool {
         }
         if let Some(handle) = stream {
             if !sent {
-                let count = runtime::socket_receive(handle, &mut buffer[received..17]);
+                let Some(remaining) = buffer.get_mut(received..17) else {
+                    break;
+                };
+                let count = runtime::socket_receive(handle, remaining);
                 if count > 0 && count <= (17 - received) as u64 {
                     received += count as usize;
                     if received == 17 {
