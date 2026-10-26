@@ -148,8 +148,15 @@ descriptors inherited by unrelated concurrent host forks cannot retain ownership
 Every publication writes a same-directory temporary file in two parts, syncs the
 file, renames it, then syncs the directory. A failed publication poisons that
 open session; the caller must reopen and reconcile old/new state. No uncertain
-operation returns a durability acknowledgement. Sequence exhaustion rejects
-further mutation; root versions too near `u64::MAX` are refused before invoking
+operation returns a durability acknowledgement. Forward phases reserve all
+remaining state publications (6 at stage, 4 at install, 3 at activation and 2
+at attempted boot), including health confirmation or failed-health recovery.
+An insufficient budget rejects the phase before mutation. Sequence exhaustion
+rejects further mutation but still permits hash-revalidated confirmed-image
+selection with token zero. Even a legacy exhausted store with an unconfirmed
+candidate selects only its confirmed image; it requires offline operator recovery
+before further updates, without resetting its trust/release floors. A poisoned
+session must still reopen before any selection. Root versions too near `u64::MAX` are refused before invoking
 upstream version arithmetic. Each metadata file is capped at 64 KiB by the
 transport itself (even when a signed length would override upstream limits),
 the aggregate selected JSON at 2 MiB, and a refresh at 16 root advances. Target
@@ -186,7 +193,8 @@ malformed/signature/hash/length failures, profile/ABI denial, image/root/sequenc
 directory exhaustion, exclusive ownership, staging cleanup, two-slot reuse and
 stale health tokens. The publication matrix runs 7 operations × 19 fault-position
 combinations: 60 actual injected interruptions and 73 successful controls whose
-positions lie beyond that operation's boundaries. Every case reopens a real
+positions lie beyond that operation's boundaries. The test asserts both outcome
+counts. Every case reopens a real
 filesystem store and requires an intact confirmed image and usable recovery.
 Faults split file writes and surround
 sync/rename boundaries; the old or new selected transaction is permitted.

@@ -354,6 +354,14 @@ impl Store {
         }
     }
 
+    fn reserve(&self, commits: u64) -> Result<()> {
+        self.ready()?;
+        if self.state.sequence.checked_add(commits).is_none() {
+            return Err("insufficient update sequence capacity; recover confirmed image".into());
+        }
+        Ok(())
+    }
+
     fn atomic(&mut self, name: &str, bytes: &[u8]) -> Result<()> {
         self.ready()?;
         let result = (|| {
@@ -408,7 +416,10 @@ impl Store {
     }
 
     async fn stage(&mut self, metadata: &Path, targets: &Path) -> Result<()> {
-        self.ready()?;
+        // Trust checkpoint, verified candidate, install, activate, attempt and
+        // confirmation must all fit. A failed refresh can consume its checkpoint
+        // without admitting a candidate; a retry checks the budget again.
+        self.reserve(6)?;
         if self.state.candidate.is_some() {
             return Err("candidate slot occupied".into());
         }
@@ -525,7 +536,7 @@ impl Store {
     }
 
     fn install(&mut self) -> Result<()> {
-        self.ready()?;
+        self.reserve(4)?;
         let mut next = self.state.clone();
         let candidate = next.candidate.as_mut().ok_or("no verified candidate")?;
         if candidate.phase != Phase::Verified {
@@ -538,7 +549,7 @@ impl Store {
     }
 
     fn activate(&mut self) -> Result<()> {
-        self.ready()?;
+        self.reserve(3)?;
         let mut next = self.state.clone();
         let candidate = next.candidate.as_mut().ok_or("no installed candidate")?;
         if candidate.phase != Phase::Installed {
@@ -555,9 +566,20 @@ impl Store {
     /// Persist attempt consumption BEFORE handing the image to a hypothetical
     /// loader. A reset without exact health confirmation selects the old image.
     fn boot(&mut self) -> Result<(PathBuf, u64)> {
+        // Exhaustion forbids mutation, not booting a revalidated confirmed
+        // image. Never select an unconfirmed image at the exhausted sequence,
+        // including stores written by an older tool without reserved capacity.
+        if self.state.sequence == u64::MAX && !self.poisoned {
+            let name = format!("slot{}.img", self.state.stable.slot);
+            self.checked_image(&self.state.stable, &name)?;
+            return Ok((self.dir.join(name), 0));
+        }
         self.ready()?;
         if let Some(mut candidate) = self.state.candidate.clone() {
             if candidate.phase == Phase::Pending {
+                // Leave one publication for confirmation or failed-health
+                // recovery after durably consuming this attempt.
+                self.reserve(2)?;
                 let name = format!("slot{}.img", candidate.image.slot);
                 self.checked_image(&candidate.image, &name)?;
                 candidate.phase = Phase::Attempted;

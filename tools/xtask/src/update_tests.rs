@@ -432,6 +432,8 @@ fn update_stored_bytes_are_rechecked_before_install_boot_and_confirmation() {
 fn update_every_publication_interruption_preserves_confirmed_image_and_recovery() {
     // Each operation is repeated against a new actual filesystem store. Include
     // both sides of every write/sync/rename boundary, not only phase transitions.
+    let mut interruptions = 0;
+    let mut controls = 0;
     for operation in 0..7 {
         for boundary in 0..=18 {
             let fixture = RepositoryFixture::new();
@@ -464,8 +466,14 @@ fn update_every_publication_interruption_preserves_confirmed_image_and_recovery(
                 6 => store.boot().map(|_| ()), // failed health -> fallback
                 _ => unreachable!(),
             };
-            if result.is_err() && store.poisoned {
-                assert!(store.install().is_err());
+            match result {
+                Err(message) => {
+                    assert!(message.starts_with("injected update interruption"));
+                    assert!(store.poisoned);
+                    assert!(store.install().is_err());
+                    interruptions += 1;
+                }
+                Ok(()) => controls += 1,
             }
             let mut store = reopen(store);
             assert_eq!(
@@ -481,6 +489,110 @@ fn update_every_publication_interruption_preserves_confirmed_image_and_recovery(
             assert!(!store.dir.join("download.img").exists());
             assert_eq!(store.boot().unwrap().1, 0);
         }
+    }
+    assert_eq!((interruptions, controls), (60, 73));
+}
+
+#[test]
+fn update_last_sequence_budget_completes_health_or_fallback_and_keeps_boot_available() {
+    for healthy in [true, false] {
+        let fixture = RepositoryFixture::new();
+        let (_parent, mut store) = setup(&fixture);
+        store.state.sequence = u64::MAX - 6;
+        stage(&mut store, &fixture).unwrap();
+        store.install().unwrap();
+        store.activate().unwrap();
+        let (_, attempt) = store.boot().unwrap();
+        assert_eq!(store.state.sequence, u64::MAX - 1);
+        if healthy {
+            store.confirm(attempt).unwrap();
+        } else {
+            assert_eq!(store.boot().unwrap().1, 0);
+        }
+        let mut store = reopen(store);
+        assert_eq!(store.state.sequence, u64::MAX);
+        assert!(store.state.candidate.is_none());
+        assert!(!store.dir.join("download.img").exists());
+        let (path, token) = store.boot().unwrap();
+        assert_eq!(token, 0);
+        let expected: &[u8] = if healthy {
+            &fixture.payload
+        } else {
+            b"confirmed initial image"
+        };
+        assert_eq!(read(&path, IMAGE_LIMIT).unwrap(), expected);
+        assert_eq!(store.state.release_floor, 1);
+        assert!(stage(&mut store, &fixture).is_err());
+        assert!(store.recover().is_err());
+        assert!(store.confirm(attempt).is_err());
+        fs::write(path, b"corrupt").unwrap();
+        assert!(store.boot().is_err());
+    }
+}
+
+#[test]
+fn update_forward_steps_reserve_completion_before_mutating() {
+    for operation in 0..4 {
+        let fixture = RepositoryFixture::new();
+        let (_parent, mut store) = setup(&fixture);
+        if operation >= 1 {
+            stage(&mut store, &fixture).unwrap();
+        }
+        if operation >= 2 {
+            store.install().unwrap();
+        }
+        if operation >= 3 {
+            store.activate().unwrap();
+        }
+        let required = [6, 4, 3, 2][operation];
+        store.state.sequence = u64::MAX - (required - 1);
+        let before = serde_json::to_vec(&store.state).unwrap();
+        fs::write(store.dir.join("state.json"), &before).unwrap();
+        let result = match operation {
+            0 => stage(&mut store, &fixture),
+            1 => store.install(),
+            2 => store.activate(),
+            3 => store.boot().map(|_| ()),
+            _ => unreachable!(),
+        };
+        assert!(result.unwrap_err().contains("sequence capacity"));
+        assert_eq!(
+            read(&store.dir.join("state.json"), STATE_LIMIT).unwrap(),
+            before
+        );
+        let mut store = reopen(store);
+        store.recover().unwrap();
+        assert!(store.state.candidate.is_none());
+        assert!(!store.dir.join("download.img").exists());
+        assert_eq!(store.boot().unwrap().1, 0);
+    }
+}
+
+#[test]
+fn update_legacy_exhausted_candidates_never_boot_or_bypass_poisoning() {
+    for attempted in [false, true] {
+        let fixture = RepositoryFixture::new();
+        let (_parent, mut store) = setup(&fixture);
+        stage(&mut store, &fixture).unwrap();
+        store.install().unwrap();
+        store.activate().unwrap();
+        if attempted {
+            store.boot().unwrap();
+        }
+        store.state.sequence = u64::MAX;
+        let before = serde_json::to_vec(&store.state).unwrap();
+        fs::write(store.dir.join("state.json"), &before).unwrap();
+        let mut store = reopen(store);
+        assert_eq!(store.boot().unwrap(), (store.dir.join("slot0.img"), 0));
+        assert_eq!(
+            read(&store.dir.join("state.json"), STATE_LIMIT).unwrap(),
+            before
+        );
+        assert!(store
+            .confirm(store.state.candidate.as_ref().unwrap().attempt)
+            .is_err());
+        store.poisoned = true;
+        assert!(store.boot().is_err());
     }
 }
 
