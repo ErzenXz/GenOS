@@ -452,11 +452,19 @@ impl Console {
         self.stopped = Some(false);
         self.ready = false;
         self.terminal = true;
+        if self.startup.reset_failed() {
+            return Err(Error::Timeout);
+        }
         let mut config = Config(self.regions.common);
         config.set_status(0);
         for _ in 0..polls {
             if config.status() == 0 {
                 fence(Ordering::Acquire);
+                // SAFETY: observed terminal reset ended trusted-device DMA.
+                // This sole owner retains the permanent page while scrubbing it.
+                unsafe {
+                    write_volatile(self.dma, Dma::new());
+                }
                 self.stopped = Some(true);
                 return Ok(());
             }
@@ -637,7 +645,7 @@ mod tests {
     }
 
     #[test]
-    fn reset_and_timeout_preserve_dma_and_require_explicit_restart() {
+    fn reset_scrubs_only_after_acknowledgement_and_requires_explicit_restart() {
         for budget in [0, 1, 8] {
             let mut driver = fixture();
             driver.write(b"retained").unwrap();
@@ -651,9 +659,12 @@ mod tests {
             );
             assert_eq!(driver.write(b"denied"), Err(Error::NotReady));
             assert_eq!(driver.initialize(1), Err(Error::NotReady));
-            // SAFETY: reset never releases or clears permanent DMA storage.
+            // SAFETY: sole fixture reads retained DMA; only observed reset may scrub.
             unsafe {
-                assert_eq!(&(&(*driver.dma).output)[..8], b"retained");
+                assert_eq!(
+                    &(&(*driver.dma).output)[..8],
+                    if budget == 0 { b"retained" } else { &[0; 8] }
+                );
             }
         }
     }
@@ -670,10 +681,10 @@ mod tests {
             assert_eq!(driver.rearm(), Ok(()));
             assert_eq!(driver.restarts, attempt + 1);
             assert_eq!(driver.consumed, [0; 2]);
-            // SAFETY: terminal reset ended the simulated device's DMA access;
-            // admission itself must not touch the retained DMA bytes.
+            // SAFETY: terminal reset ended simulated DMA and scrubbed the page;
+            // restart admission must preserve its scrubbed bytes.
             unsafe {
-                assert_eq!(&(&(*driver.dma).output)[..8], b"retained");
+                assert_eq!((*driver.dma).output, [0; BUFFER_BYTES]);
             }
         }
         assert_eq!(driver.stop(1), Ok(()));
@@ -681,6 +692,30 @@ mod tests {
         assert_eq!(driver.restart(1), Err(Error::NotReady));
         assert_eq!(Config(driver.regions.common).status(), 77);
         assert_eq!(driver.restarts, RESTART_LIMIT);
+    }
+
+    #[test]
+    fn startup_reset_exhaustion_denies_lifecycle_io_and_preserves_bytes() {
+        let mut driver = fixture();
+        driver.write(b"retained").unwrap();
+        // Model startup with retained firmware DMA; zero samples cannot prove reset.
+        driver.terminal = false;
+        assert_eq!(driver.initialize(0), Err(Error::Startup));
+        for late_status in [77, 0] {
+            Config(driver.regions.common).set_status(late_status);
+            assert_eq!(driver.stop(8), Err(Error::Timeout));
+            assert_eq!(driver.restart(8), Err(Error::NotReady));
+            assert_eq!(driver.initialize(8), Err(Error::NotReady));
+            assert_eq!(driver.write(b"denied"), Err(Error::NotReady));
+            assert_eq!(Config(driver.regions.common).status(), late_status);
+            // SAFETY: synchronous fixture verifies no scrubbing after unknown reset.
+            unsafe {
+                assert_eq!(&(&(*driver.dma).output)[..8], b"retained");
+            }
+        }
+        Config(driver.regions.common).set_status(77);
+        assert_eq!(driver.remove(8), Err(Error::Timeout));
+        assert_eq!(Config(driver.regions.common).status(), 77);
     }
 
     #[test]

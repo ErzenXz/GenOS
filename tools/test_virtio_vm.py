@@ -9,6 +9,9 @@ import subprocess
 import tempfile
 import time
 
+from reference_vm import environment, load_profile
+from test_exception_entry import require_clean_source
+
 ROOT = Path(__file__).resolve().parents[1]
 NORMAL = [
     "HVM_BLOCK_IO_OK capacity=4096 read=true write=true flush=true range=denied",
@@ -31,7 +34,7 @@ def sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def run_case(case, firmware, evidence):
+def run_case(case, firmware, evidence, profile):
     with tempfile.TemporaryDirectory(prefix="genos-hvm-") as temp:
         temp = Path(temp)
         disk = temp / "sectors.raw"
@@ -40,8 +43,6 @@ def run_case(case, firmware, evidence):
         console_path = temp / "console.sock"
         phase = evidence / case
         phase.mkdir()
-        profile = dict(line.split("=", 1) for line in (ROOT / "tools/reference-vm.conf").read_text().splitlines()
-                       if line and not line.startswith("#"))
         command = ["qemu-system-x86_64"]
         for flag, key in [("-machine", "machine"), ("-cpu", "cpu"), ("-accel", "accel"),
                           ("-m", "memory"), ("-smp", "smp"), ("-boot", "boot_order")]:
@@ -133,21 +134,48 @@ def run_case(case, firmware, evidence):
         print(f"HVM case={case} passed", flush=True)
 
 
+def run_matrix(firmware, evidence):
+    # The shared helper admits tracked and untracked source only at a commit;
+    # ignored, regenerable build artifacts do not dirty that source identity.
+    commit = require_clean_source(ROOT)
+    evidence.mkdir(parents=True)
+    record = {"status": "incomplete", "commit": commit, "dirty": False,
+              "source_clean": True, "profile": "genos-modern-virtio-tcg-v1"}
+    try:
+        record.update(environment(firmware, ROOT))
+        if not record["reference_environment_match"]:
+            raise ValueError("reference environment mismatch: " +
+                             ", ".join(record["reference_mismatches"]))
+        profile = load_profile(ROOT)
+        record["image_sha256"] = sha(ROOT / "build/genos.img")
+        for case in ["normal", "readonly-block", "small-queue", "legacy-block", "network-no-msix"]:
+            run_case(case, firmware, evidence, profile)
+        if require_clean_source(ROOT) != commit:
+            raise ValueError("source changed during VirtIO matrix")
+        record["source_clean_after"] = True
+        # A concurrent image rebuild or environment/profile replacement cannot
+        # be attributed to this matrix's initial pinned identity.
+        if sha(ROOT / "build/genos.img") != record["image_sha256"]:
+            raise ValueError("image changed during VirtIO matrix")
+        after = environment(firmware, ROOT)
+        if not after["reference_environment_match"] or after != {
+                key: record[key] for key in after}:
+            raise ValueError("environment changed during VirtIO matrix")
+        record["status"] = "passed"
+    except Exception as error:
+        record.update(status="failed", failure=f"{type(error).__name__}: {error}")
+        raise
+    finally:
+        (evidence / "source.json").write_text(json.dumps(record, indent=2) + "\n")
+    print(f"HVM matrix passed; evidence={evidence}", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--firmware", type=Path, required=True)
     args = parser.parse_args()
     evidence = ROOT / "build/hvm-evidence" / str(time.time_ns())
-    evidence.mkdir(parents=True)
-    def output(*command):
-        return subprocess.check_output(command, cwd=ROOT, text=True).strip()
-    (evidence / "source.json").write_text(json.dumps({"commit": output("git", "rev-parse", "HEAD"),
-        "dirty": bool(output("git", "status", "--porcelain")), "firmware_sha256": sha(args.firmware),
-        "image_sha256": sha(ROOT / "build/genos.img"), "qemu": output("qemu-system-x86_64", "--version"),
-        "rust": output("rustc", "-Vv"), "profile": "genos-modern-virtio-tcg-v1"}, indent=2) + "\n")
-    for case in ["normal", "readonly-block", "small-queue", "legacy-block", "network-no-msix"]:
-        run_case(case, args.firmware, evidence)
-    print(f"HVM matrix passed; evidence={evidence}", flush=True)
+    run_matrix(args.firmware, evidence)
 
 
 if __name__ == "__main__":

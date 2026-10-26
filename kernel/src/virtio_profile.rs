@@ -36,11 +36,21 @@ pub enum InitError {
 #[derive(Default)]
 pub struct Startup {
     attempted: bool,
+    reset_failed: bool,
 }
 
 impl Startup {
     pub const fn new() -> Self {
-        Self { attempted: false }
+        Self {
+            attempted: false,
+            reset_failed: false,
+        }
+    }
+
+    /// Unknown startup quiescence is terminal for this permanent DMA owner,
+    /// including through the driver's later stop/restart interface.
+    pub fn reset_failed(&self) -> bool {
+        self.reset_failed
     }
 
     /// Complete reset before negotiating, and return before queue publication.
@@ -67,6 +77,7 @@ impl Startup {
         }
         self.attempted = true;
         let result = negotiate_inner(config, reset_polls, features);
+        self.reset_failed = result == Err(InitError::ResetTimeout);
         if result.is_err() {
             let status = config.status();
             config.set_status(status | FAILED);
@@ -261,6 +272,10 @@ mod tests {
                 let mut startup = Startup::new();
                 let result = startup.negotiate(&mut device, budget);
                 assert_eq!(result.is_ok(), budget != 0 && delay == 0);
+                assert_eq!(
+                    startup.reset_failed(),
+                    result == Err(InitError::ResetTimeout)
+                );
                 // Even a late observed reset does not re-arm this DMA owner.
                 device.status = 0;
                 device.reset_delay = 0;
@@ -276,6 +291,10 @@ mod tests {
                 assert_eq!(device.reads, reads);
                 assert_eq!(device.writes, writes);
                 assert_eq!(device.feature_writes, feature_writes);
+                assert_eq!(
+                    startup.reset_failed(),
+                    result == Err(InitError::ResetTimeout)
+                );
             }
         }
     }

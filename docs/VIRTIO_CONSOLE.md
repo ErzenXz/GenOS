@@ -33,7 +33,9 @@ does not claim a latency or wall-clock timeout guarantee.
 `stop(polls)` performs one reset attempt per active lifecycle. Zero or exhausted
 sampling budgets return `Timeout`; repeated stop calls retain the first result
 and do no configuration I/O. Observed zero establishes quiescence for the
-trusted reference device. Only a successful stop admits `restart(polls)`, with
+trusted reference device and scrubs the retained DMA page. Startup reset
+exhaustion also permanently denies later stop/restart/remove register I/O,
+including after a late zero. Only a successful stop admits `restart(polls)`, with
 four restart attempts per permanent owner in addition to initial startup. Each
 restart performs fresh feature negotiation before clearing/publishing queues.
 Timeout, a late zero, exhausted restart budget and logical `remove(polls)` deny
@@ -53,7 +55,8 @@ No IOMMU, noncoherent host, physical device or SMP qualification is implied.
 | RX ownership, undersize output and repost | `receive_small_output_retains_completion_then_reposts_once` |
 | Wrong ID, length, index jump/stale index deny reuse | `malformed_used_state_quarantines_without_buffer_reuse` |
 | Idle/duplicate completion and descriptor corruption | `duplicate_idle_completion_and_descriptor_corruption_fail_closed` |
-| Terminal reset, zero budget and permanent-buffer preservation | `reset_and_timeout_preserve_dma_and_require_explicit_restart` |
+| Acknowledged reset scrubs; zero budget preserves permanent-buffer contents | `reset_scrubs_only_after_acknowledgement_and_requires_explicit_restart` |
+| Startup reset exhaustion denies later lifecycle register I/O and scrubbing | `startup_reset_exhaustion_denies_lifecycle_io_and_preserves_bytes` |
 | Successful-reset admission and four-attempt restart bound | `restart_requires_observed_reset_and_has_lifetime_budget` |
 | Timeout, late zero/completion and sticky removal deny reuse without I/O | `unknown_reset_and_removal_deny_restart_without_io_even_after_late_zero` |
 | Queue-size/enabled/notification extent rejection | `queue_admission_rejects_undersize_enabled_and_notification_extent` |

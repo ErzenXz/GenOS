@@ -832,6 +832,10 @@ impl VirtioNet {
         if let Some(result) = self.power_stop {
             return result;
         }
+        if self.startup.reset_failed() {
+            self.power_stop = Some(false);
+            return false;
+        }
         config.set_status(0);
         let reset = (0..polls).any(|_| {
             let stopped = config.status() == 0;
@@ -2094,6 +2098,7 @@ mod completion_tests {
             let mut device = VirtioNet::new(storage.try_claim().unwrap());
             let mut config = PciCommonConfig(common.as_mut_ptr() as u64);
             let mut packet = PacketBuffer::empty();
+            admit_host_lifecycle(&mut device);
             // SAFETY: sole claim, live RAM common config, no device/privileged I/O.
             unsafe {
                 let memory = device.dma.as_mut_ptr();
@@ -2115,6 +2120,9 @@ mod completion_tests {
                     );
                     assert!(!device.transmit(&[0x99; 60]));
                     assert!(!device.receive(&mut packet));
+                    assert!(!device.stop_with(&mut config, 4));
+                    assert!(!device.prepare_restart_with(&mut config, 4));
+                    assert!(!device.remove_with(&mut config, 4));
                     assert_eq!(config.status(), 0);
                     assert_eq!((*memory).tx_buffer.0, [0x55; VIRTIO_BUFFER_BYTES]);
                     assert_eq!((*memory).rx_buffers.0[7], [0x66; VIRTIO_BUFFER_BYTES]);

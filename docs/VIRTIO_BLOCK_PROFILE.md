@@ -58,6 +58,7 @@ completion, reset and PCI register helpers against synchronous host-RAM devices:
 | Missing FLUSH/VERSION_1, RO, unstable/zero capacity and unavailable queue | `initialization_rejects_missing_features_readonly_bad_geometry_and_queue` |
 | Malformed ID, index advance, short/oversized used length and non-success status | `malformed_ids_indices_lengths_and_status_quarantine_without_copy` |
 | Timeout budgets, late completion, failed reset preservation, acknowledged reset scrub | `timeout_and_late_completion_preserve_dma_until_confirmed_terminal_reset` |
+| Startup reset exhaustion stays terminal across stop/restart/remove, including late zero without register I/O | `startup_reset_exhaustion_denies_every_later_lifecycle_without_io` |
 | Duplicate idle completion cannot republish descriptors | `duplicate_idle_completion_fails_before_republishing` |
 | Actual PCI register queue setup, undersized/enabled queues and notify extent denial | `pci_adapter_programs_admitted_queue_and_checks_notify_extent` |
 | Fixed descriptor address/length/direction/next corruption rejects completion | `changed_fixed_descriptor_chain_cannot_authorize_completion_copy` |

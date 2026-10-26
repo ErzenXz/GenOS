@@ -205,6 +205,9 @@ impl<T: Transport> BlockDevice<T> {
         }
         self.stopped = Some(false);
         self.ready = false;
+        if self.startup.reset_failed() {
+            return false;
+        }
         self.transport.set_status(0);
         for _ in 0..polls {
             if self.transport.status() == 0 {
@@ -747,6 +750,52 @@ mod tests {
                 assert_eq!((*driver.memory).data, [0x6b; 512]);
             }
             assert_eq!(driver.initialize(1), Err(Error::NotReady));
+        }
+    }
+    #[test]
+    fn startup_reset_exhaustion_denies_every_later_lifecycle_without_io() {
+        for polls in [0, 1, 4] {
+            let mut driver = fixture();
+            driver.transport.status = READY;
+            driver.transport.reset_stuck = true;
+            // SAFETY: unpublished host fixture seeds retained firmware-owned bytes.
+            unsafe {
+                (*driver.memory).data.fill(0x6b);
+            }
+            assert_eq!(driver.initialize(polls), Err(Error::Initialization));
+            let io = (
+                driver.transport.status_reads,
+                driver.transport.status_writes,
+            );
+            driver.transport.reset_stuck = false;
+            for late_status in [READY, 0] {
+                driver.transport.status = late_status;
+                assert!(!driver.stop(8));
+                assert_eq!(driver.restart(8), Err(Error::Timeout));
+                assert_eq!(driver.initialize(8), Err(Error::NotReady));
+                assert_eq!(driver.flush(), Err(Error::NotReady));
+                assert_eq!(
+                    (
+                        driver.transport.status_reads,
+                        driver.transport.status_writes
+                    ),
+                    io
+                );
+                assert_eq!(driver.transport.notifications, 0);
+                // SAFETY: unknown reset must preserve this permanent fixture page.
+                unsafe {
+                    assert_eq!((*driver.memory).data, [0x6b; 512]);
+                }
+            }
+            assert!(!driver.remove(8));
+            assert_eq!(driver.restart(8), Err(Error::NotReady));
+            assert_eq!(
+                (
+                    driver.transport.status_reads,
+                    driver.transport.status_writes
+                ),
+                io
+            );
         }
     }
     #[test]

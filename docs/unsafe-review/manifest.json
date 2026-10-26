@@ -448,8 +448,8 @@
     },
     {
       "path": "kernel/src/network_device.rs",
-      "sha256": "6850d139718906d4e61f520033e60db72127950471c525314029084e5e176235",
-      "lines": 2500
+      "sha256": "4b81020046e8a67e2e1e54c4a2e36cbd376a3c529f5352d7f50d59c37893605b",
+      "lines": 2508
     },
     {
       "path": "kernel/src/network_dma.rs",
@@ -888,8 +888,8 @@
     },
     {
       "path": "kernel/src/virtio_block.rs",
-      "sha256": "caa06d199ef722ddeedef52845d4a5dde0a5a17b0240cb7887e1a507bbea3891",
-      "lines": 862
+      "sha256": "af57d3a575fba9d0e540f44bc57353ec0302e23cbf7d52f07c97425496f414a3",
+      "lines": 911
     },
     {
       "path": "kernel/src/virtio_bus.rs",
@@ -898,8 +898,8 @@
     },
     {
       "path": "kernel/src/virtio_console.rs",
-      "sha256": "d6b3f92da62e60919ac8e493f40e521f2a181c95271700fc7fa406b8237d20a8",
-      "lines": 733
+      "sha256": "5f67869983cf1de492db7ecdfa4fe661b12a3672e8e79de25f53962b88db11b1",
+      "lines": 768
     },
     {
       "path": "kernel/src/virtio_pci.rs",
@@ -913,8 +913,8 @@
     },
     {
       "path": "kernel/src/virtio_profile.rs",
-      "sha256": "a4d579ea2e2be1348ef1d61293bc71e21c212db25c8cc8378b50362e670bc121",
-      "lines": 344
+      "sha256": "75d248be387e7d012f89c4c67405f7aa9a30db92c4b3761e22b20bf41efbfcdc",
+      "lines": 363
     },
     {
       "path": "kernel/src/virtio_vm_probe.rs",

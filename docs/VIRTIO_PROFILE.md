@@ -52,7 +52,8 @@ separate and is not inferred from volatile accesses.
 Completion validates fixed descriptors, used-index advance, ID and written
 length before CPU copy/reuse. Release publication and acquire completion order
 the coherent queues. Timeout, FAILED, malformed completion, drop and late zero
-status do not prove quiescence. Reset outcome is sticky; failed reset denies all
+status do not prove quiescence. Reset outcome is sticky, including startup
+reset exhaustion; failed reset denies all
 subsequent restart/reuse. Observed successful reset permits at most four restarts
 in the same permanent DMA owner, with fresh negotiation/queue admission. Network
 scrubs/frees its dynamic TX page before reconstruction; block/console scrub but
@@ -102,6 +103,11 @@ Run `cargo test -p kernel --lib virtio_` and
 After committing, `~/.genos-codex/fulltest` runs the complete suite including that
 matrix. Runtime artifacts go to `build/hvm-evidence/`; selected text/JSON evidence
 is retained before regenerable build output is removed.
+
+The matrix rejects dirty source and mismatched Rust/QEMU/firmware before device
+execution, then checks the clean commit, image and environment remain unchanged.
+Eight host harness tests cover marker order, missing/forged/duplicate markers,
+source/environment admission, concurrent replacement and failed-case retention.
 
 Rollback reverts the drivers, shared admission, validation mode and tests
 together. No disk-format, application-ABI or network-protocol migration occurs.

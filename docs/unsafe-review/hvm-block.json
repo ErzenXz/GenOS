@@ -35,7 +35,7 @@
   },
   {
     "path": "kernel/src/virtio_block.rs",
-    "line": 214,
+    "line": 217,
     "column": 17,
     "kind": "unsafe_block",
     "sha256": "2d9b8f3127ed134a4a4de38e4160bc773a94fdfb9b93e6079ec82c566537b69b",
@@ -52,7 +52,7 @@
   },
   {
     "path": "kernel/src/virtio_block.rs",
-    "line": 280,
+    "line": 283,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "3d8f5ed37460ba8d856434c07695ebe106729348f6edc21b02fcb3574dd0723a",
@@ -69,7 +69,7 @@
   },
   {
     "path": "kernel/src/virtio_block.rs",
-    "line": 397,
+    "line": 400,
     "column": 9,
     "kind": "unsafe_fn",
     "sha256": "ac086c133f73d9c14e7c25f97d0485482739c99695f75b44bf1dde57effefe9e",
@@ -86,7 +86,7 @@
   },
   {
     "path": "kernel/src/virtio_block.rs",
-    "line": 424,
+    "line": 427,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "357397d07ea33eebf34a1d662999942d139c53baf40532fd97eb14760f0358f8",
@@ -103,7 +103,7 @@
   },
   {
     "path": "kernel/src/virtio_block.rs",
-    "line": 428,
+    "line": 431,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "8478200dabeb287730d4956d839c859c48674ce2cdbdc441cbd7f2ff146ef373",
@@ -120,7 +120,7 @@
   },
   {
     "path": "kernel/src/virtio_block.rs",
-    "line": 464,
+    "line": 467,
     "column": 28,
     "kind": "unsafe_block",
     "sha256": "f07c9eaa0d39577b2f3b98143264f05c3997569488c748475506d285cc0b340d",
@@ -137,7 +137,7 @@
   },
   {
     "path": "kernel/src/virtio_block.rs",
-    "line": 474,
+    "line": 477,
     "column": 5,
     "kind": "unsafe_fn",
     "sha256": "5029bea97445f9132b71a90d291df06a65025898464c0cb9fae49d254157a2f0",
@@ -154,7 +154,7 @@
   },
   {
     "path": "kernel/src/virtio_block.rs",
-    "line": 501,
+    "line": 504,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "e097d87b75b1af86264855fabac176593000779d62d72f86fb9dfd9046108a1d",
@@ -171,7 +171,7 @@
   },
   {
     "path": "kernel/src/virtio_block.rs",
-    "line": 578,
+    "line": 581,
     "column": 9,
     "kind": "unsafe_fn",
     "sha256": "2138366deda01308dad65d78e16acf41657745eac1511a6fb21f24cd04a3b107",
@@ -188,7 +188,7 @@
   },
   {
     "path": "kernel/src/virtio_block.rs",
-    "line": 580,
+    "line": 583,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "2e5297e9dd401d4f7f684bc9c6bfd38347a9f85c9edb1636259494bbe38a9a41",
@@ -205,7 +205,7 @@
   },
   {
     "path": "kernel/src/virtio_block.rs",
-    "line": 593,
+    "line": 596,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "d05eed68d8bc0448bd40337ffb0291307c1f4d327a4853a80e3ca880d74a9fc2",
@@ -222,7 +222,7 @@
   },
   {
     "path": "kernel/src/virtio_block.rs",
-    "line": 642,
+    "line": 645,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "711b88cd53275952b7a42f54d97475ea226ee860637d3e4d9c08c172bdcb4f5a",
@@ -239,7 +239,7 @@
   },
   {
     "path": "kernel/src/virtio_block.rs",
-    "line": 650,
+    "line": 653,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "1d13ca85f1edbe8983074214bbf100d3d989532108b220ecc0ab0c3c508d8d32",
@@ -256,7 +256,7 @@
   },
   {
     "path": "kernel/src/virtio_block.rs",
-    "line": 728,
+    "line": 731,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "61ac3881c99eeb4fe5f8348c1b248cd65f00a48331b7ce27199c32837238a069",
@@ -273,7 +273,7 @@
   },
   {
     "path": "kernel/src/virtio_block.rs",
-    "line": 746,
+    "line": 749,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "61ac3881c99eeb4fe5f8348c1b248cd65f00a48331b7ce27199c32837238a069",
@@ -290,7 +290,41 @@
   },
   {
     "path": "kernel/src/virtio_block.rs",
-    "line": 758,
+    "line": 762,
+    "column": 13,
+    "kind": "unsafe_block",
+    "sha256": "3ec8476a2d88c697f015d3f3e0aefcf34f6476a016b45aecc9dc40f2b3d2d080",
+    "caller_obligations": "Site kernel/src/virtio_block.rs:762:13: single-threaded host fixture owns leaked initialized DMA RAM; this test seeds or inspects retained bytes without any asynchronous device actor.",
+    "aliasing_lifetime": "The fixture retains the consumed permanent page throughout all inspections, including failed startup, late zero and denied restart/removal. No leaked page is freed or concurrently borrowed.",
+    "synchronization": "All register and DMA simulation is synchronous on the owning test thread. No hardware DMA, IRQ or concurrent volatile host-memory writer runs.",
+    "assembly": "No assembly at this site; the production boundary uses the reviewed volatile access and coherent TCG ordering assumptions.",
+    "failure_containment": "Assertions reject CPU reuse or scrubbing after exhausted startup reset, including late zero and every lifecycle entry. The test does not establish physical-device DMA quiescence.",
+    "evidence": [
+      "docs/VIRTIO_PROFILE.md",
+      "kernel/src/virtio_block.rs"
+    ],
+    "disposition": "reviewed"
+  },
+  {
+    "path": "kernel/src/virtio_block.rs",
+    "line": 786,
+    "column": 17,
+    "kind": "unsafe_block",
+    "sha256": "0ee3340d63188605c673a0ccd3387b6f377923303c8a2d74549cc258f41ec7ac",
+    "caller_obligations": "Site kernel/src/virtio_block.rs:786:17: single-threaded host fixture owns leaked initialized DMA RAM; this test seeds or inspects retained bytes without any asynchronous device actor.",
+    "aliasing_lifetime": "The fixture retains the consumed permanent page throughout all inspections, including failed startup, late zero and denied restart/removal. No leaked page is freed or concurrently borrowed.",
+    "synchronization": "All register and DMA simulation is synchronous on the owning test thread. No hardware DMA, IRQ or concurrent volatile host-memory writer runs.",
+    "assembly": "No assembly at this site; the production boundary uses the reviewed volatile access and coherent TCG ordering assumptions.",
+    "failure_containment": "Assertions reject CPU reuse or scrubbing after exhausted startup reset, including late zero and every lifecycle entry. The test does not establish physical-device DMA quiescence.",
+    "evidence": [
+      "docs/VIRTIO_PROFILE.md",
+      "kernel/src/virtio_block.rs"
+    ],
+    "disposition": "reviewed"
+  },
+  {
+    "path": "kernel/src/virtio_block.rs",
+    "line": 807,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "9a399c16498514f4203f29c3ae8db9351584f381df291abf181c45a83648be92",
@@ -307,7 +341,7 @@
   },
   {
     "path": "kernel/src/virtio_block.rs",
-    "line": 772,
+    "line": 821,
     "column": 33,
     "kind": "unsafe_block",
     "sha256": "d385b04fa3c97a9f006386fee8d50f19b25c7a1bd317f2543777a3442f1c6e5c",
@@ -324,7 +358,7 @@
   },
   {
     "path": "kernel/src/virtio_block.rs",
-    "line": 795,
+    "line": 844,
     "column": 17,
     "kind": "unsafe_block",
     "sha256": "dacfbcac7f356b0e9b5d1d970ae91d648c67b1a9be261b9c479c5239705dfc84",
@@ -341,7 +375,7 @@
   },
   {
     "path": "kernel/src/virtio_block.rs",
-    "line": 847,
+    "line": 896,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "153070a8e3aa3e72399a3eefa816b8f28619002d22a1eaf967f541baec47d9a7",
