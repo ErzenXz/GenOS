@@ -16,9 +16,9 @@ seeds, hashes and failures without replacing them with subsequent successes.
 | Criterion | Implementation and retained regression | Result |
 | --- | --- | --- |
 | Combined per-owner memory/admission, exhaustion, failed construction, exact incarnation, cleanup and reuse | `network_fairness_tests.rs`: `owner_limits_combine_handshakes_streams_and_distinguish_incarnations`, `handshake_exhaustion_and_establishment_transfer_preserve_owner_budget` | Pending retained run |
-| Per-owner receive work shared across both transport arrays/callers, bounded overflow and next-tick recovery | Same file: `owner_ingress_work_is_shared_bounded_and_reclaimed_at_next_tick`, seed `0x54130003` | Pending retained run |
+| Per-owner receive work shared across both transport arrays/callers, bounded overflow and next-tick recovery | Same file: `owner_ingress_work_is_shared_bounded_and_reclaimed_at_next_tick`, seeds `0x54130003`/`0x54130006`; `handshake_and_stream_share_ingress_credit_across_receive_callers` | Pending retained run |
 | Stalled/malicious peer retries and expiry do not postpone another owner's useful traffic | Same file: seeds `0x54130001`/`0x54130002`, duplicate SYN, slow readers, lost sends, reset, exact retry counts and reclamation | Pending retained run |
-| Active clients progress during continuous passive service without discarding another owner's frames | `network_active_tests.rs`: `active_tcp_progresses_while_passive_owners_remain_continuously_live`, mailbox/collision regressions; `network_tests.rs`: `udp_reply_survives_passive_pump_and_active_scan_has_fixed_frame_budget`, expired ICMP mailbox regression | Pending retained run |
+| Active clients progress during continuous passive service without discarding another owner's frames | `network_active_tests.rs`: `active_tcp_progresses_while_passive_owners_remain_continuously_live`, twelve repeated two-owner advances during an active response, mailbox/collision regressions; `network_tests.rs`: `udp_reply_survives_passive_pump_and_active_scan_has_fixed_frame_budget`, expired ICMP mailbox regression | Pending retained run |
 | Pending SYN admission, handshake completion, retry and expiry remain fair under continuous lowest-cell refill | `network_fairness_tests.rs`: `pending_syn_refills_cannot_starve_another_listener_or_overwrite_queued_work`, `ready_handshake_refills_cannot_starve_other_completions_retries_or_new_syns`, seeds `0x54130004`/`0x54130005` | Pending retained clean-source run |
 | Real independent Ring 3 owners use validated coordinator identities and the NIC, with application and wire witnesses | Native network smoke, independent `OWNER.APP` and shell listeners; QEMU filter-dump capture and host protocol transcript | Pending retained run |
 | Scripted loss, delay, corruption/truncation, duplicate ACK/data, slow reader, peer death and exhaustion have retained seeds and captures | Fixed fairness scripts plus `network_owner_schedule_tests.rs` generated campaign | Pending retained run |
@@ -93,5 +93,8 @@ ordered fragments on the same live child flow before its echo and owner overlap.
 The three existing unsafe constructs are unchanged; the reviewed context retains
 private-process ownership, disjoint buffer/status references and no escaping
 references. The bounded cursor uses checked fixed-array indices and adds no
-unsafe constructs. Reverting returns to active/passive mutual
+unsafe constructs. The final safe harness regressions exercise same-owner
+handshake/stream credit through both receive paths, and repeated useful traffic
+from two owners during active progress; their source-context refresh changes no
+unsafe site or production caller. Reverting returns to active/passive mutual
 exclusion; preserve the new scripts if changing dispatch, budgets or ownership.

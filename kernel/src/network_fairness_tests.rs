@@ -549,6 +549,118 @@ fn owner_ingress_work_is_shared_bounded_and_reclaimed_at_next_tick() {
 }
 
 #[test]
+fn handshake_and_stream_share_ingress_credit_across_receive_callers() {
+    let mut script = Script::new(0x5413_0006);
+    let stream = peer(48000);
+    let handshake = peer(48001);
+    let healthy = peer(48002);
+    assert!(script
+        .stack
+        .start_tcp_passive_stream(stream, EarlyStreamData::empty(), OWNER, 0));
+    assert!(script.stack.start_tcp_passive(syn(handshake), OWNER, 0));
+    assert!(script
+        .stack
+        .start_tcp_passive_stream(healthy, EarlyStreamData::empty(), OWNER_B, 0));
+    let acknowledgment = script.stack.passive_tcp[0]
+        .unwrap()
+        .local_sequence
+        .wrapping_add(1);
+    let before = script.stack.device.outgoing.len();
+    // Both arrays must spend the same eight credits, through either caller.
+    for index in 0..8 {
+        let (peer, sequence, ack, flags, payload): (_, _, _, _, &[u8]) = if index % 2 == 0 {
+            (handshake, handshake.remote_sequence - 1, 0, 0x02, &[])
+        } else {
+            (
+                stream,
+                stream.remote_sequence - 1,
+                stream.local_sequence,
+                0x18,
+                b"x",
+            )
+        };
+        let frame = wire_frame(&script.stack, peer, sequence, ack, flags, 256, payload);
+        if (index / 2) % 2 == 0 {
+            script.frame(frame, 1);
+        } else {
+            script.record(1);
+            script.frames.push((1, frame.clone()));
+            script.stack.device.incoming.push_back(frame);
+            assert!(script.stack.receive_active_rx(1));
+            script.record(1);
+        }
+    }
+    assert_eq!(script.stack.device.outgoing.len() - before, 4);
+    // Exhaustion denies state changes in either array, not just responses.
+    script.packet(
+        handshake,
+        handshake.remote_sequence,
+        acknowledgment,
+        0x10,
+        256,
+        &[],
+        1,
+    );
+    assert!(!script.stack.passive_tcp[0].unwrap().established);
+    script.packet(
+        stream,
+        stream.remote_sequence,
+        stream.local_sequence,
+        0x18,
+        256,
+        b"denied",
+        1,
+    );
+    assert_eq!(
+        script.stack.passive_streams[script.stack.stream_slot(stream).unwrap()]
+            .unwrap()
+            .receive_len,
+        0
+    );
+    script.packet(
+        healthy,
+        healthy.remote_sequence,
+        healthy.local_sequence,
+        0x18,
+        256,
+        b"useful",
+        1,
+    );
+    assert_eq!(
+        script.stack.passive_streams[script.stack.stream_slot(healthy).unwrap()]
+            .unwrap()
+            .receive_len,
+        6
+    );
+    // Next tick restores credit, and transferring the handshake preserves ownership.
+    script.packet(
+        handshake,
+        handshake.remote_sequence,
+        acknowledgment,
+        0x10,
+        256,
+        &[],
+        2,
+    );
+    let PassiveTcpProgress::Established(established, early) = script.stack.poll_tcp_passive(2)
+    else {
+        panic!("shared credit did not recover at the next tick");
+    };
+    assert!(script
+        .stack
+        .start_tcp_passive_stream(established, early, OWNER, 2));
+    for peer in [stream, established, healthy] {
+        script.stack.cancel_tcp_passive_stream(peer);
+    }
+    assert_eq!(script.stack.passive_owner_count(OWNER), 0);
+    assert_eq!(script.stack.passive_owner_count(OWNER_B), 0);
+    assert!(script.stack.start_tcp_passive(syn(handshake), OWNER, 2));
+    let failure = handshake_failure(&script.stack.passive_tcp[0].unwrap());
+    script.stack.cancel_tcp_passive(failure);
+    assert_eq!(script.stack.passive_owner_count(OWNER), 0);
+}
+
+#[test]
 fn pending_syn_refills_cannot_starve_another_listener_or_overwrite_queued_work() {
     let mut script = Script::new(0x5413_0004);
     let mut peers = [peer(47000), peer(47001), peer(47002), peer(47003)];
