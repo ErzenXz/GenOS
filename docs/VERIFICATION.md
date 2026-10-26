@@ -3253,3 +3253,22 @@ The pre-batch checklist was 68/100. Keeping F3.1 and F5.3 and reverting F5.4 lea
 frozen criterion text and count. F4 items stay unchecked pending their complete
 criterion close-out review, but their earlier full-suite deadline blocker is now
 resolved. This audit does not promote additional unchecked criteria.
+
+
+## October 26 CM/CN/CO merged acceptance and two-base audit
+
+The [skeptical criterion audit](MERGED_CM_CN_CO_AUDIT.md) covers every roadmap
+checkbox newly checked since `956acde` and since `9c0bdae`: two and nine items
+respectively. All retain actual local criterion evidence; none was reopened.
+N2 and SEC1/SEC2 remain Partial. The frozen console checklist is 74/100.
+
+**Full merged-source acceptance remains red.** Locked full attempts on clean
+`50226cd` failed at serial-input timing and then the network HTTP gate; the
+required unchanged network replay also failed. A final locked full attempt on
+clean audit-only `207ad17` passed host gates, creation and remount, then expired
+at serial input: ready at 29,641 ms, challenge issued, incomplete response at
+the unchanged 30,000-ms deadline. Load at inspection was 12.67 / 13.13 / 12.19.
+The [run index](evidence/merged-cm-cn-co/index.json) retains outputs, actual raw
+failures and exact source identities. An earlier unchanged full retry passed
+serial input in 27,392 ms; this is not an uninterrupted full-suite pass. No
+assertion, case or deadline was weakened and no functional cause was established.

@@ -62,7 +62,29 @@ or relaxed. The source remained clean throughout these attempts.
    network replay or a kernel regression.
 
 The [retained run index](evidence/merged-cm-cn-co/index.json) preserves outputs,
-failed manifests/UART, capture bytes and hashes. Full acceptance remains red
-at this checkpoint; passing historical criterion evidence cannot compose an
-uninterrupted current merged-source pass. A final lower-load attempt, if made,
-is recorded below with its exact clean source identity and outcome.
+failed manifests/UART, capture bytes and hashes. Full acceptance remains red; passing historical criterion evidence cannot
+compose an uninterrupted current merged-source pass. The final result follows.
+
+
+## Final clean-source attempt: failed, acceptance remains red
+
+After the audit-only commit, `~/.genos-codex/fulltest` ran on clean `207ad17`
+with immediate lock acquisition at load 8.0. All host gates passed again,
+including 700 kernel tests. Persistence creation completed in 29,904 ms and
+remount passed. Serial input reached readiness at 29,641 ms and began receiving
+the issued fresh challenge, but its original 30,000-ms deadline expired before
+the full command and reply completed (`challenge_issued=true, response=false`).
+The UART ends with partial challenge input, without a guest failure marker.
+`uptime` at inspection reported 12.67 / 13.13 / 12.19. The process exited 1.
+
+The full output and all three final phase manifests/UART/QEMU logs are retained
+in the same index. The unchanged earlier full retry passed this exact serial
+gate in 27,392 ms. This supports timing sensitivity, but neither proves host
+contention as the exclusive cause nor supplies current full acceptance. No
+functional root cause was established, so no speculative kernel change, test
+reduction or deadline extension was committed. Later gates were not reached
+in this final attempt. A complete uninterrupted full pass remains outstanding.
+
+Post-run documentation checks passed: the frozen console-progress audit, current
+626-site unsafe-review coverage, local links in the edited roadmap and audit documents,
+all retained file hashes (including decoded captures) and `git diff --check`.

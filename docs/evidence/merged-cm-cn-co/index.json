@@ -5,13 +5,15 @@
     "956acde94755cd2e1b9aea2caacc6e40bddacb14",
     "9c0bdae"
   ],
-  "full_acceptance": "failed; final lower-load attempt pending",
+  "full_acceptance": "failed; final clean-source run timed out at serial-input",
   "commands": [
     "~/.genos-codex/fulltest",
     "~/.genos-codex/fulltest",
-    "~/.genos-codex/fulltest cargo xtask test-network"
+    "~/.genos-codex/fulltest cargo xtask test-network",
+    "~/.genos-codex/fulltest"
   ],
   "exit_codes": [
+    1,
     1,
     1,
     1
@@ -101,6 +103,74 @@
       "original": "build/validation-evidence/1793012049051294000/network/cross-owner.pcap",
       "retained": "runs/1793012049051294000/network/capture.json",
       "sha256": "d4da6b6df3f813a177cefae01d52a87591b6cb25fdafb8487fddacd7b6ebe546"
+    },
+    {
+      "original": "/private/tmp/genos-fulltest-final.log",
+      "retained": "full-final.txt",
+      "sha256": "8c764033e1299440561cfc35fbf2deb60149daad8b86b2457dcc84699497be8c"
+    },
+    {
+      "original": "build/validation-evidence/1793012366072771000/serial-persistence-create/manifest.txt",
+      "retained": "runs/1793012366072771000/serial-persistence-create/manifest.txt",
+      "sha256": "257585039edd226e483bc1ccb8e173c1dd242d837eecc11bb5acde216175c3bc"
+    },
+    {
+      "original": "build/validation-evidence/1793012366072771000/serial-persistence-create/serial.log",
+      "retained": "runs/1793012366072771000/serial-persistence-create/serial.txt",
+      "sha256": "a135a31bad6d2317a36d8a75549375f890d1c05c9d1a161217b22b023260fbda"
+    },
+    {
+      "original": "build/validation-evidence/1793012366072771000/serial-persistence-create/qemu.log",
+      "retained": "runs/1793012366072771000/serial-persistence-create/qemu.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original": "build/validation-evidence/1793012397108875000/serial/manifest.txt",
+      "retained": "runs/1793012397108875000/serial/manifest.txt",
+      "sha256": "f8dd2a8ddde55633addb0f6a12c2f9cbae361816a24993916c0f39144dd69012"
+    },
+    {
+      "original": "build/validation-evidence/1793012397108875000/serial/serial.log",
+      "retained": "runs/1793012397108875000/serial/serial.txt",
+      "sha256": "f2766eadabc5750a48117bbca7b1d2ad1de76d5cb42a1e8a5bfcacedf0afb888"
+    },
+    {
+      "original": "build/validation-evidence/1793012397108875000/serial/qemu.log",
+      "retained": "runs/1793012397108875000/serial/qemu.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original": "build/validation-evidence/1793012437964548000/serial-input/manifest.txt",
+      "retained": "runs/1793012437964548000/serial-input/manifest.txt",
+      "sha256": "fa14fecc88a58a2606ac9224442cafd0a39f90e50e89e447058fb2893b794323"
+    },
+    {
+      "original": "build/validation-evidence/1793012437964548000/serial-input/serial.log",
+      "retained": "runs/1793012437964548000/serial-input/serial.txt",
+      "sha256": "4b94c18307e603d1c5da07960d1bed0dc699058bbfbe0c9ce2e1e762bb674d6b"
+    },
+    {
+      "original": "build/validation-evidence/1793012437964548000/serial-input/qemu.log",
+      "retained": "runs/1793012437964548000/serial-input/qemu.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     }
-  ]
+  ],
+  "final_full_run": {
+    "source_commit": "207ad1754c18aef34493f2bb7aeab2a813a03547",
+    "source_clean": true,
+    "exit_code": 1,
+    "lock_acquisition_load": 8.0,
+    "failure_host_uptime_load": [
+      12.67,
+      13.13,
+      12.19
+    ],
+    "budget_ms": 30000,
+    "boot_ready_ms": 29641,
+    "challenge_issued": true,
+    "response_complete": false,
+    "output": "full-final.txt",
+    "manifest": "runs/1793012437964548000/serial-input/manifest.txt",
+    "functional_root_cause": "not established; no assertions or deadlines changed"
+  }
 }
