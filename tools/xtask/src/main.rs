@@ -1913,9 +1913,16 @@ fn smoke_network_qemu() -> Result<(), String> {
                     {
                         let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
                         let _ = stream.set_write_timeout(Some(Duration::from_secs(2)));
+                        let _ = stream.set_nodelay(true);
                         thread::sleep(Duration::from_millis(250));
                         let mut response = [0u8; 17];
-                        if stream.write_all(b"GENOS_OWNER_CHILD").is_ok()
+                        // Exercise real byte-stream receives across scheduler
+                        // advances; the capture gate requires both fragments.
+                        if stream.write_all(b"GENOS_OW").is_ok()
+                            && {
+                                thread::sleep(Duration::from_millis(250));
+                                stream.write_all(b"NER_CHILD").is_ok()
+                            }
                             && stream.read_exact(&mut response).is_ok()
                             && &response == b"GENOS_OWNER_CHILD"
                         {

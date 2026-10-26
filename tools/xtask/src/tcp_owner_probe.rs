@@ -44,6 +44,7 @@ fn cross_owner_child() -> bool {
     // SAFETY: same private-process ownership; status and buffer are disjoint.
     let status = unsafe { &mut *core::ptr::addr_of_mut!(DATA.status) };
     let mut stream = None;
+    let mut received = 0;
     let mut sent = false;
     let mut success = false;
     for _ in 0..800 {
@@ -55,15 +56,18 @@ fn cross_owner_child() -> bool {
         }
         if let Some(handle) = stream {
             if !sent {
-                let received = runtime::socket_receive(handle, buffer);
-                if received == 17 {
-                    if &buffer[..17] != b"GENOS_OWNER_CHILD"
-                        || runtime::socket_send(handle, &buffer[..17]) != 17
-                    {
-                        break;
+                let count = runtime::socket_receive(handle, &mut buffer[received..17]);
+                if count > 0 && count <= (17 - received) as u64 {
+                    received += count as usize;
+                    if received == 17 {
+                        if &buffer[..17] != b"GENOS_OWNER_CHILD"
+                            || runtime::socket_send(handle, &buffer[..17]) != 17
+                        {
+                            break;
+                        }
+                        sent = true;
                     }
-                    sent = true;
-                } else if received != runtime::ERROR_WOULD_BLOCK {
+                } else if count != runtime::ERROR_WOULD_BLOCK {
                     break;
                 }
             } else if runtime::socket_status(handle, status)
@@ -85,4 +89,3 @@ fn cross_owner_child() -> bool {
     success &= runtime::socket_close(listener) == 0;
     success
 }
-

@@ -19,6 +19,7 @@ seeds, hashes and failures without replacing them with subsequent successes.
 | Per-owner receive work shared across both transport arrays/callers, bounded overflow and next-tick recovery | Same file: `owner_ingress_work_is_shared_bounded_and_reclaimed_at_next_tick`, seed `0x54130003` | Pending retained run |
 | Stalled/malicious peer retries and expiry do not postpone another owner's useful traffic | Same file: seeds `0x54130001`/`0x54130002`, duplicate SYN, slow readers, lost sends, reset, exact retry counts and reclamation | Pending retained run |
 | Active clients progress during continuous passive service without discarding another owner's frames | `network_active_tests.rs`: `active_tcp_progresses_while_passive_owners_remain_continuously_live`, mailbox/collision regressions; `network_tests.rs`: `udp_reply_survives_passive_pump_and_active_scan_has_fixed_frame_budget`, expired ICMP mailbox regression | Pending retained run |
+| Pending SYN admission, handshake completion, retry and expiry remain fair under continuous lowest-cell refill | `network_fairness_tests.rs`: `pending_syn_refills_cannot_starve_another_listener_or_overwrite_queued_work`, `ready_handshake_refills_cannot_starve_other_completions_retries_or_new_syns`, seeds `0x54130004`/`0x54130005` | Pending retained clean-source run |
 | Real independent Ring 3 owners use validated coordinator identities and the NIC, with application and wire witnesses | Native network smoke, independent `OWNER.APP` and shell listeners; QEMU filter-dump capture and host protocol transcript | Pending retained run |
 | Scripted loss, delay, corruption/truncation, duplicate ACK/data, slow reader, peer death and exhaustion have retained seeds and captures | Fixed fairness scripts plus `network_owner_schedule_tests.rs` generated campaign | Pending retained run |
 | Longer mixed pressure repeats all reclamation checks across generated owner schedules | 64 seeds `0x54140000`–`0x5414003f`, 100 rounds/seed, 25,600 passive stream lifecycles | Pending retained run |
@@ -35,6 +36,13 @@ Parsing/classification still uses a global bounded receive path. Unowned SYNs,
 IPv6 control frames and traffic dropped before reaching the guest are outside
 this known-owner state-machine budget. No upstream packet delivery share or
 resistance to a saturated external link is claimed.
+
+Pending SYNs and handshake events share an eight-cell rotating service cursor.
+A refill cannot postpone any occupied cell beyond eight passive admission polls;
+the same bound covers retry/expiry visits under continuous completions. Full SYN
+queues preserve existing entries and discard excess input. This is service of
+already queued work; unowned traffic may still fill the fixed queue before a new
+owner arrives. No delivery guarantee under arbitrary upstream flooding is claimed.
 
 The active receive step scans at most eight frames per call. It routes passive
 frames to their owners, and the passive pump retains at most one matching active
@@ -78,6 +86,12 @@ those remain separate roadmap qualifications.
 The change adds fixed static metadata and one frame mailbox; no per-packet
 allocation, ABI or disk format changes. Safe callers continue to run under the
 existing IRQ-masked network owner. The child probe owns disjoint process-local
-fields; its unsafe references need the same retained source-context review as
-the existing startup probes. Reverting returns to active/passive mutual
+fields. Its accumulated receive offset remains at most 17 before each buffer
+slice; WouldBlock preserves it, and EOF/error reaches socket cleanup. The native
+host deliberately splits the 17-byte request; the capture checker requires both
+ordered fragments on the same live child flow before its echo and owner overlap.
+The three existing unsafe constructs are unchanged; the reviewed context retains
+private-process ownership, disjoint buffer/status references and no escaping
+references. The bounded cursor uses checked fixed-array indices and adds no
+unsafe constructs. Reverting returns to active/passive mutual
 exclusion; preserve the new scripts if changing dispatch, budgets or ownership.

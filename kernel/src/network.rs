@@ -299,6 +299,7 @@ struct NetworkStack {
     passive_streams: [Option<PassiveTcpStreamOperation>; PASSIVE_TCP_STREAM_SLOTS],
     passive_stream_cursor: usize,
     pending_syns: [Option<PassiveTcpSyn>; PASSIVE_TCP_HANDSHAKE_SLOTS],
+    passive_admission_cursor: usize,
     tcp_retransmissions: u64,
     tcp_reordered_segments: u64,
     tcp_payload_bytes: u64,
@@ -324,6 +325,7 @@ impl NetworkStack {
         self.passive_tcp.fill(None);
         self.passive_streams.fill(None);
         self.pending_syns.fill(None);
+        self.passive_admission_cursor = 0;
         self.rx = PacketBuffer::empty();
         self.device.stop_for_power()
     }
@@ -403,6 +405,7 @@ impl NetworkStack {
             passive_streams: [None; PASSIVE_TCP_STREAM_SLOTS],
             passive_stream_cursor: 0,
             pending_syns: [None; PASSIVE_TCP_HANDSHAKE_SLOTS],
+            passive_admission_cursor: 0,
             tcp_retransmissions: 0,
             tcp_reordered_segments: 0,
             tcp_payload_bytes: 0,
@@ -1729,17 +1732,32 @@ impl NetworkStack {
         }
         self.pump_passive_rx(tick);
         let mut any_active = false;
-        for index in 0..PASSIVE_TCP_HANDSHAKE_SLOTS {
+        // One rotation spans both event classes. Refilling a low handshake or
+        // SYN cell cannot postpone already queued work in either array. Every
+        // occupied cell is visited within eight polls even under continuous
+        // completion/refill, without expanding the fixed receive/work budget.
+        let cells = 2 * PASSIVE_TCP_HANDSHAKE_SLOTS;
+        for offset in 0..cells {
+            let index = (self.passive_admission_cursor + offset) % cells;
+            if index >= PASSIVE_TCP_HANDSHAKE_SLOTS {
+                if let Some(syn) = self.pending_syns[index - PASSIVE_TCP_HANDSHAKE_SLOTS].take() {
+                    self.passive_admission_cursor = (index + 1) % cells;
+                    return PassiveTcpProgress::Syn(syn);
+                }
+                continue;
+            }
             let Some(mut operation) = self.passive_tcp[index] else {
                 continue;
             };
             any_active = true;
             if operation.failed {
                 self.passive_tcp[index] = None;
+                self.passive_admission_cursor = (index + 1) % cells;
                 return PassiveTcpProgress::Failed(handshake_failure(&operation));
             }
             if operation.established {
                 self.passive_tcp[index] = None;
+                self.passive_admission_cursor = (index + 1) % cells;
                 return PassiveTcpProgress::Established(
                     TcpServerPeer {
                         target: u32::from_be_bytes(operation.target),
@@ -1755,16 +1773,12 @@ impl NetworkStack {
             if tick >= operation.deadline {
                 if operation.attempts >= RETRIES || self.send_passive_syn_ack(operation).is_none() {
                     self.passive_tcp[index] = None;
+                    self.passive_admission_cursor = (index + 1) % cells;
                     return PassiveTcpProgress::Failed(handshake_failure(&operation));
                 }
                 operation.attempts += 1;
                 operation.deadline = tick.saturating_add(PASSIVE_TCP_RETRY_TICKS);
                 self.passive_tcp[index] = Some(operation);
-            }
-        }
-        for slot in &mut self.pending_syns {
-            if let Some(syn) = slot.take() {
-                return PassiveTcpProgress::Syn(syn);
             }
         }
         if any_active {

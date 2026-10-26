@@ -439,9 +439,9 @@
       "sha256": "735ad2635d14832ac29c876592bcbbd8aa6182b048e01475181016202213d917"
     },
     {
-      "lines": 3413,
+      "lines": 3427,
       "path": "kernel/src/network.rs",
-      "sha256": "0bc9f25c351197a17a96e4ffc6adde40069a313d7a49f1fcf1a7bad592d7089c"
+      "sha256": "5291f6728a641985ce28c8199e8a8b398e3eb6753c2598a49bca53e2f922f2f7"
     },
     {
       "lines": 650,
@@ -464,9 +464,9 @@
       "sha256": "7388a3fa938517230eea22ef78ff9bc69fc5791ad2368832d855289d33ef8f5b"
     },
     {
-      "lines": 549,
+      "lines": 664,
       "path": "kernel/src/network_fairness_tests.rs",
-      "sha256": "b10d94a535547875345bf47d5e429ffac0c818877d71768f6acde1f661fbf323"
+      "sha256": "eacf69b4bca3c5c15b5ab885313b5e046eab98705b5c5d2bac844cc7d82f03fe"
     },
     {
       "lines": 250,
@@ -989,9 +989,9 @@
       "sha256": "5cd225e003495cfb46a4fb84a942042b520a80728d9ad39eb5a3298800a9cd5e"
     },
     {
-      "lines": 3110,
+      "lines": 3117,
       "path": "tools/xtask/src/main.rs",
-      "sha256": "affface3f429df0fce2b39498e5e43bc6b9275f65bf6695aab8e3dd1e0f5822a"
+      "sha256": "e76e822d765eb37d81098fe9bb946b693ee74511f15523df69eb188c3ef7ff70"
     },
     {
       "lines": 984,
@@ -1039,14 +1039,14 @@
       "sha256": "da369144cb1b7f12a3da5c478e44df5da9f1f462b8b75b8e3499158864384c29"
     },
     {
-      "lines": 162,
+      "lines": 199,
       "path": "tools/xtask/src/tcp_owner_capture.rs",
-      "sha256": "27aab690cc0280f8092988c9e81f39f6fbbaecc6761f16c9d4732aea1105e8c6"
+      "sha256": "6a3ff5dbad29c1c0b1403c21226cbd23640e29e82ee553622dc6c13cade92d56"
     },
     {
-      "lines": 88,
+      "lines": 91,
       "path": "tools/xtask/src/tcp_owner_probe.rs",
-      "sha256": "350fb66fb10f36ad4cf9a46f210cb33edac1bea5f077e028e29d06836ede152e"
+      "sha256": "0a36d1a444bf7c65b9dbe2726829aea9ed190c6e992315eb596aa7129aef3346"
     },
     {
       "lines": 609,
@@ -5926,7 +5926,7 @@
     {
       "column": 18,
       "construct_sha256": "bdaa056bfe8c71b2720c4c5e12e6c273e59a5c34ef38fe221d7feb0720251e0e",
-      "context": "    // fields. No reference escapes; timer returns update only DATA.header.\n    let buffer = unsafe { &mut *core::ptr::addr_of_mut!(DATA.buffer) };\n    // SAFETY: same private-process ownership; status and buffer are disjoint.\n    let status = unsafe { &mut *core::ptr::addr_of_mut!(DATA.status) };\n    let mut stream = None;\n    let mut sent = false;\n    let mut success = false;",
+      "context": "    // fields. No reference escapes; timer returns update only DATA.header.\n    let buffer = unsafe { &mut *core::ptr::addr_of_mut!(DATA.buffer) };\n    // SAFETY: same private-process ownership; status and buffer are disjoint.\n    let status = unsafe { &mut *core::ptr::addr_of_mut!(DATA.status) };\n    let mut stream = None;\n    let mut received = 0;\n    let mut sent = false;",
       "context_start_line": 42,
       "end_line": 45,
       "kind": "unsafe_block",

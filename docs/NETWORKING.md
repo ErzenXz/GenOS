@@ -202,6 +202,10 @@ upstream packet loss remain separate from this budget. Active clients and
 passive owners now run on every coordinator advance. A fixed one-frame active
 mailbox backpressures further passive reads until drained, preserving following
 data/FIN bursts. Queues, retry policies and idle deadlines remain bounded.
+Pending SYNs and handshake events share an eight-cell rotating cursor, bounding
+service of already queued work even when the first cell is continually refilled.
+The native child accumulates fragmented application requests; its NIC capture
+requires both request fragments before the reply.
 Useful ongoing traffic can refresh idle lifetime; no absolute session lifetime
 is claimed.
 

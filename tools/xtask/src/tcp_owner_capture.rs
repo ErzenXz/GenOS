@@ -17,6 +17,8 @@ pub fn verify(bytes: &[u8]) -> Result<(), String> {
     let mut overlap = false;
     let mut shell_payload = false;
     let mut child_payload = false;
+    let mut child_prefix = BTreeSet::<Flow>::new();
+    let mut fragmented_child = BTreeSet::<Flow>::new();
     while offset < bytes.len() {
         let header = bytes
             .get(offset..offset + 16)
@@ -75,15 +77,24 @@ pub fn verify(bytes: &[u8]) -> Result<(), String> {
             flows.insert(flow);
         }
         let payload = &tcp[thl..];
+        if !outgoing && port == 18082 && payload == b"GENOS_OW" && child.contains(&flow) {
+            child_prefix.insert(flow);
+        }
+        if !outgoing && port == 18082 && payload == b"NER_CHILD" && child_prefix.contains(&flow) {
+            fragmented_child.insert(flow);
+        }
         if outgoing && port == 18081 && payload.starts_with(b"GENOS_PONG") {
             shell_payload = true;
         }
         if outgoing && port == 18082 && payload == b"GENOS_OWNER_CHILD" {
             child_payload = true;
-            overlap |= child.contains(&flow) && !shell.is_empty();
+            overlap |=
+                child.contains(&flow) && fragmented_child.contains(&flow) && !shell.is_empty();
         }
         if flags & 5 != 0 {
             pending.remove(&flow);
+            child_prefix.remove(&flow);
+            fragmented_child.remove(&flow);
             if port == 18081 {
                 shell.remove(&flow);
             } else {
@@ -118,9 +129,9 @@ mod tests {
         bytes.extend_from_slice(&(frame.len() as u32).to_le_bytes());
         bytes.extend(frame);
     }
-    fn acknowledge(bytes: &mut Vec<u8>, port: u16) {
+    fn incoming(bytes: &mut Vec<u8>, port: u16, payload: &[u8]) {
         let offset = bytes.len() + 16;
-        append(bytes, port, 0x10, &[]);
+        append(bytes, port, 0x10, payload);
         let frame = &mut bytes[offset..];
         for index in 0..4 {
             frame.swap(26 + index, 30 + index);
@@ -134,13 +145,15 @@ mod tests {
         bytes[..4].copy_from_slice(&[0xd4, 0xc3, 0xb2, 0xa1]);
         bytes[20..24].copy_from_slice(&1u32.to_le_bytes());
         append(&mut bytes, 18081, 0x12, &[]);
-        acknowledge(&mut bytes, 18081);
+        incoming(&mut bytes, 18081, &[]);
         append(&mut bytes, 18081, 0x18, b"GENOS_PONG");
         if close_shell {
             append(&mut bytes, 18081, 0x04, &[]);
         }
         append(&mut bytes, 18082, 0x12, &[]);
-        acknowledge(&mut bytes, 18082);
+        incoming(&mut bytes, 18082, &[]);
+        incoming(&mut bytes, 18082, b"GENOS_OW");
+        incoming(&mut bytes, 18082, b"NER_CHILD");
         append(&mut bytes, 18082, 0x18, b"GENOS_OWNER_CHILD");
         bytes
     }
@@ -148,6 +161,30 @@ mod tests {
     fn payload_presence_without_live_owner_overlap_is_rejected() {
         assert!(verify(&capture(false)).is_ok());
         assert!(verify(&capture(true)).is_err());
+    }
+    #[test]
+    fn unfragmented_or_reordered_child_request_is_rejected() {
+        let bytes = capture(false);
+        let prefix = bytes
+            .windows(8)
+            .position(|value| value == b"GENOS_OW")
+            .unwrap();
+        let suffix = bytes
+            .windows(9)
+            .position(|value| value == b"NER_CHILD")
+            .unwrap();
+        let mut missing = bytes.clone();
+        missing[prefix] ^= 1;
+        assert!(verify(&missing).is_err());
+        let mut missing = bytes.clone();
+        missing[suffix] ^= 1;
+        assert!(verify(&missing).is_err());
+        let mut reordered = bytes;
+        let prefix_record = prefix - 54 - 16;
+        let suffix_record = suffix - 54 - 16;
+        let end = suffix + 9;
+        reordered[prefix_record..end].rotate_left(suffix_record - prefix_record);
+        assert!(verify(&reordered).is_err());
     }
     #[test]
     fn every_truncated_record_or_header_is_rejected_without_panicking() {
