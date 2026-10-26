@@ -619,7 +619,7 @@ not evidence of Internet or TLS connectivity.
 
 ## Stage 6 — Security, identity, and trusted distribution
 
-**Status: partial SEC1/SEC2 slice; other gates planned beyond current capability/protection foundations. Required before corresponding hardened, sensitive-data or network claims.**
+**Status: partial SEC1/SEC2 and offline host SEC4/SEC5 slices; other gates planned beyond current capability/protection foundations. Required before corresponding hardened, sensitive-data or network claims.**
 
 - [ ] **SEC1:** define attacker/firmware/device/CPU assumptions; audit cross-process, filesystem, service and network authority. Native spawn should grant only explicit capabilities.
   Partial: [criterion/evidence map](docs/SECURITY.md#sec1sec2-acceptance-checklist-and-evidence-map) retains threat assumptions, exact socket requests, READ-only call-63 sandbox/stdio grants and live VFS revalidation with denial, replay, wakeup and cleanup tests. Legacy call-55/developer launches still expose ambient authority; migration, general delegation/egress and broader hostile-workload campaigns remain. Blocked: independent review requires an independent reviewer.

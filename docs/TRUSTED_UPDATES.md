@@ -55,7 +55,7 @@ Two upstream details require application policy:
 - [`read_target`](https://docs.rs/tough/0.24.0/tough/struct.Repository.html)
   returns bytes before checksum validation finishes. The tool consumes the
   complete stream successfully before publishing a verified download.
-- The [datastore implementation](https://github.com/awslabs/tough/blob/tough-v0.24.0/tough/src/datastore.rs)
+- The [datastore implementation](https://docs.rs/crate/tough/0.24.0/source/src/datastore.rs)
   writes metadata without a durable atomic transaction. Each refresh therefore
   uses a disposable cache seeded from selected state. Afterwards the complete
   root/timestamp/snapshot/targets/time checkpoint is written, synchronized and
@@ -96,7 +96,10 @@ floor release or any lower new release. Repeating the same candidate permits
 authorized retry after interruption. This is a signed compatibility declaration,
 not ELF/firmware/ABI qualification of the image contents.
 
-Missing, malformed or unsupported state fails closed. Provisioning refuses an
+Missing, unparseable, unsupported or structurally invalid state fails closed,
+including malformed nested role/time checkpoints and invalid image bounds/hashes.
+This does not detect every valid-JSON alteration by a writer to the trusted store.
+Provisioning refuses an
 existing directory; reopening never reconstructs trust from whichever slot looks
 newest. Preserve the directory for operator inspection and recover a separately
 authenticated checkpoint/installation. If provisioning stopped before *any*
@@ -139,6 +142,8 @@ removes staging bytes while retaining trust/time/release floors. On open, the
 exclusive owner removes only reserved `.prepare-*` files, and discards an
 unselected download if there is no candidate. Directory enumeration is capped
 at 32 entries; excess requires operator inspection rather than unbounded cleanup.
+Dropping the owner explicitly unlocks before closing its file, so transient
+descriptors inherited by unrelated concurrent host forks cannot retain ownership.
 
 Every publication writes a same-directory temporary file in two parts, syncs the
 file, renames it, then syncs the directory. A failed publication poisons that

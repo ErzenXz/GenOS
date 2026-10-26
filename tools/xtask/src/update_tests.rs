@@ -54,6 +54,55 @@ fn update_provision_requires_out_of_band_pin_and_exclusive_store() {
 }
 
 #[test]
+fn update_drop_unlocks_even_with_an_inherited_open_description() {
+    let fixture = RepositoryFixture::new();
+    let (_parent, store) = setup(&fixture);
+    let inherited = store._lock.try_clone().unwrap();
+    let dir = store.dir.clone();
+    drop(store);
+    let reopened = Store::open(&dir).unwrap();
+    assert!(Store::open(&dir).is_err());
+    drop(reopened);
+    drop(inherited);
+}
+
+#[test]
+fn update_relative_provision_child() {
+    if std::env::var_os("GENOS_UPDATE_RELATIVE_CHILD").is_none() {
+        return;
+    }
+    let fixture = RepositoryFixture::new();
+    let mut store = Store::provision(
+        Path::new("store"),
+        &fixture.root,
+        &digest(&fixture.root),
+        b"initial",
+        1,
+        0,
+    )
+    .unwrap();
+    assert_eq!(store.boot().unwrap().0, Path::new("store/slot0.img"));
+    assert!(Path::new("store/state.json").is_file());
+}
+
+#[test]
+fn update_bare_relative_store_provisions_successfully_in_a_child_cwd() {
+    let parent = tempfile::tempdir().unwrap();
+    let status = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "update::tests::update_relative_provision_child",
+            "--nocapture",
+        ])
+        .env("GENOS_UPDATE_RELATIVE_CHILD", "1")
+        .current_dir(parent.path())
+        .status()
+        .unwrap();
+    assert!(status.success());
+    assert!(parent.path().join("store/state.json").is_file());
+}
+
+#[test]
 fn update_separates_verification_installation_activation_and_health() {
     let fixture = RepositoryFixture::new();
     let (_parent, mut store) = setup(&fixture);
@@ -305,6 +354,26 @@ fn update_corrupt_state_never_reprovisions_or_selects_a_guess() {
         0
     )
     .is_err());
+}
+
+#[test]
+fn update_malformed_nested_cache_and_image_fields_fail_closed() {
+    for field in 0..7 {
+        let fixture = RepositoryFixture::new();
+        let (_parent, store) = setup(&fixture);
+        let mut state = store.state.clone();
+        if field < 5 {
+            state.metadata[field] = Some(b"broken".to_vec());
+        } else if field == 5 {
+            state.stable.sha256 = "bad".into();
+        } else {
+            state.stable.length = IMAGE_LIMIT + 1;
+        }
+        let dir = store.dir.clone();
+        drop(store);
+        fs::write(dir.join("state.json"), serde_json::to_vec(&state).unwrap()).unwrap();
+        assert!(Store::open(&dir).is_err(), "nested field {field}");
+    }
 }
 
 #[test]

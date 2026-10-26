@@ -1380,6 +1380,7 @@ dependencies = [
  "aws-lc-rs",
  "bytes",
  "futures",
+ "jiff",
  "olpc-cjson",
  "serde",
  "serde_json",

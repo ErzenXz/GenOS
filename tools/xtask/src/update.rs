@@ -9,7 +9,7 @@ use futures::{stream, TryStreamExt};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use tough::{
-    schema::{Root, Signed},
+    schema::{Root, Signed, Snapshot, Targets, Timestamp},
     ExpirationEnforcement, Limits, RepositoryLoader, TargetName, Transport, TransportError,
     TransportErrorKind, TransportStream,
 };
@@ -38,6 +38,13 @@ fn digest(bytes: &[u8]) -> String {
         .iter()
         .map(|byte| format!("{byte:02x}"))
         .collect()
+}
+
+fn valid_hash(value: &str) -> bool {
+    value.len() == 64
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
 }
 
 fn read(path: &Path, limit: usize) -> Result<Vec<u8>> {
@@ -177,6 +184,15 @@ struct Store {
     poisoned: bool,
 }
 
+impl Drop for Store {
+    fn drop(&mut self) {
+        // An unrelated concurrent fork can transiently inherit this open file
+        // description before exec closes it. Release ownership explicitly, so
+        // those copies cannot keep a finished updater's lock alive.
+        let _ = self._lock.unlock();
+    }
+}
+
 impl Store {
     fn lock(dir: &Path) -> Result<File> {
         let lock = OpenOptions::new()
@@ -239,9 +255,13 @@ impl Store {
         };
         store.atomic("slot0.img", image)?;
         store.commit(store.state.clone())?;
-        File::open(dir.parent().ok_or("store requires parent")?)
-            .and_then(|parent| parent.sync_all())
-            .map_err(error)?;
+        File::open(
+            dir.parent()
+                .filter(|parent| !parent.as_os_str().is_empty())
+                .unwrap_or(Path::new(".")),
+        )
+        .and_then(|parent| parent.sync_all())
+        .map_err(error)?;
         Ok(store)
     }
 
@@ -249,10 +269,15 @@ impl Store {
         let lock = Self::lock(dir)?;
         let state: State =
             serde_json::from_slice(&read(&dir.join("state.json"), STATE_LIMIT)?).map_err(error)?;
+        let valid_image = |image: &Image| {
+            image.length > 0 && image.length <= IMAGE_LIMIT && valid_hash(&image.sha256)
+        };
         if state.format != 1
             || state.abi == 0
             || state.stable.slot > 1
             || state.stable.release > state.release_floor
+            || !valid_image(&state.stable)
+            || !valid_hash(&state.floor_hash)
             || state.metadata[0].is_none()
             || state
                 .metadata
@@ -260,7 +285,8 @@ impl Store {
                 .flatten()
                 .any(|m| m.len() > META_LIMIT)
             || state.candidate.as_ref().is_some_and(|c| {
-                c.image.slot > 1
+                !valid_image(&c.image)
+                    || c.image.slot > 1
                     || c.image.slot == state.stable.slot
                     || c.image.release != state.release_floor
                     || c.image.sha256 != state.floor_hash
@@ -268,6 +294,21 @@ impl Store {
             })
         {
             return Err("invalid update state; offline recovery required".into());
+        }
+        let root: Signed<Root> =
+            serde_json::from_slice(state.metadata[0].as_ref().unwrap()).map_err(error)?;
+        root.signed.verify_role(&root).map_err(error)?;
+        if let Some(bytes) = &state.metadata[1] {
+            serde_json::from_slice::<Signed<Timestamp>>(bytes).map_err(error)?;
+        }
+        if let Some(bytes) = &state.metadata[2] {
+            serde_json::from_slice::<Signed<Snapshot>>(bytes).map_err(error)?;
+        }
+        if let Some(bytes) = &state.metadata[3] {
+            serde_json::from_slice::<Signed<Targets>>(bytes).map_err(error)?;
+        }
+        if let Some(bytes) = &state.metadata[4] {
+            serde_json::from_slice::<jiff::Timestamp>(bytes).map_err(error)?;
         }
         let store = Self {
             dir: dir.into(),

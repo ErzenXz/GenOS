@@ -17,6 +17,7 @@ url = "=2.5.8"
 futures = "=0.3.34"
 async-trait = "=0.1.92"
 bytes = "=1.12.1"
+jiff = { version = "=0.2.38", default-features = false, features = ["serde", "std"] }
 
 [dev-dependencies]
 aws-lc-rs = "=1.18.2"
