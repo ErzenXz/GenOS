@@ -23,10 +23,14 @@ def declarations(source: str) -> Counter:
     found = Counter()
     macro_tokens = set()
     for index, token in enumerate(tokens):
-        if (token.text != "macro_rules" or index + 1 >= len(tokens)
-                or tokens[index + 1].text != "!"):
+        if (token.text == "!" and index + 1 < len(tokens)
+                and tokens[index + 1].text in {"{", "(", "["}):
+            cursor = index + 1  # Include forwarded items in invocation arguments.
+        elif (token.text == "macro_rules" and index + 1 < len(tokens)
+                and tokens[index + 1].text == "!"):
+            cursor = index + 3  # macro_rules ! name { ... }
+        else:
             continue
-        cursor = index + 3  # macro_rules ! name { ... }
         if cursor >= len(tokens) or tokens[cursor].text not in {"{", "(", "["}:
             raise ValueError("unrecognized macro definition")
         depth = 0

@@ -194,7 +194,8 @@ feature-scoped growth-provider, AP-parking and isolated VM-device roots; their
 record publication, refusal and retention. `cargo xtask test` runs the lexical
 root-coverage checker and its negative/capacity/cleanup regressions. Every
 initialized literal static declaration is covered, including aliases and host fixtures; external
-linker declarations are excluded. Macro static declarations refuse conservatively, including literal names that
+linker declarations are excluded. Macro static declarations and forwarded static arguments refuse conservatively,
+including literal names that
 could expand into different ownership scopes. This detects
 additions/removals and repeated names, not semantic
 ownership changes within an existing root. Field classes and caller review remain

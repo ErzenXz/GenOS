@@ -64,6 +64,17 @@ class OwnershipTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "macro-generated"):
             ownership.declarations("macro_rules! make { () => { static ROOT: u64 = 0; } } make!(); make!();")
 
+    def test_forwarded_static_item_in_macro_arguments_cannot_hide_expanded_roots(self):
+        source = """
+        macro_rules! repeat { ($item:item) => { mod a { $item } mod b { $item } } }
+        repeat!(static STATE: u64 = 0;);
+        """
+        with self.assertRaisesRegex(ValueError, "macro-generated"):
+            ownership.declarations(source)
+        for opener, closer in [("(", ")"), ("{", "}"), ("[", "]")]:
+            with self.assertRaisesRegex(ValueError, "macro-generated"):
+                ownership.declarations(f"alias!{opener}static STATE: Cell = new();{closer}")
+
     def test_duplicate_empty_invalid_and_incomplete_contracts_refuse(self):
         for field, value in [("names", []), ("names", ["STATE", "STATE"]),
                              ("class", "unreviewed"), ("scope", "unknown"),
