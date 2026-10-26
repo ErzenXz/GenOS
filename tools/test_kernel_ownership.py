@@ -40,6 +40,7 @@ class OwnershipTests(unittest.TestCase):
         const TEXT: &str = r#"static STRING: Cell = new();"#;
         type Borrow = &'static mut Cell;
         fn boot(info: &'static genos_abi::BootInfo) {}
+        fn terminal() -> ! { unsafe extern "C" { static BOUNDARY: u8; } loop {} }
         unsafe extern "C" { static LINKER: u8; }
         static ARRAY: [u8; { 32 }] = [0; 32];
         static mut RAW: u64 = 0;

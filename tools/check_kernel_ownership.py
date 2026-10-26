@@ -23,7 +23,8 @@ def declarations(source: str) -> Counter:
     found = Counter()
     macro_tokens = set()
     for index, token in enumerate(tokens):
-        if (token.text == "!" and index + 1 < len(tokens)
+        if (token.text == "!" and index and tokens[index - 1].text.isidentifier()
+                and index + 1 < len(tokens)
                 and tokens[index + 1].text in {"{", "(", "["}):
             cursor = index + 1  # Include forwarded items in invocation arguments.
         elif (token.text == "macro_rules" and index + 1 < len(tokens)
@@ -82,8 +83,12 @@ def inventory(root: Path) -> Counter:
         if path.is_symlink():
             raise ValueError(f"symlink in kernel source: {path.relative_to(root)}")
         if path.is_file() and path.suffix == ".rs":
+            try:
+                names = declarations(path.read_text())
+            except ValueError as error:
+                raise ValueError(f"{path.relative_to(root)}: {error}") from error
             result.update({(path.relative_to(root).as_posix(), name): count
-                           for name, count in declarations(path.read_text()).items()})
+                           for name, count in names.items()})
     return result
 
 
