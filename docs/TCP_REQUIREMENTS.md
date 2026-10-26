@@ -1,6 +1,7 @@
 # Bounded passive TCP requirement-to-test matrix
 
-N1.1 through N1.4 remain **Partial** under the [roadmap status language](../ROADMAP.md#status-language).
+N1.1/N1.2 remain **Partial** under the [roadmap status language](../ROADMAP.md#status-language).
+N1.3/N1.4 have scoped [retained owner-fairness evidence](TCP_OWNER_FAIRNESS.md).
 This matrix tracks the declared IPv4 accepted-stream profile in
 [Networking](NETWORKING.md), not every requirement in RFC 9293 Appendix B.
 The [requirement-ID checklist](TCP_REQUIREMENT_CHECKLIST.md) now inventories all
@@ -323,8 +324,11 @@ documentation-only commit; no live multi-process network test is claimed.
 
 The 2026-10-21 close-out extends this historical slice with shared receive
 work budgets, active/passive dispatch, a generated mixed-owner campaign and
-native multi-process capture. The current acceptance checklist and retained
-run map are in [owner fairness qualification](TCP_OWNER_FAIRNESS.md). The older
+native multi-process capture. All N1.3/N1.4 acceptance criteria now have retained
+evidence from clean `c8bc2d3`,
+including shared handshake/stream ingress credit through both receive callers,
+repeated two-owner traffic during active progress, and native NIC captures. The
+current acceptance checklist and run map are in [owner fairness qualification](TCP_OWNER_FAIRNESS.md). The older
 logs above describe their original source, not the later implementation.
 
 Rollback restores coordinator-owned counting and the former duplicate-SYN behavior;

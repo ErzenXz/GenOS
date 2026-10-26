@@ -1,0 +1,28 @@
+   Compiling kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/kernel)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.95s
+     Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
+
+running 2 tests
+TCP fairness script seed=0x54130004
+TCP fairness script seed=0x54130005
+
+thread 'network_transport::network::tests::fairness::pending_syn_refills_cannot_starve_another_listener_or_overwrite_queued_work' (253839) panicked at kernel/src/network_fairness_tests.rs:576:5:
+refilled first cell starved another listener
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'network_transport::network::tests::fairness::ready_handshake_refills_cannot_starve_other_completions_retries_or_new_syns' (253840) panicked at kernel/src/network_fairness_tests.rs:641:13:
+assertion `left == right` failed: ready first handshake starved another owner's retry
+  left: 1
+ right: 2
+test network_transport::network::tests::fairness::pending_syn_refills_cannot_starve_another_listener_or_overwrite_queued_work ... FAILED
+test network_transport::network::tests::fairness::ready_handshake_refills_cannot_starve_other_completions_retries_or_new_syns ... FAILED
+
+failures:
+
+failures:
+    network_transport::network::tests::fairness::pending_syn_refills_cannot_starve_another_listener_or_overwrite_queued_work
+    network_transport::network::tests::fairness::ready_handshake_refills_cannot_starve_other_completions_retries_or_new_syns
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 677 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p kernel --lib`

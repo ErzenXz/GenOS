@@ -1,0 +1,31 @@
+{
+  "raw_pcap_sha256": "8af48c16288ccfe1ea5e8abf19d8582231b9dd27068d429c11157472bd433adb",
+  "raw_pcap_bytes": 15494,
+  "child_payload_frames": [
+    {
+      "seconds": 1793004346,
+      "microseconds": 668828,
+      "source_port": 53246,
+      "destination_port": 18082,
+      "sequence": 3072002,
+      "payload": "GENOS_OW"
+    },
+    {
+      "seconds": 1793004346,
+      "microseconds": 928848,
+      "source_port": 53246,
+      "destination_port": 18082,
+      "sequence": 3072010,
+      "payload": "NER_CHILD"
+    },
+    {
+      "seconds": 1793004346,
+      "microseconds": 948525,
+      "source_port": 18082,
+      "destination_port": 53246,
+      "sequence": 154938,
+      "payload": "GENOS_OWNER_CHILD"
+    }
+  ],
+  "validation": "Native harness also validates same-flow ordered fragments before echo and overlapping live shell flow."
+}

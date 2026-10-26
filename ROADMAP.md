@@ -574,18 +574,23 @@ references, not an automatic filesystem selection. See [storage/platform researc
   [retained run index](docs/evidence/n1-followup/index.json) includes the earlier
   transient DNS-stage failure and successful baseline/current network controls.
   These are implementation gaps, not an unavailable hardware or reviewer dependency.
-- [ ] **N1.3:** prove fairness across different process owners, not only clients of one listener; stalled/malicious peers must stay inside per-owner memory, work, retry and lifetime budgets.
-  **Partial, close-out validation pending:** exact-owner admission/retry bounds
-  now include a shared receive/admission work ledger, simultaneous active/passive
-  dispatch and a 64-seed, 6,400-round two-owner mixed-pressure campaign. Native
-  multi-process capture and clean-source full regression are being validated;
-  the [criterion map](docs/TCP_OWNER_FAIRNESS.md) records each required result.
-- [ ] **N1.4:** use scripted wire/application/timing cases, packet capture and retained failure seeds. Include loss, delay, corruption, duplicate ACK/data, slow readers, peer death and exhaustion.
-  **Partial, close-out validation pending:** fixed seeds `0x54130001`–`0x54130003`
-  and generated seeds `0x54140000`–`0x5414003f` drive wire/application/timing
-  schedules with per-seed captures, backpressure, peer death, exhaustion and
-  reclamation. The [criterion map](docs/TCP_OWNER_FAIRNESS.md) distinguishes
-  synthetic host captures from native NIC and full-regression evidence.
+- [x] **N1.3:** prove fairness across different process owners, not only clients of one listener; stalled/malicious peers must stay inside per-owner memory, work, retry and lifetime budgets.
+  **Implemented, retained local evidence:** combined exact-owner admission and
+  memory quotas, shared receive/admission work limits, bounded rotating SYN,
+  handshake and stream service, retry/idle cleanup and simultaneous active/passive
+  dispatch pass host and native independent-owner checks. All [criteria](docs/TCP_OWNER_FAIRNESS.md)
+  have [retained evidence](docs/evidence/n13-n14/index.json), including a clean
+  locked full regression on `c8bc2d3`. Scope is the documented bounded TCG profile;
+  upstream delivery under saturated links and general concurrent active streams
+  remain outside this result.
+- [x] **N1.4:** use scripted wire/application/timing cases, packet capture and retained failure seeds. Include loss, delay, corruption, duplicate ACK/data, slow readers, peer death and exhaustion.
+  **Implemented, retained local evidence:** fixed seeds `0x54130001`–`0x54130006`
+  and generated seeds `0x54140000`–`0x5414003f` cover the named faults, exhaustion,
+  reclamation and admission-starvation controls. All 70 [per-seed captures](docs/evidence/n13-n14/closeout/host-captures.json)
+  are retained alongside [native NIC capture and fragmented request witnesses](docs/TCP_OWNER_FAIRNESS.md).
+  The 6,400-round campaign completes 25,600 stream lifecycles; the [clean full run](docs/evidence/n13-n14/closeout/full-result.json)
+  passes on `c8bc2d3`. Synthetic scheduler time and QEMU capture timestamps do not
+  establish multi-day soak or hardware latency qualification.
 - [x] **N1.5:** establish throughput/latency/CPU/memory/queue baselines before multiqueue, offloads, larger windows or alternative congestion algorithms become defaults.
   **Implemented, retained local baseline:** three measured-release samples and three same-image/fresh-disk fault samples cover bounded UDP/TCP throughput/latency, host CPU, guest frame/static-memory and observed queue counters. The [criterion map](docs/PERFORMANCE.md#close-out-criteria-and-evidence-map) and [raw index](docs/evidence/c5-performance/README.md) preserve precise TCG profiles, spread and rejected attempts. The [full regression](docs/evidence/c5-performance/full-result.json) passes on clean `10d6069`; bulk saturation and hardware performance are outside this baseline.
 
