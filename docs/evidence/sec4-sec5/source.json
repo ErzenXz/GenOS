@@ -1,0 +1,25 @@
+{
+  "source_commit": "5f1a2f980141fdddfa33fbab7fdf2628475e1de1",
+  "sha256": {
+    "Cargo.lock": "7b0344b689040b5d1181e348dde0fb4a9d2c28b058bc6ce8827ba60120a17284",
+    "tools/xtask/Cargo.toml": "c11e7dcd66fd13260fc462f7a20d53eab7faa720597dca7baf72c47c589a5c86",
+    "tools/xtask/src/main.rs": "0aff4f8bc645ffb2643dee9a298d38e73940a55faa892d64729d6931bedb8a10",
+    "tools/xtask/src/update.rs": "eb97b2bda2ae36d02a7bf2bf809185413e2bddf2c5636f83c4f831c0ae970193",
+    "tools/xtask/src/update_tests.rs": "2572ee6eef4a2202af9448700a1bb8a2c9b38767204dab86ebdab44af32cc73e",
+    "tools/xtask/src/update_fixtures.rs": "4557bbc8cee16f25739e6eb808ff1757c0f77267057eb7eaf3521f4a2c6a11a4"
+  },
+  "guest_and_existing_harness_unchanged_from_base": true,
+  "base_commit": "6c172190783ff717a046b7c74fbc457e479d5cac",
+  "unchanged_paths": [
+    "kernel",
+    "bootloader",
+    "crates",
+    "userspace",
+    "tools/test_exception_entry.py",
+    "tools/cpu_backend.py",
+    "tools/xtask/src/validation_run.rs",
+    "tools/xtask/src/evidence_contract.rs",
+    "tools/xtask/src/normal_boot.rs"
+  ],
+  "preexisting_locked_versions_preserved": true
+}

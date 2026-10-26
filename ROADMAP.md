@@ -619,7 +619,7 @@ not evidence of Internet or TLS connectivity.
 
 ## Stage 6 — Security, identity, and trusted distribution
 
-**Status: partial SEC1/SEC2 slice; other gates planned beyond current capability/protection foundations. Required before corresponding hardened, sensitive-data or network claims.**
+**Status: partial SEC1/SEC2 and offline host SEC4/SEC5 slices; other gates planned beyond current capability/protection foundations. Required before corresponding hardened, sensitive-data or network claims.**
 
 - [ ] **SEC1:** define attacker/firmware/device/CPU assumptions; audit cross-process, filesystem, service and network authority. Native spawn should grant only explicit capabilities.
   Partial: [criterion/evidence map](docs/SECURITY.md#sec1sec2-acceptance-checklist-and-evidence-map) retains threat assumptions, exact socket requests, READ-only call-63 sandbox/stdio grants and live VFS revalidation with denial, replay, wakeup and cleanup tests. Legacy call-55/developer launches still expose ambient authority; migration, general delegation/egress and broader hostile-workload campaigns remain. Blocked: independent review requires an independent reviewer.
@@ -627,7 +627,19 @@ not evidence of Internet or TLS connectivity.
   Partial: CPU-seeded ChaCha20 [entropy/reseed policy](docs/SECURITY.md#cpu-seeded-cryptographic-entropy), a default-deny READ sandbox, attenuated stdio/directory grants and continuing handle/mapped-leaf ceilings have scoped tests and a [retained criterion map](docs/SECURITY.md#sec1sec2-acceptance-checklist-and-evidence-map). Authenticated user/service/session permissions, general delegation/writable profiles, crypto consumer migration and wider resource/egress qualification remain software work. Blocked: physical entropy-source qualification needs a named x86_64 CPU/microcode platform; this ARM host provides only TCG emulation. No hardened claim or full close-out.
 - [ ] **SEC3:** integrate maintained reviewed TLS 1.3/crypto in userspace after streams, entropy, trust and time exist. Test hostname/path/signature/expiry failures; no plaintext downgrade for credentials, updates or personal data.
 - [ ] **SEC4:** define trust-root provisioning, versions/expiry, key rotation/revocation, target compatibility and persistent anti-rollback state. Evaluate a maintained TUF implementation; signatures alone do not establish an update system.
+  **Partial:** the [offline host slice](docs/TRUSTED_UPDATES.md) uses pinned
+  `tough` for TUF verification, out-of-band root pins, expiry/rotation and
+  persistent role/time/release state. Shipped roots/key custody, per-root
+  interruption checkpoints, guest time and protected anti-rollback anchors remain open.
 - [ ] **SEC5:** separate download, verification, installation, activation and boot-health confirmation; test interruption at each step and retain an authorized recovery path. A/B images are a candidate, not a mandated layout.
+  **Partial:** the same host slice implements durable inactive-slot installation,
+  pending activation, one attempted boot, exact health tokens and authorized
+  recovery, with signed-input, 2-of-3 quorum and provisioning/publication-interruption
+  tests. Actual guest A/B boot selection, authenticated health, abrupt-process-stop
+  provisioning and physical power-cut qualification remain open; the host model
+  does not update a guest.
+  [Retained execution](docs/evidence/sec4-sec5/README.md) passes 136 host xtask
+  tests and the complete locked regression on clean commit `fba550e`.
 - [ ] **SEC6:** publish unsafe/threat review, dependency/provenance inventory, supported versions, response policy and mitigation limits. Secure/measured boot, secrets storage and IOMMU claims require their own implementation and hardware evidence.
 
 An explicitly offline, developer-built console milestone need not ship TLS, multiuser

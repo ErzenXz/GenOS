@@ -1,0 +1,235 @@
+[
+  {
+    "path": "build/exception-evidence/kernel-wp/1793015657862492000/manifest.json",
+    "mode": "kernel",
+    "fault": "wp",
+    "status": "passed",
+    "profile_failures": {}
+  },
+  {
+    "path": "build/exception-evidence/user-nx-heap/1793015383151900000/manifest.json",
+    "mode": "user",
+    "fault": "nx-heap",
+    "status": "passed",
+    "profile_failures": {}
+  },
+  {
+    "path": "build/exception-evidence/kernel-bss-nx/1793016508571624000/manifest.json",
+    "mode": "kernel",
+    "fault": "bss-nx",
+    "status": "passed",
+    "profile_failures": {}
+  },
+  {
+    "path": "build/exception-evidence/user-nx-stack/1793015305670392000/manifest.json",
+    "mode": "user",
+    "fault": "nx-stack",
+    "status": "passed",
+    "profile_failures": {}
+  },
+  {
+    "path": "build/exception-evidence/kernel-guard-machine-check-upper/1793017296875017000/manifest.json",
+    "mode": "kernel",
+    "fault": "guard-machine-check-upper",
+    "status": "passed",
+    "profile_failures": {}
+  },
+  {
+    "path": "build/exception-evidence/kernel-direct-nx/1793015984029295000/manifest.json",
+    "mode": "kernel",
+    "fault": "direct-nx",
+    "status": "passed",
+    "profile_failures": {}
+  },
+  {
+    "path": "build/exception-evidence/kernel-alias-ro/1793015928094781000/manifest.json",
+    "mode": "kernel",
+    "fault": "alias-ro",
+    "status": "passed",
+    "profile_failures": {}
+  },
+  {
+    "path": "build/exception-evidence/kernel-smap/1793015815210625000/manifest.json",
+    "mode": "kernel",
+    "fault": "smap",
+    "status": "passed",
+    "profile_failures": {}
+  },
+  {
+    "path": "build/exception-evidence/kernel-kernel-text/1793015707955219000/manifest.json",
+    "mode": "kernel",
+    "fault": "kernel-text",
+    "status": "passed",
+    "profile_failures": {}
+  },
+  {
+    "path": "build/exception-evidence/user-nx-data/1793015220030212000/manifest.json",
+    "mode": "user",
+    "fault": "nx-data",
+    "status": "passed",
+    "profile_failures": {}
+  },
+  {
+    "path": "build/exception-evidence/kernel-bootinfo-nx/1793016420787695000/manifest.json",
+    "mode": "kernel",
+    "fault": "bootinfo-nx",
+    "status": "passed",
+    "profile_failures": {}
+  },
+  {
+    "path": "build/exception-evidence/user-user-guard/1793015602005932000/manifest.json",
+    "mode": "user",
+    "fault": "user-guard",
+    "status": "passed",
+    "profile_failures": {}
+  },
+  {
+    "path": "build/exception-evidence/kernel-apic-nx/1793016342017368000/manifest.json",
+    "mode": "kernel",
+    "fault": "apic-nx",
+    "status": "passed",
+    "profile_failures": {}
+  },
+  {
+    "path": "build/exception-evidence/kernel-failed-protect/1793016041272903000/manifest.json",
+    "mode": "kernel",
+    "fault": "failed-protect",
+    "status": "passed",
+    "profile_failures": {}
+  },
+  {
+    "path": "build/exception-evidence/kernel-smep/1793015759829218000/manifest.json",
+    "mode": "kernel",
+    "fault": "smep",
+    "status": "passed",
+    "profile_failures": {}
+  },
+  {
+    "path": "build/exception-evidence/kernel-guard-machine-check-lower/1793017231784749000/manifest.json",
+    "mode": "kernel",
+    "fault": "guard-machine-check-lower",
+    "status": "passed",
+    "profile_failures": {}
+  },
+  {
+    "path": "build/exception-evidence/kernel-shared-access/1793016177790421000/manifest.json",
+    "mode": "kernel",
+    "fault": "shared-access",
+    "status": "passed",
+    "profile_failures": {}
+  },
+  {
+    "path": "build/exception-evidence/kernel-idt-nx/1793016110669413000/manifest.json",
+    "mode": "kernel",
+    "fault": "idt-nx",
+    "status": "passed",
+    "profile_failures": {}
+  },
+  {
+    "path": "build/exception-evidence/kernel-guard-double-fault-upper/1793017053266209000/manifest.json",
+    "mode": "kernel",
+    "fault": "guard-double-fault-upper",
+    "status": "passed",
+    "profile_failures": {}
+  },
+  {
+    "path": "build/exception-evidence/kernel-guard-debug-lower/1793016765802539000/manifest.json",
+    "mode": "kernel",
+    "fault": "guard-debug-lower",
+    "status": "passed",
+    "profile_failures": {}
+  },
+  {
+    "path": "build/exception-evidence/kernel-guard-irq-upper/1793017176539914000/manifest.json",
+    "mode": "kernel",
+    "fault": "guard-irq-upper",
+    "status": "passed",
+    "profile_failures": {}
+  },
+  {
+    "path": "build/exception-evidence/kernel-guard-boot-lower/1793016644463185000/manifest.json",
+    "mode": "kernel",
+    "fault": "guard-boot-lower",
+    "status": "passed",
+    "profile_failures": {}
+  },
+  {
+    "path": "build/exception-evidence/kernel-guard-nmi-upper/1793017426475114000/manifest.json",
+    "mode": "kernel",
+    "fault": "guard-nmi-upper",
+    "status": "failed",
+    "profile_failures": {
+      "smap": "ConnectionRefusedError: [Errno 61] Connection refused"
+    }
+  },
+  {
+    "path": "build/exception-evidence/user-heap-unmapped/1793015450445767000/manifest.json",
+    "mode": "user",
+    "fault": "heap-unmapped",
+    "status": "passed",
+    "profile_failures": {}
+  },
+  {
+    "path": "build/exception-evidence/user-user-text-write/1793015532166978000/manifest.json",
+    "mode": "user",
+    "fault": "user-text-write",
+    "status": "passed",
+    "profile_failures": {}
+  },
+  {
+    "path": "build/exception-evidence/kernel-data-nx/1793016582668176000/manifest.json",
+    "mode": "kernel",
+    "fault": "data-nx",
+    "status": "passed",
+    "profile_failures": {}
+  },
+  {
+    "path": "build/exception-evidence/kernel-alias-rx/1793015859675935000/manifest.json",
+    "mode": "kernel",
+    "fault": "alias-rx",
+    "status": "passed",
+    "profile_failures": {}
+  },
+  {
+    "path": "build/exception-evidence/kernel-acpi-nx/1793016264351028000/manifest.json",
+    "mode": "kernel",
+    "fault": "acpi-nx",
+    "status": "passed",
+    "profile_failures": {}
+  },
+  {
+    "path": "build/exception-evidence/kernel-guard-irq-lower/1793017117272994000/manifest.json",
+    "mode": "kernel",
+    "fault": "guard-irq-lower",
+    "status": "passed",
+    "profile_failures": {}
+  },
+  {
+    "path": "build/exception-evidence/kernel-guard-debug-upper/1793016863723832000/manifest.json",
+    "mode": "kernel",
+    "fault": "guard-debug-upper",
+    "status": "passed",
+    "profile_failures": {}
+  },
+  {
+    "path": "build/exception-evidence/kernel-guard-double-fault-lower/1793016972794466000/manifest.json",
+    "mode": "kernel",
+    "fault": "guard-double-fault-lower",
+    "status": "passed",
+    "profile_failures": {}
+  },
+  {
+    "path": "build/exception-evidence/kernel-guard-boot-upper/1793016702539192000/manifest.json",
+    "mode": "kernel",
+    "fault": "guard-boot-upper",
+    "status": "passed",
+    "profile_failures": {}
+  },
+  {
+    "path": "build/exception-evidence/kernel-guard-nmi-lower/1793017360006601000/manifest.json",
+    "mode": "kernel",
+    "fault": "guard-nmi-lower",
+    "status": "passed",
+    "profile_failures": {}
+  }
+]
