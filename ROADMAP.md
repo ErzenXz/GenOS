@@ -525,10 +525,12 @@ references, not an automatic filesystem selection. See [storage/platform researc
   now compiles freestanding and runs host-backed littlefs volumes with 1 MiB
   files, 1024 entries and 255-byte paths, static caches, owner-bound file slots,
   no-I/O disposal and 92 sector-error schedules. It is optional and unmounted
-  by the guest runtime. The runtime's 512-byte file, 32-node and 64-byte path
-  limits remain; runtime/ABI routing, global/durable-owner data and namespace
-  quotas, independent growth-format recovery and reference-VM budget
-  measurements remain open. This is Partial, with no unavailable external
+  by the guest runtime. The [aggregate-quota slice](docs/STORAGE.md#global-growth-quotas-and-mount-recount-october-26)
+  now enforces 1024 non-root entries and 32 MiB logical data, recounts on mount,
+  admits short growth prefixes and reclaims only acknowledged truncations/removals.
+  The runtime's 512-byte file, 32-node and 64-byte path limits remain;
+  runtime/ABI routing, durable per-owner data/namespace quotas, independent
+  growth-format recovery and reference-VM budget measurements remain open. This is Partial, with no unavailable external
   dependency claimed. See the [storage contract](docs/STORAGE.md#bounded-file-stream-quota-slice-s22).
 - [ ] **S2.3:** implement atomic replacement/rename, metadata and filename policy, backup/export/restore, versioned migration and interrupted-migration recovery. Keep a read-only path for old GFS2 data.
   **Partial:** GFS2 v3 offline backup/export and read-only restore preserve

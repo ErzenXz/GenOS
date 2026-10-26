@@ -378,7 +378,7 @@
   },
   {
     "path": "kernel/src/growth_provider.rs",
-    "line": 38,
+    "line": 40,
     "column": 21,
     "kind": "unsafe_fn",
     "sha256": "2616b0af49581fd8e8648034868b8f344fe616c32874b0ae344cb5ea5443ae08",
@@ -398,7 +398,7 @@
   },
   {
     "path": "kernel/src/growth_provider.rs",
-    "line": 39,
+    "line": 41,
     "column": 24,
     "kind": "unsafe_fn",
     "sha256": "38da031129cbb6c1edb557a9bc086327d7827dcffcaa60356fed5be4aa9066f0",
@@ -418,7 +418,7 @@
   },
   {
     "path": "kernel/src/growth_provider.rs",
-    "line": 40,
+    "line": 42,
     "column": 22,
     "kind": "unsafe_fn",
     "sha256": "ef15a049873e3f743d55f6b60b676bb569f04b7e5e4988ecaeb48e75827df79f",
@@ -438,7 +438,7 @@
   },
   {
     "path": "kernel/src/growth_provider.rs",
-    "line": 41,
+    "line": 43,
     "column": 21,
     "kind": "unsafe_fn",
     "sha256": "c2f1741370da79907dac563dc88b799d08563f1e3a5a3e48cad7a8ba486455d3",
@@ -458,27 +458,28 @@
   },
   {
     "path": "kernel/src/growth_provider.rs",
-    "line": 46,
+    "line": 48,
     "column": 1,
     "kind": "unsafe_extern",
-    "sha256": "5980736a63cf7d53197b148971eb6e7a1706e85d04ad393a9ff97c70fac646e7",
-    "caller_obligations": "Extern declarations match growth.h signatures (C int/int32_t and u32/u8 pointer arguments on supported targets). growth.c static assertions bound state size/alignment; C caches and intrusive pointers remain pinned.",
-    "aliasing_lifetime": "Storage is PhantomPinned and UnsafeCell-backed; raw() uses shared UnsafeCell projection to preserve C retained self/cache/list pointers across operations. Provider owns exclusive pinned borrow and adapter; local path/output/input pointers last for synchronous call only.",
-    "synchronization": "Provider methods require &mut self; Storage is not Sync. Scoped BlockOperation address stays stable between bind and null-unbind. Callbacks are synchronous nonreentrant C ABI, and a panic in SectorIo aborts across extern C rather than unwinding to a reusable stale guard.",
+    "sha256": "be3c8ce2822175fc2bae63316daa82156d439e61151b3ef51842128073e95da7",
+    "caller_obligations": "Exact growth.h C ABI, including gfs_usage u32 scalar/output pointers; initialized pinned C storage and synchronous nonreentrant callbacks. C scan uses bounded static scratch, closes all dirs on success/error and does not retain output pointers.",
+    "aliasing_lifetime": "Provider owns exclusive PhantomPinned UnsafeCell-backed Storage and adapter; all C cache/list/traversal pointers stay within pinned storage. Local scalar/path/I/O pointers remain live for the synchronous bound callback scope only and are never retained.",
+    "synchronization": "Exclusive &mut Provider serializes calls; no yielding or reentry. A single BlockOperation context covers preflight, operation and sync and is explicitly cleared before its Rust guard drops.",
     "assembly": "C ABI: signatures match growth.h and monomorphized unsafe extern C callbacks; compiler owns register/stack ABI. No handwritten asm. Callbacks must not unwind through C; Rust aborts on panic at this ABI boundary.",
-    "failure_containment": "Null/length/geometry/read-only/budget/authority checks reject before I/O. Device/mutation/final flush error poisons or quarantines; no positive count after failed sync. Disposal/drop never saves or formats. C core is trusted pinned vendored dependency, not arbitrary code.",
+    "failure_containment": "Read-only bounded recount refuses oversize/noncanonical media without writes. Quota denial precedes mutation; admitted failure or final flush failure quarantines and makes Usage unavailable. Counters change only after acknowledgement; all file/scan cleanup and Drop perform no I/O. No independent corruption or hardware guarantee.",
     "evidence": [
       "kernel/src/growth_provider_tests.rs",
-      "kernel/src/storage_device.rs",
       "kernel/growth/growth.c",
       "kernel/growth/growth.h",
-      "kernel/growth/PROVENANCE.md"
+      "kernel/growth/smoke.c",
+      "tools/test_growth_provider.py",
+      "docs/STORAGE.md"
     ],
     "disposition": "reviewed"
   },
   {
     "path": "kernel/src/growth_provider.rs",
-    "line": 222,
+    "line": 258,
     "column": 27,
     "kind": "unsafe_block",
     "sha256": "7aebc9e4965ff8168572cb9bc33678e9a01f898d71a8a25c01167a869633eb15",
@@ -498,7 +499,7 @@
   },
   {
     "path": "kernel/src/growth_provider.rs",
-    "line": 247,
+    "line": 283,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "3b3a18bfefe1638aee8ef25b5d0d132877f41413c22031e85bf4965c69940e57",
@@ -518,27 +519,28 @@
   },
   {
     "path": "kernel/src/growth_provider.rs",
-    "line": 260,
+    "line": 319,
     "column": 13,
     "kind": "unsafe_block",
-    "sha256": "dc69262d0dc75e53fea2fedb8a23dd62b5ac1c9ebb2876d1a160f95f0ba3f90b",
-    "caller_obligations": "Mount receives initialized pinned state and operation-bound callbacks, never formats on failure. Set mounted only after successful C return; errors preserve original medium policy.",
-    "aliasing_lifetime": "Storage is PhantomPinned and UnsafeCell-backed; raw() uses shared UnsafeCell projection to preserve C retained self/cache/list pointers across operations. Provider owns exclusive pinned borrow and adapter; local path/output/input pointers last for synchronous call only.",
-    "synchronization": "Provider methods require &mut self; Storage is not Sync. Scoped BlockOperation address stays stable between bind and null-unbind. Callbacks are synchronous nonreentrant C ABI, and a panic in SectorIo aborts across extern C rather than unwinding to a reusable stale guard.",
+    "sha256": "f40a85b42592ebb3e896c81a833cdb7e7566189bc788fe1257916063b7cadf85",
+    "caller_obligations": "Initialized pinned exclusive state and scoped callbacks; local usage outputs live for synchronous mount and bounded read-only scan. Mounted flag is retained even after scan failure so Drop unmounts only initialized mounted C state. All directory objects close before context unbind, including on command exhaustion.",
+    "aliasing_lifetime": "Provider owns exclusive PhantomPinned UnsafeCell-backed Storage and adapter; all C cache/list/traversal pointers stay within pinned storage. Local scalar/path/I/O pointers remain live for the synchronous bound callback scope only and are never retained.",
+    "synchronization": "Exclusive &mut Provider serializes calls; no yielding or reentry. A single BlockOperation context covers preflight, operation and sync and is explicitly cleared before its Rust guard drops.",
     "assembly": "C ABI: signatures match growth.h and monomorphized unsafe extern C callbacks; compiler owns register/stack ABI. No handwritten asm. Callbacks must not unwind through C; Rust aborts on panic at this ABI boundary.",
-    "failure_containment": "Null/length/geometry/read-only/budget/authority checks reject before I/O. Device/mutation/final flush error poisons or quarantines; no positive count after failed sync. Disposal/drop never saves or formats. C core is trusted pinned vendored dependency, not arbitrary code.",
+    "failure_containment": "Read-only bounded recount refuses oversize/noncanonical media without writes. Quota denial precedes mutation; admitted failure or final flush failure quarantines and makes Usage unavailable. Counters change only after acknowledgement; all file/scan cleanup and Drop perform no I/O. No independent corruption or hardware guarantee.",
     "evidence": [
       "kernel/src/growth_provider_tests.rs",
-      "kernel/src/storage_device.rs",
       "kernel/growth/growth.c",
       "kernel/growth/growth.h",
-      "kernel/growth/PROVENANCE.md"
+      "kernel/growth/smoke.c",
+      "tools/test_growth_provider.py",
+      "docs/STORAGE.md"
     ],
     "disposition": "reviewed"
   },
   {
     "path": "kernel/src/growth_provider.rs",
-    "line": 301,
+    "line": 375,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "00cc1c6489c9011ee1bb56b32973a1187e104f9e5cb9c2f5bafcbb8838630785",
@@ -558,7 +560,7 @@
   },
   {
     "path": "kernel/src/growth_provider.rs",
-    "line": 317,
+    "line": 391,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "9a730a1654f899431097757eb74efdf1d1b884324c0d061cab339896b369dd7e",
@@ -578,7 +580,7 @@
   },
   {
     "path": "kernel/src/growth_provider.rs",
-    "line": 361,
+    "line": 445,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "133ed03643f550620a3e583ced115e196650be48910eeb661055723b3cda4f46",
@@ -598,7 +600,7 @@
   },
   {
     "path": "kernel/src/growth_provider.rs",
-    "line": 388,
+    "line": 472,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "07850867e80c78de16347d5065656bc019f542d72a520873b5bcea2faa3f19d2",
@@ -618,7 +620,7 @@
   },
   {
     "path": "kernel/src/growth_provider.rs",
-    "line": 406,
+    "line": 491,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "27aec012403d4d3677021769b5c2a05e88df7254a10f8ab10f263139b916c2f3",
@@ -638,27 +640,49 @@
   },
   {
     "path": "kernel/src/growth_provider.rs",
-    "line": 417,
+    "line": 516,
     "column": 13,
     "kind": "unsafe_block",
-    "sha256": "19eb44b1584891084b1902494c3434ece98e224edcaa0adba2c0469a1f372ea7",
-    "caller_obligations": "Remove denies conflict with every open path before I/O, then lends checked path synchronously under mutation operation; no retained path pointer.",
-    "aliasing_lifetime": "Storage is PhantomPinned and UnsafeCell-backed; raw() uses shared UnsafeCell projection to preserve C retained self/cache/list pointers across operations. Provider owns exclusive pinned borrow and adapter; local path/output/input pointers last for synchronous call only.",
-    "synchronization": "Provider methods require &mut self; Storage is not Sync. Scoped BlockOperation address stays stable between bind and null-unbind. Callbacks are synchronous nonreentrant C ABI, and a panic in SectorIo aborts across extern C rather than unwinding to a reusable stale guard.",
+    "sha256": "8a0b037f5aa34971d6daca78de794718be74efccdcafeff91321db531899efa9",
+    "caller_obligations": "Canonical NUL-terminated path, local u32 outputs and exclusive pinned state remain live through stat/remove in one operation budget. Open-path conflicts are rejected first. Counters subtract only after final flush success; ambiguous outcomes quarantine usage until recount.",
+    "aliasing_lifetime": "Provider owns exclusive PhantomPinned UnsafeCell-backed Storage and adapter; all C cache/list/traversal pointers stay within pinned storage. Local scalar/path/I/O pointers remain live for the synchronous bound callback scope only and are never retained.",
+    "synchronization": "Exclusive &mut Provider serializes calls; no yielding or reentry. A single BlockOperation context covers preflight, operation and sync and is explicitly cleared before its Rust guard drops.",
     "assembly": "C ABI: signatures match growth.h and monomorphized unsafe extern C callbacks; compiler owns register/stack ABI. No handwritten asm. Callbacks must not unwind through C; Rust aborts on panic at this ABI boundary.",
-    "failure_containment": "Null/length/geometry/read-only/budget/authority checks reject before I/O. Device/mutation/final flush error poisons or quarantines; no positive count after failed sync. Disposal/drop never saves or formats. C core is trusted pinned vendored dependency, not arbitrary code.",
+    "failure_containment": "Read-only bounded recount refuses oversize/noncanonical media without writes. Quota denial precedes mutation; admitted failure or final flush failure quarantines and makes Usage unavailable. Counters change only after acknowledgement; all file/scan cleanup and Drop perform no I/O. No independent corruption or hardware guarantee.",
     "evidence": [
       "kernel/src/growth_provider_tests.rs",
-      "kernel/src/storage_device.rs",
       "kernel/growth/growth.c",
       "kernel/growth/growth.h",
-      "kernel/growth/PROVENANCE.md"
+      "kernel/growth/smoke.c",
+      "tools/test_growth_provider.py",
+      "docs/STORAGE.md"
     ],
     "disposition": "reviewed"
   },
   {
     "path": "kernel/src/growth_provider.rs",
-    "line": 458,
+    "line": 574,
+    "column": 21,
+    "kind": "unsafe_block",
+    "sha256": "bd1b7b035c17315704f593edcd54f1638045ccd085048dfd7e6978f6b4682987",
+    "caller_obligations": "Checked C path and local kind/size output pointers live for synchronous pre-truncate stat; no pointer retained and no mutation before preflight succeeds. Stat/open/sync share command budget. Reclaim logical bytes only after successful open, file sync and final flush.",
+    "aliasing_lifetime": "Provider owns exclusive PhantomPinned UnsafeCell-backed Storage and adapter; all C cache/list/traversal pointers stay within pinned storage. Local scalar/path/I/O pointers remain live for the synchronous bound callback scope only and are never retained.",
+    "synchronization": "Exclusive &mut Provider serializes calls; no yielding or reentry. A single BlockOperation context covers preflight, operation and sync and is explicitly cleared before its Rust guard drops.",
+    "assembly": "C ABI: signatures match growth.h and monomorphized unsafe extern C callbacks; compiler owns register/stack ABI. No handwritten asm. Callbacks must not unwind through C; Rust aborts on panic at this ABI boundary.",
+    "failure_containment": "Read-only bounded recount refuses oversize/noncanonical media without writes. Quota denial precedes mutation; admitted failure or final flush failure quarantines and makes Usage unavailable. Counters change only after acknowledgement; all file/scan cleanup and Drop perform no I/O. No independent corruption or hardware guarantee.",
+    "evidence": [
+      "kernel/src/growth_provider_tests.rs",
+      "kernel/growth/growth.c",
+      "kernel/growth/growth.h",
+      "kernel/growth/smoke.c",
+      "tools/test_growth_provider.py",
+      "docs/STORAGE.md"
+    ],
+    "disposition": "reviewed"
+  },
+  {
+    "path": "kernel/src/growth_provider.rs",
+    "line": 581,
     "column": 26,
     "kind": "unsafe_block",
     "sha256": "71fa391c07965c12e0390a6df7e1157489980a463e288b676e4b3a85689b1dc6",
@@ -678,8 +702,8 @@
   },
   {
     "path": "kernel/src/growth_provider.rs",
-    "line": 465,
-    "column": 17,
+    "line": 588,
+    "column": 18,
     "kind": "unsafe_block",
     "sha256": "0283b05a7d8ca02aa46448f11366575d1e6b02a55bfd272ccd011de875cd3ee7",
     "caller_obligations": "Only successful open may sync this slot; creation/truncation acknowledged only after sync and final operation flush succeed. Failed sync routes to non-I/O disposal.",
@@ -698,7 +722,7 @@
   },
   {
     "path": "kernel/src/growth_provider.rs",
-    "line": 474,
+    "line": 597,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "9175afebb69aa734ee13b6db25d68ebf871c926dd5e03dffc8110adcf5499181",
@@ -718,7 +742,7 @@
   },
   {
     "path": "kernel/src/growth_provider.rs",
-    "line": 518,
+    "line": 646,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "3cc86ed6288b154407e47965c7c43f80bbb0becdda515bca034df50492f304a8",
@@ -738,7 +762,7 @@
   },
   {
     "path": "kernel/src/growth_provider.rs",
-    "line": 555,
+    "line": 685,
     "column": 26,
     "kind": "unsafe_block",
     "sha256": "9efc17a6c9d4243c47252b865e4feb17aab3d2adfe99c20164e8d06e216789ea",
@@ -758,7 +782,7 @@
   },
   {
     "path": "kernel/src/growth_provider.rs",
-    "line": 564,
+    "line": 698,
     "column": 27,
     "kind": "unsafe_block",
     "sha256": "211934fd78c2eeef5ce0de731d6e2539d2cdd5bbb61aa60bb7e7369cf358f310",
@@ -778,7 +802,7 @@
   },
   {
     "path": "kernel/src/growth_provider.rs",
-    "line": 578,
+    "line": 713,
     "column": 26,
     "kind": "unsafe_block",
     "sha256": "bbe3edd9d08f65777c33fb3492d9932c5033f2050bb34bddbe18ea12fe85f48a",
@@ -798,7 +822,7 @@
   },
   {
     "path": "kernel/src/growth_provider.rs",
-    "line": 594,
+    "line": 730,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "9175afebb69aa734ee13b6db25d68ebf871c926dd5e03dffc8110adcf5499181",
@@ -818,7 +842,7 @@
   },
   {
     "path": "kernel/src/growth_provider.rs",
-    "line": 623,
+    "line": 759,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "4a183a01b9d69104f1531b35f1d1b6ff29c3ceae58e0fab722060f688a5e2a11",
@@ -838,7 +862,7 @@
   },
   {
     "path": "kernel/src/growth_provider.rs",
-    "line": 629,
+    "line": 765,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "a155d4b67a52038d944ff9769c35046bfc8b9cb6332a6b6f0053c6f697ea21cd",
@@ -858,7 +882,7 @@
   },
   {
     "path": "kernel/src/growth_provider.rs",
-    "line": 642,
+    "line": 778,
     "column": 18,
     "kind": "unsafe_block",
     "sha256": "2ca3da71668280f3d2409f454f3287089d700286bd71af03889ef51419267528",
@@ -878,7 +902,7 @@
   },
   {
     "path": "kernel/src/growth_provider.rs",
-    "line": 656,
+    "line": 792,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "cdb73eac9011f3dc7c6d2d0fb7fab70efe31d06acab4b60923658c112c9145dc",
@@ -898,7 +922,7 @@
   },
   {
     "path": "kernel/src/growth_provider.rs",
-    "line": 668,
+    "line": 804,
     "column": 18,
     "kind": "unsafe_block",
     "sha256": "b2547636fa50afe0e6f07074dce660dbe20dc56e8057d8ffb71494ef163e156c",
@@ -918,7 +942,7 @@
   },
   {
     "path": "kernel/src/growth_provider.rs",
-    "line": 682,
+    "line": 818,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "cf35d501c59526b1e0a8db809fbcc457a28bfb8e2ba2991e1f91a315c34f04f9",
@@ -938,7 +962,7 @@
   },
   {
     "path": "kernel/src/growth_provider.rs",
-    "line": 688,
+    "line": 824,
     "column": 18,
     "kind": "unsafe_block",
     "sha256": "11a7fc142ee7c72a26476c2144df4db5d71b10ba17bca0f37f90789bebdff63b",
@@ -958,7 +982,7 @@
   },
   {
     "path": "kernel/src/growth_provider.rs",
-    "line": 696,
+    "line": 832,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "94d33f9efc8699e37fb615e07a0a288df48dc298d71e8fdb7545ff8b996a19b8",
@@ -978,7 +1002,7 @@
   },
   {
     "path": "kernel/src/growth_provider.rs",
-    "line": 702,
+    "line": 838,
     "column": 18,
     "kind": "unsafe_block",
     "sha256": "97fd26cc3b88f7470dd7bb35faf8cf2ae6d3d8fb279a4dcece5d65f440a1fdd1",
@@ -1015,7 +1039,7 @@
   },
   {
     "path": "kernel/src/growth_provider_tests.rs",
-    "line": 613,
+    "line": 636,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "a5043c168b39a260444ad5ef67998a6b69705eee3afbe72cef1ed1ba3421e6f0",
@@ -1032,7 +1056,7 @@
   },
   {
     "path": "kernel/src/growth_provider_tests.rs",
-    "line": 647,
+    "line": 670,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "4b9ebe53a64db9100d773c25654ce484b4158b6d60edfe1c25051aa7f7ad8e33",

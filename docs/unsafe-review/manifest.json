@@ -303,13 +303,13 @@
     },
     {
       "path": "kernel/src/growth_provider.rs",
-      "sha256": "fa13a581202601561fea392b29e239eb17457eab66ec8a0c046f507a74b0b7e5",
-      "lines": 712
+      "sha256": "d22de0138e98b36622162db6c222723f57f146b4f37726a7f7bc07480dd0419f",
+      "lines": 848
     },
     {
       "path": "kernel/src/growth_provider_tests.rs",
-      "sha256": "570ff99a836357978a75943d977dc05c1be36f66bf93af31ac0c68838966cb9a",
-      "lines": 656
+      "sha256": "c7a79a5d636ed8ce7f04e195551e20683ced5b38c14ef45bd0448aaa7886c53b",
+      "lines": 1099
     },
     {
       "path": "kernel/src/input.rs",
@@ -1288,11 +1288,11 @@
   "auxiliary_files": [
     {
       "path": "kernel/growth/growth.c",
-      "sha256": "31b2578b9b3df28e189319fcbb3a408ec87bc6f82d12f9a24bc9aaab271dedcc"
+      "sha256": "3dd4d052c77562fed675192fee708cfde69cdff91d59018d5924d9d4db316673"
     },
     {
       "path": "kernel/growth/growth.h",
-      "sha256": "83c4255f098768b4160f38fc31c747063e6245d176657cdb099d4024922c3856"
+      "sha256": "534807edc01621d8bb8cdf9f511c2b11de7b9454391ce6d538f9bde0aa66e50b"
     },
     {
       "path": "kernel/growth/growth_config.h",
@@ -1316,7 +1316,7 @@
     },
     {
       "path": "kernel/growth/smoke.c",
-      "sha256": "b5d9e54a9d54bc5d9e8ef01e7cba1818b71a84d030138ad9154ae5b9d12df03b"
+      "sha256": "4ad39ffc5e5cc9311beff73cef1acde7ede01367642aaca16eb975a19ff93a75"
     },
     {
       "path": "kernel/linker.ld",

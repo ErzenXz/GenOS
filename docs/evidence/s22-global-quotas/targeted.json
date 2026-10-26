@@ -1,0 +1,145 @@
+[
+  {
+    "name": "provider-tests",
+    "command": [
+      "cargo",
+      "test",
+      "--locked",
+      "-p",
+      "kernel",
+      "--lib",
+      "--features",
+      "growth-provider",
+      "growth_provider",
+      "--",
+      "--nocapture"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 4.59,
+    "output": "docs/evidence/s22-global-quotas/provider-tests.txt",
+    "sha256": "087e7872904c5d50fe9f1dafa605748daac79fee2e2c174583b35edc53698cea"
+  },
+  {
+    "name": "c-boundary",
+    "command": [
+      "python3",
+      "tools/test_growth_provider.py"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 4.631,
+    "output": "docs/evidence/s22-global-quotas/c-boundary.txt",
+    "sha256": "258c2f5f37dd4e34d34c258fcc3c7b2fc7c8d69c8917f373fb6c4e1defc048e9"
+  },
+  {
+    "name": "clippy-host",
+    "command": [
+      "cargo",
+      "clippy",
+      "--locked",
+      "-p",
+      "kernel",
+      "--lib",
+      "--features",
+      "growth-provider",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 4.659,
+    "output": "docs/evidence/s22-global-quotas/clippy-host.txt",
+    "sha256": "2d3e7875714ae8229625564c3ae724b16e309da6a511c7f142c5b478c7c6d64b"
+  },
+  {
+    "name": "clippy-target",
+    "command": [
+      "cargo",
+      "clippy",
+      "--locked",
+      "-p",
+      "kernel",
+      "--lib",
+      "--features",
+      "growth-provider",
+      "--target",
+      "x86_64-unknown-none",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 3.064,
+    "output": "docs/evidence/s22-global-quotas/clippy-target.txt",
+    "sha256": "6210904091ca007d1eefeaf9ea850737c6db2f215fd98ef425525ff98d4de3db"
+  },
+  {
+    "name": "format",
+    "command": [
+      "cargo",
+      "fmt",
+      "--all",
+      "--check"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 1.469,
+    "output": "docs/evidence/s22-global-quotas/format.txt",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "name": "docs",
+    "command": [
+      "python3",
+      "tools/check_docs.py"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 0.614,
+    "output": "docs/evidence/s22-global-quotas/docs.txt",
+    "sha256": "bca58faa7a12b989637b4d1a577c388ff33b73344f4fb624876bdbe739fcb558"
+  },
+  {
+    "name": "unsafe-inventory",
+    "command": [
+      "python3",
+      "tools/check_unsafe.py",
+      "--check"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 1.871,
+    "output": "docs/evidence/s22-global-quotas/unsafe-inventory.txt",
+    "sha256": "06026d9253cab1bc63ce701b110529858583489623587f0a377a8c872b130bfe"
+  },
+  {
+    "name": "unsafe-review",
+    "command": [
+      "python3",
+      "tools/check_unsafe_review.py"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 3.178,
+    "output": "docs/evidence/s22-global-quotas/unsafe-review.txt",
+    "sha256": "1843f570dd758e4f3d584ffcf133d1f9dad2194501833d37032ed038262bf43a"
+  },
+  {
+    "name": "dependencies",
+    "command": [
+      "python3",
+      "tools/check_kernel_dependencies.py"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 2.168,
+    "output": "docs/evidence/s22-global-quotas/dependencies.txt",
+    "sha256": "4563ba1911a88ccc8de70643155d1e89f9dbed88c92b18badc34de6aebe7e9ff"
+  },
+  {
+    "name": "whitespace",
+    "command": [
+      "git",
+      "diff",
+      "--check"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 103.218,
+    "output": "docs/evidence/s22-global-quotas/whitespace.txt",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+]

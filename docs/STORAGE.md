@@ -699,18 +699,19 @@ counted as a large-capacity result.
 | Criterion | Retained evidence or exact remaining work |
 | --- | --- |
 | [ ] Larger files: at least 1 MiB | The optional `growth_provider::tests::one_mib_binary_file_short_counts_exhaustion_truncate_and_remount` proves host-backed 1 MiB binary bytes, partial counts, exhaustion, truncate/remove reuse and remount with 4 KiB I/O. `vfs::MAX_FILE_BYTES` remains 512; guest runtime/ABI routing and Ring 3 create/read/reopen remain absent. |
-| [ ] Larger directories: 1024 namespace entries | `growth_provider::tests::host_namespace_1024_entries_and_exact_255_byte_path_traverse_and_reclaim` exercises host traversal/churn/remount. `vfs::MAX_NODES` remains 32; global candidate entry accounting, denial of entry 1025 and guest enumeration remain absent. The host test demonstrates capacity, not a namespace quota. |
+| [ ] Larger directories: 1024 namespace entries | `growth_provider::tests::host_namespace_1024_entries_and_exact_255_byte_path_traverse_and_reclaim` exercises host traversal/churn/remount. `vfs::MAX_NODES` remains 32; [Aggregate accounting](#global-growth-quotas-and-mount-recount-october-26) now denies entry 1025 and recounts all non-root files/directories on host-backed remount. Guest enumeration remains absent. |
 | [ ] Complete paths of 255 bytes | Optional provider `Path` checks exact 255-byte paths, rejects 256 bytes and depth 33 without truncation; host tests persist/reopen a nested 255-byte path. `USER_PATH_MAX` and VFS remain 64; ABI/navigation/file-handle and independent-checker widening remain absent. |
 | [x] Bounded byte streams | `stream::tests` admission/rollback, short I/O, wrapped bytes, transfers larger than the queue, EOF/backpressure, cancellation and owner cleanup; Ring 3 `stream_probe.rs`/`.S` and exact `USER_STREAMS_READY` gate. See [C1 checklist](STREAMS.md#acceptance-checklist-and-retained-evidence). These are transport streams; they do not supply large persistent files. |
 | [x] Explicit current file/namespace/handle quotas with exhaustion and cleanup | Constants and compile-time snapshot bounds; `vfs::tests::{short_writes_exhaust_and_reclaim_file_quota,namespace_quota_denial_preserves_files_and_remove_reclaims_slot}`; `file_quota_probe.rs` fifth-open denial before creation and close/truncate/remove reuse. Limits remain 512 bytes/file, 32 nodes, 64-byte paths, four file handles/process and twenty registry entries/process. |
-| [ ] Per-owner data/namespace budgets for the growth profile | Current limits are global policy plus process handle limits. Persistent bytes have no owner accounting/reservation or quota-reporting ABI. Define owner lifetime and admission/reclamation across create, overwrite, remove, failed commit and process exit; implement and test before advertising these budgets. |
+| [x] Global data/namespace quotas in the optional growth core | [Quota slice](#global-growth-quotas-and-mount-recount-october-26): 1024 non-root entries and 32 MiB logical data, bounded read-only mount recount, exhaustion without quarantine, short extension prefixes, acknowledged truncate/remove reclamation and fault/cleanup tests. This is not guest ABI or durable per-owner accounting. |
+| [ ] Per-owner data/namespace budgets for the growth profile | Global growth limits and process handle limits now exist. Persistent bytes have no durable owner accounting/reservation or quota-reporting ABI. Define owner lifetime and admission/reclamation across create, overwrite, remove, failed commit and process exit; implement and test before advertising these budgets. |
 | [x] Partial file I/O with exact progress, failure and EOF semantics | `vfs::tests::every_file_cursor_preserves_binary_prefix_and_reports_quota_progress` checks all 513 offsets and six request lengths (3078 cases), binary bytes, zero progress and remove/reuse. `storage_under_test::commit_tests::quota_short_write_acknowledgement_and_recovery_are_complete_snapshots` checks successful prefixes and 176 before/after I/O faults; `file_quota_probe.rs` verifies actual Ring 3 510+2-byte writes, live independent cursors, repeated EOF and stale denial. |
 | [x] Empty file I/O checks authority without consuming resources | `syscall::tests::empty_file_io_ignores_addresses_but_preserves_shape_and_handle_admission` covers null/extreme addresses and malformed shapes. Production-manager `run_empty_file_io_probe` uses every file slot at file capacity with null/extreme addresses and checks unchanged cursor/size, no pending request or consumed ID and exact slot cleanup. The validation-only Ring 3 file matrix in `stream_probe.rs`/`.S` checks all four file slots, read/write-only, directory/console/foreign/zero/stale handles and null/extreme addresses (54 calls), then normal exit and exact frame/active-process reclamation. The full validation and memory gates require `USER_FILE_EMPTY_IO_OK authority=true requests=0 reclaimed=true`; the parser rejects incomplete or nonzero-request proofs. |
 | [x] Checked sector-callback prerequisite, unmounted | `storage_device::tests` covers partition/arithmetic/alignment bounds, command accounting/exhaustion, read-only admission, before/after read/write/flush errors, sticky quarantine and no-I/O cancellation/unwind disposal. `storage_under_test::commit_tests::growth_callbacks_share_the_production_device_fault_seam_without_touching_gfs2` adds 44 failures and legacy remount checks through the shared production device interface. See [scoped evidence](#checked-growth-sector-callbacks-october-20). This is not a mounted provider or a capacity result. |
 | [x] Pinned provider core, optional host/freestanding slice only | [Core evidence](#pinned-growth-provider-core-october-20): pinned littlefs, `LFS_NO_MALLOC`, stable static caches, checked callbacks, exact process-incarnation file-slot admission, cross-mount stale denial, command exhaustion and no-I/O disposal. Host capacity/fault tests and C address/undefined sanitizer checks run in `cargo xtask test`. This row does not imply the mounted-runtime criterion below. |
 | [ ] Selected growth-provider integration with bounded storage work | The pinned optional library now exists. Connect it to independently identified candidate media and real runtime/capability operations; retain complete wrapper/cache/stack budgets and actual process exit/fault/kill cleanup. Normal kernels still mount GFS2 and do not enable `growth-provider`. |
 | [ ] Recovery and independent inspection for the larger provider | Optional host core adds 92 before/after sector errors with old/new readback, full-volume failure and remount. It uses the same C decoder for recovery; this is not an independent corruption oracle. Torn/reordered/lost-sector and second-recovery schedules, upstream interruption suite, raw corpus and independent decoder remain absent. S2.3 separately owns migration/activation/export/downgrade acceptance. |
-| [ ] Validate resource/performance budgets before freezing C5 | Host core measures 11,736 bytes C state and 37,416 bytes reserved Storage plus Rust provider/handle state, checks depth 32 and command exhaustion. Aggregate data quota, real peak RAM/stack high-water and guest latency remain unmeasured. Run the ADR workloads on fresh/50%/90%-occupied volumes, including adverse random overwrite, and retain commands/flushes/amplification. No C5 growth budget is frozen. |
+| [ ] Validate resource/performance budgets before freezing C5 | The aggregate-quota core measures 13,912 bytes C state and 37,432 bytes reserved Storage plus Rust provider/handle state, checks depth 32 and command exhaustion. Logical aggregate quotas now exist; physical replacement reservations, real peak RAM/stack high-water and guest latency remain unmeasured. Run the ADR workloads on fresh/50%/90%-occupied volumes, including adverse random overwrite, and retain commands/flushes/amplification. No C5 growth budget is frozen. |
 
 The remaining rows require implementation and local VM/host qualification. No
 physical machine, independent human reviewer or multi-day run is required to
@@ -888,8 +889,9 @@ the measured host C object uses 11,736 bytes, and reserved storage plus Rust
 provider/handle state is 37,416 bytes. Buffers borrowed for each call are separate.
 The 64 MiB candidate geometry, 1 MiB per-file, 255-byte complete path, depth 32,
 4 KiB I/O and 131,072-command operation caps are checked. Enumeration accepts
-cursors through 1024, but aggregate byte/entry quotas are not yet implemented.
-The 1024-entry host test is capacity evidence, not denial of entry 1025.
+cursors through 1024. At this historical slice aggregate byte/entry quotas were
+absent; the later [aggregate-quota slice](#global-growth-quotas-and-mount-recount-october-26)
+adds mount recount and denial of entry 1025.
 
 Sixteen global file slots and four per exact process incarnation are admitted
 before create. Only one open per path is supported by this slice. Boot-lifetime
@@ -930,7 +932,7 @@ The [retained evidence index](S22_PROVIDER_CORE_EVIDENCE.json) identifies target
 commands, source and output hashes. Normal GFS2 images and ABI remain unchanged, and rollback
 removes the optional feature and these additive test commands. No data migration
 is involved. The original S2.2 criteria remain unchecked where guest routing,
-durable owner/global quotas, independent fault/corruption evidence and the ADR
+durable owner quotas (global quotas are added below), independent fault/corruption evidence and the ADR
 occupancy/latency/stack workloads are still missing. These are local implementation
 gaps, not a Linux/KVM or physical-hardware blocker.
 
@@ -965,3 +967,82 @@ unmodified upstream whitespace in the pinned licence/C/header inputs. Their
 bytes are preserved to match the retained upstream hashes. Generated output is
 removed after evidence retention. No complete final-source VM gate, remote CI,
 independent review, physical-device or C5 qualification is claimed.
+
+
+### Global growth quotas and mount recount (October 26)
+
+**Partial: optional core only; guest GFS2 and ABI limits are unchanged.**
+`Provider::mount` now selects 1024 non-root namespace entries and 32 MiB of
+logical file payload. Directories and empty files each consume an entry; the
+root consumes none. `mount_with_quotas` permits smaller explicit policies,
+including zero data bytes, and rejects policies above those maxima before I/O.
+These are logical limits, not physical-space reservations. A 32 MiB fully
+occupied workload and replacement headroom remain part of the ADR workload gate.
+
+Mount performs a read-only recount of the on-media namespace, under the same
+131,072-sector-command budget as littlefs mount. C owns a fixed 33-directory
+traversal stack and 256-byte path scratch inside pinned `Storage`; it does not
+recurse or allocate. Recount checks entry/data/per-file/path/depth limits and
+canonical ASCII names. Over-budget or malformed media are refused without
+formatting, repair or counter normalization. All directory objects close on
+every exit, including sector failure or exhausted command budget. Failed mounts
+can dispose and reuse the pinned storage without a device callback.
+
+`Usage` reports acknowledged logical bytes/entries to the trusted coordinator;
+it is not a quota-reporting syscall. Failed or uncertain outcomes make usage
+unavailable until a fresh mount reconstructs it. Namespace admission happens
+before creation. Data admission shares the write's metadata/sync/flush command
+budget: an overwrite spends only its extension beyond EOF and returns the
+largest prefix fitting the remaining quota. Zero-progress quota denial does not
+quarantine the mount, and overwrites remain possible at capacity. Empty I/O
+still checks authority without callbacks. Counter increases and truncate/remove
+reclamation occur only after the final successful flush. Closing a handle or
+`release_owner` reclaims handles/caches, never the persistent bytes or entries.
+Durable user identities and persisted owner attribution remain unimplemented;
+`ProcessKey` is intentionally not treated as a durable filesystem owner.
+
+Permanent regressions are in `kernel/src/growth_provider_tests.rs`:
+
+- `host_namespace_1024_entries_and_exact_255_byte_path_traverse_and_reclaim`
+  retains exact 1024-entry enumeration (now at root), denial of file/directory
+  1025 before I/O, removal/reuse and nested 255-byte path readback after remount.
+- `aggregate_quota_short_io_overwrites_reclamation_and_owner_exit` fills a
+  reduced seven-byte global budget across two process incarnations, checks short
+  writes/overwrites/EOF/zero progress, exit without persistent reclamation, and
+  acknowledged truncate/remove/reuse. `quota_mount_recounts_or_refuses_without_mutating_media`
+  checks lower-policy refusals, invalid policies and zero-byte policy.
+- `quota_mutation_faults_recount_recovered_usage_and_dispose_without_io`
+  injects every before/after sector-command error across create, mkdir, short
+  extension, truncate and remove. It checks unavailable poisoned counters,
+  callback-free cleanup and complete old/new recovered bytes/namespace counts,
+  with an unchanged peer. Recovery and metadata checks use the same littlefs
+  decoder, so they do not establish an independent corruption oracle.
+- `every_mount_recount_read_fault_preserves_media_and_releases_scan_state`
+  includes nested siblings and root files to check path backtracking, every
+  before/after read failure, unchanged media and subsequent removal/reuse.
+  `recount_command_exhaustion_shares_mount_budget_and_cleans_up_without_io`
+  checks four budgets, including exhaustion within recount, with no extra
+  cleanup I/O and successful read-only remount.
+
+`kernel/growth/smoke.c`, run under address/undefined sanitizers, additionally
+seeds a raw-shim namespace with 1025 entries, depth 33, a noncanonical name and
+an externally created 256-byte complete path. Recount refuses each; removing
+the offending node permits recount again. It also accepts depth 32 and a
+255-byte path and preserves output counters on refusal. The raw shim is a
+trusted C interface, not a capability; Rust performs canonical path admission.
+The source pin and freestanding no-SIMD/no-unresolved-symbol checks still apply.
+
+Measured host state is 13,912 bytes C, 32,768 bytes reserved `Storage` and 4,664
+bytes Rust `Provider`: 37,432 bytes reserved total, below the unchanged 64 KiB
+cap. Compiler per-function frame reports are not call-chain stack high-water.
+No guest latency, occupied-volume, independent decoder or physical-power-loss
+qualification is claimed. Runtime/media selection, Ring 3 large-file/path/entry
+routing, durable owner budgets, broader interruption/corruption evidence and
+reference-VM resource/performance qualification remain open. S2.3 separately
+owns migration and activation. Rollback selects the previous optional library;
+there is no format/ABI change or persisted counter to migrate. Older cores do
+not enforce these added quotas.
+
+The local execution record will identify the committed source and locked full
+suite result after execution. No S2.2 completion or full-suite pass is implied
+by the targeted results alone.

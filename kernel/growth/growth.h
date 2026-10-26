@@ -20,6 +20,11 @@ void gfs_bind(void *state, void *context, gfs_read_cb read, gfs_prog_cb prog,
         gfs_erase_cb erase, gfs_sync_cb sync);
 int gfs_format(void *state);
 int gfs_mount(void *state);
+/* Read-only, bounded recount. Excludes root, includes directories and empty
+ * files. Rejects paths/depths outside the GenOS policy and over-limit media.
+ * All traversal objects are closed on success/error; no output on failure. */
+int gfs_usage(void *state, uint32_t entry_limit, uint32_t byte_limit,
+        uint32_t *entries, uint32_t *bytes);
 int gfs_unmount(void *state);
 int gfs_open(void *state, uint32_t slot, const char *path, uint32_t flags);
 int32_t gfs_read_at(void *state, uint32_t slot, uint32_t offset, void *buffer, uint32_t len);
