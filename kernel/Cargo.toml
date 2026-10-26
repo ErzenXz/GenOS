@@ -32,6 +32,8 @@ validation-boot = []
 # `cargo xtask test-network` QEMU acceptance gate. Production images never
 # compile the trigger payloads or deliberate packet delay/drop paths.
 network-test-faults = ["validation-boot"]
+# Isolated modern-device validation image; exits before global network startup.
+hvm-test = ["network-test-faults"]
 # Explicit validation images only: inject failures before physical allocation.
 memory-test-faults = ["validation-boot"]
 

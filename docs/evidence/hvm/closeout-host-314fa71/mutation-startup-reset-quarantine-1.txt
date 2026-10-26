@@ -1,0 +1,21 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
+
+running 1 test
+test network_device_under_test::completion_tests::unknown_reset_and_late_zero_do_not_authorize_dma_reuse ... FAILED
+
+failures:
+
+---- network_device_under_test::completion_tests::unknown_reset_and_late_zero_do_not_authorize_dma_reuse stdout ----
+
+thread 'network_device_under_test::completion_tests::unknown_reset_and_late_zero_do_not_authorize_dma_reuse' (4278464) panicked at kernel/src/network_device.rs:2123:21:
+assertion failed: !device.stop_with(&mut config, 4)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    network_device_under_test::completion_tests::unknown_reset_and_late_zero_do_not_authorize_dma_reuse
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 729 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p kernel --lib`

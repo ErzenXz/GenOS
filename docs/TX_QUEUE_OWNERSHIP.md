@@ -34,8 +34,11 @@ This follows the split-ring ownership and reset boundaries in
 [VirtIO 1.2](https://docs.oasis-open.org/virtio/virtio/v1.2/virtio-v1.2.html),
 sections 2.4 and 2.7: a timeout alone does not return a live descriptor to the
 driver. Quarantine and FAILED do not establish quiescence. Terminal stop now
-reclaims the dynamic TX page only after observing reset completion; there is no
-restart path. Queue/RX storage remains permanently reserved. Until that reset,
+reclaims the dynamic TX page only after observing reset completion. The bounded
+[H-VM lifecycle](VIRTIO_PROFILE.md) now permits at most four restarts within the
+same permanent owner after acknowledged reset; startup/stop reset exhaustion
+permanently denies that recovery, including after late zero status.
+Queue/RX storage remains permanently reserved. Until that reset,
 the quarantined TX page is neither scrubbed nor reused by the CPU. Global network initialization remains limited
 to one attempt by the [coordinator adapter](COORDINATOR_ACCESS.md).
 

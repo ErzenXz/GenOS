@@ -1,0 +1,31 @@
+   Compiling kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/CP-close-hvm/kernel)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.20s
+     Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
+
+running 2 tests
+test virtio_console::tests::startup_reset_exhaustion_denies_lifecycle_io_and_preserves_bytes ... FAILED
+test virtio_block::tests::startup_reset_exhaustion_denies_every_later_lifecycle_without_io ... FAILED
+
+failures:
+
+---- virtio_console::tests::startup_reset_exhaustion_denies_lifecycle_io_and_preserves_bytes stdout ----
+
+thread 'virtio_console::tests::startup_reset_exhaustion_denies_lifecycle_io_and_preserves_bytes' (4278415) panicked at kernel/src/virtio_console.rs:706:13:
+assertion `left == right` failed
+  left: Ok(())
+ right: Err(Timeout)
+
+---- virtio_block::tests::startup_reset_exhaustion_denies_every_later_lifecycle_without_io stdout ----
+
+thread 'virtio_block::tests::startup_reset_exhaustion_denies_every_later_lifecycle_without_io' (4278414) panicked at kernel/src/virtio_block.rs:773:17:
+assertion failed: !driver.stop(8)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    virtio_block::tests::startup_reset_exhaustion_denies_every_later_lifecycle_without_io
+    virtio_console::tests::startup_reset_exhaustion_denies_lifecycle_io_and_preserves_bytes
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 728 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p kernel --lib`

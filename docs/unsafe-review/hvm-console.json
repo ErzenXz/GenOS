@@ -1,0 +1,450 @@
+[
+  {
+    "path": "kernel/src/virtio_console.rs",
+    "line": 128,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "5506b1181c5f079d81fbf0eb22a4326da8c317250e0f3dbb4a3ec609dba64d49",
+    "caller_obligations": "Site kernel/src/virtio_console.rs:128:9: Config::read is private; Console supplies an admitted eight-byte-aligned common mapping at least 56 bytes long. Callers use only aligned spec offsets and u8/u16/u32 register widths.",
+    "aliasing_lifetime": "The integer MMIO address remains mapped for the permanent owner; volatile reads create no Rust reference into registers.",
+    "synchronization": "The single polling coordinator serializes selector/register pairs. No IRQ handler accesses common configuration.",
+    "assembly": "Not applicable: this site contains no inline or external assembly; ordering uses Rust atomic fences and volatile accesses under the documented x86 TCG assumptions.",
+    "failure_containment": "Startup, readiness, queue and reset callers bound reads and reject unexpected values; malformed MMIO still requires the trusted TCG device assumption.",
+    "evidence": [
+      "docs/VIRTIO_CONSOLE.md",
+      "kernel/src/virtio_console.rs",
+      "kernel/src/virtio_profile.rs"
+    ],
+    "disposition": "reviewed"
+  },
+  {
+    "path": "kernel/src/virtio_console.rs",
+    "line": 133,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "e5d6591d8707f4458d6238c9175df1f44c3f5ccc2120208fc2c119b15dde874f",
+    "caller_obligations": "Site kernel/src/virtio_console.rs:133:9: Config::write is private; callers select aligned offsets within the retained 56-byte common capability and spec register widths.",
+    "aliasing_lifetime": "Volatile writes target device registers directly and do not borrow DMA or retain references. The PCI owner retains mappings after stop/drop.",
+    "synchronization": "Only the admitted polling owner writes selector/status/queue registers; x86 TCG MMIO ordering is the scoped assumption.",
+    "assembly": "Not applicable: this site contains no inline or external assembly; ordering uses Rust atomic fences and volatile accesses under the documented x86 TCG assumptions.",
+    "failure_containment": "No write releases DMA. FAILED and unknown reset outcomes deny I/O; physical cache attributes are not established by this helper.",
+    "evidence": [
+      "docs/VIRTIO_CONSOLE.md",
+      "kernel/src/virtio_console.rs",
+      "kernel/src/virtio_profile.rs"
+    ],
+    "disposition": "reviewed"
+  },
+  {
+    "path": "kernel/src/virtio_console.rs",
+    "line": 172,
+    "column": 9,
+    "kind": "unsafe_fn",
+    "sha256": "fbe9cdae73194e5fbd7f8e73c8f1da0cb399e179de5140d2fba2b13b6590f71a",
+    "caller_obligations": "Site kernel/src/virtio_console.rs:172:9: Console::new requires admitted modern console PCI identity, common/notification extents, bus mastering, exclusive device ownership and coherent identity-addressed DMA.",
+    "aliasing_lifetime": "Consumes the exclusive static Dma borrow into a raw pointer. The caller permanently reserves all 4096 bytes even after owner drop, failed initialization, timeout or logical removal.",
+    "synchronization": "A sole CPU coordinator owns this object; no DMA Rust references or IRQ/sibling accesses may coexist with device access.",
+    "assembly": "Not applicable: this site contains no inline or external assembly; ordering uses Rust atomic fences and volatile accesses under the documented x86 TCG assumptions.",
+    "failure_containment": "Construction publishes no queue. Initialization negotiates/reset-checks before memory clearing; all failures retain permanent storage and mappings.",
+    "evidence": [
+      "docs/VIRTIO_CONSOLE.md",
+      "kernel/src/virtio_console.rs",
+      "kernel/src/virtio_profile.rs"
+    ],
+    "disposition": "reviewed"
+  },
+  {
+    "path": "kernel/src/virtio_console.rs",
+    "line": 218,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "77c2d01757fd31e4949eac9884aa7eb38d3024a1a926f3290454595eeea7855f",
+    "caller_obligations": "Site kernel/src/virtio_console.rs:218:9: Console::configure is private and invoked only after Startup observed zero reset and successful exact feature negotiation; restart first requires successful previous stop.",
+    "aliasing_lifetime": "Writes Dma::new into the sole permanent 4096-aligned page only while reset has ended previous device ownership; does not deallocate or return a reference.",
+    "synchronization": "The sole coordinator performs this whole-page initialization before queue addresses and DRIVER_OK publication.",
+    "assembly": "Not applicable: this site contains no inline or external assembly; ordering uses Rust atomic fences and volatile accesses under the documented x86 TCG assumptions.",
+    "failure_containment": "Negotiation failure never reaches this write. Queue admission failure retains the initialized page and sets FAILED; timeout cannot authorize reconstruction.",
+    "evidence": [
+      "docs/VIRTIO_CONSOLE.md",
+      "kernel/src/virtio_console.rs",
+      "kernel/src/virtio_profile.rs"
+    ],
+    "disposition": "reviewed"
+  },
+  {
+    "path": "kernel/src/virtio_console.rs",
+    "line": 232,
+    "column": 24,
+    "kind": "unsafe_block",
+    "sha256": "85d34be16b37b8875a8751bd79880b9a388b3387f2ce320ddf4d720e25d769fd",
+    "caller_obligations": "Site kernel/src/virtio_console.rs:232:24: The bounded index loop selects RX for zero and TX for one after queue availability and selected size checks.",
+    "aliasing_lifetime": "addr_of_mut computes the embedded permanent ring address without forming a reference to the page or either ring.",
+    "synchronization": "Only the coordinator projects addresses; reset already completed and DRIVER_OK is not set.",
+    "assembly": "Not applicable: this site contains no inline or external assembly; ordering uses Rust atomic fences and volatile accesses under the documented x86 TCG assumptions.",
+    "failure_containment": "No dereference reads data or allocates. A later failed queue/notification admission retains every published address permanently.",
+    "evidence": [
+      "docs/VIRTIO_CONSOLE.md",
+      "kernel/src/virtio_console.rs",
+      "kernel/src/virtio_profile.rs"
+    ],
+    "disposition": "reviewed"
+  },
+  {
+    "path": "kernel/src/virtio_console.rs",
+    "line": 240,
+    "column": 13,
+    "kind": "unsafe_block",
+    "sha256": "85ccb175b6d191e1103dfd1fe5f96650c5c4d4e1713c271f7ea4e5657d2501a0",
+    "caller_obligations": "Site kernel/src/virtio_console.rs:240:13: The ring raw pointer was projected from the consumed Dma page; common queue offsets 32/40/48 accept aligned 64-bit DMA addresses.",
+    "aliasing_lifetime": "Projects descriptors, available and used_flags without a whole-ring reference. Dma layout tests retain 16/2/4-byte ring address alignment and one-page reservation.",
+    "synchronization": "Address publication occurs under one owner after reset and before DRIVER_OK; no concurrent CPU queue mutation exists.",
+    "assembly": "Not applicable: this site contains no inline or external assembly; ordering uses Rust atomic fences and volatile accesses under the documented x86 TCG assumptions.",
+    "failure_containment": "Queue enable/notification/readiness failures set FAILED and retain storage; addresses are never recycled merely because initialization failed.",
+    "evidence": [
+      "docs/VIRTIO_CONSOLE.md",
+      "kernel/src/virtio_console.rs",
+      "kernel/src/virtio_profile.rs"
+    ],
+    "disposition": "reviewed"
+  },
+  {
+    "path": "kernel/src/virtio_console.rs",
+    "line": 259,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "b2092aac65db9c0c2fa132ee46b20e67cb0085a02356d1fd55c5bf84e07b6d9b",
+    "caller_obligations": "Site kernel/src/virtio_console.rs:259:9: RX descriptor zero is initialized only during configure after reset and before DRIVER_OK; the buffer extent is exactly BUFFER_BYTES.",
+    "aliasing_lifetime": "The descriptor points to permanent input bytes with device-write direction, no NEXT chain and a fixed 256-byte length. No borrowed input slice escapes.",
+    "synchronization": "The coordinator writes the descriptor before publish applies release ordering to the available index.",
+    "assembly": "Not applicable: this site contains no inline or external assembly; ordering uses Rust atomic fences and volatile accesses under the documented x86 TCG assumptions.",
+    "failure_containment": "Only descriptor zero is exposed; malformed completion checks later deny repost/reuse and preserve the permanent page.",
+    "evidence": [
+      "docs/VIRTIO_CONSOLE.md",
+      "kernel/src/virtio_console.rs",
+      "kernel/src/virtio_profile.rs"
+    ],
+    "disposition": "reviewed"
+  },
+  {
+    "path": "kernel/src/virtio_console.rs",
+    "line": 278,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "6384431be4f5d8ab003efb32ca8fbd1024c39f8a72287096df4bc2a3cf2fad88",
+    "caller_obligations": "Site kernel/src/virtio_console.rs:278:9: notify_queue is private, receives only queue indices zero/one, and runs after checked notification_address extent/alignment admission and DRIVER_OK.",
+    "aliasing_lifetime": "The 16-bit raw MMIO address stays mapped by the PCI owner; it does not alias a Rust DMA reference.",
+    "synchronization": "SeqCst fence precedes the volatile notification, ordering available publication on the coherent x86 TCG reference.",
+    "assembly": "Not applicable: this site contains no inline or external assembly; ordering uses Rust atomic fences and volatile accesses under the documented x86 TCG assumptions.",
+    "failure_containment": "Invalid notification extents fail configure before this call; failure does not notify or release DMA. No physical UC/PAT/MTRR claim is made.",
+    "evidence": [
+      "docs/VIRTIO_CONSOLE.md",
+      "kernel/src/virtio_console.rs",
+      "kernel/src/virtio_profile.rs"
+    ],
+    "disposition": "reviewed"
+  },
+  {
+    "path": "kernel/src/virtio_console.rs",
+    "line": 284,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "fe93cc3b447b82743e138c3f5f0c8f6b00e8cfa7d7d491db90959b25e77f0ae4",
+    "caller_obligations": "Site kernel/src/virtio_console.rs:284:9: publish receives only queue zero/one and runs for fresh RX, admitted RX completion or CPU-owned TX after no pending transmission.",
+    "aliasing_lifetime": "Uses raw permanent-ring fields only; CPU owns available flags/index/ring while device reads them. The slot is index modulo eight and always in bounds.",
+    "synchronization": "The sole coordinator writes descriptor zero into the available slot, release-fences, then publishes the wrapping u16 index.",
+    "assembly": "Not applicable: this site contains no inline or external assembly; ordering uses Rust atomic fences and volatile accesses under the documented x86 TCG assumptions.",
+    "failure_containment": "Full, malformed and not-ready paths never reach publication. The wrap/exhaustion fixture checks buffer preservation and 65,537 completion cycles.",
+    "evidence": [
+      "docs/VIRTIO_CONSOLE.md",
+      "kernel/src/virtio_console.rs",
+      "kernel/src/virtio_profile.rs"
+    ],
+    "disposition": "reviewed"
+  },
+  {
+    "path": "kernel/src/virtio_console.rs",
+    "line": 320,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "a785a242003216ae8286530b797e15486dbf3c0b04d95f8d14112b4571626297",
+    "caller_obligations": "Site kernel/src/virtio_console.rs:320:9: completion receives only RX/TX zero/one after exact READY status. CPU must treat the device as trusted coherent TCG DMA and keep all page bytes permanently live.",
+    "aliasing_lifetime": "Reads used index/elements and descriptor metadata with volatile raw accesses; no reference overlaps device-owned bytes. Length is checked before any input copy.",
+    "synchronization": "A used-index delta of one plus acquire fence admits the used element; unsolicited TX, wrong ID/direction/address/length/next or index jumps are rejected before reuse.",
+    "assembly": "Not applicable: this site contains no inline or external assembly; ordering uses Rust atomic fences and volatile accesses under the documented x86 TCG assumptions.",
+    "failure_containment": "Any malformed result sets FAILED and ready=false without buffer reclamation or repost. Unknown/late completions cannot reactivate the owner.",
+    "evidence": [
+      "docs/VIRTIO_CONSOLE.md",
+      "kernel/src/virtio_console.rs",
+      "kernel/src/virtio_profile.rs"
+    ],
+    "disposition": "reviewed"
+  },
+  {
+    "path": "kernel/src/virtio_console.rs",
+    "line": 370,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "f9f708c6ed51157b8f9382d22a21fa1ed4ed2af785632e8bfb84cf1d5f3593f2",
+    "caller_obligations": "Site kernel/src/virtio_console.rs:370:9: write validates nonempty length <=256, exact readiness and successful prior TX completion; tx_pending must be false before this block.",
+    "aliasing_lifetime": "Copies caller bytes through volatile writes into the exclusively CPU-owned permanent output buffer, then writes descriptor zero with device-read direction and exact length.",
+    "synchronization": "The sole coordinator sets pending ownership before publish release-fences and notifies queue one. No asynchronous Rust reference to output exists.",
+    "assembly": "Not applicable: this site contains no inline or external assembly; ordering uses Rust atomic fences and volatile accesses under the documented x86 TCG assumptions.",
+    "failure_containment": "Oversize, Full and quarantined paths never mutate output. Descriptor and pending ownership are retained on error until observed stop admits bounded restart.",
+    "evidence": [
+      "docs/VIRTIO_CONSOLE.md",
+      "kernel/src/virtio_console.rs",
+      "kernel/src/virtio_profile.rs"
+    ],
+    "disposition": "reviewed"
+  },
+  {
+    "path": "kernel/src/virtio_console.rs",
+    "line": 408,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "fc41eaa51e28f0d1c50c14f4e78cc39d6cc04002a489dc1373958ca548a74629",
+    "caller_obligations": "Site kernel/src/virtio_console.rs:408:9: read has admitted RX completion, length <=256 and output.len() >= length before copying.",
+    "aliasing_lifetime": "Input buffer ownership returned to CPU by validated used completion; volatile byte reads copy only the validated prefix into the caller-owned output slice.",
+    "synchronization": "All byte reads complete before consumed index advances and publish reposts descriptor zero with release ordering.",
+    "assembly": "Not applicable: this site contains no inline or external assembly; ordering uses Rust atomic fences and volatile accesses under the documented x86 TCG assumptions.",
+    "failure_containment": "Small output returns OutputTooSmall before copying/reposting; malformed and nonready results do not access input. No returned slice aliases DMA.",
+    "evidence": [
+      "docs/VIRTIO_CONSOLE.md",
+      "kernel/src/virtio_console.rs",
+      "kernel/src/virtio_profile.rs"
+    ],
+    "disposition": "reviewed"
+  },
+  {
+    "path": "kernel/src/virtio_console.rs",
+    "line": 465,
+    "column": 17,
+    "kind": "unsafe_block",
+    "sha256": "28e182fbdba984e33ee321d83d178320690001a7105923ba6b9652f159bc8306",
+    "caller_obligations": "Site kernel/src/virtio_console.rs:465:17: Console::stop observed zero device status after its reset write; Startup rejects prior unknown reset and sticky stop outcome excludes repeated attempts.",
+    "aliasing_lifetime": "The sole Console owns the consumed static DMA page. A typed volatile write clears queue and buffer fields without creating a DMA reference; the allocation remains permanently reserved. Padding bytes carry no scrub guarantee.",
+    "synchronization": "Acquire follows observed reset before scrubbing. The trusted coherent TCG device has stopped DMA; one polling coordinator excludes IRQ or sibling accesses.",
+    "assembly": "No assembly at this site; the production boundary uses the reviewed volatile access and coherent TCG ordering assumptions.",
+    "failure_containment": "Unknown reset exits before this write. Success clears pending payload and queue fields without reclaiming or publishing the permanent allocation; restart separately requires fresh negotiation.",
+    "evidence": [
+      "docs/VIRTIO_PROFILE.md",
+      "kernel/src/virtio_console.rs"
+    ],
+    "disposition": "reviewed"
+  },
+  {
+    "path": "kernel/src/virtio_console.rs",
+    "line": 491,
+    "column": 26,
+    "kind": "unsafe_block",
+    "sha256": "00c59b47703ba9a7bbd4249abe0fadfb66ccd07dbd83280f7efab50d96ffa4f6",
+    "caller_obligations": "Site kernel/src/virtio_console.rs:491:26: The host fixture allocates/leaks Common aligned to eight, a u16 notification and a page-aligned Dma, and passes their exclusive addresses to Console::new.",
+    "aliasing_lifetime": "Leaked host RAM remains live for the entire test and models permanent reservation; no actual MMIO or asynchronous DMA actor exists.",
+    "synchronization": "Each test owns its fixture; fake device writes happen synchronously between driver calls. Register banking is deliberately not emulated.",
+    "assembly": "Not applicable: this site contains no inline or external assembly; ordering uses Rust atomic fences and volatile accesses under the documented x86 TCG assumptions.",
+    "failure_containment": "This fixture does not claim successful live startup or physical MMIO provenance; targeted negative/runtime tests use real Console methods.",
+    "evidence": [
+      "docs/VIRTIO_CONSOLE.md",
+      "kernel/src/virtio_console.rs",
+      "kernel/src/virtio_profile.rs"
+    ],
+    "disposition": "reviewed"
+  },
+  {
+    "path": "kernel/src/virtio_console.rs",
+    "line": 512,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "2e288ba2dae4ff15bbe47c066ff281d513ce304ed115f95ad64e87dd6a9af3c9",
+    "caller_obligations": "Site kernel/src/virtio_console.rs:512:9: The host fixture has no real device and initializes only receive descriptor zero to its leaked input buffer before runtime tests.",
+    "aliasing_lifetime": "The sole fixture owns the raw Dma; the temporary initialization touches only the descriptor and escapes no reference.",
+    "synchronization": "Synchronous fixture construction precedes publish and READY status; no test completion can race this initialization.",
+    "assembly": "Not applicable: this site contains no inline or external assembly; ordering uses Rust atomic fences and volatile accesses under the documented x86 TCG assumptions.",
+    "failure_containment": "The descriptor uses exact 256-byte device-write extent and no chain; later corruptions must be rejected by completion admission.",
+    "evidence": [
+      "docs/VIRTIO_CONSOLE.md",
+      "kernel/src/virtio_console.rs",
+      "kernel/src/virtio_profile.rs"
+    ],
+    "disposition": "reviewed"
+  },
+  {
+    "path": "kernel/src/virtio_console.rs",
+    "line": 530,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "b0a13252bb4b35cb606469846eff2cc9e3bf4bdf561c6c348542b48e5b167f70",
+    "caller_obligations": "Site kernel/src/virtio_console.rs:530:9: complete is a test-only device simulator; queue is always zero/one and the caller deliberately supplies completion ID/length/delta inputs.",
+    "aliasing_lifetime": "Writes only the current used element modulo eight and used index in the fixture-owned leaked page, using no long-lived reference.",
+    "synchronization": "Called between serialized driver operations while the simulated device owns the posted descriptor; no host thread concurrently accesses the page.",
+    "assembly": "Not applicable: this site contains no inline or external assembly; ordering uses Rust atomic fences and volatile accesses under the documented x86 TCG assumptions.",
+    "failure_containment": "Injected ID/length/index corruption is retained as a negative input; production completion must quarantine without modifying pending bytes.",
+    "evidence": [
+      "docs/VIRTIO_CONSOLE.md",
+      "kernel/src/virtio_console.rs",
+      "kernel/src/virtio_profile.rs"
+    ],
+    "disposition": "reviewed"
+  },
+  {
+    "path": "kernel/src/virtio_console.rs",
+    "line": 563,
+    "column": 13,
+    "kind": "unsafe_block",
+    "sha256": "9abe27eef7fb7a7adb279d52145b4124df66572d6c51efb71e010de26501fc6c",
+    "caller_obligations": "Site kernel/src/virtio_console.rs:563:13: The transmit exhaustion/wrap test reads the first seven output bytes after a second write returned Full.",
+    "aliasing_lifetime": "A short explicit shared reference exists only inside this host assertion; no real DMA exists and no write/complete call overlaps its lifetime.",
+    "synchronization": "The fixture is synchronous; the assertion precedes the simulated completion and ends before the next driver call.",
+    "assembly": "Not applicable: this site contains no inline or external assembly; ordering uses Rust atomic fences and volatile accesses under the documented x86 TCG assumptions.",
+    "failure_containment": "The assertion detects forbidden output overwrite on saturation; 65,537 cycles exercise u16 wrap and normal reclamation of the single outstanding slot.",
+    "evidence": [
+      "docs/VIRTIO_CONSOLE.md",
+      "kernel/src/virtio_console.rs",
+      "kernel/src/virtio_profile.rs"
+    ],
+    "disposition": "reviewed"
+  },
+  {
+    "path": "kernel/src/virtio_console.rs",
+    "line": 576,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "56aa3b0c91e67d2fab12e048f11ed1255698328950ac755601d07522de04c365",
+    "caller_obligations": "Site kernel/src/virtio_console.rs:576:9: The receive test simulates device delivery of exactly three bytes into the already-posted input buffer.",
+    "aliasing_lifetime": "A temporary explicit mutable reference covers only fixture-owned host RAM and ends before used completion publication.",
+    "synchronization": "No asynchronous DMA exists; copy precedes complete, which precedes driver.read calls.",
+    "assembly": "Not applicable: this site contains no inline or external assembly; ordering uses Rust atomic fences and volatile accesses under the documented x86 TCG assumptions.",
+    "failure_containment": "The regression requires too-small output to preserve completion, then copies abc and reposts exactly once.",
+    "evidence": [
+      "docs/VIRTIO_CONSOLE.md",
+      "kernel/src/virtio_console.rs",
+      "kernel/src/virtio_profile.rs"
+    ],
+    "disposition": "reviewed"
+  },
+  {
+    "path": "kernel/src/virtio_console.rs",
+    "line": 586,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "b19bfc55c4599d1e4390247680d553d4570eb624d9abf9cf726e8884d25a43c6",
+    "caller_obligations": "Site kernel/src/virtio_console.rs:586:9: The receive test reads the CPU-owned available index after successful copy/repost and an empty follow-up read.",
+    "aliasing_lifetime": "The leaked page remains owned by this fixture; the scalar read creates no escaping buffer reference.",
+    "synchronization": "Synchronous fixture calls completed before this assertion; no concurrent available writer exists.",
+    "assembly": "Not applicable: this site contains no inline or external assembly; ordering uses Rust atomic fences and volatile accesses under the documented x86 TCG assumptions.",
+    "failure_containment": "Expected index two rejects duplicate reposts and ownership loss on the preceding small-output retry.",
+    "evidence": [
+      "docs/VIRTIO_CONSOLE.md",
+      "kernel/src/virtio_console.rs",
+      "kernel/src/virtio_profile.rs"
+    ],
+    "disposition": "reviewed"
+  },
+  {
+    "path": "kernel/src/virtio_console.rs",
+    "line": 613,
+    "column": 17,
+    "kind": "unsafe_block",
+    "sha256": "add5db0182d48463b7869207509bb8fa3114040ee4554d7a050fb3bb0d1117a9",
+    "caller_obligations": "Site kernel/src/virtio_console.rs:613:17: The malformed completion matrix inspects eight pending TX bytes after production methods rejected the injected used-state error and all later I/O.",
+    "aliasing_lifetime": "The temporary shared output reference is confined to host RAM with no actual device; the fixture keeps its leaked page live.",
+    "synchronization": "The simulated device is stopped during the assertion and no driver mutation overlaps it.",
+    "assembly": "Not applicable: this site contains no inline or external assembly; ordering uses Rust atomic fences and volatile accesses under the documented x86 TCG assumptions.",
+    "failure_containment": "Expected retained bytes detect forbidden reuse after wrong ID, oversized length, index jump or stale/wrapped index quarantine.",
+    "evidence": [
+      "docs/VIRTIO_CONSOLE.md",
+      "kernel/src/virtio_console.rs",
+      "kernel/src/virtio_profile.rs"
+    ],
+    "disposition": "reviewed"
+  },
+  {
+    "path": "kernel/src/virtio_console.rs",
+    "line": 629,
+    "column": 13,
+    "kind": "unsafe_block",
+    "sha256": "43511c5c1b957a5c17e299e121584204e943104332cac218e5594755b4e6d3d1",
+    "caller_obligations": "Site kernel/src/virtio_console.rs:629:13: The descriptor-corruption test deliberately mutates one TX descriptor field after a one-byte write, before synthetic completion.",
+    "aliasing_lifetime": "A temporary mutable descriptor reference exists only in the synchronous fixture; output/Dma allocation remains leaked and exclusively fixture-owned.",
+    "synchronization": "The corruption ends before complete/poll_transmit; no actual hardware or parallel CPU accesses the descriptor.",
+    "assembly": "Not applicable: this site contains no inline or external assembly; ordering uses Rust atomic fences and volatile accesses under the documented x86 TCG assumptions.",
+    "failure_containment": "Wrong address/direction/next or oversize length must produce Malformed, exercising production quarantine rather than treating corruption as completion.",
+    "evidence": [
+      "docs/VIRTIO_CONSOLE.md",
+      "kernel/src/virtio_console.rs",
+      "kernel/src/virtio_profile.rs"
+    ],
+    "disposition": "reviewed"
+  },
+  {
+    "path": "kernel/src/virtio_console.rs",
+    "line": 663,
+    "column": 13,
+    "kind": "unsafe_block",
+    "sha256": "092612e435b0f3c2c6149bc8e39a7ab67d8d090f706475cae529be564a442be8",
+    "caller_obligations": "Site kernel/src/virtio_console.rs:663:13: The stop/timeout test inspects retained output after stop with zero/positive budget and denied direct initialize/write.",
+    "aliasing_lifetime": "The temporary shared reference reads only fixture-owned host bytes; permanent allocation stays live and reset never clears its contents.",
+    "synchronization": "All stop/denied driver calls finish before the assertion, with no asynchronous DMA actor.",
+    "assembly": "Not applicable: this site contains no inline or external assembly; ordering uses Rust atomic fences and volatile accesses under the documented x86 TCG assumptions.",
+    "failure_containment": "The host fixture asserts that zero-budget reset preserves pending bytes, while observed reset scrubs them; denied initialization and byte I/O cannot resume ownership.",
+    "evidence": [
+      "docs/VIRTIO_CONSOLE.md",
+      "kernel/src/virtio_console.rs",
+      "kernel/src/virtio_profile.rs"
+    ],
+    "disposition": "reviewed"
+  },
+  {
+    "path": "kernel/src/virtio_console.rs",
+    "line": 686,
+    "column": 13,
+    "kind": "unsafe_block",
+    "sha256": "b0939224ec8fc0e2df6d60e634695ad1cc582a529f38d9848bffb00f5d9b5f79",
+    "caller_obligations": "Site kernel/src/virtio_console.rs:686:13: The restart budget test inspects output after successful simulated stop and the exact private rearm admission used by restart.",
+    "aliasing_lifetime": "The reference covers only leaked host output bytes; rearm may update CPU metadata but may not access DMA storage.",
+    "synchronization": "Observed simulated zero precedes admission; the assertion ends before the next stop, and no actual device thread exists.",
+    "assembly": "Not applicable: this site contains no inline or external assembly; ordering uses Rust atomic fences and volatile accesses under the documented x86 TCG assumptions.",
+    "failure_containment": "Scrubbed bytes remain unchanged through rearm; the four-attempt limit denies further I/O without claiming emulated successful feature banking or real two-queue restart.",
+    "evidence": [
+      "docs/VIRTIO_CONSOLE.md",
+      "kernel/src/virtio_console.rs",
+      "kernel/src/virtio_profile.rs"
+    ],
+    "disposition": "reviewed"
+  },
+  {
+    "path": "kernel/src/virtio_console.rs",
+    "line": 712,
+    "column": 13,
+    "kind": "unsafe_block",
+    "sha256": "7592178f991f7f037823e537c6e6425967e65c6e686b554388efff1baf4fcfdd",
+    "caller_obligations": "Site kernel/src/virtio_console.rs:712:13: single-threaded host fixture owns leaked initialized DMA RAM; this test seeds or inspects retained bytes without any asynchronous device actor.",
+    "aliasing_lifetime": "The fixture retains the consumed permanent page throughout all inspections, including failed startup, late zero and denied restart/removal. No leaked page is freed or concurrently borrowed.",
+    "synchronization": "All register and DMA simulation is synchronous on the owning test thread. No hardware DMA, IRQ or concurrent volatile host-memory writer runs.",
+    "assembly": "No assembly at this site; the production boundary uses the reviewed volatile access and coherent TCG ordering assumptions.",
+    "failure_containment": "Assertions reject CPU reuse or scrubbing after exhausted startup reset, including late zero and every lifecycle entry. The test does not establish physical-device DMA quiescence.",
+    "evidence": [
+      "docs/VIRTIO_PROFILE.md",
+      "kernel/src/virtio_console.rs"
+    ],
+    "disposition": "reviewed"
+  },
+  {
+    "path": "kernel/src/virtio_console.rs",
+    "line": 742,
+    "column": 17,
+    "kind": "unsafe_block",
+    "sha256": "add5db0182d48463b7869207509bb8fa3114040ee4554d7a050fb3bb0d1117a9",
+    "caller_obligations": "Site kernel/src/virtio_console.rs:742:17: The timeout/removal test reads pending output after late status/used completion injection and denied stop/restart/poll operations.",
+    "aliasing_lifetime": "The short shared reference is host-only and cannot overlap actual device writes; leaked DMA remains permanently reserved despite logical removal.",
+    "synchronization": "Synthetic late writes occur before driver calls; calls and assertion are serialized in the fixture.",
+    "assembly": "Not applicable: this site contains no inline or external assembly; ordering uses Rust atomic fences and volatile accesses under the documented x86 TCG assumptions.",
+    "failure_containment": "Expected retained bytes plus unchanged sentinel status detect forbidden register I/O and buffer reuse after unknown reset, late zero or removal.",
+    "evidence": [
+      "docs/VIRTIO_CONSOLE.md",
+      "kernel/src/virtio_console.rs",
+      "kernel/src/virtio_profile.rs"
+    ],
+    "disposition": "reviewed"
+  }
+]

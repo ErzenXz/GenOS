@@ -82,6 +82,9 @@ pub mod user_heap;
 pub mod userspace_copy;
 pub mod vfs;
 pub mod vfs_snapshot;
+pub mod virtio_block;
+pub mod virtio_console;
+pub mod virtio_pci;
 pub mod virtio_profile;
 pub mod xstate;
 
@@ -141,3 +144,7 @@ mod network_device_under_test;
 #[allow(dead_code)] // Compile storage policy without issuing hardware commands.
 #[path = "storage.rs"]
 mod storage_under_test;
+#[cfg(test)]
+#[allow(dead_code)]
+#[path = "virtio_bus.rs"]
+mod virtio_bus;

@@ -52,6 +52,7 @@ fn main() {
     let result = match command.as_str() {
         "build" => build(),
         "build-test" => build_validation(),
+        "test-virtio" => test_virtio(),
         "build-memory-test" => build_mode(BuildMode::Validation, Some("memory-test-faults")),
         "qualify" => {
             let arguments: Vec<String> = args.collect();
@@ -266,6 +267,7 @@ fn build_mode_for(mode: BuildMode, fault: Option<&str>, default_data: bool) -> R
     }
     let features = match fault {
         Some("network-test-faults") => "validation-boot,network-test-faults",
+        Some("hvm-test") => "hvm-test",
         Some("memory-test-faults") => "validation-boot,memory-test-faults",
         Some("xstate-metadata-test") => "validation-boot,xstate-metadata-test",
         Some(_) => return Err("unknown validation fault mode".to_string()),
@@ -416,7 +418,22 @@ fn test() -> Result<(), String> {
     test_pipelines()?;
     test_console_modes()?;
     test_power()?;
-    test_console_workflow()
+    test_console_workflow()?;
+    test_virtio()
+}
+
+fn test_virtio() -> Result<(), String> {
+    run_tool("python3", ["tools/test_virtio_vm_harness.py"])?;
+    build_mode_for(BuildMode::Validation, Some("hvm-test"), false)?;
+    let firmware = find_ovmf_code()?;
+    run_tool(
+        "python3",
+        [
+            "tools/test_virtio_vm.py",
+            "--firmware",
+            firmware.to_str().ok_or("firmware path")?,
+        ],
+    )
 }
 
 fn test_power() -> Result<(), String> {
@@ -3043,7 +3060,14 @@ mod tests {
         assert!(driver.contains("ASYNC_TCP_RX_POLLS_PER_TICK"));
         assert!(driver.contains("NETWORK_ICMP_ECHO_OK"));
         assert!(device.contains("VIRTIO_F_VERSION_1"));
-        assert!(device.contains("VIRTIO_PCI_CAP_COMMON_CFG"));
+        let pci = include_str!("../../../kernel/src/virtio_pci.rs");
+        let bus = include_str!("../../../kernel/src/virtio_bus.rs");
+        assert!(pci.contains("VIRTIO_PCI_CAP_COMMON_CFG"));
+        assert!(pci.contains("pub fn admit("));
+        assert!(pci.contains("pub fn probe_bars("));
+        assert!(pci.contains("pub unsafe fn identity_span("));
+        assert!(device.contains("crate::virtio_bus::admit("));
+        assert!(bus.contains("virtio_pci::admit("));
         assert!(device.contains("PermanentDma<VirtioDmaMemory>"));
         assert!(device.contains("dma: DmaClaim<VirtioDmaMemory>"));
         assert!(device.contains("VIRTIO_NET_MSIX_READY"));

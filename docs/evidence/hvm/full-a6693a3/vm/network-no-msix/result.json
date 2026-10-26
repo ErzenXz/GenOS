@@ -1,0 +1,19 @@
+{
+  "case": "network-no-msix",
+  "passed": true,
+  "elapsed_seconds": 2.7754957500001183,
+  "expected_markers": [
+    "HVM_BLOCK_IO_OK capacity=4096 read=true write=true flush=true range=denied",
+    "HVM_BLOCK_RESTART_OK",
+    "HVM_BLOCK_REMOVE_OK",
+    "HVM_CONSOLE_TX_OK",
+    "HVM_CONSOLE_RX_OK",
+    "HVM_CONSOLE_TX_OK",
+    "HVM_CONSOLE_RX_OK",
+    "HVM_CONSOLE_RESTART_REMOVE_OK",
+    "HVM_NETWORK_REJECTED"
+  ],
+  "block_sha256": "fbde96b8d8ef9fd94fa1d1dcff56364a32853921e591c26a814f6049a17c4e6f",
+  "serial_sha256": "f02e1ba8d3769da499a457a667b96623e2a9ffed8f466c8e1ece50a9f4135db2",
+  "console_sha256": "d4dd3905da5d818417230d0d80e9d61c88508583aece527be85ff64ef7701384"
+}

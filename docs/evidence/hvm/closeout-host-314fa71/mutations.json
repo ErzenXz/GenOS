@@ -1,0 +1,49 @@
+{
+  "source_commit": "314fa7141d0f0d5bb1b6e4f73be1cc2fb874f6fa",
+  "source_clean": false,
+  "method": "Development mutation of one guard/scrub at a time, restored before committed-source host tests; nonzero exit required.",
+  "cases": [
+    {
+      "mutation": "startup-reset-quarantine",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "kernel",
+        "--lib",
+        "startup_reset_exhaustion"
+      ],
+      "exit_code": 101,
+      "log": "docs/evidence/hvm/closeout-host-314fa71/mutation-startup-reset-quarantine-0.txt",
+      "log_sha256": "3329779f1b90034df3362a30cc5a77885b53cd533492eb1bfeab8f9778df7b4f"
+    },
+    {
+      "mutation": "startup-reset-quarantine",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "kernel",
+        "--lib",
+        "unknown_reset_and_late_zero_do_not_authorize_dma_reuse"
+      ],
+      "exit_code": 101,
+      "log": "docs/evidence/hvm/closeout-host-314fa71/mutation-startup-reset-quarantine-1.txt",
+      "log_sha256": "fa34cd39dbe4999805805b63b973bd8c3bc1c85b76d34059e2ae5778d64ee9cb"
+    },
+    {
+      "mutation": "acknowledged-console-scrub",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "kernel",
+        "--lib",
+        "reset_scrubs_only_after_acknowledgement"
+      ],
+      "exit_code": 101,
+      "log": "docs/evidence/hvm/closeout-host-314fa71/mutation-acknowledged-console-scrub-0.txt",
+      "log_sha256": "536af699b5869111dd8929d563d0a1045012153ca497c98acd0b1a99d03f6271"
+    }
+  ]
+}

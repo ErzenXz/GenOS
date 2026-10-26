@@ -187,7 +187,7 @@
   },
   {
     "path": "kernel/src/lib.rs",
-    "line": 117,
+    "line": 120,
     "column": 9,
     "kind": "unsafe_fn",
     "sha256": "c310339d010c2c279dec79e3d8bdc635ba9247882638991d300a61bbe205ffc0",
@@ -205,7 +205,7 @@
   },
   {
     "path": "kernel/src/lib.rs",
-    "line": 120,
+    "line": 123,
     "column": 9,
     "kind": "unsafe_fn",
     "sha256": "17c7b12b790576fd937eb7f726ddfd58cd1f981940ec1fb7386e9d0084b8af7f",
@@ -223,7 +223,7 @@
   },
   {
     "path": "kernel/src/lib.rs",
-    "line": 123,
+    "line": 126,
     "column": 9,
     "kind": "unsafe_fn",
     "sha256": "3f568f289ddbf53aced0e01a8c08b8663d90f40db51a5e1be26743d1cdb1909d",
@@ -241,7 +241,7 @@
   },
   {
     "path": "kernel/src/lib.rs",
-    "line": 126,
+    "line": 129,
     "column": 9,
     "kind": "unsafe_fn",
     "sha256": "00dea65152448b96d0d5ddf452abeaf12431daf027379b4aebfe7ac7e715a65b",
@@ -259,7 +259,7 @@
   },
   {
     "path": "kernel/src/lib.rs",
-    "line": 129,
+    "line": 132,
     "column": 9,
     "kind": "unsafe_fn",
     "sha256": "1a6c18dc0212beeffb26ec78ecbc3d296d3fd9d71a685cb427653cb62ab59fa2",
@@ -277,7 +277,7 @@
   },
   {
     "path": "kernel/src/lib.rs",
-    "line": 132,
+    "line": 135,
     "column": 9,
     "kind": "unsafe_fn",
     "sha256": "238b04576c64e3b2b07a66a69a9a15c9f6c008fa62d62f5039892dedddb70d60",
@@ -295,7 +295,7 @@
   },
   {
     "path": "kernel/src/main.rs",
-    "line": 35,
+    "line": 38,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "ecdd5baaf627b0f1dbc1eb34b355ce715c7949c2e7c7818004f8f2e8b626c74d",
@@ -313,7 +313,7 @@
   },
   {
     "path": "kernel/src/main.rs",
-    "line": 49,
+    "line": 52,
     "column": 5,
     "kind": "unsafe_extern",
     "sha256": "5fc371419d50e735843307056ed217e53c36b5534020f785efc18ad8ef55c831",
@@ -331,7 +331,7 @@
   },
   {
     "path": "kernel/src/main.rs",
-    "line": 118,
+    "line": 123,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "4673c59929a8a15d448a221ebf46fd0bf09ab518c19f3bf39025dcbc7ed4bac0",
@@ -349,7 +349,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 483,
+    "line": 612,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "c2305149c658716e104b194b62e9615fa831e20b420d3db6edab277e2111918b",
@@ -369,7 +369,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 488,
+    "line": 617,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "8bc5f88f1dd33428f87455f40a6e4cf6e671119c033d9cd7332a993de569e860",
@@ -389,7 +389,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 494,
+    "line": 623,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "55db4f98ec58506678a40bdf20c26ea145113bb670d350dd4789cb385ac46829",
@@ -409,7 +409,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 505,
+    "line": 634,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "0a12b08d6b4b694b07bace4822226dd26de572b2de66471718f64f978756d638",
@@ -429,7 +429,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 516,
+    "line": 645,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "1cfb8baac4b8bf4f7bef2089830a763fcb1d77ce4e9a67df2903b400a0405d9d",
@@ -449,87 +449,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 586,
-    "column": 26,
-    "kind": "unsafe_block",
-    "sha256": "a1d5d1b06a6674298619445b6c0f708c05193f49376dfc51c72f028c9a58d0e6",
-    "disposition": "reviewed",
-    "caller_obligations": "stop_with: Take optional CPU-only TX metadata only after observed terminal reset. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
-    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
-    "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
-    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
-    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
-    "evidence": [
-      "kernel/src/network_device.rs",
-      "kernel/src/rx_queue.rs",
-      "kernel/src/tx_queue.rs",
-      "kernel/src/virtio_profile.rs",
-      "docs/F4_CALLER_REVIEW.md"
-    ]
-  },
-  {
-    "path": "kernel/src/network_device.rs",
-    "line": 590,
-    "column": 17,
-    "kind": "unsafe_block",
-    "sha256": "2808f5480f146737e0dc121236b9005c2951b071a72226d61eb641314e0d2f3a",
-    "disposition": "reviewed",
-    "caller_obligations": "stop_with: Clear descriptor 0 address after reset before releasing TX page. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
-    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
-    "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
-    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
-    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
-    "evidence": [
-      "kernel/src/network_device.rs",
-      "kernel/src/rx_queue.rs",
-      "kernel/src/tx_queue.rs",
-      "kernel/src/virtio_profile.rs",
-      "docs/F4_CALLER_REVIEW.md"
-    ]
-  },
-  {
-    "path": "kernel/src/network_device.rs",
-    "line": 598,
-    "column": 21,
-    "kind": "unsafe_block",
-    "sha256": "90e75290c1013eb7cf6ac80a581654315eabecf21a5b740f027143be636343e1",
-    "disposition": "reviewed",
-    "caller_obligations": "stop_with: Retire pin/free only after ready=false, terminal reset and descriptor clear. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
-    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
-    "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
-    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
-    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
-    "evidence": [
-      "kernel/src/network_device.rs",
-      "kernel/src/rx_queue.rs",
-      "kernel/src/tx_queue.rs",
-      "kernel/src/virtio_profile.rs",
-      "docs/F4_CALLER_REVIEW.md"
-    ]
-  },
-  {
-    "path": "kernel/src/network_device.rs",
-    "line": 619,
-    "column": 9,
-    "kind": "unsafe_block",
-    "sha256": "31662c2a9993b1e4e2c2e2a5520c71e1c7885073e68cb60a7944f7d1b15d6b80",
-    "disposition": "reviewed",
-    "caller_obligations": "allocate_tx_buffer: Publish newly pinned TX allocation into CPU-only tail, outside all DMA extents. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
-    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
-    "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
-    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
-    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
-    "evidence": [
-      "kernel/src/network_device.rs",
-      "kernel/src/rx_queue.rs",
-      "kernel/src/tx_queue.rs",
-      "kernel/src/virtio_profile.rs",
-      "docs/F4_CALLER_REVIEW.md"
-    ]
-  },
-  {
-    "path": "kernel/src/network_device.rs",
-    "line": 628,
+    "line": 894,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "8639f55ca4216ee0e77979faf2d4a5f3d095360f1221f00e1c3f23c0655f82ee",
@@ -549,7 +469,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 634,
+    "line": 900,
     "column": 31,
     "kind": "unsafe_block",
     "sha256": "ec9702a8a542d13f7c7be75f106066007b18faf9669867fed79cd537a0931ea9",
@@ -569,7 +489,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 641,
+    "line": 907,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "a19a6aabe8ba033662939f125bb4ebd5ea901981d8fedca039b17186daae0af6",
@@ -589,7 +509,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 654,
+    "line": 920,
     "column": 26,
     "kind": "unsafe_block",
     "sha256": "20d211d2ac77c4e1163dc9de0a3141cc3c6d13d074512a13348d35caf5aa1604",
@@ -609,7 +529,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 656,
+    "line": 922,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "303e3c564e2353fc7482a2575a974e1102bd10fa97b66964000783017b9a40b2",
@@ -629,47 +549,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 667,
-    "column": 5,
-    "kind": "unsafe_fn",
-    "sha256": "d730964678b18c32e895c123693e8d9916450b12c2c6455dae029fdb86834449",
-    "disposition": "reviewed",
-    "caller_obligations": "configure_queue: Admit size >=8, disabled queue and MSI-X readback before queue enable. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
-    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
-    "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
-    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
-    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
-    "evidence": [
-      "kernel/src/network_device.rs",
-      "kernel/src/rx_queue.rs",
-      "kernel/src/tx_queue.rs",
-      "kernel/src/virtio_profile.rs",
-      "docs/F4_CALLER_REVIEW.md"
-    ]
-  },
-  {
-    "path": "kernel/src/network_device.rs",
-    "line": 705,
-    "column": 5,
-    "kind": "unsafe_fn",
-    "sha256": "d23031a4c5a723f579af71dc6dae276a9e13861efebd42ca53b4ee827d04a31e",
-    "disposition": "reviewed",
-    "caller_obligations": "prepare_receive_queue: Publish exactly eight fixed RX buffer extents once after startup reset. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
-    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
-    "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
-    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
-    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
-    "evidence": [
-      "kernel/src/network_device.rs",
-      "kernel/src/rx_queue.rs",
-      "kernel/src/tx_queue.rs",
-      "kernel/src/virtio_profile.rs",
-      "docs/F4_CALLER_REVIEW.md"
-    ]
-  },
-  {
-    "path": "kernel/src/network_device.rs",
-    "line": 726,
+    "line": 992,
     "column": 5,
     "kind": "unsafe_fn",
     "sha256": "8eaa653bd2a9f7c10ed479f653e347fce8063296e1b70ba223b0ef37db7068d8",
@@ -689,27 +569,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 755,
-    "column": 9,
-    "kind": "unsafe_block",
-    "sha256": "7cecc7c54ac34db34c2dcadafbf90209a6f670479494767cd6271cdeae0fe79b",
-    "disposition": "reviewed",
-    "caller_obligations": "init: Admit trusted PCI regions, observed reset, exact profile, stable MAC, MSI-X and pinned TX before DRIVER_OK. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
-    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
-    "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
-    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
-    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
-    "evidence": [
-      "kernel/src/network_device.rs",
-      "kernel/src/rx_queue.rs",
-      "kernel/src/tx_queue.rs",
-      "kernel/src/virtio_profile.rs",
-      "docs/F4_CALLER_REVIEW.md"
-    ]
-  },
-  {
-    "path": "kernel/src/network_device.rs",
-    "line": 858,
+    "line": 1042,
     "column": 20,
     "kind": "unsafe_block",
     "sha256": "f6a76f746e52f3d9c52da47824c9b5fd920d2e130de4a5bde702c131fb326500",
@@ -729,7 +589,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 875,
+    "line": 1059,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "45854134cd1e49b7153454e783eb74fdc1d555bad0a151f6ac53bbf3804a9927",
@@ -750,7 +610,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 964,
+    "line": 1148,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "2163b2b26bda8f14696915bfdabf7914a25ca4dc102c4307d5608ab31a8d2fde",
@@ -771,7 +631,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1189,
+    "line": 1307,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "2ee31ee5f45f126d2d0710bdf878538913aa4629bfb5201255cf48da5539eafc",
@@ -791,7 +651,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1249,
+    "line": 1345,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "9b9fb0a37b350e17a9e226b40cf0a59d1d20a7fc967580bcf97dcec692857417",
@@ -811,7 +671,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1261,
+    "line": 1357,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "e6df77d0221046a67acc99f17d50ef095960fec40924a527d0addc5dc1deda00",
@@ -831,7 +691,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1278,
+    "line": 1374,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "e9e83a8b536ee6519faa114b6f25307a434100740e711f9db99811851d4382eb",
@@ -851,7 +711,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1282,
+    "line": 1378,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "373761bf6d432441e12f94927265a4e6323004fd3c49e87c3e4c86d4865a0dfa",
@@ -871,7 +731,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1286,
+    "line": 1382,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "35916b450fbc97ad17adc4592cb778bc5a099dfe391047c73e74780a4461f33b",
@@ -891,7 +751,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1290,
+    "line": 1386,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "c5bf5e9644b9e6ff3509daf175849128b18f8d96b025bd9c408554c9bdd4457f",
@@ -911,7 +771,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1294,
+    "line": 1390,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "b8435bcf714ac0a31ec5c2fb98d248bd586bd06cf2ccbe6d4b9ae2458a4fa717",
@@ -931,7 +791,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1298,
+    "line": 1394,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "bd2fba263873c0ab5c1e85f03c0d2fb9b2b2174ad306261ef4cd2ce54316e8c6",
@@ -951,7 +811,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1302,
+    "line": 1398,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "f915debd93090a431069d0b77c45d1fc5fb46708a876c969438c64a4817c5cea",
@@ -971,7 +831,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1339,
+    "line": 1435,
     "column": 24,
     "kind": "unsafe_block",
     "sha256": "46844d2f71ee5ca4662462eef5fe8e0e42595362b19545c728943f4c7c6e7588",
@@ -991,7 +851,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1362,
+    "line": 1458,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "7596704153e50ce6fb2c0c31fa160248387ee2a38aad2fca4e49f282b2ff1d70",
@@ -1011,7 +871,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1384,
+    "line": 1480,
     "column": 21,
     "kind": "unsafe_block",
     "sha256": "d7ccd53f13a3afaefffea046e8c5daf4826e43b02fd1a3242359f599d3b68381",
@@ -1031,7 +891,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1388,
+    "line": 1484,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "7238e9e2594a3255e42108c880bc85fba1f145861b09e34fe6be4239d13c611f",
@@ -1051,7 +911,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1501,
+    "line": 1597,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "778c96d15d1e55b8d66214b76bff28739942c274276d2f7180caa146e0060c86",
@@ -1071,7 +931,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1505,
+    "line": 1601,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "3d13644024622077f4d2c83f1843e2b8d804dbf53c351a2aff67962181bb6d9e",
@@ -1091,7 +951,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1604,
+    "line": 1857,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "2a51966fbe0f7681d9d95061a7f5a9286e995ffa37f502663dc5c515229e642b",
@@ -1111,7 +971,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1639,
+    "line": 1892,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "40d2a00c0e0f9dbd2c73f07abb13f1ccb04c4508a33e7045b4116c61c5c83f3c",
@@ -1131,7 +991,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1648,
+    "line": 1901,
     "column": 17,
     "kind": "unsafe_block",
     "sha256": "50c07f41ae239daead9a04e7a340cbad57e0e3022cd841a1a1984d097366e69a",
@@ -1151,7 +1011,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1674,
+    "line": 1927,
     "column": 17,
     "kind": "unsafe_block",
     "sha256": "8b3b61c2de65c365332b6cfb3b747358cbd4ae5556bfaa648bba4d25e8deb88f",
@@ -1171,7 +1031,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1772,
+    "line": 2025,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "076ee83702a9905ad22b5d516d9a4ac483de1f4a9a4edc43699ef071a4b9cd89",
@@ -1191,7 +1051,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1811,
+    "line": 2064,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "57c91aaebfc054c46175b0c1e9d7e49af27d6cd72d689e8638e98a387472c319",
@@ -1211,10 +1071,10 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1849,
+    "line": 2103,
     "column": 13,
     "kind": "unsafe_block",
-    "sha256": "11e048c52a6e047fde6168119504641ef98f02385e52f17e230274ad80700d0d",
+    "sha256": "fac19e8cda0e17c9c81ae87362aea5180f4948569d5bf368a32136f1715bccf4",
     "disposition": "reviewed",
     "caller_obligations": "unknown_reset_and_late_zero_do_not_authorize_dma_reuse: Use live aligned RAM common-config for failed reset and late zero; neither authorizes reuse.",
     "aliasing_lifetime": "Sole host DmaClaim owns live aligned leaked backing. Local config/notify RAM remains live across calls; no device/other host thread touches it. Only initialized fields, not padding, are read.",
@@ -1231,7 +1091,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1894,
+    "line": 2151,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "45ece2562fcd37c8675191ceec33764b1a1a93b3d36637f9ba3bf98bff84b4c9",
@@ -1251,7 +1111,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1929,
+    "line": 2186,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "7d94986ab09a0cd623f83ee5d1568d8495eb00e0311ee00dabb4db89e99c3b4d",
@@ -1271,7 +1131,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1941,
+    "line": 2198,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "6cac5ddb695438ffc089af9a28d68c4e6cc20f492dd93f9268044153a957f883",
@@ -1291,7 +1151,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1964,
+    "line": 2221,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "c7ef7e4c3c2ccbbf9e7dce41cfcc9062965958c613ffd907ea0ec380a1dddb84",
@@ -1311,7 +1171,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1993,
+    "line": 2250,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "f44a4bd736aa69fa5a83312436a5d5a70f56f24e9199f79bc1c99800c89480e7",
@@ -1331,7 +1191,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2005,
+    "line": 2262,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "a8f603db4416f721a6d79f8d098e6fe027a1ab9a9f74fccce43e39b0036f72d8",
@@ -1351,7 +1211,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2032,
+    "line": 2289,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "87e92ba04c7b8d2c8a12a89034077b6522443beff825a922ab5956a1e35fdc7e",
@@ -1371,7 +1231,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2075,
+    "line": 2332,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "849657fa9f5dda8b44a32cd1e666898d1043aff1a604d51f44b0e504c919c95e",
@@ -1391,7 +1251,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2124,
+    "line": 2381,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "0a35a33344efa95c90fc866268c445bef05925a50bab74b2b1b27f307e411abd",
@@ -1411,7 +1271,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2156,
+    "line": 2413,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "9a4335cf4dff84a77cf07bf54695216ca584612ed1924d1d4361f0c555064b8f",
@@ -1431,7 +1291,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2195,
+    "line": 2452,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "1d5260232d8c393bd32cddb73aa0bcd1e636fff309365a8a811c361b6f85bc40",
@@ -1451,7 +1311,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2223,
+    "line": 2480,
     "column": 17,
     "kind": "unsafe_block",
     "sha256": "e15eae76ef08c25f53eb69d3102413e7bacd9290d6b40077a89345b67d837b13",
@@ -1859,7 +1719,7 @@
   },
   {
     "path": "kernel/src/storage.rs",
-    "line": 1025,
+    "line": 1026,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "9b9fb0a37b350e17a9e226b40cf0a59d1d20a7fc967580bcf97dcec692857417",
@@ -1878,7 +1738,7 @@
   },
   {
     "path": "kernel/src/storage.rs",
-    "line": 1037,
+    "line": 1038,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "e6df77d0221046a67acc99f17d50ef095960fec40924a527d0addc5dc1deda00",
@@ -1897,7 +1757,7 @@
   },
   {
     "path": "kernel/src/storage.rs",
-    "line": 1077,
+    "line": 1078,
     "column": 20,
     "kind": "unsafe_block",
     "sha256": "b6c2e28b1a512b697b865c2d2605574ae1464e1fe87e45ec36085a6c267c4765",
@@ -1916,7 +1776,7 @@
   },
   {
     "path": "kernel/src/storage.rs",
-    "line": 1088,
+    "line": 1089,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "be0ff1069cb8aa9aa3f1837195abc696b4e51ce4a5c99a228282a3d8b7ba0c2b",
@@ -1935,7 +1795,7 @@
   },
   {
     "path": "kernel/src/storage.rs",
-    "line": 1111,
+    "line": 1112,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "39fb5b3290e3deb9acbbd6a8e26f746c506be1b7e1ab2fa3d390cf4ba47f7c96",
@@ -1954,7 +1814,7 @@
   },
   {
     "path": "kernel/src/storage.rs",
-    "line": 1116,
+    "line": 1117,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "57668df09e4419fd137d79a80108670d73d892a55c5c87556868dc71179ef9c6",
@@ -1973,7 +1833,7 @@
   },
   {
     "path": "kernel/src/storage.rs",
-    "line": 1121,
+    "line": 1122,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "69e9b0e41c4923ab3ec47571a4b7949ea03e27c6ed7c0b5b2fd6a3aa6019c41b",
@@ -1992,7 +1852,7 @@
   },
   {
     "path": "kernel/src/storage.rs",
-    "line": 1134,
+    "line": 1135,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "a9b28101e81cf6379c8314e8c45282db5b0aafc0d88a01d16cdef6025009797e",
@@ -2011,7 +1871,7 @@
   },
   {
     "path": "kernel/src/storage.rs",
-    "line": 1152,
+    "line": 1153,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "1c3568d37ec78c26a09ee4e8a3519cb61e5ac7b0a63206fe913df634ad113fcc",
@@ -2030,7 +1890,7 @@
   },
   {
     "path": "kernel/src/storage.rs",
-    "line": 1159,
+    "line": 1160,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "53d123d711d1896a0c03dd213641e2fac1f7c90f667e0df01a4d7274f01cdace",

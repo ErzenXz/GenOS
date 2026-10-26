@@ -21,11 +21,6 @@ pub const MAX_FRAME: usize = RX_MAX_FRAME;
 const PCI_CONFIG_ADDRESS: u16 = 0x0cf8;
 const PCI_CONFIG_DATA: u16 = 0x0cfc;
 const PCI_VENDOR_VIRTIO: u16 = 0x1af4;
-const PCI_CAP_VENDOR_SPECIFIC: u8 = 0x09;
-const PCI_CAP_MSIX: u8 = 0x11;
-const VIRTIO_PCI_CAP_COMMON_CFG: u8 = 1;
-const VIRTIO_PCI_CAP_NOTIFY_CFG: u8 = 2;
-const VIRTIO_PCI_CAP_DEVICE_CFG: u8 = 4;
 
 const VIRTIO_STATUS_FAILED: u8 = virtio_profile::FAILED;
 const VIRTQ_DESC_F_WRITE: u16 = 2;
@@ -41,6 +36,8 @@ const VIRTIO_TX_QUEUE: u16 = 1;
 const VIRTIO_POLL_LIMIT: usize = 800_000;
 const VIRTIO_RESET_POLL_LIMIT: usize = 100_000;
 const VIRTIO_RECOVERY_POLL_INTERVAL: usize = 32_768;
+// Finite restart admission also bounds fresh DMA peer identities per device.
+const VIRTIO_RESTART_LIMIT: usize = 4;
 pub const VIRTIO_MSIX_VECTOR: usize = 0x30;
 const X86_MSI_ADDRESS: u32 = 0xfee0_0000;
 
@@ -184,6 +181,28 @@ impl NetworkDevice {
                 *self = Self::Unavailable;
                 stopped
             }
+        }
+    }
+
+    /// Restart the admitted modern network device in its existing DMA owner.
+    /// The finite budget and terminal reset timeout cannot be bypassed by retry.
+    #[allow(dead_code)] // Owner interface exercised by the isolated VM profile.
+    pub fn restart(&mut self) -> bool {
+        match self {
+            Self::Virtio(device) => device.restart(),
+            _ => false,
+        }
+    }
+
+    /// Logical removal keeps the stopped VirtIO owner and its permanent memory.
+    /// Failed reset retains all DMA storage and denies subsequent restart.
+    #[allow(dead_code)] // Owner interface exercised by the isolated VM profile.
+    pub fn remove(&mut self) -> bool {
+        match self {
+            Self::Virtio(device) => {
+                device.remove_with(&mut PciCommonConfig(device.common), VIRTIO_RESET_POLL_LIMIT)
+            }
+            _ => self.stop_for_power(),
         }
     }
 
@@ -451,6 +470,70 @@ pub fn metrics() -> NetworkDeviceMetrics {
     }
 }
 
+/// Isolated validation image only: the caller runs this before the global
+/// network coordinator and halts afterwards. Logical removal retains the sole
+/// stopped owner; it does not implement physical PCI hot-unplug.
+#[cfg(feature = "hvm-test")]
+pub fn hvm_lifecycle_probe() -> bool {
+    let mut network = NetworkDevice::new();
+    if !network.discover() {
+        return false;
+    }
+    if !matches!(network, NetworkDevice::Virtio(_)) || !hvm_packet_roundtrip(&mut network) {
+        return false;
+    }
+    serial::println("HVM_LIFECYCLE_TX_FIRST_OK");
+    serial::println("HVM_LIFECYCLE_RX_FIRST_OK");
+    if !network.stop_for_power() {
+        return false;
+    }
+    serial::println("HVM_LIFECYCLE_STOP_OK");
+    if !network.restart() || !hvm_packet_roundtrip(&mut network) {
+        return false;
+    }
+    serial::println("HVM_LIFECYCLE_RESTART_TX_OK");
+    serial::println("HVM_LIFECYCLE_RESTART_RX_OK");
+    if !network.remove() {
+        return false;
+    }
+    let mut packet = PacketBuffer::empty();
+    if network.restart() || network.transmit(&[0; 60]) || network.receive(&mut packet) {
+        return false;
+    }
+    serial::println("HVM_LIFECYCLE_REMOVE_DENIAL_OK");
+    true
+}
+
+#[cfg(feature = "hvm-test")]
+fn hvm_packet_roundtrip(network: &mut NetworkDevice) -> bool {
+    // Independent host response: an ARP request to the pinned user-network
+    // gateway. Completion alone cannot satisfy reception after reconstruction.
+    let mut frame = [0; 60];
+    frame[..6].fill(0xff);
+    frame[6..12].copy_from_slice(&network.mac());
+    frame[12..22].copy_from_slice(&[8, 6, 0, 1, 8, 0, 6, 4, 0, 1]);
+    frame[22..28].copy_from_slice(&network.mac());
+    frame[28..32].copy_from_slice(&[10, 0, 2, 15]);
+    frame[38..42].copy_from_slice(&[10, 0, 2, 2]);
+    if !network.transmit(&frame) {
+        return false;
+    }
+    let mut packet = PacketBuffer::empty();
+    for _ in 0..1_000_000 {
+        if network.receive(&mut packet)
+            && packet.len >= 42
+            && packet.bytes[..6] == network.mac()
+            && packet.bytes[12..22] == [8, 6, 0, 1, 8, 0, 6, 4, 0, 2]
+            && packet.bytes[28..32] == [10, 0, 2, 2]
+            && packet.bytes[38..42] == [10, 0, 2, 15]
+        {
+            return true;
+        }
+        core::hint::spin_loop();
+    }
+    false
+}
+
 #[derive(Clone, Copy)]
 struct PciLocation {
     bus: u8,
@@ -465,12 +548,58 @@ struct VirtioPciRegions {
     notify_multiplier: u32,
     notify_length: u32,
     device: u64,
+    msix: Option<MsixCapability>,
 }
 
 #[derive(Clone, Copy)]
 struct MsixCapability {
     capability: u8,
     table: u64,
+}
+
+/// Retain only restart inputs, not duplicate common/MSI-X capability records.
+/// The nonzero notify address gives Option an invalid-address niche.
+#[derive(Clone, Copy)]
+struct Admission {
+    notify: core::num::NonZeroU64,
+    device: u64,
+    table: u64,
+    multiplier: u32,
+    length: u32,
+    location: PciLocation,
+    capability: u8,
+}
+
+impl Admission {
+    fn new(location: PciLocation, regions: VirtioPciRegions, msix: MsixCapability) -> Option<Self> {
+        Some(Self {
+            notify: core::num::NonZeroU64::new(regions.notify)?,
+            device: regions.device,
+            table: msix.table,
+            multiplier: regions.notify_multiplier,
+            length: regions.notify_length,
+            location,
+            capability: msix.capability,
+        })
+    }
+    fn regions(self, common: u64) -> (PciLocation, VirtioPciRegions, MsixCapability) {
+        let msix = MsixCapability {
+            capability: self.capability,
+            table: self.table,
+        };
+        (
+            self.location,
+            VirtioPciRegions {
+                common,
+                notify: self.notify.get(),
+                notify_multiplier: self.multiplier,
+                notify_length: self.length,
+                device: self.device,
+                msix: Some(msix),
+            },
+            msix,
+        )
+    }
 }
 
 // Created only after modern PCI common-capability admission. The single driver
@@ -531,6 +660,9 @@ pub struct VirtioNet {
     tx_completion_on_notify: Option<(u16, VirtqUsedElement, bool)>,
     ready: bool,
     power_stop: Option<bool>,
+    removed: bool,
+    restarts_left: usize,
+    admitted: Option<Admission>,
     common: u64,
     rx_notify: u64,
     tx_notify: u64,
@@ -553,6 +685,9 @@ impl VirtioNet {
             tx_completion_on_notify: None,
             ready: false,
             power_stop: None,
+            removed: false,
+            restarts_left: VIRTIO_RESTART_LIMIT,
+            admitted: None,
             common: 0,
             rx_notify: 0,
             tx_notify: 0,
@@ -565,10 +700,141 @@ impl VirtioNet {
         }
     }
 
+    /// Reuse only this owner, and only after an observed terminal reset. A
+    /// failed reset permanently denies further restart attempts, including a
+    /// late zero status. Queues/RX never leave their permanent DMA claim.
+    fn prepare_restart_with(&mut self, config: &mut impl CommonConfig, polls: usize) -> bool {
+        if self.removed || self.restarts_left == 0 || self.admitted.is_none() {
+            return false;
+        }
+        if !self.stop_with(config, polls) {
+            return false;
+        }
+        self.restarts_left -= 1;
+        self.startup = virtio_profile::Startup::new();
+        self.power_stop = None;
+        true
+    }
+
+    fn restart(&mut self) -> bool {
+        let Some(admission) = self.admitted else {
+            return false;
+        };
+        if !self.prepare_restart_with(&mut PciCommonConfig(self.common), VIRTIO_RESET_POLL_LIMIT) {
+            return false;
+        }
+        let (location, regions, msix) = admission.regions(self.common);
+        self.start_admitted(location, regions, msix)
+    }
+
+    fn remove_with(&mut self, config: &mut impl CommonConfig, polls: usize) -> bool {
+        self.removed = true;
+        self.stop_with(config, polls)
+    }
+
+    fn start_admitted(
+        &mut self,
+        location: PciLocation,
+        regions: VirtioPciRegions,
+        msix: MsixCapability,
+    ) -> bool {
+        if self.removed {
+            return false;
+        }
+        // SAFETY: discovery supplies aligned MMIO regions on the trusted,
+        // identity-mapped coherent x86 reference. This sole coordinator owns
+        // the permanent DMA claim. No queue is cleared before reset completes;
+        // any later failure retains all exposed memory without reclamation.
+        unsafe {
+            let memory = self.dma.as_mut_ptr();
+            if self
+                .startup
+                .negotiate(&mut PciCommonConfig(self.common), VIRTIO_RESET_POLL_LIMIT)
+                .is_err()
+            {
+                return self.fail();
+            }
+
+            let mut stable_config = false;
+            for _ in 0..3 {
+                let generation = mmio_read_u8(self.common, COMMON_CONFIG_GENERATION);
+                for index in 0..self.mac.len() {
+                    self.mac[index] = read_volatile((regions.device + index as u64) as *const u8);
+                }
+                if generation == mmio_read_u8(self.common, COMMON_CONFIG_GENERATION) {
+                    stable_config = true;
+                    break;
+                }
+            }
+            if !stable_config || self.mac == [0; 6] || self.mac == [0xff; 6] {
+                return self.fail();
+            }
+            serial::println("VIRTIO_NET_FEATURES_OK version=1 mac=true offloads=false");
+
+            if !configure_msix(location, msix) {
+                serial::println("VIRTIO_NET_MSIX_CONFIG_FAILED");
+                return self.fail();
+            }
+            serial::println("VIRTIO_NET_MSIX_READY vector=48 queues=rx,tx");
+
+            write_volatile(addr_of_mut!((*memory).rx_queue), VirtqueueMemory::empty());
+            write_volatile(addr_of_mut!((*memory).tx_queue), VirtqueueMemory::empty());
+            let Some(rx_notify_offset) =
+                self.configure_queue(VIRTIO_RX_QUEUE, addr_of_mut!((*memory).rx_queue))
+            else {
+                return self.fail();
+            };
+            let Some(tx_notify_offset) =
+                self.configure_queue(VIRTIO_TX_QUEUE, addr_of_mut!((*memory).tx_queue))
+            else {
+                return self.fail();
+            };
+            let Some(rx_notify) = virtio_profile::notification_address(
+                regions.notify,
+                regions.notify_length,
+                regions.notify_multiplier,
+                rx_notify_offset,
+            ) else {
+                return self.fail();
+            };
+            let Some(tx_notify) = virtio_profile::notification_address(
+                regions.notify,
+                regions.notify_length,
+                regions.notify_multiplier,
+                tx_notify_offset,
+            ) else {
+                return self.fail();
+            };
+            self.rx_notify = rx_notify;
+            self.tx_notify = tx_notify;
+
+            if !self.allocate_tx_buffer() {
+                return self.fail();
+            }
+            serial::println("FRAME_DEVICE_PINNED device=virtio-tx pages=1");
+            self.prepare_receive_queue();
+            self.tx = TxQueue::new();
+            self.rx_idle_checks = 0;
+            let status = virtio_profile::NEGOTIATED_STATUS | virtio_profile::DRIVER_OK;
+            mmio_write_u8(self.common, COMMON_DEVICE_STATUS, status);
+            if mmio_read_u8(self.common, COMMON_DEVICE_STATUS) != status {
+                return self.fail();
+            }
+            self.ready = true;
+            Self::notify(self.rx_notify, VIRTIO_RX_QUEUE);
+            serial::println("VIRTIO_NET_QUEUES_READY rx=8 tx=8 layout=split");
+        }
+        true
+    }
+
     fn stop_with(&mut self, config: &mut impl CommonConfig, polls: usize) -> bool {
         self.ready = false;
         if let Some(result) = self.power_stop {
             return result;
+        }
+        if self.startup.reset_failed() {
+            self.power_stop = Some(false);
+            return false;
         }
         config.set_status(0);
         let reset = (0..polls).any(|_| {
@@ -742,96 +1008,14 @@ impl FrameDevice for VirtioNet {
         let Some(regions) = discover_virtio_regions(location) else {
             return false;
         };
-        let Some(msix) = discover_msix(location) else {
+        let Some(msix) = regions.msix else {
             serial::println("VIRTIO_NET_MSIX_UNAVAILABLE");
             return false;
         };
         self.common = regions.common;
 
-        // SAFETY: discovery supplies aligned MMIO regions on the trusted,
-        // identity-mapped coherent x86 reference. This sole coordinator owns
-        // the permanent DMA claim. No queue is cleared before reset completes;
-        // any later failure retains all exposed memory without reclamation.
-        unsafe {
-            let memory = self.dma.as_mut_ptr();
-            if self
-                .startup
-                .negotiate(&mut PciCommonConfig(self.common), VIRTIO_RESET_POLL_LIMIT)
-                .is_err()
-            {
-                return self.fail();
-            }
-
-            let mut stable_config = false;
-            for _ in 0..3 {
-                let generation = mmio_read_u8(self.common, COMMON_CONFIG_GENERATION);
-                for index in 0..self.mac.len() {
-                    self.mac[index] = read_volatile((regions.device + index as u64) as *const u8);
-                }
-                if generation == mmio_read_u8(self.common, COMMON_CONFIG_GENERATION) {
-                    stable_config = true;
-                    break;
-                }
-            }
-            if !stable_config || self.mac == [0; 6] || self.mac == [0xff; 6] {
-                return self.fail();
-            }
-            serial::println("VIRTIO_NET_FEATURES_OK version=1 mac=true offloads=false");
-
-            if !configure_msix(location, msix) {
-                serial::println("VIRTIO_NET_MSIX_CONFIG_FAILED");
-                return self.fail();
-            }
-            serial::println("VIRTIO_NET_MSIX_READY vector=48 queues=rx,tx");
-
-            write_volatile(addr_of_mut!((*memory).rx_queue), VirtqueueMemory::empty());
-            write_volatile(addr_of_mut!((*memory).tx_queue), VirtqueueMemory::empty());
-            let Some(rx_notify_offset) =
-                self.configure_queue(VIRTIO_RX_QUEUE, addr_of_mut!((*memory).rx_queue))
-            else {
-                return self.fail();
-            };
-            let Some(tx_notify_offset) =
-                self.configure_queue(VIRTIO_TX_QUEUE, addr_of_mut!((*memory).tx_queue))
-            else {
-                return self.fail();
-            };
-            let Some(rx_notify) = virtio_profile::notification_address(
-                regions.notify,
-                regions.notify_length,
-                regions.notify_multiplier,
-                rx_notify_offset,
-            ) else {
-                return self.fail();
-            };
-            let Some(tx_notify) = virtio_profile::notification_address(
-                regions.notify,
-                regions.notify_length,
-                regions.notify_multiplier,
-                tx_notify_offset,
-            ) else {
-                return self.fail();
-            };
-            self.rx_notify = rx_notify;
-            self.tx_notify = tx_notify;
-
-            if !self.allocate_tx_buffer() {
-                return self.fail();
-            }
-            serial::println("FRAME_DEVICE_PINNED device=virtio-tx pages=1");
-            self.prepare_receive_queue();
-            self.tx = TxQueue::new();
-            self.rx_idle_checks = 0;
-            let status = virtio_profile::NEGOTIATED_STATUS | virtio_profile::DRIVER_OK;
-            mmio_write_u8(self.common, COMMON_DEVICE_STATUS, status);
-            if mmio_read_u8(self.common, COMMON_DEVICE_STATUS) != status {
-                return self.fail();
-            }
-            self.ready = true;
-            Self::notify(self.rx_notify, VIRTIO_RX_QUEUE);
-            serial::println("VIRTIO_NET_QUEUES_READY rx=8 tx=8 layout=split");
-        }
-        true
+        self.admitted = Admission::new(location, regions, msix);
+        self.start_admitted(location, regions, msix)
     }
 
     fn mac(&self) -> [u8; 6] {
@@ -1090,8 +1274,6 @@ fn discover_virtio_net() -> Option<PciLocation> {
                 if pci_read_u8(location, 0x0b) != 0x02 {
                     continue;
                 }
-                let command = pci_read_u32(location, 0x04) & 0x0000_ffff;
-                pci_write_u32(location, 0x04, command | 0x0000_0006);
                 return Some(location);
             }
         }
@@ -1100,90 +1282,26 @@ fn discover_virtio_net() -> Option<PciLocation> {
 }
 
 fn discover_virtio_regions(location: PciLocation) -> Option<VirtioPciRegions> {
-    if pci_read_u16(location, 0x06) & 0x10 == 0 {
-        return None;
-    }
-    let mut common = None;
-    let mut notify = None;
-    let mut notify_multiplier = 0;
-    let mut notify_length = 0;
-    let mut device = None;
-    let mut capability = pci_read_u8(location, 0x34) & 0xfc;
-    for _ in 0..48 {
-        if capability < 0x40 {
-            break;
-        }
-        let next = pci_read_u8(location, capability.wrapping_add(1)) & 0xfc;
-        if pci_read_u8(location, capability) == PCI_CAP_VENDOR_SPECIFIC {
-            let length = pci_read_u8(location, capability.wrapping_add(2));
-            let kind = pci_read_u8(location, capability.wrapping_add(3));
-            if length >= 16 {
-                let bar = pci_read_u8(location, capability.wrapping_add(4));
-                let offset = pci_read_u32(location, capability.wrapping_add(8));
-                let region_length = pci_read_u32(location, capability.wrapping_add(12));
-                if region_length != 0 {
-                    if let Some(base) = pci_bar_base(location, bar)
-                        .and_then(|base| base.checked_add(u64::from(offset)))
-                    {
-                        match kind {
-                            VIRTIO_PCI_CAP_COMMON_CFG
-                                if region_length >= 56 && base.is_multiple_of(8) =>
-                            {
-                                common = Some(base)
-                            }
-                            VIRTIO_PCI_CAP_NOTIFY_CFG if length >= 20 => {
-                                notify = Some(base);
-                                notify_length = region_length;
-                                notify_multiplier =
-                                    pci_read_u32(location, capability.wrapping_add(16));
-                            }
-                            VIRTIO_PCI_CAP_DEVICE_CFG if region_length >= 6 => device = Some(base),
-                            _ => {}
-                        }
-                    }
-                }
-            }
-        }
-        if next == 0 || next == capability {
-            break;
-        }
-        capability = next;
-    }
-    let regions = VirtioPciRegions {
-        common: common?,
-        notify: notify?,
-        notify_multiplier,
-        notify_length,
-        device: device?,
-    };
-    Some(regions)
-}
-
-fn discover_msix(location: PciLocation) -> Option<MsixCapability> {
-    if pci_read_u16(location, 0x06) & 0x10 == 0 {
-        return None;
-    }
-    let mut capability = pci_read_u8(location, 0x34) & 0xfc;
-    for _ in 0..48 {
-        if capability < 0x40 {
-            break;
-        }
-        let next = pci_read_u8(location, capability.wrapping_add(1)) & 0xfc;
-        if pci_read_u8(location, capability) == PCI_CAP_MSIX {
-            // One table entry is sufficient for the shared RX/TX vector even
-            // when the device exposes additional entries.
-            let table_info = pci_read_u32(location, capability.wrapping_add(4));
-            let bir = (table_info & 0x7) as u8;
-            let offset = u64::from(table_info & !0x7);
-            let table = pci_bar_base(location, bir)?.checked_add(offset)?;
-            return Some(MsixCapability { capability, table });
-        }
-        if next == 0 || next == capability {
-            break;
-        }
-        capability = next;
-    }
-    None
+    let regions = crate::virtio_bus::admit(
+        crate::virtio_bus::Location {
+            bus: location.bus,
+            device: location.device,
+            function: location.function,
+        },
+        virtio_profile::NET_PCI_DEVICE_ID,
+        6,
+    )?;
+    Some(VirtioPciRegions {
+        common: regions.common.base,
+        notify: regions.notify.base,
+        notify_length: regions.notify.length,
+        notify_multiplier: regions.notify_multiplier,
+        device: regions.device?.base,
+        msix: regions.msix.map(|m| MsixCapability {
+            capability: m.capability,
+            table: m.table.base,
+        }),
+    })
 }
 
 unsafe fn configure_msix(location: PciLocation, msix: MsixCapability) -> bool {
@@ -1208,28 +1326,6 @@ unsafe fn configure_msix(location: PciLocation, msix: MsixCapability) -> bool {
         (control | (1 << 15)) & !(1 << 14),
     );
     pci_read_u16(location, msix.capability.wrapping_add(2)) & (1 << 15) != 0
-}
-
-fn pci_bar_base(location: PciLocation, bar: u8) -> Option<u64> {
-    if bar >= 6 {
-        return None;
-    }
-    let offset = 0x10u8.checked_add(bar.checked_mul(4)?)?;
-    let low = pci_read_u32(location, offset);
-    if low & 1 != 0 {
-        return None;
-    }
-    let memory_type = (low >> 1) & 0x03;
-    let mut base = u64::from(low & !0x0f);
-    if memory_type == 0x02 {
-        if bar >= 5 {
-            return None;
-        }
-        base |= u64::from(pci_read_u32(location, offset + 4)) << 32;
-    } else if memory_type != 0 {
-        return None;
-    }
-    (base != 0).then_some(base)
 }
 
 fn pci_read_u8(location: PciLocation, offset: u8) -> u8 {
@@ -1564,6 +1660,163 @@ mod completion_tests {
         }
     }
 
+    fn admit_host_lifecycle(device: &mut VirtioNet) {
+        device.admitted = Admission::new(
+            PciLocation {
+                bus: 0,
+                device: 1,
+                function: 0,
+            },
+            VirtioPciRegions {
+                common: 0,
+                notify: 0x1000,
+                notify_multiplier: 0,
+                notify_length: 2,
+                device: 0,
+                msix: None,
+            },
+            MsixCapability {
+                capability: 0x40,
+                table: 0,
+            },
+        );
+    }
+
+    #[test]
+    fn lifecycle_restart_budget_and_removal_preserve_the_same_dma_owner() {
+        let mut device = host_device();
+        admit_host_lifecycle(&mut device);
+        let memory = device.dma.as_mut_ptr();
+        let mut config = Config {
+            reads: 0,
+            writes: 0,
+            delay: 0,
+        };
+        for remaining in (0..VIRTIO_RESTART_LIMIT).rev() {
+            assert!(device.allocate_tx_buffer());
+            assert!(device.prepare_restart_with(&mut config, 1));
+            assert_eq!(device.restarts_left, remaining);
+            assert_eq!(device.dma.as_mut_ptr(), memory);
+            assert!(!device.ready);
+            assert!(!device.has_tx_buffer());
+            assert!(!device.frames.allocated);
+            assert_eq!(device.frames.bytes(), &[0; 4096]);
+            assert_eq!(device.frames.frees, VIRTIO_RESTART_LIMIT - remaining);
+        }
+        let io = (config.reads, config.writes);
+        assert!(!device.prepare_restart_with(&mut config, 1));
+        assert_eq!((config.reads, config.writes), io);
+        assert!(device.remove_with(&mut config, 1));
+        let io = (config.reads, config.writes);
+        assert!(device.remove_with(&mut config, 1));
+        assert!(!device.prepare_restart_with(&mut config, 1));
+        assert!(!device.transmit(&[0x61; 60]));
+        assert_eq!((config.reads, config.writes), io);
+    }
+
+    #[test]
+    fn lifecycle_timeout_late_zero_and_removed_owner_never_restart_or_release() {
+        for removed in [false, true] {
+            let mut device = host_device();
+            admit_host_lifecycle(&mut device);
+            assert!(device.allocate_tx_buffer());
+            let mut config = Config {
+                reads: 0,
+                writes: 0,
+                delay: usize::MAX,
+            };
+            if removed {
+                assert!(!device.remove_with(&mut config, 2));
+            } else {
+                assert!(!device.prepare_restart_with(&mut config, 2));
+            }
+            let io = (config.reads, config.writes);
+            config.delay = 0;
+            for _ in 0..3 {
+                assert!(!device.prepare_restart_with(&mut config, 8));
+                assert!(!device.remove_with(&mut config, 8));
+                assert!(device.has_tx_buffer());
+                assert!(device.frames.allocated);
+                assert_eq!(device.frames.frees, 0);
+                assert!(!device.ready);
+            }
+            assert_eq!((config.reads, config.writes), io);
+            assert_eq!(device.restarts_left, VIRTIO_RESTART_LIMIT);
+        }
+    }
+
+    #[test]
+    fn lifecycle_unadmitted_and_allocation_failure_publish_no_restart_authority() {
+        let mut device = host_device();
+        let mut config = Config {
+            reads: 0,
+            writes: 0,
+            delay: 0,
+        };
+        assert!(!device.prepare_restart_with(&mut config, 1));
+        assert_eq!((config.reads, config.writes), (0, 0));
+        admit_host_lifecycle(&mut device);
+        assert!(device.allocate_tx_buffer());
+        assert!(device.prepare_restart_with(&mut config, 1));
+        device.frames.deny_allocation = true;
+        assert!(!device.allocate_tx_buffer());
+        assert!(!device.ready);
+        assert!(!device.has_tx_buffer());
+        assert!(!device.frames.allocated);
+        assert_eq!(device.frames.frees, 1);
+        assert!(device.remove_with(&mut config, 1));
+        assert!(!device.restart());
+    }
+
+    #[test]
+    fn denied_startup_never_programs_msix_publishes_queues_or_allocates_tx() {
+        let mut device = host_device();
+        device.ready = false;
+        let mut common = [0u64; 7];
+        let mut table = [0x5555_5555u32; 4];
+        device.common = common.as_mut_ptr() as u64;
+        let location = PciLocation {
+            bus: 0,
+            device: 1,
+            function: 0,
+        };
+        let msix = MsixCapability {
+            capability: 0x40,
+            table: table.as_mut_ptr() as u64,
+        };
+        let regions = VirtioPciRegions {
+            common: device.common,
+            notify: 0,
+            notify_multiplier: 0,
+            notify_length: 2,
+            device: 0,
+            msix: Some(msix),
+        };
+        // SAFETY: this host fixture exclusively owns its stationary permanent
+        // DMA claim and initialized aligned RAM config. No hardware DMA or IRQ
+        // runs; feature admission fails before device-config/MSI-X/queue access.
+        unsafe {
+            let memory = device.dma.as_mut_ptr();
+            (*memory).rx_queue.available.index = 0x7142;
+            (*memory).tx_queue.available.index = 0x8293;
+            assert!(!device.start_admitted(location, regions, msix));
+            assert_eq!((*memory).rx_queue.available.index, 0x7142);
+            assert_eq!((*memory).tx_queue.available.index, 0x8293);
+            assert!(!device.start_admitted(location, regions, msix));
+            assert_eq!((*memory).rx_queue.available.index, 0x7142);
+            assert_eq!((*memory).tx_queue.available.index, 0x8293);
+        }
+        assert_eq!(table, [0x5555_5555; 4]);
+        assert!(!device.ready);
+        assert!(!device.frames.allocated);
+        assert_eq!(device.frames.frees, 0);
+        assert!(!device.has_tx_buffer());
+        assert_eq!(
+            (common[2] >> 32) as u8 & VIRTIO_STATUS_FAILED,
+            VIRTIO_STATUS_FAILED
+        );
+    }
+
     #[test]
     fn dynamic_tx_page_retires_only_after_terminal_reset() {
         let _fixture = COMPLETION_FIXTURE.lock().unwrap();
@@ -1845,6 +2098,7 @@ mod completion_tests {
             let mut device = VirtioNet::new(storage.try_claim().unwrap());
             let mut config = PciCommonConfig(common.as_mut_ptr() as u64);
             let mut packet = PacketBuffer::empty();
+            admit_host_lifecycle(&mut device);
             // SAFETY: sole claim, live RAM common config, no device/privileged I/O.
             unsafe {
                 let memory = device.dma.as_mut_ptr();
@@ -1866,6 +2120,9 @@ mod completion_tests {
                     );
                     assert!(!device.transmit(&[0x99; 60]));
                     assert!(!device.receive(&mut packet));
+                    assert!(!device.stop_with(&mut config, 4));
+                    assert!(!device.prepare_restart_with(&mut config, 4));
+                    assert!(!device.remove_with(&mut config, 4));
                     assert_eq!(config.status(), 0);
                     assert_eq!((*memory).tx_buffer.0, [0x55; VIRTIO_BUFFER_BYTES]);
                     assert_eq!((*memory).rx_buffers.0[7], [0x66; VIRTIO_BUFFER_BYTES]);

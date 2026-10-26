@@ -1924,7 +1924,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 791,
+    "line": 801,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "d2767acd71f5e5328d16cf13813aa30a24ca517e6f27667bbc5fbf15807e63e0",
@@ -1947,7 +1947,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 840,
+    "line": 850,
     "column": 25,
     "kind": "unsafe_block",
     "sha256": "ce1c20fa159c48838b49f7d668cb8c0cfe7a29ffb12e81cdae0c483689f9f3f1",
@@ -1970,7 +1970,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 865,
+    "line": 875,
     "column": 17,
     "kind": "unsafe_block",
     "sha256": "333e7305e019689615f605a46541449b2ab85e2f1eac3113702fa172ba4e9c41",
@@ -1993,7 +1993,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 874,
+    "line": 884,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "4bcbcf792db36864359806abae48b9d325c525f6f79d2c8b37035f11ed7671b5",
@@ -2016,7 +2016,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 927,
+    "line": 937,
     "column": 25,
     "kind": "unsafe_block",
     "sha256": "8cf459abc9a606b039474399786b252ac1ab049ae364809925ce81f334952799",
@@ -2039,7 +2039,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 960,
+    "line": 970,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "8d5103716905729b14139df8aabd4be132db0db57a62c9afb5d3f1d49a8f8eb0",
@@ -2062,7 +2062,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 997,
+    "line": 1007,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "a41e335c71153103be849b3e502fd0290a60f0bc5cf520129269618e87c52428",
@@ -2085,7 +2085,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1061,
+    "line": 1071,
     "column": 1,
     "kind": "unsafe_impl",
     "sha256": "3b4eeaad977b824ea9264050d93cbd864d4e9e687d9a590f6b5b98b5a551dc3c",
@@ -2108,7 +2108,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1063,
+    "line": 1073,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "e90a1c3bcf43ced65bcee661138f0f7c78662f53d170980215daca3063863e1b",
@@ -2131,7 +2131,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1065,
+    "line": 1075,
     "column": 5,
     "kind": "unsafe_fn",
     "sha256": "f459848d26d0196445c91e6643c79081b7a287f45ad1ac5b11ecb77a78a033e0",
@@ -2154,7 +2154,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1068,
+    "line": 1078,
     "column": 5,
     "kind": "unsafe_fn",
     "sha256": "758a59e59e6e627d5edfebc71442d2b272aabd983438e008a429c259a8572677",
@@ -2177,7 +2177,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1074,
+    "line": 1084,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "1f0102d72112f29d95f482805a6849e99c55b879195ed24da2bd8534324dfbf4",
@@ -2200,7 +2200,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1080,
+    "line": 1090,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "22e3c84fa0b7343558bd90d73eadaa076613372cca2f11446fd3fdc4873cad01",
@@ -2223,7 +2223,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1085,
+    "line": 1095,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "4a0ecd761a0d056e165759f9470119f291ed1496bcabb09c29dd8281e6b87d87",
@@ -2246,7 +2246,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1107,
+    "line": 1117,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "3700150ea7a1189dfcacc9acb9c28c72b73170f8bfdbe83c58f42713b44fde2c",
@@ -2269,7 +2269,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1114,
+    "line": 1124,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "a291f13b4dd814e671ff300e6dd6cd0fb7ccb4130e47c1ccd1c04fea700bac3c",
@@ -2292,7 +2292,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1121,
+    "line": 1131,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "4dd6ded65752b9ebc4b0dd252c29ee7b069a948d64df1c7de10ed960927c624f",
@@ -2315,7 +2315,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1158,
+    "line": 1168,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "31e8b3d405c6fb0d7b89b7f1effd98666f8370fb897c8007579531e423c8a06a",
@@ -2338,7 +2338,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1203,
+    "line": 1213,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "a322fa222ff0922c4ebfaaf1f05b89f6554c9145eabf08904fd2dbf85a91903e",
@@ -2361,7 +2361,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1210,
+    "line": 1220,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "d48bbc0a7d24ffaba41f7898692dad7bb099c23eac4e56a5095c5bd0ced36879",
@@ -2384,7 +2384,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1214,
+    "line": 1224,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "3d52edfad43a3e6c27973dff8340b674dba51b31d6f4b3c2e81385eaa09d16cf",
@@ -2407,7 +2407,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1215,
+    "line": 1225,
     "column": 5,
     "kind": "asm_macro",
     "sha256": "47d8d2aa952cdf6f92f53be037f295d7510f2ba19cacbc73e98d02e46b517c2b",
@@ -2430,7 +2430,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1220,
+    "line": 1230,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "63d08af8ada6d1e5917189ead72ff0d9a81be44af960a7a5dae7f5a31c742f70",
@@ -2453,7 +2453,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1220,
+    "line": 1230,
     "column": 14,
     "kind": "asm_macro",
     "sha256": "8ac444808c92f34bac30a8b33286ae9faa81e489f5fceb916683f6227b752767",
@@ -2476,7 +2476,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1227,
+    "line": 1237,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "fbb0a06dbe1cfd366b2787d5bb95776efd5cb9f92a910b2ec69aeb7c80c794be",
@@ -2499,7 +2499,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1228,
+    "line": 1238,
     "column": 9,
     "kind": "asm_macro",
     "sha256": "aec7f649982aadf48f8a24b5b0a05ac680676a6a4e1aef765296838eb715c1af",
@@ -2522,7 +2522,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1261,
+    "line": 1271,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "2f79c3fac12c49ac3e15e85e154e64a747c31f02d2a854a9a6261c0fc697b4d7",
@@ -2545,7 +2545,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1283,
+    "line": 1293,
     "column": 22,
     "kind": "unsafe_block",
     "sha256": "99d5b2f131858c0c36067d5cbd0af2a966a9038a0c333ff74bf2606eb0297089",
@@ -2568,7 +2568,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1286,
+    "line": 1296,
     "column": 22,
     "kind": "unsafe_block",
     "sha256": "cf91c157f48c34f72a345be9c9c0cad2a1e9a60113d12337e0ba6fc6f5f584e9",
@@ -2591,7 +2591,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1320,
+    "line": 1330,
     "column": 16,
     "kind": "unsafe_block",
     "sha256": "99d5b2f131858c0c36067d5cbd0af2a966a9038a0c333ff74bf2606eb0297089",
@@ -2614,7 +2614,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1350,
+    "line": 1360,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "2f79c3fac12c49ac3e15e85e154e64a747c31f02d2a854a9a6261c0fc697b4d7",
@@ -2637,7 +2637,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1429,
+    "line": 1439,
     "column": 17,
     "kind": "unsafe_block",
     "sha256": "f145bb03ebd29ef2c858adef5e4aaa28ef0be03177700dbbab830ee28bba2214",
@@ -2660,7 +2660,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1455,
+    "line": 1465,
     "column": 24,
     "kind": "unsafe_block",
     "sha256": "6a9eb93a3abced018f065659d59e508d44a4f511f6ced6d63234933935b33a2e",
@@ -2683,7 +2683,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1471,
+    "line": 1481,
     "column": 16,
     "kind": "unsafe_block",
     "sha256": "090bf32160db38212ea32f751e6f5cf7a04df85590c558e384680a9c5ac44ec8",
@@ -2706,7 +2706,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1490,
+    "line": 1500,
     "column": 16,
     "kind": "unsafe_block",
     "sha256": "f145bb03ebd29ef2c858adef5e4aaa28ef0be03177700dbbab830ee28bba2214",
@@ -2729,7 +2729,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1507,
+    "line": 1517,
     "column": 12,
     "kind": "unsafe_block",
     "sha256": "fa7d1b3895e0df801f993473c6e38b44fb978c644d4c9302cf4799fa5c3b8772",
@@ -2752,7 +2752,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1511,
+    "line": 1521,
     "column": 16,
     "kind": "unsafe_block",
     "sha256": "090bf32160db38212ea32f751e6f5cf7a04df85590c558e384680a9c5ac44ec8",
@@ -2775,7 +2775,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1525,
+    "line": 1535,
     "column": 24,
     "kind": "unsafe_block",
     "sha256": "6a9eb93a3abced018f065659d59e508d44a4f511f6ced6d63234933935b33a2e",
@@ -2798,7 +2798,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1596,
+    "line": 1606,
     "column": 21,
     "kind": "unsafe_block",
     "sha256": "f145bb03ebd29ef2c858adef5e4aaa28ef0be03177700dbbab830ee28bba2214",
@@ -2821,7 +2821,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1673,
+    "line": 1683,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "630f8f59dd2008ccd2e32a0fffb43bb85fa31b0e426500f28965b3e1820b94ef",
@@ -2844,7 +2844,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1675,
+    "line": 1685,
     "column": 5,
     "kind": "asm_macro",
     "sha256": "c88920f0f3611fb55a343b68b64ec5917ea6929ec5e998db2e2ab9ee1a7bda42",
@@ -2867,7 +2867,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1729,
+    "line": 1739,
     "column": 20,
     "kind": "unsafe_block",
     "sha256": "23e84607b635167669e479ee137a851bdddec22b000f5ce07c2966ebc578b6d2",
@@ -2890,7 +2890,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1732,
+    "line": 1742,
     "column": 29,
     "kind": "unsafe_block",
     "sha256": "23e84607b635167669e479ee137a851bdddec22b000f5ce07c2966ebc578b6d2",
@@ -2913,7 +2913,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1760,
+    "line": 1770,
     "column": 27,
     "kind": "unsafe_block",
     "sha256": "23e84607b635167669e479ee137a851bdddec22b000f5ce07c2966ebc578b6d2",
@@ -2936,7 +2936,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1808,
+    "line": 1818,
     "column": 16,
     "kind": "unsafe_block",
     "sha256": "6a9eb93a3abced018f065659d59e508d44a4f511f6ced6d63234933935b33a2e",
@@ -2959,7 +2959,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1829,
+    "line": 1839,
     "column": 24,
     "kind": "unsafe_block",
     "sha256": "6a9eb93a3abced018f065659d59e508d44a4f511f6ced6d63234933935b33a2e",

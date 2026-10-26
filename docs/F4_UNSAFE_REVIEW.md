@@ -146,3 +146,20 @@ Local targeted checks also passed normal and validation kernel builds, 19 kernel
 compile-fail doctests, 103 xtask tests and the inventory/review/evidence checker
 regressions. These checks supplement the historical full-suite capsule above;
 the complete VM regression was not rerun for this merge.
+
+## H-VM profile boundaries
+
+The H-VM change adds per-site records in `unsafe-review/hvm-block.json`,
+`hvm-console.json`, `hvm-network.json` and `hvm-admission.json`. The records review
+static DMA lifetimes, split-ring ownership, terminal-reset-only restart, exact
+completion checks, pre-publication BAR probing and retained supervisor identity
+mappings. Unchanged constructs keep their existing records at refreshed locations;
+seven network lifecycle records now state the bounded restart contract. The
+manifest pins the changed caller context. Host fixtures use synchronous RAM;
+the [modern VM matrix](VIRTIO_PROFILE.md) separately executes devices. TCG MMIO
+behavior is assumed; no physical PAT/MTRR, hostile-device or noncoherent-platform
+qualification is inferred. Close-out adds sticky startup-reset exhaustion across
+later lifecycle calls and clears console queue/payload fields only after observed
+reset; typed DMA writes make no padding-byte scrub guarantee. The updated 687-site
+inventory/review checks and the [complete locked run on clean `a6693a3`](evidence/hvm/full-a6693a3/result.json)
+pass, with [retained host and VM evidence](VIRTIO_PROFILE.md).

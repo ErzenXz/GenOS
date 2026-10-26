@@ -103,6 +103,7 @@ pub fn init() {
     }
     crate::serial::println("EXCEPTION_ENTRY_READY vectors=256 fatal_ist=dedicated");
     crate::serial::println("IRQ_READY");
+    crate::serial::println("INTERRUPT_PROFILE pic8259-pit-legacy network=msix");
 }
 
 pub fn enable() {

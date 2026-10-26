@@ -41,7 +41,10 @@ The completion and exposed-buffer rules come from the split-ring and cleanup
 sections of [VirtIO 1.2](https://docs.oasis-open.org/virtio/virtio/v1.2/virtio-v1.2.html),
 sections 2.7 and 3.3.1. Quarantine does not establish device reset completion or
 DMA quiescence. All queue/buffer storage remains permanently reserved; the
-implementation does not free, scrub or reconstruct it after a queue fault.
+implementation does not free, scrub or reconstruct it on a queue fault alone.
+The [H-VM lifecycle](VIRTIO_PROFILE.md) permits bounded queue reconstruction
+within that same permanent claim only after acknowledged terminal reset;
+startup/stop reset exhaustion remains terminal, including after late zero.
 
 ## Evidence and caller obligations
 
