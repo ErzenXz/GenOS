@@ -571,17 +571,19 @@ references, not an automatic filesystem selection. See [storage/platform researc
   **Partial, local host evidence:** passive reassembly now holds arbitrary disjoint
   intervals within the existing 256-byte payload budget, retaining first arrivals,
   ordered FIN and a nonretreating advertised right edge across wrap/exhaustion.
-  Queued passive sends probe one owned byte and retain responsive zero-window
-  peers through capped backoff; invalid/silent replies cannot buy lifetime.
+  Queued and outstanding passive sends probe one owned byte and retain responsive
+  zero-window peers through capped backoff; invalid/silent replies cannot buy lifetime.
   Active/compatibility regressions fix reset/ACK/FIN authority and explicit
   response-overflow failure. Earlier passive SRTT/RTTVAR and close evidence remains.
   Window growth now permits multiple outbound publications within the same
   128-byte queue, with cumulative ACK retirement, a shared oldest-byte timer,
-  retry/Karn history and exact failure/cancellation cleanup. See the
+  retry/Karn history and exact failure/cancellation cleanup. Outstanding-flight
+  zero-window contraction now preserves responsive persist, delayed-ACK lifetime
+  and prior retry history ([criterion evidence](docs/TCP_REQUIREMENTS.md#n11n12-outstanding-flight-persist-2026-10-26)). See the
   [scoped flight evidence](docs/TCP_REQUIREMENTS.md#n11n12-bounded-outbound-publications-2026-10-26).
   Remaining: general segmentation/larger flights, simultaneous open/TIME-WAIT/tuple reuse,
-  handshake/active timers, full RFC congestion behavior, zero-window contraction
-  with an ordinary flight outstanding, general active streams/reliable close,
+  handshake/active timers, full RFC congestion behavior, active window/persist
+  handling, broader nonzero shrink/update policy, general active streams/reliable close,
   and the unchecked RFC criteria. See the [current criterion evidence](docs/TCP_REQUIREMENTS.md#n11n12-follow-up-2026-10-21).
   Clean-source full `cargo xtask test` passed on `98ff674`; the
   [retained run index](docs/evidence/n1-followup/index.json) includes the earlier

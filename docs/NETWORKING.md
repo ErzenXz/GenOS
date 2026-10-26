@@ -117,7 +117,7 @@ The deterministic QEMU phase connects two real host `TcpStream` clients through 
 
 ## Loss and timeout policy
 
-DHCP, ARP, UDP response waits, active TCP SYN, passive TCP SYN-ACK, active request data, passive response data, and passive FIN allow bounded retries. Compatibility exchanges use a fixed poll budget and return `USER_ERROR_UNAVAILABLE` after exhaustion. Passive response ACK latency updates a bounded retransmission timeout; retry deadlines back off without exceeding the hard budget. Asynchronous paths expose `Failed` plus error readiness after exhaustion instead of leaving a socket in flight. Passive stream slots expire on idle silence, except that valid replies to outstanding queued-send persist probes renew the next-probe-plus-silence deadline. Responsive peers with a closed window can retain their fixed owner reservation until explicit application cancellation; unsolicited/invalid ACKs cannot renew it. Exact-sequence synchronized RST fails immediately; guessed resets are ignored or challenged as documented below. QEMU requires three consecutive deliberate first-response losses, one reordered two-segment delivery, refused TCP compatibility, asynchronous TCP RST, ABI 16 UDP timeout, protocol-specific cancellation, and the complete concurrent passive request/response/close marker sequence.
+DHCP, ARP, UDP response waits, active TCP SYN, passive TCP SYN-ACK, active request data, passive response data, and passive FIN allow bounded retries. Compatibility exchanges use a fixed poll budget and return `USER_ERROR_UNAVAILABLE` after exhaustion. Passive response ACK latency updates a bounded retransmission timeout; retry deadlines back off without exceeding the hard budget. Asynchronous paths expose `Failed` plus error readiness after exhaustion instead of leaving a socket in flight. Passive stream slots expire on idle silence, except that valid replies to outstanding persist probes for queued or already-transmitted data renew the next-probe-plus-silence deadline. Responsive peers with a closed window can retain their fixed owner reservation until explicit application cancellation; unsolicited/invalid ACKs cannot renew it. Exact-sequence synchronized RST fails immediately; guessed resets are ignored or challenged as documented below. QEMU requires three consecutive deliberate first-response losses, one reordered two-segment delivery, refused TCP compatibility, asynchronous TCP RST, ABI 16 UDP timeout, protocol-specific cancellation, and the complete concurrent passive request/response/close marker sequence.
 
 ## Required modernization milestones
 
@@ -251,3 +251,16 @@ repacketize the remaining transmitted bytes. Mixed send times suppress RTT
 sampling. ACK/window/challenge and cancellation packets use SND.NXT. Default
 full-window sends still fit one packet. General segmentation, fast recovery and
 full congestion validation remain open; see the [scoped matrix](TCP_REQUIREMENTS.md#n11n12-bounded-outbound-publications-2026-10-26).
+
+
+### Outstanding-flight zero-window contraction (N1.1/N1.2, October 26)
+
+A validated zero window also suspends ordinary data retransmission when bytes
+are already outstanding. The transmitted-prefix ACK bound and previous loss
+budget remain owned; one-byte probes start after the current RTO and back off
+to sixty seconds. Valid probe replies renew the silence deadline. Delayed data
+ACKs cannot shorten that deadline below the next probe; unsent bytes require
+their own publication before ACK. Reopening resumes the ordinary timer and
+previous retry count. Probe ACKs produce no RTT/cwnd reward. Silence, cancellation,
+reset and transmit failure reclaim the stream, with [retained wire regressions](TCP_REQUIREMENTS.md#n11n12-outstanding-flight-persist-2026-10-26).
+Active persist and broader nonzero shrink/update policy remain open.

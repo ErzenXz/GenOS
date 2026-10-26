@@ -1,0 +1,30 @@
+{
+  "roadmap_items": [
+    "N1.1",
+    "N1.2"
+  ],
+  "status": "Partial",
+  "baseline_commit": "79916aa5422193544fbc834fa4aff4cac2c85bcc",
+  "flight_commit": "e648cd9",
+  "scope": [
+    "bounded multi-publication during peer window growth within the existing 128-byte send queue",
+    "outstanding-flight zero-window persist with exact ACK ownership and retained retry history",
+    "negative, exhaustion, cancellation/reset/device failure and slot reuse regressions"
+  ],
+  "targeted": [
+    "flight-targeted.json",
+    "persist-targeted.json"
+  ],
+  "full_test": {
+    "status": "pending clean-commit locked execution"
+  },
+  "remaining": [
+    "general MSS-driven segmentation and larger flights",
+    "simultaneous open and TIME-WAIT/tuple reuse/ISNs",
+    "handshake/active/SYN-loss fallback timers",
+    "complete RFC5681 congestion/fast recovery",
+    "general active streams/reliable close and active window/persist behavior",
+    "broader nonzero shrink/update policy",
+    "MSS negotiation, urgent and remaining unchecked RFC9293 criteria"
+  ]
+}

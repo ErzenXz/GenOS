@@ -59,6 +59,7 @@ production state machines. Short evidence keys expand to retained source tests:
 | SPARSE | [tcp_reassembly.rs](../kernel/src/tcp_reassembly.rs): five fixed-budget queue regressions; [network_reassembly_tests.rs](../kernel/src/network_reassembly_tests.rs): `sparse_intervals_keep_first_bytes_fin_and_advertised_right_edge_across_wrap`, `singleton_interval_exhaustion_recovers_by_consumption_without_eviction`, `sparse_queue_cancellation_reuse_and_reset_leave_sibling_intact` |
 | PERSIST | [network_persist_tests.rs](../kernel/src/network_persist_tests.rs): four responsive/invalid/silent peer, data-probe ACK, wrap, long-RTO, failure and cancellation cases |
 | ACTIVE | [network_active_tests.rs](../kernel/src/network_active_tests.rs): twelve wire regressions for reset/ACK/FIN admission, destinations, capacity, corruption and cleanup |
+| CONTRACT | [network_persist_tests.rs](../kernel/src/network_persist_tests.rs): six outstanding-flight contraction, wrap, capped responsive probing, delayed ACK, retry preservation, failure and cleanup scripts (October 26 matrix) |
 | FLIGHT | [network_flight_tests.rs](../kernel/src/network_flight_tests.rs): five multi-publication window-growth, wrap, ACK/loss/timer, byte/cwnd bounds and cleanup scripts; aggregate retransmitted prefix, no per-packet RTT records |
 | VM | [network contract verification](NETWORKING.md#verification): deterministic VirtIO TCP markers and concurrent host clients; exact completed-run evidence remains in [TCP matrix](TCP_REQUIREMENTS.md#reproduction-and-retained-cases) |
 
@@ -104,9 +105,9 @@ for the normative source. “Both active paths” means `tcp_exchange` and
 | [ ] MUST-31 — urgent extent | G: add urgent extent tracking across buffer boundaries, wrap and repeated reads. |
 | [ ] MUST-32 — urgent notification | G: no urgent event/readiness path; add exact-owner asynchronous notification. |
 | [ ] MUST-33 — urgent status query | G: no application query; implement extent/status and stale-authority tests. |
-| [ ] MUST-34 — peer window contraction | P: WINDOW protects invalid update; ZERO/PERSIST exercise small/closed windows. Add valid shrink below outstanding flight, old updates and reopening while partial ACKs arrive. |
+| [ ] MUST-34 — peer window contraction | P: WINDOW protects invalid update; ZERO/PERSIST exercise small/closed windows. CONTRACT adds passive zero shrink with one/several outstanding publications, partial/delayed ACKs and reopening. Nonzero shrink, old update ordering and active paths remain open. |
 | [ ] MUST-35 — receive zero window | P: actual free storage advertised by `receive_window`; WINDOW/EOF. Add standard probe response while all buffers occupied. |
-| [ ] MUST-36 — sender persist | P: PERSIST emits/retries one owned data byte at SND.NXT; an ACK can retire only that emitted byte, without RTT/cwnd growth. Both active paths remain open. |
+| [ ] MUST-36 — sender persist | P: PERSIST/CONTRACT emit one owned byte at SND.UNA. ACK authority is the original ordinary transmitted prefix, or just the probed byte when no flight existed; probes supply no RTT/cwnd growth. Both active paths remain open. |
 | [ ] MUST-37 — responsive persist lifetime | P: PERSIST keeps passive queued sends alive through repeated responsive zero-window ACKs and capped backoff, with explicit cancel/reset/device-failure cleanup; silent/unsolicited/invalid replies cannot buy lifetime. Both active paths remain open. |
 | [ ] MUST-38 — send SWS policy | G: small-window sending is not SWS avoidance; implement policy with override/deadline tests. |
 | [ ] MUST-39 — receive SWS policy | G: advertises every bounded free-byte change; add receiver threshold policy and progress tests. |
@@ -162,7 +163,7 @@ for the normative source. “Both active paths” means `tcp_exchange` and
 | [ ] SHLD-14 | P: SPARSE wire tests prove the passive advertised right edge stays fixed across disjoint arrivals, merges and FIN, advancing only on application consumption. Active receive-window accounting remains open. |
 | [ ] SHLD-15 | P: ZERO blocks new payload; add nonzero shrink below outstanding flight and distinguish retransmission from new bytes. |
 | [ ] SHLD-16 | P: ACK retransmits a suffix; add peer-window contraction while bytes remain outstanding. |
-| [ ] SHLD-17 | P: PERSIST proves responsive zero-window exemption and explicit application cancellation for passive queued sends; shrink below an existing flight and active paths remain open. |
+| [ ] SHLD-17 | P: PERSIST/CONTRACT prove responsive passive zero-window exemption with queued and already-transmitted bytes, explicit cancellation and retained prior loss budget; nonzero shrink and active paths remain open. |
 | [ ] SHLD-18 | G: immediate ACK strategy selected; retain reason for bounded profile and measured cost before adopting delay. |
 | [ ] SHLD-19 | P: immediate ACKs satisfy more frequent acknowledgment; add independent wire-count/timing checks for full-sized trains. |
 | [ ] SHLD-20 | G: no soft-report API to disable; define bounded opt-out behavior alongside MUST-47. |
@@ -174,7 +175,7 @@ for the normative source. “Both active paths” means `tcp_exchange` and
 | [ ] SHLD-26 | G: no hard ICMP dispatch; document synchronized-state policy and test spoofed quotes. |
 | [ ] SHLD-27 | G: no general send coalescing; test PSH behavior when queued sends combine. |
 | [ ] SHLD-28 | P: fixed flight uses available local bytes/window; add general segmentation and full-sized train tests. |
-| [ ] SHLD-29 | P: ZERO checks bounded probe schedule; add measured RTO-to-first-probe relation and active paths. |
+| [ ] SHLD-29 | P: PERSIST/CONTRACT prove the first passive probe after one current RTO, including long RTO and outstanding-flight contraction. Active paths remain open. |
 | [ ] SHLD-30 | P: PERSIST exercises one-second initial probes, doubling through the sixty-second cap and no early probe, including long RTO. Clock saturation and active paths remain open. |
 | [ ] SHLD-31 | P: SPARSE holds up to 128 disjoint singleton intervals across a 256-byte window, first-arrival overlap, exhaustion without eviction/reset and exact recovery. Active reassembly remains open. |
 

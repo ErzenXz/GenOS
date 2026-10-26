@@ -26,8 +26,8 @@ References: [RFC 9293](https://www.rfc-editor.org/rfc/rfc9293.html),
 Sections below identify the source rules; they do not imply that all rules in
 each section are covered. Code owners are functions, not individual developers.
 All test names below are in [network_tests.rs](../kernel/src/network_tests.rs)
-unless identified otherwise. The [2026-10-21 follow-up](#n11n12-follow-up-2026-10-21)
-supersedes older one-interval and fixed-persist descriptions; dated earlier runs
+unless identified otherwise. The [2026-10-21 follow-up](#n11n12-follow-up-2026-10-21) and October 26 slices below
+supersede older one-interval, fixed-persist and single-publication descriptions; dated earlier runs
 below retain their original scope. No complete TCP conformance is claimed.
 
 | Requirement / reference | Code owner in [network.rs](../kernel/src/network.rs) | Positive and negative regression cases | Scope and remaining criteria |
@@ -37,7 +37,7 @@ below retain their original scope. No complete TCP conformance is claimed.
 | Cumulative sequence and ACK arithmetic: 9293 §3.4, §3.10.7.4; timer restart: 6298 §5.3 | `sequence_in_window`, `handle_stream_segment` | `sequence_wrap_preserves_order_and_exact_send_completion`; `forged_ack_cannot_change_peer_window_or_complete_send`; new `partial_ack_retransmits_only_suffix_across_wrap_and_wire_faults` and `partial_ack_cannot_ack_unsent_bytes_or_postpone_with_duplicates` | New slice retires only an acknowledged prefix within the outstanding flight and retransmits its suffix; duplicate/old ACKs do not restart its timer and ACKs cannot consume queued unsent bytes. Window-growth multi-publication is covered by FLIGHT below; general segmentation and fast recovery remain open. |
 | Ordered reassembly and duplicate suppression: 9293 §3.8, §3.10.7.4 | `handle_stream_segment`, `consume_tcp_passive_stream_receive` | `duplicates_are_acknowledged_without_duplicate_delivery`; `deferred_data_and_fin_wait_until_every_gap_closes`; `overlap_cannot_deliver_conflicting_deferred_bytes` | SPARSE regressions in the checklist hold arbitrary disjoint intervals within 128 queued payload bytes, retain first arrivals and ordered FIN, and recover from full storage without eviction. Passive gap/overlap/wrap and advertised right-edge cases are covered. General active reassembly remains open. |
 | Receive window accounting and FIN admission: 9293 §3.8.6, §3.10.7.4 | `receive_window`, `send_stream_ack`, `handle_stream_segment` | `full_receive_window_reopens_after_consumption_without_losing_bytes`; `fin_waits_for_an_open_receive_window` | The passive advertised right edge stays fixed across sparse arrivals/FIN and advances on application consumption, including zero when both payload budgets are occupied. Dynamic receive capacity and broader peer-window-shrink/update ordering remain open. |
-| Peer zero window / persist: 9293 §3.8.6.1 | `poll_tcp_passive_stream`, `transmit_stream_flight` | `zero_window_defers_payload_and_reopening_resumes_exact_bytes`; `zero_window_persists_with_bounded_probes_and_releases_its_slot` | PERSIST regressions probe the first owned unsent byte, retire only a validated ACK of that byte and keep responsive zero-window peers alive without RTT/cwnd growth. Silence, invalid replies, cancellation and transmit failure clean up. Zero-window contraction while ordinary data is already in flight and both active paths remain open. |
+| Peer zero window / persist: 9293 §3.8.6.1 | `poll_tcp_passive_stream`, `transmit_stream_flight` | `zero_window_defers_payload_and_reopening_resumes_exact_bytes`; `zero_window_persists_with_bounded_probes_and_releases_its_slot` | PERSIST regressions probe the first owned unsent byte, retire only a validated ACK of that byte and keep responsive zero-window peers alive without RTT/cwnd growth. Silence, invalid replies, cancellation and transmit failure clean up. CONTRACT below adds passive zero-window contraction with ordinary data outstanding; both active paths and broader nonzero shrink policy remain open. |
 | Half-close and orderly FIN sequencing: 9293 §3.6, §3.6.1, §3.10.7.4 | `handle_stream_segment`, `start_tcp_passive_stream_close`, `poll_tcp_passive_stream` | `deferred_data_and_fin_wait_until_every_gap_closes`; `no_data_or_second_fin_is_admitted_after_peer_eof`; QEMU concurrent clients half-close, receive guest FIN and require EOF | Peer-first half-close is exercised. Local-first half-close and simultaneous-close scripts now exist; see close-out evidence below. Simultaneous open, TIME-WAIT/2MSL and complete delayed duplicate FIN/tuple-reuse behavior remain open. |
 | Reset validation and isolation: 9293 §3.5.2–3.5.3, §3.10.7.4 | `handle_stream_segment`, `cancel_tcp_passive_stream` | `reset_requires_exact_receive_sequence_and_challenges_in_window_guess`; `cancellation_and_reset_leave_sibling_stream_usable` | Exact receive-sequence RST is accepted, in-window guess challenged, old RST ignored. Challenge ACK is bounded per tick. Broad reset generation/all-state tests and independent rate-policy evaluation remain open. |
 | RTT sampling, retransmission and exhaustion: 9293 §3.8.1, §3.10.8; 6298 §2–§5 | `handle_stream_segment`, `poll_tcp_passive_stream` | `retransmitted_ack_does_not_supply_an_ambiguous_rtt_sample`; `slow_reader_does_not_stop_outbound_retransmissions`; new `partial_ack_preserves_retry_budget_and_cleans_up` | Passive data uses SRTT/RTTVAR, 100 Hz units, a one-second minimum and sixty-second ceiling with exponential backoff. Karn exclusion and original-flight retry history survive partial ACKs. SYN/active timers, post-SYN-loss fallback, FIN sampling and broader loss/delay qualification remain open. |
@@ -54,8 +54,8 @@ Decoded checksum-valid segments (payload at most 1400 bytes) larger than the
 delivery buffer now fill the available bounded receive storage and ACK only
 admitted contiguous bytes; an unadmitted suffix/FIN remains the sender's retry responsibility. Sparse overlaps retain first accepted bytes. New positions exceeding the
 128-byte reorder payload budget receive the current cumulative ACK for retry;
-held bytes are never evicted. Active/handshake timing and zero-window contraction
-with an ordinary outstanding flight remain interoperability gaps.
+held bytes are never evicted. Active/handshake timing and active window handling remain interoperability gaps.
+Passive outstanding-flight contraction now has CONTRACT evidence below.
 
 SACK, timestamps, window scaling, ECN, urgent-data semantics, path-MTU adaptation,
 negotiated extension semantics and MSS transport behavior are outside the declared
@@ -377,6 +377,56 @@ there is no persistent migration.
 
 Still open: general segmentation/larger active and passive flights, simultaneous
 open, TIME-WAIT/tuple reuse and ISNs, handshake/active timers and SYN-loss fallback,
-full RFC congestion behavior, zero-window contraction with ordinary outstanding
-data, general active streams/reliable close, MSS/urgent behavior and every
+full RFC congestion behavior, active window handling, general active streams/reliable close,
+MSS/urgent behavior and every
 remaining unchecked requirement. These are software gaps.
+
+
+## N1.1/N1.2 outstanding-flight persist (2026-10-26)
+
+**Partial, local host evidence.** CONTRACT in the [checklist](TCP_REQUIREMENT_CHECKLIST.md)
+adds six production wire scripts in [network_persist_tests.rs](../kernel/src/network_persist_tests.rs).
+A validated peer zero-window contraction now suspends ordinary data retries, even
+with several publications outstanding. It retains the original transmitted-prefix
+ACK limit, queued unsent bytes, retry history and RTO. One owned byte at SND.UNA is
+probed after one RTO, then at doubling intervals capped at sixty seconds. Replies
+to outstanding probes keep the fixed owner reservation alive; unsolicited,
+foreign-sequence, corrupt or ACK-beyond-transmitted responses cannot renew it.
+Responsive zero-window persistence is flow control, not a congestion loss event.
+
+Reopening resumes the oldest-byte timer with the previous data retry count. Data
+probed during persist supplies neither an RTT sample nor congestion growth on
+ACK. ACKs may retire any previously transmitted byte, including beyond the one
+probed byte, but cannot consume queued unsent tails. Delayed advancing ACKs
+without a current probe response preserve the existing persist silence deadline:
+neither a partial ACK nor draining the outstanding prefix may shorten it below
+the next backed-off probe while unsent bytes remain. Silence, explicit
+cancellation, reset and device failure reclaim the slot and bytes.
+
+The existing partial-ACK regression now asserts the distinct persist-probe and
+silence deadlines after contraction and the resumed ordinary timer after
+reopening. It still rejects unsent ACKs and proves later duplicate ACKs cannot
+restart recovery. No retry count, byte/owner budget or test deadline is relaxed.
+
+| Scoped criterion | Retained source regression |
+| --- | --- |
+| [x] Responsive outstanding-flight contraction survives twenty probes through the cap, across wrap, then resumes exact retransmitted/queued bytes | `contracted_flight_persists_while_responsive_and_resumes_exact_prefix_across_wrap` |
+| [x] Several publications retain cumulative/partial ACK authority beyond a probe; unsent tail is rejected until actually sent/probed | `contraction_keeps_multiple_publications_ack_authority_and_never_acks_unsent_tail` |
+| [x] Unsolicited/invalid replies cannot renew lifetime; silent expiry clears byte ownership for reuse | `contracted_flight_invalid_unsolicited_and_silent_replies_cannot_renew_lifetime` |
+| [x] Delayed partial/prefix-completing ACK cannot shorten a capped persist lifetime | `delayed_data_acks_cannot_shorten_capped_persist_silence_deadline` |
+| [x] Earlier ordinary loss keeps its retry/backoff budget across persist/reopening and exhausts normally | `contraction_preserves_prior_data_loss_budget_on_reopening` |
+| [x] Probe transmit failure, explicit cancellation and exact reset reclaim only the affected stream; reused state and sibling remain usable | `contracted_flight_probe_failure_cancellation_and_reset_release_only_its_owner` |
+
+Targeted execution is retained in [persist-targeted.json](evidence/n1-flight-followup/persist-targeted.json)
+and its [transcript](evidence/n1-flight-followup/persist-targeted.txt). Synthetic
+scheduler ticks qualify these state transitions, not a real-time network soak.
+The unchanged 128-byte send and 256-byte receive payload budgets apply.
+Rollback restores ordinary retry exhaustion for contracted outstanding flights.
+
+N1.1/N1.2 remain open for general segmentation/larger flights, simultaneous open,
+TIME-WAIT/tuple reuse and ISNs, handshake/active/SYN-loss timing, complete RFC 5681,
+general active streams/reliable close and active window/persist behavior, MSS,
+urgent processing and the remaining unchecked RFC criteria. Nonzero-shrink
+policy and old window-update ordering still need broader qualification. These
+are implementation/evidence gaps; no Linux/KVM, physical hardware, independent
+reviewer or multi-day dependency blocks this software work.
