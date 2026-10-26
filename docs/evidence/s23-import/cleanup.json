@@ -1,0 +1,19 @@
+{
+  "removed": [
+    {
+      "path": "target",
+      "reported_allocated_kib": 2740320
+    },
+    {
+      "path": "build",
+      "reported_allocated_kib": 111720
+    },
+    {
+      "path": "/tmp/genos-s23-cargo.C6cRX4",
+      "reported_allocated_kib": 70496
+    }
+  ],
+  "free_bytes_before": 56934400000,
+  "free_bytes_after": 59801600000,
+  "note": "du reports allocated KiB; free-space delta can include concurrent machine activity. Shared cache symlink targets were preserved."
+}

@@ -56,6 +56,11 @@ The optional `growth-import` feature depends on the existing local kernel librar
 with `growth-provider`, compiled from pinned sources using installed clang/ar.
 There are no new registry dependencies, unsafe sites, syscalls or normal-kernel
 feature changes. Full-suite checks explicitly enable the host importer feature.
+The implementation and tests exceed the roughly 500-line reviewability signal:
+envelope validation, real conversion and complete readback belong in the same
+publication path, and each must have refusal, interruption and cleanup coverage
+before that path can publish a candidate. The CLI harness and execution records
+are retained alongside that coupled slice.
 
 ## Compatibility, rollback and verification
 

@@ -554,9 +554,11 @@ references, not an automatic filesystem selection. See [storage/platform researc
   the candidate; target reopen uses the same pinned provider. Richer persisted
   metadata, guest provider routing, independent target decoding/manifests,
   new-provider interrupted activation, actual downgrade conversion and broader
-  migrated-media fault qualification remain open; physical power-loss qualification requires a
-  suitable device/power-cut fixture. Missing runtime integration, importer and
-  migration qualification keep this item Partial, not an externally blocked close-out.
+  migrated-media fault qualification remain open. The [execution record](docs/STORAGE.md#october-26-importer-execution-record)
+  retains the passing locked full suite on the committed importer. Physical
+  power-loss qualification requires a suitable device/power-cut fixture; missing
+  runtime integration and full migration qualification keep this item Partial,
+  not an externally blocked close-out.
 
 ## Stage 5.4E — Concurrent and production-oriented TCP
 

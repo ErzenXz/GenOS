@@ -502,8 +502,10 @@ encoded binary/empty/directory fixture, and enumerates every refusal reason for
 32 synthetic oversized entries. The complete `cargo xtask test` includes this CLI
 harness. Synthetic growth manifests supply no new-provider execution evidence.
 
-A separate new-provider importer, independent target decoder, richer persisted
-metadata and target activation remain missing implementation. This slice makes
+At this October 20 slice, a new-provider importer, independent target decoder,
+richer persisted metadata and target activation remained missing. The
+[October 26 importer](#offline-littlefs-import-candidates-october-26) now supplies
+bounded separate-image conversion; the other qualifications remain open. This slice makes
 the source comparison artifact and bounds preflight concrete; it does not close
 S2.3 or mark the missing provider as an external blocker.
 
@@ -979,7 +981,8 @@ cargo run -p xtask --features growth-import -- migrate-data SOURCE.img NEW_CANDI
 cargo run -p xtask --features growth-import -- verify-migrated-data SOURCE.img CANDIDATE.img
 ```
 
-The independently decoded GFS2 v3 source is unchanged. All entries pass the
+The independently decoded GFS2 v3 source is unchanged. Conversion uses its
+recovered snapshot and cannot infer which prior writes were acknowledged. All entries pass the
 versioned source-manifest quotas/name policy before candidate writes. Unsupported
 kinds, directory payloads, case aliases, missing parents and incompatible parent
 spelling are refused. Source limits still apply: 30 persistent entries, 512-byte
@@ -1040,6 +1043,24 @@ importer and legacy-manifest regressions. The feature uses the existing pinned
 hasher for every namespace entry. No new registry dependency or toolchain was
 introduced. The shared Cargo cache was read-only in this worktree sandbox; a
 temporary writable cache supplied existing-lockfile crates without changing the
-lockfile's registry versions. The required committed-source full-suite result
-will be retained separately after execution; these targeted results alone do not
-close the gate.
+lockfile's registry versions.
+
+The required locked `~/.genos-codex/fulltest` run of `cargo xtask test` passed
+on clean implementation commit `51343e2d826930073783600844d527d2cbbdf774`,
+ending at `2026-10-26T22:23:15Z`. The [result metadata](evidence/s23-import/full-result.json),
+[complete output](evidence/s23-import/full.txt) and
+[261 retained manifest records](evidence/s23-import/full-manifests.json) identify
+the run. Total elapsed time includes a reported 3620-second machine-lock wait;
+execution after lock acquisition was approximately 3522 seconds. This is a test
+execution record, not a performance benchmark. No deadline, test or budget was
+weakened or skipped.
+
+The run passed 742 kernel tests, 11 optional provider tests, 136 xtask tests,
+8 importer tests, both importer/manifest CLI harnesses, the legacy selected-image
+boot, all 188 mapping-access cases, recovery transfer/session checks, scripting,
+pipelines, console modes, shutdown/reboot, console workflow and the final HVM
+matrix. Targeted output additionally records 292 conversion device-error
+schedules and 344 read-only recovery schedules repeated twice. Retained manifest
+paths refer to regenerable execution artifacts; raw images, logs and Cargo/build
+output were removed after retention. The following evidence-only commit changes
+no tested source. S2.3 remains **Partial** with the open criteria above.
