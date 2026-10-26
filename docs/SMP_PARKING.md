@@ -139,8 +139,20 @@ and serial logs in `build/smp-evidence/`. Its separate `genos-q35-tcg-smp-park-v
 profile runs two/four CPUs, eight-CPU capacity denial and a suppressed AP report.
 The existing reference-VM argument helper and BSP-only four-CPU test stay unchanged.
 
-Retained execution results are recorded in `docs/evidence/h-smp/` after running the
-profile and the machine-locked default full suite. No physical machine, x2APIC,
+The [retained run index](evidence/h-smp/index.json) identifies clean source
+`2cd366e16d4c5e8f98f56b37bcfacf88e9406ca6`: all four SMP QEMU cases pass,
+as do 12 topology/state, four loader, six SMP-evidence and eight BSP-evidence
+host tests, formatting, strict feature-target Clippy and unsafe coverage checks.
+
+Two unchanged locked default full attempts pass host gates (including 712 kernel
+tests) and persistence creation/remount, then expire at the original 30,000ms
+serial-input deadline before readiness. On the second run, earlier boots reach
+readiness at 40,111ms and 31,300ms. The shared host has ten logical CPUs and observed
+load 12–15. The [starting revision already retains this timing failure](MERGED_CM_CN_CO_AUDIT.md).
+The default full gate remains red; host timing pressure is observed, not proof of
+an exclusive root cause. The change is retained under the environmental-failure
+exception; no assertion/deadline is weakened and later full gates are not claimed.
+No physical machine, x2APIC,
 CPU hotplug, AP scheduling, SMP runtime synchronization or shootdown qualification
 is claimed. Rollback removes the two features and their explicit xtask commands;
 default boot policy and BootInfo ABI need no migration.
