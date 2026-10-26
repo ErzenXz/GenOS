@@ -209,6 +209,7 @@ pub(crate) struct UserProcess {
     pub(super) lifecycle_handle: u64,
     pub(super) spawn_request: Option<genos_abi::UserSpawnRequest>,
     pub(super) explicit_spawn: bool,
+    pub(super) profile: kernel::sandbox::Profile,
     pub(super) frames_released: bool,
     pub(super) killed: bool,
     pub(super) completed: bool,
@@ -435,8 +436,7 @@ impl ManagedProcess {
     }
 
     pub(super) fn file_rights_allowed(&self, rights: u64) -> bool {
-        kernel::sandbox::Profile::for_explicit_spawn(self.process.explicit_spawn)
-            .allows_file_rights(rights)
+        self.process.profile.allows_file_rights(rights)
     }
 
     pub(super) fn close_file_handle(&mut self, handle: u64) -> bool {

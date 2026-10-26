@@ -78,6 +78,7 @@ pub const FULL: &[&str] = &[
     "USER_FILE_EMPTY_IO_OK authority=true requests=0 reclaimed=true",
     "USER_STREAMS_READY partial=true copy_atomic=true waits=true canceled=true peers=true exhausted=true reclaimed=true",
     "USER_POWER_SERVICES_OK groups=3 members=3 capacity=exhausted discovery=revoked pending=cancelled frames=baseline",
+    "SECURITY_SERVICE_AUTHORITY_READY ring3=true denied=1960 endpoint=explicit forgery=denied replay=denied queue=exhausted vfs=revoked reclaimed=true",
     "USER_SERVICE_GROUPS_READY ring3=true storm=bounded discovery=revoked peers=preserved authority=isolated reclaimed=true",
     "USER_PROCESS_KILLED",
     "USER_PROCESS_REAPED",
@@ -746,6 +747,29 @@ mod tests {
     const VALIDATION: &str = include_str!("../tests/fixtures/validation.log");
     const NETWORK_LOG: &str = include_str!("../tests/fixtures/network.log");
     const WITHOUT_HTTP_LOG: &str = include_str!("../tests/fixtures/without-http.log");
+
+    #[test]
+    fn service_authority_proof_requires_exact_denials_and_cleanup() {
+        let marker = "SECURITY_SERVICE_AUTHORITY_READY ring3=true denied=1960 endpoint=explicit forgery=denied replay=denied queue=exhausted vfs=revoked reclaimed=true";
+        let contract = Contract::phase(&[], true);
+        for field in [
+            "denied=1960",
+            "endpoint=explicit",
+            "forgery=denied",
+            "replay=denied",
+            "queue=exhausted",
+            "vfs=revoked",
+            "reclaimed=true",
+        ] {
+            assert!(contract
+                .assess(&VALIDATION.replace(marker, &marker.replace(field, "omitted=false")))
+                .is_err());
+        }
+        assert_eq!(contract.assess(&VALIDATION.replace(marker, "")), Ok(false));
+        assert!(contract
+            .assess(&VALIDATION.replace(marker, &format!("{marker}\n{marker}")))
+            .is_err());
+    }
 
     #[test]
     fn service_group_proof_requires_every_exact_boundary() {

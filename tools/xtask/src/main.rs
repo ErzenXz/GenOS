@@ -1169,6 +1169,7 @@ fn test_memory() -> Result<(), String> {
             "SECURITY_SANDBOX_READY readonly=true handles=bounded heap=bounded reuse=true reclaimed=true",
             "SECURITY_VFS_REVALIDATION_READY operations=6 revoked=denied reused=denied wake=true replay=denied reclaimed=true",
             "NATIVE_SPAWN_UTILITIES_READY images=3 stdin=true paths=scoped stdout=partial waits=true reclaimed=true",
+                "SECURITY_SERVICE_AUTHORITY_READY ring3=true denied=1960 endpoint=explicit forgery=denied replay=denied queue=exhausted vfs=revoked reclaimed=true",
                 "USER_SERVICE_GROUPS_READY ring3=true storm=bounded discovery=revoked peers=preserved authority=isolated reclaimed=true",
                 "USER_POWER_AUTHORITY_OK",
                 "USER_POWER_SERVICES_OK groups=3 members=3 capacity=exhausted discovery=revoked pending=cancelled frames=baseline",

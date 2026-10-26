@@ -166,7 +166,8 @@ impl Backend for ProcessManager {
             self.next_service_task_id = task_id.checked_add(1);
             let pid = self.allocate_pid().map_err(|_| 1u8)?;
             let key = self.allocate_key(slot).map_err(|_| 1u8)?;
-            let process = build_process(pid, recipe.token, recipe.elf).map_err(|_| 1u8)?;
+            let mut process = build_process(pid, recipe.token, recipe.elf).map_err(|_| 1u8)?;
+            process.profile = kernel::sandbox::Profile::EndpointService;
             self.slots[slot] = Some(ManagedProcess::new(key, task_id, None, process));
             self.service_groups[group_index].as_mut().unwrap().members[member] = Some(key);
             DYNAMIC_PROCESSES.fetch_add(1, Ordering::AcqRel);

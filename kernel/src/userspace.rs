@@ -2196,7 +2196,11 @@ impl ProcessManager {
         command: kernel::file_tool_command::Command,
     ) -> Option<FileToolRequest> {
         let managed = self.slots[index].as_mut().expect("selected process exists");
-        if managed.process.explicit_spawn {
+        if !managed
+            .process
+            .profile
+            .allows_syscall(genos_abi::USER_SYSCALL_FILE_TOOL)
+        {
             managed.process.context.rax = genos_abi::USER_ERROR_INVALID_ARGUMENT;
             managed.state = ManagedState::Ready;
             return None;
@@ -2453,7 +2457,9 @@ impl ProcessManager {
 
     fn complete_endpoint_connect(&mut self, index: usize, target_pid: u8) {
         let target_generation = self.slots.iter().flatten().find_map(|managed| {
-            (managed.process.pid == target_pid && !managed.process.completed)
+            (managed.process.pid == target_pid
+                && !managed.process.completed
+                && managed.process.profile == kernel::sandbox::Profile::Developer)
                 .then(|| managed.endpoints.published_generation())
                 .flatten()
         });
