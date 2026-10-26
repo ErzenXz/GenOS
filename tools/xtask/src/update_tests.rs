@@ -1,0 +1,443 @@
+use super::*;
+use crate::update_fixtures::RepositoryFixture;
+
+fn setup(fixture: &RepositoryFixture) -> (tempfile::TempDir, Store) {
+    let parent = tempfile::tempdir().unwrap();
+    let store = Store::provision(
+        &parent.path().join("store"),
+        &fixture.root,
+        &digest(&fixture.root),
+        b"confirmed initial image",
+        1,
+        0,
+    )
+    .unwrap();
+    (parent, store)
+}
+
+fn stage(store: &mut Store, fixture: &RepositoryFixture) -> Result<()> {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(store.stage(&fixture.metadata(), &fixture.targets()))
+}
+
+fn reopen(store: Store) -> Store {
+    let path = store.dir.clone();
+    drop(store);
+    Store::open(&path).unwrap()
+}
+
+#[test]
+fn update_provision_requires_out_of_band_pin_and_exclusive_store() {
+    let fixture = RepositoryFixture::new();
+    let parent = tempfile::tempdir().unwrap();
+    let path = parent.path().join("store");
+    assert!(Store::provision(&path, &fixture.root, "wrong", b"initial", 1, 0).is_err());
+    assert!(!path.exists());
+    assert!(Store::provision(&path, &fixture.root, &digest(&fixture.root), b"", 1, 0).is_err());
+    assert!(!path.exists());
+    let (_parent, store) = setup(&fixture);
+    assert!(Store::open(&store.dir).is_err());
+    assert!(Store::provision(
+        &store.dir,
+        &fixture.root,
+        &digest(&fixture.root),
+        b"initial",
+        1,
+        0
+    )
+    .is_err());
+    let store = reopen(store);
+    assert_eq!(store.state.stable.release, 0);
+}
+
+#[test]
+fn update_separates_verification_installation_activation_and_health() {
+    let fixture = RepositoryFixture::new();
+    let (_parent, mut store) = setup(&fixture);
+    assert!(store.install().is_err());
+    assert!(store.activate().is_err());
+    assert!(store.confirm(1).is_err());
+    stage(&mut store, &fixture).unwrap();
+    assert_eq!(
+        store.state.candidate.as_ref().unwrap().phase,
+        Phase::Verified
+    );
+    assert!(!store.dir.join("slot1.img").exists());
+    assert_eq!(store.boot().unwrap().1, 0);
+    assert!(store.activate().is_err());
+    assert!(stage(&mut store, &fixture).is_err());
+    store.install().unwrap();
+    assert_eq!(store.boot().unwrap().1, 0);
+    assert!(store.install().is_err());
+    store.activate().unwrap();
+    let mut store = reopen(store);
+    let (path, attempt) = store.boot().unwrap();
+    assert_eq!(read(&path, IMAGE_LIMIT).unwrap(), fixture.payload);
+    assert_ne!(attempt, 0);
+    assert!(store.confirm(attempt - 1).is_err());
+    store.confirm(attempt).unwrap();
+    assert!(store.confirm(attempt).is_err());
+    let mut store = reopen(store);
+    assert_eq!(store.state.stable.release, 1);
+    assert!(store.state.candidate.is_none());
+    assert!(!store.dir.join("download.img").exists());
+    assert_eq!(store.boot().unwrap().0, path);
+    assert!(stage(&mut store, &fixture).is_err());
+}
+
+#[test]
+fn update_unconfirmed_boot_falls_back_without_lowering_floors() {
+    let mut fixture = RepositoryFixture::new();
+    let (_parent, mut store) = setup(&fixture);
+    stage(&mut store, &fixture).unwrap();
+    store.install().unwrap();
+    store.activate().unwrap();
+    let (_, stale) = store.boot().unwrap();
+    let mut store = reopen(store);
+    assert_eq!(store.boot().unwrap().0, store.dir.join("slot0.img"));
+    assert_eq!(store.state.release_floor, 1);
+    assert!(store.state.candidate.is_none());
+    assert!(store.confirm(stale).is_err());
+    stage(&mut store, &fixture).unwrap();
+    store.install().unwrap();
+    store.activate().unwrap();
+    let (_, fresh) = store.boot().unwrap();
+    assert_ne!(fresh, stale);
+    assert!(store.confirm(stale).is_err());
+    store.recover().unwrap();
+    fixture.version = 2;
+    fixture.payload = b"changed same release".to_vec();
+    fixture.publish();
+    assert!(stage(&mut store, &fixture).is_err());
+    assert_eq!(store.state.release_floor, 1);
+}
+
+#[test]
+fn update_rejects_corruption_truncation_expiry_compatibility_and_exhaustion() {
+    for case in 0..9 {
+        let mut fixture = RepositoryFixture::new();
+        let (_parent, mut store) = setup(&fixture);
+        match case {
+            0 => {
+                fs::write(fixture.targets().join("genos.img"), b"bad").unwrap();
+            }
+            1 => {
+                let path = fixture.metadata().join("timestamp.json");
+                let mut bytes = read(&path, META_LIMIT).unwrap();
+                bytes.truncate(bytes.len() / 2);
+                fs::write(path, bytes).unwrap();
+            }
+            2 => {
+                fixture.expires = "2000-01-01T00:00:00Z".into();
+                fixture.publish();
+            }
+            3 => {
+                fixture.abi = 2;
+                fixture.publish();
+            }
+            4 => {
+                fixture.payload.clear();
+                fixture.publish();
+            }
+            5 => {
+                fs::write(
+                    fixture.metadata().join("targets.json"),
+                    vec![b' '; META_LIMIT + 1],
+                )
+                .unwrap();
+            }
+            6 => {
+                fixture.payload = vec![0; IMAGE_LIMIT + 1];
+                fixture.publish();
+            }
+            7 => {
+                let path = fixture.metadata().join("timestamp.json");
+                let mut value: serde_json::Value =
+                    serde_json::from_slice(&read(&path, META_LIMIT).unwrap()).unwrap();
+                value["signed"]["version"] = 4.into(); // signature no longer matches
+                fs::write(path, serde_json::to_vec(&value).unwrap()).unwrap();
+            }
+            8 => {
+                fixture.profile = "wrong-architecture";
+                fixture.publish();
+            }
+            _ => unreachable!(),
+        }
+        assert!(stage(&mut store, &fixture).is_err(), "case {case}");
+        assert!(store.state.candidate.is_none());
+        assert_eq!(store.state.release_floor, 0);
+        assert_eq!(store.boot().unwrap().1, 0);
+    }
+}
+
+#[test]
+fn update_root_work_budget_and_version_exhaustion_are_bounded() {
+    let fixture = RepositoryFixture::new();
+    let (_parent, mut store) = setup(&fixture);
+    fixture.root_chain(17);
+    assert!(stage(&mut store, &fixture).is_err());
+    let mut store = reopen(store);
+    let root: Signed<Root> =
+        serde_json::from_slice(store.state.metadata[0].as_ref().unwrap()).unwrap();
+    assert_eq!(root.signed.version.get(), 17);
+    stage(&mut store, &fixture).unwrap();
+    let root = fixture.root_at(u64::MAX);
+    let parent = tempfile::tempdir().unwrap();
+    assert!(Store::provision(
+        &parent.path().join("store"),
+        &root,
+        &digest(&root),
+        b"initial",
+        1,
+        0
+    )
+    .is_err());
+    assert!(!parent.path().join("store").exists());
+}
+
+#[test]
+fn update_metadata_rollback_and_clock_rollback_survive_restart() {
+    let mut fixture = RepositoryFixture::new();
+    let (_parent, mut store) = setup(&fixture);
+    fixture.version = 3;
+    fixture.publish();
+    stage(&mut store, &fixture).unwrap();
+    store.recover().unwrap();
+    let mut store = reopen(store);
+    fixture.version = 2;
+    fixture.release = 2;
+    fixture.publish();
+    assert!(stage(&mut store, &fixture).is_err());
+    let mut next = store.state.clone();
+    next.metadata[4] = Some(br#""2099-01-01T00:00:00Z""#.to_vec());
+    store.commit(next).unwrap();
+    let mut store = reopen(store);
+    fixture.version = 4;
+    fixture.publish();
+    assert!(stage(&mut store, &fixture).is_err());
+    assert!(store.state.candidate.is_none());
+}
+
+#[test]
+fn update_rotation_and_revocation_persist_even_when_later_refresh_fails() {
+    let mut fixture = RepositoryFixture::new();
+    let (_parent, mut store) = setup(&fixture);
+    fixture.rotate();
+    fixture.sign_with_revoked_key = true;
+    fixture.publish();
+    assert!(stage(&mut store, &fixture).is_err());
+    let mut store = reopen(store);
+    let root: Signed<Root> =
+        serde_json::from_slice(store.state.metadata[0].as_ref().unwrap()).unwrap();
+    assert_eq!(root.signed.version.get(), 2);
+    fs::remove_file(fixture.metadata().join("2.root.json")).unwrap();
+    assert!(stage(&mut store, &fixture).is_err());
+    fixture.sign_with_revoked_key = false;
+    fixture.publish();
+    stage(&mut store, &fixture).unwrap();
+    assert_eq!(store.state.candidate.as_ref().unwrap().image.release, 1);
+}
+
+#[test]
+fn update_every_role_expiry_and_both_rotation_thresholds_are_enforced() {
+    for role in ["root", "timestamp", "snapshot", "targets"] {
+        let mut fixture = RepositoryFixture::new();
+        let (_parent, mut store) = setup(&fixture);
+        fixture.expired_role = Some(role);
+        if role == "root" {
+            fixture.rotate();
+        } else {
+            fixture.publish();
+        }
+        assert!(stage(&mut store, &fixture).is_err(), "expired {role}");
+        assert!(store.state.candidate.is_none());
+    }
+    for missing in 0..2 {
+        let mut fixture = RepositoryFixture::new();
+        let (_parent, mut store) = setup(&fixture);
+        fixture.rotate();
+        let path = fixture.metadata().join("2.root.json");
+        let mut root: serde_json::Value =
+            serde_json::from_slice(&read(&path, META_LIMIT).unwrap()).unwrap();
+        root["signatures"].as_array_mut().unwrap().remove(missing);
+        fs::write(path, serde_json::to_vec(&root).unwrap()).unwrap();
+        assert!(stage(&mut store, &fixture).is_err());
+        let root: Signed<Root> =
+            serde_json::from_slice(store.state.metadata[0].as_ref().unwrap()).unwrap();
+        assert_eq!(root.signed.version.get(), 1);
+    }
+}
+
+#[test]
+fn update_failed_snapshot_refresh_still_retains_timestamp_floor() {
+    let mut fixture = RepositoryFixture::new();
+    let (_parent, mut store) = setup(&fixture);
+    fixture.version = 3;
+    fixture.publish();
+    fs::write(fixture.metadata().join("snapshot.json"), b"broken").unwrap();
+    assert!(stage(&mut store, &fixture).is_err());
+    let mut store = reopen(store);
+    fixture.version = 2;
+    fixture.publish();
+    assert!(stage(&mut store, &fixture).is_err());
+    assert!(store.state.candidate.is_none());
+}
+
+#[test]
+fn update_corrupt_state_never_reprovisions_or_selects_a_guess() {
+    let fixture = RepositoryFixture::new();
+    let (_parent, store) = setup(&fixture);
+    let dir = store.dir.clone();
+    drop(store);
+    fs::write(dir.join("state.json"), b"truncated").unwrap();
+    assert!(Store::open(&dir).is_err());
+    fs::remove_file(dir.join("state.json")).unwrap();
+    assert!(Store::open(&dir).is_err());
+    assert!(Store::provision(
+        &dir,
+        &fixture.root,
+        &digest(&fixture.root),
+        b"initial",
+        1,
+        0
+    )
+    .is_err());
+}
+
+#[test]
+fn update_reopen_reclaims_only_reserved_preparations_with_a_directory_budget() {
+    let fixture = RepositoryFixture::new();
+    let (_parent, store) = setup(&fixture);
+    fs::write(store.dir.join(".prepare-interrupted"), b"partial").unwrap();
+    fs::write(store.dir.join("operator-note"), b"keep").unwrap();
+    let store = reopen(store);
+    assert!(!store.dir.join(".prepare-interrupted").exists());
+    assert_eq!(fs::read(store.dir.join("operator-note")).unwrap(), b"keep");
+    for i in 0..33 {
+        fs::write(store.dir.join(format!("excess-{i}")), []).unwrap();
+    }
+    let dir = store.dir.clone();
+    drop(store);
+    assert!(Store::open(&dir).is_err());
+    for i in 0..33 {
+        fs::remove_file(dir.join(format!("excess-{i}"))).unwrap();
+    }
+    assert!(Store::open(&dir).is_ok());
+}
+
+#[test]
+fn update_stored_bytes_are_rechecked_before_install_boot_and_confirmation() {
+    for phase in 0..4 {
+        let fixture = RepositoryFixture::new();
+        let (_parent, mut store) = setup(&fixture);
+        stage(&mut store, &fixture).unwrap();
+        if phase == 0 {
+            fs::write(store.dir.join("download.img"), b"tampered").unwrap();
+            assert!(store.install().is_err());
+        } else {
+            store.install().unwrap();
+            if phase == 1 {
+                fs::write(store.dir.join("slot1.img"), b"tampered").unwrap();
+                assert!(store.activate().is_err());
+            } else {
+                store.activate().unwrap();
+                if phase == 2 {
+                    fs::write(store.dir.join("slot1.img"), b"tampered").unwrap();
+                    assert!(store.boot().is_err());
+                } else {
+                    let (_, attempt) = store.boot().unwrap();
+                    fs::write(store.dir.join("slot1.img"), b"tampered").unwrap();
+                    assert!(store.confirm(attempt).is_err());
+                }
+            }
+        }
+        store.recover().unwrap();
+        assert_eq!(store.boot().unwrap().1, 0);
+    }
+}
+
+#[test]
+fn update_every_publication_interruption_preserves_confirmed_image_and_recovery() {
+    // Each operation is repeated against a new actual filesystem store. Include
+    // both sides of every write/sync/rename boundary, not only phase transitions.
+    for operation in 0..7 {
+        for boundary in 0..=18 {
+            let fixture = RepositoryFixture::new();
+            let (_parent, mut store) = setup(&fixture);
+            if operation >= 1 {
+                stage(&mut store, &fixture).unwrap();
+            }
+            if operation >= 2 {
+                store.install().unwrap();
+            }
+            if operation >= 3 {
+                store.activate().unwrap();
+            }
+            let attempt = if operation >= 4 {
+                store.boot().unwrap().1
+            } else {
+                0
+            };
+            store.fault = Fault {
+                at: Some(boundary),
+                count: 0,
+            };
+            let result = match operation {
+                0 => stage(&mut store, &fixture),
+                1 => store.install(),
+                2 => store.activate(),
+                3 => store.boot().map(|_| ()),
+                4 => store.confirm(attempt),
+                5 => store.recover(),
+                6 => store.boot().map(|_| ()), // failed health -> fallback
+                _ => unreachable!(),
+            };
+            if result.is_err() && store.poisoned {
+                assert!(store.install().is_err());
+            }
+            let mut store = reopen(store);
+            assert_eq!(
+                read(&store.dir.join("slot0.img"), IMAGE_LIMIT).unwrap(),
+                b"confirmed initial image"
+            );
+            assert!(store.state.stable.release <= 1);
+            if operation >= 1 {
+                assert_eq!(store.state.release_floor, 1);
+            }
+            store.recover().unwrap();
+            assert!(store.state.candidate.is_none());
+            assert!(!store.dir.join("download.img").exists());
+            assert_eq!(store.boot().unwrap().1, 0);
+        }
+    }
+}
+
+#[test]
+fn update_slot_reuse_and_attempt_exhaustion_do_not_overwrite_confirmed_image() {
+    let mut fixture = RepositoryFixture::new();
+    let (_parent, mut store) = setup(&fixture);
+    for release in 1..=3 {
+        fixture.version = release;
+        fixture.release = release;
+        fixture.payload = vec![release as u8; 1024];
+        fixture.publish();
+        stage(&mut store, &fixture).unwrap();
+        store.install().unwrap();
+        store.activate().unwrap();
+        let (_, attempt) = store.boot().unwrap();
+        store.confirm(attempt).unwrap();
+        store = reopen(store);
+        assert_eq!(store.state.stable.slot, release as u8 % 2);
+        assert_eq!(store.state.stable.release, release);
+    }
+    store.state.sequence = u64::MAX;
+    let before = read(&store.dir.join("state.json"), STATE_LIMIT).unwrap();
+    assert!(store.recover().is_err());
+    assert_eq!(
+        read(&store.dir.join("state.json"), STATE_LIMIT).unwrap(),
+        before
+    );
+}

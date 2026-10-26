@@ -993,8 +993,8 @@
     },
     {
       "path": "tools/xtask/src/main.rs",
-      "sha256": "063b13b711aac9cdfadc16240eedb76e385cdc64fdee323f109f1f367a622ff6",
-      "lines": 3119
+      "sha256": "0aff4f8bc645ffb2643dee9a298d38e73940a55faa892d64729d6931bedb8a10",
+      "lines": 3123
     },
     {
       "path": "tools/xtask/src/normal_boot.rs",
@@ -1050,6 +1050,21 @@
       "path": "tools/xtask/src/tcp_owner_probe.rs",
       "sha256": "ee8bf1557e3c7c85a00be6594af1fc0e5b8af892632967867b2f4e42b7da3bdf",
       "lines": 94
+    },
+    {
+      "path": "tools/xtask/src/update.rs",
+      "sha256": "f2a0c4e0ec17914fe32fdf46b9417b1f1312b1d3c8ee4132a036870fee9beda5",
+      "lines": 631
+    },
+    {
+      "path": "tools/xtask/src/update_fixtures.rs",
+      "sha256": "4557bbc8cee16f25739e6eb808ff1757c0f77267057eb7eaf3521f4a2c6a11a4",
+      "lines": 186
+    },
+    {
+      "path": "tools/xtask/src/update_tests.rs",
+      "sha256": "b0ca9a570aa5b6f9641fb1b464654c19a55a0e37d5b0a82c884a62c1de5b93b5",
+      "lines": 443
     },
     {
       "path": "tools/xtask/src/validation_run.rs",

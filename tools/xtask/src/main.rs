@@ -24,6 +24,9 @@ mod storage_manifest;
 mod storage_selection;
 mod storage_transfer;
 mod tcp_owner_capture;
+mod update;
+#[cfg(test)]
+mod update_fixtures;
 mod validation_run;
 
 const BUILD_DIR: &str = "build";
@@ -50,6 +53,7 @@ fn main() {
     let mut args = env::args().skip(1);
     let command = args.next().unwrap_or_else(|| "build".to_string());
     let result = match command.as_str() {
+        "update" => update::run(args.collect()),
         "build" => build(),
         "build-test" => build_validation(),
         "build-memory-test" => build_mode(BuildMode::Validation, Some("memory-test-faults")),

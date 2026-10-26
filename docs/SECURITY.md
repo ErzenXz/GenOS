@@ -1,5 +1,8 @@
 # Security assumptions, authority audit and entropy
 
+The separate [SEC4/SEC5 trusted-update contract](TRUSTED_UPDATES.md) describes the
+partial offline host verifier/A/B store and its unimplemented guest trust gates.
+
 **Status: partial SEC1/SEC2 implementation. Experimental; no hardened profile.**
 This is a source audit of the bounded single-BSP kernel, not a penetration test
 or qualification for secrets. The [reference VM](REFERENCE_VM.md),

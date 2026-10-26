@@ -1,0 +1,197 @@
+# Trusted updates: offline host slice (SEC4/SEC5)
+
+**Status: Partial.** `cargo xtask update` implements an offline, operator-owned
+host store and a host-testable A/B lifecycle. It does not update a running guest,
+authenticate the current boot chain, or qualify automatic distribution.
+The [decision](adr/0027-offline-trusted-update-store.md) and
+[retained results](evidence/sec4-sec5/README.md) delimit the evidence.
+
+## Trust boundaries and provisioning
+
+An authenticated local operator supplies a known-good initial image, its release
+number, the supported ABI, and a TUF root whose SHA-256 pin was obtained through
+an independent trusted channel. `provision` checks that exact pin and the root's
+self-signature threshold. A self-signature is not proof of provenance. There is
+no shipped production root or key ceremony yet; never provision from a root and
+pin received together from an untrusted mirror. Test fixtures contain synthetic
+private seeds, which are not release keys.
+
+The store directory and all its ancestors, the host clock, toolchain and local
+operator are trusted. The directory must be private to that operator and on one
+filesystem supporting same-directory atomic rename, file synchronization and
+directory synchronization. An exclusive host file lock prevents cooperating
+updaters from racing. A writer to the store can replace state or images; a host
+administrator/snapshot operator can roll back the whole store. This slice has
+no TPM/monotonic hardware counter, remote witness, secure boot or disk-attacker
+resistance. Image hashing does not address those threats.
+
+Input repository files may be malformed, replayed, expired, truncated or signed
+with revoked/untrusted keys. Only local flat files are fetched. There is no HTTP
+transport, TLS configuration, credential handling or plaintext network fallback.
+The directory structure/ancestors themselves are operator controlled; concurrent
+host filesystem replacement/symlink races are outside this profile.
+
+## Maintained verifier evaluation
+
+Evaluated 2026-10-26: `tough = 0.24.0` is selected for the host client, with
+default features disabled and `ExpirationEnforcement::Safe` explicit.
+[`tough`'s API](https://docs.rs/tough/0.24.0/tough/struct.RepositoryLoader.html)
+accepts an out-of-band root, sequential root updates, role signature thresholds,
+expiry, target hashes/lengths and rollback metadata. Its crypto uses AWS-LC;
+GenOS adds no signature, canonicalization or hash primitive implementation.
+RustCrypto `sha2 = 0.11.1` hashes local image/state descriptors. Dependency
+identities and checksums are locked; these are host-only dependencies, not
+freestanding kernel libraries. No independent audit of this exact integration
+is claimed.
+
+The alternative [`tuf`](https://docs.rs/crate/tuf/0.3.0-beta14) has an explicitly
+unstable beta API; its stable `latest` documentation resolves to an older 0.2
+line. `tough` provides the required filesystem transport and root/target access
+without requiring a new guest async/crypto platform. This is an API/maintenance
+evaluation, not a comparative security certification.
+
+Two upstream details require application policy:
+
+- [`read_target`](https://docs.rs/tough/0.24.0/tough/struct.Repository.html)
+  returns bytes before checksum validation finishes. The tool consumes the
+  complete stream successfully before publishing a verified download.
+- The [datastore implementation](https://github.com/awslabs/tough/blob/tough-v0.24.0/tough/src/datastore.rs)
+  writes metadata without a durable atomic transaction. Each refresh therefore
+  uses a disposable cache seeded from selected state. Afterwards the complete
+  root/timestamp/snapshot/targets/time checkpoint is written, synchronized and
+  atomically selected as one state record, including on a later refresh error.
+  Startup uses that selected root, never silently the provisioning root.
+
+The workflow follows `tough`'s supported TUF client behavior. It does not claim
+complete conformance to the latest TUF specification or all optional TAPs.
+
+## Versions, time, rotation and recovery
+
+TUF role versions and expiry are enforced by the verifier. A sequential new root
+must satisfy both old and new signature thresholds. Removed keys cannot sign
+subsequent roles after the advanced root checkpoint is durable. A failed
+timestamp/snapshot/target refresh still checkpoints any trusted root/time/role
+advance already written by `tough`. TUF's timestamp/snapshot-key rotation reset
+rules are preserved. The independent image release floor is never reset.
+
+**Trust durability boundary:** a host process stop *inside* `RepositoryLoader::load`,
+before the wrapper's checkpoint publication, discards that in-progress refresh.
+It can lose an unacknowledged root revocation or role-version advance. The next
+refresh starts from the previous selected trust record. Per-root durable
+checkpointing inside the verifier is still open; this wrapper is not a fully
+crash-conformant TUF datastore. No success is returned before publication/sync.
+
+The trusted host wall clock is required. `tough` also checkpoints its latest
+observed time and rejects a clock that moves backwards. Missing reliable time
+does not enable an unsafe expiry mode. Correct time or obtain a valid sequential
+root/metadata refresh through the authorized operator; do not delete trust state
+to bypass expiry. Authenticated time bootstrap for a guest remains open.
+
+The signed `genos.img` target must have nonzero length at most 16 MiB, a positive
+release newer than the confirmed image, the provisioned numeric `abi`, and
+`profile: "genos-x86_64-qemu-v1"` in its custom metadata. A verified candidate
+raises a persistent `(release, sha256)` floor. Recovery may select the previously
+confirmed image below that floor, but cannot admit a different image at the same
+floor release or any lower new release. Repeating the same candidate permits
+authorized retry after interruption. This is a signed compatibility declaration,
+not ELF/firmware/ABI qualification of the image contents.
+
+Missing, malformed or unsupported state fails closed. Provisioning refuses an
+existing directory; reopening never reconstructs trust from whichever slot looks
+newest. Preserve the directory for operator inspection and recover a separately
+authenticated checkpoint/installation. If provisioning stopped before *any*
+state was published, an operator may remove that incomplete store and repeat the
+original out-of-band provisioning. There is no automatic destructive repair.
+
+## Lifecycle and durable layout
+
+`state.json` format 1 owns the root, role/time checkpoints, ABI, monotonically
+checked sequence, release/hash floor, confirmed slot and optional candidate.
+`slot0.img` and `slot1.img` hold complete images. `download.img` is a verified
+staging artifact; it is not a boot choice. `.prepare-*` files are private,
+unselected writes. State corruption has no alternate-slot guessing fallback.
+
+1. **Download:** the filesystem transport reads bounded untrusted bytes. It
+   accepts only top-level TUF role names/versioned roots and flat target paths.
+   No downloaded prefix has installation authority.
+2. **Verify:** TUF authenticates metadata and the entire target stream; custom
+   ABI/profile/release policy then admits the candidate. The download is synced
+   before the Verified state is atomically published. Trust metadata commits
+   first, independently of image acceptance.
+3. **Install:** rehash the verified download and publish it only into the
+   inactive slot. Sync the image before publishing Installed. The confirmed
+   slot is never overwritten by an unconfirmed candidate.
+4. **Activate:** rehash that slot and publish Pending, without changing the
+   confirmed image. Activation alone is not boot or success.
+5. **Boot selection:** the host model rehashes the candidate and durably records
+   Attempted with a unique nonzero sequence before returning its path/token.
+   The next selection without confirmation abandons the candidate and selects
+   the confirmed image. A stop before actual invocation may consume the attempt;
+   recovery favors the confirmed image over repeated unconfirmed boot loops.
+6. **Health:** the authorized host operator supplies that exact attempt token to
+   `confirm`, which rehashes the image and atomically makes it confirmed. Wrong,
+   stale, duplicate, pre-boot and previous-attempt tokens fail. This is an API
+   contract for a future loader/health channel, not actual guest health evidence.
+
+`recover` is an explicit operation for the same authorized host operator. It
+selects only the last confirmed, revalidated image, clears the candidate and
+removes staging bytes while retaining trust/time/release floors. On open, the
+exclusive owner removes only reserved `.prepare-*` files, and discards an
+unselected download if there is no candidate. Directory enumeration is capped
+at 32 entries; excess requires operator inspection rather than unbounded cleanup.
+
+Every publication writes a same-directory temporary file in two parts, syncs the
+file, renames it, then syncs the directory. A failed publication poisons that
+open session; the caller must reopen and reconcile old/new state. No uncertain
+operation returns a durability acknowledgement. Sequence exhaustion rejects
+further mutation; root versions too near `u64::MAX` are refused before invoking
+upstream version arithmetic. Each metadata file is capped at 64 KiB by the
+transport itself (even when a signed length would override upstream limits),
+the aggregate selected JSON at 2 MiB, and a refresh at 16 root advances. Target
+memory and disk work are bounded by the 16 MiB image cap; no size claim is made
+for build-tool dependencies or allocator overhead.
+
+## Operator commands
+
+Use a new private host scratch directory outside the repository; substitute an
+independently obtained root pin and a separately authenticated initial image.
+
+```sh
+cargo xtask update provision STORE ROOT.json ROOT_SHA256 INITIAL.img ABI RELEASE
+cargo xtask update stage STORE METADATA_DIRECTORY TARGET_DIRECTORY
+cargo xtask update install STORE
+cargo xtask update activate STORE
+cargo xtask update boot STORE
+# Only after authorized health evaluation of the returned attempt:
+cargo xtask update confirm STORE ATTEMPT
+cargo xtask update status STORE
+cargo xtask update recover STORE
+```
+
+`boot` prints a **host model selection**; it neither invokes QEMU nor changes
+firmware. Host filesystem access is the authority boundary; the commands do not
+invent a local user login or a guest recovery credential.
+
+## Acceptance evidence and remaining work
+
+The retained command results identify exact source commits. Host tests exercise
+real signed Ed25519 TUF fixtures, root rotation and both signature thresholds,
+all four role expiry failures, failed-refresh version retention, clock rollback,
+malformed/signature/hash/length failures, profile/ABI denial, image/root/sequence/
+directory exhaustion, exclusive ownership, staging cleanup, two-slot reuse and
+stale health tokens. The publication matrix covers 7 operations × 19 injected
+boundary positions, reopening a real filesystem store and requiring an intact
+confirmed image and usable recovery. Faults split file writes and surround
+sync/rename boundaries; the old or new selected transaction is permitted.
+These are injected host I/O interruptions, not device power-cut qualification
+or process-stop injection inside the upstream verifier.
+
+Remaining SEC4: shipped trust roots and production offline-key ceremony,
+threshold/key custody review, per-root crash-durable verifier integration,
+independent review/conformance, guest trusted time, and rollback-resistant state
+against disk replacement/VM snapshot. Remaining SEC5: a real UEFI/bootloader A/B
+layout, guest block persistence adapter, image-envelope compatibility admission,
+authenticated boot-attempt/health communication, actual guest boot/failure and
+recovery tests at every phase, interrupted provisioning and device power-cut
+qualification. Current GFS2 512-byte files cannot contain these images; no
+unproven reuse of `/USER` as a boot image store is introduced.

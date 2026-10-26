@@ -71,3 +71,4 @@ Add accepted ADRs to this index in the same pull request.
 | 0025 | [Process-owned serial console modes](0025-console-mode-ownership.md) | Proposed; implemented native slice for C3 |
 
 | 0026 | [Bounded selectable child admission](0026-console-process-quota.md) | Proposed; C5 workflow and concurrency |
+| 0027 | [Offline trusted-update store](0027-offline-trusted-update-store.md) | Proposed; partial SEC4/SEC5 host implementation |
