@@ -19,6 +19,9 @@ lifecycle state through sync/rename/directory-sync, and separate verified
 download, inactive-slot install, pending activation, consumed attempt and exact
 health confirmation. Root/role/time advances survive ordinary refresh errors;
 the image release/hash floor survives candidate cancellation and failed health.
+Reject unusable disposable-cache checkpoints and carry key-rotation reset
+decisions across early root-refresh errors. Cache I/O failures preserve the
+previous selected checkpoint; per-root crash-durable progress remains open.
 
 The [complete contract](../TRUSTED_UPDATES.md) specifies ownership, limits,
 authority, time, recovery, migration and evidence. It explicitly excludes guest

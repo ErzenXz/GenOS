@@ -72,7 +72,20 @@ must satisfy both old and new signature thresholds. Removed keys cannot sign
 subsequent roles after the advanced root checkpoint is durable. A failed
 timestamp/snapshot/target refresh still checkpoints any trusted root/time/role
 advance already written by `tough`. TUF's timestamp/snapshot-key rotation reset
-rules are preserved. The independent image release floor is never reset.
+rules are preserved, including an early root-refresh failure before upstream
+executes that reset. The wrapper observes the first timestamp request as the
+completion boundary of `tough 0.24.0`'s root/reset phase; a root advanced before
+that boundary carries its required timestamp/snapshot reset into selected state.
+A later failure retains any newly accepted timestamp floor. These assumptions
+must be rechecked before upgrading the pinned verifier. The independent image
+release floor is never reset.
+
+Datastore I/O/serialization failures retain the previous selected checkpoint.
+Before publication, the wrapper rejects missing/truncated root/time records,
+malformed cached roles and unexpected disappearance of selected role records.
+It does not publish a broken disposable cache over usable selected trust. Any
+unacknowledged trust advance in such a rejected cache must be fetched again;
+this is another boundary of the current per-refresh durability model.
 
 **Trust durability boundary:** a host process stop *inside* `RepositoryLoader::load`,
 before the wrapper's checkpoint publication, discards that in-progress refresh.
@@ -98,6 +111,9 @@ not ELF/firmware/ABI qualification of the image contents.
 
 Missing, unparseable, unsupported or structurally invalid state fails closed,
 including malformed nested role/time checkpoints and invalid image bounds/hashes.
+An Attempted candidate must carry the exact nonzero selected sequence token;
+earlier phases must carry token zero. A confirmed image at the release floor
+must have that floor's hash.
 This does not detect every valid-JSON alteration by a writer to the trusted store.
 Provisioning refuses an
 existing directory; reopening never reconstructs trust from whichever slot looks
@@ -148,7 +164,11 @@ descriptors inherited by unrelated concurrent host forks cannot retain ownership
 Every publication writes a same-directory temporary file in two parts, syncs the
 file, renames it, then syncs the directory. A failed publication poisons that
 open session; the caller must reopen and reconcile old/new state. No uncertain
-operation returns a durability acknowledgement. Forward phases reserve all
+operation returns a durability acknowledgement. Staging cleanup has injected
+boundaries before removal and after removal/directory sync. Cleanup failure
+also poisons the session, including after a completed final confirmation at
+sequence exhaustion; reopening reconciles selected state and repeats cleanup.
+Forward phases reserve all
 remaining state publications (6 at stage, 4 at install, 3 at activation and 2
 at attempted boot), including health confirmation or failed-health recovery.
 An insufficient budget rejects the phase before mutation. Sequence exhaustion
@@ -192,9 +212,13 @@ all four role expiry failures, failed-refresh version retention, clock rollback,
 malformed/signature/hash/length failures, profile/ABI denial, image/root/sequence/
 directory exhaustion, exclusive ownership, staging cleanup, two-slot reuse and
 stale health tokens. The publication matrix runs 7 operations × 19 fault-position
-combinations: 60 actual injected interruptions and 73 successful controls whose
+combinations: 69 actual injected interruptions and 64 successful controls whose
 positions lie beyond that operation's boundaries. The test asserts both outcome
-counts. Every case reopens a real
+counts. Six additional interruptions cover final confirmation/recovery cleanup
+at exact sequence exhaustion, requiring reopen and idempotent cleanup. Invalid
+phase tokens, missing/truncated cache records and snapshot-only key rotation
+with early/later refresh failures have dedicated regressions. Every case in the
+publication matrix reopens a real
 filesystem store and requires an intact confirmed image and usable recovery.
 Faults split file writes and surround
 sync/rename boundaries; the old or new selected transaction is permitted.

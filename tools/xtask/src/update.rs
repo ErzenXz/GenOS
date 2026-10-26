@@ -3,13 +3,17 @@ use std::{
     fs::{self, File, OpenOptions},
     io::{Read, Write},
     path::{Path, PathBuf},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc,
+    },
 };
 
 use futures::{stream, TryStreamExt};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use tough::{
-    schema::{Root, Signed, Snapshot, Targets, Timestamp},
+    schema::{RoleType, Root, Signed, Snapshot, Targets, Timestamp},
     ExpirationEnforcement, Limits, RepositoryLoader, TargetName, Transport, TransportError,
     TransportErrorKind, TransportStream,
 };
@@ -68,6 +72,7 @@ fn read(path: &Path, limit: usize) -> Result<Vec<u8>> {
 struct Offline {
     metadata: PathBuf,
     targets: PathBuf,
+    timestamp_requested: Arc<AtomicBool>,
 }
 
 #[async_trait::async_trait]
@@ -95,6 +100,11 @@ impl Transport for Offline {
             .contains(&role)
             {
                 return Err(denied());
+            }
+            if name == "timestamp.json" {
+                // In pinned tough 0.24.0 this request follows load_root's
+                // timestamp/snapshot key-rotation reset, including its errors.
+                self.timestamp_requested.store(true, Ordering::Relaxed);
             }
             META_LIMIT
         } else if path.parent() == Some(self.targets.as_path()) {
@@ -154,6 +164,29 @@ struct State {
     stable: Image,
     candidate: Option<Candidate>,
     metadata: [Option<Vec<u8>>; 5],
+}
+
+fn validate_metadata(metadata: &[Option<Vec<u8>>; 5]) -> Result<Signed<Root>> {
+    if metadata.iter().flatten().any(|m| m.len() > META_LIMIT) {
+        return Err("metadata checkpoint exceeds byte budget".into());
+    }
+    let root: Signed<Root> =
+        serde_json::from_slice(metadata[0].as_ref().ok_or("missing trusted root")?)
+            .map_err(error)?;
+    root.signed.verify_role(&root).map_err(error)?;
+    if let Some(bytes) = &metadata[1] {
+        serde_json::from_slice::<Signed<Timestamp>>(bytes).map_err(error)?;
+    }
+    if let Some(bytes) = &metadata[2] {
+        serde_json::from_slice::<Signed<Snapshot>>(bytes).map_err(error)?;
+    }
+    if let Some(bytes) = &metadata[3] {
+        serde_json::from_slice::<Signed<Targets>>(bytes).map_err(error)?;
+    }
+    if let Some(bytes) = &metadata[4] {
+        serde_json::from_slice::<jiff::Timestamp>(bytes).map_err(error)?;
+    }
+    Ok(root)
 }
 
 /// A fault is an interruption immediately before/after an I/O boundary. An error
@@ -276,14 +309,10 @@ impl Store {
             || state.abi == 0
             || state.stable.slot > 1
             || state.stable.release > state.release_floor
+            || (state.stable.release == state.release_floor
+                && state.stable.sha256 != state.floor_hash)
             || !valid_image(&state.stable)
             || !valid_hash(&state.floor_hash)
-            || state.metadata[0].is_none()
-            || state
-                .metadata
-                .iter()
-                .flatten()
-                .any(|m| m.len() > META_LIMIT)
             || state.candidate.as_ref().is_some_and(|c| {
                 !valid_image(&c.image)
                     || c.image.slot > 1
@@ -291,26 +320,16 @@ impl Store {
                     || c.image.release != state.release_floor
                     || c.image.sha256 != state.floor_hash
                     || c.image.release <= state.stable.release
+                    || match c.phase {
+                        Phase::Attempted => c.attempt == 0 || c.attempt != state.sequence,
+                        _ => c.attempt != 0,
+                    }
             })
         {
             return Err("invalid update state; offline recovery required".into());
         }
-        let root: Signed<Root> =
-            serde_json::from_slice(state.metadata[0].as_ref().unwrap()).map_err(error)?;
-        root.signed.verify_role(&root).map_err(error)?;
-        if let Some(bytes) = &state.metadata[1] {
-            serde_json::from_slice::<Signed<Timestamp>>(bytes).map_err(error)?;
-        }
-        if let Some(bytes) = &state.metadata[2] {
-            serde_json::from_slice::<Signed<Snapshot>>(bytes).map_err(error)?;
-        }
-        if let Some(bytes) = &state.metadata[3] {
-            serde_json::from_slice::<Signed<Targets>>(bytes).map_err(error)?;
-        }
-        if let Some(bytes) = &state.metadata[4] {
-            serde_json::from_slice::<jiff::Timestamp>(bytes).map_err(error)?;
-        }
-        let store = Self {
+        validate_metadata(&state.metadata)?;
+        let mut store = Self {
             dir: dir.into(),
             state,
             _lock: lock,
@@ -415,6 +434,39 @@ impl Store {
         Ok(bytes)
     }
 
+    fn checkpoint(&mut self, cache: &Path, timestamp_requested: bool) -> Result<()> {
+        let mut next = self.state.clone();
+        for (i, name) in CACHE.iter().enumerate() {
+            let path = cache.join(name);
+            next.metadata[i] = match fs::symlink_metadata(&path) {
+                Ok(_) => Some(read(&path, META_LIMIT)?),
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+                Err(e) => return Err(error(e)),
+            };
+        }
+        // A disposable cache can contain a truncated write after an I/O error.
+        // Never select a checkpoint that the next open would reject.
+        let new_root = validate_metadata(&next.metadata)?;
+        let old_root = validate_metadata(&self.state.metadata)?;
+        let reset = [RoleType::Timestamp, RoleType::Snapshot]
+            .into_iter()
+            .any(|role| old_root.signed.keys(role).ne(new_root.signed.keys(role)));
+        if !timestamp_requested && reset {
+            // An early root failure can precede tough's reset. Carry the reset
+            // with the advanced root so restarting cannot lose that decision.
+            next.metadata[1] = None;
+            next.metadata[2] = None;
+        }
+        for i in 1..CACHE.len() {
+            if next.metadata[i].is_none()
+                && (i == 4 || (self.state.metadata[i].is_some() && !(reset && i <= 2)))
+            {
+                return Err("incomplete metadata checkpoint; previous state retained".into());
+            }
+        }
+        self.commit(next)
+    }
+
     async fn stage(&mut self, metadata: &Path, targets: &Path) -> Result<()> {
         // Trust checkpoint, verified candidate, install, activate, attempt and
         // confirmation must all fit. A failed refresh can consume its checkpoint
@@ -423,9 +475,11 @@ impl Store {
         if self.state.candidate.is_some() {
             return Err("candidate slot occupied".into());
         }
+        let timestamp_requested = Arc::new(AtomicBool::new(false));
         let transport = Offline {
             metadata: metadata.canonicalize().map_err(error)?,
             targets: targets.canonicalize().map_err(error)?,
+            timestamp_requested: timestamp_requested.clone(),
         };
         let cache = tempfile::tempdir().map_err(error)?;
         for (name, bytes) in CACHE.iter().zip(&self.state.metadata) {
@@ -455,18 +509,21 @@ impl Store {
         })
         .load()
         .await;
-        // Retain every trusted advance, including root revocation/time changes
-        // before a later refresh failure. A failed refresh never resets trust.
-        let mut next = self.state.clone();
-        for (i, name) in CACHE.iter().enumerate() {
-            let path = cache.path().join(name);
-            next.metadata[i] = if path.exists() {
-                Some(read(&path, META_LIMIT)?)
-            } else {
-                None
-            };
+        // Retain checkpointable root/role/time advances on refresh failure.
+        // An unusable cache must not replace previously selected trust.
+        if let Err(
+            e @ (tough::error::Error::DatastoreInit { .. }
+            | tough::error::Error::DatastoreCreate { .. }
+            | tough::error::Error::DatastoreOpen { .. }
+            | tough::error::Error::DatastoreRemove { .. }
+            | tough::error::Error::DatastoreSerialize { .. }),
+        ) = &repository
+        {
+            // This cache has no trustworthy completion boundary. Keep the
+            // previous selected checkpoint rather than lowering any floor.
+            return Err(error(e));
         }
-        self.commit(next)?;
+        self.checkpoint(cache.path(), timestamp_requested.load(Ordering::Relaxed))?;
         let repository = repository.map_err(error)?;
         if repository.targets().signed.delegations.is_some() {
             return Err("delegated update targets unsupported".into());
@@ -634,14 +691,25 @@ impl Store {
         self.cleanup()
     }
 
-    fn cleanup(&self) -> Result<()> {
-        match fs::remove_file(self.dir.join("download.img")) {
-            Ok(()) => File::open(&self.dir)
-                .and_then(|dir| dir.sync_all())
-                .map_err(error),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
-            Err(e) => Err(error(e)),
+    fn cleanup(&mut self) -> Result<()> {
+        let result = (|| {
+            self.fault.step()?;
+            match fs::remove_file(self.dir.join("download.img")) {
+                Ok(()) => {
+                    self.fault.step()?;
+                    File::open(&self.dir)
+                        .and_then(|dir| dir.sync_all())
+                        .map_err(error)?;
+                    self.fault.step()
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+                Err(e) => Err(error(e)),
+            }
+        })();
+        if result.is_err() {
+            self.poisoned = true;
         }
+        result
     }
 }
 

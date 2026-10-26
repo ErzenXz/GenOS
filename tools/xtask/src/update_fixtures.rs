@@ -59,6 +59,7 @@ pub(super) struct RepositoryFixture {
     pub expires: String,
     pub payload: Vec<u8>,
     pub rotated: bool,
+    pub snapshot_only: bool,
     pub sign_with_revoked_key: bool,
     pub expired_role: Option<&'static str>,
     pub profile: &'static str,
@@ -75,6 +76,7 @@ impl RepositoryFixture {
             expires: "2099-01-01T00:00:00Z".into(),
             payload: b"synthetic GenOS update image".to_vec(),
             rotated: false,
+            snapshot_only: false,
             sign_with_revoked_key: false,
             expired_role: None,
             profile: "genos-x86_64-qemu-v1",
@@ -108,11 +110,17 @@ impl RepositoryFixture {
         let mut keys = serde_json::Map::new();
         keys.insert(id.clone(), public(seed));
         let role = json!({"keyids":[id],"threshold":1});
+        let snapshot = if self.snapshot_only && version > 1 {
+            keys.insert(keyid(2), public(2));
+            json!({"keyids":[keyid(2)],"threshold":1})
+        } else {
+            role.clone()
+        };
         signed(
             json!({
                 "_type":"root","spec_version":"1.0.0","version":version,
                 "expires":self.expiration("root"),"consistent_snapshot":false,"keys":keys,
-                "roles":{"root":role,"timestamp":role,"snapshot":role,"targets":role}
+                "roles":{"root":role,"timestamp":role,"snapshot":snapshot,"targets":role}
             }),
             signers,
         )
@@ -143,6 +151,16 @@ impl RepositoryFixture {
         self.publish();
     }
 
+    pub fn rotate_snapshot(&mut self) {
+        self.snapshot_only = true;
+        fs::write(
+            self.metadata().join("2.root.json"),
+            self.root_metadata(2, 1, &[1]),
+        )
+        .unwrap();
+        self.publish();
+    }
+
     /// Publish a coherent metadata chain after changing versions, expiry or bytes.
     pub fn publish(&self) {
         let seed = if self.rotated && !self.sign_with_revoked_key {
@@ -166,7 +184,7 @@ impl RepositoryFixture {
                 "_type":"snapshot","spec_version":"1.0.0","version":self.version,
                 "expires":self.expiration("snapshot"),"meta":{"targets.json":description(&targets,self.version)}
             }),
-            &[seed],
+            &[if self.snapshot_only { 2 } else { seed }],
         );
         let timestamp = signed(
             json!({

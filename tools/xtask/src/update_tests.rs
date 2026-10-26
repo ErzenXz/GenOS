@@ -336,6 +336,86 @@ fn update_failed_snapshot_refresh_still_retains_timestamp_floor() {
 }
 
 #[test]
+fn update_early_root_failure_preserves_snapshot_key_reset_but_not_later_floor_loss() {
+    for early_failure in [true, false] {
+        let mut fixture = RepositoryFixture::new();
+        let (_parent, mut store) = setup(&fixture);
+        fixture.version = 10;
+        fixture.publish();
+        stage(&mut store, &fixture).unwrap();
+        store.recover().unwrap();
+        fixture.rotate_snapshot();
+        fixture.version = 2;
+        fixture.release = 2;
+        fixture.publish();
+        let broken = if early_failure {
+            fixture.metadata().join("3.root.json")
+        } else {
+            fixture.metadata().join("snapshot.json")
+        };
+        fs::write(&broken, b"broken").unwrap();
+        assert!(stage(&mut store, &fixture).is_err());
+        let mut store = reopen(store);
+        let root = validate_metadata(&store.state.metadata).unwrap();
+        assert_eq!(root.signed.version.get(), 2);
+        assert_eq!(store.state.release_floor, 1);
+        if early_failure {
+            assert!(store.state.metadata[1].is_none());
+            assert!(store.state.metadata[2].is_none());
+            fs::remove_file(&broken).unwrap();
+        } else {
+            let timestamp: Signed<Timestamp> =
+                serde_json::from_slice(store.state.metadata[1].as_ref().unwrap()).unwrap();
+            assert_eq!(timestamp.signed.version.get(), 2);
+            fixture.version = 1;
+            fixture.publish();
+            assert!(stage(&mut store, &fixture).is_err());
+            fixture.version = 2;
+        }
+        fixture.publish();
+        stage(&mut store, &fixture).unwrap();
+        assert_eq!(store.state.release_floor, 2);
+        store.recover().unwrap();
+    }
+}
+
+#[test]
+fn update_incomplete_cache_never_replaces_reopenable_selected_trust() {
+    let fixture = RepositoryFixture::new();
+    let (_parent, mut store) = setup(&fixture);
+    stage(&mut store, &fixture).unwrap();
+    store.recover().unwrap();
+    let before = read(&store.dir.join("state.json"), STATE_LIMIT).unwrap();
+    for missing in [true, false] {
+        for damaged in 0..CACHE.len() {
+            let cache = tempfile::tempdir().unwrap();
+            for (i, name) in CACHE.iter().enumerate() {
+                if i == damaged {
+                    if !missing {
+                        fs::write(cache.path().join(name), b"truncated").unwrap();
+                    }
+                } else {
+                    fs::write(
+                        cache.path().join(name),
+                        store.state.metadata[i].as_ref().unwrap(),
+                    )
+                    .unwrap();
+                }
+            }
+            assert!(store.checkpoint(cache.path(), true).is_err());
+            assert_eq!(
+                read(&store.dir.join("state.json"), STATE_LIMIT).unwrap(),
+                before
+            );
+            store = reopen(store);
+            assert_eq!(store.boot().unwrap().1, 0);
+            assert_eq!(store.state.release_floor, 1);
+        }
+    }
+    stage(&mut store, &fixture).unwrap();
+}
+
+#[test]
 fn update_corrupt_state_never_reprovisions_or_selects_a_guess() {
     let fixture = RepositoryFixture::new();
     let (_parent, store) = setup(&fixture);
@@ -374,6 +454,45 @@ fn update_malformed_nested_cache_and_image_fields_fail_closed() {
         fs::write(dir.join("state.json"), serde_json::to_vec(&state).unwrap()).unwrap();
         assert!(Store::open(&dir).is_err(), "nested field {field}");
     }
+}
+
+#[test]
+fn update_inconsistent_phase_tokens_and_confirmed_floor_fail_closed() {
+    for phase in [
+        Phase::Verified,
+        Phase::Installed,
+        Phase::Pending,
+        Phase::Attempted,
+    ] {
+        for attempt in [0, 1, u64::MAX] {
+            let fixture = RepositoryFixture::new();
+            let (_parent, mut store) = setup(&fixture);
+            stage(&mut store, &fixture).unwrap();
+            let candidate = store.state.candidate.as_mut().unwrap();
+            candidate.phase = phase;
+            candidate.attempt = attempt;
+            let valid = phase != Phase::Attempted && attempt == 0;
+            let dir = store.dir.clone();
+            fs::write(
+                dir.join("state.json"),
+                serde_json::to_vec(&store.state).unwrap(),
+            )
+            .unwrap();
+            drop(store);
+            assert_eq!(Store::open(&dir).is_ok(), valid, "{phase:?}, {attempt}");
+        }
+    }
+    let fixture = RepositoryFixture::new();
+    let (_parent, mut store) = setup(&fixture);
+    store.state.floor_hash = digest(b"different confirmed image");
+    let dir = store.dir.clone();
+    fs::write(
+        dir.join("state.json"),
+        serde_json::to_vec(&store.state).unwrap(),
+    )
+    .unwrap();
+    drop(store);
+    assert!(Store::open(&dir).is_err());
 }
 
 #[test]
@@ -490,7 +609,45 @@ fn update_every_publication_interruption_preserves_confirmed_image_and_recovery(
             assert_eq!(store.boot().unwrap().1, 0);
         }
     }
-    assert_eq!((interruptions, controls), (60, 73));
+    assert_eq!((interruptions, controls), (69, 64));
+}
+
+#[test]
+fn update_final_confirmation_and_recovery_cleanup_interruptions_reopen_at_exhaustion() {
+    for healthy in [true, false] {
+        for boundary in 6..9 {
+            let fixture = RepositoryFixture::new();
+            let (_parent, mut store) = setup(&fixture);
+            store.state.sequence = u64::MAX - 6;
+            stage(&mut store, &fixture).unwrap();
+            store.install().unwrap();
+            store.activate().unwrap();
+            let (_, attempt) = store.boot().unwrap();
+            store.fault = Fault {
+                at: Some(boundary),
+                count: 0,
+            };
+            let result = if healthy {
+                store.confirm(attempt)
+            } else {
+                store.recover()
+            };
+            assert!(result
+                .unwrap_err()
+                .starts_with("injected update interruption"));
+            assert_eq!(store.state.sequence, u64::MAX);
+            assert!(store.poisoned);
+            assert!(store.boot().is_err());
+            let mut store = reopen(store);
+            assert!(!store.dir.join("download.img").exists());
+            assert!(store.state.candidate.is_none());
+            assert_eq!(store.state.release_floor, 1);
+            assert_eq!(store.state.stable.release, u64::from(healthy));
+            assert_eq!(store.boot().unwrap().1, 0);
+            store = reopen(store);
+            assert_eq!(store.boot().unwrap().1, 0);
+        }
+    }
 }
 
 #[test]
@@ -580,6 +737,9 @@ fn update_legacy_exhausted_candidates_never_boot_or_bypass_poisoning() {
             store.boot().unwrap();
         }
         store.state.sequence = u64::MAX;
+        if attempted {
+            store.state.candidate.as_mut().unwrap().attempt = u64::MAX;
+        }
         let before = serde_json::to_vec(&store.state).unwrap();
         fs::write(store.dir.join("state.json"), &before).unwrap();
         let mut store = reopen(store);

@@ -1064,19 +1064,19 @@
       "sha256": "ee8bf1557e3c7c85a00be6594af1fc0e5b8af892632967867b2f4e42b7da3bdf"
     },
     {
-      "lines": 694,
+      "lines": 762,
       "path": "tools/xtask/src/update.rs",
-      "sha256": "35cbb629d1245ac2bf198ef3ee4ad071b95c4864481cf5e606211fcd62f56a88"
+      "sha256": "90430f3e5500fd2d3ac7a30877248911e7a34cc386f74f6fb8b26ca1c62a3731"
     },
     {
-      "lines": 186,
+      "lines": 204,
       "path": "tools/xtask/src/update_fixtures.rs",
-      "sha256": "4557bbc8cee16f25739e6eb808ff1757c0f77267057eb7eaf3521f4a2c6a11a4"
+      "sha256": "d288b69964b0b60da6a5e2cad4deafb01dcff5fc30f35c4d55c4d5bba7267da8"
     },
     {
-      "lines": 624,
+      "lines": 784,
       "path": "tools/xtask/src/update_tests.rs",
-      "sha256": "d8e14a980820a0548e8f46e5287f5b531dc2ade139749c43ed2b810934ddb239"
+      "sha256": "42a2041841c3addb67c21cf37b23dba09b2495721aea9bcf20c1206b9d11217c"
     },
     {
       "lines": 609,
