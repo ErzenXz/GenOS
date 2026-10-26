@@ -58,6 +58,13 @@
       "sha256": "3913e01c965f213ee39a6764a12e6aef12338907cffaff02d8d2931328a79bb2",
       "result": "docs/evidence/hvm/closeout-host-ac8a267/host-network-result.json",
       "result_sha256": "27ccc2874292db59414391170ce4aa7f04ad66d3b62de79590a28a87fd9753c4"
+    },
+    "sec1-service-host": {
+      "source_commit": "5cdd09f6d50c6c801c8e8a60813b1edb24f83cf0",
+      "log": "docs/evidence/sec1-service-authority/targeted.txt",
+      "sha256": "e66b52746d9c06aaa845c2d91f8fae217d1562bec4c2b55553156c10abd2c4d5",
+      "result": "docs/evidence/sec1-service-authority/targeted-result.json",
+      "result_sha256": "86f23180d8e0826d6e2581aecf13a21c1aa3c98fc0a5326bc88704d4ff0d4756"
     }
   },
   "proofs": {
@@ -627,12 +634,12 @@
       "test": "sdk::tests::export_does_not_overwrite_an_existing_project"
     },
     "evidence_contract::tests::every_required_proof_rejects_omission_embedding_and_wrong_phase": {
-      "run": "sec-host",
+      "run": "sec1-service-host",
       "source": "tools/xtask/src/evidence_contract.rs",
       "test": "evidence_contract::tests::every_required_proof_rejects_omission_embedding_and_wrong_phase"
     },
     "normal_boot::tests::repetition_budget_is_explicit_and_bounded": {
-      "run": "sec-host",
+      "run": "sec1-service-host",
       "source": "tools/xtask/src/normal_boot.rs",
       "test": "normal_boot::tests::repetition_budget_is_explicit_and_bounded"
     },
