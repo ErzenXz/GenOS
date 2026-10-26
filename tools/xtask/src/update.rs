@@ -253,6 +253,18 @@ impl Store {
         abi: u64,
         release: u64,
     ) -> Result<Self> {
+        Self::provision_with_fault(dir, root, pin, image, abi, release, Fault::default())
+    }
+
+    fn provision_with_fault(
+        dir: &Path,
+        root: &[u8],
+        pin: &str,
+        image: &[u8],
+        abi: u64,
+        release: u64,
+        mut fault: Fault,
+    ) -> Result<Self> {
         if digest(root) != pin
             || root.len() > META_LIMIT
             || abi == 0
@@ -268,7 +280,9 @@ impl Store {
         }
         // Expiration is checked by tough during refresh; an expired provisioned
         // root may still authorize a valid sequential root rotation per TUF.
+        fault.step()?;
         fs::create_dir(dir).map_err(error)?;
+        fault.step()?;
         let lock = Self::lock(dir)?;
         let stable = Image {
             slot: 0,
@@ -289,11 +303,13 @@ impl Store {
                 metadata: [Some(root.to_vec()), None, None, None, None],
             },
             _lock: lock,
-            fault: Fault::default(),
+            fault,
             poisoned: false,
         };
+        store.fault.step()?;
         store.atomic("slot0.img", image)?;
         store.commit(store.state.clone())?;
+        store.fault.step()?;
         File::open(
             dir.parent()
                 .filter(|parent| !parent.as_os_str().is_empty())
@@ -301,6 +317,7 @@ impl Store {
         )
         .and_then(|parent| parent.sync_all())
         .map_err(error)?;
+        store.fault.step()?;
         Ok(store)
     }
 
@@ -766,3 +783,7 @@ pub fn run(args: Vec<String>) -> Result<()> {
 #[cfg(test)]
 #[path = "update_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "update_threshold_tests.rs"]
+mod threshold_tests;

@@ -54,6 +54,86 @@ fn update_provision_requires_out_of_band_pin_and_exclusive_store() {
 }
 
 #[test]
+fn update_provision_interruption_requires_complete_state_or_explicit_operator_recovery() {
+    let fixture = RepositoryFixture::new();
+    let mut outcomes = [0; 4]; // injected errors, controls, incomplete, selected
+    for boundary in 0..=17 {
+        let parent = tempfile::tempdir().unwrap();
+        let path = parent.path().join("store");
+        let result = Store::provision_with_fault(
+            &path,
+            &fixture.root,
+            &digest(&fixture.root),
+            b"authenticated initial image",
+            1,
+            7,
+            Fault {
+                at: Some(boundary),
+                count: 0,
+            },
+        );
+        match result {
+            Err(message) => {
+                assert!(message.starts_with("injected update interruption"));
+                outcomes[0] += 1;
+            }
+            Ok(store) => {
+                assert_eq!(store.fault.count, 17);
+                outcomes[1] += 1;
+            }
+        }
+        if path.exists() {
+            // Even an incomplete store is never silently replaced by provision.
+            assert!(Store::provision(
+                &path,
+                &fixture.root,
+                &digest(&fixture.root),
+                b"replacement",
+                1,
+                8
+            )
+            .is_err());
+        }
+        if path.join("state.json").exists() {
+            outcomes[3] += 1;
+            let mut store = Store::open(&path).unwrap();
+            assert_eq!(store.state.sequence, 1);
+            assert_eq!(store.state.stable.release, 7);
+            assert_eq!(store.state.release_floor, 7);
+            assert_eq!(store.state.metadata[0].as_ref().unwrap(), &fixture.root);
+            assert!(store.state.candidate.is_none());
+            let (image, token) = store.boot().unwrap();
+            assert_eq!(token, 0);
+            assert_eq!(
+                read(&image, IMAGE_LIMIT).unwrap(),
+                b"authenticated initial image"
+            );
+            store.recover().unwrap();
+            assert!(Store::open(&path).is_err()); // recovered owner still exclusive
+        } else {
+            outcomes[2] += 1;
+            assert!(Store::open(&path).is_err());
+            // Explicit operator recovery is allowed only before any state was
+            // published. These bytes belong solely to this private test fixture.
+            if path.exists() {
+                fs::remove_dir_all(&path).unwrap();
+            }
+            let mut store = Store::provision(
+                &path,
+                &fixture.root,
+                &digest(&fixture.root),
+                b"authenticated initial image",
+                1,
+                7,
+            )
+            .unwrap();
+            assert_eq!(store.boot().unwrap().1, 0);
+        }
+    }
+    assert_eq!(outcomes, [17, 1, 13, 5]);
+}
+
+#[test]
 fn update_drop_unlocks_even_with_an_inherited_open_description() {
     let fixture = RepositoryFixture::new();
     let (_parent, store) = setup(&fixture);

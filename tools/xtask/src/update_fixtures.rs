@@ -130,6 +130,44 @@ impl RepositoryFixture {
         self.root_metadata(version, 1, &[1])
     }
 
+    /// Each top-level role requires two distinct keys from the supplied set.
+    pub fn threshold_root(&self, version: u64, seeds: [u8; 3], signers: &[u8]) -> Vec<u8> {
+        let keys: serde_json::Map<String, Value> = seeds
+            .iter()
+            .map(|seed| (keyid(*seed), public(*seed)))
+            .collect();
+        let ids: Vec<String> = seeds.iter().map(|seed| keyid(*seed)).collect();
+        let role = json!({"keyids":ids,"threshold":2});
+        signed(
+            json!({
+                "_type":"root","spec_version":"1.0.0","version":version,
+                "expires":self.expiration("root"),"consistent_snapshot":false,"keys":keys,
+                "roles":{"root":role,"timestamp":role,"snapshot":role,"targets":role}
+            }),
+            signers,
+        )
+    }
+
+    /// Re-sign bottom-up so a denied role is reached through valid parent hashes.
+    /// Signers are supplied in targets, snapshot, timestamp order.
+    pub fn publish_threshold(&self, signers: [&[u8]; 3]) {
+        self.publish();
+        let mut previous: Option<(&str, Vec<u8>)> = None;
+        for (index, name) in ["targets.json", "snapshot.json", "timestamp.json"]
+            .into_iter()
+            .enumerate()
+        {
+            let path = self.metadata().join(name);
+            let mut document: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+            if let Some((previous_name, bytes)) = previous {
+                document["signed"]["meta"][previous_name] = description(&bytes, self.version);
+            }
+            let bytes = signed(document["signed"].clone(), signers[index]);
+            fs::write(path, &bytes).unwrap();
+            previous = Some((name, bytes));
+        }
+    }
+
     pub fn root_chain(&self, last: u64) {
         for version in 2..=last {
             fs::write(

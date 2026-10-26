@@ -222,6 +222,15 @@ phase tokens, missing/truncated cache records and snapshot-only key rotation
 with early/later refresh failures have dedicated regressions. Every case in the
 publication matrix reopens a real
 filesystem store and requires an intact confirmed image and usable recovery.
+Provisioning has a separate 18-case matrix: 17 injected interruptions surround
+directory creation, exclusive ownership, initial image/state publication and
+parent-directory sync; one control completes all boundaries. Thirteen cases
+have no selected state and refuse reopening. Only an explicit operator removal
+of that incomplete fixture permits reprovisioning with the original authenticated
+inputs. Five cases reopen the complete selected initial image and trust root.
+Existing directories are never automatically replaced. Tests also exercise real
+2-of-3 quorums for provisioning, each non-root role and both sides of root
+rotation, rejecting insufficient, repeated and unauthorized signers.
 Faults split file writes and surround
 sync/rename boundaries; the old or new selected transaction is permitted.
 These are injected host I/O interruptions, not device power-cut qualification
@@ -233,6 +242,6 @@ independent review/conformance, guest trusted time, and rollback-resistant state
 against disk replacement/VM snapshot. Remaining SEC5: a real UEFI/bootloader A/B
 layout, guest block persistence adapter, image-envelope compatibility admission,
 authenticated boot-attempt/health communication, actual guest boot/failure and
-recovery tests at every phase, interrupted provisioning and device power-cut
+recovery tests at every phase, abrupt-process-stop provisioning and device power-cut
 qualification. Current GFS2 512-byte files cannot contain these images; no
 unproven reuse of `/USER` as a boot image store is introduced.
