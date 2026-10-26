@@ -638,8 +638,8 @@ not evidence of Internet or TLS connectivity.
   tests. Actual guest A/B boot selection, authenticated health, abrupt-process-stop
   provisioning and physical power-cut qualification remain open; the host model
   does not update a guest.
-  [Retained execution](docs/evidence/sec4-sec5/README.md) passes 124 host xtask
-  tests; full regression remains red at an unrelated host QMP startup failure.
+  [Retained execution](docs/evidence/sec4-sec5/README.md) passes 136 host xtask
+  tests and the complete locked regression on clean commit `fba550e`.
 - [ ] **SEC6:** publish unsafe/threat review, dependency/provenance inventory, supported versions, response policy and mitigation limits. Secure/measured boot, secrets storage and IOMMU claims require their own implementation and hardware evidence.
 
 An explicitly offline, developer-built console milestone need not ship TLS, multiuser

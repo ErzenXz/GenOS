@@ -4,12 +4,46 @@ Implementation and boundaries: [trusted-update contract](../../TRUSTED_UPDATES.m
 Both containing roadmap items remain **Partial**. No guest update, actual
 boot-health confirmation or physical power-cut result is claimed.
 
-## Source and passing scoped checks
+## Latest provisioning/quorum evidence: full regression passed
+
+Clean commit `fba550ef43d90a12be76eb12cef216da9bac5b91` passed
+`~/.genos-codex/fulltest` with exit 0 in **3,685.93 seconds**, including the
+machine-wide lock (acquired without waiting). The source tree stayed clean.
+The [result](provision-quorum/result.json), [full log](provision-quorum/full-suite.txt)
+and [manifest index](provision-quorum/manifests.json) retain exact source hashes,
+commands and local reference-profile evidence. No test, deadline or budget changed.
+
+The same Rust source passed all **136 xtask host tests**, strict all-target
+xtask Clippy, formatting, local Markdown links and both unsafe manifest checks;
+the [scoped log](provision-quorum/targeted.txt) retains those commands. The full
+run independently repeated host tests, including **700 kernel tests**, all
+**48 protection groups** across four feature variants each, normal/release/
+recovery boots, serial recovery transfer, session recovery, scripting, pipelines,
+console modes, power and the final console workflow.
+
+Added retained regressions cover **17 provisioning interruptions + 1 control**
+around directory creation/ownership, initial image/state publication and parent
+sync. Thirteen cases have no selected state and require explicit operator
+reprovisioning from the original authenticated inputs; five reopen a complete
+initial installation. Existing directories are never replaced automatically.
+Three additional test entries exercise actual **2-of-3 signature quorums** for
+provisioning, every non-root role and both old/new root-rotation authorities,
+rejecting insufficient, duplicate and unauthorized signers and checking recovery.
+Earlier sequence-reservation, malformed-clock-checkpoint and rotation-cache
+corrections are also included in this passing source.
+
+This run uses the pinned dependencies from an existing temporary Cargo cache,
+with Cargo offline mode. Guest/kernel/bootloader sources and pre-existing
+harnesses are unchanged from the assigned base. These host I/O fault injections
+do not establish abrupt-process-stop or power-cut behavior. The remaining trust
+and actual guest update/health requirements in the contract still apply.
+
+## Original source and scoped checks
 
 Implementation: `f0f1093a` (full hash in the first result), corrected by
 `5f1a2f980141fdddfa33fbab7fdf2628475e1de1`. The latter is the exact clean source
 for the retained final targeted checks and two subsequent locked full attempts.
-Later documentation/evidence commits do not change that Rust source.
+Later corrections are covered by the latest passing source above.
 
 [`second-targeted.txt`](second-targeted.txt) and
 [`second-result.json`](second-result.json) retain:
@@ -35,7 +69,7 @@ guest sources and existing harness files remain unchanged from assigned base
 pre-existing locked package version was replaced. This does not certify the
 dependency graph or establish production key custody.
 
-## Full regression attempts: no uninterrupted pass
+## Earlier full regression attempts
 
 Every full attempt used `~/.genos-codex/fulltest`; no test, budget, probe or
 assertion was removed, skipped or relaxed. The wrapper held its exclusive
