@@ -358,7 +358,8 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
   page; every trampoline pointer clears before return. The [caller audit and
   criterion map](docs/CPU_LOCAL.md#october-21-architecture-boundary-and-delivery-evidence)
   retain layout/refusal tests, 128 real dispatch/reclamation cycles and four-vCPU
-  BSP admission. Exactly one CPU remains admitted; no SMP execution is claimed.
+  BSP admission. Exactly one runtime CPU remains admitted in R1; the separate
+  H-SMP parking image does not enable AP runtime scheduling.
 - [ ] **F5.4:** test delayed/nested interrupt delivery during allocation, context changes, request cancellation and device completion, with forward progress and ownership checks.
   **Partial, local evidence:** the [criterion map](docs/CPU_LOCAL.md#f53-and-f54-acceptance-checklists)
   combines delayed allocation/exhaustion, 128 repeated contexts with observed
@@ -901,7 +902,7 @@ separate profiles, not a demand to implement every device before the first VM co
   ATA PIO/PIC remain labeled legacy. Physical hotplug, general DMA reclamation
   and hostile/noncoherent devices belong to separate gates; no remote integration
   or migration of the ordinary filesystem/interactive console is claimed.
-- [ ] **H-DMA (partial):** existing VirtIO-net permanent lifetime/quarantine now adds fixed-direction descriptor checks, idle TX used-index admission, completion acquire ordering and one-shot startup reset admission. Local host tests cover malformed descriptors/indices, coalesced/lost interrupts and repeated reset denial, including late zero after unknown reset. See [DMA ownership](docs/DMA_OWNERSHIP.md). Live reset/restart/removal, faulted device-DMA visibility/quiescence and physical/noncoherent platform qualification remain open.
+- [ ] **H-DMA (partial):** existing VirtIO-net permanent lifetime/quarantine now adds fixed-direction descriptor checks, idle TX used-index admission, completion acquire ordering and one-shot startup reset admission. Local host tests cover malformed descriptors/indices, coalesced/lost interrupts and repeated reset denial, including late zero after unknown reset. See [DMA ownership](docs/DMA_OWNERSHIP.md). H-VM retains bounded same-owner live stop/reset/restart and logical removal on trusted TCG devices. Faulted device-DMA visibility/quiescence, physical removal, general DMA reclamation and physical/noncoherent platform qualification remain open.
 - [ ] **H-PC:** choose one physical x86_64 machine after a discovery report; implement its ACPI/APIC/MSI-X, storage and input path, with NVMe/xHCI as target interfaces. Record firmware and device revisions, timeout/flush/reset and recovery outcomes.
 - [ ] **H-SMP (partial):** non-default `smp-park` image implements bounded ACPI MADT discovery, targeted INIT-SIPI-SIPI startup, private AP stacks/GDT/TSS/IDT/state and acknowledged terminal parking. See [AP parking and SMP design](docs/SMP_PARKING.md) for the separate two/four-CPU test profile and retained evidence. R1 remains one admitted runtime CPU. Run queues, runtime synchronization, acknowledged TLB shootdowns and concurrent mapping/lifecycle/delayed-acknowledgement reuse tests remain open; AP scheduling is disabled.
 - [ ] **H-IOMMU:** implement and verify the selected DMA-isolation policy before claiming containment against untrusted devices; document trusted-device assumptions until then.

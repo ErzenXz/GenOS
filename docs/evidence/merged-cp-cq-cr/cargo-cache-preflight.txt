@@ -1,0 +1,10 @@
+[fulltest] waiting for lock in /Users/erzen/Projects/GenOS
+[fulltest] lock acquired after 0s; load=7.5
+    Updating crates.io index
+warning: failed to write cache, path: /Users/erzen/.cargo/registry/index/index.crates.io-1949cf8c6b5b557f/.cache/ol/pc/olpc-cjson, error: Operation not permitted (os error 1)
+ Downloading crates ...
+  Downloaded icu_provider v2.4.0
+error: failed to open `/Users/erzen/.cargo/registry/cache/index.crates.io-1949cf8c6b5b557f/icu_provider-2.4.0.crate`
+
+Caused by:
+  Operation not permitted (os error 1)
