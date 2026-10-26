@@ -3060,7 +3060,14 @@ mod tests {
         assert!(driver.contains("ASYNC_TCP_RX_POLLS_PER_TICK"));
         assert!(driver.contains("NETWORK_ICMP_ECHO_OK"));
         assert!(device.contains("VIRTIO_F_VERSION_1"));
-        assert!(device.contains("VIRTIO_PCI_CAP_COMMON_CFG"));
+        let pci = include_str!("../../../kernel/src/virtio_pci.rs");
+        let bus = include_str!("../../../kernel/src/virtio_bus.rs");
+        assert!(pci.contains("VIRTIO_PCI_CAP_COMMON_CFG"));
+        assert!(pci.contains("pub fn admit("));
+        assert!(pci.contains("pub fn probe_bars("));
+        assert!(pci.contains("pub unsafe fn identity_span("));
+        assert!(device.contains("crate::virtio_bus::admit("));
+        assert!(bus.contains("virtio_pci::admit("));
         assert!(device.contains("PermanentDma<VirtioDmaMemory>"));
         assert!(device.contains("dma: DmaClaim<VirtioDmaMemory>"));
         assert!(device.contains("VIRTIO_NET_MSIX_READY"));

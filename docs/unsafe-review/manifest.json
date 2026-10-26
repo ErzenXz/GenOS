@@ -903,8 +903,8 @@
     },
     {
       "path": "kernel/src/virtio_pci.rs",
-      "sha256": "323b5eb558c6382f7a48e0edcf8e603e7aae5dc24cb553968208ae0b03ed53f0",
-      "lines": 305
+      "sha256": "0a6f5af1be684ce91a86107c4dec2bb41b65555b75c370761256ba10ab44400f",
+      "lines": 312
     },
     {
       "path": "kernel/src/virtio_pci_tests.rs",
@@ -1023,8 +1023,8 @@
     },
     {
       "path": "tools/xtask/src/main.rs",
-      "sha256": "70c91985cbece137f3e68b9646bdfaad2f614254aa9b4b892a9106ceb915b15e",
-      "lines": 3136
+      "sha256": "bedaf0b35e6c233daf1eea5101c68660cb38ba3ea3f488fc1466e173fa2de340",
+      "lines": 3143
     },
     {
       "path": "tools/xtask/src/normal_boot.rs",

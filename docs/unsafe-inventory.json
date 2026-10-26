@@ -914,9 +914,9 @@
       "sha256": "d6b3f92da62e60919ac8e493f40e521f2a181c95271700fc7fa406b8237d20a8"
     },
     {
-      "lines": 305,
+      "lines": 312,
       "path": "kernel/src/virtio_pci.rs",
-      "sha256": "323b5eb558c6382f7a48e0edcf8e603e7aae5dc24cb553968208ae0b03ed53f0"
+      "sha256": "0a6f5af1be684ce91a86107c4dec2bb41b65555b75c370761256ba10ab44400f"
     },
     {
       "lines": 196,
@@ -1034,9 +1034,9 @@
       "sha256": "96f69bacf2d726f616dd01b18cda3322581767818037827fc895b2b10fcd30eb"
     },
     {
-      "lines": 3136,
+      "lines": 3143,
       "path": "tools/xtask/src/main.rs",
-      "sha256": "70c91985cbece137f3e68b9646bdfaad2f614254aa9b4b892a9106ceb915b15e"
+      "sha256": "bedaf0b35e6c233daf1eea5101c68660cb38ba3ea3f488fc1466e173fa2de340"
     },
     {
       "lines": 986,
@@ -6332,20 +6332,20 @@
       "column": 5,
       "construct_sha256": "02c201a51b0e4c0fbdf3890dcdf81d1e66ae721ec7fa675d984417bedb276b01",
       "context": "/// # Safety\n/// The caller owns a valid live root and readable child tables, excludes topology\n/// mutation, and retains the hierarchy throughout the walk and ensuing MMIO.\npub unsafe fn identity_span(\n    memory: &impl crate::page_table::TableMemory,\n    root: u64,\n    base: u64,",
-      "context_start_line": 255,
-      "end_line": 301,
+      "context_start_line": 262,
+      "end_line": 308,
       "kind": "unsafe_fn",
-      "line": 258,
+      "line": 265,
       "path": "kernel/src/virtio_pci.rs"
     },
     {
       "column": 25,
       "construct_sha256": "ef1ed8a57df2055e22259ebdefe2bcf8f05a2ef99e420d2fb2d1bb7e63b0288c",
       "context": "        for level in (1..=4).rev() {\n            let shift = 12 + 9 * (level - 1);\n            // SAFETY: valid caller-owned tree, bounded 9-bit slot; no mutation.\n            let entry = unsafe { memory.read(table, ((page >> shift) & 511) as usize) };\n            if entry & (PRESENT | 2) != PRESENT | 2 || entry & USER != 0 {\n                return false;\n            }",
-      "context_start_line": 275,
-      "end_line": 278,
+      "context_start_line": 282,
+      "end_line": 285,
       "kind": "unsafe_block",
-      "line": 278,
+      "line": 285,
       "path": "kernel/src/virtio_pci.rs"
     },
     {

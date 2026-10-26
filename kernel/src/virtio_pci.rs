@@ -1,6 +1,10 @@
 //! Bounded modern PCI admission shared by the reference VirtIO profiles.
 //! BAR probing is permitted only before this owner has published any DMA.
 
+const VIRTIO_PCI_CAP_COMMON_CFG: u8 = 1;
+const VIRTIO_PCI_CAP_NOTIFY_CFG: u8 = 2;
+const VIRTIO_PCI_CAP_DEVICE_CFG: u8 = 4;
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Bar {
     pub base: u64,
@@ -192,7 +196,10 @@ pub fn admit(
                 return None;
             }
             let kind = bytes[cap + 3];
-            if matches!(kind, 1 | 2 | 4) {
+            if matches!(
+                kind,
+                VIRTIO_PCI_CAP_COMMON_CFG | VIRTIO_PCI_CAP_NOTIFY_CFG | VIRTIO_PCI_CAP_DEVICE_CFG
+            ) {
                 let r = region(
                     bars,
                     bytes[cap + 4],
@@ -200,12 +207,12 @@ pub fn admit(
                     word(bytes, cap + 12),
                 )?;
                 match kind {
-                    1 => {
+                    VIRTIO_PCI_CAP_COMMON_CFG => {
                         if common.replace(r).is_some() || r.length < 56 || r.base % 8 != 0 {
                             return None;
                         }
                     }
-                    2 => {
+                    VIRTIO_PCI_CAP_NOTIFY_CFG => {
                         if notify.replace(r).is_some()
                             || length < 20
                             || r.base % 2 != 0
@@ -218,7 +225,7 @@ pub fn admit(
                             r.base, r.length, multiplier, 0,
                         )?;
                     }
-                    4 => {
+                    VIRTIO_PCI_CAP_DEVICE_CFG => {
                         if device.replace(r).is_some() {
                             return None;
                         }

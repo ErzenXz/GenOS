@@ -77,7 +77,7 @@
   },
   {
     "path": "kernel/src/virtio_pci.rs",
-    "line": 258,
+    "line": 265,
     "column": 5,
     "kind": "unsafe_fn",
     "sha256": "02c201a51b0e4c0fbdf3890dcdf81d1e66ae721ec7fa675d984417bedb276b01",
@@ -96,7 +96,7 @@
   },
   {
     "path": "kernel/src/virtio_pci.rs",
-    "line": 278,
+    "line": 285,
     "column": 25,
     "kind": "unsafe_block",
     "sha256": "ef1ed8a57df2055e22259ebdefe2bcf8f05a2ef99e420d2fb2d1bb7e63b0288c",
