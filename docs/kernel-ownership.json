@@ -1,0 +1,302 @@
+[
+  {
+    "path": "kernel/src/arch.rs",
+    "names": [
+      "BOOT_CLAIM",
+      "GDT",
+      "IDT",
+      "STACK_GUARDS_READY"
+    ],
+    "class": "boot-only",
+    "scope": "reference",
+    "contract": "One-attempt BSP initialization; permanent raw claims for hardware tables. F4_CALLER_REVIEW architecture boundary."
+  },
+  {
+    "path": "kernel/src/arch.rs",
+    "names": [
+      "DEBUG_STACK",
+      "DOUBLE_FAULT_STACK",
+      "MACHINE_CHECK_STACK",
+      "NMI_STACK",
+      "TSS"
+    ],
+    "class": "emergency-safe",
+    "scope": "reference",
+    "contract": "Aliases into BSP_ARCH; permanent raw backing and terminal assembly entry, no covering Rust value references."
+  },
+  {
+    "path": "kernel/src/arch.rs",
+    "names": [
+      "BOOT_STACK",
+      "INTERRUPT_STACK",
+      "PRIVILEGE_STACK"
+    ],
+    "class": "coordinator-owned",
+    "scope": "reference",
+    "contract": "Aliases into permanent BSP_ARCH backing; hardware stack writes persist; no Rust callback borrows live frames."
+  },
+  {
+    "path": "kernel/src/arch.rs",
+    "names": [
+      "EXECUTION"
+    ],
+    "class": "IRQ-shared",
+    "scope": "reference",
+    "contract": "Execution-state atomic rank/IRQ admission; emergency Rust access forbidden."
+  },
+  {
+    "path": "kernel/src/boot_image.rs",
+    "names": [
+      "FIRST",
+      "SECOND"
+    ],
+    "class": "boot-only",
+    "scope": "host-test",
+    "contract": "Immutable test fixture slices; publication and replacement/empty/competition tests."
+  },
+  {
+    "path": "kernel/src/cpu.rs",
+    "names": [
+      "BSP",
+      "BSP_ARCH"
+    ],
+    "class": "coordinator-owned",
+    "scope": "reference",
+    "contract": "Composite BSP owners. Child clock/execution/counters are IRQ-shared, table init boot-only, TSS/fatal stacks emergency-safe; see F4_CALLER_REVIEW for field classifications and raw projection protocol."
+  },
+  {
+    "path": "kernel/src/entropy.rs",
+    "names": [
+      "ENTROPY"
+    ],
+    "class": "coordinator-owned",
+    "scope": "reference",
+    "contract": "Non-waiting ScopedCell callback; Busy returns before access; owned output only."
+  },
+  {
+    "path": "kernel/src/growth_provider.rs",
+    "names": [
+      "NEXT_FILE_ID"
+    ],
+    "class": "coordinator-owned",
+    "scope": "growth-provider",
+    "contract": "Boot-lifetime atomic file identity sequence shared across candidate mounts; sticky exhaustion; cleanup never resets authority."
+  },
+  {
+    "path": "kernel/src/input_hw.rs",
+    "names": [
+      "STATE"
+    ],
+    "class": "IRQ-shared",
+    "scope": "reference",
+    "contract": "Masked ranked ScopedCell; bounded PS/2 handler/coordinator callbacks; retirement before prior IF restore."
+  },
+  {
+    "path": "kernel/src/interrupts.rs",
+    "names": [
+      "CLOCK",
+      "KEYBOARD_IRQS",
+      "MOUSE_IRQS",
+      "NETWORK_IRQS",
+      "TICKS"
+    ],
+    "class": "IRQ-shared",
+    "scope": "reference",
+    "contract": "Aliases into BSP interrupt state; masked clock callback and atomic counters, no mutable-reference API."
+  },
+  {
+    "path": "kernel/src/memory.rs",
+    "names": [
+      "STATE"
+    ],
+    "class": "coordinator-owned",
+    "scope": "reference",
+    "contract": "Private masked ranked ScopedCell callbacks; grants returned by value; ordinary IRQ/emergency access forbidden."
+  },
+  {
+    "path": "kernel/src/network.rs",
+    "names": [
+      "NETWORK"
+    ],
+    "class": "coordinator-owned",
+    "scope": "reference",
+    "contract": "Ranked synchronous ScopedCell; device/request ownership never reaches IRQ; readiness uses separate atomics."
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "names": [
+      "COMPLETION_FIXTURE"
+    ],
+    "class": "coordinator-owned",
+    "scope": "host-test",
+    "contract": "Host-only mutex serializes shared completion test fixtures; guard drop releases on unwind."
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "names": [
+      "VIRTIO_INTERRUPT_EPOCH",
+      "VIRTIO_INTERRUPT_PENDING"
+    ],
+    "class": "IRQ-shared",
+    "scope": "reference",
+    "contract": "IRQ publishes only atomic readiness; coordinator consumes copied epoch/pending values."
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "names": [
+      "VIRTIO_DMA"
+    ],
+    "class": "coordinator-owned",
+    "scope": "reference",
+    "contract": "Permanent one-shot queue/RX claim; dynamic TX pin retires only after observed reset, timeout retains backing."
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "names": [
+      "VIRTIO_QUEUE_NOTIFICATIONS",
+      "VIRTIO_RECOVERY_COMPLETIONS",
+      "VIRTIO_RECOVERY_POLLS",
+      "VIRTIO_RX_BATCH_HIGH_WATER",
+      "VIRTIO_RX_FRAMES",
+      "VIRTIO_RX_INTERRUPT_COMPLETIONS",
+      "VIRTIO_TX_FRAMES",
+      "VIRTIO_TX_INTERRUPT_COMPLETIONS",
+      "VIRTIO_TX_OUTSTANDING_HIGH_WATER"
+    ],
+    "class": "coordinator-owned",
+    "scope": "reference",
+    "contract": "Atomic telemetry only; device owner accounts synchronously; counters grant no authority."
+  },
+  {
+    "path": "kernel/src/paging.rs",
+    "names": [
+      "CPU_PAGING"
+    ],
+    "class": "coordinator-owned",
+    "scope": "reference",
+    "contract": "Alias into BSP paging phases; checked live grants and masked observed CR3 publication; no table references."
+  },
+  {
+    "path": "kernel/src/permanent_dma.rs",
+    "names": [
+      "FIRST",
+      "MEMORY",
+      "SECOND"
+    ],
+    "class": "coordinator-owned",
+    "scope": "host-test",
+    "contract": "Local test statics (same MEMORY name in independent tests); irreversible claims, competition/drop/unwind/layout tests."
+  },
+  {
+    "path": "kernel/src/runtime.rs",
+    "names": [
+      "VFS_ROLLBACK"
+    ],
+    "class": "coordinator-owned",
+    "scope": "reference",
+    "contract": "Scoped VFS rollback holds snapshot through mutation/storage outcome; Busy halts; callback cannot leak saved borrows."
+  },
+  {
+    "path": "kernel/src/smp.rs",
+    "names": [
+      "TABLES"
+    ],
+    "class": "boot-only",
+    "scope": "smp-park",
+    "contract": "BSP one-shot permanent raw claim prepares isolated AP page tables before IPIs; no Rust writes after publication; hardware A/D writes persist; terminal paths retain backing."
+  },
+  {
+    "path": "kernel/src/smp.rs",
+    "names": [
+      "APS"
+    ],
+    "class": "boot-only",
+    "scope": "smp-park",
+    "contract": "Composite startup-only per-AP records. BSP publishes identity/mailbox, each AP claims private hardware backing; cross-CPU atomic state/report/park publication; emergency stack/fatal IDT terminate; no runtime scheduling or reclamation."
+  },
+  {
+    "path": "kernel/src/storage.rs",
+    "names": [
+      "STORAGE"
+    ],
+    "class": "coordinator-owned",
+    "scope": "reference",
+    "contract": "Ranked synchronous ScopedCell owns PIO ports/buffers/mount phase; one mount attempt, rollback/quarantine before scope retirement."
+  },
+  {
+    "path": "kernel/src/stored_program.rs",
+    "names": [
+      "NEXT_GENERATION"
+    ],
+    "class": "coordinator-owned",
+    "scope": "reference",
+    "contract": "Boot-lifetime checked atomic generation sequence; cleanup cannot revive spent identities."
+  },
+  {
+    "path": "kernel/src/userspace.rs",
+    "names": [
+      "INIT_IMAGE",
+      "PROGRAM_STORAGE",
+      "SHELL_IMAGE"
+    ],
+    "class": "boot-only",
+    "scope": "reference",
+    "contract": "ImageSlot publishes immutable static slices once; replacement/pending publication refuse; no executable authority implied."
+  },
+  {
+    "path": "kernel/src/userspace.rs",
+    "names": [
+      "CURRENT_PROCESS"
+    ],
+    "class": "coordinator-owned",
+    "scope": "reference",
+    "contract": "Alias into BSP ContextSlot; stationary publication suspends owner reference, scoped process callbacks require masked Process rank; all assembly pointers retire before unpublication."
+  },
+  {
+    "path": "kernel/src/userspace.rs",
+    "names": [
+      "ABI_COUNT",
+      "ACTIVE_PROCESSES",
+      "ADDRESS_SPACES",
+      "CLOSED_FILE_HANDLES",
+      "COMPLETED_ENDPOINT_MESSAGES",
+      "COMPLETED_FILE_READS",
+      "COMPLETED_FILE_WRITES",
+      "COMPLETED_INPUT_WAITS",
+      "COMPLETED_PROCESSES",
+      "COMPLETION_SEQUENCE",
+      "CONTEXT_PASSED",
+      "COPY_OUT_PASSED",
+      "DYNAMIC_PROCESSES",
+      "ENDPOINT_FAIRNESS_DENIALS",
+      "ENDPOINT_WAKES",
+      "LOCAL_FAULTS",
+      "NEXT_CONSOLE_GENERATION",
+      "NEXT_DYNAMIC_PID",
+      "NEXT_LIFECYCLE_GENERATION",
+      "OPENED_FILE_HANDLES",
+      "PING_COUNT",
+      "PROBE_PASSED",
+      "PROCESS_HANDLE_GENERATIONS",
+      "RECLAIMED_FRAMES",
+      "RECLAIMED_SPACES",
+      "REPORT_COUNT",
+      "TOTAL_PREEMPTIONS",
+      "TOTAL_YIELDS",
+      "WRITE_COUNT"
+    ],
+    "class": "coordinator-owned",
+    "scope": "reference",
+    "contract": "Atomic accounting/flags and checked generation sequences; ordinary process-entry callbacks share serialized BSP ownership, no mutable reference escapes."
+  },
+  {
+    "path": "kernel/src/virtio_vm_probe.rs",
+    "names": [
+      "BLOCK",
+      "CONSOLE"
+    ],
+    "class": "coordinator-owned",
+    "scope": "hvm-test",
+    "contract": "One irreversible permanent DMA claim per isolated polled device; local owners receive scoped payload references; reset/timeout/removal retain permanent backing; probe always halts before runtime."
+  }
+]

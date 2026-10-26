@@ -296,24 +296,19 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
 
 - [x] Endpoint authority and canonical pathname policy execute in host-tested modules; a lexical unsafe/assembly inventory retains source context.
 - [ ] **F4.1:** split process state, CPU context, scheduler policy, ELF loading, user-copy, lifecycle, syscalls and remaining typed handles into modules with clear failure/cleanup interfaces.
-  **Partial qualification:** the remaining adapters are implemented on `9d651ff`; direct
-  process-owner exhaustion/cleanup, copy-adapter host regressions and real
-  lifecycle/copy-out/stale-request validation boots have retained local proof.
-  Five earlier clean full runs expired, including a starting-source comparison.
-  Clean merged `b5f733f` now passes all-cutoff construction, all 188 protection
-  cases and the full regression within unchanged deadlines. A complete F4.1
-  criterion close-out review remains outstanding; this new-checkbox audit does
-  not promote it. See the [criterion map and historical evidence](docs/F4_CLOSE_OUT.md#october-21-retained-execution-and-blocker).
+  **Partial qualification:** all named adapters and failure/cleanup interfaces are
+  implemented. The October 26 source review reconciles retained process-owner,
+  rollback, copy-out, stale-request and all-cutoff evidence; no remaining F4.1
+  implementation gap was found. Final full regression on the committed
+  continuation is pending. [Criterion map and historical evidence](docs/F4_CLOSE_OUT.md).
 - [ ] **F4.2:** classify every mutable object as boot-only, coordinator-owned, IRQ-shared or emergency-safe; replace raw global mutation with scoped access that cannot leak mutable borrows.
-  **Partial qualification:** [ownership roots and callers](docs/F4_CALLER_REVIEW.md) are
-  classified/reviewed; IDT and all seven stacks now use permanent raw claims,
-  and scoped BSP entry clears/checks all four consumed assembly pointers.
-  Eight table/stack refusals, four omitted-clear refusals, three nested-fault
-  VM cases and scoped borrow/exhaustion/cleanup host tests passed on clean
-  `9d651ff`. The prior full-regression deadline blocker is resolved by the
-  passing merged `b5f733f` run. A complete F4.2 criterion close-out review
-  remains outstanding; no KVM or hardware requirement is asserted.
-  [Criteria and retained evidence](docs/F4_CLOSE_OUT.md#f42-criteria).
+  **Partial qualification:** scoped/permanent interfaces and table/entry refusal
+  evidence remain implemented. The October 26 review adds the newer growth-provider,
+  AP-parking and VM-probe roots to the [caller review](docs/F4_CALLER_REVIEW.md).
+  A checked ownership manifest covers every initialized Rust static, including
+  aliases/features/tests, with negative/capacity/cleanup regressions. Final full
+  regression on the committed continuation is pending; no KVM or hardware
+  requirement blocks it. [Criteria and retained evidence](docs/F4_CLOSE_OUT.md#f42-criteria).
 - [x] **F4.3:** keep rendering/terminal presentation outside storage, scheduling, lifecycle and transport ownership. Add dependency checks that fail on forbidden imports/mutation paths.
   Neutral text/geometry types replaced authority-module imports from display; a checked dependency rule rejects forbidden imports and mutable authority borrows in presentation. The normal reference boot passed on `3e55272`; [module contract](docs/MODULE_DEPENDENCIES.md). This slice does not close F4.2; F4.4 has separate review evidence below.
 - [x] **F4.4:** review caller obligations, aliasing, synchronization, assembly clobbers and failure containment at every unsafe boundary, including unsafe Send/Sync. Inventory presence alone does not close this review.

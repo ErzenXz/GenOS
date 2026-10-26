@@ -376,6 +376,8 @@ fn run_with_data(data: &Path, read_only: bool) -> Result<(), String> {
 }
 
 fn test() -> Result<(), String> {
+    run_tool("python3", ["tools/test_kernel_ownership.py"])?;
+    run_tool("python3", ["tools/check_kernel_ownership.py"])?;
     run_tool("python3", ["tools/test_unsafe_review.py"])?;
     run_tool("python3", ["tools/check_unsafe_review.py"])?;
     run_tool(

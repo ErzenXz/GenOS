@@ -101,6 +101,10 @@ not a completed caller-invariant or hardware concurrency review.
 | `input_hw::STATE` | IRQ-shared; owned cell, masked private callback for coordinator and PS/2 handlers. |
 | `network::NETWORK`, `storage::STORAGE`, `runtime::VFS_ROLLBACK`, `entropy::ENTROPY` | Coordinator-owned; owned cells with non-waiting scoped access. |
 | `userspace` counters/flags from `PROBE_PASSED` through `PROCESS_HANDLE_GENERATIONS`; `stored_program::NEXT_GENERATION` | Coordinator-owned; atomic counters, diagnostic counters and generation sequences, including ordinary process-entry accounting; no mutable-reference API. |
+| `growth_provider::NEXT_FILE_ID` | Coordinator-owned feature-scoped authority sequence; checked atomic allocation, sticky exhaustion, no cleanup reset. |
+| `smp::TABLES` | Boot-only isolated AP page-table publication; one permanent raw claim before IPIs, then hardware readers/A-D updates; retained on all terminal outcomes. |
+| `smp::APS` | Composite boot-startup owner in terminal AP-parking experiment; AP-private permanent stack/table backing, emergency-safe fatal stacks and cross-CPU atomic phase/report/park handshakes. No BSP runtime sharing. |
+| `virtio_vm_probe::{BLOCK,CONSOLE}` | Coordinator-owned isolated validation device backing; permanent claims, scoped local polled owners; reset/timeout/removal retain allocations. |
 | `userspace::{PROGRAM_STORAGE,INIT_IMAGE,SHELL_IMAGE}` | Boot-only publication through `ImageSlot`, then immutable slices. |
 | `cpu::BSP.current_process`, `.paging` (aliases `CURRENT_PROCESS`, `CPU_PAGING`) | Coordinator-owned; scoped process publication and paging phase/root admission. Raw process/assembly caller obligations remain. |
 | `cpu::BSP.execution` (`arch::EXECUTION`) | IRQ-shared; atomic execution/IRQ scope admission, emergency callers forbidden. |
@@ -180,3 +184,17 @@ records five full-run deadline failures and matching starting-source failure
 under host contention. F4.2 remains unchecked and Blocked pending full current
 reference qualification; F4.4 remains independently open. The earlier Partial
 notes describe their dated sources rather than an unperformed current migration.
+
+
+### October 26 root admission guard
+
+[Explicit static-root records](kernel-ownership.json) now include the newer
+feature-scoped growth-provider, AP-parking and isolated VM-device roots; their
+[caller contracts](F4_CALLER_REVIEW.md#feature-scoped-ownership-roots-october-26-close-out-review)
+record publication, refusal and retention. `cargo xtask test` runs the lexical
+root-coverage checker and its negative/capacity/cleanup regressions. Every
+initialized static is covered, including aliases and host fixtures; external
+linker declarations are excluded. This detects additions/removals, not semantic
+ownership changes within an existing root. Field classes and caller review remain
+required. The historical qualification blockers above describe their dated
+sources; the current decision belongs to the [criterion map](F4_CLOSE_OUT.md).
