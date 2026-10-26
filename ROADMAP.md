@@ -530,8 +530,10 @@ references, not an automatic filesystem selection. See [storage/platform researc
   admits short growth prefixes and reclaims only acknowledged truncations/removals.
   The runtime's 512-byte file, 32-node and 64-byte path limits remain;
   runtime/ABI routing, durable per-owner data/namespace quotas, independent
-  growth-format recovery and reference-VM budget measurements remain open. This is Partial, with no unavailable external
-  dependency claimed. See the [storage contract](docs/STORAGE.md#bounded-file-stream-quota-slice-s22).
+  growth-format recovery and reference-VM budget measurements remain open.
+  The [retained execution record](docs/STORAGE.md#october-27-aggregate-quota-execution-record)
+  includes the passing locked full gate on `a173c41`. This is Partial, with no
+  unavailable external dependency claimed. See the [storage contract](docs/STORAGE.md#bounded-file-stream-quota-slice-s22).
 - [ ] **S2.3:** implement atomic replacement/rename, metadata and filename policy, backup/export/restore, versioned migration and interrupted-migration recovery. Keep a read-only path for old GFS2 data.
   **Partial:** GFS2 v3 offline backup/export and read-only restore preserve
   validated images; C2 implements guest atomic file replacement/rename with

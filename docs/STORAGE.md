@@ -1043,6 +1043,45 @@ owns migration and activation. Rollback selects the previous optional library;
 there is no format/ABI change or persisted counter to migrate. Older cores do
 not enforce these added quotas.
 
-The local execution record will identify the committed source and locked full
-suite result after execution. No S2.2 completion or full-suite pass is implied
-by the targeted results alone.
+The [retained quota evidence index](S22_GLOBAL_QUOTA_EVIDENCE.json) binds the
+committed source, test commands, source/output hashes and the full-run record
+below. This closes the optional global-quota row only; S2.2 remains Partial.
+
+#### October 27 aggregate-quota execution record
+
+The tested clean implementation is
+`a173c4197feb106d754078956002c96d2ecf42fe`, based on
+`79916aa5422193544fbc834fa4aff4cac2c85bcc`. The following evidence-only commit
+changes no executable source. These are local ARM-host/x86_64 TCG results with
+Rust 1.97.0, QEMU 11.1.2 and the pinned firmware/reference profiles. There is no
+remote, physical-device or mounted-growth-provider qualification.
+
+| Command or proof | Result and retained evidence |
+| --- | --- |
+| `cargo test --locked -p kernel --lib --features growth-provider growth_provider -- --nocapture` | Passed all 16 tests: 1 MiB file readback, 1024 entries and denial/reuse, exact 255-byte path, quotas, authority, physical ENOSPC and cleanup. [Output](evidence/s22-global-quotas/provider-tests.txt) retains 328 mutation, 274 mount-read and the existing 92 sector-error schedules, plus layout values. |
+| `python3 tools/test_growth_provider.py` | Passed pinned-input checks, C address/undefined sanitizers, raw-shim quota/path/depth refusals and freestanding no-SIMD/no-unresolved-symbol checks. [Output](evidence/s22-global-quotas/c-boundary.txt) reports 40,772 bytes target C text and 408-byte maximum individual static frame; this is not measured call-chain high-water. |
+| Strict host and x86_64-none library Clippy with `growth-provider` | Passed. [Host](evidence/s22-global-quotas/clippy-host.txt), [target](evidence/s22-global-quotas/clippy-target.txt). |
+| Formatting, docs, kernel dependencies, unsafe inventory/review and whitespace | Passed; exact commands/results/hashes are in [targeted.json](evidence/s22-global-quotas/targeted.json). Four changed/new FFI constructs have refreshed semantic review records; only the growth source/caller and C boundary identities changed. |
+| `CARGO_HOME=<temporary writable cache> ~/.genos-codex/fulltest` | **Passed the complete `cargo xtask test` gate** on the clean source above. [Full stdout](evidence/s22-global-quotas/full-test.txt), [run result](evidence/s22-global-quotas/full-run.json), all [277 passing manifest records](evidence/s22-global-quotas/manifests.json), and selected [validation](evidence/s22-global-quotas/validation-serial.txt)/[memory](evidence/s22-global-quotas/memory-serial.txt) transcripts are retained. Counts include aggregate/profile manifests, not 277 independent workloads. The protection matrix contributes 236 of those records. |
+
+The first locked invocation stopped before tests because the sandbox denied a
+missing crate archive write to the shared Cargo cache. Its [log](evidence/s22-global-quotas/cache-failure.txt)
+and [result](evidence/s22-global-quotas/cache-failure.json) are retained. The
+unchanged retry used a disposable writable Cargo cache populated from the locked
+repository dependencies and read-only links to existing sources; missing small
+crate archives were downloaded into that cache. It waited 7,132 seconds for the
+machine-wide lock, then passed the host/C tests, storage/network/SDK/memory VM
+phases, full protection matrix, normal/release/recovery boots, session recovery,
+scripting, pipelines, console modes, power, console workflow and all five HVM
+VirtIO cases. No test, deadline, iteration or resource budget was changed or
+skipped. The full elapsed time includes the lock wait and is not performance
+evidence for the storage provider.
+
+Retained text records total about 1.1 MB. Regenerable images, binaries, other VM
+serial transcripts and the temporary Cargo cache are removed after retention;
+manifest contents preserve their original paths/hashes. The permanent source
+tests reproduce the optional provider's deterministic fault schedules. This
+record does not add an independent growth-format decoder or raw corruption
+corpus, guest capacity routing, durable owner attribution, replacement
+reservations or the ADR occupancy/latency/stack workloads. Those criteria remain
+open in the checklist above.

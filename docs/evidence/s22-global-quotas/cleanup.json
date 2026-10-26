@@ -1,0 +1,21 @@
+{
+  "removed_regenerable_directories": [
+    {
+      "path": "/Users/erzen/Projects/GenOS-wt/DA-s2.2/target",
+      "du_kib": 2445940
+    },
+    {
+      "path": "/Users/erzen/Projects/GenOS-wt/DA-s2.2/build",
+      "du_kib": 111720
+    },
+    {
+      "path": "/private/tmp/genos-s22-cargo-xkzwag8e",
+      "du_kib": 60108
+    }
+  ],
+  "total_du_kib": 2617768,
+  "retained": "docs/evidence/s22-global-quotas and docs/S22_GLOBAL_QUOTA_EVIDENCE.json",
+  "tracked_build_or_target_files": 0,
+  "source_hashes_match_tested_commit": true,
+  "temporary_run_logs_removed_after_retention": true
+}

@@ -1,0 +1,334 @@
+{
+  "schema_version": 1,
+  "source_commit": "a173c4197feb106d754078956002c96d2ecf42fe",
+  "base_commit": "79916aa5422193544fbc834fa4aff4cac2c85bcc",
+  "generated_utc": "2026-10-26T23:20:45.581086+00:00",
+  "scope": "Optional unmounted growth provider aggregate quotas; no guest format, ABI, mounted capacity or durable owner quota qualification.",
+  "full_suite": {
+    "source_commit": "a173c4197feb106d754078956002c96d2ecf42fe",
+    "command": "CARGO_HOME=<temporary writable cache> ~/.genos-codex/fulltest",
+    "exit_code": 0,
+    "elapsed_seconds": 10542.439,
+    "log": "/private/tmp/genos-s22-global-quotas-full.txt",
+    "lock_wait_seconds_rounded": 7132,
+    "manifest_count": 277,
+    "manifest_statuses": {
+      "passed": 277
+    }
+  },
+  "targeted": [
+    {
+      "name": "provider-tests",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "kernel",
+        "--lib",
+        "--features",
+        "growth-provider",
+        "growth_provider",
+        "--",
+        "--nocapture"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 4.59,
+      "output": "docs/evidence/s22-global-quotas/provider-tests.txt",
+      "sha256": "087e7872904c5d50fe9f1dafa605748daac79fee2e2c174583b35edc53698cea"
+    },
+    {
+      "name": "c-boundary",
+      "command": [
+        "python3",
+        "tools/test_growth_provider.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 4.631,
+      "output": "docs/evidence/s22-global-quotas/c-boundary.txt",
+      "sha256": "258c2f5f37dd4e34d34c258fcc3c7b2fc7c8d69c8917f373fb6c4e1defc048e9"
+    },
+    {
+      "name": "clippy-host",
+      "command": [
+        "cargo",
+        "clippy",
+        "--locked",
+        "-p",
+        "kernel",
+        "--lib",
+        "--features",
+        "growth-provider",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 4.659,
+      "output": "docs/evidence/s22-global-quotas/clippy-host.txt",
+      "sha256": "2d3e7875714ae8229625564c3ae724b16e309da6a511c7f142c5b478c7c6d64b"
+    },
+    {
+      "name": "clippy-target",
+      "command": [
+        "cargo",
+        "clippy",
+        "--locked",
+        "-p",
+        "kernel",
+        "--lib",
+        "--features",
+        "growth-provider",
+        "--target",
+        "x86_64-unknown-none",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 3.064,
+      "output": "docs/evidence/s22-global-quotas/clippy-target.txt",
+      "sha256": "6210904091ca007d1eefeaf9ea850737c6db2f215fd98ef425525ff98d4de3db"
+    },
+    {
+      "name": "format",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 1.469,
+      "output": "docs/evidence/s22-global-quotas/format.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "docs",
+      "command": [
+        "python3",
+        "tools/check_docs.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.614,
+      "output": "docs/evidence/s22-global-quotas/docs.txt",
+      "sha256": "bca58faa7a12b989637b4d1a577c388ff33b73344f4fb624876bdbe739fcb558"
+    },
+    {
+      "name": "unsafe-inventory",
+      "command": [
+        "python3",
+        "tools/check_unsafe.py",
+        "--check"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 1.871,
+      "output": "docs/evidence/s22-global-quotas/unsafe-inventory.txt",
+      "sha256": "06026d9253cab1bc63ce701b110529858583489623587f0a377a8c872b130bfe"
+    },
+    {
+      "name": "unsafe-review",
+      "command": [
+        "python3",
+        "tools/check_unsafe_review.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 3.178,
+      "output": "docs/evidence/s22-global-quotas/unsafe-review.txt",
+      "sha256": "1843f570dd758e4f3d584ffcf133d1f9dad2194501833d37032ed038262bf43a"
+    },
+    {
+      "name": "dependencies",
+      "command": [
+        "python3",
+        "tools/check_kernel_dependencies.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 2.168,
+      "output": "docs/evidence/s22-global-quotas/dependencies.txt",
+      "sha256": "4563ba1911a88ccc8de70643155d1e89f9dbed88c92b18badc34de6aebe7e9ff"
+    },
+    {
+      "name": "whitespace",
+      "command": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 103.218,
+      "output": "docs/evidence/s22-global-quotas/whitespace.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "proof_counts": {
+    "provider_tests": 16,
+    "existing_sector_fault_schedules": 92,
+    "quota_mutation_fault_schedules": 328,
+    "mount_recount_fault_schedules": 274,
+    "mount_command_exhaustion_budgets": 4,
+    "exception_manifests_in_full_suite": 236
+  },
+  "criteria": {
+    "aggregate_namespace": "Exact 1024 non-root entries, entry 1025 rejected without I/O, removal/reuse, remount recount and raw-shim over-limit refusal.",
+    "aggregate_data": "Default 32 MiB logical cap; reduced seven-byte/zero-byte policies exercise short extension, full-quota overwrite, truncate/remove reclamation and owner exit without persistent reclamation. Fully occupied 32 MiB workload remains open.",
+    "recount": "Bounded static traversal under mount command budget, nested siblings, malformed paths/names/depth, before/after read faults, no-I/O cleanup and read-only remount.",
+    "mutation_failures": "Every before/after command fault across create/mkdir/extension/truncate/remove; poisoned usage unavailable and recovered old/new data/count reconciliation using same decoder.",
+    "still_open": [
+      "Guest media/runtime/ABI/capability routing and Ring 3 1 MiB/1024-entry/255-byte-path behavior",
+      "Durable owner identity, attribution, data/namespace quotas and reporting ABI",
+      "Independent growth-format decoder and broader interruption/corruption qualification",
+      "Physical replacement reservations, occupied-volume workloads and reference-VM RAM/stack/latency budgets"
+    ]
+  },
+  "source_files": [
+    {
+      "path": "kernel/src/growth_provider.rs",
+      "sha256": "d22de0138e98b36622162db6c222723f57f146b4f37726a7f7bc07480dd0419f"
+    },
+    {
+      "path": "kernel/src/growth_provider_tests.rs",
+      "sha256": "c7a79a5d636ed8ce7f04e195551e20683ced5b38c14ef45bd0448aaa7886c53b"
+    },
+    {
+      "path": "kernel/growth/growth.c",
+      "sha256": "3dd4d052c77562fed675192fee708cfde69cdff91d59018d5924d9d4db316673"
+    },
+    {
+      "path": "kernel/growth/growth.h",
+      "sha256": "534807edc01621d8bb8cdf9f511c2b11de7b9454391ce6d538f9bde0aa66e50b"
+    },
+    {
+      "path": "kernel/growth/smoke.c",
+      "sha256": "4ad39ffc5e5cc9311beff73cef1acde7ede01367642aaca16eb975a19ff93a75"
+    },
+    {
+      "path": "tools/test_growth_provider.py",
+      "sha256": "c6405d55a6d1b224e2c6dbef17f30ae55e7dfbd148382b60e31623d08fef7fe3"
+    }
+  ],
+  "retained_files": [
+    {
+      "path": "docs/evidence/s22-global-quotas/c-boundary.txt",
+      "bytes": 631,
+      "sha256": "258c2f5f37dd4e34d34c258fcc3c7b2fc7c8d69c8917f373fb6c4e1defc048e9"
+    },
+    {
+      "path": "docs/evidence/s22-global-quotas/cache-failure.json",
+      "bytes": 213,
+      "sha256": "4b1ea0d7253b86828b6dcd33832f351ab9ae92dd0d4a2a81e0ca1d1cdf1b698b"
+    },
+    {
+      "path": "docs/evidence/s22-global-quotas/cache-failure.txt",
+      "bytes": 545,
+      "sha256": "630f762e28fda7f8922dc27017776e8496a8a7001f65c1cec05e749ad9d173b5"
+    },
+    {
+      "path": "docs/evidence/s22-global-quotas/cleanup.json",
+      "bytes": 587,
+      "sha256": "9ed59443ae73aedb9426fc17c80e9353a41492c9b6bc21e7c721e9968dc55357"
+    },
+    {
+      "path": "docs/evidence/s22-global-quotas/clippy-host.txt",
+      "bytes": 351,
+      "sha256": "2d3e7875714ae8229625564c3ae724b16e309da6a511c7f142c5b478c7c6d64b"
+    },
+    {
+      "path": "docs/evidence/s22-global-quotas/clippy-target.txt",
+      "bytes": 351,
+      "sha256": "6210904091ca007d1eefeaf9ea850737c6db2f215fd98ef425525ff98d4de3db"
+    },
+    {
+      "path": "docs/evidence/s22-global-quotas/dependencies.txt",
+      "bytes": 36,
+      "sha256": "4563ba1911a88ccc8de70643155d1e89f9dbed88c92b18badc34de6aebe7e9ff"
+    },
+    {
+      "path": "docs/evidence/s22-global-quotas/docs.txt",
+      "bytes": 32,
+      "sha256": "bca58faa7a12b989637b4d1a577c388ff33b73344f4fb624876bdbe739fcb558"
+    },
+    {
+      "path": "docs/evidence/s22-global-quotas/format.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/s22-global-quotas/full-run.json",
+      "bytes": 252,
+      "sha256": "dc8c6303e06a7d8cc32590222f90dd4dfe2b22b605ee16e4bb7d4c049e6f5db0"
+    },
+    {
+      "path": "docs/evidence/s22-global-quotas/full-test.txt",
+      "bytes": 158096,
+      "sha256": "142c34c72fa44bc1ebb3b269b160dacea4712cf30e01c337c569439f78c4ff80"
+    },
+    {
+      "path": "docs/evidence/s22-global-quotas/manifests.json",
+      "bytes": 602622,
+      "sha256": "dedf9df4e345046718e9734a9adb6041e9d8fc9f34771c61a7d3d84793df9a9f"
+    },
+    {
+      "path": "docs/evidence/s22-global-quotas/memory-serial.txt",
+      "bytes": 179566,
+      "sha256": "3c1468f47427cfec1ac8458ce1fabb407f345156a24d7ccfb6e7b372f88ee4bb"
+    },
+    {
+      "path": "docs/evidence/s22-global-quotas/provider-tests.txt",
+      "bytes": 2675,
+      "sha256": "087e7872904c5d50fe9f1dafa605748daac79fee2e2c174583b35edc53698cea"
+    },
+    {
+      "path": "docs/evidence/s22-global-quotas/retention-checks.txt",
+      "bytes": 360,
+      "sha256": "25ed3d14146b1599ccc4fd706b3a51d101b51005c9adb25785fbe5b7eeb37c91"
+    },
+    {
+      "path": "docs/evidence/s22-global-quotas/targeted.json",
+      "bytes": 3537,
+      "sha256": "8ae3524895d5b831ed0b5171b09222e3c218207d7435d711e69781e5375626f6"
+    },
+    {
+      "path": "docs/evidence/s22-global-quotas/unsafe-inventory.txt",
+      "bytes": 63,
+      "sha256": "06026d9253cab1bc63ce701b110529858583489623587f0a377a8c872b130bfe"
+    },
+    {
+      "path": "docs/evidence/s22-global-quotas/unsafe-review.txt",
+      "bytes": 137,
+      "sha256": "1843f570dd758e4f3d584ffcf133d1f9dad2194501833d37032ed038262bf43a"
+    },
+    {
+      "path": "docs/evidence/s22-global-quotas/validation-serial.txt",
+      "bytes": 149688,
+      "sha256": "5f7a86ce56931c53ac0bfe5f6085ea8edeccd0fd1dc888b923a081842309c67d"
+    },
+    {
+      "path": "docs/evidence/s22-global-quotas/whitespace.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "retention": "Retains full stdout, all 277 original manifest contents/hashes, targeted logs and selected validation/memory serial transcripts. Regenerable images/binaries/other serial logs are not bundled; no raw independent growth corpus is claimed.",
+  "cleanup": {
+    "removed_regenerable_directories": [
+      {
+        "path": "/Users/erzen/Projects/GenOS-wt/DA-s2.2/target",
+        "du_kib": 2445940
+      },
+      {
+        "path": "/Users/erzen/Projects/GenOS-wt/DA-s2.2/build",
+        "du_kib": 111720
+      },
+      {
+        "path": "/private/tmp/genos-s22-cargo-xkzwag8e",
+        "du_kib": 60108
+      }
+    ],
+    "total_du_kib": 2617768,
+    "retained": "docs/evidence/s22-global-quotas and docs/S22_GLOBAL_QUOTA_EVIDENCE.json",
+    "tracked_build_or_target_files": 0,
+    "source_hashes_match_tested_commit": true,
+    "temporary_run_logs_removed_after_retention": true
+  }
+}
