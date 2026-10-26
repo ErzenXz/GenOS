@@ -213,8 +213,15 @@ fn multi_publication_failure_reset_cancel_and_exhaustion_reclaim_owned_queue() {
                         assert_eq!(last_tcp(&stack).sequence, 5000);
                         assert_eq!(
                             last_tcp(&stack).payload,
-                            b"abcde",
-                            "repacketize only published bytes"
+                            b"abc",
+                            "later publications have not yet aged one RTO"
+                        );
+                    } else {
+                        assert_eq!(last_tcp(&stack).sequence, 5001);
+                        assert_eq!(
+                            last_tcp(&stack).payload,
+                            b"bcde",
+                            "aged prefix may repacketize"
                         );
                     }
                     window(&mut stack, peer, 5000 + attempt as u32, 5, deadline + 1);
@@ -229,6 +236,7 @@ fn multi_publication_failure_reset_cancel_and_exhaustion_reclaim_owned_queue() {
         let reused = op(&stack);
         assert_eq!(reused.send_flight, 0);
         assert_eq!(reused.send_len, 0);
+        assert_eq!(reused.retry_prefix, 0);
         assert!(!reused.send_rtt_eligible);
         assert!(reused.send.iter().all(|byte| *byte == 0));
         stack.cancel_tcp_passive_stream(peer);
@@ -254,4 +262,115 @@ fn publication_subtracts_outstanding_bytes_from_congestion_limit() {
     stack.poll_tcp_passive_stream(4);
     assert_eq!(stack.device.outgoing.len(), sent);
     assert_eq!(op(&stack).deadline, 102);
+}
+
+#[test]
+fn oldest_timer_cannot_retransmit_a_later_publication_early_across_wrap() {
+    for initial in [5000_u32, u32::MAX - 2] {
+        let mut stack = stack();
+        let mut peer = peer(40000);
+        peer.local_sequence = initial;
+        assert!(stack.start_tcp_passive_stream(peer, EarlyStreamData::empty(), OWNER, 0));
+        window(&mut stack, peer, initial, 3, 1);
+        assert!(stack.start_tcp_passive_stream_send(peer, b"abcdef", 2));
+        window(&mut stack, peer, initial, 5, 101);
+        stack.poll_tcp_passive_stream(101);
+        assert_eq!(last_tcp(&stack).sequence, initial.wrapping_add(3));
+        assert_eq!(last_tcp(&stack).payload, b"de");
+        assert_eq!(
+            op(&stack).deadline,
+            102,
+            "appending cannot defer oldest loss"
+        );
+        stack.poll_tcp_passive_stream(102);
+        assert_eq!(last_tcp(&stack).sequence, initial);
+        assert_eq!(
+            last_tcp(&stack).payload,
+            b"abc",
+            "new bytes are only one tick old"
+        );
+        assert_eq!(
+            op(&stack).send_flight,
+            5,
+            "younger bytes retain ACK authority"
+        );
+        let sent = stack.device.outgoing.len();
+        stack.poll_tcp_passive_stream(301);
+        assert_eq!(stack.device.outgoing.len(), sent);
+        stack.poll_tcp_passive_stream(302);
+        assert_eq!(
+            last_tcp(&stack).payload,
+            b"abcde",
+            "all bytes now aged a backed-off RTO"
+        );
+        assert_eq!(
+            op(&stack).send_flight,
+            5,
+            "unsent tail cannot enter retries"
+        );
+        window(&mut stack, peer, initial.wrapping_add(5), 5, 303);
+        stack.poll_tcp_passive_stream(303);
+        assert_eq!(last_tcp(&stack).sequence, initial.wrapping_add(5));
+        assert_eq!(last_tcp(&stack).payload, b"f");
+        window(&mut stack, peer, initial.wrapping_add(6), 5, 304);
+        assert!(stack.consume_tcp_passive_stream_send(peer));
+        assert_eq!(op(&stack).retry_prefix, 0);
+    }
+}
+
+#[test]
+fn partial_ack_timer_restart_captures_only_bytes_already_published() {
+    let (mut stack, peer) = two_segments(5000);
+    window(&mut stack, peer, 5001, 5, 101);
+    assert_eq!(op(&stack).send_flight, 4);
+    assert_eq!(op(&stack).deadline, 201);
+    // Publish the final queued byte one tick before the restarted timer. It
+    // retains ACK authority but must not join this timer's retransmission.
+    stack.poll_tcp_passive_stream(200);
+    assert_eq!(last_tcp(&stack).sequence, 5005);
+    assert_eq!(last_tcp(&stack).payload, b"f");
+    stack.poll_tcp_passive_stream(201);
+    assert_eq!(last_tcp(&stack).sequence, 5001);
+    assert_eq!(last_tcp(&stack).payload, b"bcde");
+    assert_eq!(op(&stack).send_flight, 5);
+    window(&mut stack, peer, 5006, 5, 202);
+    assert!(stack.consume_tcp_passive_stream_send(peer));
+    assert_eq!(op(&stack).retry_prefix, 0);
+}
+
+#[test]
+fn persist_ack_can_retire_retry_prefix_before_younger_bytes_and_reopen_safely() {
+    let (mut stack, peer) = two_segments(5000);
+    window(&mut stack, peer, 5000, 0, 4);
+    stack.poll_tcp_passive_stream(104);
+    assert_eq!(last_tcp(&stack).payload, b"a");
+    window(&mut stack, peer, 5003, 0, 105);
+    assert_eq!(
+        op(&stack).send_flight,
+        2,
+        "younger bytes retain ACK authority"
+    );
+    assert_eq!(
+        op(&stack).retry_prefix,
+        0,
+        "old captured prefix retired during persist"
+    );
+    window(&mut stack, peer, 5003, 2, 106);
+    assert_eq!(op(&stack).deadline, 206);
+    let sent = stack.device.outgoing.len();
+    stack.poll_tcp_passive_stream(205);
+    assert_eq!(stack.device.outgoing.len(), sent);
+    stack.poll_tcp_passive_stream(206);
+    assert_eq!(last_tcp(&stack).sequence, 5003);
+    assert_eq!(
+        last_tcp(&stack).payload,
+        b"de",
+        "resumed timer captures remaining bytes"
+    );
+    window(&mut stack, peer, 5005, 2, 207);
+    stack.poll_tcp_passive_stream(207);
+    assert_eq!(last_tcp(&stack).payload, b"f");
+    window(&mut stack, peer, 5006, 2, 208);
+    assert!(stack.consume_tcp_passive_stream_send(peer));
+    assert_eq!(op(&stack).retry_prefix, 0);
 }

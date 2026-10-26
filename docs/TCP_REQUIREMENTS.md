@@ -339,7 +339,7 @@ or timers so the former lifetime failure remains reproducible.
 ## N1.1/N1.2 bounded outbound publications (2026-10-26)
 
 **Partial, local host evidence.** FLIGHT in the [criterion checklist](TCP_REQUIREMENT_CHECKLIST.md)
-adds five production wire scripts in [network_flight_tests.rs](../kernel/src/network_flight_tests.rs).
+adds eight production wire scripts in [network_flight_tests.rs](../kernel/src/network_flight_tests.rs).
 The 128-byte owned send queue now publishes its unsent tail when a peer window
 grows while earlier bytes remain outstanding. SND.NXT is SND.UNA plus the
 transmitted prefix; each publication subtracts outstanding bytes from both the
@@ -349,8 +349,10 @@ this is not general MSS-driven segmentation or a larger application send API.
 
 All publications share one cumulative-ACK byte range, oldest-byte timer and retry
 budget. No extra packet payloads or flight-record allocation are needed. Timeout
-may repacketize the remaining transmitted prefix (at most 128 bytes), excluding
-queued unsent bytes. Partial ACKs preserve retries and restart only the remaining
+may repacketize the timer-captured transmitted prefix (at most 128 bytes),
+excluding queued unsent bytes and younger publications that have not aged one
+RTO. An advancing ACK or window reopening captures the remaining prefix when
+restarting its timer; append alone cannot enlarge the captured retry range. Partial ACKs preserve retries and restart only the remaining
 prefix timer; later publications and duplicate ACKs cannot postpone it. Mixed
 publication times conservatively suppress RTT sampling, as does retransmission.
 Congestion growth remains one bounded event on draining the aggregate prefix;
@@ -449,3 +451,38 @@ adds a seventh CONTRACT script: when persist has sent the first new byte without
 an ordinary flight, ACK/window/challenge/cancellation SEQ must include that byte
 in SND.NXT. Both ordinary and wrapping sequences are checked without retiring
 queued bytes. This complements outstanding-prefix contraction coverage.
+
+
+### Timer-captured retransmission prefix
+
+Review while the full suite was queued found a bug introduced by the aggregate
+multi-publication slice: retrying all outstanding bytes at the oldest deadline
+could retransmit a younger publication before one RTO had elapsed since its send.
+The [queued runner](evidence/n1-flight-followup/queued-timer-review.json) was
+interrupted before lock acquisition and before executing a suite phase.
+
+`retry_prefix` now captures only bytes present when a data timer starts or
+restarts. Later publications retain cumulative ACK authority but cannot enlarge
+that timer's retry range. New ACKs retire the prefix; a normal ACK timer restart
+or window reopening captures all remaining outstanding bytes for the new RTO.
+After timeout, all already-published bytes may join the next backed-off interval.
+No per-packet payload copies or unbounded record allocations are introduced.
+
+| Scoped timer criterion | Production wire regression |
+| --- | --- |
+| [x] Append one tick before oldest timeout; retry only the older bytes, then allow an aged combined retry after backoff, including sequence wrap | `oldest_timer_cannot_retransmit_a_later_publication_early_across_wrap` |
+| [x] Partial ACK restarts the timer; a subsequent late append cannot enter that earlier captured retry | `partial_ack_timer_restart_captures_only_bytes_already_published` |
+| [x] Persist ACK drains the captured prefix while younger bytes remain; reopening establishes their timer before retry | `persist_ack_can_retire_retry_prefix_before_younger_bytes_and_reopen_safely` |
+
+The [negative control](evidence/n1-flight-followup/timer-negative-control.txt)
+reinstates only full-prefix retransmission in otherwise current source and fails
+at the expected one-tick-old-byte assertion. Production source is restored
+before positive tests. This is a control for the introduced bug, not a claim
+that the original `79916aa` already supported multiple publications.
+
+Positive execution is retained in [timer-targeted.json](evidence/n1-flight-followup/timer-targeted.json)
+and the [transcript](evidence/n1-flight-followup/timer-targeted.txt): all 99 transport
+and three estimator tests pass, along with strict library Clippy, formatting,
+nine unsafe-review checker regressions, inventory/review identity and Markdown
+links. The [timer context review](evidence/n1-flight-followup/timer-context-review.json)
+retains unchanged 718-site unsafe identities/locations and unchanged obligations.

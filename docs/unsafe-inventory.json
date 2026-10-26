@@ -449,9 +449,9 @@
       "sha256": "735ad2635d14832ac29c876592bcbbd8aa6182b048e01475181016202213d917"
     },
     {
-      "lines": 3490,
+      "lines": 3502,
       "path": "kernel/src/network.rs",
-      "sha256": "90547713c427cde8e65179e500062f7722c38b01921e478b5978b3ac83be843b"
+      "sha256": "3d06fdb5191540530f23c9a98d9edaf74d3d817ef54d5220432b1a097e9647c2"
     },
     {
       "lines": 703,
@@ -479,9 +479,9 @@
       "sha256": "eb00c13ce518520695cf8acd86803db7ffbf052aa0cd31607a84ae7cfb6e67cf"
     },
     {
-      "lines": 257,
+      "lines": 376,
       "path": "kernel/src/network_flight_tests.rs",
-      "sha256": "a4aa6159f0e72db651b08fb906596c8bfeab6200486eb8eebe8d15db552a9520"
+      "sha256": "30464b6bb5d0259727e491739e19c72f21ea8881e81daa757adee41b877efead"
     },
     {
       "lines": 328,

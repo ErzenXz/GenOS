@@ -247,7 +247,8 @@ more bytes. Window and congestion admission subtract the entire outstanding
 prefix. One poll publishes at most one new packet per stream; no extra payload
 allocation or ABI capacity is introduced. The oldest-byte timer and retry budget
 span publications; cumulative ACKs retire exact prefixes, and timeout may
-repacketize the remaining transmitted bytes. Mixed send times suppress RTT
+repacketize the timer-captured transmitted prefix; later publications cannot
+join that retry before aging one RTO. Mixed send times suppress RTT
 sampling. ACK/window/challenge and cancellation packets use SND.NXT. Default
 full-window sends still fit one packet. General segmentation, fast recovery and
 full congestion validation remain open; see the [scoped matrix](TCP_REQUIREMENTS.md#n11n12-bounded-outbound-publications-2026-10-26).

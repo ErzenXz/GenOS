@@ -1,0 +1,6 @@
+[fulltest] waiting for lock in /Users/erzen/Projects/GenOS-wt/DC-n1.1-n1.2
+Traceback (most recent call last):
+  File "/Users/erzen/.genos-codex/fulltest", line 8, in <module>
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt

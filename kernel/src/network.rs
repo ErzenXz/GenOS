@@ -225,8 +225,10 @@ struct PassiveTcpStreamOperation {
     send_len: usize,
     // Contiguous transmitted prefix of `send`: SND.NXT - SND.UNA. Multiple
     // publications share this bounded byte ownership, timer and retry budget;
-    // retransmission may repacketize the entire remaining prefix (RFC 9293).
+    // retransmission may repacketize only the prefix present at timer start.
     send_flight: usize,
+    // Later publications must age for a full RTO before being retransmitted.
+    retry_prefix: usize,
     send_rtt_eligible: bool,
     send_completed: bool,
     fin_sent: bool,
@@ -1954,6 +1956,7 @@ impl NetworkStack {
             send: [0; PASSIVE_TCP_STREAM_BUFFER_CAPACITY],
             send_len: 0,
             send_flight: 0,
+            retry_prefix: 0,
             send_rtt_eligible: false,
             send_completed: false,
             fin_sent: false,
@@ -2088,6 +2091,7 @@ impl NetworkStack {
                 operation.send_len -= acknowledged;
                 operation.send[operation.send_len..].fill(0);
                 operation.send_flight = operation.send_flight.saturating_sub(acknowledged);
+                operation.retry_prefix = operation.retry_prefix.saturating_sub(acknowledged);
                 operation.send_completed = operation.send_len == 0;
                 if flight_complete {
                     operation.attempts = 0;
@@ -2099,6 +2103,7 @@ impl NetworkStack {
                     // timer. Preserve retry exhaustion and RTT ambiguity for
                     // the remaining suffix of this same flight.
                     operation.deadline = tick.saturating_add(operation.rto_ticks);
+                    operation.retry_prefix = operation.send_flight;
                 }
                 acknowledgment_valid = true;
             } else if operation.fin_sent
@@ -2142,6 +2147,7 @@ impl NetworkStack {
                     // Resume the oldest-byte timer without forgiving earlier
                     // loss or sampling data retransmitted as a persist probe.
                     operation.deadline = tick.saturating_add(operation.rto_ticks);
+                    operation.retry_prefix = operation.send_flight;
                     operation.persist_probe_outstanding = false;
                 }
                 // A valid response to an outstanding zero-window probe proves
@@ -2357,7 +2363,7 @@ impl NetworkStack {
             }
             if tick >= operation.deadline {
                 let retry = if operation.send_flight != 0 {
-                    Some((0x18, operation.send_flight))
+                    Some((0x18, operation.retry_prefix))
                 } else if operation.fin_sent && !operation.fin_acked {
                     Some((0x11, 0))
                 } else {
@@ -2395,6 +2401,9 @@ impl NetworkStack {
                     operation.sent_at = tick;
                     operation.rto_ticks = operation.rtt.backoff();
                     operation.deadline = tick.saturating_add(operation.rto_ticks);
+                    // Everything already published will be at least one new
+                    // RTO old at the next deadline; no post-loss append occurs.
+                    operation.retry_prefix = operation.send_flight;
                     self.passive_streams[index] = Some(operation);
                 }
             }
@@ -2655,6 +2664,9 @@ impl NetworkStack {
         };
         if sent {
             operation.send_flight += len;
+            if offset == 0 {
+                operation.retry_prefix = len;
+            }
         }
         sent
     }

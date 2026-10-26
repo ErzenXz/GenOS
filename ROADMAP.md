@@ -577,7 +577,8 @@ references, not an automatic filesystem selection. See [storage/platform researc
   response-overflow failure. Earlier passive SRTT/RTTVAR and close evidence remains.
   Window growth now permits multiple outbound publications within the same
   128-byte queue, with cumulative ACK retirement, a shared oldest-byte timer,
-  retry/Karn history and exact failure/cancellation cleanup. Outstanding-flight
+  retry/Karn history and exact failure/cancellation cleanup. Timer-captured retry
+  prefixes exclude younger publications until a full RTO has elapsed. Outstanding-flight
   zero-window contraction now preserves responsive persist, delayed-ACK lifetime
   and prior retry history ([criterion evidence](docs/TCP_REQUIREMENTS.md#n11n12-outstanding-flight-persist-2026-10-26)). See the
   [scoped flight evidence](docs/TCP_REQUIREMENTS.md#n11n12-bounded-outbound-publications-2026-10-26).

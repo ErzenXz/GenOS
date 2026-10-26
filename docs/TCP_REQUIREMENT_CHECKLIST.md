@@ -60,7 +60,7 @@ production state machines. Short evidence keys expand to retained source tests:
 | PERSIST | [network_persist_tests.rs](../kernel/src/network_persist_tests.rs): four responsive/invalid/silent peer, data-probe ACK, wrap, long-RTO, failure and cancellation cases |
 | ACTIVE | [network_active_tests.rs](../kernel/src/network_active_tests.rs): twelve wire regressions for reset/ACK/FIN admission, destinations, capacity, corruption and cleanup |
 | CONTRACT | [network_persist_tests.rs](../kernel/src/network_persist_tests.rs): seven contraction/probe scripts for wrap, capped responsive probing, delayed ACK, retry preservation, failure, cleanup and probe SND.NXT (October 26 matrix) |
-| FLIGHT | [network_flight_tests.rs](../kernel/src/network_flight_tests.rs): five multi-publication window-growth, wrap, ACK/loss/timer, byte/cwnd bounds and cleanup scripts; aggregate retransmitted prefix, no per-packet RTT records |
+| FLIGHT | [network_flight_tests.rs](../kernel/src/network_flight_tests.rs): eight multi-publication window-growth, wrap, ACK/loss/timer, late-publication retry bounds, byte/cwnd and cleanup scripts; aggregate retransmitted prefix, no per-packet RTT records |
 | VM | [network contract verification](NETWORKING.md#verification): deterministic VirtIO TCP markers and concurrent host clients; exact completed-run evidence remains in [TCP matrix](TCP_REQUIREMENTS.md#reproduction-and-retained-cases) |
 
 Each row below identifies a criterion by its authoritative ID. The review action
@@ -89,7 +89,7 @@ for the normative source. “Both active paths” means `tcp_exchange` and
 | [ ] MUST-15 — absent MSS | G: active transaction request can exceed the IPv4 default in `tcp_exchange`; add default-aware segmentation. IPv6 application TCP absent. |
 | [ ] MUST-16 — effective payload bound | G: fixed local buffer/MSS constants do not combine peer MSS with path/header budgets; add calculation and boundary tests. |
 | [ ] MUST-17 — application Nagle control | G: no socket Nagle setting; define interface, behavior and disable-control regression. |
-| [ ] MUST-18 — RTT ambiguity | P: retransmitted passive flights excluded by `handle_stream_segment`; KARN/ACK. Add SYN/FIN, multiple-flight and both active-path sampling tests. |
+| [ ] MUST-18 — RTT ambiguity | P: retransmitted passive flights excluded by `handle_stream_segment`; KARN/ACK/FLIGHT/CONTRACT conservatively exclude retransmitted, mixed-publication and probed data. Add SYN/FIN, per-packet multiple-flight and both active-path sampling tests. |
 | [ ] MUST-19 — loss/congestion algorithms | P: passive `poll_tcp_passive_stream` backs off and updates cwnd; RETRY/VM. Complete companion checklist below; fixed active retry interval remains a gap. |
 | [ ] MUST-20 — connection failure thresholds | P: RETRY/SYNRETRY prove hard cleanup budget. No lower-layer negative advice/R1 mechanism; implement and test R1/R2 distinctions for data and SYN. |
 | [ ] MUST-21 — user failure policy | G: hardcoded retry constants; expose per-connection R2 setting with authority/range tests. |
@@ -108,7 +108,7 @@ for the normative source. “Both active paths” means `tcp_exchange` and
 | [ ] MUST-34 — peer window contraction | P: WINDOW protects invalid update; ZERO/PERSIST exercise small/closed windows. CONTRACT adds passive zero shrink with one/several outstanding publications, partial/delayed ACKs and reopening. Nonzero shrink, old update ordering and active paths remain open. |
 | [ ] MUST-35 — receive zero window | P: actual free storage advertised by `receive_window`; WINDOW/EOF. Add standard probe response while all buffers occupied. |
 | [ ] MUST-36 — sender persist | P: PERSIST/CONTRACT emit one owned byte at SND.UNA. ACK authority is the original ordinary transmitted prefix, or just the probed byte when no flight existed; probes supply no RTT/cwnd growth. Both active paths remain open. |
-| [ ] MUST-37 — responsive persist lifetime | P: PERSIST keeps passive queued sends alive through repeated responsive zero-window ACKs and capped backoff, with explicit cancel/reset/device-failure cleanup; silent/unsolicited/invalid replies cannot buy lifetime. Both active paths remain open. |
+| [ ] MUST-37 — responsive persist lifetime | P: PERSIST/CONTRACT keep passive queued and outstanding sends alive through repeated responsive zero-window ACKs and capped backoff, with explicit cancel/reset/device-failure cleanup; silent/unsolicited/invalid replies cannot buy lifetime. Both active paths remain open. |
 | [ ] MUST-38 — send SWS policy | G: small-window sending is not SWS avoidance; implement policy with override/deadline tests. |
 | [ ] MUST-39 — receive SWS policy | G: advertises every bounded free-byte change; add receiver threshold policy and progress tests. |
 | [ ] MUST-40 — delayed ACK bound | P: passive ACKs immediate in DUP/GAP; no delayed queue. Add tick/time assertions and both active paths before claiming criterion complete. |
@@ -190,7 +190,7 @@ waive mandatory rows above.
 | MAY-1 | Half-duplex close interface choice not finalized; EOF covers peer-first only. Define local close semantics and data-loss notification. |
 | MAY-2 | Early TIME-WAIT reuse declined; implement ordinary TIME-WAIT first. |
 | MAY-3 | Always advertising MSS not yet selected; MSS encoder absent. |
-| MAY-4 | Retransmission repacketization not implemented; ACK retains suffix within one original flight. |
+| MAY-4 | Reuse of IPv4 Identification for identical retransmissions is not selected; the encoder advances the datagram ID per publication. FLIGHT repacketizes only its timer-captured outstanding prefix; no identical-datagram ID reuse is claimed. |
 | MAY-5 | Keepalive declined; fixed idle lifetime is an application resource policy, not a keepalive feature. |
 | MAY-6 | Payload-bearing keepalive declined with keepalive. |
 | MAY-7 | Outside-window old-byte retransmission policy unqualified; add contraction scripts before choosing. |
@@ -216,7 +216,7 @@ waive mandatory rows above.
 | [x] 6298 §2.4–2.5 — passive data estimator | RTO tests one-second floor, sixty-second cap, u64 sample extremes and capped backoff; other TCP paths are not covered. |
 | [ ] 6298 §3 | KARN and ACK prove passive retransmitted-flight ambiguity exclusion; qualify per-RTT sampling and active paths. |
 | [x] 6298 §4 — passive data estimator | RTO uses max(one tick,4*RTTVAR) and conservative fractional rounding; zero RTT/low variance/rounding tests retained. |
-| [ ] 6298 §5.1–5.4 | ACK/RETRY cover one-flight timer and prefix restart; FLIGHT adds multiple publications, stop-on-final-ACK, no-early-retry and wrap tests within 128 bytes. General per-segment timing/active paths remain open. |
+| [ ] 6298 §5.1–5.4 | ACK/RETRY cover one-flight timer and prefix restart; FLIGHT adds multiple publications, stop-on-final-ACK, no-early-retry including late appended bytes, ACK timer recapture and wrap tests within 128 bytes. General per-segment timing/active paths remain open. |
 | [ ] 6298 §5.5–5.6 | RTO proves effective passive data backoff and cap, no early retry, exhaustion, cleanup and recovery after a fresh sample. SYN and both active paths remain open. |
 | [ ] 6298 §5.7 | Fixed SYN/data timers do not encode fallback; add lost-SYN transition and post-handshake real-time RTO proof. |
 | [ ] 5681 §3.1 | Passive cwnd/ssthresh counters exercised by VM/ACK; FLIGHT adds bounded multi-publication admission with a numeric cwnd oracle; no independent complete FlightSize/growth oracle. Add slow start, congestion avoidance, per-new-byte ACK growth and timeout cases. |
@@ -237,7 +237,7 @@ waive mandatory rows above.
 | [ ] Multiple segments in flight | FLIGHT publishes additional queued bytes during window growth before earlier ACKs within the existing 128-byte queue, sharing one timer/retry history and repacketizing its outstanding prefix on timeout. Wrap, cumulative/partial ACK, loss, saturation and cleanup pass. General MSS-driven segmentation, larger flights and fast recovery remain open. |
 | [ ] Arbitrary receive intervals | SPARSE implements multiple disjoint intervals without eviction and stable advertised right-edge accounting in passive streams; 128 queued payload positions plus 128 delivery bytes. Active general receive intervals remain open. |
 | [ ] Simultaneous/local-first half-close | CLOSE adds local-first receive after FIN ACK, unread bytes/window, sequence wrap, crossed FIN, bad/duplicate ACKs, exhaustion/cancellation/device failure. Add complete all-close-state reset coverage and TIME-WAIT; simultaneous open remains separate. |
-| [ ] Sequence-space lifetime | WRAP/ACK prove one-flight arithmetic. Add delayed old incarnation segments, port/tuple reuse, ISN reboot policy and retained TIME-WAIT records under exhaustion. |
+| [ ] Sequence-space lifetime | WRAP/ACK/FLIGHT prove bounded cumulative arithmetic across multiple publications. Add delayed old incarnation segments, port/tuple reuse, ISN reboot policy and retained TIME-WAIT records under exhaustion. |
 | [ ] Resource cleanup | CLEAN/OWNER/CANCEL prove slot lifecycle at transport/socket queue layers. Extend same failure/cancel/timeout assertions to every new flight, reassembly interval, TIME-WAIT record and estimator; verify siblings remain usable. |
 
 Valid unsupported SACK, timestamps, window scaling, ECN and source-routing

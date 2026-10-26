@@ -14,7 +14,8 @@
   "targeted": [
     "flight-targeted.json",
     "persist-targeted.json",
-    "context-targeted.json"
+    "context-targeted.json",
+    "timer-targeted.json"
   ],
   "full_test": {
     "status": "pending clean-commit locked execution"
@@ -30,5 +31,14 @@
   ],
   "persist_commit": "03a1fbc146a29ef547e1bb13c77f02c17d39ffde",
   "preflight": "queued-preflight.json",
-  "source_context_review": "source-context-review.json"
+  "source_context_review": "source-context-review.json",
+  "probe_sequence_context_commit": "b4c83a801878c95fffeab9f526640863c88b2cb2",
+  "timer_negative_control": "timer-negative-control.txt",
+  "queued_timer_review": "queued-timer-review.json",
+  "timer_context_review": "timer-context-review.json",
+  "requirement_inventory": {
+    "distinct_rfc9293_appendix_b_ids": 119,
+    "missing": 0,
+    "extra": 0
+  }
 }
