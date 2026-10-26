@@ -53,11 +53,11 @@
       "result_sha256": "c32adb19641ef5db03446f4653547b8f00b52d90b51dc265b6a7d7b1e32dffc1"
     },
     "hvm-host": {
-      "source_commit": "519136a3351a3d42bbbbfba5a4609750e3e7f842",
-      "log": "docs/evidence/hvm/host-network.txt",
-      "sha256": "783fade19ad979a083a5288dc6223100e4b95db9df02fa7ec75db387fd84aef3",
-      "result": "docs/evidence/hvm/host-network-result.json",
-      "result_sha256": "83bc23242f17d2a775ef8dd4c296cad9bf97bd759026778934e3e8bd4bc7dc75"
+      "source_commit": "314fa7141d0f0d5bb1b6e4f73be1cc2fb874f6fa",
+      "log": "docs/evidence/hvm/closeout-host-314fa71/host-network.txt",
+      "sha256": "b77cea484d0f79f8612f7b7e717285a8bf5aaed0866c146989d14f5a05a20b04",
+      "result": "docs/evidence/hvm/closeout-host-314fa71/host-network-result.json",
+      "result_sha256": "ab0f63ca0f69375fe35d3296366ec17c15d7961d15fbe5940a40f26d22cd75a8"
     }
   },
   "proofs": {

@@ -1,0 +1,13 @@
+{
+  "source_commit": "314fa7141d0f0d5bb1b6e4f73be1cc2fb874f6fa",
+  "source_clean": true,
+  "source_clean_after": true,
+  "command": [
+    "cargo",
+    "fmt",
+    "--all",
+    "--check"
+  ],
+  "exit_code": 0,
+  "elapsed_seconds": 1.1225895840034354
+}
