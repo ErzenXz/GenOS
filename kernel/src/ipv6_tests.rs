@@ -43,8 +43,11 @@ fn wire(source: Address, destination: Address, hop: u8, body: &[u8]) -> Vec<u8> 
     bytes
 }
 
-fn route(bytes: &[u8]) -> Option<Route> {
-    router_advertisement(&parse_frame(bytes)?, link_local(MAC), 0)
+fn route(bytes: &[u8]) -> Option<(Route, AddressLease)> {
+    let mut host = Host::new(MAC, 0);
+    host.state = State::RouterSolicitation;
+    host.receive(bytes, 0, &mut [0; FRAME_CAPACITY]);
+    host.route.zip(host.address)
 }
 
 fn configured() -> Host {
@@ -74,7 +77,7 @@ fn udp_remote() -> UdpEndpoint {
 fn udp_reply(host: &Host, remote: UdpEndpoint, bytes: &[u8]) -> Vec<u8> {
     let mut output = vec![0; FRAME_CAPACITY];
     let local = UdpEndpoint {
-        address: host.route.unwrap().address,
+        address: host.address.unwrap().address,
         port: 49152,
     };
     let len = udp::write_udp(&mut output, ROUTER_MAC, MAC, remote, local, bytes).unwrap();
@@ -89,7 +92,7 @@ fn udp_uses_selected_source_exact_endpoints_and_mandatory_checksum() {
     let mut output = [0; FRAME_CAPACITY];
     let len = host.poll(202, &mut output).unwrap();
     let packet = parse_frame(&output[..len]).unwrap();
-    assert_eq!(packet.source, host.route.unwrap().address);
+    assert_eq!(packet.source, host.address.unwrap().address);
     assert_eq!(packet.destination, udp_remote().address);
     assert_eq!(packet.next_header, 17);
     assert!(valid_transport(&packet));
@@ -244,7 +247,7 @@ fn udp_final_deadline_precedes_receive_and_deprecation_preserves_admitted_work()
         for tick in [202, 227, 252] {
             host.poll(tick, &mut output).unwrap();
         }
-        host.route.as_mut().unwrap().preferred_until = 253;
+        host.address.as_mut().unwrap().preferred_until = 253;
         host.receive(
             &udp_reply(&host, udp_remote(), b"reply"),
             receive_tick,
@@ -266,11 +269,11 @@ fn source_selection_respects_scope_dad_deprecation_and_supported_next_hops() {
     let mut host = Host::new(MAC, 0);
     assert_eq!(host.select_source(udp_remote().address, 0), None);
     host = configured();
-    let route = host.route.unwrap();
+    let address = host.address.unwrap();
     assert_eq!(host.select_source(ROUTER, 202), Some(host.link_local));
     assert_eq!(
         host.select_source(udp_remote().address, 202),
-        Some(route.address)
+        Some(address.address)
     );
     for address in [
         UNSPECIFIED,
@@ -291,13 +294,13 @@ fn source_selection_respects_scope_dad_deprecation_and_supported_next_hops() {
         assert_eq!(host.select_source(address, 202), None);
     }
     assert_eq!(
-        host.select_source(udp_remote().address, route.preferred_until),
+        host.select_source(udp_remote().address, address.preferred_until),
         None
     );
-    assert_eq!(host.select_source(ROUTER, route.preferred_until), None); // router already expired
+    assert_eq!(host.select_source(ROUTER, address.preferred_until), None); // router already expired
     let mut other_link = ROUTER;
     other_link[15] += 1;
-    for address in [other_link, route.address] {
+    for address in [other_link, address.address] {
         assert_eq!(
             host.start_udp(UdpEndpoint { address, port: 53 }, b"x", 202),
             Err(UdpError::NoRoute)
@@ -317,7 +320,7 @@ fn source_selection_respects_scope_dad_deprecation_and_supported_next_hops() {
     let len = host.poll(202, &mut output).unwrap();
     assert_eq!(parse_frame(&output[..len]).unwrap().source, host.link_local);
     host.cancel_udp(id).unwrap();
-    host.route.as_mut().unwrap().preferred_until = 203;
+    host.address.as_mut().unwrap().preferred_until = 203;
     assert_eq!(host.select_source(udp_remote().address, 203), None);
     assert_eq!(host.select_source(ROUTER, 203), Some(host.link_local));
     host.state = State::Duplicate;
@@ -348,7 +351,7 @@ fn slaac_uses_advertised_prefix_and_probes_both_addresses_before_use() {
     );
     assert_eq!(host.state, State::GlobalDad);
     assert_eq!(
-        host.route.unwrap().address[..8],
+        host.address.unwrap().address[..8],
         [0xfd, 0x42, 0x12, 0x34, 0, 0, 0, 0]
     );
     let len = host.poll(151, &mut output).unwrap();
@@ -357,7 +360,7 @@ fn slaac_uses_advertised_prefix_and_probes_both_addresses_before_use() {
     let len = host.poll(251, &mut output).unwrap();
     let echo = parse_frame(&output[..len]).unwrap();
     assert_eq!(echo.payload[0], 128);
-    assert_eq!(echo.source, host.route.unwrap().address);
+    assert_eq!(echo.source, host.address.unwrap().address);
     assert!(valid_transport(&echo));
 }
 
@@ -452,7 +455,7 @@ fn malformed_neighbor_packets_cannot_create_a_false_duplicate() {
 #[test]
 fn neighbor_solicitation_gets_exact_checked_advertisement() {
     let mut host = configured();
-    let target = host.route.unwrap().address;
+    let target = host.address.unwrap().address;
     let mut ns = [0; 32];
     ns[0] = 135;
     ns[8..24].copy_from_slice(&target);
@@ -478,7 +481,7 @@ fn neighbor_solicitation_gets_exact_checked_advertisement() {
 #[test]
 fn echo_reply_must_match_source_destination_identity_and_payload() {
     let mut host = configured();
-    let target = host.route.unwrap().address;
+    let target = host.address.unwrap().address;
     let mut output = [0; FRAME_CAPACITY];
     let mut body = [
         129, 0, 0, 0, 0x47, 0x36, 0, 1, b'G', b'e', b'n', b'O', b'S', b'6',
@@ -542,4 +545,33 @@ fn tiny_output_buffers_never_panic_or_write_past_the_slice() {
     let mut frame = [0; FRAME_CAPACITY];
     host.poll(1000, &mut frame).unwrap();
     assert!(host.poll(1099, &mut frame).is_none());
+}
+
+#[test]
+fn mac_derived_identifiers_are_stable_across_boots_and_prefixes_without_privacy() {
+    let first = Host::new(MAC, 0);
+    let reboot = Host::new(MAC, 10_000);
+    assert_eq!(first.link_local, reboot.link_local);
+    assert_eq!(
+        &first.link_local[8..],
+        &[0x50, 0x54, 0, 0xff, 0xfe, 0x12, 0x34, 0x56]
+    );
+    let mut other_mac = MAC;
+    other_mac[5] ^= 1;
+    assert_ne!(first.link_local, Host::new(other_mac, 0).link_local);
+    let mut host = configured();
+    let previous = host.address.unwrap().address;
+    host.address.as_mut().unwrap().valid_until = 202;
+    let mut ra = router_message();
+    ra[41] ^= 1;
+    host.receive(
+        &wire(ROUTER, ALL_NODES, 255, &ra),
+        202,
+        &mut [0; FRAME_CAPACITY],
+    );
+    let next = host.address.unwrap().address;
+    assert_ne!(next[..8], previous[..8]);
+    assert_eq!(next[8..], previous[8..]);
+    assert_eq!(next[8..], first.link_local[8..]);
+    assert_eq!(host.state, State::GlobalDad);
 }

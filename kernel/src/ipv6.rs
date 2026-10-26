@@ -12,6 +12,8 @@ pub use udp::{UdpEndpoint, UdpError, UdpProgress, UdpRequest, UDP_CAPACITY};
 #[path = "ipv6_neighbor.rs"]
 mod neighbor;
 pub use neighbor::NeighborState;
+#[path = "ipv6_router.rs"]
+mod router;
 const HEADER: usize = 54;
 const TICKS_PER_SECOND: u64 = 100;
 const DAD_TICKS: u64 = TICKS_PER_SECOND;
@@ -240,13 +242,17 @@ pub fn write_icmp(
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
 pub struct Route {
-    pub address: Address,
     pub router: Address,
     pub router_mac: [u8; 6],
     pub mtu: u16,
+    pub router_until: u64,
+}
+
+#[derive(Debug, Clone, Copy, Eq, PartialEq)]
+pub struct AddressLease {
+    pub address: Address,
     pub preferred_until: u64,
     pub valid_until: u64,
-    pub router_until: u64,
 }
 
 fn deadline(tick: u64, seconds: u32) -> u64 {
@@ -266,85 +272,6 @@ fn nd_options(mut bytes: &[u8], mut visit: impl FnMut(u8, &[u8]) -> Option<()>) 
     Some(())
 }
 
-pub fn router_advertisement(packet: &Packet<'_>, local: Address, tick: u64) -> Option<Route> {
-    let body = packet.payload;
-    if packet.next_header != 58
-        || packet.hop_limit != 255
-        || !is_link_local(packet.source)
-        || !matches!(packet.destination, a if a == ALL_NODES || a == local)
-        || body.len() < 16
-        || body[..2] != [134, 0]
-        || !valid_transport(packet)
-    {
-        return None;
-    }
-    let lifetime = u16::from_be_bytes([body[6], body[7]]);
-    if lifetime == 0 {
-        return None;
-    }
-    let mut prefix = None;
-    let mut mac = None;
-    let mut mtu = 1280u16;
-    nd_options(&body[16..], |kind, option| {
-        match kind {
-            1 => {
-                if option.len() != 8 || mac.is_some() {
-                    return None;
-                }
-                let address: [u8; 6] = option[2..8].try_into().ok()?;
-                if address != packet.source_mac || address[0] & 1 != 0 {
-                    return None;
-                }
-                mac = Some(address);
-            }
-            3 => {
-                if option.len() != 32 {
-                    return None;
-                }
-                let valid = u32::from_be_bytes(option[4..8].try_into().ok()?);
-                let preferred = u32::from_be_bytes(option[8..12].try_into().ok()?);
-                let prefix_address: Address = option[16..32].try_into().ok()?;
-                if preferred > valid {
-                    return None;
-                }
-                if option[2] == 64
-                    && option[3] & 0xc0 == 0xc0
-                    && valid != 0
-                    && preferred != 0
-                    && !is_link_local(prefix_address)
-                    && !is_multicast(prefix_address)
-                    && prefix_address[..8] != [0; 8]
-                    && prefix.is_none()
-                {
-                    prefix = Some((prefix_address, preferred, valid));
-                }
-            }
-            5 => {
-                if option.len() != 8 {
-                    return None;
-                }
-                let advertised = u32::from_be_bytes(option[4..8].try_into().ok()?);
-                if advertised >= 1280 {
-                    mtu = advertised.min(1500) as u16;
-                }
-            }
-            _ => {}
-        }
-        Some(())
-    })?;
-    let (mut address, preferred, valid) = prefix?;
-    address[8..].copy_from_slice(&local[8..]);
-    Some(Route {
-        address,
-        router: packet.source,
-        router_mac: mac?,
-        mtu,
-        preferred_until: deadline(tick, preferred),
-        valid_until: deadline(tick, valid),
-        router_until: deadline(tick, u32::from(lifetime)),
-    })
-}
-
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
 pub enum State {
     LinkLocalDad,
@@ -359,6 +286,7 @@ pub struct Host {
     pub state: State,
     pub link_local: Address,
     pub route: Option<Route>,
+    pub address: Option<AddressLease>,
     pub echo_reply: bool,
     mac: [u8; 6],
     deadline: u64,
@@ -366,6 +294,9 @@ pub struct Host {
     pending: bool,
     echo_sent: bool,
     neighbor: Option<neighbor::Neighbor>,
+    address_ready: bool,
+    reachable_ticks: u64,
+    retrans_ticks: u64,
     udp: Option<udp::Exchange>,
     next_udp_request: u64,
 }
@@ -376,6 +307,7 @@ impl Host {
             state: State::LinkLocalDad,
             link_local: link_local(mac),
             route: None,
+            address: None,
             echo_reply: false,
             mac,
             deadline: tick.saturating_add(DAD_TICKS),
@@ -383,6 +315,9 @@ impl Host {
             pending: true,
             echo_sent: false,
             neighbor: None,
+            address_ready: false,
+            reachable_ticks: 30 * TICKS_PER_SECOND,
+            retrans_ticks: TICKS_PER_SECOND,
             udp: None,
             next_udp_request: 1,
         }
@@ -404,7 +339,14 @@ impl Host {
                     self.pending = true;
                 }
                 State::GlobalDad => {
-                    self.state = State::Ready;
+                    self.address_ready = true;
+                    if self.route.is_some() {
+                        self.state = State::Ready;
+                    } else {
+                        self.state = State::RouterSolicitation;
+                        self.pending = true;
+                        self.attempts = 0;
+                    }
                 }
                 State::RouterSolicitation => {
                     if self.attempts >= 3 {
@@ -423,13 +365,13 @@ impl Host {
                     let target = if self.state == State::LinkLocalDad {
                         self.link_local
                     } else {
-                        self.route?.address
+                        self.address?.address
                     };
                     let destination = solicited_node(target);
                     let mut ns = [0u8; 24];
                     ns[0] = 135;
                     ns[8..].copy_from_slice(&target);
-                    self.deadline = tick.saturating_add(DAD_TICKS);
+                    self.deadline = tick.saturating_add(self.retrans_ticks);
                     return write_icmp(
                         output,
                         self.mac,
@@ -464,15 +406,19 @@ impl Host {
         if let Some(len) = self.poll_neighbor(tick, output) {
             return Some(len);
         }
-        if self.state == State::Ready && !self.echo_sent {
+        if self.state == State::Ready
+            && !self.echo_sent
+            && self.address.is_some_and(|a| tick < a.preferred_until)
+        {
             let route = self.route?;
+            let address = self.address?;
             self.echo_sent = true;
             self.use_neighbor(tick);
             return write_icmp(
                 output,
                 self.mac,
                 route.router_mac,
-                route.address,
+                address.address,
                 route.router,
                 64,
                 &[
@@ -510,14 +456,9 @@ impl Host {
             return None;
         }
         let body = packet.payload;
-        if self.state == State::RouterSolicitation {
-            if let Some(route) = router_advertisement(&packet, self.link_local, tick) {
-                self.route = Some(route);
-                self.neighbor = Some(neighbor::Neighbor::new());
-                self.state = State::GlobalDad;
-                self.pending = true;
-                return None;
-            }
+        if body[0] == 134 {
+            self.receive_router(&packet, tick);
+            return None;
         }
         if matches!(body[0], 135 | 136) {
             if packet.hop_limit != 255 || body[1] != 0 || body.len() < 24 {
@@ -530,7 +471,9 @@ impl Host {
             if packet.destination != self.link_local
                 && packet.destination != ALL_NODES
                 && packet.destination != solicited_node(target)
-                && !self.route.is_some_and(|r| r.address == packet.destination)
+                && !self
+                    .address
+                    .is_some_and(|a| a.address == packet.destination)
             {
                 return None;
             }
@@ -564,12 +507,14 @@ impl Host {
             }
             let tentative = match self.state {
                 State::LinkLocalDad => Some(self.link_local),
-                State::GlobalDad => self.route.map(|r| r.address),
+                State::GlobalDad => self.address.map(|a| a.address),
                 _ => None,
             };
             if tentative == Some(target) && (body[0] == 136 || packet.source == UNSPECIFIED) {
                 self.state = State::Duplicate;
                 self.route = None;
+                self.address = None;
+                self.address_ready = false;
                 self.neighbor = None;
                 self.pending = false;
                 self.expire_udp(tick);
@@ -578,11 +523,7 @@ impl Host {
             if body[0] == 136 {
                 self.receive_neighbor(&packet, target, target_option, tick);
             }
-            let owns_target = self.state != State::LinkLocalDad
-                && self.state != State::Duplicate
-                && (target == self.link_local
-                    || (self.state == State::Ready
-                        && self.route.is_some_and(|r| r.address == target)));
+            let owns_target = self.owns_address(target, tick);
             if body[0] == 135
                 && owns_target
                 && (packet.destination == target || packet.destination == solicited_node(target))
@@ -619,15 +560,16 @@ impl Host {
                 );
             }
         }
-        if self.state == State::Ready {
-            let route = self.route?;
+        if self.owns_address(packet.destination, tick) {
             if body
                 == [
                     129, 0, body[2], body[3], 0x47, 0x36, 0, 1, b'G', b'e', b'n', b'O', b'S', b'6',
                 ]
                 && self.echo_sent
-                && packet.source == route.router
-                && packet.destination == route.address
+                && self.route.is_some_and(|r| packet.source == r.router)
+                && self
+                    .address
+                    .is_some_and(|a| packet.destination == a.address)
             {
                 self.echo_reply = true;
             }
@@ -636,7 +578,6 @@ impl Host {
                 && (8..=128).contains(&body.len())
                 && packet.source != UNSPECIFIED
                 && !is_multicast(packet.source)
-                && (packet.destination == route.address || packet.destination == self.link_local)
             {
                 let mut reply = [0u8; 128];
                 reply[..body.len()].copy_from_slice(body);
@@ -650,13 +591,26 @@ impl Host {
                     64,
                     &reply[..body.len()],
                 );
-                if len.is_some() && packet.source_mac == route.router_mac {
+                if len.is_some()
+                    && self
+                        .route
+                        .is_some_and(|r| packet.source_mac == r.router_mac)
+                {
                     self.use_neighbor(tick);
                 }
                 return len;
             }
         }
         None
+    }
+
+    fn owns_address(&self, address: Address, tick: u64) -> bool {
+        !matches!(self.state, State::LinkLocalDad | State::Duplicate)
+            && (address == self.link_local
+                || (self.address_ready
+                    && self
+                        .address
+                        .is_some_and(|a| address == a.address && tick < a.valid_until)))
     }
 }
 

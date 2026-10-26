@@ -174,12 +174,18 @@ fn expiry_precedes_neighbor_and_echo_receive_even_without_poll() {
             if router_expiry {
                 host.route.as_mut().unwrap().router_until = 500;
             } else {
-                host.route.as_mut().unwrap().valid_until = 500;
+                host.address.as_mut().unwrap().valid_until = 500;
             }
-            let target = host.route.unwrap().address;
+            let target = host.address.unwrap().address;
             let mut output = [0; FRAME_CAPACITY];
             let echo = wire(ROUTER, target, 64, &[128, 0, 0, 0, 1, 2, 3, 4]);
-            assert_eq!(host.receive(&echo, tick, &mut output).is_some(), tick < 500);
+            // Router expiry removes routing authority, not a still-valid
+            // local address. Address expiry must still precede both replies.
+            let owns_address = router_expiry || tick < 500;
+            assert_eq!(
+                host.receive(&echo, tick, &mut output).is_some(),
+                owns_address
+            );
             let mut ns = [0; 24];
             ns[0] = 135;
             ns[8..].copy_from_slice(&target);
@@ -190,9 +196,14 @@ fn expiry_precedes_neighbor_and_echo_receive_even_without_poll() {
                     &mut output
                 )
                 .is_some(),
+                owns_address
+            );
+            assert_eq!(host.route.is_some(), !router_expiry || tick < 500);
+            assert_eq!(host.address.is_some(), owns_address);
+            assert_eq!(
+                host.select_source(udp_remote().address, tick).is_some(),
                 tick < 500
             );
-            assert_eq!(host.route.is_some(), tick < 500);
         }
     }
 }
@@ -202,12 +213,13 @@ fn expiry_during_global_dad_restarts_discovery_without_using_tentative_address()
     let mut host = configured();
     host.state = State::GlobalDad;
     host.pending = true;
-    host.route.as_mut().unwrap().valid_until = 202;
+    host.address.as_mut().unwrap().valid_until = 202;
     let mut output = [0; FRAME_CAPACITY];
     let len = host.poll(202, &mut output).unwrap();
     assert_eq!(parse_frame(&output[..len]).unwrap().payload[0], 133);
     assert_eq!(host.state, State::RouterSolicitation);
-    assert!(host.route.is_none());
+    assert!(host.address.is_none());
+    assert_eq!(host.route.unwrap().router, ROUTER);
 }
 
 #[test]
@@ -216,7 +228,7 @@ fn global_dad_conflicts_and_malformed_solicitations_never_publish_a_route() {
         let mut host = configured();
         host.state = State::GlobalDad;
         host.pending = true;
-        let target = host.route.unwrap().address;
+        let target = host.address.unwrap().address;
         let mut body = [0; 24];
         body[0] = if na { 136 } else { 135 };
         body[8..].copy_from_slice(&target);
@@ -324,4 +336,430 @@ fn extension_order_and_fragment_forms_follow_the_discard_policy() {
         fragmented.extend_from_slice(&frame[HEADER..]);
         assert!(parse_frame(&fragmented).is_none());
     }
+}
+
+#[test]
+fn live_ra_renews_without_repeating_dad_or_confirming_reachability() {
+    let mut host = configured();
+    let mut output = [0; FRAME_CAPACITY];
+    let id = host.start_udp(udp_remote(), b"query", 202).unwrap();
+    host.poll(202, &mut output).unwrap();
+    let original = host.address.unwrap().address;
+    let mut ra = router_message();
+    ra[6..8].copy_from_slice(&4000u16.to_be_bytes());
+    ra[28..32].copy_from_slice(&10_000u32.to_be_bytes());
+    ra[32..36].copy_from_slice(&8000u32.to_be_bytes());
+    ra.extend_from_slice(&[5, 1, 0, 0, 0, 0, 5, 220]); // MTU 1500
+    host.receive(&wire(ROUTER, ALL_NODES, 255, &ra), 203, &mut output);
+    assert_eq!(host.state, State::Ready);
+    assert_eq!(host.address.unwrap().address, original);
+    assert_eq!(host.address.unwrap().valid_until, 1_000_203);
+    assert_eq!(host.address.unwrap().preferred_until, 800_203);
+    assert_eq!(host.route.unwrap().router_until, 400_203);
+    assert_eq!(host.route.unwrap().mtu, 1500);
+    assert_eq!(host.neighbor_state(), Some(NeighborState::Delay));
+    assert!(!host.pending);
+    assert!(host.poll(204, &mut output).is_none());
+    assert_eq!(host.udp_progress(id), Ok(UdpProgress::Pending));
+    // Missing SLLA/PIO/MTU is a router-only refresh, preserving other settings.
+    let previous_address = host.address;
+    host.receive(
+        &wire(ROUTER, host.link_local, 255, &ra[..16]),
+        205,
+        &mut output,
+    );
+    assert_eq!(host.route.unwrap().router_until, 400_205);
+    assert_eq!(host.route.unwrap().mtu, 1500);
+    assert_eq!(host.address, previous_address);
+    host.receive(&udp_reply(&host, udp_remote(), b"answer"), 206, &mut output);
+    assert!(matches!(
+        host.udp_progress(id),
+        Ok(UdpProgress::Complete { len: 6, .. })
+    ));
+}
+
+#[test]
+fn malformed_live_ra_is_atomic_including_duplicates_and_trailing_options() {
+    let mut host = configured();
+    let mut output = [0; FRAME_CAPACITY];
+    let id = host.start_udp(udp_remote(), b"pending", 202).unwrap();
+    host.poll(202, &mut output).unwrap();
+    let original_route = host.route;
+    let original_address = host.address;
+    let mut ra = router_message();
+    ra[6..8].copy_from_slice(&7000u16.to_be_bytes());
+    ra[8..12].copy_from_slice(&1200u32.to_be_bytes());
+    ra[12..16].copy_from_slice(&2000u32.to_be_bytes());
+    let good = wire(ROUTER, ALL_NODES, 255, &ra);
+    for len in 0..good.len() {
+        host.receive(&good[..len], 203, &mut output);
+        assert_eq!(host.route, original_route, "prefix {len}");
+        assert_eq!(host.address, original_address);
+    }
+    for kind in 0..8 {
+        let mut bad = ra.clone();
+        let mut source = ROUTER;
+        let mut hop = 255;
+        match kind {
+            0 => bad.extend_from_slice(&[99, 0]),
+            1 => bad.extend_from_within(16..24), // Duplicate SLLA
+            2 => bad.extend_from_within(24..56), // Duplicate supported PIO
+            3 => bad.extend_from_slice(&[5, 1, 0, 0, 0, 0, 5, 0, 5, 1, 0, 0, 0, 0, 5, 0]),
+            4 => bad[32..36].copy_from_slice(&7200u32.to_be_bytes()),
+            5 => bad[18] ^= 2,
+            6 => source[15] += 1, // Valid, but a different live router
+            _ => hop = 254,
+        }
+        host.receive(&wire(source, ALL_NODES, hop, &bad), 203, &mut output);
+        assert_eq!(host.route, original_route, "case {kind}");
+        assert_eq!(host.address, original_address);
+        assert_eq!(host.reachable_ticks, 3000);
+        assert_eq!(host.retrans_ticks, 100);
+        assert_eq!(host.neighbor_state(), Some(NeighborState::Delay));
+        assert_eq!(host.udp_progress(id), Ok(UdpProgress::Pending));
+    }
+    host.cancel_udp(id).unwrap();
+    assert!(host.udp.is_none());
+}
+
+#[test]
+fn zero_router_lifetime_retains_local_address_and_recovery_skips_completed_dad() {
+    let mut host = configured();
+    let mut output = [0; FRAME_CAPACITY];
+    let lease = host.address;
+    let id = host.start_udp(udp_remote(), b"pending", 202).unwrap();
+    host.poll(202, &mut output).unwrap();
+    let mut ra = router_message();
+    ra[6..8].fill(0);
+    host.receive(&wire(ROUTER, ALL_NODES, 255, &ra[..16]), 203, &mut output);
+    assert!(host.route.is_none());
+    assert_eq!(host.neighbor_state(), None);
+    assert_eq!(host.address, lease);
+    assert_eq!(host.state, State::RouterSolicitation);
+    assert!(host.owns_address(lease.unwrap().address, 203));
+    assert_eq!(host.udp_progress(id), Ok(UdpProgress::Failed));
+    assert_eq!(
+        host.start_udp(udp_remote(), b"denied", 204),
+        Err(UdpError::NoRoute)
+    );
+    for tick in [204, 604, 1004] {
+        let len = host.poll(tick, &mut output).unwrap();
+        assert_eq!(parse_frame(&output[..len]).unwrap().payload[0], 133);
+    }
+    host.poll(1404, &mut output);
+    assert_eq!(host.state, State::Unavailable);
+    assert!(host.owns_address(lease.unwrap().address, 1404));
+    // A new resolved router can recover even after bounded RS exhaustion.
+    ra[6..8].copy_from_slice(&1800u16.to_be_bytes());
+    host.receive(&wire(ROUTER, ALL_NODES, 255, &ra[..24]), 1405, &mut output);
+    assert_eq!(host.state, State::Ready);
+    assert_eq!(host.address, lease);
+    assert_eq!(host.neighbor_state(), Some(NeighborState::Stale));
+    let len = host.poll(1405, &mut output).unwrap();
+    assert_eq!(parse_frame(&output[..len]).unwrap().payload[0], 128);
+    let next = host.start_udp(udp_remote(), b"new", 1406).unwrap();
+    assert_eq!(host.cancel_udp(id), Err(UdpError::StaleRequest));
+    host.cancel_udp(next).unwrap();
+}
+
+#[test]
+fn address_expiry_retains_router_and_link_local_udp_but_retires_global_work() {
+    for link_local in [false, true] {
+        let mut host = configured();
+        let mut output = [0; FRAME_CAPACITY];
+        let old = host.address.unwrap().address;
+        host.address.as_mut().unwrap().valid_until = 205;
+        let remote = if link_local {
+            UdpEndpoint {
+                address: ROUTER,
+                port: 53,
+            }
+        } else {
+            udp_remote()
+        };
+        let id = host.start_udp(remote, b"query", 202).unwrap();
+        host.poll(202, &mut output).unwrap();
+        host.poll(205, &mut output).unwrap(); // bounded solicitation
+        assert!(host.address.is_none());
+        assert!(!host.owns_address(old, 205));
+        assert_eq!(host.route.unwrap().router, ROUTER);
+        assert_eq!(host.select_source(ROUTER, 205), Some(host.link_local));
+        assert_eq!(host.select_source(udp_remote().address, 205), None);
+        assert_eq!(
+            host.udp_progress(id),
+            Ok(if link_local {
+                UdpProgress::Pending
+            } else {
+                UdpProgress::Failed
+            })
+        );
+        if link_local {
+            host.cancel_udp(id).unwrap();
+        }
+        let next = host
+            .start_udp(
+                UdpEndpoint {
+                    address: ROUTER,
+                    port: 53,
+                },
+                b"local",
+                206,
+            )
+            .unwrap();
+        host.cancel_udp(next).unwrap();
+        // Address reacquisition requires a fresh global DAD, preserving router state.
+        host.receive(
+            &wire(ROUTER, ALL_NODES, 255, &router_message()),
+            207,
+            &mut output,
+        );
+        assert_eq!(host.state, State::GlobalDad);
+        assert!(!host.owns_address(old, 207));
+        let len = host.poll(207, &mut output).unwrap();
+        assert_eq!(parse_frame(&output[..len]).unwrap().source, UNSPECIFIED);
+        assert!(host.poll(306, &mut output).is_none());
+        host.poll(307, &mut output).unwrap();
+        assert_eq!(host.state, State::Ready);
+        assert!(host.owns_address(old, 307));
+    }
+}
+
+#[test]
+fn unauthenticated_prefix_deprecation_obeys_two_hour_valid_lifetime_rule() {
+    for (remaining, advertised, expected) in [
+        (1_000_000, 0, 720_000),
+        (300_000, 0, 300_000),
+        (300_000, 4000, 400_000),
+        (1_000_000, 8000, 800_000),
+        (720_000, 7200, 720_000),
+        (720_001, 7200, 720_000),
+    ] {
+        let mut host = configured();
+        let mut output = [0; FRAME_CAPACITY];
+        host.address.as_mut().unwrap().valid_until = 203 + remaining;
+        let id = host.start_udp(udp_remote(), b"query", 202).unwrap();
+        host.poll(202, &mut output).unwrap();
+        let mut ra = router_message();
+        ra[28..32].copy_from_slice(&(advertised as u32).to_be_bytes());
+        ra[32..36].fill(0); // immediately deprecated, still valid
+        host.receive(&wire(ROUTER, ALL_NODES, 255, &ra), 203, &mut output);
+        assert_eq!(host.address.unwrap().valid_until, 203 + expected);
+        assert_eq!(host.address.unwrap().preferred_until, 203);
+        assert_eq!(host.select_source(udp_remote().address, 203), None);
+        assert_eq!(host.select_source(ROUTER, 203), Some(host.link_local));
+        host.receive(&udp_reply(&host, udp_remote(), b"reply"), 204, &mut output);
+        assert!(matches!(
+            host.udp_progress(id),
+            Ok(UdpProgress::Complete { len: 5, .. })
+        ));
+    }
+}
+
+#[test]
+fn advertised_timers_round_up_preserve_zero_and_ignore_excess_reachable_time() {
+    let mut host = configured();
+    let mut output = [0; FRAME_CAPACITY];
+    let mut ra = router_message();
+    ra[8..12].copy_from_slice(&101u32.to_be_bytes());
+    ra[12..16].copy_from_slice(&21u32.to_be_bytes());
+    host.receive(&wire(ROUTER, ALL_NODES, 255, &ra[..24]), 202, &mut output);
+    assert_eq!(host.reachable_ticks, 11);
+    assert_eq!(host.retrans_ticks, 3);
+    host.receive(&advertisement(&host, 0xe0, ROUTER_MAC), 203, &mut output);
+    assert!(host.poll(213, &mut output).is_none());
+    assert_eq!(host.neighbor_state(), Some(NeighborState::Reachable));
+    host.poll(214, &mut output);
+    assert_eq!(host.neighbor_state(), Some(NeighborState::Stale));
+    let id = host.start_udp(udp_remote(), b"use", 215).unwrap();
+    host.poll(215, &mut output).unwrap();
+    host.cancel_udp(id).unwrap();
+    for tick in [715, 718, 721] {
+        let len = host.poll(tick, &mut output).unwrap();
+        assert_eq!(parse_frame(&output[..len]).unwrap().payload[0], 135);
+        assert!(host.poll(tick + 2, &mut output).is_none());
+    }
+    host.poll(724, &mut output).unwrap();
+    assert!(host.route.is_none());
+    assert!(host.address.is_some());
+    ra[8..12].copy_from_slice(&3_600_001u32.to_be_bytes());
+    ra[12..16].fill(0);
+    host.receive(&wire(ROUTER, ALL_NODES, 255, &ra[..24]), 725, &mut output);
+    assert_eq!(host.reachable_ticks, 11);
+    assert_eq!(host.retrans_ticks, 3);
+    ra[8..12].fill(0);
+    host.receive(&wire(ROUTER, ALL_NODES, 255, &ra[..24]), 726, &mut output);
+    assert_eq!(host.reachable_ticks, 11);
+    ra[8..12].copy_from_slice(&3_600_000u32.to_be_bytes());
+    ra[12..16].copy_from_slice(&u32::MAX.to_be_bytes());
+    host.receive(&wire(ROUTER, ALL_NODES, 255, &ra[..24]), 727, &mut output);
+    assert_eq!(host.reachable_ticks, 360_000);
+    assert_eq!(host.retrans_ticks, u64::from(u32::MAX).div_ceil(10));
+}
+
+#[test]
+fn ra_during_dad_preserves_deadline_and_terminal_duplicate_never_recovers() {
+    let mut host = Host::new(MAC, 0);
+    let mut output = [0; FRAME_CAPACITY];
+    host.poll(0, &mut output).unwrap();
+    host.poll(100, &mut output).unwrap();
+    let mut ra = router_message();
+    ra[12..16].copy_from_slice(&1231u32.to_be_bytes());
+    host.receive(&wire(ROUTER, ALL_NODES, 255, &ra), 101, &mut output);
+    host.poll(101, &mut output).unwrap();
+    assert_eq!(host.deadline, 225);
+    host.receive(&wire(ROUTER, ALL_NODES, 255, &ra), 224, &mut output);
+    assert!(!host.pending);
+    assert_eq!(host.deadline, 225);
+    assert!(!host.owns_address(host.address.unwrap().address, 224));
+    assert!(host.poll(224, &mut output).is_none());
+    host.poll(225, &mut output).unwrap();
+    assert_eq!(host.state, State::Ready);
+    host.state = State::Duplicate;
+    host.route = None;
+    host.address = None;
+    host.receive(&wire(ROUTER, ALL_NODES, 255, &ra), 226, &mut output);
+    assert_eq!(host.state, State::Duplicate);
+    assert!(host.address.is_none());
+    assert!(host.route.is_none());
+}
+
+#[test]
+fn live_ra_mac_replacement_retires_pinned_work_and_cannot_claim_reachable() {
+    let mut host = configured();
+    let mut output = [0; FRAME_CAPACITY];
+    let id = host.start_udp(udp_remote(), b"old", 202).unwrap();
+    host.poll(202, &mut output).unwrap();
+    host.receive(&advertisement(&host, 0xe0, ROUTER_MAC), 203, &mut output);
+    let replacement = [0x52, 0x55, 0, 0, 0, 3];
+    let mut ra = router_message();
+    ra[18..24].copy_from_slice(&replacement);
+    let mut frame = wire(ROUTER, ALL_NODES, 255, &ra);
+    frame[6..12].copy_from_slice(&replacement);
+    host.receive(&frame, 204, &mut output);
+    assert_eq!(host.route.unwrap().router_mac, replacement);
+    assert_eq!(host.neighbor_state(), Some(NeighborState::Stale));
+    assert_eq!(host.udp_progress(id), Ok(UdpProgress::Failed));
+    let next = host.start_udp(udp_remote(), b"new", 205).unwrap();
+    host.poll(205, &mut output).unwrap();
+    assert_eq!(&output[..6], &replacement);
+    host.cancel_udp(next).unwrap();
+}
+
+#[test]
+fn renewal_at_router_expiry_never_rescues_the_retired_udp_transaction() {
+    let mut host = configured();
+    let mut output = [0; FRAME_CAPACITY];
+    host.route.as_mut().unwrap().router_until = 203;
+    let id = host.start_udp(udp_remote(), b"expired", 202).unwrap();
+    host.poll(202, &mut output).unwrap();
+    host.receive(
+        &wire(ROUTER, ALL_NODES, 255, &router_message()),
+        203,
+        &mut output,
+    );
+    assert_eq!(host.state, State::Ready);
+    assert_eq!(host.neighbor_state(), Some(NeighborState::Stale));
+    assert_eq!(host.udp_progress(id), Ok(UdpProgress::Failed));
+    let next = host.start_udp(udp_remote(), b"fresh", 204).unwrap();
+    assert_eq!(host.cancel_udp(id), Err(UdpError::StaleRequest));
+    host.cancel_udp(next).unwrap();
+}
+
+#[test]
+fn address_capacity_retains_valid_prefix_until_expiry_and_saturates_deadlines() {
+    let mut host = configured();
+    let mut output = [0; FRAME_CAPACITY];
+    let original = host.address.unwrap();
+    let mut ra = router_message();
+    ra[41] ^= 1;
+    for tick in 202..302 {
+        host.receive(&wire(ROUTER, ALL_NODES, 255, &ra), tick, &mut output);
+        assert_eq!(host.address, Some(original));
+        assert_eq!(host.state, State::Ready);
+    }
+    host.address.as_mut().unwrap().valid_until = 302;
+    host.receive(&wire(ROUTER, ALL_NODES, 255, &ra), 302, &mut output);
+    assert_ne!(host.address.unwrap().address, original.address);
+    assert_eq!(host.state, State::GlobalDad);
+    assert!(!host.address_ready);
+    // Infinite PIO lifetimes and near-overflow clocks do not wrap.
+    ra[28..36].fill(0xff);
+    host.receive(
+        &wire(ROUTER, ALL_NODES, 255, &ra),
+        u64::MAX - 1000,
+        &mut output,
+    );
+    assert_eq!(host.address.unwrap().valid_until, u64::MAX);
+    assert_eq!(host.address.unwrap().preferred_until, u64::MAX);
+    assert_eq!(host.route.unwrap().router_until, u64::MAX);
+}
+
+#[test]
+fn initial_prefix_without_default_router_completes_dad_and_stays_locally_usable() {
+    let mut host = Host::new(MAC, 0);
+    let mut output = [0; FRAME_CAPACITY];
+    host.poll(0, &mut output).unwrap();
+    host.poll(100, &mut output).unwrap();
+    let mut ra = router_message();
+    ra[6..8].fill(0);
+    host.receive(&wire(ROUTER, ALL_NODES, 255, &ra), 101, &mut output);
+    assert_eq!(host.state, State::GlobalDad);
+    assert!(host.route.is_none());
+    let address = host.address.unwrap().address;
+    let len = host.poll(101, &mut output).unwrap();
+    assert_eq!(parse_frame(&output[..len]).unwrap().source, UNSPECIFIED);
+    assert!(!host.owns_address(address, 200));
+    let len = host.poll(201, &mut output).unwrap();
+    assert_eq!(parse_frame(&output[..len]).unwrap().payload[0], 133);
+    assert!(host.owns_address(address, 201));
+    assert_eq!(host.select_source(udp_remote().address, 201), None);
+    let len = host
+        .receive(
+            &wire(ROUTER, address, 64, &[128, 0, 0, 0, 1, 2, 3, 4]),
+            202,
+            &mut output,
+        )
+        .unwrap();
+    assert_eq!(parse_frame(&output[..len]).unwrap().payload[0], 129);
+    ra[6..8].copy_from_slice(&1800u16.to_be_bytes());
+    host.receive(&wire(ROUTER, ALL_NODES, 255, &ra[..24]), 203, &mut output);
+    assert_eq!(host.state, State::Ready);
+    assert!(host.select_source(udp_remote().address, 203).is_some());
+}
+
+#[test]
+fn initial_deprecated_address_never_starts_bootstrap_echo_and_router_loss_keeps_dad() {
+    let mut host = Host::new(MAC, 0);
+    let mut output = [0; FRAME_CAPACITY];
+    host.poll(0, &mut output).unwrap();
+    host.poll(100, &mut output).unwrap();
+    let mut ra = router_message();
+    ra[32..36].fill(0);
+    host.receive(&wire(ROUTER, ALL_NODES, 255, &ra), 101, &mut output);
+    host.poll(101, &mut output).unwrap();
+    host.poll(201, &mut output);
+    assert_eq!(host.state, State::Ready);
+    assert!(!host.echo_sent);
+    assert!(host.poll(202, &mut output).is_none());
+    assert_eq!(host.select_source(udp_remote().address, 202), None);
+    assert_eq!(host.select_source(ROUTER, 202), Some(host.link_local));
+    // A new tentative prefix's address DAD survives independent router expiry.
+    let mut host = Host::new(MAC, 0);
+    host.poll(0, &mut output).unwrap();
+    host.poll(100, &mut output).unwrap();
+    host.receive(
+        &wire(ROUTER, ALL_NODES, 255, &router_message()),
+        101,
+        &mut output,
+    );
+    host.poll(101, &mut output).unwrap();
+    host.route.as_mut().unwrap().router_until = 150;
+    assert!(host.poll(150, &mut output).is_none());
+    assert_eq!(host.state, State::GlobalDad);
+    assert!(!host.address_ready);
+    assert!(host.route.is_none());
+    let len = host.poll(201, &mut output).unwrap();
+    assert_eq!(parse_frame(&output[..len]).unwrap().payload[0], 133);
+    assert!(host.address_ready);
+    assert!(host.owns_address(host.address.unwrap().address, 201));
 }

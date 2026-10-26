@@ -2,9 +2,7 @@
 //! INCOMPLETE queue are outside this bounded host profile.
 use super::*;
 
-const REACHABLE_TICKS: u64 = 30 * TICKS_PER_SECOND;
 const DELAY_TICKS: u64 = 5 * TICKS_PER_SECOND;
-const RETRANS_TICKS: u64 = TICKS_PER_SECOND;
 const MAX_PROBES: u8 = 3;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -42,11 +40,14 @@ impl Host {
         })
     }
 
-    fn lose_router(&mut self) {
+    pub(super) fn lose_router(&mut self) {
         self.route = None;
         self.neighbor = None;
-        self.state = State::RouterSolicitation;
-        self.pending = true;
+        // Losing routing does not cancel an independent address's DAD.
+        if self.state != State::GlobalDad {
+            self.state = State::RouterSolicitation;
+            self.pending = true;
+        }
         self.attempts = 0;
         self.echo_reply = false;
         self.echo_sent = false;
@@ -55,10 +56,16 @@ impl Host {
     /// Receive and poll enforce the same expiry boundary, including during
     /// global DAD. A late advertisement cannot rescue an exhausted probe.
     pub(super) fn advance_lifetimes(&mut self, tick: u64) {
-        if self
-            .route
-            .is_some_and(|r| tick >= r.valid_until || tick >= r.router_until)
-        {
+        if self.address.is_some_and(|a| tick >= a.valid_until) {
+            self.address = None;
+            self.address_ready = false;
+            self.echo_reply = false;
+            self.echo_sent = false;
+            self.state = State::RouterSolicitation;
+            self.pending = true;
+            self.attempts = 0;
+        }
+        if self.route.is_some_and(|r| tick >= r.router_until) {
             self.lose_router();
         }
         if let Some(n) = self.neighbor.as_mut() {
@@ -91,7 +98,7 @@ impl Host {
     }
 
     pub(super) fn poll_neighbor(&mut self, tick: u64, output: &mut [u8]) -> Option<usize> {
-        if self.state != State::Ready {
+        if matches!(self.state, State::LinkLocalDad | State::Duplicate) {
             return None;
         }
         let route = self.route?;
@@ -114,7 +121,7 @@ impl Host {
             &ns,
         )?;
         n.probes += 1;
-        n.deadline = tick.saturating_add(RETRANS_TICKS);
+        n.deadline = tick.saturating_add(self.retrans_ticks);
         Some(len)
     }
 
@@ -125,15 +132,14 @@ impl Host {
         target_mac: Option<[u8; 6]>,
         tick: u64,
     ) {
+        if !self.owns_address(packet.destination, tick) && packet.destination != ALL_NODES {
+            return;
+        }
         let Some(route) = self.route.as_mut() else {
             return;
         };
-        if self.state != State::Ready
-            || target != route.router
+        if target != route.router
             || packet.source != route.router
-            || (packet.destination != self.link_local
-                && packet.destination != route.address
-                && packet.destination != ALL_NODES)
             || (target_mac.is_none() && packet.source_mac != route.router_mac)
         {
             return;
@@ -154,7 +160,7 @@ impl Host {
         }
         if flags & 0x40 != 0 {
             n.state = NeighborState::Reachable;
-            n.deadline = tick.saturating_add(REACHABLE_TICKS);
+            n.deadline = tick.saturating_add(self.reachable_ticks);
             n.probes = 0;
         } else if changed {
             n.state = NeighborState::Stale;
