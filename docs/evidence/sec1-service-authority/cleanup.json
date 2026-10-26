@@ -1,0 +1,32 @@
+{
+  "after_full_suite_commit": "3fe9d02a11c1648977957d229e7cc9ebf199a649",
+  "tracked_output_files": 0,
+  "paths": [
+    {
+      "path": "target",
+      "allocated_kib_before": 1794064,
+      "kind": "regenerable compiler/build/scratch output",
+      "removed": true
+    },
+    {
+      "path": "build",
+      "allocated_kib_before": 110768,
+      "kind": "regenerable compiler/build/scratch output",
+      "removed": true
+    },
+    {
+      "path": "/private/tmp/DE-sec1-cargo",
+      "allocated_kib_before": 70492,
+      "kind": "regenerable compiler/build/scratch output",
+      "removed": true
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-sdk-90376-1793046838950850000",
+      "allocated_kib_before": 1728,
+      "kind": "regenerable compiler/build/scratch output",
+      "removed": true
+    }
+  ],
+  "allocated_kib_removed": 1977052,
+  "retained_evidence": "docs/evidence/sec1-service-authority"
+}

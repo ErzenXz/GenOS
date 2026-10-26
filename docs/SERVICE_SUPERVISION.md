@@ -55,8 +55,8 @@ records, backend groups or optional processes. Recipes bind immutable
 kernel-lifetime images, entry tokens and member counts. Members have no parent,
 console or lifecycle authority. They now select the default-deny EndpointService
 profile before publication: only lifecycle/metadata and typed endpoint
-send/receive/close calls are permitted. The initial receive endpoint is the sole
-implicit recipe grant; additional sends require trusted explicit delegation.
+send/receive/close calls are permitted. The initial receive endpoint is the fixed
+recipe grant; additional sends require trusted explicit delegation.
 Filesystem (including compatibility reads), ambient output, heap growth, streams,
 network, executable/spawn and endpoint creation/discovery calls are denied.
 The fixed image/stack and existing process/handle/queue bounds remain in force. Before dispatch the kernel creates each receive
@@ -226,7 +226,9 @@ to exhaustion, rejects a trusted adapter's deferred compatibility read exactly
 once and checks late completion after cleanup. It also denies a developer PID
 connection to a service while admitting trusted send delegation and revoking it
 on stop. Existing exit/fault/restart, partial construction and console fixtures
-remain required. Committed-source VM evidence for this slice is pending.
+remain required. The [retained SEC1 capsule](evidence/sec1-service-authority/README.md)
+contains two passing clean-source memory campaigns and the complete full-suite
+run on `3fe9d02`; normal/release images reject the new validation marker.
 
 No ABI number or record changes. A matched prior kernel image rolls back the
 policy; running processes are not migrated. Future services needing filesystem,

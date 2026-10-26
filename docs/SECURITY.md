@@ -65,7 +65,7 @@ serials, manifests and hashes; test source alone is not execution evidence.
 | [x] SEC1 attacker/firmware/device/CPU assumptions | The asset/trust matrix above names the admitted single-BSP TCG reference, malicious inputs, firmware/device trust, DMA, snapshots and side-channel exclusions. Existing CPU/memory/network evidence is profile-scoped, not hostile-firmware qualification. |
 | [x] SEC1 bounded cross-process/filesystem/service/network source audit | Audit table above, `userspace_authority.rs`, `sandbox.rs`; retained host suite and memory serial cover denied rights, exact deferred socket identity, six VFS authority revocations, replacement/replay denial, one error wakeup and frame/process cleanup. This is a bounded source review, not independent hostile-workload review. |
 | [x] SEC1 call-63 explicit grant/attenuation | `spawn_runtime_probe.S` executes Ring 3 output/socket/endpoint/executable denials, namespace escape and READ-to-WRITE/MANAGE denial; `sandbox()` proves no file-tool admission, continuing quotas and cleanup. Existing spawn probes retain construction failure/terminal-path regressions. |
-| [ ] SEC1 supervised service authority | EndpointService is selected before member publication. Syscall and deferred VFS policy deny ambient filesystem/output/network/discovery/spawn; ambient PID connections cannot target service endpoints. The new host/VM fixture covers denied calls, explicit receive, forgery/replay, queue exhaustion, revocation and cleanup. Retained committed-source execution is pending. |
+| [x] SEC1 supervised service authority | EndpointService is selected before member publication. Syscall and deferred VFS policy deny ambient filesystem/output/network/discovery/spawn; ambient PID connections cannot target service endpoints. [Retained host and two clean-source memory runs](evidence/sec1-service-authority/README.md) cover 1,960 denied calls per campaign, explicit receive, forgery/replay, queue exhaustion, revocation and exact cleanup. The full suite passed on `3fe9d02`; normal images reject the new validation proof. |
 | [ ] SEC1 all native launch paths explicit; broader review | Shell call 55 and other built-in developer launches retain compatibility ambient authority. Migrate their filesystem/network/discovery/stdout policy and retain shell compatibility tests. General delegation/egress and broader hostile cross-process/mixed-pressure campaigns remain software work. **Blocked:** independent hostile-workload/source review requires an independent reviewer. |
 | [x] SEC2 bounded entropy/reseed/failure policy | `entropy::tests` in the retained host run cover source absence, retry/health/quota exhaustion, unchanged output, old-state retirement and recovery; the reference boot records `ENTROPY_UNAVAILABLE` without weak fallback. See the exact policy below. |
 | [ ] SEC2 crypto consumer migration and physical source qualification | TCP initial sequences/transaction IDs remain predictable; there is no TLS/key/random syscall consumer. Production entropy consumption and failure policy for future secret-requiring operations remain implementation work. **Blocked:** physical RDSEED/RDRAND qualification needs a named x86_64 CPU/microcode platform; ARM-hosted TCG can only emulate instruction paths. Snapshot rollback resistance is absent. |
@@ -200,3 +200,29 @@ rollback proofs. Normal images reject those validation-only markers. The
 source/result identities without generated images. Every checked subcriterion
 above has evidence in this capsule; unchecked software work and named external
 dependencies prevent closing either whole item.
+
+## October 26 supervised-service authority slice
+
+[Retained evidence](evidence/sec1-service-authority/README.md) binds the
+EndpointService change to implementation `5cdd09f` and the complete passing
+`cargo xtask test` on clean `3fe9d02`. Supervised service launch no longer selects
+Developer. Each service receives its precreated typed receive endpoint, with
+additional sends available only through trusted explicit delegation. Profile
+admission denies filesystem, ambient output, endpoint creation/PID discovery,
+network, heap-growth, stream and spawn calls; deferred VFS dispatch rechecks that
+policy. Developer PID connection cannot target a service endpoint.
+
+The finite Ring 3 campaign repeats all 245 denied call numbers in 0..256 eight
+times. WRITE, compatibility read, PID connect and UDP socket open have valid
+arguments; most other denied calls have zero arguments. Host policy tests cover
+the exact allowlist and unknown numbers. This establishes bounded admission
+behavior, not well-formed syscall fuzzing or general hostile-workload
+qualification. Explicit receive, forged/wrong-role/stale handles, a full queue,
+one VFS error wakeup, replay denial and exact reclamation accompany the denials.
+
+Remaining software work: migrate call-55 and other developer/native launch
+paths' filesystem/network/discovery/output authority while retaining shell
+compatibility, implement general attenuated delegation and egress policy, and
+retain broader hostile cross-process/mixed-pressure campaigns. These are not
+Linux/KVM blockers. Independent review still needs an independent reviewer and
+stays **Blocked**. SEC1 remains Partial; no hardened or production claim follows.

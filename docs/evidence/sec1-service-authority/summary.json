@@ -1,0 +1,17 @@
+{
+  "source_commit": "3fe9d02a11c1648977957d229e7cc9ebf199a649",
+  "full_suite_exit": 0,
+  "full_suite_clean": true,
+  "kernel_tests": 743,
+  "xtask_tests": 137,
+  "protection_groups": 48,
+  "protection_profile_probes": 188,
+  "service_denied_calls_per_campaign": 1960,
+  "boot_manifests": 14,
+  "harness_manifests": 261,
+  "raw_memory_runs": [
+    "targeted-memory",
+    "full-memory"
+  ],
+  "other_evidence_scope": "Outcome/source manifests; unrelated raw serials and generated images excluded."
+}
