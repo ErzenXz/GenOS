@@ -19,6 +19,9 @@ mod serial;
 mod shell;
 mod storage;
 mod userspace;
+mod virtio_bus;
+#[cfg(feature = "hvm-test")]
+mod virtio_vm_probe;
 
 use core::panic::PanicInfo;
 use genos_abi::BootInfo;
@@ -100,6 +103,8 @@ extern "sysv64" fn kernel_main(boot_info: &'static BootInfo) -> ! {
     // Enable interrupts before DHCP so the boot networking proof exercises the
     // same completion path as the runtime instead of silently polling.
     interrupts::enable();
+    #[cfg(feature = "hvm-test")]
+    virtio_vm_probe::run();
     let mut entropy_probe = zeroize::Zeroizing::new([0; 32]);
     serial::println(if kernel::entropy::fill(&mut *entropy_probe).is_ok() {
         "ENTROPY_READY source=cpu csprng=chacha20"

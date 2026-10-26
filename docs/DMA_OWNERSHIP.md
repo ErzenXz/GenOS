@@ -3,15 +3,16 @@
 This slice applies to `genos-virtio-net-pci-v1`: coherent identity-mapped x86_64,
 one CPU coordinator, trusted VirtIO device, two eight-entry split queues. The
 existing ATA and NE2000 paths transfer host bytes through PIO; NE2000's remote-DMA
-registers address onboard NIC RAM, not bus-master host buffers. No VirtIO block,
-USB, graphics or other bus-master driver is added.
+registers address onboard NIC RAM, not bus-master host buffers. This H-DMA evidence subset concerns network; the separate
+[H-VM profiles](VIRTIO_PROFILE.md) add bounded modern block and console drivers.
+USB, graphics and other bus-master devices remain outside this subset.
 
 The [permanent claim](PERMANENT_DMA.md) retains queue/RX storage through
 failure, drop and unknown reset completion. `virtio_profile::Startup` now retains
 one reset/negotiation attempt per driver owner. Zero/exhausted reset budgets and
 negotiation failures consume that attempt. A late zero status cannot authorize
 another negotiation, queue reconstruction or reuse. The outer initialization
-refusal still precedes discovery and register access. The [F3 TX consumer](F3_DEVICE_RETIREMENT.md) now allocates/pins a separate page before publication and retires it only after observed terminal reset. Restart/removal and general DMA reclamation remain unimplemented.
+refusal still precedes discovery and register access. The [F3 TX consumer](F3_DEVICE_RETIREMENT.md) now allocates/pins a separate page before publication and retires it only after observed terminal reset. The [H-VM lifecycle](VIRTIO_PROFILE.md) now permits four same-owner restarts only after observed terminal reset, plus sticky logical removal; general DMA reclamation and physical hot-unplug remain unsupported.
 
 RX descriptors have fixed addresses, full 2048-byte backing extents, WRITE set,
 and no chain/indirection/next fields. After validating the complete used prefix,
@@ -80,9 +81,10 @@ ends the token's scope with the same assertions, removing the inherited
 
 ## Remaining criteria and rollback
 
-H-DMA stays unchecked. Live device stop/reset/restart/removal needs a terminal
-quiescence protocol and faulted device execution proving that timeout, FAILED,
-late completion and unknown reset never authorize reuse. Hardware visibility,
+H-DMA stays unchecked. H-VM adds bounded live stop/reset/restart and logical
+removal on the trusted TCG reference, retaining the same permanent DMA owner.
+Faulted reset/late completion cases retain host fixtures; arbitrary faulted
+device visibility/quiescence and physical removal still need qualification. Hardware visibility,
 PCI BAR/mapping provenance, physical-address admission, noncoherent DMA/cache
 maintenance, IOMMU isolation and SMP require separate qualification. The existing
 quarantine policy intentionally retains all allocations on unknown outcomes.

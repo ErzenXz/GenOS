@@ -1,0 +1,359 @@
+[
+  {
+    "path": "kernel/src/virtio_block.rs",
+    "line": 120,
+    "column": 5,
+    "kind": "unsafe_fn",
+    "sha256": "6d72f234c8d1af46393e1028bc70879f40d33ea125bc6876920813107e5609bc",
+    "disposition": "reviewed",
+    "caller_obligations": "Transport::configure_queue requires aligned descriptor/available/used addresses with this profile layout, a permanently pinned coherent identity DMA allocation and sole device ownership.",
+    "aliasing_lifetime": "Queue backing cannot be freed or aliased after publication, including false return and owner drop; BlockDevice consumes the static allocation.",
+    "synchronization": "Only the driver coordinator configures the queue after reset and feature admission; no IRQ or parallel caller may configure it.",
+    "assembly": "No handwritten assembly or FFI at this site. Rust volatile operations and atomic fences supply the stated source ordering; this record does not establish noncoherent DMA or physical MMIO cache policy.",
+    "failure_containment": "Publication failure retains backing; the trait grants no reset, reclamation or reuse authority. read_write_flush_and_wrapping_rings_use_real_wire_layout and pci_adapter_programs_admitted_queue_and_checks_notify_extent exercise the contract.",
+    "evidence": [
+      "kernel/src/virtio_block.rs",
+      "docs/VIRTIO_BLOCK_PROFILE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/virtio_block.rs",
+    "line": 176,
+    "column": 26,
+    "kind": "unsafe_block",
+    "sha256": "48579285e9c3f7c21d981649b671381420cee012e86b890a07e304afd60dfb11",
+    "disposition": "reviewed",
+    "caller_obligations": "BlockDevice::initialize has observed completed reset and exact negotiated features, rejected RO and admitted stable nonzero capacity before clearing or publishing queues.",
+    "aliasing_lifetime": "The consumed static QueueMemory borrow remains permanent; raw field addresses designate disjoint initialized descriptor and ring arrays, with no reference returned.",
+    "synchronization": "Exclusive mutable driver access and no queue IRQ owner; reset precedes queue writes, and queue setup precedes DRIVER_OK.",
+    "assembly": "No handwritten assembly or FFI at this site. Rust volatile operations and atomic fences supply the stated source ordering; this record does not establish noncoherent DMA or physical MMIO cache policy.",
+    "failure_containment": "Failed initialization retains the allocation and denies I/O. initialization_rejects_missing_features_readonly_bad_geometry_and_queue checks failed admission; read_write_flush_and_wrapping_rings_use_real_wire_layout checks publication.",
+    "evidence": [
+      "kernel/src/virtio_block.rs",
+      "docs/VIRTIO_BLOCK_PROFILE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/virtio_block.rs",
+    "line": 214,
+    "column": 17,
+    "kind": "unsafe_block",
+    "sha256": "2d9b8f3127ed134a4a4de38e4160bc773a94fdfb9b93e6079ec82c566537b69b",
+    "disposition": "reviewed",
+    "caller_obligations": "BlockDevice::stop reaches the page write only on the first reset attempt after observing zero status from the trusted device.",
+    "aliasing_lifetime": "Permanent page remains owned after scrubbing; no deallocation occurs. Acknowledged terminal reset establishes device quiescence for this write.",
+    "synchronization": "Exclusive driver access; Acquire fence follows zero reset readback. Sticky stopped outcome prevents a late zero from upgrading an earlier timeout.",
+    "assembly": "No handwritten assembly or FFI at this site. Rust volatile operations and atomic fences supply the stated source ordering; this record does not establish noncoherent DMA or physical MMIO cache policy.",
+    "failure_containment": "Unknown reset never clears memory or retries configuration. timeout_and_late_completion_preserve_dma_until_confirmed_terminal_reset and restart_requires_quiescence_and_reuses_one_permanent_page cover preservation and acknowledged scrub.",
+    "evidence": [
+      "kernel/src/virtio_block.rs",
+      "docs/VIRTIO_BLOCK_PROFILE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/virtio_block.rs",
+    "line": 280,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "3d8f5ed37460ba8d856434c07695ebe106729348f6edc21b02fcb3574dd0723a",
+    "disposition": "reviewed",
+    "caller_obligations": "BlockDevice::request requires ready status, one-flight availability, valid sector and the permanent aligned queue; only fixed bounded IN/OUT/FLUSH chains are constructed.",
+    "aliasing_lifetime": "Driver owns header/data/descriptors before publication; device owns published chain until validated completion. Caller input is copied; output is copied only after successful status and exact chain validation.",
+    "synchronization": "Exclusive coordinator; volatile DMA fields, Release before available index, SeqCst before notify, Acquire after changed used index. Poll count and ring indexing are bounded.",
+    "assembly": "No handwritten assembly or FFI at this site. Rust volatile operations and atomic fences supply the stated source ordering; this record does not establish noncoherent DMA or physical MMIO cache policy.",
+    "failure_containment": "Bad status/index/head/length/descriptor or timeout quarantines and preserves device-owned bytes. malformed_ids_indices_lengths_and_status_quarantine_without_copy, changed_fixed_descriptor_chain_cannot_authorize_completion_copy, duplicate_idle_completion_fails_before_republishing and timeout_and_late_completion_preserve_dma_until_confirmed_terminal_reset retain failures.",
+    "evidence": [
+      "kernel/src/virtio_block.rs",
+      "docs/VIRTIO_BLOCK_PROFILE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/virtio_block.rs",
+    "line": 397,
+    "column": 9,
+    "kind": "unsafe_fn",
+    "sha256": "ac086c133f73d9c14e7c25f97d0485482739c99695f75b44bf1dde57effefe9e",
+    "disposition": "reviewed",
+    "caller_obligations": "PciTransport::new caller admits common>=56 bytes, device>=8 bytes and complete notify BAR extent, reserves device ownership and supplies working identity-mapped volatile MMIO on selected QEMU TCG.",
+    "aliasing_lifetime": "Regions remain mapped for every adapter access; no Rust reference is formed over live MMIO. DMA coherence and identity addressing are caller obligations, not established PAT/MTRR policy.",
+    "synchronization": "One coordinator owns bank selection and queue configuration; no concurrent MMIO writer or IRQ adapter accesses these registers.",
+    "assembly": "No handwritten assembly or FFI at this site. Rust volatile operations and atomic fences supply the stated source ordering; this record does not establish noncoherent DMA or physical MMIO cache policy.",
+    "failure_containment": "Null/misaligned/overflowing common/device addresses reject before access; later notification bounds and queue enable/size failures reject startup. pci_adapter_programs_admitted_queue_and_checks_notify_extent exercises admitted host-register boundaries; physical cache attributes remain unqualified.",
+    "evidence": [
+      "kernel/src/virtio_block.rs",
+      "docs/VIRTIO_BLOCK_PROFILE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/virtio_block.rs",
+    "line": 424,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "357397d07ea33eebf34a1d662999942d139c53baf40532fd97eb14760f0358f8",
+    "disposition": "reviewed",
+    "caller_obligations": "PciTransport::read private callers select only admitted common-register offsets with a matching integer width/alignment inside the 56-byte extent.",
+    "aliasing_lifetime": "Constructor caller keeps the MMIO region mapped; read_volatile forms no Rust aliasing reference. Returned integer has no borrowed lifetime.",
+    "synchronization": "Serialized coordinator owns common config and bank selectors; volatile prevents elision, while startup and DMA fences own ordering.",
+    "assembly": "No handwritten assembly or FFI at this site. Rust volatile operations and atomic fences supply the stated source ordering; this record does not establish noncoherent DMA or physical MMIO cache policy.",
+    "failure_containment": "Status and feature readbacks are validated by Startup and BlockDevice; queue-size/enablement denial is covered by pci_adapter_programs_admitted_queue_and_checks_notify_extent.",
+    "evidence": [
+      "kernel/src/virtio_block.rs",
+      "docs/VIRTIO_BLOCK_PROFILE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/virtio_block.rs",
+    "line": 428,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "8478200dabeb287730d4956d839c859c48674ce2cdbdc441cbd7f2ff146ef373",
+    "disposition": "reviewed",
+    "caller_obligations": "PciTransport::write private callers select only aligned common-register offsets and u8/u16/u32/u64 values inside the admitted 56-byte extent.",
+    "aliasing_lifetime": "Constructor caller reserves mapped MMIO lifetime exclusively; write_volatile does not create a lasting Rust reference.",
+    "synchronization": "One coordinator serializes feature banks and queue programming; SeqCst precedes queue enable and later queue notification.",
+    "assembly": "No handwritten assembly or FFI at this site. Rust volatile operations and atomic fences supply the stated source ordering; this record does not establish noncoherent DMA or physical MMIO cache policy.",
+    "failure_containment": "Initialization refuses unavailable/enabled/undersized queues and validates DRIVER_OK; pci_adapter_programs_admitted_queue_and_checks_notify_extent checks queue register effects and denial.",
+    "evidence": [
+      "kernel/src/virtio_block.rs",
+      "docs/VIRTIO_BLOCK_PROFILE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/virtio_block.rs",
+    "line": 464,
+    "column": 28,
+    "kind": "unsafe_block",
+    "sha256": "f07c9eaa0d39577b2f3b98143264f05c3997569488c748475506d285cc0b340d",
+    "disposition": "reviewed",
+    "caller_obligations": "PciTransport::capacity constructor admission proves aligned 8-byte device-config extent; reads use two aligned u32 fields.",
+    "aliasing_lifetime": "Device MMIO remains live and mapped for both volatile reads; no reference escapes and no host capacity buffer is borrowed by the production adapter.",
+    "synchronization": "One coordinator samples generation before and after capacity, with at most three attempts; configuration changes cause retry rather than accepting a torn pair.",
+    "assembly": "No handwritten assembly or FFI at this site. Rust volatile operations and atomic fences supply the stated source ordering; this record does not establish noncoherent DMA or physical MMIO cache policy.",
+    "failure_containment": "Unstable generation returns None and zero capacity rejects startup; initialization_rejects_missing_features_readonly_bad_geometry_and_queue covers unavailable/zero geometry and pci_adapter_programs_admitted_queue_and_checks_notify_extent checks high/low capacity assembly.",
+    "evidence": [
+      "kernel/src/virtio_block.rs",
+      "docs/VIRTIO_BLOCK_PROFILE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/virtio_block.rs",
+    "line": 474,
+    "column": 5,
+    "kind": "unsafe_fn",
+    "sha256": "5029bea97445f9132b71a90d291df06a65025898464c0cb9fae49d254157a2f0",
+    "disposition": "reviewed",
+    "caller_obligations": "PciTransport::configure_queue inherits Transport permanent aligned DMA ownership obligations; addresses are obtained from BlockDevice owned QueueMemory after completed reset.",
+    "aliasing_lifetime": "BAR regions remain reserved by constructor; successful or failed queue publication never authorizes freeing DMA or reusing it with a different owner.",
+    "synchronization": "Exclusive coordinator selects queue0, checks size>=8 and disabled state, programs split-ring addresses and no MSI-X vector, then fences and enables.",
+    "assembly": "No handwritten assembly or FFI at this site. Rust volatile operations and atomic fences supply the stated source ordering; this record does not establish noncoherent DMA or physical MMIO cache policy.",
+    "failure_containment": "Notification extent/alignment/overflow and queue size/enable readback fail closed. pci_adapter_programs_admitted_queue_and_checks_notify_extent retains register setup, undersized/enabled queue and notification denial cases.",
+    "evidence": [
+      "kernel/src/virtio_block.rs",
+      "docs/VIRTIO_BLOCK_PROFILE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/virtio_block.rs",
+    "line": 501,
+    "column": 13,
+    "kind": "unsafe_block",
+    "sha256": "e097d87b75b1af86264855fabac176593000779d62d72f86fb9dfd9046108a1d",
+    "disposition": "reviewed",
+    "caller_obligations": "PciTransport::notify writes only a nonzero address previously admitted by notification_address during queue setup; the access width is u16 and value queue0.",
+    "aliasing_lifetime": "Notification BAR remains mapped for adapter lifetime; the pointer forms no Rust reference and does not escape.",
+    "synchronization": "BlockDevice Release/SeqCst publication precedes notify; exclusive coordinator serializes notifications.",
+    "assembly": "No handwritten assembly or FFI at this site. Rust volatile operations and atomic fences supply the stated source ordering; this record does not establish noncoherent DMA or physical MMIO cache policy.",
+    "failure_containment": "Unconfigured notification is a no-op; malformed notification extent prevents initialization. pci_adapter_programs_admitted_queue_and_checks_notify_extent checks both behaviors.",
+    "evidence": [
+      "kernel/src/virtio_block.rs",
+      "docs/VIRTIO_BLOCK_PROFILE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/virtio_block.rs",
+    "line": 578,
+    "column": 9,
+    "kind": "unsafe_fn",
+    "sha256": "2138366deda01308dad65d78e16acf41657745eac1511a6fb21f24cd04a3b107",
+    "disposition": "reviewed",
+    "caller_obligations": "Test Device::configure_queue receives the fixture BlockDevice permanent queue field addresses; the unsafe trait implementation only compares address identities.",
+    "aliasing_lifetime": "Fixture Box is leaked once and outlives driver; all three raw addresses belong to its aligned initialized QueueMemory.",
+    "synchronization": "Synchronous host fixture has no device DMA, IRQ or concurrent thread touching that allocation.",
+    "assembly": "No handwritten assembly or FFI at this site. Rust volatile operations and atomic fences supply the stated source ordering; this record does not establish noncoherent DMA or physical MMIO cache policy.",
+    "failure_containment": "A mismatched queue address fails assertion; queue_ok=false injects failed publication in initialization_rejects_missing_features_readonly_bad_geometry_and_queue.",
+    "evidence": [
+      "kernel/src/virtio_block.rs",
+      "docs/VIRTIO_BLOCK_PROFILE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/virtio_block.rs",
+    "line": 580,
+    "column": 13,
+    "kind": "unsafe_block",
+    "sha256": "2e5297e9dd401d4f7f684bc9c6bfd38347a9f85c9edb1636259494bbe38a9a41",
+    "disposition": "reviewed",
+    "caller_obligations": "Test Device::configure_queue dereferences the leaked QueueMemory only to form initialized field addresses for identity assertions.",
+    "aliasing_lifetime": "Raw field projection remains within fixture page and does not escape into another actor; permanent fixture allocation is never freed.",
+    "synchronization": "Only the synchronous configure callback runs at this point; no DMA or other CPU aliases exist.",
+    "assembly": "No handwritten assembly or FFI at this site. Rust volatile operations and atomic fences supply the stated source ordering; this record does not establish noncoherent DMA or physical MMIO cache policy.",
+    "failure_containment": "Assertions reject address mismatch; initialization_rejects_missing_features_readonly_bad_geometry_and_queue covers false callback outcome without I/O publication.",
+    "evidence": [
+      "kernel/src/virtio_block.rs",
+      "docs/VIRTIO_BLOCK_PROFILE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/virtio_block.rs",
+    "line": 593,
+    "column": 13,
+    "kind": "unsafe_block",
+    "sha256": "d05eed68d8bc0448bd40337ffb0291307c1f4d327a4853a80e3ca880d74a9fc2",
+    "disposition": "reviewed",
+    "caller_obligations": "Test Device::notify runs synchronously after production request publication; fixture owns the leaked initialized page and emulates only its published chain.",
+    "aliasing_lifetime": "Temporary mutable fixture reference ends before notify returns; no asynchronous device or CPU reference exists, and production resumes only afterward.",
+    "synchronization": "One test thread emulates descriptor reads, bounded buffer writes and used publication in one callback, not concurrent hardware ordering.",
+    "assembly": "No handwritten assembly or FFI at this site. Rust volatile operations and atomic fences supply the stated source ordering; this record does not establish noncoherent DMA or physical MMIO cache policy.",
+    "failure_containment": "Wire assertions and injected status/index/id/length/descriptor corruption feed production validation. read_write_flush_and_wrapping_rings_use_real_wire_layout, malformed_ids_indices_lengths_and_status_quarantine_without_copy and changed_fixed_descriptor_chain_cannot_authorize_completion_copy retain these cases.",
+    "evidence": [
+      "kernel/src/virtio_block.rs",
+      "docs/VIRTIO_BLOCK_PROFILE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/virtio_block.rs",
+    "line": 642,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "711b88cd53275952b7a42f54d97475ea226ee860637d3e4d9c08c172bdcb4f5a",
+    "disposition": "reviewed",
+    "caller_obligations": "read_write_flush_and_wrapping_rings_use_real_wire_layout seeds used.index to u16::MAX while no request is outstanding.",
+    "aliasing_lifetime": "Leaked aligned fixture is live; no reference or pointer escapes this scalar write, and the synchronous fake device is idle.",
+    "synchronization": "Single test thread updates the matching software/device wrap baseline before read publication.",
+    "assembly": "No handwritten assembly or FFI at this site. Rust volatile operations and atomic fences supply the stated source ordering; this record does not establish noncoherent DMA or physical MMIO cache policy.",
+    "failure_containment": "Subsequent read/write/flush asserts wrap to zero, data integrity and exactly three notifications; only fixture state is seeded.",
+    "evidence": [
+      "kernel/src/virtio_block.rs",
+      "docs/VIRTIO_BLOCK_PROFILE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/virtio_block.rs",
+    "line": 650,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "1d13ca85f1edbe8983074214bbf100d3d989532108b220ecc0ab0c3c508d8d32",
+    "disposition": "reviewed",
+    "caller_obligations": "read_write_flush_and_wrapping_rings_use_real_wire_layout inspects the data array after successful synchronous write completion.",
+    "aliasing_lifetime": "The permanent fixture page remains live; the temporary assertion borrow ends before the following flush.",
+    "synchronization": "The emulated device callback has returned and no asynchronous DMA exists; one test thread owns the driver.",
+    "assembly": "No handwritten assembly or FFI at this site. Rust volatile operations and atomic fences supply the stated source ordering; this record does not establish noncoherent DMA or physical MMIO cache policy.",
+    "failure_containment": "Assertion requires the complete expected write buffer, catching wrong data direction or copy before flush.",
+    "evidence": [
+      "kernel/src/virtio_block.rs",
+      "docs/VIRTIO_BLOCK_PROFILE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/virtio_block.rs",
+    "line": 728,
+    "column": 13,
+    "kind": "unsafe_block",
+    "sha256": "61ac3881c99eeb4fe5f8348c1b248cd65f00a48331b7ce27199c32837238a069",
+    "disposition": "reviewed",
+    "caller_obligations": "timeout_and_late_completion_preserve_dma_until_confirmed_terminal_reset inspects the fixture after request timeout and failed stop.",
+    "aliasing_lifetime": "Page is leaked and retained; reading it is permitted only in this host fixture without asynchronous DMA, not on a live quarantined device.",
+    "synchronization": "Single-threaded fake has complete=false and no background writer; inspection creates only a temporary assertion borrow.",
+    "assembly": "No handwritten assembly or FFI at this site. Rust volatile operations and atomic fences supply the stated source ordering; this record does not establish noncoherent DMA or physical MMIO cache policy.",
+    "failure_containment": "Expected nonzero write data proves failed reset did not scrub device-owned contents; late completion remains unable to restore readiness.",
+    "evidence": [
+      "kernel/src/virtio_block.rs",
+      "docs/VIRTIO_BLOCK_PROFILE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/virtio_block.rs",
+    "line": 746,
+    "column": 13,
+    "kind": "unsafe_block",
+    "sha256": "61ac3881c99eeb4fe5f8348c1b248cd65f00a48331b7ce27199c32837238a069",
+    "disposition": "reviewed",
+    "caller_obligations": "timeout_and_late_completion_preserve_dma_until_confirmed_terminal_reset rechecks retained data after late zero and repeated denied stop/restart/remove.",
+    "aliasing_lifetime": "Fixture remains permanently allocated, with no background DMA actor; assertion reference ends within the test.",
+    "synchronization": "Single synchronous test also compares status read/write counters, proving denied retries do not access configuration.",
+    "assembly": "No handwritten assembly or FFI at this site. Rust volatile operations and atomic fences supply the stated source ordering; this record does not establish noncoherent DMA or physical MMIO cache policy.",
+    "failure_containment": "Unchanged data plus sticky busy state and denied initialize demonstrate no reclamation or CPU reuse after unknown quiescence.",
+    "evidence": [
+      "kernel/src/virtio_block.rs",
+      "docs/VIRTIO_BLOCK_PROFILE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/virtio_block.rs",
+    "line": 758,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "9a399c16498514f4203f29c3ae8db9351584f381df291abf181c45a83648be92",
+    "disposition": "reviewed",
+    "caller_obligations": "duplicate_idle_completion_fails_before_republishing injects used.index=2 after exactly one completed flush.",
+    "aliasing_lifetime": "Leaked fixture page is live; no request is outstanding and no concurrent callback owns the used ring.",
+    "synchronization": "Single host test thread mutates only the completion index before the next production request.",
+    "assembly": "No handwritten assembly or FFI at this site. Rust volatile operations and atomic fences supply the stated source ordering; this record does not establish noncoherent DMA or physical MMIO cache policy.",
+    "failure_containment": "Next flush must return MalformedCompletion and notification count stays one, proving duplicate idle completion cannot republish DMA.",
+    "evidence": [
+      "kernel/src/virtio_block.rs",
+      "docs/VIRTIO_BLOCK_PROFILE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/virtio_block.rs",
+    "line": 772,
+    "column": 33,
+    "kind": "unsafe_block",
+    "sha256": "d385b04fa3c97a9f006386fee8d50f19b25c7a1bd317f2543777a3442f1c6e5c",
+    "disposition": "reviewed",
+    "caller_obligations": "pci_adapter_programs_admitted_queue_and_checks_notify_extent supplies aligned common[7] u64, capacity[2] u32 and notify[2] u16 arrays with valid extents.",
+    "aliasing_lifetime": "Local arrays outlive every adapter operation and are never concurrently borrowed; this register-only fixture has no hardware DMA.",
+    "synchronization": "One host thread serializes adapter calls; no QEMU/hardware actor observes these arrays.",
+    "assembly": "No handwritten assembly or FFI at this site. Rust volatile operations and atomic fences supply the stated source ordering; this record does not establish noncoherent DMA or physical MMIO cache policy.",
+    "failure_containment": "Tests verify capacity assembly, bounded notification, undersized/enabled queue denial and exact register address values. This fixture does not qualify physical MMIO cache attributes.",
+    "evidence": [
+      "kernel/src/virtio_block.rs",
+      "docs/VIRTIO_BLOCK_PROFILE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/virtio_block.rs",
+    "line": 795,
+    "column": 17,
+    "kind": "unsafe_block",
+    "sha256": "dacfbcac7f356b0e9b5d1d970ae91d648c67b1a9be261b9c479c5239705dfc84",
+    "disposition": "reviewed",
+    "caller_obligations": "pci_adapter_programs_admitted_queue_and_checks_notify_extent supplies permanently pinned aligned descriptor/available/used fields from a leaked initialized QueueMemory to the register-only adapter.",
+    "aliasing_lifetime": "Queue backing remains permanently allocated, with disjoint field addresses and the selected split-ring layout; local register arrays outlive all adapter calls.",
+    "synchronization": "One host thread owns both queue and adapter; no hardware or asynchronous DMA actor exists in this register-only fixture.",
+    "assembly": "No handwritten assembly or FFI at this site. Rust volatile operations and atomic fences supply the stated source ordering; this record does not establish noncoherent DMA or physical MMIO cache policy.",
+    "failure_containment": "The fixture asserts exact permanent queue addresses, size, no-vector selection, notification write and denied bad queues/extents; host RAM does not prove hardware DMA visibility.",
+    "evidence": [
+      "kernel/src/virtio_block.rs",
+      "docs/VIRTIO_BLOCK_PROFILE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/virtio_block.rs",
+    "line": 847,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "153070a8e3aa3e72399a3eefa816b8f28619002d22a1eaf967f541baec47d9a7",
+    "disposition": "reviewed",
+    "caller_obligations": "restart_requires_quiescence_and_reuses_one_permanent_page inspects the saved page after successful sticky removal.",
+    "aliasing_lifetime": "Leaked fixture allocation remains valid after software removal; no ownership release or deallocation occurs.",
+    "synchronization": "Single test thread; terminal reset has completed in the synchronous fake and no callback remains active.",
+    "assembly": "No handwritten assembly or FFI at this site. Rust volatile operations and atomic fences supply the stated source ordering; this record does not establish noncoherent DMA or physical MMIO cache policy.",
+    "failure_containment": "Zero available index/data proves acknowledged scrub; preceding assertions cover four-restart exhaustion, same-page identity and removal denying initialize/restart/I/O.",
+    "evidence": [
+      "kernel/src/virtio_block.rs",
+      "docs/VIRTIO_BLOCK_PROFILE.md"
+    ]
+  }
+]

@@ -2410,7 +2410,7 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/interrupts.rs",
-    "line": 169,
+    "line": 170,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "54a545ca0f2b10f4671e0b3c1d1002826020a96db8acdf66348a57af88b221f7"
@@ -2429,7 +2429,7 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/interrupts.rs",
-    "line": 179,
+    "line": 180,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "3a15a9f754b5f7bde6574098796c6d109ac9a37b97b8ff66dc645cc594345a06"
@@ -2448,7 +2448,7 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/interrupts.rs",
-    "line": 188,
+    "line": 189,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "0f6aaa62f018d96ec4a1a5a678a33da1dba412fa3a386c02a79cce83beec457d"
@@ -2467,7 +2467,7 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/interrupts.rs",
-    "line": 199,
+    "line": 200,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "6a213c8b42b5a5d87c393406915876b99cc9917887fd351bd0f23bbe6f1d6114"
@@ -2486,7 +2486,7 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/interrupts.rs",
-    "line": 246,
+    "line": 247,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "2907d9079310585f2b0b62fbd50a941fa74181928d0649d5472d3d95704d014c"
@@ -2506,7 +2506,7 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/interrupts.rs",
-    "line": 274,
+    "line": 275,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "ee6848bde2a8f9c12b59f20de07f63c4933082c6afec049bff584a3ca744b3fd"
@@ -2526,7 +2526,7 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/interrupts.rs",
-    "line": 295,
+    "line": 296,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "c80c1904c05009c03fcd249741a9a1c9570b83b51dacb5fa6a9c7074ae39bf44"
@@ -2545,7 +2545,7 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/interrupts.rs",
-    "line": 302,
+    "line": 303,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "38613f99f1b68d8b1f1df39ed1ec413bb2c4546364ae3aa1b1bb9089add3e43e"
@@ -2565,7 +2565,7 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/interrupts.rs",
-    "line": 309,
+    "line": 310,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "71d74f73b84de2f5e92fe15070dd4bda907b1adb2c4d94c173dde437adf3f5b2"

@@ -877,14 +877,16 @@ thresholds supplied by a standard or proof that no defects remain.
 separate profiles, not a demand to implement every device before the first VM console.
 
 - [ ] **H-VM:** define modern VirtIO block/network/console profiles and device interfaces. Pin a reviewed specification revision and negotiated features; legacy ATA/PIC paths remain explicitly labeled until replaced and proven.
-  **Partial, implemented with local host evidence:** the
-  [modern network profile](docs/VIRTIO_PROFILE.md) pins VirtIO 1.2 CS01,
-  PCI ID `0x1041`, MAC/VERSION_1 only and eight-entry split queues. Production
-  startup reset/negotiation has success, refusal, unexpected-selection and poll
-  exhaustion tests; driver tests retain malformed used-index quarantine and
-  failed-device permanent-DMA preservation. Notification writes are bounded by
-  their capability. Live reset/restart/removal, broader PCI/BAR admission and
-  block/console profiles remain open; ATA PIO and PIC remain legacy paths.
+  **Partial, implemented with local evidence:** the [criteria/evidence map](docs/VIRTIO_PROFILE.md)
+  now defines modern block/network/single-port console profiles pinned to VirtIO
+  1.2 CS01, exact feature masks, bounded split queues, shared PCI/BAR/mapping
+  admission, same-owner bounded restart and logical removal. Host tests cover
+  malformed completions, feature/refusal/reset exhaustion, cleanup and denied
+  reuse; development TCG execution covers block read/write/flush, console byte
+  challenges, network TX/RX across restart and faulted startup. ATA PIO/PIC are
+  labeled legacy. Remaining: retain the clean-commit complete locked suite and
+  committed-source VM evidence before checking H-VM. Physical hotplug, general
+  DMA reclamation and hostile/noncoherent devices belong to separate gates.
 - [ ] **H-DMA (partial):** existing VirtIO-net permanent lifetime/quarantine now adds fixed-direction descriptor checks, idle TX used-index admission, completion acquire ordering and one-shot startup reset admission. Local host tests cover malformed descriptors/indices, coalesced/lost interrupts and repeated reset denial, including late zero after unknown reset. See [DMA ownership](docs/DMA_OWNERSHIP.md). Live reset/restart/removal, faulted device-DMA visibility/quiescence and physical/noncoherent platform qualification remain open.
 - [ ] **H-PC:** choose one physical x86_64 machine after a discovery report; implement its ACPI/APIC/MSI-X, storage and input path, with NVMe/xHCI as target interfaces. Record firmware and device revisions, timeout/flush/reset and recovery outcomes.
 - [ ] **H-SMP:** only after F5, implement AP startup/parking, per-CPU tables/stacks/state, run queues, synchronization and acknowledged TLB shootdowns. Test simultaneous mapping/lifecycle changes and delayed acknowledgements before page reuse.

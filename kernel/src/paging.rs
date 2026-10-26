@@ -720,6 +720,16 @@ pub fn active_root() -> u64 {
     CPU_PAGING.active_root().unwrap_or(0)
 }
 
+/// Retain the BSP supervisor identity mapping for a bounded device capability.
+pub fn admits_device_region(base: u64, length: u32) -> bool {
+    let Some(root) = CPU_PAGING.sealed_root() else {
+        return false;
+    };
+    // SAFETY: BSP owns the initialized active hierarchy, IRQs cannot mutate
+    // topology during this boot admission, and the mappings remain permanent.
+    unsafe { kernel::virtio_pci::identity_span(&PhysicalTables, root, base, length) }
+}
+
 pub fn benchmark_address_space_switch(
     space: AddressSpace,
     samples: u32,

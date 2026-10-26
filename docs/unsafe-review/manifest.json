@@ -328,8 +328,8 @@
     },
     {
       "path": "kernel/src/interrupts.rs",
-      "sha256": "4ef77433f01f88227fe4b141525b67f7a1f1ed23eb1e448884906456ba0fe6fc",
-      "lines": 311
+      "sha256": "8b77f4e056186d52800f1a3766ad9a7f5c7198ee5cc8703b4f556d2cdac3c933",
+      "lines": 312
     },
     {
       "path": "kernel/src/ipc.rs",
@@ -388,13 +388,13 @@
     },
     {
       "path": "kernel/src/lib.rs",
-      "sha256": "40e055e15677f63de0ed5c08d6b129e11a23dfbc1cd90f06e9ba7501ad1626d9",
-      "lines": 143
+      "sha256": "559af33c2d9a20e5a10ad3966e5ddde9d2d7ead4c885005ba45b4f995f5f7b3b",
+      "lines": 150
     },
     {
       "path": "kernel/src/main.rs",
-      "sha256": "657ea040acffee6b61aea6fc745e999601438898903d38a576e283949a08a56f",
-      "lines": 378
+      "sha256": "3bd8268d8a070f62f0fd264c7b4c2d87427640a8e0369645546a1bb847a3b6ac",
+      "lines": 383
     },
     {
       "path": "kernel/src/memory.rs",
@@ -448,8 +448,8 @@
     },
     {
       "path": "kernel/src/network_device.rs",
-      "sha256": "955e27367e8983bcec9914957d0f6266d26ded617210469bb89a9017420c53c0",
-      "lines": 2251
+      "sha256": "6850d139718906d4e61f520033e60db72127950471c525314029084e5e176235",
+      "lines": 2500
     },
     {
       "path": "kernel/src/network_dma.rs",
@@ -518,8 +518,8 @@
     },
     {
       "path": "kernel/src/paging.rs",
-      "sha256": "875fcd2a637aff142777cf6c1a7bc0bf0b3f46c9c5961267225bf2df7746a873",
-      "lines": 1836
+      "sha256": "d9b042bc27285fc95811bcc949c6b58ee9893b21047f98a1bad689f666441f73",
+      "lines": 1846
     },
     {
       "path": "kernel/src/path_policy.rs",
@@ -723,8 +723,8 @@
     },
     {
       "path": "kernel/src/storage.rs",
-      "sha256": "2aea7f3c99f72370fda23fe4c178172f3e284462a560da8d57f6c2c204a25c3b",
-      "lines": 1298
+      "sha256": "1ee001869995fc6cf21801b8d55712097575cb6b56c4bf7863dc8068d39aeea6",
+      "lines": 1299
     },
     {
       "path": "kernel/src/storage_device.rs",
@@ -887,9 +887,39 @@
       "lines": 145
     },
     {
+      "path": "kernel/src/virtio_block.rs",
+      "sha256": "caa06d199ef722ddeedef52845d4a5dde0a5a17b0240cb7887e1a507bbea3891",
+      "lines": 862
+    },
+    {
+      "path": "kernel/src/virtio_bus.rs",
+      "sha256": "f7c271f1eee98dd77e400a6fc66bc90a8b87322dd0286b184f648d4af27b9733",
+      "lines": 102
+    },
+    {
+      "path": "kernel/src/virtio_console.rs",
+      "sha256": "d6b3f92da62e60919ac8e493f40e521f2a181c95271700fc7fa406b8237d20a8",
+      "lines": 733
+    },
+    {
+      "path": "kernel/src/virtio_pci.rs",
+      "sha256": "323b5eb558c6382f7a48e0edcf8e603e7aae5dc24cb553968208ae0b03ed53f0",
+      "lines": 305
+    },
+    {
+      "path": "kernel/src/virtio_pci_tests.rs",
+      "sha256": "1979c42a5b37534f2c62df9424d001373c67e27048e91df4d1909e31e903cf69",
+      "lines": 196
+    },
+    {
       "path": "kernel/src/virtio_profile.rs",
-      "sha256": "889f0664c4cb6a8da621d099d21ddeb3a5d5562697c5ee249beaf141183f863d",
-      "lines": 294
+      "sha256": "a4d579ea2e2be1348ef1d61293bc71e21c212db25c8cc8378b50362e670bc121",
+      "lines": 344
+    },
+    {
+      "path": "kernel/src/virtio_vm_probe.rs",
+      "sha256": "e2047076dc5e3db40eca19d157974cf4124ee2011161075795fdcab871f0c493",
+      "lines": 172
     },
     {
       "path": "kernel/src/xstate.rs",
@@ -993,8 +1023,8 @@
     },
     {
       "path": "tools/xtask/src/main.rs",
-      "sha256": "063b13b711aac9cdfadc16240eedb76e385cdc64fdee323f109f1f367a622ff6",
-      "lines": 3119
+      "sha256": "70c91985cbece137f3e68b9646bdfaad2f614254aa9b4b892a9106ceb915b15e",
+      "lines": 3136
     },
     {
       "path": "tools/xtask/src/normal_boot.rs",
@@ -1208,7 +1238,11 @@
     "docs/unsafe-review/architecture.json",
     "docs/unsafe-review/memory.json",
     "docs/unsafe-review/clients.json",
-    "docs/unsafe-review/drivers-runtime.json"
+    "docs/unsafe-review/drivers-runtime.json",
+    "docs/unsafe-review/hvm-block.json",
+    "docs/unsafe-review/hvm-console.json",
+    "docs/unsafe-review/hvm-network.json",
+    "docs/unsafe-review/hvm-admission.json"
   ],
   "auxiliary_files": [
     {

@@ -52,6 +52,7 @@ fn main() {
     let result = match command.as_str() {
         "build" => build(),
         "build-test" => build_validation(),
+        "test-virtio" => test_virtio(),
         "build-memory-test" => build_mode(BuildMode::Validation, Some("memory-test-faults")),
         "qualify" => {
             let arguments: Vec<String> = args.collect();
@@ -266,6 +267,7 @@ fn build_mode_for(mode: BuildMode, fault: Option<&str>, default_data: bool) -> R
     }
     let features = match fault {
         Some("network-test-faults") => "validation-boot,network-test-faults",
+        Some("hvm-test") => "hvm-test",
         Some("memory-test-faults") => "validation-boot,memory-test-faults",
         Some("xstate-metadata-test") => "validation-boot,xstate-metadata-test",
         Some(_) => return Err("unknown validation fault mode".to_string()),
@@ -416,7 +418,22 @@ fn test() -> Result<(), String> {
     test_pipelines()?;
     test_console_modes()?;
     test_power()?;
-    test_console_workflow()
+    test_console_workflow()?;
+    test_virtio()
+}
+
+fn test_virtio() -> Result<(), String> {
+    run_tool("python3", ["tools/test_virtio_vm_harness.py"])?;
+    build_mode_for(BuildMode::Validation, Some("hvm-test"), false)?;
+    let firmware = find_ovmf_code()?;
+    run_tool(
+        "python3",
+        [
+            "tools/test_virtio_vm.py",
+            "--firmware",
+            firmware.to_str().ok_or("firmware path")?,
+        ],
+    )
 }
 
 fn test_power() -> Result<(), String> {

@@ -1,0 +1,154 @@
+[
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 748,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "7cecc7c54ac34db34c2dcadafbf90209a6f670479494767cd6271cdeae0fe79b",
+    "disposition": "reviewed",
+    "caller_obligations": "start_admitted: caller uses saved PCI/BAR/mapping-admitted regions and the same permanent owner; initial startup or finite-budget restart after observed prior reset must negotiate a fresh Startup token before clearing any queues.",
+    "aliasing_lifetime": "Permanent DMA claim and PCI regions stay owned across every epoch and logical removal. Temporary raw queue accesses do not escape. TX pin/page is live until observed reset retires hardware access, descriptor unlink and exact ledger retirement; queues/RX are never reclaimed.",
+    "synchronization": "One BSP coordinator serializes config selectors, queue publication and lifecycle operations; IRQ only updates atomic diagnostics. ready=false excludes synchronous TX/RX throughout stop/reconstruction. Acquire reset observation precedes unlink/free; release/SeqCst queue publication precedes device notification.",
+    "assembly": "No handwritten assembly in this construct. Nested MMIO uses admitted aligned volatile accesses; separately reviewed PCI port helpers retain their register/port obligations.",
+    "failure_containment": "Reset timeout latches failure and retains DMA even after late zero. Logical removal denies restart; four successful restart admissions exhaust the finite budget without further config I/O. Failed negotiation publishes no queues; failed allocation leaves ready=false. Same permanent owner survives all epochs and cannot be reclaimed by Drop.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/virtio_profile.rs",
+      "kernel/src/network_dma.rs",
+      "docs/VIRTIO_PROFILE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 848,
+    "column": 26,
+    "kind": "unsafe_block",
+    "sha256": "a1d5d1b06a6674298619445b6c0f708c05193f49376dfc51c72f028c9a58d0e6",
+    "disposition": "reviewed",
+    "caller_obligations": "stop_with: take the CPU-only TX allocation only after ready=false and bounded observed zero status for the current queue epoch.",
+    "aliasing_lifetime": "Permanent DMA claim and PCI regions stay owned across every epoch and logical removal. Temporary raw queue accesses do not escape. TX pin/page is live until observed reset retires hardware access, descriptor unlink and exact ledger retirement; queues/RX are never reclaimed.",
+    "synchronization": "One BSP coordinator serializes config selectors, queue publication and lifecycle operations; IRQ only updates atomic diagnostics. ready=false excludes synchronous TX/RX throughout stop/reconstruction. Acquire reset observation precedes unlink/free; release/SeqCst queue publication precedes device notification.",
+    "assembly": "No handwritten assembly in this construct. Nested MMIO uses admitted aligned volatile accesses; separately reviewed PCI port helpers retain their register/port obligations.",
+    "failure_containment": "Reset timeout latches failure and retains DMA even after late zero. Logical removal denies restart; four successful restart admissions exhaust the finite budget without further config I/O. Failed negotiation publishes no queues; failed allocation leaves ready=false. Same permanent owner survives all epochs and cannot be reclaimed by Drop.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/virtio_profile.rs",
+      "kernel/src/network_dma.rs",
+      "docs/VIRTIO_PROFILE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 852,
+    "column": 17,
+    "kind": "unsafe_block",
+    "sha256": "2808f5480f146737e0dc121236b9005c2951b071a72226d61eb641314e0d2f3a",
+    "disposition": "reviewed",
+    "caller_obligations": "stop_with: clear descriptor zero after observed reset and before releasing its former backing page.",
+    "aliasing_lifetime": "Permanent DMA claim and PCI regions stay owned across every epoch and logical removal. Temporary raw queue accesses do not escape. TX pin/page is live until observed reset retires hardware access, descriptor unlink and exact ledger retirement; queues/RX are never reclaimed.",
+    "synchronization": "One BSP coordinator serializes config selectors, queue publication and lifecycle operations; IRQ only updates atomic diagnostics. ready=false excludes synchronous TX/RX throughout stop/reconstruction. Acquire reset observation precedes unlink/free; release/SeqCst queue publication precedes device notification.",
+    "assembly": "No handwritten assembly in this construct. Nested MMIO uses admitted aligned volatile accesses; separately reviewed PCI port helpers retain their register/port obligations.",
+    "failure_containment": "Reset timeout latches failure and retains DMA even after late zero. Logical removal denies restart; four successful restart admissions exhaust the finite budget without further config I/O. Failed negotiation publishes no queues; failed allocation leaves ready=false. Same permanent owner survives all epochs and cannot be reclaimed by Drop.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/virtio_profile.rs",
+      "kernel/src/network_dma.rs",
+      "docs/VIRTIO_PROFILE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 860,
+    "column": 21,
+    "kind": "unsafe_block",
+    "sha256": "90e75290c1013eb7cf6ac80a581654315eabecf21a5b740f027143be636343e1",
+    "disposition": "reviewed",
+    "caller_obligations": "stop_with: retire the exact DMA pin and scrub/free its page after reset readback and descriptor unlink; abort if ledger retirement fails.",
+    "aliasing_lifetime": "Permanent DMA claim and PCI regions stay owned across every epoch and logical removal. Temporary raw queue accesses do not escape. TX pin/page is live until observed reset retires hardware access, descriptor unlink and exact ledger retirement; queues/RX are never reclaimed.",
+    "synchronization": "One BSP coordinator serializes config selectors, queue publication and lifecycle operations; IRQ only updates atomic diagnostics. ready=false excludes synchronous TX/RX throughout stop/reconstruction. Acquire reset observation precedes unlink/free; release/SeqCst queue publication precedes device notification.",
+    "assembly": "No handwritten assembly in this construct. Nested MMIO uses admitted aligned volatile accesses; separately reviewed PCI port helpers retain their register/port obligations.",
+    "failure_containment": "Reset timeout latches failure and retains DMA even after late zero. Logical removal denies restart; four successful restart admissions exhaust the finite budget without further config I/O. Failed negotiation publishes no queues; failed allocation leaves ready=false. Same permanent owner survives all epochs and cannot be reclaimed by Drop.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/virtio_profile.rs",
+      "kernel/src/network_dma.rs",
+      "docs/VIRTIO_PROFILE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 881,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "31662c2a9993b1e4e2c2e2a5520c71e1c7885073e68cb60a7944f7d1b15d6b80",
+    "disposition": "reviewed",
+    "caller_obligations": "allocate_tx_buffer: install a freshly pinned page into the CPU-only tail only when no previous allocation remains; initialization or observed-reset restart owns publication.",
+    "aliasing_lifetime": "Permanent DMA claim and PCI regions stay owned across every epoch and logical removal. Temporary raw queue accesses do not escape. TX pin/page is live until observed reset retires hardware access, descriptor unlink and exact ledger retirement; queues/RX are never reclaimed.",
+    "synchronization": "One BSP coordinator serializes config selectors, queue publication and lifecycle operations; IRQ only updates atomic diagnostics. ready=false excludes synchronous TX/RX throughout stop/reconstruction. Acquire reset observation precedes unlink/free; release/SeqCst queue publication precedes device notification.",
+    "assembly": "No handwritten assembly in this construct. Nested MMIO uses admitted aligned volatile accesses; separately reviewed PCI port helpers retain their register/port obligations.",
+    "failure_containment": "Reset timeout latches failure and retains DMA even after late zero. Logical removal denies restart; four successful restart admissions exhaust the finite budget without further config I/O. Failed negotiation publishes no queues; failed allocation leaves ready=false. Same permanent owner survives all epochs and cannot be reclaimed by Drop.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/virtio_profile.rs",
+      "kernel/src/network_dma.rs",
+      "docs/VIRTIO_PROFILE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 929,
+    "column": 5,
+    "kind": "unsafe_fn",
+    "sha256": "d730964678b18c32e895c123693e8d9916450b12c2c6455dae029fdb86834449",
+    "disposition": "reviewed",
+    "caller_obligations": "configure_queue: caller has completed exact feature negotiation after observed reset; admit disabled queue, capacity >=8 and MSI-X readback before publishing this owner\u2019s fixed descriptor/available/used extents.",
+    "aliasing_lifetime": "Permanent DMA claim and PCI regions stay owned across every epoch and logical removal. Temporary raw queue accesses do not escape. TX pin/page is live until observed reset retires hardware access, descriptor unlink and exact ledger retirement; queues/RX are never reclaimed.",
+    "synchronization": "One BSP coordinator serializes config selectors, queue publication and lifecycle operations; IRQ only updates atomic diagnostics. ready=false excludes synchronous TX/RX throughout stop/reconstruction. Acquire reset observation precedes unlink/free; release/SeqCst queue publication precedes device notification.",
+    "assembly": "No handwritten assembly in this construct. Nested MMIO uses admitted aligned volatile accesses; separately reviewed PCI port helpers retain their register/port obligations.",
+    "failure_containment": "Reset timeout latches failure and retains DMA even after late zero. Logical removal denies restart; four successful restart admissions exhaust the finite budget without further config I/O. Failed negotiation publishes no queues; failed allocation leaves ready=false. Same permanent owner survives all epochs and cannot be reclaimed by Drop.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/virtio_profile.rs",
+      "kernel/src/network_dma.rs",
+      "docs/VIRTIO_PROFILE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 967,
+    "column": 5,
+    "kind": "unsafe_fn",
+    "sha256": "d23031a4c5a723f579af71dc6dae276a9e13861efebd42ca53b4ee827d04a31e",
+    "disposition": "reviewed",
+    "caller_obligations": "prepare_receive_queue: caller exclusively owns the reset-retired queue epoch; publish exactly eight permanent RX backing extents after queue reconstruction and before DRIVER_OK.",
+    "aliasing_lifetime": "Permanent DMA claim and PCI regions stay owned across every epoch and logical removal. Temporary raw queue accesses do not escape. TX pin/page is live until observed reset retires hardware access, descriptor unlink and exact ledger retirement; queues/RX are never reclaimed.",
+    "synchronization": "One BSP coordinator serializes config selectors, queue publication and lifecycle operations; IRQ only updates atomic diagnostics. ready=false excludes synchronous TX/RX throughout stop/reconstruction. Acquire reset observation precedes unlink/free; release/SeqCst queue publication precedes device notification.",
+    "assembly": "No handwritten assembly in this construct. Nested MMIO uses admitted aligned volatile accesses; separately reviewed PCI port helpers retain their register/port obligations.",
+    "failure_containment": "Reset timeout latches failure and retains DMA even after late zero. Logical removal denies restart; four successful restart admissions exhaust the finite budget without further config I/O. Failed negotiation publishes no queues; failed allocation leaves ready=false. Same permanent owner survives all epochs and cannot be reclaimed by Drop.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/virtio_profile.rs",
+      "kernel/src/network_dma.rs",
+      "docs/VIRTIO_PROFILE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/network_device.rs",
+    "line": 1794,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "2b8e6c09d4ef12fb3b9cefe9657a3d76493a97fdd32b4cbabbac8b6192fc9575",
+    "disposition": "reviewed",
+    "caller_obligations": "denied_startup_never_programs_msix_publishes_queues_or_allocates_tx: host-only fixture owns an initialized aligned RAM common configuration and the sole stationary permanent DMA claim; missing VERSION_1/MAC features force refusal before device config, PCI MSI-X or queue programming.",
+    "aliasing_lifetime": "Box-leaked DMA storage outlives the driver; stack common and MSI-X arrays remain live across both synchronous failed starts. Raw ring field accesses create no escaping references and no device runs.",
+    "synchronization": "Single test thread holds the exclusive driver claim. No IRQ/device mutates common or ring memory; repeated startup is denied by its retained Startup token.",
+    "assembly": "No assembly in this construct. Refusal must precede configure_msix and its privileged PCI port I/O; reaching it would fail the host fixture.",
+    "failure_containment": "Asserts two actual production start_admitted refusals preserve both available-ring sentinels, MSI-X table sentinel, absent TX allocation and ready=false; FAILED readback is checked.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/virtio_profile.rs",
+      "kernel/src/network_dma.rs",
+      "docs/VIRTIO_PROFILE.md"
+    ]
+  }
+]

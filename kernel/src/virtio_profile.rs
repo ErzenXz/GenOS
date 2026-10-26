@@ -51,11 +51,22 @@ impl Startup {
         config: &mut impl CommonConfig,
         reset_polls: usize,
     ) -> Result<(), InitError> {
+        self.negotiate_features(config, reset_polls, NET_FEATURES)
+    }
+
+    /// Negotiate the exact required subset of one pinned modern profile.
+    /// The caller selects a reviewed mask including VERSION_1.
+    pub fn negotiate_features(
+        &mut self,
+        config: &mut impl CommonConfig,
+        reset_polls: usize,
+        features: u64,
+    ) -> Result<(), InitError> {
         if self.attempted {
             return Err(InitError::AlreadyAttempted);
         }
         self.attempted = true;
-        let result = negotiate_inner(config, reset_polls);
+        let result = negotiate_inner(config, reset_polls, features);
         if result.is_err() {
             let status = config.status();
             config.set_status(status | FAILED);
@@ -64,7 +75,11 @@ impl Startup {
     }
 }
 
-fn negotiate_inner(config: &mut impl CommonConfig, reset_polls: usize) -> Result<(), InitError> {
+fn negotiate_inner(
+    config: &mut impl CommonConfig,
+    reset_polls: usize,
+    features: u64,
+) -> Result<(), InitError> {
     config.set_status(0);
     let mut reset = false;
     for _ in 0..reset_polls {
@@ -79,11 +94,11 @@ fn negotiate_inner(config: &mut impl CommonConfig, reset_polls: usize) -> Result
     }
     config.set_status(ACKNOWLEDGE);
     config.set_status(ACKNOWLEDGE | DRIVER);
-    if config.device_features() & NET_FEATURES != NET_FEATURES {
+    if features & VIRTIO_F_VERSION_1 == 0 || config.device_features() & features != features {
         return Err(InitError::MissingFeatures);
     }
-    config.set_driver_features(NET_FEATURES);
-    if config.driver_features() != NET_FEATURES {
+    config.set_driver_features(features);
+    if config.driver_features() != features {
         return Err(InitError::UnexpectedFeatures);
     }
     config.set_status(NEGOTIATED_STATUS);
@@ -183,6 +198,41 @@ mod tests {
                 assert_eq!(device.reads, delay + 2);
                 assert_eq!(device.status & DRIVER_OK, 0);
             }
+        }
+    }
+
+    #[test]
+    fn each_modern_profile_selects_only_its_required_mask() {
+        for features in [
+            NET_FEATURES,
+            crate::virtio_block::FEATURES,
+            crate::virtio_console::FEATURES,
+        ] {
+            let mut device = Device::new();
+            assert_eq!(
+                Startup::new().negotiate_features(&mut device, 1, features),
+                Ok(())
+            );
+            assert_eq!(device.selected, features);
+            for bit in 0..64 {
+                if features & (1 << bit) != 0 {
+                    let mut missing = Device::new();
+                    missing.offered &= !(1 << bit);
+                    assert_eq!(
+                        Startup::new().negotiate_features(&mut missing, 1, features),
+                        Err(InitError::MissingFeatures)
+                    );
+                    assert_eq!(missing.feature_writes, 0);
+                }
+            }
+        }
+        for features in [0, VIRTIO_NET_F_MAC] {
+            let mut device = Device::new();
+            assert_eq!(
+                Startup::new().negotiate_features(&mut device, 1, features),
+                Err(InitError::MissingFeatures)
+            );
+            assert_eq!(device.feature_writes, 0);
         }
     }
 

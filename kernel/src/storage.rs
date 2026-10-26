@@ -812,6 +812,7 @@ pub fn mount_or_create(vfs: &mut RamVfs) -> (PersistentBootState, PersistentFs) 
             io_base: controller.io_base,
             control_base: controller.control_base,
         };
+        serial::println("STORAGE_PROFILE ata-pio-legacy");
         serial::print("PCI_STORAGE_CONTROLLER_READY vendor=0x");
         serial::print_hex(controller.vendor as u64);
         serial::print(" device=0x");
