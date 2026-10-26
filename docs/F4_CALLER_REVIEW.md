@@ -212,8 +212,8 @@ prevents the remaining engineering work on the current TCG host.
 
 The [checked root records](kernel-ownership.json) include all initialized Rust
 statics, aliases, feature-gated roots and host-test fixtures. `python3
-tools/check_kernel_ownership.py` compares those names against comment/literal-aware
-source tokens and refuses missing, stale or duplicate records. It does not infer
+tools/check_kernel_ownership.py` compares declaration occurrence counts against comment/literal-aware
+source tokens and refuses missing, stale or duplicate records and statics in macro definitions. It does not infer
 interior mutability, cfg reachability or field/caller correctness. Composite
 `cpu::BSP`, `BSP_ARCH` and `smp::APS` retain their field-specific classes here;
 assembly-owned fields remain covered by the architecture review. External linker

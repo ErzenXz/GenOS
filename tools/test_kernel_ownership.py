@@ -44,7 +44,25 @@ class OwnershipTests(unittest.TestCase):
         static ARRAY: [u8; { 32 }] = [0; 32];
         static mut RAW: u64 = 0;
         '''
-        self.assertEqual(ownership.declarations(source), {"ARRAY", "RAW"})
+        self.assertEqual(ownership.declarations(source), {"ARRAY": 1, "RAW": 1})
+
+    def test_same_name_in_another_scope_requires_an_explicit_occurrence(self):
+        self.source.write_text(self.source.read_text() + "\nfn nested() { static STATE: Cell = new(); }")
+        with self.assertRaisesRegex(ValueError, "ownership drift"):
+            ownership.validate(self.root, self.records)
+        self.records[0]["occurrences"] = {"STATE": 2}
+        self.assertEqual(ownership.validate(self.root, self.records), 2)
+        self.source.write_text("static STATE: Cell = new();")
+        with self.assertRaisesRegex(ValueError, "ownership drift"):
+            ownership.validate(self.root, self.records)
+
+    def test_macro_generated_static_name_refuses_instead_of_disappearing(self):
+        for declaration in ["static $name: u64 = 0;", "static mut $name: u64 = 0;"]:
+            source = "macro_rules! make { ($name:ident) => { " + declaration + " } }"
+            with self.assertRaisesRegex(ValueError, "macro-generated"):
+                ownership.declarations(source)
+        with self.assertRaisesRegex(ValueError, "macro-generated"):
+            ownership.declarations("macro_rules! make { () => { static ROOT: u64 = 0; } } make!(); make!();")
 
     def test_duplicate_empty_invalid_and_incomplete_contracts_refuse(self):
         for field, value in [("names", []), ("names", ["STATE", "STATE"]),
@@ -53,6 +71,11 @@ class OwnershipTests(unittest.TestCase):
             records = copy.deepcopy(self.records)
             records[0][field] = value
             with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                ownership.validate(self.root, records)
+        for counts in [{"STATE": 0}, {"STATE": True}, {"OTHER": 2}, []]:
+            records = copy.deepcopy(self.records)
+            records[0]["occurrences"] = counts
+            with self.assertRaises(ValueError):
                 ownership.validate(self.root, records)
         with self.assertRaisesRegex(ValueError, "duplicate"):
             ownership.validate(self.root, self.records * 2)

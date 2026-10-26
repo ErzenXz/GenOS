@@ -185,7 +185,10 @@
     ],
     "class": "coordinator-owned",
     "scope": "host-test",
-    "contract": "Local test statics (same MEMORY name in independent tests); irreversible claims, competition/drop/unwind/layout tests."
+    "contract": "Local test statics (same MEMORY name in independent tests); irreversible claims, competition/drop/unwind/layout tests.",
+    "occurrences": {
+      "MEMORY": 6
+    }
   },
   {
     "path": "kernel/src/runtime.rs",

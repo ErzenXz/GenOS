@@ -193,8 +193,10 @@ feature-scoped growth-provider, AP-parking and isolated VM-device roots; their
 [caller contracts](F4_CALLER_REVIEW.md#feature-scoped-ownership-roots-october-26-close-out-review)
 record publication, refusal and retention. `cargo xtask test` runs the lexical
 root-coverage checker and its negative/capacity/cleanup regressions. Every
-initialized static is covered, including aliases and host fixtures; external
-linker declarations are excluded. This detects additions/removals, not semantic
+initialized literal static declaration is covered, including aliases and host fixtures; external
+linker declarations are excluded. Macro static declarations refuse conservatively, including literal names that
+could expand into different ownership scopes. This detects
+additions/removals and repeated names, not semantic
 ownership changes within an existing root. Field classes and caller review remain
 required. The historical qualification blockers above describe their dated
 sources; the current decision belongs to the [criterion map](F4_CLOSE_OUT.md).
