@@ -1,0 +1,7 @@
+{
+  "original_path": "power-evidence/1793097670018980000/failed-flush/qmp-commands.log",
+  "encoding": "utf8 JSON string preserving original control bytes and line endings",
+  "bytes": 265,
+  "sha256": "138796344c517013946ec39faf105af279138dadd11262e3091b1644dab2e3d4",
+  "text": "{\"execute\": \"qmp_capabilities\", \"id\": \"genos-capabilities\"}\n{\"execute\": \"cont\", \"id\": \"genos-start\"}\n{\"execute\": \"human-monitor-command\", \"id\": \"genos-power-dirty-unused-sector\", \"arguments\": {\"command-line\": \"qemu-io genos-data \\\"write -q -P 0x5a 8388096 512\\\"\"}}\n"
+}

@@ -1,0 +1,7 @@
+{
+  "original_path": "power-evidence/1793097670018980000/reboot/qemu.log",
+  "encoding": "utf8 JSON string preserving original control bytes and line endings",
+  "bytes": 80,
+  "sha256": "ec1057fd1a1320eb6c60f18216b1a596f2e0a01429bcf2c5836f7cbe1afbe280",
+  "text": "qemu-system-x86_64: terminating on signal 15 from pid 34894 (<unknown process>)\n"
+}

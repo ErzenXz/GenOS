@@ -1,0 +1,47 @@
+   Compiling proc-macro2 v1.0.106
+   Compiling unicode-ident v1.0.24
+   Compiling quote v1.0.45
+   Compiling libc v0.2.191
+   Compiling stable_deref_trait v1.2.1
+   Compiling syn v3.0.9
+   Compiling jobserver v0.1.35
+   Compiling shlex v2.0.1
+   Compiling find-msvc-tools v0.1.15
+   Compiling cc v1.10.0
+   Compiling synstructure v0.14.0
+   Compiling memchr v2.8.3
+   Compiling cmake v0.1.58
+   Compiling pkg-config v0.3.34
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling zerofrom v0.1.8
+   Compiling zerovec-derive v0.11.7
+   Compiling yoke v0.8.4
+   Compiling displaydoc v0.2.7
+   Compiling zerovec v0.11.9
+   Compiling fs_extra v1.3.0
+   Compiling dunce v1.0.5
+   Compiling tinystr v0.8.5
+   Compiling aws-lc-sys v0.46.0
+   Compiling litemap v0.8.3
+   Compiling writeable v0.6.4
+   Compiling serde_core v1.0.229
+   Compiling icu_locale_core v2.4.0
+   Compiling potential_utf v0.1.6
+   Compiling zerotrie v0.2.5
+   Compiling utf8_iter v1.0.4
+   Compiling icu_normalizer_data v2.4.0
+   Compiling futures-core v0.3.34
+   Compiling icu_properties_data v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling icu_provider v2.4.0
+   Compiling futures-sink v0.3.34
+   Compiling pin-project-lite v0.2.17
+   Compiling aws-lc-rs v1.18.2
+   Compiling syn v2.0.117
+   Compiling zmij v1.0.23
+   Compiling smallvec v1.16.4
+error: couldn't read `/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-n1-cargo-uropkt6x/registry/src/index.crates.io-1949cf8c6b5b557f/smallvec-1.16.4/src/lib.rs`: No such file or directory (os error 2)
+
+error: could not compile `smallvec` (lib) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...

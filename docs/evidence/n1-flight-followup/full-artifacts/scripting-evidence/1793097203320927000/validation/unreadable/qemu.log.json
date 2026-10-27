@@ -1,0 +1,7 @@
+{
+  "original_path": "scripting-evidence/1793097203320927000/validation/unreadable/qemu.log",
+  "encoding": "utf8 JSON string preserving original control bytes and line endings",
+  "bytes": 79,
+  "sha256": "a08d78ebf957af760de483710214a3660dd6d903833303d237bd394b44d4dbc3",
+  "text": "qemu-system-x86_64: terminating on signal 15 from pid 7603 (<unknown process>)\n"
+}

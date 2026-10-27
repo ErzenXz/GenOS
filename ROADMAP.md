@@ -587,9 +587,11 @@ references, not an automatic filesystem selection. See [storage/platform researc
   handshake/active timers, full RFC congestion behavior, active window/persist
   handling, broader nonzero shrink/update policy, general active streams/reliable close,
   and the unchecked RFC criteria. See the [current criterion evidence](docs/TCP_REQUIREMENTS.md#n11n12-follow-up-2026-10-21).
-  Clean-source full `cargo xtask test` passed on `98ff674`; the
-  [retained run index](docs/evidence/n1-followup/index.json) includes the earlier
-  transient DNS-stage failure and successful baseline/current network controls.
+  Clean-source locked full `cargo xtask test` passed on `79714a7`, including 758
+  kernel tests (100 transport cases), both network variants and 188 CPU/profile
+  protection cases. The [retained run index](docs/evidence/n1-flight-followup/index.json)
+  records the earlier temporary Cargo-cache failure and successful unchanged-source
+  retry; [older evidence](docs/evidence/n1-followup/index.json) retains its original scope.
   These are implementation gaps, not an unavailable hardware or reviewer dependency.
 - [x] **N1.3:** prove fairness across different process owners, not only clients of one listener; stalled/malicious peers must stay inside per-owner memory, work, retry and lifetime budgets.
   **Implemented, retained local evidence:** combined exact-owner admission and

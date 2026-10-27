@@ -1,0 +1,7 @@
+{
+  "original_path": "console-workflow-evidence/1793097710198751000/write/qmp-commands.log",
+  "encoding": "utf8 JSON string preserving original control bytes and line endings",
+  "bytes": 101,
+  "sha256": "fa702cc268f2a540a3f8b48e429477146fa496152c2a4438cd744635ab37e38e",
+  "text": "{\"execute\": \"qmp_capabilities\", \"id\": \"genos-capabilities\"}\n{\"execute\": \"cont\", \"id\": \"genos-start\"}\n"
+}

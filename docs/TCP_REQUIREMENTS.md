@@ -372,8 +372,8 @@ assertions against the real encoder/decoder and production state machine.
 Targeted commands/results are retained in [flight-targeted.json](evidence/n1-flight-followup/flight-targeted.json)
 and its [transcript](evidence/n1-flight-followup/flight-targeted.txt). An attempted
 offline run could not resolve the workspace's `tough` index entry; the normal
-network-enabled commands use the pinned lockfile. Full-suite evidence will be
-retained after committing the final slice. No ABI, byte quota, retry count or
+network-enabled commands use the pinned lockfile. The final slice has a
+[clean-source full pass](#retained-final-slice-validation-2026-10-27). No ABI, byte quota, retry count or
 QEMU deadline changes. Rollback restores the one-publication-at-a-time sender;
 there is no persistent migration.
 
@@ -511,3 +511,52 @@ the [transcript](evidence/n1-flight-followup/reopen-targeted.txt) retain all 100
 passing transport tests, strict library Clippy, formatting, inventory/review
 identity and Markdown checks. The previous three estimator tests use unchanged
 source and retain their passing execution in the timer transcript above.
+
+### Retained final-slice validation (2026-10-27)
+
+The machine-wide locked `~/.genos-codex/fulltest` completed `cargo xtask test`
+with exit 0 on clean source commit
+`79714a789bee6fd8969fc7dc15a972906c7f8926`, from 08:59:46 to 10:43:56 UTC.
+The [result](evidence/n1-flight-followup/full-result.json),
+[raw transcript](evidence/n1-flight-followup/full-test.txt) and
+[run/criterion index](evidence/n1-flight-followup/index.json) retain its identity.
+All 758 kernel tests passed, including 100 transport cases and the three RTT
+estimator tests; the feature-enabled growth-provider tests, 63 shell tests and
+136 xtask tests also passed. Both native network variants passed at 37,911 and
+36,869 ms within their unchanged 120,000 ms budgets. This is the ARM host's
+`genos-q35-tcg-v4` TCG profile, not KVM or physical-device evidence.
+
+All 48 protection groups / 188 CPU-profile cases passed, with
+[retained manifests](evidence/n1-flight-followup/serial-protection-manifests.txt).
+Normal debug/release/recovery boot, recovery transfer/session, scripting,
+pipeline, console-mode, power, console-workflow and all five VirtIO matrix cases
+also passed. Their manifests and text logs are retained under `full-artifacts/`
+through the index; native packet captures use lossless complete-file hexadecimal
+JSON, and serial logs with control bytes/line endings use lossless UTF-8 JSON
+strings with original byte hashes. The
+[artifact hashes](evidence/n1-flight-followup/artifact-sha256.json) cover retained
+files. Both ordinary and `network-test-faults` freestanding x86_64 kernel
+Clippy checks passed with warnings denied; see the
+[commands/results](evidence/n1-flight-followup/freestanding-clippy.json).
+
+The earlier full attempt on the same clean commit stopped before the upper NMI
+guard VM ran: Cargo could not read extracted `smallvec-1.16.4/src/lib.rs` in the
+temporary dependency cache although its `.cargo-ok` marker existed. The
+[failed build log](evidence/n1-flight-followup/cache-failed-full/build.txt),
+[failure manifest](evidence/n1-flight-followup/cache-failed-full/manifest.json)
+and full-attempt metadata/transcript remain indexed. No kernel assertion failed
+there. The [repair record](evidence/n1-flight-followup/cache-repair.json) lists
+152 available pinned archives verified against `Cargo.lock` checksums and
+materialized into independent temporary source/cache copies. The unchanged-source
+retry above passed the previously unexecuted NMI probe and the complete suite.
+No test, budget, quota, dependency version or executable source changed between
+these attempts.
+
+N1.1/N1.2 remain **Partial**. General MSS-driven segmentation/larger flights,
+simultaneous open, TIME-WAIT/2MSL/tuple reuse and ISNs, handshake/active/SYN-loss
+timers, full RFC 5681/fast recovery, general active streams/reliable close,
+active window/persist, broader nonzero shrink/update ordering, MSS negotiation,
+urgent processing and the unchecked checklist criteria remain software work.
+The current slice needs no Linux/KVM, human-review or multi-day-run exception
+to explain those gaps. This final evidence update changes documentation only;
+the executable source under test is the commit identified above.

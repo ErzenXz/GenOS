@@ -10,7 +10,7 @@ Normative criteria are the individually labelled sentences in
 [RFC 9293](https://www.rfc-editor.org/rfc/rfc9293.html#appendix-B), with
 [RFC 6298](https://www.rfc-editor.org/rfc/rfc6298.html) and
 [RFC 5681](https://www.rfc-editor.org/rfc/rfc5681.html) companions below.
-Audit date: 2026-10-26. The RFC body controls if its Appendix B table differs;
+Audit date: 2026-10-27. The RFC body controls if its Appendix B table differs;
 for example, MAY-5 and SHLD-25 retain their body keyword rather than the table's
 column placement. Repeated identifiers (including MUST-20, MUST-46, MUST-56,
 MUST-57, SHLD-5 and MUST-15) include every applicable case, rather than being
