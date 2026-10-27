@@ -332,7 +332,7 @@ Clean merged `74241df` passed the full locked suite; the [batch audit and retain
 
 ### F5 — Explicit single-core and concurrency model
 
-**Owner:** architecture, scheduler and device coordinators. **Status:** F5.1/F5.3 have retained local evidence for the BSP policy; F5.4 lacks retained combined dynamic-TX delivery/reset proof, and complete-span/mixed-workload latency remain partial under F5.2.
+**Owner:** architecture, scheduler and device coordinators. **Status:** F5.1/F5.3 have retained local evidence for the BSP policy; F5.4 now retains combined dynamic-TX delivery/reset proof for finite BSP schedules; complete-span/mixed-workload latency remains partial under F5.2.
 
 - [x] Non-BSP/repeated entry is rejected; one/four-vCPU reference tests still admit one kernel CPU.
 - [x] IRQ rules and scoped allocator access exist; nested IF preservation has a real CPU probe.
@@ -351,9 +351,11 @@ Clean merged `74241df` passed the full locked suite; the [batch audit and retain
   [sampled-callback regression campaign](docs/IRQ_GUARDS.md#october-21-sampled-callback-budgets)
   retains 384 masked samples (maximum 38,411,000 TSC cycles) and 48 returning
   IRQ samples (maximum 1,887,000), with enforced validation caps and real
-  exceeded-cap halts. Complete raw CLI/entry/IRET spans, masked syscall/teardown
-  work and a combined storage/network/process latency campaign still lack
-  full-span budgets. These are local engineering gaps, not an external blocker.
+  exceeded-cap halts. A [masked syscall dispatch campaign](docs/IRQ_GUARDS.md#october-27-masked-syscall-dispatch)
+  now separately samples real Ring 3 dispatch, enforces a 64,000,000-cycle
+  regression cap and rejects an actual one-cycle cap. Complete raw CLI/entry/IRET
+  spans, teardown and a combined storage/network/process latency campaign still
+  lack full-span budgets. These are local engineering gaps, not an external blocker.
 - [x] **F5.3:** put current process/address space/scheduler-local/interrupt-local state behind a per-CPU-ready interface, while retaining exactly one active CPU in R1.
   **Implemented, local evidence:** scoped runtime/scheduler records plus one
   architecture companion now own tables, all seven stacks, entry ownership and
@@ -363,25 +365,23 @@ Clean merged `74241df` passed the full locked suite; the [batch audit and retain
   retain layout/refusal tests, 128 real dispatch/reclamation cycles and four-vCPU
   BSP admission. Exactly one runtime CPU remains admitted in R1; the separate
   H-SMP parking image does not enable AP runtime scheduling.
-- [ ] **F5.4:** test delayed/nested interrupt delivery during allocation, context changes, request cancellation and device completion, with forward progress and ownership checks.
-  **Partial, local evidence:** the [criterion map](docs/CPU_LOCAL.md#f53-and-f54-acceptance-checklists)
-  combines delayed allocation/exhaustion, 128 repeated contexts with observed
-  pending PIT requests across eight publication/CR3/retirement windows, 36 fresh
-  cancellation/stale-completion schedules, and historical permanent-DMA evidence
-  for 128 real VirtIO completions and terminal cancellation/reset with ownership
-  retained. The merged driver instead pins a dynamic TX page and releases it
-  after observed terminal reset; the combined delivery/reset fixture passed
-  on merged source `98ed382` (see the [merge validation](docs/CPU_LOCAL.md#october-21-ce-merge-validation)). Fresh nested #PF/NMI and
-  active-last retirement proofs retain the terminal nesting policy. Raw logs,
-  fixtures, hashes and live QMP records are tracked in `docs/evidence/f5/` and
-  replayed by `python3 tools/retain_f5_evidence.py --verify`. This closes finite
-  BSP schedules only for the historical permanent-TX implementation. The merged
-  dynamic-TX fixture's raw proof was discarded: retained serial/QMP records,
-  fixture and identity hashes proving combined delayed/nested completion,
-  forward progress, reset and exact dynamic-page reclamation are still missing.
-  F3.1's separate reset/power evidence does not exercise that combined schedule.
-  Arbitrary interleavings, physical DMA and sustained latency qualification
-  remain outside this evidence.
+- [x] **F5.4:** test delayed/nested interrupt delivery during allocation, context changes, request cancellation and device completion, with forward progress and ownership checks.
+  **Implemented, local evidence for finite BSP schedules:** the
+  [criterion map](docs/CPU_LOCAL.md#f53-and-f54-acceptance-checklists) combines
+  delayed allocation/exhaustion, 128 contexts with pending PIT requests across
+  eight publication/CR3/retirement windows, 36 cancellation/stale-completion
+  schedules, and terminal nested #PF/NMI containment. The
+  [retained dynamic-TX campaign](docs/CPU_LOCAL.md#october-27-retained-dynamic-tx-delivery-and-reset)
+  on `65ee9e1` now proves 128 hardware used-ring completions under nested masking
+  in both caller IF states, subsequent PIT/MSI-X progress, Busy denial, and a
+  cancelled 129th completion. Observed terminal reset reclaims exactly one TX
+  page, clears the descriptor, retains queue DMA ownership and rejects stale
+  retirement/republication across sixteen retries. Raw serial/QMP records,
+  fixture and source/image/profile hashes are tracked in `docs/evidence/f5/`;
+  `python3 tools/retain_f5_evidence.py --verify` replays the current dynamic proof
+  separately from historical permanent-TX evidence. Recoverable arbitrary
+  nesting, arbitrary interleavings, physical DMA and sustained latency
+  qualification remain outside this finite reference-profile result.
 - [x] **F5.5:** define local TLB retirement now and the future acknowledged cross-CPU shootdown contract. Actual SMP implementation belongs to Stage 8 and cannot be enabled early.
   [The local ordering and future acknowledgment contract](docs/TLB_RETIREMENT.md) documents disabled PCID/global retention, conservative invalidation/CR3 switches and real-CPU root/reuse tests. AP admission remains disabled; no cross-CPU shootdown code is claimed.
 

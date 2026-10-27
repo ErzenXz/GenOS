@@ -415,18 +415,18 @@ fn test() -> Result<(), String> {
         ],
     )?;
     run_tool("python3", ["tools/check_guarantees.py"])?;
-    run_tool(
-        "python3",
-        [
-            "-m",
-            "unittest",
-            "discover",
-            "-s",
-            "tools",
-            "-p",
-            "test_syscall_budget_harness.py",
-        ],
-    )?;
+    for harness in [
+        "test_syscall_budget_harness.py",
+        "test_irq_device_harness.py",
+        "test_retain_f5_evidence.py",
+    ] {
+        run_tool(
+            "python3",
+            ["-m", "unittest", "discover", "-s", "tools", "-p", harness],
+        )?;
+    }
+    run_tool("python3", ["tools/retain_f5_evidence.py", "--verify"])?;
+    run_tool("python3", ["tools/test_irq_device.py"])?;
     for case in ["normal", "exceeded"] {
         run_tool("python3", ["tools/test_syscall_budget.py", "--case", case])?;
     }

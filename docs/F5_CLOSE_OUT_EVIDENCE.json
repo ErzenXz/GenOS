@@ -504,5 +504,67 @@
       "docs/evidence/f5/close-out-release-clippy.log": "d4ef149cb137ae540b39eddca5ae6895459330614f45db22916ae5db988f2a81",
       "docs/evidence/f5/close-out-preflight-port.json": "1bfb8c655e14355b31b3ccfed6f8475c6d95937fdd3312c1197de7564d1bc7ca"
     }
+  },
+  "october_27_continuation": {
+    "roadmap_items": {
+      "F5.2": "Partial",
+      "F5.4": "Implemented, local evidence for finite BSP schedules"
+    },
+    "reference_profile": "genos-q35-tcg-v4",
+    "specialized_cases": [
+      {
+        "family": "device-dynamic",
+        "case": "device",
+        "status": "passed",
+        "source_commit": "65ee9e1d338086eef153371837f5f34af49db49f",
+        "manifest": "docs/evidence/f5/device-dynamic/device/manifest.json",
+        "manifest_sha256": "455837ca4081d81bc404c4e51fb4787fe849ca1762eb43e4b7c2fe6473075c2c"
+      },
+      {
+        "family": "syscall-budget",
+        "case": "observe",
+        "status": "passed",
+        "source_commit": "65ee9e1d338086eef153371837f5f34af49db49f",
+        "manifest": "docs/evidence/f5/syscall-budget/observe/manifest.json",
+        "manifest_sha256": "73934cd453cde20ecd23c727dcdc44d25c5a9779aee88f6621cd05abf3a91d8d"
+      },
+      {
+        "family": "syscall-budget",
+        "case": "normal",
+        "status": "passed",
+        "source_commit": "65ee9e1d338086eef153371837f5f34af49db49f",
+        "manifest": "docs/evidence/f5/syscall-budget/normal/manifest.json",
+        "manifest_sha256": "a4af5da082133cb2b3cc0eb4a0e0499e58808ebab1c028572bd482ef8039679f"
+      },
+      {
+        "family": "syscall-budget",
+        "case": "exceeded",
+        "status": "passed",
+        "source_commit": "247adaec484d480154cd419cea690f8722d13e69",
+        "manifest": "docs/evidence/f5/syscall-budget/exceeded/manifest.json",
+        "manifest_sha256": "2877b6c2a9c8acd3de2e285faa68196193abb7c29a79d949d6ac6ac2fd5574b7"
+      }
+    ],
+    "replay_cases": 39,
+    "syscall_regression_cap_cycles": 64000000,
+    "syscall_observation_samples": 10,
+    "syscall_observation_max_cycles": 1476000,
+    "syscall_enforced_samples": 10,
+    "syscall_enforced_max_cycles": 1447000,
+    "negative_syscall_cap_cycles": 1,
+    "full_suite": {
+      "status": "pending committed-source run",
+      "command": "~/.genos-codex/fulltest"
+    },
+    "remaining_F5.2": [
+      "Complete raw CLI/entry/xstate/IRET/trampoline intervals",
+      "Complete masked teardown/retirement with any required deferral or incremental retirement",
+      "Combined storage/network/process/device full-span budget and worst observed delivery latency campaign"
+    ],
+    "F5.4_scope": [
+      "Finite delayed/nested schedules on one admitted BSP",
+      "Terminal policy for nested hardware entry",
+      "No arbitrary interleaving, physical DMA or sustained latency qualification"
+    ]
   }
 }
