@@ -643,8 +643,8 @@
     },
     {
       "path": "kernel/src/scheduler.rs",
-      "sha256": "2e9b84898b815d7970d3251d2b314cea32245901261f7e5b65687580e4e9b167",
-      "lines": 190
+      "sha256": "6e0db8663440e6de7a164ee029339f9e88899af6c8b10e1f3a79b778f0be9d87",
+      "lines": 191
     },
     {
       "path": "kernel/src/scoped_cell.rs",
@@ -708,8 +708,8 @@
     },
     {
       "path": "kernel/src/shell.rs",
-      "sha256": "de957a43ae6dd6a4d8f6385c81e99f2a56aa112a495dbc2865bc6a1c721b884d",
-      "lines": 722
+      "sha256": "0df598a4c2d2a4879d19668f1ba4cd051bb066d16a689b4f97e3fff997271927",
+      "lines": 725
     },
     {
       "path": "kernel/src/smp.rs",
