@@ -1198,13 +1198,13 @@
     },
     {
       "path": "userspace/shell/src/diagnostics.rs",
-      "sha256": "9129936e3e49c6e0b59ab7a78825e4c8e21733722ad973da3865218512e3fa3e",
-      "lines": 111
+      "sha256": "240566c4746e070c2794f95a7745b8a11f2397b8203afc30191a7e684583b727",
+      "lines": 117
     },
     {
       "path": "userspace/shell/src/dns.rs",
-      "sha256": "eb94371e46fb1fed3d4335b4bdb5cb1fa8bbf93511a6ff23d0cc73e5783e3c80",
-      "lines": 720
+      "sha256": "aacff15f24e0b52165f26962d62e44ac60cb3ec97c0e90066df372ab2b9cc8a9",
+      "lines": 783
     },
     {
       "path": "userspace/shell/src/editor.rs",
@@ -1223,8 +1223,8 @@
     },
     {
       "path": "userspace/shell/src/main.rs",
-      "sha256": "045df934e2c3b7b12180e13229de8e3821c479a66e094dfb3699cd5683c97042",
-      "lines": 2236
+      "sha256": "ea984684e8407ecc60f5ae7a0588a52a44e326f8089de34e9507797db821d802",
+      "lines": 2229
     },
     {
       "path": "userspace/shell/src/parser.rs",

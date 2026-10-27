@@ -39,16 +39,22 @@ pub fn ipv4(bytes: &[u8]) -> Option<u32> {
 }
 
 /// Eight lowercase, four-digit groups, without compression. A short output is unchanged.
+#[inline(always)]
 pub fn format_ipv6(address: &[u8; 16], output: &mut [u8]) -> Option<usize> {
     let output = output.get_mut(..39)?;
     const HEX: &[u8; 16] = b"0123456789abcdef";
-    for (index, byte) in address.iter().enumerate() {
-        let offset = index * 2 + index / 2;
-        if index % 2 == 0 && index != 0 {
-            output[offset - 1] = b':';
-        }
-        output[offset] = HEX[usize::from(byte >> 4)];
-        output[offset + 1] = HEX[usize::from(byte & 15)];
+    for (index, out) in output.iter_mut().enumerate() {
+        *out = if index % 5 == 4 {
+            b':'
+        } else {
+            let nibble = index - index / 5;
+            let byte = address[nibble / 2];
+            HEX[usize::from(if nibble % 2 == 0 {
+                byte >> 4
+            } else {
+                byte & 15
+            })]
+        };
     }
     Some(39)
 }
