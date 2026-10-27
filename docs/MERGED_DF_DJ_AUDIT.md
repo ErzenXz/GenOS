@@ -106,3 +106,5 @@ source, tests, deadlines or required checks changed afterward. F5.4 stays checke
 no newly checked item was reverted. F5.2, F7.2, SEC4/SEC5, N2 and full C3 job
 control remain Partial. The roadmap count is 77/100, not a stability claim.
 
+Raw transcripts preserve their original carriage returns, prompts and trailing
+spaces so their recorded hashes remain replayable; they are not normalized prose.
