@@ -32,8 +32,9 @@ SMP runtime and release qualifications retain their separate criteria.
 The full-run qualification above belongs to `a112f66`, not the later merge
 with storage-import and TCP changes on `roadmap/codex-2026-10-14`. References to
 the "current" full run or whole-run proof below mean that qualified continuation.
-Merge validation is recorded separately; retaining this evidence does not claim
-a new full regression on the combined source.
+[Merge validation](MERGED_DA_DE_AUDIT.md) is recorded separately: clean
+`74241df` passed the full locked suite on the combined source. Retaining this
+historical capsule does not change its original source identity.
 
 ## F4.1 criteria
 

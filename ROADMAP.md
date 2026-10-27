@@ -300,6 +300,7 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
 ### F4 — Kernel ownership and decomposition
 
 **Owner:** each subsystem maintainer. **Status:** F4.1/F4.2 decomposition and ownership criteria have retained local qualification on their named source; F4.4 has separate unsafe-boundary review evidence.
+Clean merged `74241df` passed the full locked suite; the [batch audit and retained execution](docs/MERGED_DA_DE_AUDIT.md) distinguish that result from the historical criterion capsules.
 
 - [x] Endpoint authority and canonical pathname policy execute in host-tested modules; a lexical unsafe/assembly inventory retains source context.
 - [x] **F4.1:** split process state, CPU context, scheduler policy, ELF loading, user-copy, lifecycle, syscalls and remaining typed handles into modules with clear failure/cleanup interfaces.

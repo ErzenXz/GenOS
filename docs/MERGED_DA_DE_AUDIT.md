@@ -65,6 +65,18 @@ the next fence. `uptime` was 12.65 / 11.83 / 11.03. The single unchanged locked
 was made for this transient deadline miss. Both logs and actual VM artifacts
 are retained in the attempt index above.
 
-Final clean-source full qualification is pending another complete locked run.
-The checkbox decisions above rely on the retained criterion proof; this pending
-combined gate is not reported as passed.
+The next complete locked run **passed with exit code 0** on clean
+`74241df76bbb970b099acbabac08d43a9d7ac4ae`, with the tree clean before and
+after. The [result/source identity](evidence/da-de-merged/final/result.json),
+[complete output](evidence/da-de-merged/final/full-test.txt) and
+[hashed retained artifacts](evidence/da-de-merged/final/index.json) include ten
+current-source validation boots and all 188 CPU/profile manifests and serial
+logs. All 759 kernel tests, 16 growth-provider tests, 63 shell tests, 137 xtask
+tests and eight importer tests passed. Storage/network/SDK, every allocation
+cutoff, normal/release/recovery, session recovery, both scripting/pipeline modes,
+console modes, power cases, console workflow and the final HVM matrix passed
+in that single uninterrupted invocation.
+
+Only this evidence/status documentation is added after that tested commit. No
+executable source or test criteria changed afterward. F4.1/F4.2 remain checked;
+no newly checked item was reverted. The roadmap count remains 76/100.

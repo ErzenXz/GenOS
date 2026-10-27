@@ -1,0 +1,33 @@
+{
+  "command": "~/.genos-codex/fulltest",
+  "source_commit": "74241df76bbb970b099acbabac08d43a9d7ac4ae",
+  "source_clean_before": true,
+  "source_clean_after": true,
+  "exit_code": 0,
+  "started_utc": "2026-10-27T13:25:56.275522+00:00",
+  "finished_utc": "2026-10-27T15:21:05.281957+00:00",
+  "environment": {
+    "CARGO_HOME": "/tmp/genos-merge-cargo",
+    "CARGO_BUILD_JOBS": "2",
+    "RUST_TEST_THREADS": "2"
+  },
+  "kernel_tests_passed": 759,
+  "growth_provider_tests_passed": 16,
+  "shell_tests_passed": 63,
+  "xtask_tests_passed": 137,
+  "importer_tests_passed": 8,
+  "protection_cases_passed": 188,
+  "validation_manifests": [
+    "build/validation-evidence/1793107695566314000/serial-persistence-create/manifest.txt",
+    "build/validation-evidence/1793107834079733000/serial-storage-read-only/manifest.txt",
+    "build/validation-evidence/1793108103423284000/serial-memory/manifest.txt",
+    "build/validation-evidence/1793107980987845000/network-without-http/manifest.txt",
+    "build/validation-evidence/1793108054967047000/serial-sdk/manifest.txt",
+    "build/validation-evidence/1793107889010611000/serial-storage-failure/manifest.txt",
+    "build/validation-evidence/1793107861412371000/serial-storage-recovery/manifest.txt",
+    "build/validation-evidence/1793107923396389000/network/manifest.txt",
+    "build/validation-evidence/1793107804234720000/serial-input/manifest.txt",
+    "build/validation-evidence/1793107756934368000/serial/manifest.txt"
+  ],
+  "last_workflow": "HVM matrix passed"
+}

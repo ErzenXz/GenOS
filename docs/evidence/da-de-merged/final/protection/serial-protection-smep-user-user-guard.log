@@ -1,0 +1,101 @@
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01HBdsDxe: loading Boot0001 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+BdsDxe: starting Boot0001 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+GenOS UEFI loader v1
+Loaded \EFI\GENOS\KERNEL.ELF
+Loaded \EFI\GENOS\INITRD.GRD
+Loading kernel ELF
+Loading initrd
+GenOS kernel entered
+BOOT_MODE validation
+BOOT_MEMORY_MAP_VALIDATED
+CPU_XSTATE_READY mode=fxsave64 bytes=512 user=x87,mmx,sse,sse2 kernel=soft-float
+SMP_DISABLED policy=bsp-only active_cpus=1 initial_apic_id=0 cpuid_max_logical_per_package=0
+GDT/TSS initialized
+IDT initialized
+CPU_AUX_STATE_READY selectors=private fsbase=0 gsbase=0 kernelgsbase=0 debug=off ldt=off
+CPU_FAST_ENTRY_DISABLED syscall=off sysenter=off
+CPU_MACHINE_CHECK_READY available=1 policy=halt
+EXCEPTION_NESTING_READY policy=halt terminal=double-fault ist_slots=5
+RECOVERY_BOUNDARY_OK
+Usable memory bytes: 479756288 regions=10
+FRAME_ALLOCATOR_BITMAP_READY capacity_gib=8
+CPU_TLB_POLICY_READY pcid=off global=off
+PAGING_CLONE_BEGIN root=0x1f801000
+PAGING_READY root=0x1000 tables=1029
+CPU_PROTECTIONS_READY nx=1 wp=1 smep=1 smap=0
+KERNEL_IMAGE_PROTECTED text=rx rodata=r data=rw-nx
+KERNEL_STACK_GUARDS_READY stacks=7 guards=14 bytes=4096
+EXCEPTION_ENTRY_READY vectors=256 fatal_ist=dedicated
+IRQ_READY
+INTERRUPT_PROFILE pic8259-pit-legacy network=msix
+IDT_READONLY_READY
+PHYSICAL_ALIAS_POLICY_READY identity=only user_alias=sealed direct=nx
+IRQ_HARDWARE_ON
+ENTROPY_UNAVAILABLE secrets=unsupported
+NETWORK_DEVICE_UNAVAILABLE
+USER_ELF_LOADED pid=1 root=0x550000
+USER_ELF_VALIDATED entry=0x400000001d90 segments=2 pages=2 bytes=11856
+USER_ELF_LOADED pid=2 root=0x55a000
+USER_ELF_LOADED pid=3 root=0x564000
+SCHED_CONTEXT_BENCH switches=64 min_pair_cycles=20000 avg_pair_cycles=29156
+SCHED_CONTEXT_BENCH_OK
+ADDRESS_SPACES_READY count=3
+USER_CONTEXT_OK
+USER_PREEMPT pid=1
+USER_PREEMPT pid=2
+USER_SYSCALL_OK
+USER_ABI_OK
+USER_PREEMPT pid=3
+EXCEPTION_FRAME vector=14 cpl=3 error=0x6 rip=0x40000000118f cs=0x33 rflags=0x10246 rsp=0x40000000ff98 ss=0x2b cr2=0x40000000b000
+USER_FAULT_TERMINATED pid=1 vector=14 error=0x6 rip=0x40000000118f cr2=0x40000000b000
+USER_OUTPUT pid=2 text=hello from INIT.ELF in ring 3
+USER_EXIT pid=2 code=0
+USER_OUTPUT pid=3 text=hello from INIT.ELF in ring 3
+USER_OUTPUT_OK
+USER_COPY_OK
+USER_EXIT pid=3 code=0
+USER_FRAMES_RECLAIMED pid=1 frames=10
+USER_FRAMES_RECLAIMED pid=2 frames=10
+USER_FRAMES_RECLAIMED pid=3 frames=10
+USER_RECLAIM_OK
+USER_CONTEXT_RESUME_OK
+USER_PREEMPT_OK
+USER_FAULT_ISOLATED
+USER_ISOLATION_OK
+USERMODE_READY
+USER_ELF_LOADED pid=127 root=0x550000
+USER_FRAMES_RECLAIMED pid=127 frames=10
+PROCESS_OWNER_READY full=denied rights=denied stale=denied pending=revoked generations=preserved reclaimed=true
+USER_ELF_LOADED pid=4 root=0x550000
+USER_ELF_LAUNCH pid=4 image=INIT.ELF
+USER_PREEMPT pid=4
+USER_OUTPUT pid=4 text=hello from INIT.ELF in ring 3
+USER_EXIT pid=4 code=0
+USER_FRAMES_RECLAIMED pid=4 frames=10
+USER_ELF_LAUNCH_OK pid=4 preemptions=1
+USER_BOOT_INIT pid=4
+RAMFS_TEMP_CLEAN_OK
+RAMFS_TEMP_READY path=/TMP/SESSION.TXT
+RAMFS_TEMPORARY_READY
+PCI_STORAGE_CONTROLLER_UNAVAILABLE
+PERSISTENT_STORAGE_UNAVAILABLE
+VFS_READY
+USER_ELF_LOADED pid=5 root=0x550000
+USER_SHELL_SPAWN pid=5 task=4320 supervisor=0xc200000000000001
+USER_ELF_LOADED pid=6 root=0x562000
+USER_SHELL_SPAWN pid=6 task=4321 supervisor=0xc200000000000002
+USER_FRAMES_RECLAIMED pid=5 frames=18
+USER_SUPERVISOR_CHILDREN_CLEANED owner=5 children=0
+USER_KILLED pid=5 task=4320
+USER_WAIT_REAPED pid=5
+USER_ELF_LOADED pid=7 root=0x550000
+USER_SHELL_SPAWN pid=7 task=4322 supervisor=0xc200000000000003
+USER_FRAMES_RECLAIMED pid=7 frames=18
+USER_SUPERVISOR_CHILDREN_CLEANED owner=7 children=0
+USER_KILLED pid=7 task=4322
+USER_WAIT_REAPED pid=7
+USER_FRAMES_RECLAIMED pid=6 frames=18
+USER_SUPERVISOR_CHILDREN_CLEANED owner=6 children=0
+USER_KILLED pid=6 task=4321
+USER_WAIT_REAPED pid=6
+USER_FILE_TOOLS_OK identity=exact cancel=clean move=revoke frames=reclaimed
