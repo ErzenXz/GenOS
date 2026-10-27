@@ -62,8 +62,7 @@ pub(super) fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProces
     let args = [
         frame.rdi, frame.rsi, frame.rdx, frame.r10, frame.r8, frame.r9,
     ];
-    if !kernel::sandbox::Profile::for_explicit_spawn(process.explicit_spawn).allows_syscall(number)
-    {
+    if !process.profile.allows_syscall(number) {
         frame.rax = genos_abi::USER_ERROR_INVALID_ARGUMENT;
         return 0;
     }

@@ -1,0 +1,7 @@
+{
+  "source_commit": "3fe9d02a11c1648977957d229e7cc9ebf199a649",
+  "source_clean": true,
+  "exit_code": 0,
+  "elapsed_seconds": 3647.521,
+  "command": "CARGO_HOME=/private/tmp/DE-sec1-cargo CARGO_INCREMENTAL=0 PYTHONDONTWRITEBYTECODE=1 ~/.genos-codex/fulltest"
+}

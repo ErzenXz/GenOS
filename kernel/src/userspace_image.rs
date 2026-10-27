@@ -216,6 +216,7 @@ pub(super) fn build_process_from_plan(
         lifecycle_handle: 0,
         spawn_request: None,
         explicit_spawn: false,
+        profile: kernel::sandbox::Profile::Developer,
         frames_released: false,
         killed: false,
         completed: false,

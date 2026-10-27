@@ -633,8 +633,8 @@
     },
     {
       "path": "kernel/src/sandbox.rs",
-      "sha256": "267d8dc9941b92095248b392e037ca6125d08b7c108889b66bacc48ca6718004",
-      "lines": 122
+      "sha256": "674fcceae248d8e9d138d29dae0cb100bebe70220cf23e972ce0598c0b89c5f1",
+      "lines": 159
     },
     {
       "path": "kernel/src/scheduler.rs",
@@ -683,18 +683,18 @@
     },
     {
       "path": "kernel/src/service_probe.S",
-      "sha256": "1ce4663b156e2b31a7a1bb19883297fddbea69ede98c58c8740262baad696427",
-      "lines": 57
+      "sha256": "3f1ea4ab798a4d144810615c3fb8499a0418779ec042ad9485f6a4cbae4aa819",
+      "lines": 171
     },
     {
       "path": "kernel/src/service_probe.rs",
-      "sha256": "153833cbf36f2faeac9ec35067e2d5f87fbcdc3bfcb66713fe619531b16d3ee7",
-      "lines": 442
+      "sha256": "97af0e50eea25855ee35de422921968c0be39c22f247d2b20470b61d888731b0",
+      "lines": 576
     },
     {
       "path": "kernel/src/service_process.rs",
-      "sha256": "87b632f7059efefddc7347bd9ae9a343ff6dbc928a1bc0ec22d56171c94a4ca7",
-      "lines": 233
+      "sha256": "6af2ed0f2bfba8814247dd74c8d12b100921a24b4d89a1a8ba45cdd723f29264",
+      "lines": 234
     },
     {
       "path": "kernel/src/session.rs",
@@ -853,13 +853,13 @@
     },
     {
       "path": "kernel/src/userspace.rs",
-      "sha256": "4d47ff521a08ef5f96e6fc448cc556205fdd30f5aad99ed86993f2b42740c3e1",
-      "lines": 6417
+      "sha256": "970f27281a33f51cbc4fabf8ef55cd3fd35fa105f8265eced3a7bcf7bad006ce",
+      "lines": 6423
     },
     {
       "path": "kernel/src/userspace_authority.rs",
-      "sha256": "02e913253561934f6cd55f77c29c1a509e9cfe0f8155a3c780b5903d77da20f1",
-      "lines": 256
+      "sha256": "035b84755d4c2083f88bf10e191a8c0ce03038840158f20c5b9f1f9b7bbfae5f",
+      "lines": 269
     },
     {
       "path": "kernel/src/userspace_copy.rs",
@@ -873,8 +873,8 @@
     },
     {
       "path": "kernel/src/userspace_image.rs",
-      "sha256": "502301d0c21d3959c8d7d04c7c5edd5c377978162fb957fb61abd3b914820b1b",
-      "lines": 241
+      "sha256": "a6503b6108ec5b6ebf9b539263dae1d2a53ac3adf27d67b67c62e54db0c38509",
+      "lines": 242
     },
     {
       "path": "kernel/src/userspace_lifecycle.rs",
@@ -883,12 +883,12 @@
     },
     {
       "path": "kernel/src/userspace_spawn.rs",
-      "sha256": "50c3158a1d46062a04828b73b721acdb4ac45fadf015c3acca77071af4d519d1",
-      "lines": 232
+      "sha256": "930f47429ea37d098f0b8f32ef15d5c015a7da77998424500a1d866c6dfb8313",
+      "lines": 233
     },
     {
       "path": "kernel/src/userspace_state.rs",
-      "sha256": "6c19916cf7b22f1c0bbadddc4ed9bf82f1f1e2df59a5bcdc8bde32d2461b783a",
+      "sha256": "3d94b3e64b529dd75c2b812ad9afdbd1c06ebc085832dba4a0a2fa6d58985092",
       "lines": 667
     },
     {
@@ -898,8 +898,8 @@
     },
     {
       "path": "kernel/src/userspace_syscall.rs",
-      "sha256": "2b40fdfc5e61371f75fa113142256a27701f0b474215929e57da0005b0b7b291",
-      "lines": 926
+      "sha256": "17ace690800590cad9c072346425475be177950f898226be96220e72beaab208",
+      "lines": 925
     },
     {
       "path": "kernel/src/vfs.rs",
@@ -1043,18 +1043,18 @@
     },
     {
       "path": "tools/xtask/src/evidence_contract.rs",
-      "sha256": "96f69bacf2d726f616dd01b18cda3322581767818037827fc895b2b10fcd30eb",
-      "lines": 1168
+      "sha256": "12b2577306544224f4070167e4ba94be2d7abed823e5fbc674c30c4714e073e1",
+      "lines": 1192
     },
     {
       "path": "tools/xtask/src/main.rs",
-      "sha256": "f4b229328607c9c990cfa447d87fdda3c3f32bbe0b4c642c35f8b980aba14545",
-      "lines": 3192
+      "sha256": "95f354b795b9241b25d1af31afede16bc1ba4dda03c0a2624b1200fc276898f5",
+      "lines": 3193
     },
     {
       "path": "tools/xtask/src/normal_boot.rs",
-      "sha256": "4b2796a6bb76120c188b38369a69e64786ecc4149ae68aea072325f40b7f5613",
-      "lines": 986
+      "sha256": "e69ca2718fb74374cba3973cd57e24c3bc9f74bcc2920ba321f8ef88b2ddf760",
+      "lines": 987
     },
     {
       "path": "tools/xtask/src/programs.rs",
@@ -1268,12 +1268,7 @@
     }
   ],
   "scope": {
-    "suffixes": [
-      ".S",
-      ".asm",
-      ".rs",
-      ".s"
-    ],
+    "context_lines": 3,
     "excluded_directory_names": [
       ".cache",
       ".git",
@@ -1286,8 +1281,13 @@
       "target",
       "vendor"
     ],
-    "context_lines": 3,
-    "semantics": "lexical source inventory; all cfg branches; no macro expansion or safety proof"
+    "semantics": "lexical source inventory; all cfg branches; no macro expansion or safety proof",
+    "suffixes": [
+      ".S",
+      ".asm",
+      ".rs",
+      ".s"
+    ]
   },
   "record_files": [
     "docs/unsafe-review/architecture.json",

@@ -6,6 +6,8 @@ use genos_abi::*;
 pub enum Profile {
     Developer,
     ScopedReader,
+    /// Fixed kernel service: only explicitly granted endpoint handles.
+    EndpointService,
 }
 
 impl Profile {
@@ -22,6 +24,20 @@ impl Profile {
     pub const fn allows_syscall(self, number: u64) -> bool {
         match self {
             Self::Developer => true,
+            Self::EndpointService => matches!(
+                number,
+                USER_SYSCALL_PING
+                    | USER_SYSCALL_ABI_VERSION
+                    | USER_SYSCALL_EXIT
+                    | USER_SYSCALL_YIELD
+                    | USER_SYSCALL_REPORT
+                    | USER_SYSCALL_SLEEP
+                    | USER_SYSCALL_SYSTEM_INFO
+                    | USER_SYSCALL_CHECK_COMPATIBILITY
+                    | USER_SYSCALL_SEND_ENDPOINT
+                    | USER_SYSCALL_RECEIVE_ENDPOINT
+                    | USER_SYSCALL_CLOSE_ENDPOINT
+            ),
             Self::ScopedReader => matches!(
                 number,
                 USER_SYSCALL_PING
@@ -55,13 +71,34 @@ impl Profile {
     pub const fn allows_file_rights(self, rights: u64) -> bool {
         rights != 0
             && rights & !USER_FILE_RIGHTS_MASK == 0
-            && (matches!(self, Self::Developer) || rights == USER_FILE_RIGHT_READ)
+            && match self {
+                Self::Developer => true,
+                Self::ScopedReader => rights == USER_FILE_RIGHT_READ,
+                Self::EndpointService => false,
+            }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn service_allows_only_lifecycle_metadata_and_granted_endpoints() {
+        let allowed = [0, 1, 2, 3, 4, 6, 10, 21, 22, 23, 51];
+        for number in 0..=255 {
+            assert_eq!(
+                Profile::EndpointService.allows_syscall(number),
+                allowed.contains(&number),
+                "call {number}"
+            );
+        }
+        assert!(!Profile::EndpointService.allows_syscall(u64::MAX));
+        for rights in 0..=USER_FILE_RIGHTS_MASK + 1 {
+            assert!(!Profile::EndpointService.allows_file_rights(rights));
+        }
+        assert!(!Profile::EndpointService.allows_file_rights(u64::MAX));
+    }
 
     #[test]
     fn reader_denies_ambient_authority_mutation_and_unknown_calls() {

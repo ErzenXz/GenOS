@@ -53,7 +53,13 @@ authenticated recipient. Configuration validates names, duplicate/member limits
 and every ELF plan before mutation. Reconfiguration requires no supervisor
 records, backend groups or optional processes. Recipes bind immutable
 kernel-lifetime images, entry tokens and member counts. Members have no parent,
-console or lifecycle authority. Before dispatch the kernel creates each receive
+console or lifecycle authority. They now select the default-deny EndpointService
+profile before publication: only lifecycle/metadata and typed endpoint
+send/receive/close calls are permitted. The initial receive endpoint is the fixed
+recipe grant; additional sends require trusted explicit delegation.
+Filesystem (including compatibility reads), ambient output, heap growth, streams,
+network, executable/spawn and endpoint creation/discovery calls are denied.
+The fixed image/stack and existing process/handle/queue bounds remain in force. Before dispatch the kernel creates each receive
 endpoint and passes its handle in RSI. This fixed entry contract adds no syscall
 or general native startup ABI.
 
@@ -61,8 +67,9 @@ Discovery publishes only fully constructed groups. Before delegation the snapsho
 must resolve again; the adapter checks every member and recipient incarnation and
 the primary endpoint's live publication. It grants only send authority. Terminal
 cleanup revokes existing sends before slot/PID reuse. The existing PID-based
-`connect_endpoint` syscall remains ambient: named lookup is not exclusive endpoint
-admission and does not close SEC1's broader authority-policy gate.
+`connect_endpoint` syscall can target only Developer-profile processes, so guessing
+a service PID does not bypass explicit delegation. Developer-to-developer
+connections remain ambient and SEC1's broader authority-policy gate stays open.
 
 ## Lifecycle and console bounds
 
@@ -205,3 +212,26 @@ endpoint attenuation, guaranteed shell reconstruction under global OOM and
 physical-machine qualification. No disk format or compatibility version changes.
 Rollback removes the backend/configuration and dispatch hook; existing persisted
 data and the prior shell/recovery interface remain compatible.
+
+## SEC1 endpoint-only service slice
+
+The new `service_probe::authority_case` runs through the production service
+constructor and real Ring 3 syscall entry. It attempts each denied syscall in
+0..256 eight times (1,960 denials), including valid ambient WRITE, compatibility
+read, PID discovery and UDP socket-open arguments. Most other denied calls use
+zero arguments: this proves early profile admission rather than a complete
+well-formed syscall-fuzz campaign. The fixture consumes an explicitly granted
+receive endpoint, denies forged/wrong-role/stale handles, fills the endpoint queue
+to exhaustion, rejects a trusted adapter's deferred compatibility read exactly
+once and checks late completion after cleanup. It also denies a developer PID
+connection to a service while admitting trusted send delegation and revoking it
+on stop. Existing exit/fault/restart, partial construction and console fixtures
+remain required. The [retained SEC1 capsule](evidence/sec1-service-authority/README.md)
+contains two passing clean-source memory campaigns and the complete full-suite
+run on `3fe9d02`; normal/release images reject the new validation marker.
+
+No ABI number or record changes. A matched prior kernel image rolls back the
+policy; running processes are not migrated. Future services needing filesystem,
+network or streams require deliberate grants/profiles and new tests. No
+authenticated service identity, general delegation/egress policy, broader hostile
+workload qualification or independent review is established by this slice.

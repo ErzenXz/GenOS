@@ -3058,19 +3058,20 @@
     "caller_obligations": "Site kernel/src/service_probe.S:1:1 (assembly_file): service_probe::image/run validate linked ELF and select bounded hold/exit/fault modes; int0x80 is only entry into kernel.",
     "aliasing_lifetime": "Code lives as immutable rodata ELF and is copied by production loader to private RX code; data page is private RW/NX. Never invoked as a kernel function.",
     "synchronization": "Ring3 owns registers/data; all syscalls traverse interrupt gate and current-process publication. Hold loop deliberately yields to coordinator; kill/fault cleanup owns lifetime.",
-    "assembly": "Syscalls initialize RAX and RDI/RSI/RDX/R8-R10; no C ABI entry. Exit is nonreturning; unexpected exit return falls into UD2. Labels/ELF sizes delimit immutable fixture, code/data page offsets are explicit.",
+    "assembly": "Validation-only ELF; mode 4 preserves the receive grant in r12 and shell PID in rbx, repeats the 245 denied calls eight times, then checks forged/wrong-role/stale endpoints and reports 1960 through bounded user data. Only int 0x80 and deliberate UD2 enter the kernel; no privileged instructions. The 17-byte path is covered by the data segment and scratch/report/message addresses remain inside its one RW/NX page.",
     "failure_containment": "Failed exit status7, UD2 fault and held-process kill exercise distinct lifecycle cleanup. Success needs supervisor/reclamation oracle; a yielding loop alone is no success.",
     "evidence": [
       "kernel/src/service_probe.rs",
       "kernel/src/userspace_lifecycle.rs",
-      "kernel/src/service_process.rs"
+      "kernel/src/service_process.rs",
+      "docs/SERVICE_SUPERVISION.md"
     ],
     "disposition": "reviewed",
     "path": "kernel/src/service_probe.S",
     "line": 1,
     "column": 1,
     "kind": "assembly_file",
-    "sha256": "1ce4663b156e2b31a7a1bb19883297fddbea69ede98c58c8740262baad696427"
+    "sha256": "3f1ea4ab798a4d144810615c3fb8499a0418779ec042ad9485f6a4cbae4aa819"
   },
   {
     "caller_obligations": "Site kernel/src/spawn_runtime_probe.S:1:1 (assembly_file): spawn_runtime_probe::run stores exact GAPP image then invokes production runtime launch, stdio/argument admission and selected child modes. SEC1/SEC2 extends the immutable Ring 3 fixture with executable/discovery, READ-to-WRITE/MANAGE and zero-headroom heap denials; the ELF data extent includes the new bounded pathname.",

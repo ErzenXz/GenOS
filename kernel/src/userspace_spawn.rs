@@ -201,6 +201,7 @@ impl ProcessManager {
                         return Err(ProcessBuildError::InvalidLayout);
                     }
                     process.explicit_spawn = true;
+                    process.profile = kernel::sandbox::Profile::ScopedReader;
                     process.context.rdi = genos_abi::native_spawn::VERSION;
                     process.context.rsi = startup_address;
                     process.context.rdx = genos_abi::native_spawn::SIZE as u64;

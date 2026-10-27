@@ -39,9 +39,22 @@ impl ProcessManager {
         let scoped = |scope: DirectoryScope, input: FixedText, path: FixedText| {
             scope == owner.directory_scope && scope.resolve(input.as_str(), |_| true) == Some(path)
         };
+        // Recheck policy at deferred dispatch, including compatibility reads
+        // that carry no file handle. Trusted adapters cannot amplify a service.
+        if !owner
+            .process
+            .profile
+            .allows_file_rights(USER_FILE_RIGHT_READ)
+        {
+            return false;
+        }
         match request {
             UserVfsRequest::FileTool(request) => {
-                !owner.process.explicit_spawn && request.scope == owner.directory_scope
+                owner
+                    .process
+                    .profile
+                    .allows_syscall(genos_abi::USER_SYSCALL_FILE_TOOL)
+                    && request.scope == owner.directory_scope
             }
             UserVfsRequest::Open(request) => {
                 owner.file_rights_allowed(request.rights)

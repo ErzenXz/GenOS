@@ -43,10 +43,144 @@ pub(super) fn run() -> bool {
             return false;
         }
     }
-    if !power_stop_case() {
+    if !power_stop_case() || !authority_case() {
         return false;
     }
     crate::serial::println(PROOF);
+    true
+}
+
+fn authority_case() -> bool {
+    let frames = memory::allocated_frames();
+    let active = active_process_count();
+    let mut manager = ProcessManager::new();
+    require!(manager.spawn_shell(SHELL).is_ok());
+    require!(manager
+        .configure_services(&[ServiceRecipe {
+            name: b"authority",
+            elf: image(),
+            token: 4,
+            members: 1,
+        }])
+        .is_ok());
+    let shell_pid = manager.slots[0].as_ref().unwrap().process.pid;
+    let mut supervisor = Supervisor::new(manager);
+    let id = supervisor
+        .register(SERVICE_OWNER, b"authority", 1, POLICY)
+        .unwrap();
+    require!(supervisor.step(0).is_ok());
+    let instance = supervisor.discover(SERVICE_OWNER, b"authority").unwrap();
+    let key = supervisor.backend().service_member_keys(instance)[0].unwrap();
+    let slot = key.slot as usize;
+    let member_pid = supervisor.backend().slots[slot]
+        .as_ref()
+        .unwrap()
+        .process
+        .pid;
+    let shell_key = supervisor.backend().slots[0].as_ref().unwrap().key;
+    let handles_before = supervisor.backend().slots[0]
+        .as_ref()
+        .unwrap()
+        .handles
+        .len();
+    supervisor
+        .backend_mut()
+        .complete_endpoint_connect(0, member_pid);
+    require!(
+        supervisor.backend().slots[0]
+            .as_ref()
+            .unwrap()
+            .process
+            .context
+            .rax
+            == genos_abi::USER_ERROR_UNAVAILABLE
+    );
+    require!(
+        supervisor.backend().slots[0]
+            .as_ref()
+            .unwrap()
+            .handles
+            .len()
+            == handles_before
+    );
+    let delegated = supervisor
+        .backend_mut()
+        .delegate_service_endpoint(instance, shell_key)
+        .unwrap();
+    {
+        let member = supervisor.backend_mut().slots[slot].as_mut().unwrap();
+        require!(member.process.profile == kernel::sandbox::Profile::EndpointService);
+        require!(member.handles.len() == 1);
+        require!(!member.file_rights_allowed(USER_FILE_RIGHT_READ));
+        member.process.context.rdx = u64::from(shell_pid);
+        for index in 0..USER_ENDPOINT_QUEUE_CAPACITY {
+            require!(
+                member.endpoints.enqueue(genos_abi::UserChannelMessage {
+                    sender_pid: 240 + index as u64,
+                    value: 123,
+                }) == QueueResult::Queued(index + 1)
+            );
+        }
+        require!(
+            member.endpoints.enqueue(genos_abi::UserChannelMessage {
+                sender_pid: 250,
+                value: 456,
+            }) == QueueResult::Full
+        );
+    }
+    // Even a trusted adapter's compatibility request must fail revalidation.
+    let pending = supervisor
+        .backend_mut()
+        .block_file_read(
+            slot,
+            FixedText::from_str("/USER/SERVICE.TXT"),
+            paging::USER_DATA + 64,
+            8,
+        )
+        .unwrap();
+    let request = UserVfsRequest::Read(pending);
+    require!(!supervisor.backend().vfs_request_authorized(request));
+    require!(supervisor
+        .backend_mut()
+        .reject_vfs_request(request)
+        .is_some());
+    require!(supervisor
+        .backend_mut()
+        .reject_vfs_request(request)
+        .is_none());
+    for tick in 1..4096 {
+        supervisor.backend_mut().poll(tick);
+        let member = supervisor.backend().slots[slot].as_ref().unwrap();
+        require!(member.process.output.as_str().is_empty() && !member.process.output_pending);
+        if member.process.completed {
+            require!(member.process.exit_code == 0 && member.process.report == 1960);
+            break;
+        }
+    }
+    require!(
+        supervisor.backend().slots[slot]
+            .as_ref()
+            .unwrap()
+            .process
+            .completed
+    );
+    require!(supervisor.stop(SERVICE_OWNER, id).is_ok());
+    require!(supervisor.backend().slots[slot].is_none());
+    let shell = supervisor.backend().slots[0].as_ref().unwrap();
+    require!(shell
+        .endpoints
+        .send_capability(&shell.handles, delegated)
+        .is_none());
+    require!(supervisor
+        .backend_mut()
+        .complete_file_read(pending, Some(b"late"))
+        .is_err());
+    require!(supervisor.backend_mut().kill(SHELL).is_ok());
+    require!(supervisor.backend_mut().wait(SHELL).is_ok());
+    require!(supervisor.backend().unified_handle_table_is_authoritative());
+    drop(supervisor);
+    require!(memory::allocated_frames() == frames && active_process_count() == active);
+    crate::serial::println("SECURITY_SERVICE_AUTHORITY_READY ring3=true denied=1960 endpoint=explicit forgery=denied replay=denied queue=exhausted vfs=revoked reclaimed=true");
     true
 }
 
