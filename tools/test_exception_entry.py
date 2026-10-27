@@ -562,9 +562,16 @@ def boot(root: Path, evidence: Path, mode: str, fault: str, timeout: int,
                 if process.poll() is not None:
                     raise RuntimeError(f"QEMU exited unexpectedly: {process.returncode}")
                 if not accelerator_verified and channel.exists():
-                    accelerator = cpu_backend.qmp_command(channel, {"execute": "query-kvm"}, transcript)
-                    cpu_backend.verify_accelerator(backend, accelerator)
-                    accelerator_verified = True
+                    try:
+                        accelerator = cpu_backend.qmp_command(channel, {"execute": "query-kvm"}, transcript)
+                    except (ConnectionRefusedError, FileNotFoundError):
+                        # The Unix path can appear between bind and listen.
+                        # Retry startup under the original boot deadline; guest
+                        # exit, protocol errors and later QMP failures stay fatal.
+                        pass
+                    else:
+                        cpu_backend.verify_accelerator(backend, accelerator)
+                        accelerator_verified = True
                 if marker in log and accelerator_verified:
                     # A double/triple fault must not count as a deliberate halt.
                     # -no-reboot makes a reset observable as process exit.

@@ -3,9 +3,9 @@ import unittest
 import hashlib
 import json
 
-from test_exception_entry import (FEATURE_PROFILES, MAPPING_PROTECTIONS, SHARED_ACCESS, SHARED_PROOF, USER_READY, instruction, apply_cpu_variant, cpu_variant, patch_fixture,
+from test_exception_entry import (FEATURE_PROFILES, MAPPING_PROTECTIONS, SHARED_ACCESS, SHARED_PROOF, USER_READY, boot, instruction, apply_cpu_variant, cpu_variant, patch_fixture,
                                   protection_cases, replace_once, run_profile_boots, validate_log, require_clean_source)
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -25,6 +25,58 @@ def valid_log(mode="user", vector=6, error=0, cr2=0):
 
 
 class EvidenceTests(unittest.TestCase):
+    def run_startup_boot(self, responses, *, polls=None):
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            process = MagicMock()
+            process.poll.side_effect = polls
+            process.poll.return_value = None
+
+            def spawn(args, **kwargs):
+                channel = Path(args[args.index('-qmp') + 1].split(',')[0][5:])
+                channel.touch()  # QEMU has bound the path, but may not listen yet.
+                (root / 'serial.log').write_text(valid_log('kernel'))
+                return process
+
+            with patch('test_exception_entry.load_profile', return_value={'boot_drive': 'test'}), \
+                    patch('test_exception_entry.qemu_args', return_value=['qemu', '-cpu', 'test']), \
+                    patch('test_exception_entry.firmware_path', return_value=root / 'firmware'), \
+                    patch('test_exception_entry.subprocess.Popen', side_effect=spawn), \
+                    patch('test_exception_entry.cpu_backend.qmp_command', side_effect=responses) as qmp, \
+                    patch('test_exception_entry.time.monotonic', side_effect=range(100)), \
+                    patch('test_exception_entry.time.sleep'):
+                try:
+                    boot(root, root, 'kernel', 'ud', 5)
+                finally:
+                    process.terminate.assert_called_once()
+                    process.wait.assert_called_once_with(timeout=5)
+                    self.assertTrue((root / 'qmp.json').is_file())
+                    self.startup_requests = [call.args[1]['execute'] for call in qmp.call_args_list]
+
+    def test_startup_socket_not_listening_retries_without_bypassing_live_checks(self):
+        self.run_startup_boot([ConnectionRefusedError(), FileNotFoundError(),
+                               {'enabled': False}, {'running': True}])
+        self.assertEqual(self.startup_requests, ['query-kvm'] * 3 + ['query-status'])
+
+    def test_startup_socket_refusal_keeps_deadline_and_requires_live_accelerator(self):
+        with self.assertRaisesRegex(TimeoutError, 'within 5s'):
+            self.run_startup_boot(ConnectionRefusedError())
+        self.assertEqual(self.startup_requests, ['query-kvm'] * 4)
+        for responses, polls, error in (
+                ([ConnectionRefusedError()], [None, 1], 'QEMU exited unexpectedly'),
+                ([{'enabled': True}], None, 'requested tcg'),
+                ([RuntimeError('malformed QMP')], None, 'malformed QMP'),
+                ([PermissionError('denied')], None, 'denied'),
+                ([{'enabled': False}, ConnectionRefusedError()], None, None),
+                ([{'enabled': False}, {'running': False}], None, 'reset/exited')):
+            with self.subTest(responses=responses):
+                if error is None:
+                    with self.assertRaises(ConnectionRefusedError):
+                        self.run_startup_boot(responses, polls=polls)
+                else:
+                    with self.assertRaisesRegex((RuntimeError, PermissionError), error):
+                        self.run_startup_boot(responses, polls=polls)
+
     def test_profile_boots_reuse_identity_and_retain_failures_without_stopping_matrix(self):
         for matrix in (False, True):
             with self.subTest(matrix=matrix), TemporaryDirectory() as temporary:
