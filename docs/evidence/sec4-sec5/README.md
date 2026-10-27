@@ -35,7 +35,7 @@ replacement denial, malformed/oversized/nonsequential successors, clock rollback
 and root sequence reservation. The non-root role/time interruption boundary
 remains open as specified in the contract.
 
-## Owned verifier-cache follow-up: scoped checks passed, full run pending
+## Owned verifier-cache follow-up: host gates pass, full regression incomplete
 
 Abruptly killed staging children exposed disposable TUF caches outside fixture
 ownership. The follow-up places them in `.prepare-cache-*` directories inside
@@ -49,16 +49,41 @@ strict Clippy, formatting, Markdown links and both unsafe checks. Its
 [source hashes and counts](root-crash/cache-scoped.json) retain **17 additional
 SIGKILL cleanup boundaries**, including sequence exhaustion, and **12 partial
 cache cases**. Every interrupted stage demonstrably leaves its cache inside the
-store, and reopening reclaims it. The mandatory committed-source full run for
-this follow-up remains pending; the complete `f3c3099` result above does not cover
-these later cache changes.
+store, and reopening reclaims it. The total is **115 actual SIGKILL cases**.
+
+Clean commit `2ee6382bdb95c4c9ba664799f605aa281fb2d3f1` ran twice through
+`~/.genos-codex/fulltest`, with a clean tree before and after both attempts:
+
+- [First full log](root-crash/cache-full-failed/full-suite.txt),
+  [result](root-crash/cache-full-failed/result.json) and
+  [manifest/UART index](root-crash/cache-full-failed/manifests.json): all 148
+  xtask and 759 kernel host tests pass. Persistence-create and serial-remount
+  pass with readiness at 33,144 and 38,860 ms. Serial-input then stops at its
+  unchanged **30,000-ms deadline**, before challenge issuance.
+- [Unchanged retry log](root-crash/cache-retry-full-failed/full-suite.txt),
+  [result](root-crash/cache-retry-full-failed/result.json) and
+  [manifest/UART index](root-crash/cache-retry-full-failed/manifests.json): the
+  same host gates pass; persistence-create and serial-remount pass at 34,113
+  and 31,160 ms. Serial-input again stops before challenge at 30,000 ms.
+
+The [source-scope record](root-crash/scope.json) verifies no guest or existing
+harness changes from assigned base `e98ad27`. The follow-up changes only the host
+updater and its tests; those paths do not execute in the reference VM. The earlier
+`f3c3099` run passed this same serial-input budget at 21,833-ms readiness.
+These are unrelated reference-VM readiness timeouts; their exact timing cause is
+unproven. The commits are retained under the environmental-failure exception.
+**The latest implementation has no complete full-regression pass.** No deadline,
+test or budget was altered, and the earlier full pass does not cover the later
+cache changes.
 
 The [cleanup record](root-crash/cache-cleanup.json) identifies **90 abandoned
 synthetic release-8 caches (221,480 bytes)** removed only after exact five-file
 content checks. The first run's regenerable `build/` output was
-[removed after evidence retention](root-crash/first-build-cleanup.json); compiler
-output remains until the final full run. Guest sources and existing harnesses
-remain unchanged from assigned base `e98ad27`.
+[removed after evidence retention](root-crash/first-build-cleanup.json).
+The failed attempt's build cleanup and the final removal of this worktree's
+`target/`, `build/` and isolated task scratch cache are recorded in
+[attempt cleanup](root-crash/cache-full-failed/build-cleanup.json) and
+[final cleanup](root-crash/final-cleanup.json). No tracked evidence was removed.
 
 ## Earlier provisioning/quorum evidence: full regression passed
 

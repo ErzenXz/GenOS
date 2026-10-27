@@ -291,6 +291,13 @@ recovery tests at every phase and device power-cut qualification. Current GFS2
 | SEC5 separated phases and recovery | Seven-operation publication matrix plus 69 lifecycle and 17 scratch-cleanup SIGKILL boundaries; reopen, exact health-token denial, confirmed-image preservation and cleanup | UEFI A/B selection, guest block adapter and authenticated attempt/health channel |
 | SEC5 interruption qualification | Host file-sync/rename, process-stop and sequence-exhaustion tests; retained exact-source full runs linked above | Actual guest boot/failure/recovery at every phase and physical power-cut qualification |
 
+The retained complete full-regression pass covers root-durability commit
+`f3c3099`. Cache follow-up `2ee6382` passes all 148 xtask and 759 kernel host
+tests, but two locked full attempts stop at the unchanged 30-second TCG
+serial-input readiness deadline before challenge issuance. Its full regression
+remains incomplete; the [evidence report](evidence/sec4-sec5/README.md) retains
+both failures and the precise source distinction.
+
 There is no Linux/KVM dependency for the remaining software work. The current
 ARM/macOS host can run the named x86_64 TCG profile; physical interruption and
 protected hardware-anchor qualification require a named physical x86_64 platform.

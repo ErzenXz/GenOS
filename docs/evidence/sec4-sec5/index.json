@@ -5,8 +5,8 @@
   "files": [
     {
       "path": "README.md",
-      "bytes": 11699,
-      "sha256": "4e2283a38d7dafb118165ece08fba436f2ee8777d2021f7183e63c193ec99b82"
+      "bytes": 13350,
+      "sha256": "f2a3959c6b2e92be2367935f316d1dbd5e6a24728d727710381a9145fa590150"
     },
     {
       "path": "cleanup.json",
@@ -1619,6 +1619,131 @@
       "sha256": "a4606a7aa1fe7dc6e860c59101c76a840922fd2fc6ae4b3e320f152eeade4482"
     },
     {
+      "path": "root-crash/cache-full-failed/artifacts/validation-evidence/1793132453686027000/serial-persistence-create/manifest.txt",
+      "bytes": 1929,
+      "sha256": "7f6b5579ae598544388462b36a71b7a9cf0298850d4c7cd3436c9cc6df7e6e93"
+    },
+    {
+      "path": "root-crash/cache-full-failed/artifacts/validation-evidence/1793132453686027000/serial-persistence-create/qemu.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "root-crash/cache-full-failed/artifacts/validation-evidence/1793132453686027000/serial-persistence-create/serial.log",
+      "bytes": 150629,
+      "sha256": "78b0da27d0a68fe5d437e7ef1a647b2705ca059e8f034cfacd846475a8213655"
+    },
+    {
+      "path": "root-crash/cache-full-failed/artifacts/validation-evidence/1793132488676097000/serial/manifest.txt",
+      "bytes": 1914,
+      "sha256": "5569855fe85cc287d32a49fd824a5d58712812844c12d097af37ef23ce723e0f"
+    },
+    {
+      "path": "root-crash/cache-full-failed/artifacts/validation-evidence/1793132488676097000/serial/qemu.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "root-crash/cache-full-failed/artifacts/validation-evidence/1793132488676097000/serial/serial.log",
+      "bytes": 150749,
+      "sha256": "2e25e3e0eb82903b5739681643d9becf5940f4e8442bd4f7c831b81d9da7c895"
+    },
+    {
+      "path": "root-crash/cache-full-failed/artifacts/validation-evidence/1793132541632573000/serial-input/manifest.txt",
+      "bytes": 1936,
+      "sha256": "a49d53e90e42a374d1329b94d37e66683ef68f775ca5cd9f1ed7cd3b3bc7f51b"
+    },
+    {
+      "path": "root-crash/cache-full-failed/artifacts/validation-evidence/1793132541632573000/serial-input/qemu.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "root-crash/cache-full-failed/artifacts/validation-evidence/1793132541632573000/serial-input/serial.log",
+      "bytes": 123137,
+      "sha256": "a02a4b959d05432bb36bd84bf4f3434b33871a199d6641ffa1dfab9009d2b8d9"
+    },
+    {
+      "path": "root-crash/cache-full-failed/build-cleanup.json",
+      "bytes": 157,
+      "sha256": "70800f482a38d3146ea19c7ac6322e9bd6f77f994100e43a7dc6e27871cc24b0"
+    },
+    {
+      "path": "root-crash/cache-full-failed/full-suite.txt",
+      "bytes": 107276,
+      "sha256": "a5246d6abc8aa02f2152d1977305d3423b3a80a6c2837dca4b1e3c812f1b5143"
+    },
+    {
+      "path": "root-crash/cache-full-failed/manifests.json",
+      "bytes": 1803,
+      "sha256": "1e39f3d4989ef73064f79647217ef7008961d755f7ece9e5a8b72d02c820163e"
+    },
+    {
+      "path": "root-crash/cache-full-failed/result.json",
+      "bytes": 882,
+      "sha256": "00429cb848c0329612f4194991b6caf167344208ac00c9e354066dd235135f12"
+    },
+    {
+      "path": "root-crash/cache-retry-full-failed/artifacts/validation-evidence/1793132685313770000/serial-persistence-create/manifest.txt",
+      "bytes": 1929,
+      "sha256": "0f7c4a3801172f96c5fe2df96f71cf4f43a714f32320786027a840084e185180"
+    },
+    {
+      "path": "root-crash/cache-retry-full-failed/artifacts/validation-evidence/1793132685313770000/serial-persistence-create/qemu.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "root-crash/cache-retry-full-failed/artifacts/validation-evidence/1793132685313770000/serial-persistence-create/serial.log",
+      "bytes": 150629,
+      "sha256": "a9d446160509a465419dd9a64f50a849d804f676fa3c40f48436dab12e8b7aff"
+    },
+    {
+      "path": "root-crash/cache-retry-full-failed/artifacts/validation-evidence/1793132721247103000/serial/manifest.txt",
+      "bytes": 1914,
+      "sha256": "12f9764616ada3a94f23b63296ca2e8ddf19d754f426ac04d996247e90f158f4"
+    },
+    {
+      "path": "root-crash/cache-retry-full-failed/artifacts/validation-evidence/1793132721247103000/serial/qemu.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "root-crash/cache-retry-full-failed/artifacts/validation-evidence/1793132721247103000/serial/serial.log",
+      "bytes": 150749,
+      "sha256": "ac15bedbf19268f58723e28fb16615676faa16403305f0f28a774487a30b8efe"
+    },
+    {
+      "path": "root-crash/cache-retry-full-failed/artifacts/validation-evidence/1793132766595787000/serial-input/manifest.txt",
+      "bytes": 1936,
+      "sha256": "ea6cb297956312985bc7a601b57452f49e8f97704d5f685ff533a2b4685f8b50"
+    },
+    {
+      "path": "root-crash/cache-retry-full-failed/artifacts/validation-evidence/1793132766595787000/serial-input/qemu.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "root-crash/cache-retry-full-failed/artifacts/validation-evidence/1793132766595787000/serial-input/serial.log",
+      "bytes": 139363,
+      "sha256": "8bde6f4986c7f71eff530dec507511317b615145d38427600081e846e8e91906"
+    },
+    {
+      "path": "root-crash/cache-retry-full-failed/full-suite.txt",
+      "bytes": 107023,
+      "sha256": "1721bb0cdf688103aa84587a24adf272595b00ff0b8d8ffcac8cb8d2878c3629"
+    },
+    {
+      "path": "root-crash/cache-retry-full-failed/manifests.json",
+      "bytes": 1803,
+      "sha256": "415f5cd9b22e1af076d88b2cddf899f203de51ff3750ba3a22d94897c4f87920"
+    },
+    {
+      "path": "root-crash/cache-retry-full-failed/result.json",
+      "bytes": 881,
+      "sha256": "ababac661939da5abca5edb8149298d063dd29f05740cfb56583377894174d4f"
+    },
+    {
       "path": "root-crash/cache-scoped.json",
       "bytes": 880,
       "sha256": "c1e9f16045dac89c08ac185b660a75a7834325c09715fb226828a7db17e0ddc4"
@@ -1627,6 +1752,11 @@
       "path": "root-crash/cache-targeted.txt",
       "bytes": 15040,
       "sha256": "f85b0bd97a6b1d433adb273077685e98417b8931b637bd0b501ee17efab6f580"
+    },
+    {
+      "path": "root-crash/final-cleanup.json",
+      "bytes": 1152,
+      "sha256": "882a7eaebcdfae5fce216811bf5fe06e4842fdd44274b08a18a6b0debda2d1ea"
     },
     {
       "path": "root-crash/first-build-cleanup.json",
@@ -3049,6 +3179,11 @@
       "sha256": "fd48327df416a5578581179e0f781eb34f72fe6fb98bb34151d8f98eed0f21e6"
     },
     {
+      "path": "root-crash/scope.json",
+      "bytes": 783,
+      "sha256": "e02aa20580a560f755288419cee13e91f67cac6d5274d77945c8e4293ca07c9e"
+    },
+    {
       "path": "root-crash/scoped.json",
       "bytes": 782,
       "sha256": "ba521f8fa0825d24db680ce9aeaed17a2374d2ce9d5ffdef90f9afbae63e7511"
@@ -3080,12 +3215,18 @@
     },
     {
       "path": "verify.py",
-      "bytes": 3046,
-      "sha256": "12920f98aababc6bba9f884b41d9363cdf44e06125d889e0eb06b089654c50e6"
+      "bytes": 4401,
+      "sha256": "011d570906836e16a3dce6f693ff516f2d6459012737152920a09de6c41785ff"
     }
   ],
   "historical_result": "result.json",
   "latest_result": "root-crash/first-full/result.json",
   "latest_source_commit": "f3c309957147e2b0d9fcab2731773363d240085f",
-  "latest_full_regression_passed": true
+  "latest_full_regression_passed": true,
+  "followup_source_commit": "2ee6382bdb95c4c9ba664799f605aa281fb2d3f1",
+  "followup_full_regression_passed": false,
+  "followup_attempts": [
+    "root-crash/cache-full-failed/result.json",
+    "root-crash/cache-retry-full-failed/result.json"
+  ]
 }

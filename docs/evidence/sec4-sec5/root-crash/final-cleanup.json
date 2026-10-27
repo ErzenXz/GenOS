@@ -1,0 +1,23 @@
+{
+  "purpose": "Final post-fulltest cleanup; all test evidence retained first. Only regenerable output and the isolated task scratch cache were removed.",
+  "before_df": "Filesystem      Size    Used   Avail Capacity iused ifree %iused  Mounted on\n/dev/disk3s5   460Gi   357Gi    72Gi    84%     10M  758M    1%   /System/Volumes/Data\n",
+  "removed": [
+    {
+      "path": "/Users/erzen/Projects/GenOS-wt/DG-sec4-sec5/target",
+      "logical_bytes": 3330416697,
+      "du_sk_before": "2834676\ttarget"
+    },
+    {
+      "path": "/Users/erzen/Projects/GenOS-wt/DG-sec4-sec5/build",
+      "logical_bytes": 92997213,
+      "du_sk_before": "42712\tbuild"
+    },
+    {
+      "path": "/private/tmp/genos-sec45.lQlrVf",
+      "logical_bytes": 1665302252,
+      "du_sk_before": "1771336\t/private/tmp/genos-sec45.lQlrVf"
+    }
+  ],
+  "after_df": "Filesystem      Size    Used   Avail Capacity iused ifree %iused  Mounted on\n/dev/disk3s5   460Gi   355Gi    75Gi    83%     10M  786M    1%   /System/Volumes/Data\n",
+  "accounting": "Logical and du sizes can include APFS shared clone extents; they are not asserted as exclusive physical bytes reclaimed."
+}

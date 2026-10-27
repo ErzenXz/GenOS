@@ -667,9 +667,10 @@ not evidence of Internet or TLS connectivity.
   block/image-envelope admission, authenticated health, guest boot/failure/recovery
   and physical power-cut qualification remain open; the host model
   does not update a guest.
-  [Retained execution](docs/evidence/sec4-sec5/README.md) passes 144 host xtask
-  tests and the complete locked regression on clean commit `f3c3099`. The cache
-  ownership follow-up has targeted evidence; its committed full run is pending.
+  [Retained execution](docs/evidence/sec4-sec5/README.md) passes the complete locked
+  regression on clean root-durability commit `f3c3099`. Cache follow-up `2ee6382`
+  passes 148 xtask and 759 kernel host tests; two locked full attempts stop at the
+  unchanged TCG serial-input readiness deadline. Its full regression remains incomplete.
 - [ ] **SEC6:** publish unsafe/threat review, dependency/provenance inventory, supported versions, response policy and mitigation limits. Secure/measured boot, secrets storage and IOMMU claims require their own implementation and hardware evidence.
 
 An explicitly offline, developer-built console milestone need not ship TLS, multiuser
