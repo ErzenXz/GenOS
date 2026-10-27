@@ -1,0 +1,49 @@
+   Compiling proc-macro2 v1.0.106
+   Compiling quote v1.0.45
+   Compiling unicode-ident v1.0.24
+   Compiling bitflags v2.13.0
+   Compiling bit_field v0.10.3
+   Compiling uguid v2.2.1
+   Compiling syn v2.0.117
+   Compiling uefi-raw v0.13.0
+   Compiling ptr_meta_derive v0.3.1
+   Compiling uefi-macros v0.19.0
+   Compiling ptr_meta v0.3.1
+   Compiling ucs2 v0.3.3
+   Compiling cfg-if v1.0.4
+   Compiling log v0.4.32
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/DD-f4.1-f4.2/crates/abi)
+   Compiling uefi v0.36.1
+   Compiling bootloader v0.1.0 (/Users/erzen/Projects/GenOS-wt/DD-f4.1-f4.2/bootloader)
+    Finished `release` profile [optimized] target(s) in 5.43s
+    Finished `userspace` profile [optimized] target(s) in 0.02s
+    Finished `userspace` profile [optimized] target(s) in 0.02s
+   Compiling kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/DD-f4.1-f4.2/kernel)
+   Compiling rand_core v0.10.1
+   Compiling zeroize v1.9.1
+   Compiling cfg-if v1.0.4
+   Compiling cpufeatures v0.3.1
+   Compiling chacha20 v0.10.2
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/DD-f4.1-f4.2/crates/abi)
+    Finished `release` profile [optimized] target(s) in 8.02s
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/DD-f4.1-f4.2/build/sdk-programs/head)
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/DD-f4.1-f4.2/build/sdk-programs/head/sdk/abi)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/DD-f4.1-f4.2/build/sdk-programs/head/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.43s
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/DD-f4.1-f4.2/build/sdk-programs/wc)
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/DD-f4.1-f4.2/build/sdk-programs/wc/sdk/abi)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/DD-f4.1-f4.2/build/sdk-programs/wc/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.43s
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/DD-f4.1-f4.2/build/sdk-programs/hex/sdk/abi)
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/DD-f4.1-f4.2/build/sdk-programs/hex)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/DD-f4.1-f4.2/build/sdk-programs/hex/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.43s
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/DD-f4.1-f4.2/build/sdk-programs/pipe/sdk/abi)
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/DD-f4.1-f4.2/build/sdk-programs/pipe)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/DD-f4.1-f4.2/build/sdk-programs/pipe/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.43s
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/DD-f4.1-f4.2/build/sdk-programs/tcp-owner/sdk/abi)
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/DD-f4.1-f4.2/build/sdk-programs/tcp-owner)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/DD-f4.1-f4.2/build/sdk-programs/tcp-owner/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.42s
+qemu-system-x86_64: terminating on signal 15 from pid 31757 (<unknown process>)

@@ -79,7 +79,7 @@ rather than treating nearby context excerpts as the review.
 
 ## Mutable kernel globals (F4.2)
 
-**Partial, local implementation:** physical-memory coordinator state and IRQ-shared
+**Implemented, local evidence:** physical-memory coordinator state and IRQ-shared
 PS/2 state now own their storage through `ScopedCell`; neither adapter publishes
 a raw pointer or uses `static mut`. The reused cell's private `UnsafeCell` and
 acquire/release flag establish exclusive Rust access; its higher-ranked callback
@@ -92,8 +92,9 @@ See [memory](MEMORY_ACCESS.md), [input](INPUT_OWNERSHIP.md) and the
 The following source map assigns ownership roles to production kernel globals,
 including interior-mutable objects and aliases into `cpu::BSP` and `cpu::BSP_ARCH`. It excludes test
 statics and immutable linker symbols. Grouped names mean all declarations in the
-named block; aliases are not additional objects. These are current access roles,
-not a completed caller-invariant or hardware concurrency review.
+named block; aliases are not additional objects. These are access roles; the
+separate [caller review](F4_CALLER_REVIEW.md) records their reviewed invariants,
+without extending hardware support.
 
 | Object / source | Class and access boundary |
 | --- | --- |
@@ -101,6 +102,10 @@ not a completed caller-invariant or hardware concurrency review.
 | `input_hw::STATE` | IRQ-shared; owned cell, masked private callback for coordinator and PS/2 handlers. |
 | `network::NETWORK`, `storage::STORAGE`, `runtime::VFS_ROLLBACK`, `entropy::ENTROPY` | Coordinator-owned; owned cells with non-waiting scoped access. |
 | `userspace` counters/flags from `PROBE_PASSED` through `PROCESS_HANDLE_GENERATIONS`; `stored_program::NEXT_GENERATION` | Coordinator-owned; atomic counters, diagnostic counters and generation sequences, including ordinary process-entry accounting; no mutable-reference API. |
+| `growth_provider::NEXT_FILE_ID` | Coordinator-owned feature-scoped authority sequence; checked atomic allocation, sticky exhaustion, no cleanup reset. |
+| `smp::TABLES` | Boot-only isolated AP page-table publication; one permanent raw claim before IPIs, then hardware readers/A-D updates; retained on all terminal outcomes. |
+| `smp::APS` | Composite boot-startup owner in terminal AP-parking experiment; AP-private permanent stack/table backing, emergency-safe fatal stacks and cross-CPU atomic phase/report/park handshakes. No BSP runtime sharing. |
+| `virtio_vm_probe::{BLOCK,CONSOLE}` | Coordinator-owned isolated validation device backing; permanent claims, scoped local polled owners; reset/timeout/removal retain allocations. |
 | `userspace::{PROGRAM_STORAGE,INIT_IMAGE,SHELL_IMAGE}` | Boot-only publication through `ImageSlot`, then immutable slices. |
 | `cpu::BSP.current_process`, `.paging` (aliases `CURRENT_PROCESS`, `CPU_PAGING`) | Coordinator-owned; scoped process publication and paging phase/root admission. Raw process/assembly caller obligations remain. |
 | `cpu::BSP.execution` (`arch::EXECUTION`) | IRQ-shared; atomic execution/IRQ scope admission, emergency callers forbidden. |
@@ -126,16 +131,18 @@ IDT and stacks use permanent claims within this companion. The lexical inventory
 cannot infer ownership classes. The [caller review](F4_CALLER_REVIEW.md) covers
 all global roots and stack-owned coordinator records, including scoped callbacks,
 raw hardware projections, allowed contexts, refusal and retirement. Assembly
-remains inventoried as whole files/macros. F4.4 remains independently open.
+remains inventoried as whole files/macros. F4.4 qualification is recorded in the
+separate [semantic review](F4_UNSAFE_REVIEW.md).
 
 Host integration tests in `scoped_state_tests` exercise the production cell with
 input queue overflow/drain/reuse and allocator/ledger exhaustion, denied nested
 access, release/scrubbing and stale-grant rejection. They use bounded metadata
 and simulated page bytes, not privileged I/O. Existing compile-fail cell tests
 reject escaped borrows and non-Send shared storage. VM memory/input fixtures
-exercise the actual adapters and IRQ retirement separately. The full F4.2 gate
-remains open for current-source full regression qualification; F4.4 retains the
-separate semantic review of every unsafe site. No SMP or emergency Rust access is added.
+exercise the actual adapters and IRQ retirement separately. The
+[F4.2 criterion map](F4_CLOSE_OUT.md#f42-criteria) records full regression
+qualification on its named source; F4.4 retains the separate semantic review of
+every unsafe site. No SMP or emergency Rust access is added.
 
 ### Local evidence for the owned-storage migration
 
@@ -177,6 +184,23 @@ Eight table/stack refusals, four retirement refusals and three nested-fault VM
 cases passed on clean `9d651ff`, alongside fresh scoped host/compile-fail proof.
 The [retained criterion map](F4_CLOSE_OUT.md#october-21-retained-execution-and-blocker)
 records five full-run deadline failures and matching starting-source failure
-under host contention. F4.2 remains unchecked and Blocked pending full current
-reference qualification; F4.4 remains independently open. The earlier Partial
+under host contention. At that source, F4.2 remained unchecked and Blocked pending
+full reference qualification; F4.4 remained independently open. The earlier Partial
 notes describe their dated sources rather than an unperformed current migration.
+
+
+### October 26 root admission guard
+
+[Explicit static-root records](kernel-ownership.json) now include the newer
+feature-scoped growth-provider, AP-parking and isolated VM-device roots; their
+[caller contracts](F4_CALLER_REVIEW.md#feature-scoped-ownership-roots-october-26-close-out-review)
+record publication, refusal and retention. `cargo xtask test` runs the lexical
+root-coverage checker and its negative/capacity/cleanup regressions. Every
+initialized literal static declaration is covered, including aliases and host fixtures; external
+linker declarations are excluded. Macro static declarations and forwarded static arguments refuse conservatively,
+including literal names that
+could expand into different ownership scopes. This detects
+additions/removals and repeated names, not semantic
+ownership changes within an existing root. Field classes and caller review remain
+required. The historical qualification blockers above describe their dated
+sources; the current decision belongs to the [criterion map](F4_CLOSE_OUT.md).

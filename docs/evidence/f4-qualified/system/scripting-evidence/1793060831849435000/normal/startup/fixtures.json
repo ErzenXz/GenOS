@@ -1,0 +1,3 @@
+{
+  "startup.sh": "cd /USER\nset NAME SCRIPT_1793060844650518000\nwrite CONFIG.TXT ${NAME}\necho configured\n"
+}

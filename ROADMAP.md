@@ -292,28 +292,23 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
 
 ### F4 — Kernel ownership and decomposition
 
-**Owner:** each subsystem maintainer. **Status:** decomposition adapters implemented; retained full regressions pass on their recorded sources, while F4.1/F4.2 qualification remains open. F4.4 has local unsafe-boundary review evidence.
+**Owner:** each subsystem maintainer. **Status:** F4.1/F4.2 decomposition and ownership criteria have retained local qualification on their named source; F4.4 has separate unsafe-boundary review evidence.
 
 - [x] Endpoint authority and canonical pathname policy execute in host-tested modules; a lexical unsafe/assembly inventory retains source context.
-- [ ] **F4.1:** split process state, CPU context, scheduler policy, ELF loading, user-copy, lifecycle, syscalls and remaining typed handles into modules with clear failure/cleanup interfaces.
-  **Partial qualification:** the remaining adapters are implemented on `9d651ff`; direct
-  process-owner exhaustion/cleanup, copy-adapter host regressions and real
-  lifecycle/copy-out/stale-request validation boots have retained local proof.
-  Five earlier clean full runs expired, including a starting-source comparison.
-  Clean merged `b5f733f` now passes all-cutoff construction, all 188 protection
-  cases and the full regression within unchanged deadlines. A complete F4.1
-  criterion close-out review remains outstanding; this new-checkbox audit does
-  not promote it. See the [criterion map and historical evidence](docs/F4_CLOSE_OUT.md#october-21-retained-execution-and-blocker).
-- [ ] **F4.2:** classify every mutable object as boot-only, coordinator-owned, IRQ-shared or emergency-safe; replace raw global mutation with scoped access that cannot leak mutable borrows.
-  **Partial qualification:** [ownership roots and callers](docs/F4_CALLER_REVIEW.md) are
-  classified/reviewed; IDT and all seven stacks now use permanent raw claims,
-  and scoped BSP entry clears/checks all four consumed assembly pointers.
-  Eight table/stack refusals, four omitted-clear refusals, three nested-fault
-  VM cases and scoped borrow/exhaustion/cleanup host tests passed on clean
-  `9d651ff`. The prior full-regression deadline blocker is resolved by the
-  passing merged `b5f733f` run. A complete F4.2 criterion close-out review
-  remains outstanding; no KVM or hardware requirement is asserted.
-  [Criteria and retained evidence](docs/F4_CLOSE_OUT.md#f42-criteria).
+- [x] **F4.1:** split process state, CPU context, scheduler policy, ELF loading, user-copy, lifecycle, syscalls and remaining typed handles into modules with clear failure/cleanup interfaces.
+  **Implemented, local evidence:** the [complete criterion map](docs/F4_CLOSE_OUT.md#f41-criteria)
+  accounts for every named adapter and all ten handle kinds, including negative,
+  exhaustion, cancellation, copy-out and exact reclamation proof. Clean `a112f66`
+  passed the unchanged [full regression](docs/evidence/f4-qualified/result.json)
+  through the locked runner. No remaining criterion for this scoped item.
+- [x] **F4.2:** classify every mutable object as boot-only, coordinator-owned, IRQ-shared or emergency-safe; replace raw global mutation with scoped access that cannot leak mutable borrows.
+  **Implemented, local evidence:** [ownership/caller review](docs/F4_CALLER_REVIEW.md)
+  includes newer growth-provider, AP-parking and isolated VM-probe roots. Scoped
+  callbacks and permanent hardware claims retain borrow/refusal/retirement proof;
+  checked records cover all 89 initialized lexical static occurrences, with nine
+  negative/capacity/cleanup regressions. Clean `a112f66` passed the unchanged
+  [full regression and retained criterion proof](docs/F4_CLOSE_OUT.md#f42-criteria).
+  No broader DMA, SMP runtime or hardware support is implied by classification.
 - [x] **F4.3:** keep rendering/terminal presentation outside storage, scheduling, lifecycle and transport ownership. Add dependency checks that fail on forbidden imports/mutation paths.
   Neutral text/geometry types replaced authority-module imports from display; a checked dependency rule rejects forbidden imports and mutable authority borrows in presentation. The normal reference boot passed on `3e55272`; [module contract](docs/MODULE_DEPENDENCIES.md). This slice does not close F4.2; F4.4 has separate review evidence below.
 - [x] **F4.4:** review caller obligations, aliasing, synchronization, assembly clobbers and failure containment at every unsafe boundary, including unsafe Send/Sync. Inventory presence alone does not close this review.

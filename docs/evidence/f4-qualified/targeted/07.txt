@@ -1,0 +1,1 @@
+F4 close-out replay passed: 218 artifacts; 8 table/stack refusals, 4 pointer-retirement refusals, 3 nested faults; 12 targeted commands on 9d651ffb9b53cac794059c6d215f6565ccff7ea7; full qualification BLOCKED (5 deadlines)

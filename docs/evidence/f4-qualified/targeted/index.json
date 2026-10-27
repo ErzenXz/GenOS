@@ -1,0 +1,125 @@
+{
+  "source_commit": "a112f66bc8bc4f4e25d490771b38acb312d5f69b",
+  "source_clean": true,
+  "commands": [
+    {
+      "argv": [
+        "python3",
+        "tools/test_kernel_ownership.py"
+      ],
+      "exit_code": 0,
+      "log": "00.txt",
+      "sha256": "383e0baf215e9424889987d6e0826730370a7d89175bac3f9d7c2fa76c2b1879"
+    },
+    {
+      "argv": [
+        "python3",
+        "tools/check_kernel_ownership.py"
+      ],
+      "exit_code": 0,
+      "log": "01.txt",
+      "sha256": "8aa1787876b6d586c400724b71ad5b57f15ef239dbecd7e785665f196a50de57"
+    },
+    {
+      "argv": [
+        "python3",
+        "tools/test_kernel_dependencies.py"
+      ],
+      "exit_code": 0,
+      "log": "02.txt",
+      "sha256": "a7ff937759789be7cf942042d81b36ef795d08c85a172744d2e6c3e696b9bbad"
+    },
+    {
+      "argv": [
+        "python3",
+        "tools/check_kernel_dependencies.py"
+      ],
+      "exit_code": 0,
+      "log": "03.txt",
+      "sha256": "4563ba1911a88ccc8de70643155d1e89f9dbed88c92b18badc34de6aebe7e9ff"
+    },
+    {
+      "argv": [
+        "python3",
+        "tools/check_unsafe.py"
+      ],
+      "exit_code": 0,
+      "log": "04.txt",
+      "sha256": "80d30ab9a0716cff82ebe61e78c44a751450ea3521f3e3cd389a446ba7582c25"
+    },
+    {
+      "argv": [
+        "python3",
+        "tools/check_unsafe_review.py"
+      ],
+      "exit_code": 0,
+      "log": "05.txt",
+      "sha256": "bfe8fb34b71b882682da9e0c03472ec831c8ff015fb0b36797d3a279f7d05d0e"
+    },
+    {
+      "argv": [
+        "python3",
+        "tools/check_docs.py"
+      ],
+      "exit_code": 0,
+      "log": "06.txt",
+      "sha256": "bca58faa7a12b989637b4d1a577c388ff33b73344f4fb624876bdbe739fcb558"
+    },
+    {
+      "argv": [
+        "python3",
+        "docs/evidence/f4-close/replay.py"
+      ],
+      "exit_code": 0,
+      "log": "07.txt",
+      "sha256": "99bbb58639bca0f38250d46be258596dbde721abfdc546dc934bf9bbfa1ff2cf"
+    },
+    {
+      "argv": [
+        "python3",
+        "docs/evidence/f4-close/replay_checks.py"
+      ],
+      "exit_code": 0,
+      "log": "08.txt",
+      "sha256": "784c697e23d60c70afe93eac6b0c0039d390c014965cf96452161a53d9a4ca31"
+    },
+    {
+      "argv": [
+        "python3",
+        "docs/evidence/f4/replay.py"
+      ],
+      "exit_code": 0,
+      "log": "09.txt",
+      "sha256": "19b07acc7c8dee5de612151d92af577a19c519f9c970145032f854bc0df85b10"
+    },
+    {
+      "argv": [
+        "python3",
+        "docs/evidence/f4/replay_checks.py"
+      ],
+      "exit_code": 0,
+      "log": "10.txt",
+      "sha256": "daca36b0864694d1009cc89157d16b1336255cb9f52a7f248a7d7648b07b8704"
+    },
+    {
+      "argv": [
+        "cargo",
+        "fmt",
+        "--check"
+      ],
+      "exit_code": 0,
+      "log": "11.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "exit_code": 0,
+      "log": "12.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}

@@ -1048,8 +1048,8 @@
     },
     {
       "path": "tools/xtask/src/main.rs",
-      "sha256": "4ee3a988a463e7231ecfc211126b8b5390a3b78a1c98469c467e969742b3bcf8",
-      "lines": 3190
+      "sha256": "f4b229328607c9c990cfa447d87fdda3c3f32bbe0b4c642c35f8b980aba14545",
+      "lines": 3192
     },
     {
       "path": "tools/xtask/src/normal_boot.rs",

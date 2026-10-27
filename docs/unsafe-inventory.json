@@ -1059,9 +1059,9 @@
       "sha256": "96f69bacf2d726f616dd01b18cda3322581767818037827fc895b2b10fcd30eb"
     },
     {
-      "lines": 3190,
+      "lines": 3192,
       "path": "tools/xtask/src/main.rs",
-      "sha256": "4ee3a988a463e7231ecfc211126b8b5390a3b78a1c98469c467e969742b3bcf8"
+      "sha256": "f4b229328607c9c990cfa447d87fdda3c3f32bbe0b4c642c35f8b980aba14545"
     },
     {
       "lines": 986,

@@ -3,8 +3,9 @@
 This review follows each production object group in the
 [mutable-global map](UNSAFE_INVENTORY.md#mutable-kernel-globals-f42). Function
 names below are source locators; line numbers change during module extraction.
-It covers the single admitted BSP and the current coherent, identity-mapped,
-trusted-device reference profile. It does not qualify SMP, general device
+The default profile covers the single admitted BSP and the current coherent,
+identity-mapped, trusted-device reference. The separate growth-provider, AP-parking
+and isolated VM-probe roots are reviewed below under their own feature scopes. It does not qualify SMP, general device
 removal, noncoherent DMA or every unsafe operation under F4.4. Retained execution
 belongs in the [F4 criterion map](F4_CLOSE_OUT.md); this document records the
 caller obligations that those tests exercise, rather than claiming new runs.
@@ -201,6 +202,61 @@ dispatch. Their validator requires real ELF construction and ordered boot,
 arming and terminal records; malformed, duplicate, reordered and continuation
 records are rejected by the harness tests. Execution evidence must be retained
 in the criterion map before claiming those fixtures passed. This document alone
-does not close the table/stack or complete-caller-review criterion. No
+records the table/stack and complete-caller obligations; execution qualification
+is recorded separately in the criterion map. No
 Linux/KVM, physical-machine, independent-reviewer or multi-day dependency
 prevents the remaining engineering work on the current TCG host.
+
+
+## Feature-scoped ownership roots (October 26 close-out review)
+
+The [checked root records](kernel-ownership.json) include all initialized Rust
+statics, aliases, feature-gated roots and host-test fixtures. `python3
+tools/check_kernel_ownership.py` compares declaration occurrence counts against comment/literal-aware
+source tokens and refuses missing, stale or duplicate records and statics in macro definitions/arguments. It does not infer
+interior mutability, cfg reachability or field/caller correctness. Composite
+`cpu::BSP`, `BSP_ARCH` and `smp::APS` retain their field-specific classes here;
+assembly-owned fields remain covered by the architecture review. External linker
+symbols have no initializer and stay in the separate unsafe-source review.
+
+`growth_provider::NEXT_FILE_ID` is a coordinator-owned, boot-lifetime atomic
+authority sequence shared by every unmounted candidate instance. `allocate_id`
+uses checked `fetch_update`: zero and the terminal generation refuse without
+wrapping. Provider open spends an ID before publishing a file slot. Failed open,
+owner cleanup, unmount and reinitialization never reset the sequence. IDs grant
+no authority without the provider's exact file/owner lookup. Only copied integers
+leave this root. `growth_provider_tests` covers cross-mount stale IDs, terminal
+exhaustion, owner/pool exhaustion and cleanup without I/O. This feature remains
+an unmounted candidate; the classification does not promote its storage support.
+
+`smp::TABLES` is boot-only publication in the opt-in terminal `smp-park`
+experiment. The BSP checks IF, handoff/topology and xAPIC admission, then consumes
+one permanent raw claim before preparing a separate AP root. IPIs occur after
+publication; Rust never accesses the entries afterward. Hardware A/D writes do
+not authorize another Rust borrow. The page tables, low trampoline/mailboxes and
+private AP backing are permanently retained on success and every failure.
+
+`smp::APS` is a composite boot-startup owner, outside the BSP runtime. Identity,
+phase, reports and park requests are cross-CPU atomic handshakes. BSP release
+publication precedes each AP's acquire identity/phase check; release of the report
+phase precedes BSP report reads, and park request/acknowledgement uses the same
+protocol. Each AP's architecture backing has one irreversible claim after exact
+APIC identity admission; only that AP initializes its disjoint GDT/TSS/IDT with
+IF clear and raw projections. Its normal stack is AP-owned, while the private
+emergency stack/fatal IDT is emergency-safe terminal assembly backing. No Rust
+reference covers live stacks or hardware-written tables. Duplicate claims,
+invalid reports and bounded IPI/report/park timeouts halt with backing retained;
+APs never enter BSP scheduling, allocator, device or process owners. The
+[AP parking evidence](SMP_PARKING.md) qualifies only its stated experiment, not SMP
+runtime mutation or reclamation.
+
+`virtio_vm_probe::{BLOCK,CONSOLE}` are coordinator-owned permanent device backing
+in isolated `hvm-test` images. `block` and `console` consume their respective raw
+claims before constructing local polled device owners. Their unique payload
+borrows are confined to those local lifetimes; no IRQ handler shares transport
+selectors or queue state. Initialization/I/O/timeout/reset/removal follow the
+production device state machines. Dropping a local owner or claim never frees or
+reauthorizes permanent DMA backing, including failed reset. `run` always halts
+before ordinary network/runtime startup. The retained [modern VM device
+campaign](evidence/merged-cp-cq-cr/README.md) covers real reset/restart/removal;
+classification grants no broader device profile.
