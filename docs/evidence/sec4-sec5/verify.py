@@ -34,6 +34,11 @@ def main():
     if source["source_commit"] != index["source_commit"]:
         raise ValueError("source identity mismatch")
     root = base.parents[2]
+    tracked = set(subprocess.check_output(
+        ["git", "ls-files", "--", str(base.relative_to(root))],
+        cwd=root, text=True).splitlines())
+    if any(str((base / name).relative_to(root)) not in tracked for name in expected):
+        raise ValueError("indexed evidence is not retained in git")
     for name, expected_hash in source["sha256"].items():
         data = subprocess.check_output(
             ["git", "show", f"{source['source_commit']}:{name}"], cwd=root)
@@ -53,10 +58,27 @@ def main():
             ["git", "show", f"{latest['source_commit']}:{name}"], cwd=root)
         if hashlib.sha256(data).hexdigest() != expected_hash:
             raise ValueError(f"latest retained implementation mismatch: {name}")
+    attempts = index["followup_attempts"]
+    if len(attempts) != 2 or index["followup_full_regression_passed"]:
+        raise ValueError("follow-up regression status mismatch")
+    for record in attempts:
+        attempt = json.loads((base / record).read_text())
+        if (attempt["source_commit"] != index["followup_source_commit"]
+                or attempt["full_exit_code"] != 1
+                or not attempt["source_clean_before"]
+                or not attempt["source_clean_after"]):
+            raise ValueError("follow-up attempt identity/outcome mismatch")
+        for name, expected_hash in attempt["sha256"].items():
+            data = subprocess.check_output(
+                ["git", "show", f"{attempt['source_commit']}:{name}"], cwd=root)
+            if hashlib.sha256(data).hexdigest() != expected_hash:
+                raise ValueError(f"follow-up implementation mismatch: {name}")
     print(f"Verified {len(expected)} retained records, {len(source['sha256'])} historical "
           f"and {len(latest['sha256'])} latest source hashes.")
     print(f"Historical {source['source_commit'][:7]} full regression failed; "
           f"latest retained {latest['source_commit'][:7]} full regression passed.")
+    print(f"Follow-up {index['followup_source_commit'][:7]} has two retained failed "
+          "full attempts; no complete full-regression pass.")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,45 @@
+{
+  "reference_profile": "genos-q35-tcg-v4",
+  "reference_environment_match": true,
+  "execution_profile": "genos-q35-tcg-v4",
+  "cpu_backend": "tcg",
+  "cpu_model": "qemu64-v1,smep=on,smap=on",
+  "accelerator": "tcg,thread=single",
+  "reference_mismatches": [],
+  "firmware_path": "/opt/homebrew/share/qemu/edk2-x86_64-code.fd",
+  "firmware_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+  "profile_sha256": "afac48c0d5072a9684cc950d36bbb53a746a4da591d3431cd7c018750affd3e5",
+  "rust": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6",
+  "qemu": "QEMU emulator version 11.1.2\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers",
+  "commit": "f3c309957147e2b0d9fcab2731773363d240085f",
+  "source_clean": true,
+  "mode": "normal",
+  "image_sha256": "0c00552438e319a75aa7509a5decac73d18b6aaf6ffa813e177d61fb7c1d62cb",
+  "case": "unavailable",
+  "status": "passed",
+  "result": {
+    "events": [
+      {
+        "timestamp": {
+          "seconds": 1793131892,
+          "microseconds": 258978
+        },
+        "event": "SHUTDOWN",
+        "data": {
+          "guest": true,
+          "reason": "guest-shutdown"
+        }
+      }
+    ],
+    "fixture_sha256": "c52a290c803790af1f98e777ad0a7b922928be3a62c94a60bebb061aef122634",
+    "challenge": "POWER_1793131888341900000"
+  },
+  "files_sha256": {
+    "challenge.json": "ce4a82aabcdcc7e07076aec5d265c16d91de39eb7b171b5a681ca13f2e035351",
+    "qmp-commands.log": "fa702cc268f2a540a3f8b48e429477146fa496152c2a4438cd744635ab37e38e",
+    "serial.log": "b4f1fbdee2d074be2a45f70c8209254a6ff0a964b6ee4a21c9b9b7ee91196335",
+    "qemu-command.json": "9138e38c362c91e103f4fe933425bb12b2699069faa9c7fa6c987437cfecb8bb",
+    "qemu.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "qmp.log": "eeec62ee9428efef62a05dca7b3c7295783159c7f21f82907c633c1bc04ada04"
+  }
+}

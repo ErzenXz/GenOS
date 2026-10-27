@@ -482,7 +482,7 @@ fn update_incomplete_cache_never_replaces_reopenable_selected_trust() {
                     .unwrap();
                 }
             }
-            assert!(store.checkpoint(cache.path(), true).is_err());
+            assert!(store.checkpoint(cache.path()).is_err());
             assert_eq!(
                 read(&store.dir.join("state.json"), STATE_LIMIT).unwrap(),
                 before

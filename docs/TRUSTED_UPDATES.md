@@ -57,8 +57,8 @@ Two upstream details require application policy:
   complete stream successfully before publishing a verified download.
 - The [datastore implementation](https://docs.rs/crate/tough/0.24.0/source/src/datastore.rs)
   writes metadata without a durable atomic transaction. Each refresh therefore
-  uses a disposable cache seeded from selected state. Afterwards the complete
-  root/timestamp/snapshot/targets/time checkpoint is written, synchronized and
+  uses a disposable cache seeded from selected state after durable root preflight.
+  Afterwards the complete root/timestamp/snapshot/targets/time checkpoint is written, synchronized and
   atomically selected as one state record, including on a later refresh error.
   Startup uses that selected root, never silently the provisioning root.
 
@@ -67,32 +67,39 @@ complete conformance to the latest TUF specification or all optional TAPs.
 
 ## Versions, time, rotation and recovery
 
-TUF role versions and expiry are enforced by the verifier. A sequential new root
-must satisfy both old and new signature thresholds. Removed keys cannot sign
-subsequent roles after the advanced root checkpoint is durable. A failed
-timestamp/snapshot/target refresh still checkpoints any trusted root/time/role
-advance already written by `tough`. TUF's timestamp/snapshot-key rotation reset
-rules are preserved, including an early root-refresh failure before upstream
-executes that reset. The wrapper observes the first timestamp request as the
-completion boundary of `tough 0.24.0`'s root/reset phase; a root advanced before
-that boundary carries its required timestamp/snapshot reset into selected state.
-A later failure retains any newly accepted timestamp floor. These assumptions
-must be rechecked before upgrading the pinned verifier. The independent image
-release floor is never reset.
+TUF role versions and expiry are enforced by the verifier. Before loading the
+non-root roles, the wrapper reads sequential roots, checks exact version
+succession and both old/new signature thresholds through `tough`'s schema
+verifier, and durably publishes each root with its clock sample. Timestamp and
+snapshot checkpoints are cleared in that same transaction whenever either key
+set changes. The wrapper does not read the next root until publication completes.
+This also preserves intermediate rotations when a chain returns to an earlier
+key set. The image release/hash floor never resets. A failed root publication
+poisons the session; reopening selects only the complete old or new checkpoint.
 
-Datastore I/O/serialization failures retain the previous selected checkpoint.
-Before publication, the wrapper rejects missing/truncated root/time records,
-malformed cached roles and unexpected disappearance of selected role records.
-It does not publish a broken disposable cache over usable selected trust. Any
-unacknowledged trust advance in such a rejected cache must be fetched again;
-this is another boundary of the current per-refresh durability model.
+The subsequent `RepositoryLoader` transport refuses all root requests, so it
+cannot introduce a second, uncheckpointed chain. Intermediate root expiry is
+intentionally deferred, matching pinned `tough 0.24.0`'s `load_root`; the safe
+loader checks final root expiry before non-root acceptance. Missing successor
+files end the chain. Other file errors, non-regular files, oversized metadata,
+malformed signatures and nonsequential versions fail closed. The version guard
+still reserves 16 versions before refresh, and the existing 16-advance work
+bound retains completed root progress on exhaustion. Each root publication
+reserves seven sequence increments, leaving six for the remaining lifecycle.
+These integration assumptions require review before upgrading the verifier.
 
-**Trust durability boundary:** a host process stop *inside* `RepositoryLoader::load`,
-before the wrapper's checkpoint publication, discards that in-progress refresh.
-It can lose an unacknowledged root revocation or role-version advance. The next
-refresh starts from the previous selected trust record. Per-root durable
-checkpointing inside the verifier is still open; this wrapper is not a fully
-crash-conformant TUF datastore. No success is returned before publication/sync.
+A failed timestamp/snapshot/target refresh still checkpoints trusted non-root
+role/time advances already written by `tough`. Datastore I/O/serialization
+failures retain the previous selected non-root checkpoint. The wrapper rejects
+missing/truncated root/time records, malformed cached roles and unexpected
+loss of selected role records before publication.
+
+**Remaining trust durability boundary:** a host stop *inside*
+`RepositoryLoader::load`, before the wrapper's final checkpoint, can still lose
+unacknowledged non-root role-version/time advances. Already published roots,
+key resets and their clock samples survive. Per-role crash-durable verifier
+integration remains open; this is not a fully crash-conformant TUF datastore.
+No success is returned before publication/sync.
 
 The trusted host wall clock is required. `tough` also checkpoints its latest
 observed time and rejects a clock that moves backwards. Missing reliable time
@@ -130,7 +137,9 @@ original out-of-band provisioning. There is no automatic destructive repair.
 checked sequence, release/hash floor, confirmed slot and optional candidate.
 `slot0.img` and `slot1.img` hold complete images. `download.img` is a verified
 staging artifact; it is not a boot choice. `.prepare-*` files are private,
-unselected writes. State corruption has no alternate-slot guessing fallback.
+unselected writes. `.prepare-cache-*` directories hold disposable verifier
+metadata inside the same exclusive store ownership boundary. State corruption
+has no alternate-slot guessing fallback; scratch caches never restore trust.
 
 1. **Download:** the filesystem transport reads bounded untrusted bytes. It
    accepts only top-level TUF role names/versioned roots and flat target paths.
@@ -157,9 +166,22 @@ unselected writes. State corruption has no alternate-slot guessing fallback.
 `recover` is an explicit operation for the same authorized host operator. It
 selects only the last confirmed, revalidated image, clears the candidate and
 removes staging bytes while retaining trust/time/release floors. On open, the
-exclusive owner removes only reserved `.prepare-*` files, and discards an
-unselected download if there is no candidate. Directory enumeration is capped
-at 32 entries; excess requires operator inspection rather than unbounded cleanup.
+exclusive owner removes only reserved `.prepare-*` files and
+`.prepare-cache-*` directories, and discards an unselected download if there is
+no candidate. It validates the complete scratch inventory before deleting any
+entry. Cache directories may contain only the five known role/time filenames,
+each a regular file at most 64 KiB; empty, truncated and partially removed caches
+are disposable, never recovery authority. Unknown names, symlinks, nested
+directories, oversized files or excess entries fail closed without removing
+other scratch entries. Cleanup unlinks validated files explicitly, removes empty
+cache directories and syncs the store directory. A stop during cleanup leaves a
+subset that the next opener can reclaim, including at sequence exhaustion.
+Store enumeration is capped at 32 entries (including cache directories), with at
+most five files per cache. Excess requires operator inspection rather than
+unbounded cleanup. An interrupted client no longer leaves its verifier cache in
+the general OS temporary directory. Store format 1 is unchanged; older tools
+reject interrupted cache directories, so reconcile with the current client
+before downgrading the tool.
 Dropping the owner explicitly unlocks before closing its file, so transient
 descriptors inherited by unrelated concurrent host forks cannot retain ownership.
 
@@ -171,8 +193,8 @@ boundaries before removal and after removal/directory sync. Cleanup failure
 also poisons the session, including after a completed final confirmation at
 sequence exhaustion; reopening reconciles selected state and repeats cleanup.
 Forward phases reserve all
-remaining state publications (6 at stage, 4 at install, 3 at activation and 2
-at attempted boot), including health confirmation or failed-health recovery.
+remaining state publications (6 at stage plus one for every root advance,
+4 at install, 3 at activation and 2 at attempted boot), including health confirmation or failed-health recovery.
 An insufficient budget rejects the phase before mutation. Sequence exhaustion
 rejects further mutation but still permits hash-revalidated confirmed-image
 selection with token zero. Even a legacy exhausted store with an unconfirmed
@@ -233,15 +255,50 @@ Existing directories are never automatically replaced. Tests also exercise real
 rotation, rejecting insufficient, repeated and unauthorized signers.
 Faults split file writes and surround
 sync/rename boundaries; the old or new selected transaction is permitted.
-These are injected host I/O interruptions, not device power-cut qualification
-or process-stop injection inside the upstream verifier.
+The additional real-process matrix sends SIGKILL at all 17 provisioning
+boundaries, 12 boundaries across two sequential root publications, and all 69
+lifecycle publication/cleanup boundaries, plus 17 reopening/scratch-cleanup
+boundaries. The blocked child has no opportunity
+to unwind owners or run tempfile destructors. Parents wait for exit, reopen the
+store, check complete selected trust/images and preserved release floors, and
+exercise authorized recovery or explicit incomplete-store reprovisioning.
+Root cases check atomic key resets and revoked-signer denial after reopening;
+sequence-capacity, clock-rollback and malformed successor cases retain selected
+state unchanged. Twelve partial-cache cases cover all six file-count subsets at
+ordinary and exhausted sequence values. Negative cache inventories retain every
+scratch entry and selected-state byte; file/directory symlinks are never followed.
+Every killed staging child leaves a cache inside its store, and reopening removes
+it. The reopening SIGKILL matrix preserves exact selected trust/state bytes and
+revalidates the confirmed image after each cleanup interruption. These are host process stops at I/O boundaries, not device
+power-cut qualification or stops inside non-root upstream verification.
 
 Remaining SEC4: shipped trust roots and production offline-key ceremony,
-threshold/key custody review, per-root crash-durable verifier integration,
+threshold/key custody review, per-role crash-durable verifier integration,
 independent review/conformance, guest trusted time, and rollback-resistant state
 against disk replacement/VM snapshot. Remaining SEC5: a real UEFI/bootloader A/B
 layout, guest block persistence adapter, image-envelope compatibility admission,
 authenticated boot-attempt/health communication, actual guest boot/failure and
-recovery tests at every phase, abrupt-process-stop provisioning and device power-cut
-qualification. Current GFS2 512-byte files cannot contain these images; no
-unproven reuse of `/USER` as a boot image store is introduced.
+recovery tests at every phase and device power-cut qualification. Current GFS2
+512-byte files cannot contain these images; no unproven reuse of `/USER` as a boot image store is introduced.
+
+## Criterion/evidence map
+
+| Criterion | Current local evidence | Still required |
+| --- | --- | --- |
+| SEC4 provisioning and root authority | Synthetic pinned roots; distinct 2-of-3 quorum tests; 17 provisioning SIGKILL cases in `update_crash_tests.rs` | Shipped roots, key custody ceremony and independent review |
+| SEC4 rotation/revocation durability | Two-root SIGKILL matrix; exact version, dual thresholds, atomic resets and revoked-key denial; root work/sequence/clock exhaustion tests | Independently reviewed conformance and non-root per-role crash checkpoints |
+| SEC4 expiry/compatibility/anti-rollback | All-role expiry, ABI/profile/hash/length denial and persistent role/time/release floors in host tests | Guest trusted time, actual image-envelope admission, protected rollback anchor against disk/VM snapshot replacement |
+| SEC5 separated phases and recovery | Seven-operation publication matrix plus 69 lifecycle and 17 scratch-cleanup SIGKILL boundaries; reopen, exact health-token denial, confirmed-image preservation and cleanup | UEFI A/B selection, guest block adapter and authenticated attempt/health channel |
+| SEC5 interruption qualification | Host file-sync/rename, process-stop and sequence-exhaustion tests; retained exact-source full runs linked above | Actual guest boot/failure/recovery at every phase and physical power-cut qualification |
+
+The retained complete full-regression pass covers root-durability commit
+`f3c3099`. Cache follow-up `2ee6382` passes all 148 xtask and 759 kernel host
+tests, but two locked full attempts stop at the unchanged 30-second TCG
+serial-input readiness deadline before challenge issuance. Its full regression
+remains incomplete; the [evidence report](evidence/sec4-sec5/README.md) retains
+both failures and the precise source distinction.
+
+There is no Linux/KVM dependency for the remaining software work. The current
+ARM/macOS host can run the named x86_64 TCG profile; physical interruption and
+protected hardware-anchor qualification require a named physical x86_64 platform.
+Independent review requires a separate reviewer. No such evidence is claimed.

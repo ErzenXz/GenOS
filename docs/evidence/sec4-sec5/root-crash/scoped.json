@@ -1,0 +1,17 @@
+{
+  "host_tests_passed": 144,
+  "sigkill_cases": {
+    "provision": 17,
+    "roots": 12,
+    "lifecycle": 69
+  },
+  "targeted_exit_code": 0,
+  "sha256": {
+    "tools/xtask/src/update.rs": "52637804fe4b1ab81dde3e3a21472323962abb9ad5e1aa42172ff9dc2eea6a13",
+    "tools/xtask/src/update_tests.rs": "5a28394b693f64c3a9f19e4074ff9142793dfd881bd40337903f9766a02e3c6f",
+    "tools/xtask/src/update_fixtures.rs": "c1daf148d355146e798e80dfd345a21f310a2eadb57b953d3327eb859e166671",
+    "tools/xtask/src/update_crash_tests.rs": "53a39068e37ce76cdabdaed2be276317ab4fc14897cb494f2b2e2f79bb8c772d",
+    "Cargo.lock": "950f14890a11d5b70195f9c5e98c8a0c6e12ee78239b91c2491aad75775ef23a"
+  },
+  "full_regression": "Pending committed-source execution; previous retained passing source is fba550e."
+}

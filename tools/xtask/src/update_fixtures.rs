@@ -130,6 +130,14 @@ impl RepositoryFixture {
         self.root_metadata(version, 1, &[1])
     }
 
+    pub fn rotated_root_at(&self, version: u64) -> Vec<u8> {
+        self.root_metadata(version, 2, &[2])
+    }
+
+    pub fn restored_root_at(&self, version: u64) -> Vec<u8> {
+        self.root_metadata(version, 1, &[1, 2])
+    }
+
     /// Each top-level role requires two distinct keys from the supplied set.
     pub fn threshold_root(&self, version: u64, seeds: [u8; 3], signers: &[u8]) -> Vec<u8> {
         let keys: serde_json::Map<String, Value> = seeds

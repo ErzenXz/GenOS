@@ -1,0 +1,367 @@
+{
+  "classification": "Abandoned TUF caches from synthetic release-8, ABI-1, genos-x86_64-qemu-v1 process-stop fixtures; seed-1 public root; exact five-file content digests verified before removal.",
+  "removed_count": 90,
+  "removed_bytes": 221480,
+  "removed": [
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmp709BxN",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpE1tRge",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpaSAWfX",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpEPALBo",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmplzIa0m",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpRsA2eV",
+      "bytes": 2460
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpaofut7",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpO8A3og",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmp1GLpe9",
+      "bytes": 2460
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpvXyNku",
+      "bytes": 2460
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmp7NtWpY",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpEAbIGl",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpKuEHWV",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpZOtDbC",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpH2tnZI",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpllX5Mw",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpeNKy8O",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpvPVUed",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpKIBe5f",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmp6wd71e",
+      "bytes": 2460
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmptplRZm",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmp27bhox",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmp5IHV1n",
+      "bytes": 2460
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmp4xdWhB",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpbdN9U8",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpe59o4n",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmp83T8Bv",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpSQnWpQ",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpjRvid5",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmplQmcVu",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpsG3UIQ",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpQazvPz",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpqKQxng",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpqP33Ae",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpPDO91o",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpYoaxp3",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpGoqOy4",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmp1SutyI",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmphe0HnA",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpPh3j65",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpvB5r1b",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpPg012s",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmp3iRW9l",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpeukdbB",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpNIjIwN",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpJR5Bnu",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmprU78eh",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpmMLMPd",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmp2cAMIV",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpbxXvZc",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmp87MkVm",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmp1AJfst",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpBtfwWT",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpRG9kFU",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpvgtGPK",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpVD9PB2",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpdOOmx9",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpuzTuA3",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpMQTZ6H",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmp48CEPW",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpMOZjaK",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpVzpR97",
+      "bytes": 2460
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpNZwGGh",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpCQwf58",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpu0dzHZ",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpmnrQFh",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpuPiC1d",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmp5mI038",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpw1MoLr",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpqAsFm7",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpjsZbqH",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpdisEmy",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpg9NXBA",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpOIqVW7",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpA4Axq8",
+      "bytes": 2460
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpe526X0",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpaCD475",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpzYQ7Me",
+      "bytes": 2460
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpQZ3Sw6",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpmVm159",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpMW6Ibv",
+      "bytes": 2460
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpOpf5Ve",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpQuUg9K",
+      "bytes": 2460
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpkcjhes",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpvLesm2",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpu0BIc3",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmp30AaBk",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpYXskbx",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpYtokCp",
+      "bytes": 2461
+    },
+    {
+      "path": "/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmpUYQ83t",
+      "bytes": 2461
+    }
+  ]
+}

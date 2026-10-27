@@ -653,17 +653,24 @@ not evidence of Internet or TLS connectivity.
 - [ ] **SEC4:** define trust-root provisioning, versions/expiry, key rotation/revocation, target compatibility and persistent anti-rollback state. Evaluate a maintained TUF implementation; signatures alone do not establish an update system.
   **Partial:** the [offline host slice](docs/TRUSTED_UPDATES.md) uses pinned
   `tough` for TUF verification, out-of-band root pins, expiry/rotation and
-  persistent role/time/release state. Shipped roots/key custody, per-root
-  interruption checkpoints, guest time and protected anti-rollback anchors remain open.
+  persistent role/time/release state. Sequential roots now publish durable
+  clock/key-reset checkpoints before successor reads, with SIGKILL/revocation
+  tests. Shipped roots/key custody, non-root per-role interruption checkpoints,
+  independent conformance review, guest time and protected anti-rollback anchors remain open.
 - [ ] **SEC5:** separate download, verification, installation, activation and boot-health confirmation; test interruption at each step and retain an authorized recovery path. A/B images are a candidate, not a mandated layout.
   **Partial:** the same host slice implements durable inactive-slot installation,
   pending activation, one attempted boot, exact health tokens and authorized
   recovery, with signed-input, 2-of-3 quorum and provisioning/publication-interruption
-  tests. Actual guest A/B boot selection, authenticated health, abrupt-process-stop
-  provisioning and physical power-cut qualification remain open; the host model
+  tests. Real SIGKILL matrices now cover provisioning, sequential roots, lifecycle
+  publication/cleanup and owned metadata-cache reclamation, including interrupted
+  cleanup at sequence exhaustion. Actual guest A/B boot selection,
+  block/image-envelope admission, authenticated health, guest boot/failure/recovery
+  and physical power-cut qualification remain open; the host model
   does not update a guest.
-  [Retained execution](docs/evidence/sec4-sec5/README.md) passes 136 host xtask
-  tests and the complete locked regression on clean commit `fba550e`.
+  [Retained execution](docs/evidence/sec4-sec5/README.md) passes the complete locked
+  regression on clean root-durability commit `f3c3099`. Cache follow-up `2ee6382`
+  passes 148 xtask and 759 kernel host tests; two locked full attempts stop at the
+  unchanged TCG serial-input readiness deadline. Its full regression remains incomplete.
 - [ ] **SEC6:** publish unsafe/threat review, dependency/provenance inventory, supported versions, response policy and mitigation limits. Secure/measured boot, secrets storage and IOMMU claims require their own implementation and hardware evidence.
 
 An explicitly offline, developer-built console milestone need not ship TLS, multiuser

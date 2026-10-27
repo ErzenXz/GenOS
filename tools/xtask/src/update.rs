@@ -3,10 +3,6 @@ use std::{
     fs::{self, File, OpenOptions},
     io::{Read, Write},
     path::{Path, PathBuf},
-    sync::{
-        atomic::{AtomicBool, Ordering},
-        Arc,
-    },
 };
 
 use futures::{stream, TryStreamExt};
@@ -72,7 +68,6 @@ fn read(path: &Path, limit: usize) -> Result<Vec<u8>> {
 struct Offline {
     metadata: PathBuf,
     targets: PathBuf,
-    timestamp_requested: Arc<AtomicBool>,
 }
 
 #[async_trait::async_trait]
@@ -101,10 +96,13 @@ impl Transport for Offline {
             {
                 return Err(denied());
             }
-            if name == "timestamp.json" {
-                // In pinned tough 0.24.0 this request follows load_root's
-                // timestamp/snapshot key-rotation reset, including its errors.
-                self.timestamp_requested.store(true, Ordering::Relaxed);
+            if role == "root.json" {
+                // Roots are verified and durably selected by advance_roots.
+                // Never let a second, uncheckpointed chain enter the loader.
+                return Err(TransportError::new(
+                    TransportErrorKind::FileNotFound,
+                    url.as_str(),
+                ));
             }
             META_LIMIT
         } else if path.parent() == Some(self.targets.as_path()) {
@@ -207,6 +205,17 @@ impl Fault {
     fn step(&mut self) -> Result<()> {
         let current = self.count;
         self.count += 1;
+        #[cfg(test)]
+        if std::env::var("GENOS_UPDATE_STOP_AT").ok().as_deref()
+            == Some(current.to_string().as_str())
+        {
+            // The subprocess parent kills us while blocked, without unwinding
+            // owners or running tempfile destructors. Never compiled into xtask.
+            println!("GENOS_UPDATE_STOP {current}");
+            std::io::stdout().flush().unwrap();
+            std::io::stdin().read_exact(&mut [0]).unwrap();
+            panic!("process-stop parent unexpectedly resumed child");
+        }
         if self.at == Some(current) {
             Err(format!("injected update interruption {current}"))
         } else {
@@ -322,6 +331,10 @@ impl Store {
     }
 
     fn open(dir: &Path) -> Result<Self> {
+        Self::open_with_fault(dir, Fault::default())
+    }
+
+    fn open_with_fault(dir: &Path, fault: Fault) -> Result<Self> {
         let lock = Self::lock(dir)?;
         let state: State =
             serde_json::from_slice(&read(&dir.join("state.json"), STATE_LIMIT)?).map_err(error)?;
@@ -356,12 +369,20 @@ impl Store {
             dir: dir.into(),
             state,
             _lock: lock,
-            fault: Fault::default(),
+            fault,
             poisoned: false,
         };
+        store.cleanup_preparations()?;
+        if store.state.candidate.is_none() {
+            store.cleanup()?;
+        }
+        Ok(store)
+    }
+
+    fn cleanup_preparations(&mut self) -> Result<()> {
         // SIGKILL can leave an unselected preparation file. Only our reserved
         // scratch names are reclaimed, while holding the store's exclusive lock.
-        let entries = fs::read_dir(dir)
+        let entries = fs::read_dir(&self.dir)
             .map_err(error)?
             .take(33)
             .collect::<std::io::Result<Vec<_>>>()
@@ -369,21 +390,58 @@ impl Store {
         if entries.len() > 32 {
             return Err("update directory entry budget exhausted".into());
         }
+        // Validate the whole inventory before deleting anything. Caches have
+        // no trust authority, including partial files left by the verifier.
+        let mut files = Vec::new();
+        let mut directories = Vec::new();
         for entry in entries {
-            if entry.file_name().to_string_lossy().starts_with(".prepare-") {
-                if !entry.file_type().map_err(error)?.is_file() {
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+            if name.starts_with(".prepare-") {
+                let kind = entry.file_type().map_err(error)?;
+                if kind.is_file() {
+                    files.push(entry.path());
+                } else if kind.is_dir() && name.starts_with(".prepare-cache-") {
+                    let cached = fs::read_dir(entry.path())
+                        .map_err(error)?
+                        .take(CACHE.len() + 1)
+                        .collect::<std::io::Result<Vec<_>>>()
+                        .map_err(error)?;
+                    if cached.len() > CACHE.len() {
+                        return Err("metadata cache entry budget exhausted".into());
+                    }
+                    for cached in cached {
+                        let name = cached.file_name();
+                        if !CACHE.contains(&name.to_string_lossy().as_ref()) {
+                            return Err("unexpected metadata cache file".into());
+                        }
+                        let info = fs::symlink_metadata(cached.path()).map_err(error)?;
+                        if !info.is_file() || info.len() > META_LIMIT as u64 {
+                            return Err("invalid metadata cache file or byte budget".into());
+                        }
+                        files.push(cached.path());
+                    }
+                    directories.push(entry.path());
+                } else {
                     return Err("invalid update preparation file".into());
                 }
-                fs::remove_file(entry.path()).map_err(error)?;
             }
         }
-        File::open(dir)
+        for path in files {
+            self.fault.step()?;
+            fs::remove_file(path).map_err(error)?;
+            self.fault.step()?;
+        }
+        for path in directories {
+            self.fault.step()?;
+            fs::remove_dir(path).map_err(error)?;
+            self.fault.step()?;
+        }
+        self.fault.step()?;
+        File::open(&self.dir)
             .and_then(|dir| dir.sync_all())
             .map_err(error)?;
-        if store.state.candidate.is_none() {
-            store.cleanup()?;
-        }
-        Ok(store)
+        self.fault.step()
     }
 
     fn ready(&self) -> Result<()> {
@@ -457,7 +515,7 @@ impl Store {
         Ok(bytes)
     }
 
-    fn checkpoint(&mut self, cache: &Path, timestamp_requested: bool) -> Result<()> {
+    fn checkpoint(&mut self, cache: &Path) -> Result<()> {
         let mut next = self.state.clone();
         for (i, name) in CACHE.iter().enumerate() {
             let path = cache.join(name);
@@ -471,23 +529,68 @@ impl Store {
         // Never select a checkpoint that the next open would reject.
         let new_root = validate_metadata(&next.metadata)?;
         let old_root = validate_metadata(&self.state.metadata)?;
-        let reset = [RoleType::Timestamp, RoleType::Snapshot]
-            .into_iter()
-            .any(|role| old_root.signed.keys(role).ne(new_root.signed.keys(role)));
-        if !timestamp_requested && reset {
-            // An early root failure can precede tough's reset. Carry the reset
-            // with the advanced root so restarting cannot lose that decision.
-            next.metadata[1] = None;
-            next.metadata[2] = None;
+        // The loader may reserialize the root, but may not advance or replace
+        // the one already selected by the durable preflight.
+        if serde_json::to_value(&new_root).map_err(error)?
+            != serde_json::to_value(&old_root).map_err(error)?
+        {
+            return Err("root changed outside durable preflight".into());
         }
         for i in 1..CACHE.len() {
-            if next.metadata[i].is_none()
-                && (i == 4 || (self.state.metadata[i].is_some() && !(reset && i <= 2)))
-            {
+            if next.metadata[i].is_none() && (i == 4 || self.state.metadata[i].is_some()) {
                 return Err("incomplete metadata checkpoint; previous state retained".into());
             }
         }
         self.commit(next)
+    }
+
+    fn advance_roots(&mut self, metadata: &Path) -> Result<()> {
+        // Match pinned tough 0.24.0 load_root's dual thresholds, exact version
+        // succession and intermediate-expiry policy using its reviewed schema
+        // verifier. Its private datastore cannot supply a durable write hook.
+        let mut root = validate_metadata(&self.state.metadata)?;
+        if root.signed.version.get() > u64::MAX - 16 {
+            return Err("root version exhausted; offline recovery required".into());
+        }
+        for _ in 0..16 {
+            let version = root.signed.version.get() + 1;
+            let path = metadata.join(format!("{version}.root.json"));
+            match fs::symlink_metadata(&path) {
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+                Err(e) => return Err(error(e)),
+                Ok(info) if !info.is_file() => return Err("root must be a regular file".into()),
+                Ok(_) => (),
+            }
+            self.reserve(7)?; // root plus the six remaining lifecycle publications
+            let bytes = read(&path, META_LIMIT)?;
+            let new_root: Signed<Root> = serde_json::from_slice(&bytes).map_err(error)?;
+            root.signed.verify_role(&new_root).map_err(error)?;
+            new_root.signed.verify_role(&new_root).map_err(error)?;
+            if new_root.signed.version.get() != version {
+                return Err("root must advance by exactly one version".into());
+            }
+            let mut next = self.state.clone();
+            let now = jiff::Timestamp::now();
+            if let Some(bytes) = &next.metadata[4] {
+                let previous: jiff::Timestamp = serde_json::from_slice(bytes).map_err(error)?;
+                if now < previous {
+                    return Err("system time stepped backward".into());
+                }
+            }
+            if [RoleType::Timestamp, RoleType::Snapshot]
+                .into_iter()
+                .any(|role| root.signed.keys(role).ne(new_root.signed.keys(role)))
+            {
+                next.metadata[1] = None;
+                next.metadata[2] = None;
+            }
+            next.metadata[0] = Some(bytes);
+            next.metadata[4] = Some(serde_json::to_vec(&now).map_err(error)?);
+            self.commit(next)?;
+            root = new_root;
+        }
+        // Keep the prior 16-advance bound, including retained progress on error.
+        Err("root update work budget exhausted; retry from selected root".into())
     }
 
     async fn stage(&mut self, metadata: &Path, targets: &Path) -> Result<()> {
@@ -498,13 +601,15 @@ impl Store {
         if self.state.candidate.is_some() {
             return Err("candidate slot occupied".into());
         }
-        let timestamp_requested = Arc::new(AtomicBool::new(false));
+        self.advance_roots(metadata)?;
         let transport = Offline {
             metadata: metadata.canonicalize().map_err(error)?,
             targets: targets.canonicalize().map_err(error)?,
-            timestamp_requested: timestamp_requested.clone(),
         };
-        let cache = tempfile::tempdir().map_err(error)?;
+        let cache = tempfile::Builder::new()
+            .prefix(".prepare-cache-")
+            .tempdir_in(&self.dir)
+            .map_err(error)?;
         for (name, bytes) in CACHE.iter().zip(&self.state.metadata) {
             if let Some(bytes) = bytes {
                 fs::write(cache.path().join(name), bytes).map_err(error)?;
@@ -528,7 +633,7 @@ impl Store {
             max_targets_size: META_LIMIT as u64,
             max_timestamp_size: META_LIMIT as u64,
             max_snapshot_size: META_LIMIT as u64,
-            max_root_updates: 16,
+            max_root_updates: 1,
         })
         .load()
         .await;
@@ -546,7 +651,7 @@ impl Store {
             // previous selected checkpoint rather than lowering any floor.
             return Err(error(e));
         }
-        self.checkpoint(cache.path(), timestamp_requested.load(Ordering::Relaxed))?;
+        self.checkpoint(cache.path())?;
         let repository = repository.map_err(error)?;
         if repository.targets().signed.delegations.is_some() {
             return Err("delegated update targets unsupported".into());
@@ -787,3 +892,7 @@ mod tests;
 #[cfg(test)]
 #[path = "update_threshold_tests.rs"]
 mod threshold_tests;
+
+#[cfg(test)]
+#[path = "update_crash_tests.rs"]
+mod crash_tests;

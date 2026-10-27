@@ -1,0 +1,5 @@
+{
+  "removed": "build/",
+  "logical_bytes": 92964761,
+  "reason": "Regenerable failed-attempt output; manifests and UART retained before unchanged retry."
+}

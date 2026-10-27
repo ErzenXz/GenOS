@@ -4,7 +4,88 @@ Implementation and boundaries: [trusted-update contract](../../TRUSTED_UPDATES.m
 Both containing roadmap items remain **Partial**. No guest update, actual
 boot-health confirmation or physical power-cut result is claimed.
 
-## Latest provisioning/quorum evidence: full regression passed
+## Per-root durability: full regression passed
+
+Clean commit `f3c309957147e2b0d9fcab2731773363d240085f` passed
+`~/.genos-codex/fulltest` with exit 0 and a clean tree before and after.
+The [result](root-crash/first-full/result.json),
+[full log](root-crash/first-full/full-suite.txt) and
+[280 retained manifests](root-crash/first-full/manifests.json) identify the exact
+source and local x86_64 TCG profile. No test, deadline or budget changed.
+The supervisor elapsed time uses `time.monotonic`; the wrapper reports lock wait
+using `time.time`. Those retained values use different clocks; no execution
+duration is derived by subtracting them.
+
+This run passed all **144 xtask tests**, **759 kernel host tests**, all **48
+protection groups** across four feature variants each, serial/storage/network,
+SDK/allocation rollback, normal/release/recovery boots, recovery transfer,
+session recovery, scripting, pipelines, console modes, power and the final HVM
+console matrix. These are general regressions; no guest trusted-update flow is
+implemented or inferred. The initial [scoped log](root-crash/targeted.txt) and
+[source hashes](root-crash/scoped.json) remain retained.
+
+Each root now publishes its clock and required key resets before successor
+reads; non-root loader requests cannot introduce uncheckpointed roots.
+Actual SIGKILL matrices cover **17 provisioning + 12 root + 69 lifecycle**
+boundaries. Tests require signal 9, complete old/new selection, exact stable
+release/floor behavior, revoked-key denial, no automatic incomplete-store reset,
+reserved scratch cleanup and authorized recovery. Additional regressions cover
+intermediate key rotation returning to the original key set, cache root
+replacement denial, malformed/oversized/nonsequential successors, clock rollback
+and root sequence reservation. The non-root role/time interruption boundary
+remains open as specified in the contract.
+
+## Owned verifier-cache follow-up: host gates pass, full regression incomplete
+
+Abruptly killed staging children exposed disposable TUF caches outside fixture
+ownership. The follow-up places them in `.prepare-cache-*` directories inside
+the locked store. Reopening validates the entire bounded scratch inventory before
+any removal, then explicitly unlinks known files and removes cache directories.
+Unknown names, symlinks, nested/oversized files and entry exhaustion preserve all
+scratch and selected-state bytes for inspection. Scratch never restores trust.
+
+The [scoped log](root-crash/cache-targeted.txt) passes all **148 xtask tests**,
+strict Clippy, formatting, Markdown links and both unsafe checks. Its
+[source hashes and counts](root-crash/cache-scoped.json) retain **17 additional
+SIGKILL cleanup boundaries**, including sequence exhaustion, and **12 partial
+cache cases**. Every interrupted stage demonstrably leaves its cache inside the
+store, and reopening reclaims it. The total is **115 actual SIGKILL cases**.
+
+Clean commit `2ee6382bdb95c4c9ba664799f605aa281fb2d3f1` ran twice through
+`~/.genos-codex/fulltest`, with a clean tree before and after both attempts:
+
+- [First full log](root-crash/cache-full-failed/full-suite.txt),
+  [result](root-crash/cache-full-failed/result.json) and
+  [manifest/UART index](root-crash/cache-full-failed/manifests.json): all 148
+  xtask and 759 kernel host tests pass. Persistence-create and serial-remount
+  pass with readiness at 33,144 and 38,860 ms. Serial-input then stops at its
+  unchanged **30,000-ms deadline**, before challenge issuance.
+- [Unchanged retry log](root-crash/cache-retry-full-failed/full-suite.txt),
+  [result](root-crash/cache-retry-full-failed/result.json) and
+  [manifest/UART index](root-crash/cache-retry-full-failed/manifests.json): the
+  same host gates pass; persistence-create and serial-remount pass at 34,113
+  and 31,160 ms. Serial-input again stops before challenge at 30,000 ms.
+
+The [source-scope record](root-crash/scope.json) verifies no guest or existing
+harness changes from assigned base `e98ad27`. The follow-up changes only the host
+updater and its tests; those paths do not execute in the reference VM. The earlier
+`f3c3099` run passed this same serial-input budget at 21,833-ms readiness.
+These are unrelated reference-VM readiness timeouts; their exact timing cause is
+unproven. The commits are retained under the environmental-failure exception.
+**The latest implementation has no complete full-regression pass.** No deadline,
+test or budget was altered, and the earlier full pass does not cover the later
+cache changes.
+
+The [cleanup record](root-crash/cache-cleanup.json) identifies **90 abandoned
+synthetic release-8 caches (221,480 bytes)** removed only after exact five-file
+content checks. The first run's regenerable `build/` output was
+[removed after evidence retention](root-crash/first-build-cleanup.json).
+The failed attempt's build cleanup and the final removal of this worktree's
+`target/`, `build/` and isolated task scratch cache are recorded in
+[attempt cleanup](root-crash/cache-full-failed/build-cleanup.json) and
+[final cleanup](root-crash/final-cleanup.json). No tracked evidence was removed.
+
+## Earlier provisioning/quorum evidence: full regression passed
 
 Clean commit `fba550ef43d90a12be76eb12cef216da9bac5b91` passed
 `~/.genos-codex/fulltest` with exit 0 in **3,685.93 seconds**, including the
