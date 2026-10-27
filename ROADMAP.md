@@ -131,7 +131,7 @@ The CD/CE/CF batch started at **68/100** on `9c0bdae`. After its criterion audit
 the historical merged checklist audited at **70/100**: **46/60** kernel foundations,
 **6/8** bounded storage, **18/19** applications and terminal, and **0/13**
 console qualification. This count records the scoped evidence beside each item;
-F3.1 and F5.3 retain passing local evidence. F5.4 returns to Partial because the
+F3.1 and F5.3 retain passing local evidence. At that audit, F5.4 returned to Partial because the
 combined dynamic-TX interrupt/reset proof was not retained. Full
 `cargo xtask test` passed on clean merged `b5f733f`, superseding the earlier
 full-suite deadline failures for this source. See the
@@ -155,6 +155,17 @@ The DA/DB/DC/DD/DE batch adds the scoped F4.1/F4.2 close-outs. Its
 **18/19** applications and terminal, and **2/13** console qualification.
 Combined-source regression outcomes remain separate from these retained
 criterion proofs and are recorded in the audit.
+
+The DF/DG/DH/DI/DJ batch retains F5.4's combined dynamic-TX interrupt/reset
+proof, superseding its historical Partial status above. Its
+[skeptical criterion audit](docs/MERGED_DF_DJ_AUDIT.md) keeps the batch's only
+newly checked item: **77/100**, including **51/60** kernel foundations,
+**6/8** bounded storage, **18/19** applications and terminal, and **2/13**
+console qualification. The complete locked suite passed on clean `9b7313a`
+after host transcript, update-child protocol and input-wakeup dispatch fixes;
+all original tests and deadlines remain enforced. F5.2, F7.2, SEC4/SEC5, N2 and
+full C3 job control remain Partial. The audit retains raw failed attempts and
+the final uninterrupted passing execution separately.
 
 Current bounds matter: 9 managed asynchronous process slots including the shell;
 32 unified handles per process including 4 file and 4 socket handles; 8 child
@@ -470,8 +481,9 @@ Clean merged `74241df` passed the full locked suite; the [batch audit and retain
   fresh reproductions, mutation controls and regression-only evidence.
   F4.4 retains its separate implemented local status. The [fresh full attempt](docs/evidence/f72-continuation/full-blocked.json)
   on clean `709fe09` never acquired the shared runner lock after 165.2 minutes;
-  it was interrupted before `cargo xtask test` started. A fresh locked full run
-  remains required. The [integration host refresh](docs/evidence/f72-integration-2026-10-27/README.md)
+  it was interrupted before `cargo xtask test` started. That attempt was later
+  superseded by the [complete merged locked pass](docs/MERGED_DF_DJ_AUDIT.md#combined-source-execution-and-fixes)
+  on clean `9b7313a`. The [integration host refresh](docs/evidence/f72-integration-2026-10-27/README.md)
   passes all five host suites on clean `00684c9` and checks all 145 mapped proofs
   against 321 production inputs; it does not replace that full run. No F7.2 closure is claimed.
   The [post-merge batch audit](docs/evidence/merge-batch-2026-10-21/README.md)
@@ -680,7 +692,9 @@ not evidence of Internet or TLS connectivity.
   [Retained execution](docs/evidence/sec4-sec5/README.md) passes the complete locked
   regression on clean root-durability commit `f3c3099`. Cache follow-up `2ee6382`
   passes 148 xtask and 759 kernel host tests; two locked full attempts stop at the
-  unchanged TCG serial-input readiness deadline. Its full regression remains incomplete.
+  unchanged TCG serial-input readiness deadline. Those branch attempts remain
+  incomplete; the later [merged full regression](docs/MERGED_DF_DJ_AUDIT.md#combined-source-execution-and-fixes)
+  passes on clean `9b7313a`, including the update interruption tests.
 - [ ] **SEC6:** publish unsafe/threat review, dependency/provenance inventory, supported versions, response policy and mitigation limits. Secure/measured boot, secrets storage and IOMMU claims require their own implementation and hardware evidence.
 
 An explicitly offline, developer-built console milestone need not ship TLS, multiuser
@@ -838,9 +852,11 @@ choices, not prerequisites for GenOS's own launch/stream model.
   now retains pipeline handles/I/O state between bounded turns, with explicit
   cancellation, cumulative deadlines, partial acknowledgements and cleanup tests.
   Both 122-step normal/validation native pipeline workflows pass on clean
-  `f62220c`. The full suite stops at the existing 30-second serial-startup gate;
-  the clean original base reproduces that failure, retained in the execution
-  record. No full-suite pass is claimed. Native group dispatch is still unimplemented. Active native pipeline `jobs`/`fg`/`bg`, authenticated background membership,
+  `f62220c`. That branch's full attempt stopped at the existing 30-second
+  serial-startup gate; the clean original base reproduces that failure, retained
+  in the execution record. The later [merged full suite](docs/MERGED_DF_DJ_AUDIT.md#combined-source-execution-and-fixes)
+  passes on clean `9b7313a`, including both 122-step pipeline modes. Native group
+  dispatch is still unimplemented. Active native pipeline `jobs`/`fg`/`bg`, authenticated background membership,
   input/mode delegation, background-preserving interruption and delegated
   mode-owner exit/fault/kill restoration with live siblings remain open. These
   are implementation dependencies available here; the item remains Partial.

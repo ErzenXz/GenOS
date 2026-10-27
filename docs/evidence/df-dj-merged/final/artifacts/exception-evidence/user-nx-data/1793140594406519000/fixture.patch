@@ -1,0 +1,33 @@
+--- a/kernel/src/userspace.rs
++++ b/kernel/src/userspace.rs
+@@ -4163,7 +4163,7 @@
+     crate::serial::trace::println("USER_ISOLATION_OK");
+     crate::serial::trace::println("USERMODE_READY");
+     #[cfg(feature = "validation-boot")]
+-    if !xstate_probe::run() {
++    if false /* isolated exception fixture */ {
+         fail("USER_XSTATE_FAILED");
+     }
+ }
+@@ -6325,8 +6325,8 @@
+         && faulting.completed
+         && faulting.exit_code == FAULT_EXIT_CODE
+         && faulting.fault_vector == 14
+-        && faulting.fault_error == 0x6
+-        && faulting.fault_address == paging::USER_STACK_GUARD
++        && faulting.fault_error == 21
++        && faulting.fault_address == paging::USER_DATA
+         && (1..=16).contains(&faulting.preemptions)
+         && faulting.preemption_armed
+         && faulting.yields == 0
+--- a/userspace/init/src/main.rs
++++ b/userspace/init/src/main.rs
+@@ -220,7 +220,7 @@
+         // pointer; no Rust reference is formed. The kernel terminates this
+         // process and reclaims its mappings; there is no successful store.
+         unsafe {
+-            core::arch::asm!("mov qword ptr [{address}], {value}", address = in(reg) runtime::STACK_GUARD, value = in(reg) token, options(nostack, preserves_flags));
++            core::arch::asm!("call {target}", target = in(reg) core::ptr::addr_of!(PROCESS_DATA), clobber_abi("C"));
+         }
+         return 254;
+     }

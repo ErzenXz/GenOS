@@ -1,0 +1,18 @@
+   Compiling kernel v0.1.0 (/Users/erzen/Projects/GenOS/kernel)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.90s
+     Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
+
+running 10 tests
+test scheduler::tests::live_burst_stops_at_idle_and_bounds_continuously_ready_work ... ok
+test scheduler::tests::empty_singleton_and_maximum_capacity_do_not_divide_or_overflow ... ok
+test scheduler::tests::live_burst_preserves_round_robin_selection_and_consumes_each_batch ... ok
+test scheduler::tests::bounded_wakeup_batches_keep_snapshot_order_and_rotate_between_owners ... ok
+test scheduler::tests::idle_invalid_and_partially_consumed_scans_preserve_cursor ... ok
+test scheduler::tests::each_scan_is_bounded_unique_and_wraps_after_the_last_selection ... ok
+test tasks::tests::scheduler_rotates_workers_after_a_quantum ... ok
+test tasks::tests::scheduler_benchmark_records_bounded_ready_to_dispatch_latency ... ok
+test scheduler::tests::every_ready_subset_gets_bounded_service_without_visiting_blocked_slots ... ok
+test cpu_local::tests::records_and_scheduler_cursors_are_independent_and_unwind_releases_scopes ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 753 filtered out; finished in 0.00s
+
