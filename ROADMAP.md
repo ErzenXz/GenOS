@@ -471,7 +471,9 @@ Clean merged `74241df` passed the full locked suite; the [batch audit and retain
   F4.4 retains its separate implemented local status. The [fresh full attempt](docs/evidence/f72-continuation/full-blocked.json)
   on clean `709fe09` never acquired the shared runner lock after 165.2 minutes;
   it was interrupted before `cargo xtask test` started. A fresh locked full run
-  remains required. No F7.2 closure is claimed.
+  remains required. The [integration host refresh](docs/evidence/f72-integration-2026-10-27/README.md)
+  passes all five host suites on clean `00684c9` and checks all 145 mapped proofs
+  against 321 production inputs; it does not replace that full run. No F7.2 closure is claimed.
   The [post-merge batch audit](docs/evidence/merge-batch-2026-10-21/README.md)
   retains a full passing regression on clean `ea3ca5e` and rechecks F4.4/F6.2;
   the remaining F7.2 review above stays open.

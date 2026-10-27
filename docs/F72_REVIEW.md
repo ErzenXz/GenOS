@@ -53,12 +53,13 @@ Separate execution/qualification gates retain their own status.
 Every row has all five mode cells in the JSON map. Each evidence cell states the
 assertion, not just a test count. Test references resolve to the exact successful
 `test NAME ... ok` line in a SHA-256-pinned retained log and to the byte-identical
-source file at that run's Git revision. The October 27 refresh binds all 145
+source file at that run's Git revision. The October 27 continuation bound all 145
 references to clean `b260424` in the [fresh host log](evidence/f72-continuation/host-tests.txt)
 and [result](evidence/f72-continuation/host-result.json), with 319 workspace inputs
-checked against that revision. This is historical continuation evidence; the
-October 27 integration target has additional source changes, so its production
-closure requires a fresh host run before the merged map can pass. The earlier multi-run map checked the test module
+checked against that revision. The [October 27 integration refresh](evidence/f72-integration-2026-10-27/README.md)
+now binds all 145 references and 321 production inputs to clean `00684c9`, including
+the target branch's newer implementation and test changes. The historical runs
+remain retained, without being relabeled as current execution. The earlier multi-run map checked the test module
 but could miss changes in production dependencies such as storage/network
 implementation files; it did not establish current execution of those dependencies. The historical 143-reference map used clean
 `beda05f` and its [result record](evidence/f7.2/result.json) and

@@ -1,0 +1,111 @@
+{
+  "utc": "2026-10-27T20:40:35.077382+00:00",
+  "source_commit": "00684c929cb7f868e97857daf4fef577ab807566",
+  "scope": "Final evidence/documentation update; production inputs unchanged from the clean host run.",
+  "commands": [
+    {
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tools",
+        "-p",
+        "test_guarantees.py"
+      ],
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "output": "........................\n----------------------------------------------------------------------\nRan 24 tests in 0.173s\n\nOK\n"
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tools",
+        "-p",
+        "test_unsafe*.py"
+      ],
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "output": "...........................\n----------------------------------------------------------------------\nRan 27 tests in 0.046s\n\nOK\n"
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "tools/check_guarantees.py"
+      ],
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "output": "F7.2 map consistent: 32 families, 145 executed test references\nF7.2 Partial: protection/cancellation: Audit abandoned private-mapping construction and unpublished permission-transition rollback; justify synchronous non-applicability separately.; protection/cleanup: Audit exact unmap, TLB invalidation and alias retirement before frame reuse.; protection/exhaustion: Audit mapping-capacity/admission refusal before permission publication.; protection/negative: Audit execute-from-data, write-read-only, SMEP/SMAP, physical-alias and stale-TLB refusal against the actual VM assertions.; protection/success: Audit retained hardware feature-enable/readback and allowed mapping-access assertions.; boot-policy/cleanup: Audit production-image restoration after validation success and failure, plus the remaining actual normal/validation VM boundary assertions. Host transcript tests do not close this boundary.; review/failures: Three old-source failures now have checked source, failing outcome, fixture and observation identities. Expanded historical inventory distinguishes mutation controls from regression-only evidence. Original raw records remain absent for listed cases; exhaustive historical and guarantee-boundary review stays open.\n"
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "tools/check_guarantees.py",
+        "--require-complete"
+      ],
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "output": "F7.2 evidence check failed: F7.2 remains open: protection/cancellation: Audit abandoned private-mapping construction and unpublished permission-transition rollback; justify synchronous non-applicability separately.; protection/cleanup: Audit exact unmap, TLB invalidation and alias retirement before frame reuse.; protection/exhaustion: Audit mapping-capacity/admission refusal before permission publication.; protection/negative: Audit execute-from-data, write-read-only, SMEP/SMAP, physical-alias and stale-TLB refusal against the actual VM assertions.; protection/success: Audit retained hardware feature-enable/readback and allowed mapping-access assertions.; boot-policy/cleanup: Audit production-image restoration after validation success and failure, plus the remaining actual normal/validation VM boundary assertions. Host transcript tests do not close this boundary.; review/failures: Three old-source failures now have checked source, failing outcome, fixture and observation identities. Expanded historical inventory distinguishes mutation controls from regression-only evidence. Original raw records remain absent for listed cases; exhaustive historical and guarantee-boundary review stays open.\n"
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "tools/check_unsafe.py",
+        "--check"
+      ],
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "output": "Unsafe inventory matches: 719 lexical sites, 255 source files.\n"
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "tools/check_unsafe_review.py"
+      ],
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "output": "Unsafe review coverage matches: 719 individually recorded lexical sites.\nCoverage and source identity do not prove semantic correctness.\n"
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "tools/test_kernel_ownership.py"
+      ],
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "output": ".........\n----------------------------------------------------------------------\nRan 9 tests in 0.075s\n\nOK\n"
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "tools/check_kernel_ownership.py"
+      ],
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "output": "Kernel ownership records match 89 initialized static declarations (including aliases/tests).\n"
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "tools/check_docs.py"
+      ],
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "output": "Markdown link validation passed\n"
+    }
+  ]
+}
