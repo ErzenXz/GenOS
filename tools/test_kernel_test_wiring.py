@@ -21,11 +21,16 @@ CASES = {
     "kernel/src/jobs_tests.rs": "jobs::tests",
     "kernel/src/native_spawn_tests.rs": "native_spawn::tests",
     "kernel/src/network_ipv6_tests.rs": "network_transport::network::ipv6_tests",
+    "kernel/src/network_active_tests.rs": "network_transport::network::active_tests",
     "kernel/src/network_tests.rs": "network_transport::network::tests",
     "kernel/src/network_close_tests.rs": "network_transport::network::close_tests",
     "kernel/src/network_timing_tests.rs": "network_transport::network::timing_tests",
     "kernel/src/network_reassembly_tests.rs": "network_transport::network::tests::reassembly",
     "kernel/src/network_fairness_tests.rs": "network_transport::network::tests::fairness",
+    "kernel/src/network_flight_tests.rs": "network_transport::network::tests::flights",
+    "kernel/src/network_owner_schedule_tests.rs": "network_transport::network::tests::owner_schedule",
+    "kernel/src/network_persist_tests.rs": "network_transport::network::tests::persist",
+    "kernel/src/network_option_tests.rs": "network_transport::network::tests::option",
     "kernel/src/network_schedule_tests.rs": "network_transport::network::schedule_tests",
     "kernel/src/ownership_schedule_tests.rs": "ownership_schedule_tests",
     "kernel/src/recovery_console_tests.rs": "recovery_console::tests",
@@ -34,6 +39,7 @@ CASES = {
     "kernel/src/storage_schedule_tests.rs": "storage_under_test::commit_tests::schedules",
     "kernel/src/storage_recovery_tests.rs": "storage_under_test::commit_tests::recovery",
     "kernel/src/storage_device_tests.rs": "storage_device::tests",
+    "kernel/src/virtio_pci_tests.rs": "virtio_pci::tests",
 }
 
 
