@@ -84,8 +84,9 @@ def validate_log(log: str, case: str) -> None:
         if any(RESULT in line or "IRQ_GUARD_HEAP_RESULT" in line for line in lines):
             raise ValueError("workload completed after rejection")
         # A real process must have been loaded before the first sampled dispatch.
-        loaded = [line for line in lines if line.startswith("USER_ELF_LOADED pid=2 root=0x")]
-        if len(loaded) != 1:
+        loaded = [line for line in lines if "USER_ELF_LOADED" in line]
+        if (len(loaded) != 1
+                or not re.fullmatch(r"USER_ELF_LOADED pid=2 root=0x[0-9a-fA-F]+", loaded[0])):
             raise ValueError("missing Ring 3 process")
         proofs = ["BOOT_MODE validation", "BOOT_MEMORY_MAP_VALIDATED",
                   "EXCEPTION_NESTING_READY policy=halt terminal=double-fault ist_slots=5",
@@ -99,6 +100,7 @@ def validate_log(log: str, case: str) -> None:
         for line in lines:
             if ("_REJECTED" in line and line != HALT or "USER_FAULT" in line
                     or "PANIC" in line or "GENOS_READY" in line or "IRQ_GUARD_FAILED" in line
+                    or "USER_FRAMES_RECLAIMED" in line or "USER_EXIT" in line
                     or "LATENCY_BUDGET_" in line and line != HALT
                     or "EXCEPTION" in line and line not in {
                         "EXCEPTION_NESTING_READY policy=halt terminal=double-fault ist_slots=5",

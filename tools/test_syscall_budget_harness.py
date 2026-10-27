@@ -50,6 +50,15 @@ class SyscallBudgetHarnessTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_log(good("exceeded").replace("kind=syscall", "kind=irq"), "exceeded")
 
+    def test_exceeded_requires_exact_process_load_and_no_lifecycle_continuation(self):
+        log = good("exceeded")
+        for bad in (log.replace("root=0x1000", "root=0xgarbage"),
+                    log.replace(HALT, "USER_ELF_LOADED pid=3 root=0x2000\n" + HALT),
+                    log.replace(HALT, "USER_FRAMES_RECLAIMED pid=2 frames=8\n" + HALT),
+                    log.replace(HALT, "USER_EXIT pid=2 code=0\n" + HALT)):
+            with self.subTest(log=bad), self.assertRaises(ValueError):
+                validate_log(bad, "exceeded")
+
     def test_archive_patch_keeps_production_sampler_and_rejects_repatch(self):
         source = Path(__file__).resolve().parents[1]
         for case in CASES:
