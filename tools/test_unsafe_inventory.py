@@ -138,6 +138,28 @@ class UnsafeInventoryTests(unittest.TestCase):
             self.assertIn("target", result["scope"]["excluded_directory_names"])
             self.assertEqual(result, inventory.build_inventory(root))
 
+    def test_historical_capsule_exclusion_does_not_hide_current_or_neighbor_sources(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            capsule = "docs/evidence/f72-continuation/framebuffer"
+            names = [f"{capsule}/c121a59/kernel/src/display/framebuffer.rs",
+                     "kernel/src/display/framebuffer.rs",
+                     "kernel/framebuffer/probe.rs",
+                     "docs/evidence/f72-continuation/framebuffer-extra/probe.rs",
+                     "docs/evidence/another-capsule/probe.rs"]
+            for name in names:
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("unsafe { work(); }\n")
+            result = inventory.build_inventory(root)
+            self.assertEqual([entry["path"] for entry in result["files"]], sorted(names[1:]))
+            self.assertEqual(result["counts"], {"unsafe_block": 4})
+            self.assertEqual(result["scope"]["excluded_repository_paths"], [capsule])
+            (root / names[1]).write_text("unsafe { changed(); }\n")
+            changed = inventory.build_inventory(root)
+            self.assertNotEqual(result["files"], changed["files"])
+            self.assertNotEqual(result["sites"], changed["sites"])
+
     def test_check_detects_removed_site_and_same_count_context_change(self):
         with tempfile.TemporaryDirectory() as directory, contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             root = Path(directory)

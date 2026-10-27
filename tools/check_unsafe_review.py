@@ -8,7 +8,7 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 
-from check_unsafe import EXCLUDED_DIRS, ROOT, build_inventory
+from check_unsafe import ROOT, build_inventory, excluded_directory
 
 TEXT_FIELDS = (
     "caller_obligations", "aliasing_lifetime", "synchronization", "assembly",
@@ -23,7 +23,8 @@ def auxiliary_sources(root: Path) -> list[dict]:
     """Pin FFI implementation/header and linker layout context too."""
     result = []
     for directory, subdirectories, names in os.walk(root, followlinks=False):
-        subdirectories[:] = sorted(name for name in subdirectories if name not in EXCLUDED_DIRS)
+        subdirectories[:] = sorted(name for name in subdirectories
+                                   if not excluded_directory(root, Path(directory) / name))
         for name in sorted(names):
             path = Path(directory) / name
             if path.suffix in {".c", ".h", ".ld"}:

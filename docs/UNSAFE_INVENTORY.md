@@ -64,7 +64,15 @@ per file, rather than pretending that an instruction count measures safety.
 Directory names `.git`, `.cache`, `target`, `build`, `dist`, `out`, `generated`,
 `vendor`, `node_modules`, and `__pycache__` are excluded at every depth. These exact
 rules are stored in the baseline. Generated output elsewhere is deliberately
-included. Source-file symlinks fail closed. Directory symlinks are not followed.
+included. The exact repository path `docs/evidence/f72-continuation/framebuffer`
+is also excluded: it contains archived source copies and wrappers for historical
+defect replays, rather than current workspace implementations. This path is
+recorded in `excluded_repository_paths` in both inventory and review scope.
+The exclusion applies to Rust/assembly and auxiliary C/header/linker scanning;
+production framebuffer sources and neighboring evidence directories remain
+included. Historical replay identity is checked by its retained capsule audit,
+not by assigning current-source semantic review records to old implementations.
+Source-file symlinks fail closed. Directory symlinks are not followed.
 Source files must be valid UTF-8. No dependency source outside the repository is
 included. If handwritten source is introduced into an excluded directory or
 through a directory symlink, update the scanner scope as a reviewed code change.

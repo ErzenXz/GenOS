@@ -18,6 +18,9 @@ import sys
 
 SCHEMA_VERSION = 1
 EXCLUDED_DIRS = frozenset({".git", ".cache", "target", "build", "dist", "out", "generated", "vendor", "node_modules", "__pycache__"})
+# Exact repository-relative replay capsule, not a directory-name exclusion:
+# these archived sources reproduce historical defects, not current workspace code.
+EXCLUDED_REPOSITORY_PATHS = frozenset({"docs/evidence/f72-continuation/framebuffer"})
 SOURCE_SUFFIXES = frozenset({".rs", ".s", ".S", ".asm"})
 CONTEXT_LINES = 3
 ROOT = Path(__file__).resolve().parents[1]
@@ -230,12 +233,18 @@ def inventory_source(relative: str, source: str) -> list[dict]:
     return sites
 
 
+def excluded_directory(root: Path, path: Path) -> bool:
+    return (path.name in EXCLUDED_DIRS or
+            path.relative_to(root).as_posix() in EXCLUDED_REPOSITORY_PATHS)
+
+
 def build_inventory(root: Path) -> dict:
     files = []
     sites = []
     paths = []
     for directory, subdirectories, names in os.walk(root, followlinks=False):
-        subdirectories[:] = sorted(name for name in subdirectories if name not in EXCLUDED_DIRS)
+        subdirectories[:] = sorted(name for name in subdirectories
+                                   if not excluded_directory(root, Path(directory) / name))
         for name in names:
             if Path(name).suffix in SOURCE_SUFFIXES:
                 paths.append(Path(directory) / name)
@@ -263,6 +272,7 @@ def build_inventory(root: Path) -> dict:
     return {
         "schema_version": SCHEMA_VERSION,
         "scope": {"suffixes": sorted(SOURCE_SUFFIXES), "excluded_directory_names": sorted(EXCLUDED_DIRS),
+                  "excluded_repository_paths": sorted(EXCLUDED_REPOSITORY_PATHS),
                   "context_lines": CONTEXT_LINES,
                   "semantics": "lexical source inventory; all cfg branches; no macro expansion or safety proof"},
         "counts": dict(sorted(Counter(site["kind"] for site in sites).items())),

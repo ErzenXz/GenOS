@@ -1304,6 +1304,9 @@
       "target",
       "vendor"
     ],
+    "excluded_repository_paths": [
+      "docs/evidence/f72-continuation/framebuffer"
+    ],
     "semantics": "lexical source inventory; all cfg branches; no macro expansion or safety proof",
     "suffixes": [
       ".S",

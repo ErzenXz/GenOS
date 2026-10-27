@@ -86,6 +86,21 @@ class UnsafeReviewTests(unittest.TestCase):
                 self.manifest["auxiliary_files"] = review.auxiliary_sources(self.root)
                 self.assertEqual(self.validate(), 1)
 
+    def test_auxiliary_capsule_exclusion_is_exact_and_does_not_hide_production_context(self):
+        capsule = self.root / "docs/evidence/f72-continuation/framebuffer"
+        capsule.mkdir(parents=True)
+        (capsule / "historical.ld").write_text("/* historical replay */")
+        self.assertEqual(review.auxiliary_sources(self.root), [])
+        self.assertEqual(self.validate(), 1)
+        for name in ("kernel/framebuffer/current.ld",
+                     "docs/evidence/f72-continuation/framebuffer-extra/current.h"):
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("/* current context */")
+            with self.assertRaisesRegex(ValueError, "C/header/linker context changed"):
+                self.validate()
+        self.assertEqual(len(review.auxiliary_sources(self.root)), 2)
+
     def test_failure_does_not_mutate_or_consume_review_then_valid_retry_succeeds(self):
         before = copy.deepcopy((self.manifest, self.records, self.current))
         for _ in range(32):
