@@ -1,0 +1,57 @@
+{
+  "source_commit": "b2604241fcea6fa33abd6aa61fddfd07633c77fb",
+  "source_clean": true,
+  "exit_code": 101,
+  "commands": [
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "genos_abi"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "bootloader",
+        "--lib"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "kernel",
+        "--lib"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "genos-shell",
+        "--lib"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "xtask"
+      ],
+      "exit_code": 101
+    }
+  ],
+  "elapsed_seconds": 33.827,
+  "utc": "2026-10-27T15:29:07.464796+00:00"
+}

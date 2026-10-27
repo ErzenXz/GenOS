@@ -1,0 +1,29 @@
+{
+  "utc": "2026-10-27T18:23:15.726748+00:00",
+  "removed": [
+    {
+      "path": "/Users/erzen/Projects/GenOS-wt/DJ-f7.2/target",
+      "logical_file_bytes": 1054793380
+    },
+    {
+      "path": "/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-f72-cargo-kgigevwo",
+      "logical_file_bytes": 1664013098
+    },
+    {
+      "path": "/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-f72-host-dbzsuhn7",
+      "logical_file_bytes": 87266
+    },
+    {
+      "path": "/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-f72-framebuffer-o5rr73s0",
+      "logical_file_bytes": 235075
+    },
+    {
+      "path": "/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-f72-framebuffer-2021-bkd7tyc8",
+      "logical_file_bytes": 235673
+    }
+  ],
+  "logical_file_bytes_removed": 2719364492,
+  "data_volume_free_before": 72089600000,
+  "data_volume_free_after": 72908800000,
+  "note": "Logical file bytes are not exclusive physical blocks for the APFS cache clone. Volume free-space changes may include concurrent agents. No build directory existed; tracked evidence retained. Queued own session was interrupted before deletion."
+}

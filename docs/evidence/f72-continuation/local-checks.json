@@ -1,0 +1,63 @@
+{
+  "utc": "2026-10-27T18:24:38.116073+00:00",
+  "checker_commit": "709fe09f029a3fbcacbd6cccd31e5fa2a20fe964",
+  "source_state": "Checker/test implementation committed; map and retained evidence updated for evidence-only follow-up. No full-suite execution claimed.",
+  "files_sha256": {
+    "tools/check_guarantees.py": "25b126fe88640fdb3770a045848d9418a10c9ea89e53a49e64d8aef3498e7567",
+    "tools/test_guarantees.py": "5b17dbbba7f7207e9ca4a321b4f1dbbcd2ded4204502eacff3a645c9ae7b4777",
+    "docs/F72_GUARANTEES.json": "5fa19d9907ffb5b00fd4141e9f09cae49a6c32b64316db45ac1472fd6104051d",
+    "docs/evidence/f72-continuation/local-checks.txt": "b1b38252cda717a8c686686eaa8f51b18828c8d14261ce592853baf2913edf06"
+  },
+  "commands": [
+    {
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tools",
+        "-p",
+        "test_guarantees.py"
+      ],
+      "exit_code": 0,
+      "expected_exit_code": 0
+    },
+    {
+      "command": [
+        "python3",
+        "tools/check_guarantees.py"
+      ],
+      "exit_code": 0,
+      "expected_exit_code": 0
+    },
+    {
+      "command": [
+        "python3",
+        "tools/check_guarantees.py",
+        "--require-complete"
+      ],
+      "exit_code": 1,
+      "expected_exit_code": 1
+    },
+    {
+      "command": [
+        "python3",
+        "tools/check_docs.py"
+      ],
+      "exit_code": 1,
+      "expected_exit_code": 0,
+      "review": "Evidence-writer ordering bug: the linked result JSON did not yet exist. Failure retained; not a production or guarantee-check failure."
+    },
+    {
+      "command": [
+        "python3",
+        "tools/check_docs.py"
+      ],
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "review": "Corrected collection order; no checker/test/budget changes."
+    }
+  ],
+  "result": "24 checker tests and 145-proof partial-map check pass; strict completion refuses open criteria; documentation link check passes after collection-order correction."
+}

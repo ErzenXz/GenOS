@@ -90,4 +90,8 @@ at the asserted original source line. No existing test, CPU validator or budget
 was relaxed to observe these counterexamples.
 
 The [criteria](../../F72_REVIEW.md) distinguish this bounded implementation from
-the remaining exhaustive historical-counterexample and every-site unsafe review.
+the remaining exhaustive historical-counterexample and guarantee-boundary review.
+The separate F4.4 per-site review retains its own status. The October 27 checked
+counterexample index in `F72_GUARANTEES.json` pins the three old-source failures,
+including their failing outcomes and fixture/observation bytes; it never promotes
+them into successful host proofs.
