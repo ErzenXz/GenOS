@@ -4,26 +4,63 @@ Implementation and boundaries: [trusted-update contract](../../TRUSTED_UPDATES.m
 Both containing roadmap items remain **Partial**. No guest update, actual
 boot-health confirmation or physical power-cut result is claimed.
 
-## Per-root durability and real process-stop slice
+## Per-root durability: full regression passed
 
-The [scoped checks](root-crash/targeted.txt) pass all **144 xtask tests**, strict
-all-target xtask Clippy, formatting, local Markdown links and both unsafe checks.
-The [source hashes and case counts](root-crash/scoped.json) identify this slice.
-Each root now publishes its clock and required key resets before successor reads;
-non-root loader requests cannot introduce uncheckpointed roots. The remaining
-non-root role/time interruption boundary stays explicit in the contract.
+Clean commit `f3c309957147e2b0d9fcab2731773363d240085f` passed
+`~/.genos-codex/fulltest` with exit 0 and a clean tree before and after.
+The [result](root-crash/first-full/result.json),
+[full log](root-crash/first-full/full-suite.txt) and
+[280 retained manifests](root-crash/first-full/manifests.json) identify the exact
+source and local x86_64 TCG profile. No test, deadline or budget changed.
+The supervisor elapsed time uses `time.monotonic`; the wrapper reports lock wait
+using `time.time`. Those retained values use different clocks; no execution
+duration is derived by subtracting them.
 
+This run passed all **144 xtask tests**, **759 kernel host tests**, all **48
+protection groups** across four feature variants each, serial/storage/network,
+SDK/allocation rollback, normal/release/recovery boots, recovery transfer,
+session recovery, scripting, pipelines, console modes, power and the final HVM
+console matrix. These are general regressions; no guest trusted-update flow is
+implemented or inferred. The initial [scoped log](root-crash/targeted.txt) and
+[source hashes](root-crash/scoped.json) remain retained.
+
+Each root now publishes its clock and required key resets before successor
+reads; non-root loader requests cannot introduce uncheckpointed roots.
 Actual SIGKILL matrices cover **17 provisioning + 12 root + 69 lifecycle**
 boundaries. Tests require signal 9, complete old/new selection, exact stable
 release/floor behavior, revoked-key denial, no automatic incomplete-store reset,
 reserved scratch cleanup and authorized recovery. Additional regressions cover
 intermediate key rotation returning to the original key set, cache root
 replacement denial, malformed/oversized/nonsequential successors, clock rollback
-and root sequence reservation. No guest source, existing test budget or timeout
-changed. The mandatory full run will be recorded after committing this source;
-the earlier full evidence below remains the latest retained complete result.
+and root sequence reservation. The non-root role/time interruption boundary
+remains open as specified in the contract.
 
-## Latest provisioning/quorum evidence: full regression passed
+## Owned verifier-cache follow-up: scoped checks passed, full run pending
+
+Abruptly killed staging children exposed disposable TUF caches outside fixture
+ownership. The follow-up places them in `.prepare-cache-*` directories inside
+the locked store. Reopening validates the entire bounded scratch inventory before
+any removal, then explicitly unlinks known files and removes cache directories.
+Unknown names, symlinks, nested/oversized files and entry exhaustion preserve all
+scratch and selected-state bytes for inspection. Scratch never restores trust.
+
+The [scoped log](root-crash/cache-targeted.txt) passes all **148 xtask tests**,
+strict Clippy, formatting, Markdown links and both unsafe checks. Its
+[source hashes and counts](root-crash/cache-scoped.json) retain **17 additional
+SIGKILL cleanup boundaries**, including sequence exhaustion, and **12 partial
+cache cases**. Every interrupted stage demonstrably leaves its cache inside the
+store, and reopening reclaims it. The mandatory committed-source full run for
+this follow-up remains pending; the complete `f3c3099` result above does not cover
+these later cache changes.
+
+The [cleanup record](root-crash/cache-cleanup.json) identifies **90 abandoned
+synthetic release-8 caches (221,480 bytes)** removed only after exact five-file
+content checks. The first run's regenerable `build/` output was
+[removed after evidence retention](root-crash/first-build-cleanup.json); compiler
+output remains until the final full run. Guest sources and existing harnesses
+remain unchanged from assigned base `e98ad27`.
+
+## Earlier provisioning/quorum evidence: full regression passed
 
 Clean commit `fba550ef43d90a12be76eb12cef216da9bac5b91` passed
 `~/.genos-codex/fulltest` with exit 0 in **3,685.93 seconds**, including the

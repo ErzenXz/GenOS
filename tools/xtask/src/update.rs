@@ -331,6 +331,10 @@ impl Store {
     }
 
     fn open(dir: &Path) -> Result<Self> {
+        Self::open_with_fault(dir, Fault::default())
+    }
+
+    fn open_with_fault(dir: &Path, fault: Fault) -> Result<Self> {
         let lock = Self::lock(dir)?;
         let state: State =
             serde_json::from_slice(&read(&dir.join("state.json"), STATE_LIMIT)?).map_err(error)?;
@@ -365,12 +369,20 @@ impl Store {
             dir: dir.into(),
             state,
             _lock: lock,
-            fault: Fault::default(),
+            fault,
             poisoned: false,
         };
+        store.cleanup_preparations()?;
+        if store.state.candidate.is_none() {
+            store.cleanup()?;
+        }
+        Ok(store)
+    }
+
+    fn cleanup_preparations(&mut self) -> Result<()> {
         // SIGKILL can leave an unselected preparation file. Only our reserved
         // scratch names are reclaimed, while holding the store's exclusive lock.
-        let entries = fs::read_dir(dir)
+        let entries = fs::read_dir(&self.dir)
             .map_err(error)?
             .take(33)
             .collect::<std::io::Result<Vec<_>>>()
@@ -378,21 +390,58 @@ impl Store {
         if entries.len() > 32 {
             return Err("update directory entry budget exhausted".into());
         }
+        // Validate the whole inventory before deleting anything. Caches have
+        // no trust authority, including partial files left by the verifier.
+        let mut files = Vec::new();
+        let mut directories = Vec::new();
         for entry in entries {
-            if entry.file_name().to_string_lossy().starts_with(".prepare-") {
-                if !entry.file_type().map_err(error)?.is_file() {
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+            if name.starts_with(".prepare-") {
+                let kind = entry.file_type().map_err(error)?;
+                if kind.is_file() {
+                    files.push(entry.path());
+                } else if kind.is_dir() && name.starts_with(".prepare-cache-") {
+                    let cached = fs::read_dir(entry.path())
+                        .map_err(error)?
+                        .take(CACHE.len() + 1)
+                        .collect::<std::io::Result<Vec<_>>>()
+                        .map_err(error)?;
+                    if cached.len() > CACHE.len() {
+                        return Err("metadata cache entry budget exhausted".into());
+                    }
+                    for cached in cached {
+                        let name = cached.file_name();
+                        if !CACHE.contains(&name.to_string_lossy().as_ref()) {
+                            return Err("unexpected metadata cache file".into());
+                        }
+                        let info = fs::symlink_metadata(cached.path()).map_err(error)?;
+                        if !info.is_file() || info.len() > META_LIMIT as u64 {
+                            return Err("invalid metadata cache file or byte budget".into());
+                        }
+                        files.push(cached.path());
+                    }
+                    directories.push(entry.path());
+                } else {
                     return Err("invalid update preparation file".into());
                 }
-                fs::remove_file(entry.path()).map_err(error)?;
             }
         }
-        File::open(dir)
+        for path in files {
+            self.fault.step()?;
+            fs::remove_file(path).map_err(error)?;
+            self.fault.step()?;
+        }
+        for path in directories {
+            self.fault.step()?;
+            fs::remove_dir(path).map_err(error)?;
+            self.fault.step()?;
+        }
+        self.fault.step()?;
+        File::open(&self.dir)
             .and_then(|dir| dir.sync_all())
             .map_err(error)?;
-        if store.state.candidate.is_none() {
-            store.cleanup()?;
-        }
-        Ok(store)
+        self.fault.step()
     }
 
     fn ready(&self) -> Result<()> {
@@ -557,7 +606,10 @@ impl Store {
             metadata: metadata.canonicalize().map_err(error)?,
             targets: targets.canonicalize().map_err(error)?,
         };
-        let cache = tempfile::tempdir().map_err(error)?;
+        let cache = tempfile::Builder::new()
+            .prefix(".prepare-cache-")
+            .tempdir_in(&self.dir)
+            .map_err(error)?;
         for (name, bytes) in CACHE.iter().zip(&self.state.metadata) {
             if let Some(bytes) = bytes {
                 fs::write(cache.path().join(name), bytes).map_err(error)?;

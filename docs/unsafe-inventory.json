@@ -1129,14 +1129,14 @@
       "sha256": "ee8bf1557e3c7c85a00be6594af1fc0e5b8af892632967867b2f4e42b7da3bdf"
     },
     {
-      "lines": 846,
+      "lines": 898,
       "path": "tools/xtask/src/update.rs",
-      "sha256": "52637804fe4b1ab81dde3e3a21472323962abb9ad5e1aa42172ff9dc2eea6a13"
+      "sha256": "1a92b476d2cc1f87acf3eb32ac5c3ac6c47b6023cc30994b3b989cfe58f6a160"
     },
     {
-      "lines": 411,
+      "lines": 605,
       "path": "tools/xtask/src/update_crash_tests.rs",
-      "sha256": "53a39068e37ce76cdabdaed2be276317ab4fc14897cb494f2b2e2f79bb8c772d"
+      "sha256": "3097d1cdbaf5214364b36d2b96f831ff40cd0aeff22ac57d107414d5119a098a"
     },
     {
       "lines": 250,

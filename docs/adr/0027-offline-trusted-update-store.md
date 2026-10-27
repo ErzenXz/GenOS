@@ -22,7 +22,10 @@ the image release/hash floor survives candidate cancellation and failed health.
 Publish each sequential dual-threshold root and its clock/key-reset decision
 before reading its successor. Suppress further root requests inside the loader.
 Reject unusable disposable-cache checkpoints; non-root cache I/O failures preserve
-the previous selected checkpoint. Per-role crash-durable progress remains open.
+the previous selected checkpoint. Keep disposable verifier caches inside the
+already-reserved store scratch namespace; validate the complete bounded inventory
+before explicit unlink/rmdir cleanup on reopen. Interrupted cleanup never promotes
+scratch metadata into selected trust. Per-role crash-durable progress remains open.
 
 The [complete contract](../TRUSTED_UPDATES.md) specifies ownership, limits,
 authority, time, recovery, migration and evidence. It explicitly excludes guest

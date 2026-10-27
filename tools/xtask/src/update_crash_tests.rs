@@ -28,7 +28,9 @@ fn update_process_stop_child() {
     let path = Path::new(&path);
     let root = read(&path.with_extension("root"), META_LIMIT).unwrap();
     let operation = std::env::var("GENOS_UPDATE_STOP_OPERATION").unwrap();
-    if operation != "provision" {
+    if operation == "reopen" {
+        drop(Store::open(path).unwrap());
+    } else if operation != "provision" {
         let boundary = std::env::var_os("GENOS_UPDATE_STOP_AT").unwrap();
         std::env::remove_var("GENOS_UPDATE_STOP_AT");
         let mut store = Store::open(path).unwrap();
@@ -381,6 +383,20 @@ fn update_sigkill_every_lifecycle_publication_retains_authorized_recovery() {
             }
             stop_child(&path, boundary, operation);
             stopped += 1;
+            if operation == "stage" {
+                assert_eq!(
+                    fs::read_dir(&path)
+                        .unwrap()
+                        .filter(|entry| entry
+                            .as_ref()
+                            .unwrap()
+                            .file_name()
+                            .to_string_lossy()
+                            .starts_with(".prepare-cache-"))
+                        .count(),
+                    1
+                );
+            }
             let mut store = Store::open(&path).unwrap();
             assert_eq!(
                 read(&path.join("slot0.img"), IMAGE_LIMIT).unwrap(),
@@ -408,4 +424,182 @@ fn update_sigkill_every_lifecycle_publication_retains_authorized_recovery() {
         }
     }
     assert_eq!(stopped, 69);
+}
+
+fn cache_scratch(path: &Path, kept: usize) -> PathBuf {
+    let cache = path.join(".prepare-cache-interrupted");
+    fs::create_dir(&cache).unwrap();
+    for name in CACHE.iter().take(kept) {
+        fs::write(cache.join(name), b"incomplete unselected metadata").unwrap();
+    }
+    fs::write(path.join(".prepare-orphan"), b"partial image").unwrap();
+    cache
+}
+
+#[test]
+fn update_reopen_reclaims_partial_caches_without_using_them_as_trust_even_at_exhaustion() {
+    let fixture = RepositoryFixture::new();
+    for kept in 0..=CACHE.len() {
+        for exhausted in [false, true] {
+            let parent = tempfile::tempdir().unwrap();
+            let path = parent.path().join("store");
+            let mut store = provision(&path, &fixture.root);
+            if exhausted {
+                store.state.sequence = u64::MAX;
+                fs::write(
+                    path.join("state.json"),
+                    serde_json::to_vec(&store.state).unwrap(),
+                )
+                .unwrap();
+            }
+            let before = read(&path.join("state.json"), STATE_LIMIT).unwrap();
+            cache_scratch(&path, kept);
+            drop(store);
+            let mut store = Store::open(&path).unwrap();
+            // Each actual removal and the directory sync has two boundaries;
+            // the absent-download cleanup contributes its pre-removal boundary.
+            assert_eq!(store.fault.count, 2 * kept + 7);
+            assert_eq!(read(&path.join("state.json"), STATE_LIMIT).unwrap(), before);
+            assert_eq!(store.state.metadata[0].as_ref().unwrap(), &fixture.root);
+            assert!(store.state.metadata[4].is_none());
+            assert_eq!(store.boot().unwrap().1, 0);
+            assert!(fs::read_dir(&path).unwrap().all(|entry| !entry
+                .unwrap()
+                .file_name()
+                .to_string_lossy()
+                .starts_with(".prepare-")));
+            drop(store);
+            parent.close().unwrap();
+        }
+    }
+}
+
+#[test]
+fn update_invalid_cache_inventory_preserves_all_scratch_and_selected_state() {
+    let fixture = RepositoryFixture::new();
+    for case in 0..6 {
+        let parent = tempfile::tempdir().unwrap();
+        let path = parent.path().join("store");
+        let store = provision(&path, &fixture.root);
+        let before = read(&path.join("state.json"), STATE_LIMIT).unwrap();
+        let cache = cache_scratch(&path, 1);
+        let expected = match case {
+            0 => {
+                fs::write(cache.join("operator-note"), b"preserve").unwrap();
+                "unexpected metadata cache"
+            }
+            1 => {
+                fs::create_dir(cache.join("timestamp.json")).unwrap();
+                "invalid metadata cache"
+            }
+            2 => {
+                fs::write(cache.join("targets.json"), vec![0; META_LIMIT + 1]).unwrap();
+                "byte budget"
+            }
+            3 => {
+                for name in CACHE.iter().skip(1) {
+                    fs::write(cache.join(name), b"partial").unwrap();
+                }
+                fs::write(cache.join("sixth"), b"preserve").unwrap();
+                "metadata cache entry budget"
+            }
+            4 => {
+                for index in 0..33 {
+                    fs::create_dir(path.join(format!(".prepare-cache-excess-{index}"))).unwrap();
+                }
+                "update directory entry budget"
+            }
+            5 => {
+                fs::create_dir(path.join(".prepare-unknown-directory")).unwrap();
+                "invalid update preparation"
+            }
+            _ => unreachable!(),
+        };
+        drop(store);
+        let message = match Store::open(&path) {
+            Ok(_) => panic!("invalid cache admitted"),
+            Err(message) => message,
+        };
+        assert!(message.contains(expected), "case {case}: {message}");
+        // Even a valid scratch entry encountered before the invalid one stays.
+        assert_eq!(
+            fs::read(path.join(".prepare-orphan")).unwrap(),
+            b"partial image"
+        );
+        assert_eq!(
+            fs::read(cache.join("root.json")).unwrap(),
+            b"incomplete unselected metadata"
+        );
+        assert_eq!(read(&path.join("state.json"), STATE_LIMIT).unwrap(), before);
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn update_cache_cleanup_never_follows_directory_or_file_symlinks() {
+    use std::os::unix::fs::symlink;
+    let fixture = RepositoryFixture::new();
+    for directory_link in [false, true] {
+        let parent = tempfile::tempdir().unwrap();
+        let path = parent.path().join("store");
+        let store = provision(&path, &fixture.root);
+        let cache = cache_scratch(&path, 1);
+        let outside = parent.path().join("operator-directory");
+        fs::create_dir(&outside).unwrap();
+        fs::write(outside.join("root.json"), b"operator fixture").unwrap();
+        fs::remove_file(cache.join("root.json")).unwrap();
+        if directory_link {
+            fs::remove_dir(&cache).unwrap();
+            symlink(&outside, &cache).unwrap();
+        } else {
+            symlink(outside.join("root.json"), cache.join("root.json")).unwrap();
+        }
+        let before = read(&path.join("state.json"), STATE_LIMIT).unwrap();
+        drop(store);
+        assert!(Store::open(&path).is_err());
+        assert_eq!(
+            fs::read(outside.join("root.json")).unwrap(),
+            b"operator fixture"
+        );
+        assert_eq!(
+            fs::read(path.join(".prepare-orphan")).unwrap(),
+            b"partial image"
+        );
+        assert_eq!(read(&path.join("state.json"), STATE_LIMIT).unwrap(), before);
+    }
+}
+
+#[test]
+fn update_sigkill_every_cache_cleanup_boundary_reopens_without_changing_selected_trust() {
+    let fixture = RepositoryFixture::new();
+    for boundary in 0..17 {
+        let parent = tempfile::tempdir().unwrap();
+        let path = parent.path().join("store");
+        let mut store = provision(&path, &fixture.root);
+        if boundary % 2 == 1 {
+            store.state.sequence = u64::MAX;
+            fs::write(
+                path.join("state.json"),
+                serde_json::to_vec(&store.state).unwrap(),
+            )
+            .unwrap();
+        }
+        let before = read(&path.join("state.json"), STATE_LIMIT).unwrap();
+        cache_scratch(&path, CACHE.len());
+        fs::write(path.with_extension("root"), &fixture.root).unwrap();
+        drop(store);
+        stop_child(&path, boundary, "reopen");
+        let mut store = Store::open(&path).unwrap();
+        assert_eq!(read(&path.join("state.json"), STATE_LIMIT).unwrap(), before);
+        assert_eq!(store.state.metadata[0].as_ref().unwrap(), &fixture.root);
+        assert_eq!(store.state.release_floor, 7);
+        assert_eq!(store.boot().unwrap().1, 0);
+        assert!(fs::read_dir(&path).unwrap().all(|entry| !entry
+            .unwrap()
+            .file_name()
+            .to_string_lossy()
+            .starts_with(".prepare-")));
+        drop(store);
+        parent.close().unwrap();
+    }
 }

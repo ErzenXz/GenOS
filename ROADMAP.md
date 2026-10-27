@@ -661,13 +661,15 @@ not evidence of Internet or TLS connectivity.
   **Partial:** the same host slice implements durable inactive-slot installation,
   pending activation, one attempted boot, exact health tokens and authorized
   recovery, with signed-input, 2-of-3 quorum and provisioning/publication-interruption
-  tests. Real SIGKILL matrices now cover provisioning, sequential roots and all
-  lifecycle publication/cleanup boundaries. Actual guest A/B boot selection,
+  tests. Real SIGKILL matrices now cover provisioning, sequential roots, lifecycle
+  publication/cleanup and owned metadata-cache reclamation, including interrupted
+  cleanup at sequence exhaustion. Actual guest A/B boot selection,
   block/image-envelope admission, authenticated health, guest boot/failure/recovery
   and physical power-cut qualification remain open; the host model
   does not update a guest.
-  [Retained execution](docs/evidence/sec4-sec5/README.md) passes 136 host xtask
-  tests and the complete locked regression on clean commit `fba550e`.
+  [Retained execution](docs/evidence/sec4-sec5/README.md) passes 144 host xtask
+  tests and the complete locked regression on clean commit `f3c3099`. The cache
+  ownership follow-up has targeted evidence; its committed full run is pending.
 - [ ] **SEC6:** publish unsafe/threat review, dependency/provenance inventory, supported versions, response policy and mitigation limits. Secure/measured boot, secrets storage and IOMMU claims require their own implementation and hardware evidence.
 
 An explicitly offline, developer-built console milestone need not ship TLS, multiuser
