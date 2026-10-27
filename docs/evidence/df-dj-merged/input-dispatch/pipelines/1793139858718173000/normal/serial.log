@@ -1,0 +1,520 @@
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01HBdsDxe: loading Boot0002 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+BdsDxe: starting Boot0002 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+GenOS UEFI loader v1
+Loaded \EFI\GENOS\KERNEL.ELF
+Loaded \EFI\GENOS\INITRD.GRD
+Loading kernel ELF
+Loading initrd
+GenOS kernel entered
+BOOT_MODE normal
+BOOT_MEMORY_MAP_VALIDATED
+CPU_XSTATE_READY mode=fxsave64 bytes=512 user=x87,mmx,sse,sse2 kernel=soft-float
+SMP_DISABLED policy=bsp-only active_cpus=1 initial_apic_id=0 cpuid_max_logical_per_package=0
+GDT/TSS initialized
+IDT initialized
+CPU_AUX_STATE_READY selectors=private fsbase=0 gsbase=0 kernelgsbase=0 debug=off ldt=off
+CPU_FAST_ENTRY_DISABLED syscall=off sysenter=off
+CPU_MACHINE_CHECK_READY available=1 policy=halt
+EXCEPTION_NESTING_READY policy=halt terminal=double-fault ist_slots=5
+RECOVERY_BOUNDARY_OK
+Usable memory bytes: 480026624 regions=11
+FRAME_ALLOCATOR_BITMAP_READY capacity_gib=8
+CPU_TLB_POLICY_READY pcid=off global=off
+PAGING_CLONE_BEGIN root=0x1f801000
+PAGING_READY root=0x1000 tables=1029
+CPU_PROTECTIONS_READY nx=1 wp=1 smep=1 smap=1
+KERNEL_IMAGE_PROTECTED text=rx rodata=r data=rw-nx
+KERNEL_STACK_GUARDS_READY stacks=7 guards=14 bytes=4096
+EXCEPTION_ENTRY_READY vectors=256 fatal_ist=dedicated
+IRQ_READY
+INTERRUPT_PROFILE pic8259-pit-legacy network=msix
+IDT_READONLY_READY
+PHYSICAL_ALIAS_POLICY_READY identity=only user_alias=sealed direct=nx
+IRQ_HARDWARE_ON
+ENTROPY_UNAVAILABLE secrets=unsupported
+NETWORK_DEVICE_UNAVAILABLE
+RAMFS_TEMP_CLEAN_OK
+RAMFS_TEMP_READY path=/TMP/SESSION.TXT
+RAMFS_TEMPORARY_READY
+STORAGE_PROFILE ata-pio-legacy
+PCI_STORAGE_CONTROLLER_READY vendor=0x8086 device=0x7010 prog_if=0x80 io=0x1f0 control=0x3f6
+BLOCK_DEVICE_READY driver=ata-pio sector_bytes=512
+PARTITION_DISCOVERED scheme=mbr type=0x7f start=64 sectors=16320
+BLOCK_CACHE_READY entries=8 policy=write-back
+PERSISTENT_STORAGE_RESTORED generation=1
+PERSISTENT_STORAGE_READY
+BLOCK_CACHE_STATS hits=1 misses=121 writebacks=0
+BLOCK_CACHE_HIT_OK
+VFS_READY
+TASKS_READY
+SCHED_READY
+RUNTIME_COORDINATOR_READY
+SERVER_TERMINAL_READY mode=serial ui=off
+SERIAL_TERMINAL_READY port=com1
+GENOS_READY
+
+GenOS shell - type help to list commands.
+[?2004h
+NORMAL_SHELL_READY
+genos> mem
+memory allocator
+frames_total=117194 live=1280 free=115914
+peak_live=1280 regions=11
+allocations=1280 releases=0
+allocation_failures=0
+invalid_releases=0
+preparation_failures=0
+consistent=yes
+grants_live=1280 capacity=8192 kernel=1263 user=17
+grant_denials=0 grant_exhaustion=0
+owner_limit=64 quota_denials=0
+genos> echo PIPE_1793139864939232000_2
+PIPE_1793139864939232000_2
+genos> cat < /USER/IN | slow | cat > /USER/OUT
+pipeline stages=0,0,0
+pipeline status=0
+genos> echo PIPE_1793139864939232000_4
+PIPE_1793139864939232000_4
+genos> ps
+no jobs
+genos> echo PIPE_1793139864939232000_6
+PIPE_1793139864939232000_6
+genos> mem
+memory allocator
+frames_total=117194 live=1280 free=115914
+peak_live=1310 regions=11
+allocations=1310 releases=30
+allocation_failures=0
+invalid_releases=0
+preparation_failures=0
+consistent=yes
+grants_live=1280 capacity=8192 kernel=1263 user=17
+grant_denials=0 grant_exhaustion=0
+owner_limit=64 quota_denials=0
+genos> echo PIPE_1793139864939232000_8
+PIPE_1793139864939232000_8
+genos> cat < /USER/HALF > /USER/APP
+pipeline stages=0
+pipeline status=0
+genos> echo PIPE_1793139864939232000_10
+PIPE_1793139864939232000_10
+genos> ps
+no jobs
+genos> echo PIPE_1793139864939232000_12
+PIPE_1793139864939232000_12
+genos> mem
+memory allocator
+frames_total=117194 live=1280 free=115914
+peak_live=1310 regions=11
+allocations=1320 releases=40
+allocation_failures=0
+invalid_releases=0
+preparation_failures=0
+consistent=yes
+grants_live=1280 capacity=8192 kernel=1263 user=17
+grant_denials=0 grant_exhaustion=0
+owner_limit=64 quota_denials=0
+genos> echo PIPE_1793139864939232000_14
+PIPE_1793139864939232000_14
+genos> cat < /USER/HALF >> /USER/APP
+pipeline stages=0
+pipeline status=0
+genos> echo PIPE_1793139864939232000_16
+PIPE_1793139864939232000_16
+genos> ps
+no jobs
+genos> echo PIPE_1793139864939232000_18
+PIPE_1793139864939232000_18
+genos> mem
+memory allocator
+frames_total=117194 live=1280 free=115914
+peak_live=1310 regions=11
+allocations=1330 releases=50
+allocation_failures=0
+invalid_releases=0
+preparation_failures=0
+consistent=yes
+grants_live=1280 capacity=8192 kernel=1263 user=17
+grant_denials=0 grant_exhaustion=0
+owner_limit=64 quota_denials=0
+genos> echo PIPE_1793139864939232000_20
+PIPE_1793139864939232000_20
+genos> gen | cat | take > /USER/EARLY
+pipeline stages=141,141,0
+pipeline status=0
+genos> echo PIPE_1793139864939232000_22
+PIPE_1793139864939232000_22
+genos> ps
+no jobs
+genos> echo PIPE_1793139864939232000_24
+PIPE_1793139864939232000_24
+genos> mem
+memory allocator
+frames_total=117194 live=1280 free=115914
+peak_live=1310 regions=11
+allocations=1360 releases=80
+allocation_failures=0
+invalid_releases=0
+preparation_failures=0
+consistent=yes
+grants_live=1280 capacity=8192 kernel=1263 user=17
+grant_denials=0 grant_exhaustion=0
+owner_limit=64 quota_denials=0
+genos> echo PIPE_1793139864939232000_26
+PIPE_1793139864939232000_26
+genos> gen | die | cat
+pipeline peer parked
+pipeline stages=141,7,0
+pipeline status=0
+genos> echo PIPE_1793139864939232000_28
+PIPE_1793139864939232000_28
+genos> ps
+no jobs
+genos> echo PIPE_1793139864939232000_30
+PIPE_1793139864939232000_30
+genos> mem
+memory allocator
+frames_total=117194 live=1280 free=115914
+peak_live=1310 regions=11
+allocations=1390 releases=110
+allocation_failures=0
+invalid_releases=0
+preparation_failures=0
+consistent=yes
+grants_live=1280 capacity=8192 kernel=1263 user=17
+grant_denials=0 grant_exhaustion=0
+owner_limit=64 quota_denials=0
+genos> echo PIPE_1793139864939232000_32
+PIPE_1793139864939232000_32
+genos> gen | cat | die
+pipeline stages=141,141,7
+pipeline status=7
+genos> echo PIPE_1793139864939232000_34
+PIPE_1793139864939232000_34
+genos> ps
+no jobs
+genos> echo PIPE_1793139864939232000_36
+PIPE_1793139864939232000_36
+genos> mem
+memory allocator
+frames_total=117194 live=1280 free=115914
+peak_live=1310 regions=11
+allocations=1420 releases=140
+allocation_failures=0
+invalid_releases=0
+preparation_failures=0
+consistent=yes
+grants_live=1280 capacity=8192 kernel=1263 user=17
+grant_denials=0 grant_exhaustion=0
+owner_limit=64 quota_denials=0
+genos> echo PIPE_1793139864939232000_38
+PIPE_1793139864939232000_38
+genos> gen | fault | cat
+pipeline peer parked
+EXCEPTION_FRAME vector=6 cpl=3 error=0x0 rip=0x40000000118f cs=0x33 rflags=0x10246 rsp=0x40000000fef0 ss=0x2b cr2=0x0
+pipeline stages=141,134,0
+pipeline status=0
+genos> echo PIPE_1793139864939232000_40
+PIPE_1793139864939232000_40
+genos> ps
+no jobs
+genos> echo PIPE_1793139864939232000_42
+PIPE_1793139864939232000_42
+genos> mem
+memory allocator
+frames_total=117194 live=1280 free=115914
+peak_live=1310 regions=11
+allocations=1450 releases=170
+allocation_failures=0
+invalid_releases=0
+preparation_failures=0
+consistent=yes
+grants_live=1280 capacity=8192 kernel=1263 user=17
+grant_denials=0 grant_exhaustion=0
+owner_limit=64 quota_denials=0
+genos> echo PIPE_1793139864939232000_44
+PIPE_1793139864939232000_44
+genos> gen | cat | hold
+pipeline parked
+^C
+pipeline canceled waits=2
+pipeline stages=130,130,137
+pipeline status=130
+genos> echo PIPE_1793139864939232000_47
+PIPE_1793139864939232000_47
+genos> ps
+no jobs
+genos> echo PIPE_1793139864939232000_49
+PIPE_1793139864939232000_49
+genos> mem
+memory allocator
+frames_total=117194 live=1280 free=115914
+peak_live=1310 regions=11
+allocations=1480 releases=200
+allocation_failures=0
+invalid_releases=0
+preparation_failures=0
+consistent=yes
+grants_live=1280 capacity=8192 kernel=1263 user=17
+grant_denials=0 grant_exhaustion=0
+owner_limit=64 quota_denials=0
+genos> echo PIPE_1793139864939232000_51
+PIPE_1793139864939232000_51
+genos> gen | slow | cat
+abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzab
+cdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcd
+^C
+pipeline canceled waits=0
+pipeline stages=137,137,141
+pipeline status=130
+genos> echo PIPE_1793139864939232000_55
+PIPE_1793139864939232000_55
+genos> ps
+no jobs
+genos> echo PIPE_1793139864939232000_57
+PIPE_1793139864939232000_57
+genos> mem
+memory allocator
+frames_total=117194 live=1280 free=115914
+peak_live=1310 regions=11
+allocations=1510 releases=230
+allocation_failures=0
+invalid_releases=0
+preparation_failures=0
+consistent=yes
+grants_live=1280 capacity=8192 kernel=1263 user=17
+grant_denials=0 grant_exhaustion=0
+owner_limit=64 quota_denials=0
+genos> echo PIPE_1793139864939232000_59
+PIPE_1793139864939232000_59
+genos> gen | slow | cat
+abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzab
+cdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcd
+^C
+pipeline canceled waits=0
+pipeline stages=137,137,141
+pipeline status=130
+genos> echo PIPE_1793139864939232000_63
+PIPE_1793139864939232000_63
+genos> ps
+no jobs
+genos> echo PIPE_1793139864939232000_65
+PIPE_1793139864939232000_65
+genos> mem
+memory allocator
+frames_total=117194 live=1280 free=115914
+peak_live=1310 regions=11
+allocations=1540 releases=260
+allocation_failures=0
+invalid_releases=0
+preparation_failures=0
+consistent=yes
+grants_live=1280 capacity=8192 kernel=1263 user=17
+grant_denials=0 grant_exhaustion=0
+owner_limit=64 quota_denials=0
+genos> echo PIPE_1793139864939232000_67
+PIPE_1793139864939232000_67
+genos> missing | cat | cat
+pipeline setup failed stage=1
+pipeline status=125
+genos> echo PIPE_1793139864939232000_69
+PIPE_1793139864939232000_69
+genos> ps
+no jobs
+genos> echo PIPE_1793139864939232000_71
+PIPE_1793139864939232000_71
+genos> mem
+memory allocator
+frames_total=117194 live=1280 free=115914
+peak_live=1310 regions=11
+allocations=1540 releases=260
+allocation_failures=0
+invalid_releases=0
+preparation_failures=0
+consistent=yes
+grants_live=1280 capacity=8192 kernel=1263 user=17
+grant_denials=0 grant_exhaustion=0
+owner_limit=64 quota_denials=0
+genos> echo PIPE_1793139864939232000_73
+PIPE_1793139864939232000_73
+genos> gen | missing | cat
+pipeline setup failed stage=2
+pipeline status=125
+genos> echo PIPE_1793139864939232000_75
+PIPE_1793139864939232000_75
+genos> ps
+no jobs
+genos> echo PIPE_1793139864939232000_77
+PIPE_1793139864939232000_77
+genos> mem
+memory allocator
+frames_total=117194 live=1280 free=115914
+peak_live=1310 regions=11
+allocations=1550 releases=270
+allocation_failures=0
+invalid_releases=0
+preparation_failures=0
+consistent=yes
+grants_live=1280 capacity=8192 kernel=1263 user=17
+grant_denials=0 grant_exhaustion=0
+owner_limit=64 quota_denials=0
+genos> echo PIPE_1793139864939232000_79
+PIPE_1793139864939232000_79
+genos> gen | cat | missing
+pipeline setup failed stage=3
+pipeline status=125
+genos> echo PIPE_1793139864939232000_81
+PIPE_1793139864939232000_81
+genos> ps
+no jobs
+genos> echo PIPE_1793139864939232000_83
+PIPE_1793139864939232000_83
+genos> mem
+memory allocator
+frames_total=117194 live=1280 free=115914
+peak_live=1310 regions=11
+allocations=1570 releases=290
+allocation_failures=0
+invalid_releases=0
+preparation_failures=0
+consistent=yes
+grants_live=1280 capacity=8192 kernel=1263 user=17
+grant_denials=0 grant_exhaustion=0
+owner_limit=64 quota_denials=0
+genos> echo PIPE_1793139864939232000_85
+PIPE_1793139864939232000_85
+genos> gen | cat | cat > /USER/FULL
+pipeline stages=137,141,141
+pipeline status=2
+genos> echo PIPE_1793139864939232000_87
+PIPE_1793139864939232000_87
+genos> ps
+no jobs
+genos> echo PIPE_1793139864939232000_89
+PIPE_1793139864939232000_89
+genos> mem
+memory allocator
+frames_total=117194 live=1280 free=115914
+peak_live=1310 regions=11
+allocations=1600 releases=320
+allocation_failures=0
+invalid_releases=0
+preparation_failures=0
+consistent=yes
+grants_live=1280 capacity=8192 kernel=1263 user=17
+grant_denials=0 grant_exhaustion=0
+owner_limit=64 quota_denials=0
+genos> echo PIPE_1793139864939232000_91
+PIPE_1793139864939232000_91
+genos> cat < /USER > /USER/DIRECTORY
+pipeline stages=0
+pipeline status=2
+genos> echo PIPE_1793139864939232000_93
+PIPE_1793139864939232000_93
+genos> ps
+no jobs
+genos> echo PIPE_1793139864939232000_95
+PIPE_1793139864939232000_95
+genos> mem
+memory allocator
+frames_total=117194 live=1280 free=115914
+peak_live=1310 regions=11
+allocations=1610 releases=330
+allocation_failures=0
+invalid_releases=0
+preparation_failures=0
+consistent=yes
+grants_live=1280 capacity=8192 kernel=1263 user=17
+grant_denials=0 grant_exhaustion=0
+owner_limit=64 quota_denials=0
+genos> echo PIPE_1793139864939232000_97
+PIPE_1793139864939232000_97
+genos> cat < /USER/IN > /MEMORY.STATUS
+pipeline status=2
+genos> echo PIPE_1793139864939232000_99
+PIPE_1793139864939232000_99
+genos> ps
+no jobs
+genos> echo PIPE_1793139864939232000_101
+PIPE_1793139864939232000_101
+genos> mem
+memory allocator
+frames_total=117194 live=1280 free=115914
+peak_live=1310 regions=11
+allocations=1610 releases=330
+allocation_failures=0
+invalid_releases=0
+preparation_failures=0
+consistent=yes
+grants_live=1280 capacity=8192 kernel=1263 user=17
+grant_denials=0 grant_exhaustion=0
+owner_limit=64 quota_denials=0
+genos> echo PIPE_1793139864939232000_103
+PIPE_1793139864939232000_103
+genos> cat < /USER/ABSENT > /USER/NOFILE
+pipeline status=2
+genos> echo PIPE_1793139864939232000_105
+PIPE_1793139864939232000_105
+genos> ps
+no jobs
+genos> echo PIPE_1793139864939232000_107
+PIPE_1793139864939232000_107
+genos> mem
+memory allocator
+frames_total=117194 live=1280 free=115914
+peak_live=1310 regions=11
+allocations=1610 releases=330
+allocation_failures=0
+invalid_releases=0
+preparation_failures=0
+consistent=yes
+grants_live=1280 capacity=8192 kernel=1263 user=17
+grant_denials=0 grant_exhaustion=0
+owner_limit=64 quota_denials=0
+genos> echo PIPE_1793139864939232000_109
+PIPE_1793139864939232000_109
+genos> gen | cat | cat | cat
+pipeline status=125
+genos> echo PIPE_1793139864939232000_111
+PIPE_1793139864939232000_111
+genos> ps
+no jobs
+genos> echo PIPE_1793139864939232000_113
+PIPE_1793139864939232000_113
+genos> mem
+memory allocator
+frames_total=117194 live=1280 free=115914
+peak_live=1310 regions=11
+allocations=1610 releases=330
+allocation_failures=0
+invalid_releases=0
+preparation_failures=0
+consistent=yes
+grants_live=1280 capacity=8192 kernel=1263 user=17
+grant_denials=0 grant_exhaustion=0
+owner_limit=64 quota_denials=0
+genos> echo PIPE_1793139864939232000_115
+PIPE_1793139864939232000_115
+genos> gen || cat
+pipeline status=125
+genos> echo PIPE_1793139864939232000_117
+PIPE_1793139864939232000_117
+genos> ps
+no jobs
+genos> echo PIPE_1793139864939232000_119
+PIPE_1793139864939232000_119
+genos> mem
+memory allocator
+frames_total=117194 live=1280 free=115914
+peak_live=1310 regions=11
+allocations=1610 releases=330
+allocation_failures=0
+invalid_releases=0
+preparation_failures=0
+consistent=yes
+grants_live=1280 capacity=8192 kernel=1263 user=17
+grant_denials=0 grant_exhaustion=0
+owner_limit=64 quota_denials=0
+genos> echo PIPE_1793139864939232000_121
+PIPE_1793139864939232000_121
+genos> 

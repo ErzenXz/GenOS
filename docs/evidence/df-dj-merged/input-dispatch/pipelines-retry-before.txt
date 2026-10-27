@@ -1,0 +1,24 @@
+[fulltest] waiting for lock in /Users/erzen/Projects/GenOS
+[fulltest] lock acquired after 0s; load=10.3
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.28s
+     Running `target/debug/xtask test-pipelines`
+............
+----------------------------------------------------------------------
+Ran 12 tests in 0.261s
+
+OK
+PIPELINES_OK mode=normal evidence=/Users/erzen/Projects/GenOS/build/pipeline-evidence/1793139525154270000/normal
+Traceback (most recent call last):
+  File "/Users/erzen/Projects/GenOS/tools/test_pipelines.py", line 352, in <module>
+    main()
+    ~~~~^^
+  File "/Users/erzen/Projects/GenOS/tools/test_pipelines.py", line 338, in main
+    manifest["result"] = boot(root, output, mode, options.timeout)
+                         ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/erzen/Projects/GenOS/tools/test_pipelines.py", line 279, in boot
+    drive_proof(process, queue, proof, started, timeout)
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/erzen/Projects/GenOS/tools/test_pipelines.py", line 220, in drive_proof
+    raise TimeoutError(f"pipeline proof deadline step={proof.step} reply={proof.reply}")
+TimeoutError: pipeline proof deadline step=101 reply=0
+xtask: pipeline gate failed; see build/pipeline-evidence/
