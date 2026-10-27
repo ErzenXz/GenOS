@@ -1,0 +1,5 @@
+REPLAY_POSITIVE_OK
+REPLAY_REJECTION_OK artifact changed
+REPLAY_REJECTION_OK missing/linked artifact
+REPLAY_REJECTION_OK full suite did not pass on clean named source
+REPLAY_REJECTION_OK missing table fixture

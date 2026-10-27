@@ -1,0 +1,2 @@
+Unsafe review coverage matches: 718 individually recorded lexical sites.
+Coverage and source identity do not prove semantic correctness.

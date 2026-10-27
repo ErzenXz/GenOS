@@ -1,0 +1,3 @@
+{
+  "STARTUP.SH": "echo MUST_NOT_EXECUTE\nif\n"
+}

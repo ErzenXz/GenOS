@@ -1,0 +1,22 @@
+status=passed
+commit=a112f66bc8bc4f4e25d490771b38acb312d5f69b
+working_tree_status=""
+case=MissingDisk
+challenge=C4-1793060676020458000
+fixture=README.TXT challenge; SHELL.ELF entry UD2 only for ShellFault
+entry=0x0
+initrd_sha256=0afa9b0550fa043374c46e3883d39a171beb4d2bf7a4c443837177c0e5094dfc
+fixture_initrd_sha256=74fa763dc739cfcf87c2983ad7e6dd7b32ba82e00166eca90cb6d7ba728d6a71
+image_sha256=1dda815458526d4cb1f99c3e2ff446496906503e529ac0086a8b348c3d44610d
+command="qemu-system-x86_64" "-machine" "pc-q35-8.2" "-cpu" "qemu64-v1,smep=on,smap=on" "-accel" "tcg,thread=single" "-m" "512M" "-boot" "strict=on,menu=off" "-device" "ide-hd,drive=genos-boot,bus=ide.0,unit=0,bootindex=1" "-smp" "1,sockets=1,cores=1,threads=1" "-display" "none" "-monitor" "none" "-serial" "stdio" "-no-reboot" "-net" "none" "-drive" "if=pflash,format=raw,readonly=on,file=/opt/homebrew/share/qemu/edk2-x86_64-code.fd" "-drive" "if=none,id=genos-boot,format=raw,snapshot=on,file=build/genos.img"
+reference_profile=genos-q35-tcg-v4
+reference_environment_match=true
+reference_mismatches=
+firmware_path=/opt/homebrew/share/qemu/edk2-x86_64-code.fd
+firmware_sha256=33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a
+profile_sha256=afac48c0d5072a9684cc950d36bbb53a746a4da591d3431cd7c018750affd3e5
+rust="rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6"
+qemu="QEMU emulator version 11.1.2\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers"
+outcome=Ok(())
+serial_sha256=4844b9c0e318b187feb754a696f858b60846183f4215bf923f2fa009f0d9a7d8
+qemu_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855

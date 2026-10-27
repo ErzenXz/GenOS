@@ -79,7 +79,7 @@ rather than treating nearby context excerpts as the review.
 
 ## Mutable kernel globals (F4.2)
 
-**Partial, local implementation:** physical-memory coordinator state and IRQ-shared
+**Implemented, local evidence:** physical-memory coordinator state and IRQ-shared
 PS/2 state now own their storage through `ScopedCell`; neither adapter publishes
 a raw pointer or uses `static mut`. The reused cell's private `UnsafeCell` and
 acquire/release flag establish exclusive Rust access; its higher-ranked callback
@@ -92,8 +92,9 @@ See [memory](MEMORY_ACCESS.md), [input](INPUT_OWNERSHIP.md) and the
 The following source map assigns ownership roles to production kernel globals,
 including interior-mutable objects and aliases into `cpu::BSP` and `cpu::BSP_ARCH`. It excludes test
 statics and immutable linker symbols. Grouped names mean all declarations in the
-named block; aliases are not additional objects. These are current access roles,
-not a completed caller-invariant or hardware concurrency review.
+named block; aliases are not additional objects. These are access roles; the
+separate [caller review](F4_CALLER_REVIEW.md) records their reviewed invariants,
+without extending hardware support.
 
 | Object / source | Class and access boundary |
 | --- | --- |
@@ -137,9 +138,10 @@ input queue overflow/drain/reuse and allocator/ledger exhaustion, denied nested
 access, release/scrubbing and stale-grant rejection. They use bounded metadata
 and simulated page bytes, not privileged I/O. Existing compile-fail cell tests
 reject escaped borrows and non-Send shared storage. VM memory/input fixtures
-exercise the actual adapters and IRQ retirement separately. The full F4.2 gate
-remains open for current-source full regression qualification; F4.4 retains the
-separate semantic review of every unsafe site. No SMP or emergency Rust access is added.
+exercise the actual adapters and IRQ retirement separately. The
+[F4.2 criterion map](F4_CLOSE_OUT.md#f42-criteria) records current-source full
+regression qualification; F4.4 retains the separate semantic review of
+every unsafe site. No SMP or emergency Rust access is added.
 
 ### Local evidence for the owned-storage migration
 

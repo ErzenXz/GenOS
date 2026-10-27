@@ -1,0 +1,17 @@
+{
+  "command": "~/.genos-codex/fulltest",
+  "source_commit": "eec179c2d0fad7184453dd7cbcf85b19ded29b9b",
+  "source_clean_before": true,
+  "started_utc": "2026-10-26T20:23:16.891378+00:00",
+  "environment": {
+    "CARGO_HOME": "/tmp/genos-dd-cargo-tg7dsnb4",
+    "CARGO_NET_OFFLINE": "true",
+    "CARGO_BUILD_JOBS": "2",
+    "RUST_TEST_THREADS": "2"
+  },
+  "exit_code": 130,
+  "status": "interrupted",
+  "reason": "Stopped before editing after review identified item forwarding through macro invocation arguments could expand one lexical static into multiple roots; no test failure or budget change.",
+  "source_clean_at_stop": true,
+  "exit_code_source": "Controlling exec session returned 130 on interruption; helper exit was not captured because interruption unwound the wrapper."
+}

@@ -1,0 +1,86 @@
+--- a/kernel/src/userspace.rs
++++ b/kernel/src/userspace.rs
+@@ -4157,7 +4157,7 @@
+     crate::serial::trace::println("USER_ISOLATION_OK");
+     crate::serial::trace::println("USERMODE_READY");
+     #[cfg(feature = "validation-boot")]
+-    if !xstate_probe::run() {
++    if false /* isolated exception fixture */ {
+         fail("USER_XSTATE_FAILED");
+     }
+ }
+--- a/kernel/src/main.rs
++++ b/kernel/src/main.rs
+@@ -103,6 +103,11 @@
+         serial::println("PHYSICAL_ALIAS_POLICY_FAILED");
+         arch::halt_loop();
+     }
++    serial::println("KERNEL_EXCEPTION_PROBE_ARMED");
++    // SAFETY: isolated validation fixture deliberately faults the CPU.
++    unsafe { let region = arch::stack_regions()[0].1; let target = region.lower_guard; cpu_probe_region("guard-boot-lower", target, (target, target + 4096)); serial::print("CPU_PROTECTION_PROBE_TARGET address=0x"); serial::print_hex(target); serial::println(""); core::ptr::write_volatile(target as *mut u8, 0); }
++    serial::println("KERNEL_EXCEPTION_PROBE_RETURNED");
++    arch::halt_loop();
+     // The modern VirtIO network path uses MSI-X for normal RX/TX completion.
+     // Enable interrupts before DHCP so the boot networking proof exercises the
+     // same completion path as the runtime instead of silently polling.
+@@ -385,3 +390,60 @@
+     }
+     arch::halt_loop();
+ }
++
++// Fixture-only inspection observes the production tree without changing it.
++unsafe fn cpu_probe_leaf(address: u64) -> Option<(u64, u64)> {
++    let mut table = paging::active_root();
++    let mut writable = true;
++    let mut user = true;
++    let mut nx = false;
++    for (level, shift) in [(4, 39), (3, 30), (2, 21), (1, 12)] {
++        let entry = core::ptr::read_volatile((table as *const u64).add(((address >> shift) & 511) as usize));
++        if entry & 1 == 0 { return None; }
++        writable &= entry & 2 != 0;
++        user &= entry & 4 != 0;
++        nx |= entry & (1 << 63) != 0;
++        if level == 1 || entry & 128 != 0 {
++            assert!(level <= 3);
++            let bytes = 1u64 << shift;
++            assert_eq!((entry & 0x000ffffffffff000 & !(bytes - 1)) | (address & (bytes - 1)), address);
++            return Some((bytes, 1 | if writable { 2 } else { 0 } | if user { 4 } else { 0 } | if nx { 1 << 63 } else { 0 }));
++        }
++        table = entry & 0x000ffffffffff000;
++    }
++    None
++}
++unsafe fn cpu_probe_huge(table: u64, level: u32, base: u64) -> Option<u64> {
++    for slot in 0..512 {
++        let entry = core::ptr::read_volatile((table as *const u64).add(slot));
++        if entry & 1 == 0 { continue; }
++        let address = base | ((slot as u64) << (12 + 9 * (level - 1)));
++        if (level == 2 || level == 3) && entry & 128 != 0 && address != 0 {
++            if cpu_probe_leaf(address).is_some_and(|(_, flags)| flags & (1 << 63 | 4) == 1 << 63) { return Some(address); }
++        } else if level > 1 && entry & 128 == 0 {
++            if let Some(found) = cpu_probe_huge(entry & 0x000ffffffffff000, level - 1, address) { return Some(found); }
++        }
++    }
++    None
++}
++unsafe fn cpu_probe_region(family: &str, target: u64, bounds: (u64, u64)) {
++    assert!(bounds.0 <= target && target < bounds.1);
++    let (bytes, flags) = cpu_probe_leaf(target).unwrap_or((0, 0));
++    let mut table = paging::active_root();
++    for (level, shift) in [(4, 39), (3, 30), (2, 21), (1, 12)] {
++        let slot = (target >> shift) & 511;
++        let entry = core::ptr::read_volatile((table as *const u64).add(slot as usize));
++        serial::print("CPU_MAPPING_WALK");
++        for (label, value) in [(" level=0x", level), (" table=0x", table), (" slot=0x", slot), (" entry=0x", entry)] {
++            serial::print(label); serial::print_hex(value);
++        }
++        serial::println("");
++        if entry & 1 == 0 || level == 1 || entry & 128 != 0 { break; }
++        table = entry & 0x000ffffffffff000;
++    }
++    serial::print("CPU_MAPPING_REGION family="); serial::print(family);
++    for (label, value) in [(" start=0x", bounds.0), (" end=0x", bounds.1), (" page_bytes=0x", bytes), (" flags=0x", flags)] {
++        serial::print(label); serial::print_hex(value);
++    }
++    serial::println("");
++}
