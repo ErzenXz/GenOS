@@ -73,6 +73,9 @@ fn stop_child(path: &Path, boundary: usize, operation: &str) {
             "--exact",
             "update::crash_tests::update_process_stop_child",
             "--nocapture",
+            // The pretty runner prefixes the checkpoint's line when a single
+            // test thread is selected. Terse output leaves the protocol intact.
+            "--format=terse",
         ])
         .env("GENOS_UPDATE_STOP_STORE", path)
         .env("GENOS_UPDATE_STOP_AT", boundary.to_string())

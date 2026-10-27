@@ -168,7 +168,7 @@ fn update_relative_provision_child() {
 #[test]
 fn update_bare_relative_store_provisions_successfully_in_a_child_cwd() {
     let parent = tempfile::tempdir().unwrap();
-    let status = std::process::Command::new(std::env::current_exe().unwrap())
+    let output = std::process::Command::new(std::env::current_exe().unwrap())
         .args([
             "--exact",
             "update::tests::update_relative_provision_child",
@@ -176,9 +176,9 @@ fn update_bare_relative_store_provisions_successfully_in_a_child_cwd() {
         ])
         .env("GENOS_UPDATE_RELATIVE_CHILD", "1")
         .current_dir(parent.path())
-        .status()
+        .output()
         .unwrap();
-    assert!(status.success());
+    assert!(output.status.success(), "{output:?}");
     assert!(parent.path().join("store/state.json").is_file());
 }
 
