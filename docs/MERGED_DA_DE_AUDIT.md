@@ -56,6 +56,15 @@ regressions reproduced the failure before the fix; all 20 exception-harness and
 15 CPU-backend tests pass afterward. No kernel code, budgets, assertions or
 profiles were weakened.
 
-Final clean-source full qualification is pending a fresh locked run after this
-harness fix. The checkbox decisions above rely on the retained criterion proof;
-this pending combined gate is not reported as passed.
+On clean `3786438`, the next full run passed all host gates, storage/network,
+SDK/allocation, all 188 protection cases, normal/release/recovery boots, session
+recovery and scripting. Validation pipelines then exhausted the unchanged
+90-second cumulative boot/122-step deadline at step 101, while actively receiving
+the next fence. `uptime` was 12.65 / 11.83 / 11.03. The single unchanged locked
+`cargo xtask test-pipelines` retry passed both modes. No test or runtime change
+was made for this transient deadline miss. Both logs and actual VM artifacts
+are retained in the attempt index above.
+
+Final clean-source full qualification is pending another complete locked run.
+The checkbox decisions above rely on the retained criterion proof; this pending
+combined gate is not reported as passed.
