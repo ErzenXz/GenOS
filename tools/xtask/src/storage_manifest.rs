@@ -2,10 +2,11 @@
 //! authority or an importer. The independent GFS2 decoder supplies legacy data.
 use std::{
     fs::{self, File},
-    io::{Read, Write},
+    io::Read,
     path::Path,
-    process::{Command, Stdio},
 };
+
+use sha2::{Digest, Sha256};
 
 use crate::{inspect_filesystem_bytes, storage_transfer};
 
@@ -25,7 +26,7 @@ struct Entry {
 }
 
 #[derive(Debug, Eq, PartialEq)]
-struct Manifest(Vec<Entry>);
+pub(super) struct Manifest(Vec<Entry>);
 
 // Corruption detection only. Payload identities below use SHA-256; neither
 // checksum authenticates the offline operator, source image or manifest.
@@ -35,35 +36,13 @@ fn checksum(bytes: &[u8]) -> u64 {
     })
 }
 
-fn payload_hash(bytes: &[u8]) -> Result<String, String> {
-    // Python is already a required xtask host tool. Feed bounded binary data on
-    // stdin, not a shell command, argument, temporary file or host extraction.
-    let mut child = Command::new("python3")
-        .args([
-            "-c",
-            "import hashlib,sys; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())",
-        ])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|error| error.to_string())?;
-    let written = child
-        .stdin
-        .take()
-        .ok_or("hash input unavailable")?
-        .write_all(bytes);
-    // Reap even if the hasher refused input; no child survives an ordinary error.
-    let output = child
-        .wait_with_output()
-        .map_err(|error| error.to_string())?;
-    written.map_err(|error| error.to_string())?;
-    let hash = String::from_utf8(output.stdout).map_err(|error| error.to_string())?;
-    let hash = hash.trim();
-    if !output.status.success() || !valid_hash(hash) {
-        return Err("payload hasher failed".into());
-    }
-    Ok(hash.into())
+pub(super) fn payload_hash(bytes: &[u8]) -> String {
+    // The importer shares this bounded hashing path. Avoid one Python process
+    // per entry at the 1024-entry comparison budget; sha2 is already pinned.
+    Sha256::digest(bytes)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
 }
 
 fn valid_hash(hash: &str) -> bool {
@@ -118,7 +97,7 @@ impl Manifest {
         Ok(())
     }
 
-    fn encode(&self) -> Result<Vec<u8>, String> {
+    pub(super) fn encode(&self) -> Result<Vec<u8>, String> {
         self.validate()?;
         let mut body = format!("{HEADER}{}\n", self.0.len());
         for entry in &self.0 {
@@ -137,7 +116,7 @@ impl Manifest {
         Ok(bytes)
     }
 
-    fn decode(bytes: &[u8]) -> Result<Self, String> {
+    pub(super) fn decode(bytes: &[u8]) -> Result<Self, String> {
         if bytes.len() > LIMIT as usize {
             return Err("manifest byte budget exceeded".into());
         }
@@ -188,8 +167,11 @@ impl Manifest {
             .iter()
             .max_by_key(|slot| (slot.generation, std::cmp::Reverse(slot.slot)))
             .ok_or("no recovered snapshot")?;
-        let entries = slot
-            .entries
+        Self::from_entries(&slot.entries)
+    }
+
+    pub(super) fn from_entries(source: &[crate::InspectedEntry]) -> Result<Self, String> {
+        let entries = source
             .iter()
             .map(|entry| {
                 Ok(Entry {
@@ -199,7 +181,7 @@ impl Manifest {
                     hash: if entry.directory {
                         "-".into()
                     } else {
-                        payload_hash(&entry.data)?
+                        payload_hash(&entry.data)
                     },
                 })
             })
@@ -289,6 +271,7 @@ mod tests {
     use std::{
         env,
         path::PathBuf,
+        process::Command,
         sync::atomic::{AtomicU64, Ordering},
     };
     static NEXT: AtomicU64 = AtomicU64::new(0);
@@ -353,18 +336,18 @@ mod tests {
         );
         assert_eq!(m.0[1].path, "/USER/Dir/Mixed.bin");
         assert_eq!(m.0[1].length, 6);
-        assert_eq!(m.0[1].hash, payload_hash(b"\0new\xff\n").unwrap());
+        assert_eq!(m.0[1].hash, payload_hash(b"\0new\xff\n"));
         assert_eq!(m.0[2].length, 0);
         assert_eq!(
             m.0[2].hash,
             "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         );
         assert_eq!(
-            payload_hash(b"abc").unwrap(),
+            payload_hash(b"abc"),
             "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         );
         assert_eq!(
-            payload_hash(&[0, 255, 10, 13]).unwrap(),
+            payload_hash(&[0, 255, 10, 13]),
             "f474676c75e488e84e18f37502e7fc3e7b8850471fae5251290ff6cc4c8843bc"
         );
         export(&f.path("source"), &f.path("manifest")).unwrap();
