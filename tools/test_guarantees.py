@@ -5,6 +5,8 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 import check_guarantees as gate
 
@@ -26,6 +28,14 @@ class GuaranteeTests(unittest.TestCase):
                 "source_commit": "a" * 40, "source_clean": True, "exit_code": 0,
             }).encode(),
         }
+        observations = {
+            "initrd-prefix": b"test f72_original_counterexample::malformed_second_record_must_not_publish_valid_first_record ... FAILED\nmalformed archive published a valid prefix\n  left: 1\n right: 0\n",
+            "backward-clock": b"TICK_CLOCK_RESULT before=3 first=1 final=3 first_irqs=1 irqs=3 monotonic=0 fallback_stopped=1 if_enabled=1 if_disabled=1\n",
+            "cycle-232": ("".join(f"LIFECYCLE_CHURN_{kind} cycle={cycle} fixture\n"
+                                    for cycle in range(1, 232) for kind in ("BEGIN", "CYCLE")) +
+                          "LIFECYCLE_CHURN_BEGIN cycle=232 fixture\nKERNEL PANIC\nat kernel/src/userspace.rs:6503\n").encode(),
+        }
+        files.update({f"docs/{key}.txt": raw for key, raw in observations.items()})
         for name, raw in files.items():
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -41,7 +51,7 @@ class GuaranteeTests(unittest.TestCase):
                 "identity_field": "source_commit", "outcome": {"field": "exit_code", "value": 101},
                 "review": "Old failure, not successful qualification",
                 "artifacts": [{"path": path, "sha256": gate.digest(files[path]), "role": role}
-                              for path, role in (("docs/fixture.rs", "fixture"), ("docs/failed.txt", "observation"))],
+                              for path, role in (("docs/fixture.rs", "fixture"), (f"docs/{key}.txt", "observation"))],
             } for key in sorted(gate.COUNTEREXAMPLES)],
             "runs": {"host": {
                 "source_commit": "a" * 40, "log": "docs/log.txt",
@@ -171,17 +181,58 @@ class GuaranteeTests(unittest.TestCase):
         del self.data["reviews"]["unsafe"]
         self.rejects("missing review")
 
+    def test_production_paths_include_embedded_non_rust_inputs(self):
+        names = ["kernel/src/lib.rs", "kernel/embedded.inc", "bootloader/input.bin",
+                 "tools/xtask/tests/fixtures/validation.log", "tools/xtask/tests/fixtures/partial.txt",
+                 "tools/parser-stress/corpus/socket-zero-slot.bin", "tools/reference-vm.conf",
+                 "docs/SDK.md", "LICENSE", "Cargo.lock", "docs/F72_REVIEW.md"]
+        with patch.object(gate.subprocess, "run", return_value=SimpleNamespace(
+                stdout=("\0".join(names) + "\0").encode())):
+            self.assertEqual(gate.production_paths(self.root), sorted(names[:-1]))
+
+    def test_counterexample_build_error_is_not_a_reproduction(self):
+        for case in self.data["counterexamples"]:
+            observation = case["artifacts"][1]
+            path = self.root / observation["path"]
+            original = path.read_bytes()
+            raw = b"compile failed before the fixture ran\n"
+            path.write_bytes(raw)
+            observation["sha256"] = gate.digest(raw)
+            self.rejects("counterexample observation")
+            path.write_bytes(original)
+            observation["sha256"] = gate.digest(original)
+
+    def test_counterexample_ordered_cycles_and_manifest_inventory_are_required(self):
+        case = next(case for case in self.data["counterexamples"] if case["id"] == "cycle-232")
+        observation = case["artifacts"][1]
+        path = self.root / observation["path"]
+        original = path.read_bytes()
+        raw = original.replace(b"LIFECYCLE_CHURN_CYCLE cycle=231 fixture\n", b"")
+        path.write_bytes(raw)
+        observation["sha256"] = gate.digest(raw)
+        self.rejects("ordered cycle-232")
+        path.write_bytes(original)
+        observation["sha256"] = gate.digest(original)
+        record = json.loads((self.root / case["record"]).read_bytes())
+        record["files_sha256"] = {Path(entry["path"]).name: entry["sha256"] for entry in case["artifacts"]}
+        record["files_sha256"]["missing-qmp.json"] = "0" * 64
+        raw = json.dumps(record).encode()
+        (self.root / case["record"]).write_bytes(raw)
+        for entry in self.data["counterexamples"]:
+            entry["record_sha256"] = gate.digest(raw)
+        self.rejects("file manifest differs")
+
     def test_production_dependency_drift_and_omission_refuse(self):
-        dependency = self.root / "src/production.rs"
+        dependency = self.root / "src/embedded.bin"
         dependency.write_bytes(self.source)
-        self.data["production"]["files"]["src/production.rs"] = gate.digest(self.source)
-        paths = lambda _: ["src/lib.rs", "src/production.rs"]
+        self.data["production"]["files"]["src/embedded.bin"] = gate.digest(self.source)
+        paths = lambda _: ["src/lib.rs", "src/embedded.bin"]
         replay = lambda *_: self.source
         self.assertEqual(gate.check(self.root, self.data, replay=replay, paths=paths), [])
         dependency.write_bytes(self.source + b"// behavior changed without editing tests\n")
         with self.assertRaisesRegex(ValueError, "production source changed"):
             gate.check(self.root, self.data, replay=replay, paths=paths)
-        del self.data["production"]["files"]["src/production.rs"]
+        del self.data["production"]["files"]["src/embedded.bin"]
         with self.assertRaisesRegex(ValueError, "missing/unknown production source"):
             gate.check(self.root, self.data, replay=replay, paths=paths)
 
@@ -232,7 +283,7 @@ class GuaranteeTests(unittest.TestCase):
         case["artifacts"][0]["role"] = "context"
         self.rejects("missing counterexample fixture/observation")
         case["artifacts"][0]["role"] = "fixture"
-        (self.root / "docs/failed.txt").write_text("changed observation")
+        (self.root / case["artifacts"][1]["path"]).write_text("changed observation")
         self.rejects("changed counterexample artifact")
 
     def test_counterexample_refusal_is_read_only_and_retryable(self):

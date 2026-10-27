@@ -52,7 +52,12 @@ Separate execution/qualification gates retain their own status.
 Every row has all five mode cells in the JSON map. Each evidence cell states the
 assertion, not just a test count. Test references resolve to the exact successful
 `test NAME ... ok` line in a SHA-256-pinned retained log and to the byte-identical
-source file at that run's Git revision. The historical 143-reference map used clean
+source file at that run's Git revision. The October 27 refresh binds all 143
+references to clean `b260424` in the [fresh host log](evidence/f72-continuation/host-tests.txt)
+and [result](evidence/f72-continuation/host-result.json), with 319 workspace inputs
+checked against that revision. The earlier multi-run map checked the test module
+but could miss changes in production dependencies such as storage/network
+implementation files; it did not establish current execution of those dependencies. The historical 143-reference map used clean
 `beda05f` and its [result record](evidence/f7.2/result.json) and
 [full output](evidence/f7.2/full-suite.txt): 631 kernel tests, all 188 CPU mapping
 cases and the final console workflow passed in 2,471.137 seconds. Raw system
@@ -170,8 +175,9 @@ No Linux/KVM or physical-machine blocker prevents this review work.
 
 The checker now refuses a negative N/A, since every advertised guarantee requires
 a negative test. It also binds every successful proof to one committed host run
-and a conservative workspace source set: tracked Rust, assembly and linker input
-under the shipped crates/xtask, manifests, lockfile and toolchain/target settings.
+and a conservative workspace source set: all tracked files under the shipped
+crates/xtask and parser corpus, the included reference configuration, license and
+SDK documentation, and root manifests, lockfile and toolchain/target settings.
 Changing a production dependency while leaving its test file unchanged therefore
 invalidates the map. This records source identity, not dependency correctness or
 an exhaustive build-environment attestation. The test-name regex is a lexical
@@ -192,7 +198,10 @@ counterexample fixtures or observations, relabeled successful counterexamples,
 nonretained paths, symlinks, source drift, wrong/dirty/failed revision records,
 changed logs, absent/duplicate/embedded success lines and reference/file budgets
 fail both modes. The gate is read-only; refusal cannot erase another run or
-rewrite a baseline. `cargo xtask test` runs its negative tests and the consistency
+rewrite a baseline. Counterexample checks require the specific prefix-publication,
+backward-tick or ordered cycle-232 panic signature; a generic compile error or
+timeout cannot substitute for a reproduced defect. Manifest-listed fixture,
+serial and QMP inventories must match the checked artifact index. `cargo xtask test` runs its negative tests and the consistency
 check before the existing acceptance suite. Adding a family changes the explicit
 reviewed family set, rather than silently reducing coverage.
 

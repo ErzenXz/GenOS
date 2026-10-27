@@ -74,11 +74,12 @@ def revision_file(root: Path, commit: str, name: str) -> bytes:
 def production_paths(root: Path) -> list[str]:
     result = subprocess.run(["git", "ls-files", "-z"], cwd=root, check=True,
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10)
-    prefixes = ("kernel/", "bootloader/", "crates/abi/", "userspace/", "tools/xtask/")
-    config = {"Cargo.toml", "Cargo.lock", "rust-toolchain.toml", ".cargo/config.toml"}
+    prefixes = ("kernel/", "bootloader/", "crates/abi/", "userspace/",
+                "tools/xtask/", "tools/parser-stress/corpus/")
+    config = {"Cargo.toml", "Cargo.lock", "rust-toolchain.toml", ".cargo/config.toml",
+              "tools/reference-vm.conf", "LICENSE", "docs/SDK.md"}
     return sorted(name for name in result.stdout.decode().split("\0") if name and
-                  (name in config or (name.startswith(prefixes) and
-                   (name.endswith((".rs", ".S", ".ld")) or name.endswith("Cargo.toml")))))
+                  (name in config or name.startswith(prefixes)))
 
 
 def check_production(root: Path, production: object, runs: dict, replay, paths) -> str:
@@ -94,6 +95,28 @@ def check_production(root: Path, production: object, runs: dict, replay, paths) 
         require(digest(raw) == sha256 and raw == replay(root, commit, name),
                 f"production source changed since execution: {name}")
     return run
+
+
+def check_observation(key: str, raw: bytes) -> None:
+    """Require the observed defect, not merely any failing process exit."""
+    text = raw.decode("utf-8")
+    if key == "initrd-prefix":
+        require(text.splitlines().count(
+            "test f72_original_counterexample::malformed_second_record_must_not_publish_valid_first_record ... FAILED") == 1 and
+            "malformed archive published a valid prefix\n  left: 1\n right: 0" in text,
+            "missing initrd counterexample observation")
+    elif key == "backward-clock":
+        require(text.splitlines().count(
+            "TICK_CLOCK_RESULT before=3 first=1 final=3 first_irqs=1 irqs=3 monotonic=0 fallback_stopped=1 if_enabled=1 if_disabled=1") == 1,
+            "missing backward-clock counterexample observation")
+    elif key == "cycle-232":
+        events = re.findall(r"^LIFECYCLE_CHURN_(BEGIN|CYCLE) cycle=(\d+) .*$", text, re.MULTILINE)
+        expected = [(kind, str(cycle)) for cycle in range(1, 232) for kind in ("BEGIN", "CYCLE")]
+        expected.append(("BEGIN", "232"))
+        require(events == expected and text.count("KERNEL PANIC\nat kernel/src/userspace.rs:6503") == 1 and
+                text.index("LIFECYCLE_CHURN_BEGIN cycle=232 ") < text.index("KERNEL PANIC\nat kernel/src/userspace.rs:6503") and
+                "LIFECYCLE_CHURN_COMPLETE" not in text,
+                "missing ordered cycle-232 counterexample observation")
 
 
 def check_counterexamples(root: Path, cases: object, replay=revision_file) -> None:
@@ -133,7 +156,7 @@ def check_counterexamples(root: Path, cases: object, replay=revision_file) -> No
         artifacts = case.get("artifacts")
         require(isinstance(artifacts, list) and 2 <= len(artifacts) <= MAX_COUNTEREXAMPLE_FILES,
                 f"counterexample artifact budget: {key}")
-        seen, roles = set(), set()
+        seen, roles, observations, hashes = set(), set(), [], {}
         for entry in artifacts:
             require(isinstance(entry, dict), f"malformed counterexample artifact: {key}")
             path, role = entry.get("path"), entry.get("role")
@@ -141,9 +164,20 @@ def check_counterexamples(root: Path, cases: object, replay=revision_file) -> No
             require(role in {"fixture", "observation", "context"}, f"unknown counterexample artifact role: {key}")
             seen.add(path)
             roles.add(role)
-            require(digest(read_file(root, path)) == entry.get("sha256"),
-                    f"changed counterexample artifact: {path}")
+            raw = read_file(root, path)
+            require(digest(raw) == entry.get("sha256"), f"changed counterexample artifact: {path}")
+            hashes[path] = digest(raw)
+            if role == "observation":
+                observations.append(raw)
         require({"fixture", "observation"} <= roles, f"missing counterexample fixture/observation: {key}")
+        require(len(observations) == 1, f"counterexample observation count: {key}")
+        check_observation(key, observations[0])
+        manifest = record.get("files_sha256")
+        if manifest is not None:
+            require(isinstance(manifest, dict), f"malformed counterexample file manifest: {key}")
+            base = PurePosixPath(case["record"]).parent
+            expected = {str(base / name): sha256 for name, sha256 in manifest.items()}
+            require(hashes == expected, f"counterexample file manifest differs: {key}")
         reason = case.get("review")
         require(isinstance(reason, str) and bool(reason.strip()), f"missing counterexample review: {key}")
 
