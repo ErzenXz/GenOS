@@ -466,3 +466,11 @@ This closes F5.4's listed finite BSP schedules. Recoverable arbitrary nested
 entry is outside the terminal nesting policy. Arbitrary interleavings, physical
 DMA, recoverable device restart and sustained/full-span latency are unqualified;
 F5.2 remains Partial.
+
+The complete locked `cargo xtask test` passed on clean `b1e7ffa`, including the
+live dynamic-device, normal syscall-cap and exceeded-cap gates. The
+[retained result](evidence/f5/october-27-full/result.json) identifies source and
+checksums; its compressed raw-evidence archive includes full-suite serial/QMP,
+fixtures and manifests with an internal SHA-256 index. All 48 protection cases
+passed across four CPU profiles. Validation/normal kernel and xtask strict Clippy
+also passed. F5.2's complete-span and mixed-workload gaps remain unchanged.

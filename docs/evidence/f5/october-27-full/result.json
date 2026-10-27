@@ -1,0 +1,35 @@
+{
+  "status": "passed",
+  "exit_code": 0,
+  "commit": "b1e7ffaafca06174dfb9c1c2bec991c799332aa8",
+  "source_clean": true,
+  "command": "~/.genos-codex/fulltest",
+  "underlying_command": "cargo xtask test",
+  "reference_profile": "genos-q35-tcg-v4",
+  "backend": "x86_64 TCG on ARM macOS",
+  "raw_evidence_files": 1551,
+  "archive_contents": "Text logs, manifests, QMP, fixture patches and internal SHA-256 index; no images, targets or SDK build output",
+  "files_sha256": {
+    "full-suite.txt": "bd45ee3a9932c6ade3c9d74a60ee6cc7e0772e9f5c91517c06f674cd54ebe463",
+    "raw-evidence.tar.gz": "ad1d67ea7c5c4d43bfc5a7424e5932bf629fe51393a3959ed0bc3aff0af47250",
+    "targeted-harness.txt": "ce4f1a448c541a95941d2dedaac7c6fe779f37157c59407ed51aea344abfc9b4"
+  },
+  "kernel_host_tests": 759,
+  "shell_host_tests": 63,
+  "xtask_host_tests": 137,
+  "protection_cases": 48,
+  "protection_profiles_per_case": 4,
+  "targeted_harness_tests": 277,
+  "retention_tests": 14,
+  "latency_budget_unit_tests": 3,
+  "additional_checks": {
+    "kernel_validation_clippy": "passed; warnings denied",
+    "kernel_normal_clippy": "passed; warnings denied",
+    "xtask_clippy": "passed; warnings denied",
+    "format": "passed",
+    "documentation_links": "passed",
+    "unsafe_inventory_and_review": "passed; 719 sites",
+    "kernel_ownership": "passed; 89 initialized static declarations"
+  },
+  "scope": "F5.4 finite BSP schedules implemented with retained local proof; F5.2 remains Partial as listed in ROADMAP.md"
+}

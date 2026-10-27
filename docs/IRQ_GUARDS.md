@@ -521,3 +521,11 @@ full-span budgets and worst observed delivery latency. Syscall samples exclude
 assembly entry/return, recorder tail, deferred coordinator work and process
 teardown. These are local engineering gaps; no Linux/KVM, hardware, reviewer or
 multi-day dependency is needed to implement the remaining reference-VM slice.
+
+The complete locked `cargo xtask test` passed on clean `b1e7ffa`, including the
+live dynamic-device, normal syscall-cap and exceeded-cap gates. The
+[retained result](evidence/f5/october-27-full/result.json) identifies source and
+checksums; its compressed raw-evidence archive includes full-suite serial/QMP,
+fixtures and manifests with an internal SHA-256 index. All 48 protection cases
+passed across four CPU profiles. Validation/normal kernel and xtask strict Clippy
+also passed. F5.2's complete-span and mixed-workload gaps remain unchanged.
