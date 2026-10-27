@@ -99,9 +99,9 @@
       "sha256": "6241fecabd3af6e05bdef4788518e2f60e73e347768beaa70fd3b2bc536ab4fd"
     },
     {
-      "lines": 1071,
+      "lines": 1120,
       "path": "kernel/src/arch.rs",
-      "sha256": "6c0db9fdd998d43fadc7375875ba02f88ca7e0b0e3322738d3bf30ab9b05a5a1"
+      "sha256": "62091dce0aca0b41d2eae35ba36182874f90bec99dd4f6e74f4287e52a5d570a"
     },
     {
       "lines": 280,
@@ -164,9 +164,9 @@
       "sha256": "1afd1a5318473fc63d7850d8c517742ea8738ba67250fb0f2b25218e7984728a"
     },
     {
-      "lines": 117,
+      "lines": 121,
       "path": "kernel/src/cpu_local.rs",
-      "sha256": "f6735e59b4eaab496a531875fb66f806829555cf081ff3331823fb08396da1bc"
+      "sha256": "570efabc90fe46f866b61c8b03287e413d4b16611b984e8a1ea0c7de407eb8b2"
     },
     {
       "lines": 305,
@@ -864,9 +864,9 @@
       "sha256": "e53190109ee6e49f1c6a8878e9c8f0db7b7ac487459e31e379288a462a890738"
     },
     {
-      "lines": 6423,
+      "lines": 6425,
       "path": "kernel/src/userspace.rs",
-      "sha256": "970f27281a33f51cbc4fabf8ef55cd3fd35fa105f8265eced3a7bcf7bad006ce"
+      "sha256": "9b35db93158afec91c78ca20bcb21a5a102ac4aee5ac6e0de722c20685abb804"
     },
     {
       "lines": 269,
@@ -1059,9 +1059,9 @@
       "sha256": "12b2577306544224f4070167e4ba94be2d7abed823e5fbc674c30c4714e073e1"
     },
     {
-      "lines": 3193,
+      "lines": 3208,
       "path": "tools/xtask/src/main.rs",
-      "sha256": "95f354b795b9241b25d1af31afede16bc1ba4dda03c0a2624b1200fc276898f5"
+      "sha256": "19b37e3fda9028afd5031c652a657eac1977c3b780d9c0d141b9d82627fb2c7d"
     },
     {
       "lines": 987,
@@ -2317,176 +2317,56 @@
       "column": 5,
       "construct_sha256": "eedf275d64f0c96c29cafcc5275a011caff6518d99400f50cb47e03b536deb71",
       "context": "\npub fn interrupts_enabled() -> bool {\n    let flags: u64;\n    unsafe {\n        asm!(\n            \"pushfq\",\n            \"pop {}\",",
-      "context_start_line": 986,
-      "end_line": 996,
+      "context_start_line": 1035,
+      "end_line": 1045,
       "kind": "unsafe_block",
-      "line": 989,
+      "line": 1038,
       "path": "kernel/src/arch.rs"
     },
     {
       "column": 9,
       "construct_sha256": "657038adc2b88b395efe9fb7849ec16ee2dbadd916d4b937bcc6b0640f527c74",
       "context": "pub fn interrupts_enabled() -> bool {\n    let flags: u64;\n    unsafe {\n        asm!(\n            \"pushfq\",\n            \"pop {}\",\n            out(reg) flags,",
-      "context_start_line": 987,
-      "end_line": 995,
+      "context_start_line": 1036,
+      "end_line": 1044,
       "kind": "asm_macro",
-      "line": 990,
+      "line": 1039,
       "path": "kernel/src/arch.rs"
     },
     {
       "column": 5,
       "construct_sha256": "54a6069793e6b0e3b45da8a989027460f1d2261806c561a6bfbcaee539d55d68",
       "context": "pub fn timestamp_cycles() -> u64 {\n    let low: u32;\n    let high: u32;\n    unsafe {\n        asm!(\n            \"lfence\",\n            \"rdtsc\",",
-      "context_start_line": 1000,
-      "end_line": 1011,
+      "context_start_line": 1049,
+      "end_line": 1060,
       "kind": "unsafe_block",
-      "line": 1003,
+      "line": 1052,
       "path": "kernel/src/arch.rs"
     },
     {
       "column": 9,
       "construct_sha256": "71317829bd47894f2c8e8b040904eaec1b04a3e13f7b0a90b54f227e9a9ca924",
       "context": "    let low: u32;\n    let high: u32;\n    unsafe {\n        asm!(\n            \"lfence\",\n            \"rdtsc\",\n            out(\"eax\") low,",
-      "context_start_line": 1001,
-      "end_line": 1010,
+      "context_start_line": 1050,
+      "end_line": 1059,
       "kind": "asm_macro",
-      "line": 1004,
+      "line": 1053,
       "path": "kernel/src/arch.rs"
     },
     {
       "column": 9,
       "construct_sha256": "70125fe19f2970887d973a8b0ee3caf39c7882149e8a999aebfcd62b24969b38",
       "context": "\npub fn halt_loop() -> ! {\n    loop {\n        unsafe { asm!(\"hlt\", options(nomem, nostack, preserves_flags)) };\n    }\n}\n",
-      "context_start_line": 1014,
-      "end_line": 1017,
+      "context_start_line": 1063,
+      "end_line": 1066,
       "kind": "unsafe_block",
-      "line": 1017,
+      "line": 1066,
       "path": "kernel/src/arch.rs"
     },
     {
       "column": 18,
       "construct_sha256": "684884ea282c2c083b822364139a469a6c2b595ba1c8f8f78a06eca64aae255e",
       "context": "\npub fn halt_loop() -> ! {\n    loop {\n        unsafe { asm!(\"hlt\", options(nomem, nostack, preserves_flags)) };\n    }\n}\n",
-      "context_start_line": 1014,
-      "end_line": 1017,
-      "kind": "asm_macro",
-      "line": 1017,
-      "path": "kernel/src/arch.rs"
-    },
-    {
-      "column": 5,
-      "construct_sha256": "7d67faa54cf2ac0b65a8d1f477c46e1d3d8dd860b42f2202a3728722303d3663",
-      "context": "#[allow(dead_code)]\n// Retained for the legacy recovery console until ROADMAP F4 isolates that path.\npub fn reboot() -> ! {\n    unsafe {\n        loop {\n            if inb(0x64) & 0x02 == 0 {\n                outb(0x64, 0xfe);",
-      "context_start_line": 1021,
-      "end_line": 1030,
-      "kind": "unsafe_block",
-      "line": 1024,
-      "path": "kernel/src/arch.rs"
-    },
-    {
-      "column": 5,
-      "construct_sha256": "09401b53fe87d15f9d722532fccdba00d1f1d092e8f89cae209bb78d5f8d9b10",
-      "context": "#[allow(dead_code)]\n// Retained for the legacy recovery console until ROADMAP F4 isolates that path.\npub fn shutdown() -> ! {\n    unsafe {\n        outw(0x604, 0x2000);\n        outw(0xb004, 0x2000);\n    }",
-      "context_start_line": 1033,
-      "end_line": 1039,
-      "kind": "unsafe_block",
-      "line": 1036,
-      "path": "kernel/src/arch.rs"
-    },
-    {
-      "column": 5,
-      "construct_sha256": "1f3d45accceab405fc50ea89e5d84e0f7d97e652a01332bebf6f8ff2f6978b20",
-      "context": "    halt_loop();\n}\n\npub unsafe fn inb(port: u16) -> u8 {\n    let value: u8;\n    asm!(\"in al, dx\", out(\"al\") value, in(\"dx\") port, options(nomem, nostack, preserves_flags));\n    value",
-      "context_start_line": 1040,
-      "end_line": 1047,
-      "kind": "unsafe_fn",
-      "line": 1043,
-      "path": "kernel/src/arch.rs"
-    },
-    {
-      "column": 5,
-      "construct_sha256": "abcfdf541eac61114a4342dbcc29db79b94fe4d86e7f6aa7057a0ad6e8cc9c6b",
-      "context": "\npub unsafe fn inb(port: u16) -> u8 {\n    let value: u8;\n    asm!(\"in al, dx\", out(\"al\") value, in(\"dx\") port, options(nomem, nostack, preserves_flags));\n    value\n}\n",
-      "context_start_line": 1042,
-      "end_line": 1045,
-      "kind": "asm_macro",
-      "line": 1045,
-      "path": "kernel/src/arch.rs"
-    },
-    {
-      "column": 5,
-      "construct_sha256": "03177d3d28ce0acbf43d8d9cc966f3c6627421a5b45199c5b0cc96d51a7c40dd",
-      "context": "    value\n}\n\npub unsafe fn inw(port: u16) -> u16 {\n    let value: u16;\n    asm!(\"in ax, dx\", out(\"ax\") value, in(\"dx\") port, options(nomem, nostack, preserves_flags));\n    value",
-      "context_start_line": 1046,
-      "end_line": 1053,
-      "kind": "unsafe_fn",
-      "line": 1049,
-      "path": "kernel/src/arch.rs"
-    },
-    {
-      "column": 5,
-      "construct_sha256": "f9f0f90f96d1a56dc299e81c8673ce22665177b7f003d3abc1787c2344594cdc",
-      "context": "\npub unsafe fn inw(port: u16) -> u16 {\n    let value: u16;\n    asm!(\"in ax, dx\", out(\"ax\") value, in(\"dx\") port, options(nomem, nostack, preserves_flags));\n    value\n}\n",
-      "context_start_line": 1048,
-      "end_line": 1051,
-      "kind": "asm_macro",
-      "line": 1051,
-      "path": "kernel/src/arch.rs"
-    },
-    {
-      "column": 5,
-      "construct_sha256": "0f75e8fe7c0142abdfa59845858a7ff333e079041946778d8029646b4b61b99e",
-      "context": "    value\n}\n\npub unsafe fn inl(port: u16) -> u32 {\n    let value: u32;\n    asm!(\"in eax, dx\", out(\"eax\") value, in(\"dx\") port, options(nomem, nostack, preserves_flags));\n    value",
-      "context_start_line": 1052,
-      "end_line": 1059,
-      "kind": "unsafe_fn",
-      "line": 1055,
-      "path": "kernel/src/arch.rs"
-    },
-    {
-      "column": 5,
-      "construct_sha256": "21474644a66acb5a79400c46a184a4b391a6dc12f09995e75459654d4e547cd3",
-      "context": "\npub unsafe fn inl(port: u16) -> u32 {\n    let value: u32;\n    asm!(\"in eax, dx\", out(\"eax\") value, in(\"dx\") port, options(nomem, nostack, preserves_flags));\n    value\n}\n",
-      "context_start_line": 1054,
-      "end_line": 1057,
-      "kind": "asm_macro",
-      "line": 1057,
-      "path": "kernel/src/arch.rs"
-    },
-    {
-      "column": 5,
-      "construct_sha256": "f2a21db44e47d628c640f89aeaeaf7e173733bd2c1d3ed6b4faaf3144e475763",
-      "context": "    value\n}\n\npub unsafe fn outb(port: u16, value: u8) {\n    asm!(\"out dx, al\", in(\"dx\") port, in(\"al\") value, options(nomem, nostack, preserves_flags));\n}\n",
-      "context_start_line": 1058,
-      "end_line": 1063,
-      "kind": "unsafe_fn",
-      "line": 1061,
-      "path": "kernel/src/arch.rs"
-    },
-    {
-      "column": 5,
-      "construct_sha256": "66ae64c21bb0adab3c6b3a3977730d907cabfc8c94ad879e757d870f6db70721",
-      "context": "}\n\npub unsafe fn outb(port: u16, value: u8) {\n    asm!(\"out dx, al\", in(\"dx\") port, in(\"al\") value, options(nomem, nostack, preserves_flags));\n}\n\npub unsafe fn outw(port: u16, value: u16) {",
-      "context_start_line": 1059,
-      "end_line": 1062,
-      "kind": "asm_macro",
-      "line": 1062,
-      "path": "kernel/src/arch.rs"
-    },
-    {
-      "column": 5,
-      "construct_sha256": "238d8eaa3090d319dbb3facb6e3a78ab8203e3d16027790f8dbda29cf4da3a41",
-      "context": "    asm!(\"out dx, al\", in(\"dx\") port, in(\"al\") value, options(nomem, nostack, preserves_flags));\n}\n\npub unsafe fn outw(port: u16, value: u16) {\n    asm!(\"out dx, ax\", in(\"dx\") port, in(\"ax\") value, options(nomem, nostack, preserves_flags));\n}\n",
-      "context_start_line": 1062,
-      "end_line": 1067,
-      "kind": "unsafe_fn",
-      "line": 1065,
-      "path": "kernel/src/arch.rs"
-    },
-    {
-      "column": 5,
-      "construct_sha256": "cac7e18656cb8807d4b6d9f324f2082af116bd2a8b5158fa21f66f6d238ad1f2",
-      "context": "}\n\npub unsafe fn outw(port: u16, value: u16) {\n    asm!(\"out dx, ax\", in(\"dx\") port, in(\"ax\") value, options(nomem, nostack, preserves_flags));\n}\n\npub unsafe fn outl(port: u16, value: u32) {",
       "context_start_line": 1063,
       "end_line": 1066,
       "kind": "asm_macro",
@@ -2495,22 +2375,142 @@
     },
     {
       "column": 5,
+      "construct_sha256": "7d67faa54cf2ac0b65a8d1f477c46e1d3d8dd860b42f2202a3728722303d3663",
+      "context": "#[allow(dead_code)]\n// Retained for the legacy recovery console until ROADMAP F4 isolates that path.\npub fn reboot() -> ! {\n    unsafe {\n        loop {\n            if inb(0x64) & 0x02 == 0 {\n                outb(0x64, 0xfe);",
+      "context_start_line": 1070,
+      "end_line": 1079,
+      "kind": "unsafe_block",
+      "line": 1073,
+      "path": "kernel/src/arch.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "09401b53fe87d15f9d722532fccdba00d1f1d092e8f89cae209bb78d5f8d9b10",
+      "context": "#[allow(dead_code)]\n// Retained for the legacy recovery console until ROADMAP F4 isolates that path.\npub fn shutdown() -> ! {\n    unsafe {\n        outw(0x604, 0x2000);\n        outw(0xb004, 0x2000);\n    }",
+      "context_start_line": 1082,
+      "end_line": 1088,
+      "kind": "unsafe_block",
+      "line": 1085,
+      "path": "kernel/src/arch.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "1f3d45accceab405fc50ea89e5d84e0f7d97e652a01332bebf6f8ff2f6978b20",
+      "context": "    halt_loop();\n}\n\npub unsafe fn inb(port: u16) -> u8 {\n    let value: u8;\n    asm!(\"in al, dx\", out(\"al\") value, in(\"dx\") port, options(nomem, nostack, preserves_flags));\n    value",
+      "context_start_line": 1089,
+      "end_line": 1096,
+      "kind": "unsafe_fn",
+      "line": 1092,
+      "path": "kernel/src/arch.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "abcfdf541eac61114a4342dbcc29db79b94fe4d86e7f6aa7057a0ad6e8cc9c6b",
+      "context": "\npub unsafe fn inb(port: u16) -> u8 {\n    let value: u8;\n    asm!(\"in al, dx\", out(\"al\") value, in(\"dx\") port, options(nomem, nostack, preserves_flags));\n    value\n}\n",
+      "context_start_line": 1091,
+      "end_line": 1094,
+      "kind": "asm_macro",
+      "line": 1094,
+      "path": "kernel/src/arch.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "03177d3d28ce0acbf43d8d9cc966f3c6627421a5b45199c5b0cc96d51a7c40dd",
+      "context": "    value\n}\n\npub unsafe fn inw(port: u16) -> u16 {\n    let value: u16;\n    asm!(\"in ax, dx\", out(\"ax\") value, in(\"dx\") port, options(nomem, nostack, preserves_flags));\n    value",
+      "context_start_line": 1095,
+      "end_line": 1102,
+      "kind": "unsafe_fn",
+      "line": 1098,
+      "path": "kernel/src/arch.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "f9f0f90f96d1a56dc299e81c8673ce22665177b7f003d3abc1787c2344594cdc",
+      "context": "\npub unsafe fn inw(port: u16) -> u16 {\n    let value: u16;\n    asm!(\"in ax, dx\", out(\"ax\") value, in(\"dx\") port, options(nomem, nostack, preserves_flags));\n    value\n}\n",
+      "context_start_line": 1097,
+      "end_line": 1100,
+      "kind": "asm_macro",
+      "line": 1100,
+      "path": "kernel/src/arch.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "0f75e8fe7c0142abdfa59845858a7ff333e079041946778d8029646b4b61b99e",
+      "context": "    value\n}\n\npub unsafe fn inl(port: u16) -> u32 {\n    let value: u32;\n    asm!(\"in eax, dx\", out(\"eax\") value, in(\"dx\") port, options(nomem, nostack, preserves_flags));\n    value",
+      "context_start_line": 1101,
+      "end_line": 1108,
+      "kind": "unsafe_fn",
+      "line": 1104,
+      "path": "kernel/src/arch.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "21474644a66acb5a79400c46a184a4b391a6dc12f09995e75459654d4e547cd3",
+      "context": "\npub unsafe fn inl(port: u16) -> u32 {\n    let value: u32;\n    asm!(\"in eax, dx\", out(\"eax\") value, in(\"dx\") port, options(nomem, nostack, preserves_flags));\n    value\n}\n",
+      "context_start_line": 1103,
+      "end_line": 1106,
+      "kind": "asm_macro",
+      "line": 1106,
+      "path": "kernel/src/arch.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "f2a21db44e47d628c640f89aeaeaf7e173733bd2c1d3ed6b4faaf3144e475763",
+      "context": "    value\n}\n\npub unsafe fn outb(port: u16, value: u8) {\n    asm!(\"out dx, al\", in(\"dx\") port, in(\"al\") value, options(nomem, nostack, preserves_flags));\n}\n",
+      "context_start_line": 1107,
+      "end_line": 1112,
+      "kind": "unsafe_fn",
+      "line": 1110,
+      "path": "kernel/src/arch.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "66ae64c21bb0adab3c6b3a3977730d907cabfc8c94ad879e757d870f6db70721",
+      "context": "}\n\npub unsafe fn outb(port: u16, value: u8) {\n    asm!(\"out dx, al\", in(\"dx\") port, in(\"al\") value, options(nomem, nostack, preserves_flags));\n}\n\npub unsafe fn outw(port: u16, value: u16) {",
+      "context_start_line": 1108,
+      "end_line": 1111,
+      "kind": "asm_macro",
+      "line": 1111,
+      "path": "kernel/src/arch.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "238d8eaa3090d319dbb3facb6e3a78ab8203e3d16027790f8dbda29cf4da3a41",
+      "context": "    asm!(\"out dx, al\", in(\"dx\") port, in(\"al\") value, options(nomem, nostack, preserves_flags));\n}\n\npub unsafe fn outw(port: u16, value: u16) {\n    asm!(\"out dx, ax\", in(\"dx\") port, in(\"ax\") value, options(nomem, nostack, preserves_flags));\n}\n",
+      "context_start_line": 1111,
+      "end_line": 1116,
+      "kind": "unsafe_fn",
+      "line": 1114,
+      "path": "kernel/src/arch.rs"
+    },
+    {
+      "column": 5,
+      "construct_sha256": "cac7e18656cb8807d4b6d9f324f2082af116bd2a8b5158fa21f66f6d238ad1f2",
+      "context": "}\n\npub unsafe fn outw(port: u16, value: u16) {\n    asm!(\"out dx, ax\", in(\"dx\") port, in(\"ax\") value, options(nomem, nostack, preserves_flags));\n}\n\npub unsafe fn outl(port: u16, value: u32) {",
+      "context_start_line": 1112,
+      "end_line": 1115,
+      "kind": "asm_macro",
+      "line": 1115,
+      "path": "kernel/src/arch.rs"
+    },
+    {
+      "column": 5,
       "construct_sha256": "c9d22a1ab914509806f3353a31e10303d24be6d2df3356b8a8a84a805aa395f8",
       "context": "    asm!(\"out dx, ax\", in(\"dx\") port, in(\"ax\") value, options(nomem, nostack, preserves_flags));\n}\n\npub unsafe fn outl(port: u16, value: u32) {\n    asm!(\"out dx, eax\", in(\"dx\") port, in(\"eax\") value, options(nomem, nostack, preserves_flags));\n}",
-      "context_start_line": 1066,
-      "end_line": 1071,
+      "context_start_line": 1115,
+      "end_line": 1120,
       "kind": "unsafe_fn",
-      "line": 1069,
+      "line": 1118,
       "path": "kernel/src/arch.rs"
     },
     {
       "column": 5,
       "construct_sha256": "1227728381e5a7366532fb62e177f2c7c037a9f1a8205b9ab88fb35254dda626",
       "context": "}\n\npub unsafe fn outl(port: u16, value: u32) {\n    asm!(\"out dx, eax\", in(\"dx\") port, in(\"eax\") value, options(nomem, nostack, preserves_flags));\n}",
-      "context_start_line": 1067,
-      "end_line": 1070,
+      "context_start_line": 1116,
+      "end_line": 1119,
       "kind": "asm_macro",
-      "line": 1070,
+      "line": 1119,
       "path": "kernel/src/arch.rs"
     },
     {
@@ -6106,7 +6106,7 @@
     {
       "column": 17,
       "construct_sha256": "9a85270d40a4be6774bae5de5a9b01e2b689b3ff81020e650597b14c0ccdf993",
-      "context": "    // SAFETY: the interrupt gate owns this complete, aligned saved frame on the\n    // privilege stack. Entry ownership excludes nested Rust, and process storage\n    // is disjoint. The frame borrow ends before assembly restore/nonlocal exit.\n    let frame = unsafe { &mut *frame };\n    with_current_process(|process| dispatch_syscall(frame, process)).unwrap_or_else(|| {\n        crate::serial::trace::println(\"USER_PROCESS_MISSING\");\n        1",
+      "context": "    // SAFETY: the interrupt gate owns this complete, aligned saved frame on the\n    // privilege stack. Entry ownership excludes nested Rust, and process storage\n    // is disjoint. The frame borrow ends before assembly restore/nonlocal exit.\n    let frame = unsafe { &mut *frame };\n    arch::with_syscall_sample(|| {\n        with_current_process(|process| dispatch_syscall(frame, process)).unwrap_or_else(|| {\n            crate::serial::trace::println(\"USER_PROCESS_MISSING\");",
       "context_start_line": 6197,
       "end_line": 6200,
       "kind": "unsafe_block",
@@ -6117,20 +6117,20 @@
       "column": 9,
       "construct_sha256": "98384fcaf00edc724dae187ecd01b995ae500246c87f2fa8edb6d25c195c022a",
       "context": "        // entries. run_slice keeps the published process live and suspends its owner\n        // borrow; xstate assembly has finished before Rust and resumes after it.\n        // No callback switches context/enables IF or returns a process reference.\n        unsafe { CURRENT_PROCESS.with_current(access) }.unwrap_or_else(|_| {\n            crate::serial::println(\"CPU_LOCAL_ACCESS_REJECTED policy=halt\");\n            arch::halt_loop();\n        })",
-      "context_start_line": 6215,
-      "end_line": 6218,
+      "context_start_line": 6217,
+      "end_line": 6220,
       "kind": "unsafe_block",
-      "line": 6218,
+      "line": 6220,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 5,
       "construct_sha256": "3e9a5561a7918f56cd09f3ed60eba0c18c94fb637e82c0325eac5579331a2f0a",
       "context": "}\n\nfn channel_message_bytes(message: &UserChannelMessage) -> &[u8] {\n    unsafe {\n        core::slice::from_raw_parts(\n            core::ptr::from_ref(message).cast::<u8>(),\n            core::mem::size_of::<UserChannelMessage>(),",
-      "context_start_line": 6276,
-      "end_line": 6284,
+      "context_start_line": 6278,
+      "end_line": 6286,
       "kind": "unsafe_block",
-      "line": 6279,
+      "line": 6281,
       "path": "kernel/src/userspace.rs"
     },
     {

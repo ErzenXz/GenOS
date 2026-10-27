@@ -88,8 +88,8 @@
     },
     {
       "path": "kernel/src/arch.rs",
-      "sha256": "6c0db9fdd998d43fadc7375875ba02f88ca7e0b0e3322738d3bf30ab9b05a5a1",
-      "lines": 1071
+      "sha256": "62091dce0aca0b41d2eae35ba36182874f90bec99dd4f6e74f4287e52a5d570a",
+      "lines": 1120
     },
     {
       "path": "kernel/src/boot_cpu.rs",
@@ -153,8 +153,8 @@
     },
     {
       "path": "kernel/src/cpu_local.rs",
-      "sha256": "f6735e59b4eaab496a531875fb66f806829555cf081ff3331823fb08396da1bc",
-      "lines": 117
+      "sha256": "570efabc90fe46f866b61c8b03287e413d4b16611b984e8a1ea0c7de407eb8b2",
+      "lines": 121
     },
     {
       "path": "kernel/src/cpu_local_tests.rs",
@@ -853,8 +853,8 @@
     },
     {
       "path": "kernel/src/userspace.rs",
-      "sha256": "970f27281a33f51cbc4fabf8ef55cd3fd35fa105f8265eced3a7bcf7bad006ce",
-      "lines": 6423
+      "sha256": "9b35db93158afec91c78ca20bcb21a5a102ac4aee5ac6e0de722c20685abb804",
+      "lines": 6425
     },
     {
       "path": "kernel/src/userspace_authority.rs",
@@ -1048,8 +1048,8 @@
     },
     {
       "path": "tools/xtask/src/main.rs",
-      "sha256": "95f354b795b9241b25d1af31afede16bc1ba4dda03c0a2624b1200fc276898f5",
-      "lines": 3193
+      "sha256": "19b37e3fda9028afd5031c652a657eac1977c3b780d9c0d141b9d82627fb2c7d",
+      "lines": 3208
     },
     {
       "path": "tools/xtask/src/normal_boot.rs",

@@ -6198,9 +6198,11 @@ extern "C" fn genos_syscall_rust(frame: *mut UserContext) -> u64 {
     // privilege stack. Entry ownership excludes nested Rust, and process storage
     // is disjoint. The frame borrow ends before assembly restore/nonlocal exit.
     let frame = unsafe { &mut *frame };
-    with_current_process(|process| dispatch_syscall(frame, process)).unwrap_or_else(|| {
-        crate::serial::trace::println("USER_PROCESS_MISSING");
-        1
+    arch::with_syscall_sample(|| {
+        with_current_process(|process| dispatch_syscall(frame, process)).unwrap_or_else(|| {
+            crate::serial::trace::println("USER_PROCESS_MISSING");
+            1
+        })
     })
 }
 

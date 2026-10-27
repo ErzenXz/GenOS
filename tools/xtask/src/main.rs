@@ -415,6 +415,21 @@ fn test() -> Result<(), String> {
         ],
     )?;
     run_tool("python3", ["tools/check_guarantees.py"])?;
+    run_tool(
+        "python3",
+        [
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tools",
+            "-p",
+            "test_syscall_budget_harness.py",
+        ],
+    )?;
+    for case in ["normal", "exceeded"] {
+        run_tool("python3", ["tools/test_syscall_budget.py", "--case", case])?;
+    }
     cargo(["test", "-p", "genos_abi"])?;
     cargo(["test", "-p", "bootloader", "--lib"])?;
     cargo(["test", "-p", "kernel", "--lib"])?;

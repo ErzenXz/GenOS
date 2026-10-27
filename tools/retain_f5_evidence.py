@@ -21,6 +21,7 @@ import test_irq_cancellation
 import test_irq_context
 import test_irq_device
 import test_irq_budget
+import test_syscall_budget
 import test_arch_table_access
 import terminal_uart_fixture
 import test_memory_access
@@ -37,6 +38,7 @@ REQUIRED = {
     "context": {"context"},
     "device": {"device"},
     "device-dynamic": {"device"},
+    "syscall-budget": set(test_syscall_budget.CASES),
     "budget": set(test_irq_budget.CASES),
     # This archive predates CF's additional IDT/stack cases. Its inventory is
     # historical; expanding the live suite must not rewrite the required proof
@@ -55,6 +57,7 @@ VALIDATORS = {
     "device": lambda serial, case: test_irq_device.validate_log(serial, allow_legacy=True),
     "device-dynamic": lambda serial, case: test_irq_device.validate_log(serial),
     "budget": test_irq_budget.validate_log,
+    "syscall-budget": test_syscall_budget.validate_log,
     "tables": test_arch_table_access.validate_log,
     "entry": test_fault_containment.validate_log,
     "retirement": lambda serial, case: test_irq_cancellation.validate_log(serial),

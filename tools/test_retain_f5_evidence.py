@@ -42,7 +42,7 @@ REGISTERS = "HLT=1 RIP=0000000000400002 RCX=0000000000000000 R12=000000000000000
 class RetainedF5Tests(unittest.TestCase):
     def test_complete_historical_archive_replays(self):
         archive = Path(__file__).resolve().parents[1] / "docs/evidence/f5"
-        self.assertEqual(verify(archive), 36)
+        self.assertEqual(verify(archive), 39)
 
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
@@ -255,12 +255,15 @@ class RetainedF5Tests(unittest.TestCase):
         from test_irq_budget_harness import good as budget_log
         from test_arch_table_access_harness import valid_log as table_log
         from test_irq_budget import CASES as budgets
+        from test_syscall_budget import CASES as syscall_budgets
+        from test_syscall_budget_harness import good as syscall_log
         from test_arch_table_access import CASES as tables
         campaigns = [("context", "context", context_log()),
                      ("device", "device", device_log()),
                      ("device-dynamic", "device", device_log()),
                      ("retirement", "cancellation", cancellation_log()),
                      *[("budget", case, budget_log(case)) for case in budgets],
+                     *[("syscall-budget", case, syscall_log(case)) for case in syscall_budgets],
                      *[("tables", case, table_log(case)) for case in tables]]
         for family, case, serial in campaigns:
             with self.subTest(family=family, case=case):
