@@ -1,0 +1,19 @@
+{
+  "status": "blocked-at-lock-interrupted",
+  "source_commit": "709fe09f029a3fbcacbd6cccd31e5fa2a20fe964",
+  "source_clean": true,
+  "source_clean_after": true,
+  "command": [
+    "~/.genos-codex/fulltest"
+  ],
+  "exit_code": 130,
+  "exit_code_scope": "supervising exec session interrupted through its job-control interface; cargo xtask test never started",
+  "lock_acquired": false,
+  "cargo_xtask_test_started": false,
+  "wait_minutes_at_last_observation": 165.2,
+  "log_sha256": "60dc41cd72c201364081ac929a37307975f5e46ea79f7652cbcc858c2912b1d9",
+  "utc_recorded": "2026-10-27T18:21:39.710382+00:00",
+  "reason": "Machine-wide exclusive lock remained unavailable. Multiple other worktree runners remained present. No cause of their lack of progress is established; no lock or other process was changed.",
+  "disposition": "Keep commits under the environment-only exception. No full-suite pass or code-failure diagnosis is claimed.",
+  "source_clean_after_observation": "git status --short after the queued session terminated and before evidence collection returned empty; later evidence files were not present at that observation."
+}

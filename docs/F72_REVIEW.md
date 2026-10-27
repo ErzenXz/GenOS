@@ -37,7 +37,8 @@ SMP, arbitrary Internet peers and stable-version support are not public promises
   observations independently from successful host proofs. Reject missing cases,
   relabeled success, changed artifacts and reference-budget exhaustion.
 - [x] Expand the historical discovery audit below and expose protection and
-  boot-policy families explicitly, with their remaining modes marked open.
+  boot-policy families explicitly; four bounded boot host modes now have proofs,
+  while remaining hardware/restoration boundaries are marked open.
 - [ ] Finish an exhaustive historical counterexample/guarantee-boundary audit before
   claiming every public guarantee has all required retained boundary evidence.
   The host-layer map and linked system checklists are a review aid, not proof
@@ -52,7 +53,7 @@ Separate execution/qualification gates retain their own status.
 Every row has all five mode cells in the JSON map. Each evidence cell states the
 assertion, not just a test count. Test references resolve to the exact successful
 `test NAME ... ok` line in a SHA-256-pinned retained log and to the byte-identical
-source file at that run's Git revision. The October 27 refresh binds all 143
+source file at that run's Git revision. The October 27 refresh binds all 145
 references to clean `b260424` in the [fresh host log](evidence/f72-continuation/host-tests.txt)
 and [result](evidence/f72-continuation/host-result.json), with 319 workspace inputs
 checked against that revision. The earlier multi-run map checked the test module
@@ -110,7 +111,7 @@ with losslessly encoded raw bytes and all manifest-listed hashes verified.
 | `framebuffer` | [Framebuffer ownership](FRAMEBUFFER_OWNERSHIP.md): admitted extent, padding/canaries, extreme geometry, separate owned surfaces and scoped restoration. |
 | `clock` | [Logical ticks](TICK_CLOCK.md): fallback/hardware transition never reverses/double counts, saturation and retirement of fallback; no calibrated elapsed-time promise. |
 | `protection` | [Memory](MEMORY.md) and [CPU protections](CPU_FEATURES.md): explicit hardware permission, physical-alias and stale-translation boundary mapping remains open in all five modes. Existing component evidence is not silently waived. |
-| `boot-policy` | [Engineering quality](ENGINEERING_QUALITY.md): explicit normal/validation isolation, failed execution and image-restoration mapping remains open in all five modes. |
+| `boot-policy` | [Engineering quality](ENGINEERING_QUALITY.md): host complete-transcript admission, forbidden-marker rejection, repetition budgets and abandoned-run retention now have exact proofs. Production-image restoration and actual normal/validation VM boundary audit remain open. |
 | `paths` | [Path/cwd authority](USERSPACE.md): canonical relative navigation, owned root, every directory, output-length refusal and no partial creation. |
 
 This map's machine-checked proofs are the **host layer**. They do not alone prove
@@ -157,7 +158,7 @@ public promise has been enumerated.
 | Four-CPU firmware-stack probe overflow | [Owned-stack ADR](adr/0005-owned-kernel-boot-stack.md); current BSP four-vCPU boot is a system regression, not the original pre-Rust fault transcript. Original raw failure remains unavailable in tracked evidence. |
 | Release LTO/code-model link incompatibility | [Historical verification](VERIFICATION.md#foundation-continuation--2026-09-08); release disables LTO in `Cargo.toml`. Current release linking is regression evidence, not a retained original failed linker invocation. |
 | Recovery consumer rejected a complete 75-byte quarantine report | [Historical verification](VERIFICATION.md#october-10-scoped-current-process-access-and-storage-quarantine); shell `storage_status` tests accept both complete outcomes and reject incomplete/inconsistent records. Original remote raw failure is described under historical `build/`, absent from the retained capsule. ATA timeout cause remains unestablished. |
-| Framebuffer clipping changed Bresenham phase | [Historical verification](VERIFICATION.md); `clipped_line_phase_matches_original_raster_for_all_small_endpoints` retains the bounded oracle including (-2,-2) to (0,2), pixel (0,1). Original raw failed oracle is absent from the retained capsule. |
+| Framebuffer clipping changed Bresenham phase | [Historical verification](VERIFICATION.md); `clipped_line_phase_matches_original_raster_for_all_small_endpoints` retains the bounded oracle including (-2,-2) to (0,2), pixel (0,1). Original raw failed oracle is absent. A [fresh exact-old-source replay](evidence/f72-continuation/framebuffer/result.json) now retains failure on `c121a59` and passes on fixed `33810c0` and current `709fe09`, with the same appended fixture, exact archived dependencies and padding/tail assertions. Host RAM only; no original-run or MMIO qualification claim. |
 | TX timeout allowed exposed DMA overwrite | [TX ownership](TX_QUEUE_OWNERSHIP.md); current timeout/late-completion and production device tests deny reuse. Old `719757d` counterexample is described but its raw `build/tx-timeout-counterexample/` files are absent from tracked evidence. |
 | RX duplicate prefix republished a buffer before full admission | [RX ownership](RX_QUEUE_OWNERSHIP.md); duplicate-position and device tests quarantine before first take. Old `6d149ad` counterexample is described; original raw files are absent from tracked evidence. |
 | Repeated failed/absent device discovery could revisit DMA | [Permanent DMA](PERMANENT_DMA.md); production repeated-initialization/unavailable-device tests deny DMA access and reclaim. Old `d203b43` counterexample is described; original raw files are absent from tracked evidence. |
@@ -166,12 +167,18 @@ public promise has been enumerated.
 | TCP retry retransmitted a younger publication too early | [TCP review](TCP_REQUIREMENTS.md) and retained [timer control](evidence/n1-flight-followup/timer-negative-control.txt) / [passing targeted run](evidence/n1-flight-followup/timer-targeted.txt). The failed control reinstates old behavior; it is not an exact original-source replay. |
 | TCP persist reopening at the silence deadline expired queued tail | [TCP review](TCP_REQUIREMENTS.md) and retained [reopen control](evidence/n1-flight-followup/reopen-negative-control.txt) / [passing targeted run](evidence/n1-flight-followup/reopen-targeted.txt). The failed old-guard mutation stays a negative control. |
 
-The explicit remaining work is to audit all five modes of protection and boot
-policy against exact retained system assertions; finish the historical inventory
+The explicit remaining work is to audit all five modes of protection and the
+remaining boot-policy production-image restoration/actual VM boundary against
+exact retained system assertions; finish the historical inventory
 beyond this finite document pass; recover or reproduce missing original failures
 where necessary, preserving the distinction from regression-only evidence; and
 review guarantee assertions against their actual boundary/caller dependencies.
-No Linux/KVM or physical-machine blocker prevents this review work.
+No Linux/KVM or physical-machine blocker prevents this review work. The fresh
+full regression attempt on clean `709fe09` was [blocked at the machine-wide lock](evidence/f72-continuation/full-blocked.json)
+for at least 165.2 minutes and was interrupted before `cargo xtask test` started.
+Its [raw output](evidence/f72-continuation/full-blocked.txt) is not a failed test
+or a full-suite pass. Other worktree runners were not changed; their underlying
+lack of progress was not diagnosed. A fresh locked full run remains required.
 
 The checker now refuses a negative N/A, since every advertised guarantee requires
 a negative test. It also binds every successful proof to one committed host run

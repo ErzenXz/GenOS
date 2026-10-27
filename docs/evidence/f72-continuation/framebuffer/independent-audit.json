@@ -1,0 +1,5 @@
+{
+  "exit_code": 0,
+  "scope": "Read-only verification of fixture/source Git blobs, exact appended suffix, wrapper/log hashes, matching edition and expected failure/pass signatures; no commands reclassified.",
+  "runs_checked": 3
+}

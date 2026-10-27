@@ -726,6 +726,16 @@
       "run": "continuation-host",
       "source": "kernel/src/ramfs.rs",
       "test": "ramfs::tests::malformed_and_exhausted_images_never_yield_out_of_extent_bytes"
+    },
+    "normal_boot::tests::visible_command_responses_drive_both_network_configurations": {
+      "run": "continuation-host",
+      "source": "tools/xtask/src/normal_boot.rs",
+      "test": "normal_boot::tests::visible_command_responses_drive_both_network_configurations"
+    },
+    "normal_boot::tests::failure_proof_and_debug_trace_output_are_rejected": {
+      "run": "continuation-host",
+      "source": "tools/xtask/src/normal_boot.rs",
+      "test": "normal_boot::tests::failure_proof_and_debug_trace_output_are_rejected"
     }
   },
   "families": [
@@ -1993,24 +2003,36 @@
       "guarantee": "Normal/release startup excludes validation-only fixture preparation and success markers.",
       "modes": {
         "cancellation": {
-          "status": "open",
-          "reason": "Audit host termination and abandoned execution retention."
+          "status": "evidence",
+          "reason": "Failed and abandoned host runs preserve distinct manifests and never acquire a passing outcome; no guest shutdown is claimed.",
+          "proofs": [
+            "validation_run::tests::failed_and_abandoned_runs_retain_distinct_manifests"
+          ]
         },
         "cleanup": {
           "status": "open",
-          "reason": "Audit production-image restoration after both validation success and failure."
+          "reason": "Audit production-image restoration after validation success and failure, plus the remaining actual normal/validation VM boundary assertions. Host transcript tests do not close this boundary."
         },
         "exhaustion": {
-          "status": "open",
-          "reason": "Audit host repetition/deadline bounds and refusal to promote incomplete runs."
+          "status": "evidence",
+          "reason": "Host repetition admits only 1..1000, refuses zero, overflow and malformed values, with the explicit default preserved.",
+          "proofs": [
+            "normal_boot::tests::repetition_budget_is_explicit_and_bounded"
+          ]
         },
         "negative": {
-          "status": "open",
-          "reason": "Audit rejection of validation-only markers and fixture dependence in normal startup."
+          "status": "evidence",
+          "reason": "Every declared validation-only marker, fatal/recovery marker and validation debug trace is rejected by normal-boot transcript admission.",
+          "proofs": [
+            "normal_boot::tests::failure_proof_and_debug_trace_output_are_rejected"
+          ]
         },
         "success": {
-          "status": "open",
-          "reason": "Audit actual normal debug/release workflows without validation-only preparation."
+          "status": "evidence",
+          "reason": "Host transcript admission requires every ordered command/reply for both network configurations. This is host-policy evidence; fresh VM boundary review is not inferred.",
+          "proofs": [
+            "normal_boot::tests::visible_command_responses_drive_both_network_configurations"
+          ]
         }
       }
     }

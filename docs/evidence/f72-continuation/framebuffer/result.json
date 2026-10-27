@@ -1,0 +1,256 @@
+{
+  "schema_version": 1,
+  "scope": "Exact archived production ABI/geometry/theme/framebuffer; only framebuffer test suffix appended; host RAM pixels, no hardware/VM claim",
+  "compiler": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6\n",
+  "fixture_sha256": "54397849e8a741c9c9371ebd80d79f11132c4245297eb4b61ca06afcd132dacb",
+  "runs": [
+    {
+      "revision": "c121a598706ac0c60cc5890f98446b482b844803",
+      "short": "c121a59",
+      "sources": [
+        {
+          "path": "kernel/src/geometry.rs",
+          "blob": "50c59c0c3242956434fa90ade9b57ab99fd87c13",
+          "sha256": "2db9a0144e79bb7def669e33bfd4b48f700cf6baf582a80906c68dbb8642f180"
+        },
+        {
+          "path": "kernel/src/display/theme.rs",
+          "blob": "c78b65c0db9f00fdf9516472a637de1c0d0807b3",
+          "sha256": "fe808003015c8b35948c27a98ef844f90c897e3d3aab7c6dd7f0f4043bb78db6"
+        },
+        {
+          "path": "kernel/src/display/framebuffer.rs",
+          "blob": "4af1b1879eb2962eb35ea3072936ca13e55e61a1",
+          "sha256": "a37a868304cdd0d0a37c12c2d612889b6b9f0966b593df542a8ddd3e2a2c9dc5"
+        },
+        {
+          "path": "crates/abi/src/lib.rs",
+          "blob": "03b8970ed6cb69446ef18a3bbbfb811529040cbb",
+          "sha256": "01781dd92b9c5f0e1e47e99e4da5d8486ea268c1e476f0f1b01a0139bd4a7800"
+        },
+        {
+          "path": "crates/abi/src/boot_memory.rs",
+          "blob": "950dbaa8c0040dce63b9123aa57079c87e54b9cf",
+          "sha256": "b5af936c47010cda9be533b54238cd229f0ec62fc3c23f888fba53d2083b59d1"
+        }
+      ],
+      "framebuffer_original_prefix_length": 31610,
+      "framebuffer_original_prefix_sha256": "a37a868304cdd0d0a37c12c2d612889b6b9f0966b593df542a8ddd3e2a2c9dc5",
+      "framebuffer_appended_sha256": "37767c00127c5b44c87e90d6f7484a28f0eab03a5925cd3352a9cbcecb9ab1c8",
+      "wrapper_sha256": "8a49af89ddb0cac38edcf58214acb579723e1bc6d7e18db57c0e116237bcf827",
+      "expected_test_exit": 101,
+      "results": [
+        {
+          "argv": [
+            "rustc",
+            "--edition=2021",
+            "--crate-name",
+            "genos_abi",
+            "--crate-type",
+            "rlib",
+            "crates/abi/src/lib.rs",
+            "-o",
+            "libgenos_abi.rlib"
+          ],
+          "exit_code": 0,
+          "log": "c121a59/0-output.txt",
+          "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "argv": [
+            "rustc",
+            "--edition=2021",
+            "--test",
+            "wrapper.rs",
+            "--extern",
+            "genos_abi=libgenos_abi.rlib",
+            "-o",
+            "phase-test"
+          ],
+          "exit_code": 0,
+          "log": "c121a59/1-output.txt",
+          "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "argv": [
+            "./phase-test",
+            "display::framebuffer::f72_historical_phase::clipped_line_retains_original_phase_and_padding",
+            "--exact",
+            "--nocapture"
+          ],
+          "exit_code": 101,
+          "log": "c121a59/2-output.txt",
+          "log_sha256": "9530593d78a9db67c2e61eb2be78c5400a24243b635ce647611bbc8b37f3daee"
+        }
+      ]
+    },
+    {
+      "revision": "33810c08dcb43997afa9b7061481bda2d9c2a396",
+      "short": "33810c0",
+      "sources": [
+        {
+          "path": "kernel/src/geometry.rs",
+          "blob": "50c59c0c3242956434fa90ade9b57ab99fd87c13",
+          "sha256": "2db9a0144e79bb7def669e33bfd4b48f700cf6baf582a80906c68dbb8642f180"
+        },
+        {
+          "path": "kernel/src/display/theme.rs",
+          "blob": "c78b65c0db9f00fdf9516472a637de1c0d0807b3",
+          "sha256": "fe808003015c8b35948c27a98ef844f90c897e3d3aab7c6dd7f0f4043bb78db6"
+        },
+        {
+          "path": "kernel/src/display/framebuffer.rs",
+          "blob": "b4c78e2accc0c0b3e1f78c416cfa00b28aea9d80",
+          "sha256": "204d066a20ad6e8c4e4283cefe0ee76c372d16bb998a8a24384c6a43834b74fa"
+        },
+        {
+          "path": "crates/abi/src/lib.rs",
+          "blob": "03b8970ed6cb69446ef18a3bbbfb811529040cbb",
+          "sha256": "01781dd92b9c5f0e1e47e99e4da5d8486ea268c1e476f0f1b01a0139bd4a7800"
+        },
+        {
+          "path": "crates/abi/src/boot_memory.rs",
+          "blob": "950dbaa8c0040dce63b9123aa57079c87e54b9cf",
+          "sha256": "b5af936c47010cda9be533b54238cd229f0ec62fc3c23f888fba53d2083b59d1"
+        }
+      ],
+      "framebuffer_original_prefix_length": 33528,
+      "framebuffer_original_prefix_sha256": "204d066a20ad6e8c4e4283cefe0ee76c372d16bb998a8a24384c6a43834b74fa",
+      "framebuffer_appended_sha256": "d9448e4b0069686ffab9f53d11df293d3cbf2efb978e95390059ff038186a7ba",
+      "wrapper_sha256": "8a49af89ddb0cac38edcf58214acb579723e1bc6d7e18db57c0e116237bcf827",
+      "expected_test_exit": 0,
+      "results": [
+        {
+          "argv": [
+            "rustc",
+            "--edition=2021",
+            "--crate-name",
+            "genos_abi",
+            "--crate-type",
+            "rlib",
+            "crates/abi/src/lib.rs",
+            "-o",
+            "libgenos_abi.rlib"
+          ],
+          "exit_code": 0,
+          "log": "33810c0/0-output.txt",
+          "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "argv": [
+            "rustc",
+            "--edition=2021",
+            "--test",
+            "wrapper.rs",
+            "--extern",
+            "genos_abi=libgenos_abi.rlib",
+            "-o",
+            "phase-test"
+          ],
+          "exit_code": 0,
+          "log": "33810c0/1-output.txt",
+          "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "argv": [
+            "./phase-test",
+            "display::framebuffer::f72_historical_phase::clipped_line_retains_original_phase_and_padding",
+            "--exact",
+            "--nocapture"
+          ],
+          "exit_code": 0,
+          "log": "33810c0/2-output.txt",
+          "log_sha256": "b42915fdb6921605e255192bc95536da3dbd59ffc95907165b00a4c492aa1018"
+        }
+      ]
+    },
+    {
+      "revision": "709fe09f029a3fbcacbd6cccd31e5fa2a20fe964",
+      "short": "709fe09",
+      "sources": [
+        {
+          "path": "kernel/src/geometry.rs",
+          "blob": "50c59c0c3242956434fa90ade9b57ab99fd87c13",
+          "sha256": "2db9a0144e79bb7def669e33bfd4b48f700cf6baf582a80906c68dbb8642f180"
+        },
+        {
+          "path": "kernel/src/display/theme.rs",
+          "blob": "c78b65c0db9f00fdf9516472a637de1c0d0807b3",
+          "sha256": "fe808003015c8b35948c27a98ef844f90c897e3d3aab7c6dd7f0f4043bb78db6"
+        },
+        {
+          "path": "kernel/src/display/framebuffer.rs",
+          "blob": "b4c78e2accc0c0b3e1f78c416cfa00b28aea9d80",
+          "sha256": "204d066a20ad6e8c4e4283cefe0ee76c372d16bb998a8a24384c6a43834b74fa"
+        },
+        {
+          "path": "crates/abi/src/lib.rs",
+          "blob": "78dab5caee238674cb8c7c6eb955e25ec6476402",
+          "sha256": "7e38e090b08bb5bec51dd28a51c94205b1af6f6f2df37a764ab5a36c22e72510"
+        },
+        {
+          "path": "crates/abi/src/boot_memory.rs",
+          "blob": "b8c427048d518c86804fbffec716145d7a5544c9",
+          "sha256": "80334cdb6f108c72a82b5eae8b136b3113fea5f1b13314378ba915636dffb07c"
+        },
+        {
+          "path": "crates/abi/src/native_spawn.rs",
+          "blob": "4c3ab4be39282a1464eeaa018a33c3c520864371",
+          "sha256": "7166a5bc9828951f85219ebf935eb6741bb1b0031ed48f868326b516b60e875f"
+        }
+      ],
+      "framebuffer_original_prefix_length": 33528,
+      "framebuffer_original_prefix_sha256": "204d066a20ad6e8c4e4283cefe0ee76c372d16bb998a8a24384c6a43834b74fa",
+      "framebuffer_appended_sha256": "d9448e4b0069686ffab9f53d11df293d3cbf2efb978e95390059ff038186a7ba",
+      "wrapper_sha256": "8a49af89ddb0cac38edcf58214acb579723e1bc6d7e18db57c0e116237bcf827",
+      "expected_test_exit": 0,
+      "results": [
+        {
+          "argv": [
+            "rustc",
+            "--edition=2021",
+            "--crate-name",
+            "genos_abi",
+            "--crate-type",
+            "rlib",
+            "crates/abi/src/lib.rs",
+            "-o",
+            "libgenos_abi.rlib"
+          ],
+          "exit_code": 0,
+          "log": "709fe09/0-output.txt",
+          "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "argv": [
+            "rustc",
+            "--edition=2021",
+            "--test",
+            "wrapper.rs",
+            "--extern",
+            "genos_abi=libgenos_abi.rlib",
+            "-o",
+            "phase-test"
+          ],
+          "exit_code": 0,
+          "log": "709fe09/1-output.txt",
+          "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "argv": [
+            "./phase-test",
+            "display::framebuffer::f72_historical_phase::clipped_line_retains_original_phase_and_padding",
+            "--exact",
+            "--nocapture"
+          ],
+          "exit_code": 0,
+          "log": "709fe09/2-output.txt",
+          "log_sha256": "b42915fdb6921605e255192bc95536da3dbd59ffc95907165b00a4c492aa1018"
+        }
+      ]
+    }
+  ],
+  "generated_binaries": "Compiler outputs deleted after tests; only source/log/identity evidence retained.",
+  "edition": "2021",
+  "prior_attempt": "Separate unchanged edition-2024 capsule: /var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-f72-framebuffer-o5rr73s0"
+}

@@ -461,13 +461,17 @@ Clean merged `74241df` passed the full locked suite; the [batch audit and retain
   The October 27 continuation adds checked old-source failure outcomes/artifacts,
   negative-N/A refusal and workspace production-source identity checks, and records
   twelve omitted historical observations with explicit provenance gaps.
-  Remaining: audit all five modes of the newly explicit protection and boot-policy
-  families; finish exhaustive historical counterexample/guarantee-boundary review
+  Four boot-policy host modes are now mapped; a fresh exact-old-source framebuffer
+  replay retains failure on `c121a59` and passes on fixed/current sources.
+  Remaining: audit all five protection modes and boot image restoration/actual VM
+  boundaries; finish exhaustive historical counterexample/guarantee-boundary review
   and recover/reproduce required missing failure records. The
   [review checklist](docs/F72_REVIEW.md) distinguishes retained original failures,
   fresh reproductions, mutation controls and regression-only evidence.
-  F4.4 retains its separate implemented local status. No unavailable-host blocker
-  or F7.2 closure is claimed.
+  F4.4 retains its separate implemented local status. The [fresh full attempt](docs/evidence/f72-continuation/full-blocked.json)
+  on clean `709fe09` never acquired the shared runner lock after 165.2 minutes;
+  it was interrupted before `cargo xtask test` started. A fresh locked full run
+  remains required. No F7.2 closure is claimed.
   The [post-merge batch audit](docs/evidence/merge-batch-2026-10-21/README.md)
   retains a full passing regression on clean `ea3ca5e` and rechecks F4.4/F6.2;
   the remaining F7.2 review above stays open.
