@@ -1,0 +1,7 @@
+{
+  "source_commit": "a173c4197feb106d754078956002c96d2ecf42fe",
+  "command": "~/.genos-codex/fulltest",
+  "exit_code": 101,
+  "elapsed_seconds": 67.815,
+  "log": "/private/tmp/genos-s22-global-quotas-full.txt"
+}

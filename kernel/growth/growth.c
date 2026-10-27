@@ -16,6 +16,10 @@ struct gfs_state {
     gfs_prog_cb prog;
     gfs_erase_cb erase;
     gfs_sync_cb sync;
+    /* Mount-only traversal scratch: fixed memory, no recursive C stack. */
+    lfs_dir_t scan_dirs[33];
+    uint16_t scan_lengths[33];
+    char scan_path[256];
 };
 _Static_assert(sizeof(struct gfs_state) <= 32768, "provider exceeds storage budget");
 _Static_assert(_Alignof(struct gfs_state) <= 16, "provider alignment exceeds storage");
@@ -75,6 +79,62 @@ int gfs_mount(void *state) {
     int result = lfs_mount(&s->fs, &s->config);
     s->mounted = result == 0;
     return finish(s, result);
+}
+int gfs_usage(void *state, uint32_t entry_limit, uint32_t byte_limit,
+        uint32_t *entries, uint32_t *bytes) {
+    struct gfs_state *s = state;
+    if (!s->mounted || !entries || !bytes || !entry_limit || entry_limit > 1024
+            || byte_limit > 32u*1024u*1024u) return LFS_ERR_INVAL;
+    uint32_t count = 0, total = 0, opened = 0;
+    s->scan_path[0] = '/'; s->scan_path[1] = 0;
+    s->scan_lengths[0] = 1;
+    int result = lfs_dir_open(&s->fs, &s->scan_dirs[0], s->scan_path);
+    if (result) return result;
+    opened = 1;
+    while (opened) {
+        struct lfs_info info;
+        result = lfs_dir_read(&s->fs, &s->scan_dirs[opened-1], &info);
+        if (result < 0) break;
+        if (!result) {
+            result = lfs_dir_close(&s->fs, &s->scan_dirs[--opened]);
+            if (result) break;
+            continue;
+        }
+        if (info.name[0] == '.' && (!info.name[1] || (info.name[1] == '.' && !info.name[2]))) continue;
+        if (++count > entry_limit) { result = LFS_ERR_NOSPC; break; }
+        uint32_t length = s->scan_lengths[opened-1];
+        if (length > 1) s->scan_path[length++] = '/';
+        uint32_t name_length = 0;
+        while (name_length < sizeof(info.name) && info.name[name_length]) {
+            char c = info.name[name_length++];
+            if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+                    || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-')
+                    || length >= 255) { result = LFS_ERR_CORRUPT; goto done; }
+            s->scan_path[length++] = c;
+        }
+        if (!name_length || name_length == sizeof(info.name) || opened > 32) {
+            result = LFS_ERR_CORRUPT; break;
+        }
+        s->scan_path[length] = 0;
+        if (info.type == LFS_TYPE_REG) {
+            if (info.size > GFS_FILE_MAX || info.size > byte_limit - total) {
+                result = LFS_ERR_NOSPC; break;
+            }
+            total += info.size;
+        } else if (info.type == LFS_TYPE_DIR) {
+            result = lfs_dir_open(&s->fs, &s->scan_dirs[opened], s->scan_path);
+            if (result) break;
+            s->scan_lengths[opened++] = (uint16_t)length;
+        } else { result = LFS_ERR_CORRUPT; break; }
+    }
+done:
+    while (opened) {
+        int closed = lfs_dir_close(&s->fs, &s->scan_dirs[--opened]);
+        if (result >= 0 && closed < 0) result = closed;
+    }
+    if (result < 0) return result;
+    *entries = count; *bytes = total;
+    return 0;
 }
 int gfs_dispose_file(void *state, uint32_t slot) {
     struct gfs_state *s = state;

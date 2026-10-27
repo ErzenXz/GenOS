@@ -1,0 +1,33 @@
+    Updating crates.io index
+warning: failed to write cache, path: /Users/erzen/.cargo/registry/index/index.crates.io-1949cf8c6b5b557f/.cache/ol/pc/olpc-cjson, error: Operation not permitted (os error 1)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.14s
+     Running unittests src/lib.rs (target/debug/deps/kernel-be04e6a74c6f82e4)
+
+running 16 tests
+test growth_provider::tests::callback_admission_rejects_nulls_lengths_and_geometry_before_io ... ok
+test growth_provider::tests::mounted_command_exhaustion_quarantines_and_cleanup_cannot_reset_budget ... ok
+GROWTH_PROVIDER_LAYOUT c_bytes=13912 c_alignment=8 storage_bytes=32768 provider_bytes=4664
+test growth_provider::tests::quota_mount_recounts_or_refuses_without_mutating_media ... ok
+test growth_provider::tests::full_volume_failure_preserves_acknowledged_prefix_and_remove_reclaims_blocks ... ok
+test growth_provider::tests::file_ids_never_authorize_another_mount_or_reinitialized_storage ... ok
+test growth_provider::tests::owner_and_pool_exhaustion_admit_before_create_and_cleanup_has_no_io ... ok
+test growth_provider::tests::aggregate_quota_short_io_overwrites_reclamation_and_owner_exit ... ok
+
+thread 'growth_provider::tests::unwinding_disposes_owned_slots_without_io_and_preserves_synced_files' (12841026) panicked at kernel/src/growth_provider_tests.rs:593:9:
+lifecycle interruption between provider operations
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test growth_provider::tests::recount_command_exhaustion_shares_mount_budget_and_cleans_up_without_io ... ok
+test growth_provider::tests::readonly_and_unreadable_mounts_never_format_or_write ... ok
+test growth_provider::tests::unwinding_disposes_owned_slots_without_io_and_preserves_synced_files ... ok
+GROWTH_PROVIDER_SECTOR_FAULTS operations=46 cases=92
+test growth_provider::tests::every_before_after_sector_error_quarantines_without_disposal_commit ... ok
+test growth_provider::tests::pinned_state_and_path_bounds_are_checked_without_legacy_text_truncation ... ok
+GROWTH_QUOTA_MUTATION_FAULTS operations=5 schedules=328
+test growth_provider::tests::quota_mutation_faults_recount_recovered_usage_and_dispose_without_io ... ok
+GROWTH_QUOTA_RECOUNT_FAULTS commands=137 schedules=274
+test growth_provider::tests::every_mount_recount_read_fault_preserves_media_and_releases_scan_state ... ok
+test growth_provider::tests::one_mib_binary_file_short_counts_exhaustion_truncate_and_remount ... ok
+test growth_provider::tests::host_namespace_1024_entries_and_exact_255_byte_path_traverse_and_reclaim ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 742 filtered out; finished in 3.37s
+

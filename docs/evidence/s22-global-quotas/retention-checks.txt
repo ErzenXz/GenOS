@@ -1,0 +1,8 @@
+$ python3 tools/check_docs.py
+Markdown link validation passed
+$ python3 tools/check_unsafe.py --check
+Unsafe inventory matches: 719 lexical sites, 250 source files.
+$ python3 tools/check_unsafe_review.py
+Unsafe review coverage matches: 719 individually recorded lexical sites.
+Coverage and source identity do not prove semantic correctness.
+$ git diff --check
