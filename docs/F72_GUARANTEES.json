@@ -93,731 +93,738 @@
       "sha256": "e90bb23a1799341969f5ba53cab3a2ba065391cd1b81f91fb1addef7e485df78",
       "result": "docs/evidence/f72-integration-2026-10-27/result.json",
       "result_sha256": "0877a68ceffd192839784a92e4f79205b12edb52bed7112358201a7cf89645f9"
+    },
+    "df-dj-host-refresh": {
+      "source_commit": "f673b5bd26ea5d63e8f83d45bdb8dfc30ab57491",
+      "log": "docs/evidence/df-dj-merged/host-refresh/host-tests.txt",
+      "sha256": "4df5366cbdde7eef0ba8771a29d4fbb6eab2ad2cc2d7ac68be96b74c34ecb206",
+      "result": "docs/evidence/df-dj-merged/host-refresh/result.json",
+      "result_sha256": "3f16e86411eab5bcd050a9014df5ea3b036afd2cef41920840484c6f1763a441"
     }
   },
   "proofs": {
     "firmware_exit::tests::map_growth_before_and_after_stale_exit_uses_latest_key_and_bytes": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "bootloader/src/firmware_exit.rs",
       "test": "firmware_exit::tests::map_growth_before_and_after_stale_exit_uses_latest_key_and_bytes"
     },
     "firmware_exit::tests::capacity_malformed_map_and_firmware_failure_never_attempt_exit": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "bootloader/src/firmware_exit.rs",
       "test": "firmware_exit::tests::capacity_malformed_map_and_firmware_failure_never_attempt_exit"
     },
     "firmware_exit::tests::exhaustion_and_nonstale_exit_errors_stop_with_exact_budgets": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "bootloader/src/firmware_exit.rs",
       "test": "firmware_exit::tests::exhaustion_and_nonstale_exit_errors_stop_with_exact_budgets"
     },
     "pages::tests::each_retained_allocation_failure_reclaims_exact_predecessors": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "bootloader/src/pages.rs",
       "test": "pages::tests::each_retained_allocation_failure_reclaims_exact_predecessors"
     },
     "boot_memory::tests::extended_and_unaligned_descriptors_use_returned_stride": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "crates/abi/src/boot_memory.rs",
       "test": "boot_memory::tests::extended_and_unaligned_descriptors_use_returned_stride"
     },
     "boot_memory::tests::retained_objects_must_be_disjoint_and_failures_leave_input_unchanged": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "crates/abi/src/boot_memory.rs",
       "test": "boot_memory::tests::retained_objects_must_be_disjoint_and_failures_leave_input_unchanged"
     },
     "boot_memory::tests::rejects_capacity_instead_of_truncating": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "crates/abi/src/boot_memory.rs",
       "test": "boot_memory::tests::rejects_capacity_instead_of_truncating"
     },
     "boot_memory::tests::initrd_slice_size_bound_is_checked_before_borrowing_and_failure_is_immutable": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "crates/abi/src/boot_memory.rs",
       "test": "boot_memory::tests::initrd_slice_size_bound_is_checked_before_borrowing_and_failure_is_immutable"
     },
     "kernel_elf::tests::valid_image_copies_exact_bytes_and_zeroes_bss_padding_and_holes": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "bootloader/src/kernel_elf_tests.rs",
       "test": "kernel_elf::tests::valid_image_copies_exact_bytes_and_zeroes_bss_padding_and_holes"
     },
     "kernel_elf::tests::every_truncated_prefix_is_rejected_before_it_can_produce_a_load_plan": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "bootloader/src/kernel_elf_tests.rs",
       "test": "kernel_elf::tests::every_truncated_prefix_is_rejected_before_it_can_produce_a_load_plan"
     },
     "kernel_elf::tests::program_table_overflow_overlap_and_capacity_are_rejected": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "bootloader/src/kernel_elf_tests.rs",
       "test": "kernel_elf::tests::program_table_overflow_overlap_and_capacity_are_rejected"
     },
     "pages::tests::rejected_destination_releases_actual_returned_allocation": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "bootloader/src/pages.rs",
       "test": "pages::tests::rejected_destination_releases_actual_returned_allocation"
     },
     "cpu_context::tests::fresh_frame_contains_only_the_declared_token_entry_and_return_state": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/cpu_context.rs",
       "test": "cpu_context::tests::fresh_frame_contains_only_the_declared_token_entry_and_return_state"
     },
     "xstate::tests::rejects_lazy_and_extended_state_modes": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/xstate.rs",
       "test": "xstate::tests::rejects_lazy_and_extended_state_modes"
     },
     "boot_cpu::tests::simultaneous_claims_grant_exactly_one_owner": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/boot_cpu.rs",
       "test": "boot_cpu::tests::simultaneous_claims_grant_exactly_one_owner"
     },
     "cpu_entry::tests::return_snapshot_requires_every_pointer_retired": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/cpu_entry.rs",
       "test": "cpu_entry::tests::return_snapshot_requires_every_pointer_retired"
     },
     "context_slot::tests::repeated_contexts_never_observe_a_previous_publication": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/context_slot.rs",
       "test": "context_slot::tests::repeated_contexts_never_observe_a_previous_publication"
     },
     "irq_schedule_tests::seeded_irq_delay_nested_failure_exhaustion_cleanup_and_replay": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/irq_schedule_tests.rs",
       "test": "irq_schedule_tests::seeded_irq_delay_nested_failure_exhaustion_cleanup_and_replay"
     },
     "execution_state::tests::irq_rejects_nested_entry_repeated_rank_and_unmasked_scope": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/execution_state.rs",
       "test": "execution_state::tests::irq_rejects_nested_entry_repeated_rank_and_unmasked_scope"
     },
     "execution_state::tests::full_rank_capacity_denies_reentry_without_losing_outer_scopes": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/execution_state.rs",
       "test": "execution_state::tests::full_rank_capacity_denies_reentry_without_losing_outer_scopes"
     },
     "cpu_local::tests::delayed_delivery_after_receive_cancellation_cannot_reuse_stale_waiter": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/cpu_local_tests.rs",
       "test": "cpu_local::tests::delayed_delivery_after_receive_cancellation_cannot_reuse_stale_waiter"
     },
     "execution_state::tests::unwind_releases_irq_and_scopes_preserving_interrupted_owner": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/execution_state.rs",
       "test": "execution_state::tests::unwind_releases_irq_and_scopes_preserving_interrupted_owner"
     },
     "ownership_schedule_tests::seeded_allocation_copy_and_cancellation_recovery_fails_again": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/ownership_schedule_tests.rs",
       "test": "ownership_schedule_tests::seeded_allocation_copy_and_cancellation_recovery_fails_again"
     },
     "frame_grant::tests::denied_buffer_releases_preserve_bitmap_identity_and_every_byte": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/frame_grant.rs",
       "test": "frame_grant::tests::denied_buffer_releases_preserve_bitmap_identity_and_every_byte"
     },
     "ownership_schedule_tests::physical_exhaustion_repeats_then_reuses_all_reclaimed_frames": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/ownership_schedule_tests.rs",
       "test": "ownership_schedule_tests::physical_exhaustion_repeats_then_reuses_all_reclaimed_frames"
     },
     "frame_grant::tests::device_pin_capacity_is_global_and_cleanup_reuses_every_slot": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/frame_grant.rs",
       "test": "frame_grant::tests::device_pin_capacity_is_global_and_cleanup_reuses_every_slot"
     },
     "user_copy::tests::every_alignment_and_length_covers_exactly_the_original_range": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/user_copy.rs",
       "test": "user_copy::tests::every_alignment_and_length_covers_exactly_the_original_range"
     },
     "user_copy::tests::later_page_failure_yields_no_transfer_plan": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/user_copy.rs",
       "test": "user_copy::tests::later_page_failure_yields_no_transfer_plan"
     },
     "userspace_copy::tests::copy_failure_returns_no_payload_and_preserves_destination": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/userspace_copy.rs",
       "test": "userspace_copy::tests::copy_failure_returns_no_payload_and_preserves_destination"
     },
     "userspace_copy::tests::kernel_buffer_refuses_exhaustion_without_losing_previous_prefix": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/userspace_copy.rs",
       "test": "userspace_copy::tests::kernel_buffer_refuses_exhaustion_without_losing_previous_prefix"
     },
     "userspace_copy::tests::eof_still_checks_permission_and_cleanup_revokes_old_owner": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/userspace_copy.rs",
       "test": "userspace_copy::tests::eof_still_checks_permission_and_cleanup_revokes_old_owner"
     },
     "user_heap::tests::first_fit_partial_unmap_and_reuse_preserve_other_pages": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/user_heap.rs",
       "test": "user_heap::tests::first_fit_partial_unmap_and_reuse_preserve_other_pages"
     },
     "user_heap::tests::invalid_foreign_unowned_and_double_unmap_are_atomic": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/user_heap.rs",
       "test": "user_heap::tests::invalid_foreign_unowned_and_double_unmap_are_atomic"
     },
     "user_heap::tests::exhaustion_and_fragmentation_never_call_backend": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/user_heap.rs",
       "test": "user_heap::tests::exhaustion_and_fragmentation_never_call_backend"
     },
     "user_heap::tests::every_mapping_failure_rolls_back_in_reverse_without_publishing_authority": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/user_heap.rs",
       "test": "user_heap::tests::every_mapping_failure_rolls_back_in_reverse_without_publishing_authority"
     },
     "process_handle::tests::exact_encoding_target_and_owner_registry_are_preserved": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/process_handle.rs",
       "test": "process_handle::tests::exact_encoding_target_and_owner_registry_are_preserved"
     },
     "endpoint::tests::exact_handle_owner_tag_generation_and_registry_are_required": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/endpoint.rs",
       "test": "endpoint::tests::exact_handle_owner_tag_generation_and_registry_are_required"
     },
     "process_handle::tests::registry_exhaustion_or_collision_publishes_nothing_and_spends_generation": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/process_handle.rs",
       "test": "process_handle::tests::registry_exhaustion_or_collision_publishes_nothing_and_spends_generation"
     },
     "endpoint::tests::generation_exhaustion_never_wraps_into_earlier_authority": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/endpoint.rs",
       "test": "endpoint::tests::generation_exhaustion_never_wraps_into_earlier_authority"
     },
     "endpoint::tests::closing_receive_retires_queue_and_waiter_but_preserves_other_sends": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/endpoint.rs",
       "test": "endpoint::tests::closing_receive_retires_queue_and_waiter_but_preserves_other_sends"
     },
     "process_handle::tests::close_reuse_and_owner_cleanup_never_reissue_old_authority": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/process_handle.rs",
       "test": "process_handle::tests::close_reuse_and_owner_cleanup_never_reissue_old_authority"
     },
     "native_spawn::tests::successful_child_has_exact_grants_owned_startup_and_explicit_scope": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/native_spawn_tests.rs",
       "test": "native_spawn::tests::successful_child_has_exact_grants_owned_startup_and_explicit_scope"
     },
     "native_spawn::tests::invalid_elf_abi_and_authority_reject_before_backend_construction": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/native_spawn_tests.rs",
       "test": "native_spawn::tests::invalid_elf_abi_and_authority_reject_before_backend_construction"
     },
     "native_spawn::tests::every_private_construction_cutoff_releases_partial_resources_without_moving_streams": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/native_spawn_tests.rs",
       "test": "native_spawn::tests::every_private_construction_cutoff_releases_partial_resources_without_moving_streams"
     },
     "native_spawn::tests::dropping_unpublished_child_restores_parent_and_reclaims_backend_reservations": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/native_spawn_tests.rs",
       "test": "native_spawn::tests::dropping_unpublished_child_restores_parent_and_reclaims_backend_reservations"
     },
     "native_spawn::tests::backend_panic_reclaims_each_partial_reservation_without_moving_streams": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/native_spawn_tests.rs",
       "test": "native_spawn::tests::backend_panic_reclaims_each_partial_reservation_without_moving_streams"
     },
     "stored_program::tests::complete_container_validation_and_name_bounds": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/stored_program.rs",
       "test": "stored_program::tests::complete_container_validation_and_name_bounds"
     },
     "stored_program::tests::envelope_and_whole_elf_admission": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/stored_program.rs",
       "test": "stored_program::tests::envelope_and_whole_elf_admission"
     },
     "stored_program::tests::table_exhaustion_preserves_every_entry_and_reuse_denies_stale": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/stored_program.rs",
       "test": "stored_program::tests::table_exhaustion_preserves_every_entry_and_reuse_denies_stale"
     },
     "stored_program::tests::registry_exhaustion_and_bad_image_publish_nothing": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/stored_program.rs",
       "test": "stored_program::tests::registry_exhaustion_and_bad_image_publish_nothing"
     },
     "stream::tests::partial_io_wraparound_and_backpressure_preserve_exact_bytes": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/stream.rs",
       "test": "stream::tests::partial_io_wraparound_and_backpressure_preserve_exact_bytes"
     },
     "stream::tests::wrong_owner_registry_kind_rights_and_direction_fail_without_io": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/stream.rs",
       "test": "stream::tests::wrong_owner_registry_kind_rights_and_direction_fail_without_io"
     },
     "stream::tests::exhaustion_rolls_back_both_registries_and_never_wraps_identifiers": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/stream.rs",
       "test": "stream::tests::exhaustion_rolls_back_both_registries_and_never_wraps_identifiers"
     },
     "stream::tests::waits_are_exact_one_shot_cancelable_and_recheck_readiness": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/stream.rs",
       "test": "stream::tests::waits_are_exact_one_shot_cancelable_and_recheck_readiness"
     },
     "stream::tests::close_while_blocked_retires_wait_and_reuse_never_revives_it": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/stream.rs",
       "test": "stream::tests::close_while_blocked_retires_wait_and_reuse_never_revives_it"
     },
     "supervision::tests::crash_storm_preserves_other_group_bytes_and_console_authority": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/supervision.rs",
       "test": "supervision::tests::crash_storm_preserves_other_group_bytes_and_console_authority"
     },
     "supervision::tests::invalid_admission_and_reserved_capacity_never_start_or_evict_groups": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/supervision.rs",
       "test": "supervision::tests::invalid_admission_and_reserved_capacity_never_start_or_evict_groups"
     },
     "supervision::tests::backward_time_and_identifier_exhaustion_preserve_live_authority": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/supervision.rs",
       "test": "supervision::tests::backward_time_and_identifier_exhaustion_preserve_live_authority"
     },
     "supervision::tests::running_remove_and_backoff_stop_withdraw_discovery_and_cancel_retries": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/supervision.rs",
       "test": "supervision::tests::running_remove_and_backoff_stop_withdraw_discovery_and_cancel_retries"
     },
     "supervision::tests::clean_exit_explicit_stop_and_drop_cancel_without_restart_or_double_cleanup": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/supervision.rs",
       "test": "supervision::tests::clean_exit_explicit_stop_and_drop_cancel_without_restart_or_double_cleanup"
     },
     "vfs::tests::vfs_create_write_read_delete": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/vfs.rs",
       "test": "vfs::tests::vfs_create_write_read_delete"
     },
     "vfs::tests::oversized_file_operations_preserve_existing_data_and_namespace": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/vfs.rs",
       "test": "vfs::tests::oversized_file_operations_preserve_existing_data_and_namespace"
     },
     "vfs::tests::namespace_quota_denial_preserves_files_and_remove_reclaims_slot": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/vfs.rs",
       "test": "vfs::tests::namespace_quota_denial_preserves_files_and_remove_reclaims_slot"
     },
     "file_tools::tests::cancellation_and_drop_at_every_chunk_preserve_namespace_and_bytes": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/file_tools_tests.rs",
       "test": "file_tools::tests::cancellation_and_drop_at_every_chunk_preserve_namespace_and_bytes"
     },
     "file_tool_command::tests::exact_limits_failure_cleanup_and_reuse_use_no_temporary_node": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/file_tool_command_tests.rs",
       "test": "file_tool_command::tests::exact_limits_failure_cleanup_and_reuse_use_no_temporary_node"
     },
     "file_tool_command::tests::real_commands_resolve_cwd_and_publish_copy_move_and_each_edit": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/file_tool_command_tests.rs",
       "test": "file_tool_command::tests::real_commands_resolve_cwd_and_publish_copy_move_and_each_edit"
     },
     "file_tool_command::tests::denied_traversals_read_only_names_and_invalid_lines_preserve_the_whole_vfs": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/file_tool_command_tests.rs",
       "test": "file_tool_command::tests::denied_traversals_read_only_names_and_invalid_lines_preserve_the_whole_vfs"
     },
     "file_tools::tests::node_exhaustion_and_bad_destinations_preserve_existing_files_and_reclaim": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/file_tools_tests.rs",
       "test": "file_tools::tests::node_exhaustion_and_bad_destinations_preserve_existing_files_and_reclaim"
     },
     "file_tools::tests::partial_reader_failure_invalid_count_and_byte_exhaustion_retire_staging": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/file_tools_tests.rs",
       "test": "file_tools::tests::partial_reader_failure_invalid_count_and_byte_exhaustion_retire_staging"
     },
     "storage_under_test::commit_tests::successful_flush_is_durable_and_rejections_issue_no_device_commands": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/storage_tests.rs",
       "test": "storage_under_test::commit_tests::successful_flush_is_durable_and_rejections_issue_no_device_commands"
     },
     "storage_under_test::commit_tests::final_flush_failure_can_mean_old_or_new_media_but_never_acknowledges_success": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/storage_tests.rs",
       "test": "storage_under_test::commit_tests::final_flush_failure_can_mean_old_or_new_media_but_never_acknowledges_success"
     },
     "storage_under_test::commit_tests::full_volume_and_saturated_counters_keep_the_last_complete_snapshot": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/storage_tests.rs",
       "test": "storage_under_test::commit_tests::full_volume_and_saturated_counters_keep_the_last_complete_snapshot"
     },
     "storage_under_test::commit_tests::every_write_and_flush_error_quarantines_without_replaying_dirty_data": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/storage_tests.rs",
       "test": "storage_under_test::commit_tests::every_write_and_flush_error_quarantines_without_replaying_dirty_data"
     },
     "storage_under_test::commit_tests::every_repair_failure_can_be_followed_by_another_failure_without_losing_the_source": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/storage_tests.rs",
       "test": "storage_under_test::commit_tests::every_repair_failure_can_be_followed_by_another_failure_without_losing_the_source"
     },
     "storage_transfer::tests::backup_restore_preserve_exact_generations_and_recovered_snapshot": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "tools/xtask/src/storage_transfer.rs",
       "test": "storage_transfer::tests::backup_restore_preserve_exact_generations_and_recovered_snapshot"
     },
     "storage_transfer::tests::aliases_symlinks_directories_and_fifo_sources_are_refused": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "tools/xtask/src/storage_transfer.rs",
       "test": "storage_transfer::tests::aliases_symlinks_directories_and_fifo_sources_are_refused"
     },
     "storage_transfer::tests::temporary_name_exhaustion_preserves_other_owners_and_reclaims_own_name": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "tools/xtask/src/storage_transfer.rs",
       "test": "storage_transfer::tests::temporary_name_exhaustion_preserves_other_owners_and_reclaims_own_name"
     },
     "storage_transfer::tests::process_interruption_at_each_step_recovers_complete_snapshot": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "tools/xtask/src/storage_transfer.rs",
       "test": "storage_transfer::tests::process_interruption_at_each_step_recovers_complete_snapshot"
     },
     "storage_transfer::tests::publication_failures_preserve_source_cleanup_and_retry_outcomes": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "tools/xtask/src/storage_transfer.rs",
       "test": "storage_transfer::tests::publication_failures_preserve_source_cleanup_and_retry_outcomes"
     },
     "file_snapshot::tests::concurrent_opens_and_partial_reads_keep_their_own_samples": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/file_snapshot.rs",
       "test": "file_snapshot::tests::concurrent_opens_and_partial_reads_keep_their_own_samples"
     },
     "file_snapshot::tests::snapshots_are_read_only_and_owned_by_one_process_table": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/file_snapshot.rs",
       "test": "file_snapshot::tests::snapshots_are_read_only_and_owned_by_one_process_table"
     },
     "file_snapshot::tests::exhausted_oversized_or_duplicate_attachment_cannot_replace_a_sample": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/file_snapshot.rs",
       "test": "file_snapshot::tests::exhausted_oversized_or_duplicate_attachment_cannot_replace_a_sample"
     },
     "file_snapshot::tests::authority_close_reuse_and_owner_cleanup_prevent_stale_reads": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/file_snapshot.rs",
       "test": "file_snapshot::tests::authority_close_reuse_and_owner_cleanup_prevent_stale_reads"
     },
     "socket::tests::receive_is_partial_bounded_and_lossless": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/socket.rs",
       "test": "socket::tests::receive_is_partial_bounded_and_lossless"
     },
     "socket::tests::malformed_slot_bytes_are_rejected_without_mutating_live_sockets": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/socket.rs",
       "test": "socket::tests::malformed_slot_bytes_are_rejected_without_mutating_live_sockets"
     },
     "network_transport::network::schedule_tests::seeded_loss_exhaustion_and_reset_leave_no_stream_owner": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/network_schedule_tests.rs",
       "test": "network_transport::network::schedule_tests::seeded_loss_exhaustion_and_reset_leave_no_stream_owner"
     },
     "network_transport::network::schedule_tests::seeded_udp_active_tcp_and_accepted_cancellation_recovery_fails_again": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/network_schedule_tests.rs",
       "test": "network_transport::network::schedule_tests::seeded_udp_active_tcp_and_accepted_cancellation_recovery_fails_again"
     },
     "socket::tests::shutdown_cancels_queued_work_and_owner_exit_reclaims_everything": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/socket.rs",
       "test": "socket::tests::shutdown_cancels_queued_work_and_owner_exit_reclaims_everything"
     },
     "network_device_under_test::completion_tests::dynamic_tx_page_retires_only_after_terminal_reset": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/network_device.rs",
       "test": "network_device_under_test::completion_tests::dynamic_tx_page_retires_only_after_terminal_reset"
     },
     "network_device_under_test::completion_tests::unknown_reset_and_late_zero_do_not_authorize_dma_reuse": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/network_device.rs",
       "test": "network_device_under_test::completion_tests::unknown_reset_and_late_zero_do_not_authorize_dma_reuse"
     },
     "dma_buffer::tests::allocation_and_pin_exhaustion_roll_back_only_unpublished_storage": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/dma_buffer.rs",
       "test": "dma_buffer::tests::allocation_and_pin_exhaustion_roll_back_only_unpublished_storage"
     },
     "network_device_under_test::completion_tests::power_stop_observes_bounded_reset_and_never_reuses_dma": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/network_device.rs",
       "test": "network_device_under_test::completion_tests::power_stop_observes_bounded_reset_and_never_reuses_dma"
     },
     "dma_buffer::tests::drop_after_unknown_reset_retains_pin_identity_and_every_byte": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/dma_buffer.rs",
       "test": "dma_buffer::tests::drop_after_unknown_reset_retains_pin_identity_and_every_byte"
     },
     "console_mode::tests::all_modes_restore_baseline_and_repeated_changes_keep_first_snapshot": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/console_mode.rs",
       "test": "console_mode::tests::all_modes_restore_baseline_and_repeated_changes_keep_first_snapshot"
     },
     "console_mode::tests::invalid_bits_cannot_acquire_or_change_an_owned_mode": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/console_mode.rs",
       "test": "console_mode::tests::invalid_bits_cannot_acquire_or_change_an_owned_mode"
     },
     "console_mode::tests::exclusive_owner_exhaustion_and_stale_release_preserve_live_mode": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/console_mode.rs",
       "test": "console_mode::tests::exclusive_owner_exhaustion_and_stale_release_preserve_live_mode"
     },
     "console_interrupt::tests::repeated_lifecycle_cleanup_cannot_leak_cancellation_between_arms": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/console_interrupt.rs",
       "test": "console_interrupt::tests::repeated_lifecycle_cleanup_cannot_leak_cancellation_between_arms"
     },
     "console_mode::tests::thousand_cleanup_and_slot_reuse_cycles_preserve_exact_owner": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/console_mode.rs",
       "test": "console_mode::tests::thousand_cleanup_and_slot_reuse_cycles_preserve_exact_owner"
     },
     "pipeline_run::tests::three_native_stages_retain_partial_bytes_and_four_parent_endpoint_ceiling": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "userspace/shell/src/pipeline_run_tests.rs",
       "test": "pipeline_run::tests::three_native_stages_retain_partial_bytes_and_four_parent_endpoint_ceiling"
     },
     "pipeline_run::tests::unsupported_stage_counts_reject_before_any_resource_admission": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "userspace/shell/src/pipeline_run_tests.rs",
       "test": "pipeline_run::tests::unsupported_stage_counts_reject_before_any_resource_admission"
     },
     "pipeline_run::tests::pair_and_spawn_exhaustion_roll_back_every_boundary": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "userspace/shell/src/pipeline_run_tests.rs",
       "test": "pipeline_run::tests::pair_and_spawn_exhaustion_roll_back_every_boundary"
     },
     "pipeline_run::tests::parked_pipeline_cancellation_counts_only_two_waits_and_deadline_reclaims": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "userspace/shell/src/pipeline_run_tests.rs",
       "test": "pipeline_run::tests::parked_pipeline_cancellation_counts_only_two_waits_and_deadline_reclaims"
     },
     "pipeline_run::tests::running_pipeline_interrupts_before_io_and_with_partial_output_without_hold": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "userspace/shell/src/pipeline_run_tests.rs",
       "test": "pipeline_run::tests::running_pipeline_interrupts_before_io_and_with_partial_output_without_hold"
     },
     "pipeline_run::tests::failed_control_poll_reclaims_all_children_files_and_streams": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "userspace/shell/src/pipeline_run_tests.rs",
       "test": "pipeline_run::tests::failed_control_poll_reclaims_all_children_files_and_streams"
     },
     "script::tests::sequential_comments_quotes_variables_and_crlf_execute": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "userspace/shell/src/script.rs",
       "test": "script::tests::sequential_comments_quotes_variables_and_crlf_execute"
     },
     "script::tests::all_syntax_is_checked_before_any_effect_including_skipped_branches": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "userspace/shell/src/script.rs",
       "test": "script::tests::all_syntax_is_checked_before_any_effect_including_skipped_branches"
     },
     "script::tests::total_step_budget_accepts_exact_limit_then_rejects_one_more_line": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "userspace/shell/src/script.rs",
       "test": "script::tests::total_step_budget_accepts_exact_limit_then_rejects_one_more_line"
     },
     "script::tests::storage_short_reads_close_before_execution_and_repeated_runs_reclaim": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "userspace/shell/src/script.rs",
       "test": "script::tests::storage_short_reads_close_before_execution_and_repeated_runs_reclaim"
     },
     "power::tests::shutdown_and_reset_issue_once_and_exhaust_without_retry": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/power.rs",
       "test": "power::tests::shutdown_and_reset_issue_once_and_exhaust_without_retry"
     },
     "power::tests::unknown_chipset_or_invalid_pm_mapping_has_no_power_side_effect": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/power.rs",
       "test": "power::tests::unknown_chipset_or_invalid_pm_mapping_has_no_power_side_effect"
     },
     "storage_under_test::commit_tests::power_drain_seals_mount_and_flushes_without_writing_or_changing_snapshot": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/storage_tests.rs",
       "test": "storage_under_test::commit_tests::power_drain_seals_mount_and_flushes_without_writing_or_changing_snapshot"
     },
     "validation_run::tests::actual_child_io_rejects_stale_incomplete_duplicate_and_early_exit_evidence": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "tools/xtask/src/validation_run.rs",
       "test": "validation_run::tests::actual_child_io_rejects_stale_incomplete_duplicate_and_early_exit_evidence"
     },
     "sdk::tests::export_does_not_overwrite_an_existing_project": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "tools/xtask/src/sdk.rs",
       "test": "sdk::tests::export_does_not_overwrite_an_existing_project"
     },
     "evidence_contract::tests::every_required_proof_rejects_omission_embedding_and_wrong_phase": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "tools/xtask/src/evidence_contract.rs",
       "test": "evidence_contract::tests::every_required_proof_rejects_omission_embedding_and_wrong_phase"
     },
     "normal_boot::tests::repetition_budget_is_explicit_and_bounded": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "tools/xtask/src/normal_boot.rs",
       "test": "normal_boot::tests::repetition_budget_is_explicit_and_bounded"
     },
     "validation_run::tests::failed_and_abandoned_runs_retain_distinct_manifests": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "tools/xtask/src/validation_run.rs",
       "test": "validation_run::tests::failed_and_abandoned_runs_retain_distinct_manifests"
     },
     "programs::tests::every_opened_file_is_closed_on_errors": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "tools/xtask/src/programs.rs",
       "test": "programs::tests::every_opened_file_is_closed_on_errors"
     },
     "entropy::tests::rdrand_only_is_supported_and_matches_the_maintained_generator": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/entropy.rs",
       "test": "entropy::tests::rdrand_only_is_supported_and_matches_the_maintained_generator"
     },
     "entropy::tests::stuck_extreme_and_repeated_words_latch_failure_without_partial_output": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/entropy.rs",
       "test": "entropy::tests::stuck_extreme_and_repeated_words_latch_failure_without_partial_output"
     },
     "entropy::tests::retries_are_bounded_and_transient_exhaustion_can_recover": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/entropy.rs",
       "test": "entropy::tests::retries_are_bounded_and_transient_exhaustion_can_recover"
     },
     "entropy::tests::successful_reseed_changes_stream_and_request_limit_has_no_side_effect": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/entropy.rs",
       "test": "entropy::tests::successful_reseed_changes_stream_and_request_limit_has_no_side_effect"
     },
     "entropy::tests::partial_seed_failure_retires_scratch_and_subword_requests_charge_full_words": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/entropy.rs",
       "test": "entropy::tests::partial_seed_failure_retires_scratch_and_subword_requests_charge_full_words"
     },
     "entropy::tests::quota_reseed_failure_drops_old_state_and_checks_across_seed_boundaries": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/entropy.rs",
       "test": "entropy::tests::quota_reseed_failure_drops_old_state_and_checks_across_seed_boundaries"
     },
     "display::framebuffer::tests::direct_rgb_and_bgr_writes_preserve_padding_and_tail_canaries": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/display/framebuffer.rs",
       "test": "display::framebuffer::tests::direct_rgb_and_bgr_writes_preserve_padding_and_tail_canaries"
     },
     "display::framebuffer::tests::rejects_invalid_layouts_and_short_owned_buffers": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/display/framebuffer.rs",
       "test": "display::framebuffer::tests::rejects_invalid_layouts_and_short_owned_buffers"
     },
     "display::framebuffer::tests::extreme_rectangles_clip_without_overflow_or_outside_writes": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/display/framebuffer.rs",
       "test": "display::framebuffer::tests::extreme_rectangles_clip_without_overflow_or_outside_writes"
     },
     "display::framebuffer::tests::independent_surfaces_do_not_share_a_backbuffer": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/display/framebuffer.rs",
       "test": "display::framebuffer::tests::independent_surfaces_do_not_share_a_backbuffer"
     },
     "display::framebuffer::tests::buffered_present_overlay_and_restore_have_separate_ownership": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/display/framebuffer.rs",
       "test": "display::framebuffer::tests::buffered_present_overlay_and_restore_have_separate_ownership"
     },
     "tick_clock::tests::first_hardware_tick_preserves_every_fallback_boundary": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/tick_clock.rs",
       "test": "tick_clock::tests::first_hardware_tick_preserves_every_fallback_boundary"
     },
     "tick_clock::tests::polling_and_hardware_interleavings_never_reverse_or_double_count": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/tick_clock.rs",
       "test": "tick_clock::tests::polling_and_hardware_interleavings_never_reverse_or_double_count"
     },
     "tick_clock::tests::logical_ticks_saturate_through_polling_and_hardware_transition": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/tick_clock.rs",
       "test": "tick_clock::tests::logical_ticks_saturate_through_polling_and_hardware_transition"
     },
     "tick_clock::tests::hardware_from_boot_stops_fallback_across_multiple_poll_periods": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/tick_clock.rs",
       "test": "tick_clock::tests::hardware_from_boot_stops_fallback_across_multiple_poll_periods"
     },
     "path_policy::tests::directory_scope_resolves_relative_navigation_and_preserves_root": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/path_policy.rs",
       "test": "path_policy::tests::directory_scope_resolves_relative_navigation_and_preserves_root"
     },
     "path_policy::tests::ambiguous_and_noncanonical_paths_are_rejected_before_authority": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/path_policy.rs",
       "test": "path_policy::tests::ambiguous_and_noncanonical_paths_are_rejected_before_authority"
     },
     "path_policy::tests::directory_scope_checks_output_length_before_fixed_text_can_truncate": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/path_policy.rs",
       "test": "path_policy::tests::directory_scope_checks_output_length_before_fixed_text_can_truncate"
     },
     "path_policy::tests::vfs_uses_the_same_creation_policy_without_partial_insertion": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/path_policy.rs",
       "test": "path_policy::tests::vfs_uses_the_same_creation_policy_without_partial_insertion"
     },
     "ramfs::tests::valid_archive_borrows_exact_binary_bytes_and_finds_named_records": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/ramfs.rs",
       "test": "ramfs::tests::valid_archive_borrows_exact_binary_bytes_and_finds_named_records"
     },
     "ramfs::tests::declared_count_keeps_trailing_bytes_out_of_iteration": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/ramfs.rs",
       "test": "ramfs::tests::declared_count_keeps_trailing_bytes_out_of_iteration"
     },
     "ramfs::tests::every_truncation_and_malformed_later_record_publish_no_prefix": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/ramfs.rs",
       "test": "ramfs::tests::every_truncation_and_malformed_later_record_publish_no_prefix"
     },
     "ramfs::tests::count_exhaustion_is_bounded_and_rejection_allows_fresh_admission": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/ramfs.rs",
       "test": "ramfs::tests::count_exhaustion_is_bounded_and_rejection_allows_fresh_admission"
     },
     "ramfs::tests::dropped_partial_iteration_and_repeated_end_leave_borrowed_archive_intact": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/ramfs.rs",
       "test": "ramfs::tests::dropped_partial_iteration_and_repeated_end_leave_borrowed_archive_intact"
     },
     "ramfs::tests::failed_iterator_retires_remaining_work_even_for_wrapping_offsets": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/ramfs.rs",
       "test": "ramfs::tests::failed_iterator_retires_remaining_work_even_for_wrapping_offsets"
     },
     "ramfs::tests::malformed_and_exhausted_images_never_yield_out_of_extent_bytes": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "kernel/src/ramfs.rs",
       "test": "ramfs::tests::malformed_and_exhausted_images_never_yield_out_of_extent_bytes"
     },
     "normal_boot::tests::visible_command_responses_drive_both_network_configurations": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "tools/xtask/src/normal_boot.rs",
       "test": "normal_boot::tests::visible_command_responses_drive_both_network_configurations"
     },
     "normal_boot::tests::failure_proof_and_debug_trace_output_are_rejected": {
-      "run": "integration-host-2026-10-27",
+      "run": "df-dj-host-refresh",
       "source": "tools/xtask/src/normal_boot.rs",
       "test": "normal_boot::tests::failure_proof_and_debug_trace_output_are_rejected"
     }
@@ -2274,7 +2281,7 @@
     }
   ],
   "production": {
-    "run": "integration-host-2026-10-27",
+    "run": "df-dj-host-refresh",
     "files": {
       ".cargo/config.toml": "0f3eb03350977db188dd98abcf8f2740abcc149002934b37cf992a4015b19a80",
       "Cargo.lock": "950f14890a11d5b70195f9c5e98c8a0c6e12ee78239b91c2491aad75775ef23a",
@@ -2541,7 +2548,7 @@
       "tools/xtask/Cargo.toml": "30e20be0b8e756d53a48b54ede02a30ad5a4b5c8d0f17f531a16062e1bbb14bd",
       "tools/xtask/src/cpu_evidence.rs": "c040f1975a0c18098c209ea1f7e48772ef2678a6a0d4ed3f2f5b9451764329cf",
       "tools/xtask/src/dns_fixture.rs": "6c36e5617b1dfaf5b813c9c8028cec4c378e55df85c66b93353e0c14768169be",
-      "tools/xtask/src/evidence_contract.rs": "12b2577306544224f4070167e4ba94be2d7abed823e5fbc674c30c4714e073e1",
+      "tools/xtask/src/evidence_contract.rs": "47126e3625b41a10edf5c114c0d7a7c17b7c93c6c97520e1ae292dd0af217836",
       "tools/xtask/src/main.rs": "114c99673a50846dd46f91386dc1b4524b2a905234774b9eebd14d3bc6bfaf90",
       "tools/xtask/src/normal_boot.rs": "92265fe5f6340e3eb164909cc5c5ccea58ba9b06c6bbf74748fdead3680fd752",
       "tools/xtask/src/programs.rs": "86dd2e27d5cefc2772d2d86fc2b6c74dc2fc022c043a041460987d2f9e4c3d7e",
@@ -2561,7 +2568,7 @@
       "tools/xtask/src/update_fixtures.rs": "c1daf148d355146e798e80dfd345a21f310a2eadb57b953d3327eb859e166671",
       "tools/xtask/src/update_tests.rs": "5a28394b693f64c3a9f19e4074ff9142793dfd881bd40337903f9766a02e3c6f",
       "tools/xtask/src/update_threshold_tests.rs": "b3bd8dac0e9c1876fde1cfd83109a4d9c1232cc6c8a88543a445c410acefa451",
-      "tools/xtask/src/validation_run.rs": "9924aa9eb8732db873f64bc266cbd1827c16b87446a09ce63600229d6e5e6f7e",
+      "tools/xtask/src/validation_run.rs": "c384be90814925e5ab776d98e0f42e31146b81d89e143cacc254c7769c1ba2b4",
       "tools/xtask/tests/fixtures/network.log": "ed51a4c7b99d60e32535e5ebdccd9a9ff37a1940428707f1a5cd2504805a7c9e",
       "tools/xtask/tests/fixtures/validation-challenge-prefix.txt": "c9b9475f6f84e60559fe5f612473a7057a00b6a93ff441bdaaed1d4203e0801e",
       "tools/xtask/tests/fixtures/validation-partial-lifecycle.txt": "81d8fa300a2ef0a24f4946c202f97454230e85dcfc2fa65944fa7f6d3926b835",
