@@ -5,8 +5,8 @@
   "files": [
     {
       "path": "README.md",
-      "bytes": 8237,
-      "sha256": "3b1494e0085d8a3a6ef9968054bc7f38415414e72d26905033342032256432ba"
+      "bytes": 9470,
+      "sha256": "3850714344b158f82960b8e76ffbd2ddaf8315bc9e30aca0dd4172f63cc8a687"
     },
     {
       "path": "cleanup.json",
@@ -1612,6 +1612,16 @@
       "path": "result.json",
       "bytes": 366,
       "sha256": "204b410d51983e0562027d4ca128207e4337bc5ae305e6ad78585ef5307d2e85"
+    },
+    {
+      "path": "root-crash/scoped.json",
+      "bytes": 782,
+      "sha256": "ba521f8fa0825d24db680ce9aeaed17a2374d2ce9d5ffdef90f9afbae63e7511"
+    },
+    {
+      "path": "root-crash/targeted.txt",
+      "bytes": 14531,
+      "sha256": "6890d01f0123d5c811de4febd84f4f7cd6ee1145275efc103716edaffdf2f447"
     },
     {
       "path": "second-full-suite.txt",

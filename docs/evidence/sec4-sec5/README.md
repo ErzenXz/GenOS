@@ -4,6 +4,25 @@ Implementation and boundaries: [trusted-update contract](../../TRUSTED_UPDATES.m
 Both containing roadmap items remain **Partial**. No guest update, actual
 boot-health confirmation or physical power-cut result is claimed.
 
+## Per-root durability and real process-stop slice
+
+The [scoped checks](root-crash/targeted.txt) pass all **144 xtask tests**, strict
+all-target xtask Clippy, formatting, local Markdown links and both unsafe checks.
+The [source hashes and case counts](root-crash/scoped.json) identify this slice.
+Each root now publishes its clock and required key resets before successor reads;
+non-root loader requests cannot introduce uncheckpointed roots. The remaining
+non-root role/time interruption boundary stays explicit in the contract.
+
+Actual SIGKILL matrices cover **17 provisioning + 12 root + 69 lifecycle**
+boundaries. Tests require signal 9, complete old/new selection, exact stable
+release/floor behavior, revoked-key denial, no automatic incomplete-store reset,
+reserved scratch cleanup and authorized recovery. Additional regressions cover
+intermediate key rotation returning to the original key set, cache root
+replacement denial, malformed/oversized/nonsequential successors, clock rollback
+and root sequence reservation. No guest source, existing test budget or timeout
+changed. The mandatory full run will be recorded after committing this source;
+the earlier full evidence below remains the latest retained complete result.
+
 ## Latest provisioning/quorum evidence: full regression passed
 
 Clean commit `fba550ef43d90a12be76eb12cef216da9bac5b91` passed

@@ -19,9 +19,10 @@ lifecycle state through sync/rename/directory-sync, and separate verified
 download, inactive-slot install, pending activation, consumed attempt and exact
 health confirmation. Root/role/time advances survive ordinary refresh errors;
 the image release/hash floor survives candidate cancellation and failed health.
-Reject unusable disposable-cache checkpoints and carry key-rotation reset
-decisions across early root-refresh errors. Cache I/O failures preserve the
-previous selected checkpoint; per-root crash-durable progress remains open.
+Publish each sequential dual-threshold root and its clock/key-reset decision
+before reading its successor. Suppress further root requests inside the loader.
+Reject unusable disposable-cache checkpoints; non-root cache I/O failures preserve
+the previous selected checkpoint. Per-role crash-durable progress remains open.
 
 The [complete contract](../TRUSTED_UPDATES.md) specifies ownership, limits,
 authority, time, recovery, migration and evidence. It explicitly excludes guest
@@ -51,7 +52,7 @@ strict xtask Clippy and the locked full repository regression on committed sourc
 Retain exact commands and results in the SEC4/SEC5 evidence capsule.
 
 Before guest integration, define a real loader/partition layout, independently
-authenticated root provisioning, trusted time, durable per-root checkpoints,
+authenticated root provisioning, trusted time, durable non-root role checkpoints,
 protected anti-rollback anchors and a guest-authenticated boot-health channel.
 Add native boot failure/recovery and physical interruption qualification before
 checking the containing roadmap gates.
