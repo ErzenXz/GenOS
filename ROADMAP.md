@@ -819,9 +819,11 @@ choices, not prerequisites for GenOS's own launch/stream model.
   retains normal mode, manager and both pipeline transcripts plus the full result.
   The [resumable native runner](docs/JOBS.md#resumable-native-pipeline-runner)
   now retains pipeline handles/I/O state between bounded turns, with explicit
-  cancellation, cumulative deadlines, partial acknowledgements and cleanup tests;
-  the active foreground wrapper uses the same pump. Native group dispatch is
-  still unimplemented. Active native pipeline `jobs`/`fg`/`bg`, authenticated background membership,
+  cancellation, cumulative deadlines, partial acknowledgements and cleanup tests.
+  Both 122-step normal/validation native pipeline workflows pass on clean
+  `f62220c`. The full suite stops at the existing 30-second serial-startup gate;
+  the clean original base reproduces that failure, retained in the execution
+  record. No full-suite pass is claimed. Native group dispatch is still unimplemented. Active native pipeline `jobs`/`fg`/`bg`, authenticated background membership,
   input/mode delegation, background-preserving interruption and delegated
   mode-owner exit/fault/kill restoration with live siblings remain open. These
   are implementation dependencies available here; the item remains Partial.

@@ -1,0 +1,9 @@
+{
+  "removed_allocated_bytes": {
+    "build": 553381888,
+    "target": 2222256128
+  },
+  "total_removed_allocated_bytes": 2775638016,
+  "retained_evidence_files_verified": 38,
+  "scope": "Only this worktree ignored, untracked Cargo/build outputs, generated volumes, private registry cache and reproducible baseline fixture. No original build/ or target/ existed at task start."
+}

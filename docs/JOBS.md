@@ -561,9 +561,55 @@ The permanent host regressions in `pipeline_run_tests.rs` are:
 - `resumable_start_failure_is_clean_before_any_step_and_cannot_be_interrupted`:
   failed startup leaves no resources or control work before the first step.
 
-Targeted shell host tests and the validation shell linker gate pass locally;
-full-suite execution is pending on committed source. Evidence will be retained
-in `docs/evidence/c3-job-pump/` after that execution.
+### October 27 resumable-runner execution record
+
+On clean committed source `f62220ccb26cd783126fbd5162d434b6a638f214`,
+`~/.genos-codex/fulltest cargo xtask test-pipelines` passed the twelve harness
+regressions and both normal/validation QEMU workflows. Each completed all 122
+ordered steps, fresh nonce prompt commands, per-case exact frame baselines,
+ordinary/parked Ctrl-C interruption and independently decoded redirected bytes.
+The existing 90-second budgets, checks, capacities and deadlines are unchanged.
+This uses QEMU 11.1.2/TCG on ARM macOS, Rust 1.97.0 and the matched
+`genos-q35-tcg-v4` profile; the manifests retain exact firmware/profile hashes.
+
+| Result | Retained local evidence |
+| --- | --- |
+| Native normal and validation foreground regression | [Test output](evidence/c3-job-pump/pipeline-test.txt), [normal manifest](evidence/c3-job-pump/pipelines/normal/manifest.json), [normal serial](evidence/c3-job-pump/pipelines/normal/serial.log), [validation manifest](evidence/c3-job-pump/pipelines/validation/manifest.json) and [validation serial](evidence/c3-job-pump/pipelines/validation/serial.log); decoded file bytes/hashes and outputs are alongside them. These prove the new pump in the active foreground wrapper, not native background groups. |
+| Interleaving, negative/exhaustion/deadline/drop/interrupt cases | [Clean-source host result](evidence/c3-job-pump/qualified-host-result.json) and [all 70 shell tests](evidence/c3-job-pump/qualified-host-tests.txt) on `2dc332a`, whose executable sources match `f62220c`. Fourteen runner tests include six new resumable cases. |
+| Fixed shell image budgets | Normal RX/RW/R-NX: 26,340 / 3,322 / 2,504 bytes; validation: 32,676 / 4,066 / 2,296, within unchanged 32,768 / 4,096 / 4,096 ceilings. The manifests above retain layout and ELF hashes. |
+| Caller and metadata checks | [Strict library Clippy](evidence/c3-job-pump/clippy.txt) and [caller-context review](evidence/c3-job-pump/caller-review.txt); formatting, documentation links, 89 kernel ownership records, 719 unsafe-site records and the F7.2 map pass. No unsafe site was added. |
+
+**The complete suite did not pass.** The first full attempt on `2dc332a` rejected
+stale F7.2 source binding for the changed runner test file. All 70 host tests were
+then rerun on that clean commit and the six existing proof obligations rebound
+to the fresh execution; none was dropped or weakened. The
+[initial rejection](evidence/c3-job-pump/development/full-test-2dc332a.txt) remains.
+
+The next locked full attempt on `f62220c` passed the host gates, including 759
+kernel, 70 shell and 137 build-tool tests, then expired at the existing 30,000-ms
+serial-input deadline before issuing the challenge. An unchanged focused retry
+failed the same gate. The failure is before the shell command/pipeline path,
+during existing process-quota validation. Kernel, bootloader and build-tool
+sources are unchanged from the base; the [summary](evidence/c3-job-pump/summary.json)
+records selected identical caller/gate hashes. No specific host-load or thermal
+cause is established.
+
+The clean original base `e98ad27e5002b548e065832c8eba064522276abd`, freshly extracted
+into a disposable source fixture with shared Cargo target/cache, also failed the
+same unchanged gate before the challenge. Its [result](evidence/c3-job-pump/development/baseline-result.json),
+[manifest](evidence/c3-job-pump/development/baseline-serial-input/manifest.txt) and
+[raw serial](evidence/c3-job-pump/development/baseline-serial-input/serial.log)
+retain original source identity, clean-before/after state and identical reference
+profile. This reproduction supports retaining the commits under the task's
+unrelated-environment-failure exception; it does not convert a deadline failure
+into a complete-suite pass. The [full output](evidence/c3-job-pump/development/full-test-f62220c.txt),
+[full-run serial failure](evidence/c3-job-pump/development/full-serial-input/manifest.txt)
+and [focused retry](evidence/c3-job-pump/development/focused-serial-input/manifest.txt)
+remain failed evidence. A fresh complete pass in an environment meeting that
+unchanged deadline remains unqualified.
+
+[Artifact origins](evidence/c3-job-pump/artifact-origins.json) and
+[SHA-256 hashes](evidence/c3-job-pump/SHA256SUMS.json) cover the retained records.
 
 Remaining C3 criteria: active pipeline records and interactive `jobs`/`fg`/`bg`
 dispatch; authenticated foreground/background process membership; exclusive
