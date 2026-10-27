@@ -1233,8 +1233,8 @@
     },
     {
       "path": "userspace/shell/src/pipeline.rs",
-      "sha256": "97cada7572d7d21d47539c979e1cf7efdb1094e36460d77cfe710fbdf582c339",
-      "lines": 183
+      "sha256": "30e8cb4a0ba8a616bb5d774f5782522407dd936af241aa4ff793dfbca80ad985",
+      "lines": 193
     },
     {
       "path": "userspace/shell/src/pipeline_native.rs",
@@ -1243,13 +1243,13 @@
     },
     {
       "path": "userspace/shell/src/pipeline_run.rs",
-      "sha256": "4aa1fce9b077074adc9bd6b73b95d9e7954f48780d4585e6afe83e37e386c3d8",
-      "lines": 315
+      "sha256": "c4e67e4aa1acbd0213b9d0184c5f204e09f15edfa484b8f8d26fc3c8c8648356",
+      "lines": 415
     },
     {
       "path": "userspace/shell/src/pipeline_run_tests.rs",
-      "sha256": "7b915ea2770b282b81b9b5619f1eb5b18b9ecef40c8a79475a7ea39a6ff03bab",
-      "lines": 472
+      "sha256": "961c05b40af1b63bcf19d71e5d2b5c07fcefbb035f2a9b83c51528aca80c4cf4",
+      "lines": 684
     },
     {
       "path": "userspace/shell/src/script.rs",

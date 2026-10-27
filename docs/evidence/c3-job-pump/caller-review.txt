@@ -1,0 +1,18 @@
+Review of the pipeline runner caller context after 1c95f31:
+- Changed executable Rust sources: shell pipeline.rs and pipeline_run.rs only.
+  pipeline_run_tests.rs adds regression inputs; none of these three files has
+  an unsafe construct. Existing per-site unsafe records are unchanged.
+- Native backend mapped DATA copy-outs remain exclusive synchronous borrows.
+  Persisted Job buffers are owned by one controller; no raw pointer or reference
+  escapes Backend calls. Each Job borrows one adapter until Drop; active run
+  still serializes all native calls and pauses only between pump turns.
+- Native stdio grants and child process capabilities are unchanged. No new
+  input/mode authority or process-manager identity is introduced.
+- Private repr(C) affects compiler field offsets only; no transmute, FFI pointer
+  cast, serialized layout, external consumer or ABI layout relies on Job.
+- New cursors are bounded by unchanged 128/80-byte buffers. Admission checks
+  the full usize stage count before an active job can use its byte count;
+  tests reject zero, four, 256 and usize::MAX without resource admission.
+- The parser records the output stage instead of rescanning. Tests retain
+  malformed/duplicate/interior redirect rejection and error precedence.
+This is a local source-context review, not an independent safety qualification.
