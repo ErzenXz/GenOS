@@ -70,6 +70,7 @@ pub fn parse(line: &[u8]) -> Result<Plan<'_>, ParseError> {
         output: None,
         append: false,
     };
+    let mut output_stage = 0;
     for part in line.split(|b| *b == b'|') {
         if plan.count == 4 {
             return Err(ParseError::TooManyStages);
@@ -108,6 +109,7 @@ pub fn parse(line: &[u8]) -> Result<Plan<'_>, ParseError> {
                     return Err(ParseError::InvalidRedirect);
                 }
                 plan.append = append;
+                output_stage = plan.count;
             }
             rest = trim(&rest[end..]);
         }
@@ -116,12 +118,7 @@ pub fn parse(line: &[u8]) -> Result<Plan<'_>, ParseError> {
     }
     // Output encountered before the last stage is refused even if that stage
     // had an input redirect or another output (duplicates already rejected).
-    if plan.output.is_some()
-        && line
-            .split(|b| *b == b'|')
-            .take(plan.count - 1)
-            .any(|part| part.contains(&b'>'))
-    {
+    if plan.output.is_some() && output_stage + 1 != plan.count {
         return Err(ParseError::InvalidRedirect);
     }
     Ok(plan)
@@ -154,6 +151,19 @@ mod tests {
         assert!(plan.append);
         assert!(!parse(b"echo hello > /USER/B").unwrap().append);
         assert_eq!(parse(b"a|b|c|d").unwrap().count, 4);
+    }
+    #[test]
+    fn output_location_tracking_preserves_admission_and_error_precedence() {
+        for line in [b"a >x | b" as &[u8], b"a <y >x | b", b"a | b >>x | c"] {
+            assert_eq!(parse(line), Err(ParseError::InvalidRedirect));
+        }
+        for line in [b"a >x |" as &[u8], b"a >x || b"] {
+            assert_eq!(parse(line), Err(ParseError::EmptyStage));
+        }
+        assert_eq!(parse(b"a >x|b|c|d|e"), Err(ParseError::TooManyStages));
+        for line in [b"a >x" as &[u8], b"a <y | b >x", b"a|b|c|d >>x"] {
+            assert!(parse(line).is_ok());
+        }
     }
     #[test]
     fn rejects_malformed_unsupported_and_exhausted_plans() {

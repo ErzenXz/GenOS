@@ -817,7 +817,11 @@ choices, not prerequisites for GenOS's own launch/stream model.
   restoration, nonce input and exact frames. Full `cargo xtask test` passed on
   clean `e29031f`; the [tracked execution record](docs/JOBS.md#october-20-21-console-mode-execution-record)
   retains normal mode, manager and both pipeline transcripts plus the full result.
-  Active native pipeline `jobs`/`fg`/`bg`, authenticated background membership,
+  The [resumable native runner](docs/JOBS.md#resumable-native-pipeline-runner)
+  now retains pipeline handles/I/O state between bounded turns, with explicit
+  cancellation, cumulative deadlines, partial acknowledgements and cleanup tests;
+  the active foreground wrapper uses the same pump. Native group dispatch is
+  still unimplemented. Active native pipeline `jobs`/`fg`/`bg`, authenticated background membership,
   input/mode delegation, background-preserving interruption and delegated
   mode-owner exit/fault/kill restoration with live siblings remain open. These
   are implementation dependencies available here; the item remains Partial.

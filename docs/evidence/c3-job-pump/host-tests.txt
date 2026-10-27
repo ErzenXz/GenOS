@@ -1,0 +1,78 @@
+   Compiling genos-shell v0.1.0 (/Users/erzen/Projects/GenOS-wt/DH-c-jobctl/userspace/shell)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.62s
+     Running unittests src/lib.rs (target/debug/deps/genos_shell-b8b08fe6429d729f)
+
+running 70 tests
+test dns::tests::preserves_a_query_and_builds_aaaa_without_partial_output ... ok
+test dns::tests::accepts_uncompressed_case_insensitive_owner_and_skips_foreign_answers ... ok
+test dns::tests::invalid_lookup_does_not_acquire_a_socket ... ok
+test diagnostics::tests::numeric_endpoints_reject_ambiguous_and_exhausted_input ... ok
+test dns::tests::lookup_closes_after_each_failure_timeout_malformed_and_success ... ok
+test dns::tests::rejects_foreign_questions_headers_and_record_lengths ... ok
+test dns::tests::rejects_bad_compression_and_record_budget_then_recovers ... ok
+test dns::tests::accepts_a_and_aaaa_and_rejects_every_truncation ... ok
+test dns::tests::hostname_and_output_exhaustion_leave_output_unchanged ... ok
+test dns::tests::arbitrary_hostname_transaction_and_question_are_bound ... ok
+test editor::tests::history_restores_draft_and_oldest_record_is_evicted ... ok
+test editor::tests::completion_extends_only_shared_command_prefix ... ok
+test editor::tests::insertion_deletion_cursor_and_capacity_are_bounded ... ok
+test parser::tests::directory_commands_preserve_paths_for_kernel_resolution ... ok
+test parser::tests::exit_accepts_only_a_bounded_unsigned_status ... ok
+test parser::tests::arbitrary_installed_names_do_not_require_a_shell_command_entry ... ok
+test parser::tests::external_name_spelling_reaches_kernel_admission_without_normalization ... ok
+test parser::tests::line_and_word_budgets_accept_exact_limits_and_reject_exhaustion ... ok
+test parser::tests::malformed_words_fail_before_dispatch_and_leave_no_parser_state ... ok
+test parser::tests::file_tools_preserve_arguments_and_reject_invalid_builtin_syntax ... ok
+test parser::tests::parsing_preserves_plain_argument_bytes_and_rejects_unadvertised_syntax ... ok
+test parser::tests::network_tools_require_exact_bounded_arguments ... ok
+test parser::tests::power_commands_require_no_arguments ... ok
+test parser::tests::quoted_parent_components_reach_the_authority_layer_unchanged ... ok
+test parser::tests::source_requires_one_path_and_never_falls_through_to_launch ... ok
+test parser::tests::quotes_and_escapes_decode_before_command_classification ... ok
+test perf::tests::corrupt_bytes_reject_and_close_both_ends ... ok
+test parser::tests::storage_launch_preserves_one_quoted_argument_and_rejects_extra_words ... ok
+test perf::tests::fixed_work_validates_capacity_data_stale_handles_and_reuse ... ok
+test perf::tests::isolated_network_phases_admit_only_selected_protocol_and_exact_responses ... ok
+test pipeline::tests::dispatch_preserves_literal_operators_and_plain_parser_errors ... ok
+test pipeline::tests::output_location_tracking_preserves_admission_and_error_precedence ... ok
+test pipeline::tests::plans_three_stages_and_redirect_modes_without_copying_arguments ... ok
+test pipeline::tests::rejects_malformed_unsupported_and_exhausted_plans ... ok
+test perf::tests::network_checks_every_exchange_and_rejects_each_failure_or_corruption ... ok
+test pipeline_run::tests::explicit_interrupt_retires_full_pipe_without_another_scheduler_tick ... ok
+test pipeline_run::tests::failed_control_poll_reclaims_all_children_files_and_streams ... ok
+test pipeline_run::tests::dropping_resumable_jobs_reclaims_full_pipes_and_partially_acknowledged_output ... ok
+test parser::tests::quota_syntax_is_bounded_and_not_program_dispatch ... ok
+test pipeline_run::tests::pair_and_spawn_exhaustion_roll_back_every_boundary ... ok
+test pipeline_run::tests::interrupt_and_output_errors_discard_only_unacknowledged_partial_output ... ok
+test perf::tests::isolated_ping_and_stream_preserve_work_counts_and_failure_cleanup ... ok
+test pipeline_run::tests::resumable_start_failure_is_clean_before_any_step_and_cannot_be_interrupted ... ok
+test pipeline_run::tests::resumable_jobs_interleave_without_losing_partial_output_or_yielding_in_step ... ok
+test pipeline_run::tests::unsupported_stage_counts_reject_before_any_resource_admission ... ok
+test script::tests::actual_host_files_execute_and_startup_failure_allows_a_fresh_invocation ... ok
+test pipeline_run::tests::parked_pipeline_cancellation_counts_only_two_waits_and_deadline_reclaims ... ok
+test perf::tests::every_injected_syscall_failure_rejects_and_attempts_owned_cleanup ... ok
+test script::tests::all_syntax_is_checked_before_any_effect_including_skipped_branches ... ok
+test script::tests::command_failure_has_a_line_number_and_can_select_else ... ok
+test pipeline_run::tests::three_native_stages_retain_partial_bytes_and_four_parent_endpoint_ceiling ... ok
+test script::tests::expansions_are_data_and_preserve_path_and_text_argument_boundaries ... ok
+test script::tests::loader_closes_after_every_partial_read_failure_and_never_dispatches ... ok
+test script::tests::loader_limit_close_parse_and_open_failures_return_without_effects ... ok
+test script::tests::recursive_source_and_session_exit_are_rejected_before_effects ... ok
+test script::tests::sequential_comments_quotes_variables_and_crlf_execute ... ok
+test script::tests::source_line_word_and_nesting_limits_accept_boundaries_and_reject_excess ... ok
+test script::tests::status_branches_repeat_zero_and_nested_blocks_have_execution_semantics ... ok
+test script::tests::iteration_and_total_work_limits_bound_nested_execution_and_empty_loops ... ok
+test script::tests::total_step_budget_accepts_exact_limit_then_rejects_one_more_line ... ok
+test script::tests::undefined_expansions_stop_at_the_right_line_but_skipped_ones_do_not_run ... ok
+test script::tests::storage_short_reads_close_before_execution_and_repeated_runs_reclaim ... ok
+test script::tests::variable_and_expansion_budgets_reject_exhaustion_without_partial_dispatch ... ok
+test storage_status::tests::distinguishes_legacy_modes_and_both_quarantine_outcomes ... ok
+test storage_status::tests::rejects_incomplete_records_except_the_complete_legacy_record ... ok
+test storage_status::tests::rejects_unknown_duplicate_inconsistent_and_nontext_records ... ok
+test pipeline_run::tests::resumable_deadline_is_cumulative_and_completion_controls_are_immutable ... ok
+test pipeline_run::tests::running_pipeline_interrupts_before_io_and_with_partial_output_without_hold ... ok
+test pipeline_run::tests::io_admission_count_and_lifecycle_errors_retire_every_resource ... ok
+test pipeline_run::tests::death_observation_is_one_shot_and_requires_both_neighbors_parked ... ok
+
+test result: ok. 70 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+

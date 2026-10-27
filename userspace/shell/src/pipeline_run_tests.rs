@@ -443,7 +443,7 @@ fn failed_control_poll_reclaims_all_children_files_and_streams() {
 
 #[test]
 fn unsupported_stage_counts_reject_before_any_resource_admission() {
-    for count in [0, 4] {
+    for count in [0, 4, 256, usize::MAX] {
         let mut request = plan();
         request.count = count;
         let mut backend = Fixture::new();
@@ -468,5 +468,217 @@ fn death_observation_is_one_shot_and_requires_both_neighbors_parked() {
         assert_eq!(run(&request, &mut backend).status, 124);
         assert_eq!(backend.peer_notifications, notifications);
         backend.retired();
+    }
+}
+
+#[test]
+fn resumable_jobs_interleave_without_losing_partial_output_or_yielding_in_step() {
+    let mut first = Fixture::new();
+    first.input.truncate(173);
+    let expected_first: Vec<_> = first.input.iter().copied().collect();
+    let mut second = Fixture::new();
+    second.input = (0..219).map(|i| b'Z' - (i % 26) as u8).collect();
+    let expected_second: Vec<_> = second.input.iter().copied().collect();
+    let mut first = Job::start(&plan(), &mut first);
+    let mut second = Job::start(&plan(), &mut second);
+    let mut reports = [None; 2];
+    let mut partial_output_turns = 0;
+    for _ in 0..4096 {
+        for (index, job) in [&mut first, &mut second].into_iter().enumerate() {
+            if reports[index].is_some() {
+                continue;
+            }
+            let calls = job.backend.calls.get("output").copied().unwrap_or(0);
+            let bytes = job.backend.output.len();
+            let pauses = job.backend.pauses;
+            reports[index] = job.step();
+            assert_eq!(job.backend.pauses, pauses, "step must return to its caller");
+            let output_calls = job.backend.calls.get("output").copied().unwrap_or(0) - calls;
+            assert!(
+                output_calls <= 1,
+                "one acknowledged output attempt per step"
+            );
+            if output_calls == 1 && job.backend.output.len() - bytes == 3 {
+                partial_output_turns += 1;
+            }
+            if reports[index].is_none() {
+                job.backend.pause();
+            }
+        }
+        if reports.iter().all(Option::is_some) {
+            break;
+        }
+    }
+    assert!(
+        partial_output_turns > 80,
+        "exercise partial acknowledgements"
+    );
+    for report in reports {
+        let report = report.expect("bounded interleaved completion");
+        assert_eq!(report.status, 0);
+        assert_eq!(report.stages, [Some(0); 3]);
+    }
+    assert_eq!(first.backend.output, expected_first);
+    assert_eq!(second.backend.output, expected_second);
+    first.backend.retired();
+    second.backend.retired();
+    for (index, job) in [&mut first, &mut second].into_iter().enumerate() {
+        let calls = job.backend.calls.clone();
+        let report = reports[index].unwrap();
+        assert_eq!(job.interrupt(), report);
+        assert_eq!(job.step(), Some(report));
+        assert_eq!(job.backend.calls, calls);
+        assert_eq!(job.backend.cancellations, 0);
+    }
+}
+
+#[test]
+fn explicit_interrupt_retires_full_pipe_without_another_scheduler_tick() {
+    let mut backend = Fixture::new();
+    backend.frozen = true;
+    let mut job = Job::start(&plan(), &mut backend);
+    for _ in 0..32 {
+        assert!(job.step().is_none());
+    }
+    assert!(job.backend.pipes.iter().any(|pipe| pipe.len() == 32));
+    assert_eq!(job.backend.pauses, 0);
+    let report = job.interrupt();
+    assert_eq!(report.status, 130);
+    assert_eq!(report.canceled_waits, Some(3));
+    assert_eq!(report.stages, [Some(137); 3]);
+    assert_eq!(job.backend.pauses, 0);
+    job.backend.retired();
+    let calls = job.backend.calls.clone();
+    let cancellations = job.backend.cancellations;
+    for _ in 0..3 {
+        assert_eq!(job.step(), Some(report));
+        assert_eq!(job.interrupt(), report);
+    }
+    assert_eq!(job.backend.calls, calls);
+    assert_eq!(job.backend.cancellations, cancellations);
+}
+
+#[test]
+fn dropping_resumable_jobs_reclaims_full_pipes_and_partially_acknowledged_output() {
+    for partial_output in [false, true] {
+        let mut backend = Fixture::new();
+        backend.frozen = !partial_output;
+        {
+            let mut job = Job::start(&plan(), &mut backend);
+            if partial_output {
+                for _ in 0..512 {
+                    assert!(job.step().is_none());
+                    if !job.backend.output.is_empty() {
+                        break;
+                    }
+                    job.backend.pause();
+                }
+                assert_eq!(job.backend.output.len(), 3);
+            } else {
+                for _ in 0..32 {
+                    assert!(job.step().is_none());
+                }
+                assert!(job.backend.pipes.iter().any(|pipe| pipe.len() == 32));
+            }
+        }
+        backend.retired();
+        assert_eq!(backend.calls["reap"], 3);
+    }
+}
+
+#[test]
+fn resumable_deadline_is_cumulative_and_completion_controls_are_immutable() {
+    let mut backend = Fixture::new();
+    backend.frozen = true;
+    let mut job = Job::start(&plan(), &mut backend);
+    for _ in 0..4096 {
+        assert!(job.step().is_none());
+    }
+    assert_eq!(job.backend.calls["poll_interrupt"], 4096);
+    assert_eq!(job.backend.pauses, 0);
+    let report = job
+        .step()
+        .expect("deadline after exactly the admitted turns");
+    assert_eq!(report.status, 124);
+    job.backend.retired();
+    let calls = job.backend.calls.clone();
+    for _ in 0..3 {
+        assert_eq!(job.step(), Some(report));
+        assert_eq!(job.interrupt(), report);
+    }
+    assert_eq!(job.backend.calls, calls);
+    assert_eq!(job.backend.cancellations, 0);
+}
+
+#[test]
+fn resumable_start_failure_is_clean_before_any_step_and_cannot_be_interrupted() {
+    let mut backend = Fixture::new();
+    backend.fail = Some(("spawn", 2));
+    let mut job = Job::start(&plan(), &mut backend);
+    job.backend.retired();
+    assert_eq!(job.backend.pauses, 0);
+    assert!(!job.backend.calls.contains_key("poll_interrupt"));
+    let calls = job.backend.calls.clone();
+    let report = job.step().expect("failed admission is already terminal");
+    assert_eq!((report.status, report.failed_stage), (125, Some(2)));
+    assert_eq!(job.interrupt(), report);
+    assert_eq!(job.backend.calls, calls);
+    assert_eq!(job.backend.cancellations, 0);
+}
+
+#[test]
+fn interrupt_and_output_errors_discard_only_unacknowledged_partial_output() {
+    for failure in [
+        None,
+        Some("output"),
+        Some("zero_output"),
+        Some("failed_output"),
+    ] {
+        let mut backend = Fixture::new();
+        let expected: Vec<_> = backend.input.iter().copied().take(3).collect();
+        {
+            let mut job = Job::start(&plan(), &mut backend);
+            for _ in 0..512 {
+                assert!(job.step().is_none());
+                if !job.backend.output.is_empty() {
+                    break;
+                }
+                job.backend.pause();
+            }
+            assert_eq!(job.backend.output, expected);
+            let pauses = job.backend.pauses;
+            let output_calls = job.backend.calls["output"];
+            let report = if let Some(failure) = failure {
+                if failure == "failed_output" {
+                    job.backend.fail = Some(("output", output_calls + 1));
+                } else {
+                    job.backend.invalid = Some(failure);
+                }
+                let report = job
+                    .step()
+                    .expect("partial acknowledgement failure retires job");
+                assert_eq!(report.status, 2);
+                assert_eq!(job.backend.calls["output"], output_calls + 1);
+                report
+            } else {
+                let report = job.interrupt();
+                assert_eq!(report.status, 130);
+                assert_eq!(report.canceled_waits, Some(3));
+                assert_eq!(job.backend.calls["output"], output_calls);
+                report
+            };
+            assert_eq!(job.backend.pauses, pauses);
+            assert_eq!(job.backend.output, expected);
+            job.backend.retired();
+            let calls = job.backend.calls.clone();
+            assert_eq!(job.step(), Some(report));
+            assert_eq!(job.interrupt(), report);
+            assert_eq!(job.backend.calls, calls);
+        }
+        backend.retired();
+        assert_eq!(
+            backend.output, expected,
+            "drop cannot emit an unacknowledged suffix"
+        );
     }
 }
