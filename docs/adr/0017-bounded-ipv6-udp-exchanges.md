@@ -67,3 +67,13 @@ shell library tests A/AAAA parsing and malformed/exhausted input. Existing nativ
 dual-stack networking gates must continue to pass on a committed source tree.
 Native single-family application tests, Ring 3 IPv6 sockets, TCP and live AAAA
 resolution remain required before N2.1/N2.3 can close. See [IPv6](../IPV6.md).
+
+## October 27 incoming error continuation
+
+The one UDP owner now receives the bounded ICMPv6 error subset documented in
+[IPv6](../IPV6.md#icmpv6-errors-for-bounded-udp). Exact complete quotes of already
+transmitted requests are reconstructed and matched without allocation; errors
+retain the original failed token until consumption/cancellation. No new error
+ABI is added. Packet Too Big supplies only terminal failure, with no PMTU state
+or packet-size recovery. Outbound errors/rate limiting and other transports
+remain open. Reverting this slice restores timeout-only remote error behavior.

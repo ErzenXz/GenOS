@@ -36,15 +36,15 @@ pub enum UdpProgress {
 
 pub(super) struct Exchange {
     id: UdpRequest,
-    local: UdpEndpoint,
-    remote: UdpEndpoint,
+    pub(super) local: UdpEndpoint,
+    pub(super) remote: UdpEndpoint,
     router: Address,
-    mac: [u8; 6],
-    bytes: [u8; UDP_CAPACITY],
-    len: usize,
-    attempts: u8,
+    pub(super) mac: [u8; 6],
+    pub(super) bytes: [u8; UDP_CAPACITY],
+    pub(super) len: usize,
+    pub(super) attempts: u8,
     deadline: u64,
-    result: Option<bool>,
+    pub(super) result: Option<bool>,
 }
 
 impl Host {
@@ -157,7 +157,7 @@ impl Host {
         Ok(())
     }
 
-    fn udp_route_live(&self, tick: u64) -> bool {
+    pub(super) fn udp_route_live(&self, tick: u64) -> bool {
         let Some(exchange) = &self.udp else {
             return false;
         };

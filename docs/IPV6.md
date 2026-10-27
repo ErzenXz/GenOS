@@ -147,6 +147,33 @@ This API resides inside the existing network owner and frame-device path. It
 does not grant Ring 3 a socket, implement bind/listen, or provide general UDP
 service. [ADR-0017](adr/0017-bounded-ipv6-udp-exchanges.md) records the boundary.
 
+## ICMPv6 errors for bounded UDP
+
+The receive path delivers Destination Unreachable (type 1, codes 0–6), Packet
+Too Big (type 2, code 0), Time Exceeded (type 3, codes 0–1), and Parameter
+Problem (type 4, codes 0–2) as the existing terminal `UdpProgress::Failed`.
+It requires a previously transmitted, still-live exchange, its exact local
+IPv6 destination and pinned Ethernet next hop, plus a complete quoted original
+IPv6/UDP datagram. Payload length, next header, addresses, UDP ports, length,
+checksum and every request payload byte must match. Quoted traffic class,
+flow label and hop limit may change en route. An intermediate router may be
+the error's IPv6 source. Unspecified/multicast sources, unsupported types/codes,
+partial or extended quotes and invalid outer checksums are discarded. Parameter
+Problem pointers must refer inside the original packet; Packet Too Big requires
+a nonzero advertised MTU.
+
+A matching error retains the failed result for its original token; it cannot
+replace a completed result or affect a later request using another ephemeral
+port. Route and timeout expiry still apply before delivery. Errors remain
+unauthenticated, and this matching policy does not establish peer identity.
+Packet Too Big is only conservative failure notification: it does not alter a
+path-MTU estimate, fragment, repacketize or retry using another size. The fixed
+UDP request is at most 176 IPv6 bytes, below the IPv6 minimum MTU. Synthetic
+Packet Too Big tests establish matching/ownership only, not PMTU behavior.
+No outbound ICMPv6 errors or error rate limiter is implemented in this slice.
+See [RFC 4443](https://www.rfc-editor.org/rfc/rfc4443.html) and the separate
+[PMTU requirements](https://www.rfc-editor.org/rfc/rfc8201.html).
+
 ## DNS records
 
 The shell's host-testable `dns` module builds A or AAAA queries for bounded hostnames
@@ -185,7 +212,8 @@ RA lifecycle or IPv6 applications. Local tests do not establish remote CI.
 | N2.2 single resolved router NUD and malformed extension/fragment discard policy | [x] Retained `neighbor_tests` exercise probe exhaustion, NA validation, exact expiry, MAC flags, padding order and all fragment forms; broader extension support remains open. |
 | N2.2 live known-router RA renew/withdraw, advertised timers and independent address/default-router leases | [x] Retained `live_ra_*`, `zero_router_*`, `initial_*`, `address_expiry_*`, `unauthenticated_prefix_*`, `advertised_timers_*`, `renewal_at_*`, `malformed_live_ra_*` and `address_capacity_*` tests; native live-RA proof remains open. |
 | N2.2 general neighbor resolution/cache, randomized NUD timers, independent on-link prefix routes and full declared-node conformance | [ ] No complete implementation/evidence; multiple routers/prefixes, MLD and Redirect remain open. |
-| N2.2 ICMPv6 errors/rate limiting and PMTU | [ ] No complete implementation/evidence. |
+| N2.2 incoming ICMPv6 errors for the bounded UDP owner | [x] Four `udp_icmp_errors_*` regressions in [retained host output](evidence/n2-icmp-dns/ipv6-host.txt) cover supported types/codes, exact quotes, every truncation, malformed/foreign input, link-local/global delivery and token cleanup. |
+| N2.2 remaining ICMPv6 errors/rate limiting and PMTU | [ ] Outbound errors/rate limiting, other protocols/codes, partial/extended quotes and general PMTU remain open. |
 | N2.3 in-memory IPv4-only/IPv6-only/dual setup, expiry/conflict/cancel/exhaustion/recovery and IPv4 preservation | [x] Retained kernel tests, including `network_transport::network::ipv6_tests::live_ra_withdrawal_and_recovery_preserve_ipv4_and_exact_udp_ownership`. |
 | N2.3 native IPv4-only/IPv6-only/dual application, expiry/conflict/recovery matrix | [ ] Baseline native dual-stack control evidence does not cover this criterion; application ABI is still missing. |
 | N2.4 published identifier/privacy limitations and deterministic identity regressions | [x] Policy above; retained `mac_derived_identifiers_*` and DAD/conflict tests prove stable identifiers and terminal conflict behavior. |
@@ -229,5 +257,6 @@ bind/connect policy, broader source selection, native live-RA qualification,
 overlapping renumbering and multi-router
 selection while a route is live, general neighbor resolution/cache, randomized
 NUD timers, independent on-link prefix routes, MLD, DHCPv6,
-privacy addresses, comprehensive ICMPv6 error handling, PMTU, and physical-network
+privacy addresses, ICMPv6 errors beyond the bounded incoming UDP subset, outbound
+error rate limiting, PMTU, and physical-network
 validation. TLS 1.3 and authenticated application traffic belong to Stage 6.
