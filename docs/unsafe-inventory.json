@@ -1059,9 +1059,9 @@
       "sha256": "6c36e5617b1dfaf5b813c9c8028cec4c378e55df85c66b93353e0c14768169be"
     },
     {
-      "lines": 1192,
+      "lines": 1194,
       "path": "tools/xtask/src/evidence_contract.rs",
-      "sha256": "12b2577306544224f4070167e4ba94be2d7abed823e5fbc674c30c4714e073e1"
+      "sha256": "47126e3625b41a10edf5c114c0d7a7c17b7c93c6c97520e1ae292dd0af217836"
     },
     {
       "lines": 3213,
@@ -1159,9 +1159,9 @@
       "sha256": "b3bd8dac0e9c1876fde1cfd83109a4d9c1232cc6c8a88543a445c410acefa451"
     },
     {
-      "lines": 609,
+      "lines": 632,
       "path": "tools/xtask/src/validation_run.rs",
-      "sha256": "9924aa9eb8732db873f64bc266cbd1827c16b87446a09ce63600229d6e5e6f7e"
+      "sha256": "c384be90814925e5ab776d98e0f42e31146b81d89e143cacc254c7769c1ba2b4"
     },
     {
       "lines": 6,
