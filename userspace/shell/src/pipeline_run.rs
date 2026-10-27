@@ -1,4 +1,4 @@
-//! Bounded foreground native pipelines. The backend owns the syscall boundary.
+//! Resumable bounded native pipelines. The backend owns the syscall boundary.
 use crate::pipeline::Plan;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -54,22 +54,106 @@ pub struct Report {
     pub canceled_waits: Option<u8>,
 }
 
-struct Job<'a, B: Backend> {
+#[derive(Clone, Copy)]
+enum Observation {
+    None,
+    Hold,
+    Death,
+}
+
+/// Owns native child/file/stream handles across bounded pump turns.
+///
+/// Each job borrows its backend adapter until drop. Multiple adapters may use
+/// the same authenticated supervisor, subject to existing resource budgets.
+/// Stepping never calls `Backend::pause`; the caller yields between turns.
+/// Backend operations may wait for kernel completion. This state confers no
+/// foreground input/mode authority; that requires process-manager delegation.
+// Keep frequently accessed cursors near the handle fields on the fixed-size
+// native shell; this layout is private and does not define a userspace ABI.
+#[repr(C)]
+pub struct Job<'a, B: Backend> {
     backend: &'a mut B,
     ends: [u64; 4],
     children: [u64; 3],
     files: [u64; 2],
+    feed: u64,
+    drain: u64,
     report: Report,
+    turns: u16,
+    pending: u8,
+    offset: u8,
+    output_length: u8,
+    written: u8,
+    // Zero marks a finished job; admission validates the full usize count first.
+    count: u8,
+    observation: Observation,
+    input: [u8; 128],
+    output: [u8; 80],
 }
 
-impl<B: Backend> Job<'_, B> {
-    fn interrupt(&mut self) -> u8 {
+impl<'a, B: Backend> Job<'a, B> {
+    /// Admit at most three stages without retaining the command-line storage.
+    /// Admission failure returns a finished, cleaned-up job with its report.
+    // Keep admission separate from pumping within the fixed native RX budget.
+    #[inline(never)]
+    pub fn start(plan: &Plan<'_>, backend: &'a mut B) -> Self {
+        let mut job = Self {
+            backend,
+            ends: [0; 4],
+            children: [0; 3],
+            files: [0; 2],
+            report: Report {
+                status: 125,
+                stages: [None; 3],
+                failed_stage: None,
+                canceled_waits: None,
+            },
+            feed: 0,
+            drain: 0,
+            input: [0; 128],
+            pending: 0,
+            offset: 0,
+            output: [0; 80],
+            output_length: 0,
+            written: 0,
+            count: plan.count as u8,
+            turns: 4096,
+            observation: Observation::None,
+        };
+        match job.admit(plan) {
+            Ok(()) => {}
+            Err(status) => {
+                job.finish(status);
+            }
+        }
+        job
+    }
+
+    fn finish(&mut self, status: u8) -> Report {
+        self.report.status = status;
+        if !self.cleanup() {
+            self.report.status = 2;
+        }
+        self.count = 0;
+        self.report
+    }
+
+    /// Cancel the whole job without another I/O turn or child scheduling tick.
+    /// Finished reports are immutable, including after repeated controls.
+    pub fn interrupt(&mut self) -> Report {
+        if self.count == 0 {
+            return self.report;
+        }
+        self.cancel_waits();
+        self.finish(130)
+    }
+
+    fn cancel_waits(&mut self) {
         let mut canceled = 0;
         for child in self.children.iter().copied().filter(|child| *child != 0) {
             canceled += u8::from(self.backend.cancel(child));
         }
         self.report.canceled_waits = Some(canceled);
-        130
     }
     fn pair(&mut self) -> Result<(u64, u64), Error> {
         let (reader, writer) = self.backend.pair()?;
@@ -85,37 +169,35 @@ impl<B: Backend> Job<'_, B> {
         *self.ends.iter_mut().find(|end| **end == handle).unwrap() = 0;
     }
 
-    fn close(&mut self, handle: &mut u64) -> Result<(), Error> {
-        if *handle != 0 {
-            let closed = self.backend.close(*handle);
-            if !closed {
-                return Err(Error::Failed);
-            }
-            self.forget(*handle);
-            *handle = 0;
+    fn close(&mut self, handle: u64) -> Result<(), Error> {
+        if !self.backend.close(handle) {
+            return Err(Error::Failed);
         }
+        self.forget(handle);
         Ok(())
     }
 
-    fn execute(&mut self, plan: &Plan<'_>) -> Result<u8, Error> {
+    fn admit(&mut self, plan: &Plan<'_>) -> Result<(), u8> {
         if plan.count == 0 || plan.count > self.children.len() {
-            return Ok(125);
+            return Err(125);
         }
+        self.observation = if plan.stages[plan.count - 1] == b"hold" {
+            Observation::Hold
+        } else if plan.count == 3 && matches!(plan.stages[1], b"die" | b"fault") {
+            Observation::Death
+        } else {
+            Observation::None
+        };
         if let Some(path) = plan.input {
-            self.files[0] = self.backend.open(path, false, false)?;
+            self.files[0] = self.backend.open(path, false, false).map_err(|_| 2)?;
         }
         if let Some(path) = plan.output {
-            self.files[1] = self.backend.open(path, true, plan.append)?;
+            self.files[1] = self.backend.open(path, true, plan.append).map_err(|_| 2)?;
         }
-        let (mut reader, mut feed) = self.pair()?;
-        for (index, command) in plan
-            .stages
-            .get(..plan.count)
-            .ok_or(Error::Failed)?
-            .iter()
-            .enumerate()
-        {
-            let (next, writer) = self.pair()?;
+        let (mut reader, feed) = self.pair().map_err(|_| 2)?;
+        self.feed = feed;
+        for (index, command) in plan.stages[..plan.count].iter().enumerate() {
+            let (next, writer) = self.pair().map_err(|_| 2)?;
             match self.backend.spawn(command, reader, writer) {
                 Ok(child) => {
                     self.forget(reader);
@@ -124,141 +206,176 @@ impl<B: Backend> Job<'_, B> {
                 }
                 Err(_) => {
                     self.report.failed_stage = Some((index + 1) as u8);
-                    return Ok(125);
+                    return Err(125);
                 }
             }
             reader = next;
         }
-        let mut drain = reader;
-        let mut input = [0; 128];
-        let mut pending = 0;
-        let mut offset = 0;
-        let mut output = [0; 80];
-        let mut output_length = 0;
-        let mut peer_observed = false;
+        self.drain = reader;
         if self.files[0] == 0 {
-            self.close(&mut feed)?;
+            self.close(self.feed).map_err(|_| 2)?;
+            self.feed = 0;
         }
-        // Each turn performs bounded I/O and yields. This deadline also retires
-        // workers which never finish; it is not an unbounded busy-wait fallback.
-        for _ in 0..4096 {
-            if self.backend.poll_interrupt()? {
-                return Ok(self.interrupt());
+        Ok(())
+    }
+
+    /// Perform one bounded controller turn, returning a report only after cleanup.
+    /// At most one input read/write, stream read and output acknowledgement,
+    /// and three child status/reap attempts occur before any terminal cleanup.
+    /// Cleanup adds at most four endpoint closes, three kill/reap attempts and
+    /// two file closes. Control is checked first, even with pending output.
+    /// The 4,096-turn budget spans resumptions.
+    #[inline(never)]
+    pub fn step(&mut self) -> Option<Report> {
+        if self.count == 0 {
+            return Some(self.report);
+        }
+        if self.turns == 0 {
+            return Some(self.finish(124));
+        }
+        self.turns -= 1;
+        match self.turn() {
+            Ok(Some(status)) => Some(self.finish(status)),
+            Ok(None) => None,
+            Err(_) => Some(self.finish(2)),
+        }
+    }
+
+    fn turn(&mut self) -> Result<Option<u8>, Error> {
+        if self.backend.poll_interrupt()? {
+            self.cancel_waits();
+            return Ok(Some(130));
+        }
+        let mut feed = self.feed;
+        if feed != 0 {
+            if self.offset == self.pending {
+                let pending = self.backend.file_read(self.files[0], &mut self.input)?;
+                if pending > self.input.len() {
+                    return Err(Error::Failed);
+                }
+                self.pending = pending as u8;
+                self.offset = 0;
+                if self.pending == 0 {
+                    self.close(feed)?;
+                    feed = 0;
+                }
             }
             if feed != 0 {
-                if offset == pending {
-                    pending = self.backend.file_read(self.files[0], &mut input)?;
-                    if pending > input.len() {
-                        return Err(Error::Failed);
+                match self.backend.write(
+                    feed,
+                    &self.input[self.offset as usize..self.pending as usize],
+                ) {
+                    Ok(n) if n != 0 && n <= (self.pending - self.offset) as usize => {
+                        self.offset += n as u8
                     }
-                    offset = 0;
-                    if pending == 0 {
-                        self.close(&mut feed)?;
-                    }
-                }
-                if feed != 0 {
-                    match self
-                        .backend
-                        .write(feed, input.get(offset..pending).ok_or(Error::Failed)?)
-                    {
-                        Ok(n) if n != 0 && n <= pending - offset => offset += n,
-                        Err(Error::Pending) => {}
-                        Err(Error::BrokenPeer) => self.close(&mut feed)?,
-                        _ => return Err(Error::Failed),
-                    }
-                }
-            }
-            if drain != 0 {
-                match self
-                    .backend
-                    .read(drain, output.get_mut(output_length..).ok_or(Error::Failed)?)
-                {
-                    Ok(0) => self.close(&mut drain)?,
-                    Ok(n) if n <= output.len() - output_length => output_length += n,
                     Err(Error::Pending) => {}
+                    Err(Error::BrokenPeer) => {
+                        self.close(feed)?;
+                        feed = 0;
+                    }
                     _ => return Err(Error::Failed),
                 }
             }
-            // Coalesce small stream reads before acknowledged VFS writes. A
-            // one-byte slow consumer must not force one snapshot per byte.
-            if output_length == output.len() || drain == 0 {
-                let mut written = 0;
-                while written < output_length {
-                    let count = self.backend.output(
-                        self.files[1],
-                        output
-                            .get_mut(written..output_length)
-                            .ok_or(Error::Failed)?,
-                    )?;
-                    if count == 0 || count > output_length - written {
-                        return Err(Error::Failed);
-                    }
-                    written += count;
+        }
+        self.feed = feed;
+        let mut drain = self.drain;
+        // Keep an acknowledged output prefix until its entire record is sent.
+        // Do not read new bytes into a record being partially acknowledged.
+        if drain != 0 && self.written == 0 && (self.output_length as usize) < self.output.len() {
+            match self
+                .backend
+                .read(drain, &mut self.output[self.output_length as usize..])
+            {
+                Ok(0) => {
+                    self.close(drain)?;
+                    drain = 0;
                 }
-                output_length = 0;
+                Ok(n) if n <= self.output.len() - self.output_length as usize => {
+                    self.output_length += n as u8
+                }
+                Err(Error::Pending) => {}
+                _ => return Err(Error::Failed),
             }
-            // A partial output record still needs draining before completion.
-            // Avoid three status syscalls per byte of a slow consumer; terminal
-            // peers remain observable through EOF/broken-peer stream readiness.
-            if output_length != 0 {
-                self.backend.pause();
+        }
+        self.drain = drain;
+        // Coalesce small reads, but acknowledge output at most once per turn.
+        if (self.output_length as usize == self.output.len() || drain == 0 || self.written != 0)
+            && self.output_length != 0
+        {
+            let count = self.backend.output(
+                self.files[1],
+                &mut self.output[self.written as usize..self.output_length as usize],
+            )?;
+            if count == 0 || count > (self.output_length - self.written) as usize {
+                return Err(Error::Failed);
+            }
+            self.written += count as u8;
+            if self.written == self.output_length {
+                self.output_length = 0;
+                self.written = 0;
+            }
+        }
+        // A partial output record must drain before completion/status polling.
+        if self.output_length != 0 {
+            return Ok(None);
+        }
+        let mut all_done = true;
+        let mut parked = 0;
+        let mut sleeping = 0;
+        for index in 0..self.count as usize {
+            let child = self.children[index];
+            if child == 0 {
                 continue;
             }
-            let mut all_done = true;
-            let mut parked = 0;
-            let mut sleeping = 0;
-            for index in 0..plan.count {
-                let child = self.children[index];
-                if child == 0 {
-                    continue;
+            match self.backend.state(child)? {
+                State::Done(_) => {
+                    self.report.stages[index] = Some(self.backend.reap(child)?);
+                    self.children[index] = 0;
                 }
-                match self.backend.state(child)? {
-                    State::Done(_) => {
-                        self.report.stages[index] = Some(self.backend.reap(child)?);
-                        self.children[index] = 0;
-                    }
-                    state => {
-                        all_done = false;
-                        parked += usize::from(state == State::Parked);
-                        sleeping += usize::from(state == State::Sleeping);
-                    }
+                state => {
+                    all_done = false;
+                    parked += u8::from(state == State::Parked);
+                    sleeping += u8::from(state == State::Sleeping);
                 }
             }
-            if all_done && drain == 0 {
-                return self.report.stages[plan.count - 1].ok_or(Error::Failed);
-            }
-            // A hold worker retains console ownership until Ctrl-C, after all
-            // upstream writers are scheduler-blocked. Death fixtures also
-            // retain a one-shot observation before their sleeping peer dies.
-            if parked + sleeping == plan.count && parked == plan.count - 1 && sleeping == 1 {
-                if !peer_observed && plan.stages[plan.count - 1] == b"hold" {
-                    if self.backend.interrupt() {
-                        return Ok(self.interrupt());
-                    }
-                    peer_observed = true;
-                }
-                if !peer_observed && plan.count == 3 && matches!(plan.stages[1], b"die" | b"fault")
-                {
-                    self.backend.peer_parked();
-                    peer_observed = true;
-                }
-            }
-            self.backend.pause();
         }
-        Ok(124)
+        if all_done && drain == 0 {
+            return self.report.stages[self.count as usize - 1]
+                .map(Some)
+                .ok_or(Error::Failed);
+        }
+        if parked + sleeping == self.count && parked == self.count - 1 && sleeping == 1 {
+            match core::mem::replace(&mut self.observation, Observation::None) {
+                Observation::Hold => {
+                    if self.backend.interrupt() {
+                        self.cancel_waits();
+                        return Ok(Some(130));
+                    }
+                }
+                Observation::Death => self.backend.peer_parked(),
+                Observation::None => {}
+            }
+        }
+        Ok(None)
     }
 
-    fn cleanup(&mut self) -> bool {
+    #[inline(never)]
+    fn close_handles(backend: &mut B, handles: &mut [u64]) -> bool {
         let mut clean = true;
-        for end in &mut self.ends {
-            if *end != 0 {
-                if self.backend.close(*end) {
-                    *end = 0;
+        for handle in handles {
+            if *handle != 0 {
+                if backend.close(*handle) {
+                    *handle = 0;
                 } else {
                     clean = false;
                 }
             }
         }
+        clean
+    }
+
+    fn cleanup(&mut self) -> bool {
+        let mut clean = Self::close_handles(self.backend, &mut self.ends);
         for (index, child) in self.children.iter_mut().enumerate() {
             if *child != 0 {
                 self.backend.kill(*child);
@@ -271,15 +388,7 @@ impl<B: Backend> Job<'_, B> {
                 }
             }
         }
-        for file in &mut self.files {
-            if *file != 0 {
-                if self.backend.close(*file) {
-                    *file = 0;
-                } else {
-                    clean = false;
-                }
-            }
-        }
+        clean &= Self::close_handles(self.backend, &mut self.files);
         clean
     }
 }
@@ -290,24 +399,15 @@ impl<B: Backend> Drop for Job<'_, B> {
     }
 }
 
+#[inline(never)]
 pub fn run(plan: &Plan<'_>, backend: &mut impl Backend) -> Report {
-    let mut job = Job {
-        backend,
-        ends: [0; 4],
-        children: [0; 3],
-        files: [0; 2],
-        report: Report {
-            status: 125,
-            stages: [None; 3],
-            failed_stage: None,
-            canceled_waits: None,
-        },
-    };
-    job.report.status = job.execute(plan).unwrap_or(2);
-    if !job.cleanup() {
-        job.report.status = 2;
+    let mut job = Job::start(plan, backend);
+    loop {
+        if let Some(report) = job.step() {
+            return report;
+        }
+        job.backend.pause();
     }
-    Report { ..job.report }
 }
 
 #[cfg(test)]

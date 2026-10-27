@@ -65,6 +65,13 @@
       "sha256": "e66b52746d9c06aaa845c2d91f8fae217d1562bec4c2b55553156c10abd2c4d5",
       "result": "docs/evidence/sec1-service-authority/targeted-result.json",
       "result_sha256": "86f23180d8e0826d6e2581aecf13a21c1aa3c98fc0a5326bc88704d4ff0d4756"
+    },
+    "c3-job-pump-host": {
+      "source_commit": "2dc332a8c0baa8e6f24bfd4f8dca00ed5f0c7413",
+      "log": "docs/evidence/c3-job-pump/qualified-host-tests.txt",
+      "sha256": "1a38d56d08127628044138a48266d622d29e6c41ac53baf87708a7cf90c42487",
+      "result": "docs/evidence/c3-job-pump/qualified-host-result.json",
+      "result_sha256": "d66cfe384633c150f195e9fdfa63027c1d6b08f56c500dccdf6a69aeb06f6501"
     }
   },
   "proofs": {
@@ -559,32 +566,32 @@
       "test": "console_mode::tests::thousand_cleanup_and_slot_reuse_cycles_preserve_exact_owner"
     },
     "pipeline_run::tests::three_native_stages_retain_partial_bytes_and_four_parent_endpoint_ceiling": {
-      "run": "f72",
+      "run": "c3-job-pump-host",
       "source": "userspace/shell/src/pipeline_run_tests.rs",
       "test": "pipeline_run::tests::three_native_stages_retain_partial_bytes_and_four_parent_endpoint_ceiling"
     },
     "pipeline_run::tests::unsupported_stage_counts_reject_before_any_resource_admission": {
-      "run": "f72",
+      "run": "c3-job-pump-host",
       "source": "userspace/shell/src/pipeline_run_tests.rs",
       "test": "pipeline_run::tests::unsupported_stage_counts_reject_before_any_resource_admission"
     },
     "pipeline_run::tests::pair_and_spawn_exhaustion_roll_back_every_boundary": {
-      "run": "f72",
+      "run": "c3-job-pump-host",
       "source": "userspace/shell/src/pipeline_run_tests.rs",
       "test": "pipeline_run::tests::pair_and_spawn_exhaustion_roll_back_every_boundary"
     },
     "pipeline_run::tests::parked_pipeline_cancellation_counts_only_two_waits_and_deadline_reclaims": {
-      "run": "f72",
+      "run": "c3-job-pump-host",
       "source": "userspace/shell/src/pipeline_run_tests.rs",
       "test": "pipeline_run::tests::parked_pipeline_cancellation_counts_only_two_waits_and_deadline_reclaims"
     },
     "pipeline_run::tests::running_pipeline_interrupts_before_io_and_with_partial_output_without_hold": {
-      "run": "f72",
+      "run": "c3-job-pump-host",
       "source": "userspace/shell/src/pipeline_run_tests.rs",
       "test": "pipeline_run::tests::running_pipeline_interrupts_before_io_and_with_partial_output_without_hold"
     },
     "pipeline_run::tests::failed_control_poll_reclaims_all_children_files_and_streams": {
-      "run": "f72",
+      "run": "c3-job-pump-host",
       "source": "userspace/shell/src/pipeline_run_tests.rs",
       "test": "pipeline_run::tests::failed_control_poll_reclaims_all_children_files_and_streams"
     },

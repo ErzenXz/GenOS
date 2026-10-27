@@ -1,0 +1,123 @@
+{
+  "implementation_source": "f62220ccb26cd783126fbd5162d434b6a638f214",
+  "host_tests": {
+    "shell": 70,
+    "native_runner": 14,
+    "new_runner_tests": 6,
+    "kernel_in_full_attempt": 759,
+    "xtask_in_full_attempt": 137,
+    "pipeline_harness": 12
+  },
+  "full_suite": {
+    "status": "failed",
+    "failure": "Existing serial-input 30000 ms deadline expired before challenge_issued and response; clean original base reproduces same failure. No deadline/test/marker was changed.",
+    "original_base": "e98ad27e5002b548e065832c8eba064522276abd",
+    "base_reproduced": true,
+    "qualifies_full_suite": false
+  },
+  "pipelines": {
+    "normal": {
+      "commit": "f62220ccb26cd783126fbd5162d434b6a638f214",
+      "status": "passed",
+      "shell": {
+        "ro": 2504,
+        "rx": 26340,
+        "rw": 3322,
+        "sha256": "8e02ac87906ab2a3f3de99d214c94b5974d2c1fd3e7bcd9b01cf2133d024eb6a"
+      },
+      "result": {
+        "frame_baseline": [
+          117195,
+          1280,
+          115915
+        ],
+        "steps": 122,
+        "nonce": "PIPE_1793132809868295000",
+        "fixture_sha256": "230057d69014647afe7da92b4ab637e40b5833630d3b7045d24f6efd83e5174a",
+        "generation": 32,
+        "outputs": {
+          "OUT": {
+            "bytes": 512,
+            "sha256": "adeaa1923e04d370daac2ab09a819e85d636f4bdea5b5790609734b4b147f100"
+          },
+          "APP": {
+            "bytes": 512,
+            "sha256": "adeaa1923e04d370daac2ab09a819e85d636f4bdea5b5790609734b4b147f100"
+          },
+          "EARLY": {
+            "bytes": 3,
+            "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+          },
+          "FULL": {
+            "bytes": 512,
+            "sha256": "8142abfb514fff78b671f4e447bd1509cf7ea1708f374e36c4daad63ee3dd94b"
+          }
+        }
+      }
+    },
+    "validation": {
+      "commit": "f62220ccb26cd783126fbd5162d434b6a638f214",
+      "status": "passed",
+      "shell": {
+        "ro": 2296,
+        "rx": 32676,
+        "rw": 4066,
+        "sha256": "e616c9ba7c7cb4a75af85346126df898e31e2eea00b39831d747d64b1214d496"
+      },
+      "result": {
+        "frame_baseline": [
+          117094,
+          1281,
+          115813
+        ],
+        "steps": 122,
+        "nonce": "PIPE_1793132877185240000",
+        "fixture_sha256": "230057d69014647afe7da92b4ab637e40b5833630d3b7045d24f6efd83e5174a",
+        "generation": 50,
+        "outputs": {
+          "OUT": {
+            "bytes": 512,
+            "sha256": "adeaa1923e04d370daac2ab09a819e85d636f4bdea5b5790609734b4b147f100"
+          },
+          "APP": {
+            "bytes": 512,
+            "sha256": "adeaa1923e04d370daac2ab09a819e85d636f4bdea5b5790609734b4b147f100"
+          },
+          "EARLY": {
+            "bytes": 3,
+            "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+          },
+          "FULL": {
+            "bytes": 512,
+            "sha256": "8142abfb514fff78b671f4e447bd1509cf7ea1708f374e36c4daad63ee3dd94b"
+          }
+        }
+      }
+    }
+  },
+  "unchanged_pre_shell_gate_sources": {
+    "kernel/src/userspace.rs": "970f27281a33f51cbc4fabf8ef55cd3fd35fa105f8265eced3a7bcf7bad006ce",
+    "kernel/src/userspace_lifecycle.rs": "fb246023d46d4b985ce46ffca68901a6c98539de9d2121ab401938cb3f555bf8",
+    "kernel/src/stored_program_probe.rs": "a304600b6b21f47301a80a8798300316cf7c73a7deb93cb2c6ca1aed69905d02",
+    "tools/xtask/src/main.rs": "95f354b795b9241b25d1af31afede16bc1ba4dda03c0a2624b1200fc276898f5",
+    "tools/xtask/src/validation_run.rs": "9924aa9eb8732db873f64bc266cbd1827c16b87446a09ce63600229d6e5e6f7e",
+    "bootloader/src/main.rs": "668335f16f4fd00fd53775c3f73403791072361a182d53bebeb87a5103dd249d"
+  },
+  "remaining": [
+    "Active pipeline job records and jobs/fg/bg dispatch",
+    "Authenticated foreground/background process membership",
+    "Exclusive real input and mode delegation",
+    "Native background-preserving interruption",
+    "Delegated mode-owner exit/fault/kill restoration with live siblings",
+    "Fresh complete full-suite pass in a host environment meeting the unchanged serial startup deadline"
+  ],
+  "cleanup": {
+    "removed_allocated_bytes": {
+      "build": 553381888,
+      "target": 2222256128
+    },
+    "total_removed_allocated_bytes": 2775638016,
+    "retained_evidence_files_verified": 38,
+    "scope": "Only this worktree ignored, untracked Cargo/build outputs, generated volumes, private registry cache and reproducible baseline fixture. No original build/ or target/ existed at task start."
+  }
+}

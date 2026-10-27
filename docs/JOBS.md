@@ -3,14 +3,17 @@
 Native foreground pipelines now use an authenticated, process-owned Ctrl-C
 latch independently of parked keyboard waits; see [the native slice](#native-foreground-interruption).
 The [native console mode API](#native-console-modes) restores serial modes on
-console-owner retirement. Background pipeline ownership remains unimplemented in the active shell.
+console-owner retirement. The [resumable native runner](#resumable-native-pipeline-runner)
+now retains execution state between turns. Background pipeline ownership remains
+unimplemented in the active shell.
 
 `kernel/src/jobs.rs` owns bounded records around the real cooperative
 [pipeline executor](PIPELINES.md). It is an executable library component,
 not connected to the active Ring 3 shell, serial input, or process manager.
 The interactive shell still provides only the commands in [TERMINAL.md](TERMINAL.md).
-In particular, `jobs`, `fg`, and `bg` are component operations, not advertised
-interactive commands. C3 remains unchecked.
+For pipelines, `jobs`, `fg`, and `bg` remain component operations rather than
+active interactive group controls. The shell's existing single-process `jobs`
+records do not track native pipelines. C3 remains unchecked.
 
 ## Ownership and bounds
 
@@ -139,7 +142,9 @@ recovery gates are regression coverage, not job-control acceptance evidence.
   owns the foreground, and proves background retirement/completion cannot alter
   that job's mode or input ownership. Missing: active shell `jobs`/`fg`/`bg`
   dispatch and a real scheduler workflow that continues background children
-  without input authority.
+  without input authority. The [resumable runner](#resumable-native-pipeline-runner)
+  completes the bounded execution-pump dependency; its interleaved host fixtures
+  do not establish native scheduler membership or input isolation.
 - [ ] **Whole-pipeline interruption.** The [native execution record](#october-20-native-interruption-execution-record)
   now retains actual foreground pipeline interruption through typed child
   capabilities, scheduler-blocked wait cancellation, subsequent prompt commands,
@@ -163,6 +168,14 @@ recovery gates are regression coverage, not job-control acceptance evidence.
   checks partial launch rollback and no consumed ID/record. Deployment of these
   records in the active shell/process manager remains part of the open ownership
   criteria; these are not additional process slots or application capabilities.
+- [x] **Resumable native execution dependency.** `pipeline_run::Job::start` and
+  `step` retain real native handle/I/O state without borrowing a command line;
+  the active `run` wrapper drives this same pump. Six permanent regression tests
+  cover interleaved independent backend fixtures, single output acknowledgements,
+  full-pipe/partial-output interruption and drop, failed admission, malformed
+  acknowledgements, cumulative deadline exhaustion and immutable completion.
+  This is not a native foreground/background ownership result. See the
+  [bounded contract and execution record](#resumable-native-pipeline-runner).
 - [ ] **Restore the terminal after a mode-changing process exits.**
   `every_shell_mode_snapshot_restores_after_revoking_input` covers exact mode
   snapshots and revoke-before-restore for complete jobs, backgrounding, kill and
@@ -422,7 +435,8 @@ older kernels reject the new call. The [mode ADR](adr/0025-console-mode-ownershi
 records this bounded contract.
 
 This slice does **not** complete C3. `jobs`/`fg`/`bg` for active native pipelines,
-a resumable bounded pipeline pump, authenticated foreground/background membership,
+integration of the resumable pump into interactive group dispatch, authenticated
+foreground/background membership,
 input/mode delegation, interruption preserving independently executing background
 work, and delegated mode-owner retirement with live siblings remain implementation
 work. Those dependencies are available in this repository, so the item remains
@@ -496,3 +510,111 @@ normal VM volume `build/genos-data.img` was preserved unchanged (SHA-256
 `8652563df5a99f356c0f50526559640df4fed92409724b425cdaf8bff3548dc7`).
 All 56 tracked evidence hashes still matched after cleanup; the only remaining
 `build/` entry is that volume. No source or session data was deleted.
+
+## Resumable native pipeline runner
+
+`userspace/shell/src/pipeline_run.rs::Job` now owns admitted child, stream and
+file handles across `start`, `step` and `interrupt`. The active foreground `run`
+wrapper drives this same implementation. Startup does not retain the plan or its
+command-line storage. Each controller retains its own 128-byte input and 80-byte
+output staging buffers, including the exact acknowledged output offset.
+
+A step checks interruption before I/O and performs at most one file read, source
+write, sink read and output acknowledgement, followed by at most three child
+status/reap attempts. Terminal cleanup closes up to four controller endpoints,
+kills/reaps up to three outstanding children, then closes up to two files. These
+bounds count backend calls, not host-time latency: native file syscalls can wait
+for acknowledged VFS work. `step` never calls `Backend::pause`; its caller yields
+between turns. The existing active wrapper still sleeps one tick between turns.
+The 4,096-turn deadline is cumulative across resumptions and still returns 124.
+Short output acknowledgements consume additional turns rather than monopolizing
+one turn; exact bytes and acknowledged prefixes survive those resumptions.
+
+Explicit interruption cancels outstanding waits and retires the whole pipeline
+without another pump turn or scheduling tick. Admission/I/O failures perform the
+same close-before-kill/reap cleanup. Drop handles abandonment and retains the
+bounded second cleanup attempt after a failed close/reap. Completed controls are
+callback-free and return the same report; persistent cleanup failure remains
+status 2, not a successful reclamation result.
+
+The private fixed field layout keeps frequently accessed cursors beside handles
+so the native shell fits its unchanged text budget. The parser tracks the output
+stage during its existing scan instead of scanning all stages again; malformed
+input and error precedence remain tested. No ABI, storage format, process/handle
+capacity, linker ceiling or test deadline changes. Rollback selects the preceding
+matched shell image; this slice adds no negotiated interface.
+
+The permanent host regressions in `pipeline_run_tests.rs` are:
+
+- `resumable_jobs_interleave_without_losing_partial_output_or_yielding_in_step`:
+  two independent fixtures progress between caller turns, with exact bytes and
+  at most one output attempt per step. This is not a shared native manager proof.
+- `explicit_interrupt_retires_full_pipe_without_another_scheduler_tick` and
+  `interrupt_and_output_errors_discard_only_unacknowledged_partial_output`:
+  full-pipe/partial-output cancellation, malformed/zero/failed acknowledgements,
+  retained acknowledged prefixes and exact resource retirement.
+- `dropping_resumable_jobs_reclaims_full_pipes_and_partially_acknowledged_output`:
+  abandoned jobs release all endpoints, children and files.
+- `resumable_deadline_is_cumulative_and_completion_controls_are_immutable`:
+  exactly 4,096 admitted turns, no hidden yield, deadline cleanup and no repeated
+  callbacks after terminal reports.
+- `resumable_start_failure_is_clean_before_any_step_and_cannot_be_interrupted`:
+  failed startup leaves no resources or control work before the first step.
+
+### October 27 resumable-runner execution record
+
+On clean committed source `f62220ccb26cd783126fbd5162d434b6a638f214`,
+`~/.genos-codex/fulltest cargo xtask test-pipelines` passed the twelve harness
+regressions and both normal/validation QEMU workflows. Each completed all 122
+ordered steps, fresh nonce prompt commands, per-case exact frame baselines,
+ordinary/parked Ctrl-C interruption and independently decoded redirected bytes.
+The existing 90-second budgets, checks, capacities and deadlines are unchanged.
+This uses QEMU 11.1.2/TCG on ARM macOS, Rust 1.97.0 and the matched
+`genos-q35-tcg-v4` profile; the manifests retain exact firmware/profile hashes.
+
+| Result | Retained local evidence |
+| --- | --- |
+| Native normal and validation foreground regression | [Test output](evidence/c3-job-pump/pipeline-test.txt), [normal manifest](evidence/c3-job-pump/pipelines/normal/manifest.json), [normal serial](evidence/c3-job-pump/pipelines/normal/serial.log), [validation manifest](evidence/c3-job-pump/pipelines/validation/manifest.json) and [validation serial](evidence/c3-job-pump/pipelines/validation/serial.log); decoded file bytes/hashes and outputs are alongside them. These prove the new pump in the active foreground wrapper, not native background groups. |
+| Interleaving, negative/exhaustion/deadline/drop/interrupt cases | [Clean-source host result](evidence/c3-job-pump/qualified-host-result.json) and [all 70 shell tests](evidence/c3-job-pump/qualified-host-tests.txt) on `2dc332a`, whose executable sources match `f62220c`. Fourteen runner tests include six new resumable cases. |
+| Fixed shell image budgets | Normal RX/RW/R-NX: 26,340 / 3,322 / 2,504 bytes; validation: 32,676 / 4,066 / 2,296, within unchanged 32,768 / 4,096 / 4,096 ceilings. The manifests above retain layout and ELF hashes. |
+| Caller and metadata checks | [Strict library Clippy](evidence/c3-job-pump/clippy.txt) and [caller-context review](evidence/c3-job-pump/caller-review.txt); formatting, documentation links, 89 kernel ownership records, 719 unsafe-site records and the F7.2 map pass. No unsafe site was added. |
+
+**The complete suite did not pass.** The first full attempt on `2dc332a` rejected
+stale F7.2 source binding for the changed runner test file. All 70 host tests were
+then rerun on that clean commit and the six existing proof obligations rebound
+to the fresh execution; none was dropped or weakened. The
+[initial rejection](evidence/c3-job-pump/development/full-test-2dc332a.txt) remains.
+
+The next locked full attempt on `f62220c` passed the host gates, including 759
+kernel, 70 shell and 137 build-tool tests, then expired at the existing 30,000-ms
+serial-input deadline before issuing the challenge. An unchanged focused retry
+failed the same gate. The failure is before the shell command/pipeline path,
+during existing process-quota validation. Kernel, bootloader and build-tool
+sources are unchanged from the base; the [summary](evidence/c3-job-pump/summary.json)
+records selected identical caller/gate hashes. No specific host-load or thermal
+cause is established.
+
+The clean original base `e98ad27e5002b548e065832c8eba064522276abd`, freshly extracted
+into a disposable source fixture with shared Cargo target/cache, also failed the
+same unchanged gate before the challenge. Its [result](evidence/c3-job-pump/development/baseline-result.json),
+[manifest](evidence/c3-job-pump/development/baseline-serial-input/manifest.txt) and
+[raw serial](evidence/c3-job-pump/development/baseline-serial-input/serial.log)
+retain original source identity, clean-before/after state and identical reference
+profile. This reproduction supports retaining the commits under the task's
+unrelated-environment-failure exception; it does not convert a deadline failure
+into a complete-suite pass. The [full output](evidence/c3-job-pump/development/full-test-f62220c.txt),
+[full-run serial failure](evidence/c3-job-pump/development/full-serial-input/manifest.txt)
+and [focused retry](evidence/c3-job-pump/development/focused-serial-input/manifest.txt)
+remain failed evidence. A fresh complete pass in an environment meeting that
+unchanged deadline remains unqualified.
+
+[Artifact origins](evidence/c3-job-pump/artifact-origins.json) and
+[SHA-256 hashes](evidence/c3-job-pump/SHA256SUMS.json) cover the retained records.
+
+Remaining C3 criteria: active pipeline records and interactive `jobs`/`fg`/`bg`
+dispatch; authenticated foreground/background process membership; exclusive
+keyboard/serial input and mode delegation; scheduler execution proving that
+foreground interruption preserves independent background work; and delegated
+mode-owner exit/fault/kill restoration while siblings or another job remain
+live. All are local implementation work. The pump removes one dependency but
+neither closes the containing item nor establishes an external blocker.
