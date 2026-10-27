@@ -617,6 +617,7 @@ mod tests {
         fn send(&mut self, handle: u64, query: &[u8]) -> u64 {
             assert_eq!(handle, 123);
             assert_eq!(query.len(), QUERY_LEN);
+            assert_eq!(query[26], self.reply[26]);
             self.advance(query.len() as u64)
         }
         fn wait(&mut self, handle: u64) -> u64 {
@@ -639,41 +640,57 @@ mod tests {
         }
     }
 
-    fn run(transport: &mut FakeTransport) -> Result<Address, LookupError> {
+    fn run(transport: &mut FakeTransport, kind: RecordType) -> Result<Address, LookupError> {
         lookup_with(
             transport,
             1,
             53,
             b"example.com",
             u16::from_be_bytes(ID),
-            RecordType::A,
+            kind,
             &mut [0; 128],
         )
     }
 
     #[test]
     fn lookup_closes_after_each_failure_timeout_malformed_and_success() {
-        for fail in 1..=6 {
-            let mut transport = FakeTransport::new(fail);
+        for kind in [RecordType::A, RecordType::Aaaa] {
+            let expected: &[u8] = if kind == RecordType::A {
+                &[10, 0, 2, 2]
+            } else {
+                &[0x20, 1, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x42]
+            };
+            let transport = || {
+                let mut transport = FakeTransport::new(0);
+                transport.reply = response(kind, expected);
+                transport
+            };
+            for fail in 1..=6 {
+                let mut transport = transport();
+                transport.fail = fail;
+                assert_eq!(
+                    run(&mut transport, kind),
+                    Err(LookupError::Unavailable),
+                    "{kind:?} step {fail}"
+                );
+                assert_eq!(transport.closed, usize::from(fail != 1));
+            }
+            let mut timed_out = transport();
+            timed_out.timeout = true;
+            assert_eq!(run(&mut timed_out, kind), Err(LookupError::TimedOut));
+            assert_eq!(timed_out.closed, 1);
+            let mut malformed = transport();
+            malformed.reply[0] ^= 1;
             assert_eq!(
-                run(&mut transport),
-                Err(LookupError::Unavailable),
-                "step {fail}"
+                run(&mut malformed, kind),
+                Err(LookupError::MalformedResponse)
             );
-            assert_eq!(transport.closed, usize::from(fail != 1));
+            assert_eq!(malformed.closed, 1);
+            let mut success = transport();
+            let address = run(&mut success, kind).unwrap();
+            assert_eq!(&address.bytes[..address.len], expected);
+            assert_eq!(success.closed, 1);
         }
-        let mut transport = FakeTransport::new(0);
-        transport.timeout = true;
-        assert_eq!(run(&mut transport), Err(LookupError::TimedOut));
-        assert_eq!(transport.closed, 1);
-        let mut transport = FakeTransport::new(0);
-        transport.reply[0] ^= 1;
-        assert_eq!(run(&mut transport), Err(LookupError::MalformedResponse));
-        assert_eq!(transport.closed, 1);
-        let mut transport = FakeTransport::new(0);
-        let address = run(&mut transport).unwrap();
-        assert_eq!(&address.bytes[..address.len], &[10, 0, 2, 2]);
-        assert_eq!(transport.closed, 1);
     }
 
     #[test]

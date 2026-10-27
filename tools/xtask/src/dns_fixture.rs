@@ -9,9 +9,15 @@ use std::{
     time::Duration,
 };
 
+#[derive(Debug, Default)]
+pub struct Counts {
+    pub a: usize,
+    pub aaaa: usize,
+}
+
 pub struct Fixture {
     stop: Arc<AtomicBool>,
-    thread: Option<JoinHandle<Result<usize, String>>>,
+    thread: Option<JoinHandle<Result<Counts, String>>>,
 }
 
 fn response(query: &[u8]) -> Option<Vec<u8>> {
@@ -35,9 +41,11 @@ fn response(query: &[u8]) -> Option<Vec<u8>> {
         hostname.extend_from_slice(query.get(offset..offset + length)?);
         offset += length;
     }
-    if query.get(offset..) != Some(&[0, 1, 0, 1])
-        || ![b"genos.test".as_slice(), b"wrong.test", b"silent.test"].contains(&hostname.as_slice())
-    {
+    let kind = match query.get(offset..) {
+        Some([0, kind @ (1 | 28), 0, 1]) => *kind,
+        _ => return None,
+    };
+    if ![b"genos.test".as_slice(), b"wrong.test", b"silent.test"].contains(&hostname.as_slice()) {
         return None;
     }
     if hostname == b"silent.test" {
@@ -46,8 +54,14 @@ fn response(query: &[u8]) -> Option<Vec<u8>> {
     let mut reply = query.to_vec();
     reply[2..4].copy_from_slice(&[0x81, 0x80]);
     reply[6..8].copy_from_slice(&[0, 1]);
-    // A compression pointer to the exact question; TTL60 and one IPv4 answer.
-    reply.extend_from_slice(&[0xc0, 12, 0, 1, 0, 1, 0, 0, 0, 60, 0, 4, 192, 0, 2, 42]);
+    // A compression pointer to the exact question; TTL60 and one address.
+    let address: &[u8] = if kind == 1 {
+        &[192, 0, 2, 42]
+    } else {
+        &[0x20, 1, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x42]
+    };
+    reply.extend_from_slice(&[0xc0, 12, 0, kind, 0, 1, 0, 0, 0, 60, 0, address.len() as u8]);
+    reply.extend_from_slice(address);
     if hostname == b"wrong.test" {
         reply[0] ^= 1;
     }
@@ -64,14 +78,18 @@ impl Fixture {
         let stop = Arc::new(AtomicBool::new(false));
         let flag = stop.clone();
         let thread = thread::spawn(move || {
-            let mut count = 0;
+            let mut counts = Counts::default();
             let mut buffer = [0; 128];
             while !flag.load(Ordering::Relaxed) {
                 match socket.recv_from(&mut buffer) {
                     Ok((length, peer)) => {
                         if let Some(reply) = response(&buffer[..length]) {
                             socket.send_to(&reply, peer).map_err(|e| e.to_string())?;
-                            count += 1;
+                            if buffer[length - 3] == 28 {
+                                counts.aaaa += 1;
+                            } else {
+                                counts.a += 1;
+                            }
                         }
                     }
                     Err(e)
@@ -82,7 +100,7 @@ impl Fixture {
                     Err(e) => return Err(e.to_string()),
                 }
             }
-            Ok(count)
+            Ok(counts)
         });
         Ok(Self {
             stop,
@@ -90,7 +108,7 @@ impl Fixture {
         })
     }
 
-    pub fn finish(mut self) -> Result<usize, String> {
+    pub fn finish(mut self) -> Result<Counts, String> {
         self.stop.store(true, Ordering::Relaxed);
         self.thread
             .take()
@@ -111,6 +129,30 @@ impl Drop for Fixture {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn aaaa_fixture_validates_type_truncation_and_negative_replies() {
+        let mut query = vec![0x12, 0x34, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0];
+        query.extend_from_slice(b"\x05genos\x04test\0\0\x1c\0\x01");
+        let reply = response(&query).unwrap();
+        assert_eq!(
+            &reply[reply.len() - 16..],
+            &[0x20, 1, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x42]
+        );
+        assert_eq!(&reply[reply.len() - 26..reply.len() - 22], &[0, 28, 0, 1]);
+        for length in 0..query.len() {
+            assert!(response(&query[..length]).is_none());
+        }
+        let last = query.len() - 3;
+        query[last] = 15;
+        assert!(response(&query).is_none());
+        query[last] = 28;
+        query[13..18].copy_from_slice(b"wrong");
+        assert_eq!(response(&query).unwrap()[0], 0x13);
+        let mut silent = query[..12].to_vec();
+        silent.extend_from_slice(b"\x06silent\x04test\0\0\x1c\0\x01");
+        assert!(response(&silent).is_none());
+    }
+
     #[test]
     fn fixture_requires_exact_question_and_exposes_foreign_transaction() {
         let mut query = vec![0x12, 0x34, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0];

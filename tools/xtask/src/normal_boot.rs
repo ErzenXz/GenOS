@@ -142,6 +142,32 @@ const STEPS: &[(&str, Reply)] = &[
         "ping 10.0.2.2\r",
         Reply::Nic("ping reply", "network unavailable"),
     ),
+    (
+        "dns --aaaa bad..name\r",
+        Reply::Exact("dns invalid hostname"),
+    ),
+    (
+        "dns --aaaa genos.test 10.0.2.2 18082\r",
+        Reply::Nic(
+            "dns AAAA 2001:0db8:0000:0000:0000:0000:0000:0042",
+            "network unavailable",
+        ),
+    ),
+    (
+        "dns --aaaa wrong.test 10.0.2.2 18082\r",
+        Reply::Nic("dns invalid response", "network unavailable"),
+    ),
+    (
+        "dns --aaaa silent.test 10.0.2.2 18082\r",
+        Reply::Nic("dns no response", "network unavailable"),
+    ),
+    (
+        "dns --aaaa genos.test 10.0.2.2 18082\r",
+        Reply::Nic(
+            "dns AAAA 2001:0db8:0000:0000:0000:0000:0000:0042",
+            "network unavailable",
+        ),
+    ),
     ("mem\r", Reply::Exact("consistent=yes")),
     (
         "write /MEMORY.STATUS invalid\r",

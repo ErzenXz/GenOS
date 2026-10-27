@@ -182,9 +182,14 @@ echoed question, matching owner/type, compression bounds and every declared
 record. Input is bounded to 512 bytes, 32 records and 128 name traversal steps;
 expanded names are bounded to 255 bytes. Short query output buffers are unchanged.
 The existing Ring 3 A probes use this shared code and retain their wire query.
-The lookup API supports either record type over an explicitly supplied IPv4
-DNS server; the interactive command and native probes exercise A. There is no
-retained native AAAA lookup or IPv6-only DNS configuration evidence. CNAME
+`dns [--aaaa] NAME [SERVER_IPV4 PORT]` selects direct A or AAAA answers over an
+owned IPv4 UDP socket; without an explicit server, DHCP supplies the IPv4
+resolver. AAAA output uses eight lowercase four-digit hex groups. Both record
+types close acquired sockets on success, send/receive/wait failure, malformed
+response and timeout. The native harness now requires separate A/AAAA fixture
+wire counts and ordered positive/wrong-ID/silent/recovery commands; current
+execution evidence is recorded separately below. IPv6-only DNS configuration
+is still missing. CNAME
 chasing, IPv6 DNS servers, RDNSS, EDNS queries and DNS-over-TCP fallback remain open.
 
 ## Evidence and remaining work
@@ -207,7 +212,8 @@ RA lifecycle or IPv6 applications. Local tests do not establish remote CI.
 | N2.1 bounded kernel UDP, exact demultiplexing, cancel/timeout/port exhaustion and source selection | [x] `ipv6::tests::udp_*`, `source_selection_*` in the retained host output; production shared-pump IPv6-only/dual cases are included. |
 | N2.1 IPv6 Ring 3 socket ABI, UDP/TCP apps, dual bind/connect and general address selection | [ ] No implementation/evidence; IPv4 socket ABI remains. |
 | N2.1 A/AAAA DNS codec and owned lookup API | [x] Retained shell host tests cover both records and parser/transport cleanup; this does not prove a native AAAA query. |
-| N2.1 live AAAA and IPv6-only DNS configuration | [ ] Native AAAA, IPv6 DNS servers/RDNSS and application use remain open. |
+| N2.1 live AAAA over owned IPv4 UDP | [ ] Command, deterministic fixture and native assertions implemented; committed native execution pending in [continuation evidence](evidence/n2-icmp-dns/README.md). |
+| N2.1 IPv6-only DNS configuration | [ ] IPv6 DNS transport, servers/RDNSS and IPv6 application use remain open. |
 | N2.2 SLAAC/DAD/router echo | [x] Native serial/manifests above; current host DAD/conflict regressions are retained. |
 | N2.2 single resolved router NUD and malformed extension/fragment discard policy | [x] Retained `neighbor_tests` exercise probe exhaustion, NA validation, exact expiry, MAC flags, padding order and all fragment forms; broader extension support remains open. |
 | N2.2 live known-router RA renew/withdraw, advertised timers and independent address/default-router leases | [x] Retained `live_ra_*`, `zero_router_*`, `initial_*`, `address_expiry_*`, `unauthenticated_prefix_*`, `advertised_timers_*`, `renewal_at_*`, `malformed_live_ra_*` and `address_capacity_*` tests; native live-RA proof remains open. |
@@ -252,7 +258,7 @@ excludes deliberate packet fault hooks; it is not the quiet normal startup polic
 Normal builds retain the control path but suppress these development trace lines. The existing IPv4 DNS, socket, TCP, and timeout proofs remain required. Serial logs are `build/serial-network.log` and `build/serial-network-normal-run.log`.
 
 Still open: native IPv4-only/IPv6-only application boot gates, IPv6 userspace
-UDP/TCP socket addressing and demultiplexing, live DNS AAAA and RDNSS, dual-stack
+UDP/TCP socket addressing and demultiplexing, IPv6 DNS transport/configuration and RDNSS, dual-stack
 bind/connect policy, broader source selection, native live-RA qualification,
 overlapping renumbering and multi-router
 selection while a route is live, general neighbor resolution/cache, randomized

@@ -343,8 +343,13 @@
     },
     {
       "path": "kernel/src/ipv6.rs",
-      "sha256": "0b80a9929933c957930887aef0d28d1f7fa2d85b1eeb3ab7d5369ebda23c23db",
-      "lines": 619
+      "sha256": "3675028d15a0221ee11005f5af61d4f24c92768384e825ed308cb96f55532fdf",
+      "lines": 625
+    },
+    {
+      "path": "kernel/src/ipv6_error.rs",
+      "sha256": "ea570bf7c47bb729371c30bf75d320ae739a1307e10883a22424c564719d6b17",
+      "lines": 54
     },
     {
       "path": "kernel/src/ipv6_neighbor.rs",
@@ -363,12 +368,12 @@
     },
     {
       "path": "kernel/src/ipv6_tests.rs",
-      "sha256": "39c9896f7309fa4051c206d13e6a56e39ff4d49100e194932a90804dd0bc9b24",
-      "lines": 577
+      "sha256": "f95441626721230a151522b3006d35a9d2f6cc0376099cb837921f562ca074ae",
+      "lines": 796
     },
     {
       "path": "kernel/src/ipv6_udp.rs",
-      "sha256": "8a2c6fdaf2b565c4d6e29dd81260250a197fdb99d36c7f9652b83131b9bbe83a",
+      "sha256": "782f30d052c887d5515efcf1ba6d831044f6293052068e264d74926284ec6f3f",
       "lines": 272
     },
     {
@@ -1038,8 +1043,8 @@
     },
     {
       "path": "tools/xtask/src/dns_fixture.rs",
-      "sha256": "f22f0eb747b66815be93b8821abfdb553c8f703ec0c9407ab244779d18dcdc85",
-      "lines": 129
+      "sha256": "6c36e5617b1dfaf5b813c9c8028cec4c378e55df85c66b93353e0c14768169be",
+      "lines": 171
     },
     {
       "path": "tools/xtask/src/evidence_contract.rs",
@@ -1048,13 +1053,13 @@
     },
     {
       "path": "tools/xtask/src/main.rs",
-      "sha256": "95f354b795b9241b25d1af31afede16bc1ba4dda03c0a2624b1200fc276898f5",
-      "lines": 3193
+      "sha256": "a37d306c1692d867635be3e236b40d0796313a560f8c6c1e96807294b18bc49d",
+      "lines": 3198
     },
     {
       "path": "tools/xtask/src/normal_boot.rs",
-      "sha256": "e69ca2718fb74374cba3973cd57e24c3bc9f74bcc2920ba321f8ef88b2ddf760",
-      "lines": 987
+      "sha256": "92265fe5f6340e3eb164909cc5c5ccea58ba9b06c6bbf74748fdead3680fd752",
+      "lines": 1013
     },
     {
       "path": "tools/xtask/src/programs.rs",
@@ -1193,13 +1198,13 @@
     },
     {
       "path": "userspace/shell/src/diagnostics.rs",
-      "sha256": "bbeb14a9866a7bb993ed12e22aa08f9552299b332a8f07fc5cca8dc18ea009be",
-      "lines": 79
+      "sha256": "9129936e3e49c6e0b59ab7a78825e4c8e21733722ad973da3865218512e3fa3e",
+      "lines": 111
     },
     {
       "path": "userspace/shell/src/dns.rs",
-      "sha256": "47caf8bc4ad514f53a4fa41c125f2566eee1a92f1a2d568b6106b2e9d8619590",
-      "lines": 703
+      "sha256": "eb94371e46fb1fed3d4335b4bdb5cb1fa8bbf93511a6ff23d0cc73e5783e3c80",
+      "lines": 720
     },
     {
       "path": "userspace/shell/src/editor.rs",
@@ -1218,13 +1223,13 @@
     },
     {
       "path": "userspace/shell/src/main.rs",
-      "sha256": "f6a1d6f5c2f13855036e74527e790b96773b4219b828a73961e089fb140fcc95",
-      "lines": 2218
+      "sha256": "045df934e2c3b7b12180e13229de8e3821c479a66e094dfb3699cd5683c97042",
+      "lines": 2236
     },
     {
       "path": "userspace/shell/src/parser.rs",
-      "sha256": "4d3ee30e89697e8336525e1c100c9057fc48ed0ec45b1c0d690728d1ec97d312",
-      "lines": 823
+      "sha256": "d1146e82fb7efe67476788b21938b41b8c25942231c6d41338bbd3ffe1f01a91",
+      "lines": 859
     },
     {
       "path": "userspace/shell/src/perf.rs",

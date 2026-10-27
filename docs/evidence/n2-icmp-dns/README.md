@@ -16,4 +16,25 @@ foreign/malformed tuples, unsupported codes, extended quotes, unsent requests,
 terminal result preservation, cancel/replay, link-local delivery, router expiry
 and cleanup. PTB cases establish notification ownership, not working PMTU.
 
-Full committed-source acceptance and native DNS evidence are pending.
+## AAAA implementation and host checks
+
+The shell adds `dns --aaaa NAME [SERVER_IPV4 PORT]`; its existing A syntax,
+owned IPv4 UDP transport and resource bounds remain. The native fixture and
+ordered transcript require distinct A/AAAA wire replies and success, wrong-ID,
+silence and recovery cases. The normal no-NIC profile checks refusal. IPv6-only
+DNS still requires IPv6 endpoints/configuration; native probes remain A-only.
+
+- [Shell host suite](shell-host.txt): 64 passed, including both-family owned
+  socket failure/timeout/malformed/success cleanup and formatter exhaustion.
+- [xtask host suite](xtask-host.txt): 138 passed, including fixture truncation,
+  wrong-ID/silence and native transcript ordering.
+- [Kernel library strict Clippy](kernel-clippy.txt): passed.
+
+Source review verified bounds, fixed output storage and unchanged socket cleanup.
+The source-review manifests refresh these eleven changed source files and all
+moved shell unsafe-site locations. All 719 lexical unsafe constructs remain
+byte-identical; the identity refresh does not claim a new semantic safety proof.
+A temporary writable Cargo cache reuses existing cached crate sources/archives;
+it permits missing small test dependencies without modifying dependencies or
+writing the normal cache outside this worktree. Full committed-source acceptance
+and native DNS evidence are pending.

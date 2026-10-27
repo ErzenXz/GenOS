@@ -60,3 +60,16 @@ transmits, cancellation, exhaustion and reuse. The shell transport seam tests
 all acquired-socket exit paths. The normal guest harness adds a local UDP DNS
 witness, wrong-transaction and silent replies, echo success/failure/reuse and
 no-NIC refusal. Exact executed commits/artifacts belong to FILE_TOOLS.md.
+
+## October 27 AAAA selection
+
+`dns [--aaaa] NAME [SERVER_IPV4 PORT]` now requests either record type over the
+same owned IPv4 UDP transport. Existing A syntax and DHCP resolver selection
+remain. A fixed 39-byte formatter prints all 128 AAAA bits without compression.
+The native fixture distinguishes A/AAAA wire replies; both families exercise
+positive replies, wrong transaction IDs, silence and recovery within the existing
+120-second gate. Host tests run the acquired-socket failure/cleanup matrix for
+both record types. [Retained execution](../evidence/n2-icmp-dns/README.md) is
+separate from implementation. This adds no IPv6 endpoint ABI, IPv6 resolver
+configuration, RDNSS or DNSSEC. Rollback removes the selector/formatter without
+changing stored state, socket authority or ABI version.

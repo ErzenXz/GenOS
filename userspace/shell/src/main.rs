@@ -64,7 +64,7 @@ const HELP: &[&[u8]] = &[
     static_text!(b"Commands: help clear uname net mem"),
     #[cfg(not(feature = "validation-boot"))]
     static_text!(b"Perf: perf perfping perfstream perfnet perfudp perftcp"),
-    static_text!(b"Network: ping IPV4 | dns NAME [SERVER_IPV4 PORT]"),
+    static_text!(b"Network: ping IPV4 | dns [--aaaa] NAME [SERVER_IPV4 PORT]"),
     static_text!(b"Text: echo TEXT (quotes/backslash escapes)"),
     static_text!(b"Scripts: source PATH; optional startup /USER/STARTUP.SH"),
     static_text!(b"Session: exit [0..255] | shutdown | reboot"),
@@ -1095,8 +1095,18 @@ fn execute(console: u64, supervisor: u64) {
             let _ = runtime::console_write(console, UNAME, runtime::CONSOLE_LINE_OUTPUT);
         }
         Command::Net => network_status(console),
-        Command::Ping(target) => network_tool(console, Some(target), b"", None),
-        Command::Dns { hostname, server } => network_tool(console, None, hostname, server),
+        Command::Ping(target) => network_tool(
+            console,
+            Some(target),
+            b"",
+            None,
+            genos_shell::dns::RecordType::A,
+        ),
+        Command::Dns {
+            kind,
+            hostname,
+            server,
+        } => network_tool(console, None, hostname, server, kind),
         Command::Mem => {
             print_file(console, b"/MEMORY.STATUS");
         }
@@ -1321,6 +1331,7 @@ fn network_tool(
     ping: Option<&[u8]>,
     hostname: &[u8],
     server: Option<(&[u8], &[u8])>,
+    kind: genos_shell::dns::RecordType,
 ) {
     use genos_shell::{diagnostics, dns};
     // SAFETY: one shell thread owns the ABI data page; neither field is used by
@@ -1339,7 +1350,7 @@ fn network_tool(
         Some((0, 53))
     };
     let message: &[u8] = if let Some((mut address, port)) = endpoint {
-        if ping.is_none() && dns::query_name(hostname, 1, dns::RecordType::A, buffer).is_none() {
+        if ping.is_none() && dns::query_name(hostname, 1, kind, buffer).is_none() {
             b"dns invalid hostname"
         } else if runtime::network_config(config)
             != core::mem::size_of::<runtime::UserNetworkConfig>() as u64
@@ -1373,16 +1384,23 @@ fn network_tool(
                 QUERY_ID = QUERY_ID.wrapping_add(1);
                 QUERY_ID
             };
-            match dns::lookup_at(address, port, hostname, id, dns::RecordType::A, buffer) {
+            match dns::lookup_at(address, port, hostname, id, kind, buffer) {
                 Ok(answer) => {
                     let mut output = [0; LINE_CAPACITY];
                     let mut len = 0;
-                    append(&mut output, &mut len, b"dns A ");
-                    for (index, byte) in answer.bytes[..4].iter().enumerate() {
-                        if index != 0 {
-                            append(&mut output, &mut len, b".");
+                    if kind == dns::RecordType::Aaaa {
+                        append(&mut output, &mut len, b"dns AAAA ");
+                        let mut address = [0; 39];
+                        let _ = diagnostics::format_ipv6(&answer.bytes, &mut address);
+                        append(&mut output, &mut len, &address);
+                    } else {
+                        append(&mut output, &mut len, b"dns A ");
+                        for (index, byte) in answer.bytes[..4].iter().enumerate() {
+                            if index != 0 {
+                                append(&mut output, &mut len, b".");
+                            }
+                            append_u64(&mut output, &mut len, u64::from(*byte));
                         }
-                        append_u64(&mut output, &mut len, u64::from(*byte));
                     }
                     let _ = runtime::console_write(
                         console,

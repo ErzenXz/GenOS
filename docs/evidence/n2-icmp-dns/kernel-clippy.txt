@@ -1,0 +1,6 @@
+    Checking cfg-if v1.0.4
+    Checking rand_core v0.10.1
+    Checking zeroize v1.9.1
+    Checking chacha20 v0.10.2
+    Checking kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/DI-n2/kernel)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.98s

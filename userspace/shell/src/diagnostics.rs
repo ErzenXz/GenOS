@@ -38,9 +38,41 @@ pub fn ipv4(bytes: &[u8]) -> Option<u32> {
     Some(u32::from_be_bytes(address))
 }
 
+/// Eight lowercase, four-digit groups, without compression. A short output is unchanged.
+pub fn format_ipv6(address: &[u8; 16], output: &mut [u8]) -> Option<usize> {
+    let output = output.get_mut(..39)?;
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    for (index, byte) in address.iter().enumerate() {
+        let offset = index * 2 + index / 2;
+        if index % 2 == 0 && index != 0 {
+            output[offset - 1] = b':';
+        }
+        output[offset] = HEX[usize::from(byte >> 4)];
+        output[offset + 1] = HEX[usize::from(byte & 15)];
+    }
+    Some(39)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ipv6_format_is_bounded_and_preserves_every_address_bit() {
+        let address = [0x20, 1, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x42];
+        let mut output = [b'!'; 40];
+        for length in 0..39 {
+            assert_eq!(format_ipv6(&address, &mut output[..length]), None);
+            assert_eq!(output, [b'!'; 40]);
+        }
+        assert_eq!(format_ipv6(&address, &mut output), Some(39));
+        assert_eq!(&output[..39], b"2001:0db8:0000:0000:0000:0000:0000:0042");
+        assert_eq!(output[39], b'!');
+        format_ipv6(&[255; 16], &mut output).unwrap();
+        assert_eq!(&output[..39], b"ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff");
+        format_ipv6(&[0; 16], &mut output).unwrap();
+        assert_eq!(&output[..39], b"0000:0000:0000:0000:0000:0000:0000:0000");
+    }
 
     #[test]
     fn numeric_endpoints_reject_ambiguous_and_exhausted_input() {

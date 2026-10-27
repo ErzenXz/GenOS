@@ -41,7 +41,7 @@ bytes. The line editor still counts actual LF-delimited file lines, including
 empty lines. Blank-record display fidelity remains open.
 
 
-The shell also dispatches `dns NAME [SERVER_IPV4 PORT]` over owned UDP and
+The shell also dispatches `dns [--aaaa] NAME [SERVER_IPV4 PORT]` over owned IPv4 UDP and
 `ping IPV4` over owned ICMP echo sockets. The [bounded protocol decision](adr/0020-bounded-console-network-diagnostics.md)
 records the interface, budgets, source review, cancellation and compatibility.
 ABI call 0 still returns a constant. Every criterion below has retained local
@@ -249,7 +249,10 @@ and `build/validation-evidence/1792456923703573000/serial/`.
 exercises actual transport with memory Ethernet. The shell FakeTransport tests
 prove application cleanup branches, not process death by themselves.
 
-For focused reproduction, `cargo xtask test-diagnostics` executes the same ten
+For focused reproduction, `cargo xtask test-diagnostics` executes the current
+network assertions, including AAAA selection added for N2.1. The historical
+run below predates AAAA; [current evidence](evidence/n2-icmp-dns/README.md) records
+the continuation. The earlier focused command executed ten
 network assertions with startup ordering, command echoes, a fresh challenge,
 quiet-policy checks and the unchanged 120-second deadline. It passed on clean
 `b7cc44d` in `build/normal-evidence/1792456747288728000/diagnostics-debug/`
