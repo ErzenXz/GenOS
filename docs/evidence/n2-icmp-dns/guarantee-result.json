@@ -1,0 +1,16 @@
+{
+  "source_commit": "7d7c30c2e822bd6127046b620b80c7857eee662c",
+  "source_clean": true,
+  "command": [
+    "cargo",
+    "test",
+    "-p",
+    "xtask",
+    "normal_boot::tests::repetition_budget_is_explicit_and_bounded",
+    "--",
+    "--exact"
+  ],
+  "exit_code": 0,
+  "elapsed_seconds": 0.268,
+  "log_sha256": "0618b64afc9731dcec1bfbb976865a3fba444c448e4ed1a77f08aaa48dbeef8d"
+}

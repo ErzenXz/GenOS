@@ -38,3 +38,14 @@ A temporary writable Cargo cache reuses existing cached crate sources/archives;
 it permits missing small test dependencies without modifying dependencies or
 writing the normal cache outside this worktree. Full committed-source acceptance
 and native DNS evidence are pending.
+
+
+## First committed acceptance and proof refresh
+
+The first [full attempt](full-attempt-1.txt) on clean `7d7c30c` stopped at F7.2:
+the added native DNS assertions changed `normal_boot.rs`, whose repetition-budget
+proof pinned the historical file. [Result](full-attempt-1.json) retains that
+failure. The unchanged named proof was [rerun](guarantee-proof.txt) successfully
+on that clean commit; its [record](guarantee-result.json) pins the current source.
+Only this proof's execution pointer is refreshed in `F72_GUARANTEES.json`.
+No test, budget, source-identity rule or assertion is relaxed.
