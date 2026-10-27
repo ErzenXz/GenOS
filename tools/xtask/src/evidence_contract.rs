@@ -388,17 +388,19 @@ impl<'a> Contract<'a> {
         required.extend(self.required.iter().copied());
         required.sort_unstable();
         required.dedup();
+        let keys: Vec<_> = required.iter().map(|marker| key(marker)).collect();
         let patterns: Vec<_> = required.iter().map(|m| template(m)).collect();
         let mut positions = vec![Vec::new(); required.len()];
         let mut complete = true;
         for (position, line) in lines.iter().enumerate() {
+            let line_key = key(line);
             let mut recognized = false;
             let mut valid = false;
-            for (i, marker) in required.iter().enumerate() {
-                if key(line) == key(marker) {
+            for (i, marker_key) in keys.iter().enumerate() {
+                if line_key == *marker_key {
                     recognized = true;
                     if matches(&patterns[i], line) {
-                        if key(marker) == "NETWORK_REGRESSION_BUDGET_OK"
+                        if *marker_key == "NETWORK_REGRESSION_BUDGET_OK"
                             && !network_budget_valid(line)
                         {
                             return Err(
@@ -414,7 +416,7 @@ impl<'a> Contract<'a> {
                 return Err(format!("malformed proof fields: {line}"));
             }
             // Do not accept a success token embedded in a different log record.
-            if !recognized && required.iter().any(|m| line.contains(key(m))) {
+            if !recognized && keys.iter().any(|marker_key| line.contains(marker_key)) {
                 return Err(format!("embedded proof record: {line}"));
             }
         }
