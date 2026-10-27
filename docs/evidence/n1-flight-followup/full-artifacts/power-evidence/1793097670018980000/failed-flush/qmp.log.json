@@ -1,0 +1,7 @@
+{
+  "original_path": "power-evidence/1793097670018980000/failed-flush/qmp.log",
+  "encoding": "utf8 JSON string preserving original control bytes and line endings",
+  "bytes": 944,
+  "sha256": "8d5fae0f89d784fabd226277bda43c327dbced3e09483557f74435dcc817f153",
+  "text": "{\"QMP\": {\"version\": {\"qemu\": {\"micro\": 2, \"minor\": 1, \"major\": 11}, \"package\": \"\"}, \"capabilities\": [\"oob\"]}}\r\n{\"return\": {}, \"id\": \"genos-capabilities\"}\r\n{\"timestamp\": {\"seconds\": 1793097704, \"microseconds\": 401011}, \"event\": \"RESUME\"}\r\n{\"return\": {}, \"id\": \"genos-start\"}\r\n{\"timestamp\": {\"seconds\": 1793097705, \"microseconds\": 456567}, \"event\": \"RTC_CHANGE\", \"data\": {\"offset\": 0, \"qom-path\": \"/machine/unattached/device[2]/rtc\"}}\r\n{\"timestamp\": {\"seconds\": 1793097705, \"microseconds\": 592409}, \"event\": \"RTC_CHANGE\", \"data\": {\"offset\": 0, \"qom-path\": \"/machine/unattached/device[2]/rtc\"}}\r\n{\"return\": \"\", \"id\": \"genos-power-dirty-unused-sector\"}\r\n{\"timestamp\": {\"seconds\": 1793097708, \"microseconds\": 856118}, \"event\": \"BLOCK_IO_ERROR\", \"data\": {\"device\": \"genos-data\", \"nospace\": false, \"node-name\": \"#block1192\", \"qom-path\": \"/machine/peripheral-anon/device[1]\", \"reason\": \"Input/output error\", \"operation\": \"write\", \"action\": \"report\"}}\r\n"
+}

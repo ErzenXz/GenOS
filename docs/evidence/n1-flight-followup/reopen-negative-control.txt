@@ -1,0 +1,28 @@
+Negative control: restore the old nonzero-flight reopening guard in otherwise current source.
+$ cargo test -p kernel reopening_ack_at_silence_deadline_drains_flight_and_publishes_queued_tail
+   Compiling rand_core v0.10.1
+   Compiling zeroize v1.9.1
+   Compiling cfg-if v1.0.4
+   Compiling chacha20 v0.10.2
+   Compiling kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/DC-n1.1-n1.2/kernel)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.62s
+     Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
+
+running 1 test
+test network_transport::network::tests::persist::reopening_ack_at_silence_deadline_drains_flight_and_publishes_queued_tail ... FAILED
+
+failures:
+
+---- network_transport::network::tests::persist::reopening_ack_at_silence_deadline_drains_flight_and_publishes_queued_tail stdout ----
+
+thread 'network_transport::network::tests::persist::reopening_ack_at_silence_deadline_drains_flight_and_publishes_queued_tail' (14593528) panicked at kernel/src/network_persist_tests.rs:327:13:
+reopening ACK must publish queued tail at old silence deadline
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    network_transport::network::tests::persist::reopening_ack_at_silence_deadline_drains_flight_and_publishes_queued_tail
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 757 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p kernel --lib`

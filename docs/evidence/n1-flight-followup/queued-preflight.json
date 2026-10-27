@@ -1,0 +1,19 @@
+{
+  "command": [
+    "/Users/erzen/.genos-codex/fulltest"
+  ],
+  "invoked_command": [
+    "cargo",
+    "xtask",
+    "test"
+  ],
+  "commit": "03a1fbc146a29ef547e1bb13c77f02c17d39ffde",
+  "clean_source_at_start": true,
+  "started_utc": "2026-10-26T20:24:30.604309+00:00",
+  "cargo_build_jobs": 2,
+  "cargo_cache": "temporary writable overlay of preexisting read-only cache; only missing pinned crates fetched",
+  "status": "cancelled_before_lock",
+  "exit_code": 130,
+  "finished_utc": "2026-10-26T20:36:58.121676+00:00",
+  "reason": "Read-only preflight found stale source-context identities; stopped waiting wrapper using its tool session before any full test acquired the lock."
+}

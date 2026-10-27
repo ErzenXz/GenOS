@@ -117,7 +117,7 @@ The deterministic QEMU phase connects two real host `TcpStream` clients through 
 
 ## Loss and timeout policy
 
-DHCP, ARP, UDP response waits, active TCP SYN, passive TCP SYN-ACK, active request data, passive response data, and passive FIN allow bounded retries. Compatibility exchanges use a fixed poll budget and return `USER_ERROR_UNAVAILABLE` after exhaustion. Passive response ACK latency updates a bounded retransmission timeout; retry deadlines back off without exceeding the hard budget. Asynchronous paths expose `Failed` plus error readiness after exhaustion instead of leaving a socket in flight. Passive stream slots expire on idle silence, except that valid replies to outstanding queued-send persist probes renew the next-probe-plus-silence deadline. Responsive peers with a closed window can retain their fixed owner reservation until explicit application cancellation; unsolicited/invalid ACKs cannot renew it. Exact-sequence synchronized RST fails immediately; guessed resets are ignored or challenged as documented below. QEMU requires three consecutive deliberate first-response losses, one reordered two-segment delivery, refused TCP compatibility, asynchronous TCP RST, ABI 16 UDP timeout, protocol-specific cancellation, and the complete concurrent passive request/response/close marker sequence.
+DHCP, ARP, UDP response waits, active TCP SYN, passive TCP SYN-ACK, active request data, passive response data, and passive FIN allow bounded retries. Compatibility exchanges use a fixed poll budget and return `USER_ERROR_UNAVAILABLE` after exhaustion. Passive response ACK latency updates a bounded retransmission timeout; retry deadlines back off without exceeding the hard budget. Asynchronous paths expose `Failed` plus error readiness after exhaustion instead of leaving a socket in flight. Passive stream slots expire on idle silence, except that valid replies to outstanding persist probes for queued or already-transmitted data renew the next-probe-plus-silence deadline. Responsive peers with a closed window can retain their fixed owner reservation until explicit application cancellation; unsolicited/invalid ACKs cannot renew it. Exact-sequence synchronized RST fails immediately; guessed resets are ignored or challenged as documented below. QEMU requires three consecutive deliberate first-response losses, one reordered two-segment delivery, refused TCP compatibility, asynchronous TCP RST, ABI 16 UDP timeout, protocol-specific cancellation, and the complete concurrent passive request/response/close marker sequence.
 
 ## Required modernization milestones
 
@@ -159,7 +159,7 @@ It then rebuilds a production kernel without `network-test-faults`, scans that b
 
 The host packet harness in `kernel/src/network_transport_tests.rs` compiles the actual `network.rs` state machines with a memory Ethernet device. The regression matrix covers duplicate delivery, multiple receive gaps and deferred FIN, invalid/guessed reset sequences, challenge ACK rate limiting, forged ACK/window changes, zero-window deferral and bounded exponential probes, small advertised windows, ambiguous RTT samples after retransmission, slow readers, sequence wrap, cancellation, slot exhaustion/reuse, truncations, corrupted checksums, and foreign tuples. This supplements the real VirtIO/QEMU gate; it is not physical-device evidence.
 
-A send remains bound to its request while the peer window is zero. A bounded probe carries the first owned unsent byte at SND.NXT; a valid ACK may retire that byte, but cannot retire an unsent suffix or provide an RTT/cwnd sample. Responsive zero-window replies to outstanding probes renew persistence; silence, explicit cancellation, reset and device failure release it. Probe spacing doubles to a sixty-second cap on the nominal 100 Hz clock. When the window opens, each ordinary flight is limited to that advertised size; the unacknowledged suffix stays owned until ACK completion. Contraction to zero with an ordinary flight already outstanding still follows normal retries and remains open. The fixed 128-byte application queue and one outstanding segment remain intentional limits.
+A send remains bound to its request while the peer window is zero. A bounded probe carries the first owned unacknowledged byte at SND.UNA; a valid ACK may retire previously transmitted bytes, but cannot retire an unsent suffix or provide an RTT/cwnd sample. Responsive zero-window replies to outstanding probes renew persistence; silence, explicit cancellation, reset and device failure release it. Probe spacing doubles to a sixty-second cap on the nominal 100 Hz clock. When the window opens, each ordinary flight is limited to that advertised size; the unacknowledged suffix stays owned until ACK completion. Contraction to zero with ordinary bytes outstanding now uses persist and preserves the prior loss budget. The fixed 128-byte application queue remains; validated window growth can publish its tail before earlier bytes are ACKed.
 
 Sparse receive data retains independent ACK and delivery cursors and cannot reach Ring 3 before every earlier gap closes. Disjoint intervals and overlapping retransmissions preserve first accepted bytes; old prefixes are trimmed and over-capacity new positions are declined for retry. FIN cannot pass a full receive window, and no further data is admitted after EOF. Incoming data cannot postpone an outstanding retransmission timer, and unread application buffers do not prevent timer progress. Retransmitted ACKs do not update RTT estimates (Karn's rule). Passive data now uses a fixed-point SRTT/RTTVAR estimator with a 100-tick minimum and 6000-tick maximum on the nominal 100 Hz clock. Handshake, active and SYN-loss-fallback timing remain unqualified.
 
@@ -173,7 +173,7 @@ completed flight. The [TCP requirement matrix](TCP_REQUIREMENTS.md) records the
 bounded profile, deterministic regression seeds and remaining requirements.
 Local-first and simultaneous-close wire tests cover receive after local FIN, wrap,
 retry exhaustion, actual FIN receive windows and failed-publication cleanup. Fast
-retransmit, selective acknowledgments, multiple outbound flights, general active
+retransmit, selective acknowledgments, general segmentation/larger outbound flights, general active
 reassembly, simultaneous open/TIME-WAIT and long Internet sessions remain open.
 
 Passive transport slots now retain the exact `SocketOwner` (process slot and
@@ -237,3 +237,31 @@ See [the protocol decision and scoped review](adr/0020-bounded-console-network-d
 and [criterion evidence](FILE_TOOLS.md#acceptance-checklist-and-retained-evidence).
 This bounded profile supplies neither raw packet access nor general DNS/ICMP
 conformance, authentication, IPv6 echo or network security qualification.
+
+
+### Bounded outbound window growth (N1.1/N1.2, October 26)
+
+Accepted streams can publish the unsent tail of their 128-byte queue while
+earlier bytes remain outstanding, when a validated peer window update admits
+more bytes. Window and congestion admission subtract the entire outstanding
+prefix. One poll publishes at most one new packet per stream; no extra payload
+allocation or ABI capacity is introduced. The oldest-byte timer and retry budget
+span publications; cumulative ACKs retire exact prefixes, and timeout may
+repacketize the timer-captured transmitted prefix; later publications cannot
+join that retry before aging one RTO. Mixed send times suppress RTT
+sampling. ACK/window/challenge and cancellation packets use SND.NXT. Default
+full-window sends still fit one packet. General segmentation, fast recovery and
+full congestion validation remain open; see the [scoped matrix](TCP_REQUIREMENTS.md#n11n12-bounded-outbound-publications-2026-10-26).
+
+
+### Outstanding-flight zero-window contraction (N1.1/N1.2, October 26)
+
+A validated zero window also suspends ordinary data retransmission when bytes
+are already outstanding. The transmitted-prefix ACK bound and previous loss
+budget remain owned; one-byte probes start after the current RTO and back off
+to sixty seconds. Valid probe replies renew the silence deadline. Delayed data
+ACKs cannot shorten that deadline below the next probe; unsent bytes require
+their own publication before ACK. Reopening resumes the ordinary timer and
+previous retry count. Probe ACKs produce no RTT/cwnd reward. Silence, cancellation,
+reset and transmit failure reclaim the stream, with [retained wire regressions](TCP_REQUIREMENTS.md#n11n12-outstanding-flight-persist-2026-10-26).
+Active persist and broader nonzero shrink/update policy remain open.

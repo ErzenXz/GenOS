@@ -1,0 +1,40 @@
+{
+  "utc": "2026-10-26T23:55:19.637839+00:00",
+  "source_commit": "79714a789bee6fd8969fc7dc15a972906c7f8926",
+  "commands": [
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "kernel",
+        "--bin",
+        "kernel",
+        "--target",
+        "x86_64-unknown-none",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "kernel",
+        "--bin",
+        "kernel",
+        "--target",
+        "x86_64-unknown-none",
+        "--features",
+        "network-test-faults",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0
+    }
+  ]
+}

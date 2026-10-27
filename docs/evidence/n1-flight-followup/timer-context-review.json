@@ -1,0 +1,39 @@
+{
+  "reviewed_utc": "2026-10-26T21:30:30.836338+00:00",
+  "parent_source_commit": "b4c83a801878c95fffeab9f526640863c88b2cb2",
+  "unsafe_sites_unchanged": true,
+  "lexical_sites": 718,
+  "changed_files": [
+    {
+      "previous": {
+        "path": "kernel/src/network.rs",
+        "sha256": "90547713c427cde8e65179e500062f7722c38b01921e478b5978b3ac83be843b",
+        "lines": 3490
+      },
+      "current": {
+        "path": "kernel/src/network.rs",
+        "sha256": "3d06fdb5191540530f23c9a98d9edaf74d3d817ef54d5220432b1a097e9647c2",
+        "lines": 3502
+      }
+    },
+    {
+      "previous": {
+        "path": "kernel/src/network_flight_tests.rs",
+        "sha256": "a4aa6159f0e72db651b08fb906596c8bfeab6200486eb8eebe8d15db552a9520",
+        "lines": 257
+      },
+      "current": {
+        "path": "kernel/src/network_flight_tests.rs",
+        "sha256": "30464b6bb5d0259727e491739e19c72f21ea8881e81daa757adee41b877efead",
+        "lines": 376
+      }
+    }
+  ],
+  "review": [
+    "retry_prefix is bounded by send_flight, which is bounded by the existing owned send_len/capacity.",
+    "Later publications add no retry authority to an older timer. Prefix retirement, normal ACK restart, window reopening and timeout recapture preserve byte ownership and at-least-one-current-RTO aging.",
+    "Data timers are suspended under zero peer window. A persist ACK may retire the captured prefix completely while later bytes retain ordinary ACK authority; reopening captures them only with a fresh timer.",
+    "No unsafe construct, per-site obligation, mutable borrow/IRQ boundary, allocation or physical DMA assumption changes."
+  ],
+  "limits": "Lexical/source identity checks and deterministic wire regressions do not establish complete RFC6298/RFC5681 or physical-device qualification."
+}

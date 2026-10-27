@@ -1,0 +1,28 @@
+Negative control: reinstate full outstanding-prefix retransmission in otherwise current source.
+$ cargo test -p kernel oldest_timer_cannot_retransmit_a_later_publication_early_across_wrap
+    Updating crates.io index
+warning: failed to write cache, path: /Users/erzen/.cargo/registry/index/index.crates.io-1949cf8c6b5b557f/.cache/to/ug/tough, error: Operation not permitted (os error 1)
+   Compiling kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/DC-n1.1-n1.2/kernel)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.49s
+     Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
+
+running 1 test
+test network_transport::network::tests::flights::oldest_timer_cannot_retransmit_a_later_publication_early_across_wrap ... FAILED
+
+failures:
+
+---- network_transport::network::tests::flights::oldest_timer_cannot_retransmit_a_later_publication_early_across_wrap stdout ----
+
+thread 'network_transport::network::tests::flights::oldest_timer_cannot_retransmit_a_later_publication_early_across_wrap' (14403338) panicked at kernel/src/network_flight_tests.rs:287:9:
+assertion `left == right` failed: new bytes are only one tick old
+  left: [97, 98, 99, 100, 101]
+ right: [97, 98, 99]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    network_transport::network::tests::flights::oldest_timer_cannot_retransmit_a_later_publication_early_across_wrap
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 756 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p kernel --lib`

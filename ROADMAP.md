@@ -581,17 +581,27 @@ references, not an automatic filesystem selection. See [storage/platform researc
   **Partial, local host evidence:** passive reassembly now holds arbitrary disjoint
   intervals within the existing 256-byte payload budget, retaining first arrivals,
   ordered FIN and a nonretreating advertised right edge across wrap/exhaustion.
-  Queued passive sends probe one owned byte and retain responsive zero-window
-  peers through capped backoff; invalid/silent replies cannot buy lifetime.
+  Queued and outstanding passive sends probe one owned byte and retain responsive
+  zero-window peers through capped backoff; invalid/silent replies cannot buy lifetime.
   Active/compatibility regressions fix reset/ACK/FIN authority and explicit
   response-overflow failure. Earlier passive SRTT/RTTVAR and close evidence remains.
-  Remaining: multiple outbound flights, simultaneous open/TIME-WAIT/tuple reuse,
-  handshake/active timers, full RFC congestion behavior, zero-window contraction
-  with an ordinary flight outstanding, general active streams/reliable close,
+  Window growth now permits multiple outbound publications within the same
+  128-byte queue, with cumulative ACK retirement, a shared oldest-byte timer,
+  retry/Karn history and exact failure/cancellation cleanup. Timer-captured retry
+  prefixes exclude younger publications until a full RTO has elapsed. Outstanding-flight
+  zero-window contraction now preserves responsive persist, delayed-ACK lifetime,
+  queued publication when an ACK reopens the window at the old deadline,
+  and prior retry history ([criterion evidence](docs/TCP_REQUIREMENTS.md#n11n12-outstanding-flight-persist-2026-10-26)). See the
+  [scoped flight evidence](docs/TCP_REQUIREMENTS.md#n11n12-bounded-outbound-publications-2026-10-26).
+  Remaining: general segmentation/larger flights, simultaneous open/TIME-WAIT/tuple reuse,
+  handshake/active timers, full RFC congestion behavior, active window/persist
+  handling, broader nonzero shrink/update policy, general active streams/reliable close,
   and the unchecked RFC criteria. See the [current criterion evidence](docs/TCP_REQUIREMENTS.md#n11n12-follow-up-2026-10-21).
-  Clean-source full `cargo xtask test` passed on `98ff674`; the
-  [retained run index](docs/evidence/n1-followup/index.json) includes the earlier
-  transient DNS-stage failure and successful baseline/current network controls.
+  Clean-source locked full `cargo xtask test` passed on `79714a7`, including 758
+  kernel tests (100 transport cases), both network variants and 188 CPU/profile
+  protection cases. The [retained run index](docs/evidence/n1-flight-followup/index.json)
+  records the earlier temporary Cargo-cache failure and successful unchanged-source
+  retry; [older evidence](docs/evidence/n1-followup/index.json) retains its original scope.
   These are implementation gaps, not an unavailable hardware or reviewer dependency.
 - [x] **N1.3:** prove fairness across different process owners, not only clients of one listener; stalled/malicious peers must stay inside per-owner memory, work, retry and lifetime budgets.
   **Implemented, retained local evidence:** combined exact-owner admission and

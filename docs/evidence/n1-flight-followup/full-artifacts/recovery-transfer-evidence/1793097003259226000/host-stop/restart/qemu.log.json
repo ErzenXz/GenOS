@@ -1,0 +1,7 @@
+{
+  "original_path": "recovery-transfer-evidence/1793097003259226000/host-stop/restart/qemu.log",
+  "encoding": "utf8 JSON string preserving original control bytes and line endings",
+  "bytes": 80,
+  "sha256": "d1e1129951d4b525175d11245fe0f98e157f7a8cd1c17a11b9efba0cd7484e09",
+  "text": "qemu-system-x86_64: terminating on signal 15 from pid 91264 (<unknown process>)\n"
+}

@@ -463,14 +463,17 @@ fn partial_ack_cannot_ack_unsent_bytes_or_postpone_with_duplicates() {
     assert_eq!(op(&stack).peer_window, 0);
     assert_eq!(op(&stack).send_flight, 2);
     assert_eq!(&op(&stack).send[..5], b"bcdef");
-    assert_eq!(op(&stack).deadline, 4 + op(&stack).rto_ticks);
+    assert_eq!(op(&stack).persist_deadline, 4 + op(&stack).rto_ticks);
+    assert_eq!(op(&stack).deadline, 4 + PASSIVE_TCP_STREAM_IDLE_TICKS);
     assert_eq!(op(&stack).congestion_window, cwnd);
     assert_eq!(op(&stack).attempts, 1);
     assert_eq!(op(&stack).sent_at, 2);
-    let deadline = op(&stack).deadline;
-    // A duplicate ACK may reopen the window but cannot postpone recovery.
+    // Reopening resumes the ordinary timer; another duplicate cannot restart it.
     packet(&mut stack, peer, 1000, 5001, 0x10, 3, &[], 5);
     assert_eq!(op(&stack).peer_window, 3);
+    let deadline = 5 + op(&stack).rto_ticks;
+    assert_eq!(op(&stack).deadline, deadline);
+    packet(&mut stack, peer, 1000, 5001, 0x10, 3, &[], 5);
     assert_eq!(op(&stack).deadline, deadline);
     packet(&mut stack, peer, 1000, 5003, 0x10, 3, &[], 6);
     assert!(!op(&stack).send_completed);
@@ -603,6 +606,9 @@ fn partial_ack_cancellation_and_transmit_failure_release_slots() {
 
 #[path = "network_fairness_tests.rs"]
 mod fairness;
+
+#[path = "network_flight_tests.rs"]
+mod flights;
 
 #[path = "network_owner_schedule_tests.rs"]
 mod owner_schedule;

@@ -1,0 +1,44 @@
+{
+  "utc": "2026-10-27T10:47:08.750754+00:00",
+  "removed": [
+    {
+      "path": "target",
+      "allocated_kib_removed": 2525732
+    },
+    {
+      "path": "build",
+      "allocated_kib_removed": 108376
+    },
+    {
+      "path": "owned temporary genos-n1-full-x_lo2fvb",
+      "allocated_kib_removed": 8
+    },
+    {
+      "path": "owned temporary genos-n1-full-stoy59sk",
+      "allocated_kib_removed": 8
+    },
+    {
+      "path": "owned temporary genos-n1-full-glzo4zdi",
+      "allocated_kib_removed": 8
+    },
+    {
+      "path": "owned temporary genos-n1-full-e2c8itev",
+      "allocated_kib_removed": 768
+    },
+    {
+      "path": "owned temporary genos-n1-full-retry-224d14_7",
+      "allocated_kib_removed": 200
+    },
+    {
+      "path": "owned temporary genos-n1-cargo-uropkt6x",
+      "allocated_kib_removed": 310944
+    }
+  ],
+  "total_allocated_kib_removed": 2946044,
+  "preserved_user_volume": {
+    "path": "build/genos-data.img",
+    "sha256": "8652563df5a99f356c0f50526559640df4fed92409724b425cdaf8bff3548dc7"
+  },
+  "tracked_evidence": "docs/evidence/n1-flight-followup",
+  "shared_global_cargo_cache_and_test_lock": "untouched"
+}

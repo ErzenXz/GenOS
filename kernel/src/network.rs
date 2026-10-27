@@ -223,7 +223,13 @@ struct PassiveTcpStreamOperation {
     receive_right_edge: u32,
     send: [u8; PASSIVE_TCP_STREAM_BUFFER_CAPACITY],
     send_len: usize,
+    // Contiguous transmitted prefix of `send`: SND.NXT - SND.UNA. Multiple
+    // publications share this bounded byte ownership, timer and retry budget;
+    // retransmission may repacketize only the prefix present at timer start.
     send_flight: usize,
+    // Later publications must age for a full RTO before being retransmitted.
+    retry_prefix: usize,
+    send_rtt_eligible: bool,
     send_completed: bool,
     fin_sent: bool,
     fin_acked: bool,
@@ -1950,6 +1956,8 @@ impl NetworkStack {
             send: [0; PASSIVE_TCP_STREAM_BUFFER_CAPACITY],
             send_len: 0,
             send_flight: 0,
+            retry_prefix: 0,
+            send_rtt_eligible: false,
             send_completed: false,
             fin_sent: false,
             fin_acked: false,
@@ -2044,13 +2052,13 @@ impl NetworkStack {
                     as usize;
                 let probe_ack = operation.send_flight == 0;
                 let flight_complete = probe_ack || acknowledged == operation.send_flight;
-                if flight_complete && !probe_ack {
+                if flight_complete && !probe_ack && !operation.persist_byte_sent {
                     let sample = tick.saturating_sub(operation.sent_at).max(1);
                     self.tcp_max_ack_latency = self.tcp_max_ack_latency.max(sample);
                     // Keep the original flight's transmission history across
                     // partial ACKs. Karn's rule still excludes a sample if any
                     // part of that flight was retransmitted.
-                    if operation.attempts == 1 && !operation.persist_byte_sent {
+                    if operation.attempts == 1 && operation.send_rtt_eligible {
                         operation.rto_ticks = operation.rtt.sample(sample);
                     }
                     // Retain the bounded profile's one increase per completed
@@ -2083,17 +2091,19 @@ impl NetworkStack {
                 operation.send_len -= acknowledged;
                 operation.send[operation.send_len..].fill(0);
                 operation.send_flight = operation.send_flight.saturating_sub(acknowledged);
+                operation.retry_prefix = operation.retry_prefix.saturating_sub(acknowledged);
                 operation.send_completed = operation.send_len == 0;
                 if flight_complete {
                     operation.attempts = 0;
                     operation.persist_byte_sent = false;
                     operation.persist_probe_outstanding = false;
                     refresh_stream_idle(&mut operation, tick);
-                } else {
+                } else if operation.peer_window != 0 {
                     // RFC 6298 section 5.3: only new data ACKs restart the
                     // timer. Preserve retry exhaustion and RTT ambiguity for
                     // the remaining suffix of this same flight.
                     operation.deadline = tick.saturating_add(operation.rto_ticks);
+                    operation.retry_prefix = operation.send_flight;
                 }
                 acknowledgment_valid = true;
             } else if operation.fin_sent
@@ -2114,18 +2124,38 @@ impl NetworkStack {
                             segment.acknowledgment,
                         )))
             {
+                let previous_window = operation.peer_window;
                 operation.peer_window = segment.window;
                 operation.window_sequence = segment.sequence;
                 operation.window_acknowledgment = segment.acknowledgment;
+                if operation.send_len != 0 && previous_window != 0 && operation.peer_window == 0 {
+                    // A contracted zero window suspends ordinary data retries,
+                    // including bytes already transmitted. Keep their exact
+                    // high-water mark and retry history; persist probes neither
+                    // abandon ownership nor infer congestion from flow control.
+                    operation.persist_deadline = tick.saturating_add(operation.rto_ticks);
+                    operation.persist_attempts = 0;
+                    operation.persist_probe_outstanding = false;
+                    operation.send_rtt_eligible = false;
+                    operation.deadline = tick.saturating_add(
+                        PASSIVE_TCP_STREAM_IDLE_TICKS.max(operation.rto_ticks.saturating_add(1)),
+                    );
+                } else if previous_window == 0
+                    && operation.peer_window != 0
+                    && operation.send_len != 0
+                {
+                    // Resume outstanding or queued bytes before evaluating
+                    // the old persist silence deadline, even when this ACK
+                    // drained the flight. Preserve prior loss/RTT history.
+                    operation.deadline = tick.saturating_add(operation.rto_ticks);
+                    operation.retry_prefix = operation.send_flight;
+                    operation.persist_probe_outstanding = false;
+                }
                 // A valid response to an outstanding zero-window probe proves
                 // the peer is responsive. RFC 9293 requires persistence while
                 // it keeps answering; unsolicited duplicate ACKs do not buy
                 // lifetime. Application cancellation still releases the slot.
-                if answering_probe
-                    && operation.send_flight == 0
-                    && operation.send_len != 0
-                    && operation.peer_window == 0
-                {
+                if answering_probe && operation.send_len != 0 && operation.peer_window == 0 {
                     operation.deadline = operation
                         .persist_deadline
                         .saturating_add(PASSIVE_TCP_STREAM_IDLE_TICKS);
@@ -2231,7 +2261,7 @@ impl NetworkStack {
                     operation.peer.target.to_be_bytes(),
                     operation.peer.local_port,
                     operation.peer.remote_port,
-                    operation.local_sequence,
+                    stream_send_next(&operation),
                     operation.remote_sequence,
                     0x10,
                     &[],
@@ -2266,7 +2296,7 @@ impl NetworkStack {
                 return PassiveTcpStreamProgress::Failed(operation.peer);
             }
             if tick >= operation.deadline
-                && operation.send_flight == 0
+                && (operation.send_flight == 0 || operation.peer_window == 0)
                 && !(operation.fin_sent && !operation.fin_acked)
             {
                 let _ = self.send_tcp(
@@ -2274,7 +2304,7 @@ impl NetworkStack {
                     operation.peer.target.to_be_bytes(),
                     operation.peer.local_port,
                     operation.peer.remote_port,
-                    operation.local_sequence,
+                    stream_send_next(&operation),
                     operation.remote_sequence,
                     0x14,
                     &[],
@@ -2283,18 +2313,25 @@ impl NetworkStack {
                 self.passive_stream_cursor = (index + 1) % PASSIVE_TCP_STREAM_SLOTS;
                 return PassiveTcpStreamProgress::Failed(operation.peer);
             }
-            if operation.send_len != 0 && operation.send_flight == 0 {
+            if operation.send_len != 0
+                && (operation.peer_window == 0
+                    || operation.send_flight == 0
+                    || (operation.attempts == 1 && tick < operation.deadline))
+            {
                 // Queue ownership remains with this exact stream while the
-                // peer window is zero. Window updates resume at most one
-                // bounded flight per scheduler pass, including small windows.
-                if operation.peer_window != 0 {
+                // peer window is zero. Publish at most one new segment per
+                // scheduler pass, subtracting bytes already outstanding from
+                // both window limits. Later publications never restart the
+                // oldest byte's timer or replenish its retry budget.
+                if stream_send_allowance(&operation) != 0 {
                     if !self.transmit_stream_flight(&mut operation, tick) {
                         operation.failed = true;
                     }
-                } else if tick >= operation.persist_deadline {
-                    // Probe the first owned unsent byte at SND.NXT. A peer
-                    // reopening its window may accept/ACK that exact byte;
-                    // only such an ACK can retire it. Silence still expires
+                } else if operation.peer_window == 0 && tick >= operation.persist_deadline {
+                    // Probe the first owned unacknowledged byte at SND.UNA.
+                    // Preserve the transmitted prefix when ordinary bytes were
+                    // already outstanding. Without a flight only this one
+                    // emitted byte gains ACK authority. Silence still expires
                     // the slot, while valid probe responses renew persistence.
                     // Probes do not count as congestion loss/data retries.
                     if self
@@ -2327,7 +2364,7 @@ impl NetworkStack {
             }
             if tick >= operation.deadline {
                 let retry = if operation.send_flight != 0 {
-                    Some((0x18, operation.send_flight))
+                    Some((0x18, operation.retry_prefix))
                 } else if operation.fin_sent && !operation.fin_acked {
                     Some((0x11, 0))
                 } else {
@@ -2365,6 +2402,9 @@ impl NetworkStack {
                     operation.sent_at = tick;
                     operation.rto_ticks = operation.rtt.backoff();
                     operation.deadline = tick.saturating_add(operation.rto_ticks);
+                    // Everything already published will be at least one new
+                    // RTO old at the next deadline; no post-loss append occurs.
+                    operation.retry_prefix = operation.send_flight;
                     self.passive_streams[index] = Some(operation);
                 }
             }
@@ -2587,22 +2627,26 @@ impl NetworkStack {
         operation: &mut PassiveTcpStreamOperation,
         tick: u64,
     ) -> bool {
-        let len = operation
-            .send_len
-            .min(usize::from(operation.peer_window))
-            .min(operation.congestion_window);
-        if len == 0 || operation.send_flight != 0 {
+        let offset = operation.send_flight;
+        let len = stream_send_allowance(operation);
+        if len == 0 {
             return false;
         }
-        operation.send_flight = len;
-        operation.attempts = 1;
-        operation.sent_at = tick;
-        operation.deadline = tick.saturating_add(operation.rto_ticks);
+        if offset == 0 {
+            operation.attempts = 1;
+            operation.sent_at = tick;
+            operation.deadline = tick.saturating_add(operation.rto_ticks);
+            operation.send_rtt_eligible = !operation.persist_byte_sent;
+        } else {
+            // There is no per-packet timestamp storage. Conservatively decline
+            // the sample when a cumulative ACK can cover different send times.
+            operation.send_rtt_eligible = false;
+        }
         #[cfg(feature = "network-test-faults")]
-        let inject_loss = operation.send[..len].starts_with(b"GENOS_PONG_LOSS");
+        let inject_loss = offset == 0 && operation.send[..len].starts_with(b"GENOS_PONG_LOSS");
         #[cfg(not(feature = "network-test-faults"))]
         let inject_loss = false;
-        if inject_loss {
+        let sent = if inject_loss {
             serial::println("TCP_FAULT_DATA_DROP_INJECTED");
             true
         } else {
@@ -2611,14 +2655,21 @@ impl NetworkStack {
                 operation.peer.target.to_be_bytes(),
                 operation.peer.local_port,
                 operation.peer.remote_port,
-                operation.local_sequence,
+                operation.local_sequence.wrapping_add(offset as u32),
                 operation.remote_sequence,
                 0x18,
-                &operation.send[..len],
+                &operation.send[offset..offset + len],
                 receive_window(operation),
             )
             .is_some()
+        };
+        if sent {
+            operation.send_flight += len;
+            if offset == 0 {
+                operation.retry_prefix = len;
+            }
         }
+        sent
     }
 
     fn send_stream_ack(&mut self, operation: &PassiveTcpStreamOperation) -> Option<()> {
@@ -2627,7 +2678,7 @@ impl NetworkStack {
             operation.peer.target.to_be_bytes(),
             operation.peer.local_port,
             operation.peer.remote_port,
-            operation.local_sequence,
+            stream_send_next(operation),
             operation.remote_sequence,
             0x10,
             &[],
@@ -2666,7 +2717,7 @@ impl NetworkStack {
             operation.peer.target.to_be_bytes(),
             operation.peer.local_port,
             operation.peer.remote_port,
-            operation.local_sequence,
+            stream_send_next(&operation),
             operation.remote_sequence,
             0x10,
             &[],
@@ -2759,7 +2810,7 @@ impl NetworkStack {
                 operation.peer.target.to_be_bytes(),
                 operation.peer.local_port,
                 operation.peer.remote_port,
-                operation.local_sequence,
+                stream_send_next(&operation),
                 operation.remote_sequence,
                 0x14,
                 &[],
@@ -3024,9 +3075,34 @@ fn sequence_after(value: u32, reference: u32) -> bool {
     (value.wrapping_sub(reference) as i32) > 0
 }
 
+fn stream_send_next(operation: &PassiveTcpStreamOperation) -> u32 {
+    operation
+        .local_sequence
+        .wrapping_add(
+            operation
+                .send_flight
+                .max(usize::from(operation.persist_byte_sent)) as u32,
+        )
+        .wrapping_add(u32::from(operation.fin_sent && !operation.fin_acked))
+}
+
+fn stream_send_allowance(operation: &PassiveTcpStreamOperation) -> usize {
+    operation
+        .send_len
+        .min(usize::from(operation.peer_window))
+        .min(operation.congestion_window)
+        .saturating_sub(operation.send_flight)
+}
+
 fn refresh_stream_idle(operation: &mut PassiveTcpStreamOperation, tick: u64) {
     // Receiving bytes must never postpone a pending data/FIN retransmission.
-    if operation.send_flight == 0 && !(operation.fin_sent && !operation.fin_acked) {
+    // A delayed data ACK/receive cannot shorten the silence deadline below the
+    // next backed-off persist probe, even if it drains the transmitted prefix
+    // while queued unsent bytes remain.
+    if operation.send_flight == 0
+        && !(operation.fin_sent && !operation.fin_acked)
+        && !(operation.peer_window == 0 && operation.send_len != 0)
+    {
         operation.deadline = tick.saturating_add(PASSIVE_TCP_STREAM_IDLE_TICKS);
     }
 }

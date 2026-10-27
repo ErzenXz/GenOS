@@ -1,0 +1,38 @@
+{
+  "utc": "2026-10-27T10:48:21.406716+00:00",
+  "full_test_source_commit": "79714a789bee6fd8969fc7dc15a972906c7f8926",
+  "scope": "post-full-test documentation and retained evidence only; executable source unchanged",
+  "commands": [
+    {
+      "command": "python3 tools/check_docs.py",
+      "exit_code": 0
+    },
+    {
+      "command": "python3 tools/check_unsafe.py --check",
+      "exit_code": 0
+    },
+    {
+      "command": "python3 tools/check_unsafe_review.py",
+      "exit_code": 0
+    },
+    {
+      "command": "cargo fmt --all -- --check",
+      "exit_code": 0
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0
+    },
+    {
+      "command": "git diff --cached --check",
+      "exit_code": 0
+    }
+  ],
+  "evidence_integrity": {
+    "distinct_rfc9293_ids": 119,
+    "passed_protection_groups": 48,
+    "passed_cpu_profile_cases": 188,
+    "lossless_capture_hashes": "verified",
+    "lossless_serial_logs_verified": 108
+  }
+}

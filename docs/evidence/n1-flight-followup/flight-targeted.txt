@@ -1,0 +1,26 @@
+$ cargo test -p kernel network_transport::network::tests::flights
+    Updating crates.io index
+warning: failed to write cache, path: /Users/erzen/.cargo/registry/index/index.crates.io-1949cf8c6b5b557f/.cache/ol/pc/olpc-cjson, error: Operation not permitted (os error 1)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.35s
+     Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
+
+running 5 tests
+test network_transport::network::tests::flights::publication_subtracts_outstanding_bytes_from_congestion_limit ... ok
+test network_transport::network::tests::flights::expanding_window_publishes_multiple_segments_before_ack_across_wrap ... ok
+test network_transport::network::tests::flights::full_queue_segmentation_backpressure_and_duplex_control_sequence ... ok
+test network_transport::network::tests::flights::multi_publication_ack_authority_loss_repacketization_and_karn ... ok
+test network_transport::network::tests::flights::multi_publication_failure_reset_cancel_and_exhaustion_reclaim_owned_queue ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 742 filtered out; finished in 0.01s
+
+$ cargo clippy -p kernel --lib -- -D warnings
+    Updating crates.io index
+warning: failed to write cache, path: /Users/erzen/.cargo/registry/index/index.crates.io-1949cf8c6b5b557f/.cache/ol/pc/olpc-cjson, error: Operation not permitted (os error 1)
+    Checking zeroize v1.9.1
+   Compiling kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/DC-n1.1-n1.2/kernel)
+    Checking rand_core v0.10.1
+    Checking cfg-if v1.0.4
+    Checking genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/DC-n1.1-n1.2/crates/abi)
+    Checking chacha20 v0.10.2
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.22s
+$ cargo fmt --all -- --check

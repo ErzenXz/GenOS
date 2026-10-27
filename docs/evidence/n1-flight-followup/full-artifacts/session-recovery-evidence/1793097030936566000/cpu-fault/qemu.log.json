@@ -1,0 +1,7 @@
+{
+  "original_path": "session-recovery-evidence/1793097030936566000/cpu-fault/qemu.log",
+  "encoding": "utf8 JSON string preserving original control bytes and line endings",
+  "bytes": 80,
+  "sha256": "4ec1cbec9f691d741d7535f3822132ebf2ffcd4152cd22e1d9ab4386e70599bf",
+  "text": "qemu-system-x86_64: terminating on signal 15 from pid 92885 (<unknown process>)\n"
+}

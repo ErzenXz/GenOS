@@ -1,0 +1,7 @@
+{
+  "original_path": "hvm-evidence/1793097818102852000/small-queue/console.txt",
+  "encoding": "utf8 JSON string preserving original control bytes and line endings",
+  "bytes": 482,
+  "sha256": "591b05f44d15cb9b28a658c53e0abd51943299d4a6648b0ae461bda69e4ee489",
+  "text": "\u001b[2J\u001b[01;01H\u001b[=3h\u001b[2J\u001b[01;01H\u001b[2J\u001b[01;01H\u001b[=3h\u001b[2J\u001b[01;01H\u001b[2J\u001b[01;01H\u001b[=3h\u001b[2J\u001b[01;01H\u001b[2J\u001b[01;01H\u001b[=3h\u001b[2J\u001b[01;01H\u001b[2J\u001b[01;01H\u001b[=3h\u001b[2J\u001b[01;01HBdsDxe: loading Boot0002 \"UEFI QEMU HARDDISK QM00001 \" from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)\r\nBdsDxe: starting Boot0002 \"UEFI QEMU HARDDISK QM00001 \" from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)\r\nGenOS UEFI loader v1\r\nLoaded \\EFI\\GENOS\\KERNEL.ELF\r\nLoaded \\EFI\\GENOS\\INITRD.GRD\r\nLoading kernel ELF\r\nLoading initrd\r\n"
+}

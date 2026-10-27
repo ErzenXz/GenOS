@@ -1,0 +1,7 @@
+{
+  "original_path": "console-mode-evidence/1793097581959768000/qemu.log",
+  "encoding": "utf8 JSON string preserving original control bytes and line endings",
+  "bytes": 80,
+  "sha256": "51c223f7cb08444ffecc8847ff00e4603e8d208b9a1246f0d8f0492eed1d6c07",
+  "text": "qemu-system-x86_64: terminating on signal 15 from pid 28088 (<unknown process>)\n"
+}

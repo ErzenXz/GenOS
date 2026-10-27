@@ -12,7 +12,7 @@ or establish RFC conformance.
 
 The profile has four global passive handshake slots and four stream slots,
 with a two-slot per-process-incarnation ceiling. Each stream has a 128-byte
-send queue, one outstanding segment, a 128-byte delivery buffer and sparse
+send queue with a contiguous transmitted prefix, a 128-byte delivery buffer and sparse
 reassembly for up to 128 payload bytes at arbitrary positions within the
 256-byte receive window. Receive payload storage is at most 256 bytes;
 larger streams progress through repeated bounded application operations.
@@ -26,22 +26,22 @@ References: [RFC 9293](https://www.rfc-editor.org/rfc/rfc9293.html),
 Sections below identify the source rules; they do not imply that all rules in
 each section are covered. Code owners are functions, not individual developers.
 All test names below are in [network_tests.rs](../kernel/src/network_tests.rs)
-unless identified otherwise. The [2026-10-21 follow-up](#n11n12-follow-up-2026-10-21)
-supersedes older one-interval and fixed-persist descriptions; dated earlier runs
+unless identified otherwise. The [2026-10-21 follow-up](#n11n12-follow-up-2026-10-21) and October 26 slices below
+supersede older one-interval, fixed-persist and single-publication descriptions; dated earlier runs
 below retain their original scope. No complete TCP conformance is claimed.
 
 | Requirement / reference | Code owner in [network.rs](../kernel/src/network.rs) | Positive and negative regression cases | Scope and remaining criteria |
 | --- | --- | --- | --- |
 | Header bounds, checksum and tuple admission: 9293 §3.1, §3.10.7 | `decode_passive_segment`, `pump_passive_rx`; `net::parse_tcp` | `checksum_corruption_and_foreign_tuple_never_change_stream_state` feeds every frame truncation, a corrupted checksum and a foreign port; valid packet delivery in `duplicates_are_acknowledged_without_duplicate_delivery` | Bounded IPv4 admission. OPTIONS adds structural EOL/NOP/MSS/unknown-TLV validation and malformed-length nonmutation through active/passive decoders. Negotiated option semantics and reserved/control-bit combinations still need a complete audit. |
 | Passive SYN/ACK admission: 9293 §3.5, §3.10.7 | `start_tcp_passive`, `handle_handshake_segment` | `net::tests::passive_tcp_handshake_requires_exact_bounded_packets` checks valid SYN/final ACK and wrong sequence; QEMU `USER_SOCKET_PASSIVE_LISTEN_READY` through accepted-child markers exercises real handshake | Full SYN-RECEIVED retransmit/reset and early-data fault matrix remains open. Active open is a separate bounded transaction. |
-| Cumulative sequence and ACK arithmetic: 9293 §3.4, §3.10.7.4; timer restart: 6298 §5.3 | `sequence_in_window`, `handle_stream_segment` | `sequence_wrap_preserves_order_and_exact_send_completion`; `forged_ack_cannot_change_peer_window_or_complete_send`; new `partial_ack_retransmits_only_suffix_across_wrap_and_wire_faults` and `partial_ack_cannot_ack_unsent_bytes_or_postpone_with_duplicates` | New slice retires only an acknowledged prefix within the outstanding flight and retransmits its suffix; duplicate/old ACKs do not restart its timer and ACKs cannot consume queued unsent bytes. Multiple outbound flights remain open. |
+| Cumulative sequence and ACK arithmetic: 9293 §3.4, §3.10.7.4; timer restart: 6298 §5.3 | `sequence_in_window`, `handle_stream_segment` | `sequence_wrap_preserves_order_and_exact_send_completion`; `forged_ack_cannot_change_peer_window_or_complete_send`; new `partial_ack_retransmits_only_suffix_across_wrap_and_wire_faults` and `partial_ack_cannot_ack_unsent_bytes_or_postpone_with_duplicates` | New slice retires only an acknowledged prefix within the outstanding flight and retransmits its suffix; duplicate/old ACKs do not restart its timer and ACKs cannot consume queued unsent bytes. Window-growth multi-publication is covered by FLIGHT below; general segmentation and fast recovery remain open. |
 | Ordered reassembly and duplicate suppression: 9293 §3.8, §3.10.7.4 | `handle_stream_segment`, `consume_tcp_passive_stream_receive` | `duplicates_are_acknowledged_without_duplicate_delivery`; `deferred_data_and_fin_wait_until_every_gap_closes`; `overlap_cannot_deliver_conflicting_deferred_bytes` | SPARSE regressions in the checklist hold arbitrary disjoint intervals within 128 queued payload bytes, retain first arrivals and ordered FIN, and recover from full storage without eviction. Passive gap/overlap/wrap and advertised right-edge cases are covered. General active reassembly remains open. |
 | Receive window accounting and FIN admission: 9293 §3.8.6, §3.10.7.4 | `receive_window`, `send_stream_ack`, `handle_stream_segment` | `full_receive_window_reopens_after_consumption_without_losing_bytes`; `fin_waits_for_an_open_receive_window` | The passive advertised right edge stays fixed across sparse arrivals/FIN and advances on application consumption, including zero when both payload budgets are occupied. Dynamic receive capacity and broader peer-window-shrink/update ordering remain open. |
-| Peer zero window / persist: 9293 §3.8.6.1 | `poll_tcp_passive_stream`, `transmit_stream_flight` | `zero_window_defers_payload_and_reopening_resumes_exact_bytes`; `zero_window_persists_with_bounded_probes_and_releases_its_slot` | PERSIST regressions probe the first owned unsent byte, retire only a validated ACK of that byte and keep responsive zero-window peers alive without RTT/cwnd growth. Silence, invalid replies, cancellation and transmit failure clean up. Zero-window contraction while ordinary data is already in flight and both active paths remain open. |
+| Peer zero window / persist: 9293 §3.8.6.1 | `poll_tcp_passive_stream`, `transmit_stream_flight` | `zero_window_defers_payload_and_reopening_resumes_exact_bytes`; `zero_window_persists_with_bounded_probes_and_releases_its_slot` | PERSIST regressions probe the first owned unsent byte, retire only a validated ACK of that byte and keep responsive zero-window peers alive without RTT/cwnd growth. Silence, invalid replies, cancellation and transmit failure clean up. CONTRACT below adds passive zero-window contraction with ordinary data outstanding; both active paths and broader nonzero shrink policy remain open. |
 | Half-close and orderly FIN sequencing: 9293 §3.6, §3.6.1, §3.10.7.4 | `handle_stream_segment`, `start_tcp_passive_stream_close`, `poll_tcp_passive_stream` | `deferred_data_and_fin_wait_until_every_gap_closes`; `no_data_or_second_fin_is_admitted_after_peer_eof`; QEMU concurrent clients half-close, receive guest FIN and require EOF | Peer-first half-close is exercised. Local-first half-close and simultaneous-close scripts now exist; see close-out evidence below. Simultaneous open, TIME-WAIT/2MSL and complete delayed duplicate FIN/tuple-reuse behavior remain open. |
 | Reset validation and isolation: 9293 §3.5.2–3.5.3, §3.10.7.4 | `handle_stream_segment`, `cancel_tcp_passive_stream` | `reset_requires_exact_receive_sequence_and_challenges_in_window_guess`; `cancellation_and_reset_leave_sibling_stream_usable` | Exact receive-sequence RST is accepted, in-window guess challenged, old RST ignored. Challenge ACK is bounded per tick. Broad reset generation/all-state tests and independent rate-policy evaluation remain open. |
 | RTT sampling, retransmission and exhaustion: 9293 §3.8.1, §3.10.8; 6298 §2–§5 | `handle_stream_segment`, `poll_tcp_passive_stream` | `retransmitted_ack_does_not_supply_an_ambiguous_rtt_sample`; `slow_reader_does_not_stop_outbound_retransmissions`; new `partial_ack_preserves_retry_budget_and_cleans_up` | Passive data uses SRTT/RTTVAR, 100 Hz units, a one-second minimum and sixty-second ceiling with exponential backoff. Karn exclusion and original-flight retry history survive partial ACKs. SYN/active timers, post-SYN-loss fallback, FIN sampling and broader loss/delay qualification remain open. |
-| Congestion response: 9293 §3.8.2; 5681 §3.1–§3.2 | `handle_stream_segment`, `poll_tcp_passive_stream` | QEMU sustained first-response loss checks `NETWORK_REGRESSION_BUDGET_OK` congestion counters; new partial-ACK tests check one growth event per completed original flight | Bounded cwnd/ssthresh response exists. One outstanding segment prevents general flight behavior; duplicate-ACK fast retransmit/recovery and complete RFC 5681 validation remain open. |
+| Congestion response: 9293 §3.8.2; 5681 §3.1–§3.2 | `handle_stream_segment`, `poll_tcp_passive_stream` | QEMU sustained first-response loss checks `NETWORK_REGRESSION_BUDGET_OK` congestion counters; new partial-ACK tests check one growth event per completed original flight | Bounded cwnd/ssthresh response exists. The fixed queue and aggregate retry history limit general flight behavior; duplicate-ACK fast retransmit/recovery and complete RFC 5681 validation remain open. |
 | Abort/cancellation, timeout and resource ownership: 9293 §3.9.1, §3.10.5, §3.10.8; local engineering contract | `cancel_tcp_passive_stream`, `poll_tcp_passive_stream`, `start_tcp_passive_stream` | `stream_capacity_exhaustion_is_bounded_and_reusable`; `cancellation_and_reset_leave_sibling_stream_usable`; new `partial_ack_cancellation_and_transmit_failure_release_slots` and `partial_ack_preserves_retry_budget_and_cleans_up` | Slot cleanup and sibling isolation are bounded invariants. Transport host tests do not independently prove the process incarnation/capability boundary; retain ABI/process and QEMU tests as well. |
 
 ## Valid unsupported traffic versus malformed input
@@ -54,8 +54,8 @@ Decoded checksum-valid segments (payload at most 1400 bytes) larger than the
 delivery buffer now fill the available bounded receive storage and ACK only
 admitted contiguous bytes; an unadmitted suffix/FIN remains the sender's retry responsibility. Sparse overlaps retain first accepted bytes. New positions exceeding the
 128-byte reorder payload budget receive the current cumulative ACK for retry;
-held bytes are never evicted. Active/handshake timing and zero-window contraction
-with an ordinary outstanding flight remain interoperability gaps.
+held bytes are never evicted. Active/handshake timing and active window handling remain interoperability gaps.
+Passive outstanding-flight contraction now has CONTRACT evidence below.
 
 SACK, timestamps, window scaling, ECN, urgent-data semantics, path-MTU adaptation,
 negotiated extension semantics and MSS transport behavior are outside the declared
@@ -334,3 +334,229 @@ logs above describe their original source, not the later implementation.
 Rollback restores coordinator-owned counting and the former duplicate-SYN behavior;
 there is no storage or ABI migration. Retain the scripts when changing admission
 or timers so the former lifetime failure remains reproducible.
+
+
+## N1.1/N1.2 bounded outbound publications (2026-10-26)
+
+**Partial, local host evidence.** FLIGHT in the [criterion checklist](TCP_REQUIREMENT_CHECKLIST.md)
+adds eight production wire scripts in [network_flight_tests.rs](../kernel/src/network_flight_tests.rs).
+The 128-byte owned send queue now publishes its unsent tail when a peer window
+grows while earlier bytes remain outstanding. SND.NXT is SND.UNA plus the
+transmitted prefix; each publication subtracts outstanding bytes from both the
+peer window and cwnd. One scheduler pass publishes at most one new segment per
+stream. A full initial window still sends the entire bounded queue in one packet;
+this is not general MSS-driven segmentation or a larger application send API.
+
+All publications share one cumulative-ACK byte range, oldest-byte timer and retry
+budget. No extra packet payloads or flight-record allocation are needed. Timeout
+may repacketize the timer-captured transmitted prefix (at most 128 bytes),
+excluding queued unsent bytes and younger publications that have not aged one
+RTO. An advancing ACK or window reopening captures the remaining prefix when
+restarting its timer; append alone cannot enlarge the captured retry range. Partial ACKs preserve retries and restart only the remaining
+prefix timer; later publications and duplicate ACKs cannot postpone it. Mixed
+publication times conservatively suppress RTT sampling, as does retransmission.
+Congestion growth remains one bounded event on draining the aggregate prefix;
+this does not qualify RFC 5681 growth/fast recovery or per-flight RTT sampling.
+Pure data/window/challenge ACKs and cancellation RST use SND.NXT, including wrap
+and an outstanding FIN. The packet data/sequence expectations are independent
+assertions against the real encoder/decoder and production state machine.
+
+| Scoped criterion | Retained source regression |
+| --- | --- |
+| [x] Window growth emits several packets before any ACK; cumulative ACK crosses packet boundaries and wrap; final ACK stops retransmission | `expanding_window_publishes_multiple_segments_before_ack_across_wrap` |
+| [x] Invalid/corrupt/old/duplicate ACKs cannot retire unsent bytes or buy timer lifetime; partial ACK and loss recover exact bytes; Karn is conservative | `multi_publication_ack_authority_loss_repacketization_and_karn` |
+| [x] Full 128-byte queue, overwrite/close backpressure and duplex ACK/window/challenge sequence | `full_queue_segmentation_backpressure_and_duplex_control_sequence` |
+| [x] Later publication failure adds no phantom bytes; cancellation/reset/retry exhaustion release only the owner and reuse clears bytes/history | `multi_publication_failure_reset_cancel_and_exhaustion_reclaim_owned_queue` |
+| [x] Subtract outstanding bytes from cwnd independently of the peer window | `publication_subtracts_outstanding_bytes_from_congestion_limit` (numeric admission oracle; the current policy never produces this sub-MSS cwnd) |
+
+Targeted commands/results are retained in [flight-targeted.json](evidence/n1-flight-followup/flight-targeted.json)
+and its [transcript](evidence/n1-flight-followup/flight-targeted.txt). An attempted
+offline run could not resolve the workspace's `tough` index entry; the normal
+network-enabled commands use the pinned lockfile. The final slice has a
+[clean-source full pass](#retained-final-slice-validation-2026-10-27). No ABI, byte quota, retry count or
+QEMU deadline changes. Rollback restores the one-publication-at-a-time sender;
+there is no persistent migration.
+
+Still open: general segmentation/larger active and passive flights, simultaneous
+open, TIME-WAIT/tuple reuse and ISNs, handshake/active timers and SYN-loss fallback,
+full RFC congestion behavior, active window handling, general active streams/reliable close,
+MSS/urgent behavior and every
+remaining unchecked requirement. These are software gaps.
+
+
+## N1.1/N1.2 outstanding-flight persist (2026-10-26)
+
+**Partial, local host evidence.** CONTRACT in the [checklist](TCP_REQUIREMENT_CHECKLIST.md)
+adds six production wire scripts in [network_persist_tests.rs](../kernel/src/network_persist_tests.rs).
+A validated peer zero-window contraction now suspends ordinary data retries, even
+with several publications outstanding. It retains the original transmitted-prefix
+ACK limit, queued unsent bytes, retry history and RTO. One owned byte at SND.UNA is
+probed after one RTO, then at doubling intervals capped at sixty seconds. Replies
+to outstanding probes keep the fixed owner reservation alive; unsolicited,
+foreign-sequence, corrupt or ACK-beyond-transmitted responses cannot renew it.
+Responsive zero-window persistence is flow control, not a congestion loss event.
+
+Reopening resumes the oldest-byte timer with the previous data retry count. Data
+probed during persist supplies neither an RTT sample nor congestion growth on
+ACK. ACKs may retire any previously transmitted byte, including beyond the one
+probed byte, but cannot consume queued unsent tails. Delayed advancing ACKs
+without a current probe response preserve the existing persist silence deadline:
+neither a partial ACK nor draining the outstanding prefix may shorten it below
+the next backed-off probe while unsent bytes remain. Silence, explicit
+cancellation, reset and device failure reclaim the slot and bytes.
+
+The existing partial-ACK regression now asserts the distinct persist-probe and
+silence deadlines after contraction and the resumed ordinary timer after
+reopening. It still rejects unsent ACKs and proves later duplicate ACKs cannot
+restart recovery. No retry count, byte/owner budget or test deadline is relaxed.
+
+| Scoped criterion | Retained source regression |
+| --- | --- |
+| [x] Responsive outstanding-flight contraction survives twenty probes through the cap, across wrap, then resumes exact retransmitted/queued bytes | `contracted_flight_persists_while_responsive_and_resumes_exact_prefix_across_wrap` |
+| [x] Several publications retain cumulative/partial ACK authority beyond a probe; unsent tail is rejected until actually sent/probed | `contraction_keeps_multiple_publications_ack_authority_and_never_acks_unsent_tail` |
+| [x] Unsolicited/invalid replies cannot renew lifetime; silent expiry clears byte ownership for reuse | `contracted_flight_invalid_unsolicited_and_silent_replies_cannot_renew_lifetime` |
+| [x] Delayed partial/prefix-completing ACK cannot shorten a capped persist lifetime | `delayed_data_acks_cannot_shorten_capped_persist_silence_deadline` |
+| [x] Earlier ordinary loss keeps its retry/backoff budget across persist/reopening and exhausts normally | `contraction_preserves_prior_data_loss_budget_on_reopening` |
+| [x] Probe transmit failure, explicit cancellation and exact reset reclaim only the affected stream; reused state and sibling remain usable | `contracted_flight_probe_failure_cancellation_and_reset_release_only_its_owner` |
+
+Targeted execution is retained in [persist-targeted.json](evidence/n1-flight-followup/persist-targeted.json)
+and its [transcript](evidence/n1-flight-followup/persist-targeted.txt). Synthetic
+scheduler ticks qualify these state transitions, not a real-time network soak.
+The unchanged 128-byte send and 256-byte receive payload budgets apply.
+Rollback restores ordinary retry exhaustion for contracted outstanding flights.
+
+N1.1/N1.2 remain open for general segmentation/larger flights, simultaneous open,
+TIME-WAIT/tuple reuse and ISNs, handshake/active/SYN-loss timing, complete RFC 5681,
+general active streams/reliable close and active window/persist behavior, MSS,
+urgent processing and the remaining unchecked RFC criteria. Nonzero-shrink
+policy and old window-update ordering still need broader qualification. These
+are implementation/evidence gaps; no Linux/KVM, physical hardware, independent
+reviewer or multi-day dependency blocks this software work.
+
+
+### Source-context preflight and probe sequence follow-up
+
+Before the locked full run acquired its lock, a read-only preflight rejected the
+stale unsafe-review source-context identities. The queued run was interrupted
+before executing any suite phase; [its record](evidence/n1-flight-followup/queued-preflight.json)
+is separate from a full-test failure/pass. Review of the four changed safe source
+files preserves all 718 unsafe construct digests and locations, per-site review
+text and obligations. Only source identities/line totals are refreshed in the
+inventory and review manifest; [the context record](evidence/n1-flight-followup/source-context-review.json)
+states the reviewed ownership, slice bounds and unchanged synchronization boundary.
+The check remains mandatory and unmodified.
+
+`duplex_control_sequence_includes_unacknowledged_new_persist_byte_across_wrap`
+adds a seventh CONTRACT script: when persist has sent the first new byte without
+an ordinary flight, ACK/window/challenge/cancellation SEQ must include that byte
+in SND.NXT. Both ordinary and wrapping sequences are checked without retiring
+queued bytes. This complements outstanding-prefix contraction coverage.
+
+
+### Timer-captured retransmission prefix
+
+Review while the full suite was queued found a bug introduced by the aggregate
+multi-publication slice: retrying all outstanding bytes at the oldest deadline
+could retransmit a younger publication before one RTO had elapsed since its send.
+The [queued runner](evidence/n1-flight-followup/queued-timer-review.json) was
+interrupted before lock acquisition and before executing a suite phase.
+
+`retry_prefix` now captures only bytes present when a data timer starts or
+restarts. Later publications retain cumulative ACK authority but cannot enlarge
+that timer's retry range. New ACKs retire the prefix; a normal ACK timer restart
+or window reopening captures all remaining outstanding bytes for the new RTO.
+After timeout, all already-published bytes may join the next backed-off interval.
+No per-packet payload copies or unbounded record allocations are introduced.
+
+| Scoped timer criterion | Production wire regression |
+| --- | --- |
+| [x] Append one tick before oldest timeout; retry only the older bytes, then allow an aged combined retry after backoff, including sequence wrap | `oldest_timer_cannot_retransmit_a_later_publication_early_across_wrap` |
+| [x] Partial ACK restarts the timer; a subsequent late append cannot enter that earlier captured retry | `partial_ack_timer_restart_captures_only_bytes_already_published` |
+| [x] Persist ACK drains the captured prefix while younger bytes remain; reopening establishes their timer before retry | `persist_ack_can_retire_retry_prefix_before_younger_bytes_and_reopen_safely` |
+
+The [negative control](evidence/n1-flight-followup/timer-negative-control.txt)
+reinstates only full-prefix retransmission in otherwise current source and fails
+at the expected one-tick-old-byte assertion. Production source is restored
+before positive tests. This is a control for the introduced bug, not a claim
+that the original `79916aa` already supported multiple publications.
+
+Positive execution is retained in [timer-targeted.json](evidence/n1-flight-followup/timer-targeted.json)
+and the [transcript](evidence/n1-flight-followup/timer-targeted.txt): all 99 transport
+and three estimator tests pass, along with strict library Clippy, formatting,
+nine unsafe-review checker regressions, inventory/review identity and Markdown
+links. The [timer context review](evidence/n1-flight-followup/timer-context-review.json)
+retains unchanged 718-site unsafe identities/locations and unchanged obligations.
+
+
+### Reopening at the persist silence deadline
+
+A second read-only review found a boundary regression in the persist deadline
+protection: when a valid ACK simultaneously drained the transmitted prefix and
+reopened the peer window, the queued tail could retain the old silence deadline
+and expire before publication. The [queued run](evidence/n1-flight-followup/queued-reopening-review.json)
+was interrupted before lock acquisition and before a suite phase executed.
+The reopening guard now covers any owned queued send, establishing the new timer
+before checking old expiry, while retaining byte authority and prior retry history.
+
+`reopening_ack_at_silence_deadline_drains_flight_and_publishes_queued_tail` is the
+eighth CONTRACT script. Actual RX arrives at the exact silence deadline; both an
+ordinary prefix and the sole newly probed byte drain while reopening. Normal and
+wrapping sequences must publish the exact queued tail, establish its timer and
+release ownership on cancellation. The [old-guard negative control](evidence/n1-flight-followup/reopen-negative-control.txt)
+fails at the expected tail-publication assertion. The reviewed source context is
+retained in [reopen-context-review.json](evidence/n1-flight-followup/reopen-context-review.json).
+
+[Reopening targeted results](evidence/n1-flight-followup/reopen-targeted.json) and
+the [transcript](evidence/n1-flight-followup/reopen-targeted.txt) retain all 100
+passing transport tests, strict library Clippy, formatting, inventory/review
+identity and Markdown checks. The previous three estimator tests use unchanged
+source and retain their passing execution in the timer transcript above.
+
+### Retained final-slice validation (2026-10-27)
+
+The machine-wide locked `~/.genos-codex/fulltest` completed `cargo xtask test`
+with exit 0 on clean source commit
+`79714a789bee6fd8969fc7dc15a972906c7f8926`, from 08:59:46 to 10:43:56 UTC.
+The [result](evidence/n1-flight-followup/full-result.json),
+[raw transcript](evidence/n1-flight-followup/full-test.txt) and
+[run/criterion index](evidence/n1-flight-followup/index.json) retain its identity.
+All 758 kernel tests passed, including 100 transport cases and the three RTT
+estimator tests; the feature-enabled growth-provider tests, 63 shell tests and
+136 xtask tests also passed. Both native network variants passed at 37,911 and
+36,869 ms within their unchanged 120,000 ms budgets. This is the ARM host's
+`genos-q35-tcg-v4` TCG profile, not KVM or physical-device evidence.
+
+All 48 protection groups / 188 CPU-profile cases passed, with
+[retained manifests](evidence/n1-flight-followup/serial-protection-manifests.txt).
+Normal debug/release/recovery boot, recovery transfer/session, scripting,
+pipeline, console-mode, power, console-workflow and all five VirtIO matrix cases
+also passed. Their manifests and text logs are retained under `full-artifacts/`
+through the index; native packet captures use lossless complete-file hexadecimal
+JSON, and serial logs with control bytes/line endings use lossless UTF-8 JSON
+strings with original byte hashes. The
+[artifact hashes](evidence/n1-flight-followup/artifact-sha256.json) cover retained
+files. Both ordinary and `network-test-faults` freestanding x86_64 kernel
+Clippy checks passed with warnings denied; see the
+[commands/results](evidence/n1-flight-followup/freestanding-clippy.json).
+
+The earlier full attempt on the same clean commit stopped before the upper NMI
+guard VM ran: Cargo could not read extracted `smallvec-1.16.4/src/lib.rs` in the
+temporary dependency cache although its `.cargo-ok` marker existed. The
+[failed build log](evidence/n1-flight-followup/cache-failed-full/build.txt),
+[failure manifest](evidence/n1-flight-followup/cache-failed-full/manifest.json)
+and full-attempt metadata/transcript remain indexed. No kernel assertion failed
+there. The [repair record](evidence/n1-flight-followup/cache-repair.json) lists
+152 available pinned archives verified against `Cargo.lock` checksums and
+materialized into independent temporary source/cache copies. The unchanged-source
+retry above passed the previously unexecuted NMI probe and the complete suite.
+No test, budget, quota, dependency version or executable source changed between
+these attempts.
+
+N1.1/N1.2 remain **Partial**. General MSS-driven segmentation/larger flights,
+simultaneous open, TIME-WAIT/2MSL/tuple reuse and ISNs, handshake/active/SYN-loss
+timers, full RFC 5681/fast recovery, general active streams/reliable close,
+active window/persist, broader nonzero shrink/update ordering, MSS negotiation,
+urgent processing and the unchecked checklist criteria remain software work.
+The current slice needs no Linux/KVM, human-review or multi-day-run exception
+to explain those gaps. This final evidence update changes documentation only;
+the executable source under test is the commit identified above.
