@@ -8,6 +8,7 @@ pub enum Command<'a> {
     Net,
     Ping(&'a [u8]),
     Dns {
+        kind: crate::dns::RecordType,
         hostname: &'a [u8],
         server: Option<(&'a [u8], &'a [u8])>,
     },
@@ -198,7 +199,7 @@ impl ParsedLine {
             (3, 3),
             (2, 2), // source
             (2, 2), // ping
-            (2, 4), // dns; either one hostname or hostname/server/port
+            (2, 5), // dns; optional --aaaa and optional server/port
             (1, 1), // shutdown
             (1, 1), // reboot
             (1, 2), // quota
@@ -271,10 +272,23 @@ impl ParsedLine {
             24..=28 => self.file_tool_command(opcode),
             29 => Command::Source(self.word(1)),
             30 => Command::Ping(self.word(1)),
-            31 if self.count != 3 => Command::Dns {
-                hostname: self.word(1),
-                server: (self.count == 4).then(|| (self.word(2), self.word(3))),
-            },
+            31 => {
+                let aaaa = self.word(1) == b"--aaaa";
+                let first = 1 + usize::from(aaaa);
+                if self.count != first + 1 && self.count != first + 3 {
+                    return Command::Unknown;
+                }
+                Command::Dns {
+                    kind: if aaaa {
+                        crate::dns::RecordType::Aaaa
+                    } else {
+                        crate::dns::RecordType::A
+                    },
+                    hostname: self.word(first),
+                    server: (self.count == first + 3)
+                        .then(|| (self.word(first + 1), self.word(first + 2))),
+                }
+            }
             _ => Command::Unknown,
         }
     }
@@ -419,6 +433,7 @@ mod tests {
         assert_eq!(
             ParsedLine::new(b"dns genos.test").unwrap().command(),
             Command::Dns {
+                kind: crate::dns::RecordType::A,
                 hostname: b"genos.test",
                 server: None
             }
@@ -428,16 +443,37 @@ mod tests {
                 .unwrap()
                 .command(),
             Command::Dns {
+                kind: crate::dns::RecordType::A,
                 hostname: b"genos.test",
                 server: Some((b"10.0.2.2", b"18082"))
             }
         );
+        for line in [
+            b"dns --aaaa genos.test".as_slice(),
+            b"dns --aaaa genos.test 10.0.2.2 18082",
+        ] {
+            assert_eq!(
+                ParsedLine::new(line).unwrap().command(),
+                Command::Dns {
+                    kind: crate::dns::RecordType::Aaaa,
+                    hostname: b"genos.test",
+                    server: if line.ends_with(b"18082") {
+                        Some((b"10.0.2.2".as_slice(), b"18082".as_slice()))
+                    } else {
+                        None
+                    },
+                }
+            );
+        }
         for line in [
             b"ping".as_slice(),
             b"ping a b",
             b"dns",
             b"dns a b",
             b"dns a b c d",
+            b"dns --aaaa",
+            b"dns --aaaa a b",
+            b"dns --aaaa a b c d",
         ] {
             assert_eq!(ParsedLine::new(line).unwrap().command(), Command::Unknown);
         }

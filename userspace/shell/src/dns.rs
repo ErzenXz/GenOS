@@ -10,22 +10,41 @@ pub const MAX_HOSTNAME_LEN: usize = 110;
 const PACKET_CAPACITY: usize = 128;
 const WAIT_TICKS: u64 = 200;
 
+/// Apply the same bounded hostname policy without constructing a wire query.
+pub fn valid_hostname(hostname: &[u8]) -> bool {
+    if hostname.len() > MAX_HOSTNAME_LEN {
+        return false;
+    }
+    let mut label_len = 0u8;
+    let mut last_alphanumeric = false;
+    for &byte in hostname {
+        if byte == b'.' {
+            if !last_alphanumeric {
+                return false;
+            }
+            label_len = 0;
+            last_alphanumeric = false;
+        } else {
+            let alphanumeric = byte.is_ascii_alphanumeric();
+            if !alphanumeric && (byte != b'-' || label_len == 0) {
+                return false;
+            }
+            label_len += 1;
+            if label_len > 63 {
+                return false;
+            }
+            last_alphanumeric = alphanumeric;
+        }
+    }
+    last_alphanumeric
+}
+
 fn encoded_name(hostname: &[u8], output: &mut [u8; 112]) -> Option<usize> {
-    if hostname.is_empty() || hostname.len() > MAX_HOSTNAME_LEN {
+    if !valid_hostname(hostname) {
         return None;
     }
     let mut cursor = 0;
     for label in hostname.split(|byte| *byte == b'.') {
-        if label.is_empty()
-            || label.len() > 63
-            || !label[0].is_ascii_alphanumeric()
-            || !label[label.len() - 1].is_ascii_alphanumeric()
-            || !label
-                .iter()
-                .all(|byte| byte.is_ascii_alphanumeric() || *byte == b'-')
-        {
-            return None;
-        }
         output[cursor] = label.len() as u8;
         cursor += 1;
         output[cursor..cursor + label.len()].copy_from_slice(label);
@@ -40,15 +59,19 @@ fn encoded_name(hostname: &[u8], output: &mut [u8; 112]) -> Option<usize> {
 pub fn query_name(hostname: &[u8], id: u16, kind: RecordType, output: &mut [u8]) -> Option<usize> {
     let mut encoded = [0; 112];
     let length = encoded_name(hostname, &mut encoded)?;
+    query_encoded(&encoded[..length], id, kind, output)
+}
+
+fn query_encoded(encoded: &[u8], id: u16, kind: RecordType, output: &mut [u8]) -> Option<usize> {
+    let length = encoded.len();
     let total = 16 + length;
     let output = output.get_mut(..total)?;
-    output.fill(0);
-    output[..2].copy_from_slice(&id.to_be_bytes());
-    output[2] = 1;
-    output[5] = 1;
-    output[12..12 + length].copy_from_slice(&encoded[..length]);
-    output[13 + length] = kind as u8;
-    output[15 + length] = 1;
+    let (header, question) = output.split_at_mut(12);
+    let id = id.to_be_bytes();
+    header.copy_from_slice(&[id[0], id[1], 1, 0, 0, 1, 0, 0, 0, 0, 0, 0]);
+    let (name, tail) = question.split_at_mut(length);
+    name.copy_from_slice(encoded);
+    tail.copy_from_slice(&[0, kind as u8, 0, 1]);
     Some(total)
 }
 
@@ -77,7 +100,7 @@ fn word(packet: &[u8], offset: usize) -> Option<u16> {
 // compression pointers and the traversal budget bound malformed pointer cycles.
 fn name(packet: &[u8], start: usize, expected: &[u8]) -> Option<(usize, bool)> {
     let mut cursor = start;
-    let mut end = None;
+    let mut end = 0;
     let mut expanded = 0usize;
     let mut matches = true;
     for _ in 0..128 {
@@ -87,7 +110,9 @@ fn name(packet: &[u8], start: usize, expected: &[u8]) -> Option<(usize, bool)> {
             if target >= cursor || target < 12 {
                 return None;
             }
-            end.get_or_insert(cursor.checked_add(2)?);
+            if end == 0 {
+                end = cursor.checked_add(2)?;
+            }
             cursor = target;
             continue;
         }
@@ -104,7 +129,10 @@ fn name(packet: &[u8], start: usize, expected: &[u8]) -> Option<(usize, bool)> {
             .is_some_and(|expected| expected.eq_ignore_ascii_case(label));
         expanded = expanded_end;
         if length == 0 {
-            return Some((end.unwrap_or(next), matches && expanded == expected.len()));
+            return Some((
+                if end == 0 { next } else { end },
+                matches && expanded == expected.len(),
+            ));
         }
         cursor = next;
     }
@@ -281,7 +309,10 @@ fn lookup_with(
     let buffer = buffer
         .get_mut(..PACKET_CAPACITY)
         .ok_or(LookupError::Unavailable)?;
-    let length = query_name(hostname, id, kind, buffer).ok_or(LookupError::InvalidName)?;
+    let mut encoded = [0; 112];
+    let name_length = encoded_name(hostname, &mut encoded).ok_or(LookupError::InvalidName)?;
+    let expected = &encoded[..name_length];
+    let length = query_encoded(expected, id, kind, buffer).ok_or(LookupError::InvalidName)?;
     let received = exchange_with(
         transport,
         genos_user_runtime::SOCKET_PROTOCOL_UDP,
@@ -290,7 +321,7 @@ fn lookup_with(
         length,
         buffer,
     )?;
-    let bytes = first_address_for(&buffer[..received], hostname, id, kind)
+    let bytes = address(&buffer[..received], id.to_be_bytes(), expected, kind)
         .ok_or(LookupError::MalformedResponse)?;
     let mut address = Address {
         bytes: [0; 16],
@@ -543,6 +574,38 @@ mod tests {
     }
 
     #[test]
+    fn hostname_preflight_preserves_label_total_and_ascii_boundaries() {
+        let mut longest = [b'a'; 110];
+        longest[63] = b'.';
+        let mut excessive = [b'a'; 111];
+        excessive[63] = b'.';
+        for host in [b"A-9.b2".as_slice(), &[b'a'; 63], &longest] {
+            assert!(valid_hostname(host));
+        }
+        for host in [
+            b"".as_slice(),
+            b".a",
+            b"a.",
+            b"a..b",
+            b"-a",
+            b"a-",
+            b"a.-b",
+            b"a-.b",
+            &[b'a'; 64],
+            &excessive,
+        ] {
+            assert!(!valid_hostname(host), "{host:?}");
+        }
+        for byte in 0..=255u8 {
+            assert_eq!(valid_hostname(&[byte]), byte.is_ascii_alphanumeric());
+            assert_eq!(
+                valid_hostname(&[b'a', byte, b'a']),
+                byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'.'
+            );
+        }
+    }
+
+    #[test]
     fn hostname_and_output_exhaustion_leave_output_unchanged() {
         for host in [
             b"".as_slice(),
@@ -617,6 +680,7 @@ mod tests {
         fn send(&mut self, handle: u64, query: &[u8]) -> u64 {
             assert_eq!(handle, 123);
             assert_eq!(query.len(), QUERY_LEN);
+            assert_eq!(query[26], self.reply[26]);
             self.advance(query.len() as u64)
         }
         fn wait(&mut self, handle: u64) -> u64 {
@@ -639,41 +703,57 @@ mod tests {
         }
     }
 
-    fn run(transport: &mut FakeTransport) -> Result<Address, LookupError> {
+    fn run(transport: &mut FakeTransport, kind: RecordType) -> Result<Address, LookupError> {
         lookup_with(
             transport,
             1,
             53,
             b"example.com",
             u16::from_be_bytes(ID),
-            RecordType::A,
+            kind,
             &mut [0; 128],
         )
     }
 
     #[test]
     fn lookup_closes_after_each_failure_timeout_malformed_and_success() {
-        for fail in 1..=6 {
-            let mut transport = FakeTransport::new(fail);
+        for kind in [RecordType::A, RecordType::Aaaa] {
+            let expected: &[u8] = if kind == RecordType::A {
+                &[10, 0, 2, 2]
+            } else {
+                &[0x20, 1, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x42]
+            };
+            let transport = || {
+                let mut transport = FakeTransport::new(0);
+                transport.reply = response(kind, expected);
+                transport
+            };
+            for fail in 1..=6 {
+                let mut transport = transport();
+                transport.fail = fail;
+                assert_eq!(
+                    run(&mut transport, kind),
+                    Err(LookupError::Unavailable),
+                    "{kind:?} step {fail}"
+                );
+                assert_eq!(transport.closed, usize::from(fail != 1));
+            }
+            let mut timed_out = transport();
+            timed_out.timeout = true;
+            assert_eq!(run(&mut timed_out, kind), Err(LookupError::TimedOut));
+            assert_eq!(timed_out.closed, 1);
+            let mut malformed = transport();
+            malformed.reply[0] ^= 1;
             assert_eq!(
-                run(&mut transport),
-                Err(LookupError::Unavailable),
-                "step {fail}"
+                run(&mut malformed, kind),
+                Err(LookupError::MalformedResponse)
             );
-            assert_eq!(transport.closed, usize::from(fail != 1));
+            assert_eq!(malformed.closed, 1);
+            let mut success = transport();
+            let address = run(&mut success, kind).unwrap();
+            assert_eq!(&address.bytes[..address.len], expected);
+            assert_eq!(success.closed, 1);
         }
-        let mut transport = FakeTransport::new(0);
-        transport.timeout = true;
-        assert_eq!(run(&mut transport), Err(LookupError::TimedOut));
-        assert_eq!(transport.closed, 1);
-        let mut transport = FakeTransport::new(0);
-        transport.reply[0] ^= 1;
-        assert_eq!(run(&mut transport), Err(LookupError::MalformedResponse));
-        assert_eq!(transport.closed, 1);
-        let mut transport = FakeTransport::new(0);
-        let address = run(&mut transport).unwrap();
-        assert_eq!(&address.bytes[..address.len], &[10, 0, 2, 2]);
-        assert_eq!(transport.closed, 1);
     }
 
     #[test]

@@ -1,0 +1,692 @@
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01HBdsDxe: loading Boot0002 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+BdsDxe: starting Boot0002 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+GenOS UEFI loader v1
+Loaded \EFI\GENOS\KERNEL.ELF
+Loaded \EFI\GENOS\INITRD.GRD
+Loading kernel ELF
+Loading initrd
+GenOS kernel entered
+BOOT_MODE normal
+BOOT_MEMORY_MAP_VALIDATED
+CPU_XSTATE_READY mode=fxsave64 bytes=512 user=x87,mmx,sse,sse2 kernel=soft-float
+SMP_DISABLED policy=bsp-only active_cpus=1 initial_apic_id=0 cpuid_max_logical_per_package=0
+GDT/TSS initialized
+IDT initialized
+CPU_AUX_STATE_READY selectors=private fsbase=0 gsbase=0 kernelgsbase=0 debug=off ldt=off
+CPU_FAST_ENTRY_DISABLED syscall=off sysenter=off
+CPU_MACHINE_CHECK_READY available=1 policy=halt
+EXCEPTION_NESTING_READY policy=halt terminal=double-fault ist_slots=5
+RECOVERY_BOUNDARY_OK
+Usable memory bytes: 480272384 regions=10
+FRAME_ALLOCATOR_BITMAP_READY capacity_gib=8
+CPU_TLB_POLICY_READY pcid=off global=off
+PAGING_CLONE_BEGIN root=0x1f801000
+PAGING_READY root=0x1000 tables=1029
+CPU_PROTECTIONS_READY nx=1 wp=1 smep=1 smap=1
+KERNEL_IMAGE_PROTECTED text=rx rodata=r data=rw-nx
+KERNEL_STACK_GUARDS_READY stacks=7 guards=14 bytes=4096
+EXCEPTION_ENTRY_READY vectors=256 fatal_ist=dedicated
+IRQ_READY
+INTERRUPT_PROFILE pic8259-pit-legacy network=msix
+IDT_READONLY_READY
+PHYSICAL_ALIAS_POLICY_READY identity=only user_alias=sealed direct=nx
+IRQ_HARDWARE_ON
+ENTROPY_UNAVAILABLE secrets=unsupported
+VIRTIO_NET_FEATURES_OK version=1 mac=true offloads=false
+VIRTIO_NET_MSIX_READY vector=48 queues=rx,tx
+FRAME_DEVICE_PINNED device=virtio-tx pages=1
+VIRTIO_NET_QUEUES_READY rx=8 tx=8 layout=split
+NETWORK_DEVICE_READY driver=virtio-net-pci transport=modern-pci
+PACKET_OWNERSHIP_READY buffers=8 states=free,driver,stack
+IPV6_AUTOCONFIG_STARTED
+NETWORK_DHCP_READY address=10.0.2.15 gateway=10.0.2.2 dns=10.0.2.3
+ETHERNET_ARP_IPV4_UDP_READY
+NETWORK_ICMP_ECHO_OK
+NETWORK_TIMEOUT_POLICY_READY retries=3 bounded_poll=true
+RAMFS_TEMP_CLEAN_OK
+RAMFS_TEMP_READY path=/TMP/SESSION.TXT
+RAMFS_TEMPORARY_READY
+STORAGE_PROFILE ata-pio-legacy
+PCI_STORAGE_CONTROLLER_READY vendor=0x8086 device=0x7010 prog_if=0x80 io=0x1f0 control=0x3f6
+BLOCK_DEVICE_READY driver=ata-pio sector_bytes=512
+PARTITION_DISCOVERED scheme=mbr type=0x7f start=64 sectors=16320
+BLOCK_CACHE_READY entries=8 policy=write-back
+PERSISTENT_STORAGE_CREATED files=2 generation=1
+PERSISTENT_STORAGE_READY
+BLOCK_CACHE_STATS hits=1 misses=122 writebacks=41
+BLOCK_CACHE_HIT_OK
+VFS_READY
+TASKS_READY
+SCHED_READY
+RUNTIME_COORDINATOR_READY
+SERVER_TERMINAL_READY mode=serial ui=off
+SERIAL_TERMINAL_READY port=com1
+GENOS_READY
+
+GenOS shell - type help to list commands.
+[?2004h
+NORMAL_SHELL_READY
+genos> help
+Commands: help clear uname net mem
+Perf: perf perfping perfstream perfnet perfudp perftcp
+Network: ping IPV4 | dns [--aaaa] NAME [SERVER_IPV4 PORT]
+Text: echo TEXT (quotes/backslash escapes)
+Scripts: source PATH; optional startup /USER/STARTUP.SH
+Session: exit [0..255] | shutdown | reboot
+Files: ls [PATH] | cat PATH | stat PATH | touch PATH
+Write: write PATH TEXT | append PATH TEXT
+Tools: cp SOURCE TARGET | mv SOURCE TARGET (replace files)
+Lines: edit PATH LINE TEXT | addline PATH TEXT | delline PATH LINE
+Paths: pwd | cd [PATH] | mkdir PATH | rm PATH
+Programs: NAME PATH or run NAME PATH; run init [hold]
+Jobs: ps | kill/wait JOB | quota [0..8]
+Pipes: see docs
+Use /USER/... for files; JOB is the number shown by run or ps.
+genos> cat /USER/SHELL.TXT
+file unavailable
+genos> cat /USER/APP.TXT
+file unavailable
+genos> uname
+GenOS v0.56 ring3-shell x86_64 ABI 19
+genos> echo "two words" 'and more' escaped\ space
+two words and more escaped space
+genos> echo 'unfinished
+malformed command quoting
+genos> echo trailing\
+malformed command quoting
+genos> echo a a a a a a a a a a a a a a a a
+command exceeds parser limits
+genos> touch '/USER/..'
+file change denied; use /USER/FILE
+genos> cat '/..'
+file unavailable
+genos> echo recovered
+recovered
+genos> net
+network online - DHCP configuration available
+genos> ping invalid
+invalid network endpoint
+genos> dns bad..name
+dns invalid hostname
+genos> dns genos.test 10.0.2.2 65536
+invalid network endpoint
+genos> ping 10.0.2.2
+ping reply
+genos> dns genos.test 10.0.2.2 18082
+dns A 192.0.2.42
+genos> dns wrong.test 10.0.2.2 18082
+dns invalid response
+genos> dns silent.test 10.0.2.2 18082
+dns no response
+genos> ping 192.0.2.1
+ping no reply
+genos> dns genos.test 10.0.2.2 18082
+dns A 192.0.2.42
+genos> ping 10.0.2.2
+ping reply
+genos> dns --aaaa bad..name
+dns invalid hostname
+genos> dns --aaaa genos.test 10.0.2.2 18082
+dns AAAA 2001:0db8:0000:0000:0000:0000:0000:0042
+genos> dns --aaaa wrong.test 10.0.2.2 18082
+dns invalid response
+genos> dns --aaaa silent.test 10.0.2.2 18082
+dns no response
+genos> dns --aaaa genos.test 10.0.2.2 18082
+dns AAAA 2001:0db8:0000:0000:0000:0000:0000:0042
+genos> mem
+memory allocator
+frames_total=117254 live=1280 free=115974
+peak_live=1280 regions=10
+allocations=1280 releases=0
+allocation_failures=0
+invalid_releases=0
+preparation_failures=0
+consistent=yes
+grants_live=1280 capacity=8192 kernel=1263 user=17
+grant_denials=0 grant_exhaustion=0
+owner_limit=64 quota_denials=0
+genos> write /MEMORY.STATUS invalid
+file change denied; use /USER/FILE
+genos> touch /USER/..
+file change denied; use /USER/FILE
+genos> run init hold
+hello from INIT.ELF in ring 3
+job 1 started task=257 pid=5
+genos> mem
+memory allocator
+frames_total=117254 live=1290 free=115964
+peak_live=1290 regions=10
+allocations=1290 releases=0
+allocation_failures=0
+invalid_releases=0
+preparation_failures=0
+consistent=yes
+grants_live=1290 capacity=8192 kernel=1263 user=27
+grant_denials=0 grant_exhaustion=0
+owner_limit=64 quota_denials=0
+genos> ps
+job 1 task=257 pid=5 ready
+genos> kill 1
+killed job 1
+genos> wait 1
+reaped job 1 killed status=137
+genos> mem
+memory allocator
+frames_total=117254 live=1280 free=115974
+peak_live=1290 regions=10
+allocations=1290 releases=10
+allocation_failures=0
+invalid_releases=0
+preparation_failures=0
+consistent=yes
+grants_live=1280 capacity=8192 kernel=1263 user=17
+grant_denials=0 grant_exhaustion=0
+owner_limit=64 quota_denials=0
+genos> write /USER/NORMAL.TXT NORMAL_BOOT_OK
+file written
+genos> cat /USER/NORMAL.TXT
+NORMAL_BOOT_OK
+genos> write '/USER/NORMAL.TXT' "quoted  text"
+file written
+genos> cat /USER/NORMAL.TXT
+quoted  text
+genos> write /USER/NORMAL.TXT 'unterminated
+malformed command quoting
+genos> cat /USER/NORMAL.TXT
+quoted  text
+genos> write /USER/NORMAL.TXT NORMAL_BOOT_OK
+file written
+genos> pwd
+/
+genos> cd /USER
+/USER
+genos> mkdir C2
+directory created
+genos> cd C2
+/USER/C2
+genos> pwd
+/USER/C2
+genos> write NOTE.TXT "relative  text"
+file written
+genos> append ./NOTE.TXT \ end
+file appended
+genos> cat NOTE.TXT
+relative  text end
+genos> stat NOTE.TXT
+NOTE.TXT file 18 B
+genos> ls
+NOTE.TXT  18 B
+genos> cp NOTE.TXT COPY
+file tool saved
+genos> cat COPY
+relative  text end
+genos> write OLD keep
+file written
+genos> mv COPY OLD
+file tool saved
+genos> cat COPY
+file unavailable
+genos> cat OLD
+relative  text end
+genos> edit OLD 1 replaced
+file tool saved
+genos> cat OLD
+replaced
+genos> addline OLD second
+file tool saved
+genos> cat OLD
+replaced
+second
+genos> delline OLD 1
+file tool saved
+genos> cat OLD
+second
+genos> edit OLD 2 lost
+file tool failed; unchanged or storage quarantined
+genos> cp MISSING/../NOTE.TXT OLD
+file tool failed; unchanged or storage quarantined
+genos> mv OLD /README.TXT
+file tool failed; unchanged or storage quarantined
+genos> edit OLD 0 lost
+unknown userspace command
+genos> cp OLD
+unknown userspace command
+genos> cat OLD
+second
+genos> cat NOTE.TXT
+relative  text end
+genos> edit OLD 1 ""
+file tool saved
+genos> addline OLD reused
+file tool saved
+genos> cat OLD
+reused
+genos> rm OLD
+path removed
+genos> touch EMPTY
+file touched
+genos> rm EMPTY
+path removed
+genos> cd NOTE.TXT
+directory unavailable
+genos> pwd
+/USER/C2
+genos> cd ""
+directory unavailable
+genos> cd MISSING
+directory unavailable
+genos> cat NOTE.TXT/../NOTE.TXT
+file unavailable
+genos> cat MISSING/../NOTE.TXT
+file unavailable
+genos> cd ../../..
+directory unavailable
+genos> pwd
+/USER/C2
+genos> write ../../../ESCAPE.TXT denied
+file change denied; use /USER/FILE
+genos> cd /..
+directory unavailable
+genos> cd /USER/../..
+directory unavailable
+genos> pwd
+/USER/C2
+genos> cd ..
+/USER
+genos> cat C2/NOTE.TXT
+relative  text end
+genos> cd C2
+/USER/C2
+genos> cd .
+/USER/C2
+genos> cd .
+/USER/C2
+genos> cd .
+/USER/C2
+genos> cd .
+/USER/C2
+genos> cd .
+/USER/C2
+genos> touch AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+file change denied; use /USER/FILE
+genos> cat NOTE.TXT
+relative  text end
+genos> rm NOTE.TXT
+path removed
+genos> cd ..
+/USER
+genos> rm C2
+path removed
+genos> mkdir C2EMPTY
+directory created
+genos> cd C2EMPTY
+/USER/C2EMPTY
+genos> rm ../C2EMPTY
+path removed
+genos> touch STALE
+file change denied; use /USER/FILE
+genos> cd /
+/
+genos> cat /USER/C2EMPTY/STALE
+file unavailable
+genos> cd
+/
+genos> pwd
+/
+genos> exit 256
+unknown userspace command
+genos> run init hold
+hello from INIT.ELF in ring 3
+job 2 started task=258 pid=6
+genos> cd /USER
+/USER
+genos> exit 1
+SHELL_SESSION_RESTARTED
+GenOS shell - type help to list commands.
+genos> echo restarted shell ready
+restarted shell ready
+genos> pwd
+/
+genos> ps
+no jobs
+genos> mem
+memory allocator
+frames_total=117254 live=1280 free=115974
+peak_live=1290 regions=10
+allocations=1317 releases=37
+allocation_failures=0
+invalid_releases=0
+preparation_failures=0
+consistent=yes
+grants_live=1280 capacity=8192 kernel=1263 user=17
+grant_denials=0 grant_exhaustion=0
+owner_limit=64 quota_denials=0
+genos> cat /USER/NORMAL.TXT
+NORMAL_BOOT_OK
+genos> run init hold
+hello from INIT.ELF in ring 3
+job 1 started task=259 pid=8
+genos> kill 1
+killed job 1
+genos> wait 1
+reaped job 1 killed status=137
+genos> exit
+SHELL_SESSION_RESTARTED
+GenOS shell - type help to list commands.
+genos> echo fresh session ready
+fresh session ready
+genos> run init hold
+hello from INIT.ELF in ring 3
+job 1 started task=260 pid=10
+genos> wait 1
+job still running
+genos> run init hold
+hello from INIT.ELF in ring 3
+job 2 started task=261 pid=11
+genos> run init hold
+hello from INIT.ELF in ring 3
+job 3 started task=262 pid=12
+genos> run init hold
+hello from INIT.ELF in ring 3
+job 4 started task=263 pid=13
+genos> run init hold
+hello from INIT.ELF in ring 3
+job 5 started task=264 pid=14
+genos> run init hold
+hello from INIT.ELF in ring 3
+job 6 started task=265 pid=15
+genos> run init hold
+hello from INIT.ELF in ring 3
+job 7 started task=266 pid=16
+genos> run init hold
+hello from INIT.ELF in ring 3
+job 8 started task=267 pid=17
+genos> run init hold
+job table full
+genos> c2-named /README.TXT
+job table full
+genos> kill 1
+killed job 1
+genos> kill 2
+killed job 2
+genos> kill 3
+killed job 3
+genos> kill 4
+killed job 4
+genos> kill 5
+killed job 5
+genos> kill 6
+killed job 6
+genos> kill 7
+killed job 7
+genos> kill 8
+killed job 8
+genos> wait 1
+reaped job 1 killed status=137
+genos> wait 1
+job not found
+genos> wait 2
+reaped job 2 killed status=137
+genos> wait 3
+reaped job 3 killed status=137
+genos> wait 4
+reaped job 4 killed status=137
+genos> wait 5
+reaped job 5 killed status=137
+genos> wait 6
+reaped job 6 killed status=137
+genos> wait 7
+reaped job 7 killed status=137
+genos> wait 8
+reaped job 8 killed status=137
+genos> ps
+no jobs
+genos> run init
+hello from INIT.ELF in ring 3
+job 9 started task=268 pid=18
+genos> help
+Commands: help clear uname net mem
+Perf: perf perfping perfstream perfnet perfudp perftcp
+Network: ping IPV4 | dns [--aaaa] NAME [SERVER_IPV4 PORT]
+Text: echo TEXT (quotes/backslash escapes)
+Scripts: source PATH; optional startup /USER/STARTUP.SH
+Session: exit [0..255] | shutdown | reboot
+Files: ls [PATH] | cat PATH | stat PATH | touch PATH
+Write: write PATH TEXT | append PATH TEXT
+Tools: cp SOURCE TARGET | mv SOURCE TARGET (replace files)
+Lines: edit PATH LINE TEXT | addline PATH TEXT | delline PATH LINE
+Paths: pwd | cd [PATH] | mkdir PATH | rm PATH
+Programs: NAME PATH or run NAME PATH; run init [hold]
+Jobs: ps | kill/wait JOB | quota [0..8]
+Pipes: see docs
+Use /USER/... for files; JOB is the number shown by run or ps.
+genos> wait 9
+reaped job 9 exited status=0
+genos> ps
+no jobs
+genos> write /USER/NATIVE.TXT 'one two'
+file written
+genos> head /USER/NATIVE.TXT
+job 10 started task=269 pid=19
+one two
+genos> help
+Commands: help clear uname net mem
+Perf: perf perfping perfstream perfnet perfudp perftcp
+Network: ping IPV4 | dns [--aaaa] NAME [SERVER_IPV4 PORT]
+Text: echo TEXT (quotes/backslash escapes)
+Scripts: source PATH; optional startup /USER/STARTUP.SH
+Session: exit [0..255] | shutdown | reboot
+Files: ls [PATH] | cat PATH | stat PATH | touch PATH
+Write: write PATH TEXT | append PATH TEXT
+Tools: cp SOURCE TARGET | mv SOURCE TARGET (replace files)
+Lines: edit PATH LINE TEXT | addline PATH TEXT | delline PATH LINE
+Paths: pwd | cd [PATH] | mkdir PATH | rm PATH
+Programs: NAME PATH or run NAME PATH; run init [hold]
+Jobs: ps | kill/wait JOB | quota [0..8]
+Pipes: see docs
+Use /USER/... for files; JOB is the number shown by run or ps.
+genos> wait 10
+reaped job 10 exited status=0
+genos> wc /USER/NATIVE.TXT
+job 11 started task=270 pid=20
+lines=0 words=2 bytes=7
+genos> help
+Commands: help clear uname net mem
+Perf: perf perfping perfstream perfnet perfudp perftcp
+Network: ping IPV4 | dns [--aaaa] NAME [SERVER_IPV4 PORT]
+Text: echo TEXT (quotes/backslash escapes)
+Scripts: source PATH; optional startup /USER/STARTUP.SH
+Session: exit [0..255] | shutdown | reboot
+Files: ls [PATH] | cat PATH | stat PATH | touch PATH
+Write: write PATH TEXT | append PATH TEXT
+Tools: cp SOURCE TARGET | mv SOURCE TARGET (replace files)
+Lines: edit PATH LINE TEXT | addline PATH TEXT | delline PATH LINE
+Paths: pwd | cd [PATH] | mkdir PATH | rm PATH
+Programs: NAME PATH or run NAME PATH; run init [hold]
+Jobs: ps | kill/wait JOB | quota [0..8]
+Pipes: see docs
+Use /USER/... for files; JOB is the number shown by run or ps.
+genos> wait 11
+reaped job 11 exited status=0
+genos> run hex /USER/NATIVE.TXT
+00000000: 6f 6e 65 20 74 77 6f
+job 12 started task=271 pid=21
+genos> help
+Commands: help clear uname net mem
+Perf: perf perfping perfstream perfnet perfudp perftcp
+Network: ping IPV4 | dns [--aaaa] NAME [SERVER_IPV4 PORT]
+Text: echo TEXT (quotes/backslash escapes)
+Scripts: source PATH; optional startup /USER/STARTUP.SH
+Session: exit [0..255] | shutdown | reboot
+Files: ls [PATH] | cat PATH | stat PATH | touch PATH
+Write: write PATH TEXT | append PATH TEXT
+Tools: cp SOURCE TARGET | mv SOURCE TARGET (replace files)
+Lines: edit PATH LINE TEXT | addline PATH TEXT | delline PATH LINE
+Paths: pwd | cd [PATH] | mkdir PATH | rm PATH
+Programs: NAME PATH or run NAME PATH; run init [hold]
+Jobs: ps | kill/wait JOB | quota [0..8]
+Pipes: see docs
+Use /USER/... for files; JOB is the number shown by run or ps.
+genos> wait 12
+reaped job 12 exited status=0
+genos> cd /USER
+/USER
+genos> wc NATIVE.TXT
+job 13 started task=272 pid=22
+lines=0 words=2 bytes=7
+genos> help
+Commands: help clear uname net mem
+Perf: perf perfping perfstream perfnet perfudp perftcp
+Network: ping IPV4 | dns [--aaaa] NAME [SERVER_IPV4 PORT]
+Text: echo TEXT (quotes/backslash escapes)
+Scripts: source PATH; optional startup /USER/STARTUP.SH
+Session: exit [0..255] | shutdown | reboot
+Files: ls [PATH] | cat PATH | stat PATH | touch PATH
+Write: write PATH TEXT | append PATH TEXT
+Tools: cp SOURCE TARGET | mv SOURCE TARGET (replace files)
+Lines: edit PATH LINE TEXT | addline PATH TEXT | delline PATH LINE
+Paths: pwd | cd [PATH] | mkdir PATH | rm PATH
+Programs: NAME PATH or run NAME PATH; run init [hold]
+Jobs: ps | kill/wait JOB | quota [0..8]
+Pipes: see docs
+Use /USER/... for files; JOB is the number shown by run or ps.
+genos> wait 13
+reaped job 13 exited status=0
+genos> cd /
+/
+genos> run badelf /README.TXT
+program unavailable
+genos> run badabi /README.TXT
+unsupported ABI
+genos> run missing /README.TXT
+program unavailable
+genos> run wc /MISSING
+job 14 started task=273 pid=23
+genos> help
+Commands: help clear uname net mem
+Perf: perf perfping perfstream perfnet perfudp perftcp
+Network: ping IPV4 | dns [--aaaa] NAME [SERVER_IPV4 PORT]
+Text: echo TEXT (quotes/backslash escapes)
+Scripts: source PATH; optional startup /USER/STARTUP.SH
+Session: exit [0..255] | shutdown | reboot
+Files: ls [PATH] | cat PATH | stat PATH | touch PATH
+Write: write PATH TEXT | append PATH TEXT
+Tools: cp SOURCE TARGET | mv SOURCE TARGET (replace files)
+Lines: edit PATH LINE TEXT | addline PATH TEXT | delline PATH LINE
+Paths: pwd | cd [PATH] | mkdir PATH | rm PATH
+Programs: NAME PATH or run NAME PATH; run init [hold]
+Jobs: ps | kill/wait JOB | quota [0..8]
+Pipes: see docs
+Use /USER/... for files; JOB is the number shown by run or ps.
+genos> wait 14
+reaped job 14 exited status=2
+genos> head /README.TXT
+Welcome to GenOS.
+job 15 started task=274 pid=24
+This file lives in the V1 RAM disk.
+genos> help
+Commands: help clear uname net mem
+Perf: perf perfping perfstream perfnet perfudp perftcp
+Network: ping IPV4 | dns [--aaaa] NAME [SERVER_IPV4 PORT]
+Text: echo TEXT (quotes/backslash escapes)
+Scripts: source PATH; optional startup /USER/STARTUP.SH
+Session: exit [0..255] | shutdown | reboot
+Files: ls [PATH] | cat PATH | stat PATH | touch PATH
+Write: write PATH TEXT | append PATH TEXT
+Tools: cp SOURCE TARGET | mv SOURCE TARGET (replace files)
+Lines: edit PATH LINE TEXT | addline PATH TEXT | delline PATH LINE
+Paths: pwd | cd [PATH] | mkdir PATH | rm PATH
+Programs: NAME PATH or run NAME PATH; run init [hold]
+Jobs: ps | kill/wait JOB | quota [0..8]
+Pipes: see docs
+Use /USER/... for files; JOB is the number shown by run or ps.
+genos> wait 15
+reaped job 15 exited status=0
+genos> missing /README.TXT
+program unavailable
+genos> badelf /README.TXT
+program unavailable
+genos> badabi /README.TXT
+unsupported ABI
+genos> ../c2-named /README.TXT
+program unavailable
+genos> abcdefghijklmnopq /README.TXT
+program unavailable
+genos> c2-named ""
+process launch failed
+genos> c2-named ""
+process launch failed
+genos> c2-named ""
+process launch failed
+genos> c2-named ""
+process launch failed
+genos> c2-named ""
+process launch failed
+genos> cd /USER
+/USER
+genos> 'C2-NAMED' './NATIVE.TXT'
+job 16 started task=275 pid=25
+lines=0 words=2 bytes=7
+genos> help
+Commands: help clear uname net mem
+Perf: perf perfping perfstream perfnet perfudp perftcp
+Network: ping IPV4 | dns [--aaaa] NAME [SERVER_IPV4 PORT]
+Text: echo TEXT (quotes/backslash escapes)
+Scripts: source PATH; optional startup /USER/STARTUP.SH
+Session: exit [0..255] | shutdown | reboot
+Files: ls [PATH] | cat PATH | stat PATH | touch PATH
+Write: write PATH TEXT | append PATH TEXT
+Tools: cp SOURCE TARGET | mv SOURCE TARGET (replace files)
+Lines: edit PATH LINE TEXT | addline PATH TEXT | delline PATH LINE
+Paths: pwd | cd [PATH] | mkdir PATH | rm PATH
+Programs: NAME PATH or run NAME PATH; run init [hold]
+Jobs: ps | kill/wait JOB | quota [0..8]
+Pipes: see docs
+Use /USER/... for files; JOB is the number shown by run or ps.
+genos> wait 16
+reaped job 16 exited status=0
+genos> wait 16
+job not found
+genos> c2-named ../..
+job 17 started task=276 pid=26
+genos> help
+Commands: help clear uname net mem
+Perf: perf perfping perfstream perfnet perfudp perftcp
+Network: ping IPV4 | dns [--aaaa] NAME [SERVER_IPV4 PORT]
+Text: echo TEXT (quotes/backslash escapes)
+Scripts: source PATH; optional startup /USER/STARTUP.SH
+Session: exit [0..255] | shutdown | reboot
+Files: ls [PATH] | cat PATH | stat PATH | touch PATH
+Write: write PATH TEXT | append PATH TEXT
+Tools: cp SOURCE TARGET | mv SOURCE TARGET (replace files)
+Lines: edit PATH LINE TEXT | addline PATH TEXT | delline PATH LINE
+Paths: pwd | cd [PATH] | mkdir PATH | rm PATH
+Programs: NAME PATH or run NAME PATH; run init [hold]
+Jobs: ps | kill/wait JOB | quota [0..8]
+Pipes: see docs
+Use /USER/... for files; JOB is the number shown by run or ps.
+genos> wait 17
+reaped job 17 exited status=2
+genos> cd /
+/
+genos> ps
+no jobs
+genos> mem
+memory allocator
+frames_total=117254 live=1280 free=115974
+peak_live=1360 regions=10
+allocations=1514 releases=234
+allocation_failures=0
+invalid_releases=0
+preparation_failures=0
+consistent=yes
+grants_live=1280 capacity=8192 kernel=1263 user=17
+grant_denials=0 grant_exhaustion=0
+owner_limit=64 quota_denials=0
+genos> clear
+[2J[H
+genos> echo terminal ready
+terminal ready
+genos> echo GENOS_RUN_1793127766256000000
+GENOS_RUN_1793127766256000000

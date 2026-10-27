@@ -1,0 +1,6 @@
+{
+  "observed_unix_time": 1793124942.904017,
+  "source_commit": "c210c73324b8ec745d85e46550d48b65df092996",
+  "source_status": "",
+  "lock_line": "[fulltest] lock acquired after 9799s; load=4.9"
+}

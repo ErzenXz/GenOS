@@ -12,6 +12,8 @@ pub use udp::{UdpEndpoint, UdpError, UdpProgress, UdpRequest, UDP_CAPACITY};
 #[path = "ipv6_neighbor.rs"]
 mod neighbor;
 pub use neighbor::NeighborState;
+#[path = "ipv6_error.rs"]
+mod error;
 #[path = "ipv6_router.rs"]
 mod router;
 const HEADER: usize = 54;
@@ -456,6 +458,10 @@ impl Host {
             return None;
         }
         let body = packet.payload;
+        if body[0] < 128 {
+            self.receive_udp_error(&packet, tick);
+            return None;
+        }
         if body[0] == 134 {
             self.receive_router(&packet, tick);
             return None;

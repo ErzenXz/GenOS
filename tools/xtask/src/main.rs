@@ -982,7 +982,12 @@ fn smoke_interactive_qemu(
     ));
     if let Some(fixture) = dns_fixture {
         match fixture.finish() {
-            Ok(count) if count >= 3 => manifest.push_str(&format!("dns_fixture_replies={count}\n")),
+            Ok(counts) if counts.a >= 3 && counts.aaaa >= 3 => {
+                manifest.push_str(&format!(
+                "dns_fixture_replies={}\ndns_fixture_a_replies={}\ndns_fixture_aaaa_replies={}\n",
+                counts.a + counts.aaaa, counts.a, counts.aaaa
+            ))
+            }
             result => {
                 passed = false;
                 failure = Some(format!("missing local DNS wire witness: {result:?}"));

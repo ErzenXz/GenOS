@@ -147,6 +147,33 @@ This API resides inside the existing network owner and frame-device path. It
 does not grant Ring 3 a socket, implement bind/listen, or provide general UDP
 service. [ADR-0017](adr/0017-bounded-ipv6-udp-exchanges.md) records the boundary.
 
+## ICMPv6 errors for bounded UDP
+
+The receive path delivers Destination Unreachable (type 1, codes 0–6), Packet
+Too Big (type 2, code 0), Time Exceeded (type 3, codes 0–1), and Parameter
+Problem (type 4, codes 0–2) as the existing terminal `UdpProgress::Failed`.
+It requires a previously transmitted, still-live exchange, its exact local
+IPv6 destination and pinned Ethernet next hop, plus a complete quoted original
+IPv6/UDP datagram. Payload length, next header, addresses, UDP ports, length,
+checksum and every request payload byte must match. Quoted traffic class,
+flow label and hop limit may change en route. An intermediate router may be
+the error's IPv6 source. Unspecified/multicast sources, unsupported types/codes,
+partial or extended quotes and invalid outer checksums are discarded. Parameter
+Problem pointers must refer inside the original packet; Packet Too Big requires
+a nonzero advertised MTU.
+
+A matching error retains the failed result for its original token; it cannot
+replace a completed result or affect a later request using another ephemeral
+port. Route and timeout expiry still apply before delivery. Errors remain
+unauthenticated, and this matching policy does not establish peer identity.
+Packet Too Big is only conservative failure notification: it does not alter a
+path-MTU estimate, fragment, repacketize or retry using another size. The fixed
+UDP request is at most 176 IPv6 bytes, below the IPv6 minimum MTU. Synthetic
+Packet Too Big tests establish matching/ownership only, not PMTU behavior.
+No outbound ICMPv6 errors or error rate limiter is implemented in this slice.
+See [RFC 4443](https://www.rfc-editor.org/rfc/rfc4443.html) and the separate
+[PMTU requirements](https://www.rfc-editor.org/rfc/rfc8201.html).
+
 ## DNS records
 
 The shell's host-testable `dns` module builds A or AAAA queries for bounded hostnames
@@ -155,9 +182,14 @@ echoed question, matching owner/type, compression bounds and every declared
 record. Input is bounded to 512 bytes, 32 records and 128 name traversal steps;
 expanded names are bounded to 255 bytes. Short query output buffers are unchanged.
 The existing Ring 3 A probes use this shared code and retain their wire query.
-The lookup API supports either record type over an explicitly supplied IPv4
-DNS server; the interactive command and native probes exercise A. There is no
-retained native AAAA lookup or IPv6-only DNS configuration evidence. CNAME
+`dns [--aaaa] NAME [SERVER_IPV4 PORT]` selects direct A or AAAA answers over an
+owned IPv4 UDP socket; without an explicit server, DHCP supplies the IPv4
+resolver. AAAA output uses eight lowercase four-digit hex groups. Both record
+types close acquired sockets on success, send/receive/wait failure, malformed
+response and timeout. The native harness now requires separate A/AAAA fixture
+wire counts and ordered positive/wrong-ID/silent/recovery commands; current
+execution evidence is recorded separately below. IPv6-only DNS configuration
+is still missing. CNAME
 chasing, IPv6 DNS servers, RDNSS, EDNS queries and DNS-over-TCP fallback remain open.
 
 ## Evidence and remaining work
@@ -165,10 +197,13 @@ chasing, IPv6 DNS servers, RDNSS, EDNS queries and DNS-over-TCP fallback remain 
 ### N2 acceptance checklist and retained evidence map
 
 Each checked row describes only its bounded criterion, not the whole N2 item.
-[Current host outputs and passing full acceptance](evidence/n2-router/README.md)
-retain the new regressions and fresh native dual-stack
+[Earlier RA host outputs and passing full acceptance](evidence/n2-router/README.md)
+retain those regressions and native dual-stack
 [network serial](evidence/n2-router/network/serial.txt) and
 [manifest](evidence/n2-router/network/manifest.txt) on clean `6fb86b3`.
+The [ICMPv6/AAAA continuation](evidence/n2-icmp-dns/README.md) retains four new
+error regressions, passing full acceptance on clean `c210c73`, and native
+AAAA success/wrong-ID/silence/recovery with separate A/AAAA wire witnesses.
 The historical native dual-stack
 [network serial](evidence/n1-followup/full-validation/1792553908090348000/network/serial.txt)
 and [manifest](evidence/n1-followup/full-validation/1792553908090348000/network/manifest.txt)
@@ -180,12 +215,14 @@ RA lifecycle or IPv6 applications. Local tests do not establish remote CI.
 | N2.1 bounded kernel UDP, exact demultiplexing, cancel/timeout/port exhaustion and source selection | [x] `ipv6::tests::udp_*`, `source_selection_*` in the retained host output; production shared-pump IPv6-only/dual cases are included. |
 | N2.1 IPv6 Ring 3 socket ABI, UDP/TCP apps, dual bind/connect and general address selection | [ ] No implementation/evidence; IPv4 socket ABI remains. |
 | N2.1 A/AAAA DNS codec and owned lookup API | [x] Retained shell host tests cover both records and parser/transport cleanup; this does not prove a native AAAA query. |
-| N2.1 live AAAA and IPv6-only DNS configuration | [ ] Native AAAA, IPv6 DNS servers/RDNSS and application use remain open. |
+| N2.1 native AAAA over owned IPv4 UDP | [x] Clean `c210c73` [release manifest](evidence/n2-icmp-dns/release/manifest.txt) records three A and three AAAA fixture replies; [serial](evidence/n2-icmp-dns/release/serial.txt) retains ordered success, wrong-ID, silence and recovery. [No-NIC debug](evidence/n2-icmp-dns/normal-debug/manifest.txt) also passed. |
+| N2.1 IPv6-only DNS configuration | [ ] IPv6 DNS transport, servers/RDNSS and IPv6 application use remain open. |
 | N2.2 SLAAC/DAD/router echo | [x] Native serial/manifests above; current host DAD/conflict regressions are retained. |
 | N2.2 single resolved router NUD and malformed extension/fragment discard policy | [x] Retained `neighbor_tests` exercise probe exhaustion, NA validation, exact expiry, MAC flags, padding order and all fragment forms; broader extension support remains open. |
 | N2.2 live known-router RA renew/withdraw, advertised timers and independent address/default-router leases | [x] Retained `live_ra_*`, `zero_router_*`, `initial_*`, `address_expiry_*`, `unauthenticated_prefix_*`, `advertised_timers_*`, `renewal_at_*`, `malformed_live_ra_*` and `address_capacity_*` tests; native live-RA proof remains open. |
 | N2.2 general neighbor resolution/cache, randomized NUD timers, independent on-link prefix routes and full declared-node conformance | [ ] No complete implementation/evidence; multiple routers/prefixes, MLD and Redirect remain open. |
-| N2.2 ICMPv6 errors/rate limiting and PMTU | [ ] No complete implementation/evidence. |
+| N2.2 incoming ICMPv6 errors for the bounded UDP owner | [x] Four `udp_icmp_errors_*` regressions in [retained host output](evidence/n2-icmp-dns/ipv6-host.txt) cover supported types/codes, exact quotes, every truncation, malformed/foreign input, link-local/global delivery and token cleanup. |
+| N2.2 remaining ICMPv6 errors/rate limiting and PMTU | [ ] Outbound errors/rate limiting, other protocols/codes, partial/extended quotes and general PMTU remain open. |
 | N2.3 in-memory IPv4-only/IPv6-only/dual setup, expiry/conflict/cancel/exhaustion/recovery and IPv4 preservation | [x] Retained kernel tests, including `network_transport::network::ipv6_tests::live_ra_withdrawal_and_recovery_preserve_ipv4_and_exact_udp_ownership`. |
 | N2.3 native IPv4-only/IPv6-only/dual application, expiry/conflict/recovery matrix | [ ] Baseline native dual-stack control evidence does not cover this criterion; application ABI is still missing. |
 | N2.4 published identifier/privacy limitations and deterministic identity regressions | [x] Policy above; retained `mac_derived_identifiers_*` and DAD/conflict tests prove stable identifiers and terminal conflict behavior. |
@@ -224,10 +261,11 @@ excludes deliberate packet fault hooks; it is not the quiet normal startup polic
 Normal builds retain the control path but suppress these development trace lines. The existing IPv4 DNS, socket, TCP, and timeout proofs remain required. Serial logs are `build/serial-network.log` and `build/serial-network-normal-run.log`.
 
 Still open: native IPv4-only/IPv6-only application boot gates, IPv6 userspace
-UDP/TCP socket addressing and demultiplexing, live DNS AAAA and RDNSS, dual-stack
+UDP/TCP socket addressing and demultiplexing, IPv6 DNS transport/configuration and RDNSS, dual-stack
 bind/connect policy, broader source selection, native live-RA qualification,
 overlapping renumbering and multi-router
 selection while a route is live, general neighbor resolution/cache, randomized
 NUD timers, independent on-link prefix routes, MLD, DHCPv6,
-privacy addresses, comprehensive ICMPv6 error handling, PMTU, and physical-network
+privacy addresses, ICMPv6 errors beyond the bounded incoming UDP subset, outbound
+error rate limiting, PMTU, and physical-network
 validation. TLS 1.3 and authenticated application traffic belong to Stage 6.

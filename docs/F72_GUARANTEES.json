@@ -72,6 +72,13 @@
       "sha256": "1a38d56d08127628044138a48266d622d29e6c41ac53baf87708a7cf90c42487",
       "result": "docs/evidence/c3-job-pump/qualified-host-result.json",
       "result_sha256": "d66cfe384633c150f195e9fdfa63027c1d6b08f56c500dccdf6a69aeb06f6501"
+    },
+    "n2-native-dns": {
+      "source_commit": "7d7c30c2e822bd6127046b620b80c7857eee662c",
+      "log": "docs/evidence/n2-icmp-dns/guarantee-proof.txt",
+      "sha256": "0618b64afc9731dcec1bfbb976865a3fba444c448e4ed1a77f08aaa48dbeef8d",
+      "result": "docs/evidence/n2-icmp-dns/guarantee-result.json",
+      "result_sha256": "d6350eea766519a5d0fe74a011e3b20c44a0d9e357c1f0806665fe7b331f6148"
     }
   },
   "proofs": {
@@ -646,7 +653,7 @@
       "test": "evidence_contract::tests::every_required_proof_rejects_omission_embedding_and_wrong_phase"
     },
     "normal_boot::tests::repetition_budget_is_explicit_and_bounded": {
-      "run": "sec1-service-host",
+      "run": "n2-native-dns",
       "source": "tools/xtask/src/normal_boot.rs",
       "test": "normal_boot::tests::repetition_budget_is_explicit_and_bounded"
     },

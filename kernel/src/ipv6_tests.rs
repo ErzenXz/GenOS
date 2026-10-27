@@ -85,6 +85,225 @@ fn udp_reply(host: &Host, remote: UdpEndpoint, bytes: &[u8]) -> Vec<u8> {
     output
 }
 
+fn udp_error(original: &[u8], kind: u8, code: u8) -> Vec<u8> {
+    let mut body = vec![0; 8];
+    body[0] = kind;
+    body[1] = code;
+    if kind == 2 {
+        body[4..8].copy_from_slice(&1280u32.to_be_bytes());
+    }
+    body.extend_from_slice(&original[14..]);
+    wire(ROUTER, parse_frame(original).unwrap().source, 64, &body)
+}
+
+#[test]
+fn udp_icmp_errors_deliver_only_to_the_exact_transmitted_owner() {
+    for (kind, codes) in [(1, 0..=6), (2, 0..=0), (3, 0..=1), (4, 0..=2)] {
+        for code in codes {
+            for size in [0, 1, UDP_CAPACITY] {
+                let mut host = configured();
+                let id = host
+                    .start_udp(udp_remote(), &[7; UDP_CAPACITY][..size], 202)
+                    .unwrap();
+                let mut original = [0; FRAME_CAPACITY];
+                let len = host.poll(202, &mut original).unwrap();
+                let mut error = udp_error(&original[..len], kind, code);
+                // Intermediate routers may originate errors; the Ethernet
+                // next hop stays pinned. Hop limit may have reached zero.
+                error[22..38].copy_from_slice(&udp_remote().address);
+                error[69] = 0;
+                error[62] = 0x6f;
+                error[63..66].fill(0xff); // Mutable traffic class/flow label.
+                error[56..58].fill(0);
+                let checksum = transport_checksum(
+                    udp_remote().address,
+                    host.address.unwrap().address,
+                    58,
+                    &error[54..],
+                );
+                error[56..58].copy_from_slice(&checksum.to_be_bytes());
+                host.receive(&error, 203, &mut [0; FRAME_CAPACITY]);
+                assert_eq!(
+                    host.start_udp(udp_remote(), b"busy", 203),
+                    Err(UdpError::Busy)
+                );
+                assert_eq!(
+                    host.udp_progress(id),
+                    Ok(UdpProgress::Failed),
+                    "type={kind} code={code} size={size}"
+                );
+                assert_eq!(host.udp_progress(id), Err(UdpError::StaleRequest));
+                let next = host.start_udp(udp_remote(), b"next", 204).unwrap();
+                host.poll(204, &mut original).unwrap();
+                host.receive(&error, 205, &mut original);
+                assert_eq!(host.udp_progress(next), Ok(UdpProgress::Pending));
+                host.cancel_udp(next).unwrap();
+                assert!(host.udp.is_none());
+            }
+        }
+    }
+}
+
+#[test]
+fn udp_icmp_errors_reject_all_truncations_and_checksum_valid_foreign_quotes() {
+    let mut host = configured();
+    let id = host.start_udp(udp_remote(), b"query", 202).unwrap();
+    let mut output = [0; FRAME_CAPACITY];
+    let len = host.poll(202, &mut output).unwrap();
+    let valid = udp_error(&output[..len], 1, 4);
+    for length in 0..valid.len() {
+        host.receive(&valid[..length], 203, &mut output);
+        // Re-encode short quotes so both outer lengths/checksum are valid.
+        if length >= HEADER + 4 {
+            let body = &valid[HEADER..length];
+            host.receive(
+                &wire(ROUTER, host.address.unwrap().address, 64, body),
+                203,
+                &mut output,
+            );
+        }
+        assert_eq!(
+            host.udp_progress(id),
+            Ok(UdpProgress::Pending),
+            "prefix {length}"
+        );
+    }
+    for position in [
+        0, 4, 5, 6, 8, 23, 24, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 52,
+    ] {
+        let mut body = valid[HEADER..].to_vec();
+        body[8 + position] ^= 1;
+        if position == 0 {
+            body[8] ^= 0x10; // Version rather than mutable traffic class.
+        }
+        host.receive(
+            &wire(ROUTER, host.address.unwrap().address, 64, &body),
+            203,
+            &mut output,
+        );
+        assert_eq!(
+            host.udp_progress(id),
+            Ok(UdpProgress::Pending),
+            "quote byte {position}"
+        );
+    }
+    for (kind, code, value) in [
+        (1, 7, 0),
+        (2, 1, 1280),
+        (2, 0, 0),
+        (3, 2, 0),
+        (4, 3, 0),
+        (4, 0, 53),
+        (5, 0, 0),
+    ] {
+        let mut body = valid[HEADER..].to_vec();
+        body[0] = kind;
+        body[1] = code;
+        body[4..8].copy_from_slice(&u32::to_be_bytes(value));
+        host.receive(
+            &wire(ROUTER, host.address.unwrap().address, 64, &body),
+            203,
+            &mut output,
+        );
+        assert_eq!(host.udp_progress(id), Ok(UdpProgress::Pending));
+    }
+    for source in [UNSPECIFIED, ALL_NODES] {
+        host.receive(
+            &wire(source, host.address.unwrap().address, 64, &valid[HEADER..]),
+            203,
+            &mut output,
+        );
+    }
+    let mut extended = valid[HEADER..].to_vec();
+    extended.push(0);
+    host.receive(
+        &wire(ROUTER, host.address.unwrap().address, 64, &extended),
+        203,
+        &mut output,
+    );
+    host.receive(
+        &wire(ROUTER, host.link_local, 64, &valid[HEADER..]),
+        203,
+        &mut output,
+    );
+    let mut bad = valid.clone();
+    bad[6] ^= 2;
+    host.receive(&bad, 203, &mut output);
+    bad = valid.clone();
+    bad[56] ^= 1;
+    host.receive(&bad, 203, &mut output);
+    assert_eq!(host.udp_progress(id), Ok(UdpProgress::Pending));
+    host.receive(&valid, 203, &mut output);
+    assert_eq!(host.udp_progress(id), Ok(UdpProgress::Failed));
+}
+
+#[test]
+fn udp_icmp_errors_preserve_unsent_terminal_cancel_and_final_deadline_state() {
+    let mut host = configured();
+    let id = host.start_udp(udp_remote(), b"query", 202).unwrap();
+    let mut original = [0; FRAME_CAPACITY];
+    let exchange = host.udp.as_ref().unwrap();
+    let len = udp::write_udp(
+        &mut original,
+        MAC,
+        ROUTER_MAC,
+        exchange.local,
+        exchange.remote,
+        b"query",
+    )
+    .unwrap();
+    let error = udp_error(&original[..len], 1, 4);
+    host.receive(&error, 202, &mut original);
+    assert_eq!(host.udp_progress(id), Ok(UdpProgress::Pending));
+    host.poll(202, &mut original).unwrap();
+    host.receive(
+        &udp_reply(&host, udp_remote(), b"answer"),
+        203,
+        &mut original,
+    );
+    host.receive(&error, 204, &mut original);
+    assert!(matches!(
+        host.udp_progress(id),
+        Ok(UdpProgress::Complete { len: 6, .. })
+    ));
+    let next = host.start_udp(udp_remote(), b"query", 205).unwrap();
+    let len = host.poll(205, &mut original).unwrap();
+    let error = udp_error(&original[..len], 1, 4);
+    host.cancel_udp(next).unwrap();
+    host.receive(&error, 206, &mut original);
+    assert!(host.udp.is_none());
+    let last = host.start_udp(udp_remote(), b"query", 207).unwrap();
+    let len = host.poll(207, &mut original).unwrap();
+    let error = udp_error(&original[..len], 1, 4);
+    host.poll(232, &mut original).unwrap();
+    host.poll(257, &mut original).unwrap();
+    host.receive(&error, 282, &mut original);
+    assert_eq!(host.udp_progress(last), Ok(UdpProgress::Failed));
+    assert!(host.udp.is_none());
+}
+
+#[test]
+fn udp_icmp_errors_cover_link_local_and_router_retirement() {
+    for retire in [false, true] {
+        let mut host = configured();
+        let remote = UdpEndpoint {
+            address: ROUTER,
+            port: 53,
+        };
+        let id = host.start_udp(remote, b"query", 202).unwrap();
+        let mut output = [0; FRAME_CAPACITY];
+        let len = host.poll(202, &mut output).unwrap();
+        let error = udp_error(&output[..len], 3, 0);
+        if retire {
+            host.route.as_mut().unwrap().router_until = 203;
+        }
+        host.receive(&error, 203, &mut output);
+        assert_eq!(host.udp_progress(id), Ok(UdpProgress::Failed));
+        assert_eq!(host.route.is_none(), retire);
+        assert!(host.udp.is_none());
+    }
+}
+
 #[test]
 fn udp_uses_selected_source_exact_endpoints_and_mandatory_checksum() {
     let mut host = configured();

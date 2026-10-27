@@ -1,0 +1,5 @@
+{
+  "userspace/shell/src/main.rs": "ea984684e8407ecc60f5ae7a0588a52a44e326f8089de34e9507797db821d802",
+  "userspace/shell/src/dns.rs": "aacff15f24e0b52165f26962d62e44ac60cb3ec97c0e90066df372ab2b9cc8a9",
+  "userspace/shell/src/diagnostics.rs": "240566c4746e070c2794f95a7745b8a11f2397b8203afc30191a7e684583b727"
+}
