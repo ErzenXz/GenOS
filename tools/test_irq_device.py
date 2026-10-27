@@ -36,6 +36,9 @@ impl VirtioNet {
         for enabled in [true, false] {
             if enabled { arch::enable_interrupts(); } else { arch::disable_interrupts(); }
             let start = crate::interrupts::hardware_ticks();
+            let baseline = crate::memory::allocated_frames();
+            let address = self.tx_buffer_address();
+            assert!(self.has_tx_buffer());
             for _ in 0..64 {
                 let used = self.tx.used_index();
                 let (ticks, epoch) = arch::without_interrupts(|| {
@@ -49,6 +52,9 @@ impl VirtioNet {
                 assert_eq!(arch::interrupts_enabled(), enabled);
                 assert_eq!(self.tx.used_index(), used.wrapping_add(1));
                 assert!(!self.tx.is_quarantined());
+                assert!(self.has_tx_buffer());
+                assert_eq!(self.tx_buffer_address(), address);
+                assert_eq!(crate::memory::allocated_frames(), baseline);
                 arch::enable_interrupts();
                 let mut progressed = false;
                 for _ in 0..100_000_000 {
@@ -66,7 +72,9 @@ impl VirtioNet {
             serial::println(" device_irqs=progress ownership=preserved");
         }
         IRQ_DEVICE_CANCEL.store(true, Ordering::Relaxed);
-        arch::without_interrupts(|| { let _ = self.transmit(&[0xff; 60]); });
+        arch::without_interrupts(|| {
+            arch::without_interrupts(|| { let _ = self.transmit(&[0xff; 60]); });
+        });
         panic!("terminal DMA schedule returned");
     }
 
@@ -143,7 +151,7 @@ def patch_fixture(root: Path) -> str:
     return "".join(difflib.unified_diff(before.splitlines(True), after.splitlines(True), fromfile="a/" + name, tofile="b/" + name))
 
 
-def validate_log(log: str) -> None:
+def validate_log(log: str, *, allow_legacy: bool = False) -> None:
     lines = log.replace("\r", "").splitlines()
     phases = [PHASE.fullmatch(line) for line in lines if "IRQ_DEVICE_PHASE" in line]
     if (len(phases) != 2 or any(match is None for match in phases)
@@ -151,7 +159,7 @@ def validate_log(log: str) -> None:
             or any(int(match.group(2)) < 64 for match in phases)):
         raise ValueError("missing/invalid completion, masking, IF or progress proof")
     results = [line for line in lines if "IRQ_DEVICE_RESULT" in line]
-    if len(results) != 1 or results[0] not in (RESULT, LEGACY_RESULT):
+    if len(results) != 1 or results[0] not in ((RESULT, LEGACY_RESULT) if allow_legacy else (RESULT,)):
         raise ValueError("missing, duplicate or invalid terminal ownership proof")
     result = results[0]
     # Explicitly replay historical permanent-TX campaigns without relabeling

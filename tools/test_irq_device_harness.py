@@ -19,7 +19,9 @@ class IrqDeviceHarnessTests(unittest.TestCase):
 
     def test_historical_permanent_tx_proof_remains_explicitly_replayable(self):
         historical = good().replace(RETIREMENT + '\n', '').replace(RESULT, LEGACY_RESULT)
-        validate_log(historical)
+        validate_log(historical, allow_legacy=True)
+        with self.assertRaises(ValueError):
+            validate_log(historical)
         for malformed in (good() + LEGACY_RESULT + '\n',
                           historical.replace(LEGACY_RESULT, LEGACY_RESULT + ' extra')):
             with self.assertRaises(ValueError):
@@ -70,6 +72,9 @@ class IrqDeviceHarnessTests(unittest.TestCase):
             self.assertIn('self.tx.used_index(), used.wrapping_add(1)', result)
             self.assertIn('read_volatile(addr_of!((*memory).tx_queue.used.index))', result)
             self.assertNotIn('(*memory).tx_buffer', patch)
+            self.assertIn('assert_eq!(self.tx_buffer_address(), address)', patch)
+            self.assertIn('allocated_frames(), baseline', patch)
+            self.assertIn('arch::without_interrupts(|| { let _ = self.transmit', patch)
             self.assertIn('assert!(self.has_tx_buffer())', patch)
             self.assertIn('assert!(!self.has_tx_buffer())', patch)
             self.assertIn('allocated_frames().checked_add(1), Some(allocated)', patch)

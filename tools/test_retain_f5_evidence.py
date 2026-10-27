@@ -42,7 +42,7 @@ REGISTERS = "HLT=1 RIP=0000000000400002 RCX=0000000000000000 R12=000000000000000
 class RetainedF5Tests(unittest.TestCase):
     def test_complete_historical_archive_replays(self):
         archive = Path(__file__).resolve().parents[1] / "docs/evidence/f5"
-        self.assertEqual(verify(archive), 35)
+        self.assertEqual(verify(archive), 36)
 
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
@@ -258,6 +258,7 @@ class RetainedF5Tests(unittest.TestCase):
         from test_arch_table_access import CASES as tables
         campaigns = [("context", "context", context_log()),
                      ("device", "device", device_log()),
+                     ("device-dynamic", "device", device_log()),
                      ("retirement", "cancellation", cancellation_log()),
                      *[("budget", case, budget_log(case)) for case in budgets],
                      *[("tables", case, table_log(case)) for case in tables]]
@@ -273,6 +274,17 @@ class RetainedF5Tests(unittest.TestCase):
                 self.write_manifest()
                 with self.assertRaises(ValueError):
                     inspect(self.source, family)
+
+    def test_dynamic_qualification_rejects_hashed_legacy_ownership_proof(self):
+        from test_irq_device_harness import good as device_log
+        from test_irq_device import RESULT, LEGACY_RESULT, RETIREMENT
+        self.manifest["case"] = "device"
+        serial = device_log().replace(RETIREMENT + "\n", "").replace(RESULT, LEGACY_RESULT)
+        self.set_artifact("serial.log", serial)
+        self.write_manifest()
+        self.assertEqual(inspect(self.source, "device")[0], "device")
+        with self.assertRaises(ValueError):
+            inspect(self.source, "device-dynamic")
 
     def test_allocator_delay_replays_keyboard_injection_and_live_status(self):
         self.manifest["case"] = "irq-deferred"
