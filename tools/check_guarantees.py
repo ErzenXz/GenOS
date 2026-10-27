@@ -18,10 +18,13 @@ FAMILIES = {
     "streams", "supervision", "vfs", "file-tools", "storage", "offline-storage",
     "diagnostics", "network", "dma", "terminal", "pipelines", "scripts",
     "power", "sdk-evidence", "entropy", "framebuffer", "clock", "paths",
+    "protection", "boot-policy",
 }
 MAX_MANIFEST = 2 * 1024 * 1024
 MAX_FILE = 16 * 1024 * 1024
 MAX_REFERENCES = 8
+COUNTEREXAMPLES = {"initrd-prefix", "backward-clock", "cycle-232"}
+MAX_COUNTEREXAMPLE_FILES = 32
 
 
 def require(condition: bool, message: str) -> None:
@@ -68,7 +71,84 @@ def revision_file(root: Path, commit: str, name: str) -> bytes:
     return result.stdout
 
 
-def check(root: Path, data: dict, *, complete: bool = False, replay=revision_file) -> list[str]:
+def production_paths(root: Path) -> list[str]:
+    result = subprocess.run(["git", "ls-files", "-z"], cwd=root, check=True,
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10)
+    prefixes = ("kernel/", "bootloader/", "crates/abi/", "userspace/", "tools/xtask/")
+    config = {"Cargo.toml", "Cargo.lock", "rust-toolchain.toml", ".cargo/config.toml"}
+    return sorted(name for name in result.stdout.decode().split("\0") if name and
+                  (name in config or (name.startswith(prefixes) and
+                   (name.endswith((".rs", ".S", ".ld")) or name.endswith("Cargo.toml")))))
+
+
+def check_production(root: Path, production: object, runs: dict, replay, paths) -> str:
+    require(isinstance(production, dict), "missing production source closure")
+    run, files = production.get("run"), production.get("files")
+    require(isinstance(run, str) and run in runs, "unknown production run")
+    expected = paths(root)
+    require(isinstance(files, dict) and 0 < len(files) <= 2048 and
+            set(files) == set(expected), "missing/unknown production source")
+    commit = runs[run]["source_commit"]
+    for name, sha256 in files.items():
+        raw = read_file(root, name)
+        require(digest(raw) == sha256 and raw == replay(root, commit, name),
+                f"production source changed since execution: {name}")
+    return run
+
+
+def check_counterexamples(root: Path, cases: object, replay=revision_file) -> None:
+    """Validate failed observations separately; these are never successful proofs."""
+    require(isinstance(cases, list) and len(cases) == len(COUNTEREXAMPLES),
+            "counterexample count differs")
+    require(all(isinstance(case, dict) for case in cases), "malformed counterexample")
+    ids = [case.get("id") for case in cases]
+    require(all(isinstance(key, str) for key in ids) and
+            len(set(ids)) == len(ids) and set(ids) == COUNTEREXAMPLES,
+            "missing/duplicate/unknown counterexample")
+    for case in cases:
+        key = case["id"]
+        commit, source = case.get("source_commit"), case.get("source")
+        require(isinstance(commit, str) and re.fullmatch(r"[0-9a-f]{40}", commit),
+                f"invalid counterexample source: {key}")
+        # Validate the source path using the same retained-path policy, but compare
+        # the recorded hash to the OLD blob, not today's repaired implementation.
+        read_file(root, source)
+        require(digest(replay(root, commit, source)) == case.get("source_sha256"),
+                f"counterexample source mismatch: {key}")
+        raw = read_file(root, case.get("record"))
+        require(digest(raw) == case.get("record_sha256"), f"changed counterexample record: {key}")
+        record = json.loads(raw, object_pairs_hook=object_pairs)
+        require(isinstance(record, dict), f"malformed counterexample record: {key}")
+        identity = case.get("identity_field")
+        require(identity in {"commit", "source_commit"} and record.get(identity) == commit,
+                f"counterexample revision mismatch: {key}")
+        outcome = case.get("outcome")
+        require(isinstance(outcome, dict), f"missing counterexample outcome: {key}")
+        field, value = outcome.get("field"), outcome.get("value")
+        require((field == "exit_code" and type(value) is int and 0 < value <= 255) or
+                (field == "status" and isinstance(value, str) and value in {"failed", "failed-reproduction", "reproduced-failure"}),
+                f"counterexample cannot be a passing run: {key}")
+        require(type(record.get(field)) is type(value) and record.get(field) == value,
+                f"counterexample outcome mismatch: {key}")
+        artifacts = case.get("artifacts")
+        require(isinstance(artifacts, list) and 2 <= len(artifacts) <= MAX_COUNTEREXAMPLE_FILES,
+                f"counterexample artifact budget: {key}")
+        seen, roles = set(), set()
+        for entry in artifacts:
+            require(isinstance(entry, dict), f"malformed counterexample artifact: {key}")
+            path, role = entry.get("path"), entry.get("role")
+            require(isinstance(path, str) and path not in seen, f"duplicate counterexample artifact: {key}")
+            require(role in {"fixture", "observation", "context"}, f"unknown counterexample artifact role: {key}")
+            seen.add(path)
+            roles.add(role)
+            require(digest(read_file(root, path)) == entry.get("sha256"),
+                    f"changed counterexample artifact: {path}")
+        require({"fixture", "observation"} <= roles, f"missing counterexample fixture/observation: {key}")
+        reason = case.get("review")
+        require(isinstance(reason, str) and bool(reason.strip()), f"missing counterexample review: {key}")
+
+
+def check(root: Path, data: dict, *, complete: bool = False, replay=revision_file, paths=production_paths) -> list[str]:
     require(isinstance(data, dict) and data.get("schema_version") == 1, "unsupported map schema")
     require(data.get("roadmap_item") == "F7.2", "wrong roadmap item")
     families = data.get("families")
@@ -95,11 +175,13 @@ def check(root: Path, data: dict, *, complete: bool = False, replay=revision_fil
         require(type(record.get("exit_code")) is int and record["exit_code"] == 0, f"failed run: {key}")
         require(record.get("source_clean") is True, f"dirty run: {key}")
         logs[key] = raw.decode("utf-8").splitlines()
+    production_run = check_production(root, data.get("production"), runs, replay, paths)
     replayed = {}
     for key, proof in proofs.items():
         require(isinstance(proof, dict), f"malformed proof: {key}")
         run = proof.get("run")
         require(isinstance(run, str) and run in runs, f"unknown run: {key}")
+        require(run == production_run, f"proof outside production execution: {key}")
         name, source = proof.get("test"), proof.get("source")
         require(isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9_:]+", name), f"invalid test: {key}")
         raw = read_file(root, source)
@@ -111,6 +193,7 @@ def check(root: Path, data: dict, *, complete: bool = False, replay=revision_fil
         require(re.search(r"\bfn\s+" + re.escape(name.split("::")[-1]) + r"\s*\(", raw.decode("utf-8")),
                 f"test source absent: {key}")
         require(logs[run].count(f"test {name} ... ok") == 1, f"missing/duplicate successful test: {key}")
+    check_counterexamples(root, data.get("counterexamples"), replay)
     open_work = []
     used = set()
     for row in families:
@@ -131,7 +214,7 @@ def check(root: Path, data: dict, *, complete: bool = False, replay=revision_fil
                 require(len(set(refs)) == len(refs), f"duplicate proof: {label}")
                 used.update(refs)
             elif status == "not-applicable":
-                require(mode != "success" and not cell.get("proofs"), f"invalid N/A: {label}")
+                require(mode not in {"success", "negative"} and not cell.get("proofs"), f"invalid N/A: {label}")
             elif status == "open":
                 require(not cell.get("proofs"), f"open cell promotes evidence: {label}")
                 open_work.append(f"{label}: {reason}")

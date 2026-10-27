@@ -2015,18 +2015,469 @@
           ]
         }
       }
+    },
+    {
+      "id": "protection",
+      "contract": "docs/MEMORY.md",
+      "guarantee": "NX/WP/SMEP/SMAP, mapping W^X, physical aliases and stale-translation denial.",
+      "modes": {
+        "cancellation": {
+          "status": "open",
+          "reason": "Explicit cancellation boundary mapping remains to be audited against retained host and system execution; linked subsystem implementation is not waived."
+        },
+        "cleanup": {
+          "status": "open",
+          "reason": "Explicit cleanup boundary mapping remains to be audited against retained host and system execution; linked subsystem implementation is not waived."
+        },
+        "exhaustion": {
+          "status": "open",
+          "reason": "Explicit exhaustion boundary mapping remains to be audited against retained host and system execution; linked subsystem implementation is not waived."
+        },
+        "negative": {
+          "status": "open",
+          "reason": "Explicit negative boundary mapping remains to be audited against retained host and system execution; linked subsystem implementation is not waived."
+        },
+        "success": {
+          "status": "open",
+          "reason": "Explicit success boundary mapping remains to be audited against retained host and system execution; linked subsystem implementation is not waived."
+        }
+      }
+    },
+    {
+      "id": "boot-policy",
+      "contract": "docs/ENGINEERING_QUALITY.md",
+      "guarantee": "Normal/release startup excludes validation-only fixture preparation and success markers.",
+      "modes": {
+        "cancellation": {
+          "status": "open",
+          "reason": "Explicit cancellation boundary mapping remains to be audited against retained host and system execution; linked subsystem implementation is not waived."
+        },
+        "cleanup": {
+          "status": "open",
+          "reason": "Explicit cleanup boundary mapping remains to be audited against retained host and system execution; linked subsystem implementation is not waived."
+        },
+        "exhaustion": {
+          "status": "open",
+          "reason": "Explicit exhaustion boundary mapping remains to be audited against retained host and system execution; linked subsystem implementation is not waived."
+        },
+        "negative": {
+          "status": "open",
+          "reason": "Explicit negative boundary mapping remains to be audited against retained host and system execution; linked subsystem implementation is not waived."
+        },
+        "success": {
+          "status": "open",
+          "reason": "Explicit success boundary mapping remains to be audited against retained host and system execution; linked subsystem implementation is not waived."
+        }
+      }
     }
   ],
   "reviews": {
     "failures": {
       "status": "open",
       "document": "docs/F72_REVIEW.md",
-      "reason": "Fresh exact-old-source clock and cycle-232 VM counterexamples are retained. Exhaustive inventory/review of every historical fixed failure and its boundary evidence remains incomplete."
+      "reason": "Three old-source failures now have checked source, failing outcome, fixture and observation identities. Expanded historical inventory distinguishes mutation controls from regression-only evidence. Original raw records remain absent for listed cases; exhaustive historical and guarantee-boundary review stays open."
     },
     "unsafe": {
       "status": "evidence",
       "document": "docs/F72_UNSAFE_REVIEW.md",
       "reason": "The roadmap branch retains 621 per-site semantic review records for the current source, including nine unsafe impls and three unsafe traits. F7.2 critical-path notes remain bounded historical evidence; independent review and hardware qualification retain their separate status."
+    }
+  },
+  "counterexamples": [
+    {
+      "id": "initrd-prefix",
+      "source_commit": "c5d821b05541cec548eb4e4e5727efd345f22ca0",
+      "source": "kernel/src/ramfs.rs",
+      "source_sha256": "dc9bef8597bf5895eb48080e3aff5c631b33b3b2e709ee18896ca2023c3a29c8",
+      "record": "docs/evidence/f7.2/baseline-result.json",
+      "record_sha256": "9dfae77755ea27b0883f568bd7bb0a9141bbc01e1e054f0a556c395b876f4dfc",
+      "identity_field": "source_commit",
+      "outcome": {
+        "field": "exit_code",
+        "value": 101
+      },
+      "artifacts": [
+        {
+          "path": "docs/evidence/f7.2/baseline-fixture.rs",
+          "role": "fixture",
+          "sha256": "d6156607d5549b3d22202415ff4b6ae8a0d95bd020d5037b6aa583b6a4cf64a0"
+        },
+        {
+          "path": "docs/evidence/f7.2/baseline-ramfs.txt",
+          "role": "observation",
+          "sha256": "e87a13919c6dd9d3bcd4714871b38636d17d0055ab669159a57fad74595dbf55"
+        }
+      ],
+      "review": "Exact old production source with an appended fixture; see F72_REVIEW.md actual failures. Fresh reproduction where noted, not the original historical capture or a passing qualification."
+    },
+    {
+      "id": "backward-clock",
+      "source_commit": "be6b221ada834de69cd0ccc2942d0dbc3908e705",
+      "source": "kernel/src/interrupts.rs",
+      "source_sha256": "dc72d0f574b1a72f5ec4a0049d2bfe367995a052d7a737bf3b14d65f2829d23f",
+      "record": "docs/evidence/f7.2/system/tick-clock-evidence/1792548704839359000/manifest.json",
+      "record_sha256": "84a171ec1e3e9a4b98b5a0fe0cb649ef4a8cf2576185b515b92e3ba25fdb7e39",
+      "identity_field": "commit",
+      "outcome": {
+        "field": "status",
+        "value": "failed"
+      },
+      "artifacts": [
+        {
+          "path": "docs/evidence/f7.2/system/tick-clock-evidence/1792548704839359000/build.log",
+          "role": "context",
+          "sha256": "de458f8012a218970b0a134c969c4dc263ea2a0e5b4bcc3def04ffd32bd608ff"
+        },
+        {
+          "path": "docs/evidence/f7.2/system/tick-clock-evidence/1792548704839359000/fixture.patch",
+          "role": "fixture",
+          "sha256": "81c775fb757ad46191d695467d0fae0c75c4628b332c88682221362e8309df87"
+        },
+        {
+          "path": "docs/evidence/f7.2/system/tick-clock-evidence/1792548704839359000/qemu-command.json",
+          "role": "context",
+          "sha256": "5a3e3e986d127f56ff786e4b0800d4a4c34f11e7000423fe0bde9c290cc3ecdc"
+        },
+        {
+          "path": "docs/evidence/f7.2/system/tick-clock-evidence/1792548704839359000/qemu.log",
+          "role": "context",
+          "sha256": "6d3ede5d9547ebdf1b89e85b66bad0e3068f26304fb0a6918291a1a19ff14cc3"
+        },
+        {
+          "path": "docs/evidence/f7.2/system/tick-clock-evidence/1792548704839359000/qmp-received.jsonl",
+          "role": "context",
+          "sha256": "ac20751cbc49a8dbfde7505ca13d8712a496436802ddf54684b251b4847a6bb4"
+        },
+        {
+          "path": "docs/evidence/f7.2/system/tick-clock-evidence/1792548704839359000/qmp-sent.jsonl",
+          "role": "context",
+          "sha256": "416f23c9564b14264d63a6f89268b7bef32a4828cbc895b3776e692bec67babb"
+        },
+        {
+          "path": "docs/evidence/f7.2/system/tick-clock-evidence/1792548704839359000/qmp.json",
+          "role": "context",
+          "sha256": "771b69b9a02e278ed88ea98a110b4f2b1c3e826ad023ad192496dd9ff2c868de"
+        },
+        {
+          "path": "docs/evidence/f7.2/system/tick-clock-evidence/1792548704839359000/serial.log",
+          "role": "observation",
+          "sha256": "fd59110870dd2048064ed9d20f7da98ab6c52a4b82d4706c60f6330c5427f989"
+        }
+      ],
+      "review": "Exact old production source with an appended fixture; see F72_REVIEW.md actual failures. Fresh reproduction where noted, not the original historical capture or a passing qualification."
+    },
+    {
+      "id": "cycle-232",
+      "source_commit": "19f53ad248e5ff9f10fc967b794250e16f71ba1a",
+      "source": "kernel/src/userspace.rs",
+      "source_sha256": "b53cf7d63948a96ea9353876ee2e0e050fe834e7583c3d1952ec896e713dd5f9",
+      "record": "docs/evidence/f7.2/system/f72-historical-lifecycle/1792548795989794000/manifest.json",
+      "record_sha256": "d85dace9ec396364eceb8a263954f03501d21dcec76d8f9c9a9ae15274d97e0f",
+      "identity_field": "source_commit",
+      "outcome": {
+        "field": "status",
+        "value": "reproduced-failure"
+      },
+      "artifacts": [
+        {
+          "path": "docs/evidence/f7.2/system/f72-historical-lifecycle/1792548795989794000/build.log",
+          "role": "context",
+          "sha256": "c3fb0b6c43f89ca7e46e13832ec10437d093ff50bb026b7483a37c86388f9a0d"
+        },
+        {
+          "path": "docs/evidence/f7.2/system/f72-historical-lifecycle/1792548795989794000/fixture.patch",
+          "role": "fixture",
+          "sha256": "73068098a6cad73dd9c296a77f567a800a43bdc48a93a80b29a058dbd8b0963b"
+        },
+        {
+          "path": "docs/evidence/f7.2/system/f72-historical-lifecycle/1792548795989794000/qemu-command.json",
+          "role": "context",
+          "sha256": "8a0f8b017e43b4744aa388a9fd5fad37e2c71be15898d54e795a33f2a5febe31"
+        },
+        {
+          "path": "docs/evidence/f7.2/system/f72-historical-lifecycle/1792548795989794000/qemu.log",
+          "role": "context",
+          "sha256": "3f87e8515013aab1b6d4ad5615da3c10a8b1fdd9e1444c8544628657b998987c"
+        },
+        {
+          "path": "docs/evidence/f7.2/system/f72-historical-lifecycle/1792548795989794000/qmp-received.jsonl",
+          "role": "context",
+          "sha256": "ecc0cf65a4422de713057f33df8e8a78f7e766626fcada541a143eadc6547efb"
+        },
+        {
+          "path": "docs/evidence/f7.2/system/f72-historical-lifecycle/1792548795989794000/qmp-sent.jsonl",
+          "role": "context",
+          "sha256": "416f23c9564b14264d63a6f89268b7bef32a4828cbc895b3776e692bec67babb"
+        },
+        {
+          "path": "docs/evidence/f7.2/system/f72-historical-lifecycle/1792548795989794000/qmp.json",
+          "role": "context",
+          "sha256": "c54f1700ebeb7a261204def7c7c86a0e5fdf7ea411bd86defc4ab7903e38f2ad"
+        },
+        {
+          "path": "docs/evidence/f7.2/system/f72-historical-lifecycle/1792548795989794000/serial.log",
+          "role": "observation",
+          "sha256": "e5354e4ee77dabd5e0dd3877904ed76758c1d8e43e2858e5ca59275a6acb7d99"
+        }
+      ],
+      "review": "Exact old production source with an appended fixture; see F72_REVIEW.md actual failures. Fresh reproduction where noted, not the original historical capture or a passing qualification."
+    }
+  ],
+  "production": {
+    "run": "f72",
+    "files": {
+      ".cargo/config.toml": "0f3eb03350977db188dd98abcf8f2740abcc149002934b37cf992a4015b19a80",
+      "Cargo.lock": "950f14890a11d5b70195f9c5e98c8a0c6e12ee78239b91c2491aad75775ef23a",
+      "Cargo.toml": "378752c97dc4d49f63d930b3e1f71b440eb95de6ceaff21320cc35c53a781776",
+      "bootloader/Cargo.toml": "9586944b9493431da96c6b1f5dce00ab8815344f537f74f9b8f8f825f149bf48",
+      "bootloader/examples/check_kernel.rs": "1e7cf2349336785b24f76eb95026e9e27cd459ce4bd238c7614d5c2b9c2aca73",
+      "bootloader/src/elf.rs": "910270d2b8d86f9139d84896b4bf1436d66c6100c4b7971ccbef043f36905f7b",
+      "bootloader/src/firmware.rs": "d7e07efe941d730c7af0876c7dc19189c236b1888037276af32a7914cef685b2",
+      "bootloader/src/firmware_exit.rs": "dc4a43868c933c5af2b49391a856af9d0155d7d750ba668f5f3b7af3b3561bfa",
+      "bootloader/src/kernel_elf.rs": "07756643118be3dc8a9ee7eb19ef6e9a4f400cf99af8c04bb06ada66ca8ab13c",
+      "bootloader/src/kernel_elf_tests.rs": "b290e5d40e88644c021b03bb63e4e4fd3fa1da1592809e2d37e33571b80d860d",
+      "bootloader/src/lib.rs": "e42fd8fc97bb1aab06f6c817ef702045c1c15478ab8874a3cc6cd32f502ab5db",
+      "bootloader/src/main.rs": "668335f16f4fd00fd53775c3f73403791072361a182d53bebeb87a5103dd249d",
+      "bootloader/src/pages.rs": "2a6017f84be70e1092e3bd6cd6e0ee06b6abb428f205c298509b0650b1412581",
+      "bootloader/src/smp.rs": "c1e3b9694b8e70370fe84836c96534a74feda946dae414dc14ffa26630fe6e52",
+      "crates/abi/Cargo.toml": "8f0eac3d5bdc6165fd32aaf449bff26488ca469a0f52300a3c33d0a60264a6f7",
+      "crates/abi/src/boot_memory.rs": "80334cdb6f108c72a82b5eae8b136b3113fea5f1b13314378ba915636dffb07c",
+      "crates/abi/src/lib.rs": "7e38e090b08bb5bec51dd28a51c94205b1af6f6f2df37a764ab5a36c22e72510",
+      "crates/abi/src/native_spawn.rs": "7166a5bc9828951f85219ebf935eb6741bb1b0031ed48f868326b516b60e875f",
+      "crates/abi/tests/boot_info.rs": "270bb1ed51e84c7dfa1796e289dfec49ea97b91347f26a0d38524cd0fb383381",
+      "crates/abi/tests/user_abi.rs": "9aeca6bfd94839f4857f2def63f3db121951274aa2fd9200d83decff7b615ac1",
+      "kernel/Cargo.toml": "8ae45b405e1cf0dae10668bd2afc61f580f66c80416b594022d2579c43b912e5",
+      "kernel/build.rs": "6241fecabd3af6e05bdef4788518e2f60e73e347768beaa70fd3b2bc536ab4fd",
+      "kernel/linker.ld": "9c396176ee3eb1d571a4a4da8c17cc4461ae3d95ade71366b94808b6de440633",
+      "kernel/src/arch.rs": "6c0db9fdd998d43fadc7375875ba02f88ca7e0b0e3322738d3bf30ab9b05a5a1",
+      "kernel/src/boot_cpu.rs": "1a2c7f71b552d630c78129eb42877878ca9c7f7004e8d7354d28ea84327fcaf7",
+      "kernel/src/boot_image.rs": "a3d6fed6c590308b90150ea9176d6990919a69dd23602e46cf76a4db095073f0",
+      "kernel/src/capability.rs": "f46a615a5d2d45442aa995cc64bc996f5926b54b261bf44d0129152620e9f094",
+      "kernel/src/console_interrupt.rs": "61de353a933622ee925156603c4825ffe2e6b63224060a003d26daf193887369",
+      "kernel/src/console_interrupt_probe.rs": "12fc4b9befaa3829c5ffbb052377f41e9dc658eedbbde06f2f2ae5a60126bb2b",
+      "kernel/src/console_mode.rs": "eef43b183bc3c835dc5bb5bb7770d2deab83bd369c3ef92c26a7eeed142a90c5",
+      "kernel/src/console_mode_probe.rs": "f4a83b8b6026631542c17b7af54a18d24189d89bf0667fe8aebf3e185ea7fb56",
+      "kernel/src/console_text.rs": "3b97cd33caceeea14a70956242b25143ceccf52c2881c3c0ea796422eecc6d34",
+      "kernel/src/context_slot.rs": "55bbb509db771eb7edae0fb342c8b938d1b3122db24cb4b2cfe4224f653da58b",
+      "kernel/src/cpu.rs": "5d3420dbb81c909d997f6671fa474e35d750403d18854618ec08efb15c606f0f",
+      "kernel/src/cpu_context.rs": "410c4f262efda0b9a5cdfa2a49024a0576bf60ab38bca4207ec4c3d0acf856fd",
+      "kernel/src/cpu_entry.rs": "1afd1a5318473fc63d7850d8c517742ea8738ba67250fb0f2b25218e7984728a",
+      "kernel/src/cpu_local.rs": "f6735e59b4eaab496a531875fb66f806829555cf081ff3331823fb08396da1bc",
+      "kernel/src/cpu_local_tests.rs": "df19c6eac81ce1c1be68ea5b25fc65c8ce6de8cac890d09c519bba9945bcae5a",
+      "kernel/src/cpu_paging.rs": "7b75c0fc98361bf6de403bc44654931cc441be962204e90d5b71fd77b33b6212",
+      "kernel/src/device_reset_schedule_tests.rs": "17c606e9559041aaabbaf8dd90507370526eb931688173407439a69b39ae3668",
+      "kernel/src/dhcp.rs": "c0e78555b8c95a6545a6dda6df49b05b42093bc06690fb5128c3ba94ed8769a0",
+      "kernel/src/diagnostic_counter.rs": "39a31af52831e4a161875a6fb3ee929dafc8ee672f85b9c9659efda443325b04",
+      "kernel/src/display/framebuffer.rs": "204d066a20ad6e8c4e4283cefe0ee76c372d16bb998a8a24384c6a43834b74fa",
+      "kernel/src/display/manager.rs": "7b5d09686d1f324d49cafd3e54aacf8e3a248548f6b91cceb9d797536bc727c9",
+      "kernel/src/display/mod.rs": "bad8ebd7f921f6d9f68913c192fe83a16b989f353781d3810b45a027b8a3895b",
+      "kernel/src/display/shell_buffer.rs": "f2bd6820f9e2308952d705e9c0bff6b83992569f4415a1b0ed601aaf2fa63604",
+      "kernel/src/display/stroke_font.rs": "bf74c58100eef617ccf2ebdd27ab27f6f6229cfcd27a9f83914a7972ee9442d7",
+      "kernel/src/display/text.rs": "2b02828dd4d740c494e8a0e12e72acbfb7c2f72e9c96306d4eec67a59bc82147",
+      "kernel/src/display/theme.rs": "fe808003015c8b35948c27a98ef844f90c897e3d3aab7c6dd7f0f4043bb78db6",
+      "kernel/src/dma_buffer.rs": "819d3b43b69c8af4671a7d9e2b078121319d1c164daae564a3ac7e77081a8bbd",
+      "kernel/src/elf.rs": "ce09b81edab59e6de6f2ac5a0e1da1369bc92862e5f39fbd5b76852c1f63f838",
+      "kernel/src/endpoint.rs": "7a95f77dca247b22086d57ff32551929c9f13a18d82a3e1fcd78938549e80952",
+      "kernel/src/entropy.rs": "cef9e754e5f6cfcf1b0666ec57a67289a206e65af16cbf2b55bda713346a899f",
+      "kernel/src/entry_guard.S": "1ef5697792047979bbad2431bcf19deece6c6d98317972eefab0056e6a827162",
+      "kernel/src/exception.rs": "f26417b584df5088e24817016a379848c77f5b463ea466f497c61824948b2b86",
+      "kernel/src/exception/tests.rs": "bc17ba74dda45f5a263574536ca666a2461620e346b1f57bc05e696ec67fc12a",
+      "kernel/src/execution_state.rs": "e288742a797358af2fdcd16567e5cebe3dfd2472d73548c6cbb9397766b792b1",
+      "kernel/src/file_handle.rs": "ec65719144539c3cd2557090fc97522f80760f76ab65986631a5e8ed9ec5edc1",
+      "kernel/src/file_snapshot.rs": "f272213d8b03d435e17a423b106914aa1e16758c18afcd35985308b45ec4b836",
+      "kernel/src/file_tool_command.rs": "a859aa6c107613305e3e818eb2e6bab947a430650ebec8af381caebd39d10055",
+      "kernel/src/file_tool_command_tests.rs": "38201ce53b5356389565bc28d80085617025b19101e91b961bedb666f5eb958e",
+      "kernel/src/file_tool_probe.rs": "27a50cfb6eb09d8d42105aa7642d390e43c23ee0d737208cb1168e2828194f75",
+      "kernel/src/file_tools.rs": "8feb61f3acc1823ef6cf18b2886f4383d509f697afdf25306c2c56bccbcea453",
+      "kernel/src/file_tools_tests.rs": "ffb344e83bd84ad657672f36571e69953dfe67ba4a84b07298fad751972e5114",
+      "kernel/src/frame_grant.rs": "51c9ca5fa6c93d4f7fa8cbf8025fd92c4edacdf9a434b22f33588971955b6412",
+      "kernel/src/geometry.rs": "2db9a0144e79bb7def669e33bfd4b48f700cf6baf582a80906c68dbb8642f180",
+      "kernel/src/growth_provider.rs": "d22de0138e98b36622162db6c222723f57f146b4f37726a7f7bc07480dd0419f",
+      "kernel/src/growth_provider_tests.rs": "c7a79a5d636ed8ce7f04e195551e20683ced5b38c14ef45bd0448aaa7886c53b",
+      "kernel/src/input.rs": "ac44ca5489b90041ed34d3b72215a86daf8c70d80bac359ff903d13b8d9458c0",
+      "kernel/src/input_hw.rs": "5128e21e13bd4d837728670466fb80b95b1746fcaa2f3f46145e47ae31429ffc",
+      "kernel/src/input_state.rs": "f64bbef73bde9ab31ea2cc701918fa4b52631dcac132f4f57fe8012ceedb745c",
+      "kernel/src/interrupt_entry.S": "56141d678c84132716da844b9ddaff0898d73f9b2f705150993f4243087c03e9",
+      "kernel/src/interrupts.rs": "8b77f4e056186d52800f1a3766ad9a7f5c7198ee5cc8703b4f556d2cdac3c933",
+      "kernel/src/ipc.rs": "d886d06089edc9bbdc6ff44e06ce83618badf5dfc6b6d8a397cbd1d78ba46ab1",
+      "kernel/src/ipv6.rs": "0b80a9929933c957930887aef0d28d1f7fa2d85b1eeb3ab7d5369ebda23c23db",
+      "kernel/src/ipv6_neighbor.rs": "d7968a87219ca401230b9fb6cd9614a29092e6f6b8063e3de7047562fb162f06",
+      "kernel/src/ipv6_neighbor_tests.rs": "f56102d4e5c4b3a9b064ed372b1de3d2c0b9c786e09a360ccb672460bd4c08eb",
+      "kernel/src/ipv6_router.rs": "2134a7d552c038babb22f79d792f5acf17040e135911f9dd72acab80affe59b7",
+      "kernel/src/ipv6_tests.rs": "39c9896f7309fa4051c206d13e6a56e39ff4d49100e194932a90804dd0bc9b24",
+      "kernel/src/ipv6_udp.rs": "8a2c6fdaf2b565c4d6e29dd81260250a197fdb99d36c7f9652b83131b9bbe83a",
+      "kernel/src/irq_schedule_tests.rs": "b6bccc73f64f85514836a742469c7692ed008c78a367bd9214a10f385fe01a7f",
+      "kernel/src/jobs.rs": "4fe1fa4914f15aceae65164013401455eeb4c9ea1d86b379b2c111deef756271",
+      "kernel/src/jobs_tests.rs": "2920873045f4c064aa0f569b4174e75125c8ffd1c6badf64182dc3e1b9f671c0",
+      "kernel/src/latency_budget.rs": "e439cd99aa1d6cd70b4ad5e8770286fcc0f06f26ee34b2b55b34523ac6a6affa",
+      "kernel/src/lib.rs": "15b492852c7b9e8a7a79fc12575adcbff05b536630575ce9ce55ea4f3972d12c",
+      "kernel/src/main.rs": "fc9158237700ef3081dcfe62294b9b0d511d54e733bfcd20efe38ff0db8a2d71",
+      "kernel/src/memory.rs": "b0546e0b17735d015e6642250e6b2524b3ad708c6170d51d9330a97d53443ac3",
+      "kernel/src/memory_report.rs": "2df874349b849d6befe3d17219903c65fcab4b31f24fdbaa9e7d7895ef33a320",
+      "kernel/src/native_image.rs": "555e64758dff20df4bedda50366ebbb49db726b998cf4b98a832db43b73c75f3",
+      "kernel/src/native_spawn.rs": "7c5872fef815ac8fe57a66bf09ec32532472e567171b69c7c352daef6803ace4",
+      "kernel/src/native_spawn_probe.rs": "ea2fd435f864b1b9206d904a10b72767cdd0058353f0a52e68edeb2155991a48",
+      "kernel/src/native_spawn_tests.rs": "a3b2d1573fc4079b57f88ff1ba45b676f500d3022254c391bc62507198542bf5",
+      "kernel/src/net.rs": "735ad2635d14832ac29c876592bcbbd8aa6182b048e01475181016202213d917",
+      "kernel/src/network.rs": "b2585114745768ad93a2c25a560dad0492355c3cd091954d389475ce39220d35",
+      "kernel/src/network_active_tests.rs": "063961ed6bda26e0dc48d77a2b3ff196f7e829b6cf28438a7d0828ef1f5be36a",
+      "kernel/src/network_close_tests.rs": "0671bd0f17db12b96a4519009071325c26dc9378f87a1b28e1cb8fb37a515e6b",
+      "kernel/src/network_device.rs": "91f954a56a60f4aa0ed0c9521cafc1e6bac593fd0e6862e6ca517db884536beb",
+      "kernel/src/network_dma.rs": "7388a3fa938517230eea22ef78ff9bc69fc5791ad2368832d855289d33ef8f5b",
+      "kernel/src/network_fairness_tests.rs": "eb00c13ce518520695cf8acd86803db7ffbf052aa0cd31607a84ae7cfb6e67cf",
+      "kernel/src/network_flight_tests.rs": "30464b6bb5d0259727e491739e19c72f21ea8881e81daa757adee41b877efead",
+      "kernel/src/network_ipv6_tests.rs": "1c61f2817aa04903403eec11339c18b9d6856c55d1eff8fd05980b1a48495093",
+      "kernel/src/network_option_tests.rs": "faf6e49b708793167498433bec8b95290b6225c37a3ddef8149355b355807bda",
+      "kernel/src/network_owner_schedule_tests.rs": "e5320d34a030d38ec689502aed62ae836e2e67115b2e46bfc3ff05cce942b025",
+      "kernel/src/network_persist_tests.rs": "efd5e32db50a520d4eaeb9d72dedb5c3cb35ed647cbd708a278bf320fc8c2f28",
+      "kernel/src/network_reassembly_tests.rs": "9096f5610a5c3f4de91444995d143cb3d620ff06ded38d073b3203cc1aedd639",
+      "kernel/src/network_schedule_tests.rs": "422eb66cdfe23109974755c35554a4d6ce71d47ce694574d8f510e9aefac096f",
+      "kernel/src/network_tests.rs": "3d76ddd9bf34c6ac183d29f94d760b42bbceaf01309fb5890b4c3581d36ebcb8",
+      "kernel/src/network_timing_tests.rs": "591acc0aeccee3c8a23eedf4d47b6c6d5f579a6693c48aee76d774a9a93fb689",
+      "kernel/src/network_transport_tests.rs": "9a774047110ca3a1c079bce6aa5982fc819bc3df20bf7678e5115fab7a1d625c",
+      "kernel/src/ownership_schedule_tests.rs": "30c4438b5e72904e42e9f3dd6c0176216ee0931aa48448e53996a8bfc71b64b7",
+      "kernel/src/page_table.rs": "e16b126afd3c2f36c8f353f259dd62641eac209507c382a63adb203880a43d14",
+      "kernel/src/paging.rs": "d9b042bc27285fc95811bcc949c6b58ee9893b21047f98a1bad689f666441f73",
+      "kernel/src/path_policy.rs": "d6369af772712a8c5dc5c30c6c619efa7787a64379269d0f1c3394309009bef8",
+      "kernel/src/performance.rs": "b5e2dbe13ba85193e7b30c18ea4faafcb2e1ba57d8734783c1273d9f4d995576",
+      "kernel/src/permanent_dma.rs": "767de9b099d1d5b6ce251f034fbc0e72b4604e0069f142054b910e0bd77feb62",
+      "kernel/src/physmem.rs": "6e732d80a1c28cbca1526c17f038ef29e3619f69d070e1dd1c36ba70834bea91",
+      "kernel/src/pipeline.rs": "76c0c5179b8c4c242d5d2586107cf05b37d2bbfdf80e2cb11c607fa6dc0ad669",
+      "kernel/src/pipeline_redirect.rs": "e0fda295a4b449c59e82adeb6dc11e0c6c1eb7b844c53b62e0ca10eef5bc3179",
+      "kernel/src/power.rs": "687d228635c7d8d0d3029991e328f09b89a4f34fe9d1d012a40d02f64e5303e7",
+      "kernel/src/power_platform.rs": "1cd5c0d1941391caa9173254b34d8316acbab3fc0e3f4d83d734fc20d3090818",
+      "kernel/src/process_handle.rs": "c46d967708e8cd251e919a41ca62adc3cfac01191a43f8b77839a333bfc27888",
+      "kernel/src/protection.rs": "7c6d825681d724e6866811cf5fe6a9b764c3c195760f41cbf4b8ac2054256717",
+      "kernel/src/ramfs.rs": "49625c4edbba49ee63dbe2f20822a277e66d6ed3e0ff274ae4606273097a9900",
+      "kernel/src/recovery.rs": "7c5257864e0c929692ee7ba5b95583c93bda0ee49a1e40147304f3061f09af5d",
+      "kernel/src/recovery_console.rs": "75db0d5b4a7fb2de23d99c8e7ad870a4552280d72a28fb345a093cdaa655a8e8",
+      "kernel/src/recovery_console_tests.rs": "2e5fa6728128f1d9de026bae4001107c36ae1888a7c8c19d1319b0aeecdcf9f3",
+      "kernel/src/recovery_schedule_tests.rs": "e264eacff689242d8672eb2dee5b042e015177165270bd9eec5e60afc8e3c53e",
+      "kernel/src/request.rs": "d6de719fb3070e239bb0aae8abbe8e80133c308e916cdb50b84020b5b783a25b",
+      "kernel/src/restart.rs": "4afe1c2d595955c51d19ea0e194a23767ac27e2e72a34957d2cee4e7793892e9",
+      "kernel/src/rtc.rs": "2427baec1715521d04df4aacc1e1f1bd6e2f6c4e8f7b25ec279993109c5eb8a7",
+      "kernel/src/runtime.rs": "edbb30ac6f8756cb0c2b3e483d4b5c7be662eec3411c8cd7b36f7a78af75e860",
+      "kernel/src/rx_queue.rs": "ac8167a11b43b44e67a8c3b886bef585db880f81345c1b6ebeb0efd50e6163d1",
+      "kernel/src/sandbox.rs": "674fcceae248d8e9d138d29dae0cb100bebe70220cf23e972ce0598c0b89c5f1",
+      "kernel/src/scheduler.rs": "2e9b84898b815d7970d3251d2b314cea32245901261f7e5b65687580e4e9b167",
+      "kernel/src/scoped_cell.rs": "a3e490cd17ae68db45acc80b39f66b2a8abf9047e01fa5a24bbebe2a8444a356",
+      "kernel/src/scoped_state_tests.rs": "189bf51feb63ec74803ebcc2ea8122cd6b933e85114f15a512bb08e5e43de5fc",
+      "kernel/src/segments.rs": "b69464c23b30ecc0ac1de112adaf3348ac6ce61a3568871749d580cb6618c879",
+      "kernel/src/serial.rs": "1cbd3c5fdc495b628b52fa529c6d0bf2d2bf7beb1ab496a57707a8e9df02faa8",
+      "kernel/src/serial_keys.rs": "3392c0eea2027f49ff38dd4f7218945208af99f5ce0c8aa738642e0f68fc22ab",
+      "kernel/src/serial_prompt.rs": "993f6c945871c4983794895a3118207354a6aa4b084e389fbf5d4ac30bffe26b",
+      "kernel/src/serial_transport.rs": "b8781029c8e741d3375c47145562ee505ed587c2662738601e2d07d021f36f8e",
+      "kernel/src/service_console_probe.rs": "f21c58fca9d92bdf31ffa7398e6493ffcd8a8d83ceb9602b4a83a2182531cfdd",
+      "kernel/src/service_probe.S": "3f1ea4ab798a4d144810615c3fb8499a0418779ec042ad9485f6a4cbae4aa819",
+      "kernel/src/service_probe.rs": "97af0e50eea25855ee35de422921968c0be39c22f247d2b20470b61d888731b0",
+      "kernel/src/service_process.rs": "6af2ed0f2bfba8814247dd74c8d12b100921a24b4d89a1a8ba45cdd723f29264",
+      "kernel/src/session.rs": "22415358c05ff573a52a37f3323f12065a2a270419c46dabf0f0fc2e828c1a3c",
+      "kernel/src/shell.rs": "de957a43ae6dd6a4d8f6385c81e99f2a56aa112a495dbc2865bc6a1c721b884d",
+      "kernel/src/smp.rs": "4def9c55c1d708703947d6628ae54f584a23752bebba2c9e8ca3295bdbce7b44",
+      "kernel/src/smp_entry.S": "b4d78cdedd3f2cf648e4098d28ca6cae310c81a073a9717f9d0c6d954ebcbca5",
+      "kernel/src/smp_topology.rs": "815cb69c92e97c4398c5fedb998f85ec68b6b9ff93a597caa5336f8f993dd6a1",
+      "kernel/src/socket.rs": "6577af11c07c24ef3d765765fd740264952ec4dc433ffa40b6491e0536bead81",
+      "kernel/src/socket_request_probe.rs": "6fca5c86b07de9019ca473c3e56c73738153689d4c22c162176e4a3d408df42b",
+      "kernel/src/spawn_runtime_probe.S": "f903337c9f6463546fb42b5030a37a3dbc748f86c8a52d83987ebc3da9047fc5",
+      "kernel/src/spawn_runtime_probe.rs": "5a122fb400f902126ee1639237e75e33bb85db911e911a3a240abcee6c60ce6d",
+      "kernel/src/stack.rs": "c18a18eb2576c3e004154e216ab6c40545b455f7b0b2ba3954e27870571d4694",
+      "kernel/src/storage.rs": "1ee001869995fc6cf21801b8d55712097575cb6b56c4bf7863dc8068d39aeea6",
+      "kernel/src/storage_device.rs": "55e22063bf1eb11344428115de41449616764d1d274442b06c31913d410bc8cf",
+      "kernel/src/storage_device_tests.rs": "654a4e26d42bc5c883ecf8f9cc558b7816f998110a4c2a0fd2b72c530db052b5",
+      "kernel/src/storage_format.rs": "cdd6a17d6a6e44507919f1dd53834950c3bb05f3addcdeab70e3ce17b7ab37a8",
+      "kernel/src/storage_recovery_tests.rs": "99f8fd95b074405c283e56e8ea469d6f3f77c376a1edbbe8073e3702a28c67ec",
+      "kernel/src/storage_schedule_tests.rs": "c3b99e13363ded8049b34819a25931dc74c8f75b39d5ecc180a4878051f988b5",
+      "kernel/src/storage_tests.rs": "0172b5f2dfd28e7f0aa90ba0002c5f8a64fd65161fbdc0c99a66cd495f7063bf",
+      "kernel/src/stored_program.rs": "3fe02d49f4bde2142edda369c2ff86f5681748c3209fe21668f18dda0a9d7666",
+      "kernel/src/stored_program_probe.rs": "a304600b6b21f47301a80a8798300316cf7c73a7deb93cb2c6ca1aed69905d02",
+      "kernel/src/stream.rs": "cb836830215f045bf41cdfa6424119e30dfd8f05c660a2dda1086faf5f244276",
+      "kernel/src/stream_probe.S": "9e5b0e56aa64763a44fb3bc5aaa7d2667f63ec1b9db85d140ca183abd5206c3c",
+      "kernel/src/stream_probe.rs": "c3d7e1455ba9555706ca9d02f187fe62411fa8eebbfe36feeda8d3d4e464ae04",
+      "kernel/src/supervision.rs": "6c8c5e88cccad3d3cb9b861f5d94cc8e8eae1f6914c04731e7a31dfa9f6cd388",
+      "kernel/src/syscall.rs": "92846bab26c02b591b8b2daaaa6faa81a813d7dc7d77b4d7d0002c4cc280f3e3",
+      "kernel/src/tasks.rs": "2d2f05e0dfe1c5197f3d1083dcd0d532f650f74e75012905aece3866b5e8f2d7",
+      "kernel/src/tcp_reassembly.rs": "f8bea10549f8def08b3d3ca300ab1ef5725a42b0a894cc63827cbffdc38bbe88",
+      "kernel/src/tcp_timing.rs": "af1cab9c13a496525293cb9382f6284c569cb7eeb1bd6edc5cfd18aa08dc74f2",
+      "kernel/src/tick_clock.rs": "3e8fb5fddb478ccd4e9c236cf592b62fdc76f13129c33edfdb8a5079c0cd1e00",
+      "kernel/src/tx_queue.rs": "fcbcae292d0f30731a00a461d2426dd90d429708d8f1576946c46b716a467fe4",
+      "kernel/src/user_copy.rs": "c5adb0e63818be05e359ac41a697998440ad21db99479f143ad044914109e773",
+      "kernel/src/user_heap.rs": "e53190109ee6e49f1c6a8878e9c8f0db7b7ac487459e31e379288a462a890738",
+      "kernel/src/userspace.rs": "970f27281a33f51cbc4fabf8ef55cd3fd35fa105f8265eced3a7bcf7bad006ce",
+      "kernel/src/userspace_authority.rs": "035b84755d4c2083f88bf10e191a8c0ce03038840158f20c5b9f1f9b7bbfae5f",
+      "kernel/src/userspace_copy.rs": "a51ebaa3f802b9848712e00ba722c2a510e6485215a932a6c7491391d79f2f73",
+      "kernel/src/userspace_entry.rs": "cedd2c7e0375df95db9e33a5412a1c087ea4fc7aefaca7387ed44ae423475070",
+      "kernel/src/userspace_image.rs": "a6503b6108ec5b6ebf9b539263dae1d2a53ac3adf27d67b67c62e54db0c38509",
+      "kernel/src/userspace_lifecycle.rs": "fb246023d46d4b985ce46ffca68901a6c98539de9d2121ab401938cb3f555bf8",
+      "kernel/src/userspace_spawn.rs": "930f47429ea37d098f0b8f32ef15d5c015a7da77998424500a1d866c6dfb8313",
+      "kernel/src/userspace_state.rs": "3d94b3e64b529dd75c2b812ad9afdbd1c06ebc085832dba4a0a2fa6d58985092",
+      "kernel/src/userspace_stream.rs": "e5c9c6556d73f6f4ad3a7e6ab3adb5b0271735894fb9c5efe2fb1f5e3e131b6c",
+      "kernel/src/userspace_syscall.rs": "17ace690800590cad9c072346425475be177950f898226be96220e72beaab208",
+      "kernel/src/vfs.rs": "47e520f040e59441f2cfc28fb77412c2a4c21b0305337bc55268e6e51e20b931",
+      "kernel/src/vfs_snapshot.rs": "234b66549e722a1a7cd79e91f8325d88c61fa6244f2d821ce54bac39fa46b88d",
+      "kernel/src/virtio_block.rs": "af57d3a575fba9d0e540f44bc57353ec0302e23cbf7d52f07c97425496f414a3",
+      "kernel/src/virtio_bus.rs": "f7c271f1eee98dd77e400a6fc66bc90a8b87322dd0286b184f648d4af27b9733",
+      "kernel/src/virtio_console.rs": "5f67869983cf1de492db7ecdfa4fe661b12a3672e8e79de25f53962b88db11b1",
+      "kernel/src/virtio_pci.rs": "0a6f5af1be684ce91a86107c4dec2bb41b65555b75c370761256ba10ab44400f",
+      "kernel/src/virtio_pci_tests.rs": "1979c42a5b37534f2c62df9424d001373c67e27048e91df4d1909e31e903cf69",
+      "kernel/src/virtio_profile.rs": "75d248be387e7d012f89c4c67405f7aa9a30db92c4b3761e22b20bf41efbfcdc",
+      "kernel/src/virtio_vm_probe.rs": "e2047076dc5e3db40eca19d157974cf4124ee2011161075795fdcab871f0c493",
+      "kernel/src/xstate.rs": "0747f2abdeff1b0dfdac25f434a12a4daec3e15b7bb691d7c2a4e35fcf7d8a9e",
+      "kernel/src/xstate_probe.S": "491baad4fa90ba83cf311b12f0f645b5864557fdb3709b122e6fc4bfa9cacdb4",
+      "kernel/src/xstate_probe.rs": "1f729ddd57206760ad850a84dc2ca2d6142d0ce6ffbc234f59d5d3d80f9c1d04",
+      "rust-toolchain.toml": "168a2593e711699fa4b67c289ba0a5d66ce92f71dd0292900802497a83ccf38f",
+      "tools/xtask/Cargo.toml": "30e20be0b8e756d53a48b54ede02a30ad5a4b5c8d0f17f531a16062e1bbb14bd",
+      "tools/xtask/src/cpu_evidence.rs": "c040f1975a0c18098c209ea1f7e48772ef2678a6a0d4ed3f2f5b9451764329cf",
+      "tools/xtask/src/dns_fixture.rs": "f22f0eb747b66815be93b8821abfdb553c8f703ec0c9407ab244779d18dcdc85",
+      "tools/xtask/src/evidence_contract.rs": "12b2577306544224f4070167e4ba94be2d7abed823e5fbc674c30c4714e073e1",
+      "tools/xtask/src/main.rs": "95f354b795b9241b25d1af31afede16bc1ba4dda03c0a2624b1200fc276898f5",
+      "tools/xtask/src/normal_boot.rs": "e69ca2718fb74374cba3973cd57e24c3bc9f74bcc2920ba321f8ef88b2ddf760",
+      "tools/xtask/src/programs.rs": "86dd2e27d5cefc2772d2d86fc2b6c74dc2fc022c043a041460987d2f9e4c3d7e",
+      "tools/xtask/src/recovery_boot.rs": "0aa71d155e6f7eebec7fbce0fd16fd6cf801832e27eb022cb354f4395e0e6b09",
+      "tools/xtask/src/recovery_failures.rs": "c3d1cbf1eb6b99c58b6ecfd2aa00c03f55f60b7198eb069870619b085277b039",
+      "tools/xtask/src/reference_vm.rs": "487d85eb218d78d2ad5b2c042e485a3d7100cd963575eda45389b962ec3ec1bc",
+      "tools/xtask/src/sdk.rs": "f4d5b86857b6dbb63d54b3b0aff281cc4be55b198127e51cef0f879618b63a17",
+      "tools/xtask/src/storage_import.rs": "b53d8927694fc8e3d94fe9ee219d5285bc2436e5d064d3a37d9904782725cc83",
+      "tools/xtask/src/storage_import_tests.rs": "57cf4294a3c2a4f76990292661570f6d7b4270461d4f56a86d90823d6a59ed61",
+      "tools/xtask/src/storage_manifest.rs": "b865660376632ab307aa3486f0d10f9b1ddd48d7d66ade7d4d238ac685346406",
+      "tools/xtask/src/storage_selection.rs": "814909626a4a9b904e8e40b0b88dc2655893cac9478ab769e58dfa131e2c2e6a",
+      "tools/xtask/src/storage_transfer.rs": "da369144cb1b7f12a3da5c478e44df5da9f1f462b8b75b8e3499158864384c29",
+      "tools/xtask/src/tcp_owner_capture.rs": "6a3ff5dbad29c1c0b1403c21226cbd23640e29e82ee553622dc6c13cade92d56",
+      "tools/xtask/src/tcp_owner_probe.rs": "ee8bf1557e3c7c85a00be6594af1fc0e5b8af892632967867b2f4e42b7da3bdf",
+      "tools/xtask/src/update.rs": "c8f9920f5d433955420362a69a07f40e394af3c05a2e398c1a16ed40f97d5f79",
+      "tools/xtask/src/update_fixtures.rs": "2edce74fbca87096f5e3b0bc69470b36518fa2db3847debed0182b63c5366948",
+      "tools/xtask/src/update_tests.rs": "4fc50eebc9de3018686d52d46c4d1fd88e88ded58fc3b7477959a5dd540a9ce9",
+      "tools/xtask/src/update_threshold_tests.rs": "b3bd8dac0e9c1876fde1cfd83109a4d9c1232cc6c8a88543a445c410acefa451",
+      "tools/xtask/src/validation_run.rs": "9924aa9eb8732db873f64bc266cbd1827c16b87446a09ce63600229d6e5e6f7e",
+      "userspace/init/Cargo.toml": "e76f1bc0e0c650080b028333d9a78fb60fa359b8e8e97a68d7407618a71ff17a",
+      "userspace/init/build.rs": "e6bc6594de4f6a3a7b7331c445bd6f990b9e010514180efd405853b49d53add9",
+      "userspace/init/linker.ld": "85b881a8681156c2ce3f13155b2e98e8c0c867b2044b81b165dd2a9164dc6731",
+      "userspace/init/src/main.rs": "9c123a05f6a4587b9cf7df491260d426d5073a1b09ae0c12c2242f4a57dd346e",
+      "userspace/programs/common.rs": "13ec5d0616869739490f75ccc508ef5d1d80f472eebd912521324ccca060ced6",
+      "userspace/programs/head.rs": "25d1d0e8036ae675fab652c1d2725783e7da8c50af57f553793c644c59d68d26",
+      "userspace/programs/hex.rs": "1adcfe7a205762c9ba71ac781ae10eb2cfdd80d2118d61f0f841d3b29ec53148",
+      "userspace/programs/pipe.rs": "66432b983bfce275cbf8aa38bfd44256cb3d6dbb60ef567fbaf9f033fda6ca3f",
+      "userspace/programs/pipe_io.rs": "c52167ba257922154ee034d7333d7f4ad4b89dbba3c700491213a7ebfabb7cf3",
+      "userspace/programs/wc.rs": "31ede604a90f4b907399510121e67d062ade008ca426d87fd95819eb781f0536",
+      "userspace/runtime/Cargo.toml": "23aee9f6f40b9737a4a3447d1942dc5631f571c6024f60a4929a8630b3c8032f",
+      "userspace/runtime/src/lib.rs": "81f407302f8148043998f98c8af5c759ac315a644b14d5f61c0421a1c5a4f120",
+      "userspace/shell/Cargo.toml": "eb300ceaf15f7688e8c5ad90ef656b820cbd40af25428a9d14ae9bf2d47b7c18",
+      "userspace/shell/build.rs": "aa1f09d0ebb535abf8b7ca3276671967e61e20d5974489b0f24f1d12f8b06110",
+      "userspace/shell/linker.ld": "4f79af993e45f2e64dca96186c9b10df97b144125f440b7fa40a05c79288a8e4",
+      "userspace/shell/src/diagnostics.rs": "bbeb14a9866a7bb993ed12e22aa08f9552299b332a8f07fc5cca8dc18ea009be",
+      "userspace/shell/src/dns.rs": "47caf8bc4ad514f53a4fa41c125f2566eee1a92f1a2d568b6106b2e9d8619590",
+      "userspace/shell/src/editor.rs": "dc2a0923ebbb765632efa1b76f4e5863d490945371b035523972ab1ee8361618",
+      "userspace/shell/src/file_quota_probe.rs": "f6929306768e6f8105c890c72288641bb58594ee4644975edde9efed2177776c",
+      "userspace/shell/src/lib.rs": "e6db3cf6fd9b089522a9d36074f5fef7de22a52b9083eb8fe10ef41a330730a9",
+      "userspace/shell/src/main.rs": "f6a1d6f5c2f13855036e74527e790b96773b4219b828a73961e089fb140fcc95",
+      "userspace/shell/src/parser.rs": "4d3ee30e89697e8336525e1c100c9057fc48ed0ec45b1c0d690728d1ec97d312",
+      "userspace/shell/src/perf.rs": "784474d54b1eb41a637bd9f9ff966fcf33d424524c7a6bbaab0d4c8eff09af12",
+      "userspace/shell/src/pipeline.rs": "97cada7572d7d21d47539c979e1cf7efdb1094e36460d77cfe710fbdf582c339",
+      "userspace/shell/src/pipeline_native.rs": "aa0046ae4d276e27bd54650132ed33cf7ef5ea5b99084876a656c9cbcfefc440",
+      "userspace/shell/src/pipeline_run.rs": "4aa1fce9b077074adc9bd6b73b95d9e7954f48780d4585e6afe83e37e386c3d8",
+      "userspace/shell/src/pipeline_run_tests.rs": "7b915ea2770b282b81b9b5619f1eb5b18b9ecef40c8a79475a7ea39a6ff03bab",
+      "userspace/shell/src/script.rs": "b3f715fefeef59a54ee34b620eadc0634ae521be1a104c9793a80d4992ee2684",
+      "userspace/shell/src/storage_status.rs": "2e98faadcf49e3558c69e4ec34fbc35475086758befdebc90bd314e013a3125a",
+      "userspace/shell/src/traps.rs": "d3253391081852cb6481ab67cbe8945ebecf87214908edb656d48c9815a4db72"
     }
   }
 }

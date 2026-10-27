@@ -446,7 +446,7 @@ Clean merged `74241df` passed the full locked suite; the [batch audit and retain
 - [x] **F7.1:** produce buildable, reviewable commits; separate mechanical moves from behavior where possible and explain inseparable large changes.
   Four focused committed source steps each linked a validation boot image from an immutable source archive; follow-up harness and documentation commits are separated. Exact archive manifests and commit differences are retained locally. PR #9 is merged; independent review/reproduction remains F0.5/F7.4.
 - [ ] **F7.2:** map each public guarantee to success, negative, exhaustion, cancellation and cleanup evidence; review the actual failing cases and unsafe sites.
-  **Partial, local implementation:** the [30-family criteria/evidence map](docs/F72_REVIEW.md)
+  **Partial, local implementation:** the [32-family criteria/evidence map](docs/F72_REVIEW.md)
   and checked source/result index distinguish all five modes and justified N/A
   cases. Production GRD1 admission now rejects a malformed later record before
   publishing its valid prefix, with an explicit unsafe boot-pointer boundary.
@@ -458,12 +458,16 @@ Clean merged `74241df` passed the full locked suite; the [batch audit and retain
   kernel tests, all 188 CPU mapping cases, final console workflow); 143 exact
   host-test references and raw VM records are retained. Fresh exact-old-source
   cycle-232 and backward-clock counterexamples now retain serial/QMP and fixtures.
-  Remaining: exhaustive historical counterexample and guarantee-boundary
-  evidence review. F4.4 retains its separate implemented local status; merging
-  the parser has refreshed source identities and targeted host verification
-  in the [integration record](docs/evidence/f72-merge-2026-10-21/result.json).
-  These are local engineering/evidence gaps; no unavailable-host blocker or
-  F7.2 gate closure is claimed.
+  The October 27 continuation adds checked old-source failure outcomes/artifacts,
+  negative-N/A refusal and workspace production-source identity checks, and records
+  twelve omitted historical observations with explicit provenance gaps.
+  Remaining: audit all five modes of the newly explicit protection and boot-policy
+  families; finish exhaustive historical counterexample/guarantee-boundary review
+  and recover/reproduce required missing failure records. The
+  [review checklist](docs/F72_REVIEW.md) distinguishes retained original failures,
+  fresh reproductions, mutation controls and regression-only evidence.
+  F4.4 retains its separate implemented local status. No unavailable-host blocker
+  or F7.2 closure is claimed.
   The [post-merge batch audit](docs/evidence/merge-batch-2026-10-21/README.md)
   retains a full passing regression on clean `ea3ca5e` and rechecks F4.4/F6.2;
   the remaining F7.2 review above stays open.
