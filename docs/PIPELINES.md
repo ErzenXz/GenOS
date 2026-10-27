@@ -76,8 +76,11 @@ by `pipeline status=N`. Earlier nonzero exit/fault can accompany final status 0;
 Failed native startup reports the one-based failed position and 125, closes all
 controller ends and kills/reaps previously published children. Invalid syntax or
 stage budget returns 125 before acquisition. VFS/I/O failure returns 2, deadline
-exhaustion 124. The live console now consumes at most four ready runtime batches per hardware
-tick, stopping on an idle batch. Each batch is consumed before the next
+exhaustion 124. The live console consumes at most four ready runtime batches per
+hardware timer change or delivered input event, stopping on an idle batch. A key
+that has woken its owning process does not wait for another tick before dispatch;
+input uses the current clock and does not advance timer deadlines.
+Each batch is consumed before the next
 dispatch, so deferred requests and event capacities are unchanged; existing
 round-robin selection still chooses each ready process. The controller performs
 bounded work and sleeps one tick between turns; a 4,096-turn I/O deadline retires unfinished children. The explicit hold

@@ -139,7 +139,10 @@ pub fn run_terminal(_boot_info: &'static BootInfo, mut runtime: RuntimeCoordinat
             }
         }
 
-        if tick != last_tick {
+        if tick != last_tick || handled_event {
+            // A delivered key has already woken its owning process. Dispatch
+            // it now rather than imposing another 100-Hz tick per input byte.
+            // Use the same actual tick: input never advances timer deadlines.
             // One event per 100-Hz tick throttled a three-child byte pipeline
             // even when peers were ready. Consume at most four batches, with
             // ordinary completion/round-robin handling between each dispatch.

@@ -4,7 +4,8 @@
 //! after it. Only completed selection advances the cursor; skipped and idle
 //! scans preserve it. The coordinator owns readiness and dispatch/cleanup.
 
-/// Live console dispatch may service one bounded burst per hardware tick.
+/// Live console dispatch may service one bounded burst per timer change or
+/// delivered input event, using the current tick without advancing time.
 /// Each step reports whether it produced an event; idle work stops immediately.
 /// The caller consumes each event batch before the next step, preserving its
 /// existing fixed queue and deferred-completion capacities.
