@@ -2193,7 +2193,7 @@
   },
   {
     "path": "kernel/src/userspace.rs",
-    "line": 6218,
+    "line": 6220,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "98384fcaf00edc724dae187ecd01b995ae500246c87f2fa8edb6d25c195c022a",
@@ -2212,7 +2212,7 @@
   },
   {
     "path": "kernel/src/userspace.rs",
-    "line": 6279,
+    "line": 6281,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "3e9a5561a7918f56cd09f3ed60eba0c18c94fb637e82c0325eac5579331a2f0a",

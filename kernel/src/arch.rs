@@ -917,6 +917,55 @@ pub fn with_irq_context<R>(operation: impl FnOnce() -> R) -> R {
     result
 }
 
+/// Sample returning Rust syscall dispatch, including process scope retirement.
+/// Entry/xstate assembly, IRET, deferred work and process teardown are excluded.
+/// The interrupt gate and entry guard own exclusion; this grants no state borrow.
+pub fn with_syscall_sample<R>(operation: impl FnOnce() -> R) -> R {
+    #[cfg(any(feature = "validation-boot", feature = "performance-metrics"))]
+    let start = {
+        if interrupts_enabled() || in_irq_context() {
+            reject_execution();
+        }
+        timestamp_cycles()
+    };
+    let result = operation();
+    #[cfg(any(feature = "validation-boot", feature = "performance-metrics"))]
+    {
+        let elapsed = timestamp_cycles().wrapping_sub(start);
+        if interrupts_enabled() || in_irq_context() {
+            reject_execution();
+        }
+        if !crate::cpu::BSP.interrupts.syscall_work.observe(elapsed) {
+            reject_latency("syscall");
+        }
+    }
+    result
+}
+
+/// Start a syscall sampling campaign outside IRQ/syscall dispatch with IF clear.
+/// Zero observes only. Reset preserves the limit and is explicit at the caller.
+#[cfg(any(feature = "validation-boot", feature = "performance-metrics"))]
+#[allow(dead_code)]
+pub fn configure_syscall_budget(limit: u64) {
+    if interrupts_enabled() || in_irq_context() {
+        reject_execution();
+    }
+    crate::cpu::BSP.interrupts.syscall_work.configure(limit);
+}
+
+#[cfg(any(feature = "validation-boot", feature = "performance-metrics"))]
+#[allow(dead_code)]
+pub fn syscall_latency(reset: bool) -> kernel::latency_budget::Snapshot {
+    if interrupts_enabled() || in_irq_context() {
+        reject_execution();
+    }
+    let state = &crate::cpu::BSP.interrupts.syscall_work;
+    if reset {
+        state.reset();
+    }
+    state.snapshot()
+}
+
 /// Observation for validation instrumentation, not permission to borrow state.
 #[cfg(any(feature = "validation-boot", feature = "performance-metrics"))]
 pub fn in_irq_context() -> bool {

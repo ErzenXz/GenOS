@@ -49,6 +49,8 @@ pub struct InterruptLocal {
     pub masked_work: crate::latency_budget::LatencyBudget,
     #[cfg(any(feature = "validation-boot", feature = "performance-metrics"))]
     pub irq_work: crate::latency_budget::LatencyBudget,
+    #[cfg(any(feature = "validation-boot", feature = "performance-metrics"))]
+    pub syscall_work: crate::latency_budget::LatencyBudget,
 }
 
 impl InterruptLocal {
@@ -63,6 +65,8 @@ impl InterruptLocal {
             masked_work: crate::latency_budget::LatencyBudget::new(),
             #[cfg(any(feature = "validation-boot", feature = "performance-metrics"))]
             irq_work: crate::latency_budget::LatencyBudget::new(),
+            #[cfg(any(feature = "validation-boot", feature = "performance-metrics"))]
+            syscall_work: crate::latency_budget::LatencyBudget::new(),
         }
     }
 }

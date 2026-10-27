@@ -223,7 +223,8 @@ conversion. A new entry-reachable object must update this table and its tests.
 - [ ] **Bound masked duration, including raw CLI/entry/IRET:** still missing.
   `run_slice` no longer masks the whole deferred heap transaction for an IF-set
   caller, but syscall dispatch/user-copy/UART and complete address-space
-  validation/release still execute masked. These require measured budgets and,
+  validation/release still execute masked. The October 27 syscall instrument below
+  measures Rust dispatch separately; assembly and complete teardown remain absent. These require measured budgets and,
   where needed, further coordinator deferral or incremental retirement.
 - [ ] **Record worst observed latency under the declared complete workload:**
   the October 20 384-interval allocation/input/clock result is retained, but excludes
@@ -465,7 +466,7 @@ these numbers. The fixture has no NIC/data disk and no physical-time conversion.
 | Exceeded masked cap fails the real instrument | [One-cycle masked cap](evidence/f5/budget/exceeded-masked/manifest.json), exact deliberate halt with no workload success |
 | Exceeded IRQ cap fails the real instrument | [One-cycle IRQ cap](evidence/f5/budget/exceeded-irq/manifest.json), exact deliberate halt after real PIT entry |
 | Boundary, repeated failure, exhaustion and cleanup | Three `latency_budget` host tests in [retained host output](evidence/f5/close-out-host.log) cover equality, repeated refusal, saturating counters, reset/reuse and independent records |
-| Raw CLI, syscall/teardown, assembly entry/xstate/IRET tails | **Open:** current timestamp placement does not include these complete spans |
+| Raw CLI, teardown, assembly entry/xstate/IRET tails | **Open:** current timestamp placement does not include these complete spans; Rust syscall dispatch now has the separate October 27 samples below |
 | Combined storage/network/process/device latency | **Open:** device/context functional schedules are retained in the [F5.4 map](CPU_LOCAL.md#f53-and-f54-acceptance-checklists), but no combined complete-span latency campaign/budget exists |
 
 Reproduce with `python3 tools/test_irq_budget.py --case normal`,
@@ -475,3 +476,56 @@ excessive maxima, absent samples, foreign refusals and unexpected exception outp
 No existing workload deadline or test budget was increased. Full-span measurement,
 work deferral where necessary, and mixed-workload enforced limits remain local
 engineering work; there is no external dependency justifying `Blocked:`.
+
+## October 27 masked syscall dispatch
+
+F5.2 remains **Partial**. A separate validation/performance-only
+`InterruptLocal::syscall_work` record samples `genos_syscall_rust` from immediately
+before current-process scope admission through dispatch and scope retirement.
+The IF-clear/non-IRQ checks refuse an invalid sampling context. Default limit zero
+observes only; configured over-cap dispatch records the failed sample, then emits
+`LATENCY_BUDGET_REJECTED kind=syscall policy=halt` before assembly can resume the
+process. Normal release images contain no syscall budget record or timestamps.
+This does not add syscall preemption or defer existing masked work.
+
+The real Ring 3 heap-coordinator workload runs two processes, one per caller IF
+state. Ten dispatches exercise allocation admission exhaustion, malformed unmap
+denial, successful unmap and exit. Eight deferred heap operations execute with
+the correct coordinator IF state. Each process reclaims ten frames and the exact
+initial allocated-frame baseline returns. Reset clears samples/max/exceedances
+while preserving the configured limit. The shared `LatencyBudget` host tests
+cover equal-limit acceptance, repeated refusal, counter exhaustion, reset/reuse
+and independent records.
+
+| Campaign | Retained local result |
+| --- | --- |
+| [Observation](evidence/f5/syscall-budget/observe/manifest.json) | 10 samples; worst observed 1,476,000 TSC cycles; limit zero |
+| [Enforced cap](evidence/f5/syscall-budget/normal/manifest.json) | 10 samples; worst observed 1,447,000 cycles; 64,000,000-cycle regression cap; zero exceedances; exact cleanup/reset |
+| [Actual exceeded cap](evidence/f5/syscall-budget/exceeded/manifest.json) | One-cycle limit rejects the first real Ring 3 dispatch; no successful workload, exit or reclamation proof follows; live QMP confirms the VM has not reset |
+
+The cap is over 43 times the retained observation maximum, a conservative
+regression threshold for this declared fixture, not an inferred worst case.
+Host scheduling and TCG affect these cycle values; no physical-time conversion
+or pending-edge latency is claimed. The five parser/fixture tests reject wrong
+sample counts/caps, missing/reset/cleanup records, malformed process roots,
+foreign faults, duplicates, reordering and post-rejection lifecycle progress.
+`cargo xtask test` now runs the normal and exceeded campaigns and parser checks.
+Reproduce from clean committed source with `python3 tools/test_syscall_budget.py
+--case observe|normal|exceeded`; retain/replay with
+`python3 tools/retain_f5_evidence.py --verify`.
+
+Remaining F5.2 work: complete raw CLI/entry/xstate/IRET/trampoline spans, complete
+masked teardown/retirement, any required work deferral/incremental retirement,
+and a combined storage/network/process/device campaign with measured and enforced
+full-span budgets and worst observed delivery latency. Syscall samples exclude
+assembly entry/return, recorder tail, deferred coordinator work and process
+teardown. These are local engineering gaps; no Linux/KVM, hardware, reviewer or
+multi-day dependency is needed to implement the remaining reference-VM slice.
+
+The complete locked `cargo xtask test` passed on clean `b1e7ffa`, including the
+live dynamic-device, normal syscall-cap and exceeded-cap gates. The
+[retained result](evidence/f5/october-27-full/result.json) identifies source and
+checksums; its compressed raw-evidence archive includes full-suite serial/QMP,
+fixtures and manifests with an internal SHA-256 index. All 48 protection cases
+passed across four CPU profiles. Validation/normal kernel and xtask strict Clippy
+also passed. F5.2's complete-span and mixed-workload gaps remain unchanged.

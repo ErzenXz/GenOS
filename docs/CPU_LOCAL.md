@@ -257,9 +257,9 @@ or reference CPU-count policy changes; there is no live state migration.
 
 ## F5.3 and F5.4 acceptance checklists
 
-F5.3 is **Implemented, local evidence** for the one admitted BSP. F5.4 is
-**Partial**: retained permanent-TX schedules do not prove the merged dynamic-TX
-delivery/reset path; the merged rerun below discarded its raw proof.
+F5.3 and F5.4 are **Implemented, local evidence** for the one admitted BSP
+and the finite schedules in the map below. The October 27 campaign retains the
+merged dynamic-TX delivery/reset proof that the earlier rerun discarded.
 The October 21 criterion map extends the October 20 allocation/cancellation
 proofs with architecture ownership and actual pending-PIT/device schedules.
 
@@ -278,7 +278,7 @@ proofs with architecture ownership and actual pending-PIT/device schedules.
 | Delayed request cancellation, stale completion and forward progress | Implemented bounded schedule: the same case exercises 3 protocols × shutdown/close/kill × before/after cleanup × 2 IF states = **36** nested masking schedules. It preserves production forged/stale authority rejection and slot-reuse checks; PIT must advance after every release and all frames/processes return to baseline |
 | Nested hardware entry containment | Implemented terminal policy only: real IRQ #PF/NMI/#MC, same-IST #PF and syscall reentry proofs in the [F5.1 map](IRQ_GUARDS.md#october-20-retained-close-out). Recoverable arbitrary nesting is not the admitted policy |
 | Adversarial context publication/CR3-switch/retirement windows | Implemented bounded schedule: [128 contexts](evidence/f5/context/context/manifest.json), 64 per caller IF state, eight windows per slice. Actual CR3 and slot state are checked while a real PIT request is pending, including both post-MOV-CR3/pre-metadata windows; no IRQ service while masked. Every context preempts, retires all return pointers and reclaims ten frames |
-| Actual device completion during delayed/nested delivery | Historical source-specific proof for permanent VirtIO DMA: [128 real used-ring completions](evidence/f5/device/device/manifest.json), 64 per IF state, nested masking, Busy denial and subsequent PIT/MSI-X progress. A 129th hardware completion is cancelled before software retirement, quarantined and reset; stale retirement/republication is denied and the permanent claim remains owned over sixteen retries. The merged dynamic TX page/pin retirement schedule passed a targeted rerun, but its raw records were discarded. Retained serial/QMP, fixture and identity hashes for that combined path are still required |
+| Actual device completion during delayed/nested delivery | Historical source-specific proof for permanent VirtIO DMA: [128 real used-ring completions](evidence/f5/device/device/manifest.json), 64 per IF state, nested masking, Busy denial and subsequent PIT/MSI-X progress. A 129th hardware completion is cancelled before software retirement, quarantined and reset; stale retirement/republication is denied and the permanent claim remains owned over sixteen retries. Current merged path: [retained dynamic-TX campaign](evidence/f5/device-dynamic/device/manifest.json) proves the same hardware-delivery schedule with one pinned TX page, exact one-frame reclamation after observed reset, cleared descriptor and unchanged frame count/available index over sixteen post-reset retries. Queue/RX DMA stays retained; the old archive remains historical |
 
 Run `python3 tools/test_irq_cancellation.py` from clean committed source. The
 archived fixture adds only scheduling hooks in main, userspace and the existing
@@ -436,3 +436,41 @@ an uninterrupted `cargo xtask test` pass or close F5.2. An additional Clippy run
 including `--tests` reports twelve `drop_non_drop` errors in the unchanged
 `storage_device_tests.rs` and `device_reset_schedule_tests.rs`; those files are
 identical to the pre-merge target and were not changed here.
+
+## October 27 retained dynamic TX delivery and reset
+
+Clean source `65ee9e1` passed `python3 tools/test_irq_device.py` on
+`genos-q35-tcg-v4` (ARM macOS host, x86_64 TCG). The
+[manifest](evidence/f5/device-dynamic/device/manifest.json) retains source archive,
+fixture, image, firmware and profile hashes with raw build, serial and live QMP
+records. Both IF phases completed 64 real used-ring completions and delivered
+64 PIT ticks; every release also advanced MSI-X readiness. Nested scopes kept
+PIT service and the MSI-X epoch unchanged until release. Every normal completion
+preserved the same dynamic TX address and exact allocated-frame baseline.
+
+A 129th hardware completion was cancelled under nested masking before software
+retirement. The production terminal reset/readback reclaimed exactly one TX page
+and cleared its descriptor. A stale completion was denied. Sixteen later
+transmit/reset attempts neither republished descriptors nor released another
+frame; permanent queue/RX DMA remained claimed and PIT subsequently progressed.
+No used-ring writes were synthesized and no reclaimed TX bytes were read.
+
+`retain_f5_evidence.py` preserves the original permanent-TX campaign and requires
+a separate `device-dynamic` proof. The live validator refuses legacy results;
+only explicit historical replay accepts them. Missing/truncated/changed raw
+artifacts, forged cleanup/progress and a hash-consistent legacy substitution
+fail host regressions. `cargo xtask test` now runs the live dynamic fixture,
+its parser tests and all retained-proof replay checks.
+
+This closes F5.4's listed finite BSP schedules. Recoverable arbitrary nested
+entry is outside the terminal nesting policy. Arbitrary interleavings, physical
+DMA, recoverable device restart and sustained/full-span latency are unqualified;
+F5.2 remains Partial.
+
+The complete locked `cargo xtask test` passed on clean `b1e7ffa`, including the
+live dynamic-device, normal syscall-cap and exceeded-cap gates. The
+[retained result](evidence/f5/october-27-full/result.json) identifies source and
+checksums; its compressed raw-evidence archive includes full-suite serial/QMP,
+fixtures and manifests with an internal SHA-256 index. All 48 protection cases
+passed across four CPU profiles. Validation/normal kernel and xtask strict Clippy
+also passed. F5.2's complete-span and mixed-workload gaps remain unchanged.

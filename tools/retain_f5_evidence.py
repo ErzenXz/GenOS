@@ -21,6 +21,7 @@ import test_irq_cancellation
 import test_irq_context
 import test_irq_device
 import test_irq_budget
+import test_syscall_budget
 import test_arch_table_access
 import terminal_uart_fixture
 import test_memory_access
@@ -36,6 +37,8 @@ REQUIRED = {
     "cancellation": {"cancellation"},
     "context": {"context"},
     "device": {"device"},
+    "device-dynamic": {"device"},
+    "syscall-budget": set(test_syscall_budget.CASES),
     "budget": set(test_irq_budget.CASES),
     # This archive predates CF's additional IDT/stack cases. Its inventory is
     # historical; expanding the live suite must not rewrite the required proof
@@ -51,8 +54,10 @@ VALIDATORS = {
     "admission": test_interrupt_admission.validate_log,
     "cancellation": lambda serial, case: test_irq_cancellation.validate_log(serial),
     "context": lambda serial, case: test_irq_context.validate_log(serial),
-    "device": lambda serial, case: test_irq_device.validate_log(serial),
+    "device": lambda serial, case: test_irq_device.validate_log(serial, allow_legacy=True),
+    "device-dynamic": lambda serial, case: test_irq_device.validate_log(serial),
     "budget": test_irq_budget.validate_log,
+    "syscall-budget": test_syscall_budget.validate_log,
     "tables": test_arch_table_access.validate_log,
     "entry": test_fault_containment.validate_log,
     "retirement": lambda serial, case: test_irq_cancellation.validate_log(serial),
@@ -168,6 +173,7 @@ def inspect(directory: Path, family: str) -> tuple[str, dict[str, str]]:
     supported_cases = (set(test_arch_table_access.CASES) if family == "tables"
                        else REQUIRED[family])
     case = manifest.get("case", "cancellation" if family == "retirement" else
+                        "device" if family == "device-dynamic" else
                         family if family in {"input", "cancellation", "context", "device"} else None)
     if (manifest.get("status") != "passed" or manifest.get("source_clean") is not True
             or manifest.get("reference_environment_match") is not True
