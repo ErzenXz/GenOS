@@ -1,6 +1,6 @@
 # GenOS roadmap
 
-**Updated: 2026-10-26. Foundation series after `98c8b38`; exact tested commits are in [VERIFICATION.md](docs/VERIFICATION.md). Current level: Experimental.**
+**Updated: 2026-10-27. Foundation series after `98c8b38`; exact tested commits are in [VERIFICATION.md](docs/VERIFICATION.md). Current level: Experimental.**
 
 GenOS is an independent Rust operating system. The immediate product goal is a
 reliable kernel and useful terminal on a precisely defined reference machine.
@@ -76,7 +76,7 @@ own implementation decision and tests.
 | Page protection | NX/WP and supported SMEP/SMAP; user mapping and linked kernel section permissions; reference-profile physical alias sealing | Every mapping/device profile, DMA lifetime or arbitrary firmware topology |
 | Memory | Owner/generation grants, pinned user mappings, read-only user sharing, bounded kernel-buffer CPU leases/device pins, dynamic VirtIO TX adoption, rollback, RAM hygiene, local translation retirement, bounded owner quotas, scoped IRQ access and per-open `mem` snapshots | Broader driver retirement/device quiescence, raw kernel-reference retirement or complete synchronization |
 | Processes and authority | Ring 3, preemption, private eager x87/MMX/SSE state, typed handles, exact deferred request identity, bounded owned heap, exact ABI/layout/feature negotiation, capability-explicit spawn, bounded streams and lifecycle cleanup | Sustained heap pressure, tailored namespaces, full CPU-state qualification or stable application compatibility |
-| Modules | Endpoint, pathname, CPU context, scheduler, native image, typed handle and process construction/copy/lifecycle/syscall modules; lexical unsafe inventory | Complete criterion close-out and caller-invariant audit or automatic semantic safety proof |
+| Modules | Endpoint, pathname, CPU context, scheduler, native image, typed handle and process construction/copy/lifecycle/syscall modules; lexical unsafe inventory | Broader DMA/SMP ownership qualification or automatic semantic safety proof |
 | Terminal | Quiet normal session; bounded editing and quoting; kernel-owned working directories and relative paths; session replacement; file/job commands, installed native utilities, bounded pipelines, DNS/ICMP tools, `mem` and ordered guest shutdown/reboot | Mutable-storage executable launch/search paths or full foreground job control |
 | Storage | Bounded GFS2 snapshots, ATA/PCI discovery, host inspection/repair, uncertain-commit write quarantine, atomic RAM mount, offline tools, authorized serial backup/restore/repair and a 2,361-image fault corpus | General filesystem capacity, live reconciliation, physical power-loss qualification or production data safety |
 | Network | Modern VirtIO/MSI-X, IPv4, bounded concurrent TCP, socket waits and fault tests | General Internet TCP behavior, multi-process fairness at scale, arbitrary streams or secure traffic |
@@ -143,11 +143,18 @@ checks every newly completed item; full C5 qualification remains open.
 
 After CM/CN/CO, the [October 26 two-base audit](docs/MERGED_CM_CN_CO_AUDIT.md)
 retains all nine newly checked items since `9c0bdae`, including N1.3/N1.4 since
-`956acde`. The original console checklist currently counts **74/100**:
+`956acde`. The original console checklist then counted **74/100**:
 **48/60** kernel foundations, **6/8** bounded storage, **18/19** applications
 and terminal, and **2/13** console qualification. Stage 6 network criteria sit
 outside that frozen denominator. Criterion evidence and a green merged full
 regression are separate requirements; the audit records the latest run outcome.
+
+The DA/DB/DC/DD/DE batch adds the scoped F4.1/F4.2 close-outs. Its
+[skeptical criterion audit](docs/MERGED_DA_DE_AUDIT.md) retains both checkboxes:
+**76/100**, including **50/60** kernel foundations, **6/8** bounded storage,
+**18/19** applications and terminal, and **2/13** console qualification.
+Combined-source regression outcomes remain separate from these retained
+criterion proofs and are recorded in the audit.
 
 Current bounds matter: 9 managed asynchronous process slots including the shell;
 32 unified handles per process including 4 file and 4 socket handles; 8 child
@@ -310,7 +317,7 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
   [full regression and retained criterion proof](docs/F4_CLOSE_OUT.md#f42-criteria).
   No broader DMA, SMP runtime or hardware support is implied by classification.
 - [x] **F4.3:** keep rendering/terminal presentation outside storage, scheduling, lifecycle and transport ownership. Add dependency checks that fail on forbidden imports/mutation paths.
-  Neutral text/geometry types replaced authority-module imports from display; a checked dependency rule rejects forbidden imports and mutable authority borrows in presentation. The normal reference boot passed on `3e55272`; [module contract](docs/MODULE_DEPENDENCIES.md). This slice does not close F4.2; F4.4 has separate review evidence below.
+  Neutral text/geometry types replaced authority-module imports from display; a checked dependency rule rejects forbidden imports and mutable authority borrows in presentation. The normal reference boot passed on `3e55272`; [module contract](docs/MODULE_DEPENDENCIES.md). This slice did not independently close F4.2; F4.4 has separate review evidence below.
 - [x] **F4.4:** review caller obligations, aliasing, synchronization, assembly clobbers and failure containment at every unsafe boundary, including unsafe Send/Sync. Inventory presence alone does not close this review.
   **Implemented, local evidence:** [626 current per-site semantic records and criterion map](docs/F4_UNSAFE_REVIEW.md)
   cover current Rust/assembly boundaries and pin caller/FFI/linker source context.
@@ -320,7 +327,7 @@ and its bounded scope are described in [FRAME_GRANTS.md](docs/FRAME_GRANTS.md).
   cases. [Hashed retained execution](docs/evidence/f4-unsafe/index.json) records
   source/profile and cleanup proof; no independent-human or hardware certification is claimed.
 - [x] **F4.5:** document ABI, scheduler, interrupt, storage and driver decisions, compatibility and rollback; remove or migrate dormant tests so they really compile against production modules.
-  [ADRs 0009–0012](docs/adr/README.md) record the current ABI, single-BSP scheduler/interrupt, driver and GFS2 trade-offs with failure and rollback boundaries; [COMPATIBILITY.md](docs/COMPATIBILITY.md) tracks public formats. A [test-wiring guard](tools/test_kernel_test_wiring.py) checks every standalone kernel test file and proves its named tests compile through production modules, including exception, file/job/recovery, IPv6/network/storage and native spawn tests. The new ADRs remain Proposed and do not close F4.1/F4.2 or release review; F4.4 has separate review evidence above.
+  [ADRs 0009–0012](docs/adr/README.md) record the current ABI, single-BSP scheduler/interrupt, driver and GFS2 trade-offs with failure and rollback boundaries; [COMPATIBILITY.md](docs/COMPATIBILITY.md) tracks public formats. A [test-wiring guard](tools/test_kernel_test_wiring.py) checks every standalone kernel test file and proves its named tests compile through production modules, including exception, file/job/recovery, IPv6/network/storage and native spawn tests. The ADRs remain Proposed and did not independently close F4.1/F4.2; release review remains open; F4.4 has separate review evidence above.
 
 ### F5 — Explicit single-core and concurrency model
 

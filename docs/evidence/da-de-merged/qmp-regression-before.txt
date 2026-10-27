@@ -1,0 +1,51 @@
+...............EE...
+======================================================================
+ERROR: test_startup_socket_not_listening_retries_without_bypassing_live_checks (test_exception_harness.EvidenceTests.test_startup_socket_not_listening_retries_without_bypassing_live_checks)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/erzen/Projects/GenOS/tools/test_exception_harness.py", line 57, in test_startup_socket_not_listening_retries_without_bypassing_live_checks
+    self.run_startup_boot([ConnectionRefusedError(), FileNotFoundError(),
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                           {'enabled': False}, {'running': True}])
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/erzen/Projects/GenOS/tools/test_exception_harness.py", line 49, in run_startup_boot
+    boot(root, root, 'kernel', 'ud', 5)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/erzen/Projects/GenOS/tools/test_exception_entry.py", line 565, in boot
+    accelerator = cpu_backend.qmp_command(channel, {"execute": "query-kvm"}, transcript)
+  File "/opt/homebrew/Cellar/python@3.14/3.14.8/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.8/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.8/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py", line 1245, in _execute_mock_call
+    raise result
+ConnectionRefusedError
+
+======================================================================
+ERROR: test_startup_socket_refusal_keeps_deadline_and_requires_live_accelerator (test_exception_harness.EvidenceTests.test_startup_socket_refusal_keeps_deadline_and_requires_live_accelerator)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/erzen/Projects/GenOS/tools/test_exception_harness.py", line 63, in test_startup_socket_refusal_keeps_deadline_and_requires_live_accelerator
+    self.run_startup_boot(ConnectionRefusedError())
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/erzen/Projects/GenOS/tools/test_exception_harness.py", line 49, in run_startup_boot
+    boot(root, root, 'kernel', 'ud', 5)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/erzen/Projects/GenOS/tools/test_exception_entry.py", line 565, in boot
+    accelerator = cpu_backend.qmp_command(channel, {"execute": "query-kvm"}, transcript)
+  File "/opt/homebrew/Cellar/python@3.14/3.14.8/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.8/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.8/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py", line 1241, in _execute_mock_call
+    raise effect
+ConnectionRefusedError
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.119s
+
+FAILED (errors=2)

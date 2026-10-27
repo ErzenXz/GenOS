@@ -1,0 +1,53 @@
+{
+  "source_commit": "193325718e51af075669a9361fb896083f39baa8",
+  "source_clean": true,
+  "command": "~/.genos-codex/fulltest",
+  "outcomes": {
+    "cache-preflight.txt": "cache write permission failure before tests",
+    "deadline-attempt.txt": "60-second validation deadline",
+    "qmp-attempt.txt": "initial QMP connection refused; no guest evidence for failed profile",
+    "qmp-regression-before.txt": "new tests reproduce startup refusal before fix"
+  },
+  "load_at_deadline_failure": [
+    10.95,
+    15.91,
+    15.46
+  ],
+  "load_after_qmp_failure": [
+    11.83,
+    20.5,
+    34.99
+  ],
+  "files_sha256": {
+    "cache-preflight.txt": "a99673dabd7ee50a27596601ae31dff491ea239d6e18331927b95159799a82ba",
+    "deadline-attempt.txt": "3db8b9a65592d4eeb08725fe09dc85d25a9fbe9ea9bd5a5300a6d82b5478d72e",
+    "deadline-vm/manifest.txt": "d98a03f8dcf098a2d55599a70c104ea3b58959e74a36b2bc12f16a13ac6bb061",
+    "deadline-vm/qemu.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "deadline-vm/serial.log": "57b67c5c642e7ac36a8444f504be14397d1d4799c01471362bce723845737de5",
+    "qmp-attempt.txt": "99de76e449164c910c340e4065362adddff3887ef14b47dedffa5e7d5bfe073f",
+    "qmp-regression-before.txt": "f38522a8b6b693ae39c51b179771426c08c96ab12c632b049b4eab5fc6ebbdc7",
+    "qmp-vm/base/manifest.json": "cf2aa1e88f644fb89676b2651265cd5e51521d44a87fba978e3ee86c2b62bfb9",
+    "qmp-vm/base/qemu-command.json": "40467c42f9945fd2cd059d5c1b62862ac46541cb4901f08355dc8abb90567f9a",
+    "qmp-vm/base/qemu.log": "c631508bbafa6ec642b9fe04456f4d675d09720752c334e4d16d9e74786e2731",
+    "qmp-vm/base/qmp.json": "70a84848c22a6e672f3b2a090ed3593a740f2618efd6424efd40f0564dff5e28",
+    "qmp-vm/base/serial.log": "4e371fe72ea7ab4a7f8cff7d5492e5fecb929d2aa1e8ed7d5ff43eeb8c106d90",
+    "qmp-vm/both/manifest.json": "53bc5bf45d374404f1536656a8a0d1443c7324f75e845f4c62ab9f1ba53a3486",
+    "qmp-vm/both/qemu-command.json": "0565b961dc3c348a966d421afd45a588187e49145e20e0a49382b37664e28342",
+    "qmp-vm/both/qemu.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "qmp-vm/both/qmp.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "qmp-vm/build.log": "898c3bf58ccc37ae337633e682a3b66cf901abba09ea00540721690ed207d83e",
+    "qmp-vm/fixture.patch": "be28444e485f50c7f2c9569fa1d73227937e05e27c4001d75525342ff68ce8a8",
+    "qmp-vm/manifest.json": "13e180b2b1081b4ac996b04c9b2ef76d8fdd684c8618d2cd0319f920647b8895",
+    "qmp-vm/smap/manifest.json": "ebd686c58233132909c12ff12a267a316c77ac7dac0eb47e0a6cb38f662eb144",
+    "qmp-vm/smap/qemu-command.json": "4ee37282964ba58b52acd52b350c277d80b15f3a68535a29078ee7124d439c19",
+    "qmp-vm/smap/qemu.log": "c631508bbafa6ec642b9fe04456f4d675d09720752c334e4d16d9e74786e2731",
+    "qmp-vm/smap/qmp.json": "70a84848c22a6e672f3b2a090ed3593a740f2618efd6424efd40f0564dff5e28",
+    "qmp-vm/smap/serial.log": "263501b493683cf8f3d706d1b987023310d9633f578854cca9cc2b9c2c5aafa7",
+    "qmp-vm/smep/manifest.json": "9400a4814bece9f1d0d71e8d13c59ccdb9adef45635a9a9a6d2119c2c0ed3c19",
+    "qmp-vm/smep/qemu-command.json": "3aa9ca8b751c67f4dde27ce1867b9080896161337411deb6dc1d0738d30e7a03",
+    "qmp-vm/smep/qemu.log": "c631508bbafa6ec642b9fe04456f4d675d09720752c334e4d16d9e74786e2731",
+    "qmp-vm/smep/qmp.json": "70a84848c22a6e672f3b2a090ed3593a740f2618efd6424efd40f0564dff5e28",
+    "qmp-vm/smep/serial.log": "d9f1d4c17f0bdae863efaf07e7d29eac497cce99a3f63645cacc965da94b2335",
+    "qmp-regression-after.txt": "cd2afcf19cb547f6e625563a20c7b0ba9fd37af77e241835ace989d9538325e0"
+  }
+}
