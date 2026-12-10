@@ -109,11 +109,11 @@
       "result_sha256": "bdc8a42e7644a3140947a0a648008a424f47bf6729b5ea3736a7a9052e0e7205"
     },
     "december-integration-host": {
-      "source_commit": "dfef4aba13693cda669081ff9370c1c9fda1789d",
+      "source_commit": "70343be6abf7450da710031fc8cfa868cbda7d41",
       "log": "docs/evidence/december-integration-host/host-tests.txt",
       "result": "docs/evidence/december-integration-host/result.json",
-      "sha256": "3a47ea6798898c02126caf45a2dd4405825b8f0cc439752a6e9826677608a9db",
-      "result_sha256": "328b184bd8aa9a4dba29359fe8f0b36fd3d479adc9ec252e4d9921257a75cf9e"
+      "sha256": "02112b59e79df27467b10ef875f5928afeea04157d1b3902fb99acf9cc36958c",
+      "result_sha256": "78dc4b75f1e2ff8ea4727a699c30f8885924d3bfef5664c1278078bbcb237887"
     }
   },
   "proofs": {
@@ -2633,7 +2633,7 @@
       "userspace/shell/src/editor.rs": "dc2a0923ebbb765632efa1b76f4e5863d490945371b035523972ab1ee8361618",
       "userspace/shell/src/file_quota_probe.rs": "f6929306768e6f8105c890c72288641bb58594ee4644975edde9efed2177776c",
       "userspace/shell/src/lib.rs": "e6db3cf6fd9b089522a9d36074f5fef7de22a52b9083eb8fe10ef41a330730a9",
-      "userspace/shell/src/main.rs": "ea984684e8407ecc60f5ae7a0588a52a44e326f8089de34e9507797db821d802",
+      "userspace/shell/src/main.rs": "96634edc13ab49f41bcb50c165587f27b07dbe69b446fcb35f7e6a98385d8b35",
       "userspace/shell/src/parser.rs": "d1146e82fb7efe67476788b21938b41b8c25942231c6d41338bbd3ffe1f01a91",
       "userspace/shell/src/perf.rs": "784474d54b1eb41a637bd9f9ff966fcf33d424524c7a6bbaab0d4c8eff09af12",
       "userspace/shell/src/pipeline.rs": "30e8cb4a0ba8a616bb5d774f5782522407dd936af241aa4ff793dfbca80ad985",

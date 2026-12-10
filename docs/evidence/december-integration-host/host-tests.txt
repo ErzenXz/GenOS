@@ -1,5 +1,4 @@
-   Compiling genos_abi v0.1.0 (/Users/erzenkrasniqi/.codex/worktrees/genos-integration/GenOS/crates/abi)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.24s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
      Running unittests src/lib.rs (target/debug/deps/genos_abi-492b94e3d18c0e83)
 
 running 19 tests
@@ -58,8 +57,7 @@ running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Compiling bootloader v0.1.0 (/Users/erzenkrasniqi/.codex/worktrees/genos-integration/GenOS/bootloader)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.26s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
      Running unittests src/lib.rs (target/debug/deps/bootloader-414be00d1793514f)
 
 running 26 tests
@@ -866,10 +864,9 @@ test xstate::tests::probe_metadata_is_nonzero_private_and_compared_at_every_boun
 test xstate::tests::rejects_each_missing_required_feature ... ok
 test xstate::tests::rejects_lazy_and_extended_state_modes ... ok
 
-test result: ok. 769 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.84s
+test result: ok. 769 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.76s
 
-   Compiling genos-shell v0.1.0 (/Users/erzenkrasniqi/.codex/worktrees/genos-integration/GenOS/userspace/shell)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.24s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
      Running unittests src/lib.rs (target/debug/deps/genos_shell-b8b08fe6429d729f)
 
 running 76 tests
@@ -953,7 +950,7 @@ test storage_status::tests::rejects_unknown_duplicate_inconsistent_and_nontext_r
 test result: ok. 76 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
 
    Compiling xtask v0.1.0 (/Users/erzenkrasniqi/.codex/worktrees/genos-integration/GenOS/tools/xtask)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.57s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.04s
      Running unittests src/main.rs (target/debug/deps/xtask-59b17457829f987b)
 
 running 149 tests
@@ -1107,5 +1104,5 @@ test validation_run::tests::recorded_validation_input_trace_is_not_mistaken_for_
 test validation_run::tests::serial_input_requires_the_issued_command_and_its_own_visible_reply ... ok
 test validation_run::tests::validation_trace_and_visible_output_must_both_prove_the_current_round_trip ... ok
 
-test result: ok. 149 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 41.50s
+test result: ok. 149 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 44.94s
 
