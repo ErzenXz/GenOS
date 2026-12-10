@@ -46,6 +46,7 @@ jobs:
         run: |
           cargo clippy -p genos_abi -- -D warnings
           cargo clippy -p xtask -- -D warnings
+          cargo fetch --locked --manifest-path tools/parser-stress/Cargo.toml
           cargo clippy --manifest-path tools/parser-stress/Cargo.toml --all-targets --offline -- -D warnings
 
       - name: Lint UEFI bootloader
@@ -86,6 +87,7 @@ jobs:
       - name: Run workspace tests
         run: |
           cargo test --workspace
+          cargo fetch --locked --manifest-path tools/parser-stress/Cargo.toml
           cargo test --manifest-path tools/parser-stress/Cargo.toml --offline
           python3 -m unittest discover -s tools -p 'test_*.py'
           python3 tools/check_tcp_matrix.py
@@ -138,7 +140,8 @@ jobs:
   build-and-boot:
     name: Build and boot
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # This job runs the complete host and VM suite in addition to the four integer probes.
+    timeout-minutes: 180
 
     steps:
       - name: Check out repository
@@ -146,6 +149,16 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+
+      - name: Fetch source revisions for the retained evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          revisions=$(jq -er '[.runs[.production.run].source_commit, .counterexamples[].source_commit] | unique | .[]' docs/F72_GUARANTEES.json)
+          while read -r revision; do
+            [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+            git fetch --no-tags --depth=1 origin "$revision"
+          done <<< "$revisions"
 
       - name: Install system dependencies
         run: sudo apt-get update && sudo apt-get install --yes mtools ovmf qemu-system-x86
@@ -240,6 +253,8 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+      - name: Fetch locked parser dependencies
+        run: cargo fetch --locked --manifest-path tools/parser-stress/Cargo.toml
       - name: Run production parsers and socket invariants
         shell: bash
         run: |
@@ -269,6 +284,8 @@ jobs:
           persist-credentials: false
       - name: Install runtime compiler
         run: sudo apt-get update && sudo apt-get install --yes clang
+      - name: Fetch locked coverage dependencies
+        run: cargo fetch --locked --manifest-path tools/coverage-fuzz/Cargo.toml
       - name: Run instrumented production invariants on immutable source
         run: python3 tools/test_coverage_fuzz.py --target ${{ matrix.target }} --runs 10000 --seed 47454 --require-growth
       - name: Retain source, corpus, build and execution evidence

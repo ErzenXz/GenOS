@@ -235,7 +235,8 @@ class WorkflowHarnessTests(unittest.TestCase):
         guest.wait.side_effect = [__import__('subprocess').TimeoutExpired("qemu", 5), 1]
         with tempfile.TemporaryDirectory(prefix="genos-workflow-test-") as temporary:
             output = Path(temporary)
-            with patch("test_console_workflow.subprocess.Popen", return_value=guest):
+            with patch("test_console_workflow.firmware_path", return_value=output / "firmware.fd"), \
+                 patch("test_console_workflow.subprocess.Popen", return_value=guest):
                 with self.assertRaisesRegex(RuntimeError, "QEMU exited"):
                     boot(ROOT, output, output / "data.img", WorkflowProof("write", "WF_123"), 1)
         guest.terminate.assert_called_once()
