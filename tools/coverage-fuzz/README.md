@@ -3,7 +3,7 @@
 This lane runs the production kernel's host-callable parsers and bounded state
 machines through the shared assertions in `../parser-stress/src/lib.rs`. It uses
 libFuzzer's edge counters and compare tracing to select new inputs. It never
-boots the VM or sends network traffic. The nineteen independently selectable targets cover every F6.2 parser/sequence
+boots the VM or sends network traffic. The twenty independently selectable targets cover every F6.2 parser/sequence
 family. They reuse production admission and ownership code, including the shell
 DNS client and the storage owner's shared MBR/GFS2 codec.
 
@@ -152,11 +152,11 @@ bounded smoke tests, not exhaustive exploration or whole-kernel safety claims.
 
 ## Compact retained evidence
 
-After all nineteen targets run on one clean commit with 10,000 inputs, seed
+After all twenty targets run on one clean commit with 10,000 inputs, seed
 47454 and `--require-growth`, retain their evidence before removing build output:
 
 ```sh
-python3 tools/audit_coverage_fuzz.py docs/evidence/f6.2/campaigns --retain build/coverage-fuzz/evidence/RUN1 build/coverage-fuzz/evidence/RUN2 # supply all nineteen run directories
+python3 tools/audit_coverage_fuzz.py docs/evidence/f6.2/campaigns --retain build/coverage-fuzz/evidence/RUN1 build/coverage-fuzz/evidence/RUN2 # supply all twenty run directories
 python3 tools/audit_coverage_fuzz.py docs/evidence/f6.2/campaigns
 ```
 

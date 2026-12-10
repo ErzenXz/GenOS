@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import ast
+import re
 import hashlib
 import json
 from pathlib import Path
@@ -15,10 +17,10 @@ def digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def validate(manifest: dict, output: bytes, corpus: dict[str, str]) -> None:
+def validate(manifest: dict, output: bytes, corpus: dict[str, str], *, seeds_by_target=SEEDS) -> None:
     """Validate identities and exact statistics without trusting a PASS label."""
     target = manifest["target"]
-    if (target not in TARGETS or manifest["status"] != "pass"
+    if (target not in seeds_by_target or manifest["status"] != "pass"
             or manifest["source_dirty"] is not False
             or manifest["runs"] < 10000 or manifest["seed"] != 47454):
         raise ValueError("not a completed clean-source F6.2 campaign")
@@ -53,7 +55,7 @@ def validate(manifest: dict, output: bytes, corpus: dict[str, str]) -> None:
     if actual_corpus != expected_corpus:
         raise ValueError("retained corpus is missing, extra or modified")
     seeds = manifest["initial_corpus_sha256"]
-    if set(seeds) != set(SEEDS[target]):
+    if set(seeds) != set(seeds_by_target[target]):
         raise ValueError("initial corpus does not cover the target's retained seeds")
     for name, sha in seeds.items():
         if actual_corpus.get(name) != sha:
@@ -72,14 +74,25 @@ def validate(manifest: dict, output: bytes, corpus: dict[str, str]) -> None:
 
 def audit(root: Path) -> dict:
     index = json.loads((root / "index.json").read_text())
-    if index["schema_version"] != 1 or set(index["targets"]) != set(TARGETS):
+    revision = index.get("source_revision", "")
+    if index["schema_version"] != 1 or not re.fullmatch(r"[a-f0-9]{40}", revision):
+        raise ValueError("invalid campaign version or source revision")
+    # The archived runner defines that revision's targets and required seeds.
+    # Read its literal declarations without importing or executing historical code.
+    source = subprocess.check_output(
+        ["git", "show", revision + ":tools/test_coverage_fuzz.py"], cwd=ROOT)
+    registry = {node.targets[0].id: ast.literal_eval(node.value)
+                for node in ast.parse(source).body if isinstance(node, ast.Assign)
+                and isinstance(node.targets[0], ast.Name)
+                and node.targets[0].id in {"TARGETS", "SEEDS"}}
+    targets, seeds = registry["TARGETS"], registry["SEEDS"]
+    if set(index["targets"]) != set(targets) or set(seeds) != set(targets):
         raise ValueError("campaign index must cover every target exactly once")
-    revision = index["source_revision"]
     tree = subprocess.check_output(["git", "rev-parse", revision + "^{tree}"], cwd=ROOT).decode().strip()
     source_sha = digest(subprocess.check_output(["git", "archive", "--format=tar", revision], cwd=ROOT))
     lock = subprocess.check_output(["git", "show", revision + ":tools/coverage-fuzz/runtime-lock.json"], cwd=ROOT)
     runtime_commit = json.loads(lock)["commit"]
-    for target in TARGETS:
+    for target in targets:
         item = index["targets"][target]
         data = {}
         for name in ("manifest.json", "run.txt", "corpus.json"):
@@ -99,11 +112,11 @@ def audit(root: Path) -> dict:
             seed = subprocess.check_output(["git", "show", revision + ":tools/parser-stress/corpus/" + name], cwd=ROOT)
             if digest(seed) != sha:
                 raise ValueError("campaign seed differs from committed fixture")
-        validate(manifest, data["run.txt"], json.loads(data["corpus.json"]))
+        validate(manifest, data["run.txt"], json.loads(data["corpus.json"]), seeds_by_target=seeds)
     return index
 
 
-def retain(paths: list[Path], root: Path) -> None:
+def retain(paths: list[Path], root: Path) -> dict:
     records = {}
     revision = None
     for path in paths:
@@ -135,7 +148,7 @@ def retain(paths: list[Path], root: Path) -> None:
             (root / target / name).write_bytes(data)
         index["targets"][target] = {"sha256": {name: digest(data) for name, data in files.items()}}
     (root / "index.json").write_text(json.dumps(index, indent=2, sort_keys=True) + "\n")
-    audit(root)
+    return audit(root)
 
 
 def main() -> None:
@@ -144,10 +157,10 @@ def main() -> None:
     parser.add_argument("--retain", nargs="+", type=Path, help="original campaign directories")
     args = parser.parse_args()
     if args.retain:
-        retain(args.retain, args.root)
+        index = retain(args.retain, args.root)
     else:
-        audit(args.root)
-    print(f"PASS F6.2 evidence: {len(TARGETS)} targets, exact statistics, corpus and committed-source hashes")
+        index = audit(args.root)
+    print(f"PASS F6.2 evidence: {len(index['targets'])} targets, exact statistics, corpus and committed-source hashes")
 
 
 if __name__ == "__main__":

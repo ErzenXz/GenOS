@@ -1,0 +1,69 @@
+{
+  "source_commit": "dfef4aba13693cda669081ff9370c1c9fda1789d",
+  "source_clean": true,
+  "exit_code": 0,
+  "commands": [
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "genos_abi"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "bootloader",
+        "--lib"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "kernel",
+        "--lib"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "genos-shell",
+        "--lib"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "xtask"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "environment": {
+    "RUST_TEST_THREADS": "1"
+  },
+  "elapsed_seconds": 61.343
+}
