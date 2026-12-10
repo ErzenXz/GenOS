@@ -5,6 +5,26 @@ allocation, with host/parser and live zero-budget evidence. The dated sections
 below retain exact commits, passing gates and the four strict CPU/IRET failures.
 Earlier entries retain their original scope and dates.
 
+## December 10 local integration
+
+The integration merge `dfef4aba` combines roadmap commit `2a7ad0ea` with
+`main` at `9004d671`. The [clean host run](evidence/december-integration-host/result.json)
+passed 1,054 tests across the ABI, bootloader, kernel, shell and xtask suites.
+All 145 test references in the F7.2 map resolve to this execution.
+
+The [console runs](evidence/december-integration-console/) passed interactive
+debug and release boots and five additional fresh release boots. Each exercised
+the shell, child-process lifecycle and persistent file I/O. The integer-state
+validation image passed all five native proofs. The manifests record the source
+and working-tree state for each boot. QEMU 11.1.4 and the expected firmware digest
+were used. The frozen profile specifies QEMU 11.1.2.
+
+A fresh [storage failure run](evidence/december-integration-console/storage-quarantine/manifest.json)
+passed on clean `2e593e4e`. The harness validates the CPU, stream and service
+faults in their respective phases, the failed persistent write, quarantine and
+continued temporary-file and shell operation. The December 6 scheduled failure
+on `main` remains a separate run. The 1,000-boot and 72-hour release gates are open.
+
 ## Original integration — 2026-09-08
 
 PR #4 (quality gates), PR #6 (normalized exception entry), and PR #7 (GenOS 0.56 integration) are merged to main. This integration preserves the later GenOS 0.50–0.55 network/SDK work and adds CPU page protections and transactional memory construction. It advances the roadmap without claiming a finished or hardened operating system.
