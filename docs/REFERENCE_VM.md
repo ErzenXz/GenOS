@@ -144,6 +144,16 @@ phase, challenge and failure contracts are described in
 Python CPU fixtures retain the same environment fields in their JSON manifests,
 plus their exact source patch and individual build/serial/QEMU log hashes.
 
+The weekly repeated-boot job verifies the reference environment before booting.
+To audit its downloaded `repeated-boot-evidence` artifact, point `evidence` at
+the extracted directory and supply the workflow's commit and requested count.
+
+```sh
+python3 tools/audit_repeat_boots.py --evidence-dir "$evidence/normal-evidence" \
+  --log "$evidence/repeat-run.log" --artifacts-dir "$evidence" \
+  --commit "$commit" --count "$boots"
+```
+
 ## Upgrading the profile
 
 1. Make a separate profile change with a new profile ID; explain the changed

@@ -94,6 +94,12 @@ class RepeatAuditTests(unittest.TestCase):
         with self.assertRaisesRegex(AuditError, "first failed boot 2"):
             self.check()
 
+    def test_early_failure_is_reported_before_unattempted_boots(self):
+        self.manifest(2, status="failed")
+        (self.evidence / "1003" / "repeat-0003" / "manifest.txt").unlink()
+        with self.assertRaisesRegex(AuditError, "first failed boot 2"):
+            self.check()
+
     def test_partial_log_cannot_pass_complete_manifests(self):
         self.log.write_text(self.log.read_text().replace("NORMAL_BOOT_REPETITION_OK completed=3 requested=3\n", ""))
         with self.assertRaisesRegex(AuditError, "completion marker missing"):
