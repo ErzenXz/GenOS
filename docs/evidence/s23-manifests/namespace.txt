@@ -1,0 +1,9 @@
+GENOS-NAMESPACE 1
+policy=ascii-ci-v1
+metadata=absent
+features=0
+3
+D 0 - /USER/Mixed
+F 4 f474676c75e488e84e18f37502e7fc3e7b8850471fae5251290ff6cc4c8843bc /USER/Mixed/Binary
+F 0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 /USER/Empty
+ab0e610f396a10b7

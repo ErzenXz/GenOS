@@ -1,0 +1,43 @@
+WARNING: Failed to find function "__sanitizer_acquire_crash_state". Reason dlsym(RTLD_DEFAULT, __sanitizer_acquire_crash_state): symbol not found.
+WARNING: Failed to find function "__sanitizer_print_stack_trace". Reason dlsym(RTLD_DEFAULT, __sanitizer_print_stack_trace): symbol not found.
+WARNING: Failed to find function "__sanitizer_set_death_callback". Reason dlsym(RTLD_DEFAULT, __sanitizer_set_death_callback): symbol not found.
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 47454
+INFO: Loaded 1 modules   (7339 inline 8-bit counters): 7339 [0x102a5b4a0, 0x102a5d14b), 
+INFO: Loaded 1 PC tables (7339 PCs): 7339 [0x102a5d150,0x102a79c00), 
+INFO:        5 files found in /Users/erzen/Projects/GenOS-wt/CG-close-f6.2/build/coverage-fuzz/evidence/1792545734512040000/corpus
+INFO: seed corpus: files: 5 min: 512b max: 512b total: 2560b rss: 25Mb
+#6	INITED cov: 19 ft: 19 corp: 3/1536b exec/s: 0 rss: 25Mb
+#34	NEW    cov: 20 ft: 20 corp: 4/1989b lim: 512 exec/s: 0 rss: 25Mb L: 453/512 MS: 3 ShuffleBytes-ChangeBit-EraseBytes-
+#83	REDUCE cov: 20 ft: 20 corp: 4/1791b lim: 512 exec/s: 0 rss: 25Mb L: 255/512 MS: 4 CopyPart-ChangeBit-InsertRepeatedBytes-EraseBytes-
+#111	REDUCE cov: 20 ft: 20 corp: 4/1730b lim: 512 exec/s: 0 rss: 25Mb L: 194/512 MS: 3 InsertRepeatedBytes-InsertByte-EraseBytes-
+#166	REDUCE cov: 20 ft: 20 corp: 4/1724b lim: 512 exec/s: 0 rss: 26Mb L: 188/512 MS: 5 ChangeByte-CMP-CopyPart-CopyPart-EraseBytes- DE: "\000\000\000\000\000\000\000\302"-
+#192	REDUCE cov: 20 ft: 20 corp: 4/1711b lim: 512 exec/s: 0 rss: 26Mb L: 175/512 MS: 1 EraseBytes-
+#298	REDUCE cov: 20 ft: 20 corp: 4/1660b lim: 512 exec/s: 0 rss: 26Mb L: 124/512 MS: 1 EraseBytes-
+#331	REDUCE cov: 20 ft: 20 corp: 4/1603b lim: 512 exec/s: 0 rss: 26Mb L: 67/512 MS: 3 InsertByte-ChangeByte-EraseBytes-
+#459	NEW    cov: 21 ft: 21 corp: 5/2115b lim: 512 exec/s: 0 rss: 26Mb L: 512/512 MS: 3 ChangeBinInt-PersAutoDict-CopyPart- DE: "\000\000\000\000\000\000\000\302"-
+#525	REDUCE cov: 21 ft: 21 corp: 5/2096b lim: 512 exec/s: 0 rss: 26Mb L: 48/512 MS: 1 EraseBytes-
+#526	REDUCE cov: 21 ft: 21 corp: 5/2088b lim: 512 exec/s: 0 rss: 26Mb L: 40/512 MS: 1 EraseBytes-
+#574	REDUCE cov: 21 ft: 21 corp: 5/2074b lim: 512 exec/s: 0 rss: 26Mb L: 26/512 MS: 3 ChangeByte-CopyPart-EraseBytes-
+#581	REDUCE cov: 21 ft: 21 corp: 5/2071b lim: 512 exec/s: 0 rss: 26Mb L: 23/512 MS: 2 ChangeBinInt-EraseBytes-
+#937	REDUCE cov: 21 ft: 21 corp: 5/2070b lim: 512 exec/s: 0 rss: 26Mb L: 22/512 MS: 1 EraseBytes-
+#1173	REDUCE cov: 21 ft: 21 corp: 5/2069b lim: 512 exec/s: 0 rss: 26Mb L: 21/512 MS: 1 EraseBytes-
+#1210	REDUCE cov: 21 ft: 21 corp: 5/2061b lim: 512 exec/s: 0 rss: 26Mb L: 13/512 MS: 2 ShuffleBytes-EraseBytes-
+#1461	REDUCE cov: 21 ft: 21 corp: 5/2056b lim: 512 exec/s: 0 rss: 26Mb L: 8/512 MS: 1 EraseBytes-
+#1502	REDUCE cov: 21 ft: 21 corp: 5/2055b lim: 512 exec/s: 0 rss: 26Mb L: 7/512 MS: 1 EraseBytes-
+#1540	REDUCE cov: 21 ft: 21 corp: 5/2054b lim: 512 exec/s: 0 rss: 26Mb L: 6/512 MS: 3 ChangeByte-ChangeByte-EraseBytes-
+#1581	REDUCE cov: 21 ft: 21 corp: 5/2053b lim: 512 exec/s: 0 rss: 26Mb L: 5/512 MS: 1 EraseBytes-
+#1593	REDUCE cov: 21 ft: 21 corp: 5/2052b lim: 512 exec/s: 0 rss: 26Mb L: 4/512 MS: 2 ChangeBit-EraseBytes-
+#1634	REDUCE cov: 21 ft: 21 corp: 5/2051b lim: 512 exec/s: 0 rss: 26Mb L: 3/512 MS: 1 EraseBytes-
+#1765	REDUCE cov: 21 ft: 21 corp: 5/2050b lim: 512 exec/s: 0 rss: 26Mb L: 2/512 MS: 1 EraseBytes-
+#1781	REDUCE cov: 21 ft: 21 corp: 5/2049b lim: 512 exec/s: 0 rss: 26Mb L: 1/512 MS: 1 EraseBytes-
+#10000	DONE   cov: 21 ft: 21 corp: 5/2049b lim: 593 exec/s: 0 rss: 26Mb
+###### Recommended dictionary. ######
+"\000\000\000\000\000\000\000\302" # Uses: 870
+###### End of recommended dictionary. ######
+Done 10000 runs in 0 second(s)
+stat::number_of_executed_units: 10000
+stat::average_exec_per_sec:     0
+stat::new_units_added:          23
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              26

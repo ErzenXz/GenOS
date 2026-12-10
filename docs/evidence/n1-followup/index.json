@@ -1,0 +1,519 @@
+{
+  "roadmap_items": [
+    "N1.1",
+    "N1.2"
+  ],
+  "status": "Partial",
+  "baseline_commit": "a9ce0fc23eb183f081acc9d9e16ac0ecc4c67d2b",
+  "targeted": {
+    "transport": 72,
+    "parser": 9,
+    "reassembly": 5,
+    "timing": 3,
+    "all_exit_codes": 0,
+    "transcript": "targeted.txt",
+    "commands": "targeted.json"
+  },
+  "full_test": {
+    "command": [
+      "cargo",
+      "xtask",
+      "test"
+    ],
+    "commit": "98ff6747b0d7b2ffa7cf355d19e1ec6e91ec44c5",
+    "clean_source": true,
+    "started_utc": "2026-10-21T03:35:43.085542+00:00",
+    "finished_utc": "2026-10-21T04:13:45.636618+00:00",
+    "exit_code": 0,
+    "host_tests": {
+      "kernel": 666,
+      "xtask": 103,
+      "shell": 56
+    },
+    "cpu_mapping_access_cases": 188
+  },
+  "scope": "Bounded option walking, sparse passive intervals/right edge, responsive queued passive persist, active reset/ACK/FIN admission and response overflow. No complete TCP conformance.",
+  "remaining": [
+    "multiple outbound flights and fast recovery",
+    "simultaneous open and TIME-WAIT/tuple reuse/ISNs",
+    "handshake/active/SYN-loss fallback timing",
+    "full RFC5681 congestion algorithms",
+    "ordinary-flight zero-window contraction",
+    "general active streams and reliable local FIN completion",
+    "MSS negotiation, urgent and all remaining unchecked RFC9293 criteria"
+  ],
+  "implementation_commit": "3222c18a6673eb8722b36734aa83518fa311c144",
+  "full_validation_phases": [
+    {
+      "run_id": "1792553771368130000",
+      "label": "serial-persistence-create",
+      "status": "passed",
+      "commit": "98ff6747b0d7b2ffa7cf355d19e1ec6e91ec44c5",
+      "budget_ms": "60000",
+      "completed_ms": "19908"
+    },
+    {
+      "run_id": "1792553791660558000",
+      "label": "serial",
+      "status": "passed",
+      "commit": "98ff6747b0d7b2ffa7cf355d19e1ec6e91ec44c5",
+      "budget_ms": "60000",
+      "completed_ms": "32411"
+    },
+    {
+      "run_id": "1792553824513714000",
+      "label": "serial-input",
+      "status": "passed",
+      "commit": "98ff6747b0d7b2ffa7cf355d19e1ec6e91ec44c5",
+      "budget_ms": "30000",
+      "completed_ms": "20139"
+    },
+    {
+      "run_id": "1792553845104395000",
+      "label": "serial-storage-read-only",
+      "status": "passed",
+      "commit": "98ff6747b0d7b2ffa7cf355d19e1ec6e91ec44c5",
+      "budget_ms": "60000",
+      "completed_ms": "20147"
+    },
+    {
+      "run_id": "1792553865656272000",
+      "label": "serial-storage-recovery",
+      "status": "passed",
+      "commit": "98ff6747b0d7b2ffa7cf355d19e1ec6e91ec44c5",
+      "budget_ms": "60000",
+      "completed_ms": "20034"
+    },
+    {
+      "run_id": "1792553886089898000",
+      "label": "serial-storage-failure",
+      "status": "passed",
+      "commit": "98ff6747b0d7b2ffa7cf355d19e1ec6e91ec44c5",
+      "budget_ms": "60000",
+      "completed_ms": "19703"
+    },
+    {
+      "run_id": "1792553908090348000",
+      "label": "network",
+      "status": "passed",
+      "commit": "98ff6747b0d7b2ffa7cf355d19e1ec6e91ec44c5",
+      "budget_ms": "120000",
+      "completed_ms": "30722"
+    },
+    {
+      "run_id": "1792553944511825000",
+      "label": "network-without-http",
+      "status": "passed",
+      "commit": "98ff6747b0d7b2ffa7cf355d19e1ec6e91ec44c5",
+      "budget_ms": "30000",
+      "completed_ms": "24537"
+    },
+    {
+      "run_id": "1792554000713204000",
+      "label": "serial-sdk",
+      "status": "passed",
+      "commit": "98ff6747b0d7b2ffa7cf355d19e1ec6e91ec44c5",
+      "budget_ms": "60000",
+      "completed_ms": "21313"
+    },
+    {
+      "run_id": "1792554035174641000",
+      "label": "serial-memory",
+      "status": "passed",
+      "commit": "98ff6747b0d7b2ffa7cf355d19e1ec6e91ec44c5",
+      "budget_ms": "60000",
+      "completed_ms": "34113"
+    }
+  ],
+  "prior_attempts": [
+    {
+      "command": [
+        "cargo",
+        "xtask",
+        "test"
+      ],
+      "commit": "3222c18a6673eb8722b36734aa83518fa311c144",
+      "clean_source": true,
+      "started_utc": "2026-10-21T03:24:49.781781+00:00",
+      "finished_utc": "2026-10-21T03:24:52.486740+00:00",
+      "exit_code": 1
+    },
+    {
+      "command": [
+        "cargo",
+        "xtask",
+        "test"
+      ],
+      "commit": "b0930021956726fb4e52ec07d3c42a5495296543",
+      "clean_source": true,
+      "started_utc": "2026-10-21T03:25:59.728970+00:00",
+      "finished_utc": "2026-10-21T03:26:33.162612+00:00",
+      "exit_code": 1
+    },
+    {
+      "command": [
+        "cargo",
+        "xtask",
+        "test"
+      ],
+      "commit": "98ff6747b0d7b2ffa7cf355d19e1ec6e91ec44c5",
+      "clean_source": true,
+      "started_utc": "2026-10-21T03:27:08.245866+00:00",
+      "finished_utc": "2026-10-21T03:30:39.596360+00:00",
+      "exit_code": 1
+    }
+  ],
+  "network_retry": {
+    "command": [
+      "cargo",
+      "xtask",
+      "test-network"
+    ],
+    "commit": "98ff6747b0d7b2ffa7cf355d19e1ec6e91ec44c5",
+    "clean_source": true,
+    "started_utc": "2026-10-21T03:34:03.594925+00:00",
+    "finished_utc": "2026-10-21T03:35:20.196289+00:00",
+    "exit_code": 0
+  },
+  "baseline_network_control": {
+    "command": [
+      "cargo",
+      "xtask",
+      "test-network"
+    ],
+    "commit": "a9ce0fc23eb183f081acc9d9e16ac0ecc4c67d2b",
+    "clean_source": true,
+    "started_utc": "2026-10-21T03:31:52.928409+00:00",
+    "finished_utc": "2026-10-21T03:33:12.343876+00:00",
+    "exit_code": 0
+  },
+  "transient_failure": "Initial full run on 98ff674 stopped before TCP scenarios after DNS UDP timeout, shell exit 241 and replacement-shell duplicate USER_SOCKET_UDP_TIMEOUT proof. Baseline network and unchanged-current network retry passed; subsequent complete full run passed. Root cause not established; failure retained, no deadline/proof weakened.",
+  "retention": "Command transcripts, clean-source metadata, full validation phase manifests, network serial bytes, CPU proof manifests and normal/recovery manifests retained. VM images, target and build outputs are regenerable and removed.",
+  "artifacts": [
+    {
+      "path": "baseline-network-artifacts/1792553519109393000/network/manifest.txt",
+      "bytes": 2170,
+      "sha256": "f7152099abfe2b05fa411f6050a04edb8715bcfc3d783037afafbdbd5740c52c"
+    },
+    {
+      "path": "baseline-network-artifacts/1792553562780558000/network-without-http/manifest.txt",
+      "bytes": 2147,
+      "sha256": "d51221bec95535e1b306909d9a967a74080c8815aebe637ea7620881b6834825"
+    },
+    {
+      "path": "baseline-network-artifacts/serial-network.txt",
+      "bytes": 166645,
+      "sha256": "40bbb3c34211e28584ed00b422c9d582cf1e8ac3f8b029ba63235bdcb48c7a7c"
+    },
+    {
+      "path": "baseline-network.json",
+      "bytes": 273,
+      "sha256": "6aed5c23fc0efa08146f9e2f71763ccb35c9533c3d1a7a2f01d2d9dc563107bf"
+    },
+    {
+      "path": "baseline-network.txt",
+      "bytes": 10122,
+      "sha256": "83f5eafb4bbe7d346451befa0a96827cfe306befe25d68d9a1122e18d287e523"
+    },
+    {
+      "path": "failed-network/serial-network.txt",
+      "bytes": 151703,
+      "sha256": "46235569e3893959012f66e9e698d4c52081c671185c2ff1e9d99168d4c24d82"
+    },
+    {
+      "path": "failed-network/validation/1792553263183815000/serial-persistence-create/manifest.txt",
+      "bytes": 1929,
+      "sha256": "7eb86fd37164a1a1054ca028e4d94977fe0d4d286444cea20db2eeaf7cf68e63"
+    },
+    {
+      "path": "failed-network/validation/1792553263183815000/serial-persistence-create/qemu.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "failed-network/validation/1792553263183815000/serial-persistence-create/serial.log",
+      "bytes": 139174,
+      "sha256": "58e68243a49a6f96957469a2f9bfe502f8d2ea6878351b4efd4010a18e8db8c1"
+    },
+    {
+      "path": "failed-network/validation/1792553283523616000/serial/manifest.txt",
+      "bytes": 1914,
+      "sha256": "77697ef7404eacdf7b1dedb491f84773e51950984a76fea2357673f1bf061a8f"
+    },
+    {
+      "path": "failed-network/validation/1792553283523616000/serial/qemu.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "failed-network/validation/1792553283523616000/serial/serial.log",
+      "bytes": 139256,
+      "sha256": "a94c877e9e5b4c7d2fe0da20b3c5bca1fafa4884ebeef75c73d8f09004d4bfae"
+    },
+    {
+      "path": "failed-network/validation/1792553316462924000/serial-input/manifest.txt",
+      "bytes": 1916,
+      "sha256": "467255c77cd67066111531cad7b8114608425a81e5b3bbe36ddd7834155eba53"
+    },
+    {
+      "path": "failed-network/validation/1792553316462924000/serial-input/qemu.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "failed-network/validation/1792553316462924000/serial-input/serial.log",
+      "bytes": 139910,
+      "sha256": "28a9909e59dd6f93fff341e794996d3928faca14d48af065c18853d43ac22c23"
+    },
+    {
+      "path": "failed-network/validation/1792553337210883000/serial-storage-read-only/manifest.txt",
+      "bytes": 1933,
+      "sha256": "a6a4a86a4d2eb0ce873870d907b0f4f8e71926306abe7465aefbb9078c579e34"
+    },
+    {
+      "path": "failed-network/validation/1792553337210883000/serial-storage-read-only/qemu.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "failed-network/validation/1792553337210883000/serial-storage-read-only/serial.log",
+      "bytes": 133469,
+      "sha256": "4a46a635ee565e8f80cac4b5909dfa01d4fde8ed0267ec674bcaa6307730195f"
+    },
+    {
+      "path": "failed-network/validation/1792553357516614000/serial-storage-recovery/manifest.txt",
+      "bytes": 1927,
+      "sha256": "5ef0ec9b59940a1be0395c2591cb8fbec8af695a8de1c59e8cebce592a87422b"
+    },
+    {
+      "path": "failed-network/validation/1792553357516614000/serial-storage-recovery/qemu.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "failed-network/validation/1792553357516614000/serial-storage-recovery/serial.log",
+      "bytes": 139298,
+      "sha256": "dc9c04f9befd189d3015de246a1a242fc7bfae7690f163fbdc4c3f45614abf7f"
+    },
+    {
+      "path": "failed-network/validation/1792553378175773000/serial-storage-failure/manifest.txt",
+      "bytes": 1929,
+      "sha256": "e4a720bae2ad6cfd58e1d19e96a8ed1f2f8b3e02b3c70aebd219cc464e6a47c0"
+    },
+    {
+      "path": "failed-network/validation/1792553378175773000/serial-storage-failure/qemu.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "failed-network/validation/1792553378175773000/serial-storage-failure/serial.log",
+      "bytes": 133530,
+      "sha256": "0aafdf424a159700bd8e59a6f3e3414f8edc110d3a6da7f8f34c1946bdf8b20f"
+    },
+    {
+      "path": "failed-network/validation/1792553407698214000/network/manifest.txt",
+      "bytes": 2147,
+      "sha256": "6c86fc99581e69622b20d38fd82dc5a70429b3a5bc6e5edddc4577f12b58cc2e"
+    },
+    {
+      "path": "failed-network/validation/1792553407698214000/network/qemu.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "failed-network/validation/1792553407698214000/network/serial.log",
+      "bytes": 151703,
+      "sha256": "46235569e3893959012f66e9e698d4c52081c671185c2ff1e9d99168d4c24d82"
+    },
+    {
+      "path": "full-test.json",
+      "bytes": 265,
+      "sha256": "14b5331beecbb162f03256a7d64104d19a6a3b5f0b352040e0f7474678d969f2"
+    },
+    {
+      "path": "full-test.txt",
+      "bytes": 127895,
+      "sha256": "8eb4c08152fbc5ee08cdc9619efda625d1b6af470d8077395051f2362fd20273"
+    },
+    {
+      "path": "full-validation/1792553771368130000/serial-persistence-create/manifest.txt",
+      "bytes": 1929,
+      "sha256": "e19126df4ac9f3deca67785744b1260b66ca0b03283e245473abde94595eb622"
+    },
+    {
+      "path": "full-validation/1792553791660558000/serial/manifest.txt",
+      "bytes": 1914,
+      "sha256": "076a83f0eebe9b196b82e771ff6fade9f10e9c7555eb741b78b245954100ee48"
+    },
+    {
+      "path": "full-validation/1792553824513714000/serial-input/manifest.txt",
+      "bytes": 1916,
+      "sha256": "4ad6e35034ed15697ec0bf2ff17019161059be395dc76c67f1be62653f6ed67a"
+    },
+    {
+      "path": "full-validation/1792553845104395000/serial-storage-read-only/manifest.txt",
+      "bytes": 1933,
+      "sha256": "9ef78438626601ff3384a5b39873bab4c089cb58e1d16e0844c6204d458f557b"
+    },
+    {
+      "path": "full-validation/1792553865656272000/serial-storage-recovery/manifest.txt",
+      "bytes": 1927,
+      "sha256": "aae57cdd9b002b154275facd6717b60e882d3a060f944e3856d1f8306abdc4d8"
+    },
+    {
+      "path": "full-validation/1792553886089898000/serial-storage-failure/manifest.txt",
+      "bytes": 1929,
+      "sha256": "3634391f81c935924ce453e8139f48d9545a9d3f3dcc137a12b316894861a2b7"
+    },
+    {
+      "path": "full-validation/1792553908090348000/network/manifest.txt",
+      "bytes": 2170,
+      "sha256": "e5e3ad1120e9a4937e081f844c6a5ef2ec34c54832d76c767ff0dd13364535ea"
+    },
+    {
+      "path": "full-validation/1792553908090348000/network/serial.txt",
+      "bytes": 165498,
+      "sha256": "d481270bd0112fee2873f8c27eb5638314ad0d4d42074a1682b5731bb08318c5"
+    },
+    {
+      "path": "full-validation/1792553944511825000/network-without-http/manifest.txt",
+      "bytes": 2147,
+      "sha256": "f116c8c1f9be240bf9fdaaf57e502d0a8eb056ec9582b94746f001bf2dd315a4"
+    },
+    {
+      "path": "full-validation/1792553944511825000/network-without-http/serial.txt",
+      "bytes": 151276,
+      "sha256": "05415725da5e113ac0fae43bee0aba3d1d2089414039343ec7a87419032c8761"
+    },
+    {
+      "path": "full-validation/1792554000713204000/serial-sdk/manifest.txt",
+      "bytes": 1914,
+      "sha256": "8d280a4e6bbbfc26eb9805c058c80eb5787a86402871a4a69911a3bd8cfe8944"
+    },
+    {
+      "path": "full-validation/1792554035174641000/serial-memory/manifest.txt",
+      "bytes": 1917,
+      "sha256": "3b68da57a878f682f754c52c274d18b94cc84b75850cde0c87fb5f3f2e63515c"
+    },
+    {
+      "path": "network-failed-full.json",
+      "bytes": 265,
+      "sha256": "8e2b8b0d9443f99f43ad3f0ea4bd8f5ee4ef3a92248a7cf90d8e1b353fcbabd0"
+    },
+    {
+      "path": "network-failed-full.txt",
+      "bytes": 95485,
+      "sha256": "eb0f4e573e4e4634de93b19cff6860238d7d7cf2704cd567ac112bf85d18b313"
+    },
+    {
+      "path": "network-retry-artifacts/1792553263183815000/serial-persistence-create/manifest.txt",
+      "bytes": 1929,
+      "sha256": "7eb86fd37164a1a1054ca028e4d94977fe0d4d286444cea20db2eeaf7cf68e63"
+    },
+    {
+      "path": "network-retry-artifacts/1792553283523616000/serial/manifest.txt",
+      "bytes": 1914,
+      "sha256": "77697ef7404eacdf7b1dedb491f84773e51950984a76fea2357673f1bf061a8f"
+    },
+    {
+      "path": "network-retry-artifacts/1792553316462924000/serial-input/manifest.txt",
+      "bytes": 1916,
+      "sha256": "467255c77cd67066111531cad7b8114608425a81e5b3bbe36ddd7834155eba53"
+    },
+    {
+      "path": "network-retry-artifacts/1792553337210883000/serial-storage-read-only/manifest.txt",
+      "bytes": 1933,
+      "sha256": "a6a4a86a4d2eb0ce873870d907b0f4f8e71926306abe7465aefbb9078c579e34"
+    },
+    {
+      "path": "network-retry-artifacts/1792553357516614000/serial-storage-recovery/manifest.txt",
+      "bytes": 1927,
+      "sha256": "5ef0ec9b59940a1be0395c2591cb8fbec8af695a8de1c59e8cebce592a87422b"
+    },
+    {
+      "path": "network-retry-artifacts/1792553378175773000/serial-storage-failure/manifest.txt",
+      "bytes": 1929,
+      "sha256": "e4a720bae2ad6cfd58e1d19e96a8ed1f2f8b3e02b3c70aebd219cc464e6a47c0"
+    },
+    {
+      "path": "network-retry-artifacts/1792553407698214000/network/manifest.txt",
+      "bytes": 2147,
+      "sha256": "6c86fc99581e69622b20d38fd82dc5a70429b3a5bc6e5edddc4577f12b58cc2e"
+    },
+    {
+      "path": "network-retry-artifacts/1792553648940001000/network/manifest.txt",
+      "bytes": 2170,
+      "sha256": "8178666e1c2af9d6763dbc15b13a36d8a078f5685ffa3a891394e5433c554207"
+    },
+    {
+      "path": "network-retry-artifacts/1792553690583074000/network-without-http/manifest.txt",
+      "bytes": 2147,
+      "sha256": "c257bb2e49e2e1dc472dafdc073762bf2bfdd57a71fd4d9158d06d89f0e0f0f6"
+    },
+    {
+      "path": "network-retry-artifacts/serial-network.txt",
+      "bytes": 165448,
+      "sha256": "00b2490609a259dc1bbc99d3d9cd0e14d0837d84b1cc511446e5e181a9cd18ca"
+    },
+    {
+      "path": "network-retry.json",
+      "bytes": 273,
+      "sha256": "2380480036d62ab5b9e7058b221ee8f9801607a7a85100fae8e86ab3c2a5856b"
+    },
+    {
+      "path": "network-retry.txt",
+      "bytes": 10122,
+      "sha256": "8b473c6c1a15d6d6e63cc23c4fb22c78ceed51bc3d6f3944d59b2e5a22ce728e"
+    },
+    {
+      "path": "normal-normal-debug-manifest.txt",
+      "bytes": 1797,
+      "sha256": "436a6e126b6549584197d479a5b69290013ccd5eae18524061769e8eee5b6f36"
+    },
+    {
+      "path": "normal-recovery-manifest.txt",
+      "bytes": 1793,
+      "sha256": "b648ae125deeb304a735a4d1e46d30d0e2bc3e80bc16710e0e865f30b43c9e4f"
+    },
+    {
+      "path": "normal-release-manifest.txt",
+      "bytes": 2038,
+      "sha256": "c152d2ef6eac24a31372f705a1903e894f5a17f4517a1759680536b7981a28a7"
+    },
+    {
+      "path": "preflight-context.json",
+      "bytes": 265,
+      "sha256": "48ee241b124fa361f694211460dd18ea3d5a5682a5e864766a67d79f03183917"
+    },
+    {
+      "path": "preflight-context.txt",
+      "bytes": 573,
+      "sha256": "ac2d13633b96767156a8c50b9de95c6a039382d56d648f8ccf13d7333643101d"
+    },
+    {
+      "path": "preflight-queue-check.json",
+      "bytes": 265,
+      "sha256": "197c6f8709d88b2dcb7a5061f34bb6dde0b6c8ec6271ba2547751e5cac7b2093"
+    },
+    {
+      "path": "preflight-queue-check.txt",
+      "bytes": 87360,
+      "sha256": "b27c500d00782763d2a0a0ad6cb7d5bd13ab7875d352a1ff1cda7ceb310d2f52"
+    },
+    {
+      "path": "serial-protection-manifests.txt",
+      "bytes": 322600,
+      "sha256": "e18f8eca95547253c0cb9b32bde429a4fdf6ce12797f94bcf764519621127da6"
+    },
+    {
+      "path": "targeted.json",
+      "bytes": 1229,
+      "sha256": "6e5a8f208df5e80a8bfd0ae686baef06381a2f71cc9ef22e75280da93a6b24a7"
+    },
+    {
+      "path": "targeted.txt",
+      "bytes": 11412,
+      "sha256": "ab7b6e7cdbefa6a297dd73ced29f0f9bc658a984f99eb862fd6b4389906cdc13"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "reference_profile": "genos-q35-tcg-v4",
+  "reference_environment_match": true,
+  "execution_profile": "genos-q35-tcg-v4",
+  "cpu_backend": "tcg",
+  "cpu_model": "qemu64-v1,smep=on,smap=on",
+  "accelerator": "tcg,thread=single",
+  "reference_mismatches": [],
+  "firmware_path": "/opt/homebrew/share/qemu/edk2-x86_64-code.fd",
+  "firmware_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+  "profile_sha256": "afac48c0d5072a9684cc950d36bbb53a746a4da591d3431cd7c018750affd3e5",
+  "rust": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6",
+  "qemu": "QEMU emulator version 11.1.2\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers",
+  "commit": "dbf9372254874ca92e4c2ece64c1ab14f0cb7b56",
+  "source_clean": true,
+  "mode": "normal",
+  "image_sha256": "6ee0aa7eec2cbf167d09b2e90d5e48603cdb8cab9695074191b53661a421e2a5",
+  "case": "reboot",
+  "status": "passed",
+  "result": {
+    "events": [
+      {
+        "timestamp": {
+          "seconds": 1792498580,
+          "microseconds": 978355
+        },
+        "event": "RESET",
+        "data": {
+          "guest": true,
+          "reason": "guest-reset"
+        }
+      }
+    ],
+    "fixture_sha256": "c52a290c803790af1f98e777ad0a7b922928be3a62c94a60bebb061aef122634",
+    "challenge": "POWER_1792498572640451000"
+  },
+  "files_sha256": {
+    "challenge.json": "cbe87375f495229f6f7fa3e6395c82da6029b1aff02f0f284ce72519cdb7ae62",
+    "qmp-commands.log": "fa702cc268f2a540a3f8b48e429477146fa496152c2a4438cd744635ab37e38e",
+    "serial.log": "6cf02b212345509430a28ee149257b5c642c5ec55fdb55dedc82462672d41c47",
+    "qemu-command.json": "50def530c10c7f59e1fe0f03803333ebfadf89d533497a1bd13c0fea068453f1",
+    "qemu.log": "5f9074c5a30f5653f5e109fd77c63a79c88c4dd4bcdc25c5fe10674a5e77a600",
+    "qmp.log": "25b7426899aa10a296636410d97ff2a36535b89e78c9b7ae4f4cd6245552e674"
+  }
+}

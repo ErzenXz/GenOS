@@ -9,13 +9,12 @@ hardware I/O or synchronization by itself.
 ## Hardware adapter
 
 One permanent private `STATE` replaces six independently mutated globals.
-`input_hw::with_input` masks local IRQs before publishing its original pointer
-through `ContextSlot`. It creates the mutable reference only inside a
-higher-ranked callback; the borrow and publication guards both end before the
-outer interrupt scope restores the caller's IF. No owner reference or other
-access to this object exists. Reentrant publication/access is refused before
-dereference and halts with IF clear, rather than waiting on the interrupted
-caller. No new unsafe Send/Sync implementation is introduced.
+`input_hw::with_input` masks local IRQs before borrowing its owned
+`ScopedCell<InputState>`. The cell creates a mutable reference only after
+exclusive admission, inside a higher-ranked callback. Its borrow guard ends
+before the outer interrupt scope restores the caller's IF. No raw global pointer
+is published. Reentrant access is refused before dereference and halts with IF
+clear, without waiting on the interrupted caller. No new unsafe Send/Sync implementation is introduced.
 
 Every coordinator operation uses the same scope, including peek, queue depth and
 pointer observations. Keyboard/mouse IRQ functions require IF clear and use the
@@ -45,8 +44,8 @@ Worst-case masked time under the complete workload remains an open F5.2 item.
 Six production host tests cover missing-output status, interleaved decoding,
 queue overflow/order with pointer progress, motion/button coordinates, degenerate
 bounds and integer-boundary movement. They are selected in the pinned
-strict-provenance Miri lane. The reused `ContextSlot` tests and compile-fail case
-exercise scoped exclusivity and borrow escape; hardware IRQ exclusion needs VM
+strict-provenance Miri lane. The reused `ScopedCell` tests and compile-fail cases
+exercise scoped exclusivity, Send restrictions and borrow escape; hardware IRQ exclusion needs VM
 evidence separately.
 
 `python3 tools/test_input_irq.py` archives clean source and inserts only a bounded
@@ -69,3 +68,6 @@ CPU faults, reset/stop/exit or a deadline failure are rejected. This is one
 delayed keyboard IRQ schedule, not mouse-device, exhaustive nesting, SMP,
 allocator/device-completion or whole F4/F5 qualification. Executed commits and
 results belong in [VERIFICATION.md](VERIFICATION.md).
+
+The owned-storage migration and its exact local test commit are recorded in the
+[F4.2 inventory evidence](UNSAFE_INVENTORY.md#local-evidence-for-the-owned-storage-migration).

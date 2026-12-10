@@ -1,0 +1,18 @@
+RUN python3 tools/test_fault_containment.py --case irq-pf
+FAULT_CONTAINMENT_OK case=irq-pf evidence=/Users/erzen/Projects/GenOS-wt/BL-close-f5/build/fault-containment-evidence/1792490110380655000/irq-pf
+RUN python3 tools/test_fault_containment.py --case irq-nmi
+Traceback (most recent call last):
+  File "/Users/erzen/Projects/GenOS-wt/BL-close-f5/tools/test_fault_containment.py", line 476, in <module>
+    main()
+    ~~~~^^
+  File "/Users/erzen/Projects/GenOS-wt/BL-close-f5/tools/test_fault_containment.py", line 432, in main
+    commit = require_clean_source(source)
+  File "/Users/erzen/Projects/GenOS-wt/BL-close-f5/tools/test_exception_entry.py", line 378, in require_clean_source
+    raise ValueError("CPU evidence requires committed source; commit tracked and untracked changes before running")
+ValueError: CPU evidence requires committed source; commit tracked and untracked changes before running
+Traceback (most recent call last):
+  File "<stdin>", line 11, in <module>
+  File "/opt/homebrew/Cellar/python@3.14/3.14.8/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['python3', 'tools/test_fault_containment.py', '--case', 'irq-nmi']' returned non-zero exit status 1.

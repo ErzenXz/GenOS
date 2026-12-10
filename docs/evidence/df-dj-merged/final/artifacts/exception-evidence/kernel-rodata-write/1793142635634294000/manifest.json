@@ -1,0 +1,37 @@
+{
+  "mode": "kernel",
+  "fault": "rodata-write",
+  "status": "passed",
+  "cpu_backend": "tcg",
+  "feature_profile": "all",
+  "cpu_backend_preflight": {
+    "cpu_backend": "tcg"
+  },
+  "build_environment": {
+    "reference_profile": "genos-q35-tcg-v4",
+    "reference_environment_match": true,
+    "execution_profile": "genos-q35-tcg-v4",
+    "cpu_backend": "tcg",
+    "cpu_model": "qemu64-v1,smep=on,smap=on",
+    "accelerator": "tcg,thread=single",
+    "reference_mismatches": [],
+    "firmware_path": "/opt/homebrew/share/qemu/edk2-x86_64-code.fd",
+    "firmware_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+    "profile_sha256": "afac48c0d5072a9684cc950d36bbb53a746a4da591d3431cd7c018750affd3e5",
+    "rust": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6",
+    "qemu": "QEMU emulator version 11.1.2\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers"
+  },
+  "commit": "9b7313aba098a4862b1e131f093bb5423c5d4d55",
+  "source_clean": true,
+  "rust": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6",
+  "qemu": "QEMU emulator version 11.1.2\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers",
+  "fixture_sha256": "4052fb2da645690d7ef6b8188aaf6102aa7a48de51254714eb782fb992d9880b",
+  "image_sha256": "fdd2c71658ae46491e86892a1d8c90f80f0000c1578f2015873e866800cfac37",
+  "profiles": [
+    "base",
+    "smep",
+    "smap",
+    "both"
+  ],
+  "build.log_sha256": "3bad326c064dfd70fe1b0037b804f102fc994c32f0377903015950f6ac9c1c61"
+}

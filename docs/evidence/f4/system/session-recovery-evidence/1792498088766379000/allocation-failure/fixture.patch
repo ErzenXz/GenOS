@@ -1,0 +1,51 @@
+--- a/kernel/src/memory.rs
++++ b/kernel/src/memory.rs
+@@ -11,8 +11,7 @@
+     grants: Ledger<GRANT_CAPACITY>,
+     boot_started: bool,
+     ready: bool,
+-    #[cfg(feature = "memory-test-faults")]
+-    fail_after: Option<usize>,
++        fail_after: Option<usize>,
+ }
+ 
+ // Coordinator-owned; IRQ-masked scopes also serialize entry-time callers.
+@@ -21,8 +20,7 @@
+     grants: Ledger::new(),
+     boot_started: false,
+     ready: false,
+-    #[cfg(feature = "memory-test-faults")]
+-    fail_after: None,
++        fail_after: None,
+ });
+ 
+ fn reject(message: &str) -> ! {
+@@ -110,8 +108,7 @@
+ /// Return an exclusively granted, zero-filled identity-mapped physical frame.
+ pub fn alloc_frame(owner: Owner, kind: Kind) -> Option<Grant> {
+     with_ready_state(|state| {
+-        #[cfg(feature = "memory-test-faults")]
+-        {
++                {
+             if let Some(remaining) = state.fail_after {
+                 if remaining == 0 {
+                     return None;
+@@ -133,7 +130,6 @@
+     })
+ }
+ 
+-#[cfg(feature = "memory-test-faults")]
+ pub fn fail_after(allocations: Option<usize>) {
+     with_ready_state(|state| state.fail_after = allocations);
+ }
+--- a/kernel/src/userspace.rs
++++ b/kernel/src/userspace.rs
+@@ -1544,6 +1544,8 @@
+             return Err(LaunchError::InvalidResult);
+         }
+         let terminal = self.wait(task_id)?;
++        crate::serial::println("SESSION_ALLOCATION_FAILURE_ARMED cutoff=0");
++        crate::memory::fail_after(Some(0));
+         self.spawn_shell(task_id).map(|pid| (pid, terminal))
+     }
+ 

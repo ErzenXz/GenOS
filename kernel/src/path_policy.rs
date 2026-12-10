@@ -62,9 +62,185 @@ pub fn join_child_path(parent: FixedText, name: FixedText) -> Option<FixedText> 
     (target.len() == length).then_some(target)
 }
 
+/// Process-owned directory authority. Its root cannot be changed through a
+/// pathname, and navigation at that root fails rather than silently clamping.
+/// Paths remain canonical in the VFS; only this admission layer interprets dots.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct DirectoryScope {
+    root: FixedText,
+    current: FixedText,
+}
+
+impl DirectoryScope {
+    pub fn new(root: FixedText) -> Option<Self> {
+        valid_absolute_path(root.as_str()).then_some(Self {
+            root,
+            current: root,
+        })
+    }
+
+    pub fn current(&self) -> FixedText {
+        self.current
+    }
+
+    pub fn set_current(&mut self, path: FixedText) -> bool {
+        if !valid_absolute_path(path.as_str()) || !self.contains(path.as_str()) {
+            return false;
+        }
+        self.current = path;
+        true
+    }
+
+    fn contains(&self, path: &str) -> bool {
+        self.root.as_str() == "/"
+            || paths_equal(path, self.root.as_str())
+            || (path.len() > self.root.len()
+                && path.as_bytes().get(self.root.len()) == Some(&b'/')
+                && path
+                    .get(..self.root.len())
+                    .is_some_and(|prefix| paths_equal(prefix, self.root.as_str())))
+    }
+
+    /// The callback must consult the VFS before dispatch. Checking every parent
+    /// also rejects `missing/../x` and `regular-file/../x`.
+    pub fn resolve(
+        &self,
+        path: &str,
+        mut is_directory: impl FnMut(&str) -> bool,
+    ) -> Option<FixedText> {
+        if path.is_empty() || path.len() > USER_PATH_MAX {
+            return None;
+        }
+        let (mut current, rest) = if let Some(absolute_rest) = path.strip_prefix('/') {
+            if !self.contains(path) {
+                return None;
+            }
+            let rest = if self.root.as_str() == "/" {
+                absolute_rest
+            } else if paths_equal(path, self.root.as_str()) {
+                ""
+            } else {
+                path.get(self.root.len() + 1..)?
+            };
+            (self.root, rest)
+        } else {
+            (self.current, path)
+        };
+        if rest.is_empty() {
+            return Some(current);
+        }
+        for component in rest.split('/') {
+            if !is_directory(current.as_str()) {
+                return None;
+            }
+            match component {
+                "." => {}
+                ".." => {
+                    if paths_equal(current.as_str(), self.root.as_str()) {
+                        return None;
+                    }
+                    let slash = current.as_str().rfind('/')?;
+                    current = FixedText::from_str(if slash == 0 {
+                        "/"
+                    } else {
+                        &current.as_str()[..slash]
+                    });
+                }
+                name if valid_name(name) => {
+                    current = join_child_path(current, FixedText::from_str(name))?;
+                }
+                _ => return None,
+            }
+        }
+        self.contains(current.as_str()).then_some(current)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn directory_scope_resolves_relative_navigation_and_preserves_root() {
+        let mut scope = DirectoryScope::new(FixedText::from_str("/USER")).unwrap();
+        assert!(scope.set_current(FixedText::from_str("/USER/PROJECT")));
+        for (input, expected) in [
+            ("NOTE", "/USER/PROJECT/NOTE"),
+            ("../NOTE", "/USER/NOTE"),
+            ("./NOTE", "/USER/PROJECT/NOTE"),
+            ("/user/NOTE", "/USER/NOTE"),
+            ("..", "/USER"),
+        ] {
+            assert_eq!(scope.resolve(input, |_| true).unwrap().as_str(), expected);
+        }
+        for path in [
+            "../../NOTE",
+            "/USER/../TMP",
+            "/USERLAND/NOTE",
+            "/TMP/NOTE",
+            "../..",
+            "A//B",
+            "A/",
+            "",
+            "A B",
+        ] {
+            assert!(scope.resolve(path, |_| true).is_none(), "{path}");
+        }
+        let before = scope;
+        assert!(!scope.set_current(FixedText::from_str("/TMP")));
+        assert!(!scope.set_current(FixedText::from_str("/USER/..")));
+        assert_eq!(scope, before);
+        assert!(DirectoryScope::new(FixedText::from_str("USER")).is_none());
+    }
+
+    #[test]
+    fn directory_scope_requires_existing_directory_at_every_navigation_step() {
+        let mut vfs = crate::vfs::RamVfs::new();
+        vfs.init_root();
+        vfs.mkdir("/USER").unwrap();
+        vfs.mkdir("/USER/D").unwrap();
+        vfs.touch("/USER/FILE").unwrap();
+        let mut scope = DirectoryScope::new(FixedText::from_str("/")).unwrap();
+        assert!(scope.set_current(FixedText::from_str("/USER/D")));
+        for path in [
+            "../FILE/../X",
+            "../MISSING/../X",
+            "/USER/FILE/.",
+            "/../USER",
+        ] {
+            assert!(
+                scope
+                    .resolve(path, |path| vfs.find(path).is_some_and(
+                        |node| node.kind() == crate::vfs::NodeKind::Directory
+                    ))
+                    .is_none(),
+                "{path}"
+            );
+        }
+        vfs.remove("/USER/D").unwrap();
+        assert!(scope
+            .resolve("../X", |path| vfs.find(path).is_some_and(|node| node
+                .kind()
+                == crate::vfs::NodeKind::Directory))
+            .is_none());
+    }
+
+    #[test]
+    fn directory_scope_checks_output_length_before_fixed_text_can_truncate() {
+        let mut scope = DirectoryScope::new(FixedText::from_str("/")).unwrap();
+        let at_limit = std::format!("/{}", "A".repeat(USER_PATH_MAX - 1));
+        assert_eq!(
+            scope.resolve(&at_limit, |_| true).unwrap().len(),
+            USER_PATH_MAX
+        );
+        assert!(scope
+            .resolve(&std::format!("{at_limit}A"), |_| true)
+            .is_none());
+        assert!(scope.set_current(FixedText::from_str(&at_limit)));
+        assert!(scope.resolve("A", |_| true).is_none());
+        assert_eq!(scope.resolve("../B", |_| true).unwrap().as_str(), "/B");
+        assert_eq!(scope.current().as_str(), at_limit);
+    }
 
     #[test]
     fn ambiguous_and_noncanonical_paths_are_rejected_before_authority() {

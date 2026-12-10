@@ -81,6 +81,87 @@ class CpuFeatureHarnessTests(unittest.TestCase):
                 with self.subTest(case=case, extra=extra), self.assertRaises(ValueError):
                     validate_log(valid_log(case) + extra + '\n', case)
 
+    def test_missing_nx_excludes_protection_and_access_probes_in_every_profile(self):
+        profile = {'cpu': 'qemu64-v1,smep=on,smap=on'}
+        for name, (smep, smap) in MIXED.items():
+            self.assertEqual(cpu_variant('missing-nx', profile, name),
+                             f'qemu64-v1,smep={"on" if smep else "off"},smap={"on" if smap else "off"},nx=off')
+            with self.assertRaises(ValueError):
+                cpu_variant('mixed-' + name, profile, name)
+        good = valid_log('missing-nx')
+        # Bootstrap paging precedes feature admission and is permitted; publishing
+        # protection or running user/fault probes after rejection is not.
+        validate_log('PAGING_READY root=0x1000\n' + good + 'CPU_PROTECTIONS_FAILED\n', 'missing-nx')
+        for extra in ['CPU_PROTECTIONS_READY nx=1 wp=1 smep=0 smap=0',
+                      'KERNEL_STACK_GUARDS_READY', 'IDT_READONLY_READY',
+                      'USER_RECLAIM_OK', 'USER_FAULT vector=14', 'CPU_MAPPING_REGION',
+                      'CPU_PROTECTION_PROBE_TARGET', 'KERNEL_EXCEPTION_PROBE_ARMED',
+                      'CPU_SHARED_ACCESS_READY']:
+            for malformed in (extra + '\n' + good, good + extra + '\n'):
+                with self.subTest(extra=extra), self.assertRaises(ValueError):
+                    validate_log(malformed, 'missing-nx')
+
+    def test_feature_profile_requires_explicit_missing_nx_case(self):
+        for selection in ([], ['--case', 'mixed-base'], ['--lane', 'kernel']):
+            with (patch.object(harness.sys, 'argv', ['test_cpu_features.py', *selection,
+                                                   '--feature-profile', 'all']),
+                  patch.object(harness, 'require_clean_source') as clean,
+                  redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as stopped):
+                harness.main()
+            self.assertEqual(stopped.exception.code, 2)
+            clean.assert_not_called()
+
+    def test_missing_nx_profiles_retain_independent_results_and_failures(self):
+        archive = io.BytesIO()
+        with tarfile.open(fileobj=archive, mode='w'):
+            pass
+        attempted = []
+
+        def fixture(root, case):
+            image = root / 'build/genos.img'
+            image.parent.mkdir()
+            image.write_bytes(b'nx-off-host-fixture')
+            return ''
+
+        def boot(root, evidence, case, timeout, feature_profile):
+            attempted.append(feature_profile)
+            (evidence / 'serial.log').write_text(valid_log(case))
+            if feature_profile == 'smep':
+                raise TimeoutError('injected timeout retained independently')
+
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            with (patch.object(harness, '__file__', str(root / 'tools/test_cpu_features.py')),
+                  patch.object(harness, 'require_clean_source', return_value='a' * 40),
+                  patch.object(harness, 'load_profile', return_value={'cpu': 'qemu64-v1,smep=on,smap=on'}),
+                  patch.object(harness, 'environment', return_value={'reference_profile': 'reference',
+                      'reference_mismatches': [], 'reference_environment_match': True}),
+                  patch.object(harness, 'firmware_path', return_value=Path('/host-test-firmware')),
+                  patch.object(harness, 'patch_fixture', side_effect=fixture),
+                  patch.object(harness, 'boot', side_effect=boot),
+                  patch.object(harness.subprocess, 'run', return_value=SimpleNamespace(stdout=archive.getvalue())),
+                  patch.object(harness.sys, 'argv', ['test_cpu_features.py', '--case', 'missing-nx',
+                                                   '--feature-profile', 'all']),
+                  redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()),
+                  self.assertRaises(SystemExit) as stopped):
+                harness.main()
+            self.assertEqual(stopped.exception.code, 1)
+            self.assertEqual(attempted, list(MIXED))
+            records = [json.loads(path.read_text()) for path in
+                       (root / 'build').glob('cpu-feature-evidence/*/*/manifest.json')]
+            self.assertEqual(len(records), 4)
+            self.assertEqual({record['feature_profile'] for record in records}, set(MIXED))
+            self.assertEqual({record['feature_profile'] for record in records
+                              if record['status'] == 'failed'}, {'smep'})
+            for record in records:
+                self.assertEqual(record['case'], 'missing-nx')
+                self.assertEqual(record['cpu_model'], record['cpu_variant'])
+                self.assertIn('nx=off', record['cpu_model'])
+                self.assertTrue(record['nx_required'])
+                self.assertFalse(record['reference_environment_match'])
+                self.assertEqual(record['reference_mismatches'], ['cpu_variant'])
+                self.assertTrue(record['serial_sha256'])
+
     def test_mixed_readiness_requires_matching_bits_and_no_fault(self):
         for name in MIXED:
             case = 'mixed-' + name
@@ -113,7 +194,7 @@ class CpuFeatureHarnessTests(unittest.TestCase):
             init.parent.mkdir(parents=True)
             userspace.parent.mkdir(parents=True)
             for name, (_, statement, _) in ISA.items():
-                init.write_text('write_volatile(runtime::STACK_GUARD as *mut u64, token);\n')
+                init.write_text('core::arch::asm!(\"mov qword ptr [{address}], {value}\", address = in(reg) runtime::STACK_GUARD, value = in(reg) token, options(nostack, preserves_flags));\n')
                 userspace.write_text('if !xstate_probe::run() {\n}\nconst FAULT_EXIT_CODE: u8 = 128 + 14;\n'
                                      'faulting.fault_vector == 14\nfaulting.fault_error == 0x6\n'
                                      'faulting.fault_address == paging::USER_STACK_GUARD\n')

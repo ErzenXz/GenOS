@@ -13,8 +13,20 @@ descriptor is silently discarded to fit the BootInfo capacity.
 Before architecture tables or allocation initialize, the kernel validates the
 versioned BootInfo, command-line bounds/UTF-8, complete map, framebuffer extent,
 and retained coverage of the linker-defined kernel image, BootInfo object and
-initrd. Coverage may span adjacent descriptors in an unsorted map, but may not
-cross a gap or usable-memory region. The allocator checks map validity again.
+initrd. A nonempty initrd must also fit `isize::MAX` before it can become a Rust
+byte slice. Coverage may span adjacent descriptors in an unsorted map, but may not
+cross a gap or usable-memory region. The BootInfo object, linker-defined kernel
+image and nonempty initrd must be pairwise disjoint, even within one retained
+firmware descriptor. Half-open extents allow exact adjacency. The allocator checks
+map validity again.
+
+A nonempty framebuffer must have a nonzero four-byte-aligned base, RGB/BGR pixel
+format, representable display dimensions and a checked backing extent. It may
+not overlap usable, loader, kernel, ACPI or reserved firmware descriptors; complete
+MMIO/framebuffer descriptor coverage is required, including backing bytes outside
+the visible pixels. Addresses outside the firmware map, port-space/PAL descriptors
+and runtime-attributed MMIO are rejected. Unsupported formats
+are rejected before display initialization; the BootInfo layout/version is unchanged.
 `BOOT_MEMORY_MAP_VALIDATED` means these admission checks passed. Rejected input
 halts with `BOOT_MEMORY_MAP_REJECTED` in the loader or `BOOT_INFO_REJECTED` in
 the kernel; the loader's fatal path never calls boot services after exit.
@@ -22,17 +34,26 @@ the kernel; the loader's fatal path never calls boot services after exit.
 The handoff still trusts the loader to provide a mapped, aligned, live Rust
 BootInfo object with valid enum representations and a correctly loaded kernel.
 This is not validation of an arbitrary pointer or a hostile firmware implementation.
-The pinned `uefi` 0.36.1 helper owns map allocation and retries ExitBootServices
-once for a stale key. The separate [firmware lifecycle campaign](FIRMWARE_QUALIFICATION.md)
-now tests real retry, exhaustion, map growth/refusal and the four retained boot
-allocation paths without modifying the production retry/reset/panic policy. This
-is bounded trusted-UEFI qualification, not exhaustive firmware verification. Kernel ELF
+The loader now owns a bounded, allocation-free final-map/exit protocol. See the
+[F1.1 acceptance checklist](F11_BOOT_HANDOFF.md) for retry budgets, firmware
+failure handling and retained evidence. Kernel ELF
 loading now has a bounded checked plan; see [KERNEL_ELF.md](KERNEL_ELF.md). The ABI layout and version are unchanged.
 
 `cargo test -p genos_abi` tests malformed map bytes and handoff bounds.
 `python3 tools/test_boot_memory.py` builds immutable source fixtures and tests
-thirteen actual VM rejection paths; each retains the patch, image/environment hashes,
+the boot-handoff VM campaign; each retains the patch, image/environment hashes,
 serial log and pass/failure manifest under `build/boot-memory-evidence/`.
+
+The October 14 F1.1 slice adds retained-object alias rejection and framebuffer
+admission checks through the existing kernel pre-initialization validator. Host
+regressions include an exhaustive small-domain half-open overlap oracle, negative
+layouts, all memory-kind aliases and input immutability on failure. Validation
+allocates no resources, so rejection has no allocation cleanup path. Existing
+257-descriptor rejection and exact 256-descriptor acceptance remain required.
+The VM fixtures add initrd/BootInfo, initrd/kernel and framebuffer/kernel aliases.
+The later [F1.1 close-out](F11_BOOT_HANDOFF.md) extends this slice with final-map
+growth, stale-key and retained-page allocation-failure injection, plus complete
+framebuffer device-map provenance.
 
 ## Allocator execution ownership
 
@@ -58,12 +79,17 @@ preparation callback fails, the allocation remains live. Physical write faults
 halt rather than granting an incompletely scrubbed page to another caller.
 
 The [frame-grant contract](FRAME_GRANTS.md) now enforces owner/allocation identity,
-stale-generation denial and one pinned user mapping per grant. Teardown validates
+stale-generation denial and one pinned primary user mapping per grant, plus four
+explicit read-only NX imports across inactive roots. Teardown validates
 its owner tree before mutation, unlinks mappings before release, and refuses active
 or stale roots. PCID/global retention is disabled and read back during bootstrap.
 The physical release function remains unsafe because raw references and devices
 must still be retired by the caller. Kernel physical aliases are now permission-sealed and retired under the
-[local TLB contract](TLB_RETIREMENT.md). Explicit sharing, device/DMA pins and SMP
+[local TLB contract](TLB_RETIREMENT.md). Explicit kernel-buffer CPU leases and
+exclusive device pins block release until exact-token retirement. Imported user
+mappings charge borrower quotas and retire on borrower exit or creator revocation
+before source reuse. The current reusable-page caller audit is retained in the
+grant contract. Dynamic-driver adoption, device quiescence/isolation and SMP still
 need further work. Zeroing RAM does not promise cache
 erasure, physical remanence protection or destruction of unrelated kernel copies.
 
@@ -130,12 +156,13 @@ pass/failure manifest are retained under `build/memory-snapshot-evidence/`.
 `cargo test -p kernel --lib physmem` exercises fragmented ownership, invalid and
 duplicate release without invoking memory preparation, failed preparation retaining
 ownership, exact-page scrubbing, counters and corrupted metadata. The QEMU command
-`cargo xtask test-memory` requires all four records:
+`cargo xtask test-memory` requires these records:
 
 - `MEMORY_HYGIENE_READY bytes=4096 invalid_free=denied reused=zero`
 - `IRQ_CRITICAL_SECTION_READY nested=preserved outer=restored`
 - `MEMORY_ROLLBACK_READY allocation_points=10 leaked_frames=0`
 - `FRAME_OWNERSHIP_READY stale=denied foreign=denied alias=denied pinned=denied reclaimed=true`
+- `FRAME_BUFFER_USE_READY shared=denied pinned=denied stale=denied exhausted=denied reclaimed=true`
 
 The first probe poisons a real page, checks invalid releases preserve its bytes,
 inspects zero bytes immediately after valid release, and reallocates that same
@@ -153,7 +180,8 @@ promise. Reserved gaps and reclaimed holes remain visible; callers must never
 form a larger buffer by adding to the first returned address. There is no higher
 order, larger-alignment, contiguous-DMA, compaction or split/merge interface to
 misinterpret as successful. Existing device arrays are static retained kernel
-storage; a future dynamic DMA allocator needs its own pinned-run contract.
+storage; the dynamic order-0 buffer API has exclusive device pins, but a contiguous
+DMA allocator still needs its own pinned-run contract.
 
 Before runtime allocation, the UEFI loader owns its firmware allocations and
 retains kernel, initrd and handoff regions. The kernel admits only complete,
@@ -163,8 +191,11 @@ later released. Only those usable pages enter the runtime grant ledger. Boot
 map/capacity or mandatory kernel-table exhaustion halts explicitly; firmware
 allocation failure never becomes a truncated usable map.
 
-Production metadata is **591504 bytes** on the pinned64-bit layout:263776 bytes
-for bitmap, region records and statistics, plus 327728 bytes for the grant ledger.
+Production metadata is **526608 bytes** on the pinned 64-bit layout: 263776 bytes
+for bitmap, region records and statistics, plus 262832 bytes for the grant ledger
+(including four global buffer-use and four imported-user-mapping records). Aligned
+mapping bindings pack the three frame kinds into two otherwise unused low bits,
+reducing each ledger record from 40 to 32 bytes; capacity is unchanged.
 The host size regression requires <=592000 bytes combined. The bitmap represents
 at most 8 GiB of usable page capacity across 64 regions, independent of reserved gaps;
 8192 simultaneous live grants impose a separate 32 MiB dynamic-page bound including
@@ -172,8 +203,12 @@ tables. Region 65 and a page beyond bitmap capacity are rejected without modifyi
 previously admitted memory. These are kernel resource contracts, not all physical
 memory or a promise that any arbitrary firmware map will boot.
 
-Each non-kernel owner is limited to 64 frames (256 KiB), including its root, private
-tables, executable, data and stack. Admission also leaves256 ledger entries for
+Each non-kernel owner is limited to 64 quota charges, including its root, private
+tables, executable, data, stack and imported read-only user mappings. Physical
+frame ownership remains with the creator; each import charges the borrower once.
+Creator exit revokes its imports before source reuse; borrower exit only retires
+its own imported pins. The [sharing contract](FRAME_GRANTS.md#read-only-user-sharing-and-revocation)
+defines the four-import bound and failure cleanup. Admission also leaves 256 ledger entries for
 kernel allocations. The latter is a metadata reserve; actual usable RAM can still
 be exhausted. There is no unbounded retry, reclaim of a live process, swapping or
 OOM victim selection: allocation returns failure, and transactional construction
@@ -220,23 +255,3 @@ execution through its NX identity alias. Exact CR2/error bits, prior sealing,
 deliberate containment, clean source and retained failed/successful artifacts are
 required. The ordinary six CPU protection cases and full lifecycle suite remain
 required; these new probes do not replace them.
-
-## Loader map rejection qualification
-
-The immutable-source boot harness now has eight loader decoder cases and five
-kernel handoff cases. Run `python3 tools/test_boot_memory.py --loader-admission`
-for the loader group, or `--case loader-capacity` for one case. The new fixtures
-replace only the bounded input bytes/stride of `decode_uefi_map`, after the real
-firmware exit. An exact error check precedes the case-tagged terminal record;
-wrong errors, premature input rejection, missing/duplicate/wrong-case tags,
-wrong rejection phase and kernel initialization fail admission.
-
-The fixed stack fixtures allocate no memory or firmware resources after exit.
-The over-capacity case supplies 257 descriptors to the production 256-entry
-admission path; it must reject rather than truncate. Range, alignment and overlap
-cases exercise the production map validator through the real loader. All thirteen
-cases passed on clean `a2e810e`; source, fixture/image identities, serial logs and
-manifests are in [verification](VERIFICATION.md#october-13-loader-map-rejection-qualification).
-This is distribution VM portability evidence, not exhaustive firmware lifecycle
-or frozen-reference qualification. Subsequent firmware lifecycle evidence closes
-the bounded F1.1 slice; independent frozen-reference replay remains F0.5.

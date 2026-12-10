@@ -34,7 +34,7 @@ ADMISSION = [
     'BOOT_MODE validation', 'BOOT_MEMORY_MAP_VALIDATED',
     'CPU_XSTATE_READY mode=fxsave64 bytes=512 user=x87,mmx,sse,sse2 kernel=soft-float',
     'IRQ_HARDWARE_ON', 'USERMODE_READY',
-    'USER_CPU_CONTEXT_OK processes=6 selectors=ds,es,fs,gs bases=zero pending_mf=2 fresh=6 reclaimed=true',
+    'USER_CPU_CONTEXT_OK processes=8 selectors=ds,es,fs,gs bases=zero pending_mf=2 fresh=8 reclaimed=true',
 ]
 FAULT = re.compile(r'USER_FAULT_TERMINATED pid=132 vector=6 error=0x([0-9a-f]+) '
                    r'rip=0x([0-9a-f]+) cr2=0x([0-9a-f]+)')

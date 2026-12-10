@@ -1,0 +1,62 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running `target/debug/xtask test-console-workflow`
+......FFFFFF.........
+======================================================================
+FAIL: test_every_omission_duplicate_and_reordered_reply_fails (test_console_workflow_harness.WorkflowHarnessTests.test_every_omission_duplicate_and_reordered_reply_fails) (phase='write', index=0)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/tools/test_console_workflow_harness.py", line 76, in test_every_omission_duplicate_and_reordered_reply_fails
+    with self.assertRaises(ValueError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_every_omission_duplicate_and_reordered_reply_fails (test_console_workflow_harness.WorkflowHarnessTests.test_every_omission_duplicate_and_reordered_reply_fails) (phase='write', index=1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/tools/test_console_workflow_harness.py", line 76, in test_every_omission_duplicate_and_reordered_reply_fails
+    with self.assertRaises(ValueError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_every_omission_duplicate_and_reordered_reply_fails (test_console_workflow_harness.WorkflowHarnessTests.test_every_omission_duplicate_and_reordered_reply_fails) (phase='write', index=162)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/tools/test_console_workflow_harness.py", line 76, in test_every_omission_duplicate_and_reordered_reply_fails
+    with self.assertRaises(ValueError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_every_omission_duplicate_and_reordered_reply_fails (test_console_workflow_harness.WorkflowHarnessTests.test_every_omission_duplicate_and_reordered_reply_fails) (phase='write', index=163)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/tools/test_console_workflow_harness.py", line 76, in test_every_omission_duplicate_and_reordered_reply_fails
+    with self.assertRaises(ValueError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_every_omission_duplicate_and_reordered_reply_fails (test_console_workflow_harness.WorkflowHarnessTests.test_every_omission_duplicate_and_reordered_reply_fails) (phase='remount', index=0)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/tools/test_console_workflow_harness.py", line 76, in test_every_omission_duplicate_and_reordered_reply_fails
+    with self.assertRaises(ValueError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_every_omission_duplicate_and_reordered_reply_fails (test_console_workflow_harness.WorkflowHarnessTests.test_every_omission_duplicate_and_reordered_reply_fails) (phase='remount', index=1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/tools/test_console_workflow_harness.py", line 76, in test_every_omission_duplicate_and_reordered_reply_fails
+    with self.assertRaises(ValueError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.159s
+
+FAILED (failures=6)
+xtask: console workflow gate failed; see build/console-workflow-evidence/

@@ -1,0 +1,117 @@
+--- a/kernel/src/main.rs
++++ b/kernel/src/main.rs
+@@ -173,6 +173,7 @@
+         serial::println("MEMORY_ROLLBACK_FAILED");
+         arch::halt_loop();
+     }
++    userspace::run_irq_cancellation_probe(init_program.data);
+     if cfg!(feature = "validation-boot") {
+         userspace::run_probe(init_program.data);
+         let dynamic_probe = match userspace::launch_init() {
+--- a/kernel/src/socket_request_probe.rs
++++ b/kernel/src/socket_request_probe.rs
+@@ -64,6 +64,7 @@
+                 );
+                 check(manager.socket_request_active(request));
+             }
++            irq_cancel_delay();
+             match cleanup {
+                 0 => {
+                     manager.complete_socket_shutdown(index, handle, USER_SOCKET_SHUTDOWN_WRITE);
+@@ -74,6 +75,7 @@
+                     manager.kill(TASK).unwrap();
+                 }
+             }
++            irq_cancel_delay();
+             check(!manager.socket_request_active(request));
+             check(
+                 manager
+@@ -92,3 +94,31 @@
+     }
+     crate::serial::trace::println("USER_SOCKET_REQUEST_AUTHORITY_OK protocols=3 forged=10 cleanup=shutdown,close,kill reuse=denied frames=reclaimed");
+ }
++
++fn irq_cancel_delay() {
++    let enabled = arch::interrupts_enabled();
++    check(enabled == IRQ_CANCEL_ENABLED.load(Ordering::Relaxed));
++    let before = arch::without_interrupts(|| {
++        let before = crate::interrupts::hardware_ticks();
++        arch::without_interrupts(|| {
++            for _ in 0..1_000_000 { core::hint::spin_loop(); }
++            check(!arch::interrupts_enabled());
++            check(crate::interrupts::hardware_ticks() == before);
++            check(with_current_process(|_| ()).is_none());
++            check(paging::active_root() == IRQ_CANCEL_ROOT.load(Ordering::Relaxed));
++        });
++        check(!arch::interrupts_enabled());
++        before
++    });
++    check(arch::interrupts_enabled() == enabled);
++    arch::enable_interrupts();
++    let mut progress = false;
++    for _ in 0..100_000_000 {
++        if crate::interrupts::hardware_ticks() > before { progress = true; break; }
++        core::hint::spin_loop();
++    }
++    check(progress);
++    if !enabled { arch::disable_interrupts(); }
++    check(arch::interrupts_enabled() == enabled);
++    IRQ_CANCEL_SCHEDULES.fetch_add(1, Ordering::Relaxed);
++}
+--- a/kernel/src/userspace.rs
++++ b/kernel/src/userspace.rs
+@@ -8919,3 +8919,54 @@
+ #[cfg(feature = "memory-test-faults")]
+ #[path = "spawn_runtime_probe.rs"]
+ mod spawn_runtime_probe;
++
++static IRQ_CANCEL_ENABLED: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
++static IRQ_CANCEL_ROOT: core::sync::atomic::AtomicU64 = core::sync::atomic::AtomicU64::new(0);
++static IRQ_CANCEL_SCHEDULES: core::sync::atomic::AtomicU64 = core::sync::atomic::AtomicU64::new(0);
++pub fn run_irq_cancellation_probe(elf: &[u8]) {
++    let baseline = memory::allocated_frames();
++    let active = active_process_count();
++    let root = paging::active_root();
++    IRQ_CANCEL_ROOT.store(root, Ordering::Relaxed);
++    crate::serial::println("IRQ_CANCEL_WINDOW phases=2 protocols=3 cleanup=shutdown,close,kill");
++    for enabled in [true, false] {
++        IRQ_CANCEL_ENABLED.store(enabled, Ordering::Relaxed);
++        if enabled { arch::enable_interrupts(); } else { arch::disable_interrupts(); }
++        let before = crate::interrupts::hardware_ticks();
++        IRQ_CANCEL_SCHEDULES.store(0, Ordering::Relaxed);
++        let mut process = require_process(build_process(2, TOKEN_A, elf));
++        process.preemption_armed = true;
++        for _ in 0..64 {
++            run_slice(&mut process);
++            if process.preemptions > 0 || process.completed { break; }
++        }
++        assert!(process.preemptions > 0);
++        assert_eq!(arch::interrupts_enabled(), enabled);
++        assert_eq!(paging::active_root(), root);
++        arch::without_interrupts(|| assert!(with_current_process(|_| ()).is_none()));
++        assert!(reclaim_process(&mut process).is_ok());
++        assert_eq!(memory::allocated_frames(), baseline);
++        crate::serial::print("IRQ_CANCEL_CONTEXT enabled=");
++        crate::serial::print_u64(u64::from(enabled));
++        crate::serial::print(" pid=2 preemptions=");
++        crate::serial::print_u64(process.preemptions);
++        crate::serial::print(" kernel_root=0x");
++        crate::serial::print_hex(root);
++        crate::serial::println(" reclaimed=1 unpublished=1");
++        socket_request_probe::run();
++        assert_eq!(IRQ_CANCEL_SCHEDULES.load(Ordering::Relaxed), 18);
++        assert_eq!(arch::interrupts_enabled(), enabled);
++        assert_eq!(memory::allocated_frames(), baseline);
++        assert_eq!(active_process_count(), active);
++        assert_eq!(paging::active_root(), root);
++        let delivered = crate::interrupts::hardware_ticks().saturating_sub(before);
++        assert!(delivered >= 18);
++        crate::serial::print("IRQ_CANCEL_PHASE enabled=");
++        crate::serial::print_u64(u64::from(enabled));
++        crate::serial::print(" contexts=1 schedules=18 masked_irqs=0 delivered=");
++        crate::serial::print_u64(delivered);
++        crate::serial::println(" root_retired=1 unpublished=1 reclaimed=1");
++    }
++    crate::serial::println("IRQ_CANCEL_RESULT phases=2 contexts=2 schedules=36 stale=denied frames=reclaimed if=preserved");
++    arch::halt_loop();
++}

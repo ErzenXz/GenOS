@@ -1,0 +1,50 @@
+{
+  "status": "pass",
+  "target": "partitions",
+  "runs": 10000,
+  "seed": 47454,
+  "source_revision": "3fe6d37333b5a4d2d7f626666ba4b4d2587f8768",
+  "source_tree": "65e67092755ed8e29cf13943331253627b04845a",
+  "source_dirty": false,
+  "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6\n",
+  "clang": "Apple clang version 21.0.0 (clang-2100.3.34.2)\nTarget: arm64-apple-darwin27.0.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin\n",
+  "source_archive_sha256": "2bc6f43faf18f873322d8fc2b4c74c0dcd305f78ab9dc42e77bd33a1c5892d54",
+  "runtime_commit": "2078da43e25a4623cab2d0d60decddf709aaea28",
+  "runtime_lock_sha256": "f63a6f7301232a32fb918a24bc592a4faed4a096e2f2d31b7964592c5931e0d1",
+  "runtime_archive_sha256": "6b929f7d70eaf37b95cf04076ecf39d55fc30230fb648b14bda733474369d53b",
+  "executable_sha256": "a18f8ae61c000e6ba88ecdd6c231e272ea85a5b9c3cabef3257ba7133b1fe31d",
+  "rustflags": "-Cpasses=sancov-module -Cllvm-args=-sanitizer-coverage-level=3 -Cllvm-args=-sanitizer-coverage-inline-8bit-counters -Cllvm-args=-sanitizer-coverage-pc-table -Cllvm-args=-sanitizer-coverage-trace-compares",
+  "initial_corpus_sha256": {
+    "partitions-bad-signature.bin": "aafd1827eb9e740af809078b09d31b7d8b227478ffbabf1dc0af2e2fa8364ef5",
+    "partitions-overflow.bin": "707cc5ab9d2ba2475a8eb00f020b174e1123e91de718c8ad9337371409654b7e",
+    "partitions-read-only.bin": "6bdac224727b64b3295fdfeaf8368b54f8367b0e9bbb3a6d57763a7cfabacdf5",
+    "partitions-too-small.bin": "5e18c7ad0e606cf1fd6f3bee12720033a3d7995aa8c5f560aafe3dbb708f24b4",
+    "partitions-valid.bin": "92b4b3c8af6966b155f65455abd1c6e04d1907eff7a3a794b35b73c0b904b666"
+  },
+  "command": [
+    "/Users/erzen/Projects/GenOS-wt/CG-close-f6.2/build/coverage-fuzz/evidence/1792545734512040000/genos-coverage-fuzz",
+    "/Users/erzen/Projects/GenOS-wt/CG-close-f6.2/build/coverage-fuzz/evidence/1792545734512040000/corpus",
+    "-runs=10000",
+    "-seed=47454",
+    "-max_len=65536",
+    "-artifact_prefix=/Users/erzen/Projects/GenOS-wt/CG-close-f6.2/build/coverage-fuzz/evidence/1792545734512040000/artifacts/",
+    "-print_final_stats=1"
+  ],
+  "coverage": 21,
+  "features": 21,
+  "new_units_added": 23,
+  "files_sha256": {
+    "build.log": "7bf7cd0573f23e32bc19f920d37f1c2bcd30be8e06f6fc2b9ed61d551d7d016b",
+    "corpus/095580676f0593fbe741f6f7bcac2e3697b5871a": "287be39871403704dd51dcda514faa2e2b59d9f179ab5bf728d34d48575cc08f",
+    "corpus/1216aa524aef75e75aa9214fb78ad1ac3ba1e34b": "b7d25296e7bc6a6bf66da09b1c5ed273d99e3a9fc6d43e46ccb8b358fa13d4e9",
+    "corpus/partitions-bad-signature.bin": "aafd1827eb9e740af809078b09d31b7d8b227478ffbabf1dc0af2e2fa8364ef5",
+    "corpus/partitions-overflow.bin": "707cc5ab9d2ba2475a8eb00f020b174e1123e91de718c8ad9337371409654b7e",
+    "corpus/partitions-read-only.bin": "6bdac224727b64b3295fdfeaf8368b54f8367b0e9bbb3a6d57763a7cfabacdf5",
+    "corpus/partitions-too-small.bin": "5e18c7ad0e606cf1fd6f3bee12720033a3d7995aa8c5f560aafe3dbb708f24b4",
+    "corpus/partitions-valid.bin": "92b4b3c8af6966b155f65455abd1c6e04d1907eff7a3a794b35b73c0b904b666",
+    "genos-coverage-fuzz": "a18f8ae61c000e6ba88ecdd6c231e272ea85a5b9c3cabef3257ba7133b1fe31d",
+    "run.log": "dfd3730f6dd10204e4f043756bcd304c55b1d3f926374f8f9a7e4988c0b08e64",
+    "runtime/libFuzzer.a": "6b929f7d70eaf37b95cf04076ecf39d55fc30230fb648b14bda733474369d53b",
+    "source.tar": "2bc6f43faf18f873322d8fc2b4c74c0dcd305f78ab9dc42e77bd33a1c5892d54"
+  }
+}

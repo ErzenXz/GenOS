@@ -105,8 +105,9 @@ single stepping is a process-local #DB termination, not a debugger service.
 | x87/MMX, XMM0–15, MXCSR | Private aligned 512-byte FXSAVE64 image; eager entry capture/return restore, including pending x87 exception state |
 | Debug addresses/control | Kernel-owned disabled policy; privileged MOV DR; #DB terminates the current process; no debugger virtualization |
 | XSAVE-only state, PKRU | OSXSAVE/PKE disabled; unsupported instructions fault; no extended-state interface |
-| CRs, descriptor tables, TSS, MSRs, I/O privilege | Kernel-owned; CPL3 writes denied; GDT/TSS admit only 64-bit user code and deny port I/O; only `int 0x80` provides a syscall entry |
-| CPUID, timestamp observations | Machine-wide observations, not private saved registers; no isolation or virtual-time promise |
+| CRs, XCR0, descriptor tables, TSS, LDTR/TR, MSRs, I/O privilege | Kernel-owned; CPL3 writes denied; GDT/TSS admit only 64-bit user code and deny port I/O; XGETBV is disabled with OSXSAVE; only `int 0x80` provides a syscall entry |
+| CPUID, TSC/TSC_AUX, descriptor/performance observations | Machine-wide observations, not private saved registers; readable machine state is not virtualized; no isolation, performance-counter service or virtual-time promise |
+| MXCSR_MASK and reserved FXSAVE bytes | Hardware capability/reserved output, not process-owned restorable state; excluded from comparisons |
 
 This inventory covers the admitted reference feature set. Larger CPU profiles,
 performance-monitoring access, future CET/UINTR/extended state, exhaustive flag
@@ -116,6 +117,10 @@ Kernel-origin faults halt, and supported process-local faults terminate only
 the current process. The [entry ownership guard](FAULT_CONTAINMENT.md) now
 halts nested entries and #DF in assembly before Rust or CPU-state helpers.
 Native return flags are validated before admission and on syscall/timer capture.
+Return RIP/RSP must independently lie below `2^47`, even if mapping bounds are
+malformed; the current native loader already supplies fixed low-address bounds.
+Bad-SS IRET and noncanonical-stack cleanup fixtures are described in
+[FAULT_CONTAINMENT.md](FAULT_CONTAINMENT.md).
 Kernel stacks have [dedicated guard pages](KERNEL_STACKS.md). This policy does not
 provide nonzero TLS bases, debugger APIs, SMP state ownership, or physical-CPU
 qualification. The internal selector image changes no public ABI or file format;
@@ -207,12 +212,18 @@ cargo test -p kernel --lib xstate
 ```
 
 Validation boot additionally loads a purpose-built ELF through the production
-parser, mapper and process constructor. Three simultaneously live Ring 3
+parser, mapper and process constructor. Four simultaneously live Ring 3
 processes install different values in every x87 and XMM slot and different
-rounding controls. Each observes at least two actual PIT preemptions, takes a
-direct syscall, saves its own observed registers to its private data page,
-writes all eight MMX aliases, yields, and snapshots again. One process then
-raises user #MF with its private pending exception live; the other two exit normally.
+rounding controls. Each observes at least two new PIT preemptions with the
+x87 pattern installed, takes direct and yielding syscalls, and snapshots its
+registers. Three peers then write all eight MMX aliases, observes at least two more
+preemptions, take direct and yielding syscalls, and snapshot again. One peer
+raises user #UD with that MMX state still live,
+one raises #MF with a private pending x87 exception, and one exits normally.
+The fourth peer instead raises #UD immediately after the x87 snapshot, before
+MMX can replace its 80-bit payload. Its final kernel capture must match all
+eight x87 registers, XMM0–15, MXCSR and selectors. Both rounds use private
+nonzero masked MXCSR exception-status bits in addition to rounding controls.
 
 Each process also installs a different combination of null, user data and
 readable code selectors. User snapshots before/after direct and yielding
@@ -220,15 +231,19 @@ syscalls, plus the final kernel capture, must match. FS/GS-relative data reads
 check the zero-base policy. The odd peer generates an unmasked x87 invalid
 operation, carries its pending exception through a direct syscall, yield and
 another real PIT preemption, then executes FWAIT to raise exactly user #MF.
+Each phase samples its starting timer count after installing its state. The
+wait requires new counter increments; earlier preemptions cannot satisfy it.
+The kernel also checks the recorded phase start/end counts.
 The two pending snapshots and final kernel image must match all restorable
 fields; the saved FCW/FSW must retain the unmasked invalid-operation state.
 Subsequent reused peers must observe fresh masked state and initial selectors.
 
 The kernel compares all architectural state fields in those user-written
 snapshots and the final saved image, checks completion and yield/preemption
-counts, reclaims all three address spaces, and requires the original frame
-baseline. It repeats with the same identities and new patterns. All six initial
-snapshots must contain the prescribed clean state, including x87 payloads.
+counts, reclaims all four address spaces, and requires the original frame
+and active-process baselines. It repeats with the same identities and new
+patterns. All eight initial snapshots must contain the prescribed clean state,
+including x87 payloads.
 The x87 phase checks all 80 bits of each register; the MMX phase checks its
 64-bit payload and treats the high sixteen slot bits as reserved, as specified
 by the [Intel FXSAVE instruction table](https://cdrdv2-public.intel.com/868140/253666-089-sdm-vol-2a.pdf).
@@ -237,12 +252,30 @@ does not weaken the x87 comparison or ignore any MMX payload bit.
 The exact marker is emitted only after both rounds and cleanup succeed:
 
 ```text
-USER_XSTATE_OK processes=6 rounds=2 components=x87,mmx,xmm0-15,mxcsr syscalls=direct,yield faults=2 fresh=6 reclaimed=true
-USER_XSTATE_PREEMPTIONS count=14
-USER_CPU_CONTEXT_OK processes=6 selectors=ds,es,fs,gs bases=zero pending_mf=2 fresh=6 reclaimed=true
+USER_XSTATE_OK processes=8 rounds=2 components=x87,mmx,xmm0-15,mxcsr syscalls=direct,yield faults=6 fresh=8 reclaimed=true
+USER_XSTATE_PHASES_OK x87_min=2 mmx_min=2 pending_min=1 faults=x87-ud,mmx-ud,mf mxcsr_status=private
+USER_XSTATE_PREEMPTIONS count=30
+USER_CPU_CONTEXT_OK processes=8 selectors=ds,es,fs,gs bases=zero pending_mf=2 fresh=8 reclaimed=true
 ```
 
-The extended fixture and evidence parser require at least fourteen total preemptions.
+The extended fixture and evidence parser require at least thirty total
+preemptions and the exact phase marker. Host parser regressions reject the old
+fourteen- and twenty-six-preemption evidence, absent/forged/duplicate phase
+records and wrong ordering.
+
+With `memory-test-faults`, a separate bounded allocation-budget sweep constructs
+the same four-peer cohort. Every cutoff before complete construction must
+restore both frame and active-process baselines, including failures after zero,
+one, two and three successfully built peers. The sweep checks their private
+initial images and clears injection before cleanup; success emits
+`USER_XSTATE_ROLLBACK_OK partial=0,1,2,3 reclaimed=true`. `cargo xtask test-memory`
+requires that exact marker. The subsequent execution rounds check fresh hardware
+state after storage/identity reuse. These checks add no production ABI or state
+components. The earlier six-peer proof passed on clean `a115bd9`; its
+[October 19 entry](VERIFICATION.md#october-19-phase-local-xstate-qualification-f12-partial)
+retains that historical scope. The close-out checklist below distinguishes the
+stronger payload proof from the still-failing nonzero metadata qualification.
+
 This fixture exists only in validation images;
 normal images contain the preservation mechanism without running the probe.
 The isolated exception harness explicitly omits this additional fixture in its
@@ -295,3 +328,110 @@ and [FP helpers](https://github.com/qemu/qemu/blob/master/target/i386/tcg/fpu_he
 support the emulator-limit diagnosis, but those upstream files are not an exact
 source attribution for the locally installed binary. The retained runtime
 readbacks are the direct evidence for this host.
+
+
+## F1.2 acceptance checklist and evidence map
+
+This checklist enumerates the requirements in the unchanged F1.2 roadmap text.
+It qualifies the bounded single-BSP fallback, rather than requiring interfaces
+(nonzero TLS, debugger state, XSAVE extensions or SMP) that this fallback denies.
+A test of every enabled component is not exhaustive coverage of every possible
+floating-point value, instruction or fault class.
+
+- [x] **Inventory all process-visible register state.** The reference inventory
+  above assigns private, fixed/denied, kernel-owned or machine-observation
+  semantics to each state class. `cpu_context.rs`, `segments.rs`, `xstate.rs`,
+  `arch::init_xstate`, `arch::init_auxiliary_state` and the entry assembly are
+  the implementation boundaries. Host layout/initial-state tests and the
+  retained CPU-feature campaign in [CPU_FEATURES.md](CPU_FEATURES.md) exercise
+  private state, admission and denied user instructions. Readable machine
+  observations are explicitly outside process virtualization.
+- [x] **Implement a bounded, CPUID-validated eager save/restore policy.**
+  `xstate::{supported,configured}` checks all mandatory bits and control modes;
+  `arch::init_xstate` gates admission on CPUID and real CR/MSR readback.
+  `rejects_each_missing_required_feature` and
+  `rejects_lazy_and_extended_state_modes` reject every missing requirement.
+  `interrupt_entry.S`/`userspace.rs` capture before Rust and restore before
+  direct/scheduled return. The validation fixture exercises those real paths.
+- [x] **Justify a narrower fallback.** The fixed 512-byte, 16-byte-aligned
+  FXSAVE64 image covers the admitted x87/MMX/SSE/SSE2 set. OSXSAVE, PKE and
+  FSGSBASE are disabled; bases/debug/fast entries have the fixed policy above.
+  [ADR-0013](adr/0013-bounded-user-cpu-context.md) explains ownership and cost;
+  the retained unsupported-ISA/poisoned-firmware tests establish denial/reset.
+- [x] **Define initial state.** `State::initial` and `segments::State::initial`
+  define deterministic masked exceptions, empty tags, zero payloads/pointers
+  and initial selectors. `initial_state_clears_payload_and_masks_exceptions`
+  and eight actual fresh/reused hardware snapshots check them. The four-peer
+  allocation sweep requires exact frame/process baselines at every cutoff,
+  including failure after zero, one, two and three constructed peers.
+- [x] **Define kernel FPU/SIMD use.** The pinned soft-float target and kernel
+  target-feature compile guard prohibit compiler SIMD; hand-written state
+  operations are confined to entry helpers. Fixture SIMD runs in Ring 3.
+  Debug/validation/release target compilation checks this contract; no kernel
+  floating-point computation or lazy `#NM` owner exists.
+- [x] **Test every enabled payload component through preemption, syscall,
+  fault and reuse.** Eight peers over two rounds require phase-relative PIT
+  interrupts, direct/yield syscalls, private x87/MMX/XMM0–15/MXCSR/selector
+  snapshots, x87-live #UD, MMX-live #UD, pending #MF, fresh identity reuse and
+  exact cleanup. Host oracles flip every restorable byte; parser regressions
+  reject missing/duplicate/forged/reordered records and old budgets. The
+  fourth peer closes the earlier missing x87-payload-on-fault check.
+- [ ] **Qualify every restorable metadata field with nonzero values through
+  those boundaries. Blocked: a CPU backend preserving FOP/FIP/FDP is required.**
+  `cargo xtask test-xstate-metadata` builds the explicit validation-only
+  `xstate-metadata-test` feature. It runs the same eight peers, adds distinct
+  nonzero FOP/FIP/FDP patterns, checks an immediate in-place FXRSTOR64/FXSAVE64
+  snapshot before the first syscall, and requires the extra exact
+  `USER_XSTATE_METADATA_OK` record after cleanup. Every metadata byte remains
+  in the equality oracle; absence, zeroing or contamination fails. This command
+  is separate from the existing payload suite because the pinned TCG backend
+  does not implement these fields. It returns failure, never a skip/pass.
+  Host tests retain the nonzero patterns and corrupted-byte/truncated-image
+  rejection. Current TCG runs observe zeros instead of those patterns.
+
+**Status: Blocked:** the final nonzero metadata criterion needs a functioning
+x86 CPU backend (for example Linux x86_64 with usable `/dev/kvm`), unavailable
+on this macOS arm64 host. The pinned TCG profile writes zero FIP/FDP; these
+mismatches prevent qualification of the complete FOP/FIP/FDP contract. The versioned [QEMU 11.1.2 FPU helper](https://github.com/qemu/qemu/blob/v11.1.2/target/i386/tcg/fpu_helper.c)
+explicitly writes zero instruction/data pointers in `do_xsave_fpu`; runtime
+mismatch records, not upstream attribution alone, establish this local limit.
+The existing #XM TCG failures and historical KVM successes above remain distinct
+fault-delivery evidence. No F1.2 completion is claimed from zero-only metadata.
+
+Close-out run identities, hashes, failed manifests and remaining action are in
+[the verification ledger](VERIFICATION.md#october-19-f12-close-out-audit) and
+[tracked evidence index](F12_CLOSE_OUT_EVIDENCE.json). The full payload gate
+passed on clean `c4e1dd0`; the strict metadata runs on clean `27c7b90` retain
+failure rather than closing this last criterion.
+
+The [October 20 current-source refresh](VERIFICATION.md#october-20-f12-evidence-refresh-and-bounded-runner)
+retains a fresh full gate, the 21-case CPU admission/ISA/reset campaign, all host
+oracles and both strict failures on clean `57131ef`. Its
+[tracked raw evidence and criterion map](evidence/f1.2/index.json) survive build
+cleanup; the original historical `build/` paths were absent at the start of that
+refresh. The new immediate TCG diagnostics show FIP/FDP mismatches, without an
+immediate FOP mismatch. They still do not qualify the complete metadata criterion.
+
+Reproduce on the explicit hardware variant with:
+
+```sh
+python3 tools/test_xstate_metadata.py --cpu-backend kvm
+```
+
+This clean-source runner archives the commit into a disposable source directory,
+builds the same validation feature, requires KVM preflight and QMP accelerator
+readback, and retains image/source/log identities and failing manifests under
+`build/xstate-metadata-evidence`. `--cpu-backend tcg` selects the frozen software
+profile explicitly; neither mode falls back to the other. Host harness tests
+reject incomplete, duplicate, embedded, reordered, under-budget and failed
+metadata evidence. Each QMP connection has a ten-second deadline, a 64-message
+budget and a 1-MiB input budget, including asynchronous events and the greeting.
+Chunked reads check the deadline between receives so a trickling or event-flooding
+peer cannot hold the runner indefinitely. Host regressions exercise fragmented
+and coalesced responses, message/byte exhaustion, a partial response, deadline
+and socket failure. Metadata boot regressions require QEMU termination (and kill
+after a failed termination wait) plus retained QMP transcripts after timeout,
+accelerator mismatch, QMP failure and guest failure.
+Changing the backend must retain the strict metadata oracle
+and all original payload/cleanup checks. Rollback is a matched kernel/userspace bundle; the new
+probe feature is validation-only and changes no application or storage format.

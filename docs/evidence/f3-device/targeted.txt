@@ -1,0 +1,86 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.26s
+     Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
+
+running 10 tests
+test network_device_under_test::completion_tests::descriptor_construction_preserves_backing_extent_and_access_direction ... ok
+test network_device_under_test::completion_tests::unavailable_or_failed_device_preserves_dma_and_denies_reclaim ... ok
+test network_device_under_test::reset_schedule_tests::seeded_device_failure_reset_timeout_and_failed_recovery_preserve_dma ... ok
+test network_device_under_test::completion_tests::power_stop_observes_bounded_reset_and_never_reuses_dma ... ok
+test network_device_under_test::completion_tests::unknown_reset_and_late_zero_do_not_authorize_dma_reuse ... ok
+test network_device_under_test::completion_tests::failed_discovery_requires_reset_before_fallback_and_retains_timed_out_owner ... ok
+test network_device_under_test::completion_tests::dynamic_tx_admission_failure_preserves_existing_dma ... ok
+test network_device_under_test::completion_tests::repeated_initialization_cannot_touch_exposed_dma_or_reset_registers ... ok
+test network_device_under_test::completion_tests::dynamic_tx_page_retires_only_after_terminal_reset ... ok
+test network_device_under_test::completion_tests::dma_completion_ownership_rejects_reuse_after_timeout_or_invalid_tx ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 603 filtered out; finished in 0.28s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+     Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
+
+running 4 tests
+test dma_buffer::tests::observed_reset_scrubs_once_and_stale_tokens_cannot_release_reuse ... ok
+test dma_buffer::tests::drop_after_unknown_reset_retains_pin_identity_and_every_byte ... ok
+test dma_buffer::tests::denied_retirement_or_scrub_never_frees_or_erases_storage ... ok
+test dma_buffer::tests::allocation_and_pin_exhaustion_roll_back_only_unpublished_storage ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 609 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
+
+running 20 tests
+test frame_grant::tests::identity_counters_never_wrap ... ok
+test frame_grant::tests::buffer_uses_reject_foreign_owner_kind_and_mapped_frames ... ok
+test frame_grant::tests::device_pin_capacity_is_global_and_cleanup_reuses_every_slot ... ok
+test frame_grant::tests::exhaustion_precedes_physical_allocation_and_recovers ... ok
+test frame_grant::tests::device_pin_is_exclusive_and_stale_pin_cannot_retire_repin ... ok
+test frame_grant::tests::buffer_use_exhaustion_preserves_live_leases_and_recovers ... ok
+test frame_grant::tests::failed_preparation_preserves_identity_and_accounting ... ok
+test frame_grant::tests::imported_mapping_capacity_generation_and_quota_fail_before_publication ... ok
+test frame_grant::tests::denied_buffer_releases_preserve_bitmap_identity_and_every_byte ... ok
+test frame_grant::tests::imported_mapping_denials_preserve_bitmap_identity_and_every_byte ... ok
+test frame_grant::tests::imported_mapping_pins_source_and_root_until_exact_retirement ... ok
+test frame_grant::tests::imported_capacity_is_global_and_cleanup_reuses_every_slot ... ok
+test frame_grant::tests::imported_mapping_denies_foreign_kind_unmapped_and_reused_identity ... ok
+test frame_grant::tests::kernel_metadata_budget_is_explicit ... ok
+test frame_grant::tests::mapping_pins_deny_release_and_aliases_until_exact_retirement ... ok
+test frame_grant::tests::owner_kind_slot_and_address_forgery_cannot_release ... ok
+test frame_grant::tests::kernel_reserve_remains_available_when_user_admission_is_full ... ok
+test frame_grant::tests::reuse_rejects_stale_grant_before_memory_access ... ok
+test frame_grant::tests::shared_buffer_requires_each_exact_lease_before_release ... ok
+test frame_grant::tests::owner_quota_counts_tables_and_leaves_and_denial_never_allocates ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 593 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+   Doc-tests kernel
+
+running 17 tests
+test kernel/src/display/framebuffer.rs - display::framebuffer::FramebufferDevice<'a>::from_pixels (line 138) - compile fail ... ok
+test kernel/src/context_slot.rs - context_slot::ContextSlot<T>::with_current (line 61) - compile fail ... ok
+test kernel/src/boot_image.rs - boot_image::ImageSlot::publish (line 31) - compile fail ... ok
+test kernel/src/display/framebuffer.rs - display::framebuffer::FramebufferDevice<'a>::from_pixels (line 146) - compile fail ... ok
+test kernel/src/file_handle.rs - file_handle::FileHandles::get (line 104) - compile fail ... ok
+test kernel/src/frame_grant.rs - frame_grant::Grant (line 33) - compile fail ... ok
+test kernel/src/display/framebuffer.rs - display::framebuffer::FramebufferDevice<'a>::from_mmio (line 189) - compile fail ... ok
+test kernel/src/permanent_dma.rs - permanent_dma::PermanentDma<T>::try_claim (line 44) - compile fail ... ok
+test kernel/src/permanent_dma.rs - permanent_dma::PermanentDma<T>::try_claim (line 56) - compile fail ... ok
+test kernel/src/scoped_cell.rs - scoped_cell::ScopedCell<T>::try_with (line 36) - compile fail ... ok
+test kernel/src/permanent_dma.rs - permanent_dma::PermanentDma<T>::try_claim (line 50) - compile fail ... ok
+test kernel/src/display/framebuffer.rs - display::framebuffer::FramebufferDevice<'a>::from_mmio (line 183) - compile fail ... ok
+test kernel/src/vfs_snapshot.rs - vfs_snapshot::VfsSnapshot::with_snapshot (line 21) - compile fail ... ok
+test kernel/src/permanent_dma.rs - permanent_dma::PermanentDma<T>::try_claim (line 62) - compile fail ... ok
+test kernel/src/frame_grant.rs - frame_grant::Grant (line 40) - compile fail ... ok
+test kernel/src/frame_grant.rs - frame_grant::SharedMapping (line 92) - compile fail ... ok
+test kernel/src/scoped_cell.rs - scoped_cell::ScopedCell<T>::try_with (line 42) - compile fail ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 2.337s
+
+OK
+Markdown link validation passed
+Unsafe inventory matches: 598 lexical sites, 215 source files.

@@ -1,0 +1,25 @@
+   Compiling xtask v0.1.0 (/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/tools/xtask)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.19s
+     Running `target/debug/xtask test-console-workflow`
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.141s
+
+OK
+CONSOLE_WORKFLOW status=failed evidence=/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/build/console-workflow-evidence/1792552898399872000
+Traceback (most recent call last):
+  File "/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/tools/test_console_workflow.py", line 391, in <module>
+    main()
+    ~~~~^^
+  File "/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/tools/test_console_workflow.py", line 376, in main
+    record["result"] = campaign(root, evidence, 120)
+                       ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/tools/test_console_workflow.py", line 338, in campaign
+    result["phases"][phase] = boot(root, output, disk, proof, timeout) | {"status": "passed"}
+                              ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/tools/test_console_workflow.py", line 242, in boot
+    return boot_connected(root, evidence, disk, proof, timeout, Path(temporary) / "qmp")
+  File "/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/tools/test_console_workflow.py", line 308, in boot_connected
+    raise TimeoutError(f"workflow deadline: step={proof.step} reply={proof.reply}")
+TimeoutError: workflow deadline: step=96 reply=0
+xtask: console workflow gate failed; see build/console-workflow-evidence/

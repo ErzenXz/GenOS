@@ -1,0 +1,70 @@
+{
+  "source_commit": "5cdd09f6d50c6c801c8e8a60813b1edb24f83cf0",
+  "source_clean": true,
+  "exit_code": 0,
+  "elapsed_seconds": 59.746,
+  "commands": [
+    [
+      "cargo",
+      "test",
+      "--offline",
+      "--locked",
+      "-p",
+      "kernel",
+      "--lib"
+    ],
+    [
+      "cargo",
+      "test",
+      "--offline",
+      "--locked",
+      "-p",
+      "xtask"
+    ],
+    [
+      "cargo",
+      "clippy",
+      "--offline",
+      "--locked",
+      "-p",
+      "kernel",
+      "--lib",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    [
+      "cargo",
+      "clippy",
+      "--offline",
+      "--locked",
+      "-p",
+      "kernel",
+      "--bin",
+      "kernel",
+      "--target",
+      "x86_64-unknown-none",
+      "--features",
+      "memory-test-faults",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    [
+      "python3",
+      "tools/test_unsafe_inventory.py"
+    ],
+    [
+      "python3",
+      "tools/test_unsafe_review.py"
+    ],
+    [
+      "python3",
+      "tools/check_unsafe_review.py"
+    ],
+    [
+      "python3",
+      "tools/check_unsafe.py"
+    ]
+  ]
+}

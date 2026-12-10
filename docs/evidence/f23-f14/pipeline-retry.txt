@@ -1,0 +1,9 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running `target/debug/xtask test-pipelines`
+............
+----------------------------------------------------------------------
+Ran 12 tests in 0.230s
+
+OK
+PIPELINES_OK mode=normal evidence=/Users/erzen/Projects/GenOS-wt/BP-close-f2.3-f1.4/build/pipeline-evidence/1792512407271546000/normal
+PIPELINES_OK mode=validation evidence=/Users/erzen/Projects/GenOS-wt/BP-close-f2.3-f1.4/build/pipeline-evidence/1792512407271546000/validation

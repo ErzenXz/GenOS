@@ -1,0 +1,6 @@
+......HVM matrix passed; evidence=/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-hvm-admission-7qobmw0r/evidence
+..
+----------------------------------------------------------------------
+Ran 8 tests in 0.023s
+
+OK

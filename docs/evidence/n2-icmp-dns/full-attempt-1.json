@@ -1,0 +1,9 @@
+{
+  "command": "~/.genos-codex/fulltest (cargo xtask test)",
+  "source_commit": "7d7c30c2e822bd6127046b620b80c7857eee662c",
+  "exit_code": 1,
+  "elapsed_seconds": 41.083,
+  "source_clean_before": true,
+  "source_status_after": "",
+  "output_sha256": "5a3a6ce3af73256a6f22f293b9f3362c38af4539e97e0bf0c9e510ca46a3c480"
+}

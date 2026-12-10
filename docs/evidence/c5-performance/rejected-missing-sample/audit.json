@@ -1,0 +1,4 @@
+{
+  "admitted": false,
+  "reason": "Existing test-network command passed; strict collector rejected absent NETWORK_REGRESSION_SAMPLE and NETWORK_MEMORY_SAMPLE because budget was emitted before quiescence, disabling later reporting. Emit all diagnostics at the unchanged budget acceptance boundary instead."
+}

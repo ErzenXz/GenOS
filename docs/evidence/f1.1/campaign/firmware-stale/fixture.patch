@@ -1,0 +1,30 @@
+--- a/bootloader/src/firmware.rs
++++ b/bootloader/src/firmware.rs
+@@ -48,6 +48,7 @@
+         if status == Status::BUFFER_TOO_SMALL {
+             Err(CallError::BufferTooSmall(meta.map_size))
+         } else if status == Status::SUCCESS {
++            crate::serial_record(b"BOOT_FIXTURE_MAP_REFRESHED\r\n");
+             Ok(meta)
+         } else {
+             Err(CallError::Firmware)
+@@ -58,7 +59,18 @@
+         // SAFETY: key came from the immediately preceding validated map and
+         // image is the live loader handle. Failure cannot unwind into protocol
+         // cleanup; the bounded machine retries only the two permitted calls.
+-        let status = unsafe { (self.exit)(self.image, key) };
++
++        static EXITS: core::sync::atomic::AtomicUsize = core::sync::atomic::AtomicUsize::new(0);
++        let attempt = EXITS.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
++        let injected = attempt == 0;
++        let submitted = if injected { key.wrapping_sub(1) } else { key };
++        let status = unsafe { (self.exit)(self.image, submitted) };
++        if injected {
++            assert_eq!(status, Status::INVALID_PARAMETER);
++            crate::serial_record(b"BOOT_FIXTURE_STALE_REJECTED\r\n");
++        } else if status == Status::SUCCESS {
++            crate::serial_record(b"BOOT_FIXTURE_EXIT_RETRIED\r\n");
++        }
+         if status == Status::SUCCESS {
+             Ok(())
+         } else if status == Status::INVALID_PARAMETER {

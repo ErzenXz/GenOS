@@ -1,0 +1,88 @@
+[
+  {
+    "request": {
+      "execute": "qmp_capabilities"
+    }
+  },
+  {
+    "response": {
+      "return": {}
+    }
+  },
+  {
+    "request": {
+      "execute": "query-kvm"
+    }
+  },
+  {
+    "response": {
+      "return": {
+        "enabled": false,
+        "present": false
+      }
+    }
+  },
+  {
+    "request": {
+      "execute": "qmp_capabilities"
+    }
+  },
+  {
+    "response": {
+      "return": {}
+    }
+  },
+  {
+    "request": {
+      "execute": "human-monitor-command",
+      "arguments": {
+        "command-line": "mce 0 0 0xb200000000000000 0x5 0x0 0x0"
+      }
+    }
+  },
+  {
+    "response": {
+      "timestamp": {
+        "seconds": 1792503331,
+        "microseconds": 857422
+      },
+      "event": "MEMORY_FAILURE",
+      "data": {
+        "flags": {
+          "recursive": false,
+          "action-required": false
+        },
+        "recipient": "guest",
+        "action": "inject"
+      }
+    }
+  },
+  {
+    "response": {
+      "return": ""
+    }
+  },
+  {
+    "request": {
+      "execute": "qmp_capabilities"
+    }
+  },
+  {
+    "response": {
+      "return": {}
+    }
+  },
+  {
+    "request": {
+      "execute": "query-status"
+    }
+  },
+  {
+    "response": {
+      "return": {
+        "status": "running",
+        "running": true
+      }
+    }
+  }
+]

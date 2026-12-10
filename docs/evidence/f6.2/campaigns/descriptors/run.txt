@@ -1,0 +1,79 @@
+WARNING: Failed to find function "__sanitizer_acquire_crash_state". Reason dlsym(RTLD_DEFAULT, __sanitizer_acquire_crash_state): symbol not found.
+WARNING: Failed to find function "__sanitizer_print_stack_trace". Reason dlsym(RTLD_DEFAULT, __sanitizer_print_stack_trace): symbol not found.
+WARNING: Failed to find function "__sanitizer_set_death_callback". Reason dlsym(RTLD_DEFAULT, __sanitizer_set_death_callback): symbol not found.
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 47454
+INFO: Loaded 1 modules   (7339 inline 8-bit counters): 7339 [0x1048734a0, 0x10487514b), 
+INFO: Loaded 1 PC tables (7339 PCs): 7339 [0x104875150,0x104891c00), 
+INFO:        2 files found in /Users/erzen/Projects/GenOS-wt/CG-close-f6.2/build/coverage-fuzz/evidence/1792545685468037000/corpus
+INFO: seed corpus: files: 2 min: 4b max: 12b total: 16b rss: 25Mb
+#3	INITED cov: 22 ft: 22 corp: 2/16b exec/s: 0 rss: 25Mb
+#4	NEW    cov: 23 ft: 23 corp: 3/20b lim: 12 exec/s: 0 rss: 25Mb L: 4/12 MS: 1 ChangeBit-
+#5	NEW    cov: 25 ft: 25 corp: 4/32b lim: 12 exec/s: 0 rss: 25Mb L: 12/12 MS: 1 ChangeBit-
+#9	NEW    cov: 25 ft: 27 corp: 5/41b lim: 12 exec/s: 0 rss: 25Mb L: 9/12 MS: 4 CMP-ChangeBinInt-ShuffleBytes-CrossOver- DE: "\000\000\000\000"-
+#13	NEW    cov: 26 ft: 28 corp: 6/53b lim: 12 exec/s: 0 rss: 25Mb L: 12/12 MS: 4 PersAutoDict-ChangeBinInt-ChangeBit-ChangeBit- DE: "\000\000\000\000"-
+#15	REDUCE cov: 26 ft: 28 corp: 6/51b lim: 12 exec/s: 0 rss: 25Mb L: 10/12 MS: 2 ChangeBit-EraseBytes-
+#28	NEW    cov: 27 ft: 29 corp: 7/54b lim: 12 exec/s: 0 rss: 25Mb L: 3/12 MS: 3 ShuffleBytes-ChangeBit-EraseBytes-
+#39	REDUCE cov: 27 ft: 29 corp: 7/53b lim: 12 exec/s: 0 rss: 25Mb L: 2/12 MS: 1 EraseBytes-
+#100	REDUCE cov: 27 ft: 29 corp: 7/51b lim: 12 exec/s: 0 rss: 25Mb L: 7/12 MS: 1 EraseBytes-
+#157	REDUCE cov: 27 ft: 29 corp: 7/49b lim: 12 exec/s: 0 rss: 25Mb L: 10/12 MS: 2 ShuffleBytes-EraseBytes-
+#163	NEW    cov: 28 ft: 30 corp: 8/61b lim: 12 exec/s: 0 rss: 25Mb L: 12/12 MS: 1 ChangeBit-
+#190	REDUCE cov: 28 ft: 30 corp: 8/60b lim: 12 exec/s: 0 rss: 25Mb L: 1/12 MS: 2 ChangeBit-EraseBytes-
+#195	NEW    cov: 28 ft: 31 corp: 9/72b lim: 12 exec/s: 0 rss: 25Mb L: 12/12 MS: 5 ShuffleBytes-ChangeBit-ChangeBit-ChangeBinInt-ChangeBit-
+#205	REDUCE cov: 28 ft: 31 corp: 9/71b lim: 12 exec/s: 0 rss: 25Mb L: 6/12 MS: 5 InsertRepeatedBytes-PersAutoDict-CrossOver-ChangeByte-EraseBytes- DE: "\000\000\000\000"-
+#246	NEW    cov: 29 ft: 32 corp: 10/83b lim: 12 exec/s: 0 rss: 25Mb L: 12/12 MS: 1 ChangeBinInt-
+#559	NEW    cov: 29 ft: 34 corp: 11/98b lim: 15 exec/s: 0 rss: 25Mb L: 15/15 MS: 3 ChangeBit-CrossOver-CrossOver-
+#590	NEW    cov: 29 ft: 35 corp: 12/113b lim: 15 exec/s: 0 rss: 25Mb L: 15/15 MS: 1 CrossOver-
+#628	NEW    cov: 29 ft: 36 corp: 13/128b lim: 15 exec/s: 0 rss: 25Mb L: 15/15 MS: 3 PersAutoDict-CopyPart-CopyPart- DE: "\000\000\000\000"-
+#704	NEW    cov: 29 ft: 37 corp: 14/143b lim: 15 exec/s: 0 rss: 25Mb L: 15/15 MS: 1 CrossOver-
+#706	REDUCE cov: 29 ft: 37 corp: 14/142b lim: 15 exec/s: 0 rss: 25Mb L: 9/15 MS: 2 PersAutoDict-EraseBytes- DE: "\000\000\000\000"-
+#804	REDUCE cov: 29 ft: 38 corp: 15/152b lim: 15 exec/s: 0 rss: 25Mb L: 10/15 MS: 3 CrossOver-ChangeBit-PersAutoDict- DE: "\000\000\000\000"-
+#1257	REDUCE cov: 29 ft: 38 corp: 15/150b lim: 18 exec/s: 0 rss: 26Mb L: 10/15 MS: 3 InsertByte-InsertRepeatedBytes-EraseBytes-
+#1671	NEW    cov: 30 ft: 41 corp: 16/170b lim: 22 exec/s: 0 rss: 26Mb L: 20/20 MS: 4 PersAutoDict-ChangeBinInt-InsertByte-PersAutoDict- DE: "\000\000\000\000"-"\000\000\000\000"-
+#1678	NEW    cov: 30 ft: 42 corp: 17/192b lim: 22 exec/s: 0 rss: 26Mb L: 22/22 MS: 2 ChangeBinInt-InsertRepeatedBytes-
+#1726	REDUCE cov: 30 ft: 43 corp: 18/212b lim: 22 exec/s: 0 rss: 26Mb L: 20/22 MS: 3 ChangeBinInt-CopyPart-PersAutoDict- DE: "\000\000\000\000"-
+#1955	REDUCE cov: 30 ft: 43 corp: 18/210b lim: 22 exec/s: 0 rss: 26Mb L: 7/22 MS: 4 CopyPart-CopyPart-ChangeBinInt-EraseBytes-
+#2066	REDUCE cov: 30 ft: 43 corp: 18/208b lim: 22 exec/s: 0 rss: 26Mb L: 20/20 MS: 1 EraseBytes-
+#2086	REDUCE cov: 30 ft: 44 corp: 19/230b lim: 22 exec/s: 0 rss: 26Mb L: 22/22 MS: 5 EraseBytes-EraseBytes-InsertByte-ShuffleBytes-InsertRepeatedBytes-
+#2255	REDUCE cov: 30 ft: 44 corp: 19/229b lim: 22 exec/s: 0 rss: 26Mb L: 21/21 MS: 4 ChangeByte-CrossOver-ShuffleBytes-EraseBytes-
+#2283	REDUCE cov: 30 ft: 45 corp: 20/251b lim: 22 exec/s: 0 rss: 26Mb L: 22/22 MS: 3 ChangeBinInt-ChangeByte-InsertByte-
+#2558	NEW    cov: 30 ft: 46 corp: 21/273b lim: 22 exec/s: 0 rss: 26Mb L: 22/22 MS: 5 ChangeBinInt-ChangeByte-CopyPart-CrossOver-CopyPart-
+#2594	REDUCE cov: 30 ft: 46 corp: 21/272b lim: 22 exec/s: 0 rss: 26Mb L: 21/22 MS: 1 EraseBytes-
+#2657	REDUCE cov: 32 ft: 49 corp: 22/291b lim: 22 exec/s: 0 rss: 26Mb L: 19/22 MS: 3 ChangeBit-InsertRepeatedBytes-InsertRepeatedBytes-
+#3043	NEW    cov: 33 ft: 50 corp: 23/310b lim: 22 exec/s: 0 rss: 26Mb L: 19/22 MS: 1 ChangeBinInt-
+#3059	REDUCE cov: 33 ft: 50 corp: 23/308b lim: 22 exec/s: 0 rss: 26Mb L: 17/22 MS: 1 EraseBytes-
+#3134	REDUCE cov: 33 ft: 50 corp: 23/307b lim: 22 exec/s: 0 rss: 26Mb L: 5/22 MS: 5 CrossOver-EraseBytes-ShuffleBytes-ShuffleBytes-InsertByte-
+#3191	REDUCE cov: 33 ft: 50 corp: 23/305b lim: 22 exec/s: 0 rss: 26Mb L: 5/22 MS: 2 EraseBytes-InsertByte-
+#3364	REDUCE cov: 33 ft: 50 corp: 23/300b lim: 22 exec/s: 0 rss: 26Mb L: 16/22 MS: 3 CopyPart-ChangeByte-EraseBytes-
+#3367	REDUCE cov: 33 ft: 50 corp: 23/299b lim: 22 exec/s: 0 rss: 26Mb L: 18/22 MS: 3 ChangeByte-CrossOver-CrossOver-
+#3589	REDUCE cov: 33 ft: 50 corp: 23/296b lim: 22 exec/s: 0 rss: 26Mb L: 14/22 MS: 2 CMP-CrossOver- DE: "\000\000\000\010"-
+#4071	REDUCE cov: 33 ft: 51 corp: 24/321b lim: 26 exec/s: 0 rss: 26Mb L: 25/25 MS: 2 InsertByte-PersAutoDict- DE: "\000\000\000\010"-
+#4148	NEW    cov: 33 ft: 52 corp: 25/346b lim: 26 exec/s: 0 rss: 26Mb L: 25/25 MS: 2 PersAutoDict-InsertByte- DE: "\000\000\000\000"-
+#4587	REDUCE cov: 34 ft: 53 corp: 26/374b lim: 30 exec/s: 0 rss: 26Mb L: 28/28 MS: 4 CopyPart-ChangeByte-EraseBytes-InsertRepeatedBytes-
+#4874	REDUCE cov: 34 ft: 53 corp: 26/371b lim: 30 exec/s: 0 rss: 26Mb L: 15/28 MS: 2 ShuffleBytes-EraseBytes-
+#5797	REDUCE cov: 35 ft: 54 corp: 27/407b lim: 39 exec/s: 0 rss: 26Mb L: 36/36 MS: 3 CopyPart-ChangeBinInt-CMP- DE: "\001\000\000\000"-
+#6150	REDUCE cov: 35 ft: 54 corp: 27/406b lim: 39 exec/s: 0 rss: 26Mb L: 15/36 MS: 3 ChangeBit-PersAutoDict-EraseBytes- DE: "\000\000\000\010"-
+#6698	NEW    cov: 35 ft: 55 corp: 28/446b lim: 44 exec/s: 0 rss: 26Mb L: 40/40 MS: 3 PersAutoDict-InsertByte-InsertRepeatedBytes- DE: "\001\000\000\000"-
+#6746	NEW    cov: 35 ft: 56 corp: 29/486b lim: 44 exec/s: 0 rss: 26Mb L: 40/40 MS: 3 ChangeByte-ShuffleBytes-InsertRepeatedBytes-
+#6756	NEW    cov: 36 ft: 57 corp: 30/530b lim: 44 exec/s: 0 rss: 26Mb L: 44/44 MS: 5 CopyPart-ChangeBit-CopyPart-CopyPart-InsertRepeatedBytes-
+#7468	NEW    cov: 36 ft: 58 corp: 31/572b lim: 49 exec/s: 0 rss: 26Mb L: 42/44 MS: 2 ChangeByte-InsertRepeatedBytes-
+#7566	NEW    cov: 36 ft: 59 corp: 32/621b lim: 49 exec/s: 0 rss: 26Mb L: 49/49 MS: 3 ChangeBinInt-CMP-CrossOver- DE: "\001\000"-
+#7646	NEW    cov: 36 ft: 60 corp: 33/670b lim: 49 exec/s: 0 rss: 26Mb L: 49/49 MS: 5 ShuffleBytes-ChangeBinInt-InsertRepeatedBytes-CrossOver-CopyPart-
+#8219	NEW    cov: 37 ft: 61 corp: 34/723b lim: 54 exec/s: 0 rss: 26Mb L: 53/53 MS: 3 CrossOver-PersAutoDict-InsertRepeatedBytes- DE: "\000\000\000\000"-
+#8328	REDUCE cov: 37 ft: 62 corp: 35/776b lim: 54 exec/s: 0 rss: 26Mb L: 53/53 MS: 4 ChangeByte-ShuffleBytes-PersAutoDict-InsertRepeatedBytes- DE: "\001\000"-
+#8440	REDUCE cov: 37 ft: 62 corp: 35/775b lim: 54 exec/s: 0 rss: 26Mb L: 48/53 MS: 2 PersAutoDict-EraseBytes- DE: "\001\000\000\000"-
+#8511	REDUCE cov: 37 ft: 62 corp: 35/768b lim: 54 exec/s: 0 rss: 26Mb L: 46/53 MS: 1 EraseBytes-
+#9537	NEW    cov: 38 ft: 63 corp: 36/830b lim: 64 exec/s: 0 rss: 26Mb L: 62/62 MS: 1 InsertRepeatedBytes-
+#10000	DONE   cov: 38 ft: 63 corp: 36/830b lim: 64 exec/s: 0 rss: 26Mb
+###### Recommended dictionary. ######
+"\000\000\000\000" # Uses: 518
+"\000\000\000\010" # Uses: 208
+"\001\000\000\000" # Uses: 115
+"\001\000" # Uses: 59
+###### End of recommended dictionary. ######
+Done 10000 runs in 0 second(s)
+stat::number_of_executed_units: 10000
+stat::average_exec_per_sec:     0
+stat::new_units_added:          56
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              26

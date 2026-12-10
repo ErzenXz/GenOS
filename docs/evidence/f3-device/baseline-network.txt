@@ -1,0 +1,54 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.11s
+     Running `target/debug/xtask test-network`
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.09s
+    Finished `userspace` profile [optimized] target(s) in 0.04s
+    Finished `userspace` profile [optimized] target(s) in 0.04s
+   Compiling kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/CD-close-f3/kernel)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.63s
+Created build/sdk-programs/head (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CD-close-f3/build/sdk-programs/head)
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CD-close-f3/build/sdk-programs/head/sdk/abi)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CD-close-f3/build/sdk-programs/head/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 1.31s
+Created build/sdk-programs/wc (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CD-close-f3/build/sdk-programs/wc/sdk/abi)
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CD-close-f3/build/sdk-programs/wc)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CD-close-f3/build/sdk-programs/wc/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 1.25s
+Created build/sdk-programs/hex (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CD-close-f3/build/sdk-programs/hex)
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CD-close-f3/build/sdk-programs/hex/sdk/abi)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CD-close-f3/build/sdk-programs/hex/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 1.41s
+Created build/sdk-programs/pipe (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CD-close-f3/build/sdk-programs/pipe)
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CD-close-f3/build/sdk-programs/pipe/sdk/abi)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CD-close-f3/build/sdk-programs/pipe/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 1.32s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.08s
+    Finished `userspace` profile [optimized] target(s) in 0.05s
+    Finished `userspace` profile [optimized] target(s) in 0.07s
+   Compiling kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/CD-close-f3/kernel)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.02s
+Created build/sdk-programs/head (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CD-close-f3/build/sdk-programs/head/sdk/abi)
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CD-close-f3/build/sdk-programs/head)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CD-close-f3/build/sdk-programs/head/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 1.96s
+Created build/sdk-programs/wc (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CD-close-f3/build/sdk-programs/wc/sdk/abi)
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CD-close-f3/build/sdk-programs/wc)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CD-close-f3/build/sdk-programs/wc/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 2.01s
+Created build/sdk-programs/hex (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CD-close-f3/build/sdk-programs/hex)
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CD-close-f3/build/sdk-programs/hex/sdk/abi)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CD-close-f3/build/sdk-programs/hex/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 1.73s
+Created build/sdk-programs/pipe (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CD-close-f3/build/sdk-programs/pipe)
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CD-close-f3/build/sdk-programs/pipe/sdk/abi)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CD-close-f3/build/sdk-programs/pipe/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 1.47s
+production kernel excludes network fault-injection hooks
+xtask: sending on a closed channel; evidence: build/validation-evidence/1792540924808773000/network

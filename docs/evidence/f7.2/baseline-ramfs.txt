@@ -1,0 +1,17 @@
+
+running 1 test
+test f72_original_counterexample::malformed_second_record_must_not_publish_valid_first_record ... FAILED
+
+failures:
+
+failures:
+    f72_original_counterexample::malformed_second_record_must_not_publish_valid_first_record
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+thread 'f72_original_counterexample::malformed_second_record_must_not_publish_valid_first_record' (9367195) panicked at /var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-f72-baseline-j132ysz5/ramfs.rs:112:9:
+assertion `left == right` failed: malformed archive published a valid prefix
+  left: 1
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

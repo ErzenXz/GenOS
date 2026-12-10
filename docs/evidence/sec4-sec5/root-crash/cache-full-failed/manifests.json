@@ -1,0 +1,47 @@
+[
+  {
+    "path": "artifacts/validation-evidence/1793132453686027000/serial-persistence-create/manifest.txt",
+    "bytes": 1929,
+    "sha256": "7f6b5579ae598544388462b36a71b7a9cf0298850d4c7cd3436c9cc6df7e6e93"
+  },
+  {
+    "path": "artifacts/validation-evidence/1793132453686027000/serial-persistence-create/qemu.log",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "artifacts/validation-evidence/1793132453686027000/serial-persistence-create/serial.log",
+    "bytes": 150629,
+    "sha256": "78b0da27d0a68fe5d437e7ef1a647b2705ca059e8f034cfacd846475a8213655"
+  },
+  {
+    "path": "artifacts/validation-evidence/1793132488676097000/serial/manifest.txt",
+    "bytes": 1914,
+    "sha256": "5569855fe85cc287d32a49fd824a5d58712812844c12d097af37ef23ce723e0f"
+  },
+  {
+    "path": "artifacts/validation-evidence/1793132488676097000/serial/qemu.log",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "artifacts/validation-evidence/1793132488676097000/serial/serial.log",
+    "bytes": 150749,
+    "sha256": "2e25e3e0eb82903b5739681643d9becf5940f4e8442bd4f7c831b81d9da7c895"
+  },
+  {
+    "path": "artifacts/validation-evidence/1793132541632573000/serial-input/manifest.txt",
+    "bytes": 1936,
+    "sha256": "a49d53e90e42a374d1329b94d37e66683ef68f775ca5cd9f1ed7cd3b3bc7f51b"
+  },
+  {
+    "path": "artifacts/validation-evidence/1793132541632573000/serial-input/qemu.log",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "artifacts/validation-evidence/1793132541632573000/serial-input/serial.log",
+    "bytes": 123137,
+    "sha256": "a02a4b959d05432bb36bd84bf4f3434b33871a199d6641ffa1dfab9009d2b8d9"
+  }
+]

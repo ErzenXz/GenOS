@@ -1,0 +1,18 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running unittests src/main.rs (target/debug/deps/xtask-79af820cdc89ab9d)
+
+running 11 tests
+test normal_boot::tests::repetition_budget_is_explicit_and_bounded ... ok
+test normal_boot::tests::multiline_application_output_requires_every_record_in_order ... ok
+test normal_boot::tests::a_duplicated_command_echo_is_not_accepted_as_fresh_input ... ok
+test normal_boot::tests::default_transcript_still_requires_the_entire_normal_workflow ... ok
+test normal_boot::tests::missing_duplicate_or_embedded_readiness_never_passes ... ok
+test normal_boot::tests::stale_missing_or_leaked_memory_samples_are_rejected ... ok
+test normal_boot::tests::focused_diagnostics_reuse_every_network_assertion_and_stop_at_its_boundary ... ok
+test normal_boot::tests::every_architecture_marker_is_required_once_in_startup_order ... ok
+test normal_boot::tests::visible_command_responses_drive_both_network_configurations ... ok
+test normal_boot::tests::responses_require_their_own_echo_and_the_correct_result ... ok
+test normal_boot::tests::failure_proof_and_debug_trace_output_are_rejected ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 92 filtered out; finished in 0.01s
+

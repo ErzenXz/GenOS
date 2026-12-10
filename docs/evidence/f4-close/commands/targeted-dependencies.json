@@ -1,0 +1,19 @@
+{
+  "argv": [
+    "python3",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "tools",
+    "-p",
+    "test_kernel_dependencies.py"
+  ],
+  "commit": "9d651ffb9b53cac794059c6d215f6565ccff7ea7",
+  "source_clean": true,
+  "started_utc": "2026-10-20T23:47:22Z",
+  "status": "passed",
+  "exit_code": 0,
+  "duration_s": 0.309,
+  "log_sha256": "9122f627e95507765fff37a16b21a40f1b1fa0a0ce4efb7d60a8d6a55f63396c"
+}

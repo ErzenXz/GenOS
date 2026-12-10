@@ -3,6 +3,15 @@
 use super::*;
 use std::{vec, vec::Vec};
 
+#[path = "storage_schedule_tests.rs"]
+mod schedules;
+
+#[path = "recovery_schedule_tests.rs"]
+mod cross_subsystem_schedules;
+
+#[path = "storage_recovery_tests.rs"]
+mod recovery;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Operation {
     Write(u32),
@@ -70,6 +79,8 @@ impl Disk {
 }
 
 impl BlockIo for Disk {
+    type Error = StorageError;
+
     fn read(&mut self, lba: u32, output: &mut [u8; SECTOR_BYTES]) -> Result<(), StorageError> {
         if self.read_failure.contains(&lba) {
             output[..128].fill(0xde);
@@ -133,6 +144,43 @@ impl BlockIo for Disk {
             Err(StorageError::Device)
         } else {
             Ok(())
+        }
+    }
+}
+
+#[test]
+fn growth_callbacks_share_the_production_device_fault_seam_without_touching_gfs2() {
+    use kernel::storage_device::{BlockAdapter, CallbackError};
+
+    // The candidate region is disposable space outside both legacy slots.
+    // This tests the shared device boundary, not a littlefs mount or decoder.
+    for write_through in [false, true] {
+        for at in 0..11 {
+            for effect in [Effect::Before, Effect::After] {
+                let mut disk = baseline(write_through);
+                let legacy = disk.media[..82].to_vec();
+                disk.failure = Some((at, effect));
+                let mut adapter = BlockAdapter::new(&mut disk, 88, 16, false).unwrap();
+                {
+                    let mut operation = adapter.operation(11).unwrap();
+                    let result = (|| {
+                        operation.erase(1)?;
+                        operation.program(1, 512, &[7; 1024])?;
+                        operation.sync()
+                    })();
+                    assert_eq!(result, Err(CallbackError::Device(StorageError::Device)));
+                    assert_eq!(operation.counts().total(), at as u64 + 1);
+                    assert_eq!(operation.sync(), Err(CallbackError::Quarantined));
+                }
+                assert!(adapter.quarantined());
+                drop(adapter);
+                assert_eq!(disk.operations.len(), at + 1);
+                assert_eq!(disk.media[..82], legacy);
+                disk.power_cut();
+                let (_, restored) = remount(&mut disk);
+                assert_eq!(restored.read(PERSISTENT_PATH), Ok(&[b'b'; 512][..]));
+                assert_eq!(restored.read(KEEP_PATH), Ok(KEEP_PAYLOAD));
+            }
         }
     }
 }
@@ -217,6 +265,217 @@ fn production_mount(disk: &mut Disk) -> (PersistentBootState, PersistentFs, RamV
     (state, fs, vfs)
 }
 
+fn readonly_remount(
+    fs: &mut PersistentFs,
+    vfs: &mut RamVfs,
+    disk: &mut impl BlockIo<Error = StorageError>,
+) -> ReadOnlyRemountOutcome {
+    let mut candidate = contents(b'z');
+    let outcome = fs.remount_read_only_with(vfs, disk, &mut [0; SLOT_BYTES], &mut candidate);
+    assert_eq!(candidate.count(), 0, "partial recovery scratch is cleared");
+    assert!(fs.read_only());
+    assert!(fs
+        .cache
+        .entries
+        .iter()
+        .all(|entry| !entry.valid && !entry.dirty));
+    outcome
+}
+
+#[test]
+fn readonly_remount_selects_media_atomically_and_never_replays_quarantined_cache() {
+    let mut disk = baseline(false);
+    let source = disk.media.clone();
+    let mut fs = mounted_fs();
+    fs.quarantine = Some(CommitFailure::Unknown);
+    fs.cache
+        .write(120, &[0xff; SECTOR_BYTES], &mut disk)
+        .unwrap();
+    let mut vfs = contents(b'x');
+    vfs.write("/USER/STALE", b"unacknowledged").unwrap();
+    vfs.write("/TMP/LOCAL", b"preserve session data").unwrap();
+    for _ in 0..4 {
+        assert_eq!(
+            readonly_remount(&mut fs, &mut vfs, &mut disk),
+            ReadOnlyRemountOutcome::Mounted { generation: 2 }
+        );
+        assert_contents(&vfs, b'b');
+        assert!(vfs.find("/USER/STALE").is_none());
+        assert_eq!(vfs.read("/TMP/LOCAL"), Ok(&b"preserve session data"[..]));
+        assert_eq!(
+            vfs.read(STATUS_PATH),
+            Ok(&b"state=readonly\nview=recovered-media"[..])
+        );
+        assert_eq!(fs.quarantine, None);
+        assert_eq!(
+            fs.commit_with(&vfs, &mut disk, &mut [0; SLOT_BYTES]),
+            CommitOutcome::Rejected
+        );
+        assert!(
+            disk.operations.is_empty(),
+            "recovery performs no write or flush"
+        );
+        assert_eq!(disk.media, source);
+    }
+}
+
+#[test]
+fn readonly_remount_rejects_blank_corrupt_unavailable_and_each_failed_sector_without_mutation() {
+    let healthy = baseline(false);
+    let mut cases = vec![(Disk::new(false), ReadOnlyRemountOutcome::InvalidSnapshot)];
+    let mut corrupt = healthy.clone();
+    corrupt.media[2][0] ^= 1;
+    corrupt.media[42][0] ^= 1;
+    corrupt.power_cut();
+    cases.push((corrupt, ReadOnlyRemountOutcome::InvalidSnapshot));
+    let mut absent = healthy.clone();
+    absent.media[0][450] = 0;
+    absent.power_cut();
+    cases.push((absent, ReadOnlyRemountOutcome::Unavailable));
+    // MBR, every slot sector, and failures that partially overwrite read output.
+    for lba in 0..=81 {
+        if lba == 1 {
+            continue;
+        }
+        let mut failed = healthy.clone();
+        failed.read_failure.push(lba);
+        cases.push((failed, ReadOnlyRemountOutcome::IoFailure));
+    }
+    for (mut disk, expected) in cases {
+        let media = disk.media.clone();
+        let mut fs = mounted_fs();
+        fs.quarantine = Some(CommitFailure::Unknown);
+        fs.cache
+            .write(120, &[0xff; SECTOR_BYTES], &mut disk)
+            .unwrap();
+        let mut vfs = contents(b'x');
+        for _ in 0..2 {
+            assert_eq!(readonly_remount(&mut fs, &mut vfs, &mut disk), expected);
+            assert_contents(&vfs, b'x');
+            assert_eq!(vfs.read(STATUS_PATH), Ok(&b"state=healthy"[..]));
+            assert_eq!(fs.quarantine, Some(CommitFailure::Unknown));
+            assert!(disk.operations.is_empty());
+            assert_eq!(disk.media, media);
+        }
+    }
+}
+
+#[test]
+fn readonly_remount_keeps_old_namespace_on_capacity_exhaustion_then_can_retry() {
+    let mut disk = baseline(false);
+    let mut fs = mounted_fs();
+    let mut vfs = namespace();
+    while vfs.count() < kernel::vfs::MAX_NODES {
+        vfs.write(&std::format!("/TMP/F{}", vfs.count()), b"keep")
+            .unwrap();
+    }
+    assert_eq!(
+        readonly_remount(&mut fs, &mut vfs, &mut disk),
+        ReadOnlyRemountOutcome::NamespaceFull
+    );
+    assert_eq!(vfs.count(), kernel::vfs::MAX_NODES);
+    assert!(vfs.find(PERSISTENT_PATH).is_none());
+    let last = std::format!("/TMP/F{}", kernel::vfs::MAX_NODES - 1);
+    vfs.remove(&last).unwrap();
+    let next = std::format!("/TMP/F{}", kernel::vfs::MAX_NODES - 2);
+    vfs.remove(&next).unwrap();
+    assert_eq!(
+        readonly_remount(&mut fs, &mut vfs, &mut disk),
+        ReadOnlyRemountOutcome::Mounted { generation: 2 }
+    );
+    assert_contents(&vfs, b'b');
+    assert!(disk.operations.is_empty());
+}
+
+#[test]
+fn readonly_remount_recovers_older_valid_slot_and_admits_exhausted_generation_readonly() {
+    let mut disk = baseline(false);
+    // A corrupt newer generation cannot hide the complete older snapshot.
+    disk.media[42][0] ^= 1;
+    disk.power_cut();
+    let mut fs = mounted_fs();
+    let mut vfs = contents(b'x');
+    assert_eq!(
+        readonly_remount(&mut fs, &mut vfs, &mut disk),
+        ReadOnlyRemountOutcome::Mounted { generation: 1 }
+    );
+    assert_contents(&vfs, b'a');
+    // A maximum generation needs neither increment nor repair for inspection.
+    let mut snapshot = [0; SLOT_BYTES];
+    encode_snapshot(&contents(b'm'), u64::MAX, &mut snapshot).unwrap();
+    snapshot[7] = RECORD_COMMITTED;
+    snapshot[RECORD_CHECKSUM_OFFSET..RECORD_CHECKSUM_OFFSET + 4].fill(0);
+    let sum = checksum(&snapshot);
+    snapshot[RECORD_CHECKSUM_OFFSET..RECORD_CHECKSUM_OFFSET + 4]
+        .copy_from_slice(&sum.to_le_bytes());
+    for (sector, bytes) in snapshot.chunks_exact(SECTOR_BYTES).enumerate() {
+        disk.media[42 + sector].copy_from_slice(bytes);
+    }
+    disk.power_cut();
+    assert_eq!(
+        readonly_remount(&mut fs, &mut vfs, &mut disk),
+        ReadOnlyRemountOutcome::Mounted {
+            generation: u64::MAX
+        }
+    );
+    assert_contents(&vfs, b'm');
+    assert_eq!(
+        fs.commit_with(&vfs, &mut disk, &mut snapshot),
+        CommitOutcome::Rejected
+    );
+    assert!(disk.operations.is_empty());
+}
+
+#[test]
+fn readonly_remount_selected_reread_failure_keeps_prior_ram_and_retries_cleanly() {
+    struct ReadFailure {
+        disk: Disk,
+        reads: usize,
+        fail_at: usize,
+    }
+    impl BlockIo for ReadFailure {
+        type Error = StorageError;
+
+        fn read(&mut self, lba: u32, output: &mut [u8; SECTOR_BYTES]) -> Result<(), StorageError> {
+            let count = self.reads;
+            self.reads += 1;
+            if count == self.fail_at {
+                output[..128].fill(0xdd);
+                Err(StorageError::Device)
+            } else {
+                self.disk.read(lba, output)
+            }
+        }
+        fn write(&mut self, _: u32, _: &[u8; SECTOR_BYTES]) -> Result<(), StorageError> {
+            panic!("read-only remount issued write")
+        }
+        fn flush(&mut self) -> Result<(), StorageError> {
+            panic!("read-only remount issued flush")
+        }
+    }
+    // One MBR read plus both forty-sector scans precedes selected reread.
+    for fail_at in 81..121 {
+        let mut io = ReadFailure {
+            disk: baseline(false),
+            reads: 0,
+            fail_at,
+        };
+        let mut fs = mounted_fs();
+        let mut vfs = contents(b'x');
+        assert_eq!(
+            readonly_remount(&mut fs, &mut vfs, &mut io),
+            ReadOnlyRemountOutcome::IoFailure
+        );
+        assert_contents(&vfs, b'x');
+        io.fail_at = usize::MAX;
+        assert_eq!(
+            readonly_remount(&mut fs, &mut vfs, &mut io),
+            ReadOnlyRemountOutcome::Mounted { generation: 2 }
+        );
+        assert_contents(&vfs, b'b');
+    }
+}
+
 fn retain_case(name: &str, disk: &Disk, fs: &PersistentFs, vfs: &RamVfs) {
     let Some(directory) = std::env::var_os("GENOS_STORAGE_CORPUS") else {
         return;
@@ -288,6 +547,115 @@ fn final_flush_failure_can_mean_old_or_new_media_but_never_acknowledges_success(
         };
         assert_eq!(recovered.generation, generation);
         assert_contents(&files, byte);
+    }
+}
+
+#[test]
+fn failed_flush_after_damaged_slot_recovery_leaves_usable_readonly_console() {
+    use kernel::recovery_console::{InputEcho, RecoveryConsole};
+    use std::string::String;
+
+    let snapshot = |vfs: &RamVfs| {
+        vfs.list_root()
+            .map(|node| (String::from(node.path()), node.kind(), node.data().to_vec()))
+            .collect::<Vec<_>>()
+    };
+    for effect in [Effect::Before, Effect::After] {
+        let mut disk = baseline(false);
+        // Recover with a damaged inactive generation, then fail two commits.
+        // A post-persistence error can leave both slots valid for the next mount.
+        // Each attempt is a new mount; quarantine never retries in place.
+        disk.media[2][0] ^= 0x80;
+        disk.power_cut();
+        for attempt in 0..2 {
+            let (state, mut fs, mut live) = production_mount(&mut disk);
+            assert_eq!(
+                state,
+                if attempt == 0 || matches!(effect, Effect::Before) {
+                    PersistentBootState::Recovered
+                } else {
+                    PersistentBootState::Restored
+                }
+            );
+            let mut acknowledged = RamVfs::new();
+            acknowledged.copy_from(&live);
+            let previous = live.read(PERSISTENT_PATH).unwrap().to_vec();
+            let replacement = if attempt == 0 { b'n' } else { b'r' };
+            assert_ne!(previous, [replacement; 512]);
+            live.write(PERSISTENT_PATH, &[replacement; 512]).unwrap();
+            disk.operations.clear();
+            disk.failure = Some((43, effect));
+            assert_eq!(
+                fs.sync_with(
+                    &mut live,
+                    |vfs| vfs.copy_from(&acknowledged),
+                    &mut disk,
+                    &mut [0; SLOT_BYTES],
+                ),
+                CommitOutcome::Failed(CommitFailure::Unknown)
+            );
+            let before = snapshot(&live);
+            let operations = disk.operations.clone();
+            let mut console = RecoveryConsole::new();
+            for _ in 0..32 {
+                let mut lines = Vec::<String>::new();
+                // Cancel an unfinished repair command, reject an oversized line,
+                // then inspect/export using the same parser after both errors.
+                let input = [
+                    &b"repair\x03"[..],
+                    &[b'x'; 81],
+                    b"\rstatus\rcat /TMP/SESSION.TXT\rexport /USER/PERSIST.TXT\rrepair\rhelp\r",
+                ]
+                .concat();
+                let mut last = InputEcho::None;
+                for byte in input {
+                    last = console.feed(byte, 1, &live, |line| lines.push(line.into()));
+                }
+                assert_eq!(last, InputEcho::Prompt);
+                for required in [
+                    "^C",
+                    "recovery line rejected: limit=80",
+                    "state=readonly",
+                    "commit=unknown",
+                    "view=last-acknowledged",
+                    "recovery=remount",
+                    "session-only RAM data",
+                    "RECOVERY_EXPORT_BEGIN bytes=512",
+                    "RECOVERY_EXPORT_END",
+                    "recovery command rejected; type help",
+                    "recovery: help status ls cat /PATH export /PATH",
+                ] {
+                    assert!(lines.iter().any(|line| line == required), "{required}");
+                }
+                let hex = lines
+                    .iter()
+                    .filter_map(|line| line.strip_prefix("hex="))
+                    .collect::<String>();
+                let expected = previous
+                    .iter()
+                    .map(|byte| std::format!("{byte:02x}"))
+                    .collect::<String>();
+                assert_eq!(hex, expected);
+            }
+            assert_eq!(snapshot(&live), before);
+            assert_eq!(disk.operations, operations);
+            assert_eq!(
+                fs.commit_with(&live, &mut disk, &mut [0; SLOT_BYTES]),
+                CommitOutcome::Rejected
+            );
+            assert_eq!(disk.operations, operations);
+            disk.power_cut();
+        }
+        let (_, fs, live) = production_mount(&mut disk);
+        assert!(!fs.read_only());
+        assert_contents(
+            &live,
+            if matches!(effect, Effect::After) {
+                b'r'
+            } else {
+                b'b'
+            },
+        );
     }
 }
 
@@ -809,7 +1177,11 @@ fn ata_flush_settles_then_waits_for_real_completion_and_rejects_error_or_timeout
             vec![0x50, 0x58, 0x58, 0x58, 0x58],
             Err(StorageError::Device),
         ),
-        (vec![0x51], Err(StorageError::Device)),
+        // The previous ERR latch permits a new command, but an ERR in that
+        // command's completion still fails. DF never permits submission.
+        (vec![0x51, 0x51], Err(StorageError::Device)),
+        (vec![0x41, 0x80, 0x50], Ok(())),
+        (vec![0x70], Err(StorageError::Device)),
         (vec![0xff], Err(StorageError::Device)),
         (vec![0], Err(StorageError::Device)),
     ] {
@@ -965,4 +1337,366 @@ fn every_failed_fresh_creation_removes_unacknowledged_seeds_and_prevents_retry()
             }
         }
     }
+}
+
+#[test]
+fn quota_short_write_acknowledgement_and_recovery_are_complete_snapshots() {
+    use crate::vfs::{VfsError, MAX_FILE_BYTES};
+    use crate::vfs_snapshot::VfsSnapshot;
+
+    for write_through in [false, true] {
+        let original = baseline(write_through);
+        let mut expected = [b'b'; MAX_FILE_BYTES];
+        expected[MAX_FILE_BYTES - 2..].copy_from_slice(b"xy");
+        // Success plus before/after failure at every device operation. The
+        // returned prefix is acknowledged only after the final flush succeeds.
+        for failure in core::iter::once(None)
+            .chain((0..44).flat_map(|at| [Some((at, Effect::Before)), Some((at, Effect::After))]))
+        {
+            let mut disk = original.clone();
+            disk.failure = failure;
+            let mut fs = mounted_fs();
+            let mut live = contents(b'b');
+            let mut snapshot = VfsSnapshot::new();
+            let acknowledged = snapshot.with_snapshot(&mut live, |live, saved| {
+                let count = live
+                    .write_at(PERSISTENT_PATH, MAX_FILE_BYTES - 2, b"xyz")
+                    .unwrap();
+                assert_eq!(count, 2);
+                match fs.sync_with(
+                    live,
+                    |live| live.copy_from(saved),
+                    &mut disk,
+                    &mut [0; SLOT_BYTES],
+                ) {
+                    CommitOutcome::Committed => Some(count),
+                    CommitOutcome::Failed(_) => None,
+                    CommitOutcome::Rejected => panic!("valid bounded snapshot rejected"),
+                }
+            });
+            if failure.is_none() {
+                assert_eq!(acknowledged, Some(2));
+                assert_eq!(live.read(PERSISTENT_PATH).unwrap(), expected);
+                let operations = disk.operations.len();
+                assert_eq!(
+                    live.write_at(PERSISTENT_PATH, MAX_FILE_BYTES, b"z"),
+                    Err(VfsError::NoSpace)
+                );
+                assert_eq!(disk.operations.len(), operations);
+            } else {
+                assert_eq!(acknowledged, None);
+                assert_eq!(live.read(PERSISTENT_PATH).unwrap(), &[b'b'; MAX_FILE_BYTES]);
+                assert!(fs.read_only());
+            }
+            disk.power_cut();
+            let (_, recovered) = remount(&mut disk);
+            let bytes = recovered.read(PERSISTENT_PATH).unwrap();
+            if acknowledged.is_some() {
+                assert_eq!(bytes, expected);
+            } else {
+                assert!(bytes == [b'b'; MAX_FILE_BYTES] || bytes == expected);
+            }
+            assert_eq!(recovered.read(KEEP_PATH), Ok(KEEP_PAYLOAD));
+            assert_eq!(recovered.read(TEMP_PATH), Ok(TEMP_PAYLOAD));
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+enum FileToolMutation {
+    CopyNew,
+    CopyReplace,
+    MoveNew,
+    MoveReplace,
+    Edit,
+    CommandEdit,
+}
+
+impl FileToolMutation {
+    fn apply(self, vfs: &mut RamVfs) {
+        if matches!(self, Self::Edit) {
+            let mut editor = crate::file_tools::TextEditor::open(vfs, PERSISTENT_PATH).unwrap();
+            editor.replace_line(1, b"edited").unwrap();
+            editor.append_line(b"second").unwrap();
+            editor.finish().write_to(vfs, PERSISTENT_PATH).unwrap();
+            return;
+        }
+        use crate::{
+            console_text::FixedText, file_tool_command::Command, path_policy::DirectoryScope,
+        };
+        use genos_abi::{USER_FILE_TOOL_COPY, USER_FILE_TOOL_MOVE, USER_FILE_TOOL_REPLACE};
+        let (operation, target, line) = match self {
+            Self::CopyNew => (USER_FILE_TOOL_COPY, "/USER/TOOL.TXT", 0),
+            Self::CopyReplace => (USER_FILE_TOOL_COPY, KEEP_PATH, 0),
+            Self::MoveNew => (USER_FILE_TOOL_MOVE, "/USER/TOOL.TXT", 0),
+            Self::MoveReplace => (USER_FILE_TOOL_MOVE, KEEP_PATH, 0),
+            Self::CommandEdit => (USER_FILE_TOOL_REPLACE, "edited", 1),
+            Self::Edit => unreachable!(),
+        };
+        let command = Command::from_bytes(
+            operation,
+            PERSISTENT_PATH.as_bytes(),
+            target.as_bytes(),
+            line,
+        )
+        .unwrap();
+        command
+            .apply(vfs, DirectoryScope::new(FixedText::from_str("/")).unwrap())
+            .unwrap();
+    }
+
+    fn assert_view(self, vfs: &RamVfs, published: bool) {
+        use crate::vfs::VfsError;
+        let moved = published && matches!(self, Self::MoveNew | Self::MoveReplace);
+        assert_eq!(
+            vfs.read(PERSISTENT_PATH),
+            if moved {
+                Err(VfsError::NotFound)
+            } else if published && matches!(self, Self::Edit) {
+                Ok(&b"edited\nsecond\n"[..])
+            } else if published && matches!(self, Self::CommandEdit) {
+                Ok(&b"edited"[..])
+            } else {
+                Ok(&[b'b'; 512][..])
+            }
+        );
+        assert_eq!(
+            vfs.read(KEEP_PATH),
+            Ok(
+                if published && matches!(self, Self::MoveReplace | Self::CopyReplace) {
+                    &[b'b'; 512][..]
+                } else {
+                    KEEP_PAYLOAD
+                }
+            )
+        );
+        assert_eq!(
+            vfs.read("/USER/TOOL.TXT"),
+            if published && matches!(self, Self::CopyNew | Self::MoveNew) {
+                Ok(&[b'b'; 512][..])
+            } else {
+                Err(VfsError::NotFound)
+            }
+        );
+        let node_delta = if published && matches!(self, Self::CopyNew) {
+            1
+        } else {
+            0
+        };
+        let removed = if published && matches!(self, Self::MoveReplace) {
+            1
+        } else {
+            0
+        };
+        assert_eq!(vfs.count(), contents(b'b').count() + node_delta - removed);
+        assert_eq!(vfs.read(TEMP_PATH), Ok(TEMP_PAYLOAD));
+    }
+}
+
+#[test]
+fn file_tools_commit_faults_keep_complete_old_or_new_namespace_without_lost_move() {
+    use crate::vfs_snapshot::VfsSnapshot;
+    for mutation in [
+        FileToolMutation::CopyNew,
+        FileToolMutation::CopyReplace,
+        FileToolMutation::MoveNew,
+        FileToolMutation::MoveReplace,
+        FileToolMutation::Edit,
+        FileToolMutation::CommandEdit,
+    ] {
+        for write_through in [false, true] {
+            let original = baseline(write_through);
+            let mut successful = original.clone();
+            let mut changed = contents(b'b');
+            mutation.apply(&mut changed);
+            assert_eq!(
+                mounted_fs().commit_with(&changed, &mut successful, &mut [0; SLOT_BYTES]),
+                CommitOutcome::Committed
+            );
+            assert_eq!(successful.operations.len(), 44);
+            let failures =
+                core::iter::once(None).chain(successful.operations.iter().enumerate().flat_map(
+                    |(at, operation)| {
+                        [Some((at, Effect::Before)), Some((at, Effect::After))]
+                            .into_iter()
+                            .chain(
+                                matches!(operation, Operation::Write(_))
+                                    .then_some(Some((at, Effect::Torn(128)))),
+                            )
+                    },
+                ));
+            for failure in failures {
+                let mut disk = original.clone();
+                disk.failure = failure;
+                let mut fs = mounted_fs();
+                let mut live = contents(b'b');
+                let outcome = VfsSnapshot::new().with_snapshot(&mut live, |live, saved| {
+                    mutation.apply(live);
+                    fs.sync_with(
+                        live,
+                        |vfs| vfs.copy_from(saved),
+                        &mut disk,
+                        &mut [0; SLOT_BYTES],
+                    )
+                });
+                let acknowledged = failure.is_none();
+                mutation.assert_view(&live, acknowledged);
+                if acknowledged {
+                    assert_eq!(outcome, CommitOutcome::Committed);
+                    assert_eq!(fs.generation, 3);
+                } else {
+                    let failure_kind = if failure.unwrap().0 >= 42 {
+                        CommitFailure::Unknown
+                    } else {
+                        CommitFailure::NotPublished
+                    };
+                    assert_eq!(
+                        outcome,
+                        CommitOutcome::Failed(failure_kind),
+                        "{mutation:?} {failure:?} write_through={write_through}"
+                    );
+                    assert!(fs.read_only());
+                    assert_eq!(live.read(STATUS_PATH), Ok(match failure_kind {
+                        CommitFailure::Unknown => &b"state=readonly\ncommit=unknown\nview=last-acknowledged\nrecovery=remount"[..],
+                        CommitFailure::NotPublished => &b"state=readonly\ncommit=not-published\nview=last-acknowledged\nrecovery=remount"[..],
+                    }));
+                    assert!(fs
+                        .cache
+                        .entries
+                        .iter()
+                        .all(|entry| !entry.valid && !entry.dirty));
+                    let calls = disk.operations.len();
+                    assert_eq!(
+                        fs.commit_with(&changed, &mut disk, &mut [0; SLOT_BYTES]),
+                        CommitOutcome::Rejected
+                    );
+                    assert_eq!(disk.operations.len(), calls);
+                }
+                disk.power_cut();
+                let (_, recovered_fs, recovered) = production_mount(&mut disk);
+                let published = recovered_fs.generation == 3;
+                assert!(published || recovered_fs.generation == 2);
+                assert!(!acknowledged || published);
+                if matches!(outcome, CommitOutcome::Failed(CommitFailure::NotPublished)) {
+                    assert!(!published);
+                }
+                mutation.assert_view(&recovered, published);
+                retain_case(
+                    &std::format!("file-tool-{mutation:?}-{write_through}-{failure:?}"),
+                    &disk,
+                    &recovered_fs,
+                    &recovered,
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn power_drain_seals_mount_and_flushes_without_writing_or_changing_snapshot() {
+    for readonly in [false, true] {
+        let mut fs = mounted_fs();
+        fs.read_only = readonly;
+        let mut vfs = contents(b'b');
+        let mut disk = baseline(false);
+        for _ in 0..16 {
+            assert_eq!(
+                fs.drain_for_power_with(&mut vfs, &mut disk),
+                PowerDrainOutcome::Drained
+            );
+            assert!(fs.read_only());
+            assert!(fs.cache.entries.iter().all(|e| !e.valid && !e.dirty));
+            assert_eq!(fs.generation, 2);
+        }
+        assert_eq!(disk.operations, vec![Operation::Flush; 16]);
+        assert_eq!(
+            fs.commit_with(&vfs, &mut disk, &mut [0; SLOT_BYTES]),
+            CommitOutcome::Rejected
+        );
+        assert_eq!(disk.operations.len(), 16);
+    }
+}
+
+#[test]
+fn power_drain_failure_quarantines_and_repetition_never_replays() {
+    for effect in [Effect::Before, Effect::After] {
+        let mut fs = mounted_fs();
+        let mut vfs = contents(b'b');
+        let mut disk = baseline(false);
+        disk.failure = Some((0, effect));
+        assert_eq!(
+            fs.drain_for_power_with(&mut vfs, &mut disk),
+            PowerDrainOutcome::Failed
+        );
+        assert_eq!(fs.quarantine, Some(CommitFailure::Unknown));
+        assert!(fs.read_only());
+        let status = vfs.read("/STORAGE.STATUS").unwrap();
+        assert!(status
+            .windows(b"commit=unknown".len())
+            .any(|w| w == b"commit=unknown"));
+        for _ in 0..32 {
+            assert_eq!(
+                fs.drain_for_power_with(&mut vfs, &mut disk),
+                PowerDrainOutcome::Quarantined
+            );
+            assert!(fs.cache.entries.iter().all(|e| !e.valid && !e.dirty));
+        }
+        assert_eq!(disk.operations, vec![Operation::Flush]);
+    }
+}
+
+#[test]
+fn power_drain_unavailable_quarantined_and_dirty_mounts_never_write() {
+    for prior in [
+        None,
+        Some(CommitFailure::NotPublished),
+        Some(CommitFailure::Unknown),
+    ] {
+        let mut fs = mounted_fs();
+        fs.quarantine = prior;
+        fs.cache.entries[0].valid = true;
+        fs.cache.entries[0].dirty = true;
+        let mut vfs = contents(b'b');
+        let mut disk = baseline(false);
+        assert_eq!(
+            fs.drain_for_power_with(&mut vfs, &mut disk),
+            if prior.is_some() {
+                PowerDrainOutcome::Quarantined
+            } else {
+                PowerDrainOutcome::Failed
+            }
+        );
+        assert!(fs.read_only());
+        assert!(fs.cache.entries.iter().all(|e| !e.valid && !e.dirty));
+        assert!(disk.operations.is_empty());
+        if let Some(failure) = prior {
+            assert_eq!(fs.quarantine, Some(failure));
+        }
+    }
+    let mut fs = PersistentFs::unavailable();
+    let mut disk = baseline(false);
+    for _ in 0..32 {
+        assert_eq!(
+            fs.drain_for_power_with(&mut contents(b'b'), &mut disk),
+            PowerDrainOutcome::Unavailable
+        );
+    }
+    assert!(disk.operations.is_empty());
+}
+
+#[test]
+fn ata_retry_admission_distinguishes_old_error_from_pending_or_failed_device() {
+    for status in [0x41, 0x50, 0x51] {
+        assert_eq!(ata_command_idle(status), Ok(true));
+    }
+    for status in [0x80, 0x81, 0xa1, 0x58, 0x59, 0x10, 0x01] {
+        assert_eq!(ata_command_idle(status), Ok(false));
+    }
+    for status in [0, 0xff, 0x70, 0x71] {
+        assert_eq!(ata_command_idle(status), Err(StorageError::Device));
+    }
+    // A fresh read/write or flush must still observe a failed completion as
+    // failure; admission is not a successful I/O or durability acknowledgement.
+    assert_eq!(ata_status_ready(0x41, false), Err(StorageError::Device));
+    assert_eq!(ata_status_ready(0x59, true), Err(StorageError::Device));
 }

@@ -17,6 +17,8 @@ bench = false
 genos-user-runtime = { path = "../runtime" }
 
 [features]
-default = []
+default = ["scripting"]
+# Bounded interpreter shared by the active shell and host tests.
+scripting = []
 # Startup self-tests are available only in explicitly built validation images.
 validation-boot = []

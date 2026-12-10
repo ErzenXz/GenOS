@@ -1,0 +1,22 @@
+{
+  "command": [
+    "cargo",
+    "clippy",
+    "-p",
+    "kernel",
+    "--bin",
+    "kernel",
+    "--target",
+    "x86_64-unknown-none",
+    "--features",
+    "validation-boot,network-test-faults",
+    "--",
+    "-D",
+    "warnings"
+  ],
+  "exit_code": 101,
+  "remaining_lint": "clippy::if_same_then_else at kernel/src/userspace_lifecycle.rs:20",
+  "baseline_commit": "956acde94755cd2e1b9aea2caacc6e40bddacb14",
+  "unchanged_source_sha256": "fa9ad6799cdca1ad58cf957b9e555c927aa3329dfb276c7fc64b7e62f15b93e8",
+  "scope": "No N1 source lint remains; unrelated quota source is byte-identical to baseline and is not changed or suppressed."
+}

@@ -1,0 +1,92 @@
+{
+  "roadmap_item": "F1.1",
+  "status": "Implemented, local evidence",
+  "source_commit": "dfe9a0bbaa713a0756859f8a836be742099e0784",
+  "reference_profile": "genos-q35-tcg-v4",
+  "campaign": {
+    "command": "python3 tools/test_boot_memory.py",
+    "exit_code": 0,
+    "source_clean": true,
+    "cases": [
+      "allocation-0",
+      "allocation-1",
+      "allocation-2",
+      "cmdline",
+      "count",
+      "firmware-capacity",
+      "firmware-grow",
+      "firmware-grow-stale",
+      "firmware-stale",
+      "firmware-stale-exhaustion",
+      "framebuffer-kernel-alias",
+      "framebuffer-unmapped",
+      "initrd-info-alias",
+      "initrd-kernel-alias",
+      "initrd-slice-overflow",
+      "initrd-usable",
+      "kernel-usable",
+      "loader-version",
+      "overlap"
+    ],
+    "passed": 19,
+    "successful_boots": 3,
+    "terminal_rejections": 16
+  },
+  "host": {
+    "bootloader_tests": 22,
+    "abi_tests": 32,
+    "bounded_exit_protocol_paths": 1621,
+    "fixture_harness_tests": 4,
+    "unsafe_inventory_tests": 16,
+    "commands": "docs/evidence/f1.1/targeted.json"
+  },
+  "full_suite": {
+    "command": "cargo xtask test",
+    "exit_code": 0,
+    "source_clean": true,
+    "commit": "dfe9a0bbaa713a0756859f8a836be742099e0784",
+    "log": {
+      "path": "docs/evidence/f1.1/full-suite.log",
+      "sha256": "e7a0926dbefc93d9c7b17755a6f313d2bf9d502104b338583b060e56e74dae00"
+    },
+    "manifest_index": {
+      "path": "docs/evidence/f1.1/full-suite-manifests.json",
+      "sha256": "b0e023fa31cb14a0cd10ba6b9f76169a0b1de4a5812da83fac407aa86c458238",
+      "records": 105
+    },
+    "cpu_protection_profiles_passed": 52
+  },
+  "earlier_attempts": [
+    {
+      "commit": "2fd882ba1a873add83e5e7c8cfb58af46fb1a252",
+      "result": "failed",
+      "reason": "Concurrent campaign/full-suite QEMU missed existing 30000-ms network-without-http deadline; isolated subsequent runs passed unchanged budget.",
+      "manifest": "docs/evidence/f1.1/concurrent-timeout-manifest.txt"
+    },
+    {
+      "commit": "d3e1d35f318ca9548e565010c0d3222140db7c76",
+      "result": "interrupted",
+      "reason": "Stopped after finding initrd slice-size admission gap; fixed in final source and reran entire gate.",
+      "log": "docs/evidence/f1.1/full-suite-interrupted.log"
+    }
+  ],
+  "source_sha256": {
+    "bootloader/src/main.rs": "1521a58ef436eaccb24aed388c371b0c2c4555999a075f561b7bff4ccbb83ed4",
+    "bootloader/src/elf.rs": "910270d2b8d86f9139d84896b4bf1436d66c6100c4b7971ccbef043f36905f7b",
+    "bootloader/src/firmware.rs": "d7e07efe941d730c7af0876c7dc19189c236b1888037276af32a7914cef685b2",
+    "bootloader/src/firmware_exit.rs": "dc4a43868c933c5af2b49391a856af9d0155d7d750ba668f5f3b7af3b3561bfa",
+    "bootloader/src/pages.rs": "e6c5139c34db0175e87108480849211b3a70835d69c47a4e026814746c7c6ade",
+    "bootloader/src/lib.rs": "e495aa100ba9fd75779e894d4fd573a7ff1a9db39140eb0be22a661b8f68aee9",
+    "crates/abi/src/boot_memory.rs": "80334cdb6f108c72a82b5eae8b136b3113fea5f1b13314378ba915636dffb07c",
+    "tools/xtask/src/main.rs": "d86f09aed0657bcd34934039df680eb1ab16bf602f2f3d83adc59889bff75085",
+    "tools/test_boot_memory.py": "ba75cc7f4e593604a2e4f9df1e911e5bcc0316c4aa03c505677bc9c1db88e9b8",
+    "tools/test_boot_memory_harness.py": "eebd8acd7156e2e2091df2da122e476cbf9ea948302c31ef1622ace396203f48"
+  },
+  "artifact_index": {
+    "path": "docs/evidence/f1.1/artifact-index.json",
+    "sha256": "fabd80a950e9c94a758c08f2bf90c85ae4969e82ef43801ee05e83dc7d85bc91",
+    "files": 85
+  },
+  "remaining_f11_criteria": [],
+  "scope": "Trusted typed loader handoff and named reference firmware; firmware filesystem/pool internals and hostile firmware/hardware are not claimed exhaustively injected."
+}

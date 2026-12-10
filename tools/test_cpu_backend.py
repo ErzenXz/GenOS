@@ -4,7 +4,8 @@ from pathlib import Path
 import unittest
 from unittest.mock import MagicMock, call, patch
 
-from cpu_backend import preflight, qmp_command, verify_accelerator
+from cpu_backend import (QMP_BYTE_LIMIT, QMP_MESSAGE_LIMIT, preflight,
+                         qmp_command, verify_accelerator)
 
 
 CPUINFO = "vendor_id : GenuineIntel\nmodel name : test CPU\nflags : sse sse2 smep smap\n\nvendor_id : ignored\n"
@@ -92,7 +93,8 @@ class QmpTests(unittest.TestCase):
     def exchange(self, responses, request=None):
         wire = MagicMock()
         wire.__enter__.return_value = wire
-        wire.readline.side_effect = [json.dumps(item).encode() + b"\n" for item in responses] + [b""]
+        wire.read1.side_effect = [item if isinstance(item, bytes) else json.dumps(item).encode() + b"\n"
+                                  for item in responses] + [b""]
         connection = MagicMock()
         connection.__enter__.return_value = connection
         connection.makefile.return_value = wire
@@ -116,7 +118,9 @@ class QmpTests(unittest.TestCase):
         self.assertEqual([item["message"]["execute"] for item in self.transcript
                           if item["direction"] == "sent"], ["qmp_capabilities", "query-kvm"])
         self.connection.connect.assert_called_once_with("/tmp/test.qmp")
-        self.connection.settimeout.assert_called_once_with(10)
+        self.assertEqual(self.connection.settimeout.call_args_list[0], call(10))
+        self.assertTrue(all(0 < item.args[0] <= 10
+                            for item in self.connection.settimeout.call_args_list))
         self.assertEqual(self.wire.flush.call_count, 2)
 
     def test_rejects_missing_greeting_error_wrong_id_and_absent_return(self):
@@ -131,11 +135,83 @@ class QmpTests(unittest.TestCase):
             with self.subTest(responses=responses), self.assertRaises(RuntimeError):
                 self.exchange(responses)
 
+    def test_startup_events_require_a_real_greeting_before_commands(self):
+        # The retained failed NX-stack boot received RESUME as its first frame.
+        resume = {"timestamp": {"seconds": 1792572021, "microseconds": 838343},
+                  "event": "RESUME"}
+        result = {"present": False, "enabled": False}
+        self.assertEqual(self.exchange([
+            resume, {"QMP": {"version": {}}},
+            {"return": {}, "id": "genos-cpu-capabilities"},
+            {"return": result, "id": "genos-cpu-request"},
+        ]), result)
+        self.assertEqual(self.transcript[0], {"direction": "received", "message": resume})
+        for responses in ([resume], [resume, {}], [resume, {"return": {}}],
+                          [resume, {"QMP": None}], [resume] * QMP_MESSAGE_LIMIT):
+            with self.subTest(responses=len(responses)), self.assertRaises(RuntimeError):
+                self.exchange(responses)
+            self.wire.write.assert_not_called()
+
+
     def test_invalid_request_is_rejected_before_connecting(self):
         for request in ({}, {"execute": 1}, {"execute": "query-kvm", "id": "genos-cpu-capabilities"}):
             with patch("cpu_backend.socket.socket") as opened, self.assertRaises(ValueError):
                 qmp_command(Path("unused"), request, [])
             opened.assert_not_called()
+
+    def test_event_flood_is_bounded_and_closes_the_connection(self):
+        with self.assertRaisesRegex(RuntimeError, "message limit"):
+            self.exchange([{"QMP": {}}] + [{"event": "STOP"}] * QMP_MESSAGE_LIMIT)
+        self.assertEqual(self.wire.read1.call_count, QMP_MESSAGE_LIMIT)
+        self.wire.__exit__.assert_called_once()
+        self.connection.__exit__.assert_called_once()
+
+    def test_fragmented_and_coalesced_responses_preserve_protocol(self):
+        responses = (b'{"QMP":{}}\n'
+                     b'{"return":{},"id":"genos-cpu-capabilities"}\n'
+                     b'{"event":"STOP"}\n'
+                     b'{"return":{"enabled":false},"id":"genos-cpu-request"}\n')
+        for chunks in ([responses], [bytes([byte]) for byte in responses]):
+            with self.subTest(chunks=len(chunks)):
+                self.assertEqual(self.exchange(chunks), {"enabled": False})
+
+    def test_oversized_stream_and_partial_line_fail_closed(self):
+        for chunks in ([b"x" * 65536] * (QMP_BYTE_LIMIT // 65536), [b'{"QMP":']):
+            with self.subTest(size=sum(map(len, chunks))), \
+                    patch("cpu_backend.socket.socket") as opened:
+                connection = opened.return_value.__enter__.return_value
+                wire = connection.makefile.return_value.__enter__.return_value
+                wire.read1.side_effect = chunks + [b""]
+                with self.assertRaises(RuntimeError):
+                    qmp_command(Path("unused"), {"execute": "query-kvm"}, [])
+                connection.makefile.return_value.__exit__.assert_called_once()
+                opened.return_value.__exit__.assert_called_once()
+
+    def test_deadline_bounds_trickling_and_buffered_events(self):
+        for chunks in ([b'{"Q', b'MP":{}}\n'],
+                       [b'{"QMP":{}}\n{"event":"STOP"}\n'],
+                       [b'{"event":"RESUME"}\n{"QMP":{}}\n']):
+            with self.subTest(chunks=chunks), \
+                    patch("cpu_backend.socket.socket") as opened, \
+                    patch("cpu_backend.time.monotonic", side_effect=[0, 1, 11]):
+                connection = opened.return_value.__enter__.return_value
+                wire = connection.makefile.return_value.__enter__.return_value
+                wire.read1.side_effect = chunks
+                with self.assertRaisesRegex(TimeoutError, "deadline"):
+                    qmp_command(Path("unused"), {"execute": "query-kvm"}, [])
+                self.assertEqual(wire.read1.call_count, 1)
+                connection.makefile.return_value.__exit__.assert_called_once()
+                opened.return_value.__exit__.assert_called_once()
+
+    def test_socket_failure_closes_the_exchange(self):
+        with patch("cpu_backend.socket.socket") as opened:
+            connection = opened.return_value.__enter__.return_value
+            wire = connection.makefile.return_value.__enter__.return_value
+            wire.read1.side_effect = TimeoutError("stalled QMP")
+            with self.assertRaises(TimeoutError):
+                qmp_command(Path("unused"), {"execute": "query-kvm"}, [])
+            connection.makefile.return_value.__exit__.assert_called_once()
+            opened.return_value.__exit__.assert_called_once()
 
 
 if __name__ == "__main__":

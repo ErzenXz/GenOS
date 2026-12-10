@@ -42,9 +42,10 @@ An unexpected kernel or machine-level fault deliberately halts; a safe user
 fault terminates only that process. A failed optional NIC/storage device
 cannot prevent local terminal input. A device IRQ must not wait for a lock
 held by the interrupted context. The current source has scoped IRQ rules and
-readiness handling, but a complete lock hierarchy, measured worst masked
-duration, delayed/nested IRQ stress and same-IST fatal nesting are still F5/F1
-gates. The fallback tick before the PIT is active is a boot aid, not a second
+readiness handling, an audited [CPU architecture companion](../CPU_LOCAL.md#october-21-architecture-boundary-and-delivery-evidence)
+and finite delayed/nested context, cancellation and actual device-completion
+schedules. Complete masked-duration budgets and wider concurrency qualification
+remain F5/F1 gates; no arbitrary-nesting or physical-latency claim follows. The fallback tick before the PIT is active is a boot aid, not a second
 qualified timer profile.
 
 Changing machine/CPU count, interrupt controller, tick source or preemption

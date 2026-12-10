@@ -1,0 +1,20 @@
+$ python3 tools/test_kernel_test_wiring.py
+.F
+======================================================================
+FAIL: test_all_standalone_cases_compile_from_production_modules (__main__.KernelTestWiringTests.test_all_standalone_cases_compile_from_production_modules)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/erzen/Projects/GenOS-wt/CN-close-n2/tools/test_kernel_test_wiring.py", line 62, in test_all_standalone_cases_compile_from_production_modules
+    self.assertEqual(discovered, set(CASES))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Items in the first set but not the second:
+'kernel/src/network_active_tests.rs'
+'kernel/src/network_persist_tests.rs'
+'kernel/src/network_option_tests.rs'
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.004s
+
+FAILED (failures=1)
+
+exit_status=1

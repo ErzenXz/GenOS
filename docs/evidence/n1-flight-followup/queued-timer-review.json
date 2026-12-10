@@ -1,0 +1,20 @@
+{
+  "command": [
+    "/Users/erzen/.genos-codex/fulltest"
+  ],
+  "invoked_command": [
+    "cargo",
+    "xtask",
+    "test"
+  ],
+  "commit": "b4c83a801878c95fffeab9f526640863c88b2cb2",
+  "clean_source_at_start": true,
+  "started_utc": "2026-10-26T20:37:31.126244+00:00",
+  "cargo_build_jobs": 2,
+  "cargo_cache": "temporary writable overlay of preexisting read-only cache; only missing pinned crates fetched",
+  "exit_code": 130,
+  "finished_utc": "2026-10-26T21:27:47.401032+00:00",
+  "clean_source_at_finish": true,
+  "status": "cancelled_before_lock",
+  "reason": "Read-only timer review found that a late publication could join the older retransmission before aging one RTO. Interrupt the queued runner before any suite phase and add a regression/fix."
+}

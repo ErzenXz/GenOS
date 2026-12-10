@@ -1,0 +1,31 @@
+{
+  "status": "passed",
+  "commit": "c7ae40bab06399ae992f093e2ff21dacd95fb355",
+  "source_clean": true,
+  "archive_sha256": "ef6322e27084ea82175f9112dc9afdc03d21fdd6a7759e1a5f8a13abe67dfc05",
+  "scope": "Real PIT schedules across context retirement and socket request cancellation.\n\nNo actual DMA completion or exact pending PIT edge/latency is claimed. Production\nsocket authority, cancellation and stale completion validation are unchanged.\n",
+  "reference_profile": "genos-q35-tcg-v4",
+  "reference_environment_match": true,
+  "execution_profile": "genos-q35-tcg-v4",
+  "cpu_backend": "tcg",
+  "cpu_model": "qemu64-v1,smep=on,smap=on",
+  "accelerator": "tcg,thread=single",
+  "reference_mismatches": [],
+  "firmware_path": "/opt/homebrew/share/qemu/edk2-x86_64-code.fd",
+  "firmware_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+  "profile_sha256": "afac48c0d5072a9684cc950d36bbb53a746a4da591d3431cd7c018750affd3e5",
+  "rust": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6",
+  "qemu": "QEMU emulator version 11.1.2\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers",
+  "fixture_sha256": "e9323e0481320042dbde4e6ac8bd22ac5020823a3800f0ba0f563d1d1fc8d60c",
+  "image_sha256": "eb58726ff80771a17acb23d1b4d4cae850b68c75ff1bf57c7559ff4a741a1344",
+  "files_sha256": {
+    "build.log": "a7d2f9daaa528da0df25d781e0ced3034784ce0ec40d352056eba312deddc18f",
+    "fixture.patch": "e9323e0481320042dbde4e6ac8bd22ac5020823a3800f0ba0f563d1d1fc8d60c",
+    "qemu-command.json": "962766c3ad982ab7ed13761d5fb32241f728402036b3b06491f6ef5cc8717e12",
+    "qemu.log": "c5e61b4bf393123a705e28c771e44c78a47fffd0bbfb8d16f24441cf7e230ad1",
+    "qmp-received.jsonl": "3067de5c8544bb5f36a4ba55ee501f31dcdb242888315b95d55966bd47336b34",
+    "qmp-sent.jsonl": "416f23c9564b14264d63a6f89268b7bef32a4828cbc895b3776e692bec67babb",
+    "qmp.json": "7a9148d4b77e182341d42f5fef1e1aa3fd16beda7fe9602a23c9f886053cafb7",
+    "serial.log": "6e83ab657f194715ef801427ba8042b3dedc348dd5298f4a39402c906c205b32"
+  }
+}

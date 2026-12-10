@@ -1,0 +1,38 @@
+--- a/kernel/src/main.rs
++++ b/kernel/src/main.rs
+@@ -104,6 +104,10 @@
+     } else {
+         "ENTROPY_UNAVAILABLE secrets=unsupported"
+     });
++    serial::println("IRQ_GUARD_WINDOW case=irq-storage");
++    interrupts::arm_irq_guard_probe();
++    for _ in 0..100_000_000 { core::hint::spin_loop(); }
++    serial::println("IRQ_GUARD_FAILED returned"); arch::halt_loop();
+     network::init();
+     let initrd = ramfs::RamFs::from_initrd(boot_info.initrd.base, boot_info.initrd.size);
+     if !userspace::register_program_storage(initrd.bytes()) {
+--- a/kernel/src/interrupts.rs
++++ b/kernel/src/interrupts.rs
+@@ -158,6 +158,7 @@
+ extern "C" fn genos_irq0_rust(frame: *mut userspace::UserContext) -> u64 {
+     arch::with_irq_context(|| {
+         TICKS.fetch_add(1, Ordering::Relaxed);
++        if IRQ_GUARD_ARMED.swap(false, Ordering::AcqRel) { crate::storage::run_irq_guard_probe(); }
+         with_clock(Clock::hardware_tick);
+         let preempted = userspace::timer_preempt(frame);
+         unsafe { pic_eoi(0) };
+@@ -303,3 +304,6 @@
+ unsafe fn io_wait() {
+     arch::outb(0x80, 0);
+ }
++
++static IRQ_GUARD_ARMED: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
++pub fn arm_irq_guard_probe() { IRQ_GUARD_ARMED.store(true, Ordering::Release); }
+--- a/kernel/src/storage.rs
++++ b/kernel/src/storage.rs
+@@ -1581,3 +1581,5 @@
+ #[cfg(test)]
+ #[path = "storage_tests.rs"]
+ mod commit_tests;
++
++pub fn run_irq_guard_probe() { with_storage(|_| ()); }

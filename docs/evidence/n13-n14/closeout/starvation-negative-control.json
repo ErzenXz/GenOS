@@ -1,0 +1,34 @@
+{
+  "command": [
+    "cargo",
+    "test",
+    "-p",
+    "kernel",
+    "refills_cannot_starve",
+    "--",
+    "--nocapture"
+  ],
+  "regression_source_commit": "3af76c700f9aa678b78c89ab666ad750d30dc5bd",
+  "production_network_commit": "37bfb2bf585533061e9fa852d2bc035e562e1251",
+  "source_clean": false,
+  "change": "Temporarily restore only kernel/src/network.rs from the baseline; restore current bytes in finally.",
+  "exit_code": 101,
+  "expected_failed_tests": 2,
+  "failures": [
+    "refilled first cell starved another listener",
+    "ready first handshake starved another owner's retry"
+  ],
+  "transcript": "starvation-before.txt",
+  "captures": [
+    {
+      "path": "negative-tcp-fairness-54130004.pcap.gz",
+      "raw_sha256": "108dc3367f07f2fd5f8a1754c49ec959f9f80e920daaa2f58ab9d1e92c30d15e",
+      "raw_bytes": 724
+    },
+    {
+      "path": "negative-tcp-fairness-54130005.pcap.gz",
+      "raw_sha256": "e308880044fa5f8fdcbc10baccbebf5ade4940a4e0f3ba470cf4a2b1327fa983",
+      "raw_bytes": 1354
+    }
+  ]
+}

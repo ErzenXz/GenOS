@@ -1,5 +1,9 @@
 # Translation retirement contract
 
+The default/R1 contract below remains unchanged. The separate non-default
+[AP parking experiment](SMP_PARKING.md) starts APs only into permanent terminal
+records and isolated page tables; it never admits them to runtime scheduling.
+
 ## Current single-CPU implementation
 
 One admitted BSP executes the kernel. Bootstrap clears and reads back CR4.PCIDE
@@ -22,7 +26,8 @@ The retirement obligations are:
 | Seal a user frame's supervisor alias | Clear alias write authority and INVLPG its address before publishing the user leaf |
 | Construct a user mapping | Require a live inactive root; new tables are private, with no retained translations; rollback unlinks new edges before release |
 | Switch away | Admit the live root, reload CR3, verify its exact hardware readback, then publish CPU-local active-root metadata in one IRQ-masked section |
-| Destroy a user space | Reject active/stale roots, validate ownership, unlink each entry, restore only its now-retired supervisor alias, retire its exact ledger pin, scrub and free |
+| Import/revoke a read-only user leaf | Validate both inactive exact roots; seal RO/NX permissions and bind the source/root/VA token before publication; unlink the borrower PTE before exact-token retirement |
+| Destroy a user space | Reject active/stale roots, validate ownership and every exported root/leaf; revoke all exported PTEs/pins before source retirement; imported leaves retire only their token; unlink owned entries, restore only now-retired supervisor aliases, retire primary pins, scrub and free |
 | Guard page | Remove its bootstrap identity leaf, INVLPG, and verify absence; reserved backing never enters the free allocator |
 
 Inactive roots cannot acquire new translations on another CPU because no second
@@ -30,13 +35,29 @@ CPU is admitted. Their earlier translations disappeared on the CR3 switch away.
 Supervisor tables are shared by process roots; changing a managed identity leaf
 therefore affects all roots, and INVLPG retires the current root's cached alias.
 Other roots cannot retain translations under the disabled PCID/global policy.
-There is no runtime shared-kernel topology mutation, user aliasing, huge user page,
+There is no runtime shared-kernel topology mutation, implicit user aliasing, huge user page,
 user in-place reprotection or kernel alias API after bootstrap sealing.
+
+Potentially active/shared table access copies one entry through volatile raw
+reads/writes; it creates no static Rust table references spanning hardware
+accessed/dirty updates. Private inactive-tree validation/teardown uses copied raw
+loads only after root/translation retirement excludes hardware writers. Clone
+rollback unlinks a parent edge before releasing its child even for unpublished
+trees. The [F3 checklist and bounded caller audit](FRAME_GRANTS.md#f31f32-acceptance-checklist-and-retained-evidence)
+record this reference boundary separately from actual CPU invalidation evidence.
 
 `TLB_RETIREMENT_READY switched=true reused=true reclaimed=true` requires actual
 CPU reads at the same user virtual address across two roots and a replacement
 allocation, followed by exact frame reclamation. This complements ownership and
 permission-fault probes; a marker alone is not evidence of hardware conformance.
+
+The [CPU access matrix](CPU_ACCESS_TESTS.md) additionally warms a Ring 3 heap
+translation before real unmap/remap and requires zeroed replacement bytes,
+then a non-present fault after the final unmap, in all four SMEP/SMAP variants.
+The memory rollback probe uses real loads after failed active-root unmap and
+same-VA remap across two roots, retaining all 32 allocation cutoffs, exhaustion
+and exact cleanup. These follow the inactive-root/CR3 ordering above; no active
+mapping mutation or additional invalidation mechanism is introduced.
 
 ## Required contract before enabling SMP
 

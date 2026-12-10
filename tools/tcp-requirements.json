@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "profile": "genos-tcp-ipv4-bounded-v1",
-  "reviewed_date": "2026-10-13",
+  "reviewed_date": "2026-12-10",
   "roadmap_item": "N1.1",
   "sources": {
     "5681": {
@@ -23,9 +23,9 @@
     }
   },
   "production_sha256": {
-    "kernel/src/net.rs": "b0ff6b11efef6d55cd0fb809dd559db18e0502921867ebd4f199ee0024e43494",
-    "kernel/src/network.rs": "c60a072cdd5e4385750a85b056d4c520ff1e5a236dcf12394fa2a34fb690381a",
-    "kernel/src/socket.rs": "c95c6e666429f50297301980962a15c27d2f0eddbf0a81701ca4c979bf52770f"
+    "kernel/src/net.rs": "22f08efa433b3000b3ff2e5ecae5055bd1d8be8c0c4ae822a97b22bb31f11178",
+    "kernel/src/network.rs": "b2585114745768ad93a2c25a560dad0492355c3cd091954d389475ce39220d35",
+    "kernel/src/socket.rs": "6577af11c07c24ef3d765765fd740264952ec4dc433ffa40b6491e0536bead81"
   },
   "input_classes": {
     "malformed": "Bad frame/checksum/header/option extent; drop before TCP state mutation.",
@@ -133,7 +133,7 @@
       "implementation": [
         {
           "path": "kernel/src/net.rs",
-          "symbol": "tcp_options_valid"
+          "symbol": "parse_tcp_options"
         }
       ],
       "tests": [
@@ -182,7 +182,7 @@
         "MAY-3"
       ],
       "status": "gap",
-      "behavior": "GenOS emits a 20-byte TCP header and limits passive application sends to 128 bytes. Valid received MSS options pass structure checks but are not negotiated.",
+      "behavior": "The parser validates MSS length, reads unaligned values on SYN and keeps the smaller of repeated offers.",
       "implementation": [
         {
           "path": "kernel/src/network.rs",
@@ -203,7 +203,7 @@
         }
       ],
       "gaps": [
-        "No advertised/negotiated MSS, path-dependent effective MSS or IPv6 TCP MSS. Structural MSS acceptance does not satisfy negotiation requirements."
+        "Outgoing MSS advertisement and path-dependent effective segment sizing remain open."
       ],
       "planned": [
         "Test absent and small peer MSS on SYN, MSS emission, non-SYN options and payload-size bounds."
@@ -435,7 +435,7 @@
         "MAY-4"
       ],
       "status": "partial",
-      "behavior": "Passive sends skip ambiguous RTT samples after retransmission. RTO starts at 25 ticks, uses a bounded heuristic, backs off up to 100 ticks and fails after three attempts.",
+      "behavior": "Passive data uses SRTT/RTTVAR, Karn sample eligibility and exponential backoff bounded to 100–6000 logical ticks.",
       "implementation": [
         {
           "path": "kernel/src/network.rs",
@@ -465,7 +465,7 @@
         }
       ],
       "gaps": [
-        "No SRTT/RTTVAR estimator, RFC second-scale floor/ceiling or complete per-state timer management. This bounded VM heuristic is not RFC 6298 conformance."
+        "Active connections, handshake timers and FIN timing still need qualification."
       ],
       "planned": [
         "Use a controllable clock for initial/first/subsequent RTT, Karn, earliest expiry, timer restart and repeated loss."
@@ -613,7 +613,7 @@
         "MAY-7"
       ],
       "status": "partial",
-      "behavior": "Unsigned u16 windows cap one send flight; exact sequence/ACK window updates cannot complete another flight. Receive occupancy advertises zero and reopens after consumption.",
+      "behavior": "Passive partial ACKs retire only acknowledged data. Window contraction retains outstanding bytes and bounds retransmission to admitted ranges.",
       "implementation": [
         {
           "path": "kernel/src/network.rs",
@@ -655,7 +655,7 @@
         }
       ],
       "gaps": [
-        "No general window shrink/partial ACK/multiple-flight model, widened window scaling or urgent-at-zero handling."
+        "Multiple flights, scaled windows and urgent-at-zero behavior remain open."
       ],
       "planned": [
         "Test window shrink around SND.UNA, partial ACK, reordered updates and RST/URG while zero."
@@ -677,7 +677,7 @@
         "MAY-8"
       ],
       "status": "partial",
-      "behavior": "Queued bytes stay owned while a peer window is zero. Bounded exponential probes do not advance data or count as congestion loss; the idle deadline eventually fails and releases the stream.",
+      "behavior": "Responsive zero-window peers can hold queued or outstanding passive data across bounded probes. Silence, cancellation and device failure have separate cleanup tests.",
       "implementation": [
         {
           "path": "kernel/src/network.rs",
@@ -704,7 +704,7 @@
         }
       ],
       "gaps": [
-        "The fixed idle limit does not satisfy indefinite acknowledged zero-window persistence. No general persist lifetime or application-controlled resource-abort qualification."
+        "Active-path persistence and general host interoperability remain open."
       ],
       "planned": [
         "Separate indefinite valid zero-window behavior from an explicit user/resource abort and verify cleanup."
@@ -768,7 +768,7 @@
         "MAY-13"
       ],
       "status": "partial",
-      "behavior": "Cumulative ACKs accompany admitted/repeated data; one deferred 128-byte segment preserves a gap and FIN. Conflicting partial overlaps keep the original bytes; reads never expose a gap.",
+      "behavior": "Passive reception assembles contiguous bytes from a sparse 128-byte reorder buffer. Overlaps preserve the first admitted bytes and cumulative ACKs stop at the first gap.",
       "implementation": [
         {
           "path": "kernel/src/network.rs",
@@ -806,7 +806,7 @@
         }
       ],
       "gaps": [
-        "No general multi-slot reassembly/merging, full ACK aggregation or delayed-ACK policy. The one-slot capacity is a profile limit, not malformed input."
+        "Delayed ACK scheduling and complete ACK aggregation remain open."
       ],
       "planned": [
         "Test multiple gaps, legal larger segments, arbitrary overlap partitions and a bounded delayed-ACK timer."

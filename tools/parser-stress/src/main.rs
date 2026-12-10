@@ -5,6 +5,7 @@ use std::{env, fs, path::PathBuf, process};
 
 const DEFAULT_SEED: u64 = 0x0047_454e_4f53;
 const MAX_INPUT: usize = 65_536;
+
 struct Random(u64);
 impl Random {
     fn next(&mut self) -> u64 {
@@ -157,7 +158,10 @@ fn run() -> Result<(), String> {
             _ => return Err(format!("unknown argument: {arg}")),
         }
     }
-    if !TARGETS.contains(&target.as_str()) {
+    if target != "all"
+        && !TARGETS.contains(&target.as_str())
+        && !matches!(target.as_str(), "partition" | "snapshot")
+    {
         return Err(format!("unknown target: {target}"));
     }
     if iterations > 10_000_000 {
@@ -166,12 +170,12 @@ fn run() -> Result<(), String> {
     if expected.is_some()
         && (input.is_none()
             || target == "all"
-            || matches!(target.as_str(), "socket" | "descriptors" | "handles"))
+            || matches!(
+                target.as_str(),
+                "socket" | "descriptors" | "handles" | "syscalls"
+            ))
     {
-        return Err(
-            "--expect requires --input and a parser target (elf, native-elf, ipv4, ipv6, udp, tcp)"
-                .into(),
-        );
+        return Err("--expect requires --input and a parser target".into());
     }
     if let Some(input) = input {
         let metadata = fs::metadata(&input).map_err(|error| error.to_string())?;
@@ -184,6 +188,36 @@ fn run() -> Result<(), String> {
         return Ok(());
     }
     let corpus: &[(&str, &str, bool, &[u8])] = &[
+        (
+            "dhcp-valid",
+            "dhcp",
+            true,
+            include_bytes!("../corpus/dhcp-valid.bin"),
+        ),
+        (
+            "dhcp-missing-end",
+            "dhcp",
+            false,
+            include_bytes!("../corpus/dhcp-missing-end.bin"),
+        ),
+        (
+            "dhcp-duplicate-type",
+            "dhcp",
+            false,
+            include_bytes!("../corpus/dhcp-duplicate-type.bin"),
+        ),
+        (
+            "dhcp-router-tail",
+            "dhcp",
+            false,
+            include_bytes!("../corpus/dhcp-router-tail.bin"),
+        ),
+        (
+            "dhcp-bad-hardware",
+            "dhcp",
+            false,
+            include_bytes!("../corpus/dhcp-bad-hardware.bin"),
+        ),
         (
             "native-elf-valid",
             "native-elf",
@@ -257,6 +291,198 @@ fn run() -> Result<(), String> {
             include_bytes!("../corpus/tcp-offset-invalid.bin"),
         ),
         (
+            "socket-zero-slot",
+            "socket",
+            true,
+            include_bytes!("../corpus/socket-zero-slot.bin"),
+        ),
+        (
+            "socket-lifecycle",
+            "socket",
+            true,
+            include_bytes!("../corpus/socket-lifecycle.bin"),
+        ),
+        (
+            "arp-valid",
+            "arp",
+            true,
+            include_bytes!("../corpus/arp-valid.bin"),
+        ),
+        (
+            "arp-wrong-operation",
+            "arp",
+            false,
+            include_bytes!("../corpus/arp-wrong-operation.bin"),
+        ),
+        (
+            "boot-map-empty",
+            "boot-map",
+            false,
+            include_bytes!("../corpus/boot-map-empty.bin"),
+        ),
+        (
+            "boot-map-valid",
+            "boot-map",
+            true,
+            include_bytes!("../corpus/boot-map-valid.bin"),
+        ),
+        (
+            "descriptors-empty",
+            "descriptors",
+            true,
+            include_bytes!("../corpus/descriptors-empty.bin"),
+        ),
+        (
+            "descriptors-one",
+            "descriptors",
+            true,
+            include_bytes!("../corpus/descriptors-one.bin"),
+        ),
+        (
+            "dns-a-valid",
+            "dns",
+            true,
+            include_bytes!("../corpus/dns-a-valid.bin"),
+        ),
+        (
+            "dns-aaaa-valid",
+            "dns",
+            true,
+            include_bytes!("../corpus/dns-aaaa-valid.bin"),
+        ),
+        (
+            "dns-payload-exhaustion",
+            "dns",
+            false,
+            include_bytes!("../corpus/dns-payload-exhaustion.bin"),
+        ),
+        (
+            "dns-pointer-cycle",
+            "dns",
+            false,
+            include_bytes!("../corpus/dns-pointer-cycle.bin"),
+        ),
+        (
+            "dns-record-exhaustion",
+            "dns",
+            false,
+            include_bytes!("../corpus/dns-record-exhaustion.bin"),
+        ),
+        (
+            "dns-trailing-record",
+            "dns",
+            false,
+            include_bytes!("../corpus/dns-trailing-record.bin"),
+        ),
+        (
+            "handles-sequence",
+            "handles",
+            true,
+            include_bytes!("../corpus/handles-sequence.bin"),
+        ),
+        (
+            "icmp-bad-checksum",
+            "icmp",
+            false,
+            include_bytes!("../corpus/icmp-bad-checksum.bin"),
+        ),
+        (
+            "icmp-bad-code",
+            "icmp",
+            false,
+            include_bytes!("../corpus/icmp-bad-code.bin"),
+        ),
+        (
+            "icmp-valid",
+            "icmp",
+            true,
+            include_bytes!("../corpus/icmp-valid.bin"),
+        ),
+        (
+            "partitions-bad-signature",
+            "partitions",
+            false,
+            include_bytes!("../corpus/partitions-bad-signature.bin"),
+        ),
+        (
+            "partitions-overflow",
+            "partitions",
+            false,
+            include_bytes!("../corpus/partitions-overflow.bin"),
+        ),
+        (
+            "partitions-read-only",
+            "partitions",
+            true,
+            include_bytes!("../corpus/partitions-read-only.bin"),
+        ),
+        (
+            "partitions-too-small",
+            "partitions",
+            false,
+            include_bytes!("../corpus/partitions-too-small.bin"),
+        ),
+        (
+            "partitions-valid",
+            "partitions",
+            true,
+            include_bytes!("../corpus/partitions-valid.bin"),
+        ),
+        (
+            "paths-reject",
+            "paths",
+            true,
+            include_bytes!("../corpus/paths-reject.bin"),
+        ),
+        (
+            "paths-user",
+            "paths",
+            true,
+            include_bytes!("../corpus/paths-user.bin"),
+        ),
+        (
+            "snapshots-directory-payload",
+            "snapshots",
+            false,
+            include_bytes!("../corpus/snapshots-directory-payload.bin"),
+        ),
+        (
+            "snapshots-duplicate",
+            "snapshots",
+            false,
+            include_bytes!("../corpus/snapshots-duplicate.bin"),
+        ),
+        (
+            "snapshots-missing-parent",
+            "snapshots",
+            false,
+            include_bytes!("../corpus/snapshots-missing-parent.bin"),
+        ),
+        (
+            "snapshots-outside-user",
+            "snapshots",
+            false,
+            include_bytes!("../corpus/snapshots-outside-user.bin"),
+        ),
+        (
+            "snapshots-partial-entry",
+            "snapshots",
+            false,
+            include_bytes!("../corpus/snapshots-partial-entry.bin"),
+        ),
+        (
+            "snapshots-valid",
+            "snapshots",
+            true,
+            include_bytes!("../corpus/snapshots-valid.bin"),
+        ),
+        (
+            "syscalls-sequence",
+            "syscalls",
+            true,
+            include_bytes!("../corpus/syscalls-sequence.bin"),
+        ),
+        (
             "tcp-option-zero-length",
             "tcp",
             false,
@@ -281,32 +507,20 @@ fn run() -> Result<(), String> {
             include_bytes!("../corpus/tcp-mss-unaligned-valid.bin"),
         ),
         (
-            "socket-zero-slot",
-            "socket",
-            true,
-            include_bytes!("../corpus/socket-zero-slot.bin"),
-        ),
-        (
-            "socket-lifecycle",
-            "socket",
-            true,
-            include_bytes!("../corpus/socket-lifecycle.bin"),
-        ),
-        (
             "partition-valid",
-            "partition",
+            "partitions",
             true,
             include_bytes!("../corpus/partition-valid.bin"),
         ),
         (
             "partition-overflow",
-            "partition",
+            "partitions",
             false,
             include_bytes!("../corpus/partition-overflow.bin"),
         ),
         (
             "partition-short",
-            "partition",
+            "partitions",
             false,
             include_bytes!("../corpus/partition-short.bin"),
         ),
@@ -329,10 +543,10 @@ fn run() -> Result<(), String> {
             include_bytes!("../corpus/snapshot-path.bin"),
         ),
         (
-            "dhcp-valid",
+            "dhcp-valid-upstream",
             "dhcp",
             true,
-            include_bytes!("../corpus/dhcp-valid.bin"),
+            include_bytes!("../corpus/dhcp-valid-upstream.bin"),
         ),
         (
             "dhcp-truncated-option",
@@ -353,22 +567,10 @@ fn run() -> Result<(), String> {
             include_bytes!("../corpus/dns-truncated.bin"),
         ),
         (
-            "arp-valid",
-            "arp",
-            true,
-            include_bytes!("../corpus/arp-valid.bin"),
-        ),
-        (
-            "icmp-valid",
-            "icmp",
-            true,
-            include_bytes!("../corpus/icmp-valid.bin"),
-        ),
-        (
-            "syscalls-sequence",
+            "syscalls-sequence-upstream",
             "syscalls",
             true,
-            include_bytes!("../corpus/syscalls-sequence.bin"),
+            include_bytes!("../corpus/syscalls-sequence-upstream.bin"),
         ),
         (
             "endpoints-sequence",

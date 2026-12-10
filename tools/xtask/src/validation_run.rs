@@ -155,16 +155,19 @@ impl Evidence {
         let mut ready_at = None;
         let mut settled = None;
         let mut uname = UnameProof::default();
+        let mut proof = false;
         while Instant::now() < deadline {
             // Drain the available batch before evaluating completion; a success
             // followed by a duplicate/failure in the same batch cannot pass.
             let next = guest.receiver.recv_timeout(Duration::from_millis(50));
             let mut batch = next.ok().into_iter().chain(guest.receiver.try_iter());
+            let mut changed = false;
             for line in &mut batch {
                 let line = line?;
                 writeln!(log, "{line}").map_err(|e| e.to_string())?;
                 output.push_str(&line);
                 output.push('\n');
+                changed = true;
                 if output.len() > 32 * 1024 * 1024 {
                     return Err("serial evidence exceeded 32 MiB bound".into());
                 }
@@ -185,7 +188,12 @@ impl Evidence {
             if let Some(status) = guest.child.try_wait().map_err(|e| e.to_string())? {
                 return Err(format!("QEMU exited before stable completion: {status}"));
             }
-            let proof = contract.assess(&output)?;
+            // Output is append-only. Recheck every received batch, including
+            // late contradictions, but do not rescan an unchanged transcript
+            // on idle polls while QEMU needs the same host CPU budget.
+            if changed {
+                proof = contract.assess(&output)?;
+            }
             if proof && !issued && ready_at.is_some_and(|t| t.elapsed() >= minimum_after_ready) {
                 if probe_uname && !uname.complete() {
                     if !uname.issued {
@@ -352,7 +360,7 @@ impl Default for UnameProof {
             received: false,
             console: ConsoleRoundTrip::new(
                 "uname".into(),
-                "GenOS v0.56 ring3-shell x86_64 ABI 18".into(),
+                "GenOS v0.56 ring3-shell x86_64 ABI 19".into(),
             ),
         }
     }
@@ -447,9 +455,18 @@ print('USER_CONSOLE_WRITE pid=33 text=' + text.removeprefix('echo '), flush=True
 print(text.removeprefix('echo '), flush=True)
 if mode == 'duplicate':
     time.sleep(0.1); print('GENOS_READY', flush=True)
+if mode == 'late-failure':
+    time.sleep(0.2); print('KERNEL PANIC late failure after idle polls', flush=True)
 time.sleep(2)
 "#;
-        for mode in ["good", "stale", "missing", "duplicate", "exit"] {
+        for mode in [
+            "good",
+            "stale",
+            "missing",
+            "duplicate",
+            "late-failure",
+            "exit",
+        ] {
             let mut evidence = Evidence::new("host-child", None).unwrap();
             let path = evidence.directory.clone();
             let mut child = Command::new("python3");
@@ -464,6 +481,12 @@ time.sleep(2)
             let result =
                 evidence.run_live(&mut child, Contract::phase(&[], true), policy, |_| Ok(()));
             assert_eq!(result.is_ok(), mode == "good", "{mode}: {result:?}");
+            if mode == "late-failure" {
+                assert!(result
+                    .as_ref()
+                    .unwrap_err()
+                    .contains("KERNEL PANIC late failure"));
+            }
             let result = evidence.finish(result);
             assert_eq!(result.is_ok(), mode == "good");
             let manifest = fs::read_to_string(path.join("manifest.txt")).unwrap();
@@ -556,25 +579,25 @@ time.sleep(2)
             .observe("USER_CONSOLE_WRITE pid=33 text=/> uname")
             .unwrap();
         proof
-            .observe("USER_CONSOLE_WRITE pid=33 text=GenOS v0.56 ring3-shell x86_64 ABI 18")
+            .observe("USER_CONSOLE_WRITE pid=33 text=GenOS v0.56 ring3-shell x86_64 ABI 19")
             .unwrap();
         assert!(!proof.complete());
         proof.issued = true;
         assert!(proof
-            .observe("GenOS v0.56 ring3-shell x86_64 ABI 18")
+            .observe("GenOS v0.56 ring3-shell x86_64 ABI 19")
             .is_err());
         for line in [
             "genos> SERIAL_RX_OK",
             "USER_CONSOLE_WRITE pid=33 text=/> uname",
             "/> uname",
-            "USER_CONSOLE_WRITE pid=33 text=GenOS v0.56 ring3-shell x86_64 ABI 18",
-            "GenOS v0.56 ring3-shell x86_64 ABI 18",
+            "USER_CONSOLE_WRITE pid=33 text=GenOS v0.56 ring3-shell x86_64 ABI 19",
+            "GenOS v0.56 ring3-shell x86_64 ABI 19",
         ] {
             proof.observe(line).unwrap();
         }
         assert!(proof.complete());
         assert!(proof
-            .observe("GenOS v0.56 ring3-shell x86_64 ABI 18")
+            .observe("GenOS v0.56 ring3-shell x86_64 ABI 19")
             .is_err());
     }
     #[test]

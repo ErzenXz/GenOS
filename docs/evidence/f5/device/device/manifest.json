@@ -1,0 +1,31 @@
+{
+  "status": "passed",
+  "commit": "147ad2e0bd27071c76a6528d7e43732eb4350ca3",
+  "source_clean": true,
+  "archive_sha256": "8e13717d2b4fe47c757dbab2823a71f6be4c814b8be270427d759ac1ee436fbc",
+  "scope": "Real VirtIO used-ring completion under nested masking and terminal cancellation/reset.\n\nPermanent DMA claims are retained, never reclaimed. No exact pending PIT edge or\nlatency bound is claimed. Device used-ring writes are not simulated.\n",
+  "reference_profile": "genos-q35-tcg-v4",
+  "reference_environment_match": true,
+  "execution_profile": "genos-q35-tcg-v4",
+  "cpu_backend": "tcg",
+  "cpu_model": "qemu64-v1,smep=on,smap=on",
+  "accelerator": "tcg,thread=single",
+  "reference_mismatches": [],
+  "firmware_path": "/opt/homebrew/share/qemu/edk2-x86_64-code.fd",
+  "firmware_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+  "profile_sha256": "afac48c0d5072a9684cc950d36bbb53a746a4da591d3431cd7c018750affd3e5",
+  "rust": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6",
+  "qemu": "QEMU emulator version 11.1.2\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers",
+  "fixture_sha256": "469cca2509a34eca5637c45f7e64fedaa0ac65e9ba4e23a9ff914e00e6e292da",
+  "image_sha256": "b23d7b5063937b0231b52b65afe98c69461473de99bb29dcf9cfc13d716b2f8c",
+  "files_sha256": {
+    "build.log": "3715a61302262f81fb00af528cbeacdd28f519a81b37f71a8514ed8052ce5e21",
+    "fixture.patch": "469cca2509a34eca5637c45f7e64fedaa0ac65e9ba4e23a9ff914e00e6e292da",
+    "qemu-command.json": "38b32e8cc8803a47011d9c2480be3f8ada3d866df893e2c87cd44977ec83c6b1",
+    "qemu.log": "793ed542a0756400c52ff77444856d810e3cb64be5b31f1f4fa0ea7749c38874",
+    "qmp-received.jsonl": "d1efc9544faa0effc769f0e9503b7aca622c074e3b7216b901a197528b89b9de",
+    "qmp-sent.jsonl": "416f23c9564b14264d63a6f89268b7bef32a4828cbc895b3776e692bec67babb",
+    "qmp.json": "995537ebc1207bc3469f4b3470a8457aa3a0a01bbc0db7b107d3c582b6bc3f08",
+    "serial.log": "3457c9519b95b46a0daf073186e50ef5b44686a26b32931fda20a464ba64c5dc"
+  }
+}

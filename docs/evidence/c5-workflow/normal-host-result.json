@@ -1,0 +1,13 @@
+{
+  "source_commit": "2562d555ea30f2acbf9f5de0251fecb5c234bc4e",
+  "source_clean": true,
+  "command": [
+    "cargo",
+    "test",
+    "--offline",
+    "-p",
+    "xtask",
+    "normal_boot::tests"
+  ],
+  "exit_code": 0
+}

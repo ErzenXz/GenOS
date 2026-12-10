@@ -1,0 +1,103 @@
+[
+  {
+    "command": [
+      "cargo",
+      "test",
+      "-p",
+      "kernel",
+      "network_transport",
+      "--",
+      "--nocapture"
+    ],
+    "environment": {
+      "GENOS_TCP_CAPTURE_DIR": "/tmp/genos-n13-n14-closeout/host-captures"
+    },
+    "source_commit": "3af76c700f9aa678b78c89ab666ad750d30dc5bd",
+    "source_clean": true,
+    "started_utc": "2026-10-26T09:12:37.105495+00:00",
+    "transcript": "targeted.txt.gz",
+    "exit_code": 0,
+    "finished_utc": "2026-10-26T09:12:53.503592+00:00"
+  },
+  {
+    "command": [
+      "cargo",
+      "test",
+      "-p",
+      "xtask",
+      "tcp_owner_capture",
+      "--",
+      "--nocapture"
+    ],
+    "environment": {},
+    "source_commit": "3af76c700f9aa678b78c89ab666ad750d30dc5bd",
+    "source_clean": true,
+    "started_utc": "2026-10-26T09:12:53.673659+00:00",
+    "transcript": "capture-tests.txt.gz",
+    "exit_code": 0,
+    "finished_utc": "2026-10-26T09:12:55.192001+00:00"
+  },
+  {
+    "command": [
+      "cargo",
+      "clippy",
+      "-p",
+      "kernel",
+      "--lib",
+      "-p",
+      "xtask",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "environment": {},
+    "source_commit": "3af76c700f9aa678b78c89ab666ad750d30dc5bd",
+    "source_clean": true,
+    "started_utc": "2026-10-26T09:12:55.337671+00:00",
+    "transcript": "clippy.txt",
+    "exit_code": 0,
+    "finished_utc": "2026-10-26T09:12:55.493742+00:00"
+  },
+  {
+    "command": [
+      "cargo",
+      "fmt",
+      "--all",
+      "--",
+      "--check"
+    ],
+    "environment": {},
+    "source_commit": "3af76c700f9aa678b78c89ab666ad750d30dc5bd",
+    "source_clean": true,
+    "started_utc": "2026-10-26T09:12:55.677888+00:00",
+    "transcript": "format.txt",
+    "exit_code": 0,
+    "finished_utc": "2026-10-26T09:12:56.533895+00:00"
+  },
+  {
+    "command": [
+      "python3",
+      "tools/check_docs.py"
+    ],
+    "environment": {},
+    "source_commit": "3af76c700f9aa678b78c89ab666ad750d30dc5bd",
+    "source_clean": true,
+    "started_utc": "2026-10-26T09:12:56.637277+00:00",
+    "transcript": "docs.txt",
+    "exit_code": 0,
+    "finished_utc": "2026-10-26T09:12:56.948862+00:00"
+  },
+  {
+    "command": [
+      "python3",
+      "tools/check_unsafe_review.py"
+    ],
+    "environment": {},
+    "source_commit": "3af76c700f9aa678b78c89ab666ad750d30dc5bd",
+    "source_clean": true,
+    "started_utc": "2026-10-26T09:12:57.052756+00:00",
+    "transcript": "unsafe-context.txt",
+    "exit_code": 0,
+    "finished_utc": "2026-10-26T09:12:57.904724+00:00"
+  }
+]

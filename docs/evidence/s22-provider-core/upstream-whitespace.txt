@@ -1,0 +1,11 @@
+kernel/growth/LICENSE.md:1: trailing whitespace.
++Copyright (c) 2022, The littlefs authors.
+kernel/growth/lfs.c:646: trailing whitespace.
++    lfs->lookahead.start = (lfs->lookahead.start + lfs->lookahead.next)
+kernel/growth/lfs.c:1117: trailing whitespace.
++    if (lfs->block_count
+kernel/growth/lfs.c:5269: trailing whitespace.
++
+kernel/growth/lfs.c:6558: new blank line at EOF.
+kernel/growth/lfs.h:290: trailing whitespace.
++    // older minor versions. Note that some features will be lost. Defaults to

@@ -1,0 +1,102 @@
+{
+  "base_commit": "956acde94755cd2e1b9aea2caacc6e40bddacb14",
+  "source_state": "uncommitted implementation, source hashes identify tested files",
+  "sources_sha256": {
+    "kernel/src/ipv6_neighbor.rs": "d7968a87219ca401230b9fb6cd9614a29092e6f6b8063e3de7047562fb162f06",
+    "kernel/src/ipv6_tests.rs": "39c9896f7309fa4051c206d13e6a56e39ff4d49100e194932a90804dd0bc9b24",
+    "kernel/src/ipv6_neighbor_tests.rs": "f56102d4e5c4b3a9b064ed372b1de3d2c0b9c786e09a360ccb672460bd4c08eb",
+    "kernel/src/ipv6.rs": "0b80a9929933c957930887aef0d28d1f7fa2d85b1eeb3ab7d5369ebda23c23db",
+    "kernel/src/ipv6_router.rs": "2134a7d552c038babb22f79d792f5acf17040e135911f9dd72acab80affe59b7",
+    "kernel/src/ipv6_udp.rs": "8a2c6fdaf2b565c4d6e29dd81260250a197fdb99d36c7f9652b83131b9bbe83a",
+    "kernel/src/network_ipv6_tests.rs": "1c61f2817aa04903403eec11339c18b9d6856c55d1eff8fd05980b1a48495093"
+  },
+  "commands": [
+    {
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "exit_status": 0,
+      "output": "format.txt",
+      "sha256": "6bd1936845babea8b4c0346fc06629b66f1869cbe094d00d52510b48e3f7763a"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "kernel",
+        "--lib"
+      ],
+      "exit_status": 0,
+      "output": "kernel-host.txt",
+      "sha256": "7ba7a130618bbb0b22fe7686124dcba605a090f53b8d015c911ce9d092b6e85c"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "genos-shell",
+        "--lib"
+      ],
+      "exit_status": 0,
+      "output": "shell-host.txt",
+      "sha256": "0680ea782a779da7fb9f51bd7413cf8584889109f42e181254355f21a7866e6f"
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "kernel",
+        "--lib",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_status": 0,
+      "output": "kernel-clippy.txt",
+      "sha256": "ec13c467f6fb63f67ab3d8e92100a8fe4f117b84c865a72bf424527631a70041"
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "kernel",
+        "--lib",
+        "--tests",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_status": 101,
+      "output": "kernel-tests-clippy.txt",
+      "sha256": "d10f88276dfa4018715d8b00ed0032a5264a1ffd9570374e233133a739365001"
+    },
+    {
+      "command": [
+        "python3",
+        "tools/test_kernel_test_wiring.py"
+      ],
+      "exit_status": 1,
+      "output": "test-wiring.txt",
+      "sha256": "e54b2ea3fc75837b1da92e0306a2b93980142dc22d6de63f33e43ae1ec0f2974"
+    }
+  ],
+  "extended_clippy_failure_scope": "13 existing diagnostics in unchanged permanent_dma.rs, storage_device_tests.rs, storage_tests.rs, network_device.rs; no lint suppression or unrelated edits",
+  "preexisting_wiring_failure": "Registry omits preexisting network_active_tests.rs, network_persist_tests.rs, network_option_tests.rs; this change creates no standalone test file.",
+  "unchanged_baseline_files": {
+    "kernel/src/permanent_dma.rs": "767de9b099d1d5b6ce251f034fbc0e72b4604e0069f142054b910e0bd77feb62",
+    "kernel/src/storage_device_tests.rs": "654a4e26d42bc5c883ecf8f9cc558b7816f998110a4c2a0fd2b72c530db052b5",
+    "kernel/src/storage_tests.rs": "0172b5f2dfd28e7f0aa90ba0002c5f8a64fd65161fbdc0c99a66cd495f7063bf",
+    "kernel/src/network_device.rs": "955e27367e8983bcec9914957d0f6266d26ded617210469bb89a9017420c53c0",
+    "tools/test_kernel_test_wiring.py": "892480baf25a800f05d820d4af8805cafb4583a313c264e867b595e1bdaea9a5",
+    "kernel/src/network_active_tests.rs": "22db46bcc06991a9000e62559e2fa097d8da31164e3acbe6a5fc066128d0e734",
+    "kernel/src/network_persist_tests.rs": "460386720ecf1bef527424e34100c3f061f01f60668a3a6951575a69a664973c",
+    "kernel/src/network_option_tests.rs": "faf6e49b708793167498433bec8b95290b6225c37a3ddef8149355b355807bda"
+  }
+}

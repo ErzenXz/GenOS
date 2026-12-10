@@ -1,0 +1,609 @@
+{
+  "status": "passed",
+  "commit": "d8b173d467cb05b7e06afefc7a485056d5558185",
+  "command": [
+    "cargo",
+    "xtask",
+    "bench-network",
+    "3"
+  ],
+  "host": {
+    "system": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "machine": "arm64"
+  },
+  "scope": "validation network-test-faults, single-CPU x86_64 TCG, 512 MiB; not hardware timing",
+  "cpu_scope": "one whole bench-network child tree: builds, host servers, all fault boots, host-fixture readiness waits, one no-HTTP boot and production restore; not per-boot or guest network CPU",
+  "cache_policy": "one network image build, fresh seeded data disk each fault boot, same checkout and host caches; no cache eviction",
+  "memory_scope": "stack_bytes is NetworkStack static footprint; reserved_dma_bytes is permanent VirtIO DMA plus TX page, not RSS or all network memory; active_streams/pending_syns are occupancy at budget acceptance, not cleanup proof; rx_batch_max and tx_outstanding_max are observed admitted completed-RX and published-TX maxima; max_buffered is observed receive bytes; max_stream_bytes is transfer size, not memory; queue_capacity is configured descriptors, not observed occupancy",
+  "remaining": [
+    "guest network CPU attribution",
+    "guest total allocated memory and network dynamic allocation attribution",
+    "bulk sustained throughput and nonfaulted RTT"
+  ],
+  "requested_samples": 3,
+  "campaign_timeout_seconds": 900,
+  "samples": [
+    {
+      "index": 1,
+      "network": {
+        "manifest": {
+          "status": "passed",
+          "run_id": "1792555522853771000",
+          "label": "network",
+          "reference_profile": "genos-q35-tcg-v4",
+          "reference_environment_match": "true",
+          "reference_mismatches": "",
+          "firmware_path": "/opt/homebrew/share/qemu/edk2-x86_64-code.fd",
+          "firmware_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+          "profile_sha256": "afac48c0d5072a9684cc950d36bbb53a746a4da591d3431cd7c018750affd3e5",
+          "rust": "\"rustc 1.97.0 (2d8144b78 2026-07-07)\\nbinary: rustc\\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\\ncommit-date: 2026-07-07\\nhost: aarch64-apple-darwin\\nrelease: 1.97.0\\nLLVM version: 22.1.6\"",
+          "qemu": "\"QEMU emulator version 11.1.2\\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers\"",
+          "commit": "d8b173d467cb05b7e06afefc7a485056d5558185",
+          "working_tree_status": "\"\"",
+          "image_sha256": "d9a8f02279c645cfce6ab24fa4f251832d98c06c71366f5b95a58b90eccba6a2",
+          "data_image_initial_sha256": "8652563df5a99f356c0f50526559640df4fed92409724b425cdaf8bff3548dc7",
+          "budget_ms": "120000",
+          "minimum_after_ready_ms": "0",
+          "command": "\"qemu-system-x86_64\" \"-machine\" \"pc-q35-8.2\" \"-cpu\" \"qemu64-v1,smep=on,smap=on\" \"-accel\" \"tcg,thread=single\" \"-m\" \"512M\" \"-boot\" \"strict=on,menu=off\" \"-device\" \"ide-hd,drive=genos-boot,bus=ide.0,unit=0,bootindex=1\" \"-smp\" \"1,sockets=1,cores=1,threads=1\" \"-drive\" \"if=pflash,format=raw,readonly=on,file=/opt/homebrew/share/qemu/edk2-x86_64-code.fd\" \"-drive\" \"if=none,id=genos-boot,format=raw,snapshot=on,file=build/genos.img\" \"-device\" \"piix3-ide,id=genos-storage\" \"-drive\" \"if=none,id=genos-data,format=raw,cache=writeback,file=build/genos-data-test.img\" \"-device\" \"ide-hd,drive=genos-data,bus=genos-storage.0,unit=0\" \"-netdev\" \"user,id=net0,ipv4=on,net=10.0.2.0/24,host=10.0.2.2,dhcpstart=10.0.2.15,dns=10.0.2.3,ipv6=on,ipv6-net=fec0::/64,ipv6-host=fec0::2,ipv6-dns=fec0::3,hostfwd=tcp:127.0.0.1:54758-:18081\" \"-device\" \"virtio-net-pci,disable-legacy=on,netdev=net0,mac=52:54:00:12:34:56\" \"-display\" \"none\" \"-monitor\" \"none\" \"-serial\" \"stdio\" \"-no-reboot\"",
+          "boot_ready_ms": "30714",
+          "fresh_serial_challenge": "true",
+          "completed_ms": "32325",
+          "serial_log_sha256": "ea22a058c74a984b4be76665d98066bfe11acf8b7973bdbcb08571c50ce15025",
+          "qemu_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "failure": "None"
+        },
+        "budget": {
+          "bytes": 1075,
+          "elapsed_ticks": 82,
+          "throughput_milli_bytes_per_tick": 13109,
+          "max_ack_ticks": 1,
+          "retransmissions": 3,
+          "reordered": 1,
+          "max_buffered": 256,
+          "max_stream_bytes": 1024,
+          "congestion_events": 3,
+          "cwnd_min": 128,
+          "cwnd_max": 1024,
+          "irq_completions": 110,
+          "recovery_completions": 0,
+          "recovery_polls": 471,
+          "frames": 110,
+          "notifications": 111,
+          "queue_capacity": 8,
+          "observed_tick": 2230
+        },
+        "sample": {
+          "bytes": 1075,
+          "elapsed": 82,
+          "retrans": 3,
+          "reorder": 1,
+          "max_stream": 1024,
+          "congestion": 3,
+          "cwnd_min": 128,
+          "cwnd_max": 1024,
+          "ack": 1,
+          "irqs": 82,
+          "rx_irq": 46,
+          "tx_irq": 64,
+          "recovery": 0,
+          "polls": 471,
+          "frames": 110,
+          "notifications": 111
+        },
+        "guest_memory": {
+          "stack_bytes": 6304,
+          "reserved_dma_bytes": 32768,
+          "active_streams": 1,
+          "pending_syns": 0,
+          "rx_batch_max": 2,
+          "tx_outstanding_max": 1
+        }
+      }
+    },
+    {
+      "index": 2,
+      "network": {
+        "manifest": {
+          "status": "passed",
+          "run_id": "1792555555590129000",
+          "label": "network",
+          "reference_profile": "genos-q35-tcg-v4",
+          "reference_environment_match": "true",
+          "reference_mismatches": "",
+          "firmware_path": "/opt/homebrew/share/qemu/edk2-x86_64-code.fd",
+          "firmware_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+          "profile_sha256": "afac48c0d5072a9684cc950d36bbb53a746a4da591d3431cd7c018750affd3e5",
+          "rust": "\"rustc 1.97.0 (2d8144b78 2026-07-07)\\nbinary: rustc\\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\\ncommit-date: 2026-07-07\\nhost: aarch64-apple-darwin\\nrelease: 1.97.0\\nLLVM version: 22.1.6\"",
+          "qemu": "\"QEMU emulator version 11.1.2\\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers\"",
+          "commit": "d8b173d467cb05b7e06afefc7a485056d5558185",
+          "working_tree_status": "\"\"",
+          "image_sha256": "d9a8f02279c645cfce6ab24fa4f251832d98c06c71366f5b95a58b90eccba6a2",
+          "data_image_initial_sha256": "8652563df5a99f356c0f50526559640df4fed92409724b425cdaf8bff3548dc7",
+          "budget_ms": "120000",
+          "minimum_after_ready_ms": "0",
+          "command": "\"qemu-system-x86_64\" \"-machine\" \"pc-q35-8.2\" \"-cpu\" \"qemu64-v1,smep=on,smap=on\" \"-accel\" \"tcg,thread=single\" \"-m\" \"512M\" \"-boot\" \"strict=on,menu=off\" \"-device\" \"ide-hd,drive=genos-boot,bus=ide.0,unit=0,bootindex=1\" \"-smp\" \"1,sockets=1,cores=1,threads=1\" \"-drive\" \"if=pflash,format=raw,readonly=on,file=/opt/homebrew/share/qemu/edk2-x86_64-code.fd\" \"-drive\" \"if=none,id=genos-boot,format=raw,snapshot=on,file=build/genos.img\" \"-device\" \"piix3-ide,id=genos-storage\" \"-drive\" \"if=none,id=genos-data,format=raw,cache=writeback,file=build/genos-data-test.img\" \"-device\" \"ide-hd,drive=genos-data,bus=genos-storage.0,unit=0\" \"-netdev\" \"user,id=net0,ipv4=on,net=10.0.2.0/24,host=10.0.2.2,dhcpstart=10.0.2.15,dns=10.0.2.3,ipv6=on,ipv6-net=fec0::/64,ipv6-host=fec0::2,ipv6-dns=fec0::3,hostfwd=tcp:127.0.0.1:54771-:18081\" \"-device\" \"virtio-net-pci,disable-legacy=on,netdev=net0,mac=52:54:00:12:34:56\" \"-display\" \"none\" \"-monitor\" \"none\" \"-serial\" \"stdio\" \"-no-reboot\"",
+          "boot_ready_ms": "30114",
+          "fresh_serial_challenge": "true",
+          "completed_ms": "31562",
+          "serial_log_sha256": "ae5c0699b2f0f4777117ab3351ea2139a042354f34e8e33c2b0aa5c6b97fe6f0",
+          "qemu_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "failure": "None"
+        },
+        "budget": {
+          "bytes": 1075,
+          "elapsed_ticks": 90,
+          "throughput_milli_bytes_per_tick": 11944,
+          "max_ack_ticks": 1,
+          "retransmissions": 3,
+          "reordered": 1,
+          "max_buffered": 256,
+          "max_stream_bytes": 1024,
+          "congestion_events": 3,
+          "cwnd_min": 128,
+          "cwnd_max": 1024,
+          "irq_completions": 110,
+          "recovery_completions": 0,
+          "recovery_polls": 419,
+          "frames": 110,
+          "notifications": 111,
+          "queue_capacity": 8,
+          "observed_tick": 2186
+        },
+        "sample": {
+          "bytes": 1075,
+          "elapsed": 90,
+          "retrans": 3,
+          "reorder": 1,
+          "max_stream": 1024,
+          "congestion": 3,
+          "cwnd_min": 128,
+          "cwnd_max": 1024,
+          "ack": 1,
+          "irqs": 81,
+          "rx_irq": 46,
+          "tx_irq": 64,
+          "recovery": 0,
+          "polls": 419,
+          "frames": 110,
+          "notifications": 111
+        },
+        "guest_memory": {
+          "stack_bytes": 6304,
+          "reserved_dma_bytes": 32768,
+          "active_streams": 1,
+          "pending_syns": 0,
+          "rx_batch_max": 2,
+          "tx_outstanding_max": 1
+        }
+      }
+    },
+    {
+      "index": 3,
+      "network": {
+        "manifest": {
+          "status": "passed",
+          "run_id": "1792555587510076000",
+          "label": "network",
+          "reference_profile": "genos-q35-tcg-v4",
+          "reference_environment_match": "true",
+          "reference_mismatches": "",
+          "firmware_path": "/opt/homebrew/share/qemu/edk2-x86_64-code.fd",
+          "firmware_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+          "profile_sha256": "afac48c0d5072a9684cc950d36bbb53a746a4da591d3431cd7c018750affd3e5",
+          "rust": "\"rustc 1.97.0 (2d8144b78 2026-07-07)\\nbinary: rustc\\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\\ncommit-date: 2026-07-07\\nhost: aarch64-apple-darwin\\nrelease: 1.97.0\\nLLVM version: 22.1.6\"",
+          "qemu": "\"QEMU emulator version 11.1.2\\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers\"",
+          "commit": "d8b173d467cb05b7e06afefc7a485056d5558185",
+          "working_tree_status": "\"\"",
+          "image_sha256": "d9a8f02279c645cfce6ab24fa4f251832d98c06c71366f5b95a58b90eccba6a2",
+          "data_image_initial_sha256": "8652563df5a99f356c0f50526559640df4fed92409724b425cdaf8bff3548dc7",
+          "budget_ms": "120000",
+          "minimum_after_ready_ms": "0",
+          "command": "\"qemu-system-x86_64\" \"-machine\" \"pc-q35-8.2\" \"-cpu\" \"qemu64-v1,smep=on,smap=on\" \"-accel\" \"tcg,thread=single\" \"-m\" \"512M\" \"-boot\" \"strict=on,menu=off\" \"-device\" \"ide-hd,drive=genos-boot,bus=ide.0,unit=0,bootindex=1\" \"-smp\" \"1,sockets=1,cores=1,threads=1\" \"-drive\" \"if=pflash,format=raw,readonly=on,file=/opt/homebrew/share/qemu/edk2-x86_64-code.fd\" \"-drive\" \"if=none,id=genos-boot,format=raw,snapshot=on,file=build/genos.img\" \"-device\" \"piix3-ide,id=genos-storage\" \"-drive\" \"if=none,id=genos-data,format=raw,cache=writeback,file=build/genos-data-test.img\" \"-device\" \"ide-hd,drive=genos-data,bus=genos-storage.0,unit=0\" \"-netdev\" \"user,id=net0,ipv4=on,net=10.0.2.0/24,host=10.0.2.2,dhcpstart=10.0.2.15,dns=10.0.2.3,ipv6=on,ipv6-net=fec0::/64,ipv6-host=fec0::2,ipv6-dns=fec0::3,hostfwd=tcp:127.0.0.1:54793-:18081\" \"-device\" \"virtio-net-pci,disable-legacy=on,netdev=net0,mac=52:54:00:12:34:56\" \"-display\" \"none\" \"-monitor\" \"none\" \"-serial\" \"stdio\" \"-no-reboot\"",
+          "boot_ready_ms": "31458",
+          "fresh_serial_challenge": "true",
+          "completed_ms": "32940",
+          "serial_log_sha256": "b4e6b537e5fd242e1917945fa0130f7f00738a2bf679cd9bfcc1b9f413292476",
+          "qemu_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "failure": "None"
+        },
+        "budget": {
+          "bytes": 1075,
+          "elapsed_ticks": 94,
+          "throughput_milli_bytes_per_tick": 11436,
+          "max_ack_ticks": 1,
+          "retransmissions": 3,
+          "reordered": 1,
+          "max_buffered": 256,
+          "max_stream_bytes": 1024,
+          "congestion_events": 3,
+          "cwnd_min": 128,
+          "cwnd_max": 1024,
+          "irq_completions": 110,
+          "recovery_completions": 0,
+          "recovery_polls": 423,
+          "frames": 110,
+          "notifications": 111,
+          "queue_capacity": 8,
+          "observed_tick": 2277
+        },
+        "sample": {
+          "bytes": 1075,
+          "elapsed": 94,
+          "retrans": 3,
+          "reorder": 1,
+          "max_stream": 1024,
+          "congestion": 3,
+          "cwnd_min": 128,
+          "cwnd_max": 1024,
+          "ack": 1,
+          "irqs": 81,
+          "rx_irq": 46,
+          "tx_irq": 64,
+          "recovery": 0,
+          "polls": 423,
+          "frames": 110,
+          "notifications": 111
+        },
+        "guest_memory": {
+          "stack_bytes": 6304,
+          "reserved_dma_bytes": 32768,
+          "active_streams": 1,
+          "pending_syns": 0,
+          "rx_batch_max": 2,
+          "tx_outstanding_max": 1
+        }
+      }
+    }
+  ],
+  "manifests_before": [
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792554074239979000/network/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792554119496123000/network-without-http/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792554615774991000/network/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792554717361751000/network/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792554755216284000/network-without-http/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792554790968770000/network/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792554829854209000/network-without-http/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792555185804591000/network/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792555219637522000/network/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792555253418805000/network/manifest.txt"
+  ],
+  "host_campaign": {
+    "exit_code": 0,
+    "wall_seconds": 137.31712904199958,
+    "host_campaign_user_cpu_seconds": 237.85884,
+    "host_campaign_system_cpu_seconds": 7.142951
+  },
+  "manifests_after": [
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792554074239979000/network/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792554119496123000/network-without-http/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792554615774991000/network/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792554717361751000/network/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792554755216284000/network-without-http/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792554790968770000/network/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792554829854209000/network-without-http/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792555185804591000/network/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792555219637522000/network/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792555253418805000/network/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792555522853771000/network/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792555555590129000/network/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792555587510076000/network/manifest.txt",
+    "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792555626579937000/network-without-http/manifest.txt"
+  ],
+  "retained_runs": [
+    {
+      "original_manifest": "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792555522853771000/network/manifest.txt",
+      "directory": "sample-001/network",
+      "run_id": "1792555522853771000",
+      "label": "network"
+    },
+    {
+      "original_manifest": "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792555555590129000/network/manifest.txt",
+      "directory": "sample-002/network",
+      "run_id": "1792555555590129000",
+      "label": "network"
+    },
+    {
+      "original_manifest": "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792555587510076000/network/manifest.txt",
+      "directory": "sample-003/network",
+      "run_id": "1792555587510076000",
+      "label": "network"
+    },
+    {
+      "original_manifest": "/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/validation-evidence/1792555626579937000/network-without-http/manifest.txt",
+      "directory": "without-http",
+      "run_id": "1792555626579937000",
+      "label": "network-without-http"
+    }
+  ],
+  "without_http": {
+    "manifest": {
+      "status": "passed",
+      "run_id": "1792555626579937000",
+      "label": "network-without-http",
+      "reference_profile": "genos-q35-tcg-v4",
+      "reference_environment_match": "true",
+      "reference_mismatches": "",
+      "firmware_path": "/opt/homebrew/share/qemu/edk2-x86_64-code.fd",
+      "firmware_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+      "profile_sha256": "afac48c0d5072a9684cc950d36bbb53a746a4da591d3431cd7c018750affd3e5",
+      "rust": "\"rustc 1.97.0 (2d8144b78 2026-07-07)\\nbinary: rustc\\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\\ncommit-date: 2026-07-07\\nhost: aarch64-apple-darwin\\nrelease: 1.97.0\\nLLVM version: 22.1.6\"",
+      "qemu": "\"QEMU emulator version 11.1.2\\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers\"",
+      "commit": "d8b173d467cb05b7e06afefc7a485056d5558185",
+      "working_tree_status": "\"\"",
+      "image_sha256": "ba5bc5762bc21d7cce1b6d71e837b9b9da433fda54f52f9b567ab5bec9721ad1",
+      "data_image_initial_sha256": "2ea56790bd90b6c4701b49eca50fab0f2176a7f5b64ebb9398fb28e225b795d2",
+      "budget_ms": "30000",
+      "minimum_after_ready_ms": "0",
+      "command": "\"qemu-system-x86_64\" \"-machine\" \"pc-q35-8.2\" \"-cpu\" \"qemu64-v1,smep=on,smap=on\" \"-accel\" \"tcg,thread=single\" \"-m\" \"512M\" \"-boot\" \"strict=on,menu=off\" \"-device\" \"ide-hd,drive=genos-boot,bus=ide.0,unit=0,bootindex=1\" \"-smp\" \"1,sockets=1,cores=1,threads=1\" \"-drive\" \"if=pflash,format=raw,readonly=on,file=/opt/homebrew/share/qemu/edk2-x86_64-code.fd\" \"-drive\" \"if=none,id=genos-boot,format=raw,snapshot=on,file=build/genos.img\" \"-device\" \"piix3-ide,id=genos-storage\" \"-drive\" \"if=none,id=genos-data,format=raw,cache=writeback,file=build/genos-data-test.img\" \"-device\" \"ide-hd,drive=genos-data,bus=genos-storage.0,unit=0\" \"-netdev\" \"user,id=net0,ipv4=on,net=10.0.2.0/24,host=10.0.2.2,dhcpstart=10.0.2.15,dns=10.0.2.3,ipv6=on,ipv6-net=fec0::/64,ipv6-host=fec0::2,ipv6-dns=fec0::3\" \"-device\" \"virtio-net-pci,disable-legacy=on,netdev=net0,mac=52:54:00:12:34:56\" \"-display\" \"none\" \"-monitor\" \"none\" \"-serial\" \"stdio\" \"-no-reboot\"",
+      "boot_ready_ms": "25503",
+      "fresh_serial_challenge": "true",
+      "completed_ms": "26809",
+      "serial_log_sha256": "29e53e712cb82bac51d695c45e56aa99f6d6eda61ca083948f0867362b8976b2",
+      "qemu_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "failure": "None"
+    }
+  },
+  "spread": {
+    "budget": {
+      "bytes": {
+        "min": 1075,
+        "median": 1075,
+        "max": 1075,
+        "range": 0
+      },
+      "elapsed_ticks": {
+        "min": 82,
+        "median": 90,
+        "max": 94,
+        "range": 12
+      },
+      "throughput_milli_bytes_per_tick": {
+        "min": 11436,
+        "median": 11944,
+        "max": 13109,
+        "range": 1673
+      },
+      "max_ack_ticks": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "range": 0
+      },
+      "retransmissions": {
+        "min": 3,
+        "median": 3,
+        "max": 3,
+        "range": 0
+      },
+      "reordered": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "range": 0
+      },
+      "max_buffered": {
+        "min": 256,
+        "median": 256,
+        "max": 256,
+        "range": 0
+      },
+      "max_stream_bytes": {
+        "min": 1024,
+        "median": 1024,
+        "max": 1024,
+        "range": 0
+      },
+      "congestion_events": {
+        "min": 3,
+        "median": 3,
+        "max": 3,
+        "range": 0
+      },
+      "cwnd_min": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "range": 0
+      },
+      "cwnd_max": {
+        "min": 1024,
+        "median": 1024,
+        "max": 1024,
+        "range": 0
+      },
+      "irq_completions": {
+        "min": 110,
+        "median": 110,
+        "max": 110,
+        "range": 0
+      },
+      "recovery_completions": {
+        "min": 0,
+        "median": 0,
+        "max": 0,
+        "range": 0
+      },
+      "recovery_polls": {
+        "min": 419,
+        "median": 423,
+        "max": 471,
+        "range": 52
+      },
+      "frames": {
+        "min": 110,
+        "median": 110,
+        "max": 110,
+        "range": 0
+      },
+      "notifications": {
+        "min": 111,
+        "median": 111,
+        "max": 111,
+        "range": 0
+      },
+      "queue_capacity": {
+        "min": 8,
+        "median": 8,
+        "max": 8,
+        "range": 0
+      },
+      "observed_tick": {
+        "min": 2186,
+        "median": 2230,
+        "max": 2277,
+        "range": 91
+      }
+    },
+    "sample": {
+      "bytes": {
+        "min": 1075,
+        "median": 1075,
+        "max": 1075,
+        "range": 0
+      },
+      "elapsed": {
+        "min": 82,
+        "median": 90,
+        "max": 94,
+        "range": 12
+      },
+      "retrans": {
+        "min": 3,
+        "median": 3,
+        "max": 3,
+        "range": 0
+      },
+      "reorder": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "range": 0
+      },
+      "max_stream": {
+        "min": 1024,
+        "median": 1024,
+        "max": 1024,
+        "range": 0
+      },
+      "congestion": {
+        "min": 3,
+        "median": 3,
+        "max": 3,
+        "range": 0
+      },
+      "cwnd_min": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "range": 0
+      },
+      "cwnd_max": {
+        "min": 1024,
+        "median": 1024,
+        "max": 1024,
+        "range": 0
+      },
+      "ack": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "range": 0
+      },
+      "irqs": {
+        "min": 81,
+        "median": 81,
+        "max": 82,
+        "range": 1
+      },
+      "rx_irq": {
+        "min": 46,
+        "median": 46,
+        "max": 46,
+        "range": 0
+      },
+      "tx_irq": {
+        "min": 64,
+        "median": 64,
+        "max": 64,
+        "range": 0
+      },
+      "recovery": {
+        "min": 0,
+        "median": 0,
+        "max": 0,
+        "range": 0
+      },
+      "polls": {
+        "min": 419,
+        "median": 423,
+        "max": 471,
+        "range": 52
+      },
+      "frames": {
+        "min": 110,
+        "median": 110,
+        "max": 110,
+        "range": 0
+      },
+      "notifications": {
+        "min": 111,
+        "median": 111,
+        "max": 111,
+        "range": 0
+      }
+    },
+    "guest_memory": {
+      "stack_bytes": {
+        "min": 6304,
+        "median": 6304,
+        "max": 6304,
+        "range": 0
+      },
+      "reserved_dma_bytes": {
+        "min": 32768,
+        "median": 32768,
+        "max": 32768,
+        "range": 0
+      },
+      "active_streams": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "range": 0
+      },
+      "pending_syns": {
+        "min": 0,
+        "median": 0,
+        "max": 0,
+        "range": 0
+      },
+      "rx_batch_max": {
+        "min": 2,
+        "median": 2,
+        "max": 2,
+        "range": 0
+      },
+      "tx_outstanding_max": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "range": 0
+      }
+    }
+  },
+  "files_sha256": {
+    "bench-network.log": "3117a92684063c347663b720942200339414bc68fc6d0edbb595c888546a4f1e",
+    "sample-001/network/manifest.txt": "3214dfd30f65c79c3bf7e06a6c894a483a3eb60e77650c5d7624df19e17b8a8a",
+    "sample-001/network/qemu.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "sample-001/network/serial.log": "ea22a058c74a984b4be76665d98066bfe11acf8b7973bdbcb08571c50ce15025",
+    "sample-002/network/manifest.txt": "b219f6d3c0c88838bf2e97ba7aa2f3204e71c08565799e25984c94193ffcdc78",
+    "sample-002/network/qemu.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "sample-002/network/serial.log": "ae5c0699b2f0f4777117ab3351ea2139a042354f34e8e33c2b0aa5c6b97fe6f0",
+    "sample-003/network/manifest.txt": "412333466dcf05ebf222ead4730637e39b0ab63a74036e18d53e2de6efcc17d2",
+    "sample-003/network/qemu.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "sample-003/network/serial.log": "b4e6b537e5fd242e1917945fa0130f7f00738a2bf679cd9bfcc1b9f413292476",
+    "without-http/manifest.txt": "b75dca88ea679a5a02788bd01ec682db8238f15bc7efc5dad263eafb1b0d597e",
+    "without-http/qemu.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "without-http/serial.log": "29e53e712cb82bac51d695c45e56aa99f6d6eda61ca083948f0867362b8976b2"
+  }
+}

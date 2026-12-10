@@ -1,0 +1,12 @@
+--- a/kernel/src/main.rs
++++ b/kernel/src/main.rs
+@@ -84,6 +84,9 @@
+         serial::println("KERNEL_STACK_GUARDS_FAILED");
+         arch::halt_loop();
+     }
++    serial::println("INTERRUPT_ADMISSION_WINDOW case=enable-before-init");
++    interrupts::enable();
++    serial::println("INTERRUPT_ADMISSION_RETURNED"); arch::halt_loop();
+     interrupts::init();
+     if paging::protect_kernel_page(arch::idt_address(), false, false).is_err() {
+         serial::println("IDT_PROTECTION_FAILED");

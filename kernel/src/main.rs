@@ -2,19 +2,28 @@
 #![no_main]
 
 mod arch;
+mod cpu;
 mod input_hw;
 mod interrupts;
 mod memory;
 mod network;
 mod network_device;
 mod paging;
+#[cfg(feature = "performance-metrics")]
+mod performance;
+mod power_platform;
 mod ramfs;
 mod rtc;
 mod runtime;
 mod serial;
 mod shell;
+#[cfg(feature = "smp-park")]
+mod smp;
 mod storage;
 mod userspace;
+mod virtio_bus;
+#[cfg(feature = "hvm-test")]
+mod virtio_vm_probe;
 
 use core::panic::PanicInfo;
 use genos_abi::BootInfo;
@@ -63,6 +72,8 @@ extern "sysv64" fn kernel_main(boot_info: &'static BootInfo) -> ! {
     serial::println("BOOT_MEMORY_MAP_VALIDATED");
 
     arch::init();
+    #[cfg(feature = "smp-park")]
+    smp::run(boot_info);
     if !kernel::recovery::boundary_is_minimal() {
         serial::println("RECOVERY_BOUNDARY_FAILED");
         arch::halt_loop();
@@ -96,8 +107,35 @@ extern "sysv64" fn kernel_main(boot_info: &'static BootInfo) -> ! {
     // Enable interrupts before DHCP so the boot networking proof exercises the
     // same completion path as the runtime instead of silently polling.
     interrupts::enable();
+    #[cfg(feature = "hvm-test")]
+    virtio_vm_probe::run();
+    let mut entropy_probe = zeroize::Zeroizing::new([0; 32]);
+    serial::println(if kernel::entropy::fill(&mut *entropy_probe).is_ok() {
+        "ENTROPY_READY source=cpu csprng=chacha20"
+    } else {
+        "ENTROPY_UNAVAILABLE secrets=unsupported"
+    });
+    #[cfg(not(feature = "memory-test-faults"))]
     network::init();
-    let initrd = ramfs::RamFs::from_initrd(boot_info.initrd.base, boot_info.initrd.size);
+    // SAFETY: validate_boot_info admitted this nonempty retained extent, bounded
+    // by isize::MAX and disjoint from the kernel/BootInfo. The firmware handoff
+    // keeps its initialized bytes mapped and immutable for the complete boot;
+    // the frame allocator excludes retained pages and no device owns this image.
+    let initrd_bytes = if boot_info.initrd.size == 0 {
+        &[]
+    } else {
+        unsafe {
+            core::slice::from_raw_parts(
+                boot_info.initrd.base as *const u8,
+                boot_info.initrd.size as usize,
+            )
+        }
+    };
+    let initrd = ramfs::RamFs::from_initrd(initrd_bytes);
+    if !userspace::register_program_storage(initrd.bytes()) {
+        serial::println("PROGRAM_STORAGE_FAILED");
+        arch::halt_loop();
+    }
     let Some(init_program) = initrd.find("INIT.ELF") else {
         serial::println("USER_ELF_MISSING");
         arch::halt_loop();
@@ -132,9 +170,20 @@ extern "sysv64" fn kernel_main(boot_info: &'static BootInfo) -> ! {
             arch::halt_loop();
         }
         serial::println("FRAME_OWNERSHIP_READY stale=denied foreign=denied alias=denied pinned=denied reclaimed=true");
+        if !memory::run_buffer_use_probe() {
+            serial::println("FRAME_BUFFER_USE_FAILED");
+            arch::halt_loop();
+        }
+        serial::println("FRAME_BUFFER_USE_READY shared=denied pinned=denied stale=denied exhausted=denied reclaimed=true");
+        if !paging::run_shared_mapping_probe() {
+            serial::println("FRAME_USER_SHARING_FAILED");
+            arch::halt_loop();
+        }
+        serial::println("FRAME_USER_SHARING_READY readonly=true authority=denied exhausted=denied quota=denied allocation_points=3 revoked=true cpu=remapped reclaimed=true");
         if !paging::run_pressure_probe()
             || !paging::run_user_copy_probe()
             || !paging::run_translation_probe()
+            || !paging::run_heap_probe()
         {
             serial::println("MEMORY_AUTHORITY_FAILED");
             arch::halt_loop();
@@ -143,14 +192,27 @@ extern "sysv64" fn kernel_main(boot_info: &'static BootInfo) -> ! {
         serial::println("USER_COPY_READY bounded=true permissions=true atomic=true stale=denied");
         serial::println("TLB_RETIREMENT_READY switched=true reused=true reclaimed=true");
         serial::println("IRQ_CRITICAL_SECTION_READY nested=preserved outer=restored");
+        serial::println("USER_HEAP_ROLLBACK_READY allocation_points=32 foreign=denied double=denied reused=zero reclaimed=true cpu=remapped roots=isolated denied=intact");
     }
     #[cfg(feature = "memory-test-faults")]
     if !userspace::run_memory_rollback_probe(init_program.data) {
         serial::println("MEMORY_ROLLBACK_FAILED");
         arch::halt_loop();
     }
+    // Full-capacity allocator probes precede the real device's lifetime pin.
+    // Normal boot retains its existing network initialization order.
+    #[cfg(feature = "memory-test-faults")]
+    network::init();
     if cfg!(feature = "validation-boot") {
         userspace::run_probe(init_program.data);
+        #[cfg(feature = "validation-boot")]
+        {
+            if !userspace::state_owner_probe(init_program.data) {
+                serial::println("PROCESS_OWNER_FAILED");
+                arch::halt_loop();
+            }
+            serial::println("PROCESS_OWNER_READY full=denied rights=denied stale=denied pending=revoked generations=preserved reclaimed=true");
+        }
         let dynamic_probe = match userspace::launch_init() {
             Ok(result) => result,
             Err(_) => {
@@ -169,9 +231,21 @@ extern "sysv64" fn kernel_main(boot_info: &'static BootInfo) -> ! {
         serial::println("MEMORY_STATUS_FAILED");
         arch::halt_loop();
     }
+    #[cfg(feature = "performance-metrics")]
+    if vfs
+        .write("/PERF.STATUS", b"measured release snapshot\n")
+        .is_err()
+    {
+        serial::println("PERFORMANCE_STATUS_FAILED");
+        arch::halt_loop();
+    }
     let _ = vfs.mkdir("/USER");
     for file in initrd.iter() {
-        if file.name != "INIT.ELF" && file.name != "SHELL.ELF" && file.name != "SDK.ELF" {
+        if !file.name.ends_with(".APP")
+            && file.name != "INIT.ELF"
+            && file.name != "SHELL.ELF"
+            && file.name != "SDK.ELF"
+        {
             vfs.seed_file(file.name, file.data);
         }
     }
@@ -189,6 +263,22 @@ extern "sysv64" fn kernel_main(boot_info: &'static BootInfo) -> ! {
         let _ = vfs.remove("/USER/APP.TXT");
         userspace::run_supervisor_cleanup_probe();
         serial::println("SUPERVISOR_CLEANUP_READY");
+        #[cfg(feature = "validation-boot")]
+        userspace::run_stream_probe();
+        #[cfg(feature = "validation-boot")]
+        if !userspace::run_service_probe() {
+            serial::println("USER_SERVICE_GROUPS_FAILED");
+            arch::halt_loop();
+        }
+        #[cfg(feature = "memory-test-faults")]
+        if !userspace::run_service_rollback_probe() {
+            serial::println("USER_SERVICE_ROLLBACK_FAILED");
+            arch::halt_loop();
+        }
+        #[cfg(feature = "validation-boot")]
+        userspace::run_stored_program_probe();
+        #[cfg(feature = "memory-test-faults")]
+        userspace::run_native_spawn_probe();
         userspace::run_transactional_rollback_probe();
         serial::println("RUNTIME_ROLLBACK_READY");
         userspace::run_process_generation_stress_probe();
@@ -253,6 +343,11 @@ extern "sysv64" fn kernel_main(boot_info: &'static BootInfo) -> ! {
         }
         if !runtime.async_request_identity_is_authoritative() {
             serial::println("ASYNC_REQUEST_IDENTITY_FAILED");
+            arch::halt_loop();
+        }
+        #[cfg(feature = "validation-boot")]
+        if !runtime.run_service_console_probe() {
+            serial::println("USER_SERVICE_CONSOLE_FAILED");
             arch::halt_loop();
         }
     }

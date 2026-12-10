@@ -1,0 +1,13 @@
+{
+  "argv": [
+    "python3",
+    "tools/test_arch_table_access.py"
+  ],
+  "commit": "9d651ffb9b53cac794059c6d215f6565ccff7ea7",
+  "source_clean": true,
+  "started_utc": "2026-10-20T23:45:58Z",
+  "status": "passed",
+  "exit_code": 0,
+  "duration_s": 373.348,
+  "log_sha256": "788d300a989145ac7c80ca70431b84216a538537c83d45902965496978f110cd"
+}

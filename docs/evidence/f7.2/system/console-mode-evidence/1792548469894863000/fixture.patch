@@ -1,0 +1,64 @@
+--- a/userspace/shell/src/main.rs
++++ b/userspace/shell/src/main.rs
+@@ -986,6 +986,45 @@
+         *target = *source;
+     }
+     let line = &command[..len];
++    if line.starts_with(b"mode-") {
++        if runtime::check_compatibility(runtime::ABI_VERSION, runtime::IMAGE_LAYOUT_VERSION, 256) != 0 {
++            runtime::exit(245);
++        }
++        if line == b"mode-get" {
++            write_job_result(console, b"MODE_GET=", runtime::console_mode(console, 0, 0), runtime::CONSOLE_LINE_STATUS);
++        } else if line == b"mode-noecho" {
++            if runtime::console_mode(console, 1, 0) != 0 { runtime::exit(244); }
++            let _ = runtime::console_write(console, b"MODE_NOECHO_READY", runtime::CONSOLE_LINE_STATUS);
++        } else if line == b"mode-restore" {
++            if runtime::console_mode(console, 1, 1) != 0 { runtime::exit(243); }
++            let _ = runtime::console_write(console, b"MODE_RESTORED", runtime::CONSOLE_LINE_STATUS);
++        } else {
++            if runtime::console_mode(console, 1, 2) != 0 { runtime::exit(242); }
++            if line == b"mode-raw" {
++                let _ = runtime::console_write(console, b"MODE_RAW_READY", runtime::CONSOLE_LINE_STATUS);
++                for _ in 0..7 {
++                    let event = unsafe { &mut *addr_of_mut!(DATA.event) };
++                    if runtime::wait_input(event, runtime::INPUT_MASK_KEYBOARD) != core::mem::size_of::<runtime::UserInputEvent>() as u64
++                        || event.kind != runtime::INPUT_KIND_KEY || event.code != runtime::KEY_CHAR {
++                        runtime::exit(241);
++                    }
++                    write_job_result(console, b"MODE_BYTE=", event.value0 as u64, runtime::CONSOLE_LINE_STATUS);
++                }
++                if runtime::console_mode(console, 1, 1) != 0 { runtime::exit(240); }
++                let _ = runtime::console_write(console, b"MODE_RESTORED", runtime::CONSOLE_LINE_STATUS);
++            } else if line == b"mode-exit" {
++                runtime::exit(0);
++            } else if line == b"mode-fault" {
++                // SAFETY: deliberate Ring 3 fixture fault; real manager cleanup follows.
++                unsafe { core::arch::asm!("ud2", options(noreturn)); }
++            } else if line == b"mode-kill" {
++                let _ = runtime::console_write(console, b"MODE_KILL_READY", runtime::CONSOLE_LINE_STATUS);
++                runtime::exit(239);
++            } else { runtime::exit(238); }
++        }
++        editor.clear_line();
++        return;
++    }
+     if len != 0 {
+         editor.remember();
+         let mut prompt = [0u8; LINE_CAPACITY];
+--- a/kernel/src/userspace.rs
++++ b/kernel/src/userspace.rs
+@@ -1346,6 +1346,13 @@
+                         continue;
+                     }
+                     console = Some(ConsoleUpdate::Write { kind, text });
++                    if text.as_str() == "MODE_KILL_READY" {
++                        let task_id = managed.task_id;
++                        return self.kill(task_id).map(|mut update| {
++                            update.console = console;
++                            update
++                        }).ok();
++                    }
+                     crate::serial::trace::print("USER_CONSOLE_WRITE pid=");
+                     crate::serial::trace::print_u64(managed.process.pid as u64);
+                     crate::serial::trace::print(" text=");

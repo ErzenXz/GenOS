@@ -1,0 +1,9 @@
+{
+  "status": "failed",
+  "commit": "57131ef18264135c37411e791ef763647290f959",
+  "source_clean": true,
+  "cpu_backend": "kvm",
+  "kernel_features": "validation-boot,xstate-metadata-test",
+  "fixture": "unmodified committed source; validation-only feature",
+  "failure": "RuntimeError: KVM qualification requires Linux x86_64"
+}

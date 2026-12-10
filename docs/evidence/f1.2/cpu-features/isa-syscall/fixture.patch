@@ -1,0 +1,57 @@
+--- a/kernel/src/main.rs
++++ b/kernel/src/main.rs
+@@ -90,6 +90,10 @@
+         arch::halt_loop();
+     }
+     serial::println("IDT_READONLY_READY");
++    {
++      if !(core::arch::x86_64::__cpuid(0x80000001).edx & (1 << 11) != 0) { serial::println("CPU_ISA_HARDWARE_MISSING"); arch::halt_loop(); }
++      serial::println("CPU_ISA_FIXTURE_READY instruction=syscall advertised=1"); }
++
+     if paging::seal_kernel_mappings(boot_info).is_err() {
+         serial::println("PHYSICAL_ALIAS_POLICY_FAILED");
+         arch::halt_loop();
+--- a/kernel/src/userspace.rs
++++ b/kernel/src/userspace.rs
+@@ -72,7 +72,7 @@
+ const SOCKET_WAIT_WAKE_BUDGET: usize = 2;
+ const PROCESS_COUNT: usize = 3;
+ const HEALTHY_PROCESS_COUNT: u8 = 2;
+-const FAULT_EXIT_CODE: u8 = 128 + 14;
++const FAULT_EXIT_CODE: u8 = 128 + 6;
+ const TOKEN_FAULT: u64 = 0xffff_ffff_ffff_fff0;
+ const TOKEN_A: u64 = 0x1111_aaaa_1111_aaaa;
+ const TOKEN_B: u64 = 0x2222_bbbb_2222_bbbb;
+@@ -5653,7 +5653,7 @@
+     crate::serial::trace::println("USER_ISOLATION_OK");
+     crate::serial::trace::println("USERMODE_READY");
+     #[cfg(feature = "validation-boot")]
+-    if !xstate_probe::run() {
++    if false /* isolated exception fixture */ {
+         fail("USER_XSTATE_FAILED");
+     }
+ }
+@@ -8807,9 +8807,9 @@
+         && mappings_are_private
+         && faulting.completed
+         && faulting.exit_code == FAULT_EXIT_CODE
+-        && faulting.fault_vector == 14
+-        && faulting.fault_error == 0x6
+-        && faulting.fault_address == paging::USER_STACK_GUARD
++        && faulting.fault_vector == 6
++        && faulting.fault_error == 0
++        && faulting.fault_address == 0
+         && (1..=16).contains(&faulting.preemptions)
+         && faulting.preemption_armed
+         && faulting.yields == 0
+--- a/userspace/init/src/main.rs
++++ b/userspace/init/src/main.rs
+@@ -216,7 +216,7 @@
+ 
+     if token == FAULT_TOKEN {
+         unsafe {
+-            write_volatile(runtime::STACK_GUARD as *mut u64, token);
++            core::arch::asm!("syscall", options(nostack));
+         }
+         return 254;
+     }

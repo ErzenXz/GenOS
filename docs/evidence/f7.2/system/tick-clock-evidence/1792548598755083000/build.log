@@ -1,0 +1,52 @@
+   Compiling xtask v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-clock-i3x2k5yk/source/tools/xtask)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.08s
+     Running `target/debug/xtask build-test`
+   Compiling proc-macro2 v1.0.106
+   Compiling quote v1.0.45
+   Compiling unicode-ident v1.0.24
+   Compiling bit_field v0.10.3
+   Compiling uguid v2.2.1
+   Compiling bitflags v2.13.0
+   Compiling log v0.4.32
+   Compiling cfg-if v1.0.4
+   Compiling genos_abi v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-clock-i3x2k5yk/source/crates/abi)
+   Compiling ucs2 v0.3.3
+   Compiling uefi-raw v0.13.0
+   Compiling syn v2.0.117
+   Compiling ptr_meta_derive v0.3.1
+   Compiling uefi-macros v0.19.0
+   Compiling ptr_meta v0.3.1
+   Compiling uefi v0.36.1
+   Compiling bootloader v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-clock-i3x2k5yk/source/bootloader)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.52s
+   Compiling genos-init v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-clock-i3x2k5yk/source/userspace/init)
+   Compiling genos_abi v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-clock-i3x2k5yk/source/crates/abi)
+   Compiling genos-user-runtime v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-clock-i3x2k5yk/source/userspace/runtime)
+    Finished `userspace` profile [optimized] target(s) in 0.33s
+   Compiling genos-shell v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-clock-i3x2k5yk/source/userspace/shell)
+    Finished `userspace` profile [optimized] target(s) in 0.71s
+   Compiling kernel v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-clock-i3x2k5yk/source/kernel)
+   Compiling genos_abi v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-clock-i3x2k5yk/source/crates/abi)
+warning: unreachable statement
+   --> kernel/src/main.rs:139:5
+    |
+138 |     serial::println(""); arch::halt_loop();
+    |                          ----------------- any code following this expression is unreachable
+139 |     interrupts::enable();
+    |     ^^^^^^^^^^^^^^^^^^^^^ unreachable statement
+    |
+    = note: `#[warn(unreachable_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `irqs` is never read
+   --> kernel/src/main.rs:107:47
+    |
+107 |     let (mut first, mut first_irqs, mut last, mut irqs) = (0, 0, before, 0);
+    |                                               ^^^^^^^^ this value is reassigned later and never used
+...
+121 |         irqs = raw;
+    |         ---------- `irqs` is overwritten here before the previous value is read
+    |
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: `kernel` (bin "kernel") generated 2 warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.20s

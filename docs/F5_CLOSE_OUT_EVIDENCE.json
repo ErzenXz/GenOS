@@ -1,0 +1,604 @@
+{
+  "roadmap_items": {
+    "F5.1": "Implemented, local evidence",
+    "F5.2": "Partial",
+    "F5.3": "Implemented, local evidence",
+    "F5.4": "Implemented, local evidence"
+  },
+  "reference_profile": "genos-q35-tcg-v4",
+  "specialized_cases": [
+    {
+      "family": "admission",
+      "case": "before-arch",
+      "status": "passed",
+      "source_commit": "da5a81862618db0de91fbef7162bb92b7b643398",
+      "manifest": "docs/evidence/f5/admission/before-arch/manifest.json",
+      "manifest_sha256": "1b11bd3e2efdecda48331a55e35f840d60094a8fa3ec45030c6e12abc485bdd5"
+    },
+    {
+      "family": "admission",
+      "case": "enable-before-init",
+      "status": "passed",
+      "source_commit": "da5a81862618db0de91fbef7162bb92b7b643398",
+      "manifest": "docs/evidence/f5/admission/enable-before-init/manifest.json",
+      "manifest_sha256": "8b05c228bf9d946d47ac5b63b72f8dea8e47f57107e31f843d9b3e6ed229609c"
+    },
+    {
+      "family": "admission",
+      "case": "repeat-after-seal",
+      "status": "passed",
+      "source_commit": "da5a81862618db0de91fbef7162bb92b7b643398",
+      "manifest": "docs/evidence/f5/admission/repeat-after-seal/manifest.json",
+      "manifest_sha256": "d2f9c72cb425d1478d7274e615612bb17d8be7c1c1326f9202887c12e8925218"
+    },
+    {
+      "family": "admission",
+      "case": "repeat-before-seal",
+      "status": "passed",
+      "source_commit": "da5a81862618db0de91fbef7162bb92b7b643398",
+      "manifest": "docs/evidence/f5/admission/repeat-before-seal/manifest.json",
+      "manifest_sha256": "ceba8c0645c8af5ba65dc9c28b4c0b0edea6da2da8927dcc6f3110c5ac4a0954"
+    },
+    {
+      "family": "cancellation",
+      "case": "cancellation",
+      "status": "passed",
+      "source_commit": "c7ae40bab06399ae992f093e2ff21dacd95fb355",
+      "manifest": "docs/evidence/f5/cancellation/cancellation/manifest.json",
+      "manifest_sha256": "6a836c568e7573951af62377eaeb06ad11ce9e2ce8ea590ccd7d4b85337b5c01"
+    },
+    {
+      "family": "containment",
+      "case": "exception-pf",
+      "status": "passed",
+      "source_commit": "da5a81862618db0de91fbef7162bb92b7b643398",
+      "manifest": "docs/evidence/f5/containment/exception-pf/manifest.json",
+      "manifest_sha256": "7d050216a1adbbbcb0db7e75ca434efea7409224a964694471d8f4b24565b8af"
+    },
+    {
+      "family": "containment",
+      "case": "irq-mce",
+      "status": "passed",
+      "source_commit": "da5a81862618db0de91fbef7162bb92b7b643398",
+      "manifest": "docs/evidence/f5/containment/irq-mce/manifest.json",
+      "manifest_sha256": "286e23d0fb40381dcefe13152e2efbe01a7a180d480bd0325e31e69e13d8b03b"
+    },
+    {
+      "family": "containment",
+      "case": "irq-nmi",
+      "status": "passed",
+      "source_commit": "da5a81862618db0de91fbef7162bb92b7b643398",
+      "manifest": "docs/evidence/f5/containment/irq-nmi/manifest.json",
+      "manifest_sha256": "c66f9b36de1b09a528577c408ac978dbcdfcae4c7e9fddc43c7cff83042bd21b"
+    },
+    {
+      "family": "containment",
+      "case": "irq-pf",
+      "status": "passed",
+      "source_commit": "c7ae40bab06399ae992f093e2ff21dacd95fb355",
+      "manifest": "docs/evidence/f5/containment/irq-pf/manifest.json",
+      "manifest_sha256": "9c40b7f4eb7d0b0b61babdc36ee268da54373427d55795ef701ba293862f8555"
+    },
+    {
+      "family": "containment",
+      "case": "irq-uart-exhaustion",
+      "status": "passed",
+      "source_commit": "da5a81862618db0de91fbef7162bb92b7b643398",
+      "manifest": "docs/evidence/f5/containment/irq-uart-exhaustion/manifest.json",
+      "manifest_sha256": "1645ad1b5f34566f08a7b047ead0126dd80c0afdd6b76d5e64bccfe6ad6c82af"
+    },
+    {
+      "family": "containment",
+      "case": "syscall-borrow",
+      "status": "passed",
+      "source_commit": "da5a81862618db0de91fbef7162bb92b7b643398",
+      "manifest": "docs/evidence/f5/containment/syscall-borrow/manifest.json",
+      "manifest_sha256": "5b0c0cc1e3b2d2663aae3bcda0a35bc3a6ccf3cb49dfb5c773964405218d57c5"
+    },
+    {
+      "family": "guards",
+      "case": "delayed-allocation",
+      "status": "passed",
+      "source_commit": "e9f25fded9ac1624acf107a7380d4723a1503170",
+      "manifest": "docs/evidence/f5/guards/delayed-allocation/manifest.json",
+      "manifest_sha256": "9c1e275ceafa191b7c1d3f5869d8aae5ab9941c9cb80e36203cc536bfba8616a"
+    },
+    {
+      "family": "guards",
+      "case": "heap-coordinator",
+      "status": "passed",
+      "source_commit": "e9f25fded9ac1624acf107a7380d4723a1503170",
+      "manifest": "docs/evidence/f5/guards/heap-coordinator/manifest.json",
+      "manifest_sha256": "ef2f5eb96e545dfda6c3b07d7c2cb6cc1893db1ddf8dd80100a5821f7bb68278"
+    },
+    {
+      "family": "guards",
+      "case": "irq-memory",
+      "status": "passed",
+      "source_commit": "e9f25fded9ac1624acf107a7380d4723a1503170",
+      "manifest": "docs/evidence/f5/guards/irq-memory/manifest.json",
+      "manifest_sha256": "d4fd0c97bbce3c58801a8d7c6b71e06226fe101a094600d04554b38bd389a5f9"
+    },
+    {
+      "family": "guards",
+      "case": "irq-network",
+      "status": "passed",
+      "source_commit": "e9f25fded9ac1624acf107a7380d4723a1503170",
+      "manifest": "docs/evidence/f5/guards/irq-network/manifest.json",
+      "manifest_sha256": "393d4130a93c6b454f395af8ec397a76c0b2e29ed2bc62cf62876060b472f448"
+    },
+    {
+      "family": "guards",
+      "case": "irq-storage",
+      "status": "passed",
+      "source_commit": "e9f25fded9ac1624acf107a7380d4723a1503170",
+      "manifest": "docs/evidence/f5/guards/irq-storage/manifest.json",
+      "manifest_sha256": "28dfa0e2a177984a72406cff99760b49055351a7487b814bc3bf65b0b1e8b7f6"
+    },
+    {
+      "family": "guards",
+      "case": "preempt-copy-failure",
+      "status": "passed",
+      "source_commit": "e9f25fded9ac1624acf107a7380d4723a1503170",
+      "manifest": "docs/evidence/f5/guards/preempt-copy-failure/manifest.json",
+      "manifest_sha256": "6ade4f2b37903ee24c2121025b6bf215e06b3a23cf59378109274fa25726619e"
+    },
+    {
+      "family": "guards",
+      "case": "preempt-invalid-frame",
+      "status": "passed",
+      "source_commit": "e9f25fded9ac1624acf107a7380d4723a1503170",
+      "manifest": "docs/evidence/f5/guards/preempt-invalid-frame/manifest.json",
+      "manifest_sha256": "b00dd203585acdade7f93b6136ad7999d5f158033ae8330b72580600d9be20ce"
+    },
+    {
+      "family": "guards",
+      "case": "process-rank-inversion",
+      "status": "passed",
+      "source_commit": "e9f25fded9ac1624acf107a7380d4723a1503170",
+      "manifest": "docs/evidence/f5/guards/process-rank-inversion/manifest.json",
+      "manifest_sha256": "76fd7fbe9e07c711683654f7eb258a3ccab3f43ab8a3e78b763748844192f58c"
+    },
+    {
+      "family": "guards",
+      "case": "rank-inversion",
+      "status": "passed",
+      "source_commit": "e9f25fded9ac1624acf107a7380d4723a1503170",
+      "manifest": "docs/evidence/f5/guards/rank-inversion/manifest.json",
+      "manifest_sha256": "0f9cca7e8819bf72b0d3d533d57bd03334b609e2e69c7ada03d74c5e8e899dd3"
+    },
+    {
+      "family": "guards",
+      "case": "workload",
+      "status": "passed",
+      "source_commit": "e9f25fded9ac1624acf107a7380d4723a1503170",
+      "manifest": "docs/evidence/f5/guards/workload/manifest.json",
+      "manifest_sha256": "7466a43f9be41626bdc9b402f0181bae7886c16fba246c5ac61895bc5a1c27f9"
+    },
+    {
+      "family": "input",
+      "case": "input",
+      "status": "passed",
+      "source_commit": "da5a81862618db0de91fbef7162bb92b7b643398",
+      "manifest": "docs/evidence/f5/input/input/manifest.json",
+      "manifest_sha256": "b3e5872b748e1e308f02eb03f96d9e153616b0db1166cbecae5351fd2c40ad02"
+    },
+    {
+      "family": "memory",
+      "case": "irq-deferred",
+      "status": "passed",
+      "source_commit": "da5a81862618db0de91fbef7162bb92b7b643398",
+      "manifest": "docs/evidence/f5/memory/irq-deferred/manifest.json",
+      "manifest_sha256": "a4bb294f1ae4e61a6332f2f2b170e1e92ea818a00a290536785351adc91536ac"
+    }
+  ],
+  "replay_command": "python3 tools/retain_f5_evidence.py --verify",
+  "targeted": {
+    "execution_state_tests": 7,
+    "cpu_local_tests": 5,
+    "python_tests": 283,
+    "retention_regressions": 10,
+    "cancellation_harness_tests": 4,
+    "format_check": "cargo fmt --all -- --check: passed",
+    "logs": {
+      "targeted-execution.log": {
+        "path": "docs/evidence/f5/targeted-execution.log",
+        "sha256": "622c57401cb1a38a73e901b1efbfe5ca0b86bda7a9c0f25bbab51e432493f880"
+      },
+      "targeted-cpu-local.log": {
+        "path": "docs/evidence/f5/targeted-cpu-local.log",
+        "sha256": "66e84ccc9822441764d3d2b0aa7041a7977faef254148b9b98907916c489220b"
+      },
+      "python-tests.log": {
+        "path": "docs/evidence/f5/python-tests.log",
+        "sha256": "788d91403fd5496aa7888e79f3b779592094879ebeed57796c2a28510cc67690"
+      },
+      "specialized-interrupted.log": {
+        "path": "docs/evidence/f5/specialized-interrupted.log",
+        "sha256": "874d6ca7c053df03a468ed859d2aa937e203aeb60dc9ec392203c15ad2b6ac49"
+      },
+      "specialized-followup.log": {
+        "path": "docs/evidence/f5/specialized-followup.log",
+        "sha256": "957ea1690dfe4707fa1a2451735b22e00795ae97b32f93e1b07a5b654cf6de6f"
+      }
+    }
+  },
+  "full_suite": {
+    "command": "cargo xtask test",
+    "commit": "7c79c117512fcf9b2a49dc1903761c6089fe9882",
+    "source_clean": true,
+    "exit_code": 0,
+    "elapsed_seconds": 1212.1410012245178,
+    "port_18080_free_at_start": true,
+    "status": "passed",
+    "kernel_library_tests": 556,
+    "xtask_tests": 93,
+    "cpu_protection_profiles_passed": 52,
+    "log": {
+      "path": "docs/evidence/f5/full-suite.log",
+      "sha256": "e5c883cb2aaf78a00373cc6d9108f67a80d1755e6cbe64dd1cb7613b0ca9d9ad"
+    },
+    "result_record": {
+      "path": "docs/evidence/f5/full-suite.json",
+      "sha256": "7526b7b1c4ddeac8602a08cb5c05ca5a5fdee569a46c7c949e618fadf0002e5e"
+    },
+    "manifest_index": {
+      "path": "docs/evidence/f5/full-suite-manifests.json",
+      "sha256": "48e4405dd7fb6c05488b19f94196509d1bec4d0070b28a6f69bfd6d456e23302",
+      "records": 119
+    }
+  },
+  "remaining": {
+    "F5.2": [
+      "full raw CLI/entry/IRET timing",
+      "masked syscall/teardown complete-span measurement and work deferral",
+      "combined storage/network/process/device complete-span workload",
+      "measured and enforced complete-span budgets including negative budget tests; sampled callback caps now pass"
+    ],
+    "F5.3": [],
+    "F5.4": []
+  },
+  "scope": "Local BSP evidence only; no physical latency, SMP, remote integration or release promotion claim.",
+  "earlier_full_suite_attempts": [
+    {
+      "commit": "7c79c117512fcf9b2a49dc1903761c6089fe9882",
+      "exit_code": 1,
+      "reason": "Network deadline expired after 120000 ms; missing HTTP success and follow-on socket/diagnostic markers despite guest terminal readiness. No root cause claimed.",
+      "log": {
+        "path": "docs/evidence/f5/full-suite-http-timeout.log",
+        "sha256": "a47b152a5d0aae51d569366b9b069d7ed55f2462ff429886378fe4948d61e3a3"
+      },
+      "result_record": {
+        "path": "docs/evidence/f5/full-suite-http-timeout.json",
+        "sha256": "5c07660021da9523360b06eeecd48cb34224d8f20f02966ba52fa53656149f35"
+      },
+      "network_manifest": {
+        "path": "docs/evidence/f5/network-http-timeout-manifest.txt",
+        "sha256": "85fc0c5bd9eaf06ba7470ac252dfa19617be2e81395e77c5dc51c844bc438e01"
+      },
+      "network_serial": {
+        "path": "docs/evidence/f5/network-http-timeout.log",
+        "sha256": "985e64a8fa7e6f5436ee72317b21c998644cec63fd353c977f13020a6c18fb91"
+      }
+    },
+    {
+      "commit": "7c79c117512fcf9b2a49dc1903761c6089fe9882",
+      "exit_code": 1,
+      "reason": "Environmental: network smoke server could not bind host TCP 18080, Address already in use (os error 48). No other process was stopped.",
+      "log": {
+        "path": "docs/evidence/f5/full-suite-port-conflict.log",
+        "sha256": "8cf2d9c415987ccbb99944782f9fc0e3468b6c94fbbab777a269853f979be15b"
+      },
+      "result_record": {
+        "path": "docs/evidence/f5/full-suite-port-conflict.json",
+        "sha256": "b28dd29b72a65007f06053fe293314c9ab5f2776cb4bdbb40ce2e72871718526"
+      },
+      "network_manifest": {
+        "path": "docs/evidence/f5/network-port-conflict-manifest.txt",
+        "sha256": "c977dc94b105797198d6da683557321464e2acaea013ad8469a88454e8630fe7"
+      }
+    }
+  ],
+  "retention_note": "Specialized F5 raw proofs are tracked separately and replayable. Full-suite regression log, exit record and original manifest contents are retained; regenerable images/build trees are removed.",
+  "october_21": {
+    "status": "targeted passed; full suite not passed on this host",
+    "implementation_commit": "a90b553e605a1f9339498516d9b44499cfe30a21",
+    "kernel_tree_oid": "33be26283280c2d896cd50754abddd20ee1d40e9",
+    "cases": [
+      {
+        "family": "context",
+        "case": "context",
+        "status": "passed",
+        "source_commit": "147ad2e0bd27071c76a6528d7e43732eb4350ca3",
+        "manifest": "docs/evidence/f5/context/context/manifest.json",
+        "manifest_sha256": "b883472023e37ae9e068911a5645eb1539925cd6675f6290147044176c26fce1"
+      },
+      {
+        "family": "device",
+        "case": "device",
+        "status": "passed",
+        "source_commit": "147ad2e0bd27071c76a6528d7e43732eb4350ca3",
+        "manifest": "docs/evidence/f5/device/device/manifest.json",
+        "manifest_sha256": "c2565c0cb6b4ac98cd62851e6f7e7ce193fb042a04e98ccdf11d6e66a61a7bb4"
+      },
+      {
+        "family": "budget",
+        "case": "exceeded-irq",
+        "status": "passed",
+        "source_commit": "147ad2e0bd27071c76a6528d7e43732eb4350ca3",
+        "manifest": "docs/evidence/f5/budget/exceeded-irq/manifest.json",
+        "manifest_sha256": "9f0599c60503d71a20dfa7552191f417106c9bcb60d71aea6d656d03cdf4f066"
+      },
+      {
+        "family": "budget",
+        "case": "exceeded-masked",
+        "status": "passed",
+        "source_commit": "a90b553e605a1f9339498516d9b44499cfe30a21",
+        "manifest": "docs/evidence/f5/budget/exceeded-masked/manifest.json",
+        "manifest_sha256": "41781fc893fd4ad0f4c1e4b6dc189288e81be09f75c0ed5b77d9609147768778"
+      },
+      {
+        "family": "budget",
+        "case": "normal",
+        "status": "passed",
+        "source_commit": "a90b553e605a1f9339498516d9b44499cfe30a21",
+        "manifest": "docs/evidence/f5/budget/normal/manifest.json",
+        "manifest_sha256": "142f18e3056a60234a3cc167df5336777262e5fbd4439791fc40170924abce7a"
+      },
+      {
+        "family": "tables",
+        "case": "gdt-repeat",
+        "status": "passed",
+        "source_commit": "147ad2e0bd27071c76a6528d7e43732eb4350ca3",
+        "manifest": "docs/evidence/f5/tables/gdt-repeat/manifest.json",
+        "manifest_sha256": "d2cc0f637b69e2373485764ef827e404b57f23212816d68a9b5ec312d59071ac"
+      },
+      {
+        "family": "tables",
+        "case": "if-enabled",
+        "status": "passed",
+        "source_commit": "147ad2e0bd27071c76a6528d7e43732eb4350ca3",
+        "manifest": "docs/evidence/f5/tables/if-enabled/manifest.json",
+        "manifest_sha256": "76e89c7fc514b0eda402c669e4d140ad66b74167712c2a80a8e70d8c700dbe28"
+      },
+      {
+        "family": "tables",
+        "case": "tss-preclaimed",
+        "status": "passed",
+        "source_commit": "147ad2e0bd27071c76a6528d7e43732eb4350ca3",
+        "manifest": "docs/evidence/f5/tables/tss-preclaimed/manifest.json",
+        "manifest_sha256": "01c24c1cf614d6907e0f5afd878a4f101d74316a0e258539ba2fd0ee1f8fe77e"
+      },
+      {
+        "family": "entry",
+        "case": "irq-nmi",
+        "status": "passed",
+        "source_commit": "e258a5bf0070dfc39727673d9b389cd79fc814ea",
+        "manifest": "docs/evidence/f5/entry/irq-nmi/manifest.json",
+        "manifest_sha256": "e4c03de2ba366bd27a8767000b5a43a088e2a211c608807a94ad618e958bed68"
+      },
+      {
+        "family": "entry",
+        "case": "irq-pf",
+        "status": "passed",
+        "source_commit": "e258a5bf0070dfc39727673d9b389cd79fc814ea",
+        "manifest": "docs/evidence/f5/entry/irq-pf/manifest.json",
+        "manifest_sha256": "9ffd787a034d63cabcbbda64276aebc990fe6a15d28ea2b08f1d0f5bfac763d8"
+      },
+      {
+        "family": "entry",
+        "case": "ist-release-unowned",
+        "status": "passed",
+        "source_commit": "00f5eb3a69fce416e9413d56bc4fca4591bcc2f0",
+        "manifest": "docs/evidence/f5/entry/ist-release-unowned/manifest.json",
+        "manifest_sha256": "98df99c164e6372dc7288224956486b330dafc2b346f4d06dba337c11b62fb1a"
+      },
+      {
+        "family": "retirement",
+        "case": "cancellation",
+        "status": "passed",
+        "source_commit": "e258a5bf0070dfc39727673d9b389cd79fc814ea",
+        "manifest": "docs/evidence/f5/retirement/cancellation/manifest.json",
+        "manifest_sha256": "a35a8f8842dfb8dc42b216a4f190c1cec90c6be38d95a69e8c169d4f097cc7bd"
+      }
+    ],
+    "quad": {
+      "manifest": "docs/evidence/f5/quad/manifest.json",
+      "source_commit": "36cbef7346f86d59392ee8feb7a89a5b6beefcc9",
+      "files_sha256": {
+        "docs/evidence/f5/quad/build.log": "aa0006c41509a43c2bc5e7c8deb2c5859a3f8997321db80657678a54c1024a74",
+        "docs/evidence/f5/quad/fixture.patch": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "docs/evidence/f5/quad/manifest.json": "aa404f55c2919237b4013e4e340cc490ad0add2de5f90fdfd075fcb8a013aaf1",
+        "docs/evidence/f5/quad/qemu-command.json": "b8b1653d89fc2db589fad5a878ebfb9e2ea3d07328850f53c1b302893768c606",
+        "docs/evidence/f5/quad/qemu.log": "56a573b05197ee4c934fe1be25e1c8db5d7f9079b2961f614faa76b332b5c459",
+        "docs/evidence/f5/quad/serial.log": "d7a6c164d780f82b74a36ab38cf8f0268915f6358c8436791b0fc775b58422cf"
+      }
+    },
+    "context_cycles": 128,
+    "context_windows": 1024,
+    "normal_device_completions": 128,
+    "cancelled_hardware_completion": 1,
+    "fresh_socket_cancellation_schedules": 36,
+    "sampled_callback_caps": {
+      "masked_cycles": 64000000,
+      "irq_cycles": 8000000,
+      "masked_samples": 384,
+      "masked_max_cycles": 38411000,
+      "irq_samples": 48,
+      "irq_max_cycles": 1887000,
+      "negative_cases": [
+        "exceeded-masked",
+        "exceeded-irq"
+      ],
+      "scope": "Sampled Rust callbacks only; no raw CLI/entry/IRET or physical-time qualification"
+    },
+    "host_log": "docs/evidence/f5/close-out-host.log",
+    "replay_cases": 35,
+    "excluded": [
+      "arbitrary interleavings",
+      "recoverable arbitrary nested hardware delivery",
+      "physical DMA/latency",
+      "SMP",
+      "sustained-run qualification"
+    ],
+    "full_suite": {
+      "command": "cargo xtask test",
+      "status": "failed; environmental exception retained",
+      "last_commit": "0400bc848871f54c296c860a5160fc6dc2b3a857",
+      "exit_code": 1,
+      "kernel_tests_passed": 612,
+      "xtask_tests_passed": 103,
+      "reason": "Unchanged serial-input 30-second deadline before readiness; base9c0bdae reproduces the same deadline failure. Host load varied above logical CPU capacity and a later full-run preflight found external TCP18080 in use. No relative runtime equivalence or all-green full suite is claimed.",
+      "rerun_dependency": "Host capacity for unchanged wall-clock budgets and exclusive host TCP18080",
+      "result": "docs/evidence/f5/close-out-full-input-deadline.json",
+      "log": "docs/evidence/f5/close-out-full-input-deadline.log",
+      "baseline_comparison": "docs/evidence/f5/baseline-comparison/comparison.json",
+      "preflight": "docs/evidence/f5/close-out-preflight-port.json"
+    },
+    "full_suite_attempts": [
+      {
+        "status": "failed",
+        "commit": "ef89e6c3320ece5d85ccacd4455cda56233d019e",
+        "reason": "Unchanged serial validation deadline 60000 ms expired; readiness at 49512 ms left less than required 12000 ms before challenge. Cause not established; budget unchanged.",
+        "files": {
+          "docs/evidence/f5/close-out-full-deadline-manifest.txt": "f17b061dc7b01430206b3dec2ae20c076fbbc6d73465d73d2c3f910546a452b4",
+          "docs/evidence/f5/close-out-full-deadline-manifests.json": "355f27e4f27948fad32a16b01b58cb9aab3134d326f66243b09bee7e563aaf79",
+          "docs/evidence/f5/close-out-full-deadline-serial.log": "b1410a1b01ceb5538f197c036a7ecb893e49d592a8b47da04bb614faa3633970",
+          "docs/evidence/f5/close-out-full-deadline.json": "ff3026d6a795f71b792664d7023e59686b10f911a56029c02b23f2a0acb22663",
+          "docs/evidence/f5/close-out-full-deadline.log": "b60594c6f1e3110ff9f4b18dade4df31a65e2dac5e55284a80da32ace555a1b0"
+        }
+      },
+      {
+        "status": "failed",
+        "commit": "0400bc848871f54c296c860a5160fc6dc2b3a857",
+        "reason": "Held serial passed (33344 ms readiness, 46682 ms completion); the next serial-input boot exceeded its unchanged 30000 ms budget before readiness. No kernel panic observed. Host load at start 15.94 on 10 logical CPUs; cause not established.",
+        "files": {
+          "docs/evidence/f5/close-out-full-input-deadline-manifest.txt": "9f6440f2449407f8e4ed6cd566519371db98a9cfc69b43be6b5898bee813a6af",
+          "docs/evidence/f5/close-out-full-input-deadline-manifests.json": "d5e547d3cec224519cbd0aa0a9c253bf1ae5e3cf71e4b5403b474e8cc664a85a",
+          "docs/evidence/f5/close-out-full-input-deadline-serial.log": "f6bfd85980f4b3f04d330785cb5b4beb16afffbea8b0fce2aefc0e9cab4fa141",
+          "docs/evidence/f5/close-out-full-input-deadline.json": "934301a555bf56f4f6470d9edf9011a6f8d57eeb8c5442da03fc511dcad5a0b7",
+          "docs/evidence/f5/close-out-full-input-deadline.log": "d32810e9d306c88c74a6f0593912b63ab3db90beef5c11670ea874b0d39c73e4"
+        }
+      }
+    ],
+    "test_wiring_followup": "Register four pre-existing network/growth test files; list production kernel tests with growth-provider enabled. No tests/budgets removed.",
+    "python_tests": 354,
+    "python_log": "docs/evidence/f5/close-out-python-all.log",
+    "baseline_comparison_files": {
+      "docs/evidence/f5/baseline-comparison/baseline/manifest.txt": "c821fe1eae2b05d75670e297ebd2de6a14e0843ac8caa04a8be0775826fcf43b",
+      "docs/evidence/f5/baseline-comparison/baseline/qemu.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "docs/evidence/f5/baseline-comparison/baseline/serial.log": "5aa6eb76eb3ca23da48fa4a7234936b745a1eee70a555bebc6905207e2c8dcf6",
+      "docs/evidence/f5/baseline-comparison/baseline-command.log": "fef7bf6806ea62e4291cf904e3d909b496318b31da51e0791a0752b4e645a4e2",
+      "docs/evidence/f5/baseline-comparison/build.log": "8e926f9494cf02499d33589783351b53d266ad62047dd5f23bb5642e6badfad8",
+      "docs/evidence/f5/baseline-comparison/comparison.json": "6e07b3ed9fb66f19e9dc8be04c7a446560ccf4556aba6654e5d2fa5e18687335",
+      "docs/evidence/f5/baseline-comparison/current/manifest.txt": "4856e55a344dc2c3b1177b69c2a525e47a2443c1dd98ee52b2db883bee31bacd",
+      "docs/evidence/f5/baseline-comparison/current/qemu.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "docs/evidence/f5/baseline-comparison/current/serial.log": "82acfdb5504d45a06efa06278c864e41e1f20164db803b239ed5c831e8842c97",
+      "docs/evidence/f5/baseline-comparison/current-command.log": "4f1129be0a4526b7f6803e5654959f7e72e35257523370b44ebdcc45d577a824",
+      "docs/evidence/f5/baseline-comparison/fixture.patch": "a24440ddbc53dc4f0ac19f3501969641c053ae9b4a34653a832d89c4da2ad212"
+    },
+    "quality_files": {
+      "docs/evidence/f5/close-out-host.log": "6dd304fca550c9d26ab121cde3c6d843197a247ea4479c9011a2f214894a9ac7",
+      "docs/evidence/f5/close-out-python-harness.log": "c5b07e82c83fb6e729a8ee4ec5801bf691788665a66fbacd1e14002552233f51",
+      "docs/evidence/f5/close-out-python-all.log": "47f87fc10ee13e05b77e398d5fe123b002387b48121362bccf22e2c0ae50bc2e",
+      "docs/evidence/f5/close-out-release-clippy.log": "d4ef149cb137ae540b39eddca5ae6895459330614f45db22916ae5db988f2a81",
+      "docs/evidence/f5/close-out-preflight-port.json": "1bfb8c655e14355b31b3ccfed6f8475c6d95937fdd3312c1197de7564d1bc7ca"
+    }
+  },
+  "october_27_continuation": {
+    "roadmap_items": {
+      "F5.2": "Partial",
+      "F5.4": "Implemented, local evidence for finite BSP schedules"
+    },
+    "reference_profile": "genos-q35-tcg-v4",
+    "specialized_cases": [
+      {
+        "family": "device-dynamic",
+        "case": "device",
+        "status": "passed",
+        "source_commit": "65ee9e1d338086eef153371837f5f34af49db49f",
+        "manifest": "docs/evidence/f5/device-dynamic/device/manifest.json",
+        "manifest_sha256": "455837ca4081d81bc404c4e51fb4787fe849ca1762eb43e4b7c2fe6473075c2c"
+      },
+      {
+        "family": "syscall-budget",
+        "case": "observe",
+        "status": "passed",
+        "source_commit": "65ee9e1d338086eef153371837f5f34af49db49f",
+        "manifest": "docs/evidence/f5/syscall-budget/observe/manifest.json",
+        "manifest_sha256": "73934cd453cde20ecd23c727dcdc44d25c5a9779aee88f6621cd05abf3a91d8d"
+      },
+      {
+        "family": "syscall-budget",
+        "case": "normal",
+        "status": "passed",
+        "source_commit": "65ee9e1d338086eef153371837f5f34af49db49f",
+        "manifest": "docs/evidence/f5/syscall-budget/normal/manifest.json",
+        "manifest_sha256": "a4af5da082133cb2b3cc0eb4a0e0499e58808ebab1c028572bd482ef8039679f"
+      },
+      {
+        "family": "syscall-budget",
+        "case": "exceeded",
+        "status": "passed",
+        "source_commit": "247adaec484d480154cd419cea690f8722d13e69",
+        "manifest": "docs/evidence/f5/syscall-budget/exceeded/manifest.json",
+        "manifest_sha256": "2877b6c2a9c8acd3de2e285faa68196193abb7c29a79d949d6ac6ac2fd5574b7"
+      }
+    ],
+    "replay_cases": 39,
+    "syscall_regression_cap_cycles": 64000000,
+    "syscall_observation_samples": 10,
+    "syscall_observation_max_cycles": 1476000,
+    "syscall_enforced_samples": 10,
+    "syscall_enforced_max_cycles": 1447000,
+    "negative_syscall_cap_cycles": 1,
+    "full_suite": {
+      "status": "passed",
+      "exit_code": 0,
+      "commit": "b1e7ffaafca06174dfb9c1c2bec991c799332aa8",
+      "source_clean": true,
+      "command": "~/.genos-codex/fulltest",
+      "underlying_command": "cargo xtask test",
+      "reference_profile": "genos-q35-tcg-v4",
+      "backend": "x86_64 TCG on ARM macOS",
+      "raw_evidence_files": 1551,
+      "archive_contents": "Text logs, manifests, QMP, fixture patches and internal SHA-256 index; no images, targets or SDK build output",
+      "files_sha256": {
+        "full-suite.txt": "bd45ee3a9932c6ade3c9d74a60ee6cc7e0772e9f5c91517c06f674cd54ebe463",
+        "raw-evidence.tar.gz": "ad1d67ea7c5c4d43bfc5a7424e5932bf629fe51393a3959ed0bc3aff0af47250",
+        "targeted-harness.txt": "ce4f1a448c541a95941d2dedaac7c6fe779f37157c59407ed51aea344abfc9b4"
+      },
+      "kernel_host_tests": 759,
+      "shell_host_tests": 63,
+      "xtask_host_tests": 137,
+      "protection_cases": 48,
+      "protection_profiles_per_case": 4,
+      "targeted_harness_tests": 277,
+      "retention_tests": 14,
+      "latency_budget_unit_tests": 3,
+      "additional_checks": {
+        "kernel_validation_clippy": "passed; warnings denied",
+        "kernel_normal_clippy": "passed; warnings denied",
+        "xtask_clippy": "passed; warnings denied",
+        "format": "passed",
+        "documentation_links": "passed",
+        "unsafe_inventory_and_review": "passed; 719 sites",
+        "kernel_ownership": "passed; 89 initialized static declarations"
+      },
+      "scope": "F5.4 finite BSP schedules implemented with retained local proof; F5.2 remains Partial as listed in ROADMAP.md",
+      "result": "docs/evidence/f5/october-27-full/result.json",
+      "log": "docs/evidence/f5/october-27-full/full-suite.txt",
+      "raw_evidence": "docs/evidence/f5/october-27-full/raw-evidence.tar.gz"
+    },
+    "remaining_F5.2": [
+      "Complete raw CLI/entry/xstate/IRET/trampoline intervals",
+      "Complete masked teardown/retirement with any required deferral or incremental retirement",
+      "Combined storage/network/process/device full-span budget and worst observed delivery latency campaign"
+    ],
+    "F5.4_scope": [
+      "Finite delayed/nested schedules on one admitted BSP",
+      "Terminal policy for nested hardware entry",
+      "No arbitrary interleaving, physical DMA or sustained latency qualification"
+    ]
+  }
+}

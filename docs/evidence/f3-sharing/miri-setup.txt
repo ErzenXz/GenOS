@@ -1,0 +1,39 @@
+Preparing a sysroot for Miri (target: aarch64-apple-darwin)...
+   Compiling compiler_builtins v0.1.160 (/Users/erzen/.rustup/toolchains/nightly-2026-09-21-aarch64-apple-darwin/lib/rustlib/src/rust/library/compiler-builtins/compiler-builtins)
+   Compiling core v0.0.0 (/Users/erzen/.rustup/toolchains/nightly-2026-09-21-aarch64-apple-darwin/lib/rustlib/src/rust/library/core)
+   Compiling libc v0.2.189
+   Compiling object v0.39.1
+   Compiling std v0.0.0 (/Users/erzen/.rustup/toolchains/nightly-2026-09-21-aarch64-apple-darwin/lib/rustlib/src/rust/library/std)
+   Compiling test v0.0.0 (/Users/erzen/.rustup/toolchains/nightly-2026-09-21-aarch64-apple-darwin/lib/rustlib/src/rust/library/test)
+   Compiling rustc-std-workspace-core v1.99.0 (/Users/erzen/.rustup/toolchains/nightly-2026-09-21-aarch64-apple-darwin/lib/rustlib/src/rust/library/rustc-std-workspace-core)
+   Compiling alloc v0.0.0 (/Users/erzen/.rustup/toolchains/nightly-2026-09-21-aarch64-apple-darwin/lib/rustlib/src/rust/library/alloc)
+   Compiling memchr v2.8.3
+   Compiling adler2 v2.0.1
+   Compiling cfg-if v1.0.4
+   Compiling rustc-demangle v0.1.28
+   Compiling rustc-literal-escaper v0.0.8
+   Compiling unwind v0.0.0 (/Users/erzen/.rustup/toolchains/nightly-2026-09-21-aarch64-apple-darwin/lib/rustlib/src/rust/library/unwind)
+   Compiling rustc-std-workspace-alloc v1.99.0 (/Users/erzen/.rustup/toolchains/nightly-2026-09-21-aarch64-apple-darwin/lib/rustlib/src/rust/library/rustc-std-workspace-alloc)
+   Compiling panic_unwind v0.0.0 (/Users/erzen/.rustup/toolchains/nightly-2026-09-21-aarch64-apple-darwin/lib/rustlib/src/rust/library/panic_unwind)
+   Compiling panic_abort v0.0.0 (/Users/erzen/.rustup/toolchains/nightly-2026-09-21-aarch64-apple-darwin/lib/rustlib/src/rust/library/panic_abort)
+   Compiling gimli v0.34.0
+   Compiling miniz_oxide v0.9.1
+   Compiling hashbrown v0.17.1
+   Compiling std_detect v0.1.5 (/Users/erzen/.rustup/toolchains/nightly-2026-09-21-aarch64-apple-darwin/lib/rustlib/src/rust/library/std_detect)
+   Compiling addr2line v0.27.1
+   Compiling rustc-std-workspace-std v1.99.0 (/Users/erzen/.rustup/toolchains/nightly-2026-09-21-aarch64-apple-darwin/lib/rustlib/src/rust/library/rustc-std-workspace-std)
+   Compiling proc_macro v0.0.0 (/Users/erzen/.rustup/toolchains/nightly-2026-09-21-aarch64-apple-darwin/lib/rustlib/src/rust/library/proc_macro)
+   Compiling getopts v0.2.24
+   Compiling sysroot v0.0.0 (/Users/erzen/.rustup/toolchains/nightly-2026-09-21-aarch64-apple-darwin/lib/rustlib/src/rust/library/sysroot)
+   Compiling custom-local-sysroot v0.0.0 (/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/.tmp6W8dSr)
+warning: unused dependency `sysroot`
+  --> Cargo.toml:18:15
+   |
+18 | [dependencies.sysroot]
+   |               ^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `sysroot`
+warning: `custom-local-sysroot` (manifest) generated 1 warning
+    Finished `custom_sysroot` profile [optimized] target(s) in 13.07s
+A sysroot for Miri is now available in `/tmp/genos-f3-miri-sysroot`.

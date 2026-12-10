@@ -1,14 +1,9 @@
 use kernel::scoped_cell::ScopedCell;
+use kernel::storage_format::*;
 
-use kernel::storage_format::{
-    apply_snapshot, checksum, encode_snapshot, parse_partition, validate_snapshot, Partition,
-    StorageError, RECORD_CHECKSUM_OFFSET, RECORD_COMMITTED, SECTOR_BYTES, SLOT_BYTES, SLOT_SECTORS,
-};
-use kernel::vfs::RamVfs;
-#[cfg(test)]
 use kernel::{
-    storage_format::{decode_entry, ENTRY_HEADER_BYTES, PARTITION_TYPE_GENOS, RECORD_HEADER_BYTES},
-    vfs::NodeKind,
+    storage_device::SectorIo as BlockIo,
+    vfs::{NodeKind, RamVfs},
 };
 
 use crate::{arch, serial};
@@ -22,9 +17,13 @@ const ATA_STATUS_ERROR: u8 = 1;
 const ATA_STATUS_DRQ: u8 = 1 << 3;
 const ATA_STATUS_DF: u8 = 1 << 5;
 const ATA_STATUS_BUSY: u8 = 1 << 7;
+const ATA_STATUS_READY: u8 = 1 << 6;
 const ATA_POLL_LIMIT: usize = 1_000_000;
 
+const SECTOR_BYTES: usize = 512;
 const CACHE_ENTRIES: usize = 8;
+
+pub const RECOVERY_SNAPSHOT_BYTES: usize = SLOT_BYTES;
 const SLOT_OFFSETS: [u32; 2] = [1, 1 + SLOT_SECTORS];
 
 pub const PERSISTENT_PATH: &str = "/USER/PERSIST.TXT";
@@ -37,12 +36,14 @@ pub const TEMP_PAYLOAD: &[u8] = b"session-only RAM data";
 
 struct StorageState {
     buffer: [u8; SLOT_BYTES],
+    recovery_candidate: RamVfs,
     io: AtaIo,
     mount_started: bool,
 }
 
 static STORAGE: ScopedCell<StorageState> = ScopedCell::new(StorageState {
     buffer: [0; SLOT_BYTES],
+    recovery_candidate: RamVfs::new(),
     io: AtaIo {
         io_base: 0,
         control_base: 0,
@@ -59,9 +60,11 @@ fn reject_storage(message: &str) -> ! {
 // Synchronous BSP coordinator access; ordinary IRQ handlers never access this
 // state. IRQs remain available during bounded PIO and callbacks cannot reenter.
 fn with_storage<R>(operation: impl for<'a> FnOnce(&'a mut StorageState) -> R) -> R {
-    STORAGE
-        .try_with(operation)
-        .unwrap_or_else(|_| reject_storage("STORAGE_ACCESS_REJECTED policy=halt"))
+    crate::arch::with_execution_scope(kernel::execution_state::Scope::Storage, || {
+        STORAGE
+            .try_with(operation)
+            .unwrap_or_else(|_| reject_storage("STORAGE_ACCESS_REJECTED policy=halt"))
+    })
 }
 
 #[derive(Clone, Copy)]
@@ -97,13 +100,38 @@ pub enum CommitOutcome {
     Failed(CommitFailure),
 }
 
-/// The device seam preserves the same cache and commit ordering in host fault
-/// tests and the ATA implementation. Successful flush means preceding writes
-/// are durable; an error makes no promise about the failing operation's effect.
-trait BlockIo {
-    fn read(&mut self, lba: u32, output: &mut [u8; SECTOR_BYTES]) -> Result<(), StorageError>;
-    fn write(&mut self, lba: u32, data: &[u8; SECTOR_BYTES]) -> Result<(), StorageError>;
-    fn flush(&mut self) -> Result<(), StorageError>;
+/// Final power drain never replays an unacknowledged transaction.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum PowerDrainOutcome {
+    Drained,
+    Unavailable,
+    Quarantined,
+    Failed,
+}
+
+/// A recovery mount never creates, repairs, flushes or acknowledges a snapshot.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ReadOnlyRemountOutcome {
+    Mounted { generation: u64 },
+    Unavailable,
+    InvalidSnapshot,
+    IoFailure,
+    NamespaceFull,
+}
+
+/// Recovery writes require a one-shot grant from the serial-console owner.
+/// All outcomes leave ordinary persistent mutation authority sealed.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum RecoveryOutcome {
+    Restored { generation: u64 },
+    Repaired { generation: u64 },
+    Unavailable,
+    ReadOnly,
+    InvalidSnapshot,
+    IoFailure,
+    NamespaceFull,
+    GenerationExhausted,
+    Failed(CommitFailure),
 }
 
 struct AtaIo {
@@ -112,6 +140,8 @@ struct AtaIo {
 }
 
 impl BlockIo for AtaIo {
+    type Error = StorageError;
+
     fn read(&mut self, lba: u32, output: &mut [u8; SECTOR_BYTES]) -> Result<(), StorageError> {
         ata_read_sector(self, lba, output)
     }
@@ -176,7 +206,7 @@ impl BlockCache {
         &mut self,
         lba: u32,
         output: &mut [u8; SECTOR_BYTES],
-        io: &mut impl BlockIo,
+        io: &mut impl BlockIo<Error = StorageError>,
     ) -> Result<(), StorageError> {
         self.clock = self.clock.saturating_add(1);
         if let Some(index) = self
@@ -209,7 +239,7 @@ impl BlockCache {
         &mut self,
         lba: u32,
         data: &[u8; SECTOR_BYTES],
-        io: &mut impl BlockIo,
+        io: &mut impl BlockIo<Error = StorageError>,
     ) -> Result<(), StorageError> {
         self.clock = self.clock.saturating_add(1);
         let index = if let Some(index) = self
@@ -233,7 +263,7 @@ impl BlockCache {
         Ok(())
     }
 
-    fn flush(&mut self, io: &mut impl BlockIo) -> Result<(), StorageError> {
+    fn flush(&mut self, io: &mut impl BlockIo<Error = StorageError>) -> Result<(), StorageError> {
         for index in 0..self.entries.len() {
             self.writeback(index, io)?;
         }
@@ -259,7 +289,11 @@ impl BlockCache {
             })
     }
 
-    fn writeback(&mut self, index: usize, io: &mut impl BlockIo) -> Result<(), StorageError> {
+    fn writeback(
+        &mut self,
+        index: usize,
+        io: &mut impl BlockIo<Error = StorageError>,
+    ) -> Result<(), StorageError> {
         if self.entries[index].valid && self.entries[index].dirty {
             io.write(self.entries[index].lba, &self.entries[index].data)?;
             self.entries[index].dirty = false;
@@ -279,6 +313,335 @@ pub struct PersistentFs {
 }
 
 impl PersistentFs {
+    /// Stop mutation admission before the final bounded device flush. The
+    /// coordinator has already stopped all processes and pending requests.
+    pub fn drain_for_power(&mut self, vfs: &mut RamVfs) -> PowerDrainOutcome {
+        with_storage(|state| {
+            if state.io.io_base == 0 {
+                self.read_only = true;
+                self.cache.discard();
+                return if self.quarantine.is_some() {
+                    PowerDrainOutcome::Quarantined
+                } else {
+                    PowerDrainOutcome::Unavailable
+                };
+            }
+            self.drain_for_power_with(vfs, &mut state.io)
+        })
+    }
+
+    fn drain_for_power_with(
+        &mut self,
+        vfs: &mut RamVfs,
+        io: &mut impl BlockIo<Error = StorageError>,
+    ) -> PowerDrainOutcome {
+        self.read_only = true;
+        // Commits finish synchronously. Dirty cache entries can only belong to
+        // an abandoned transaction, and must never be written by shutdown.
+        let dirty = self
+            .cache
+            .entries
+            .iter()
+            .any(|entry| entry.valid && entry.dirty);
+        self.cache.discard();
+        if self.quarantine.is_some() {
+            self.publish_failure_status(vfs);
+            return PowerDrainOutcome::Quarantined;
+        }
+        if self.partition.is_none() {
+            return PowerDrainOutcome::Unavailable;
+        }
+        if dirty || io.flush().is_err() {
+            self.quarantine = Some(CommitFailure::Unknown);
+            self.publish_failure_status(vfs);
+            return PowerDrainOutcome::Failed;
+        }
+        PowerDrainOutcome::Drained
+    }
+
+    /// Capture all persistent paths, kinds and exact bytes in the existing
+    /// checksummed GFS2 representation. This does not acknowledge host storage.
+    pub fn recovery_backup(
+        &self,
+        vfs: &RamVfs,
+        output: &mut [u8; RECOVERY_SNAPSHOT_BYTES],
+    ) -> bool {
+        if encode_snapshot(vfs, self.generation.max(1), output).is_err() {
+            output.fill(0);
+            return false;
+        }
+        output[7] = RECORD_COMMITTED;
+        let sum = checksum(output);
+        output[RECORD_CHECKSUM_OFFSET..RECORD_CHECKSUM_OFFSET + 4]
+            .copy_from_slice(&sum.to_le_bytes());
+        if validate_snapshot(output).is_err() {
+            output.fill(0);
+            return false;
+        }
+        true
+    }
+
+    /// The caller consumes its grant before entry; no writable authority escapes
+    /// this synchronous operation, including after a failed device completion.
+    pub fn recovery_restore(
+        &mut self,
+        vfs: &mut RamVfs,
+        snapshot: &[u8; RECOVERY_SNAPSHOT_BYTES],
+    ) -> RecoveryOutcome {
+        with_storage(|state| {
+            if state.io.io_base == 0 {
+                self.read_only = true;
+                self.cache.discard();
+                state.buffer.fill(0);
+                state.recovery_candidate = RamVfs::new();
+                return RecoveryOutcome::Unavailable;
+            }
+            self.recovery_write_with(
+                vfs,
+                Some(snapshot),
+                &mut state.io,
+                &mut state.buffer,
+                &mut state.recovery_candidate,
+            )
+        })
+    }
+
+    pub fn recovery_repair(&mut self, vfs: &mut RamVfs) -> RecoveryOutcome {
+        with_storage(|state| {
+            if state.io.io_base == 0 {
+                self.read_only = true;
+                self.cache.discard();
+                state.buffer.fill(0);
+                state.recovery_candidate = RamVfs::new();
+                return RecoveryOutcome::Unavailable;
+            }
+            self.recovery_write_with(
+                vfs,
+                None,
+                &mut state.io,
+                &mut state.buffer,
+                &mut state.recovery_candidate,
+            )
+        })
+    }
+
+    fn recovery_write_with(
+        &mut self,
+        vfs: &mut RamVfs,
+        snapshot: Option<&[u8; RECOVERY_SNAPSHOT_BYTES]>,
+        io: &mut impl BlockIo<Error = StorageError>,
+        buffer: &mut [u8; SLOT_BYTES],
+        candidate: &mut RamVfs,
+    ) -> RecoveryOutcome {
+        self.read_only = true;
+        self.cache.discard();
+        *candidate = RamVfs::new();
+        let result = self.recovery_write_candidate(vfs, snapshot, io, buffer, candidate);
+        self.read_only = true;
+        self.cache.discard();
+        *candidate = RamVfs::new();
+        buffer.fill(0);
+        result
+    }
+
+    fn recovery_write_candidate(
+        &mut self,
+        vfs: &mut RamVfs,
+        snapshot: Option<&[u8; RECOVERY_SNAPSHOT_BYTES]>,
+        io: &mut impl BlockIo<Error = StorageError>,
+        buffer: &mut [u8; SLOT_BYTES],
+        candidate: &mut RamVfs,
+    ) -> RecoveryOutcome {
+        use RecoveryOutcome as Outcome;
+        if snapshot.is_some_and(|bytes| validate_snapshot(bytes).is_err()) {
+            return Outcome::InvalidSnapshot;
+        }
+        // A previous inspection remount seals the in-memory partition. Read
+        // the actual partition policy again; a type-0x7e volume is never writable.
+        let partition = match discover_partition(&mut self.cache, io) {
+            Ok(partition) => partition,
+            Err(StorageError::Device) => return Outcome::IoFailure,
+            Err(_) => return Outcome::Unavailable,
+        };
+        if partition.read_only {
+            return Outcome::ReadOnly;
+        }
+        let generation = match self.read_only_candidate(vfs, io, buffer, candidate) {
+            ReadOnlyRemountOutcome::Mounted { generation } => generation,
+            ReadOnlyRemountOutcome::Unavailable => return Outcome::Unavailable,
+            ReadOnlyRemountOutcome::InvalidSnapshot => return Outcome::InvalidSnapshot,
+            ReadOnlyRemountOutcome::IoFailure => return Outcome::IoFailure,
+            ReadOnlyRemountOutcome::NamespaceFull => return Outcome::NamespaceFull,
+        };
+        if generation == u64::MAX {
+            return Outcome::GenerationExhausted;
+        }
+        if let Some(snapshot) = snapshot {
+            // Remove the selected media's persistent paths from the private
+            // namespace, retaining session/initrd data and its reserved status.
+            *candidate = RamVfs::new();
+            if vfs.find("/").is_some() {
+                candidate.init_root();
+            }
+            for node in vfs.list_root() {
+                if kernel::path_policy::is_user_writable_path(node.path()) {
+                    continue;
+                }
+                let inserted = match node.kind() {
+                    NodeKind::File => candidate.write(node.path(), node.data()),
+                    NodeKind::Directory => candidate.mkdir(node.path()),
+                };
+                if inserted.is_err() {
+                    return Outcome::NamespaceFull;
+                }
+            }
+            if apply_snapshot_entries(candidate, snapshot).is_err() {
+                return Outcome::NamespaceFull;
+            }
+        }
+        if !seed_status(candidate, b"state=readonly\nview=recovered-media") {
+            return Outcome::NamespaceFull;
+        }
+        self.partition = Some(partition);
+        self.generation = generation;
+        self.quarantine = None;
+        // The storage owner grants only this already validated candidate one
+        // publication through the same cache/barriers as ordinary commits.
+        self.read_only = false;
+        let outcome = self.commit_with(candidate, io, buffer);
+        self.read_only = true;
+        match outcome {
+            CommitOutcome::Committed => {
+                vfs.copy_from(candidate);
+                if snapshot.is_some() {
+                    Outcome::Restored {
+                        generation: self.generation,
+                    }
+                } else {
+                    Outcome::Repaired {
+                        generation: self.generation,
+                    }
+                }
+            }
+            CommitOutcome::Failed(failure) => {
+                // The prior recovery view can contain an unacknowledged media
+                // snapshot. Only ordinary sync rollback is last-acknowledged.
+                seed_status(vfs, match failure {
+                    CommitFailure::NotPublished => b"state=readonly\ncommit=not-published\nview=retained-ram\nrecovery=remount",
+                    CommitFailure::Unknown => b"state=readonly\ncommit=unknown\nview=retained-ram\nrecovery=remount",
+                });
+                Outcome::Failed(failure)
+            }
+            CommitOutcome::Rejected => Outcome::InvalidSnapshot,
+        }
+    }
+
+    /// Irreversibly revoke writable access, then replace only persistent RAM
+    /// files after a complete media read. Failures preserve the prior RAM view.
+    /// The coordinator must have stopped userspace before calling this method.
+    pub fn remount_read_only(&mut self, vfs: &mut RamVfs) -> ReadOnlyRemountOutcome {
+        with_storage(|state| {
+            if state.io.io_base == 0 {
+                self.read_only = true;
+                self.cache.discard();
+                return ReadOnlyRemountOutcome::Unavailable;
+            }
+            self.remount_read_only_with(
+                vfs,
+                &mut state.io,
+                &mut state.buffer,
+                &mut state.recovery_candidate,
+            )
+        })
+    }
+
+    fn remount_read_only_with(
+        &mut self,
+        vfs: &mut RamVfs,
+        io: &mut impl BlockIo<Error = StorageError>,
+        buffer: &mut [u8; SLOT_BYTES],
+        candidate: &mut RamVfs,
+    ) -> ReadOnlyRemountOutcome {
+        self.read_only = true;
+        // Discard before any read: cache eviction must never replay a dirty
+        // entry from the abandoned writable session, including on failure.
+        self.cache.discard();
+        let result = self.read_only_candidate(vfs, io, buffer, candidate);
+        if let ReadOnlyRemountOutcome::Mounted { generation } = result {
+            vfs.copy_from(candidate);
+            self.generation = generation;
+            self.quarantine = None;
+        }
+        // The scratch namespace must not retain partial or previous exports.
+        *candidate = RamVfs::new();
+        self.cache.discard();
+        result
+    }
+
+    fn read_only_candidate(
+        &mut self,
+        vfs: &RamVfs,
+        io: &mut impl BlockIo<Error = StorageError>,
+        buffer: &mut [u8; SLOT_BYTES],
+        candidate: &mut RamVfs,
+    ) -> ReadOnlyRemountOutcome {
+        use ReadOnlyRemountOutcome as Outcome;
+        let mut partition = match discover_partition(&mut self.cache, io) {
+            Ok(partition) => partition,
+            Err(StorageError::Device) => return Outcome::IoFailure,
+            Err(_) => return Outcome::Unavailable,
+        };
+        partition.read_only = true;
+        self.partition = Some(partition);
+        let mut slots = [SlotSummary {
+            generation: None,
+            blank: false,
+            readable: true,
+        }; 2];
+        for (slot, summary) in slots.iter_mut().enumerate() {
+            if self.read_slot_with(slot, buffer, io).is_err() {
+                return Outcome::IoFailure;
+            }
+            summary.generation = validate_snapshot(buffer).ok();
+        }
+        let Some(selected) = newest_valid_slot(&slots) else {
+            return Outcome::InvalidSnapshot;
+        };
+        // Reread from the device rather than accepting cache bytes from an
+        // earlier scan; partial reads cannot expose a partial namespace.
+        self.cache.discard();
+        if self.read_slot_with(selected, buffer, io).is_err() {
+            return Outcome::IoFailure;
+        }
+        let generation = match validate_snapshot(buffer) {
+            Ok(generation) if Some(generation) == slots[selected].generation => generation,
+            _ => return Outcome::InvalidSnapshot,
+        };
+        *candidate = RamVfs::new();
+        if vfs.find("/").is_some() {
+            candidate.init_root();
+        }
+        for node in vfs.list_root() {
+            if kernel::path_policy::is_user_writable_path(node.path()) {
+                continue;
+            }
+            let inserted = match node.kind() {
+                NodeKind::File => candidate.write(node.path(), node.data()),
+                NodeKind::Directory => candidate.mkdir(node.path()),
+            };
+            if inserted.is_err() {
+                return Outcome::NamespaceFull;
+            }
+        }
+        if apply_snapshot_entries(candidate, buffer).is_err()
+            || !seed_status(candidate, b"state=readonly\nview=recovered-media")
+        {
+            return Outcome::NamespaceFull;
+        }
+        self.active_slot = Some(selected);
+        Outcome::Mounted { generation }
+    }
+
     fn unavailable() -> Self {
         Self {
             partition: None,
@@ -298,7 +661,7 @@ impl PersistentFs {
         &mut self,
         vfs: &mut RamVfs,
         restore: impl FnOnce(&mut RamVfs),
-        io: &mut impl BlockIo,
+        io: &mut impl BlockIo<Error = StorageError>,
         buffer: &mut [u8; SLOT_BYTES],
     ) -> CommitOutcome {
         let outcome = self.commit_with(vfs, io, buffer);
@@ -327,7 +690,7 @@ impl PersistentFs {
     fn commit_with(
         &mut self,
         vfs: &RamVfs,
-        io: &mut impl BlockIo,
+        io: &mut impl BlockIo<Error = StorageError>,
         buffer: &mut [u8; SLOT_BYTES],
     ) -> CommitOutcome {
         let Some(partition) = self.partition else {
@@ -406,7 +769,7 @@ impl PersistentFs {
         &mut self,
         slot: usize,
         output: &mut [u8; SLOT_BYTES],
-        io: &mut impl BlockIo,
+        io: &mut impl BlockIo<Error = StorageError>,
     ) -> Result<(), StorageError> {
         let partition = self.partition.ok_or(StorageError::InvalidPartition)?;
         let base = partition
@@ -449,6 +812,7 @@ pub fn mount_or_create(vfs: &mut RamVfs) -> (PersistentBootState, PersistentFs) 
             io_base: controller.io_base,
             control_base: controller.control_base,
         };
+        serial::println("STORAGE_PROFILE ata-pio-legacy");
         serial::print("PCI_STORAGE_CONTROLLER_READY vendor=0x");
         serial::print_hex(controller.vendor as u64);
         serial::print(" device=0x");
@@ -467,7 +831,7 @@ pub fn mount_or_create(vfs: &mut RamVfs) -> (PersistentBootState, PersistentFs) 
 
 fn mount_device_with(
     vfs: &mut RamVfs,
-    io: &mut impl BlockIo,
+    io: &mut impl BlockIo<Error = StorageError>,
     buffer: &mut [u8; SLOT_BYTES],
 ) -> (PersistentBootState, PersistentFs) {
     // Reserve the diagnostic node before importing a possibly full volume.
@@ -683,7 +1047,7 @@ fn ata_port(io: &AtaIo, offset: u16) -> u16 {
 
 fn discover_partition(
     cache: &mut BlockCache,
-    io: &mut impl BlockIo,
+    io: &mut impl BlockIo<Error = StorageError>,
 ) -> Result<Partition, StorageError> {
     let mut mbr = [0u8; SECTOR_BYTES];
     cache.read(0, &mut mbr, io)?;
@@ -773,7 +1137,7 @@ fn ata_settle(io: &AtaIo) {
 }
 
 fn ata_flush_with(io: &mut impl AtaControl, polls: usize) -> Result<(), StorageError> {
-    wait_status_with(false, io, polls)?;
+    wait_command_idle_with(io, polls)?;
     io.command(ATA_COMMAND_FLUSH);
     io.settle();
     wait_status_with(false, io, polls)
@@ -783,7 +1147,7 @@ fn select_sector(io: &AtaIo, lba: u32, command: u8) -> Result<(), StorageError> 
     if lba >= 1 << 28 {
         return Err(StorageError::Device);
     }
-    wait_not_busy(io)?;
+    wait_command_idle_with(&mut AtaControlPorts(io), ATA_POLL_LIMIT)?;
     // SAFETY: one BSP owns the discovered IDE channel. Polling mode suppresses
     // device interrupts; selecting the master changes no memory ownership.
     unsafe {
@@ -802,6 +1166,38 @@ fn select_sector(io: &AtaIo, lba: u32, command: u8) -> Result<(), StorageError> 
     }
     ata_settle(io);
     wait_drq(io)
+}
+
+/// ERR describes the preceding completed command until a new command is
+/// submitted. It must not permanently prevent read-only recovery or an explicit
+/// retry. Never discard BSY/DRQ or DF, and still check ERR on every new command's
+/// data/completion phase with `ata_status_ready`.
+fn ata_command_idle(status: u8) -> Result<bool, StorageError> {
+    if status == 0 || status == u8::MAX {
+        return Err(StorageError::Device);
+    }
+    if status & ATA_STATUS_BUSY != 0 {
+        return Ok(false);
+    }
+    if status & ATA_STATUS_DF != 0 {
+        return Err(StorageError::Device);
+    }
+    Ok(status & (ATA_STATUS_READY | ATA_STATUS_DRQ) == ATA_STATUS_READY)
+}
+
+fn wait_command_idle_with(io: &mut impl AtaControl, polls: usize) -> Result<(), StorageError> {
+    for _ in 0..polls {
+        match ata_command_idle(io.status()) {
+            Ok(true) => return Ok(()),
+            Ok(false) => core::hint::spin_loop(),
+            Err(error) => {
+                serial::println("ATA_COMMAND_ERROR phase=idle");
+                return Err(error);
+            }
+        }
+    }
+    serial::println("ATA_COMMAND_TIMEOUT phase=idle");
+    Err(StorageError::Device)
 }
 
 fn ata_status_ready(status: u8, data_phase: bool) -> Result<bool, StorageError> {

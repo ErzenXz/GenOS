@@ -1,5 +1,5 @@
-//! Bounded GFS2 admission and transactional RAM mounting shared by ATA and host tests.
-//! This module issues no device commands and grants no disk write authority.
+//! Allocation-free on-disk admission shared by the boot storage owner and host fuzzing.
+//! Snapshot application publishes only after the private candidate is complete.
 
 use crate::vfs::{NodeKind, RamVfs};
 
@@ -18,6 +18,21 @@ pub const ENTRY_HEADER_BYTES: usize = 4;
 pub const SLOT_SECTORS: u32 = 40;
 pub const SLOT_BYTES: usize = SLOT_SECTORS as usize * SECTOR_BYTES;
 
+// GFS2 keeps a whole bounded snapshot. Capacity growth must not silently
+// outgrow its slot or length fields; a larger provider needs its own budgets.
+const _: () = {
+    assert!(crate::vfs::MAX_NODES <= u8::MAX as usize);
+    assert!(crate::vfs::MAX_PATH_BYTES == genos_abi::USER_PATH_MAX);
+    assert!(crate::vfs::MAX_PATH_BYTES <= u8::MAX as usize);
+    assert!(crate::vfs::MAX_FILE_BYTES <= u16::MAX as usize);
+    assert!(
+        RECORD_HEADER_BYTES
+            + crate::vfs::MAX_NODES
+                * (ENTRY_HEADER_BYTES + crate::vfs::MAX_PATH_BYTES + crate::vfs::MAX_FILE_BYTES)
+            <= SLOT_BYTES
+    );
+};
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum StorageError {
     Device,
@@ -34,6 +49,7 @@ pub struct Partition {
     pub read_only: bool,
 }
 
+/// Admit the first supported, nonempty MBR extent that fits both slots.
 pub fn parse_partition(mbr: &[u8]) -> Result<Partition, StorageError> {
     if mbr.len() != SECTOR_BYTES {
         return Err(StorageError::InvalidPartition);
@@ -72,6 +88,7 @@ pub fn parse_partition(mbr: &[u8]) -> Result<Partition, StorageError> {
     Err(StorageError::InvalidPartition)
 }
 
+/// Encode an uncommitted slot; the storage publisher sets commit/checksum.
 pub fn encode_snapshot(
     vfs: &RamVfs,
     generation: u64,
@@ -126,6 +143,7 @@ pub fn encode_snapshot(
     Ok(())
 }
 
+/// Check the full slot and ordered namespace before returning its generation.
 pub fn validate_snapshot(snapshot: &[u8; SLOT_BYTES]) -> Result<u64, StorageError> {
     if snapshot[..4] != RECORD_MAGIC
         || u16::from_le_bytes([snapshot[4], snapshot[5]]) != RECORD_VERSION
@@ -188,6 +206,7 @@ pub fn validate_snapshot(snapshot: &[u8; SLOT_BYTES]) -> Result<u64, StorageErro
     ))
 }
 
+/// Atomically append a validated persistent namespace to the caller's VFS.
 #[inline(never)]
 pub fn apply_snapshot(vfs: &mut RamVfs, snapshot: &[u8; SLOT_BYTES]) -> Result<(), StorageError> {
     validate_snapshot(snapshot)?;
@@ -205,6 +224,18 @@ pub fn apply_snapshot(vfs: &mut RamVfs, snapshot: &[u8; SLOT_BYTES]) -> Result<(
         }
         .map_err(|_| StorageError::Vfs)?;
     }
+    apply_snapshot_entries(&mut candidate, snapshot)?;
+    *vfs = candidate;
+    Ok(())
+}
+
+/// Populate an unpublished recovery candidate. On error the owner must discard
+/// this candidate; use `apply_snapshot` when mutation must be atomic.
+pub fn apply_snapshot_entries(
+    candidate: &mut RamVfs,
+    snapshot: &[u8; SLOT_BYTES],
+) -> Result<(), StorageError> {
+    validate_snapshot(snapshot)?;
     let used = u32::from_le_bytes(
         snapshot[16..20]
             .try_into()
@@ -223,12 +254,12 @@ pub fn apply_snapshot(vfs: &mut RamVfs, snapshot: &[u8; SLOT_BYTES]) -> Result<(
         }
         cursor = next;
     }
-    *vfs = candidate;
     Ok(())
 }
 
 pub type DecodedEntry<'a> = (&'a [u8], NodeKind, &'a [u8], usize);
 
+/// Decode one bounded entry; namespace authority is checked by validation.
 pub fn decode_entry(
     snapshot: &[u8; SLOT_BYTES],
     cursor: usize,
@@ -267,6 +298,7 @@ pub fn decode_entry(
     ))
 }
 
+/// GFS2 FNV-1a with the on-disk checksum field treated as zero.
 pub fn checksum(bytes: &[u8]) -> u32 {
     let mut hash = 0x811c_9dc5u32;
     for (index, byte) in bytes.iter().enumerate() {
@@ -278,4 +310,158 @@ pub fn checksum(bytes: &[u8]) -> u32 {
         hash = hash.wrapping_mul(0x0100_0193);
     }
     hash
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn committed() -> [u8; SLOT_BYTES] {
+        let mut vfs = RamVfs::new();
+        vfs.init_root();
+        vfs.mkdir("/USER").unwrap();
+        vfs.mkdir("/USER/dir").unwrap();
+        vfs.write("/USER/dir/file", b"payload").unwrap();
+        let mut bytes = [0; SLOT_BYTES];
+        encode_snapshot(&vfs, 42, &mut bytes).unwrap();
+        seal(&mut bytes);
+        bytes
+    }
+
+    fn seal(bytes: &mut [u8; SLOT_BYTES]) {
+        bytes[7] = RECORD_COMMITTED;
+        let sum = checksum(bytes);
+        bytes[20..24].copy_from_slice(&sum.to_le_bytes());
+    }
+
+    fn view(vfs: &RamVfs) -> std::vec::Vec<(std::string::String, NodeKind, std::vec::Vec<u8>)> {
+        vfs.list_root()
+            .map(|node| (node.path().into(), node.kind(), node.data().to_vec()))
+            .collect()
+    }
+
+    #[test]
+    fn partition_bounds_read_only_and_first_valid_entry() {
+        let mut mbr = [0; SECTOR_BYTES];
+        mbr[510..].copy_from_slice(&[0x55, 0xaa]);
+        for slot in 0..4 {
+            let start = PARTITION_ENTRY_OFFSET + slot * PARTITION_ENTRY_BYTES;
+            mbr[start + 4] = PARTITION_TYPE_GENOS_READ_ONLY;
+            mbr[start + 8..start + 12].copy_from_slice(&64u32.to_le_bytes());
+            mbr[start + 12..start + 16].copy_from_slice(&81u32.to_le_bytes());
+            assert_eq!(
+                parse_partition(&mbr),
+                Ok(Partition {
+                    start_lba: 64,
+                    sectors: 81,
+                    read_only: true
+                })
+            );
+            for invalid in [0, u32::MAX] {
+                mbr[start + 8..start + 12].copy_from_slice(&invalid.to_le_bytes());
+                assert_eq!(parse_partition(&mbr), Err(StorageError::InvalidPartition));
+            }
+            mbr[start + 8..start + 12].copy_from_slice(&64u32.to_le_bytes());
+            mbr[start + 12..start + 16].copy_from_slice(&80u32.to_le_bytes());
+            assert!(parse_partition(&mbr).is_err());
+            mbr[start + 4] = 0;
+        }
+        for len in 0..SECTOR_BYTES {
+            assert!(parse_partition(&mbr[..len]).is_err());
+        }
+        assert!(parse_partition(&[0; SECTOR_BYTES + 1]).is_err());
+    }
+
+    #[test]
+    fn malformed_committed_entries_and_checksum_reject_without_publication() {
+        let original = committed();
+        assert_eq!(validate_snapshot(&original), Ok(42));
+        for (offset, value) in [
+            (0, 0),
+            (4, 255),
+            (6, 0),
+            (6, 31),
+            (64, 255),
+            (65, 255),
+            (66, 1),
+            (68, b'X'),
+            (69, 255),
+        ] {
+            let mut broken = original;
+            broken[offset] = value;
+            seal(&mut broken);
+            let mut live = RamVfs::new();
+            live.init_root();
+            live.mkdir("/USER").unwrap();
+            live.write("/keep", b"retained").unwrap();
+            let before = view(&live);
+            assert!(validate_snapshot(&broken).is_err(), "offset {offset}");
+            assert!(apply_snapshot(&mut live, &broken).is_err());
+            assert_eq!(view(&live), before);
+        }
+        let mut torn = original;
+        torn[SLOT_BYTES - 1] ^= 1;
+        assert!(validate_snapshot(&torn).is_err());
+        torn = original;
+        torn[7] = 0;
+        assert!(validate_snapshot(&torn).is_err());
+        for used in [0u32, 63, 64, SLOT_BYTES as u32 + 1, u32::MAX] {
+            let mut broken = original;
+            broken[16..20].copy_from_slice(&used.to_le_bytes());
+            seal(&mut broken);
+            assert!(validate_snapshot(&broken).is_err());
+        }
+        assert!(decode_entry(&original, usize::MAX, SLOT_BYTES).is_err());
+        assert!(decode_entry(&original, 0, usize::MAX).is_err());
+    }
+
+    #[test]
+    fn exhausted_or_duplicate_mount_rolls_back_and_fresh_mount_reuses_codec() {
+        let snapshot = committed();
+        let mut live = RamVfs::new();
+        live.init_root();
+        live.mkdir("/USER").unwrap();
+        for index in 2..crate::vfs::MAX_NODES - 1 {
+            live.write(&std::format!("/file{index}"), b"retained")
+                .unwrap();
+        }
+        // One free node admits the directory into the private candidate, but
+        // the later file exhausts it. Neither partial entry may become visible.
+        let before = view(&live);
+        assert_eq!(apply_snapshot(&mut live, &snapshot), Err(StorageError::Vfs));
+        assert_eq!(view(&live), before);
+        assert!(live.find("/USER/dir").is_none());
+        live = RamVfs::new();
+        live.init_root();
+        live.mkdir("/USER").unwrap();
+        assert_eq!(apply_snapshot(&mut live, &snapshot), Ok(()));
+        assert_eq!(live.read("/USER/dir/file"), Ok(&b"payload"[..]));
+        let before = view(&live);
+        assert!(apply_snapshot(&mut live, &snapshot).is_err());
+        assert_eq!(view(&live), before);
+    }
+
+    #[test]
+    fn maximum_node_and_file_snapshot_round_trips() {
+        let mut source = RamVfs::new();
+        source.init_root();
+        source.mkdir("/USER").unwrap();
+        for index in 2..crate::vfs::MAX_NODES {
+            source
+                .write(
+                    &std::format!("/USER/F{index}"),
+                    &[index as u8; crate::vfs::MAX_FILE_BYTES],
+                )
+                .unwrap();
+        }
+        let mut bytes = [0; SLOT_BYTES];
+        encode_snapshot(&source, u64::MAX, &mut bytes).unwrap();
+        seal(&mut bytes);
+        assert_eq!(validate_snapshot(&bytes), Ok(u64::MAX));
+        let mut target = RamVfs::new();
+        target.init_root();
+        target.mkdir("/USER").unwrap();
+        apply_snapshot(&mut target, &bytes).unwrap();
+        assert_eq!(view(&target), view(&source));
+    }
 }

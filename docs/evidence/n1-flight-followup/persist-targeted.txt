@@ -1,0 +1,126 @@
+$ cargo test -p kernel network_transport
+    Updating crates.io index
+warning: failed to write cache, path: /Users/erzen/.cargo/registry/index/index.crates.io-1949cf8c6b5b557f/.cache/ol/pc/olpc-cjson, error: Operation not permitted (os error 1)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.89s
+     Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
+
+running 95 tests
+test network_transport::network::active_tests::active_destination_denial_preserves_port_and_transmit_authority ... ok
+test network_transport::network::active_tests::active_and_passive_ports_never_share_wire_authority ... ok
+test network_transport::network::active_tests::async_syn_reset_requires_acknowledgment_of_this_syn ... ok
+test network_transport::network::active_tests::async_overflow_after_partial_response_never_acknowledges_discarded_suffix ... ok
+test network_transport::network::active_tests::async_data_and_fin_require_ack_and_current_send_acknowledgment ... ok
+test network_transport::network::active_tests::active_mailbox_backpressure_preserves_following_fin_without_peer_retry ... ok
+test network_transport::network::active_tests::async_synchronized_reset_requires_exact_sequence_and_bounds_challenges ... ok
+test network_transport::network::active_tests::async_out_of_order_fin_cannot_complete_or_advance_receive_sequence ... ok
+test network_transport::network::active_tests::async_response_capacity_is_exact_and_overflow_fails_without_acknowledging_loss ... ok
+test network_transport::network::active_tests::async_response_transmit_failure_and_retry_exhaustion_release_operation ... ok
+test network_transport::network::active_tests::owned_tcp_rejects_oversize_payload_instead_of_truncating_fin_position ... ok
+test network_transport::network::close_tests::failed_fin_publication_can_be_cancelled_without_retaining_owner_budget ... ok
+test network_transport::network::active_tests::active_tcp_progresses_while_passive_owners_remain_continuously_live ... ok
+test network_transport::network::close_tests::initial_fin_preserves_receive_window_and_current_retransmission_timer ... ok
+test network_transport::network::active_tests::compatibility_fin_after_gap_does_not_complete_before_contiguous_data ... ok
+test network_transport::network::active_tests::async_truncated_corrupt_and_foreign_tuple_frames_cannot_mutate_response ... ok
+test network_transport::network::active_tests::shared_active_mailbox_is_bounded_first_arrival_and_cleared_on_cancel ... ok
+test network_transport::network::active_tests::compatibility_response_overflow_is_explicit_and_never_acknowledges_discarded_bytes ... ok
+test network_transport::network::close_tests::fin_retry_exhaustion_releases_only_its_slot_and_allows_reuse ... ok
+test network_transport::network::close_tests::local_first_close_preserves_receive_half_and_wraps_fin_sequence ... ok
+test network_transport::network::close_tests::simultaneous_close_waits_for_exact_fin_ack_and_retransmits_fin ... ok
+test network_transport::network::power_stop_tests::power_stop_cancels_active_work_and_denies_repeated_admission ... ok
+test network_transport::network::ipv6_tests::ipv6_only_and_dual_stack_deliver_udp_through_the_real_frame_pump ... ok
+test network_transport::network::ipv6_tests::ipv4_only_discovery_timeout_preserves_ipv4_and_device_failure_retires_udp ... ok
+test network_transport::network::ipv6_tests::live_ra_withdrawal_and_recovery_preserve_ipv4_and_exact_udp_ownership ... ok
+test network_transport::network::schedule_tests::seeded_corruption_reorder_loss_zero_window_and_failed_recovery ... ok
+test network_transport::network::schedule_tests::tcp_schedule_generator_has_retained_regression_vector ... ok
+test network_transport::network::tests::cancellation_and_reset_leave_sibling_stream_usable ... ok
+test network_transport::network::tests::checksum_corruption_and_foreign_tuple_never_change_stream_state ... ok
+test network_transport::network::tests::deferred_data_and_fin_wait_until_every_gap_closes ... ok
+test network_transport::network::tests::duplicates_are_acknowledged_without_duplicate_delivery ... ok
+test network_transport::network::schedule_tests::seeded_loss_exhaustion_and_reset_leave_no_stream_owner ... ok
+test network_transport::network::schedule_tests::seeded_udp_active_tcp_and_accepted_cancellation_recovery_fails_again ... ok
+test network_transport::network::tests::fairness::handshake_and_stream_share_ingress_credit_across_receive_callers ... ok
+test network_transport::network::tests::fairness::owner_ingress_work_is_shared_bounded_and_reclaimed_at_next_tick ... ok
+test network_transport::network::tests::fairness::handshake_exhaustion_and_establishment_transfer_preserve_owner_budget ... ok
+test network_transport::network::tests::fairness::owner_limits_combine_handshakes_streams_and_distinguish_incarnations ... ok
+test network_transport::network::tests::fairness::pending_syn_refills_cannot_starve_another_listener_or_overwrite_queued_work ... ok
+test network_transport::network::tests::fin_waits_for_an_open_receive_window ... ok
+test network_transport::network::tests::flights::expanding_window_publishes_multiple_segments_before_ack_across_wrap ... ok
+test network_transport::network::tests::flights::publication_subtracts_outstanding_bytes_from_congestion_limit ... ok
+test network_transport::network::tests::forged_ack_cannot_change_peer_window_or_complete_send ... ok
+test network_transport::network::tests::fairness::ready_handshake_refills_cannot_starve_other_completions_retries_or_new_syns ... ok
+test network_transport::network::tests::flights::multi_publication_failure_reset_cancel_and_exhaustion_reclaim_owned_queue ... ok
+test network_transport::network::tests::flights::full_queue_segmentation_backpressure_and_duplex_control_sequence ... ok
+test network_transport::network::tests::flights::multi_publication_ack_authority_loss_repacketization_and_karn ... ok
+test network_transport::network::tests::full_receive_window_reopens_after_consumption_without_losing_bytes ... ok
+test network_transport::network::tests::icmp_echo_budgets_timeouts_and_failed_transmits_release_slot ... ok
+test network_transport::network::tests::icmp_echo_cancellation_rejects_delayed_reply_and_never_reuses_exhausted_tags ... ok
+test network_transport::network::tests::icmp_echo_maximum_payload_completes_and_deadline_rejects_late_reply ... ok
+test network_transport::network::tests::icmp_echo_requires_exact_wire_identity_and_payload ... ok
+test network_transport::network::tests::no_data_or_second_fin_is_admitted_after_peer_eof ... ok
+test network_transport::network::tests::invalid_passive_sources_cannot_reserve_slots_or_provoke_replies ... ok
+test network_transport::network::tests::overlap_cannot_deliver_conflicting_deferred_bytes ... ok
+test network_transport::network::tests::option::valid_unaligned_options_preserve_passive_data_fin_and_reuse ... ok
+test network_transport::network::tests::option::active_reply_and_compatibility_decoders_validate_wire_options ... ok
+test network_transport::network::tests::option::malformed_option_frames_cannot_ack_send_change_window_or_receive ... ok
+test network_transport::network::ipv6_tests::ipv6_only_initialization_continues_after_bounded_dhcp_failure ... ok
+test network_transport::network::tests::partial_ack_cancellation_and_transmit_failure_release_slots ... ok
+test network_transport::network::tests::partial_ack_cannot_ack_unsent_bytes_or_postpone_with_duplicates ... ok
+test network_transport::network::tests::partial_ack_preserves_retry_budget_and_cleans_up ... ok
+test network_transport::network::tests::persist::contracted_flight_invalid_unsolicited_and_silent_replies_cannot_renew_lifetime ... ok
+test network_transport::network::tests::partial_ack_retransmits_only_suffix_across_wrap_and_wire_faults ... ok
+test network_transport::network::tests::persist::contraction_preserves_prior_data_loss_budget_on_reopening ... ok
+test network_transport::network::tests::persist::contracted_flight_probe_failure_cancellation_and_reset_release_only_its_owner ... ok
+test network_transport::network::tests::persist::contraction_keeps_multiple_publications_ack_authority_and_never_acks_unsent_tail ... ok
+test network_transport::network::tests::persist::persist_with_long_rto_reaches_first_probe_and_partial_probe_ack_keeps_remaining_bytes ... ok
+test network_transport::network::tests::persist::persist_probe_ack_retires_only_the_emitted_byte_across_wrap ... ok
+test network_transport::network::tests::persist::delayed_data_acks_cannot_shorten_capped_persist_silence_deadline ... ok
+test network_transport::network::tests::reassembly::disjoint_and_over_capacity_merge_cannot_evict_held_bytes ... ok
+test network_transport::network::tests::reassembly::fin_after_duplicate_prefix_and_fin_before_gap_close_are_not_lost ... ok
+test network_transport::network::tests::reassembly::merging_deferred_overlaps_retains_first_bytes_and_fin ... ok
+test network_transport::network::tests::reassembly::old_prefix_retransmission_delivers_only_new_suffix_across_wrap ... ok
+test network_transport::network::tests::persist::unsolicited_and_invalid_persist_ack_cannot_buy_lifetime_or_hide_device_failure ... ok
+test network_transport::network::tests::reassembly::oversized_valid_segment_fills_bounded_window_without_reset_or_early_fin ... ok
+test network_transport::network::tests::reassembly::sparse_intervals_keep_first_bytes_fin_and_advertised_right_edge_across_wrap ... ok
+test network_transport::network::tests::reset_requires_exact_receive_sequence_and_challenges_in_window_guess ... ok
+test network_transport::network::tests::reassembly::sparse_queue_cancellation_reuse_and_reset_leave_sibling_intact ... ok
+test network_transport::network::tests::retransmitted_ack_does_not_supply_an_ambiguous_rtt_sample ... ok
+test network_transport::network::tests::retained_icmp_reply_expires_with_request_and_cannot_cross_protocol_reuse ... ok
+test network_transport::network::tests::persist::contracted_flight_persists_while_responsive_and_resumes_exact_prefix_across_wrap ... ok
+test network_transport::network::tests::reassembly::singleton_interval_exhaustion_recovers_by_consumption_without_eviction ... ok
+test network_transport::network::tests::stream_capacity_exhaustion_is_bounded_and_reusable ... ok
+test network_transport::network::tests::sequence_wrap_preserves_order_and_exact_send_completion ... ok
+test network_transport::network::tests::slow_reader_does_not_stop_outbound_retransmissions ... ok
+test network_transport::network::tests::udp_reply_survives_passive_pump_and_active_scan_has_fixed_frame_budget ... ok
+test network_transport::network::tests::zero_window_defers_payload_and_reopening_resumes_exact_bytes ... ok
+test network_transport::network::timing_tests::wire_ack_samples_follow_srtt_rttvar_and_one_second_floor ... ok
+test network_transport::network::timing_tests::wire_karn_partial_duplicate_future_ack_and_recovery ... ok
+test network_transport::network::timing_tests::wire_timeout_budget_cleans_up_and_device_failure_does_not_keep_timer ... ok
+test network_transport::network::tests::zero_window_persists_with_bounded_probes_and_releases_its_slot ... ok
+test network_transport::network::tests::fairness::duplicate_syn_flood_cannot_extend_retries_or_block_another_owner ... ok
+test network_transport::network::tests::persist::responsive_zero_window_survives_capped_probe_backoff_until_application_cancels ... ok
+test network_transport::network::tests::fairness::slow_readers_cannot_starve_other_owner_retry_exhaustion_or_cleanup ... ok
+test network_transport::network::tests::owner_schedule::generated_two_owner_mixed_pressure_campaign_retains_exact_delivery_and_cleanup ... ok
+
+test result: ok. 95 passed; 0 failed; 0 ignored; 0 measured; 658 filtered out; finished in 13.76s
+
+$ cargo test -p kernel tcp_timing
+    Updating crates.io index
+warning: failed to write cache, path: /Users/erzen/.cargo/registry/index/index.crates.io-1949cf8c6b5b557f/.cache/ol/pc/olpc-cjson, error: Operation not permitted (os error 1)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.61s
+     Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
+
+running 3 tests
+test tcp_timing::tests::estimator_initializes_and_uses_old_srtt_for_variance ... ok
+test tcp_timing::tests::backoff_caps_without_overflow_and_fresh_sample_recovers ... ok
+test tcp_timing::tests::floor_granularity_and_rounding_remain_conservative ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 750 filtered out; finished in 0.00s
+
+$ cargo clippy -p kernel --lib -- -D warnings
+    Updating crates.io index
+warning: failed to write cache, path: /Users/erzen/.cargo/registry/index/index.crates.io-1949cf8c6b5b557f/.cache/ol/pc/olpc-cjson, error: Operation not permitted (os error 1)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.02s
+$ cargo fmt --all -- --check
+$ python3 tools/check_docs.py
+Markdown link validation passed
+$ git diff --check

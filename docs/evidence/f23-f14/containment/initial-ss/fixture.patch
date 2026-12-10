@@ -1,0 +1,41 @@
+--- a/kernel/src/main.rs
++++ b/kernel/src/main.rs
+@@ -90,6 +90,19 @@
+         arch::halt_loop();
+     }
+     serial::println("IDT_READONLY_READY");
++    for (name, region) in arch::stack_regions() {
++        serial::print("STACK_GUARD_REGION name="); serial::print(name);
++        for (label, value) in [(" lower=0x", region.lower_guard), (" usable=0x", region.usable_start),
++                              (" top=0x", region.top), (" end=0x", region.allocation_end)] {
++            serial::print(label); serial::print_hex(value);
++        }
++        serial::println("");
++    }
++    unsafe extern "C" { static genos_probe_iret: u8; }
++    serial::print("ENTRY_RETURN_SITE rip=0x");
++    serial::print_hex(core::ptr::addr_of!(genos_probe_iret) as u64); serial::println("");
++    serial::println("ENTRY_CASE_ARMED case=initial-ss");
++
+     if paging::seal_kernel_mappings(boot_info).is_err() {
+         serial::println("PHYSICAL_ALIAS_POLICY_FAILED");
+         arch::halt_loop();
+--- a/kernel/src/userspace.rs
++++ b/kernel/src/userspace.rs
+@@ -5223,6 +5223,7 @@
+ 
+     mov rbx, rdi
+     push qword ptr [rbx + {ctx_ss}]
++    mov qword ptr [rsp], 0x3b
+     push qword ptr [rbx + {ctx_rsp}]
+     push qword ptr [rbx + {ctx_rflags}]
+     push qword ptr [rbx + {ctx_cs}]
+@@ -5242,6 +5243,8 @@
+     mov rdi, [rbx + {ctx_rdi}]
+     mov rax, [rbx + {ctx_rax}]
+     mov rbx, [rbx + {ctx_rbx}]
++    .global genos_probe_iret
++genos_probe_iret:
+     iretq
+ 
+ genos_user_return:

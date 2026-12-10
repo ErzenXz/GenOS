@@ -1,0 +1,21 @@
+--- a/kernel/src/main.rs
++++ b/kernel/src/main.rs
+@@ -174,6 +174,7 @@
+         arch::halt_loop();
+     }
+     if cfg!(feature = "validation-boot") {
++        serial::println("USER_ENTRY_RETIREMENT_ARMED case=xstate");
+         userspace::run_probe(init_program.data);
+         #[cfg(feature = "validation-boot")]
+         {
+--- a/kernel/src/userspace_entry.rs
++++ b/kernel/src/userspace_entry.rs
+@@ -125,7 +125,7 @@
+ genos_leave_userspace:
+     // Every Ring 3 entry saved xstate before calling Rust. Do not save again:
+     // only the entry capture is authoritative for the interrupted process.
+-    mov qword ptr [rip + genos_user_xstate], 0
++    // fixture omitted clear: genos_user_xstate
+     mov qword ptr [rip + genos_user_segments], 0
+     // ContextSlot admits one dispatch; retire every assembly pointer before
+     // restoring the suspended coordinator stack. RAX/RDX are caller-saved in

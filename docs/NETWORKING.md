@@ -13,7 +13,7 @@ The protocol stack depends on a frame-device interface providing initialization,
 Device selection is ordered and observable:
 
 1. discover a VirtIO network PCI function;
-2. require its modern vendor capabilities and `VIRTIO_F_VERSION_1`;
+2. require PCI device ID `0x1041`, modern vendor capabilities and `VIRTIO_F_VERSION_1`;
 3. configure it and publish `NETWORK_DEVICE_READY driver=virtio-net-pci transport=modern-pci`;
 4. only if no usable modern device exists, attempt the isolated NE2000 recovery driver and label it `ne2000-pio-legacy-fallback`;
 5. continue booting without networking if neither device exists.
@@ -29,7 +29,8 @@ The kernel scans PCI configuration space for a VirtIO network function, enables 
 - read device features;
 - require and negotiate `VIRTIO_F_VERSION_1` and `VIRTIO_NET_F_MAC`;
 - deliberately decline checksum, segmentation, mergeable-buffer, and other offloads until their contracts exist in the stack;
-- set and verify `FEATURES_OK`;
+- read back exactly those selected bits, rejecting any missing or unexpected selection;
+- set and verify `FEATURES_OK`, rejecting reset requests and unexpected status bits;
 - configure queues and then set `DRIVER_OK`.
 
 RX queue 0 and TX queue 1 are independent eight-entry split virtqueues. Descriptor tables, available rings, used rings, and frame buffers are explicitly aligned and identity-mapped for DMA on the current x86_64 boot contract. Queue publication and consumption use volatile accesses plus release/acquire fences. Notifications use each queue's device-provided notification offset and multiplier.
@@ -38,12 +39,11 @@ Every receive descriptor owns a 2048-byte device-writable buffer. Modern VirtIO'
 
 GenOS programs PCI MSI-X table entry 0 for IDT vector 48 and assigns RX queue 0 and TX queue 1 to that shared vector. The interrupt stub records one readiness epoch and acknowledges the local APIC; it never validates descriptors, copies packets, or changes ownership. The network coordinator performs those operations after observing interrupt readiness. TX consults the used ring after the interrupt epoch advances. RX normally consults it after interrupt readiness, with one recovery inspection per 32,768 receive calls for lost-interrupt recovery. Recovery polls and completions are counted and release-gated. Per-queue vectors, multiple queue pairs, batching, offloads, and physical-device routing remain open.
 
-The implementation was developed against the [VirtIO 1.3 CSD01 text](https://docs.oasis-open.org/virtio/virtio/v1.3/csd01/virtio-v1.3-csd01.html),
-a Committee Specification Draft. This reference is not a conformance claim.
-The [roadmap research](research/2026-09-network-hardware.md) recommends auditing
-negotiated features against a pinned published baseline such as
-[VirtIO 1.2 CS01](https://docs.oasis-open.org/virtio/virtio/v1.2/cs01/virtio-v1.2-cs01.html),
-with draft-specific choices recorded separately. QEMU also recommends VirtIO device models when a guest is not specifically testing historical hardware; see the [QEMU VirtIO documentation](https://www.qemu.org/docs/master/system/devices/virtio/index.html).
+The network profile is now pinned to **VirtIO 1.2 Committee Specification 01,
+2022-07-01**, for the reviewed startup, feature, split-ring and network-header
+subset. [Modern network profile](VIRTIO_PROFILE.md) records the exact bits,
+transport admission, retained tests and remaining lifecycle criteria. The earlier
+1.3 CSD01 reference is historical; this profile uses no draft-only feature.
 
 ## Packet ownership
 
@@ -89,7 +89,7 @@ ABI 15 exposes three bounded calls:
 
 - `network_config` copies the current IPv4 configuration and MAC address into validated process memory;
 - `udp_exchange` sends one datagram and returns the first matching response from the exact address and port;
-- `tcp_exchange` opens one connection, sends one request, collects a bounded response, acknowledges received data, and closes after the peer's FIN.
+- `tcp_exchange` opens one connection, sends one request, collects a bounded response and completes after contiguous peer FIN. It does not yet perform reliable local FIN/TIME-WAIT. Overflow fails explicitly; callers discard partial output on failure.
 
 Every request is copied from a validated caller-owned mapping before the device is touched. Every response is copied back only within the validated output capacity.
 
@@ -119,9 +119,9 @@ In validation builds, `SHELL.ELF` first proves the ABI 18 authority contract: lo
 
 Passive service is concurrent within fixed budgets. Four global handshake slots and four global stream slots are keyed by exact peer tuple, while the two-slot per-process ceiling prevents one owner from consuming the full transport budget. One shared bounded receive pump decodes each frame exactly once and routes it to the owning stream slot, handshake slot, or a four-cell pending-SYN queue, so concurrent operations never consume each other's frames. A handshake slot admits and acknowledges at most one 128-byte early data segment plus FIN arriving between the peer's final ACK and stream attachment, then seeds the accepted stream with those exact bytes. Stream slots are served in rotation; a slot with unread Ring 3 bytes re-acknowledges its current sequence without admitting new data, so a slow reader neither loses bytes nor starves the sibling stream.
 
-Each completed handshake's peer MAC, IPv4 address, ports, and initial sequence numbers travel unchanged through backlog admission into its accepted child. A stream slot accepts payload or FIN only with the exact tuple, checksum, bounded sequence window, and valid acknowledgment. One 128-byte delivery buffer and one 128-byte deferred segment provide a fixed 256-byte receive budget. A gap never advances the cumulative acknowledgment; when the missing segment arrives, the deferred bytes become acknowledged but are promoted to Ring 3 only after the earlier buffer is consumed. Duplicates receive the current cumulative acknowledgment without duplicate delivery. Every ACK advertises the actual remaining fixed receive storage, including zero when both buffers are occupied.
+Each completed handshake's peer MAC, IPv4 address, ports, and initial sequence numbers travel unchanged through backlog admission into its accepted child. A stream slot accepts payload or FIN only with the exact tuple, checksum, bounded sequence window, and valid acknowledgment. One 128-byte delivery buffer and a sparse queue holding up to 128 payload bytes provide a fixed 256-byte payload budget. Up to 128 disjoint singleton intervals can be held across that window; first arrivals win overlaps and saturation drops new positions without eviction. A gap never advances the cumulative acknowledgment; all contiguous held bytes are ACKed when gaps close and promoted after earlier delivery is consumed. Duplicates receive the current cumulative ACK without duplicate delivery. The advertised right edge stays fixed across arrivals/FIN and advances on application consumption, reaching zero when the payload budgets are occupied. Fixed per-byte sequence metadata replaces the old one-interval metadata.
 
-A Ring 3 send moves at most 128 bytes into a separate in-flight record with a nonzero request ID bound to the exact process slot, incarnation, task, PID, handle, peer, and byte count; completion waits for the exact cumulative ACK. ACK latency updates a bounded per-stream retransmission timeout, and retries use bounded exponential backoff under the existing hard retry ceiling. An accepted capability may perform another receive/send cycle after completion. Oversized input resets the peer, stale authority cancels with RST, and response/FIN retransmission plus per-slot idle lifetime are bounded. A stream that resets or times out is dropped without disturbing its sibling, and the Ring 3 window closes the failed capability so a replacement client can be accepted.
+A Ring 3 send moves at most 128 bytes into a separate in-flight record with a nonzero request ID bound to the exact process slot, incarnation, task, PID, handle, peer, and byte count; completion waits for the exact cumulative ACK. ACK latency updates a bounded per-stream retransmission timeout, and retries use bounded exponential backoff under the existing hard retry ceiling. An accepted capability may perform another receive/send cycle after completion. Oversized valid input admits only the bounded receive prefix for cumulative ACK/retry; stale authority cancels with RST, and response/FIN retransmission plus per-slot idle lifetime are bounded. A stream that resets or times out is dropped without disturbing its sibling, and the Ring 3 window closes the failed capability so a replacement client can be accepted.
 
 The deterministic QEMU phase connects two real host `TcpStream` clients through QEMU forwarding once the listener marker appears. One client performs three consecutive exchanges whose first response transmissions are deliberately dropped; every timeout halves the per-stream slow-start threshold, resets the congestion window to one 128-byte MSS, and recovers within the fixed retry ceiling. The other begins with a 256-byte reordered request and then completes six more 128-byte exchanges, for 1,024 received and 1,024 returned bytes through the same accepted capability while resident receive storage never exceeds 256 bytes. Both clients half-close and require EOF after guest FIN. The acceptance marker includes congestion events, min/max congestion window, total stream bytes, and the earlier interrupt and buffer budgets. A separate boot without host forwarding must still reach `GENOS_READY` and is built without fault injection.
 
@@ -129,7 +129,7 @@ The deterministic QEMU phase connects two real host `TcpStream` clients through 
 
 ## Loss and timeout policy
 
-DHCP, ARP, UDP response waits, active TCP SYN, passive TCP SYN-ACK, active request data, passive response data, and passive FIN allow bounded retries. Compatibility exchanges use a fixed poll budget and return `USER_ERROR_UNAVAILABLE` after exhaustion. Passive response ACK latency updates a bounded retransmission timeout; retry deadlines back off without exceeding the hard budget. Asynchronous paths expose `Failed` plus error readiness after exhaustion instead of leaving a socket in flight. Every passive stream slot has its own fixed idle lifetime so an accepted but inactive or malformed peer cannot monopolize a transport slot indefinitely or starve its sibling. RST fails immediately. QEMU requires three consecutive deliberate first-response losses, one reordered two-segment delivery, refused TCP compatibility, asynchronous TCP RST, ABI 16 UDP timeout, protocol-specific cancellation, and the complete concurrent passive request/response/close marker sequence.
+DHCP, ARP, UDP response waits, active TCP SYN, passive TCP SYN-ACK, active request data, passive response data, and passive FIN allow bounded retries. Compatibility exchanges use a fixed poll budget and return `USER_ERROR_UNAVAILABLE` after exhaustion. Passive response ACK latency updates a bounded retransmission timeout; retry deadlines back off without exceeding the hard budget. Asynchronous paths expose `Failed` plus error readiness after exhaustion instead of leaving a socket in flight. Passive stream slots expire on idle silence, except that valid replies to outstanding persist probes for queued or already-transmitted data renew the next-probe-plus-silence deadline. Responsive peers with a closed window can retain their fixed owner reservation until explicit application cancellation; unsolicited/invalid ACKs cannot renew it. Exact-sequence synchronized RST fails immediately; guessed resets are ignored or challenged as documented below. QEMU requires three consecutive deliberate first-response losses, one reordered two-segment delivery, refused TCP compatibility, asynchronous TCP RST, ABI 16 UDP timeout, protocol-specific cancellation, and the complete concurrent passive request/response/close marker sequence.
 
 ## Required modernization milestones
 
@@ -171,10 +171,109 @@ It then rebuilds a production kernel without `network-test-faults`, scans that b
 
 The host packet harness in `kernel/src/network_transport_tests.rs` compiles the actual `network.rs` state machines with a memory Ethernet device. The regression matrix covers duplicate delivery, multiple receive gaps and deferred FIN, invalid/guessed reset sequences, challenge ACK rate limiting, forged ACK/window changes, zero-window deferral and bounded exponential probes, small advertised windows, ambiguous RTT samples after retransmission, slow readers, sequence wrap, cancellation, slot exhaustion/reuse, truncations, corrupted checksums, and foreign tuples. This supplements the real VirtIO/QEMU gate; it is not physical-device evidence.
 
-A send remains bound to its request while the peer window is zero. A bounded probe asks for an updated window without advancing queued user bytes. When the window opens, each flight is limited to that advertised size; the unacknowledged suffix remains owned until exact ACK completion. Persist timeout releases the slot without counting window closure as congestion loss. The fixed 128-byte application queue and one outstanding segment remain intentional limits.
+A send remains bound to its request while the peer window is zero. A bounded probe carries the first owned unacknowledged byte at SND.UNA; a valid ACK may retire previously transmitted bytes, but cannot retire an unsent suffix or provide an RTT/cwnd sample. Responsive zero-window replies to outstanding probes renew persistence; silence, explicit cancellation, reset and device failure release it. Probe spacing doubles to a sixty-second cap on the nominal 100 Hz clock. When the window opens, each ordinary flight is limited to that advertised size; the unacknowledged suffix stays owned until ACK completion. Contraction to zero with ordinary bytes outstanding now uses persist and preserves the prior loss budget. The fixed 128-byte application queue remains; validated window growth can publish its tail before earlier bytes are ACKed.
 
-Deferred receive data carries an explicit acknowledgment state and cannot reach Ring 3 before every earlier gap closes. Partial overlap with a held segment is declined without overwriting the first accepted bytes. FIN cannot pass a full receive window, and no further data is admitted after EOF. Incoming data cannot postpone an outstanding retransmission timer, and unread application buffers do not prevent timer progress. Retransmitted ACKs do not update RTT estimates (Karn's rule). The existing bounded RTO policy is still not a full RFC 6298 estimator.
+Sparse receive data retains independent ACK and delivery cursors and cannot reach Ring 3 before every earlier gap closes. Disjoint intervals and overlapping retransmissions preserve first accepted bytes; old prefixes are trimmed and over-capacity new positions are declined for retry. FIN cannot pass a full receive window, and no further data is admitted after EOF. Incoming data cannot postpone an outstanding retransmission timer, and unread application buffers do not prevent timer progress. Retransmitted ACKs do not update RTT estimates (Karn's rule). Passive data now uses a fixed-point SRTT/RTTVAR estimator with a 100-tick minimum and 6000-tick maximum on the nominal 100 Hz clock. Handshake, active and SYN-loss-fallback timing remain unqualified.
 
-Reset validation and send-window update ordering follow the relevant rules in [RFC 9293](https://www.rfc-editor.org/rfc/rfc9293.html); RTT sampling follows [RFC 6298](https://www.rfc-editor.org/rfc/rfc6298.html). General partial ACK recovery, fast retransmit, selective acknowledgments, multiple outbound flights, arbitrary segment merging, and long Internet sessions remain open.
+Reset validation and send-window update ordering follow the relevant rules in [RFC 9293](https://www.rfc-editor.org/rfc/rfc9293.html); RTT sampling follows [RFC 6298](https://www.rfc-editor.org/rfc/rfc6298.html). Passive sends now accept a cumulative ACK inside the current flight, including
+across sequence wrap. Only that acknowledged prefix leaves the send buffer;
+queued unsent bytes remain intact and timeout retransmits only the outstanding
+suffix. New-data ACKs restart the timer, while duplicate/stale/future ACKs cannot
+extend it. Partial ACKs preserve the original flight's retry count and RTT
+ambiguity until the flight completes; congestion-window growth remains once per
+completed flight. The [TCP requirement matrix](TCP_REQUIREMENTS.md) records the
+bounded profile, deterministic regression seeds and remaining requirements.
+Local-first and simultaneous-close wire tests cover receive after local FIN, wrap,
+retry exhaustion, actual FIN receive windows and failed-publication cleanup. Fast
+retransmit, selective acknowledgments, general segmentation/larger outbound flights, general active
+reassembly, simultaneous open/TIME-WAIT and long Internet sessions remain open.
 
-IPv6 control traffic now shares the frame-device path; see [the IPv6 contract](IPV6.md). Both modern network boots require its SLAAC/DAD and exact echo markers while retaining the IPv4 socket proofs.
+Passive transport slots now retain the exact `SocketOwner` (process slot and
+incarnation) supplied by the coordinator's validated listener. Both handshake and
+stream admission count both arrays against the same two-slot owner ceiling;
+multiple listener ports do not grant extra reservations. Establishment removes
+the handshake reservation before admitting its stream in the same coordinator
+call. Cancellation, timeout, reset and failed construction release that count
+with the slot. The transport owns this check instead of a second coordinator
+ledger; no ABI or buffer/slot capacities change.
+
+A duplicate SYN does not immediately resend SYN-ACK or move its deadline. It
+shares the original scheduled retries: at most three transmissions, with expiry
+at 75 scheduler ticks from admission when polling proceeds each tick. Unread
+receive events rotate across at most four stream poll calls, including timer
+work; stalled queues do not bypass retry/idle cleanup. The two-owner host scripts
+and opt-in Ethernet captures are specified in the
+[TCP matrix](TCP_REQUIREMENTS.md#cross-owner-budget-scripts-n13n14). These tests
+exercise real transport and socket queues, with application transfers driven by
+the script. The [owner fairness qualification](TCP_OWNER_FAIRNESS.md) adds a live native
+`OWNER.APP` beside the shell, independently verified host exchanges and a NIC
+capture proving overlap. Shared ingress work permits eight state-machine or
+validated admission/refusal visits per exact owner per tick; overflow is dropped
+without replenishing credit on same-tick reuse. Global frame classification and
+upstream packet loss remain separate from this budget. Active clients and
+passive owners now run on every coordinator advance. A fixed one-frame active
+mailbox backpressures further passive reads until drained, preserving following
+data/FIN bursts. Queues, retry policies and idle deadlines remain bounded.
+Pending SYNs and handshake events share an eight-cell rotating cursor, bounding
+service of already queued work even when the first cell is continually refilled.
+The native child accumulates fragmented application requests; its NIC capture
+requires both request fragments before the reply.
+Useful ongoing traffic can refresh idle lifetime; no absolute session lifetime
+is claimed.
+
+
+IPv6 control traffic and one bounded kernel-owned UDP transaction share the
+frame-device path; see [the IPv6 contract](IPV6.md). IPv6 initialization now
+survives DHCP/IPv4 failure, with host frame tests for IPv4-only, IPv6-only and
+dual-stack paths. The shell has an A/AAAA record codec; its live probes still
+request A records. Both modern network boots require SLAAC/DAD and exact echo
+markers while retaining the IPv4 socket proofs. IPv6 userspace socket APIs,
+TCP, live AAAA resolution and native single-family application gates remain open.
+
+
+## C2 interactive DNS and ICMP echo
+
+The shell commands `dns NAME [SERVER_IPV4 PORT]` and `ping IPV4` use owned
+sockets. DNS defaults to DHCP's resolver on port 53. The optional numeric DNS
+endpoint supports deterministic local testing. Ping sends actual ICMPv4 echo;
+ABI call 0 remains the constant-reply compatibility test.
+
+Protocol 3 (`IcmpEcho`) adds bounded echo to the existing socket interface;
+connect requires sentinel port 1. Four sockets per process, 128 payload bytes,
+one shared active client transport, exact owner/request identity and normal
+close/shutdown/exit cancellation apply. ICMP checks the full payload and exact
+wire tag/peer/destination. Each ARP/echo phase has three attempts at 25-tick
+deadlines; u32 tag exhaustion refuses admission instead of reuse. The DNS
+client uses one 200-tick wait and closes on every acquired-socket outcome.
+See [the protocol decision and scoped review](adr/0020-bounded-console-network-diagnostics.md)
+and [criterion evidence](FILE_TOOLS.md#acceptance-checklist-and-retained-evidence).
+This bounded profile supplies neither raw packet access nor general DNS/ICMP
+conformance, authentication, IPv6 echo or network security qualification.
+
+
+### Bounded outbound window growth (N1.1/N1.2, October 26)
+
+Accepted streams can publish the unsent tail of their 128-byte queue while
+earlier bytes remain outstanding, when a validated peer window update admits
+more bytes. Window and congestion admission subtract the entire outstanding
+prefix. One poll publishes at most one new packet per stream; no extra payload
+allocation or ABI capacity is introduced. The oldest-byte timer and retry budget
+span publications; cumulative ACKs retire exact prefixes, and timeout may
+repacketize the timer-captured transmitted prefix; later publications cannot
+join that retry before aging one RTO. Mixed send times suppress RTT
+sampling. ACK/window/challenge and cancellation packets use SND.NXT. Default
+full-window sends still fit one packet. General segmentation, fast recovery and
+full congestion validation remain open; see the [scoped matrix](TCP_REQUIREMENTS.md#n11n12-bounded-outbound-publications-2026-10-26).
+
+
+### Outstanding-flight zero-window contraction (N1.1/N1.2, October 26)
+
+A validated zero window also suspends ordinary data retransmission when bytes
+are already outstanding. The transmitted-prefix ACK bound and previous loss
+budget remain owned; one-byte probes start after the current RTO and back off
+to sixty seconds. Valid probe replies renew the silence deadline. Delayed data
+ACKs cannot shorten that deadline below the next probe; unsent bytes require
+their own publication before ACK. Reopening resumes the ordinary timer and
+previous retry count. Probe ACKs produce no RTT/cwnd reward. Silence, cancellation,
+reset and transmit failure reclaim the stream, with [retained wire regressions](TCP_REQUIREMENTS.md#n11n12-outstanding-flight-persist-2026-10-26).
+Active persist and broader nonzero shrink/update policy remain open.

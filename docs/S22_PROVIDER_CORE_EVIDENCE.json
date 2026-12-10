@@ -1,0 +1,479 @@
+{
+  "schema_version": 1,
+  "status": "Partial: optional pinned core; no guest runtime mount",
+  "base_commit": "ae7d9328f7f72ba0eb4ec20841539edb312e711b",
+  "criterion_checklist": "docs/STORAGE.md#s22-acceptance-checklist",
+  "full_suite": {
+    "command": [
+      "cargo",
+      "xtask",
+      "test"
+    ],
+    "commit": "9f3966df42187e2b603034a29335de16b5c04412",
+    "source_clean_before": true,
+    "started_utc": "2026-10-20T17:52:17.160911+00:00",
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "cargo": "cargo 1.97.0 (c980f4866 2026-06-30)",
+    "qemu": "QEMU emulator version 11.1.2",
+    "host": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "output": {
+      "path": "docs/evidence/s22-provider-core/full-suite-3.txt",
+      "sha256": "4e9ffe1b75eab5a9050a559bb8e5d975341f1590a5efaaa5d5c58fbd655043d8",
+      "raw_sha256": "4e9ffe1b75eab5a9050a559bb8e5d975341f1590a5efaaa5d5c58fbd655043d8"
+    },
+    "exit_code": 1,
+    "elapsed_seconds": 144.48126308300198,
+    "source_clean_after": true,
+    "status": "failed: 60000 ms first validation boot deadline, reproduced on untouched baseline"
+  },
+  "targeted": [
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "kernel",
+        "--lib",
+        "--features",
+        "growth-provider",
+        "growth_provider",
+        "--",
+        "--nocapture"
+      ],
+      "exit_code": 0,
+      "started_utc": "2026-10-20T17:22:53.232011+00:00",
+      "elapsed_seconds": 6.162049624999781,
+      "output": "docs/evidence/s22-provider-core/rust-provider.txt",
+      "sha256": "a0c827bfdf1d7b10485d1016f6166bf708c4b859a41be22b34dd9bcf6dbed705",
+      "raw_sha256": "5a277b5202726e9474560320ff5ba6725faaefb139533e6137c675c199ae5c1b",
+      "commit": "b8c334a73915a66d985e0b0d79bb67cbe58cfaae"
+    },
+    {
+      "command": [
+        "python3",
+        "tools/test_growth_provider.py"
+      ],
+      "exit_code": 0,
+      "started_utc": "2026-10-20T17:22:53.233694+00:00",
+      "elapsed_seconds": 3.3965118329979305,
+      "output": "docs/evidence/s22-provider-core/c-boundary.txt",
+      "sha256": "6bbba6ef595661b80857578281ebcca8a6c1d9a3d2408940f9e42a3c2bfc79ea",
+      "raw_sha256": "6bbba6ef595661b80857578281ebcca8a6c1d9a3d2408940f9e42a3c2bfc79ea",
+      "commit": "b8c334a73915a66d985e0b0d79bb67cbe58cfaae"
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "kernel",
+        "--lib",
+        "--features",
+        "growth-provider",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "started_utc": "2026-10-20T17:22:53.245341+00:00",
+      "elapsed_seconds": 5.021592082997813,
+      "output": "docs/evidence/s22-provider-core/clippy-host.txt",
+      "sha256": "17d8e9ab0f8db9b158a655b96a17707b4e626497e14a39eff23aca7a38222b5e",
+      "raw_sha256": "17d8e9ab0f8db9b158a655b96a17707b4e626497e14a39eff23aca7a38222b5e",
+      "commit": "b8c334a73915a66d985e0b0d79bb67cbe58cfaae"
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "kernel",
+        "--lib",
+        "--target",
+        "x86_64-unknown-none",
+        "--features",
+        "growth-provider",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "started_utc": "2026-10-20T17:22:53.246982+00:00",
+      "elapsed_seconds": 6.699360165999678,
+      "output": "docs/evidence/s22-provider-core/clippy-target.txt",
+      "sha256": "c130eae4a9cee78787577416b4cc6bc145b580a4d766c5da1dfab5d03a52e670",
+      "raw_sha256": "c130eae4a9cee78787577416b4cc6bc145b580a4d766c5da1dfab5d03a52e670",
+      "commit": "b8c334a73915a66d985e0b0d79bb67cbe58cfaae"
+    },
+    {
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0,
+      "started_utc": "2026-10-20T17:22:53.307290+00:00",
+      "elapsed_seconds": 1.0369269170005282,
+      "output": "docs/evidence/s22-provider-core/format.txt",
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "commit": "b8c334a73915a66d985e0b0d79bb67cbe58cfaae"
+    },
+    {
+      "command": [
+        "python3",
+        "tools/check_docs.py"
+      ],
+      "exit_code": 0,
+      "started_utc": "2026-10-20T17:22:53.267339+00:00",
+      "elapsed_seconds": 0.44880916599868215,
+      "output": "docs/evidence/s22-provider-core/docs.txt",
+      "sha256": "bca58faa7a12b989637b4d1a577c388ff33b73344f4fb624876bdbe739fcb558",
+      "raw_sha256": "bca58faa7a12b989637b4d1a577c388ff33b73344f4fb624876bdbe739fcb558",
+      "commit": "b8c334a73915a66d985e0b0d79bb67cbe58cfaae"
+    },
+    {
+      "command": [
+        "python3",
+        "tools/check_kernel_dependencies.py"
+      ],
+      "exit_code": 0,
+      "started_utc": "2026-10-20T17:22:53.257863+00:00",
+      "elapsed_seconds": 0.21958662500037462,
+      "output": "docs/evidence/s22-provider-core/dependencies.txt",
+      "sha256": "4563ba1911a88ccc8de70643155d1e89f9dbed88c92b18badc34de6aebe7e9ff",
+      "raw_sha256": "4563ba1911a88ccc8de70643155d1e89f9dbed88c92b18badc34de6aebe7e9ff",
+      "commit": "b8c334a73915a66d985e0b0d79bb67cbe58cfaae"
+    },
+    {
+      "command": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "exit_code": 0,
+      "started_utc": "2026-10-20T17:22:53.315796+00:00",
+      "elapsed_seconds": 0.07528145799733466,
+      "output": "docs/evidence/s22-provider-core/whitespace.txt",
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "commit": "b8c334a73915a66d985e0b0d79bb67cbe58cfaae"
+    }
+  ],
+  "source_sha256": {
+    "kernel/Cargo.toml": "f1fb738ea6f4c9fa54b100674ed829df0fe1f686708977e1e634fbf1739880e8",
+    "kernel/build.rs": "6241fecabd3af6e05bdef4788518e2f60e73e347768beaa70fd3b2bc536ab4fd",
+    "kernel/growth/LICENSE.md": "0cb4ff1daf5fdc1359c6a6ee3116092f08fc100c9d58b1b77ab17bfd801f856d",
+    "kernel/growth/PROVENANCE.md": "bbb4ea194b68ff32171cd1d09dbf593f7c537f7c99d571caf06cd0e6478efbd8",
+    "kernel/growth/growth.c": "31b2578b9b3df28e189319fcbb3a408ec87bc6f82d12f9a24bc9aaab271dedcc",
+    "kernel/growth/growth.h": "83c4255f098768b4160f38fc31c747063e6245d176657cdb099d4024922c3856",
+    "kernel/growth/growth_config.h": "ec5a59da6f041d51a05e26fe525cd042eee81d15af7c5118f83770de687fc186",
+    "kernel/growth/lfs.c": "a36d6a095785ddea9571d541d68d3e4ef01d5b255a99d17d3f07fb6ea60ea132",
+    "kernel/growth/lfs.h": "b1befd7288d08815accc8f9af744c55686c0b9e3ac0061c32ceee38a1b3eb96d",
+    "kernel/growth/lfs_util.c": "f2fbde533670560434bd9f5a547174cc7c5a4670a02c47b4bd85180dced8b2ec",
+    "kernel/growth/lfs_util.h": "548d46aa524dc7449e16739286c1a422a52f9de727ff0be0c2ffc5593f5ca981",
+    "kernel/growth/smoke.c": "b5d9e54a9d54bc5d9e8ef01e7cba1818b71a84d030138ad9154ae5b9d12df03b",
+    "kernel/src/growth_provider.rs": "fa13a581202601561fea392b29e239eb17457eab66ec8a0c046f507a74b0b7e5",
+    "kernel/src/growth_provider_tests.rs": "0af4ac73e7f7e8fe1f6b2871a76c90de210a7a785392987830dfa952f737019d",
+    "kernel/src/lib.rs": "465553f6f136f8029171cc5a43f298e7949fbd56c8c844b4217a516f3cd55366",
+    "kernel/src/storage_device.rs": "55e22063bf1eb11344428115de41449616764d1d274442b06c31913d410bc8cf",
+    "tools/test_growth_provider.py": "c6405d55a6d1b224e2c6dbef17f30ae55e7dfbd148382b60e31623d08fef7fe3",
+    "tools/xtask/src/main.rs": "3055786585d135943f1ec9d667333b57093a291670b63235576c453d22d0090a"
+  },
+  "coverage": {
+    "optional_host_provider_tests": 10,
+    "before_after_sector_error_cases": 92,
+    "host_file_bytes": 1048576,
+    "host_namespace_entries": 1024,
+    "host_complete_path_bytes": 255,
+    "c_state_bytes": 11736,
+    "reserved_storage_bytes": 32768,
+    "rust_provider_bytes": 4648,
+    "maximum_operation_commands": 131072,
+    "runtime_mount": false,
+    "global_entry_and_data_quota": false,
+    "persistent_owner_quota": false,
+    "independent_growth_decoder": false
+  },
+  "review": [
+    "Pinned FFI signatures, sizes/alignment, stable address and synchronous exclusive callback context reviewed locally.",
+    "Cross-provider stale-ID collision fixed with boot-lifetime checked atomic IDs.",
+    "Any admitted mutation failure quarantines even before sector writes; metadata preflight and sync share one operation budget.",
+    "Freestanding C uses general-register-only soft-float flags and assembly audit; upstream sources remain unchanged.",
+    "Disposal selects pinned upstream ERRED no-sync close branch with static caches. No independent human review claimed.",
+    "Follow-up: opaque bytes use UnsafeCell and shared-cell pointer access to preserve C aliases across calls. Removed fresh mutable backing references; no new unsafe block."
+  ],
+  "unsafe_inventory": "Refreshed only six changed/new Rust source records after review. Inherited network and shell inventory drift remains outside S2.2; C is checked by pinned hashes, strict compilation, local boundary review and sanitizers.",
+  "output_normalization": "Retained text uses LF, strips line-end whitespace and final blank lines; raw and retained SHA-256 recorded.",
+  "initial_source_sha256": {
+    "kernel/Cargo.toml": "f1fb738ea6f4c9fa54b100674ed829df0fe1f686708977e1e634fbf1739880e8",
+    "kernel/build.rs": "6241fecabd3af6e05bdef4788518e2f60e73e347768beaa70fd3b2bc536ab4fd",
+    "kernel/growth/LICENSE.md": "0cb4ff1daf5fdc1359c6a6ee3116092f08fc100c9d58b1b77ab17bfd801f856d",
+    "kernel/growth/PROVENANCE.md": "bbb4ea194b68ff32171cd1d09dbf593f7c537f7c99d571caf06cd0e6478efbd8",
+    "kernel/growth/growth.c": "31b2578b9b3df28e189319fcbb3a408ec87bc6f82d12f9a24bc9aaab271dedcc",
+    "kernel/growth/growth.h": "83c4255f098768b4160f38fc31c747063e6245d176657cdb099d4024922c3856",
+    "kernel/growth/growth_config.h": "ec5a59da6f041d51a05e26fe525cd042eee81d15af7c5118f83770de687fc186",
+    "kernel/growth/lfs.c": "a36d6a095785ddea9571d541d68d3e4ef01d5b255a99d17d3f07fb6ea60ea132",
+    "kernel/growth/lfs.h": "b1befd7288d08815accc8f9af744c55686c0b9e3ac0061c32ceee38a1b3eb96d",
+    "kernel/growth/lfs_util.c": "f2fbde533670560434bd9f5a547174cc7c5a4670a02c47b4bd85180dced8b2ec",
+    "kernel/growth/lfs_util.h": "548d46aa524dc7449e16739286c1a422a52f9de727ff0be0c2ffc5593f5ca981",
+    "kernel/growth/smoke.c": "b5d9e54a9d54bc5d9e8ef01e7cba1818b71a84d030138ad9154ae5b9d12df03b",
+    "kernel/src/growth_provider.rs": "6d56f9317bbfb0f1eb86395e8425c9edb5e79c34fe202a1539c71601e3bb086e",
+    "kernel/src/growth_provider_tests.rs": "0af4ac73e7f7e8fe1f6b2871a76c90de210a7a785392987830dfa952f737019d",
+    "kernel/src/lib.rs": "465553f6f136f8029171cc5a43f298e7949fbd56c8c844b4217a516f3cd55366",
+    "kernel/src/storage_device.rs": "55e22063bf1eb11344428115de41449616764d1d274442b06c31913d410bc8cf",
+    "tools/test_growth_provider.py": "c6405d55a6d1b224e2c6dbef17f30ae55e7dfbd148382b60e31623d08fef7fe3",
+    "tools/xtask/src/main.rs": "3055786585d135943f1ec9d667333b57093a291670b63235576c453d22d0090a"
+  },
+  "followup_targeted": [
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "kernel",
+        "--lib",
+        "--features",
+        "growth-provider",
+        "growth_provider",
+        "--",
+        "--nocapture"
+      ],
+      "exit_code": 0,
+      "output": {
+        "path": "docs/evidence/s22-provider-core/rust-provider-cell.txt",
+        "sha256": "392fa563b34d88845c5d78a2a842051a7dbdf74d22af3b0cabfba32a22c3b14b",
+        "raw_sha256": "08f56c8e07e8eac8aabe2a702b49aa8e762dd84a51ad43000af511ffbb238606"
+      },
+      "source_sha256": "fa13a581202601561fea392b29e239eb17457eab66ec8a0c046f507a74b0b7e5"
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "kernel",
+        "--lib",
+        "--features",
+        "growth-provider",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "output": {
+        "path": "docs/evidence/s22-provider-core/clippy-host-cell.txt",
+        "sha256": "013716bb10c9d63ef860e2345e77d918cacd1af6996039c7ab28c7d05bfe0bb7",
+        "raw_sha256": "013716bb10c9d63ef860e2345e77d918cacd1af6996039c7ab28c7d05bfe0bb7"
+      },
+      "source_sha256": "fa13a581202601561fea392b29e239eb17457eab66ec8a0c046f507a74b0b7e5"
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "kernel",
+        "--lib",
+        "--target",
+        "x86_64-unknown-none",
+        "--features",
+        "growth-provider",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "output": {
+        "path": "docs/evidence/s22-provider-core/clippy-target-cell.txt",
+        "sha256": "779e71ee41fa98d4c59c4e2730b9e9c2d0c163b074a9c69b4ee9a568d725e678",
+        "raw_sha256": "779e71ee41fa98d4c59c4e2730b9e9c2d0c163b074a9c69b4ee9a568d725e678"
+      },
+      "source_sha256": "fa13a581202601561fea392b29e239eb17457eab66ec8a0c046f507a74b0b7e5"
+    }
+  ],
+  "full_suite_attempts": [
+    {
+      "command": [
+        "cargo",
+        "xtask",
+        "test"
+      ],
+      "commit": "b8c334a73915a66d985e0b0d79bb67cbe58cfaae",
+      "source_clean_before": true,
+      "started_utc": "2026-10-20T17:24:19.704461+00:00",
+      "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+      "cargo": "cargo 1.97.0 (c980f4866 2026-06-30)",
+      "qemu": "QEMU emulator version 11.1.2",
+      "host": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+      "output": {
+        "path": "docs/evidence/s22-provider-core/full-suite.txt",
+        "sha256": "1a3f2dadb9a5a0e34cefbc21ed8f835e62105b8a62f22f2797e80ba965abbe06",
+        "raw_sha256": "1a3f2dadb9a5a0e34cefbc21ed8f835e62105b8a62f22f2797e80ba965abbe06"
+      },
+      "exit_code": 1,
+      "elapsed_seconds": 211.87182750000284,
+      "source_clean_after": true,
+      "outcome": "environmental host fixture port conflict (18080, EADDRINUSE)"
+    },
+    {
+      "command": [
+        "cargo",
+        "xtask",
+        "test"
+      ],
+      "commit": "b8c334a73915a66d985e0b0d79bb67cbe58cfaae",
+      "source_clean_before": true,
+      "started_utc": "2026-10-20T17:29:27.999871+00:00",
+      "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+      "cargo": "cargo 1.97.0 (c980f4866 2026-06-30)",
+      "qemu": "QEMU emulator version 11.1.2",
+      "host": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+      "output": {
+        "path": "docs/evidence/s22-provider-core/full-suite-2.txt",
+        "sha256": "d8bee2dad1511a92a11be522abf9ae014e7962f60d2b8409f4757bb8ef7fd4d8",
+        "raw_sha256": "d8bee2dad1511a92a11be522abf9ae014e7962f60d2b8409f4757bb8ef7fd4d8"
+      },
+      "exit_code": 1,
+      "elapsed_seconds": 1278.0680295420025,
+      "source_clean_after": false,
+      "outcome": "intentionally interrupted by applying required aliasing fix; next fixture rejected dirty source"
+    },
+    {
+      "command": [
+        "cargo",
+        "xtask",
+        "test"
+      ],
+      "commit": "9f3966df42187e2b603034a29335de16b5c04412",
+      "source_clean_before": true,
+      "started_utc": "2026-10-20T17:52:17.160911+00:00",
+      "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+      "cargo": "cargo 1.97.0 (c980f4866 2026-06-30)",
+      "qemu": "QEMU emulator version 11.1.2",
+      "host": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+      "output": {
+        "path": "docs/evidence/s22-provider-core/full-suite-3.txt",
+        "sha256": "4e9ffe1b75eab5a9050a559bb8e5d975341f1590a5efaaa5d5c58fbd655043d8",
+        "raw_sha256": "4e9ffe1b75eab5a9050a559bb8e5d975341f1590a5efaaa5d5c58fbd655043d8"
+      },
+      "exit_code": 1,
+      "elapsed_seconds": 144.48126308300198,
+      "source_clean_after": true,
+      "status": "failed: 60000 ms first validation boot deadline, reproduced on untouched baseline"
+    }
+  ],
+  "upstream_whitespace": {
+    "command": [
+      "git",
+      "diff",
+      "ae7d9328f7f72ba0eb4ec20841539edb312e711b",
+      "b8c334a",
+      "--check"
+    ],
+    "result": "diagnostics only in unmodified pinned upstream license/C/header bytes; identities intentionally preserved",
+    "output": {
+      "path": "docs/evidence/s22-provider-core/upstream-whitespace.txt",
+      "sha256": "03ac7ea744c5759df46c01ba48cf5637859b5aa851c5a2622051ed48d49c5886",
+      "raw_sha256": "63dd9e0edcba043d6d7ae2b6675ade6aff658721215c69299e74af9238e19ded"
+    }
+  },
+  "baseline_control": {
+    "command": [
+      "cargo",
+      "xtask",
+      "test"
+    ],
+    "commit": "ae7d9328f7f72ba0eb4ec20841539edb312e711b",
+    "purpose": "untouched baseline control for first validation boot deadline",
+    "source_clean_before": true,
+    "started_utc": "2026-10-20T17:57:31.682962+00:00",
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "cargo": "cargo 1.97.0 (c980f4866 2026-06-30)",
+    "qemu": "QEMU emulator version 11.1.2",
+    "host": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "output": {
+      "path": "docs/evidence/s22-provider-core/full-baseline.txt",
+      "sha256": "37f26e0ac6c699704c6e79a849fae4518ff6c34aab5b7772a9ed027e5570df9e",
+      "raw_sha256": "37f26e0ac6c699704c6e79a849fae4518ff6c34aab5b7772a9ed027e5570df9e"
+    },
+    "exit_code": 1,
+    "elapsed_seconds": 138.49787016599657,
+    "source_clean_after": true,
+    "status": "same first validation boot deadline"
+  },
+  "manifest_bundle": {
+    "path": "docs/evidence/s22-provider-core/manifests.json",
+    "sha256": "96f9bb1e27bc22ccfe262d7a1272381cfd32443cf0c7cd6471225aaa19061ea4",
+    "records": 136,
+    "statuses": {
+      "passed": 133,
+      "failed": 3
+    },
+    "note": "Includes aggregate and individual records from all incomplete attempts and baseline. Not a complete passing final-source gate. Raw images and other serial logs are not bundled."
+  },
+  "selected_serial": [
+    {
+      "commit": "b8c334a73915a66d985e0b0d79bb67cbe58cfaae",
+      "manifest": "build/validation-evidence/1792517133686445000/serial/manifest.txt",
+      "output": {
+        "path": "docs/evidence/s22-provider-core/pre-fix-validation-1792517133686445000.txt",
+        "sha256": "75a72747730ca30e5c69ce3624d6822e34bae5a2dbad3beb0abc3eb52f572e9f",
+        "raw_sha256": "75a72747730ca30e5c69ce3624d6822e34bae5a2dbad3beb0abc3eb52f572e9f"
+      }
+    },
+    {
+      "commit": "b8c334a73915a66d985e0b0d79bb67cbe58cfaae",
+      "manifest": "build/validation-evidence/1792517415288490000/serial/manifest.txt",
+      "output": {
+        "path": "docs/evidence/s22-provider-core/pre-fix-validation-1792517415288490000.txt",
+        "sha256": "32620bb11a556efdae0bf6c39572ee723d7108c1de6ff8a3cf9ab6d7311fa6f4",
+        "raw_sha256": "32620bb11a556efdae0bf6c39572ee723d7108c1de6ff8a3cf9ab6d7311fa6f4"
+      }
+    },
+    {
+      "commit": "9f3966df42187e2b603034a29335de16b5c04412",
+      "manifest": "build/validation-evidence/1792518820710459000/serial-persistence-create/manifest.txt",
+      "output": {
+        "path": "docs/evidence/s22-provider-core/post-fix-failed-serial.txt",
+        "sha256": "f90cf5876db789dd04c6b5ebca702919c190b2caead246e64ef6a8232df17405",
+        "raw_sha256": "f90cf5876db789dd04c6b5ebca702919c190b2caead246e64ef6a8232df17405"
+      }
+    },
+    {
+      "commit": "ae7d9328f7f72ba0eb4ec20841539edb312e711b",
+      "manifest": "build/validation-evidence/1792519128948071000/serial-persistence-create/manifest.txt",
+      "output": {
+        "path": "docs/evidence/s22-provider-core/baseline-failed-serial.txt",
+        "sha256": "4c3f2a20fa94608028fe6a88dbca8165bc533e9b85953896ba56497df6d4de95",
+        "raw_sha256": "4c3f2a20fa94608028fe6a88dbca8165bc533e9b85953896ba56497df6d4de95"
+      }
+    }
+  ],
+  "final_initial_host_rust_lane_tests": 815,
+  "full_gate_environment_exception": "Keep commits: clean 9f3966d and untouched clean ae7d932 both fail serial-persistence-create at the unchanged 60000 ms deadline, challenge_issued=false/response=false, under the same tools and VM profile. Earlier attempt failed host port 18080 bind; no deadlines, probe lists or budgets changed. No aggregate pass is claimed.",
+  "remaining": [
+    "Guest runtime/ABI/capability routing, 255-byte navigation and file handles, and actual process exit/fault/kill provider cleanup.",
+    "Global 1024-entry/32MiB and durable per-owner data/namespace quota accounting, reclamation and quota reporting.",
+    "Independent larger-provider decoder, retained corruption/interruption corpus and upstream power-loss schedules including torn/reordered/lost sectors and second-recovery failure.",
+    "Fresh/50%/90% occupancy workloads, amplification, real peak RAM/stack high-water and reference-VM latency budgets.",
+    "Complete clean-source aggregate gate under a host environment that satisfies the inherited liveness budgets."
+  ],
+  "final_source_commit": "9f3966df42187e2b603034a29335de16b5c04412",
+  "cleanup": {
+    "removed_regenerable_output": [
+      {
+        "path": "target",
+        "allocated_kib_before": 1385052
+      },
+      {
+        "path": "build",
+        "allocated_kib_before": 68248
+      }
+    ],
+    "retained_evidence_directory": "docs/evidence/s22-provider-core",
+    "tracked_output_under_target_build": false
+  }
+}

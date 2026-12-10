@@ -35,7 +35,7 @@ fn every_target_accepts_its_seed_and_preserves_the_rejected_fixtures() {
         ),
         (
             "dhcp",
-            &include_bytes!("../corpus/dhcp-valid.bin")[..],
+            &include_bytes!("../corpus/dhcp-valid-upstream.bin")[..],
             true,
         ),
         (

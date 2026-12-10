@@ -37,8 +37,7 @@ The four strict CPU/IRET probes now pass on an explicit KVM CPU variant;
 the frozen TCG limitations remain. Publication is not a passing release.
 
 The audited 1000 fresh release boots passed on their recorded source/profile.
-Nineteen host coverage targets now have retained completed campaigns. Complete
-operation and fault matrices,
+Remaining coverage-guided targets, complete operation and fault matrices,
 sustained qualification and independent reference reproduction remain open. A pinned
 Miri run on selected pure Rust modules and a bounded
 ownership model have scoped local evidence; neither covers the whole kernel or
@@ -59,11 +58,11 @@ are not the current design.
 BootInfo/map admission now rejects oversized/truncated, overflowing, overlapping
 maps and unretained kernel/boot/initrd ranges; unknown/runtime memory stays reserved.
 It still trusts an accessible typed handoff. The [kernel ELF loader](KERNEL_ELF.md)
-now validates a bounded immutable load plan before allocation/copy. Eight
-[firmware lifecycle cases](FIRMWARE_QUALIFICATION.md) now qualify real stale-key
-retry/exhaustion, map growth/refusal and boot allocation failures. These trust the
-firmware ABI and named VM; arbitrary firmware failures and independent frozen
-reference acquisition/reproduction remain outside that evidence.
+now validates a bounded immutable load plan before allocation/copy. The
+[F1.1 campaign](F11_BOOT_HANDOFF.md) qualifies bounded map growth, stale-key
+retry/exhaustion and retained-page allocation rollback on the named reference
+firmware. Initrd slices have an explicit size bound; framebuffers require full
+device-map coverage. Other firmware and hostile handoffs remain outside that proof.
 
 The reference now eagerly preserves x87/MMX/SSE state in a private 512-byte
 process image and initializes clean state on reuse. OSXSAVE/PKE are disabled;
@@ -78,11 +77,6 @@ invalid operation, but DIVSS returns without a trap. SIMD exception delivery
 and containment have scoped KVM evidence; the retained TCG failures remain
 in [VERIFICATION.md](VERIFICATION.md).
 This is a bounded policy, not exhaustive FP/flag or larger-feature qualification.
-Five additional [native integer-state tasks](CPU_STATE.md#five-native-integer-state-tasks)
-exercise fresh/direct/yield/timer/fault/reuse state in six Ring 3 processes, with
-exact GPR/RSP/flag/selector comparisons and twelve qualified timer captures.
-AC/DF/arithmetic/ID patterns use aligned accesses; alignment exceptions, full
-TF/RF interactions and physical CPU profiles remain unqualified. F1.2 remains open.
 
 Seven stacks now have fourteen inaccessible page guards and measured usage; all
 guards and a multipage Rust frame have real CPU fault probes. See
@@ -107,15 +101,20 @@ and arbitrary firmware mappings have no comparable qualification.
 The bitmap allocator represents up to 8 GiB of managed usable frames in 64 ranges.
 Current paths zero before granting, scrub before reuse, reject selected invalid or
 duplicate releases and roll back tested construction failures. Runtime grants are
-order-0 only, with no adjacency promise; combined metadata measures 591,504 bytes.
+order-0 only, with no adjacency promise; combined metadata measures 526,608 bytes.
+Four global kernel-buffer CPU leases/device pins block release until exact-token
+retirement. Four separately bounded read-only NX user imports now bind source
+allocation and borrower-root identity, charge borrower quotas, and revoke before
+creator reuse. There is no userspace sharing syscall or writable sharing.
+Dynamic-driver adoption, real device quiescence and IOMMU isolation remain open.
 Allocator accesses use scoped local IRQ masking. `mem` reports real managed-frame
 counters.
 
 The [grant ledger](FRAME_GRANTS.md) now checks owner/allocation identity, rejects
-stale grants and duplicate user aliases, pins mapped user frames, and validates
+stale grants and implicit user aliases, pins mapped user frames, and validates
 inactive-root teardown before unlink/scrub/reuse. It bounds live dynamic allocations
 to 8192 pages (32 MiB including tables), separately from the bitmap's 8-GiB address
-coverage. Each non-kernel owner has a 64-frame quota including page tables, with
+coverage. Each non-kernel owner has a 64-charge quota including page tables and imports, with
 256 ledger slots withheld from user admission. Bounded denial and independent-owner
 progress have host and VM evidence. The ledger uses at most 328,000 bytes and
 bounded linear scans; worst-case IRQ latency is not qualified. Arbitrarily corrupted
@@ -129,8 +128,13 @@ partial reads and metadata retain that captured version until close/revocation.
 
 Other process, address-space, scheduler, runtime and device state still needs a full
 ownership/context audit. Local IRQ masking does not protect NMIs or other CPUs.
-Per-CPU state, lock-order enforcement and acknowledged cross-CPU TLB retirement are
-not implemented; SMP remains disabled. **Roadmap:** F3, F5, H-SMP.
+One [BSP runtime record and owned scheduler companion](CPU_LOCAL.md#bsp-runtime-record)
+group the scoped Rust CPU-local objects. A permanent architecture companion now
+groups tables/stacks and audited entry/return state; finite pending-PIT, real
+VirtIO completion/cancellation/reset and cleanup schedules have retained local
+evidence. Complete masked-duration/mixed-workload latency budgets, wider
+lock-order coverage and acknowledged cross-CPU TLB retirement remain open;
+SMP remains disabled. **Roadmap:** F3, F5, H-SMP.
 
 ## Module and unsafe-code review
 
@@ -150,27 +154,46 @@ caller-invariant audit, Rust soundness proof or measure of relative OS safety.
 
 ## Application and terminal platform
 
-ABI 18, Ring 3, typed handles, exact request identities and cleanup are real mechanisms.
+ABI 19, Ring 3, typed handles, exact request identities and cleanup are real mechanisms.
 The SDK can build an external small ELF and execute it through a test image. The shell
 is readable in normal mode, has bounded help and serial clearing, and supports the
-commands in [TERMINAL.md](TERMINAL.md).
+commands in [TERMINAL.md](TERMINAL.md). Guest `exit [CODE]` replaces the shell within
+a three-attempt boot-local budget and stops its owned jobs. Exhaustion or failed
+replacement enters independent read-only inspection; native UD2 and replacement
+allocation-failure fixtures retain usable commands. The [ordered power path](GUEST_POWER.md)
+adds supervisor-authorized shutdown/reboot, bounded service/device stopping and
+final storage drain on the reference Q35/ICH9 VM. Other platforms remain unsupported.
 
-The general application/console platform is still missing: named launch from storage,
-arguments/environment and tailored directory/stdio authority, userspace heap/mapping
-growth, composable streams, service discovery/supervision, stable SDK compatibility,
-working directories, broader terminal encoding/escape coverage, quoting, redirection, pipelines,
-foreground cancellation, background job rules, scripting and guest shutdown/recovery.
+The shell launches arbitrary immutable installed APP names with one path argument;
+see the [C2 acceptance scope and evidence](TERMINAL.md#c2-command-execution-acceptance-checklist).
+The general application/console platform still lacks mutable-storage ELF loading,
+stable SDK compatibility, broader terminal encoding/escape coverage, general
+foreground/background job ownership, terminal modes and guest backup/restore/authorized
+repair. Bounded arguments/environment, explicit stdio, owned heap growth, streams,
+service discovery/supervision and [native pipelines/redirection](PIPELINES.md) have
+separate implemented scopes; they do not establish a general application platform.
+The [native interruption slice](JOBS.md#native-foreground-interruption) now accepts
+Ctrl-C independently of input waits and reclaims the current native pipeline;
+active `jobs`/`fg`/`bg`, background-preservation evidence and mode restoration remain open.
+The [bounded scripting language](SCRIPTING.md) now executes `source`, optional
+startup/cwd configuration and path/line error recovery. Scripts exclude native
+launch, recursive sourcing, session exit and pipeline/redirection syntax.
 
-There are four managed asynchronous process slots including the shell. Each process
-has 20 unified handle slots, with four file and four socket handles. There is one
+There are nine managed asynchronous process slots including the shell. Each process
+has 32 unified handle slots, with four file and four socket handles. The
+[child-record quota](CONSOLE_WORKFLOW.md#actual-quotas) is selectable from zero
+to eight per owner; backing arrays and other quotas remain fixed. There is one
 published endpoint per process and small fixed message/queue budgets. The current
 scheduler does not establish fairness/priority behavior for broad workloads, quotas,
 priority inversion or multicore scaling. Full POSIX, fork and dynamic linking are
 possible later design choices, not requirements to copy another OS. **Roadmap:** C1–C5.
 
-The linked validation shell uses 28,489 of its 32,768 executable bytes (4,279 bytes
-spare) under its size-optimized build; the normal shell uses 17,617 bytes. Further validation growth needs shared
-or separate test programs within explicit image budgets. Clippy alone does not
+At the C2 close-out source `cf141aa`, the linked validation shell uses
+32,742 of its 32,768 executable bytes (26 bytes spare) under its size-optimized
+build. The C3 scripting close-out uses static PIC/LTO shell packaging and retains
+30,408 RX / 1,744 RW bytes with all probes; see the pinned compiler/layout
+constraints in [SCRIPTING.md](SCRIPTING.md#build-placement-compatibility-and-rollback). Further validation growth needs shared or separate test programs within
+explicit image budgets. Clippy alone does not
 establish that an executable fits; actual linking remains required.
 
 ## Storage integrity and scale
@@ -205,13 +228,6 @@ passive slots are global, with a two-slot per-owner limit; socket send/receive q
 are 128 bytes. The control-plane IPv6 work includes SLAAC/DAD/router echo. Claims
 that there is no MSI-X or no IPv6 at all describe an older baseline.
 
-N1.1's [complete maintained TCP inventory](TCP_REQUIREMENTS.md) now maps all 119
-RFC 9293 requirement identifiers and companion timing/congestion specifications
-to source, tests and explicit gaps. It separates malformed traffic from valid
-unsupported features and resource limits. Structural TCP option validation is
-implemented; mandatory MSS/urgent/TIME-WAIT/ISN and full RTO/congestion behavior
-remain visible gaps. Matrix completion does not establish Internet conformance.
-
 Missing work includes general longer-lived streams and larger flight/windows,
 broader retransmission/persist/reset behavior, fairness across process owners,
 readiness sets, complete device reset/quiescence and fault handling, and reproducible
@@ -228,9 +244,15 @@ Wi-Fi or audio platform. Existing legacy devices remain explicit development/rec
 paths; one VirtIO NIC does not make the whole VM modern-only.
 
 User/service identity, filesystem ownership/permissions beyond the current coarse
-policy, attenuated delegation, CSPRNG, reviewed trust/time/TLS, signed package/update
+policy, attenuated delegation, reviewed trust/time/TLS, signed package/update
 activation, key rotation and security maintenance are future gates. A compromised
 process must not gain unrelated resources merely through a global pathname or PID.
+The [bounded threat model and authority audit](SECURITY.md) now record current
+ambient file/socket/endpoint authority and a deferred socket request-binding fix.
+CPU-seeded ChaCha20 entropy exists with fallible seed/reseed and health checks;
+the reference CPU has no random instruction source. Consumer migration, physical
+source qualification and independent integration review remain open. This does
+not establish sensitive-data readiness.
 
 A compositor, GPU platform, graphical applications and accessibility/UI qualification
 remain deferred. They do not gate a console-only product, but graphics may not bypass

@@ -1,0 +1,33 @@
+{
+  "status": "failed",
+  "commit": "be6b221ada834de69cd0ccc2942d0dbc3908e705",
+  "harness_commit": "beda05fd875c93bdc92f69645a33645fe925f37a",
+  "source_clean": true,
+  "archive_sha256": "90b1804f86306a92a5528d7c56ae8e56e0a5c2799e4c91bc1788902894ad3435",
+  "scope": "real PIT transition; monotonic logical time and caller IF preservation",
+  "reference_profile": "genos-q35-tcg-v4",
+  "reference_environment_match": true,
+  "execution_profile": "genos-q35-tcg-v4",
+  "cpu_backend": "tcg",
+  "cpu_model": "qemu64-v1,smep=on,smap=on",
+  "accelerator": "tcg,thread=single",
+  "reference_mismatches": [],
+  "firmware_path": "/opt/homebrew/share/qemu/edk2-x86_64-code.fd",
+  "firmware_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+  "profile_sha256": "afac48c0d5072a9684cc950d36bbb53a746a4da591d3431cd7c018750affd3e5",
+  "rust": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6",
+  "qemu": "QEMU emulator version 11.1.2\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers",
+  "fixture_sha256": "81c775fb757ad46191d695467d0fae0c75c4628b332c88682221362e8309df87",
+  "image_sha256": "79d767c864b6d2e3169a597cc1cf0d375fbb675695decc7d8f2354a9d0420c47",
+  "failure": "ValueError: clock regressed, stopped or violated IRQ/IF transition",
+  "files_sha256": {
+    "build.log": "de458f8012a218970b0a134c969c4dc263ea2a0e5b4bcc3def04ffd32bd608ff",
+    "fixture.patch": "81c775fb757ad46191d695467d0fae0c75c4628b332c88682221362e8309df87",
+    "qemu-command.json": "5a3e3e986d127f56ff786e4b0800d4a4c34f11e7000423fe0bde9c290cc3ecdc",
+    "qemu.log": "6d3ede5d9547ebdf1b89e85b66bad0e3068f26304fb0a6918291a1a19ff14cc3",
+    "qmp-received.jsonl": "ac20751cbc49a8dbfde7505ca13d8712a496436802ddf54684b251b4847a6bb4",
+    "qmp-sent.jsonl": "416f23c9564b14264d63a6f89268b7bef32a4828cbc895b3776e692bec67babb",
+    "qmp.json": "771b69b9a02e278ed88ea98a110b4f2b1c3e826ad023ad192496dd9ff2c868de",
+    "serial.log": "fd59110870dd2048064ed9d20f7da98ab6c52a4b82d4706c60f6330c5427f989"
+  }
+}

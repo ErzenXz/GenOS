@@ -1,0 +1,15 @@
+{
+  "command": [
+    "cargo",
+    "xtask",
+    "test-memory"
+  ],
+  "source_commit": "bdc2a8c13bcd85ca01139623cb8188afadedf9d9",
+  "source_clean_before": true,
+  "started_utc": "2026-10-20T23:57:26.678582+00:00",
+  "archive_sha256": "1b93f35e35dec154a365b7785b8bd19e035bd69de0a61bb4c589802fac469e8f",
+  "exit_code": 0,
+  "elapsed_seconds": 77.65641758299898,
+  "source_clean_after": true,
+  "log_sha256": "8bf948701ef2c46c6cd124000617708fcac8db092cd05b963a1a5e2d8bed8911"
+}

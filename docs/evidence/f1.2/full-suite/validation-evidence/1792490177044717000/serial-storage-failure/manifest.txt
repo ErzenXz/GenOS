@@ -1,0 +1,24 @@
+status=passed
+run_id=1792490177044717000
+label=serial-storage-failure
+reference_profile=genos-q35-tcg-v4
+reference_environment_match=true
+reference_mismatches=
+firmware_path=/opt/homebrew/share/qemu/edk2-x86_64-code.fd
+firmware_sha256=33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a
+profile_sha256=afac48c0d5072a9684cc950d36bbb53a746a4da591d3431cd7c018750affd3e5
+rust="rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6"
+qemu="QEMU emulator version 11.1.2\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers"
+commit=57131ef18264135c37411e791ef763647290f959
+working_tree_status=""
+image_sha256=f5dd0fa780c890fd41bfb5f2db1f0dded1e9e9161e5614e9094390231fa1c45a
+data_image_initial_sha256=e81947294ec11a3ef516645b3ca0c26e52a3f6884caf57efdf01f8be5a48f959
+budget_ms=60000
+minimum_after_ready_ms=0
+command="qemu-system-x86_64" "-machine" "pc-q35-8.2" "-cpu" "qemu64-v1,smep=on,smap=on" "-accel" "tcg,thread=single" "-m" "512M" "-boot" "strict=on,menu=off" "-device" "ide-hd,drive=genos-boot,bus=ide.0,unit=0,bootindex=1" "-smp" "1,sockets=1,cores=1,threads=1" "-drive" "if=pflash,format=raw,readonly=on,file=/opt/homebrew/share/qemu/edk2-x86_64-code.fd" "-drive" "if=none,id=genos-boot,format=raw,snapshot=on,file=build/genos.img" "-device" "piix3-ide,id=genos-storage" "-drive" "if=none,id=genos-data,format=raw,cache=writeback,file=build/genos-data-corrupt.img" "-device" "ide-hd,drive=genos-data,bus=genos-storage.0,unit=0" "-net" "none" "-display" "none" "-monitor" "none" "-serial" "stdio" "-no-reboot"
+boot_ready_ms=19586
+fresh_serial_challenge=true
+completed_ms=20657
+serial_log_sha256=b1d4778af975b146c34fb5a44df4f38c1b078db943c744bfc56072ad7e08cca9
+qemu_log_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+failure=None

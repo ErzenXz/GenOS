@@ -1,0 +1,11 @@
+[fulltest] waiting for lock in /Users/erzen/Projects/GenOS-wt/DH-c-jobctl
+[fulltest] lock acquired after 156s; load=6.9
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.28s
+     Running `target/debug/xtask test-pipelines`
+............
+----------------------------------------------------------------------
+Ran 12 tests in 0.285s
+
+OK
+PIPELINES_OK mode=normal evidence=/Users/erzen/Projects/GenOS-wt/DH-c-jobctl/build/pipeline-evidence/1793132798813646000/normal
+PIPELINES_OK mode=validation evidence=/Users/erzen/Projects/GenOS-wt/DH-c-jobctl/build/pipeline-evidence/1793132798813646000/validation

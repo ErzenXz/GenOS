@@ -1,0 +1,15 @@
+{
+  "source_commit": "314fa7141d0f0d5bb1b6e4f73be1cc2fb874f6fa",
+  "source_clean": true,
+  "source_clean_after": true,
+  "command": [
+    "cargo",
+    "test",
+    "-p",
+    "kernel",
+    "--lib",
+    "virtio_"
+  ],
+  "exit_code": 0,
+  "elapsed_seconds": 0.18788458299968624
+}

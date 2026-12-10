@@ -1,0 +1,25 @@
+--- a/kernel/src/userspace.rs
++++ b/kernel/src/userspace.rs
+@@ -4157,7 +4157,7 @@
+     crate::serial::trace::println("USER_ISOLATION_OK");
+     crate::serial::trace::println("USERMODE_READY");
+     #[cfg(feature = "validation-boot")]
+-    if !xstate_probe::run() {
++    if false /* isolated exception fixture */ {
+         fail("USER_XSTATE_FAILED");
+     }
+ }
+--- a/kernel/src/main.rs
++++ b/kernel/src/main.rs
+@@ -103,6 +103,11 @@
+         serial::println("PHYSICAL_ALIAS_POLICY_FAILED");
+         arch::halt_loop();
+     }
++    serial::println("KERNEL_EXCEPTION_PROBE_ARMED");
++    // SAFETY: isolated validation fixture deliberately faults the CPU.
++    unsafe { let space = paging::create_user_address_space().expect("probe root"); let other = paging::create_user_address_space().expect("foreign root"); let frame = paging::allocate_zeroed_frame(space).expect("probe frame"); core::ptr::write_bytes(frame.address() as *mut u8, 0xc3, 4096); assert_eq!(core::ptr::read_volatile(frame.address() as *const u8), 0xc3); let before = memory::allocated_frames(); assert_eq!(paging::map_user_page(space, paging::USER_CODE, frame, true, true), Err(paging::PagingError::InvalidAddress)); assert_eq!(paging::map_user_page(other, paging::USER_CODE, frame, true, false), Err(paging::PagingError::InvalidAddress)); assert_eq!(memory::allocated_frames(), before); assert_eq!(core::ptr::read_volatile(frame.address() as *const u8), 0xc3); paging::destroy_user_address_space(other).expect("foreign root cleanup"); serial::println("CPU_ALIAS_DENIALS_READY wx=true foreign=true unchanged=true"); paging::map_user_page(space, paging::USER_CODE, frame, false, true).expect("probe map"); serial::print("CPU_PROTECTION_PROBE_TARGET address=0x"); serial::print_hex(frame.address()); serial::println(""); core::ptr::write_volatile(frame.address() as *mut u8, 0); }
++    serial::println("KERNEL_EXCEPTION_PROBE_RETURNED");
++    arch::halt_loop();
+     // The modern VirtIO network path uses MSI-X for normal RX/TX completion.
+     // Enable interrupts before DHCP so the boot networking proof exercises the
+     // same completion path as the runtime instead of silently polling.

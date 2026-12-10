@@ -1,0 +1,12 @@
+{
+  "case": "readonly-block",
+  "passed": true,
+  "elapsed_seconds": 2.728456750002806,
+  "expected_markers": [
+    "HVM_BLOCK_REJECTED",
+    "HVM_PROFILE_FAILED"
+  ],
+  "block_sha256": "5647f05ec18958947d32874eeb788fa396a05d0bab7c1b71f112ceb7e9b31eee",
+  "serial_sha256": "b19c811f8a03cdcd0fe16eb75d16e05035c40217ef5b59580a5f0141210122be",
+  "console_sha256": "591b05f44d15cb9b28a658c53e0abd51943299d4a6648b0ae461bda69e4ee489"
+}

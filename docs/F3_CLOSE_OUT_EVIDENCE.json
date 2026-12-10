@@ -1,0 +1,207 @@
+{
+  "schema_version": 1,
+  "status": "Partial; full cargo xtask test is nonpassing",
+  "implementation_commit": "bc4857dc42c48409d0a0031087828bda554de941",
+  "base_commit": "40a46f4198e2d4c787e77b418dd936c4f2524b18",
+  "criterion_checklist": "docs/FRAME_GRANTS.md#f31f32-acceptance-checklist-and-retained-evidence",
+  "artifact_root": "build/f3-close-evidence",
+  "full_suite": {
+    "command": [
+      "cargo",
+      "xtask",
+      "test"
+    ],
+    "commit": "bc4857dc42c48409d0a0031087828bda554de941",
+    "source_clean_before": true,
+    "status": "failed",
+    "started_utc": "2026-10-19T14:25:58.102388+00:00",
+    "archive_sha256": "451c24636e5a38913651cb2065a1beb3b3f5e67a92e49af65773b97543b5f5df",
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6\n",
+    "exit_code": 1,
+    "elapsed_seconds": 324.9778935409995,
+    "source_clean_after": true,
+    "log_sha256": "f614d93d5d2c62d72ac57f57be8361815ca208e09afae6183d136705bdc41957"
+  },
+  "host_rust_test_total": 625,
+  "memory": {
+    "command": [
+      "cargo",
+      "xtask",
+      "test-memory"
+    ],
+    "commit": "bc4857dc42c48409d0a0031087828bda554de941",
+    "source_clean_before": true,
+    "exit_code": 0,
+    "elapsed_seconds": 66.89933341700089,
+    "source_clean_after": true,
+    "log_sha256": "6be01558b7cf8f678cb4c63aacfa8d7ce0dc07b0186b60757ba64489b3c8ef21"
+  },
+  "page_table_miri": {
+    "commit": "bc4857dc42c48409d0a0031087828bda554de941",
+    "tests": 6,
+    "flags": "-Zmiri-strict-provenance -Zmiri-seed=1",
+    "source_clean": true,
+    "final-miri-setup": {
+      "command": [
+        "cargo",
+        "+nightly-2026-09-21",
+        "miri",
+        "setup"
+      ],
+      "exit_code": 0,
+      "log_sha256": "9e63a735295f354e24e169ad6e2d05e95498969aeb3dcf399d0b29a8c96b953d"
+    },
+    "final-page-table-miri": {
+      "command": [
+        "cargo",
+        "+nightly-2026-09-21",
+        "miri",
+        "test",
+        "-p",
+        "kernel",
+        "--lib",
+        "page_table::tests"
+      ],
+      "exit_code": 0,
+      "log_sha256": "388601e40eb8ab47ccf23874c9e8fbd347cbdf2b40d3c4bcf9287f186674637d"
+    },
+    "elapsed_seconds": 82.83037304200116
+  },
+  "remaining_full_suite_components": [
+    {
+      "command": [
+        "cargo",
+        "xtask",
+        "test-sdk"
+      ],
+      "commit": "bc4857dc42c48409d0a0031087828bda554de941",
+      "exit_code": 0,
+      "elapsed_seconds": 41.834145916000125,
+      "source_clean_after": true,
+      "log_sha256": "e466eddba624cf789754ef952bc8ee1850daba96a309b7b6ed4e0c42a3589e2d"
+    },
+    {
+      "command": [
+        "cargo",
+        "xtask",
+        "test-protections"
+      ],
+      "commit": "bc4857dc42c48409d0a0031087828bda554de941",
+      "exit_code": 0,
+      "elapsed_seconds": 577.2645786249996,
+      "source_clean_after": true,
+      "log_sha256": "093e5834855bee35537bc56b09526a62d50419fb5d1ed06cdab175e9d6e7e0a8"
+    },
+    {
+      "command": [
+        "cargo",
+        "xtask",
+        "test-release"
+      ],
+      "commit": "bc4857dc42c48409d0a0031087828bda554de941",
+      "exit_code": 0,
+      "elapsed_seconds": 148.15675745899716,
+      "source_clean_after": true,
+      "log_sha256": "fb777b69eeecce3cec1272ad74c55a59662ae4c50e5a5d9e6bc85bb8408c51c6"
+    },
+    {
+      "command": [
+        "cargo",
+        "xtask",
+        "test-recovery"
+      ],
+      "commit": "bc4857dc42c48409d0a0031087828bda554de941",
+      "exit_code": 0,
+      "elapsed_seconds": 81.63357954200183,
+      "source_clean_after": true,
+      "log_sha256": "81cd3941c2a0a3b2e36b9c471cc36207b7002410594ab8a3e60162c564696d03"
+    },
+    {
+      "command": [
+        "cargo",
+        "xtask",
+        "test-session-recovery"
+      ],
+      "commit": "bc4857dc42c48409d0a0031087828bda554de941",
+      "exit_code": 0,
+      "elapsed_seconds": 37.59006620799846,
+      "source_clean_after": true,
+      "log_sha256": "18f8a608e56dc2b4e37458ffe8fc52807a14a2d36dd2eea2ff880f7a7d0c4422"
+    }
+  ],
+  "network_retry": {
+    "command": [
+      "cargo",
+      "xtask",
+      "test-network"
+    ],
+    "commit": "bc4857dc42c48409d0a0031087828bda554de941",
+    "source_clean_before": true,
+    "exit_code": 1,
+    "elapsed_seconds": 83.84918433400162,
+    "source_clean_after": true,
+    "log_sha256": "3356d299aee46155a14e9cadb933ef8b2ee68140d70c2babb23ee35248a3e756"
+  },
+  "unchanged_baseline_network_comparison": {
+    "baseline": "40a46f4198e2d4c787e77b418dd936c4f2524b18",
+    "restore_branch": "codex/AJ-close-f3",
+    "restore_commit": "bc4857dc42c48409d0a0031087828bda554de941",
+    "command": [
+      "cargo",
+      "xtask",
+      "test-network"
+    ],
+    "source_clean_before": true,
+    "exit_code": 1,
+    "source_clean_after": true,
+    "elapsed_seconds": 103.25777762500002,
+    "log_sha256": "5687a2a84af21b4f778dc32fd8b63c685ec2f184badff69d19fffdaa085eec2c"
+  },
+  "unchanged_baseline_port_collision": {
+    "baseline": "40a46f4198e2d4c787e77b418dd936c4f2524b18",
+    "restore_branch": "codex/AJ-close-f3",
+    "restore_commit": "bc4857dc42c48409d0a0031087828bda554de941",
+    "command": [
+      "cargo",
+      "xtask",
+      "test-network"
+    ],
+    "source_clean_before": true,
+    "exit_code": 1,
+    "source_clean_after": true,
+    "elapsed_seconds": 10.688393083000847,
+    "log_sha256": "3a8c142a55069c3531c68c9f2dfe8e126286f6b54658e67dbc574d6be3e5be8f"
+  },
+  "scoped_unsafe_review": {
+    "commit": "bc4857dc42c48409d0a0031087828bda554de941",
+    "reviewed_paths": [
+      "kernel/src/frame_grant.rs",
+      "kernel/src/page_table.rs",
+      "kernel/src/paging.rs"
+    ],
+    "reviewed_entries_match": true,
+    "unrelated_drift_paths": [
+      "kernel/src/pipeline.rs",
+      "kernel/src/recovery_console.rs",
+      "kernel/src/recovery_console_tests.rs",
+      "kernel/src/runtime.rs",
+      "kernel/src/shell.rs",
+      "kernel/src/storage.rs",
+      "kernel/src/storage_tests.rs",
+      "tools/xtask/src/main.rs",
+      "tools/xtask/src/normal_boot.rs",
+      "tools/xtask/src/programs.rs",
+      "tools/xtask/src/recovery_boot.rs",
+      "tools/xtask/src/recovery_failures.rs",
+      "userspace/shell/src/main.rs",
+      "userspace/shell/src/parser.rs"
+    ]
+  },
+  "open_criteria": [
+    "User shared mappings",
+    "Dynamic-driver adoption and real device quiescence/translation retirement",
+    "Complete raw-reference/direct-alias retirement audit",
+    "Device isolation",
+    "Future SMP retirement (AP admission disabled)"
+  ]
+}

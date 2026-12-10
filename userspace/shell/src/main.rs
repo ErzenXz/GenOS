@@ -7,22 +7,76 @@ use core::ptr::{addr_of, addr_of_mut, read_volatile, write_volatile};
 use genos_shell::{
     editor::Editor,
     parser::{self, Command},
+    script::{self, ErrorKind, Host},
 };
-use genos_user_runtime as runtime;
+// Keep immutable message bytes in spare private RW/NX data-page space. This
+// balances the existing one-data/eight-text-page limits; the process header's
+// dedicated section remains first. Rust never exposes mutable message references.
+macro_rules! static_text {
+    ($text:literal) => {{
+        #[link_section = ".data.messages"]
+        static TEXT: [u8; $text.len()] = *$text;
+        &TEXT
+    }};
+}
+
+#[cfg(not(feature = "validation-boot"))]
+mod perf;
+mod pipeline_native;
+mod traps;
+
+// Keep the runtime API spelling while sharing selected shell-local trap bodies.
+mod runtime {
+    pub use super::traps::{
+        close_handle, console_interrupt, console_write, create_directory, network_config,
+        open_file, open_file_with_rights, process_kill, process_launch, process_reap,
+        process_status, read_directory, read_handle, sleep, stat_handle, write_handle,
+    };
+    #[cfg(feature = "validation-boot")]
+    pub use super::traps::{
+        socket_accept, socket_bind, socket_close, socket_connect, socket_listen, socket_open,
+        socket_receive, socket_send, socket_shutdown, socket_status, socket_wait,
+    };
+    pub use genos_user_runtime::*;
+}
+
+#[cfg(feature = "validation-boot")]
+mod file_quota_probe;
+
+#[cfg(feature = "validation-boot")]
+const HTTP_REQUEST: &[u8] =
+    static_text!(b"GET / HTTP/1.1\r\nHost: genos.test\r\nConnection: close\r\n\r\n");
+#[cfg(feature = "validation-boot")]
+const HTTP_SUCCESS: &[u8] = static_text!(b"HTTP/1.1 200");
+#[cfg(feature = "validation-boot")]
+const HTTP_BODY: &[u8] = static_text!(b"GENOS_OK");
+#[cfg(feature = "validation-boot")]
+const STORAGE_STATUS_PATH: &[u8] = static_text!(b"/STORAGE.STATUS");
+#[cfg(feature = "validation-boot")]
+const HISTORY_PROBE: &[u8] = static_text!(b"echo history");
 
 const LINE_CAPACITY: usize = runtime::CONSOLE_TEXT_MAX;
 #[cfg(feature = "validation-boot")]
 const READY: &[u8] = b"SHELL.ELF ready - filesystem, network, and process control run in Ring 3";
 #[cfg(not(feature = "validation-boot"))]
-const READY: &[u8] = b"GenOS shell - type help to list commands.";
+const READY: &[u8] = static_text!(b"GenOS shell - type help to list commands.");
 const HELP: &[&[u8]] = &[
-    b"Commands: help clear uname net mem",
-    b"Text: echo TEXT",
-    b"Files: ls [PATH] | cat PATH | stat PATH | touch PATH",
-    b"Write: write PATH TEXT | append PATH TEXT",
-    b"Paths: mkdir PATH | rm PATH",
-    b"Programs: run init | run init hold | ps | kill JOB | wait JOB",
-    b"Use /USER/... for files; JOB is the number shown by run or ps.",
+    static_text!(b"Commands: help clear uname net mem"),
+    #[cfg(not(feature = "validation-boot"))]
+    static_text!(b"Perf: perf perfping perfstream perfnet perfudp perftcp"),
+    static_text!(b"Network: ping IPV4 | dns [--aaaa] NAME [SERVER_IPV4 PORT]"),
+    static_text!(b"Text: echo TEXT (quotes/backslash escapes)"),
+    static_text!(b"Scripts: source PATH; optional startup /USER/STARTUP.SH"),
+    static_text!(b"Session: exit [0..255] | shutdown | reboot"),
+    static_text!(b"Files: ls [PATH] | cat PATH | stat PATH | touch PATH"),
+    static_text!(b"Write: write PATH TEXT | append PATH TEXT"),
+    static_text!(b"Tools: cp SOURCE TARGET | mv SOURCE TARGET (replace files)"),
+    static_text!(b"Lines: edit PATH LINE TEXT | addline PATH TEXT | delline PATH LINE"),
+    static_text!(b"Paths: pwd | cd [PATH] | mkdir PATH | rm PATH"),
+    static_text!(b"Programs: NAME PATH or run NAME PATH; run init [hold]"),
+    static_text!(b"Jobs: ps | kill/wait JOB | quota [0..8]"),
+    static_text!(b"Pipes: see docs"),
+    static_text!(b"Use /USER/... for files; JOB is the number shown by run or ps."),
 ];
 // Console writes have a fixed ABI budget. A growing one-line help string used
 // to exceed that budget and silently produce no help at all.
@@ -33,23 +87,22 @@ const _: () = {
         index += 1;
     }
 };
-const UNAME: &[u8] = b"GenOS v0.56 ring3-shell x86_64 ABI 18";
-const UNKNOWN: &[u8] = b"unknown userspace command";
-const DIRECTORY_ERROR: &[u8] = b"directory unavailable";
-const FILE_ERROR: &[u8] = b"file unavailable";
-const MUTATION_ERROR: &[u8] = b"file change denied; use /USER/FILE";
+const UNAME: &[u8] = static_text!(b"GenOS v0.56 ring3-shell x86_64 ABI 19");
+const UNKNOWN: &[u8] = static_text!(b"unknown userspace command");
+const DIRECTORY_ERROR: &[u8] = static_text!(b"directory unavailable");
+const FILE_ERROR: &[u8] = static_text!(b"file unavailable");
+const MUTATION_ERROR: &[u8] = static_text!(b"file change denied; use /USER/FILE");
 #[cfg(feature = "validation-boot")]
-const MUTATION_PROOF_PATH: &[u8] = b"/USER/SHELL.TXT";
+const MUTATION_PROOF_PATH: &[u8] = static_text!(b"/USER/SHELL.TXT");
 #[cfg(feature = "validation-boot")]
-const MUTATION_PROOF_FIRST: &[u8] = b"Ring 3 shell file mutation";
+const MUTATION_PROOF_FIRST: &[u8] = static_text!(b"Ring 3 shell file mutation");
 #[cfg(feature = "validation-boot")]
-const MUTATION_PROOF_APPEND: &[u8] = b" is ready.";
+const MUTATION_PROOF_APPEND: &[u8] = static_text!(b" is ready.");
 #[cfg(feature = "validation-boot")]
-const MUTATION_PROOF_EXPECTED: &[u8] = b"Ring 3 shell file mutation is ready.";
+const MUTATION_PROOF_EXPECTED: &[u8] = static_text!(b"Ring 3 shell file mutation is ready.");
 const JOB_CAPACITY: usize = runtime::PROCESS_HANDLE_CAPACITY as usize;
 const HISTORY_CAPACITY: usize = 8;
-const COMMAND_WORDS: &[u8] =
-    b"help\0clear\0uname\0net\0mem\0echo\0ls\0cat\0stat\0touch\0write\0append\0mkdir\0rm\0run\0ps\0kill\0wait\0";
+const COMMAND_WORDS: &[u8] = parser::COMMAND_WORDS;
 #[cfg(feature = "validation-boot")]
 const NAMESPACE_PROOF_DIRECTORY: &[u8] = b"ABI14";
 
@@ -119,6 +172,7 @@ pub extern "C" fn _start(console: u64, supervisor: u64) -> ! {
     }
     #[cfg(feature = "validation-boot")]
     run_startup_validation(console, supervisor);
+    run_script(console, script::STARTUP_PATH, true);
     if runtime::console_write(console, READY, runtime::CONSOLE_LINE_STATUS) != READY.len() as u64 {
         runtime::exit(254);
     }
@@ -172,6 +226,7 @@ pub extern "C" fn _start(console: u64, supervisor: u64) -> ! {
 }
 
 #[cfg(feature = "validation-boot")]
+#[cold]
 fn run_startup_validation(console: u64, supervisor: u64) {
     // SAFETY: the kernel updates the aligned preemption counter in this process
     // header on timer return; volatile reads observe it without creating a
@@ -213,6 +268,18 @@ fn run_startup_validation(console: u64, supervisor: u64) {
             if !prove_file_mutation(console) {
                 runtime::exit(248);
             }
+            // SAFETY: single-threaded startup owns these disjoint output
+            // fields. Timer returns update only the separate process header;
+            // neither reference escapes the synchronous quota probe.
+            let (buffer, stat) = unsafe {
+                (
+                    &mut *addr_of_mut!(DATA.file_buffer),
+                    &mut *addr_of_mut!(DATA.file_stat),
+                )
+            };
+            if !file_quota_probe::run(console, buffer, stat) {
+                runtime::exit(240);
+            }
             if !prove_namespace_mutation() {
                 runtime::exit(245);
             }
@@ -221,7 +288,7 @@ fn run_startup_validation(console: u64, supervisor: u64) {
     if !prove_history() {
         runtime::exit(244);
     }
-    if !prove_socket_capabilities(console) {
+    if !prove_socket_capabilities(console, supervisor) {
         runtime::exit(241);
     }
     if !prove_network(console) {
@@ -233,7 +300,8 @@ fn run_startup_validation(console: u64, supervisor: u64) {
 }
 
 #[cfg(feature = "validation-boot")]
-fn prove_socket_capabilities(console: u64) -> bool {
+#[cold]
+fn prove_socket_capabilities(console: u64, supervisor: u64) -> bool {
     let config = unsafe { &mut *addr_of_mut!(DATA.network_config) };
     let network_available = match runtime::network_config(config) {
         runtime::ERROR_UNAVAILABLE => false,
@@ -257,11 +325,10 @@ fn prove_socket_capabilities(console: u64) -> bool {
     }
 
     if network_available {
-        let query = [
-            0x47, 0x45, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x07, b'e',
-            b'x', b'a', b'm', b'p', b'l', b'e', 0x03, b'c', b'o', b'm', 0x00, 0x00, 0x01, 0x00,
-            0x01,
-        ];
+        let mut query = [0; genos_shell::dns::QUERY_LEN];
+        if genos_shell::dns::query(genos_shell::dns::RecordType::A, &mut query).is_none() {
+            return false;
+        }
         if runtime::socket_send(udp, &query) != query.len() as u64 {
             return false;
         }
@@ -284,10 +351,12 @@ fn prove_socket_capabilities(console: u64) -> bool {
         let Some(length) = received else {
             return false;
         };
-        if dns_first_a(&buffer[..length]).is_none() {
+        if genos_shell::dns::first_address(&buffer[..length], genos_shell::dns::RecordType::A)
+            .is_none()
+        {
             return false;
         }
-        let message = b"asynchronous UDP socket ready";
+        let message = static_text!(b"asynchronous UDP socket ready");
         if runtime::console_write(console, message, runtime::CONSOLE_LINE_STATUS)
             != message.len() as u64
         {
@@ -310,14 +379,16 @@ fn prove_socket_capabilities(console: u64) -> bool {
     if !prove_listener_authority(console, status) {
         return false;
     }
-    if network_available && !prove_passive_tcp_accept(console, status) {
+    if network_available && !prove_passive_tcp_accept(console, supervisor, status) {
         return false;
     }
-    let message = b"nonblocking socket capabilities ready";
+    let message = static_text!(b"nonblocking socket capabilities ready");
     runtime::console_write(console, message, runtime::CONSOLE_LINE_STATUS) == message.len() as u64
 }
 
 #[cfg(feature = "validation-boot")]
+#[inline(never)]
+#[cold]
 fn prove_listener_authority(console: u64, status: &mut runtime::UserSocketStatus) -> bool {
     const PORT: u16 = 18081;
     let listener = runtime::socket_open(runtime::SOCKET_PROTOCOL_TCP_STREAM);
@@ -361,15 +432,19 @@ fn prove_listener_authority(console: u64, status: &mut runtime::UserSocketStatus
     {
         return false;
     }
-    let message = b"listener capability authority ready";
+    let message = static_text!(b"listener capability authority ready");
     runtime::console_write(console, message, runtime::CONSOLE_LINE_STATUS) == message.len() as u64
 }
 
 #[cfg(feature = "validation-boot")]
-fn prove_passive_tcp_accept(console: u64, status: &mut runtime::UserSocketStatus) -> bool {
+#[inline(never)]
+fn prove_passive_tcp_accept(
+    console: u64,
+    supervisor: u64,
+    status: &mut runtime::UserSocketStatus,
+) -> bool {
     const PORT: u16 = 18081;
-    const REQUEST_PREFIX: &[u8] = b"GENOS_PING";
-    const RESPONSE_PREFIX: &[u8] = b"GENOS_PONG";
+    const REQUEST_PREFIX: &[u8] = static_text!(b"GENOS_PING");
     const MAX_CLIENTS: usize = 2;
     const PHASE_RECEIVE: u8 = 0;
     const PHASE_DRAIN: u8 = 1;
@@ -386,7 +461,7 @@ fn prove_passive_tcp_accept(console: u64, status: &mut runtime::UserSocketStatus
     {
         return false;
     }
-    let listening = b"passive TCP listener ready";
+    let listening = static_text!(b"passive TCP listener ready");
     if runtime::console_write(console, listening, runtime::CONSOLE_LINE_STATUS)
         != listening.len() as u64
     {
@@ -398,16 +473,12 @@ fn prove_passive_tcp_accept(console: u64, status: &mut runtime::UserSocketStatus
     // close, and a client that fails or resets is closed so its slot serves a
     // replacement. Waiting for one client never starves another stream.
     let mut clients: [Option<(u64, u8, u8)>; MAX_CLIENTS] = [None; MAX_CLIENTS];
-    let mut accepted_total = 0usize;
-    let mut completed = 0usize;
-    let mut idle_iterations = 0usize;
+    let mut accepted_any = false;
+    let mut completed = 0u32;
     let mut wait_cursor = 0usize;
-    for _ in 0..400 {
-        if accepted_total == 0 {
-            idle_iterations += 1;
-            if idle_iterations > 80 {
-                break;
-            }
+    for iteration in 0..400 {
+        if !accepted_any && iteration >= 80 {
+            break;
         }
         if let Some(free) = clients.iter().position(Option::is_none) {
             let handle = runtime::socket_accept(listener);
@@ -433,9 +504,15 @@ fn prove_passive_tcp_accept(console: u64, status: &mut runtime::UserSocketStatus
                     return false;
                 }
                 clients[free] = Some((handle, PHASE_RECEIVE, 0));
-                accepted_total += 1;
-                if accepted_total == 1 {
-                    let message = b"passive TCP accept ready";
+                if !accepted_any {
+                    accepted_any = true;
+                    launch_job(
+                        console,
+                        supervisor,
+                        runtime::PROCESS_MODE_NORMAL,
+                        Some((b"owner", b"owner")),
+                    );
+                    let message = static_text!(b"passive TCP accept ready");
                     if runtime::console_write(console, message, runtime::CONSOLE_LINE_STATUS)
                         != message.len() as u64
                     {
@@ -488,7 +565,8 @@ fn prove_passive_tcp_accept(console: u64, status: &mut runtime::UserSocketStatus
                     // Answer in place: GENOS_PING<suffix> becomes
                     // GENOS_PONG<suffix>, so each client can verify its own
                     // stream's exact response.
-                    input[..RESPONSE_PREFIX.len()].copy_from_slice(RESPONSE_PREFIX);
+                    // The validated prefixes differ only at byte seven.
+                    input[7] ^= b'I' ^ b'O';
                     if runtime::socket_send(handle, &input[..length]) != length as u64 {
                         return false;
                     }
@@ -521,7 +599,7 @@ fn prove_passive_tcp_accept(console: u64, status: &mut runtime::UserSocketStatus
                 _ => return false,
             }
         }
-        if completed >= MAX_CLIENTS {
+        if completed as usize >= MAX_CLIENTS {
             break;
         }
         let mut wait_target = listener;
@@ -537,9 +615,13 @@ fn prove_passive_tcp_accept(console: u64, status: &mut runtime::UserSocketStatus
                             | runtime::SOCKET_READY_ERROR
                     }
                     PHASE_DRAIN => {
-                        runtime::SOCKET_READY_WRITABLE
-                            | runtime::SOCKET_READY_CLOSED
-                            | runtime::SOCKET_READY_ERROR
+                        // Writable reports spare queue capacity, not that the
+                        // previous send was acknowledged. A small in-flight
+                        // response can remain writable throughout RTO backoff.
+                        // Yield for the bounded timeout before polling its
+                        // queued bytes again instead of spending the service
+                        // iteration budget on immediately-ready waits.
+                        runtime::SOCKET_READY_CLOSED | runtime::SOCKET_READY_ERROR
                     }
                     PHASE_CLOSING => runtime::SOCKET_READY_CLOSED | runtime::SOCKET_READY_ERROR,
                     _ => return false,
@@ -563,26 +645,27 @@ fn prove_passive_tcp_accept(console: u64, status: &mut runtime::UserSocketStatus
     if runtime::socket_close(listener) != 0 {
         return false;
     }
-    if accepted_total == 0 {
+    if !accepted_any {
         return true;
     }
+    control_job(console, b"1", true);
     if completed == 0 {
         return false;
     }
-    let message = b"passive TCP stream ready";
+    let message = static_text!(b"passive TCP stream ready");
     if runtime::console_write(console, message, runtime::CONSOLE_LINE_STATUS)
         != message.len() as u64
     {
         return false;
     }
-    let readiness = b"socket readiness wait ready";
+    let readiness = static_text!(b"socket readiness wait ready");
     if runtime::console_write(console, readiness, runtime::CONSOLE_LINE_STATUS)
         != readiness.len() as u64
     {
         return false;
     }
-    if completed >= MAX_CLIENTS {
-        let message = b"concurrent passive TCP streams ready";
+    if completed as usize >= MAX_CLIENTS {
+        let message = static_text!(b"concurrent passive TCP streams ready");
         return runtime::console_write(console, message, runtime::CONSOLE_LINE_STATUS)
             == message.len() as u64;
     }
@@ -612,7 +695,7 @@ fn prove_async_tcp(
         return runtime::socket_close(tcp) == 0;
     };
 
-    let request = b"GET / HTTP/1.1\r\nHost: genos.test\r\nConnection: close\r\n\r\n";
+    let request = HTTP_REQUEST;
     if runtime::socket_send(tcp, request) != request.len() as u64 {
         return false;
     }
@@ -623,8 +706,8 @@ fn prove_async_tcp(
         if result != runtime::ERROR_WOULD_BLOCK {
             if handle_error(result)
                 || result as usize > buffer.len()
-                || !buffer[..result as usize].starts_with(b"HTTP/1.1 200")
-                || !contains_bytes(&buffer[..result as usize], b"GENOS_OK")
+                || !buffer[..result as usize].starts_with(HTTP_SUCCESS)
+                || !contains_bytes(&buffer[..result as usize], HTTP_BODY)
             {
                 return false;
             }
@@ -647,7 +730,7 @@ fn prove_async_tcp(
         return false;
     }
     if completed {
-        let message = b"asynchronous TCP socket ready";
+        let message = static_text!(b"asynchronous TCP socket ready");
         if runtime::console_write(console, message, runtime::CONSOLE_LINE_STATUS)
             != message.len() as u64
         {
@@ -701,6 +784,7 @@ fn prove_async_tcp(
 }
 
 #[cfg(feature = "validation-boot")]
+#[inline(never)]
 fn prove_socket_timeout_and_cancellation(
     config: &runtime::UserNetworkConfig,
     status: &mut runtime::UserSocketStatus,
@@ -753,13 +837,13 @@ fn prove_socket_timeout_and_cancellation(
 #[cfg(feature = "validation-boot")]
 fn prove_storage_status(console: u64) -> Option<StorageMode> {
     if runtime::open_file_with_rights(
-        b"/STORAGE.STATUS",
+        STORAGE_STATUS_PATH,
         runtime::FILE_RIGHT_READ | runtime::FILE_RIGHT_WRITE,
     ) != runtime::ERROR_INVALID_ARGUMENT
     {
         return None;
     }
-    let handle = runtime::open_file(b"/STORAGE.STATUS");
+    let handle = runtime::open_file(STORAGE_STATUS_PATH);
     if handle_error(handle) {
         return None;
     }
@@ -771,10 +855,10 @@ fn prove_storage_status(console: u64) -> Option<StorageMode> {
     let status = &buffer[..read];
     let storage_mode = storage_status::parse(status)?;
     let message: &[u8] = match storage_mode {
-        StorageMode::Writable => b"storage status visible",
-        StorageMode::ReadOnly => b"storage read-only visible",
-        StorageMode::Unavailable => b"storage failure visible",
-        StorageMode::Quarantined => b"storage write quarantine visible",
+        StorageMode::Writable => static_text!(b"storage status visible"),
+        StorageMode::ReadOnly => static_text!(b"storage read-only visible"),
+        StorageMode::Unavailable => static_text!(b"storage failure visible"),
+        StorageMode::Quarantined => static_text!(b"storage write quarantine visible"),
     };
     if runtime::console_write(console, message, runtime::CONSOLE_LINE_STATUS)
         != message.len() as u64
@@ -785,7 +869,7 @@ fn prove_storage_status(console: u64) -> Option<StorageMode> {
     if !prove_session_file_readable() {
         return None;
     }
-    let message = b"RAMFS temp visible";
+    let message = static_text!(b"RAMFS temp visible");
     (runtime::console_write(console, message, runtime::CONSOLE_LINE_STATUS) == message.len() as u64)
         .then_some(storage_mode)
 }
@@ -795,7 +879,7 @@ fn prove_storage_status(console: u64) -> Option<StorageMode> {
 // sequence. Keep one copy inside the fixed eight-page executable budget.
 #[inline(never)]
 fn prove_session_file_readable() -> bool {
-    let temp = runtime::open_file(b"/TMP/SESSION.TXT");
+    let temp = runtime::open_file(static_text!(b"/TMP/SESSION.TXT"));
     if handle_error(temp) {
         return false;
     }
@@ -803,7 +887,8 @@ fn prove_session_file_readable() -> bool {
     // process-local scratch buffer until the synchronous read completes.
     let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };
     let read = runtime::read_handle(temp, buffer) as usize;
-    let preserved = read <= buffer.len() && &buffer[..read] == b"session-only RAM data";
+    let preserved =
+        read <= buffer.len() && &buffer[..read] == static_text!(b"session-only RAM data");
     let closed = runtime::close_handle(temp) == 0;
     preserved && closed
 }
@@ -823,35 +908,38 @@ fn prove_network(console: u64) -> bool {
         return false;
     }
 
-    let query = [
-        0x47, 0x45, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x07, b'e', b'x',
-        b'a', b'm', b'p', b'l', b'e', 0x03, b'c', b'o', b'm', 0x00, 0x00, 0x01, 0x00, 0x01,
-    ];
+    let mut query = [0; genos_shell::dns::QUERY_LEN];
+    if genos_shell::dns::query(genos_shell::dns::RecordType::A, &mut query).is_none() {
+        return false;
+    }
     let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };
     let dns_len = runtime::udp_exchange(config.dns, 53, &query, buffer);
     if handle_error(dns_len) || dns_len as usize > buffer.len() {
         return true;
     }
-    let Some(_resolved) = dns_first_a(&buffer[..dns_len as usize]) else {
+    let Some(_resolved) = genos_shell::dns::first_address(
+        &buffer[..dns_len as usize],
+        genos_shell::dns::RecordType::A,
+    ) else {
         return true;
     };
-    let dns_message = b"network DNS resolved";
+    let dns_message = static_text!(b"network DNS resolved");
     if runtime::console_write(console, dns_message, runtime::CONSOLE_LINE_STATUS)
         != dns_message.len() as u64
     {
         return false;
     }
 
-    let request = b"GET / HTTP/1.1\r\nHost: genos.test\r\nConnection: close\r\n\r\n";
+    let request = HTTP_REQUEST;
     let http_len = runtime::tcp_exchange(config.gateway, 18080, request, buffer);
     if handle_error(http_len)
         || http_len as usize > buffer.len()
-        || !buffer[..http_len as usize].starts_with(b"HTTP/1.1 200")
-        || !contains_bytes(&buffer[..http_len as usize], b"GENOS_OK")
+        || !buffer[..http_len as usize].starts_with(HTTP_SUCCESS)
+        || !contains_bytes(&buffer[..http_len as usize], HTTP_BODY)
     {
         return true;
     }
-    let http_message = b"network HTTP complete";
+    let http_message = static_text!(b"network HTTP complete");
     if runtime::console_write(console, http_message, runtime::CONSOLE_LINE_STATUS)
         != http_message.len() as u64
     {
@@ -861,19 +949,16 @@ fn prove_network(console: u64) -> bool {
     if runtime::tcp_exchange(config.gateway, 1, request, buffer) != runtime::ERROR_UNAVAILABLE {
         return false;
     }
-    let timeout_message = b"network timeout handled";
+    let timeout_message = static_text!(b"network timeout handled");
     if runtime::console_write(console, timeout_message, runtime::CONSOLE_LINE_STATUS)
         != timeout_message.len() as u64
     {
         return false;
     }
-    let diagnostics = b"network diagnostics ready";
+    let diagnostics = static_text!(b"network diagnostics ready");
     runtime::console_write(console, diagnostics, runtime::CONSOLE_LINE_STATUS)
         == diagnostics.len() as u64
 }
-
-#[cfg(feature = "validation-boot")]
-use genos_shell::dns::first_a as dns_first_a;
 
 #[cfg(feature = "validation-boot")]
 fn contains_bytes(haystack: &[u8], needle: &[u8]) -> bool {
@@ -889,25 +974,28 @@ fn prove_history() -> bool {
     let _ = editor.load(b"uname");
     editor.remember();
     editor.clear_line();
-    let _ = editor.load(b"echo history");
+    let _ = editor.load(HISTORY_PROBE);
     editor.remember();
     editor.clear_line();
     editor.history_up();
-    let newest = matches(editor.line(), b"echo history");
+    let newest = matches(editor.line(), HISTORY_PROBE);
     editor.history_up();
     let oldest = matches(editor.line(), b"uname");
     editor.history_down();
-    let forward = matches(editor.line(), b"echo history");
+    let forward = matches(editor.line(), HISTORY_PROBE);
     editor.history_down();
     let cleared = editor.line().is_empty();
     newest && oldest && forward && cleared
 }
 
+#[inline(never)]
 fn execute(console: u64, supervisor: u64) {
     let editor = unsafe { &mut *addr_of_mut!(DATA.editor) };
     let len = editor.line().len();
     let mut command = [0u8; LINE_CAPACITY];
-    command[..len].copy_from_slice(editor.line());
+    for (target, source) in command.iter_mut().zip(editor.line()) {
+        *target = *source;
+    }
     let line = &command[..len];
     if len != 0 {
         editor.remember();
@@ -916,11 +1004,84 @@ fn execute(console: u64, supervisor: u64) {
         prompt[1] = b'>';
         prompt[2] = b' ';
         let copy = len.min(LINE_CAPACITY - 3);
-        prompt[3..3 + copy].copy_from_slice(&line[..copy]);
+        for (target, source) in prompt[3..].iter_mut().zip(line.iter().take(copy)) {
+            *target = *source;
+        }
         let _ = runtime::console_write(console, &prompt[..3 + copy], runtime::CONSOLE_LINE_PROMPT);
     }
-    match parser::parse(line) {
+    #[cfg(not(feature = "validation-boot"))]
+    if line == b"perf" || line == b"perfping" || line == b"perfstream" {
+        let mut io = PerfIo(console);
+        let succeeded = match line {
+            b"perfping" => perf::run_ping(&mut io),
+            b"perfstream" => perf::run_stream(&mut io),
+            _ => perf::run(&mut io),
+        };
+        perf::Io::mark(
+            &mut io,
+            if succeeded {
+                b"PERF_OK"
+            } else {
+                b"PERF_FAILED"
+            },
+        );
+        editor.clear_line();
+        return;
+    }
+    #[cfg(not(feature = "validation-boot"))]
+    if line == b"perfnet" || line == b"perfudp" || line == b"perftcp" {
+        // SAFETY: the synchronous shell command exclusively borrows this ABI
+        // data-page field; the editor occupies a distinct field. Compatibility
+        // network copy-out admits this page, but not user stack buffers.
+        let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };
+        let mut io = PerfNetIo { console, buffer };
+        let succeeded = match line {
+            b"perfudp" => perf::run_protocol(&mut io, false),
+            b"perftcp" => perf::run_protocol(&mut io, true),
+            _ => perf::run_network(&mut io),
+        };
+        perf::NetIo::mark(
+            &mut io,
+            if succeeded {
+                b"PERF_NET_OK"
+            } else {
+                b"PERF_NET_FAILED"
+            },
+        );
+        editor.clear_line();
+        return;
+    }
+    if genos_shell::pipeline::has_operators(line) {
+        pipeline_native::execute(console, supervisor, line);
+        editor.clear_line();
+        return;
+    }
+    let parsed = match parser::ParsedLine::new(line) {
+        Ok(parsed) => parsed,
+        Err(error) => {
+            let message: &[u8] = match error {
+                parser::ParseError::UnterminatedQuote | parser::ParseError::TrailingEscape => {
+                    static_text!(b"malformed command quoting")
+                }
+                _ => static_text!(b"command exceeds parser limits"),
+            };
+            let _ = runtime::console_write(console, message, runtime::CONSOLE_LINE_ERROR);
+            editor.clear_line();
+            return;
+        }
+    };
+    match parsed.command() {
         Command::Empty => {}
+        Command::Exit(code) => runtime::exit(code),
+        Command::Power(action) => {
+            let _ = runtime::power(supervisor, action);
+            let _ = runtime::console_write(
+                console,
+                static_text!(b"power request denied"),
+                runtime::CONSOLE_LINE_ERROR,
+            );
+        }
+        Command::Source(path) => run_script(console, path, false),
         Command::Help => {
             for line in HELP {
                 if runtime::console_write(console, line, runtime::CONSOLE_LINE_OUTPUT)
@@ -934,23 +1095,65 @@ fn execute(console: u64, supervisor: u64) {
             let _ = runtime::console_write(console, UNAME, runtime::CONSOLE_LINE_OUTPUT);
         }
         Command::Net => network_status(console),
-        Command::Mem => print_file(console, b"/MEMORY.STATUS"),
+        Command::Ping(target) => network_tool(console, target, None, None),
+        Command::Dns {
+            kind,
+            hostname,
+            server,
+        } => network_tool(console, hostname, server, Some(kind)),
+        Command::Mem => {
+            print_file(console, b"/MEMORY.STATUS");
+        }
         Command::Clear => {
             let _ = runtime::console_clear(console);
         }
         Command::Echo(text) => {
             let _ = runtime::console_write(console, text, runtime::CONSOLE_LINE_OUTPUT);
         }
+        Command::Pwd => {
+            print_working_directory(console);
+        }
+        Command::Cd(path) => {
+            change_directory(console, path);
+        }
         Command::Ls(path) => list_directory(console, path),
-        Command::Cat(path) => print_file(console, path),
+        Command::Cat(path) => {
+            print_file(console, path);
+        }
         Command::Stat(path) => stat_path(console, path),
-        Command::Touch(path) => touch_file(console, path),
+        Command::FileTool {
+            operation,
+            path,
+            argument,
+            line,
+        } => {
+            let supported = runtime::check_compatibility(
+                runtime::ABI_VERSION,
+                runtime::IMAGE_LAYOUT_VERSION,
+                runtime::FEATURE_FILE_TOOLS,
+            ) == 0;
+            let succeeded = supported && runtime::file_tool(operation, path, argument, line) == 0;
+            let message: &[u8] = if succeeded {
+                b"file tool saved"
+            } else {
+                static_text!(b"file tool failed; unchanged or storage quarantined")
+            };
+            let kind = if succeeded {
+                runtime::CONSOLE_LINE_STATUS
+            } else {
+                runtime::CONSOLE_LINE_ERROR
+            };
+            let _ = runtime::console_write(console, message, kind);
+        }
+        Command::Touch(path) => {
+            touch_file(console, path);
+        }
         Command::Write { path, text, append } => {
             if path.is_empty() || text.is_empty() {
                 let usage: &[u8] = if append {
-                    b"usage: append /USER/FILE TEXT"
+                    static_text!(b"usage: append /USER/FILE TEXT")
                 } else {
-                    b"usage: write /USER/FILE TEXT"
+                    static_text!(b"usage: write /USER/FILE TEXT")
                 };
                 let _ = runtime::console_write(console, usage, runtime::CONSOLE_LINE_ERROR);
             } else {
@@ -967,8 +1170,16 @@ fn execute(console: u64, supervisor: u64) {
             } else {
                 runtime::PROCESS_MODE_NORMAL
             },
+            None,
+        ),
+        Command::Run { program, argument } => launch_job(
+            console,
+            supervisor,
+            runtime::PROCESS_MODE_NORMAL,
+            Some((program, argument)),
         ),
         Command::Ps => list_jobs(console),
+        Command::Quota(limit) => change_quota(console, supervisor, limit),
         Command::Kill(id) => control_job(console, id, false),
         Command::Wait(id) => control_job(console, id, true),
         Command::Unknown => {
@@ -978,13 +1189,237 @@ fn execute(console: u64, supervisor: u64) {
     editor.clear_line();
 }
 
+struct ScriptHost<'a> {
+    console: u64,
+    path: &'a [u8],
+}
+
+impl Host for ScriptHost<'_> {
+    fn open(&mut self, path: &[u8]) -> Result<u64, ErrorKind> {
+        // The ABI intentionally does not distinguish missing from exhaustion.
+        // Establish optional startup absence by a successful directory scan.
+        if path.eq_ignore_ascii_case(script::STARTUP_PATH) {
+            let directory = runtime::open_file(b"/USER");
+            if handle_error(directory) {
+                return Err(ErrorKind::Open);
+            }
+            let found = (|| {
+                for cursor in 0..=64 {
+                    // SAFETY: the shell thread exclusively owns the ABI-page
+                    // entry for this synchronous syscall; no reference escapes.
+                    let entry = unsafe { &mut *addr_of_mut!(DATA.directory_entry) };
+                    let count = runtime::read_directory(directory, cursor, entry);
+                    if count == 0 {
+                        return Ok(false);
+                    }
+                    if count != core::mem::size_of::<runtime::UserDirectoryEntry>() as u64
+                        || entry.name_length == 0
+                        || entry.name_length > runtime::DIRECTORY_NAME_MAX as u64
+                    {
+                        return Err(ErrorKind::Read);
+                    }
+                    if entry.name[..entry.name_length as usize].eq_ignore_ascii_case(b"STARTUP.SH")
+                    {
+                        return Ok(true);
+                    }
+                }
+                Err(ErrorKind::Read)
+            })();
+            let closed = runtime::close_handle(directory);
+            if closed != 0 {
+                return Err(ErrorKind::Close);
+            }
+            if !found? {
+                return Err(ErrorKind::Missing);
+            }
+        }
+        let handle = runtime::open_file(path);
+        if handle_error(handle) {
+            Err(ErrorKind::Open)
+        } else {
+            Ok(handle)
+        }
+    }
+
+    fn read(&mut self, handle: u64, bytes: &mut [u8]) -> Result<usize, ErrorKind> {
+        // SAFETY: exclusive synchronous access to the mapped ABI copy-out page.
+        // Interpreter snapshots live on the stack and cannot receive syscalls.
+        let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };
+        let count = runtime::read_handle(handle, buffer);
+        if count > bytes.len() as u64 || count > buffer.len() as u64 {
+            return Err(ErrorKind::Read);
+        }
+        let count = count as usize;
+        bytes[..count].copy_from_slice(&buffer[..count]);
+        Ok(count)
+    }
+
+    fn close(&mut self, handle: u64) -> Result<(), ErrorKind> {
+        if runtime::close_handle(handle) == 0 {
+            Ok(())
+        } else {
+            Err(ErrorKind::Close)
+        }
+    }
+
+    fn command(&mut self, command: Command<'_>) -> u8 {
+        match command {
+            Command::Echo(text) => u8::from(
+                runtime::console_write(self.console, text, runtime::CONSOLE_LINE_OUTPUT)
+                    != text.len() as u64,
+            ),
+            Command::Pwd => print_working_directory(self.console),
+            Command::Cd(path) => change_directory(self.console, path),
+            Command::Cat(path) => print_file(self.console, path),
+            Command::Touch(path) => touch_file(self.console, path),
+            Command::Write { path, text, append } => change_file(self.console, path, text, !append),
+            _ => 1,
+        }
+    }
+
+    fn failed_command(&mut self, line: usize) {
+        let _ = runtime::console_write(self.console, self.path, runtime::CONSOLE_LINE_ERROR);
+        script_error(
+            self.console,
+            script::Error {
+                line,
+                kind: ErrorKind::Command,
+            },
+        );
+    }
+}
+
+fn script_error(console: u64, error: script::Error) {
+    let mut output = [0; LINE_CAPACITY];
+    let mut len = 0;
+    append(&mut output, &mut len, b"script line ");
+    append_u64(&mut output, &mut len, error.line as u64);
+    append(&mut output, &mut len, b": ");
+    append(&mut output, &mut len, error.kind.message());
+    let _ = runtime::console_write(console, &output[..len], runtime::CONSOLE_LINE_ERROR);
+}
+
+fn run_script(console: u64, path: &[u8], startup: bool) {
+    let mut host = ScriptHost { console, path };
+    let result = if startup {
+        script::run_startup(&mut host)
+    } else {
+        script::run_file(&mut host, path, false)
+    };
+    if let Err(error) = result {
+        let _ = runtime::console_write(console, path, runtime::CONSOLE_LINE_ERROR);
+        script_error(console, error);
+    } else if !startup {
+        let mut output = [0; LINE_CAPACITY];
+        let mut len = 0;
+        append(&mut output, &mut len, b"script status=");
+        append_u64(&mut output, &mut len, result.unwrap_or(1) as u64);
+        let _ = runtime::console_write(console, &output[..len], runtime::CONSOLE_LINE_STATUS);
+    }
+}
+
+/// The shell owns these ABI-page fields exclusively until the synchronous
+/// command finishes. The shared exchange adapter closes on every outcome.
+fn network_tool(
+    console: u64,
+    hostname: &[u8],
+    server: Option<(&[u8], &[u8])>,
+    kind: Option<genos_shell::dns::RecordType>,
+) {
+    use genos_shell::{diagnostics, dns};
+    // SAFETY: one shell thread owns the ABI data page; neither field is used by
+    // another command while this command is waiting on its owned socket.
+    let (config, buffer) = unsafe {
+        (
+            &mut *addr_of_mut!(DATA.network_config),
+            &mut *addr_of_mut!(DATA.file_buffer),
+        )
+    };
+    let endpoint = if kind.is_none() {
+        diagnostics::ipv4(hostname).map(|address| (address, runtime::ICMP_ECHO_PORT))
+    } else if let Some((address, port)) = server {
+        diagnostics::ipv4(address).zip(diagnostics::port(port))
+    } else {
+        Some((0, 53))
+    };
+    let message: &[u8] = if let Some((mut address, port)) = endpoint {
+        if kind.is_some() && !dns::valid_hostname(hostname) {
+            b"dns invalid hostname"
+        } else if runtime::network_config(config)
+            != core::mem::size_of::<runtime::UserNetworkConfig>() as u64
+        {
+            b"network unavailable"
+        } else if let Some(kind) = kind {
+            if address == 0 {
+                address = config.dns;
+            }
+            // Wrapping shell-local transaction tags distinguish consecutive
+            // commands; they are not DNS authentication or a source of entropy.
+            static mut QUERY_ID: u16 = 0;
+            // SAFETY: only this single shell thread accesses QUERY_ID.
+            let id = unsafe {
+                QUERY_ID = QUERY_ID.wrapping_add(1);
+                QUERY_ID
+            };
+            match dns::lookup_at(address, port, hostname, id, kind, buffer) {
+                Ok(answer) => {
+                    dns_answer(console, &answer);
+                    return;
+                }
+                Err(dns::LookupError::InvalidName) => b"dns invalid hostname",
+                Err(dns::LookupError::MalformedResponse) => b"dns invalid response",
+                Err(_) => b"dns no response",
+            }
+        } else {
+            let payload = b"GENOS-C2-ECHO";
+            buffer[..payload.len()].copy_from_slice(payload);
+            if dns::exchange(
+                runtime::SOCKET_PROTOCOL_ICMP_ECHO,
+                address,
+                port,
+                payload.len(),
+                buffer,
+            ) == Ok(payload.len())
+                && &buffer[..payload.len()] == payload
+            {
+                b"ping reply"
+            } else {
+                b"ping no reply"
+            }
+        }
+    } else {
+        b"invalid network endpoint"
+    };
+    let _ = runtime::console_write(console, message, runtime::CONSOLE_LINE_STATUS);
+}
+
+#[inline(always)]
+fn dns_answer(console: u64, answer: &genos_shell::dns::Address) {
+    let mut output = [0; LINE_CAPACITY];
+    let mut len = 0;
+    if answer.len == 16 {
+        output[..9].copy_from_slice(b"dns AAAA ");
+        let _ = genos_shell::diagnostics::format_ipv6(&answer.bytes, &mut output[9..]);
+        len = 48;
+    } else {
+        append(&mut output, &mut len, b"dns A ");
+        for (index, byte) in answer.bytes[..4].iter().enumerate() {
+            if index != 0 {
+                append(&mut output, &mut len, b".");
+            }
+            append_u64(&mut output, &mut len, u64::from(*byte));
+        }
+    }
+    let _ = runtime::console_write(console, &output[..len], runtime::CONSOLE_LINE_OUTPUT);
+}
+
 fn network_status(console: u64) {
     let config = unsafe { &mut *addr_of_mut!(DATA.network_config) };
     let result = runtime::network_config(config);
     let message: &[u8] = if result == core::mem::size_of::<runtime::UserNetworkConfig>() as u64 {
-        b"network online - DHCP configuration available"
+        static_text!(b"network online - DHCP configuration available")
     } else {
-        b"network unavailable"
+        static_text!(b"network unavailable")
     };
     let _ = runtime::console_write(console, message, runtime::CONSOLE_LINE_OUTPUT);
 }
@@ -1024,18 +1459,59 @@ fn prove_process_control(supervisor: u64) -> bool {
     true
 }
 
-fn launch_job(console: u64, supervisor: u64, mode: u64) {
-    let jobs = unsafe { read_volatile(addr_of!(DATA.jobs)) };
+// Keep quota negotiation and its fixed-size response off command dispatch's
+// register-heavy path. The admitted quota is one decimal digit (0 through 8).
+#[inline(never)]
+fn change_quota(console: u64, supervisor: u64, limit: Option<u64>) {
+    let supported = runtime::check_compatibility(
+        runtime::ABI_VERSION,
+        runtime::IMAGE_LAYOUT_VERSION,
+        runtime::FEATURE_PROCESS_QUOTA,
+    ) == 0;
+    let result = if supported {
+        runtime::process_quota(supervisor, limit)
+    } else {
+        runtime::ERROR_UNAVAILABLE
+    };
+    if result > runtime::PROCESS_HANDLE_CAPACITY {
+        let _ = runtime::console_write(console, b"quota rejected", runtime::CONSOLE_LINE_ERROR);
+    } else {
+        let mut output = *b"child quota=0";
+        output[12] += result as u8;
+        let _ = runtime::console_write(console, &output, runtime::CONSOLE_LINE_OUTPUT);
+    }
+}
+
+fn launch_job(console: u64, supervisor: u64, mode: u64, native: Option<(&[u8], &[u8])>) {
+    // SAFETY: this single shell thread owns the job records. Timer returns
+    // update only DATA.header; no shared job reference survives a local mutation.
+    let jobs = unsafe { &*addr_of!(DATA.jobs) };
     let slot = jobs.iter().position(|job| job.id == 0);
     let Some(slot) = slot else {
         let _ = runtime::console_write(console, b"job table full", runtime::CONSOLE_LINE_ERROR);
         return;
     };
-    let handle = runtime::process_launch(supervisor, runtime::PROCESS_IMAGE_INIT, mode);
+    let handle = if let Some((program, argument)) = native {
+        let executable = runtime::executable_open(program);
+        if handle_error(executable) {
+            let message: &[u8] = if executable == runtime::ERROR_UNSUPPORTED_VERSION {
+                b"unsupported ABI"
+            } else {
+                static_text!(b"program unavailable")
+            };
+            let _ = runtime::console_write(console, message, runtime::CONSOLE_LINE_ERROR);
+            return;
+        }
+        let result = runtime::native_spawn(supervisor, executable, argument);
+        let _ = runtime::close_handle(executable);
+        result
+    } else {
+        runtime::process_launch(supervisor, runtime::PROCESS_IMAGE_INIT, mode)
+    };
     if handle_error(handle) {
         let _ = runtime::console_write(
             console,
-            b"process launch failed",
+            static_text!(b"process launch failed"),
             runtime::CONSOLE_LINE_ERROR,
         );
         return;
@@ -1056,14 +1532,16 @@ fn launch_job(console: u64, supervisor: u64, mode: u64) {
         append(&mut output, &mut len, b" pid=");
         append_u64(&mut output, &mut len, status.runtime_pid);
     } else {
-        append(&mut output, &mut len, b" started");
+        append(&mut output, &mut len, static_text!(b" started"));
     }
     let _ = runtime::console_write(console, &output[..len], runtime::CONSOLE_LINE_STATUS);
 }
 
 fn list_jobs(console: u64) {
     let mut any = false;
-    let jobs = unsafe { read_volatile(addr_of!(DATA.jobs)) };
+    // SAFETY: this single shell thread owns the job records. Timer returns
+    // update only DATA.header; no shared job reference survives a local mutation.
+    let jobs = unsafe { &*addr_of!(DATA.jobs) };
     for job in jobs.iter().filter(|job| job.id != 0) {
         any = true;
         let status = unsafe { &mut *addr_of_mut!(DATA.process_status) };
@@ -1079,6 +1557,7 @@ fn list_jobs(console: u64) {
             append_u64(&mut output, &mut len, status.runtime_pid);
             append(&mut output, &mut len, b" ");
             append(&mut output, &mut len, process_state(status.state));
+            append_exit_status(&mut output, &mut len, status);
         } else {
             append(&mut output, &mut len, b" unavailable");
         }
@@ -1094,7 +1573,9 @@ fn control_job(console: u64, argument: &[u8], reap: bool) {
         let _ = runtime::console_write(console, b"job id required", runtime::CONSOLE_LINE_ERROR);
         return;
     };
-    let jobs = unsafe { read_volatile(addr_of!(DATA.jobs)) };
+    // SAFETY: this single shell thread owns the job records. Timer returns
+    // update only DATA.header; no shared job reference survives a local mutation.
+    let jobs = unsafe { &*addr_of!(DATA.jobs) };
     let slot = jobs.iter().position(|job| job.id == id);
     let Some(slot) = slot else {
         let _ = runtime::console_write(console, b"job not found", runtime::CONSOLE_LINE_ERROR);
@@ -1109,18 +1590,30 @@ fn control_job(console: u64, argument: &[u8], reap: bool) {
     };
     if reap && result == process_status_size() {
         unsafe { DATA.jobs[slot] = Job::empty() };
-        write_job_result(console, b"reaped job ", id, runtime::CONSOLE_LINE_STATUS);
+        let status = unsafe { &*addr_of!(DATA.process_status) };
+        let mut output = [0u8; LINE_CAPACITY];
+        let mut len = 0;
+        append(&mut output, &mut len, b"reaped job ");
+        append_u64(&mut output, &mut len, id);
+        append(&mut output, &mut len, b" ");
+        append(&mut output, &mut len, process_state(status.state));
+        append_exit_status(&mut output, &mut len, status);
+        let _ = runtime::console_write(console, &output[..len], runtime::CONSOLE_LINE_STATUS);
     } else if !reap && result == 0 {
         write_job_result(console, b"killed job ", id, runtime::CONSOLE_LINE_STATUS);
     } else if result == runtime::ERROR_UNAVAILABLE {
         let text = if reap {
-            b"job still running" as &[u8]
+            static_text!(b"job still running") as &[u8]
         } else {
-            b"job already finished"
+            static_text!(b"job already finished")
         };
         let _ = runtime::console_write(console, text, runtime::CONSOLE_LINE_ERROR);
     } else {
-        let _ = runtime::console_write(console, b"job control failed", runtime::CONSOLE_LINE_ERROR);
+        let _ = runtime::console_write(
+            console,
+            static_text!(b"job control failed"),
+            runtime::CONSOLE_LINE_ERROR,
+        );
     }
 }
 
@@ -1130,6 +1623,22 @@ fn write_job_result(console: u64, prefix: &[u8], id: u64, kind: u64) {
     append(&mut output, &mut len, prefix);
     append_u64(&mut output, &mut len, id);
     let _ = runtime::console_write(console, &output[..len], kind);
+}
+
+// Exit codes are meaningful only after termination; live jobs retain their
+// lifecycle state without displaying the status structure's placeholder code.
+fn append_exit_status(
+    output: &mut [u8; LINE_CAPACITY],
+    len: &mut usize,
+    status: &runtime::UserProcessStatus,
+) {
+    if matches!(
+        status.state,
+        runtime::PROCESS_EXITED | runtime::PROCESS_FAULTED | runtime::PROCESS_KILLED
+    ) {
+        append(output, len, b" status=");
+        append_u64(output, len, status.exit_code);
+    }
 }
 
 fn process_status_size() -> u64 {
@@ -1173,13 +1682,13 @@ fn parse_u64(bytes: &[u8]) -> Option<u64> {
 
 #[cfg(feature = "validation-boot")]
 fn prove_file_mutation(console: u64) -> bool {
-    let existing = runtime::open_file(MUTATION_PROOF_PATH);
+    let existing = file_quota_probe::open_file(MUTATION_PROOF_PATH);
     let restored = if !handle_error(existing) {
         let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };
-        let count = runtime::read_handle(existing, buffer);
+        let count = file_quota_probe::read_handle(existing, buffer);
         let restored = count == MUTATION_PROOF_EXPECTED.len() as u64
             && &buffer[..count as usize] == MUTATION_PROOF_EXPECTED
-            && runtime::close_handle(existing) == 0;
+            && file_quota_probe::close_handle(existing) == 0;
         if !restored {
             return false;
         }
@@ -1189,20 +1698,21 @@ fn prove_file_mutation(console: u64) -> bool {
     } else {
         return false;
     };
-    let handle = runtime::open_file_with_rights(
+    let handle = file_quota_probe::open_file_with_rights(
         MUTATION_PROOF_PATH,
         runtime::FILE_RIGHT_READ | runtime::FILE_RIGHT_WRITE,
     );
     if handle_error(handle) {
         return false;
     }
-    let mutated = runtime::truncate_handle(handle) == 0
-        && runtime::write_handle(handle, MUTATION_PROOF_FIRST) == MUTATION_PROOF_FIRST.len() as u64;
-    let closed = runtime::close_handle(handle) == 0;
+    let mutated = file_quota_probe::truncate_handle(handle) == 0
+        && file_quota_probe::write_handle(handle, MUTATION_PROOF_FIRST)
+            == MUTATION_PROOF_FIRST.len() as u64;
+    let closed = file_quota_probe::close_handle(handle) == 0;
     if !mutated || !closed {
         return false;
     }
-    let handle = runtime::open_file_with_rights(
+    let handle = file_quota_probe::open_file_with_rights(
         MUTATION_PROOF_PATH,
         runtime::FILE_RIGHT_READ | runtime::FILE_RIGHT_WRITE,
     );
@@ -1210,29 +1720,29 @@ fn prove_file_mutation(console: u64) -> bool {
         return false;
     }
     let appended = advance_to_end(handle)
-        && runtime::write_handle(handle, MUTATION_PROOF_APPEND)
+        && file_quota_probe::write_handle(handle, MUTATION_PROOF_APPEND)
             == MUTATION_PROOF_APPEND.len() as u64;
-    let closed = runtime::close_handle(handle) == 0;
+    let closed = file_quota_probe::close_handle(handle) == 0;
     if !appended || !closed {
         return false;
     }
-    let handle = runtime::open_file(MUTATION_PROOF_PATH);
+    let handle = file_quota_probe::open_file(MUTATION_PROOF_PATH);
     if handle_error(handle) {
         return false;
     }
-    if runtime::truncate_handle(handle) != runtime::ERROR_INVALID_ARGUMENT {
-        let _ = runtime::close_handle(handle);
+    if file_quota_probe::truncate_handle(handle) != runtime::ERROR_INVALID_ARGUMENT {
+        let _ = file_quota_probe::close_handle(handle);
         return false;
     }
     let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };
-    let count = runtime::read_handle(handle, buffer);
+    let count = file_quota_probe::read_handle(handle, buffer);
     let verified = count == MUTATION_PROOF_EXPECTED.len() as u64
         && &buffer[..count as usize] == MUTATION_PROOF_EXPECTED;
-    let closed = runtime::close_handle(handle) == 0;
+    let closed = file_quota_probe::close_handle(handle) == 0;
     let message: &[u8] = if restored {
-        b"durable file restored" as &[u8]
+        static_text!(b"durable file restored") as &[u8]
     } else {
-        b"durable file committed"
+        static_text!(b"durable file committed")
     };
     verified
         && closed
@@ -1249,68 +1759,71 @@ fn prove_unavailable_storage(console: u64) -> bool {
 fn prove_storage_denial(console: u64, require_empty: bool) -> bool {
     // A corrupt/unavailable persistent volume must never acknowledge a
     // /USER mutation as a volatile fallback. Probe both kinds of authority.
-    if (require_empty && runtime::open_file(MUTATION_PROOF_PATH) != runtime::ERROR_UNAVAILABLE)
-        || runtime::open_file_with_rights(
+    if (require_empty
+        && file_quota_probe::open_file(MUTATION_PROOF_PATH) != runtime::ERROR_UNAVAILABLE)
+        || file_quota_probe::open_file_with_rights(
             MUTATION_PROOF_PATH,
             runtime::FILE_RIGHT_READ | runtime::FILE_RIGHT_WRITE,
         ) != runtime::ERROR_UNAVAILABLE
-        || runtime::open_file_with_rights(
+        || file_quota_probe::open_file_with_rights(
             b"/USER",
             runtime::FILE_RIGHT_READ | runtime::FILE_RIGHT_MANAGE,
         ) != runtime::ERROR_UNAVAILABLE
     {
         return false;
     }
-    let parent = runtime::open_file(b"/USER");
+    let parent = file_quota_probe::open_file(b"/USER");
     if handle_error(parent) {
         return false;
     }
     let denied = runtime::create_directory(parent, NAMESPACE_PROOF_DIRECTORY)
         == runtime::ERROR_INVALID_ARGUMENT
-        && runtime::remove_path(parent, b"SHELL.TXT") == runtime::ERROR_INVALID_ARGUMENT;
+        && file_quota_probe::remove_path(parent, b"SHELL.TXT") == runtime::ERROR_INVALID_ARGUMENT;
     // SAFETY: no other startup operation holds this process-local output
     // buffer, and read_directory copies only its bounded ABI structure.
     let entry = unsafe { &mut *addr_of_mut!(DATA.directory_entry) };
     let unchanged = !require_empty || runtime::read_directory(parent, 0, entry) == 0;
-    let closed = runtime::close_handle(parent) == 0;
+    let closed = file_quota_probe::close_handle(parent) == 0;
     let message: &[u8] = if require_empty {
-        b"storage unavailable mutations denied"
+        static_text!(b"storage unavailable mutations denied")
     } else {
-        b"storage quarantine mutations denied"
+        static_text!(b"storage quarantine mutations denied")
     };
     denied
         && unchanged
         && closed
-        && (!require_empty || runtime::open_file(MUTATION_PROOF_PATH) == runtime::ERROR_UNAVAILABLE)
+        && (!require_empty
+            || file_quota_probe::open_file(MUTATION_PROOF_PATH) == runtime::ERROR_UNAVAILABLE)
         && prove_session_file_readable()
         && runtime::console_write(console, message, runtime::CONSOLE_LINE_STATUS)
             == message.len() as u64
 }
 
 #[cfg(feature = "validation-boot")]
+#[inline(never)]
 fn prove_read_only_storage(console: u64) -> bool {
-    let handle = runtime::open_file(MUTATION_PROOF_PATH);
+    let handle = file_quota_probe::open_file(MUTATION_PROOF_PATH);
     if handle_error(handle) {
         return false;
     }
     let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };
-    let count = runtime::read_handle(handle, buffer);
+    let count = file_quota_probe::read_handle(handle, buffer);
     let restored = count == MUTATION_PROOF_EXPECTED.len() as u64
         && &buffer[..count as usize] == MUTATION_PROOF_EXPECTED
-        && runtime::close_handle(handle) == 0;
+        && file_quota_probe::close_handle(handle) == 0;
     if !restored {
         return false;
     }
 
-    let writable = runtime::open_file_with_rights(
+    let writable = file_quota_probe::open_file_with_rights(
         MUTATION_PROOF_PATH,
         runtime::FILE_RIGHT_READ | runtime::FILE_RIGHT_WRITE,
     );
-    let manageable = runtime::open_file_with_rights(
+    let manageable = file_quota_probe::open_file_with_rights(
         b"/USER",
         runtime::FILE_RIGHT_READ | runtime::FILE_RIGHT_MANAGE,
     );
-    let message = b"durable file restored read-only";
+    let message = static_text!(b"durable file restored read-only");
     writable == runtime::ERROR_UNAVAILABLE
         && manageable == runtime::ERROR_UNAVAILABLE
         && runtime::console_write(console, message, runtime::CONSOLE_LINE_STATUS)
@@ -1318,8 +1831,9 @@ fn prove_read_only_storage(console: u64) -> bool {
 }
 
 #[cfg(feature = "validation-boot")]
+#[inline(never)]
 fn prove_namespace_mutation() -> bool {
-    let parent = runtime::open_file_with_rights(
+    let parent = file_quota_probe::open_file_with_rights(
         b"/USER",
         runtime::FILE_RIGHT_READ | runtime::FILE_RIGHT_MANAGE,
     );
@@ -1327,7 +1841,7 @@ fn prove_namespace_mutation() -> bool {
         return false;
     }
     let stat = unsafe { &mut *addr_of_mut!(DATA.file_stat) };
-    let valid_parent = runtime::stat_handle(parent, stat)
+    let valid_parent = file_quota_probe::stat_handle(parent, stat)
         == core::mem::size_of::<runtime::UserFileStat>() as u64
         && stat.kind == runtime::FILE_KIND_DIRECTORY
         && stat.rights & runtime::FILE_RIGHT_MANAGE != 0;
@@ -1335,15 +1849,14 @@ fn prove_namespace_mutation() -> bool {
         && runtime::create_directory(parent ^ 1, NAMESPACE_PROOF_DIRECTORY)
             == runtime::ERROR_INVALID_ARGUMENT
         && runtime::create_directory(parent, NAMESPACE_PROOF_DIRECTORY) == 0
-        && runtime::remove_path(parent, NAMESPACE_PROOF_DIRECTORY) == 0
-        && runtime::remove_path(parent, NAMESPACE_PROOF_DIRECTORY) == runtime::ERROR_UNAVAILABLE;
-    let closed = runtime::close_handle(parent) == 0;
+        && file_quota_probe::remove_path(parent, NAMESPACE_PROOF_DIRECTORY) == 0
+        && file_quota_probe::remove_path(parent, NAMESPACE_PROOF_DIRECTORY)
+            == runtime::ERROR_UNAVAILABLE;
+    let closed = file_quota_probe::close_handle(parent) == 0;
     proved && closed
 }
 
 fn stat_path(console: u64, path: &[u8]) {
-    let mut absolute = [0u8; runtime::PATH_MAX];
-    let path = absolute_path(path, &mut absolute);
     let handle = if path.is_empty() {
         runtime::ERROR_INVALID_ARGUMENT
     } else {
@@ -1382,8 +1895,6 @@ fn stat_path(console: u64, path: &[u8]) {
 }
 
 fn mutate_namespace(console: u64, path: &[u8], create: bool) {
-    let mut absolute = [0u8; runtime::PATH_MAX];
-    let path = absolute_path(path, &mut absolute);
     let Some((parent_path, name)) = split_parent(path) else {
         let _ = runtime::console_write(console, MUTATION_ERROR, runtime::CONSOLE_LINE_ERROR);
         return;
@@ -1404,7 +1915,7 @@ fn mutate_namespace(console: u64, path: &[u8], create: bool) {
     let closed = runtime::close_handle(parent) == 0;
     if result == 0 && closed {
         let status = if create {
-            b"directory created" as &[u8]
+            static_text!(b"directory created") as &[u8]
         } else {
             b"path removed"
         };
@@ -1415,7 +1926,9 @@ fn mutate_namespace(console: u64, path: &[u8], create: bool) {
 }
 
 fn split_parent(path: &[u8]) -> Option<(&[u8], &[u8])> {
-    let slash = path.iter().rposition(|byte| *byte == b'/')?;
+    let Some(slash) = path.iter().rposition(|byte| *byte == b'/') else {
+        return (!path.is_empty()).then_some((b"." as &[u8], path));
+    };
     let name = path.get(slash + 1..)?;
     if name.is_empty() {
         return None;
@@ -1428,9 +1941,7 @@ fn split_parent(path: &[u8]) -> Option<(&[u8], &[u8])> {
     Some((parent, name))
 }
 
-fn touch_file(console: u64, path: &[u8]) {
-    let mut absolute = [0u8; runtime::PATH_MAX];
-    let path = absolute_path(path, &mut absolute);
+fn touch_file(console: u64, path: &[u8]) -> u8 {
     let handle = if path.is_empty() {
         runtime::ERROR_INVALID_ARGUMENT
     } else {
@@ -1438,14 +1949,19 @@ fn touch_file(console: u64, path: &[u8]) {
     };
     if handle_error(handle) || runtime::close_handle(handle) != 0 {
         let _ = runtime::console_write(console, MUTATION_ERROR, runtime::CONSOLE_LINE_ERROR);
+        1
     } else {
-        let _ = runtime::console_write(console, b"file touched", runtime::CONSOLE_LINE_STATUS);
+        u8::from(
+            runtime::console_write(
+                console,
+                static_text!(b"file touched"),
+                runtime::CONSOLE_LINE_STATUS,
+            ) != 12,
+        )
     }
 }
 
-fn change_file(console: u64, path: &[u8], text: &[u8], truncate: bool) {
-    let mut absolute = [0u8; runtime::PATH_MAX];
-    let path = absolute_path(path, &mut absolute);
+fn change_file(console: u64, path: &[u8], text: &[u8], truncate: bool) -> u8 {
     let handle = if path.is_empty() {
         runtime::ERROR_INVALID_ARGUMENT
     } else {
@@ -1453,7 +1969,7 @@ fn change_file(console: u64, path: &[u8], text: &[u8], truncate: bool) {
     };
     if handle_error(handle) {
         let _ = runtime::console_write(console, MUTATION_ERROR, runtime::CONSOLE_LINE_ERROR);
-        return;
+        return 1;
     }
     let prepared = if truncate {
         runtime::truncate_handle(handle) == 0
@@ -1464,18 +1980,22 @@ fn change_file(console: u64, path: &[u8], text: &[u8], truncate: bool) {
     let closed = runtime::close_handle(handle) == 0;
     if written && closed {
         let status = if truncate {
-            b"file written" as &[u8]
+            static_text!(b"file written") as &[u8]
         } else {
-            b"file appended" as &[u8]
+            static_text!(b"file appended") as &[u8]
         };
-        let _ = runtime::console_write(console, status, runtime::CONSOLE_LINE_STATUS);
+        u8::from(
+            runtime::console_write(console, status, runtime::CONSOLE_LINE_STATUS)
+                != status.len() as u64,
+        )
     } else {
         let _ = runtime::console_write(console, FILE_ERROR, runtime::CONSOLE_LINE_ERROR);
+        1
     }
 }
 
 fn advance_to_end(handle: u64) -> bool {
-    loop {
+    for _ in 0..=64 {
         let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };
         let count = runtime::read_handle(handle, buffer);
         if handle_error(count) {
@@ -1485,11 +2005,10 @@ fn advance_to_end(handle: u64) -> bool {
             return true;
         }
     }
+    false
 }
 
 fn list_directory(console: u64, path: &[u8]) {
-    let mut absolute = [0u8; runtime::PATH_MAX];
-    let path = absolute_path(path, &mut absolute);
     if path.is_empty() {
         let _ = runtime::console_write(console, DIRECTORY_ERROR, runtime::CONSOLE_LINE_ERROR);
         return;
@@ -1515,7 +2034,9 @@ fn list_directory(console: u64, path: &[u8]) {
         }
         let mut output = [0u8; LINE_CAPACITY];
         let name_len = entry.name_length as usize;
-        output[..name_len].copy_from_slice(&entry.name[..name_len]);
+        for (target, source) in output.iter_mut().zip(entry.name.iter().take(name_len)) {
+            *target = *source;
+        }
         let mut len = name_len;
         if entry.kind == runtime::FILE_KIND_DIRECTORY && len < output.len() {
             output[len] = b'/';
@@ -1531,107 +2052,178 @@ fn list_directory(console: u64, path: &[u8]) {
     let _ = runtime::close_handle(handle);
 }
 
-fn print_file(console: u64, path: &[u8]) {
-    let mut absolute = [0u8; runtime::PATH_MAX];
-    let path = absolute_path(path, &mut absolute);
-    if path.is_empty() {
-        let _ = runtime::console_write(console, FILE_ERROR, runtime::CONSOLE_LINE_ERROR);
-        return;
-    }
+fn print_file(console: u64, path: &[u8]) -> u8 {
     let handle = runtime::open_file(path);
     if handle_error(handle) {
         let _ = runtime::console_write(console, FILE_ERROR, runtime::CONSOLE_LINE_ERROR);
-        return;
+        return 1;
     }
     let mut output = [0u8; LINE_CAPACITY];
-    let mut output_len = 0usize;
-    loop {
+    let mut length = 0;
+    let mut status = 0;
+    // GenOS files are bounded; the extra read establishes EOF at the limit.
+    for iteration in 0..=64 {
+        // SAFETY: the shell thread exclusively owns this ABI-page copy-out buffer.
         let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };
         let count = runtime::read_handle(handle, buffer);
-        if count == runtime::ERROR_INVALID_ARGUMENT || count == runtime::ERROR_UNAVAILABLE {
-            let _ = runtime::console_write(console, FILE_ERROR, runtime::CONSOLE_LINE_ERROR);
+        if count > buffer.len() as u64 || (iteration == 64 && count != 0) {
+            status = 1;
             break;
         }
+        for &byte in &buffer[..count as usize] {
+            if byte == b'\n' || length == output.len() {
+                if length != 0 {
+                    status |= u8::from(
+                        runtime::console_write(
+                            console,
+                            &output[..length],
+                            runtime::CONSOLE_LINE_OUTPUT,
+                        ) != length as u64,
+                    );
+                    length = 0;
+                }
+                if byte == b'\n' {
+                    continue;
+                }
+            }
+            output[length] = byte;
+            length += 1;
+        }
         if count == 0 {
-            if output_len != 0 {
-                let _ = runtime::console_write(
-                    console,
-                    &output[..output_len],
-                    runtime::CONSOLE_LINE_OUTPUT,
+            if length != 0 {
+                status |= u8::from(
+                    runtime::console_write(
+                        console,
+                        &output[..length],
+                        runtime::CONSOLE_LINE_OUTPUT,
+                    ) != length as u64,
                 );
             }
             break;
         }
-        for byte in buffer.iter().take(count as usize) {
-            if *byte == b'\n' || output_len == output.len() {
-                if output_len != 0 {
-                    let _ = runtime::console_write(
-                        console,
-                        &output[..output_len],
-                        runtime::CONSOLE_LINE_OUTPUT,
-                    );
-                    output_len = 0;
-                }
-                if *byte == b'\n' {
-                    continue;
-                }
-            }
-            output[output_len] = *byte;
-            output_len += 1;
-        }
     }
-    let _ = runtime::close_handle(handle);
+    status |= u8::from(runtime::close_handle(handle) != 0);
+    if status != 0 {
+        let _ = runtime::console_write(console, FILE_ERROR, runtime::CONSOLE_LINE_ERROR);
+    }
+    status
 }
 
 fn handle_error(value: u64) -> bool {
-    value == runtime::ERROR_INVALID_ARGUMENT || value == runtime::ERROR_UNAVAILABLE
+    value >= runtime::ERROR_UNSUPPORTED_VERSION
 }
 
-fn absolute_path<'a>(path: &'a [u8], output: &'a mut [u8; runtime::PATH_MAX]) -> &'a [u8] {
-    if path.first() == Some(&b'/') {
-        return path;
+fn change_directory(console: u64, path: &[u8]) -> u8 {
+    let handle = runtime::open_file(path);
+    if handle_error(handle) {
+        let _ = runtime::console_write(console, DIRECTORY_ERROR, runtime::CONSOLE_LINE_ERROR);
+        return 1;
     }
-    if path.is_empty() || path.len() >= output.len() {
-        return &[];
+    let changed = runtime::set_working_directory(handle) == 0;
+    let closed = runtime::close_handle(handle) == 0;
+    if changed && closed {
+        print_working_directory(console)
+    } else {
+        let _ = runtime::console_write(console, DIRECTORY_ERROR, runtime::CONSOLE_LINE_ERROR);
+        1
     }
-    output[0] = b'/';
-    output[1..1 + path.len()].copy_from_slice(path);
-    &output[..1 + path.len()]
+}
+
+fn print_working_directory(console: u64) -> u8 {
+    // SAFETY: the single shell thread owns this fixed buffer in its mapped ABI
+    // data page; no other reference lives across this synchronous syscall.
+    let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };
+    let count = runtime::working_directory(&mut buffer[..runtime::PATH_MAX]);
+    if count == 0 || count > runtime::PATH_MAX as u64 {
+        let _ = runtime::console_write(console, DIRECTORY_ERROR, runtime::CONSOLE_LINE_ERROR);
+        1
+    } else {
+        u8::from(
+            runtime::console_write(
+                console,
+                &buffer[..count as usize],
+                runtime::CONSOLE_LINE_OUTPUT,
+            ) != count,
+        )
+    }
 }
 
 fn append(output: &mut [u8; LINE_CAPACITY], len: &mut usize, bytes: &[u8]) {
-    for byte in bytes {
-        if *len == output.len() {
-            return;
-        }
-        output[*len] = *byte;
-        *len += 1;
+    let remaining = &mut output[*len..];
+    *len += remaining.len().min(bytes.len());
+    for (target, byte) in remaining.iter_mut().zip(bytes) {
+        *target = *byte;
     }
 }
 
 fn append_u64(output: &mut [u8; LINE_CAPACITY], len: &mut usize, mut value: u64) {
     let mut digits = [0u8; 20];
-    let mut count = 0usize;
+    let mut start = digits.len();
     loop {
-        digits[count] = b'0' + (value % 10) as u8;
-        count += 1;
+        start -= 1;
+        digits[start] = b'0' + (value % 10) as u8;
         value /= 10;
         if value == 0 {
             break;
         }
     }
-    while count != 0 {
-        count -= 1;
-        append(output, len, &digits[count..count + 1]);
-    }
+    append(output, len, &digits[start..]);
 }
 
 #[cfg(feature = "validation-boot")]
 fn matches(actual: &[u8], expected: &[u8]) -> bool {
-    actual.len() == expected.len() && actual.iter().zip(expected).all(|(a, b)| a == b)
+    actual == expected
 }
 
 #[panic_handler]
 fn panic(_info: &PanicInfo) -> ! {
     runtime::exit(250)
+}
+
+#[cfg(not(feature = "validation-boot"))]
+struct PerfIo(u64);
+#[cfg(not(feature = "validation-boot"))]
+impl perf::Io for PerfIo {
+    fn ping(&mut self) -> u64 {
+        runtime::ping()
+    }
+    fn create(&mut self) -> Result<runtime::UserStreamPair, runtime::StreamError> {
+        runtime::stream_create()
+    }
+    fn read(&mut self, handle: u64, output: &mut [u8]) -> Result<usize, runtime::StreamError> {
+        runtime::stream_read(handle, output)
+    }
+    fn write(&mut self, handle: u64, input: &[u8]) -> Result<usize, runtime::StreamError> {
+        runtime::stream_write(handle, input)
+    }
+    fn close(&mut self, handle: u64) -> Result<(), runtime::StreamError> {
+        runtime::stream_close(handle)
+    }
+    fn mark(&mut self, message: &[u8]) {
+        let _ = runtime::console_write(self.0, message, runtime::CONSOLE_LINE_STATUS);
+    }
+}
+
+#[cfg(not(feature = "validation-boot"))]
+struct PerfNetIo<'a> {
+    console: u64,
+    buffer: &'a mut [u8; runtime::FILE_READ_MAX],
+}
+#[cfg(not(feature = "validation-boot"))]
+impl perf::NetIo for PerfNetIo<'_> {
+    fn exchange(&mut self, tcp: bool, input: &[u8], output: &mut [u8]) -> u64 {
+        let buffer = &mut self.buffer[..output.len()];
+        let result = if tcp {
+            runtime::tcp_exchange(0x0a00_0202, 18080, input, buffer)
+        } else {
+            runtime::udp_exchange(0x0a00_0202, 18081, input, buffer)
+        };
+        if result == output.len() as u64 {
+            output.copy_from_slice(buffer);
+        }
+        result
+    }
+    fn mark(&mut self, message: &[u8]) {
+        let _ = runtime::console_write(self.console, message, runtime::CONSOLE_LINE_STATUS);
+    }
 }

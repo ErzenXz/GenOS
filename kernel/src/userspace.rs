@@ -1,9 +1,55 @@
-use core::arch::global_asm;
+pub use kernel::userspace_copy::FileWriteBuffer;
+use kernel::userspace_copy::{
+    copy_program_text, copy_to_user_data, copy_user_bytes, copy_user_name, copy_user_path,
+    copy_user_text, copy_user_u64, heap_buffer, valid_user_data_buffer,
+};
+
 use core::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
 
 #[cfg(feature = "validation-boot")]
 #[path = "xstate_probe.rs"]
 mod xstate_probe;
+
+#[path = "userspace_state.rs"]
+mod state;
+pub(crate) use state::UserProcess;
+use state::*;
+
+#[path = "userspace_entry.rs"]
+mod entry;
+use entry::genos_syscall_stub;
+
+#[path = "userspace_image.rs"]
+mod image;
+use image::{build_process, reclaim_process, PrivateProcess, ProcessBuildError};
+#[path = "userspace_lifecycle.rs"]
+mod lifecycle;
+#[path = "userspace_syscall.rs"]
+mod syscall_adapter;
+use syscall_adapter::dispatch_syscall;
+
+#[path = "userspace_authority.rs"]
+mod authority;
+#[path = "userspace_spawn.rs"]
+mod spawn;
+#[path = "userspace_stream.rs"]
+mod streams;
+use streams::{stream_owner, PendingStreamWait, Pool as StreamPool};
+
+#[path = "service_process.rs"]
+mod service_process;
+pub use service_process::{ServiceRecipe, SERVICE_OWNER};
+
+#[cfg(feature = "validation-boot")]
+#[path = "stream_probe.rs"]
+mod stream_probe;
+
+#[cfg(feature = "validation-boot")]
+#[path = "file_tool_probe.rs"]
+mod file_tool_probe;
+#[cfg(feature = "validation-boot")]
+#[path = "socket_request_probe.rs"]
+mod socket_request_probe;
 
 #[cfg(feature = "validation-boot")]
 #[path = "integer_probe.rs"]
@@ -15,24 +61,27 @@ use genos_abi::{
     USER_CHANNEL_MESSAGE_SIZE, USER_ENDPOINT_HANDLE_CAPACITY, USER_ENDPOINT_QUEUE_CAPACITY,
     USER_EXECUTABLE_PAGE_CAPACITY, USER_FILE_HANDLE_CAPACITY, USER_FILE_KIND_DIRECTORY,
     USER_FILE_KIND_REGULAR, USER_FILE_READ_MAX, USER_FILE_RIGHTS_MASK, USER_FILE_RIGHT_MANAGE,
-    USER_FILE_RIGHT_READ, USER_FILE_RIGHT_WRITE, USER_FILE_WRITE_MAX, USER_IMAGE_LAYOUT_VERSION,
-    USER_INPUT_MASK_ALL, USER_PATH_MAX, USER_PROCESS_HANDLE_CAPACITY, USER_PROCESS_IMAGE_INIT,
-    USER_PROCESS_MODE_HOLD, USER_PROCESS_MODE_NORMAL, USER_PROCESS_STATE_EXITED,
-    USER_PROCESS_STATE_FAULTED, USER_PROCESS_STATE_KILLED, USER_PROCESS_STATE_READY,
-    USER_PROCESS_STATE_SLEEPING, USER_PROCESS_STATE_WAITING, USER_SOCKET_BUFFER_CAPACITY,
-    USER_SOCKET_HANDLE_CAPACITY, USER_SOCKET_READY_MASK, USER_SOCKET_SHUTDOWN_READ,
-    USER_SOCKET_SHUTDOWN_WRITE, USER_TIMER_HZ,
+    USER_FILE_RIGHT_READ, USER_FILE_RIGHT_WRITE, USER_IMAGE_LAYOUT_VERSION, USER_INPUT_MASK_ALL,
+    USER_PATH_MAX, USER_PROCESS_HANDLE_CAPACITY, USER_PROCESS_IMAGE_INIT, USER_PROCESS_MODE_HOLD,
+    USER_PROCESS_MODE_NORMAL, USER_PROCESS_STATE_EXITED, USER_PROCESS_STATE_FAULTED,
+    USER_PROCESS_STATE_KILLED, USER_PROCESS_STATE_READY, USER_PROCESS_STATE_SLEEPING,
+    USER_PROCESS_STATE_WAITING, USER_SOCKET_BUFFER_CAPACITY, USER_SOCKET_HANDLE_CAPACITY,
+    USER_SOCKET_READY_MASK, USER_SOCKET_SHUTDOWN_READ, USER_SOCKET_SHUTDOWN_WRITE, USER_TIMER_HZ,
 };
 use kernel::{
     capability::{HandleKind, HandleTable},
     console_text::{FixedText, LineKind},
     context_slot::ContextSlot,
+    cpu_local::CpuScheduler,
     endpoint::{EndpointRole, EndpointState, PendingReceive, QueueResult},
-    file_snapshot::FileSnapshots,
+    file_handle::{FileCapability, FileHandles},
     input::{InputEvent, KeyEvent, MouseButtons},
-    native_image::{Error as ImageError, Plan as ImagePlan},
+    native_image::Plan as ImagePlan,
+    process_handle::{
+        GenerationSequence, ProcessCapability, ProcessHandles, ProcessKey,
+        CAPACITY as PROCESS_HANDLE_CAPACITY,
+    },
     request::RequestSequence,
-    scheduler::RoundRobin,
     socket::{
         local_port_is_available, SocketError, SocketOwner, SocketProtocol, SocketSet, TcpServerPeer,
     },
@@ -43,9 +92,7 @@ use kernel::{
 
 use crate::{arch, memory, network, paging};
 pub use kernel::path_policy::is_user_writable_path;
-use kernel::path_policy::{
-    is_user_writable_directory, join_child_path, paths_equal, valid_absolute_path, valid_name,
-};
+use kernel::path_policy::{is_user_writable_directory, join_child_path, DirectoryScope};
 
 pub const SYSCALL_VECTOR: usize = 0x80;
 const SOCKET_WAIT_WAKE_BUDGET: usize = 2;
@@ -68,10 +115,10 @@ const TOKEN_FANIN_RECEIVER_MODE: u64 = 0xc000_0000_0000_0000;
 const TOKEN_FANIN_PRODUCER_A_MODE: u64 = 0xd000_0000_0000_0000;
 const TOKEN_FANIN_PRODUCER_B_MODE: u64 = 0xe000_0000_0000_0000;
 const FILE_HANDLE_CAPACITY: usize = USER_FILE_HANDLE_CAPACITY as usize;
-const HANDLE_TABLE_CAPACITY: usize = 20;
+const HANDLE_TABLE_CAPACITY: usize = 32;
 const HANDLE_RIGHT_USE: u64 = 1;
 const ENDPOINT_QUEUE_CAPACITY: usize = USER_ENDPOINT_QUEUE_CAPACITY;
-pub const MAX_ASYNC_PROCESSES: usize = 4;
+pub const MAX_ASYNC_PROCESSES: usize = 9;
 
 static PROBE_PASSED: AtomicBool = AtomicBool::new(false);
 static CONTEXT_PASSED: AtomicBool = AtomicBool::new(false);
@@ -105,204 +152,17 @@ static ENDPOINT_WAKES: AtomicU64 = AtomicU64::new(0);
 static NEXT_DYNAMIC_PID: AtomicU8 = AtomicU8::new(4);
 static NEXT_CONSOLE_GENERATION: AtomicU64 = AtomicU64::new(1);
 static NEXT_LIFECYCLE_GENERATION: AtomicU64 = AtomicU64::new(1);
-static NEXT_PROCESS_HANDLE_GENERATION: AtomicU64 = AtomicU64::new(1);
+static PROCESS_HANDLE_GENERATIONS: GenerationSequence = GenerationSequence::new();
 // Immutable boot-lifetime slices; replacement is rejected after publication.
+static PROGRAM_STORAGE: kernel::boot_image::ImageSlot = kernel::boot_image::ImageSlot::new();
 static INIT_IMAGE: kernel::boot_image::ImageSlot = kernel::boot_image::ImageSlot::new();
 static SHELL_IMAGE: kernel::boot_image::ImageSlot = kernel::boot_image::ImageSlot::new();
 // The admitted BSP owns publication; callbacks may borrow only with IF clear.
-static CURRENT_PROCESS: ContextSlot<UserProcess> = ContextSlot::new();
+static CURRENT_PROCESS: &ContextSlot<UserProcess> = &crate::cpu::BSP.current_process;
 
 pub(crate) use kernel::cpu_context::{
     UserContext, USER_CONTEXT_CS_OFFSET, USER_CONTEXT_RIP_OFFSET, USER_CONTEXT_RSP_OFFSET,
 };
-
-#[derive(Clone, Copy, Eq, PartialEq)]
-enum ProcessEvent {
-    None,
-    Yield,
-    Preempt,
-    Sleep(u64),
-    WaitChild(u8),
-    ReadFile {
-        path: FixedText,
-        address: u64,
-        capacity: u64,
-    },
-    ReadDirectory {
-        handle: u64,
-        cursor: u64,
-        address: u64,
-        length: u64,
-    },
-    OpenFile {
-        path: FixedText,
-        rights: u64,
-    },
-    ReadHandle {
-        handle: u64,
-        address: u64,
-        capacity: u64,
-    },
-    StatHandle {
-        handle: u64,
-        address: u64,
-        length: u64,
-    },
-    CloseHandle(u64),
-    WriteHandle {
-        handle: u64,
-        data: FileWriteBuffer,
-    },
-    TruncateHandle {
-        handle: u64,
-    },
-    CreateDirectory {
-        parent: u64,
-        name: FixedText,
-    },
-    RemovePath {
-        parent: u64,
-        name: FixedText,
-    },
-    ProcessLaunch {
-        supervisor: u64,
-        image: u64,
-        mode: u64,
-    },
-    ProcessStatus {
-        handle: u64,
-        address: u64,
-        length: u64,
-    },
-    ProcessKill {
-        handle: u64,
-    },
-    ProcessReap {
-        handle: u64,
-        address: u64,
-        length: u64,
-    },
-    WaitInput {
-        address: u64,
-        length: u64,
-        mask: u64,
-    },
-    CreateEndpoint,
-    ConnectEndpoint(u8),
-    SendEndpoint {
-        handle: u64,
-        value: u64,
-    },
-    ReceiveEndpoint {
-        handle: u64,
-        address: u64,
-        length: u64,
-    },
-    CloseEndpoint(u64),
-    ConsoleWrite {
-        handle: u64,
-        text: FixedText,
-        kind: LineKind,
-    },
-    ConsoleSetInput {
-        handle: u64,
-        text: FixedText,
-    },
-    ConsoleClear(u64),
-    SocketOpen {
-        protocol: u64,
-    },
-    SocketConnect {
-        handle: u64,
-        target: u32,
-        port: u16,
-    },
-    SocketBind {
-        handle: u64,
-        port: u16,
-    },
-    SocketListen {
-        handle: u64,
-        backlog: u64,
-    },
-    SocketAccept {
-        handle: u64,
-    },
-    SocketSend {
-        handle: u64,
-        data: FileWriteBuffer,
-    },
-    SocketReceive {
-        handle: u64,
-        address: u64,
-        capacity: u64,
-    },
-    SocketStatus {
-        handle: u64,
-        address: u64,
-        length: u64,
-    },
-    SocketWait {
-        handle: u64,
-        readiness: u64,
-        timeout_ticks: u64,
-    },
-    SocketShutdown {
-        handle: u64,
-        direction: u64,
-    },
-    SocketClose(u64),
-    Exit,
-    Fault,
-}
-
-struct UserProcess {
-    pid: u8,
-    space: paging::AddressSpace,
-    context: UserContext,
-    xstate: kernel::xstate::State,
-    segments: kernel::segments::State,
-    data_frame: u64,
-    token: u64,
-    event: ProcessEvent,
-    report: u64,
-    exit_code: u8,
-    yields: u8,
-    preemptions: u64,
-    fault_vector: u8,
-    fault_error: u64,
-    fault_address: u64,
-    completion_order: u64,
-    preemption_armed: bool,
-    elf_segments: u8,
-    elf_pages: u8,
-    executable_start: u64,
-    executable_end: u64,
-    output: FixedText,
-    output_pending: bool,
-    console_handle: u64,
-    lifecycle_handle: u64,
-    frames_released: bool,
-    killed: bool,
-    completed: bool,
-}
-
-#[derive(Clone, Copy)]
-struct LoadedImage {
-    entry: u64,
-    data_frame: u64,
-    segment_count: u8,
-    page_count: u8,
-    executable_start: u64,
-    executable_end: u64,
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum ProcessBuildError {
-    InvalidElf,
-    InvalidLayout,
-    Paging,
-}
 
 #[derive(Clone, Copy)]
 pub struct LaunchResult {
@@ -343,6 +203,7 @@ pub struct ProcessUpdate {
     pub vfs_request: Option<UserVfsRequest>,
     pub lifecycle_request: Option<UserLifecycleRequest>,
     pub socket_request: Option<UserSocketRequest>,
+    pub power_request: Option<syscall::PowerAction>,
 }
 
 #[derive(Clone, Copy)]
@@ -352,6 +213,7 @@ pub enum UserLifecycleRequest {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum AsyncOperation {
+    FileTool,
     ProcessLaunch,
     FileOpen,
     FileRead,
@@ -362,6 +224,7 @@ pub enum AsyncOperation {
     PathRemove,
     UdpSocketExchange,
     TcpSocketExchange,
+    IcmpSocketExchange,
 }
 
 #[derive(Clone, Copy, Eq, PartialEq)]
@@ -413,6 +276,7 @@ impl UserSocketRequest {
             operation: match self.protocol {
                 SocketProtocol::Udp => AsyncOperation::UdpSocketExchange,
                 SocketProtocol::TcpStream => AsyncOperation::TcpSocketExchange,
+                SocketProtocol::IcmpEcho => AsyncOperation::IcmpSocketExchange,
             },
         }
     }
@@ -448,7 +312,14 @@ pub struct ProcessLaunchRequest {
     pub owner_pid: u8,
     pub image: u64,
     pub mode: u64,
+    pub argument: Option<FixedText>,
+    pub explicit: bool,
+    pub stdio: Option<[u64; 2]>,
 }
+
+// Deferred outboxes carry identity, never a second startup payload. Keep their
+// copy cost within the pre-existing bounded request envelope.
+const _: () = assert!(core::mem::size_of::<ProcessLaunchRequest>() <= 256);
 
 pub struct ProcessLaunchCompletion {
     pub owner: ProcessUpdate,
@@ -464,6 +335,7 @@ pub enum ConsoleUpdate {
 
 #[derive(Clone, Copy)]
 pub enum UserVfsRequest {
+    FileTool(FileToolRequest),
     Open(FileOpenRequest),
     Read(FileReadRequest),
     Write(FileWriteRequest),
@@ -473,9 +345,26 @@ pub enum UserVfsRequest {
     RemovePath(NamespaceMutationRequest),
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct FileToolRequest {
+    pub request_id: u64,
+    pub owner_slot: u8,
+    pub owner_instance: u64,
+    pub task_id: u32,
+    pub pid: u8,
+    pub scope: DirectoryScope,
+    pub command: kernel::file_tool_command::Command,
+}
+
 impl UserVfsRequest {
     pub const fn identity(self) -> AsyncRequestIdentity {
         match self {
+            Self::FileTool(request) => AsyncRequestIdentity {
+                request_id: request.request_id,
+                owner_slot: request.owner_slot,
+                owner_instance: request.owner_instance,
+                operation: AsyncOperation::FileTool,
+            },
             Self::Open(request) => AsyncRequestIdentity {
                 request_id: request.request_id,
                 owner_slot: request.owner_slot,
@@ -560,9 +449,27 @@ pub enum DirectoryReadResult {
     Unavailable,
 }
 
+/// A copy of kernel-owned directory authority accompanies the original input
+/// until the VFS has checked every traversal component.
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub struct Navigation {
+    scope: DirectoryScope,
+    input: FixedText,
+}
+
+impl Navigation {
+    pub fn admits(&self, vfs: &RamVfs, expected: FixedText) -> bool {
+        self.scope.resolve(self.input.as_str(), |path| {
+            vfs.find(path)
+                .is_some_and(|node| node.kind() == NodeKind::Directory)
+        }) == Some(expected)
+    }
+}
+
 #[derive(Clone, Copy)]
 pub struct FileOpenRequest {
     pub request_id: u64,
+    pub navigation: Navigation,
     pub owner_slot: u8,
     pub owner_instance: u64,
     pub task_id: u32,
@@ -571,15 +478,12 @@ pub struct FileOpenRequest {
     pub rights: u64,
 }
 
-#[derive(Clone, Copy)]
-pub struct FileOpenInfo {
-    pub size: u64,
-    pub kind: u64,
-}
+pub use kernel::file_handle::OpenInfo as FileOpenInfo;
 
 #[derive(Clone, Copy)]
 pub struct FileReadRequest {
     pub request_id: u64,
+    pub navigation: Option<Navigation>,
     pub owner_slot: u8,
     pub owner_instance: u64,
     pub task_id: u32,
@@ -614,33 +518,6 @@ pub struct FileTruncateRequest {
     pub handle: u64,
 }
 
-#[derive(Clone, Copy, Eq, PartialEq)]
-pub struct FileWriteBuffer {
-    bytes: [u8; USER_FILE_WRITE_MAX],
-    len: usize,
-}
-
-impl FileWriteBuffer {
-    const fn empty() -> Self {
-        Self {
-            bytes: [0; USER_FILE_WRITE_MAX],
-            len: 0,
-        }
-    }
-
-    pub fn as_slice(&self) -> &[u8] {
-        &self.bytes[..self.len]
-    }
-
-    pub fn len(&self) -> usize {
-        self.len
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.len == 0
-    }
-}
-
 #[derive(Clone, Copy)]
 pub struct WaitResult {
     pub pid: u8,
@@ -658,48 +535,6 @@ struct TerminalRecord {
     console_process: bool,
 }
 
-struct ManagedProcess {
-    key: ProcessKey,
-    task_id: u32,
-    parent_key: Option<ProcessKey>,
-    console_process: bool,
-    supervisor: bool,
-    state: ManagedState,
-    wake_at: u64,
-    blocked_on: BlockReason,
-    request_ids: RequestSequence,
-    handles: HandleTable<HANDLE_TABLE_CAPACITY>,
-    file_handles: [Option<FileCapability>; FILE_HANDLE_CAPACITY],
-    file_snapshots: FileSnapshots<FILE_HANDLE_CAPACITY>,
-    next_file_generation: u64,
-    endpoints: EndpointState,
-    sockets: SocketSet,
-    pending_file_open: Option<PendingFileOpen>,
-    pending_file_read: Option<PendingFileRead>,
-    pending_file_write: Option<PendingFileWrite>,
-    pending_file_truncate: Option<PendingFileTruncate>,
-    pending_directory_read: Option<PendingDirectoryRead>,
-    pending_namespace_mutation: Option<PendingNamespaceMutation>,
-    pending_process_launch: Option<PendingProcessLaunch>,
-    process_handles: [Option<ProcessCapability>; PROCESS_HANDLE_CAPACITY],
-    pending_input: Option<PendingInput>,
-    pending_socket_wait: Option<PendingSocketWait>,
-    process: UserProcess,
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-struct ProcessKey {
-    slot: u8,
-    incarnation: u64,
-}
-
-fn socket_owner(managed: &ManagedProcess) -> SocketOwner {
-    SocketOwner {
-        slot: managed.key.slot,
-        incarnation: managed.key.incarnation,
-    }
-}
-
 fn socket_error_code(error: SocketError) -> u64 {
     match error {
         SocketError::InvalidHandle | SocketError::InvalidState => {
@@ -710,88 +545,6 @@ fn socket_error_code(error: SocketError) -> u64 {
             syscall::error_code(syscall::SyscallError::Unavailable)
         }
     }
-}
-
-const PROCESS_HANDLE_CAPACITY: usize = USER_PROCESS_HANDLE_CAPACITY as usize;
-const PROCESS_HANDLE_TAG: u64 = 0xd1 << 56;
-const PROCESS_HANDLE_GENERATION_MAX: u64 = (1u64 << 48) - 1;
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-struct ProcessCapability {
-    handle: u64,
-    target: ProcessKey,
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-struct PendingProcessLaunch {
-    request_id: u64,
-    image: u64,
-    mode: u64,
-}
-
-#[derive(Clone, Copy)]
-struct PendingFileRead {
-    request_id: u64,
-    handle: u64,
-    path: FixedText,
-    offset: u64,
-    address: u64,
-    capacity: u64,
-}
-
-#[derive(Clone, Copy, Eq, PartialEq)]
-struct PendingFileOpen {
-    request_id: u64,
-    path: FixedText,
-    rights: u64,
-}
-
-#[derive(Clone, Copy)]
-struct PendingFileWrite {
-    request_id: u64,
-    handle: u64,
-    path: FixedText,
-    offset: u64,
-    data: FileWriteBuffer,
-}
-
-#[derive(Clone, Copy, Eq, PartialEq)]
-struct PendingFileTruncate {
-    request_id: u64,
-    handle: u64,
-    path: FixedText,
-}
-
-#[derive(Clone, Copy, Eq, PartialEq)]
-struct PendingDirectoryRead {
-    request_id: u64,
-    path: FixedText,
-    handle: u64,
-    cursor: u64,
-    address: u64,
-    length: u64,
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-struct PendingNamespaceMutation {
-    request_id: u64,
-    parent: FixedText,
-    target: FixedText,
-    handle: u64,
-}
-
-#[derive(Clone, Copy, Eq, PartialEq)]
-struct PendingInput {
-    address: u64,
-    length: u64,
-    mask: u64,
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-struct PendingSocketWait {
-    handle: u64,
-    readiness: u64,
-    deadline: u64,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -808,385 +561,34 @@ enum EndpointDelivery {
     Stale,
 }
 
-#[derive(Clone, Copy)]
-struct FileCapability {
-    handle: u64,
-    path: FixedText,
-    offset: u64,
-    size: u64,
-    kind: u64,
-    rights: u64,
-    snapshot: bool,
-}
-
-#[derive(Clone, Copy, Eq, PartialEq)]
-enum BlockReason {
-    None,
-    Endpoint,
-    Child(ProcessKey),
-    FileOpen,
-    FileRead,
-    FileWrite,
-    FileTruncate,
-    ProcessLaunch,
-    DirectoryRead,
-    DirectoryCreate,
-    PathRemove,
-    Input,
-    Socket,
-}
-
-impl ManagedProcess {
-    fn new(
-        key: ProcessKey,
-        task_id: u32,
-        parent_key: Option<ProcessKey>,
-        process: UserProcess,
-    ) -> Self {
-        let endpoints = EndpointState::new(process.pid);
-        let console_process = process.console_handle != 0;
-        let supervisor = process.lifecycle_handle != 0;
-        let mut handles = HandleTable::new();
-        if process.console_handle != 0 {
-            assert!(handles.register(
-                process.console_handle,
-                HandleKind::Console,
-                HANDLE_RIGHT_USE,
-            ));
-        }
-        if process.lifecycle_handle != 0 {
-            assert!(handles.register(
-                process.lifecycle_handle,
-                HandleKind::Lifecycle,
-                HANDLE_RIGHT_USE,
-            ));
-        }
-        Self {
-            key,
-            task_id,
-            parent_key,
-            console_process,
-            supervisor,
-            state: ManagedState::Ready,
-            wake_at: 0,
-            blocked_on: BlockReason::None,
-            request_ids: RequestSequence::new(),
-            handles,
-            file_handles: [None; FILE_HANDLE_CAPACITY],
-            file_snapshots: FileSnapshots::new(),
-            next_file_generation: 1,
-            endpoints,
-            sockets: SocketSet::new(),
-            pending_file_open: None,
-            pending_file_read: None,
-            pending_file_write: None,
-            pending_file_truncate: None,
-            pending_directory_read: None,
-            pending_namespace_mutation: None,
-            pending_process_launch: None,
-            process_handles: [None; PROCESS_HANDLE_CAPACITY],
-            pending_input: None,
-            pending_socket_wait: None,
-            process,
-        }
-    }
-
-    fn allocate_file_handle(
-        &mut self,
-        path: FixedText,
-        info: FileOpenInfo,
-        rights: u64,
-        snapshot: Option<&[u8]>,
-    ) -> Option<u64> {
-        if rights == 0 || rights & !USER_FILE_RIGHTS_MASK != 0 {
-            return None;
-        }
-        if snapshot.is_some_and(|bytes| {
-            rights != USER_FILE_RIGHT_READ
-                || info.kind != USER_FILE_KIND_REGULAR
-                || info.size != bytes.len() as u64
-        }) {
-            return None;
-        }
-        let slot = self.file_handles.iter().position(Option::is_none)?;
-        let generation = self.next_file_generation;
-        self.next_file_generation = self.next_file_generation.saturating_add(1);
-        let handle = ((self.process.pid as u64) << 56) | (generation << 8) | (slot as u64 + 1);
-        if !self.handles.register(handle, HandleKind::File, rights) {
-            return None;
-        }
-        if snapshot.is_some_and(|bytes| !self.file_snapshots.insert(handle, bytes, &self.handles)) {
-            let revoked = self.handles.unregister(handle, HandleKind::File);
-            assert!(
-                revoked,
-                "failed snapshot allocation retained file authority"
-            );
-            return None;
-        }
-        self.file_handles[slot] = Some(FileCapability {
-            handle,
-            path,
-            offset: 0,
-            size: info.size,
-            kind: info.kind,
-            rights,
-            snapshot: snapshot.is_some(),
-        });
-        Some(handle)
-    }
-
-    fn allocate_request_id(&mut self) -> Option<u64> {
-        self.request_ids.allocate()
-    }
-
-    fn file_handle(&self, handle: u64, required_rights: u64) -> Option<&FileCapability> {
-        if !self
-            .handles
-            .allows(handle, HandleKind::File, required_rights)
-        {
-            return None;
-        }
-        self.file_handles
-            .iter()
-            .flatten()
-            .find(|capability| capability.handle == handle)
-    }
-
-    fn file_handle_mut(
-        &mut self,
-        handle: u64,
-        required_rights: u64,
-    ) -> Option<&mut FileCapability> {
-        if !self
-            .handles
-            .allows(handle, HandleKind::File, required_rights)
-        {
-            return None;
-        }
-        self.file_handles
-            .iter_mut()
-            .flatten()
-            .find(|capability| capability.handle == handle)
-    }
-
-    fn close_file_handle(&mut self, handle: u64) -> bool {
-        let Some(slot) = self
-            .file_handles
-            .iter()
-            .position(|entry| entry.is_some_and(|capability| capability.handle == handle))
-        else {
-            return false;
-        };
-        if !self.handles.unregister(handle, HandleKind::File) {
-            return false;
-        }
-        self.file_handles[slot] = None;
-        self.file_snapshots.remove(handle);
-        true
-    }
-
-    fn allocate_process_handle(&mut self, target: ProcessKey) -> Option<u64> {
-        let slot = self.process_handles.iter().position(Option::is_none)?;
-        let generation = NEXT_PROCESS_HANDLE_GENERATION
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
-                (current < PROCESS_HANDLE_GENERATION_MAX).then_some(current + 1)
-            })
-            .ok()?;
-        if generation == 0 || generation > PROCESS_HANDLE_GENERATION_MAX {
-            return None;
-        }
-        let handle = PROCESS_HANDLE_TAG | (generation << 8) | (slot as u64 + 1);
-        if !self
-            .handles
-            .register(handle, HandleKind::Process, HANDLE_RIGHT_USE)
-        {
-            return None;
-        }
-        self.process_handles[slot] = Some(ProcessCapability { handle, target });
-        Some(handle)
-    }
-
-    fn process_capability(&self, handle: u64) -> Option<ProcessCapability> {
-        if handle & (0xff << 56) != PROCESS_HANDLE_TAG
-            || !self
-                .handles
-                .allows(handle, HandleKind::Process, HANDLE_RIGHT_USE)
-        {
-            return None;
-        }
-        self.process_handles
-            .iter()
-            .flatten()
-            .find(|capability| capability.handle == handle)
-            .copied()
-    }
-
-    fn close_process_handle(&mut self, handle: u64) -> bool {
-        let Some(slot) = self
-            .process_handles
-            .iter()
-            .position(|entry| entry.is_some_and(|capability| capability.handle == handle))
-        else {
-            return false;
-        };
-        if !self.handles.unregister(handle, HandleKind::Process) {
-            return false;
-        }
-        self.process_handles[slot] = None;
-        true
-    }
-
-    fn revoke_resources(&mut self) {
-        self.sockets.close_owner(SocketOwner {
-            slot: self.key.slot,
-            incarnation: self.key.incarnation,
-        });
-        self.handles.clear();
-        self.file_handles = [None; FILE_HANDLE_CAPACITY];
-        self.file_snapshots.clear();
-        self.endpoints.clear_payload();
-        self.pending_file_open = None;
-        self.pending_file_read = None;
-        self.pending_file_write = None;
-        self.pending_file_truncate = None;
-        self.pending_directory_read = None;
-        self.pending_namespace_mutation = None;
-        self.pending_process_launch = None;
-        self.process_handles = [None; PROCESS_HANDLE_CAPACITY];
-        self.pending_input = None;
-        self.pending_socket_wait = None;
-        self.process.console_handle = 0;
-        self.process.lifecycle_handle = 0;
-    }
-
-    fn handle_table_is_consistent(&self) -> bool {
-        let expected = self.file_handles.iter().flatten().count()
-            + self.endpoints.len()
-            + self.process_handles.iter().flatten().count()
-            + self.sockets.len_owner(SocketOwner {
-                slot: self.key.slot,
-                incarnation: self.key.incarnation,
-            })
-            + usize::from(self.process.console_handle != 0)
-            + usize::from(self.process.lifecycle_handle != 0);
-        if self.handles.len() != expected {
-            return false;
-        }
-        if self.process.console_handle != 0
-            && (!self.handles.allows(
-                self.process.console_handle,
-                HandleKind::Console,
-                HANDLE_RIGHT_USE,
-            ) || self.handles.allows(
-                self.process.console_handle,
-                HandleKind::Lifecycle,
-                HANDLE_RIGHT_USE,
-            ))
-        {
-            return false;
-        }
-        if self.process.lifecycle_handle != 0
-            && (!self.handles.allows(
-                self.process.lifecycle_handle,
-                HandleKind::Lifecycle,
-                HANDLE_RIGHT_USE,
-            ) || self.handles.allows(
-                self.process.lifecycle_handle,
-                HandleKind::Console,
-                HANDLE_RIGHT_USE,
-            ))
-        {
-            return false;
-        }
-        if self.file_snapshots.len()
-            != self
-                .file_handles
-                .iter()
-                .flatten()
-                .filter(|capability| capability.snapshot)
-                .count()
-        {
-            return false;
-        }
-        if self.file_handles.iter().flatten().any(|capability| {
-            let snapshot = self.file_snapshots.size(capability.handle);
-            (capability.snapshot != snapshot.is_some())
-                || snapshot.is_some_and(|size| {
-                    capability.size != size as u64
-                        || capability.kind != USER_FILE_KIND_REGULAR
-                        || capability.rights != USER_FILE_RIGHT_READ
-                })
-                || !self
-                    .handles
-                    .allows(capability.handle, HandleKind::File, capability.rights)
-                || self.handles.allows(
-                    capability.handle,
-                    HandleKind::EndpointSend,
-                    HANDLE_RIGHT_USE,
-                )
-        }) {
-            return false;
-        }
-        if !self.endpoints.registry_is_consistent(&self.handles) {
-            return false;
-        }
-        let owner = socket_owner(self);
-        if self.sockets.handles(owner).any(|handle| {
-            !self
-                .handles
-                .allows(handle, HandleKind::Socket, HANDLE_RIGHT_USE)
-                || self.handles.allows(handle, HandleKind::File, 0)
-        }) {
-            return false;
-        }
-        !self.process_handles.iter().flatten().any(|capability| {
-            !self
-                .handles
-                .allows(capability.handle, HandleKind::Process, HANDLE_RIGHT_USE)
-                || self
-                    .handles
-                    .allows(capability.handle, HandleKind::Lifecycle, HANDLE_RIGHT_USE)
-        })
-    }
-
-    fn resources_are_revoked(&self) -> bool {
-        self.handles.is_empty()
-            && self.file_handles.iter().all(Option::is_none)
-            && self.file_snapshots.is_empty()
-            && self.endpoints.resources_are_revoked()
-            && self.sockets.len_owner(SocketOwner {
-                slot: self.key.slot,
-                incarnation: self.key.incarnation,
-            }) == 0
-            && self.process_handles.iter().all(Option::is_none)
-            && self.pending_file_open.is_none()
-            && self.pending_file_read.is_none()
-            && self.pending_file_write.is_none()
-            && self.pending_file_truncate.is_none()
-            && self.pending_directory_read.is_none()
-            && self.pending_namespace_mutation.is_none()
-            && self.pending_process_launch.is_none()
-            && self.pending_input.is_none()
-            && self.pending_socket_wait.is_none()
-            && self.process.console_handle == 0
-            && self.process.lifecycle_handle == 0
-    }
-}
-
 pub struct ProcessManager {
     slots: [Option<ManagedProcess>; MAX_ASYNC_PROCESSES],
     slot_incarnations: [u64; MAX_ASYNC_PROCESSES],
-    schedule: RoundRobin<MAX_ASYNC_PROCESSES>,
-    socket_wait_schedule: RoundRobin<MAX_ASYNC_PROCESSES>,
+    schedule: CpuScheduler<MAX_ASYNC_PROCESSES>,
+    streams: StreamPool,
+    service_recipes: [Option<ServiceRecipe>; 3],
+    console_mode: kernel::console_mode::ModeState<ProcessKey>,
+    service_reserved: bool,
+    service_groups: [Option<service_process::Group>; 3],
+    next_service_task_id: Option<u32>,
 }
 
 impl ProcessManager {
+    #[cfg(feature = "validation-boot")]
+    pub fn canceled_file_tool_probe(&mut self, task: u32) -> UserVfsRequest {
+        file_tool_probe::canceled(self, task)
+    }
     pub const fn new() -> Self {
         Self {
             slots: [const { None }; MAX_ASYNC_PROCESSES],
             slot_incarnations: [0; MAX_ASYNC_PROCESSES],
-            schedule: RoundRobin::new(),
-            socket_wait_schedule: RoundRobin::new(),
+            schedule: CpuScheduler::new(),
+            streams: StreamPool::new(),
+            service_recipes: [None; 3],
+            console_mode: kernel::console_mode::ModeState::new(),
+            service_reserved: false,
+            service_groups: [None; 3],
+            next_service_task_id: Some(0x8000_0000),
         }
     }
 
@@ -1194,7 +596,7 @@ impl ProcessManager {
         self.slots
             .iter()
             .flatten()
-            .all(ManagedProcess::handle_table_is_consistent)
+            .all(|managed| managed.handle_table_is_consistent(&self.streams))
     }
 
     pub fn tcp_listener(&self, port: u16) -> Option<UserTcpListener> {
@@ -1360,9 +762,9 @@ impl ProcessManager {
         let mut data = FileWriteBuffer::empty();
         let len = managed
             .sockets
-            .begin_server_send(owner, stream.handle, request_id, &mut data.bytes)
+            .begin_server_send(owner, stream.handle, request_id, data.buffer_mut())
             .ok()?;
-        data.len = len;
+        assert!(data.set_len(len));
         Some(UserTcpStreamSend {
             stream,
             request_id,
@@ -1466,6 +868,7 @@ impl ProcessManager {
     fn allocate_key(&mut self, slot: usize) -> Result<ProcessKey, LaunchError> {
         let incarnation = self.slot_incarnations[slot]
             .checked_add(1)
+            .filter(|incarnation| *incarnation <= u64::MAX >> 8)
             .ok_or(LaunchError::ProcessTableFull)?;
         self.slot_incarnations[slot] = incarnation;
         Ok(ProcessKey {
@@ -1491,11 +894,12 @@ impl ProcessManager {
     }
 
     pub fn spawn_shell(&mut self, task_id: u32) -> Result<u8, LaunchError> {
-        let slot = self
-            .slots
-            .iter()
-            .position(Option::is_none)
-            .ok_or(LaunchError::ProcessTableFull)?;
+        let slot = if !self.service_reserved {
+            self.slots.iter().position(Option::is_none)
+        } else {
+            self.slots[0].is_none().then_some(0)
+        }
+        .ok_or(LaunchError::ProcessTableFull)?;
         let elf_bytes = shell_elf()?;
         let pid = self.allocate_pid()?;
         let key = self.allocate_key(slot)?;
@@ -1522,6 +926,22 @@ impl ProcessManager {
         crate::serial::trace::print_hex(lifecycle_handle);
         crate::serial::trace::println("");
         Ok(pid)
+    }
+
+    /// Replace only a terminal console owner. Terminal cleanup has already
+    /// revoked its resources and stopped its children; reap before allocating.
+    pub fn restart_shell(&mut self, task_id: u32) -> Result<(u8, WaitResult), LaunchError> {
+        let owner = self
+            .slots
+            .iter()
+            .flatten()
+            .find(|managed| managed.task_id == task_id)
+            .ok_or(LaunchError::ImageUnavailable)?;
+        if !owner.console_process || !owner.process.completed || !owner.resources_are_revoked() {
+            return Err(LaunchError::InvalidResult);
+        }
+        let terminal = self.wait(task_id)?;
+        self.spawn_shell(task_id).map(|pid| (pid, terminal))
     }
 
     pub fn spawn_init(&mut self, task_id: u32, hold: bool) -> Result<u8, LaunchError> {
@@ -1707,6 +1127,7 @@ impl ProcessManager {
     }
 
     pub fn poll(&mut self, tick: u64) -> Option<ProcessUpdate> {
+        self.wake_stream_waiters(tick);
         self.wake_socket_waiters(tick);
         self.wake_sleepers(tick);
         for index in self.schedule.scan() {
@@ -1725,7 +1146,12 @@ impl ProcessManager {
             let mut vfs_request = None;
             let mut lifecycle_request = None;
             let mut console = None;
+            let mut power_request = None;
             match event {
+                ProcessEvent::Power { supervisor, action } => {
+                    power_request = self.block_power(index, supervisor, action);
+                }
+                ProcessEvent::Stream(action) => self.complete_stream_action(index, action, tick),
                 ProcessEvent::Yield => {
                     TOTAL_YIELDS.fetch_add(1, Ordering::AcqRel);
                 }
@@ -1742,6 +1168,12 @@ impl ProcessManager {
                     vfs_request = self
                         .block_file_read(index, path, address, capacity)
                         .map(UserVfsRequest::Read);
+                }
+                ProcessEvent::SetWorkingDirectory(handle) => {
+                    self.complete_set_working_directory(index, handle);
+                }
+                ProcessEvent::WorkingDirectory { address, capacity } => {
+                    self.complete_working_directory(index, address, capacity);
                 }
                 ProcessEvent::ReadDirectory {
                     handle,
@@ -1772,11 +1204,79 @@ impl ProcessManager {
                     address,
                     length,
                 } => self.complete_file_stat(index, handle, address, length),
-                ProcessEvent::CloseHandle(handle) => self.complete_file_close(index, handle),
+                ProcessEvent::CloseHandle(handle) => {
+                    if self.slots[index].as_ref().is_some_and(|managed| {
+                        managed
+                            .handles
+                            .allows(handle, HandleKind::StreamRead, HANDLE_RIGHT_USE)
+                            || managed.handles.allows(
+                                handle,
+                                HandleKind::StreamWrite,
+                                HANDLE_RIGHT_USE,
+                            )
+                    }) {
+                        self.complete_stream_close(index, handle);
+                    } else {
+                        let managed = self.slots[index].as_mut().expect("selected process exists");
+                        if managed.executables.close(handle, &mut managed.handles) {
+                            managed.process.context.rax = 0;
+                            managed.state = ManagedState::Ready;
+                        } else {
+                            self.complete_file_close(index, handle);
+                        }
+                    }
+                }
+                ProcessEvent::ExecutableOpen(name) => {
+                    let managed = self.slots[index].as_mut().expect("selected process exists");
+                    let result = PROGRAM_STORAGE
+                        .get()
+                        .ok_or(kernel::stored_program::Error::Unavailable)
+                        .and_then(|storage| {
+                            managed
+                                .executables
+                                .open(storage, name.as_str(), &mut managed.handles)
+                        });
+                    managed.process.context.rax = result.unwrap_or_else(stored_program_error);
+                    managed.state = ManagedState::Ready;
+                }
+                ProcessEvent::SpawnExplicit { supervisor } => {
+                    let request = self.slots[index]
+                        .as_mut()
+                        .unwrap()
+                        .process
+                        .spawn_request
+                        .take()
+                        .expect("spawn event owns copied request");
+                    lifecycle_request = self
+                        .queue_explicit_spawn(index, supervisor, request)
+                        .map(UserLifecycleRequest::Launch);
+                }
+                ProcessEvent::NativeSpawn {
+                    supervisor,
+                    executable,
+                    argument,
+                    stdio,
+                } => {
+                    lifecycle_request = self
+                        .queue_process_launch_stdio(
+                            index,
+                            supervisor,
+                            executable,
+                            USER_PROCESS_MODE_NORMAL,
+                            Some(argument),
+                            stdio,
+                        )
+                        .map(UserLifecycleRequest::Launch);
+                }
                 ProcessEvent::WriteHandle { handle, data } => {
                     vfs_request = self
                         .block_file_handle_write(index, handle, data)
                         .map(UserVfsRequest::Write);
+                }
+                ProcessEvent::FileTool(command) => {
+                    vfs_request = self
+                        .block_file_tool(index, command)
+                        .map(UserVfsRequest::FileTool);
                 }
                 ProcessEvent::TruncateHandle { handle } => {
                     vfs_request = self
@@ -1793,6 +1293,11 @@ impl ProcessManager {
                         .block_namespace_mutation(index, parent, name, BlockReason::PathRemove)
                         .map(UserVfsRequest::RemovePath);
                 }
+                ProcessEvent::ProcessQuota {
+                    supervisor,
+                    operation,
+                    limit,
+                } => self.complete_process_quota(index, supervisor, operation, limit),
                 ProcessEvent::ProcessLaunch {
                     supervisor,
                     image,
@@ -1844,6 +1349,13 @@ impl ProcessManager {
                     }
                     managed.process.context.rax = text.len() as u64;
                     managed.state = ManagedState::Ready;
+                    // Echo-disabled command copies must not bypass the serial
+                    // backend through prompt records or validation tracing.
+                    if kind == LineKind::Prompt
+                        && self.console_mode.bits() & genos_abi::USER_CONSOLE_MODE_ECHO == 0
+                    {
+                        continue;
+                    }
                     console = Some(ConsoleUpdate::Write { kind, text });
                     crate::serial::trace::print("USER_CONSOLE_WRITE pid=");
                     crate::serial::trace::print_u64(managed.process.pid as u64);
@@ -1928,6 +1440,11 @@ impl ProcessManager {
                                 "USER_DURABLE_RESTORE_OK path=/USER/SHELL.TXT",
                             );
                         }
+                        if text.as_str() == "file quota ready" {
+                            crate::serial::trace::println(
+                                "USER_FILE_QUOTA_STREAM_OK bytes=512 short=2 handles=4 cleanup=complete",
+                            );
+                        }
                         if text.as_str() == "durable file restored read-only" {
                             crate::serial::trace::println(
                                 "USER_DURABLE_RESTORE_OK path=/USER/SHELL.TXT",
@@ -1970,6 +1487,16 @@ impl ProcessManager {
                     managed.process.context.rax = text.len() as u64;
                     managed.state = ManagedState::Ready;
                     console = Some(ConsoleUpdate::SetInput(text));
+                }
+                ProcessEvent::ConsoleMode {
+                    handle,
+                    operation,
+                    mode,
+                } => {
+                    self.complete_console_mode(index, handle, operation, mode);
+                }
+                ProcessEvent::ConsoleInterrupt { handle, operation } => {
+                    self.complete_console_interrupt(index, handle, operation);
                 }
                 ProcessEvent::ConsoleClear(handle) => {
                     let managed = self.slots[index].as_mut().expect("selected process exists");
@@ -2052,9 +1579,55 @@ impl ProcessManager {
                 vfs_request,
                 lifecycle_request,
                 socket_request,
+                power_request,
             });
         }
         None
+    }
+
+    fn block_power(
+        &mut self,
+        index: usize,
+        supervisor: u64,
+        action: syscall::PowerAction,
+    ) -> Option<syscall::PowerAction> {
+        let managed = self.slots.get_mut(index)?.as_mut()?;
+        if managed.process.completed
+            || managed.state != ManagedState::Ready
+            || !managed.console_process
+            || !syscall::lifecycle_capability_valid(managed.process.lifecycle_handle, supervisor)
+            || !managed
+                .handles
+                .allows(supervisor, HandleKind::Lifecycle, HANDLE_RIGHT_USE)
+            || !managed.handles.allows(
+                managed.process.console_handle,
+                HandleKind::Console,
+                HANDLE_RIGHT_USE,
+            )
+        {
+            managed.process.context.rax = genos_abi::USER_ERROR_INVALID_ARGUMENT;
+            return None;
+        }
+        managed.state = ManagedState::Waiting;
+        managed.blocked_on = BlockReason::Power;
+        Some(action)
+    }
+
+    /// Fixed-slot forced teardown. The coordinator has stopped service restart
+    /// and will never dispatch userspace again after invoking this operation.
+    pub fn stop_all_for_power(&mut self) -> bool {
+        for index in 0..self.slots.len() {
+            if self.slots[index].is_none() {
+                continue;
+            }
+            if self
+                .terminate_process_at(index, ManagedState::Killed, Some(137))
+                .is_ok()
+            {
+                self.slots[index] = None;
+            }
+        }
+        self.slots.iter().all(Option::is_none)
     }
 
     fn begin_socket_request(&mut self, index: usize) -> Option<UserSocketRequest> {
@@ -2068,11 +1641,12 @@ impl ProcessManager {
         let mut data = FileWriteBuffer::empty();
         let (target, port, len) = managed
             .sockets
-            .begin_transport(owner, handle, protocol, request_id, &mut data.bytes)
+            .begin_transport(owner, handle, protocol, request_id, data.buffer_mut())
             .ok()?;
-        data.len = len;
+        assert!(data.set_len(len));
         crate::serial::trace::print(match protocol {
             SocketProtocol::Udp => "USER_SOCKET_UDP_QUEUED pid=",
+            SocketProtocol::IcmpEcho => "USER_SOCKET_ICMP_QUEUED pid=",
             SocketProtocol::TcpStream => "USER_SOCKET_TCP_QUEUED pid=",
         });
         crate::serial::trace::print_u64(managed.process.pid as u64);
@@ -2408,311 +1982,6 @@ impl ProcessManager {
         managed.state = ManagedState::Ready;
     }
 
-    fn block_process_launch(
-        &mut self,
-        index: usize,
-        supervisor: u64,
-        image: u64,
-        mode: u64,
-    ) -> Option<ProcessLaunchRequest> {
-        let managed = self.slots[index].as_mut().expect("selected process exists");
-        if !managed
-            .handles
-            .allows(supervisor, HandleKind::Lifecycle, HANDLE_RIGHT_USE)
-            || image != USER_PROCESS_IMAGE_INIT
-            || !matches!(mode, USER_PROCESS_MODE_NORMAL | USER_PROCESS_MODE_HOLD)
-            || !managed.process_handles.iter().any(Option::is_none)
-        {
-            managed.process.context.rax =
-                syscall::error_code(syscall::SyscallError::InvalidArgument);
-            managed.state = ManagedState::Ready;
-            crate::serial::trace::print("USER_PROCESS_LAUNCH_DENIED owner=");
-            crate::serial::trace::print_u64(managed.process.pid as u64);
-            crate::serial::trace::println("");
-            return None;
-        }
-        let Some(request_id) = managed.allocate_request_id() else {
-            managed.process.context.rax = syscall::error_code(syscall::SyscallError::Unavailable);
-            managed.state = ManagedState::Ready;
-            return None;
-        };
-        managed.state = ManagedState::Waiting;
-        managed.blocked_on = BlockReason::ProcessLaunch;
-        managed.pending_process_launch = Some(PendingProcessLaunch {
-            request_id,
-            image,
-            mode,
-        });
-        Some(ProcessLaunchRequest {
-            request_id,
-            owner_slot: managed.key.slot,
-            owner_instance: managed.key.incarnation,
-            owner_task_id: managed.task_id,
-            owner_pid: managed.process.pid,
-            image,
-            mode,
-        })
-    }
-
-    pub fn complete_process_launch(
-        &mut self,
-        request: ProcessLaunchRequest,
-        task_id: Option<u32>,
-    ) -> Result<ProcessLaunchCompletion, LaunchError> {
-        let owner_index = self
-            .slots
-            .iter()
-            .position(|slot| {
-                slot.as_ref().is_some_and(|managed| {
-                    managed.key
-                        == (ProcessKey {
-                            slot: request.owner_slot,
-                            incarnation: request.owner_instance,
-                        })
-                        && managed.task_id == request.owner_task_id
-                        && managed.process.pid == request.owner_pid
-                })
-            })
-            .ok_or(LaunchError::ImageUnavailable)?;
-        let pending = self.slots[owner_index]
-            .as_ref()
-            .and_then(|managed| managed.pending_process_launch)
-            .ok_or(LaunchError::InvalidResult)?;
-        if self.slots[owner_index].as_ref().is_none_or(|managed| {
-            managed.state != ManagedState::Waiting
-                || managed.blocked_on != BlockReason::ProcessLaunch
-                || managed.process.completed
-        }) || pending.request_id != request.request_id
-            || pending.image != request.image
-            || pending.mode != request.mode
-        {
-            return Err(LaunchError::InvalidResult);
-        }
-
-        let child_slot = self
-            .slots
-            .iter()
-            .enumerate()
-            .find_map(|(slot, entry)| (slot != owner_index && entry.is_none()).then_some(slot));
-        let launch = task_id.zip(child_slot).and_then(|(task_id, child_slot)| {
-            let pid = self.allocate_pid().ok()?;
-            let key = self.allocate_key(child_slot).ok()?;
-            let token = TOKEN_DYNAMIC_BASE
-                | if request.mode == USER_PROCESS_MODE_HOLD {
-                    TOKEN_HOLD_BIT
-                } else {
-                    0
-                }
-                | pid as u64;
-            let mut process = build_process(pid, token, user_elf().ok()?).ok()?;
-            let handle = {
-                let owner = self.slots[owner_index].as_mut()?;
-                owner.allocate_process_handle(key)
-            };
-            let Some(handle) = handle else {
-                reclaim_process(&mut process).expect("failed process handle leaked child frames");
-                return None;
-            };
-            let owner_key = self.slots[owner_index].as_ref()?.key;
-            self.slots[child_slot] =
-                Some(ManagedProcess::new(key, task_id, Some(owner_key), process));
-            DYNAMIC_PROCESSES.fetch_add(1, Ordering::AcqRel);
-            Some((pid, handle))
-        });
-
-        let owner = self.slots[owner_index]
-            .as_mut()
-            .ok_or(LaunchError::ImageUnavailable)?;
-        owner.pending_process_launch = None;
-        owner.blocked_on = BlockReason::None;
-        owner.state = ManagedState::Ready;
-        owner.process.context.rax = launch
-            .map(|(_, handle)| handle)
-            .unwrap_or_else(|| syscall::error_code(syscall::SyscallError::Unavailable));
-        if let Some((pid, handle)) = launch {
-            crate::serial::trace::print("USER_PROCESS_LAUNCHED owner=");
-            crate::serial::trace::print_u64(request.owner_pid as u64);
-            crate::serial::trace::print(" pid=");
-            crate::serial::trace::print_u64(pid as u64);
-            crate::serial::trace::print(" handle=0x");
-            crate::serial::trace::print_hex(handle);
-            crate::serial::trace::print(" mode=");
-            crate::serial::trace::println(if request.mode == USER_PROCESS_MODE_HOLD {
-                "hold"
-            } else {
-                "normal"
-            });
-        }
-        Ok(ProcessLaunchCompletion {
-            owner: process_update(owner),
-        })
-    }
-
-    fn process_status_for_key(&self, key: ProcessKey) -> Option<UserProcessStatus> {
-        let managed = self.slots.get(key.slot as usize)?.as_ref()?;
-        (managed.key == key).then(|| UserProcessStatus {
-            instance_id: key.incarnation,
-            task_id: managed.task_id as u64,
-            runtime_pid: managed.process.pid as u64,
-            state: managed_state_abi(managed.state),
-            exit_code: if managed.process.completed {
-                managed.process.exit_code as u64
-            } else {
-                0
-            },
-            fault_vector: managed.process.fault_vector as u64,
-            preemptions: managed.process.preemptions,
-            reserved: 0,
-        })
-    }
-
-    fn complete_process_status(&mut self, index: usize, handle: u64, address: u64, length: u64) {
-        let capability = self.slots[index]
-            .as_ref()
-            .and_then(|managed| managed.process_capability(handle));
-        let status =
-            capability.and_then(|capability| self.process_status_for_key(capability.target));
-        let copied = status.is_some_and(|status| {
-            let bytes = user_process_status_bytes(&status);
-            length as usize == bytes.len()
-                && self.slots[index]
-                    .as_ref()
-                    .is_some_and(|managed| copy_to_user_data(&managed.process, address, bytes))
-        });
-        let managed = self.slots[index].as_mut().expect("selected process exists");
-        managed.process.context.rax = if copied {
-            length
-        } else {
-            syscall::error_code(syscall::SyscallError::InvalidArgument)
-        };
-        managed.state = ManagedState::Ready;
-        if copied {
-            crate::serial::trace::print("USER_PROCESS_STATUS owner=");
-            crate::serial::trace::print_u64(managed.process.pid as u64);
-            crate::serial::trace::print(" target=");
-            crate::serial::trace::print_u64(status.map(|status| status.runtime_pid).unwrap_or(0));
-            crate::serial::trace::println("");
-        }
-    }
-
-    fn complete_controlled_kill(&mut self, owner_index: usize, handle: u64) {
-        let capability = self.slots[owner_index]
-            .as_ref()
-            .and_then(|managed| managed.process_capability(handle));
-        let target_index = capability.and_then(|capability| {
-            self.slots
-                .get(capability.target.slot as usize)
-                .filter(|slot| {
-                    slot.as_ref()
-                        .is_some_and(|managed| managed.key == capability.target)
-                })
-                .map(|_| capability.target.slot as usize)
-        });
-        let live_target = target_index.filter(|target_index| {
-            *target_index != owner_index
-                && self.slots[*target_index]
-                    .as_ref()
-                    .is_some_and(|managed| !managed.process.completed)
-        });
-        let Some(target_index) = live_target else {
-            let managed = self.slots[owner_index]
-                .as_mut()
-                .expect("selected process exists");
-            managed.process.context.rax = if target_index.is_some() {
-                syscall::error_code(syscall::SyscallError::Unavailable)
-            } else {
-                syscall::error_code(syscall::SyscallError::InvalidArgument)
-            };
-            managed.state = ManagedState::Ready;
-            return;
-        };
-        let target_pid = self
-            .terminate_process_at(target_index, ManagedState::Killed, Some(137))
-            .unwrap_or_else(|_| fail("USER_RECLAIM_FAILED"))
-            .pid;
-        let owner = self.slots[owner_index]
-            .as_mut()
-            .expect("selected process exists");
-        owner.process.context.rax = 0;
-        owner.state = ManagedState::Ready;
-        crate::serial::trace::print("USER_PROCESS_KILLED owner=");
-        crate::serial::trace::print_u64(owner.process.pid as u64);
-        crate::serial::trace::print(" pid=");
-        crate::serial::trace::print_u64(target_pid as u64);
-        crate::serial::trace::println(" code=137");
-    }
-
-    fn complete_controlled_reap(
-        &mut self,
-        owner_index: usize,
-        handle: u64,
-        address: u64,
-        length: u64,
-    ) {
-        let capability = self.slots[owner_index]
-            .as_ref()
-            .and_then(|managed| managed.process_capability(handle));
-        let target_index = capability.and_then(|capability| {
-            self.slots
-                .get(capability.target.slot as usize)
-                .filter(|slot| {
-                    slot.as_ref()
-                        .is_some_and(|managed| managed.key == capability.target)
-                })
-                .map(|_| capability.target.slot as usize)
-        });
-        let status =
-            capability.and_then(|capability| self.process_status_for_key(capability.target));
-        let terminal = target_index.is_some_and(|target_index| {
-            self.slots[target_index]
-                .as_ref()
-                .is_some_and(|managed| managed.process.completed)
-        });
-        if !terminal {
-            let owner = self.slots[owner_index]
-                .as_mut()
-                .expect("selected process exists");
-            owner.process.context.rax = if target_index.is_some() {
-                syscall::error_code(syscall::SyscallError::Unavailable)
-            } else {
-                syscall::error_code(syscall::SyscallError::InvalidArgument)
-            };
-            owner.state = ManagedState::Ready;
-            return;
-        }
-        let copied = status.is_some_and(|status| {
-            let bytes = user_process_status_bytes(&status);
-            length as usize == bytes.len()
-                && self.slots[owner_index]
-                    .as_ref()
-                    .is_some_and(|owner| copy_to_user_data(&owner.process, address, bytes))
-        });
-        if !copied {
-            let owner = self.slots[owner_index]
-                .as_mut()
-                .expect("selected process exists");
-            owner.process.context.rax = syscall::error_code(syscall::SyscallError::InvalidArgument);
-            owner.state = ManagedState::Ready;
-            return;
-        }
-        let target_index = target_index.expect("terminal target exists");
-        self.release_endpoints(target_index);
-        self.slots[target_index] = None;
-        let owner = self.slots[owner_index]
-            .as_mut()
-            .expect("selected process exists");
-        if !owner.close_process_handle(handle) {
-            fail("USER_PROCESS_HANDLE_RELEASE_FAILED");
-        }
-        owner.process.context.rax = length;
-        owner.state = ManagedState::Ready;
-        crate::serial::trace::print("USER_PROCESS_REAPED owner=");
-        crate::serial::trace::print_u64(owner.process.pid as u64);
-        crate::serial::trace::print(" pid=");
-        crate::serial::trace::print_u64(status.map(|status| status.runtime_pid).unwrap_or(0));
-        crate::serial::trace::println("");
-    }
-
     fn wake_sleepers(&mut self, tick: u64) {
         for managed in self.slots.iter_mut().flatten() {
             if managed.state == ManagedState::Sleeping && tick >= managed.wake_at {
@@ -2729,7 +1998,7 @@ impl ProcessManager {
     fn wake_socket_waiters(&mut self, tick: u64) {
         let mut woke = 0usize;
         let mut last_woken = None;
-        for index in self.socket_wait_schedule.scan() {
+        for index in self.schedule.wait_scan() {
             if woke >= SOCKET_WAIT_WAKE_BUDGET {
                 break;
             }
@@ -2766,7 +2035,7 @@ impl ProcessManager {
             crate::serial::trace::println("");
         }
         if let Some(index) = last_woken {
-            assert!(self.socket_wait_schedule.selected(index));
+            assert!(self.schedule.wait_selected(index));
         }
     }
 
@@ -2899,7 +2168,12 @@ impl ProcessManager {
                     if pending.length as usize == bytes.len()
                         && copy_to_user_data(&managed.process, pending.address, bytes)
                     {
-                        crate::serial::trace::println("USER_DIRECTORY_READ_OK");
+                        // The boot proof is the shell's first root entry, not
+                        // every entry consumed by startup/configuration scans.
+                        // Per-operation BLOCK/WAKE diagnostics remain below.
+                        if request.path.as_str() == "/" && request.cursor == 0 {
+                            crate::serial::trace::println("USER_DIRECTORY_READ_OK");
+                        }
                         pending.length
                     } else {
                         syscall::error_code(syscall::SyscallError::InvalidArgument)
@@ -2917,6 +2191,78 @@ impl ProcessManager {
         crate::serial::trace::print("USER_DIRECTORY_READ_WAKE pid=");
         crate::serial::trace::print_u64(managed.process.pid as u64);
         crate::serial::trace::println("");
+        Ok(process_update(managed))
+    }
+
+    fn block_file_tool(
+        &mut self,
+        index: usize,
+        command: kernel::file_tool_command::Command,
+    ) -> Option<FileToolRequest> {
+        let managed = self.slots[index].as_mut().expect("selected process exists");
+        if !managed
+            .process
+            .profile
+            .allows_syscall(genos_abi::USER_SYSCALL_FILE_TOOL)
+        {
+            managed.process.context.rax = genos_abi::USER_ERROR_INVALID_ARGUMENT;
+            managed.state = ManagedState::Ready;
+            return None;
+        }
+        let Some(request_id) = managed.allocate_request_id() else {
+            managed.process.context.rax = syscall::error_code(syscall::SyscallError::Unavailable);
+            managed.state = ManagedState::Ready;
+            return None;
+        };
+        // One request per parked process, no heap allocation or retained stream
+        // handles. The coordinator uses one bounded staging buffer at a time.
+        let request = FileToolRequest {
+            request_id,
+            owner_slot: managed.key.slot,
+            owner_instance: managed.key.incarnation,
+            task_id: managed.task_id,
+            pid: managed.process.pid,
+            scope: managed.directory_scope,
+            command,
+        };
+        managed.pending_file_tool = Some(request);
+        managed.blocked_on = BlockReason::FileTool;
+        managed.state = ManagedState::Waiting;
+        Some(request)
+    }
+
+    pub fn complete_file_tool(
+        &mut self,
+        request: FileToolRequest,
+        effect: Option<kernel::file_tool_command::Effect>,
+    ) -> Result<ProcessUpdate, LaunchError> {
+        if !self.vfs_request_active(UserVfsRequest::FileTool(request)) {
+            return Err(LaunchError::InvalidResult);
+        }
+        // Path capabilities have no inode identity. Revoke both old and replaced
+        // names after a successful move, across all processes. A failed commit
+        // keeps both handles and bytes unchanged. Copy/edit preserve path handles.
+        if let Some(effect) = effect.filter(|effect| effect.moved) {
+            for managed in self.slots.iter_mut().flatten() {
+                assert!(
+                    managed
+                        .file_handles
+                        .revoke_paths(&[effect.source, effect.target], &mut managed.handles),
+                    "file path revocation lost registry authority"
+                );
+            }
+        }
+        let managed = self.slots[request.owner_slot as usize]
+            .as_mut()
+            .expect("active owner");
+        managed.pending_file_tool = None;
+        managed.blocked_on = BlockReason::None;
+        managed.state = ManagedState::Ready;
+        managed.process.context.rax = if effect.is_some() {
+            0
+        } else {
+            syscall::error_code(syscall::SyscallError::Unavailable)
+        };
         Ok(process_update(managed))
     }
 
@@ -3045,17 +2391,12 @@ impl ProcessManager {
         }
         if succeeded && reason == BlockReason::PathRemove {
             for managed in self.slots.iter_mut().flatten() {
-                for entry in managed.file_handles.iter_mut() {
-                    if entry.is_some_and(|capability| {
-                        paths_equal(capability.path.as_str(), request.target.as_str())
-                    }) {
-                        let handle = entry.expect("matched file capability").handle;
-                        let removed = managed.handles.unregister(handle, HandleKind::File);
-                        debug_assert!(removed);
-                        managed.file_snapshots.remove(handle);
-                        *entry = None;
-                    }
-                }
+                assert!(
+                    managed
+                        .file_handles
+                        .revoke_paths(&[request.target], &mut managed.handles),
+                    "file path revocation lost registry authority"
+                );
             }
         }
         let managed = self.slots[index]
@@ -3120,7 +2461,9 @@ impl ProcessManager {
 
     fn complete_endpoint_connect(&mut self, index: usize, target_pid: u8) {
         let target_generation = self.slots.iter().flatten().find_map(|managed| {
-            (managed.process.pid == target_pid && !managed.process.completed)
+            (managed.process.pid == target_pid
+                && !managed.process.completed
+                && managed.process.profile == kernel::sandbox::Profile::Developer)
                 .then(|| managed.endpoints.published_generation())
                 .flatten()
         });
@@ -3435,7 +2778,14 @@ impl ProcessManager {
                 })
         });
         let managed = self.slots[index].as_mut().expect("selected process exists");
-        if waiter_exists || mask == 0 || mask & !USER_INPUT_MASK_ALL != 0 {
+        if waiter_exists
+            || self
+                .console_mode
+                .owner()
+                .is_some_and(|owner| owner != managed.key)
+            || mask == 0
+            || mask & !USER_INPUT_MASK_ALL != 0
+        {
             managed.process.context.rax = syscall::error_code(syscall::SyscallError::Unavailable);
             managed.state = ManagedState::Ready;
             crate::serial::trace::print("USER_INPUT_WAIT_DENIED pid=");
@@ -3470,7 +2820,106 @@ impl ProcessManager {
         &mut self,
         input: InputEvent,
     ) -> Result<Option<ProcessUpdate>, LaunchError> {
+        if self.console_interrupt_armed() {
+            // A running command accepts only Ctrl-C, without depending on a
+            // parked input syscall. Ordinary command-time keys are discarded;
+            // no unbounded typeahead or cross-session pending events exist.
+            if input == InputEvent::Key(kernel::input::KeyEvent::Cancel) {
+                for managed in self.slots.iter_mut().flatten() {
+                    if managed.console_process && !managed.process.completed {
+                        managed.console_interrupt.signal();
+                    }
+                }
+            }
+            return Ok(None);
+        }
         self.deliver_input_owned(input, true)
+    }
+
+    pub fn console_mode(&self) -> u64 {
+        self.console_mode.bits()
+    }
+
+    fn complete_console_mode(&mut self, index: usize, handle: u64, operation: u64, mode: u64) {
+        let busy = operation == genos_abi::USER_CONSOLE_MODE_SET
+            && self.slots.iter().enumerate().any(|(slot, managed)| {
+                slot != index
+                    && managed.as_ref().is_some_and(|other| {
+                        !other.process.completed
+                            && (other.console_interrupt.armed()
+                                || other.pending_input.is_some_and(|pending| {
+                                    pending.mask & genos_abi::USER_INPUT_MASK_KEYBOARD != 0
+                                }))
+                    })
+            });
+        let managed = self.slots[index].as_mut().expect("selected process exists");
+        let result = if !busy
+            && managed.console_process
+            && !managed.process.completed
+            && syscall::console_capability_valid(managed.process.console_handle, handle)
+            && managed
+                .handles
+                .allows(handle, HandleKind::Console, HANDLE_RIGHT_USE)
+        {
+            match operation {
+                genos_abi::USER_CONSOLE_MODE_GET if mode == 0 => Some(self.console_mode.bits()),
+                genos_abi::USER_CONSOLE_MODE_SET => {
+                    self.console_mode.set(managed.key, mode).then_some(0)
+                }
+                _ => None,
+            }
+        } else {
+            None
+        };
+        managed.process.context.rax = result.unwrap_or(genos_abi::USER_ERROR_INVALID_ARGUMENT);
+    }
+
+    fn complete_console_interrupt(&mut self, index: usize, handle: u64, operation: u64) {
+        let busy = operation == genos_abi::USER_CONSOLE_INTERRUPT_ARM
+            && self.slots.iter().enumerate().any(|(slot, managed)| {
+                slot != index
+                    && managed
+                        .as_ref()
+                        .is_some_and(|managed| managed.console_interrupt.armed())
+            });
+        let managed = self.slots[index].as_mut().expect("selected process exists");
+        let result = if !busy
+            && self
+                .console_mode
+                .owner()
+                .is_none_or(|owner| owner == managed.key)
+            && managed.console_process
+            && !managed.process.completed
+            && syscall::console_capability_valid(managed.process.console_handle, handle)
+            && managed
+                .handles
+                .allows(handle, HandleKind::Console, HANDLE_RIGHT_USE)
+        {
+            match operation {
+                genos_abi::USER_CONSOLE_INTERRUPT_ARM => {
+                    managed.console_interrupt.arm().then_some(0)
+                }
+                genos_abi::USER_CONSOLE_INTERRUPT_TAKE => {
+                    managed.console_interrupt.take().map(u64::from)
+                }
+                genos_abi::USER_CONSOLE_INTERRUPT_DISARM => {
+                    managed.console_interrupt.disarm();
+                    Some(0)
+                }
+                _ => None,
+            }
+        } else {
+            None
+        };
+        managed.process.context.rax = result.unwrap_or(genos_abi::USER_ERROR_INVALID_ARGUMENT);
+    }
+
+    pub fn console_interrupt_armed(&self) -> bool {
+        self.slots.iter().flatten().any(|managed| {
+            managed.console_process
+                && !managed.process.completed
+                && managed.console_interrupt.armed()
+        })
     }
 
     fn deliver_input_owned(
@@ -3481,7 +2930,12 @@ impl ProcessManager {
         let required_mask = input.user_mask();
         let index = self.slots.iter().position(|managed| {
             managed.as_ref().is_some_and(|managed| {
-                (!console_only || managed.console_process)
+                (!console_only
+                    || (managed.console_process
+                        && self
+                            .console_mode
+                            .owner()
+                            .is_none_or(|owner| owner == managed.key)))
                     && managed.state == ManagedState::Waiting
                     && managed.blocked_on == BlockReason::Input
                     && managed
@@ -3524,44 +2978,32 @@ impl ProcessManager {
         Ok(Some(process_update(managed)))
     }
 
-    fn complete_child_wait(&mut self, parent_index: usize, child_pid: u8) {
-        let (parent_pid, parent_key) = self.slots[parent_index]
-            .as_ref()
-            .map(|managed| (managed.process.pid, managed.key))
-            .expect("selected process exists");
-        let child = self.slots.iter().flatten().find(|managed| {
-            managed.process.pid == child_pid && managed.parent_key == Some(parent_key)
-        });
-        let result = child.map(|managed| {
-            if managed.process.completed {
-                (managed.key, Some(managed.process.exit_code as u64))
-            } else {
-                (managed.key, None)
-            }
-        });
-        let parent = self.slots[parent_index]
-            .as_mut()
-            .expect("selected process exists");
-        match result {
-            Some((_, Some(status))) => {
-                parent.process.context.rax = status;
-                parent.state = ManagedState::Ready;
-            }
-            Some((child_key, None)) => {
-                parent.state = ManagedState::Waiting;
-                parent.blocked_on = BlockReason::Child(child_key);
-                crate::serial::trace::print("USER_CHILD_WAIT parent=");
-                crate::serial::trace::print_u64(parent_pid as u64);
-                crate::serial::trace::print(" child=");
-                crate::serial::trace::print_u64(child_pid as u64);
-                crate::serial::trace::println("");
-            }
-            None => {
-                parent.process.context.rax =
-                    syscall::error_code(syscall::SyscallError::InvalidArgument);
-                parent.state = ManagedState::Ready;
-            }
-        }
+    fn complete_set_working_directory(&mut self, index: usize, handle: u64) {
+        let managed = self.slots[index].as_mut().expect("selected process exists");
+        let path = managed
+            .file_handle(handle, USER_FILE_RIGHT_READ)
+            .filter(|capability| capability.kind == USER_FILE_KIND_DIRECTORY)
+            .map(|capability| capability.path);
+        let accepted = path.is_some_and(|path| managed.directory_scope.set_current(path));
+        managed.process.context.rax = if accepted {
+            0
+        } else {
+            syscall::error_code(syscall::SyscallError::InvalidArgument)
+        };
+        managed.state = ManagedState::Ready;
+    }
+
+    fn complete_working_directory(&mut self, index: usize, address: u64, capacity: u64) {
+        let managed = self.slots[index].as_mut().expect("selected process exists");
+        let path = managed.directory_scope.current();
+        managed.process.context.rax = if capacity >= path.len() as u64
+            && copy_to_user_data(&managed.process, address, path.as_str().as_bytes())
+        {
+            path.len() as u64
+        } else {
+            syscall::error_code(syscall::SyscallError::InvalidArgument)
+        };
+        managed.state = ManagedState::Ready;
     }
 
     fn block_file_open(
@@ -3571,9 +3013,20 @@ impl ProcessManager {
         rights: u64,
     ) -> Option<FileOpenRequest> {
         let managed = self.slots[index].as_mut().expect("selected process exists");
+        let navigation = Navigation {
+            scope: managed.directory_scope,
+            input: path,
+        };
+        let Some(path) = managed.directory_scope.resolve(path.as_str(), |_| true) else {
+            managed.process.context.rax =
+                syscall::error_code(syscall::SyscallError::InvalidArgument);
+            managed.state = ManagedState::Ready;
+            return None;
+        };
         let writable = rights & USER_FILE_RIGHT_WRITE != 0;
         let manageable = rights & USER_FILE_RIGHT_MANAGE != 0;
-        if rights == 0
+        if !managed.file_rights_allowed(rights)
+            || rights == 0
             || rights & !USER_FILE_RIGHTS_MASK != 0
             || (writable && manageable)
             || (writable && !is_user_writable_path(path.as_str()))
@@ -3590,6 +3043,15 @@ impl ProcessManager {
             crate::serial::trace::println(path.as_str());
             return None;
         }
+        // A writable open may create and commit a file in the coordinator.
+        // Admit both handle budgets before that mutation. This process remains
+        // blocked until completion, so it cannot consume the admitted capacity
+        // with another syscall between this check and handle allocation.
+        if !managed.file_handles.has_capacity() || !managed.handles.has_capacity() {
+            managed.process.context.rax = syscall::error_code(syscall::SyscallError::Unavailable);
+            managed.state = ManagedState::Ready;
+            return None;
+        }
         let Some(request_id) = managed.allocate_request_id() else {
             managed.process.context.rax = syscall::error_code(syscall::SyscallError::Unavailable);
             managed.state = ManagedState::Ready;
@@ -3598,6 +3060,7 @@ impl ProcessManager {
         managed.state = ManagedState::Waiting;
         managed.blocked_on = BlockReason::FileOpen;
         managed.pending_file_open = Some(PendingFileOpen {
+            navigation,
             request_id,
             path,
             rights,
@@ -3610,6 +3073,7 @@ impl ProcessManager {
         crate::serial::trace::print_u64(rights);
         crate::serial::trace::println("");
         Some(FileOpenRequest {
+            navigation,
             request_id,
             owner_slot: managed.key.slot,
             owner_instance: managed.key.incarnation,
@@ -3662,6 +3126,7 @@ impl ProcessManager {
             || managed.process.completed
             || managed.pending_file_open
                 != Some(PendingFileOpen {
+                    navigation: request.navigation,
                     request_id: request.request_id,
                     path: request.path,
                     rights: request.rights,
@@ -3723,6 +3188,14 @@ impl ProcessManager {
             managed.state = ManagedState::Ready;
             return None;
         };
+        // Empty I/O checks exact handle authority but neither touches user
+        // memory nor allocates a request. In particular it cannot move a peer's
+        // cursor or consume the last request identifier at EOF.
+        if capacity == 0 {
+            managed.process.context.rax = 0;
+            managed.state = ManagedState::Ready;
+            return None;
+        }
         let Some(request_id) = managed.allocate_request_id() else {
             managed.process.context.rax = syscall::error_code(syscall::SyscallError::Unavailable);
             managed.state = ManagedState::Ready;
@@ -3731,6 +3204,7 @@ impl ProcessManager {
         managed.state = ManagedState::Waiting;
         managed.blocked_on = BlockReason::FileRead;
         managed.pending_file_read = Some(PendingFileRead {
+            navigation: None,
             request_id,
             handle,
             path: capability.path,
@@ -3746,6 +3220,7 @@ impl ProcessManager {
         crate::serial::trace::print_u64(capability.offset);
         crate::serial::trace::println("");
         Some(FileReadRequest {
+            navigation: None,
             request_id,
             owner_slot: managed.key.slot,
             owner_instance: managed.key.incarnation,
@@ -3819,7 +3294,6 @@ impl ProcessManager {
                 capability.kind == USER_FILE_KIND_REGULAR
                     && capability.rights & USER_FILE_RIGHT_WRITE != 0
                     && is_user_writable_path(capability.path.as_str())
-                    && !data.is_empty()
             })
         else {
             managed.process.context.rax =
@@ -3830,6 +3304,13 @@ impl ProcessManager {
             crate::serial::trace::println("");
             return None;
         };
+        // An empty write is not a durability checkpoint. Complete it before
+        // coordinator admission, even at capacity, without snapshot/device I/O.
+        if data.is_empty() {
+            managed.process.context.rax = 0;
+            managed.state = ManagedState::Ready;
+            return None;
+        }
         let Some(request_id) = managed.allocate_request_id() else {
             managed.process.context.rax = syscall::error_code(syscall::SyscallError::Unavailable);
             managed.state = ManagedState::Ready;
@@ -3913,11 +3394,14 @@ impl ProcessManager {
         let written = written.filter(|count| *count <= request.data.len() as u64);
         managed.pending_file_write = None;
         if let Some(count) = written {
-            let capability = managed
-                .file_handle_mut(request.handle, USER_FILE_RIGHT_WRITE)
-                .ok_or(LaunchError::InvalidResult)?;
-            capability.offset = capability.offset.saturating_add(count);
-            capability.size = capability.size.max(capability.offset);
+            if !managed.file_handles.advance(
+                request.handle,
+                USER_FILE_RIGHT_WRITE,
+                count,
+                &managed.handles,
+            ) {
+                return Err(LaunchError::InvalidResult);
+            }
             COMPLETED_FILE_WRITES.fetch_add(1, Ordering::AcqRel);
         }
         managed.process.context.rax =
@@ -4029,12 +3513,12 @@ impl ProcessManager {
             return Err(LaunchError::InvalidResult);
         }
         managed.pending_file_truncate = None;
-        if truncated {
-            let capability = managed
-                .file_handle_mut(request.handle, USER_FILE_RIGHT_WRITE)
-                .ok_or(LaunchError::InvalidResult)?;
-            capability.offset = 0;
-            capability.size = 0;
+        if truncated
+            && !managed
+                .file_handles
+                .truncate(request.handle, &managed.handles)
+        {
+            return Err(LaunchError::InvalidResult);
         }
         managed.process.context.rax = if truncated {
             0
@@ -4061,6 +3545,16 @@ impl ProcessManager {
         capacity: u64,
     ) -> Option<FileReadRequest> {
         let managed = self.slots[index].as_mut().expect("selected process exists");
+        let navigation = Navigation {
+            scope: managed.directory_scope,
+            input: path,
+        };
+        let Some(path) = managed.directory_scope.resolve(path.as_str(), |_| true) else {
+            managed.process.context.rax =
+                syscall::error_code(syscall::SyscallError::InvalidArgument);
+            managed.state = ManagedState::Ready;
+            return None;
+        };
         let Some(request_id) = managed.allocate_request_id() else {
             managed.process.context.rax = syscall::error_code(syscall::SyscallError::Unavailable);
             managed.state = ManagedState::Ready;
@@ -4069,6 +3563,7 @@ impl ProcessManager {
         managed.state = ManagedState::Waiting;
         managed.blocked_on = BlockReason::FileRead;
         managed.pending_file_read = Some(PendingFileRead {
+            navigation: Some(navigation),
             request_id,
             handle: 0,
             path,
@@ -4084,6 +3579,7 @@ impl ProcessManager {
         crate::serial::trace::print_u64(capacity);
         crate::serial::trace::println("");
         Some(FileReadRequest {
+            navigation: Some(navigation),
             request_id,
             owner_slot: managed.key.slot,
             owner_instance: managed.key.incarnation,
@@ -4122,7 +3618,8 @@ impl ProcessManager {
             .pending_file_read
             .as_ref()
             .ok_or(LaunchError::InvalidResult)?;
-        if pending.request_id != request.request_id
+        if pending.navigation != request.navigation
+            || pending.request_id != request.request_id
             || pending.path != request.path
             || pending.handle != request.handle
             || pending.offset != request.offset
@@ -4148,7 +3645,7 @@ impl ProcessManager {
         // A synthetic file never falls back to the shared VFS bytes. Its
         // exact handle owns the immutable sample captured at successful open.
         let data = if snapshot {
-            managed.file_snapshots.read(
+            managed.file_handles.read_snapshot(
                 pending.handle,
                 pending.offset,
                 pending.capacity,
@@ -4166,17 +3663,23 @@ impl ProcessManager {
             COMPLETED_FILE_READS.fetch_add(1, Ordering::AcqRel);
         }
         if pending.handle != 0 {
-            let Some(capability) = managed.file_handle_mut(pending.handle, USER_FILE_RIGHT_READ)
-            else {
+            let Some(capability) = managed.file_handle(pending.handle, USER_FILE_RIGHT_READ) else {
                 return Err(LaunchError::InvalidResult);
             };
             if capability.path != pending.path || capability.offset != pending.offset {
                 return Err(LaunchError::InvalidResult);
             }
-            capability.offset = capability
-                .offset
-                .saturating_add(copied.unwrap_or(0))
-                .min(capability.size);
+            // Ordinary files expose live VFS contents, which another handle
+            // may have extended since open. Advance by the bytes actually
+            // copied, never clamp to cached metadata or move backward at EOF.
+            if !managed.file_handles.advance(
+                pending.handle,
+                USER_FILE_RIGHT_READ,
+                copied.unwrap_or(0),
+                &managed.handles,
+            ) {
+                return Err(LaunchError::InvalidResult);
+            }
         }
         managed.process.context.rax =
             copied.unwrap_or_else(|| syscall::error_code(syscall::SyscallError::Unavailable));
@@ -4188,185 +3691,6 @@ impl ProcessManager {
         crate::serial::trace::print_u64(copied.unwrap_or(0));
         crate::serial::trace::println("");
         Ok(process_update(managed))
-    }
-
-    fn complete_terminal(&mut self, index: usize, state: ManagedState) {
-        if self.terminate_process_at(index, state, None).is_err() {
-            fail("USER_RECLAIM_FAILED");
-        }
-    }
-
-    fn terminate_process_at(
-        &mut self,
-        index: usize,
-        state: ManagedState,
-        forced_exit_code: Option<u8>,
-    ) -> Result<TerminalRecord, LaunchError> {
-        let candidate = self
-            .slots
-            .get(index)
-            .and_then(Option::as_ref)
-            .ok_or(LaunchError::ImageUnavailable)?;
-        if forced_exit_code.is_none() && !candidate.process.completed {
-            return Err(LaunchError::InvalidResult);
-        }
-        self.release_endpoints(index);
-        let (record, supervisor) = {
-            let managed = self.slots[index]
-                .as_mut()
-                .ok_or(LaunchError::ImageUnavailable)?;
-            if let Some(exit_code) = forced_exit_code {
-                managed.process.completed = true;
-                managed.process.killed = state == ManagedState::Killed;
-                managed.process.event = ProcessEvent::Exit;
-                managed.process.exit_code = exit_code;
-                managed.process.completion_order =
-                    COMPLETION_SEQUENCE.fetch_add(1, Ordering::AcqRel) + 1;
-            }
-            managed.state = state;
-            managed.revoke_resources();
-            reclaim_process(&mut managed.process).expect("terminal process reclaim failed");
-            (
-                TerminalRecord {
-                    key: managed.key,
-                    task_id: managed.task_id,
-                    pid: managed.process.pid,
-                    exit_code: managed.process.exit_code,
-                    preemptions: managed.process.preemptions,
-                    console_process: managed.console_process,
-                },
-                managed.supervisor,
-            )
-        };
-        if supervisor {
-            let cleaned = self.cleanup_supervised_children(record.key)?;
-            crate::serial::trace::print("USER_SUPERVISOR_CHILDREN_CLEANED owner=");
-            crate::serial::trace::print_u64(record.pid as u64);
-            crate::serial::trace::print(" children=");
-            crate::serial::trace::print_u64(cleaned as u64);
-            crate::serial::trace::println("");
-        }
-        self.wake_waiting_parent(record.key, record.pid, record.exit_code);
-        Ok(record)
-    }
-
-    fn cleanup_supervised_children(&mut self, owner_key: ProcessKey) -> Result<usize, LaunchError> {
-        let mut cleaned = 0usize;
-        let mut index = 0usize;
-        while index < self.slots.len() {
-            if self.slots[index]
-                .as_ref()
-                .is_some_and(|managed| managed.parent_key == Some(owner_key))
-            {
-                self.release_endpoints(index);
-                let managed = self.slots[index].as_mut().expect("supervised child exists");
-                if !managed.process.completed {
-                    managed.process.completed = true;
-                    managed.process.killed = true;
-                    managed.process.exit_code = 137;
-                    managed.state = ManagedState::Killed;
-                }
-                managed.revoke_resources();
-                reclaim_process(&mut managed.process).expect("supervised child reclaim failed");
-                self.slots[index] = None;
-                cleaned += 1;
-            }
-            index += 1;
-        }
-        Ok(cleaned)
-    }
-
-    fn wake_waiting_parent(&mut self, child_key: ProcessKey, child_pid: u8, exit_code: u8) {
-        for managed in self.slots.iter_mut().flatten() {
-            if managed.state == ManagedState::Waiting
-                && managed.blocked_on == BlockReason::Child(child_key)
-            {
-                managed.process.context.rax = exit_code as u64;
-                managed.state = ManagedState::Ready;
-                managed.blocked_on = BlockReason::None;
-                crate::serial::trace::print("USER_CHILD_WAKE parent=");
-                crate::serial::trace::print_u64(managed.process.pid as u64);
-                crate::serial::trace::print(" child=");
-                crate::serial::trace::print_u64(child_pid as u64);
-                crate::serial::trace::println("");
-            }
-        }
-    }
-
-    pub fn kill(&mut self, task_id: u32) -> Result<ProcessUpdate, LaunchError> {
-        let index = self
-            .slots
-            .iter()
-            .position(|slot| {
-                slot.as_ref()
-                    .is_some_and(|managed| managed.task_id == task_id)
-            })
-            .ok_or(LaunchError::ImageUnavailable)?;
-        if self.slots[index]
-            .as_ref()
-            .is_some_and(|managed| managed.process.completed)
-        {
-            return Err(LaunchError::InvalidResult);
-        }
-        let record = self.terminate_process_at(index, ManagedState::Killed, Some(137))?;
-        crate::serial::trace::print("USER_KILLED pid=");
-        crate::serial::trace::print_u64(record.pid as u64);
-        crate::serial::trace::print(" task=");
-        crate::serial::trace::print_u64(task_id as u64);
-        crate::serial::trace::println("");
-        let update = ProcessUpdate {
-            task_id: record.task_id,
-            pid: record.pid,
-            state: ManagedState::Killed,
-            exit_code: record.exit_code,
-            preemptions: record.preemptions,
-            output: FixedText::empty(),
-            console_process: record.console_process,
-            console: None,
-            vfs_request: None,
-            lifecycle_request: None,
-            socket_request: None,
-        };
-        Ok(update)
-    }
-
-    pub fn wait(&mut self, task_id: u32) -> Result<WaitResult, LaunchError> {
-        let index = self
-            .slots
-            .iter()
-            .position(|slot| {
-                slot.as_ref()
-                    .is_some_and(|managed| managed.task_id == task_id)
-            })
-            .ok_or(LaunchError::ImageUnavailable)?;
-        if !self.slots[index]
-            .as_ref()
-            .ok_or(LaunchError::ImageUnavailable)?
-            .process
-            .completed
-        {
-            return Err(LaunchError::InvalidResult);
-        }
-        self.release_endpoints(index);
-        let managed = self.slots[index]
-            .as_ref()
-            .ok_or(LaunchError::ImageUnavailable)?;
-        let result = WaitResult {
-            pid: managed.process.pid,
-            state: if managed.process.killed {
-                ManagedState::Killed
-            } else if managed.process.event == ProcessEvent::Fault {
-                ManagedState::Faulted
-            } else {
-                ManagedState::Exited
-            },
-            exit_code: managed.process.exit_code,
-        };
-        self.slots[index] = None;
-        crate::serial::trace::print("USER_WAIT_REAPED pid=");
-        crate::serial::trace::print_u64(result.pid as u64);
-        crate::serial::trace::println("");
-        Ok(result)
     }
 
     pub fn live_count(&self) -> usize {
@@ -4387,6 +3711,10 @@ impl ProcessManager {
     pub fn console_input_ready(&self) -> bool {
         self.slots.iter().flatten().any(|managed| {
             managed.console_process
+                && self
+                    .console_mode
+                    .owner()
+                    .is_none_or(|owner| owner == managed.key)
                 && !managed.process.completed
                 && managed.state == ManagedState::Waiting
                 && managed.blocked_on == BlockReason::Input
@@ -4434,11 +3762,23 @@ impl ProcessManager {
     /// before any mutation so a killed or replaced process cannot leave a
     /// stale write behind.
     pub fn vfs_request_active(&self, request: UserVfsRequest) -> bool {
+        self.vfs_request_current(request) && self.vfs_request_authorized(request)
+    }
+
+    pub(super) fn vfs_request_current(&self, request: UserVfsRequest) -> bool {
         self.slots.iter().flatten().any(|managed| {
             if managed.state != ManagedState::Waiting || managed.process.completed {
                 return false;
             }
             match request {
+                UserVfsRequest::FileTool(request) => {
+                    managed.key.slot == request.owner_slot
+                        && managed.key.incarnation == request.owner_instance
+                        && managed.task_id == request.task_id
+                        && managed.process.pid == request.pid
+                        && managed.blocked_on == BlockReason::FileTool
+                        && managed.pending_file_tool == Some(request)
+                }
                 UserVfsRequest::Open(request) => {
                     managed.key.slot == request.owner_slot
                         && managed.key.incarnation == request.owner_instance
@@ -4446,7 +3786,8 @@ impl ProcessManager {
                         && managed.process.pid == request.pid
                         && managed.blocked_on == BlockReason::FileOpen
                         && managed.pending_file_open.is_some_and(|pending| {
-                            pending.request_id == request.request_id
+                            pending.navigation == request.navigation
+                                && pending.request_id == request.request_id
                                 && pending.path == request.path
                                 && pending.rights == request.rights
                         })
@@ -4458,7 +3799,8 @@ impl ProcessManager {
                         && managed.process.pid == request.pid
                         && managed.blocked_on == BlockReason::FileRead
                         && managed.pending_file_read.is_some_and(|pending| {
-                            pending.request_id == request.request_id
+                            pending.navigation == request.navigation
+                                && pending.request_id == request.request_id
                                 && pending.handle == request.handle
                                 && pending.path == request.path
                                 && pending.offset == request.offset
@@ -4524,12 +3866,14 @@ impl ProcessManager {
                     && managed.state == ManagedState::Waiting
                     && !managed.process.completed
                     && managed.blocked_on == BlockReason::ProcessLaunch
-                    && managed.pending_process_launch
-                        == Some(PendingProcessLaunch {
-                            request_id: request.request_id,
-                            image: request.image,
-                            mode: request.mode,
-                        })
+                    && managed.pending_process_launch.is_some_and(|pending| {
+                        pending.request_id == request.request_id
+                            && pending.image == request.image
+                            && pending.mode == request.mode
+                            && pending.argument == request.argument
+                            && pending.explicit.is_some() == request.explicit
+                            && pending.stdio == request.stdio
+                    })
             }),
         }
     }
@@ -4547,9 +3891,13 @@ impl ProcessManager {
                 && managed.sockets.transport_request_active(
                     socket_owner(managed),
                     request.handle,
-                    request.protocol,
-                    request.request_id,
-                    request.data.len(),
+                    kernel::socket::TransportRequest {
+                        protocol: request.protocol,
+                        request_id: request.request_id,
+                        target: request.target,
+                        port: request.port,
+                        data: request.data.as_slice(),
+                    },
                 )
         })
     }
@@ -4588,6 +3936,7 @@ impl ProcessManager {
                     .map_err(|_| LaunchError::InvalidResult)?;
                 crate::serial::trace::print(match request.protocol {
                     SocketProtocol::Udp => "USER_SOCKET_UDP_COMPLETE pid=",
+                    SocketProtocol::IcmpEcho => "USER_SOCKET_ICMP_COMPLETE pid=",
                     SocketProtocol::TcpStream => "USER_SOCKET_TCP_COMPLETE pid=",
                 });
                 crate::serial::trace::print_u64(managed.process.pid as u64);
@@ -4602,6 +3951,7 @@ impl ProcessManager {
                     .map_err(|_| LaunchError::InvalidResult)?;
                 crate::serial::trace::print(match request.protocol {
                     SocketProtocol::Udp => "USER_SOCKET_UDP_TIMEOUT pid=",
+                    SocketProtocol::IcmpEcho => "USER_SOCKET_ICMP_TIMEOUT pid=",
                     SocketProtocol::TcpStream => "USER_SOCKET_TCP_ERROR pid=",
                 });
                 crate::serial::trace::print_u64(managed.process.pid as u64);
@@ -4661,6 +4011,7 @@ fn process_update(managed: &ManagedProcess) -> ProcessUpdate {
         vfs_request: None,
         lifecycle_request: None,
         socket_request: None,
+        power_request: None,
     }
 }
 
@@ -4682,214 +4033,6 @@ fn user_process_status_bytes(status: &UserProcessStatus) -> &[u8] {
             core::mem::size_of::<UserProcessStatus>(),
         )
     }
-}
-
-global_asm!(
-    r#"
-    .global genos_enter_user_context
-genos_enter_user_context:
-    push rbp
-    push rbx
-    push r12
-    push r13
-    push r14
-    push r15
-    pushfq
-    mov [rip + genos_user_return_rsp], rsp
-    lea rax, [rip + genos_user_return]
-    mov [rip + genos_user_return_rip], rax
-
-    // RSI is the private aligned 512-byte image, RDX the private selectors.
-    // Both remain supervisor-mapped and immovable until the BSP trampoline,
-    // with IF clear outside Ring 3. Only CPU-captured or initial selectors enter.
-    mov [rip + genos_user_xstate], rsi
-    mov [rip + genos_user_segments], rdx
-    fxrstor64 [rsi]
-    mov ds, [rdx + {seg_ds}]
-    mov es, [rdx + {seg_es}]
-    mov fs, [rdx + {seg_fs}]
-    mov gs, [rdx + {seg_gs}]
-
-    mov rbx, rdi
-    push qword ptr [rbx + {ctx_ss}]
-    push qword ptr [rbx + {ctx_rsp}]
-    push qword ptr [rbx + {ctx_rflags}]
-    push qword ptr [rbx + {ctx_cs}]
-    push qword ptr [rbx + {ctx_rip}]
-    mov r15, [rbx + {ctx_r15}]
-    mov r14, [rbx + {ctx_r14}]
-    mov r13, [rbx + {ctx_r13}]
-    mov r12, [rbx + {ctx_r12}]
-    mov r11, [rbx + {ctx_r11}]
-    mov r10, [rbx + {ctx_r10}]
-    mov r9, [rbx + {ctx_r9}]
-    mov r8, [rbx + {ctx_r8}]
-    mov rsi, [rbx + {ctx_rsi}]
-    mov rbp, [rbx + {ctx_rbp}]
-    mov rdx, [rbx + {ctx_rdx}]
-    mov rcx, [rbx + {ctx_rcx}]
-    mov rdi, [rbx + {ctx_rdi}]
-    mov rax, [rbx + {ctx_rax}]
-    mov rbx, [rbx + {ctx_rbx}]
-    iretq
-
-genos_user_return:
-    popfq
-    pop r15
-    pop r14
-    pop r13
-    pop r12
-    pop rbx
-    pop rbp
-    ret
-
-    .global genos_syscall_stub
-genos_syscall_stub:
-    cld
-    push rax
-    push rcx
-    push rdx
-    push rbx
-    push rbp
-    push rsi
-    push rdi
-    push r8
-    push r9
-    push r10
-    push r11
-    push r12
-    push r13
-    push r14
-    push r15
-    pushfq
-    and qword ptr [rsp], -262145
-    popfq
-    mov eax, 128
-    mov rdi, rsp
-    mov edx, 0
-    call genos_entry_claim
-    call genos_save_user_xstate
-    mov rdi, rsp
-    and rsp, -16
-    sub rsp, 16
-    mov [rsp], rdi
-    call genos_syscall_rust
-    mov rsp, [rsp]
-    test rax, rax
-    jz 3f
-    call genos_entry_release
-    jmp genos_leave_userspace
-3:
-    call genos_restore_user_xstate
-    call genos_entry_release
-    pop r15
-    pop r14
-    pop r13
-    pop r12
-    pop r11
-    pop r10
-    pop r9
-    pop r8
-    pop rdi
-    pop rsi
-    pop rbp
-    pop rbx
-    pop rdx
-    pop rcx
-    pop rax
-    iretq
-
-    .global genos_leave_userspace
-genos_leave_userspace:
-    // Every Ring 3 entry saved xstate before calling Rust. Do not save again:
-    // only the entry capture is authoritative for the interrupted process.
-    mov qword ptr [rip + genos_user_xstate], 0
-    mov qword ptr [rip + genos_user_segments], 0
-    mov rsp, [rip + genos_user_return_rsp]
-    jmp [rip + genos_user_return_rip]
-
-    // Assembly-only helpers: caller already saved RAX, and the linked kernel
-    // target forbids compiler-generated floating-point/SIMD instructions.
-    // They preserve all other GPRs and flags, and use only the current BSP's
-    // kernel-owned aligned image and selector image. Flat GDT/null LDT and
-    // disabled FSGSBASE keep all visible-selector loads at base zero. Kernel-
-    // origin IRQs never call these helpers; unexpected restore faults halt.
-    .global genos_save_user_xstate
-genos_save_user_xstate:
-    mov rax, [rip + genos_user_xstate]
-    fxsave64 [rax]
-    mov rax, [rip + genos_user_segments]
-    mov [rax + {seg_ds}], ds
-    mov [rax + {seg_es}], es
-    mov [rax + {seg_fs}], fs
-    mov [rax + {seg_gs}], gs
-    // Rust always sees the flat kernel selectors. MOV leaves flags intact.
-    mov eax, {kernel_data}
-    mov ds, ax
-    mov es, ax
-    mov eax, 0
-    mov fs, ax
-    mov gs, ax
-    ret
-
-    .global genos_restore_user_xstate
-genos_restore_user_xstate:
-    mov rax, [rip + genos_user_xstate]
-    fxrstor64 [rax]
-    mov rax, [rip + genos_user_segments]
-    mov ds, [rax + {seg_ds}]
-    mov es, [rax + {seg_es}]
-    mov fs, [rax + {seg_fs}]
-    mov gs, [rax + {seg_gs}]
-    ret
-
-    .section .bss
-    .balign 8
-genos_user_return_rsp:
-    .quad 0
-genos_user_return_rip:
-    .quad 0
-genos_user_xstate:
-    .quad 0
-genos_user_segments:
-    .quad 0
-
-    .section .text
-"#,
-    ctx_r15 = const core::mem::offset_of!(UserContext, r15),
-    ctx_r14 = const core::mem::offset_of!(UserContext, r14),
-    ctx_r13 = const core::mem::offset_of!(UserContext, r13),
-    ctx_r12 = const core::mem::offset_of!(UserContext, r12),
-    ctx_r11 = const core::mem::offset_of!(UserContext, r11),
-    ctx_r10 = const core::mem::offset_of!(UserContext, r10),
-    ctx_r9 = const core::mem::offset_of!(UserContext, r9),
-    ctx_r8 = const core::mem::offset_of!(UserContext, r8),
-    ctx_rdi = const core::mem::offset_of!(UserContext, rdi),
-    ctx_rsi = const core::mem::offset_of!(UserContext, rsi),
-    ctx_rbp = const core::mem::offset_of!(UserContext, rbp),
-    ctx_rbx = const core::mem::offset_of!(UserContext, rbx),
-    ctx_rdx = const core::mem::offset_of!(UserContext, rdx),
-    ctx_rcx = const core::mem::offset_of!(UserContext, rcx),
-    ctx_rax = const core::mem::offset_of!(UserContext, rax),
-    ctx_rip = const core::mem::offset_of!(UserContext, rip),
-    ctx_cs = const core::mem::offset_of!(UserContext, cs),
-    ctx_rflags = const core::mem::offset_of!(UserContext, rflags),
-    ctx_rsp = const core::mem::offset_of!(UserContext, rsp),
-    ctx_ss = const core::mem::offset_of!(UserContext, ss),
-    seg_ds = const core::mem::offset_of!(kernel::segments::State, ds),
-    seg_es = const core::mem::offset_of!(kernel::segments::State, es),
-    seg_fs = const core::mem::offset_of!(kernel::segments::State, fs),
-    seg_gs = const core::mem::offset_of!(kernel::segments::State, gs),
-    kernel_data = const 0x10,
-);
-
-unsafe extern "C" {
-    fn genos_enter_user_context(
-        context: *const UserContext,
-        xstate: *mut kernel::xstate::State,
-        segments: *mut kernel::segments::State,
-    );
-    fn genos_syscall_stub();
 }
 
 pub fn syscall_handler() -> unsafe extern "C" fn() {
@@ -4942,17 +4085,25 @@ pub fn run_probe(elf_bytes: &'static [u8]) {
                 ProcessEvent::Yield | ProcessEvent::Preempt => {}
                 ProcessEvent::Exit | ProcessEvent::Fault => live -= 1,
                 ProcessEvent::Sleep(_)
+                | ProcessEvent::Stream(_)
                 | ProcessEvent::WaitChild(_)
                 | ProcessEvent::ReadFile { .. }
+                | ProcessEvent::SetWorkingDirectory(_)
+                | ProcessEvent::WorkingDirectory { .. }
                 | ProcessEvent::ReadDirectory { .. }
                 | ProcessEvent::OpenFile { .. }
                 | ProcessEvent::ReadHandle { .. }
                 | ProcessEvent::StatHandle { .. }
                 | ProcessEvent::CloseHandle(_)
                 | ProcessEvent::WriteHandle { .. }
+                | ProcessEvent::FileTool(_)
                 | ProcessEvent::TruncateHandle { .. }
                 | ProcessEvent::CreateDirectory { .. }
                 | ProcessEvent::RemovePath { .. }
+                | ProcessEvent::ExecutableOpen(_)
+                | ProcessEvent::SpawnExplicit { .. }
+                | ProcessEvent::NativeSpawn { .. }
+                | ProcessEvent::ProcessQuota { .. }
                 | ProcessEvent::ProcessLaunch { .. }
                 | ProcessEvent::ProcessStatus { .. }
                 | ProcessEvent::ProcessKill { .. }
@@ -4965,7 +4116,10 @@ pub fn run_probe(elf_bytes: &'static [u8]) {
                 | ProcessEvent::CloseEndpoint(_)
                 | ProcessEvent::ConsoleWrite { .. }
                 | ProcessEvent::ConsoleSetInput { .. }
+                | ProcessEvent::Power { .. }
                 | ProcessEvent::ConsoleClear(_)
+                | ProcessEvent::ConsoleMode { .. }
+                | ProcessEvent::ConsoleInterrupt { .. }
                 | ProcessEvent::SocketOpen { .. }
                 | ProcessEvent::SocketConnect { .. }
                 | ProcessEvent::SocketBind { .. }
@@ -5119,6 +4273,7 @@ pub fn launch_init() -> Result<LaunchResult, LaunchError> {
 /// production mapper/syscall path, with bounded slices and unconditional
 /// reclamation. This grants no new shell, VFS, or lifecycle capabilities.
 pub fn run_sdk_probe(elf_bytes: &[u8]) -> bool {
+    let baseline = memory::allocated_frames();
     let pid = NEXT_DYNAMIC_PID.fetch_add(1, Ordering::AcqRel);
     let Ok(mut process) = build_process(pid, TOKEN_DYNAMIC_BASE | u64::from(pid), elf_bytes) else {
         return false;
@@ -5139,9 +4294,14 @@ pub fn run_sdk_probe(elf_bytes: &[u8]) -> bool {
     let passed = process.completed
         && process.event == ProcessEvent::Exit
         && process.exit_code == 0
-        && process.output.as_str() == "Hello from the standalone GenOS SDK";
+        && process.output.as_str() == "Hello from the standalone GenOS SDK"
+        && process.heap.mapped_pages() == 1;
     reclaim_process(&mut process).expect("SDK probe reclaim failed");
+    let passed = passed && memory::allocated_frames() == baseline;
     if passed {
+        crate::serial::trace::println(
+            "SDK_HEAP_READY pages=32 exhaustion=denied unowned=denied double=denied reclaimed=true",
+        );
         crate::serial::trace::println("SDK_APPLICATION_READY abi=18 exit=0 reclaimed=true");
     }
     passed
@@ -5261,7 +4421,337 @@ impl OutputLatch {
     }
 }
 
+/// Exercise the production capability lookup and copy-out paths before the
+/// ordinary lifecycle gate records its baseline counters.
+fn run_directory_scope_probe(vfs: &RamVfs) {
+    let active_before = active_process_count();
+    let mut manager = ProcessManager::new();
+    let task = 0x10f0;
+    manager
+        .spawn_shell(task)
+        .unwrap_or_else(|_| fail("USER_CWD_SPAWN_FAILED"));
+    let index = manager.slots.iter().position(Option::is_some).unwrap();
+    let directory = {
+        let owner = manager.slots[index].as_mut().unwrap();
+        owner
+            .allocate_file_handle(
+                FixedText::from_str("/USER"),
+                FileOpenInfo {
+                    size: 0,
+                    kind: USER_FILE_KIND_DIRECTORY,
+                },
+                USER_FILE_RIGHT_READ,
+                None,
+            )
+            .unwrap_or_else(|| fail("USER_CWD_DIRECTORY_FAILED"))
+    };
+    manager.complete_set_working_directory(index, directory ^ 1);
+    if manager.slots[index]
+        .as_ref()
+        .unwrap()
+        .directory_scope
+        .current()
+        .as_str()
+        != "/"
+    {
+        fail("USER_CWD_FORGERY_ACCEPTED");
+    }
+    manager.complete_set_working_directory(index, directory);
+    let buffer = paging::USER_DATA + 0x300;
+    {
+        let owner = manager.slots[index].as_ref().unwrap();
+        if owner.process.context.rax != 0 || !copy_to_user_data(&owner.process, buffer, b"sentinel")
+        {
+            fail("USER_CWD_ADOPTION_FAILED");
+        }
+    }
+    manager.complete_working_directory(index, buffer, 4);
+    {
+        let owner = manager.slots[index].as_ref().unwrap();
+        if owner.process.context.rax != syscall::error_code(syscall::SyscallError::InvalidArgument)
+            || copy_user_text(&owner.process, buffer, 8)
+                .is_none_or(|text| text.as_str() != "sentinel")
+        {
+            fail("USER_CWD_SHORT_COPY_CHANGED_DATA");
+        }
+    }
+    manager.complete_working_directory(index, paging::USER_STACK_GUARD, USER_PATH_MAX as u64);
+    if manager.slots[index].as_ref().unwrap().process.context.rax
+        != syscall::error_code(syscall::SyscallError::InvalidArgument)
+    {
+        fail("USER_CWD_UNMAPPED_COPY_ACCEPTED");
+    }
+    manager.complete_working_directory(index, buffer, USER_PATH_MAX as u64);
+    {
+        let owner = manager.slots[index].as_ref().unwrap();
+        if owner.process.context.rax != 5
+            || copy_user_text(&owner.process, buffer, 5).is_none_or(|text| text.as_str() != "/USER")
+        {
+            fail("USER_CWD_COPY_FAILED");
+        }
+    }
+    let regular = {
+        let owner = manager.slots[index].as_mut().unwrap();
+        if !owner.close_file_handle(directory) {
+            fail("USER_CWD_CLOSE_FAILED");
+        }
+        owner
+            .allocate_file_handle(
+                FixedText::from_str("/USER/FILE"),
+                FileOpenInfo {
+                    size: 0,
+                    kind: USER_FILE_KIND_REGULAR,
+                },
+                USER_FILE_RIGHT_READ,
+                None,
+            )
+            .unwrap()
+    };
+    let no_read = manager.slots[index]
+        .as_mut()
+        .unwrap()
+        .allocate_file_handle(
+            FixedText::from_str("/USER"),
+            FileOpenInfo {
+                size: 0,
+                kind: USER_FILE_KIND_DIRECTORY,
+            },
+            USER_FILE_RIGHT_MANAGE,
+            None,
+        )
+        .unwrap();
+    for invalid in [
+        directory,
+        regular,
+        no_read,
+        manager.slots[index]
+            .as_ref()
+            .unwrap()
+            .process
+            .console_handle,
+    ] {
+        manager.complete_set_working_directory(index, invalid);
+        let owner = manager.slots[index].as_ref().unwrap();
+        if owner.process.context.rax != syscall::error_code(syscall::SyscallError::InvalidArgument)
+            || owner.directory_scope.current().as_str() != "/USER"
+        {
+            fail("USER_CWD_INVALID_HANDLE_ACCEPTED");
+        }
+    }
+    {
+        let owner = manager.slots[index].as_mut().unwrap();
+        for _ in 2..FILE_HANDLE_CAPACITY {
+            if owner
+                .allocate_file_handle(
+                    FixedText::from_str("/USER"),
+                    FileOpenInfo {
+                        size: 0,
+                        kind: USER_FILE_KIND_DIRECTORY,
+                    },
+                    USER_FILE_RIGHT_READ,
+                    None,
+                )
+                .is_none()
+            {
+                fail("USER_CWD_RETAINED_HANDLE_SLOT");
+            }
+        }
+        if owner
+            .allocate_file_handle(
+                FixedText::from_str("/USER"),
+                FileOpenInfo {
+                    size: 0,
+                    kind: USER_FILE_KIND_DIRECTORY,
+                },
+                USER_FILE_RIGHT_READ,
+                None,
+            )
+            .is_some()
+        {
+            fail("USER_CWD_HANDLE_LIMIT_BYPASSED");
+        }
+    }
+    // S2.2 admits handle capacity before publishing an open request. Keep
+    // the exhaustion proof, then free a slot for the navigation identity proof.
+    if manager
+        .block_file_open(index, FixedText::from_str("."), USER_FILE_RIGHT_READ)
+        .is_some()
+        || manager.slots[index].as_ref().unwrap().process.context.rax
+            != syscall::error_code(syscall::SyscallError::Unavailable)
+    {
+        fail("USER_CWD_EXHAUSTED_OPEN_ACCEPTED");
+    }
+    if !manager.slots[index]
+        .as_mut()
+        .unwrap()
+        .close_file_handle(no_read)
+    {
+        fail("USER_CWD_CAPACITY_RECLAIM_FAILED");
+    }
+    let scope = manager.slots[index].as_ref().unwrap().directory_scope;
+    for input in ["/USER/MISSING/../NOTE.TXT", "/MEMORY.STATUS/../NOTE.TXT"] {
+        let path = scope.resolve(input, |_| true).unwrap();
+        if (Navigation {
+            scope,
+            input: FixedText::from_str(input),
+        })
+        .admits(vfs, path)
+        {
+            fail("USER_CWD_VFS_TRAVERSAL_BYPASSED");
+        }
+    }
+    if !(Navigation {
+        scope,
+        input: FixedText::from_str("."),
+    })
+    .admits(vfs, FixedText::from_str("/USER"))
+    {
+        fail("USER_CWD_VFS_VALID_PATH_DENIED");
+    }
+    let open = manager
+        .block_file_open(index, FixedText::from_str("."), USER_FILE_RIGHT_READ)
+        .unwrap();
+    let mut forged_open = open;
+    forged_open.navigation.input = FixedText::from_str("/USER");
+    if manager.vfs_request_active(UserVfsRequest::Open(forged_open))
+        || manager.complete_file_open(forged_open, None).is_ok()
+        || !manager.vfs_request_active(UserVfsRequest::Open(open))
+    {
+        fail("USER_CWD_OPEN_NAVIGATION_IDENTITY_BYPASSED");
+    }
+    manager.complete_file_open(open, None).unwrap();
+    let read = manager
+        .block_file_read(index, FixedText::from_str("FILE"), buffer, 8)
+        .unwrap();
+    let mut forged_read = read;
+    forged_read.navigation = None;
+    if manager.vfs_request_active(UserVfsRequest::Read(forged_read))
+        || manager.complete_file_read(forged_read, None).is_ok()
+        || !manager.vfs_request_active(UserVfsRequest::Read(read))
+    {
+        fail("USER_CWD_READ_NAVIGATION_IDENTITY_BYPASSED");
+    }
+    manager.complete_file_read(read, None).unwrap();
+    let supervisor = manager.slots[index]
+        .as_ref()
+        .unwrap()
+        .process
+        .lifecycle_handle;
+    let launch = manager
+        .block_process_launch(
+            index,
+            supervisor,
+            USER_PROCESS_IMAGE_INIT,
+            USER_PROCESS_MODE_HOLD,
+        )
+        .unwrap();
+    manager
+        .complete_process_launch(launch, Some(task + 1))
+        .unwrap_or_else(|_| fail("USER_CWD_CHILD_FAILED"));
+    if manager
+        .slots
+        .iter()
+        .flatten()
+        .filter(|owner| owner.directory_scope.current().as_str() == "/USER")
+        .count()
+        != 2
+    {
+        fail("USER_CWD_INHERITANCE_FAILED");
+    }
+    manager
+        .kill(task)
+        .unwrap_or_else(|_| fail("USER_CWD_CLEANUP_FAILED"));
+    manager
+        .wait(task)
+        .unwrap_or_else(|_| fail("USER_CWD_REAP_FAILED"));
+    if manager.slots.iter().any(Option::is_some) || active_process_count() != active_before {
+        fail("USER_CWD_CLEANUP_LEAKED");
+    }
+    manager
+        .spawn_shell(task + 2)
+        .unwrap_or_else(|_| fail("USER_CWD_REPLACEMENT_FAILED"));
+    let index = manager.slots.iter().position(Option::is_some).unwrap();
+    manager.complete_set_working_directory(index, directory);
+    let replacement = manager.slots[index].as_ref().unwrap();
+    if replacement.process.context.rax
+        != syscall::error_code(syscall::SyscallError::InvalidArgument)
+        || replacement.directory_scope.current().as_str() != "/"
+    {
+        fail("USER_CWD_TEARDOWN_RETAINED_AUTHORITY");
+    }
+    manager.kill(task + 2).unwrap();
+    manager.wait(task + 2).unwrap();
+}
+
+fn run_empty_file_io_probe(manager: &mut ProcessManager, index: usize) {
+    let mut handles = [0; FILE_HANDLE_CAPACITY];
+    let before_id = {
+        let owner = manager.slots[index].as_mut().unwrap();
+        for handle in &mut handles {
+            *handle = owner
+                .allocate_file_handle(
+                    FixedText::from_str("/USER/Q"),
+                    FileOpenInfo {
+                        size: kernel::vfs::MAX_FILE_BYTES as u64,
+                        kind: USER_FILE_KIND_REGULAR,
+                    },
+                    USER_FILE_RIGHT_READ | USER_FILE_RIGHT_WRITE,
+                    None,
+                )
+                .unwrap_or_else(|| fail("USER_FILE_EMPTY_SETUP_FAILED"));
+            assert!(owner.file_handles.advance(
+                *handle,
+                USER_FILE_RIGHT_WRITE,
+                kernel::vfs::MAX_FILE_BYTES as u64,
+                &owner.handles
+            ));
+        }
+        owner.allocate_request_id().unwrap()
+    };
+    for handle in handles {
+        for address in [0, 1, u64::MAX] {
+            if manager
+                .block_file_handle_read(index, handle, address, 0)
+                .is_some()
+                || manager.slots[index].as_ref().unwrap().process.context.rax != 0
+                || manager
+                    .block_file_handle_write(index, handle, FileWriteBuffer::empty())
+                    .is_some()
+                || manager.slots[index].as_ref().unwrap().process.context.rax != 0
+            {
+                fail("USER_FILE_EMPTY_REQUEST_PUBLISHED");
+            }
+        }
+    }
+    let owner = manager.slots[index].as_mut().unwrap();
+    if owner.allocate_request_id() != Some(before_id + 1)
+        || owner.pending_file_read.is_some()
+        || owner.pending_file_write.is_some()
+        || owner.state != ManagedState::Ready
+        || owner.blocked_on != BlockReason::None
+        || owner.file_handles.iter().any(|file| {
+            file.offset != kernel::vfs::MAX_FILE_BYTES as u64
+                || file.size != kernel::vfs::MAX_FILE_BYTES as u64
+        })
+    {
+        fail("USER_FILE_EMPTY_RESOURCE_CHANGED");
+    }
+    for handle in handles {
+        if !owner.close_file_handle(handle) {
+            fail("USER_FILE_EMPTY_CLEANUP_FAILED");
+        }
+    }
+    if !owner.file_handles.is_empty() {
+        fail("USER_FILE_EMPTY_SLOT_LEAKED");
+    }
+}
+
 pub fn run_lifecycle_probe(vfs: &mut RamVfs) {
+    #[cfg(feature = "validation-boot")]
+    file_tool_probe::run();
+    #[cfg(feature = "validation-boot")]
+    socket_request_probe::run();
+    run_directory_scope_probe(vfs);
     /// Upper bound on the polls a single-process stage spends waiting for its
     /// next observation, so an extra preemption cannot strand the stage.
     const PROBE_POLL_BUDGET: usize = 8;
@@ -5284,6 +4774,8 @@ pub fn run_lifecycle_probe(vfs: &mut RamVfs) {
     if manager.spawn_init(NORMAL_TASK, false).is_err() {
         fail("USER_ASYNC_SPAWN_FAILED");
     }
+    let index = manager.slots.iter().position(Option::is_some).unwrap();
+    run_empty_file_io_probe(&mut manager, index);
     let mut outputs = OutputLatch::new();
     let mut saw_ready = false;
     let mut async_exit = None;
@@ -5351,42 +4843,77 @@ pub fn run_lifecycle_probe(vfs: &mut RamVfs) {
     crate::serial::trace::println("USER_KILL_OK");
     crate::serial::trace::println("USER_WAIT_OK");
 
-    let (parent_pid, child_pid) = manager
-        .spawn_coordination_pair(PARENT_TASK, CHILD_TASK)
-        .unwrap_or_else(|_| fail("USER_PAIR_SPAWN_FAILED"));
-    let mut outputs = OutputLatch::new();
-    let mut saw_parent_wait = false;
-    let mut saw_child_sleep = false;
-    let mut saw_child_exit = false;
-    let mut saw_parent_exit = false;
-    for tick in 1..=24 {
-        if let Some(update) = manager.poll(tick) {
-            outputs.observe(&update);
-            saw_parent_wait |= update.pid == parent_pid && update.state == ManagedState::Waiting;
-            saw_child_sleep |= update.pid == child_pid && update.state == ManagedState::Sleeping;
-            saw_child_exit |= update.pid == child_pid
-                && update.state == ManagedState::Exited
-                && update.exit_code == 7;
-            saw_parent_exit |= update.pid == parent_pid
-                && update.state == ManagedState::Exited
-                && update.exit_code == 0;
+    // Dispatch work and elapsed synthetic time are separate. A dispatch is
+    // not a full timer tick: drain bounded runnable work like the fan-in probe,
+    // preserving the 24-tick horizon and every wait/message/exit assertion.
+    // The delayed-parent round forces denied connect + ten-tick retry sleep.
+    for delayed_parent in [false, true] {
+        let coordination_frames = memory::allocated_frames();
+        let (parent_pid, child_pid) = manager
+            .spawn_coordination_pair(PARENT_TASK, CHILD_TASK)
+            .unwrap_or_else(|_| fail("USER_PAIR_SPAWN_FAILED"));
+        if delayed_parent {
+            let parent = manager
+                .slots
+                .iter_mut()
+                .flatten()
+                .find(|managed| managed.process.pid == parent_pid)
+                .unwrap();
+            parent.state = ManagedState::Sleeping;
+            parent.wake_at = 10;
         }
-    }
-    if !saw_parent_wait
-        || !saw_child_sleep
-        || !saw_child_exit
-        || !saw_parent_exit
-        || outputs.text(parent_pid).is_empty()
-    {
-        fail("USER_COORDINATION_FAILED");
-    }
-    if !matches!(manager.wait(CHILD_TASK), Ok(result) if result.pid == child_pid && result.exit_code == 7)
-        || !matches!(manager.wait(PARENT_TASK), Ok(result) if result.pid == parent_pid && result.exit_code == 0)
-        || manager.live_count() != 0
-        || active_process_count() != 0
-        || reclaimed_frame_count() < reclaimed_before + 40
-    {
-        fail("USER_COORDINATION_REAP_FAILED");
+        let mut saw_connect_retry = false;
+        let mut outputs = OutputLatch::new();
+        let mut saw_parent_wait = false;
+        let mut saw_child_sleep = false;
+        let mut saw_child_exit = false;
+        let mut saw_parent_exit = false;
+        for tick in 1..=24 {
+            for _ in 0..PROBE_POLL_BUDGET {
+                let Some(update) = manager.poll(tick) else {
+                    break;
+                };
+                saw_connect_retry |= update.pid == child_pid
+                    && manager.slots.iter().flatten().any(|managed| {
+                        managed.process.pid == child_pid
+                            && managed.process.event == ProcessEvent::Sleep(10)
+                    });
+                outputs.observe(&update);
+                saw_parent_wait |=
+                    update.pid == parent_pid && update.state == ManagedState::Waiting;
+                saw_child_sleep |=
+                    update.pid == child_pid && update.state == ManagedState::Sleeping;
+                saw_child_exit |= update.pid == child_pid
+                    && update.state == ManagedState::Exited
+                    && update.exit_code == 7;
+                saw_parent_exit |= update.pid == parent_pid
+                    && update.state == ManagedState::Exited
+                    && update.exit_code == 0;
+            }
+        }
+        if !saw_parent_wait
+            || !saw_child_sleep
+            || !saw_child_exit
+            || !saw_parent_exit
+            || outputs.text(parent_pid).is_empty()
+            || delayed_parent && !saw_connect_retry
+        {
+            fail("USER_COORDINATION_FAILED");
+        }
+        if !matches!(manager.wait(CHILD_TASK), Ok(result) if result.pid == child_pid && result.exit_code == 7)
+            || !matches!(manager.wait(PARENT_TASK), Ok(result) if result.pid == parent_pid && result.exit_code == 0)
+            || manager.live_count() != 0
+            || active_process_count() != 0
+            || reclaimed_frame_count() < reclaimed_before + 40
+            || memory::allocated_frames() != coordination_frames
+        {
+            fail("USER_COORDINATION_REAP_FAILED");
+        }
+        if delayed_parent {
+            crate::serial::trace::println(
+                "USER_COORDINATION_RETRY_OK ticks=24 polls_per_tick=8 reclaimed=true",
+            );
+        }
     }
     crate::serial::trace::println("USER_SLEEP_OK");
     crate::serial::trace::println("USER_CHILD_WAIT_OK");
@@ -5549,6 +5076,7 @@ pub fn run_lifecycle_probe(vfs: &mut RamVfs) {
                     }
                 }
                 UserVfsRequest::Write(_) => fail("USER_UNEXPECTED_FILE_WRITE"),
+                UserVfsRequest::FileTool(_) => fail("USER_UNEXPECTED_FILE_TOOL"),
                 UserVfsRequest::Truncate(_) => fail("USER_UNEXPECTED_FILE_TRUNCATE"),
                 UserVfsRequest::ReadDirectory(_) => fail("USER_UNEXPECTED_DIRECTORY_READ"),
                 UserVfsRequest::CreateDirectory(_) => fail("USER_UNEXPECTED_DIRECTORY_CREATE"),
@@ -5697,6 +5225,7 @@ pub fn run_lifecycle_probe(vfs: &mut RamVfs) {
                         fail("USER_FILE_WRITE_READBACK_FAILED");
                     }
                 }
+                UserVfsRequest::FileTool(_) => fail("USER_UNEXPECTED_FILE_TOOL"),
                 UserVfsRequest::Truncate(_) => fail("USER_UNEXPECTED_FILE_TRUNCATE"),
                 UserVfsRequest::ReadDirectory(_) => fail("USER_UNEXPECTED_DIRECTORY_READ"),
                 UserVfsRequest::CreateDirectory(_) => fail("USER_UNEXPECTED_DIRECTORY_CREATE"),
@@ -5806,7 +5335,168 @@ pub fn run_lifecycle_probe(vfs: &mut RamVfs) {
     crate::serial::trace::println("USER_ASYNC_LIFECYCLE_OK");
 }
 
+/// Exercise the real process registry, trap admission and frame owner cleanup.
+fn run_power_authority_probe() {
+    let frames = memory::allocated_frames();
+    let active = active_process_count();
+    let mut manager = ProcessManager::new();
+    manager
+        .spawn_shell(0x1180)
+        .unwrap_or_else(|_| fail("USER_POWER_SPAWN_FAILED"));
+    let index = manager.slots.iter().position(Option::is_some).unwrap();
+    let owner = manager.slots[index].as_ref().unwrap();
+    let supervisor = owner.process.lifecycle_handle;
+    let console = owner.process.console_handle;
+    let action = syscall::PowerAction::Shutdown;
+    for invalid in [0, console, supervisor ^ 1, syscall::lifecycle_handle(0)] {
+        if manager.block_power(index, invalid, action).is_some()
+            || manager.slots[index].as_ref().unwrap().state != ManagedState::Ready
+        {
+            fail("USER_POWER_FORGED_ACCEPTED");
+        }
+    }
+    {
+        let owner = manager.slots[index].as_mut().unwrap();
+        assert!(owner.handles.unregister(supervisor, HandleKind::Lifecycle));
+    }
+    if manager.block_power(index, supervisor, action).is_some() {
+        fail("USER_POWER_REVOKED_ACCEPTED");
+    }
+    {
+        let owner = manager.slots[index].as_mut().unwrap();
+        assert!(owner
+            .handles
+            .register(supervisor, HandleKind::File, HANDLE_RIGHT_USE));
+    }
+    if manager.block_power(index, supervisor, action).is_some() {
+        fail("USER_POWER_WRONG_TYPE_ACCEPTED");
+    }
+    {
+        let owner = manager.slots[index].as_mut().unwrap();
+        assert!(owner.handles.unregister(supervisor, HandleKind::File));
+        assert!(owner.handles.register(supervisor, HandleKind::Lifecycle, 0));
+    }
+    if manager.block_power(index, supervisor, action).is_some() {
+        fail("USER_POWER_WRONG_RIGHTS_ACCEPTED");
+    }
+    {
+        let owner = manager.slots[index].as_mut().unwrap();
+        assert!(owner.handles.unregister(supervisor, HandleKind::Lifecycle));
+        assert!(owner
+            .handles
+            .register(supervisor, HandleKind::Lifecycle, HANDLE_RIGHT_USE));
+    }
+    let launch = manager
+        .block_process_launch(
+            index,
+            supervisor,
+            USER_PROCESS_IMAGE_INIT,
+            USER_PROCESS_MODE_HOLD,
+        )
+        .unwrap_or_else(|| fail("USER_POWER_CHILD_BLOCK_FAILED"));
+    manager
+        .complete_process_launch(launch, Some(0x1181))
+        .unwrap_or_else(|_| fail("USER_POWER_CHILD_FAILED"));
+    let child_index = manager
+        .slots
+        .iter()
+        .position(|slot| slot.as_ref().is_some_and(|child| child.task_id == 0x1181))
+        .unwrap();
+    {
+        let child = manager.slots[child_index].as_mut().unwrap();
+        let mut frame = child.process.context;
+        frame.rax = genos_abi::USER_SYSCALL_POWER;
+        frame.rdi = supervisor;
+        frame.rsi = genos_abi::USER_POWER_SHUTDOWN;
+        frame.rdx = 0;
+        frame.r10 = 0;
+        frame.r8 = 0;
+        frame.r9 = 0;
+        // Exercise the trap dispatcher with its real address-space invariant;
+        // the native harness has not entered this child's root through INT yet.
+        let result = arch::without_interrupts(|| {
+            paging::activate(child.process.space);
+            let result = dispatch_syscall(&mut frame, &mut child.process);
+            paging::activate_kernel();
+            result
+        });
+        if result != 0
+            || frame.rax != genos_abi::USER_ERROR_INVALID_ARGUMENT
+            || child.process.completed
+        {
+            fail("USER_POWER_CHILD_TRAP_ACCEPTED");
+        }
+    }
+    for ordinal in 1..PROCESS_HANDLE_CAPACITY {
+        let launch = manager
+            .block_process_launch(
+                index,
+                supervisor,
+                USER_PROCESS_IMAGE_INIT,
+                USER_PROCESS_MODE_HOLD,
+            )
+            .unwrap_or_else(|| fail("USER_POWER_FULL_BLOCK_FAILED"));
+        manager
+            .complete_process_launch(launch, Some(0x1190 + ordinal as u32))
+            .unwrap_or_else(|_| fail("USER_POWER_FULL_LAUNCH_FAILED"));
+    }
+    let full_frames = memory::allocated_frames();
+    if manager.live_count() != MAX_ASYNC_PROCESSES
+        || manager.spawn_shell(0x119f) != Err(LaunchError::ProcessTableFull)
+        || memory::allocated_frames() != full_frames
+    {
+        fail("USER_POWER_EXHAUSTION_FAILED");
+    }
+    let completed_index = manager
+        .slots
+        .iter()
+        .position(|slot| slot.as_ref().is_some_and(|child| child.task_id == 0x1192))
+        .unwrap();
+    manager
+        .terminate_process_at(completed_index, ManagedState::Exited, Some(0))
+        .unwrap_or_else(|_| fail("USER_POWER_COMPLETED_CHILD_FAILED"));
+    let pending = manager
+        .block_file_read(
+            child_index,
+            FixedText::from_str("/README.TXT"),
+            paging::USER_DATA + 0x200,
+            64,
+        )
+        .unwrap_or_else(|| fail("USER_POWER_PENDING_FAILED"));
+    if manager
+        .block_power(child_index, supervisor, action)
+        .is_some()
+        || manager.block_power(index, supervisor, action) != Some(action)
+        || manager.slots[index].as_ref().unwrap().state != ManagedState::Waiting
+        || manager.slots[index].as_ref().unwrap().blocked_on != BlockReason::Power
+        || manager.block_power(index, supervisor, action).is_some()
+        || !manager.stop_all_for_power()
+        || !manager.stop_all_for_power()
+        || manager.live_count() != 0
+        || manager.vfs_request_active(UserVfsRequest::Read(pending))
+        || active_process_count() != active
+        || memory::allocated_frames() != frames
+    {
+        fail("USER_POWER_CLEANUP_FAILED");
+    }
+    manager
+        .spawn_shell(0x1182)
+        .unwrap_or_else(|_| fail("USER_POWER_REUSE_FAILED"));
+    let index = manager.slots.iter().position(Option::is_some).unwrap();
+    if manager
+        .block_power(index, supervisor, syscall::PowerAction::Reboot)
+        .is_some()
+        || !manager.stop_all_for_power()
+        || active_process_count() != active
+        || memory::allocated_frames() != frames
+    {
+        fail("USER_POWER_STALE_ACCEPTED");
+    }
+    crate::serial::trace::println("USER_POWER_AUTHORITY_OK");
+}
+
 pub fn run_supervisor_cleanup_probe() {
+    run_power_authority_probe();
     run_supervisor_cleanup_case(ManagedState::Exited, 0x1100, 0x1101);
     run_supervisor_cleanup_case(ManagedState::Faulted, 0x1102, 0x1103);
     run_supervisor_cleanup_case(ManagedState::Killed, 0x1104, 0x1105);
@@ -5814,6 +5504,14 @@ pub fn run_supervisor_cleanup_probe() {
     crate::serial::trace::println("USER_SUPERVISOR_NO_STALE_TASKS_OK");
     crate::serial::trace::println("USER_SUPERVISOR_NO_STALE_HANDLES_OK");
     crate::serial::trace::println("USER_SUPERVISOR_PENDING_CANCEL_OK");
+    crate::serial::trace::println("USER_SESSION_FAULT_RESTART_OK cases=1");
+}
+
+#[cfg(feature = "validation-boot")]
+pub fn run_stream_probe() {
+    if !stream_probe::run() {
+        fail("USER_STREAMS_FAILED");
+    }
 }
 
 pub fn run_transactional_rollback_probe() {
@@ -5837,6 +5535,89 @@ pub fn run_transactional_rollback_probe() {
         .map(|managed| managed.process.lifecycle_handle)
         .unwrap_or_else(|| fail("USER_ROLLBACK_OWNER_MISSING"));
 
+    // Admission quotas use the owner's authoritative lifecycle record, not
+    // merely a syntactically valid supervisor token.
+    for operation in [
+        genos_abi::USER_PROCESS_QUOTA_GET,
+        genos_abi::USER_PROCESS_QUOTA_SET,
+    ] {
+        manager.complete_process_quota(owner_index, supervisor ^ 1, operation, 0);
+        if manager.slots[owner_index]
+            .as_ref()
+            .unwrap()
+            .process
+            .context
+            .rax
+            != genos_abi::USER_ERROR_INVALID_ARGUMENT
+        {
+            fail("USER_QUOTA_FOREIGN_ACCEPTED");
+        }
+    }
+    for (kind, rights) in [
+        (HandleKind::File, HANDLE_RIGHT_USE),
+        (HandleKind::Lifecycle, 0),
+    ] {
+        let owner = manager.slots[owner_index].as_mut().unwrap();
+        assert!(owner.handles.unregister(supervisor, HandleKind::Lifecycle));
+        assert!(owner.handles.register(supervisor, kind, rights));
+        manager.complete_process_quota(
+            owner_index,
+            supervisor,
+            genos_abi::USER_PROCESS_QUOTA_SET,
+            0,
+        );
+        let owner = manager.slots[owner_index].as_mut().unwrap();
+        if owner.process.context.rax != genos_abi::USER_ERROR_INVALID_ARGUMENT
+            || owner.process_handles.limit() != PROCESS_HANDLE_CAPACITY
+        {
+            fail("USER_QUOTA_AUTHORITY_ACCEPTED");
+        }
+        assert!(owner.handles.unregister(supervisor, kind));
+        assert!(owner
+            .handles
+            .register(supervisor, HandleKind::Lifecycle, HANDLE_RIGHT_USE));
+    }
+    manager.complete_process_quota(
+        owner_index,
+        supervisor,
+        genos_abi::USER_PROCESS_QUOTA_SET,
+        0,
+    );
+    if manager.slots[owner_index]
+        .as_ref()
+        .unwrap()
+        .process
+        .context
+        .rax
+        != 0
+        || manager
+            .block_process_launch(
+                owner_index,
+                supervisor,
+                USER_PROCESS_IMAGE_INIT,
+                USER_PROCESS_MODE_HOLD,
+            )
+            .is_some()
+        || active_process_count() != active_before + 1
+    {
+        fail("USER_QUOTA_ZERO_ADMITTED");
+    }
+    manager.complete_process_quota(
+        owner_index,
+        supervisor,
+        genos_abi::USER_PROCESS_QUOTA_SET,
+        PROCESS_HANDLE_CAPACITY as u64,
+    );
+    if manager.slots[owner_index]
+        .as_ref()
+        .unwrap()
+        .process
+        .context
+        .rax
+        != PROCESS_HANDLE_CAPACITY as u64
+    {
+        fail("USER_QUOTA_RESTORE_FAILED");
+    }
     for ordinal in 0..PROCESS_HANDLE_CAPACITY {
         let request = manager
             .block_process_launch(
@@ -5850,6 +5631,29 @@ pub fn run_transactional_rollback_probe() {
             .complete_process_launch(request, Some(0x1210 + ordinal as u32))
             .unwrap_or_else(|_| fail("USER_ROLLBACK_FILL_LAUNCH_FAILED"));
     }
+    manager.complete_process_quota(
+        owner_index,
+        supervisor,
+        genos_abi::USER_PROCESS_QUOTA_SET,
+        (PROCESS_HANDLE_CAPACITY - 1) as u64,
+    );
+    if manager.slots[owner_index]
+        .as_ref()
+        .unwrap()
+        .process
+        .context
+        .rax
+        != genos_abi::USER_ERROR_INVALID_ARGUMENT
+        || manager.slots[owner_index]
+            .as_ref()
+            .unwrap()
+            .process_handles
+            .limit()
+            != PROCESS_HANDLE_CAPACITY
+    {
+        fail("USER_QUOTA_SHRINK_ACCEPTED");
+    }
+    crate::serial::trace::println("USER_PROCESS_QUOTA_OK");
     let full_active = active_process_count();
     if manager.live_count() != MAX_ASYNC_PROCESSES
         || manager
@@ -6068,7 +5872,8 @@ pub fn run_process_generation_stress_probe() {
         }
         if manager.slots.iter().flatten().count() != 1
             || manager.slots[owner_index].as_ref().is_none_or(|owner| {
-                owner.process_capability(handle).is_some() || !owner.handle_table_is_consistent()
+                owner.process_capability(handle).is_some()
+                    || !owner.handle_table_is_consistent(&manager.streams)
             })
         {
             fail("USER_GENERATION_STRESS_REAP_LEAKED");
@@ -6128,6 +5933,15 @@ fn run_supervisor_cleanup_case(state: ManagedState, owner_task: u32, child_task:
         .any(|managed| managed.task_id == child_task && managed.parent_key == Some(owner_key))
     {
         fail("USER_SUPERVISOR_PROBE_CHILD_MISSING");
+    }
+    if !matches!(
+        manager.restart_shell(owner_task),
+        Err(LaunchError::InvalidResult)
+    ) || !matches!(
+        manager.restart_shell(child_task),
+        Err(LaunchError::InvalidResult)
+    ) {
+        fail("SESSION_UNAUTHORIZED_RESTART_ACCEPTED");
     }
     let canceled = manager
         .block_process_launch(
@@ -6191,13 +6005,44 @@ fn run_supervisor_cleanup_case(state: ManagedState, owner_task: u32, child_task:
     {
         fail("USER_SUPERVISOR_PROBE_CLEANUP_FAILED");
     }
-    let waited = manager
-        .wait(owner_task)
-        .unwrap_or_else(|_| fail("USER_SUPERVISOR_PROBE_REAP_FAILED"));
+    if state == ManagedState::Faulted {
+        let (_, waited) = manager
+            .restart_shell(owner_task)
+            .unwrap_or_else(|_| fail("SESSION_FAULT_RESTART_FAILED"));
+        if waited.state != state {
+            fail("USER_SUPERVISOR_PROBE_STALE_STATE_FAILED");
+        }
+        let replacement = manager
+            .slots
+            .iter()
+            .flatten()
+            .find(|managed| managed.task_id == owner_task)
+            .unwrap();
+        if replacement.key == owner_key
+            || replacement.process.lifecycle_handle == supervisor
+            || !replacement.console_process
+            || manager.lifecycle_request_active(canceled)
+            || !manager.unified_handle_table_is_authoritative()
+        {
+            fail("SESSION_RESTART_STALE_AUTHORITY");
+        }
+        manager
+            .kill(owner_task)
+            .unwrap_or_else(|_| fail("SESSION_RESTART_CLEANUP_FAILED"));
+        manager
+            .wait(owner_task)
+            .unwrap_or_else(|_| fail("SESSION_RESTART_REAP_FAILED"));
+    } else {
+        let waited = manager
+            .wait(owner_task)
+            .unwrap_or_else(|_| fail("USER_SUPERVISOR_PROBE_REAP_FAILED"));
+        if waited.state != state {
+            fail("USER_SUPERVISOR_PROBE_STALE_STATE_FAILED");
+        }
+    }
     let mut empty_snapshot = TaskSnapshotSet::new();
     manager.append_task_snapshots(&mut empty_snapshot);
-    if waited.state != state
-        || manager.slots.iter().any(Option::is_some)
+    if manager.slots.iter().any(Option::is_some)
         || empty_snapshot.class_len(TaskClass::User) != 0
         || active_process_count() != active_before
     {
@@ -6218,161 +6063,6 @@ fn user_elf() -> Result<&'static [u8], LaunchError> {
 
 fn shell_elf() -> Result<&'static [u8], LaunchError> {
     SHELL_IMAGE.get().ok_or(LaunchError::ImageUnavailable)
-}
-
-fn load_elf(
-    space: paging::AddressSpace,
-    plan: &ImagePlan<'_>,
-) -> Result<LoadedImage, ProcessBuildError> {
-    let mut data_frame = 0;
-    for page in plan.pages() {
-        let frame = paging::allocate_zeroed_frame(space).map_err(|_| ProcessBuildError::Paging)?;
-        if !page.file_bytes().is_empty() {
-            // SAFETY: the complete immutable plan bounds this source slice to
-            // one page. This newly zeroed frame is exclusively owned by the
-            // inactive address space and has no published mapping, user, Rust
-            // reference or device alias. Copy precedes mapping publication.
-            // A later failure frees this leaf or destroys the partial root.
-            unsafe {
-                core::ptr::copy_nonoverlapping(
-                    page.file_bytes().as_ptr(),
-                    frame.address() as *mut u8,
-                    page.file_bytes().len(),
-                );
-            }
-        }
-        if paging::map_user_page(
-            space,
-            page.address(),
-            frame,
-            page.writable(),
-            page.executable(),
-        )
-        .is_err()
-        {
-            // SAFETY: mapping failed before publishing this new image-page
-            // grant. The constructor is its sole owner and has no live user.
-            assert!(
-                unsafe { memory::free_frame(frame) },
-                "failed ELF map retained frame"
-            );
-            return Err(ProcessBuildError::Paging);
-        }
-        if page.process_data() {
-            data_frame = frame.address();
-        }
-    }
-    if data_frame == 0 || paging::translate(space, paging::USER_DATA) != Some(data_frame) {
-        return Err(ProcessBuildError::InvalidLayout);
-    }
-    Ok(LoadedImage {
-        entry: plan.entry(),
-        data_frame,
-        segment_count: plan.segment_count(),
-        page_count: plan.page_count(),
-        executable_start: plan.executable_start(),
-        executable_end: plan.executable_end(),
-    })
-}
-
-fn build_process(pid: u8, token: u64, elf_bytes: &[u8]) -> Result<UserProcess, ProcessBuildError> {
-    let plan = ImagePlan::parse(elf_bytes).map_err(|error| match error {
-        ImageError::InvalidElf => ProcessBuildError::InvalidElf,
-        ImageError::InvalidLayout => ProcessBuildError::InvalidLayout,
-    })?;
-    let space = paging::create_user_address_space().map_err(|_| ProcessBuildError::Paging)?;
-    let loaded = match load_elf(space, &plan) {
-        Ok(loaded) => loaded,
-        Err(error) => {
-            paging::destroy_user_address_space(space).expect("partial ELF reclaim failed");
-            return Err(error);
-        }
-    };
-    for index in 0..paging::USER_STACK_PAGES {
-        let stack_frame = match paging::allocate_zeroed_frame(space) {
-            Ok(frame) => frame,
-            Err(_) => {
-                paging::destroy_user_address_space(space).expect("partial stack reclaim failed");
-                return Err(ProcessBuildError::Paging);
-            }
-        };
-        if paging::map_user_page(
-            space,
-            paging::USER_STACK_BOTTOM + index as u64 * paging::PAGE_SIZE,
-            stack_frame,
-            true,
-            false,
-        )
-        .is_err()
-        {
-            // SAFETY: this newly allocated stack page was never published;
-            // the failed constructor still owns it exclusively.
-            assert!(
-                unsafe { memory::free_frame(stack_frame) },
-                "failed stack map retained frame"
-            );
-            paging::destroy_user_address_space(space).expect("failed stack map reclaim failed");
-            return Err(ProcessBuildError::Paging);
-        }
-    }
-
-    crate::serial::trace::print("USER_ELF_LOADED pid=");
-    crate::serial::trace::print_u64(pid as u64);
-    crate::serial::trace::print(" root=0x");
-    crate::serial::trace::print_hex(space.root());
-    crate::serial::trace::println("");
-
-    ADDRESS_SPACES.fetch_add(1, Ordering::AcqRel);
-    ACTIVE_PROCESSES.fetch_add(1, Ordering::AcqRel);
-
-    Ok(UserProcess {
-        pid,
-        space,
-        context: UserContext::initial(token, loaded.entry, paging::USER_STACK_TOP),
-        xstate: kernel::xstate::State::initial(),
-        segments: kernel::segments::State::initial(),
-        data_frame: loaded.data_frame,
-        token,
-        event: ProcessEvent::None,
-        report: 0,
-        exit_code: u8::MAX,
-        yields: 0,
-        preemptions: 0,
-        fault_vector: 0,
-        fault_error: 0,
-        fault_address: 0,
-        completion_order: 0,
-        preemption_armed: false,
-        elf_segments: loaded.segment_count,
-        elf_pages: loaded.page_count,
-        executable_start: loaded.executable_start,
-        executable_end: loaded.executable_end,
-        output: FixedText::empty(),
-        output_pending: false,
-        console_handle: 0,
-        lifecycle_handle: 0,
-        frames_released: false,
-        killed: false,
-        completed: false,
-    })
-}
-
-fn reclaim_process(process: &mut UserProcess) -> Result<u64, paging::PagingError> {
-    if process.frames_released {
-        return Ok(0);
-    }
-    paging::activate_kernel();
-    let released = paging::destroy_user_address_space(process.space)?;
-    process.frames_released = true;
-    ACTIVE_PROCESSES.fetch_sub(1, Ordering::AcqRel);
-    RECLAIMED_SPACES.fetch_add(1, Ordering::AcqRel);
-    RECLAIMED_FRAMES.fetch_add(released, Ordering::AcqRel);
-    crate::serial::trace::print("USER_FRAMES_RECLAIMED pid=");
-    crate::serial::trace::print_u64(process.pid as u64);
-    crate::serial::trace::print(" frames=");
-    crate::serial::trace::print_u64(released);
-    crate::serial::trace::println("");
-    Ok(released)
 }
 
 fn run_slice(process: &mut UserProcess) {
@@ -6398,7 +6088,7 @@ fn run_slice(process: &mut UserProcess) {
             paging::activate(space);
             // All field pointers derive from the same original process pointer;
             // no owner reborrow invalidates them while the process is published.
-            genos_enter_user_context(
+            entry::enter(
                 core::ptr::addr_of!(context),
                 core::ptr::addr_of_mut!((*process_pointer.as_ptr()).xstate),
                 core::ptr::addr_of_mut!((*process_pointer.as_ptr()).segments),
@@ -6409,6 +6099,46 @@ fn run_slice(process: &mut UserProcess) {
     .expect("nested process dispatch");
     if restore_interrupts {
         arch::enable_interrupts();
+    }
+    // Heap syscalls suspend with a saved return frame. Complete only after
+    // CURRENT_PROCESS is unpublished, the private CR3 has been retired and
+    // caller IF is restored. Paging adapters mask their own bounded operations.
+    // Every launch path (including the external SDK runner) uses this boundary.
+    if let Some(operation) = process.pending_heap.take() {
+        let mut backend = paging::UserHeapBackend(process.space);
+        let result = match operation {
+            SyscallAction::HeapMap { pages } => process.heap.map(pages, &mut backend),
+            SyscallAction::HeapUnmap { address, pages } => {
+                process.heap.unmap(address, pages, &mut backend).map(|()| 0)
+            }
+            _ => unreachable!("only heap operations are deferred here"),
+        };
+        process.context.rax = result.unwrap_or_else(|error| match error {
+            kernel::user_heap::Error::InvalidArgument => genos_abi::USER_ERROR_INVALID_ARGUMENT,
+            kernel::user_heap::Error::Unavailable => genos_abi::USER_ERROR_UNAVAILABLE,
+        });
+    }
+    // An invalid timer return publishes only fixed-size state in IRQ context.
+    // UART diagnostics and fault accounting belong to the resumed coordinator.
+    if core::mem::take(&mut process.pending_timer_fault) {
+        crate::serial::println("USER_RETURN_REJECTED origin=user policy=terminate");
+        terminate_process_fault(process, 13, 0, process.context.rip, 0);
+    }
+    // IRQ work only captures the frame and publishes a preemption. Validate
+    // mappings/copy the ABI counter and emit tracing after entry ownership and
+    // CURRENT_PROCESS have retired, on the coordinator's stack and address space.
+    if process.event == ProcessEvent::Preempt {
+        if !paging::copy_to_user(
+            process.space,
+            paging::USER_DATA + core::mem::offset_of!(UserProcessHeader, preemptions) as u64,
+            &process.preemptions.to_le_bytes(),
+        ) {
+            terminate_process_fault(process, 13, 0, process.context.rip, 0);
+        } else if process.preemptions == 1 {
+            crate::serial::trace::print("USER_PREEMPT pid=");
+            crate::serial::trace::print_u64(process.pid as u64);
+            crate::serial::trace::println("");
+        }
     }
 }
 
@@ -6422,27 +6152,15 @@ pub(crate) fn timer_preempt(frame: *mut UserContext) -> bool {
             return false;
         }
         if !valid_user_frame(frame, process) {
-            crate::serial::println("USER_RETURN_REJECTED origin=user policy=terminate");
-            terminate_process_fault(process, 13, 0, frame.rip, 0);
+            process.context = *frame;
+            process.event = ProcessEvent::Fault;
+            process.pending_timer_fault = true;
             return true;
         }
 
         process.context = *frame;
         process.event = ProcessEvent::Preempt;
         process.preemptions = process.preemptions.saturating_add(1);
-        if !paging::copy_to_user(
-            process.space,
-            paging::USER_DATA + core::mem::offset_of!(UserProcessHeader, preemptions) as u64,
-            &process.preemptions.to_le_bytes(),
-        ) {
-            terminate_process_fault(process, 13, 0, frame.rip, 0);
-            return true;
-        }
-        if process.preemptions == 1 {
-            crate::serial::trace::print("USER_PREEMPT pid=");
-            crate::serial::trace::print_u64(process.pid as u64);
-            crate::serial::trace::println("");
-        }
         true
     })
     .unwrap_or(false)
@@ -6484,695 +6202,12 @@ extern "C" fn genos_syscall_rust(frame: *mut UserContext) -> u64 {
     // privilege stack. Entry ownership excludes nested Rust, and process storage
     // is disjoint. The frame borrow ends before assembly restore/nonlocal exit.
     let frame = unsafe { &mut *frame };
-    with_current_process(|process| dispatch_syscall(frame, process)).unwrap_or_else(|| {
-        crate::serial::trace::println("USER_PROCESS_MISSING");
-        1
+    arch::with_syscall_sample(|| {
+        with_current_process(|process| dispatch_syscall(frame, process)).unwrap_or_else(|| {
+            crate::serial::trace::println("USER_PROCESS_MISSING");
+            1
+        })
     })
-}
-
-fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProcess) -> u64 {
-    if !valid_user_frame(frame, process) {
-        crate::serial::println("USER_RETURN_REJECTED origin=user policy=terminate");
-        terminate_process_fault(process, 13, 0, frame.rip, 0);
-        crate::serial::trace::println("USER_CONTEXT_INVALID");
-        return 1;
-    }
-    if !CONTEXT_PASSED.swap(true, Ordering::AcqRel) {
-        crate::serial::trace::println("USER_CONTEXT_OK");
-    }
-
-    let number = frame.rax;
-    let args = [
-        frame.rdi, frame.rsi, frame.rdx, frame.r10, frame.r8, frame.r9,
-    ];
-    match syscall::dispatch(number, args) {
-        Ok(SyscallAction::Return(value)) => {
-            if number == syscall::SYSCALL_PING && value == syscall::PING_REPLY {
-                let count = PING_COUNT.record();
-                if count == PROCESS_COUNT as u64 {
-                    crate::serial::trace::println("USER_SYSCALL_OK");
-                }
-            }
-            if number == syscall::SYSCALL_ABI_VERSION && value == syscall::USER_ABI_VERSION {
-                process.preemption_armed = true;
-                let count = ABI_COUNT.record();
-                if count == PROCESS_COUNT as u64 {
-                    crate::serial::trace::println("USER_ABI_OK");
-                }
-            }
-            frame.rax = value;
-            0
-        }
-        Ok(SyscallAction::Yield) => {
-            frame.rax = 0;
-            process.context = *frame;
-            process.event = ProcessEvent::Yield;
-            process.yields = process.yields.saturating_add(1);
-            crate::serial::trace::print("USER_YIELD pid=");
-            crate::serial::trace::print_u64(process.pid as u64);
-            crate::serial::trace::println("");
-            1
-        }
-        Ok(SyscallAction::Report { address, length }) => {
-            if let Some(value) = copy_user_u64(process, address, length) {
-                process.report = value;
-                frame.rax = value;
-                let count = REPORT_COUNT.record();
-                if count == u64::from(HEALTHY_PROCESS_COUNT) {
-                    crate::serial::trace::println("USER_COPY_OK");
-                }
-            } else {
-                frame.rax = syscall::error_code(syscall::SyscallError::InvalidArgument);
-            }
-            0
-        }
-        Ok(SyscallAction::Write { address, length }) => {
-            if let Some(text) = copy_user_text(process, address, length) {
-                process.output = text;
-                process.output_pending = true;
-                frame.rax = length;
-                let count = WRITE_COUNT.record();
-                crate::serial::trace::print("USER_OUTPUT pid=");
-                crate::serial::trace::print_u64(process.pid as u64);
-                crate::serial::trace::print(" text=");
-                crate::serial::trace::println(text.as_str());
-                if count == u64::from(HEALTHY_PROCESS_COUNT) {
-                    crate::serial::trace::println("USER_OUTPUT_OK");
-                }
-            } else {
-                frame.rax = syscall::error_code(syscall::SyscallError::InvalidArgument);
-            }
-            0
-        }
-        Ok(SyscallAction::Sleep { ticks }) => {
-            frame.rax = 0;
-            process.context = *frame;
-            process.event = ProcessEvent::Sleep(ticks);
-            1
-        }
-        Ok(SyscallAction::WaitChild { pid }) => {
-            frame.rax = 0;
-            process.context = *frame;
-            process.event = ProcessEvent::WaitChild(pid);
-            1
-        }
-        Ok(SyscallAction::SystemInfo { address, length }) => {
-            let info = UserSystemInfo {
-                abi_version: USER_ABI_VERSION,
-                page_size: paging::PAGE_SIZE,
-                timer_hz: USER_TIMER_HZ,
-                // `message_capacity` keeps its ABI 8 value; it now reports the
-                // depth of one endpoint queue.
-                message_capacity: ENDPOINT_QUEUE_CAPACITY as u64,
-                max_file_read: USER_FILE_READ_MAX as u64,
-                file_handle_capacity: USER_FILE_HANDLE_CAPACITY,
-                max_file_write: USER_FILE_WRITE_MAX as u64,
-                input_event_size: core::mem::size_of::<UserInputEvent>() as u64,
-                input_mask: USER_INPUT_MASK_ALL,
-                endpoint_handle_capacity: USER_ENDPOINT_HANDLE_CAPACITY,
-                channel_message_size: USER_CHANNEL_MESSAGE_SIZE,
-                directory_entry_size: core::mem::size_of::<UserDirectoryEntry>() as u64,
-                max_path_length: USER_PATH_MAX as u64,
-                process_status_size: core::mem::size_of::<UserProcessStatus>() as u64,
-                process_handle_capacity: USER_PROCESS_HANDLE_CAPACITY,
-                image_layout_version: USER_IMAGE_LAYOUT_VERSION,
-                executable_page_capacity: USER_EXECUTABLE_PAGE_CAPACITY,
-                socket_handle_capacity: USER_SOCKET_HANDLE_CAPACITY,
-                socket_buffer_capacity: USER_SOCKET_BUFFER_CAPACITY,
-                socket_status_size: core::mem::size_of::<UserSocketStatus>() as u64,
-            };
-            let bytes = unsafe {
-                core::slice::from_raw_parts(
-                    core::ptr::addr_of!(info).cast::<u8>(),
-                    core::mem::size_of::<UserSystemInfo>(),
-                )
-            };
-            if length as usize == bytes.len() && copy_to_user_data(process, address, bytes) {
-                frame.rax = length;
-                if !COPY_OUT_PASSED.swap(true, Ordering::AcqRel) {
-                    crate::serial::trace::println("USER_COPY_OUT_OK");
-                }
-            } else {
-                frame.rax = syscall::error_code(syscall::SyscallError::InvalidArgument);
-            }
-            0
-        }
-        Ok(SyscallAction::ReadFile {
-            path_address,
-            path_length,
-            output_address,
-            output_capacity,
-        }) => {
-            let path = copy_user_path(process, path_address, path_length);
-            if let Some(path) =
-                path.filter(|_| valid_user_data_buffer(process, output_address, output_capacity))
-            {
-                frame.rax = 0;
-                process.context = *frame;
-                process.event = ProcessEvent::ReadFile {
-                    path,
-                    address: output_address,
-                    capacity: output_capacity,
-                };
-                1
-            } else {
-                frame.rax = syscall::error_code(syscall::SyscallError::InvalidArgument);
-                0
-            }
-        }
-        Ok(SyscallAction::OpenFile {
-            path_address,
-            path_length,
-        }) => {
-            if let Some(path) = copy_user_path(process, path_address, path_length) {
-                frame.rax = 0;
-                process.context = *frame;
-                process.event = ProcessEvent::OpenFile {
-                    path,
-                    rights: USER_FILE_RIGHT_READ,
-                };
-                1
-            } else {
-                frame.rax = syscall::error_code(syscall::SyscallError::InvalidArgument);
-                0
-            }
-        }
-        Ok(SyscallAction::ReadHandle {
-            handle,
-            output_address,
-            output_capacity,
-        }) => {
-            if valid_user_data_buffer(process, output_address, output_capacity) {
-                frame.rax = 0;
-                process.context = *frame;
-                process.event = ProcessEvent::ReadHandle {
-                    handle,
-                    address: output_address,
-                    capacity: output_capacity,
-                };
-                1
-            } else {
-                frame.rax = syscall::error_code(syscall::SyscallError::InvalidArgument);
-                0
-            }
-        }
-        Ok(SyscallAction::StatHandle {
-            handle,
-            output_address,
-            output_length,
-        }) => {
-            if valid_user_data_buffer(process, output_address, output_length) {
-                frame.rax = 0;
-                process.context = *frame;
-                process.event = ProcessEvent::StatHandle {
-                    handle,
-                    address: output_address,
-                    length: output_length,
-                };
-                1
-            } else {
-                frame.rax = syscall::error_code(syscall::SyscallError::InvalidArgument);
-                0
-            }
-        }
-        Ok(SyscallAction::CloseHandle { handle }) => {
-            frame.rax = 0;
-            process.context = *frame;
-            process.event = ProcessEvent::CloseHandle(handle);
-            1
-        }
-        Ok(SyscallAction::OpenFileWithRights {
-            path_address,
-            path_length,
-            rights,
-        }) => {
-            if let Some(path) = copy_user_path(process, path_address, path_length) {
-                frame.rax = 0;
-                process.context = *frame;
-                process.event = ProcessEvent::OpenFile { path, rights };
-                1
-            } else {
-                frame.rax = syscall::error_code(syscall::SyscallError::InvalidArgument);
-                0
-            }
-        }
-        Ok(SyscallAction::WriteHandle {
-            handle,
-            input_address,
-            input_length,
-        }) => {
-            if let Some(data) = copy_user_bytes(process, input_address, input_length) {
-                frame.rax = 0;
-                process.context = *frame;
-                process.event = ProcessEvent::WriteHandle { handle, data };
-                1
-            } else {
-                frame.rax = syscall::error_code(syscall::SyscallError::InvalidArgument);
-                0
-            }
-        }
-        Ok(SyscallAction::TruncateHandle { handle }) => {
-            frame.rax = 0;
-            process.context = *frame;
-            process.event = ProcessEvent::TruncateHandle { handle };
-            1
-        }
-        Ok(SyscallAction::CreateDirectory {
-            parent,
-            name_address,
-            name_length,
-        }) => {
-            if let Some(name) = copy_user_name(process, name_address, name_length) {
-                frame.rax = 0;
-                process.context = *frame;
-                process.event = ProcessEvent::CreateDirectory { parent, name };
-                1
-            } else {
-                frame.rax = syscall::error_code(syscall::SyscallError::InvalidArgument);
-                0
-            }
-        }
-        Ok(SyscallAction::RemovePath {
-            parent,
-            name_address,
-            name_length,
-        }) => {
-            if let Some(name) = copy_user_name(process, name_address, name_length) {
-                frame.rax = 0;
-                process.context = *frame;
-                process.event = ProcessEvent::RemovePath { parent, name };
-                1
-            } else {
-                frame.rax = syscall::error_code(syscall::SyscallError::InvalidArgument);
-                0
-            }
-        }
-        Ok(SyscallAction::NetworkConfig {
-            output_address,
-            output_length,
-        }) => {
-            let result = network::config().filter(|_| {
-                output_length as usize == core::mem::size_of::<UserNetworkConfig>()
-                    && valid_user_data_buffer(process, output_address, output_length)
-            });
-            frame.rax = result
-                .filter(|config| {
-                    let bytes = unsafe {
-                        core::slice::from_raw_parts(
-                            core::ptr::from_ref(config).cast::<u8>(),
-                            core::mem::size_of::<UserNetworkConfig>(),
-                        )
-                    };
-                    copy_to_user_data(process, output_address, bytes)
-                })
-                .map(|_| output_length)
-                .unwrap_or_else(|| syscall::error_code(syscall::SyscallError::Unavailable));
-            0
-        }
-        Ok(SyscallAction::UdpExchange {
-            target,
-            port,
-            input_address,
-            input_length,
-            output_address,
-            output_capacity,
-        }) => {
-            frame.rax = complete_network_exchange(
-                process,
-                false,
-                target,
-                port,
-                input_address,
-                input_length,
-                output_address,
-                output_capacity,
-            );
-            0
-        }
-        Ok(SyscallAction::TcpExchange {
-            target,
-            port,
-            input_address,
-            input_length,
-            output_address,
-            output_capacity,
-        }) => {
-            frame.rax = complete_network_exchange(
-                process,
-                true,
-                target,
-                port,
-                input_address,
-                input_length,
-                output_address,
-                output_capacity,
-            );
-            0
-        }
-        Ok(SyscallAction::SocketOpen { protocol }) => {
-            frame.rax = 0;
-            process.context = *frame;
-            process.event = ProcessEvent::SocketOpen { protocol };
-            1
-        }
-        Ok(SyscallAction::SocketConnect {
-            handle,
-            target,
-            port,
-        }) => {
-            frame.rax = 0;
-            process.context = *frame;
-            process.event = ProcessEvent::SocketConnect {
-                handle,
-                target,
-                port,
-            };
-            1
-        }
-        Ok(SyscallAction::SocketBind { handle, port }) => {
-            frame.rax = 0;
-            process.context = *frame;
-            process.event = ProcessEvent::SocketBind { handle, port };
-            1
-        }
-        Ok(SyscallAction::SocketListen { handle, backlog }) => {
-            frame.rax = 0;
-            process.context = *frame;
-            process.event = ProcessEvent::SocketListen { handle, backlog };
-            1
-        }
-        Ok(SyscallAction::SocketAccept { handle }) => {
-            frame.rax = 0;
-            process.context = *frame;
-            process.event = ProcessEvent::SocketAccept { handle };
-            1
-        }
-        Ok(SyscallAction::SocketSend {
-            handle,
-            input_address,
-            input_length,
-        }) => {
-            if let Some(data) = copy_user_bytes(process, input_address, input_length) {
-                frame.rax = 0;
-                process.context = *frame;
-                process.event = ProcessEvent::SocketSend { handle, data };
-                1
-            } else {
-                frame.rax = syscall::error_code(syscall::SyscallError::InvalidArgument);
-                0
-            }
-        }
-        Ok(SyscallAction::SocketReceive {
-            handle,
-            output_address,
-            output_capacity,
-        }) => {
-            if valid_user_data_buffer(process, output_address, output_capacity) {
-                frame.rax = 0;
-                process.context = *frame;
-                process.event = ProcessEvent::SocketReceive {
-                    handle,
-                    address: output_address,
-                    capacity: output_capacity,
-                };
-                1
-            } else {
-                frame.rax = syscall::error_code(syscall::SyscallError::InvalidArgument);
-                0
-            }
-        }
-        Ok(SyscallAction::SocketStatus {
-            handle,
-            output_address,
-            output_length,
-        }) => {
-            if valid_user_data_buffer(process, output_address, output_length) {
-                frame.rax = 0;
-                process.context = *frame;
-                process.event = ProcessEvent::SocketStatus {
-                    handle,
-                    address: output_address,
-                    length: output_length,
-                };
-                1
-            } else {
-                frame.rax = syscall::error_code(syscall::SyscallError::InvalidArgument);
-                0
-            }
-        }
-        Ok(SyscallAction::SocketWait {
-            handle,
-            readiness,
-            timeout_ticks,
-        }) => {
-            frame.rax = 0;
-            process.context = *frame;
-            process.event = ProcessEvent::SocketWait {
-                handle,
-                readiness,
-                timeout_ticks,
-            };
-            1
-        }
-        Ok(SyscallAction::SocketShutdown { handle, direction }) => {
-            frame.rax = 0;
-            process.context = *frame;
-            process.event = ProcessEvent::SocketShutdown { handle, direction };
-            1
-        }
-        Ok(SyscallAction::SocketClose { handle }) => {
-            frame.rax = 0;
-            process.context = *frame;
-            process.event = ProcessEvent::SocketClose(handle);
-            1
-        }
-        Ok(SyscallAction::WaitInput {
-            output_address,
-            output_length,
-            mask,
-        }) => {
-            if output_length as usize == core::mem::size_of::<UserInputEvent>()
-                && valid_user_data_buffer(process, output_address, output_length)
-            {
-                frame.rax = 0;
-                process.context = *frame;
-                process.event = ProcessEvent::WaitInput {
-                    address: output_address,
-                    length: output_length,
-                    mask,
-                };
-                1
-            } else {
-                frame.rax = syscall::error_code(syscall::SyscallError::InvalidArgument);
-                0
-            }
-        }
-        Ok(SyscallAction::CreateEndpoint) => {
-            frame.rax = 0;
-            process.context = *frame;
-            process.event = ProcessEvent::CreateEndpoint;
-            1
-        }
-        Ok(SyscallAction::ConnectEndpoint { pid }) => {
-            frame.rax = 0;
-            process.context = *frame;
-            process.event = ProcessEvent::ConnectEndpoint(pid);
-            1
-        }
-        Ok(SyscallAction::SendEndpoint { handle, value }) => {
-            frame.rax = 0;
-            process.context = *frame;
-            process.event = ProcessEvent::SendEndpoint { handle, value };
-            1
-        }
-        Ok(SyscallAction::ReceiveEndpoint {
-            handle,
-            output_address,
-            output_length,
-        }) => {
-            if output_length == USER_CHANNEL_MESSAGE_SIZE
-                && valid_user_data_buffer(process, output_address, output_length)
-            {
-                frame.rax = 0;
-                process.context = *frame;
-                process.event = ProcessEvent::ReceiveEndpoint {
-                    handle,
-                    address: output_address,
-                    length: output_length,
-                };
-                1
-            } else {
-                frame.rax = syscall::error_code(syscall::SyscallError::InvalidArgument);
-                0
-            }
-        }
-        Ok(SyscallAction::CloseEndpoint { handle }) => {
-            frame.rax = 0;
-            process.context = *frame;
-            process.event = ProcessEvent::CloseEndpoint(handle);
-            1
-        }
-        Ok(SyscallAction::ConsoleWrite {
-            handle,
-            address,
-            length,
-            kind,
-        }) => {
-            if syscall::console_capability_valid(process.console_handle, handle) {
-                if let (Some(text), Some(kind)) = (
-                    copy_user_text(process, address, length),
-                    console_line_kind(kind),
-                ) {
-                    frame.rax = 0;
-                    process.context = *frame;
-                    process.event = ProcessEvent::ConsoleWrite { handle, text, kind };
-                    return 1;
-                }
-            }
-            frame.rax = syscall::error_code(syscall::SyscallError::InvalidArgument);
-            0
-        }
-        Ok(SyscallAction::ConsoleSetInput {
-            handle,
-            address,
-            length,
-        }) => {
-            let text = if length == 0 {
-                Some(FixedText::empty())
-            } else {
-                copy_user_text(process, address, length)
-            };
-            if syscall::console_capability_valid(process.console_handle, handle) {
-                if let Some(text) = text {
-                    frame.rax = 0;
-                    process.context = *frame;
-                    process.event = ProcessEvent::ConsoleSetInput { handle, text };
-                    return 1;
-                }
-            }
-            frame.rax = syscall::error_code(syscall::SyscallError::InvalidArgument);
-            0
-        }
-        Ok(SyscallAction::ConsoleClear { handle }) => {
-            if syscall::console_capability_valid(process.console_handle, handle) {
-                frame.rax = 0;
-                process.context = *frame;
-                process.event = ProcessEvent::ConsoleClear(handle);
-                1
-            } else {
-                frame.rax = syscall::error_code(syscall::SyscallError::InvalidArgument);
-                0
-            }
-        }
-        Ok(SyscallAction::ReadDirectory {
-            handle,
-            cursor,
-            output_address,
-            output_length,
-        }) => {
-            if valid_user_data_buffer(process, output_address, output_length)
-                && output_length as usize == core::mem::size_of::<UserDirectoryEntry>()
-            {
-                frame.rax = 0;
-                process.context = *frame;
-                process.event = ProcessEvent::ReadDirectory {
-                    handle,
-                    cursor,
-                    address: output_address,
-                    length: output_length,
-                };
-                1
-            } else {
-                frame.rax = syscall::error_code(syscall::SyscallError::InvalidArgument);
-                0
-            }
-        }
-        Ok(SyscallAction::ProcessLaunch {
-            supervisor,
-            image,
-            mode,
-        }) => {
-            if syscall::lifecycle_capability_valid(process.lifecycle_handle, supervisor) {
-                frame.rax = 0;
-                process.context = *frame;
-                process.event = ProcessEvent::ProcessLaunch {
-                    supervisor,
-                    image,
-                    mode,
-                };
-                1
-            } else {
-                frame.rax = syscall::error_code(syscall::SyscallError::InvalidArgument);
-                0
-            }
-        }
-        Ok(SyscallAction::ProcessStatus {
-            handle,
-            output_address,
-            output_length,
-        }) => {
-            if valid_user_data_buffer(process, output_address, output_length) {
-                frame.rax = 0;
-                process.context = *frame;
-                process.event = ProcessEvent::ProcessStatus {
-                    handle,
-                    address: output_address,
-                    length: output_length,
-                };
-                1
-            } else {
-                frame.rax = syscall::error_code(syscall::SyscallError::InvalidArgument);
-                0
-            }
-        }
-        Ok(SyscallAction::ProcessKill { handle }) => {
-            frame.rax = 0;
-            process.context = *frame;
-            process.event = ProcessEvent::ProcessKill { handle };
-            1
-        }
-        Ok(SyscallAction::ProcessReap {
-            handle,
-            output_address,
-            output_length,
-        }) => {
-            if valid_user_data_buffer(process, output_address, output_length) {
-                frame.rax = 0;
-                process.context = *frame;
-                process.event = ProcessEvent::ProcessReap {
-                    handle,
-                    address: output_address,
-                    length: output_length,
-                };
-                1
-            } else {
-                frame.rax = syscall::error_code(syscall::SyscallError::InvalidArgument);
-                0
-            }
-        }
-        Ok(SyscallAction::Exit(code)) => {
-            process.event = ProcessEvent::Exit;
-            process.exit_code = code;
-            process.completed = true;
-            process.completion_order = COMPLETION_SEQUENCE.fetch_add(1, Ordering::AcqRel) + 1;
-            crate::serial::trace::print("USER_EXIT pid=");
-            crate::serial::trace::print_u64(process.pid as u64);
-            crate::serial::trace::print(" code=");
-            crate::serial::trace::print_u64(code as u64);
-            crate::serial::trace::println("");
-            1
-        }
-        // The legacy direct-PID actions stay reserved in the shared ABI but are
-        // no longer reachable: `dispatch` rejects their syscall numbers.
-        Ok(SyscallAction::Send { .. }) | Ok(SyscallAction::Receive) => {
-            frame.rax = syscall::error_code(syscall::SyscallError::UnknownNumber);
-            0
-        }
-        Err(error) => {
-            frame.rax = syscall::error_code(error);
-            0
-        }
-    }
 }
 
 fn with_current_process<R>(access: impl for<'a> FnOnce(&'a mut UserProcess) -> R) -> Option<R> {
@@ -7180,14 +6215,16 @@ fn with_current_process<R>(access: impl for<'a> FnOnce(&'a mut UserProcess) -> R
         !arch::interrupts_enabled(),
         "current-process access requires IF clear"
     );
-    // SAFETY: the only callers are ordinary interrupt/syscall entry adapters on
-    // the admitted BSP. The gate clears IF and assembly excludes nested Rust
-    // entries. run_slice keeps the published process live and suspends its owner
-    // borrow; xstate assembly has finished before Rust and resumes after it.
-    // No callback switches context/enables IF or returns a process reference.
-    unsafe { CURRENT_PROCESS.with_current(access) }.unwrap_or_else(|_| {
-        crate::serial::println("CPU_LOCAL_ACCESS_REJECTED policy=halt");
-        arch::halt_loop();
+    arch::with_execution_scope(kernel::execution_state::Scope::Process, || {
+        // SAFETY: the only callers are ordinary interrupt/syscall entry adapters on
+        // the admitted BSP. The gate clears IF and assembly excludes nested Rust
+        // entries. run_slice keeps the published process live and suspends its owner
+        // borrow; xstate assembly has finished before Rust and resumes after it.
+        // No callback switches context/enables IF or returns a process reference.
+        unsafe { CURRENT_PROCESS.with_current(access) }.unwrap_or_else(|_| {
+            crate::serial::println("CPU_LOCAL_ACCESS_REJECTED policy=halt");
+            arch::halt_loop();
+        })
     })
 }
 
@@ -7204,16 +6241,6 @@ fn valid_return_context(frame: &UserContext, process: &UserProcess) -> bool {
     })
 }
 
-fn copy_user_u64(process: &UserProcess, address: u64, length: u64) -> Option<u64> {
-    if length != 8
-        || !syscall::validate_user_buffer(address, length, paging::USER_DATA, paging::PAGE_SIZE)
-    {
-        return None;
-    }
-    let mut bytes = [0; 8];
-    paging::copy_from_user(process.space, address, &mut bytes).then(|| u64::from_le_bytes(bytes))
-}
-
 fn console_line_kind(kind: u64) -> Option<LineKind> {
     match kind {
         genos_abi::USER_CONSOLE_LINE_OUTPUT => Some(LineKind::Output),
@@ -7222,50 +6249,6 @@ fn console_line_kind(kind: u64) -> Option<LineKind> {
         genos_abi::USER_CONSOLE_LINE_STATUS => Some(LineKind::Status),
         _ => None,
     }
-}
-
-fn copy_user_text(process: &UserProcess, address: u64, length: u64) -> Option<FixedText> {
-    if length == 0
-        || length > 80
-        || !syscall::validate_user_buffer(
-            address,
-            length,
-            paging::USER_CODE,
-            paging::USER_STACK_TOP - paging::USER_CODE,
-        )
-    {
-        return None;
-    }
-    let length = length as usize;
-    let mut bytes = [0u8; 80];
-    if !paging::copy_from_user(process.space, address, &mut bytes[..length]) {
-        return None;
-    }
-    for byte in &mut bytes[..length] {
-        *byte = kernel::console_text::terminal_data_byte(*byte);
-    }
-    let text = core::str::from_utf8(&bytes[..length]).ok()?;
-    Some(FixedText::from_str(text))
-}
-
-fn copy_user_bytes(process: &UserProcess, address: u64, length: u64) -> Option<FileWriteBuffer> {
-    if length == 0
-        || length > USER_FILE_WRITE_MAX as u64
-        || !syscall::validate_user_buffer(
-            address,
-            length,
-            paging::USER_CODE,
-            paging::USER_STACK_TOP - paging::USER_CODE,
-        )
-    {
-        return None;
-    }
-    let mut data = FileWriteBuffer::empty();
-    data.len = length as usize;
-    if !paging::copy_from_user(process.space, address, &mut data.bytes[..data.len]) {
-        return None;
-    }
-    Some(data)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -7298,29 +6281,6 @@ fn complete_network_exchange(
         .unwrap_or_else(|| syscall::error_code(syscall::SyscallError::Unavailable))
 }
 
-fn copy_user_path(process: &UserProcess, address: u64, length: u64) -> Option<FixedText> {
-    let path = copy_user_text(process, address, length)?;
-    if !valid_absolute_path(path.as_str()) {
-        return None;
-    }
-    Some(path)
-}
-
-fn copy_user_name(process: &UserProcess, address: u64, length: u64) -> Option<FixedText> {
-    let name = copy_user_text(process, address, length)?;
-    if !valid_name(name.as_str()) {
-        return None;
-    }
-    Some(name)
-}
-
-fn valid_user_data_buffer(process: &UserProcess, address: u64, length: u64) -> bool {
-    if !syscall::validate_user_buffer(address, length, paging::USER_DATA, paging::PAGE_SIZE) {
-        return false;
-    }
-    paging::valid_user_range(process.space, address, length as usize, true)
-}
-
 fn channel_message_bytes(message: &UserChannelMessage) -> &[u8] {
     unsafe {
         core::slice::from_raw_parts(
@@ -7328,17 +6288,6 @@ fn channel_message_bytes(message: &UserChannelMessage) -> &[u8] {
             core::mem::size_of::<UserChannelMessage>(),
         )
     }
-}
-
-fn copy_to_user_data(process: &UserProcess, address: u64, bytes: &[u8]) -> bool {
-    syscall::validate_user_buffer(
-        address,
-        // EOF is a successful zero-byte transfer. Still validate the supplied
-        // data address and let paging reject a stale root without dereference.
-        bytes.len().max(1) as u64,
-        paging::USER_DATA,
-        paging::PAGE_SIZE,
-    ) && paging::copy_to_user(process.space, address, bytes)
 }
 
 fn verify_processes(processes: &[UserProcess; PROCESS_COUNT], switches: u8) -> bool {
@@ -7415,4 +6364,66 @@ fn fail(marker: &str) -> ! {
     paging::activate_kernel();
     crate::serial::println(marker);
     arch::halt_loop();
+}
+
+pub fn register_program_storage(bytes: &'static [u8]) -> bool {
+    PROGRAM_STORAGE.publish(bytes).is_ok()
+}
+
+fn stored_program_error(error: kernel::stored_program::Error) -> u64 {
+    match error {
+        kernel::stored_program::Error::Invalid => {
+            syscall::error_code(syscall::SyscallError::InvalidArgument)
+        }
+        kernel::stored_program::Error::Unsupported => genos_abi::USER_ERROR_UNSUPPORTED_VERSION,
+        kernel::stored_program::Error::Unavailable => {
+            syscall::error_code(syscall::SyscallError::Unavailable)
+        }
+    }
+}
+
+#[cfg(feature = "validation-boot")]
+#[path = "console_interrupt_probe.rs"]
+mod console_interrupt_probe;
+#[cfg(feature = "validation-boot")]
+#[path = "console_mode_probe.rs"]
+mod console_mode_probe;
+#[cfg(feature = "validation-boot")]
+#[path = "stored_program_probe.rs"]
+mod stored_program_probe;
+#[cfg(feature = "validation-boot")]
+pub use stored_program_probe::run as run_stored_program_probe;
+
+#[cfg(feature = "memory-test-faults")]
+#[path = "native_spawn_probe.rs"]
+mod native_spawn_probe;
+#[cfg(feature = "memory-test-faults")]
+pub use native_spawn_probe::run as run_native_spawn_probe;
+
+#[cfg(feature = "validation-boot")]
+#[path = "service_probe.rs"]
+mod service_probe;
+
+#[cfg(feature = "validation-boot")]
+pub fn run_service_probe() -> bool {
+    service_probe::run()
+}
+
+#[cfg(feature = "memory-test-faults")]
+pub fn run_service_rollback_probe() -> bool {
+    service_probe::run_rollback()
+}
+
+#[cfg(feature = "validation-boot")]
+pub fn service_probe_image() -> &'static [u8] {
+    service_probe::image()
+}
+
+#[cfg(feature = "memory-test-faults")]
+#[path = "spawn_runtime_probe.rs"]
+mod spawn_runtime_probe;
+
+#[cfg(feature = "validation-boot")]
+pub fn state_owner_probe(bytes: &[u8]) -> bool {
+    state::run_owner_probe(bytes)
 }

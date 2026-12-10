@@ -1,4 +1,9 @@
-//! Bounded DHCP wire codec used by the production network coordinator.
+//! Allocation-free DHCP reply admission for the bounded IPv4 client.
+//! Options in overloaded BOOTP fields and concatenated duplicate options are
+//! unsupported. Rejection publishes no partial configuration or parser state.
+
+/// Largest DHCP payload in an unfragmented 1500-byte IPv4/UDP datagram.
+pub const MAX_PAYLOAD: usize = 1472;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct DhcpConfig {
@@ -9,94 +14,143 @@ pub struct DhcpConfig {
     pub server: [u8; 4],
 }
 
-pub fn build_dhcp(
-    output: &mut [u8; 300],
-    mac: [u8; 6],
-    xid: u32,
-    message_type: u8,
-    requested: Option<[u8; 4]>,
-    server: Option<[u8; 4]>,
-) -> Option<usize> {
-    output.fill(0);
-    output[0] = 1;
-    output[1] = 1;
-    output[2] = 6;
-    output[4..8].copy_from_slice(&xid.to_be_bytes());
-    output[10..12].copy_from_slice(&0x8000u16.to_be_bytes());
-    output[28..34].copy_from_slice(&mac);
-    output[236..240].copy_from_slice(&[99, 130, 83, 99]);
-    let mut cursor = 240;
-    push_option(output, &mut cursor, 53, &[message_type])?;
-    if let Some(address) = requested {
-        push_option(output, &mut cursor, 50, &address)?;
-    }
-    if let Some(address) = server {
-        push_option(output, &mut cursor, 54, &address)?;
-    }
-    push_option(output, &mut cursor, 55, &[1, 3, 6])?;
-    *output.get_mut(cursor)? = 255;
-    Some(cursor + 1)
-}
-
-fn push_option(output: &mut [u8], cursor: &mut usize, kind: u8, value: &[u8]) -> Option<()> {
-    let end = cursor.checked_add(2 + value.len())?;
-    if end > output.len() || value.len() > u8::MAX as usize {
-        return None;
-    }
-    output[*cursor] = kind;
-    output[*cursor + 1] = value.len() as u8;
-    output[*cursor + 2..end].copy_from_slice(value);
-    *cursor = end;
-    Some(())
-}
-
-pub fn parse_dhcp(payload: &[u8], xid: u32, expected_type: u8) -> Option<DhcpConfig> {
-    if payload.len() < 241
-        || payload[0] != 2
+/// Admit an Ethernet BOOTREPLY for an outstanding OFFER (2) or ACK (5).
+/// This does not validate client MAC or bind ACK to OFFER server/address. Recognized
+/// options must have valid lengths and occur once; an END option is required.
+pub fn parse(payload: &[u8], xid: u32, expected_type: u8) -> Option<DhcpConfig> {
+    if !(241..=MAX_PAYLOAD).contains(&payload.len())
+        || !matches!(expected_type, 2 | 5)
+        || payload[..3] != [2, 1, 6]
         || payload[4..8] != xid.to_be_bytes()
         || payload[236..240] != [99, 130, 83, 99]
     {
         return None;
     }
-    let address = payload[16..20].try_into().ok()?;
     let mut config = DhcpConfig {
-        address,
+        address: payload[16..20].try_into().ok()?,
         subnet: [255, 255, 255, 0],
         gateway: [0; 4],
         dns: [0; 4],
         server: [0; 4],
     };
-    let mut message_type = 0;
+    let mut seen = 0u8;
     let mut cursor = 240;
     while cursor < payload.len() {
         let kind = payload[cursor];
         cursor += 1;
         if kind == 255 {
-            break;
+            return (seen & 0x1e == 0x1e
+                && config.address != [0; 4]
+                && config.gateway != [0; 4]
+                && config.dns != [0; 4]
+                && config.server != [0; 4])
+                .then_some(config);
         }
         if kind == 0 {
             continue;
         }
-        let len = *payload.get(cursor)? as usize;
+        let len = usize::from(*payload.get(cursor)?);
         cursor += 1;
-        let end = cursor
-            .checked_add(len)
-            .filter(|end| *end <= payload.len())?;
-        let value = &payload[cursor..end];
-        match (kind, value) {
-            (53, [value]) => message_type = *value,
-            (1, [a, b, c, d]) => config.subnet = [*a, *b, *c, *d],
-            (3, [a, b, c, d, ..]) => config.gateway = [*a, *b, *c, *d],
-            (6, [a, b, c, d, ..]) => config.dns = [*a, *b, *c, *d],
-            (54, [a, b, c, d]) => config.server = [*a, *b, *c, *d],
+        let end = cursor.checked_add(len)?;
+        let value = payload.get(cursor..end)?;
+        let bit = match kind {
+            1 => 1,
+            3 => 2,
+            6 => 4,
+            53 => 8,
+            54 => 16,
+            52 => return None, // Option overload is outside this client's format.
+            _ => 0,
+        };
+        if seen & bit != 0 {
+            return None;
+        }
+        seen |= bit;
+        match kind {
+            1 => config.subnet = value.try_into().ok()?,
+            3 | 6 => {
+                if len == 0 || !len.is_multiple_of(4) {
+                    return None;
+                }
+                let address = value[..4].try_into().ok()?;
+                if kind == 3 {
+                    config.gateway = address;
+                } else {
+                    config.dns = address;
+                }
+            }
+            53 if value != [expected_type] => return None,
+            54 => config.server = value.try_into().ok()?,
             _ => {}
         }
         cursor = end;
     }
-    (message_type == expected_type
-        && config.address != [0; 4]
-        && config.gateway != [0; 4]
-        && config.dns != [0; 4]
-        && config.server != [0; 4])
-        .then_some(config)
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const VALID: &[u8] = include_bytes!("../../tools/parser-stress/corpus/dhcp-valid.bin");
+
+    #[test]
+    fn reply_and_every_truncated_prefix() {
+        let config = parse(VALID, 0x47454e53, 2).unwrap();
+        assert_eq!(config.address, [10, 0, 2, 15]);
+        for end in 0..VALID.len() {
+            assert_eq!(parse(&VALID[..end], 0x47454e53, 2), None);
+        }
+        assert_eq!(parse(VALID, 0, 2), None);
+        assert_eq!(parse(VALID, 0x47454e53, 5), None);
+        assert_eq!(parse(VALID, 0x47454e53, 0), None);
+    }
+
+    #[test]
+    fn retained_malformed_options() {
+        let expected = parse(VALID, 0x47454e53, 2).unwrap();
+        for bytes in [
+            &include_bytes!("../../tools/parser-stress/corpus/dhcp-missing-end.bin")[..],
+            &include_bytes!("../../tools/parser-stress/corpus/dhcp-duplicate-type.bin")[..],
+            &include_bytes!("../../tools/parser-stress/corpus/dhcp-router-tail.bin")[..],
+            &include_bytes!("../../tools/parser-stress/corpus/dhcp-bad-hardware.bin")[..],
+        ] {
+            assert_eq!(parse(bytes, 0x47454e53, 2), None);
+            // No state survives a rejection: the next valid reply is identical.
+            assert_eq!(parse(VALID, 0x47454e53, 2), Some(expected));
+        }
+    }
+
+    #[test]
+    fn ack_unknown_options_and_invalid_recognized_lengths() {
+        let mut ack = VALID.to_vec();
+        ack[242] = 5;
+        assert!(parse(&ack, 0x47454e53, 5).is_some());
+        let expected = parse(VALID, 0x47454e53, 2);
+        for option in [&[0][..], &[200, 2, 1, 2], &[1, 4, 255, 255, 255, 0]] {
+            let mut bytes = VALID[..VALID.len() - 1].to_vec();
+            bytes.extend_from_slice(option);
+            bytes.push(255);
+            assert_eq!(parse(&bytes, 0x47454e53, 2), expected);
+        }
+        for option in [&[1, 3, 255, 255, 255][..], &[52, 1, 1], &[200, 255]] {
+            let mut bytes = VALID[..VALID.len() - 1].to_vec();
+            bytes.extend_from_slice(option);
+            bytes.push(255);
+            assert_eq!(parse(&bytes, 0x47454e53, 2), None);
+        }
+    }
+
+    #[test]
+    fn option_budget_and_reuse() {
+        let mut bytes = [0u8; MAX_PAYLOAD + 1];
+        bytes[..VALID.len() - 1].copy_from_slice(&VALID[..VALID.len() - 1]);
+        bytes[MAX_PAYLOAD - 1] = 255;
+        let expected = parse(VALID, 0x47454e53, 2);
+        assert_eq!(parse(&bytes[..MAX_PAYLOAD], 0x47454e53, 2), expected);
+        assert_eq!(parse(&bytes, 0x47454e53, 2), None);
+        bytes[MAX_PAYLOAD - 1] = 0;
+        assert_eq!(parse(&bytes[..MAX_PAYLOAD], 0x47454e53, 2), None);
+        assert_eq!(parse(VALID, 0x47454e53, 2), expected);
+    }
 }

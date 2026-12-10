@@ -1,0 +1,24 @@
+--- a/kernel/src/main.rs
++++ b/kernel/src/main.rs
+@@ -65,6 +65,7 @@
+     serial::println("BOOT_MEMORY_MAP_VALIDATED");
+ 
+     arch::init();
++    arch::run_arch_table_access_probe();
+     if !kernel::recovery::boundary_is_minimal() {
+         serial::println("RECOVERY_BOUNDARY_FAILED");
+         arch::halt_loop();
+--- a/kernel/src/arch.rs
++++ b/kernel/src/arch.rs
+@@ -988,3 +988,11 @@
+ pub unsafe fn outl(port: u16, value: u32) {
+     asm!("out dx, eax", in("dx") port, in("eax") value, options(nomem, nostack, preserves_flags));
+ }
++
++pub fn run_arch_table_access_probe() {
++    assert_eq!(interrupts_enabled(), false);
++    crate::serial::println("ARCH_TABLE_ACCESS_WINDOW case=gdt-repeat if=clear");
++    unsafe { init_gdt(); }
++    crate::serial::println("ARCH_TABLE_ACCESS_RETURNED");
++    halt_loop();
++}

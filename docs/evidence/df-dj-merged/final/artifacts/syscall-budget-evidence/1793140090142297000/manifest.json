@@ -1,0 +1,32 @@
+{
+  "status": "passed",
+  "commit": "9b7313aba098a4862b1e131f093bb5423c5d4d55",
+  "source_clean": true,
+  "archive_sha256": "eff613904b3c94b384b1789022ff0ff37caceb0eae78fa54539e2242297e7454",
+  "scope": "Sample real masked Rust syscall dispatch; exclude assembly and deferred work.\n\nThe heap fixture covers two caller IF states, admission exhaustion, malformed\nunmap denial, successful unmap, exit and exact frame reclamation. TSC cycles\nunder TCG do not imply a physical-time or complete interrupt-latency bound.\n",
+  "case": "normal",
+  "reference_profile": "genos-q35-tcg-v4",
+  "reference_environment_match": true,
+  "execution_profile": "genos-q35-tcg-v4",
+  "cpu_backend": "tcg",
+  "cpu_model": "qemu64-v1,smep=on,smap=on",
+  "accelerator": "tcg,thread=single",
+  "reference_mismatches": [],
+  "firmware_path": "/opt/homebrew/share/qemu/edk2-x86_64-code.fd",
+  "firmware_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+  "profile_sha256": "afac48c0d5072a9684cc950d36bbb53a746a4da591d3431cd7c018750affd3e5",
+  "rust": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6",
+  "qemu": "QEMU emulator version 11.1.2\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers",
+  "fixture_sha256": "2d5d7243b54bc026b6da96fb76a7f7026466467f81cd30e7752d94eaa1de0df5",
+  "image_sha256": "31d9a9c263617747cae7def1e5f796add2da250a7839544d18c4d3801a1b66de",
+  "files_sha256": {
+    "build.log": "542386173ce89237821fa5d43fdbdce853977aad294c81294769e6598461e5d4",
+    "fixture.patch": "2d5d7243b54bc026b6da96fb76a7f7026466467f81cd30e7752d94eaa1de0df5",
+    "qemu-command.json": "b9cb2add53b74363bfb62adbe5d48d5703d8e3b97ecac1f7a53d19ac441a24ce",
+    "qemu.log": "68ed05a0e38c9a8c622489bbb283e7eac8bce65a2e2d70005390ca606248c0d6",
+    "qmp-received.jsonl": "2c9f0aaf84da097c873eeb9336f9db64743ad99eb2c23e92a39aff051bc39d5a",
+    "qmp-sent.jsonl": "416f23c9564b14264d63a6f89268b7bef32a4828cbc895b3776e692bec67babb",
+    "qmp.json": "7c0beb03e0031107908c9af80075586f699a3e2e8e9d7343594bfccbacf3e08f",
+    "serial.log": "ce1205874293404578218f9ffa78e42e8cb1a34e25f0432e067692d88c255699"
+  }
+}

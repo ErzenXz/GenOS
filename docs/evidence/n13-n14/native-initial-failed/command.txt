@@ -1,0 +1,91 @@
+   Compiling xtask v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/tools/xtask)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.17s
+     Running `target/debug/xtask test-network`
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.02s
+    Finished `userspace` profile [optimized] target(s) in 0.01s
+   Compiling genos-shell v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/userspace/shell)
+    Finished `userspace` profile [optimized] target(s) in 0.63s
+   Compiling rand_core v0.10.1
+   Compiling zeroize v1.9.1
+   Compiling kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/kernel)
+   Compiling cfg-if v1.0.4
+   Compiling cpufeatures v0.3.1
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/crates/abi)
+   Compiling chacha20 v0.10.2
+warning: function `tcp_passive_active` is never used
+    --> kernel/src/network.rs:3231:8
+     |
+3231 | pub fn tcp_passive_active() -> bool {
+     |        ^^^^^^^^^^^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `kernel` (bin "kernel") generated 1 warning
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.33s
+Created build/sdk-programs/head (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/build/sdk-programs/head/sdk/abi)
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/build/sdk-programs/head)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/build/sdk-programs/head/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.54s
+Created build/sdk-programs/wc (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/build/sdk-programs/wc/sdk/abi)
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/build/sdk-programs/wc)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/build/sdk-programs/wc/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.59s
+Created build/sdk-programs/hex (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/build/sdk-programs/hex)
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/build/sdk-programs/hex/sdk/abi)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/build/sdk-programs/hex/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.66s
+Created build/sdk-programs/pipe (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/build/sdk-programs/pipe)
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/build/sdk-programs/pipe/sdk/abi)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/build/sdk-programs/pipe/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.63s
+Created build/sdk-programs/tcp-owner (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/build/sdk-programs/tcp-owner)
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/build/sdk-programs/tcp-owner/sdk/abi)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/build/sdk-programs/tcp-owner/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.57s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.03s
+    Finished `userspace` profile [optimized] target(s) in 0.01s
+   Compiling genos-shell v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/userspace/shell)
+    Finished `userspace` profile [optimized] target(s) in 1.37s
+   Compiling kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/kernel)
+warning: function `tcp_passive_active` is never used
+    --> kernel/src/network.rs:3231:8
+     |
+3231 | pub fn tcp_passive_active() -> bool {
+     |        ^^^^^^^^^^^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `kernel` (bin "kernel") generated 1 warning
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.67s
+Created build/sdk-programs/head (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/build/sdk-programs/head)
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/build/sdk-programs/head/sdk/abi)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/build/sdk-programs/head/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.46s
+Created build/sdk-programs/wc (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/build/sdk-programs/wc)
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/build/sdk-programs/wc/sdk/abi)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/build/sdk-programs/wc/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.54s
+Created build/sdk-programs/hex (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/build/sdk-programs/hex)
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/build/sdk-programs/hex/sdk/abi)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/build/sdk-programs/hex/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.48s
+Created build/sdk-programs/pipe (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/build/sdk-programs/pipe/sdk/abi)
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/build/sdk-programs/pipe)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/build/sdk-programs/pipe/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.52s
+Created build/sdk-programs/tcp-owner (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/build/sdk-programs/tcp-owner)
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/build/sdk-programs/tcp-owner/sdk/abi)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/build/sdk-programs/tcp-owner/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.43s
+production kernel excludes network fault-injection hooks
+xtask: validation failure: TCP_PASSIVE_STREAM_FAILED; evidence: build/validation-evidence/1792578204226771000/network

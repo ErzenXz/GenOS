@@ -1,0 +1,40 @@
+--- a/kernel/src/main.rs
++++ b/kernel/src/main.rs
+@@ -90,6 +90,20 @@
+         arch::halt_loop();
+     }
+     serial::println("IDT_READONLY_READY");
++    for (name, region) in arch::stack_regions() {
++        serial::print("STACK_GUARD_REGION name="); serial::print(name);
++        for (label, value) in [(" lower=0x", region.lower_guard), (" usable=0x", region.usable_start),
++                              (" top=0x", region.top), (" end=0x", region.allocation_end)] {
++            serial::print(label); serial::print_hex(value);
++        }
++        serial::println("");
++    }
++    unsafe extern "C" { static genos_transition_wait: u8; }
++    serial::print("ENTRY_TRANSITION_SITE rip=0x");
++    serial::print_hex(core::ptr::addr_of!(genos_transition_wait) as u64); serial::println("");
++    serial::println("ENTRY_CASE_ARMED case=ist-claim-1");
++    arch::enable_interrupts(); arch::halt_loop();
++
+     if paging::seal_kernel_mappings(boot_info).is_err() {
+         serial::println("PHYSICAL_ALIAS_POLICY_FAILED");
+         arch::halt_loop();
+--- a/kernel/src/entry_guard.S
++++ b/kernel/src/entry_guard.S
+@@ -17,6 +17,14 @@
+     mov rdx, [rsi + {config_slots}]
+     mov [rdx], rax
+     add rsi, 8
++    cmp ecx, 5
++    jne 8f
++    .global genos_transition_wait
++genos_transition_wait:
++    cli
++    hlt
++    jmp genos_transition_wait
++8:
+     loop 1b
+     ret
+ 

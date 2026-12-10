@@ -1,0 +1,12 @@
+{
+  "command": "~/.genos-codex/fulltest (cargo xtask test)",
+  "source_commit": "c210c73324b8ec745d85e46550d48b65df092996",
+  "source_clean_at_lock_observation": true,
+  "source_clean_after": true,
+  "exit_code": 0,
+  "queue_entry_commit": "08a58170300acf69050607aecb769500b5aef410",
+  "elapsed_seconds_including_queue": 13340.863,
+  "reported_lock_wait_seconds": 9799,
+  "output_sha256": "6aff6bb4a34409619e359412c396698a32eea71ff9aa1d70c8d9e7b5ba81c20c",
+  "note": "The wrapper captured HEAD before waiting. lock-source.json and native manifests identify the actual clean source when execution began; no source changed during execution."
+}

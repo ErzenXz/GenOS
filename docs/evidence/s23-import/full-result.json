@@ -1,0 +1,19 @@
+{
+  "source_commit": "51343e2d826930073783600844d527d2cbbdf774",
+  "command": [
+    "/Users/erzen/.genos-codex/fulltest"
+  ],
+  "underlying_command": [
+    "cargo",
+    "xtask",
+    "test"
+  ],
+  "started_utc": "2026-10-26T20:24:13.588746+00:00",
+  "ended_utc": "2026-10-26T22:23:15.800240+00:00",
+  "elapsed_seconds": 7142.19,
+  "returncode": 0,
+  "platform": "arm64",
+  "worktree": "/Users/erzen/Projects/GenOS-wt/DB-s2.3",
+  "lock_wait_seconds_reported": 3620,
+  "execution_seconds_approx": 3522.19
+}

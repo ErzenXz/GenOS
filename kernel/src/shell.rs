@@ -15,7 +15,7 @@ use crate::{
     serial, userspace,
 };
 
-pub fn run_terminal(boot_info: &'static BootInfo, mut runtime: RuntimeCoordinator) -> ! {
+pub fn run_terminal(_boot_info: &'static BootInfo, mut runtime: RuntimeCoordinator) -> ! {
     let mut last_tick = interrupts::ticks();
     let mut irq_tick_marker_sent = false;
     let mut terminal_idle_marker_sent = false;
@@ -25,6 +25,7 @@ pub fn run_terminal(boot_info: &'static BootInfo, mut runtime: RuntimeCoordinato
     let mut initial_prompt_sent = cfg!(feature = "validation-boot");
     let mut prompt = SerialPrompt::new();
     let mut decoder = SerialKeys::new();
+    let mut previous_mode = runtime.console_mode();
     serial::println("");
     if initial_prompt_sent {
         serial::print("genos> ");
@@ -35,8 +36,27 @@ pub fn run_terminal(boot_info: &'static BootInfo, mut runtime: RuntimeCoordinato
         let tick = interrupts::poll_fallback_tick();
         let mut handled_event = false;
 
-        if runtime.console_process_active() && runtime.console_input_ready() {
-            let mut key = decoder.expire(tick);
+        let mode = runtime.console_mode();
+        let echo = mode & genos_abi::USER_CONSOLE_MODE_ECHO != 0;
+        let literal = mode & genos_abi::USER_CONSOLE_MODE_LITERAL != 0;
+        if mode != previous_mode {
+            // An old partial escape or CR must not survive a mode change or
+            // owner retirement into a new owner's input interpretation.
+            decoder = SerialKeys::new();
+            last_was_cr = false;
+            previous_mode = mode;
+        }
+        let interrupt_armed = runtime.console_interrupt_armed();
+        if runtime.console_process_active() && (runtime.console_input_ready() || interrupt_armed) {
+            // During a command only an actual Ctrl-C byte interrupts. Decoder
+            // Cancel also means incomplete Escape/paste overflow at a prompt;
+            // those must not acquire whole-pipeline cancellation authority.
+            let mut key = if interrupt_armed || literal {
+                decoder = SerialKeys::new();
+                None
+            } else {
+                decoder.expire(tick)
+            };
             if key.is_none() {
                 for _ in 0..16 {
                     let Some(byte) = serial::read_byte() else {
@@ -45,6 +65,17 @@ pub fn run_terminal(boot_info: &'static BootInfo, mut runtime: RuntimeCoordinato
                     if !serial_rx_marker_sent {
                         serial::trace::println("SERIAL_RX_OK");
                         serial_rx_marker_sent = true;
+                    }
+                    if interrupt_armed {
+                        if byte == 3 {
+                            key = Some(KeyEvent::Cancel);
+                            break;
+                        }
+                        continue;
+                    }
+                    if literal {
+                        key = Some(KeyEvent::Char(byte));
+                        break;
                     }
                     if byte == b'\n' && last_was_cr {
                         last_was_cr = false;
@@ -58,45 +89,102 @@ pub fn run_terminal(boot_info: &'static BootInfo, mut runtime: RuntimeCoordinato
                 }
             }
             if let Some(key) = key {
-                match key {
-                    KeyEvent::Enter => {
-                        serial::println("");
-                        awaiting_command_completion = true;
-                        prompt.finish_command();
-                    }
-                    KeyEvent::Cancel => {
+                if interrupt_armed {
+                    if key == KeyEvent::Cancel {
                         serial::println("^C");
-                        awaiting_command_completion = true;
-                        prompt.finish_command();
                     }
-                    _ => match prompt.note_key(key) {
-                        InputEcho::None | InputEcho::Redraw => {}
-                        InputEcho::Char(byte) => serial::echo_byte(byte),
-                        InputEcho::EraseLast => serial::print("\x08 \x08"),
-                    },
+                } else if literal {
+                    // Literal control bytes are delivered intact, never executed
+                    // as terminal escape sequences by the local echo backend.
+                    if let KeyEvent::Char(byte @ b' '..=b'~') = key {
+                        if echo {
+                            serial::echo_byte(byte);
+                        }
+                    }
+                } else {
+                    match key {
+                        KeyEvent::Enter => {
+                            if echo {
+                                serial::println("");
+                            }
+                            awaiting_command_completion = true;
+                            prompt.finish_command();
+                        }
+                        KeyEvent::Cancel => {
+                            if echo {
+                                serial::println("^C");
+                            }
+                            awaiting_command_completion = true;
+                            prompt.finish_command();
+                        }
+                        _ => match prompt.note_key(key) {
+                            InputEcho::None | InputEcho::Redraw => {}
+                            InputEcho::Char(byte) if echo => serial::echo_byte(byte),
+                            InputEcho::EraseLast if echo => serial::print("\x08 \x08"),
+                            _ => {}
+                        },
+                    }
                 }
                 handled_event = true;
                 runtime.record_input_activity(tick);
                 match runtime.deliver_console_input(InputEvent::Key(key)) {
-                    Ok(Some(update)) => write_terminal_update(update, &mut prompt),
+                    Ok(Some(update)) => write_terminal_update(
+                        update,
+                        &mut prompt,
+                        runtime.console_mode() & genos_abi::USER_CONSOLE_MODE_ECHO != 0,
+                    ),
                     Ok(None) => {}
                     Err(_) => serial::println("terminal input delivery failed"),
                 }
             }
         }
 
-        if tick != last_tick {
-            let batch = runtime.advance(tick);
-            for event in batch.iter() {
-                match event {
-                    RuntimeEvent::Process(update) => write_terminal_update(update, &mut prompt),
-                    RuntimeEvent::Error(_) => serial::println("userspace lifecycle error"),
+        if tick != last_tick || handled_event {
+            // A delivered key has already woken its owning process. Dispatch
+            // it now rather than imposing another 100-Hz tick per input byte.
+            // Use the same actual tick: input never advances timer deadlines.
+            // One event per 100-Hz tick throttled a three-child byte pipeline
+            // even when peers were ready. Consume at most four batches, with
+            // ordinary completion/round-robin handling between each dispatch.
+            kernel::scheduler::ready_burst(|| {
+                let batch = runtime.advance(tick);
+                let progress = batch.iter().next().is_some();
+                for event in batch.iter() {
+                    match event {
+                        RuntimeEvent::Process(update) => {
+                            if update.task_id == crate::runtime::SHELL_TASK_ID
+                                && matches!(
+                                    update.state,
+                                    userspace::ManagedState::Exited
+                                        | userspace::ManagedState::Faulted
+                                        | userspace::ManagedState::Killed
+                                )
+                            {
+                                prompt = SerialPrompt::new();
+                                decoder = SerialKeys::new();
+                                last_was_cr = false;
+                                awaiting_command_completion = true;
+                            }
+                            write_terminal_update(
+                                update,
+                                &mut prompt,
+                                runtime.console_mode() & genos_abi::USER_CONSOLE_MODE_ECHO != 0,
+                            );
+                        }
+                        RuntimeEvent::Error(_) => serial::println("userspace lifecycle error"),
+                    }
                 }
-            }
+                progress
+            });
             last_tick = tick;
         }
 
-        if !initial_prompt_sent && runtime.console_input_ready() {
+        if let Some(action) = runtime.take_power_request() {
+            run_guest_power(&mut runtime, action);
+        }
+
+        let prompt_mode = runtime.console_mode() & genos_abi::USER_CONSOLE_MODE_LITERAL == 0;
+        if !initial_prompt_sent && prompt_mode && runtime.console_input_ready() {
             // This is emitted only after the real Ring 3 shell has written its
             // banner and armed the existing input capability through syscalls.
             if !cfg!(feature = "validation-boot") {
@@ -106,8 +194,9 @@ pub fn run_terminal(boot_info: &'static BootInfo, mut runtime: RuntimeCoordinato
             serial::print("genos> ");
             prompt.activate();
             initial_prompt_sent = true;
+            awaiting_command_completion = false;
         }
-        if awaiting_command_completion && runtime.console_input_ready() {
+        if awaiting_command_completion && prompt_mode && runtime.console_input_ready() {
             serial::print("genos> ");
             prompt.activate();
             awaiting_command_completion = false;
@@ -122,10 +211,7 @@ pub fn run_terminal(boot_info: &'static BootInfo, mut runtime: RuntimeCoordinato
         }
         if !runtime.console_process_active() {
             serial::print("\x1b[?2004l\n");
-            serial::println("RECOVERY_CONSOLE_READY");
-            serial::println("recovery commands require the later serial recovery parser");
-            let _ = boot_info;
-            arch::halt_loop();
+            run_serial_recovery(&mut runtime);
         }
 
         runtime.finish_iteration(handled_event, tick);
@@ -133,7 +219,131 @@ pub fn run_terminal(boot_info: &'static BootInfo, mut runtime: RuntimeCoordinato
     }
 }
 
-fn write_terminal_update(update: userspace::ProcessUpdate, prompt: &mut SerialPrompt) {
+fn run_guest_power(runtime: &mut RuntimeCoordinator, action: kernel::syscall::PowerAction) -> ! {
+    let reboot = action == kernel::syscall::PowerAction::Reboot;
+    serial::println(if reboot {
+        "POWER_REQUEST action=reboot"
+    } else {
+        "POWER_REQUEST action=shutdown"
+    });
+    if runtime.stop_for_power() {
+        serial::println(if reboot {
+            "POWER_PLATFORM_REQUEST action=reboot"
+        } else {
+            "POWER_PLATFORM_REQUEST action=shutdown"
+        });
+        serial::println(match crate::power_platform::request(reboot) {
+            kernel::power::Failure::Unsupported => "POWER_PLATFORM_UNSUPPORTED policy=recovery",
+            kernel::power::Failure::DidNotStop => "POWER_PLATFORM_TIMEOUT policy=recovery",
+        });
+    }
+    // Failed drains and unsupported/unresponsive platforms preserve inspection.
+    // There is no power retry, force operation, new shell or renewed runtime
+    // write authority. Explicit one-use recovery grants remain available.
+    run_serial_recovery(runtime)
+}
+
+fn run_serial_recovery(runtime: &mut RuntimeCoordinator) -> ! {
+    use kernel::recovery_console::{InputEcho, RecoveryConsole};
+
+    runtime.stop_services();
+    // Irreversible handoff: no further runtime dispatch. Recovery writes require
+    // a fresh one-use local-console grant admitted by the independent parser.
+    // The fresh decoder cannot inherit partial normal-shell input/history.
+    let mut console = RecoveryConsole::new();
+    serial::println("RECOVERY_CONSOLE_READY");
+    serial::println("read-only mounted RAM view; type help");
+    serial::print("recovery> ");
+    loop {
+        let tick = interrupts::poll_fallback_tick();
+        let expired = console.expire(tick, serial::println_data);
+        if expired == InputEcho::Prompt {
+            serial::print("recovery> ");
+        }
+        for _ in 0..16 {
+            let Some(byte) = serial::read_byte() else {
+                break;
+            };
+            match console.feed(byte, tick, runtime.vfs(), serial::println_data) {
+                InputEcho::None => {}
+                InputEcho::Char(byte) => serial::echo_byte(byte),
+                InputEcho::Erase => serial::print("\x08 \x08"),
+                InputEcho::Prompt => serial::print("recovery> "),
+                InputEcho::Recovery(request) => {
+                    use crate::storage::RecoveryOutcome;
+                    use kernel::recovery_console::RecoveryRequest;
+                    let outcome = match request {
+                        RecoveryRequest::Backup => {
+                            if runtime.recovery_backup(console.snapshot_mut()) {
+                                console.emit_backup(serial::println_data);
+                            } else {
+                                serial::println("recovery backup unavailable; prior view retained");
+                            }
+                            None
+                        }
+                        RecoveryRequest::Restore => {
+                            Some(runtime.recovery_restore(console.snapshot()))
+                        }
+                        RecoveryRequest::Repair => Some(runtime.recovery_repair()),
+                    };
+                    console.finish_transfer();
+                    if let Some(outcome) = outcome {
+                        match outcome {
+                            RecoveryOutcome::Restored { generation } | RecoveryOutcome::Repaired { generation } => {
+                                console.mounted_read_only();
+                                serial::print(if matches!(outcome, RecoveryOutcome::Restored { .. }) { "RECOVERY_RESTORE_OK generation=" } else { "RECOVERY_REPAIR_OK generation=" });
+                                serial::print_u64(generation);
+                                serial::println("");
+                            }
+                            outcome => serial::println(match outcome {
+                                RecoveryOutcome::Unavailable => "recovery write unavailable; prior view retained",
+                                RecoveryOutcome::ReadOnly => "recovery write denied: readonly media; prior view retained",
+                                RecoveryOutcome::InvalidSnapshot => "recovery write invalid snapshot; prior view retained",
+                                RecoveryOutcome::IoFailure => "recovery write I/O failure; prior view retained",
+                                RecoveryOutcome::NamespaceFull => "recovery write namespace full; prior view retained",
+                                RecoveryOutcome::GenerationExhausted => "recovery write generation exhausted; prior view retained",
+                                RecoveryOutcome::Failed(crate::storage::CommitFailure::Unknown) => "recovery write failed outcome=unknown; prior view retained",
+                                RecoveryOutcome::Failed(crate::storage::CommitFailure::NotPublished) => "recovery write failed outcome=not-published; prior view retained",
+                                _ => unreachable!(),
+                            }),
+                        }
+                    }
+                    serial::print("recovery> ");
+                }
+                InputEcho::MountReadOnly => {
+                    use crate::storage::ReadOnlyRemountOutcome;
+                    match runtime.recovery_mount_read_only() {
+                        ReadOnlyRemountOutcome::Mounted { generation } => {
+                            console.mounted_read_only();
+                            serial::print("RECOVERY_MOUNT_READONLY_OK generation=");
+                            serial::print_u64(generation);
+                            serial::println("");
+                        }
+                        outcome => serial::println(match outcome {
+                            ReadOnlyRemountOutcome::Unavailable => {
+                                "recovery mount unavailable; prior view retained"
+                            }
+                            ReadOnlyRemountOutcome::InvalidSnapshot => {
+                                "recovery mount invalid snapshot; prior view retained"
+                            }
+                            ReadOnlyRemountOutcome::IoFailure => {
+                                "recovery mount I/O failure; prior view retained"
+                            }
+                            ReadOnlyRemountOutcome::NamespaceFull => {
+                                "recovery mount namespace full; prior view retained"
+                            }
+                            ReadOnlyRemountOutcome::Mounted { .. } => unreachable!(),
+                        }),
+                    }
+                    serial::print("recovery> ");
+                }
+            }
+        }
+        core::hint::spin_loop();
+    }
+}
+
+fn write_terminal_update(update: userspace::ProcessUpdate, prompt: &mut SerialPrompt, echo: bool) {
     let redraw_input = if let Some(userspace::ConsoleUpdate::SetInput(text)) = update.console {
         prompt.set_input(text)
     } else {
@@ -164,20 +374,26 @@ fn write_terminal_update(update: userspace::ProcessUpdate, prompt: &mut SerialPr
         _ => {}
     }
     if redraw_background {
-        draw_terminal_prompt(prompt, false);
-    } else if redraw_input && !cfg!(feature = "validation-boot") {
-        draw_terminal_prompt(prompt, true);
+        draw_terminal_prompt(prompt, false, echo);
+    } else if redraw_input && echo && !cfg!(feature = "validation-boot") {
+        draw_terminal_prompt(prompt, true, echo);
     }
 }
 
-fn draw_terminal_prompt(prompt: &SerialPrompt, clear_line: bool) {
+fn draw_terminal_prompt(prompt: &SerialPrompt, clear_line: bool, echo: bool) {
     if let Some(line) = prompt.pending_line() {
         if clear_line {
             serial::print("\r\x1b[2K");
         }
         serial::print("genos> ");
-        serial::print(line);
-        let left = line.len().saturating_sub(prompt.cursor());
+        if echo {
+            serial::print(line);
+        }
+        let left = if echo {
+            line.len().saturating_sub(prompt.cursor())
+        } else {
+            0
+        };
         if left != 0 {
             serial::print("\x1b[");
             serial::print_u64(left as u64);

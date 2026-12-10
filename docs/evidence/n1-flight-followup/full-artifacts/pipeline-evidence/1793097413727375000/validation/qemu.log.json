@@ -1,0 +1,7 @@
+{
+  "original_path": "pipeline-evidence/1793097413727375000/validation/qemu.log",
+  "encoding": "utf8 JSON string preserving original control bytes and line endings",
+  "bytes": 80,
+  "sha256": "8bcb2fc079577ec36af3d6e3a2252556612305f96fb7cd758995fd4f7fbac635",
+  "text": "qemu-system-x86_64: terminating on signal 15 from pid 19436 (<unknown process>)\n"
+}

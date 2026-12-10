@@ -37,7 +37,7 @@ class ReferenceProfileTests(unittest.TestCase):
         digest = profile["firmware_sha256"]
         self.assertEqual(mismatches(profile, rust, qemu, digest), [])
         self.assertEqual(mismatches(profile, "unavailable", qemu, digest), ["rust_release"])
-        self.assertEqual(mismatches(profile, rust, qemu.replace("11.1.1", "11.1.10"), digest), ["qemu_version"])
+        self.assertEqual(mismatches(profile, rust, profile["qemu_version"] + "0\nCopyright", digest), ["qemu_version"])
         self.assertEqual(mismatches(profile, rust, qemu, "0" * 64), ["firmware_sha256"])
 
     def test_bsp_topology_is_the_only_profile_variant(self):

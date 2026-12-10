@@ -1,0 +1,17 @@
+   Compiling kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/CP-close-hvm/kernel)
+error: function `hvm_lifecycle_probe` is never used
+   --> kernel/src/network_device.rs:477:8
+    |
+477 | pub fn hvm_lifecycle_probe() -> bool {
+    |        ^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `-D dead-code` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[expect(dead_code)]` or `#[allow(dead_code)]`
+
+error: function `hvm_packet_roundtrip` is never used
+   --> kernel/src/network_device.rs:508:4
+    |
+508 | fn hvm_packet_roundtrip(network: &mut NetworkDevice) -> bool {
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+error: could not compile `kernel` (bin "kernel") due to 2 previous errors

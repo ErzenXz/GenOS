@@ -1,5 +1,8 @@
 # Firmware lifecycle qualification
 
+Historical profile on `9004d671`. Run the commands below from that revision. The current loader uses a statically reserved map buffer and its own exit loop. Its active firmware campaigns are documented in [boot handoff qualification](F11_BOOT_HANDOFF.md).
+
+
 This host harness advances roadmap F1.1 through real firmware calls in the
 pinned UEFI 0.36.1 helper. It does not install a replacement firmware table or
 modify the production retry loop, reset/panic policy, map decoder or loader

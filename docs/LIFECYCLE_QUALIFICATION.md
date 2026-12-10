@@ -4,6 +4,8 @@ Run from clean committed source with the normal Rust 1.97.0, QEMU and firmware
 dependencies:
 
 ```sh
+cargo xtask qualify lifecycle
+# Equivalent existing standalone entry:
 python3 tools/test_lifecycle_churn.py
 ```
 
@@ -95,7 +97,12 @@ this does not establish sustained release-image behavior. Persistent media,
 packet/device reset, sustained IPC/file I/O, multiple concurrent children, every
 cancellation schedule and arbitrary interrupts remain separate coverage. It
 cannot substitute for F6.6's proposed 24-hour mixed pressure or C5's later
-72-hour complete console workload. Current local QEMU 11.1.2 is portability
-execution against frozen 11.1.1; no reference or release level advances.
+72-hour complete console workload. The earlier QEMU 11.1.2 runs above were
+portability execution against the then-frozen v3 QEMU 11.1.1 reference; those
+runs did not advance a reference or release level.
 
 Exact corrected-run identities/results belong in [VERIFICATION.md](VERIFICATION.md).
+
+The separate [F6.6 pressure command](PRESSURE_QUALIFICATION.md) and its
+[fresh retained cycle/smoke evidence](evidence/f6.6/README.md) extend the tooling.
+Neither a short pressure pass nor this lifecycle lane closes the 24-hour criterion.

@@ -1,0 +1,13 @@
+--- a/userspace/shell/src/main.rs
++++ b/userspace/shell/src/main.rs
+@@ -997,6 +997,10 @@
+         *target = *source;
+     }
+     let line = &command[..len];
++    if line == b"session-fault" {
++        // Fixture-only real Ring 3 invalid-opcode instruction.
++        unsafe { core::arch::asm!("ud2", options(noreturn)); }
++    }
+     if len != 0 {
+         editor.remember();
+         let mut prompt = [0u8; LINE_CAPACITY];

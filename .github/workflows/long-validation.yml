@@ -60,6 +60,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Fetch locked parser dependencies
+        run: cargo fetch --locked --manifest-path tools/parser-stress/Cargo.toml
       - name: Run a million deterministic mutations
         shell: bash
         run: |

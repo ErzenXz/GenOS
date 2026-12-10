@@ -1,0 +1,404 @@
+[
+  {
+    "seed": "54130001",
+    "path": "host-captures/tcp-fairness-54130001.pcap.gz",
+    "raw_bytes": 83961,
+    "raw_sha256": "bb857ff4ac32578c0d0ccf6572237f7a42d31d540465e0ea78769dadf1595c7d"
+  },
+  {
+    "seed": "54130002",
+    "path": "host-captures/tcp-fairness-54130002.pcap.gz",
+    "raw_bytes": 3136,
+    "raw_sha256": "f48d8899d0d8e7a8159f2009378575a43a645d33eaa625202195eedde5b82b77"
+  },
+  {
+    "seed": "54130003",
+    "path": "host-captures/tcp-fairness-54130003.pcap.gz",
+    "raw_bytes": 5774,
+    "raw_sha256": "6d18f9ca1afa0a8822f10ae378b39563484e08bf6f93160eccd8258f90aa9a9f"
+  },
+  {
+    "seed": "54140000",
+    "path": "host-captures/tcp-fairness-54140000.pcap.gz",
+    "raw_bytes": 404012,
+    "raw_sha256": "d957d98b820a9e2fcc8591447a218011dd67c46d59d4c67dce53f364d7b17c98"
+  },
+  {
+    "seed": "54140001",
+    "path": "host-captures/tcp-fairness-54140001.pcap.gz",
+    "raw_bytes": 406573,
+    "raw_sha256": "5aecc937322a625fa460ea3a170fa5989988d6251bcda33cf612e296fe96afc1"
+  },
+  {
+    "seed": "54140002",
+    "path": "host-captures/tcp-fairness-54140002.pcap.gz",
+    "raw_bytes": 404143,
+    "raw_sha256": "42ad1600ca6bb5602dd8fda57bfa4b5b190ddc8e12214196da01c402ad7e775b"
+  },
+  {
+    "seed": "54140003",
+    "path": "host-captures/tcp-fairness-54140003.pcap.gz",
+    "raw_bytes": 404355,
+    "raw_sha256": "9a3611822177e3d48b7b9603103d9752f948e9fa4e2ec019c054074c7369c752"
+  },
+  {
+    "seed": "54140004",
+    "path": "host-captures/tcp-fairness-54140004.pcap.gz",
+    "raw_bytes": 403939,
+    "raw_sha256": "6fc0e3695e3ac471943793e0335e4fc232c5f0da252e5716580703ec02e29fcd"
+  },
+  {
+    "seed": "54140005",
+    "path": "host-captures/tcp-fairness-54140005.pcap.gz",
+    "raw_bytes": 404760,
+    "raw_sha256": "e11fe34c5a1ebf16f481ee6099e49fa49b1e81d6e617c734596e6d54ced438ec"
+  },
+  {
+    "seed": "54140006",
+    "path": "host-captures/tcp-fairness-54140006.pcap.gz",
+    "raw_bytes": 406014,
+    "raw_sha256": "505c228774e4ef77048c063c0c5dbfa90d17245cd2469a07e7c5055525ff04d3"
+  },
+  {
+    "seed": "54140007",
+    "path": "host-captures/tcp-fairness-54140007.pcap.gz",
+    "raw_bytes": 404001,
+    "raw_sha256": "ca40a9af8310a891ba1f533562038371337a66f92e5fc33be84f37025662390c"
+  },
+  {
+    "seed": "54140008",
+    "path": "host-captures/tcp-fairness-54140008.pcap.gz",
+    "raw_bytes": 406103,
+    "raw_sha256": "c3789cd84ff3d8a496ab6beccad5f0023cf5ba18563bff0cae3b58500430bb83"
+  },
+  {
+    "seed": "54140009",
+    "path": "host-captures/tcp-fairness-54140009.pcap.gz",
+    "raw_bytes": 405649,
+    "raw_sha256": "194cc768d9b778c58130a1ff57e595cdc17d5ab417cc0eec77fd03af63e6478c"
+  },
+  {
+    "seed": "5414000a",
+    "path": "host-captures/tcp-fairness-5414000a.pcap.gz",
+    "raw_bytes": 404188,
+    "raw_sha256": "1795e4ccf1f27aff62a45bb2053d0925a1d1af06c5c153ab0bd250d5488295ae"
+  },
+  {
+    "seed": "5414000b",
+    "path": "host-captures/tcp-fairness-5414000b.pcap.gz",
+    "raw_bytes": 405761,
+    "raw_sha256": "20aa0867f3842a8cc642ef9f2b07d0c9ee6980cb56b32d72b5a682000a7a7776"
+  },
+  {
+    "seed": "5414000c",
+    "path": "host-captures/tcp-fairness-5414000c.pcap.gz",
+    "raw_bytes": 407163,
+    "raw_sha256": "bbeb23e979640b2cf82e86c9e411afefc72d3f7237bd208402bcefcfc1f3b59c"
+  },
+  {
+    "seed": "5414000d",
+    "path": "host-captures/tcp-fairness-5414000d.pcap.gz",
+    "raw_bytes": 406515,
+    "raw_sha256": "58d97e15838d36e4db42f102fb800589b8715a801d2afc7c1c8669f08835ae1f"
+  },
+  {
+    "seed": "5414000e",
+    "path": "host-captures/tcp-fairness-5414000e.pcap.gz",
+    "raw_bytes": 406810,
+    "raw_sha256": "fd5d2f5027d28f54945849f4393bd2235fedd9237409d346b7886b89ebe61c21"
+  },
+  {
+    "seed": "5414000f",
+    "path": "host-captures/tcp-fairness-5414000f.pcap.gz",
+    "raw_bytes": 405441,
+    "raw_sha256": "be756bed48ef6b721e12436fbb00b36239e6355aeb5c98b2c849c334855ab678"
+  },
+  {
+    "seed": "54140010",
+    "path": "host-captures/tcp-fairness-54140010.pcap.gz",
+    "raw_bytes": 405602,
+    "raw_sha256": "2c6f0c2dea0d9a12ffcfed97ae67c07f5917e44317a17f254bc25bed1244b051"
+  },
+  {
+    "seed": "54140011",
+    "path": "host-captures/tcp-fairness-54140011.pcap.gz",
+    "raw_bytes": 406724,
+    "raw_sha256": "e2e50fc37b4ef354c91cf7a7a2e37546630aca62a44e90d7a8c7dbcdf3d12683"
+  },
+  {
+    "seed": "54140012",
+    "path": "host-captures/tcp-fairness-54140012.pcap.gz",
+    "raw_bytes": 405270,
+    "raw_sha256": "612145ccc82ecdac66266285e41e0124932289d86e761a5623734c2e36504663"
+  },
+  {
+    "seed": "54140013",
+    "path": "host-captures/tcp-fairness-54140013.pcap.gz",
+    "raw_bytes": 404471,
+    "raw_sha256": "41a0fa154985e0b3541d0211ad463ccc50ac71967a099d9f64075f0a7281de9a"
+  },
+  {
+    "seed": "54140014",
+    "path": "host-captures/tcp-fairness-54140014.pcap.gz",
+    "raw_bytes": 404084,
+    "raw_sha256": "11b410566f66453c368f006613a48bd49494a859ddbe5ff43afc5354222bd5dd"
+  },
+  {
+    "seed": "54140015",
+    "path": "host-captures/tcp-fairness-54140015.pcap.gz",
+    "raw_bytes": 405201,
+    "raw_sha256": "45cf468cfaca18e632b4846d27622e3f1fb2e21b0b0fa813ca4ae029922cf40a"
+  },
+  {
+    "seed": "54140016",
+    "path": "host-captures/tcp-fairness-54140016.pcap.gz",
+    "raw_bytes": 405391,
+    "raw_sha256": "5fa82edfa5c0ac6d5eca1eea780beff1f1fd22fdd6d4fdbd08e3747b2dd26c9f"
+  },
+  {
+    "seed": "54140017",
+    "path": "host-captures/tcp-fairness-54140017.pcap.gz",
+    "raw_bytes": 404547,
+    "raw_sha256": "bd7a8b7ae93749c8e2e9b4cd0c668f4d390dd3a5b8ba2e278e471f3455c9ab38"
+  },
+  {
+    "seed": "54140018",
+    "path": "host-captures/tcp-fairness-54140018.pcap.gz",
+    "raw_bytes": 405116,
+    "raw_sha256": "6ada7f97cbcac0deb8030b13e6e530427ba1e67d17f1eec762a3acb343d2fcd0"
+  },
+  {
+    "seed": "54140019",
+    "path": "host-captures/tcp-fairness-54140019.pcap.gz",
+    "raw_bytes": 406604,
+    "raw_sha256": "ce155a2204911af4e0b7c2d5bfcf004af30e29d1955a21a69afad32ec73b84f6"
+  },
+  {
+    "seed": "5414001a",
+    "path": "host-captures/tcp-fairness-5414001a.pcap.gz",
+    "raw_bytes": 404170,
+    "raw_sha256": "62a5bf5e01918907cba639c712f543417705a0ec8b9636768adb21a7dc774567"
+  },
+  {
+    "seed": "5414001b",
+    "path": "host-captures/tcp-fairness-5414001b.pcap.gz",
+    "raw_bytes": 403835,
+    "raw_sha256": "9b81cfc285d1c5914fdd6092d0ac27c61361d22919f1ee2f13617c510627d324"
+  },
+  {
+    "seed": "5414001c",
+    "path": "host-captures/tcp-fairness-5414001c.pcap.gz",
+    "raw_bytes": 403482,
+    "raw_sha256": "62b1fc4832aff3f26c884c80f5713e9da7f9b394caced0972ee5d814a70f3daa"
+  },
+  {
+    "seed": "5414001d",
+    "path": "host-captures/tcp-fairness-5414001d.pcap.gz",
+    "raw_bytes": 403961,
+    "raw_sha256": "0187903cbec9ca5d7b0906257a2b7deb19394095ebedf6ad8cb5bbbb7c046efb"
+  },
+  {
+    "seed": "5414001e",
+    "path": "host-captures/tcp-fairness-5414001e.pcap.gz",
+    "raw_bytes": 404379,
+    "raw_sha256": "11a52ba6541fa6a41d276c4eb2d04ab681fb58bf1d0b9ef6ef322b01d8e455f1"
+  },
+  {
+    "seed": "5414001f",
+    "path": "host-captures/tcp-fairness-5414001f.pcap.gz",
+    "raw_bytes": 404056,
+    "raw_sha256": "b4d70508a88776da512f0f8456f29c02d2718abfd5a9e6b6c14d65cdc76ed74a"
+  },
+  {
+    "seed": "54140020",
+    "path": "host-captures/tcp-fairness-54140020.pcap.gz",
+    "raw_bytes": 404602,
+    "raw_sha256": "79d5bcde5ff3bbc6369df76c800de7ca2f77802d41acac0334bb2e94ab4b3a81"
+  },
+  {
+    "seed": "54140021",
+    "path": "host-captures/tcp-fairness-54140021.pcap.gz",
+    "raw_bytes": 404650,
+    "raw_sha256": "b9e12f0f25dc388fb52865e2daedfc3efd075132672704c607d9cb741f5d0069"
+  },
+  {
+    "seed": "54140022",
+    "path": "host-captures/tcp-fairness-54140022.pcap.gz",
+    "raw_bytes": 403471,
+    "raw_sha256": "ad9a71814367332da0eb1f71818dd92bc550afa464100309b166741560b12226"
+  },
+  {
+    "seed": "54140023",
+    "path": "host-captures/tcp-fairness-54140023.pcap.gz",
+    "raw_bytes": 404342,
+    "raw_sha256": "9c90cb15440b8114a8712276276a44bb9d7ee792e6b19604464829971ef2e997"
+  },
+  {
+    "seed": "54140024",
+    "path": "host-captures/tcp-fairness-54140024.pcap.gz",
+    "raw_bytes": 403178,
+    "raw_sha256": "113ddeb102e8a6b7ef8a064041b0b40cc5b0420d021419ab2d17dac3e5f80b78"
+  },
+  {
+    "seed": "54140025",
+    "path": "host-captures/tcp-fairness-54140025.pcap.gz",
+    "raw_bytes": 404056,
+    "raw_sha256": "be27d4d6bf3e5c8b3bc5dea4b4990aa2aae5722a4ccaac58c2f7c086d98f58df"
+  },
+  {
+    "seed": "54140026",
+    "path": "host-captures/tcp-fairness-54140026.pcap.gz",
+    "raw_bytes": 404285,
+    "raw_sha256": "6cc10146bac735b810ecbac05448d4cd88df96b205840876e409686f3eb6d049"
+  },
+  {
+    "seed": "54140027",
+    "path": "host-captures/tcp-fairness-54140027.pcap.gz",
+    "raw_bytes": 405280,
+    "raw_sha256": "2f6c286f99bae5cd38cdb517fdcb0c65541e8c5b03ccd02753e30354502645ee"
+  },
+  {
+    "seed": "54140028",
+    "path": "host-captures/tcp-fairness-54140028.pcap.gz",
+    "raw_bytes": 404253,
+    "raw_sha256": "60bfed869d92b2b4bb2533c6bddf8cd6e330160e52e4386251a1e9b18d1148a9"
+  },
+  {
+    "seed": "54140029",
+    "path": "host-captures/tcp-fairness-54140029.pcap.gz",
+    "raw_bytes": 406180,
+    "raw_sha256": "ea8b7fbc8c15d46afe152f5be010ca10f71e1ed5b180ff9a9f15a8233bf2dba6"
+  },
+  {
+    "seed": "5414002a",
+    "path": "host-captures/tcp-fairness-5414002a.pcap.gz",
+    "raw_bytes": 404902,
+    "raw_sha256": "1f53e42104be6cda66ce17b32523444c117d63890c545bcd7e60e9c83733cc65"
+  },
+  {
+    "seed": "5414002b",
+    "path": "host-captures/tcp-fairness-5414002b.pcap.gz",
+    "raw_bytes": 405097,
+    "raw_sha256": "9e5e4e4d1c27f7b1e644132f18638cb94399465b3530a7c77165addedc13fcd2"
+  },
+  {
+    "seed": "5414002c",
+    "path": "host-captures/tcp-fairness-5414002c.pcap.gz",
+    "raw_bytes": 404670,
+    "raw_sha256": "94543a6218fcfa61e75046dc687af8fda476eace638b815fecbab8874658e512"
+  },
+  {
+    "seed": "5414002d",
+    "path": "host-captures/tcp-fairness-5414002d.pcap.gz",
+    "raw_bytes": 404461,
+    "raw_sha256": "6fa7a0dc44627da5052e4db45680b7ec6e3b7cbac1b4df36c44121fea3bfa630"
+  },
+  {
+    "seed": "5414002e",
+    "path": "host-captures/tcp-fairness-5414002e.pcap.gz",
+    "raw_bytes": 404782,
+    "raw_sha256": "e6de8c3a60e2791fbba77f2db50201f4aa5b44922d8e700fed26888e32da3cc7"
+  },
+  {
+    "seed": "5414002f",
+    "path": "host-captures/tcp-fairness-5414002f.pcap.gz",
+    "raw_bytes": 404184,
+    "raw_sha256": "3403d566acc171abe54367186f70460b2f6f652b408c3cb055ecbe5d5d9429db"
+  },
+  {
+    "seed": "54140030",
+    "path": "host-captures/tcp-fairness-54140030.pcap.gz",
+    "raw_bytes": 404897,
+    "raw_sha256": "9130c45f1be6a7f86a91ae165ccf62d77b9b5ae025071d0111ff9457ac738977"
+  },
+  {
+    "seed": "54140031",
+    "path": "host-captures/tcp-fairness-54140031.pcap.gz",
+    "raw_bytes": 406347,
+    "raw_sha256": "d2ee01fc32766d8686a1bfcfd9ff0e872dd0eb703f0161a0b275fdb755058f45"
+  },
+  {
+    "seed": "54140032",
+    "path": "host-captures/tcp-fairness-54140032.pcap.gz",
+    "raw_bytes": 402702,
+    "raw_sha256": "2566fb8ead6b58d27b97c27b25cd344ee18bd84109bf28804e5a4ccacc9aa5a5"
+  },
+  {
+    "seed": "54140033",
+    "path": "host-captures/tcp-fairness-54140033.pcap.gz",
+    "raw_bytes": 404637,
+    "raw_sha256": "1c02fd9c3f71c09089ef4cef34c2c81f0431406e02ebadd15770c4b29a8efe29"
+  },
+  {
+    "seed": "54140034",
+    "path": "host-captures/tcp-fairness-54140034.pcap.gz",
+    "raw_bytes": 404722,
+    "raw_sha256": "553c34ced4cc165fc73c61c46d34ce1c2c6bb14afa1e6ddec530fa5086e27e57"
+  },
+  {
+    "seed": "54140035",
+    "path": "host-captures/tcp-fairness-54140035.pcap.gz",
+    "raw_bytes": 405400,
+    "raw_sha256": "d2155bd4cd031b469471df384bea8b69d6ce2b0f4a9ed30ea4cd49cd5a7203d8"
+  },
+  {
+    "seed": "54140036",
+    "path": "host-captures/tcp-fairness-54140036.pcap.gz",
+    "raw_bytes": 403748,
+    "raw_sha256": "74f6435091e6eb31947164a107457a7a9ccf5005907523eda479aea2af411420"
+  },
+  {
+    "seed": "54140037",
+    "path": "host-captures/tcp-fairness-54140037.pcap.gz",
+    "raw_bytes": 403677,
+    "raw_sha256": "52c3e6929148077b76a3979f1d24299ce4e228023aff95fb833b238eb4576453"
+  },
+  {
+    "seed": "54140038",
+    "path": "host-captures/tcp-fairness-54140038.pcap.gz",
+    "raw_bytes": 403111,
+    "raw_sha256": "bd300819de8686dd082d947d97a0788131b39588045c90a53214cc0efafec8a5"
+  },
+  {
+    "seed": "54140039",
+    "path": "host-captures/tcp-fairness-54140039.pcap.gz",
+    "raw_bytes": 404297,
+    "raw_sha256": "2548acd25f455dc61be523631df36b0dfc47ef5a57b1f74f9a2d94a786322571"
+  },
+  {
+    "seed": "5414003a",
+    "path": "host-captures/tcp-fairness-5414003a.pcap.gz",
+    "raw_bytes": 404496,
+    "raw_sha256": "a4d8f14c3b724bfb4c44b93e9732a0938b4b33150ec94424ad116d7dd4854802"
+  },
+  {
+    "seed": "5414003b",
+    "path": "host-captures/tcp-fairness-5414003b.pcap.gz",
+    "raw_bytes": 403098,
+    "raw_sha256": "ae59f7ad6808a62126a110201c6a22b2ccfef52c1a49bbbb9b45afc714f97bd5"
+  },
+  {
+    "seed": "5414003c",
+    "path": "host-captures/tcp-fairness-5414003c.pcap.gz",
+    "raw_bytes": 405095,
+    "raw_sha256": "8748bc6d44279b8a116756f0b59359a74984309c2a1c14e27b5ccd3d1dbc09d1"
+  },
+  {
+    "seed": "5414003d",
+    "path": "host-captures/tcp-fairness-5414003d.pcap.gz",
+    "raw_bytes": 404449,
+    "raw_sha256": "01204ebef32402552b7f4bf753ec628767f4f044f73e212063cde5dd262fdb25"
+  },
+  {
+    "seed": "5414003e",
+    "path": "host-captures/tcp-fairness-5414003e.pcap.gz",
+    "raw_bytes": 405432,
+    "raw_sha256": "acbf598bf9af78e80e747c6cbe25e4e23ab66ce23d0d5a3f1ba2a50c20f32d84"
+  },
+  {
+    "seed": "5414003f",
+    "path": "host-captures/tcp-fairness-5414003f.pcap.gz",
+    "raw_bytes": 403988,
+    "raw_sha256": "b06eeca751a5a7c0c3f264998147d7c208851f30b4475ec384fb5aabaece82b6"
+  }
+]

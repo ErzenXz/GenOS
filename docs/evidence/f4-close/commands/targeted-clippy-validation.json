@@ -1,0 +1,24 @@
+{
+  "argv": [
+    "cargo",
+    "clippy",
+    "-p",
+    "kernel",
+    "--bin",
+    "kernel",
+    "--target",
+    "x86_64-unknown-none",
+    "--features",
+    "validation-boot,memory-test-faults,network-test-faults",
+    "--",
+    "-D",
+    "warnings"
+  ],
+  "commit": "9d651ffb9b53cac794059c6d215f6565ccff7ea7",
+  "source_clean": true,
+  "started_utc": "2026-10-20T23:46:57Z",
+  "status": "passed",
+  "exit_code": 0,
+  "duration_s": 3.217,
+  "log_sha256": "63d2d46d6b2e09bc233457eb79ca19c17327e440745787e23d3d8aa0609ae58a"
+}

@@ -1,0 +1,18 @@
+{
+  "command": [
+    "/Users/erzen/.genos-codex/fulltest"
+  ],
+  "invoked_command": [
+    "cargo",
+    "xtask",
+    "test"
+  ],
+  "commit": "79714a789bee6fd8969fc7dc15a972906c7f8926",
+  "clean_source_at_start": true,
+  "started_utc": "2026-10-26T21:37:41.410642+00:00",
+  "cargo_build_jobs": 2,
+  "cargo_cache": "temporary writable overlay of preexisting read-only cache; only missing pinned crates fetched",
+  "exit_code": 1,
+  "finished_utc": "2026-10-27T02:35:53.116877+00:00",
+  "clean_source_at_finish": true
+}

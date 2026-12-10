@@ -1,0 +1,30 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running `target/debug/xtask test-protections`
+.................
+----------------------------------------------------------------------
+Ran 17 tests in 0.091s
+
+OK
+EXCEPTION_PROBE_OK mode=user fault=nx-data
+EXCEPTION_PROBE_OK mode=user fault=nx-stack
+EXCEPTION_PROBE_OK mode=user fault=nx-heap
+EXCEPTION_PROBE_OK mode=user fault=heap-unmapped
+EXCEPTION_PROBE_OK mode=user fault=user-text-write
+EXCEPTION_PROBE_OK mode=user fault=user-guard
+EXCEPTION_PROBE_OK mode=kernel fault=wp
+EXCEPTION_PROBE_OK mode=kernel fault=kernel-text
+EXCEPTION_PROBE_OK mode=kernel fault=smep
+EXCEPTION_PROBE_OK mode=kernel fault=smap
+Traceback (most recent call last):
+  File "/Users/erzen/Projects/GenOS-wt/BP-close-f2.3-f1.4/tools/test_exception_entry.py", line 668, in <module>
+    main()
+    ~~~~^^
+  File "/Users/erzen/Projects/GenOS-wt/BP-close-f2.3-f1.4/tools/test_exception_entry.py", line 652, in main
+    run_profile_boots(root, evidence, manifest, profiles, environment_info,
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                      options.timeout, options.cpu_backend)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/erzen/Projects/GenOS-wt/BP-close-f2.3-f1.4/tools/test_exception_entry.py", line 600, in run_profile_boots
+    raise RuntimeError("CPU access profiles failed: " + ",".join(failed))
+RuntimeError: CPU access profiles failed: base
+xtask: protection probe failed: kernel/alias-rx

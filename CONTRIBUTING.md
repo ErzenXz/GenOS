@@ -179,7 +179,7 @@ A pull request that adds or changes unsafe code must identify each affected bloc
 
 ## Tests and boot markers
 
-TCP changes must update [the requirement matrix](docs/TCP_REQUIREMENTS.md).
+TCP changes must update [the requirement matrix](docs/TCP_TRACEABILITY.md).
 Review its source receipts, implementation/test references, supported behavior
 and explicit gaps; update `production_sha256` from the final reviewed source,
 then run `python3 tools/check_tcp_matrix.py --write-doc` and the normal guard.
@@ -275,7 +275,7 @@ Review unsafe source changes with `python3 tools/check_unsafe.py --diff`, then
 explicitly regenerate the baseline with `--write-baseline` and check it with
 `--check`. A baseline is retained context, not a safety approval. The full QEMU
 suite and the exception, BSP and boot-memory harnesses require committed source
-for exact evidence. `python3 tools/test_boot_memory.py` runs all thirteen loader/map and malformed
+for exact evidence. `python3 tools/test_boot_memory.py` runs the loader, firmware, allocation and malformed
 handoff cases; `--case loader-version` selects one. Its host parser/fixture tests
 are included by `python3 -m unittest discover -s tools -p 'test_*.py'`. The local CI
 configuration assigns each boot-memory case an independent matrix job and retains
@@ -318,12 +318,10 @@ stack-backed fixture bytes after the real firmware exit and never allocate or
 call boot services there. The runner retains every case's manifest, including
 failures, and fails the overall group after attempting remaining cases.
 The existing `Boot memory admission (loader-version)` CI context now runs this
-entire group; the five other contexts keep their separate handoff cases. Required
-context names and repository protection policy are unchanged. These decoder
-fixtures do not emulate firmware map growth, stale-key retries or allocation
-failures; those are separately covered by `python3 tools/test_firmware_lifecycle.py`.
-Its eight cases complete five bounded firmware tasks; see
-[the fault model and provenance](docs/FIRMWARE_QUALIFICATION.md).
+entire group. The firmware and allocation entries in the same matrix target
+the current loader's reserved map buffer, bounded exit retries and owned pages.
+The [earlier firmware qualification](docs/FIRMWARE_QUALIFICATION.md) targets the
+previous UEFI library implementation.
 
 `python3 tools/test_integer_context.py` independently runs five native GPR/flag
 tasks in an unchanged clean validation source archive. It requires ordered exact

@@ -1,0 +1,715 @@
+{
+  "schema_version": 1,
+  "comparison_base": "a9ce0fc23eb183f081acc9d9e16ac0ecc4c67d2b",
+  "files": [
+    {
+      "original": "/private/tmp/genos-merged-full-test.log",
+      "retained": "initial-full-failed.txt",
+      "sha256": "cd4efb9188e889a246262d2c403e9bd345bdae2fffe160ff3918584138421eb4"
+    },
+    {
+      "original": "/private/tmp/genos-merged-serial-replay.log",
+      "retained": "serial-replay-failed.txt",
+      "sha256": "4f960561d0410dba512048ccab10c6d2b840c410c902125290a4ffc071efb385"
+    },
+    {
+      "original": "/private/tmp/genos-merged-serial-borrow.log",
+      "retained": "serial-borrow-passed.txt",
+      "sha256": "b6fe6327b61e1ed37f540994f79cf510e184ca02f2cf2fba9014928223764b1d"
+    },
+    {
+      "original": "/private/tmp/genos-merged-full-fixed.log",
+      "retained": "full-recovery-timeout.txt",
+      "sha256": "0635846e394cfc844f887134d1ade1a249a7d1237456a647ffa2c343573e9c82"
+    },
+    {
+      "original": "/private/tmp/genos-merged-recovery-replay.log",
+      "retained": "recovery-replay-passed.txt",
+      "sha256": "ab579352bfa8a53d6bbf580391577fc024b5c9c390c053745c8aecfdc2772134"
+    },
+    {
+      "original": "/private/tmp/genos-merged-full-final.log",
+      "retained": "full-serial-timeout.txt",
+      "sha256": "5a1a1f8a8c73619c4575e6af7189662bd19dca9a390e6557d49b22b1dcce87aa"
+    },
+    {
+      "original": "/private/tmp/genos-merged-full-settled.log",
+      "retained": "full-qmp-failed.txt",
+      "sha256": "7d5d5a076a5baa73121141884ee8708c0b4fcb56d91fe3ed65739ac4f1c38939"
+    },
+    {
+      "original": "/private/tmp/genos-merged-qmp-fixed.log",
+      "retained": "qmp-replay-passed.txt",
+      "sha256": "dbabbc8064f5d3c9eb25d0b826bea0f9fd367ffd8e47c279b53fe3ec78d4baa7"
+    },
+    {
+      "original": "build/validation-evidence/1792560782441505000/serial-input/manifest.txt",
+      "retained": "runs/validation-evidence/1792560782441505000/serial-input/manifest.txt",
+      "sha256": "70ddb8b2b29665e010d18553eaf4f9cef3b5b077709e47686f973e9e4f6e59c0"
+    },
+    {
+      "original": "build/validation-evidence/1792560782441505000/serial-input/serial.log",
+      "retained": "runs/validation-evidence/1792560782441505000/serial-input/serial.log",
+      "sha256": "f9d431d9a848c387433e601b13c061790b38d4ee6d9b7f322749dac4ef745e6c"
+    },
+    {
+      "original": "build/validation-evidence/1792560782441505000/serial-input/qemu.log",
+      "retained": "runs/validation-evidence/1792560782441505000/serial-input/qemu.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original": "build/validation-evidence/1792560883069990000/serial-input/manifest.txt",
+      "retained": "runs/validation-evidence/1792560883069990000/serial-input/manifest.txt",
+      "sha256": "8d396d41758de9d224476cf40b5851e2ca8edf57a401103a85ab2adbe58881dc"
+    },
+    {
+      "original": "build/validation-evidence/1792560883069990000/serial-input/serial.log",
+      "retained": "runs/validation-evidence/1792560883069990000/serial-input/serial.log",
+      "sha256": "778cba4ade9a03986f9fce6260be1d9fd04cc236d1b46f71d88e2f29841f57ad"
+    },
+    {
+      "original": "build/validation-evidence/1792560883069990000/serial-input/qemu.log",
+      "retained": "runs/validation-evidence/1792560883069990000/serial-input/qemu.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original": "build/validation-evidence/1792561001664269000/serial-input/manifest.txt",
+      "retained": "runs/validation-evidence/1792561001664269000/serial-input/manifest.txt",
+      "sha256": "b6a8d3da5945298d33e3defcc9f4c3af0eeb69067ac0711a1b431d23194fe9b7"
+    },
+    {
+      "original": "build/validation-evidence/1792561001664269000/serial-input/serial.log",
+      "retained": "runs/validation-evidence/1792561001664269000/serial-input/serial.log",
+      "sha256": "ed465836d2a68714bf6ea6c79c4f8127ef6a07bf741a25d9b4b8f069ca412fd8"
+    },
+    {
+      "original": "build/validation-evidence/1792561001664269000/serial-input/qemu.log",
+      "retained": "runs/validation-evidence/1792561001664269000/serial-input/qemu.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original": "build/validation-evidence/1792561163874300000/serial-input/manifest.txt",
+      "retained": "runs/validation-evidence/1792561163874300000/serial-input/manifest.txt",
+      "sha256": "b61700032c8accf0cc0e002a5bd339d5ebc83226e7b0b316d2e63d94b27e4358"
+    },
+    {
+      "original": "build/validation-evidence/1792561163874300000/serial-input/serial.log",
+      "retained": "runs/validation-evidence/1792561163874300000/serial-input/serial.log",
+      "sha256": "628d21f98cedd6eb618aed8254a3bbaf793318c6499db58997e15807a90e4f67"
+    },
+    {
+      "original": "build/validation-evidence/1792561163874300000/serial-input/qemu.log",
+      "retained": "runs/validation-evidence/1792561163874300000/serial-input/qemu.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original": "build/normal-evidence/1792570615690798000/recovery/manifest.txt",
+      "retained": "runs/normal-evidence/1792570615690798000/recovery/manifest.txt",
+      "sha256": "7a328154daa6f1f680d9d08450260c149d167cb28b76d2d3ae833487ed0008e7"
+    },
+    {
+      "original": "build/normal-evidence/1792570615690798000/recovery/serial.log",
+      "retained": "runs/normal-evidence/1792570615690798000/recovery/serial.log",
+      "sha256": "21631313646695a9dd1f2242844144a2cd1d78ec1c9bd986a336798c88ef7c23"
+    },
+    {
+      "original": "build/normal-evidence/1792570615690798000/recovery/qemu.log",
+      "retained": "runs/normal-evidence/1792570615690798000/recovery/qemu.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original": "build/normal-evidence/1792570855627507000/recovery/manifest.txt",
+      "retained": "runs/normal-evidence/1792570855627507000/recovery/manifest.txt",
+      "sha256": "d3d412f65a0d1275eec8443c2c7f3b60838f29a1d304e77d8747ff60b39afd18"
+    },
+    {
+      "original": "build/normal-evidence/1792570855627507000/recovery/serial.log",
+      "retained": "runs/normal-evidence/1792570855627507000/recovery/serial.log",
+      "sha256": "6bd3f89c1caca6c7a31fe7a1eab2f1ce58c623529b76158e3ac8a12c1b8ddeea"
+    },
+    {
+      "original": "build/normal-evidence/1792570855627507000/recovery/qemu.log",
+      "retained": "runs/normal-evidence/1792570855627507000/recovery/qemu.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original": "build/validation-evidence/1792571287385038000/serial-input/manifest.txt",
+      "retained": "runs/validation-evidence/1792571287385038000/serial-input/manifest.txt",
+      "sha256": "8842e9e2f8e058fddcda88c1677cce8baa90962a76b84534c9c1a4cfa3097536"
+    },
+    {
+      "original": "build/validation-evidence/1792571287385038000/serial-input/serial.log",
+      "retained": "runs/validation-evidence/1792571287385038000/serial-input/serial.log",
+      "sha256": "acb01902f11b876bd68d2822036810c73be06af6d380ea561b670ec82f334362"
+    },
+    {
+      "original": "build/validation-evidence/1792571287385038000/serial-input/qemu.log",
+      "retained": "runs/validation-evidence/1792571287385038000/serial-input/qemu.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original": "build/validation-evidence/1792571679865079000/serial-input/manifest.txt",
+      "retained": "runs/validation-evidence/1792571679865079000/serial-input/manifest.txt",
+      "sha256": "c87e35a54bc861446c04233270e8ce7bc53154eeb535c6dbde8fb4bd766e668e"
+    },
+    {
+      "original": "build/validation-evidence/1792571679865079000/serial-input/serial.log",
+      "retained": "runs/validation-evidence/1792571679865079000/serial-input/serial.log",
+      "sha256": "efa0345031b76aa7aa170df7c661b398dc33ba35ebafdc5d0fefb5e221fadf6c"
+    },
+    {
+      "original": "build/validation-evidence/1792571679865079000/serial-input/qemu.log",
+      "retained": "runs/validation-evidence/1792571679865079000/serial-input/qemu.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572002406356000/manifest.json",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572002406356000/manifest.json",
+      "sha256": "1222cf62b9f7dad4af8b1130d035d292a3607b1110d4fafa448fc14abf513205"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572002406356000/build.log",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572002406356000/build.log",
+      "sha256": "32beeb4b64b3e44016e465f392ffd3a9a445642564f04a64d339b0659d3206db"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572002406356000/both/qmp.json",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572002406356000/both/qmp.json",
+      "sha256": "70a84848c22a6e672f3b2a090ed3593a740f2618efd6424efd40f0564dff5e28"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572002406356000/both/serial.log",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572002406356000/both/serial.log",
+      "sha256": "7e4ca137fac16b46a65fce3788def15e6ea0c9ebac14546fbefde04d6da7e69e"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572002406356000/both/manifest.json",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572002406356000/both/manifest.json",
+      "sha256": "105f489a93abb2bcae02f3736a6d75e6536131318013deb0cdf2ce43151790a5"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572002406356000/both/qemu-command.json",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572002406356000/both/qemu-command.json",
+      "sha256": "39e1d734c89acb026fc96959bc007dc80d23b24b36afb32a2f36c5d7094d327e"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572002406356000/both/qemu.log",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572002406356000/both/qemu.log",
+      "sha256": "ff7e19e4a77f527da223fbf4c015eb4097753c94c95db340b92470fc889e89a1"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572002406356000/smep/qmp.json",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572002406356000/smep/qmp.json",
+      "sha256": "70a84848c22a6e672f3b2a090ed3593a740f2618efd6424efd40f0564dff5e28"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572002406356000/smep/serial.log",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572002406356000/smep/serial.log",
+      "sha256": "2747239b85ca4225ce683021358e496e759df187225fbbd1289ac3cc1a627663"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572002406356000/smep/manifest.json",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572002406356000/smep/manifest.json",
+      "sha256": "1f2176090116266299364cc87a4226b12afafebd8f9d988534d867c487dd59ed"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572002406356000/smep/qemu-command.json",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572002406356000/smep/qemu-command.json",
+      "sha256": "ef0a9dcf9d9bc653412ad074752e0b1624b1a4e772bbaa180e79803388d66c38"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572002406356000/smep/qemu.log",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572002406356000/smep/qemu.log",
+      "sha256": "ff7e19e4a77f527da223fbf4c015eb4097753c94c95db340b92470fc889e89a1"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572002406356000/base/qmp.json",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572002406356000/base/qmp.json",
+      "sha256": "80a3698716765f1719363e84d41a5b1e1514c7d09a0e7f05af2fedeb197296f6"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572002406356000/base/serial.log",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572002406356000/base/serial.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572002406356000/base/manifest.json",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572002406356000/base/manifest.json",
+      "sha256": "a91b7b3e47718129b23736ea4bb5cbbd13c12380da68c36c9a64a75cd71a71c2"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572002406356000/base/qemu-command.json",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572002406356000/base/qemu-command.json",
+      "sha256": "2afe70315eb48e727b09b11b0ee0d4dbbe84694ed01a035f0477ff44f1ca618e"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572002406356000/base/qemu.log",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572002406356000/base/qemu.log",
+      "sha256": "ff7e19e4a77f527da223fbf4c015eb4097753c94c95db340b92470fc889e89a1"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572002406356000/smap/qmp.json",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572002406356000/smap/qmp.json",
+      "sha256": "70a84848c22a6e672f3b2a090ed3593a740f2618efd6424efd40f0564dff5e28"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572002406356000/smap/serial.log",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572002406356000/smap/serial.log",
+      "sha256": "58fc7896aad91424baeb5561d3c0412f76fbf51fca6e6dea0aaa1de97556cd0c"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572002406356000/smap/manifest.json",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572002406356000/smap/manifest.json",
+      "sha256": "48dc6ffc0ef847237da0639621e49cae124b2161c95d35a9b65ab39bbc6f3ce7"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572002406356000/smap/qemu-command.json",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572002406356000/smap/qemu-command.json",
+      "sha256": "8d23ff88b557016e3c8a549af89b761cdf44845da63a213719d8e5ff8140b2e2"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572002406356000/smap/qemu.log",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572002406356000/smap/qemu.log",
+      "sha256": "ff7e19e4a77f527da223fbf4c015eb4097753c94c95db340b92470fc889e89a1"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572155469666000/manifest.json",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572155469666000/manifest.json",
+      "sha256": "091b1a15318a75cfa547aa75bf5959b7702e0aac171ee63004414edb412aeaa8"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572155469666000/build.log",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572155469666000/build.log",
+      "sha256": "d3f791e8a86a5c4e4b670ff52a6d2c652818f8f79b409e148f929952e94a58d6"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572155469666000/both/qmp.json",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572155469666000/both/qmp.json",
+      "sha256": "70a84848c22a6e672f3b2a090ed3593a740f2618efd6424efd40f0564dff5e28"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572155469666000/both/serial.log",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572155469666000/both/serial.log",
+      "sha256": "90a0f4f76d976fc744ebaed400b1c0dd5eebc7267d82e4217dd45455a7d04f42"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572155469666000/both/manifest.json",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572155469666000/both/manifest.json",
+      "sha256": "d193e50026382b3b3ebc897cd21f8a4b2abc5faab93ea1c5b031618462774be7"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572155469666000/both/qemu-command.json",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572155469666000/both/qemu-command.json",
+      "sha256": "771f54a725ad96f90928cd6318e8b77835f741a006f5b531074dc0de8df388fe"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572155469666000/both/qemu.log",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572155469666000/both/qemu.log",
+      "sha256": "ce34b9f67018473d08930f3c936d32d5736d2d6e061629e9c7d60f5c6d333594"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572155469666000/smep/qmp.json",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572155469666000/smep/qmp.json",
+      "sha256": "70a84848c22a6e672f3b2a090ed3593a740f2618efd6424efd40f0564dff5e28"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572155469666000/smep/serial.log",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572155469666000/smep/serial.log",
+      "sha256": "561974a87af423b1dab6ca2719826e75d3469d6b5865b043702de0d468fe3be4"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572155469666000/smep/manifest.json",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572155469666000/smep/manifest.json",
+      "sha256": "d4a06f5fc7cfbb30efa40e8edb4e9cc6550fd908964e8bcc33109e5be3da7c6d"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572155469666000/smep/qemu-command.json",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572155469666000/smep/qemu-command.json",
+      "sha256": "4c641a22cfb237c3e1ed28ae37316aab043466f4a9d3e14df62b1c25ba307189"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572155469666000/smep/qemu.log",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572155469666000/smep/qemu.log",
+      "sha256": "ce34b9f67018473d08930f3c936d32d5736d2d6e061629e9c7d60f5c6d333594"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572155469666000/base/qmp.json",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572155469666000/base/qmp.json",
+      "sha256": "70a84848c22a6e672f3b2a090ed3593a740f2618efd6424efd40f0564dff5e28"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572155469666000/base/serial.log",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572155469666000/base/serial.log",
+      "sha256": "79151d919140366d0cd3f9617b46db2c0c441a9a139df54abcc19aac9d3e6067"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572155469666000/base/manifest.json",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572155469666000/base/manifest.json",
+      "sha256": "ed67b59a4b05331b7343a55fff780e19e5ac4943523616eda0558fc957361c0a"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572155469666000/base/qemu-command.json",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572155469666000/base/qemu-command.json",
+      "sha256": "349713a34f046ce2684efb9150d35456a9422442e51fe238f00025b1197b6dc0"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572155469666000/base/qemu.log",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572155469666000/base/qemu.log",
+      "sha256": "ce34b9f67018473d08930f3c936d32d5736d2d6e061629e9c7d60f5c6d333594"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572155469666000/smap/qmp.json",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572155469666000/smap/qmp.json",
+      "sha256": "70a84848c22a6e672f3b2a090ed3593a740f2618efd6424efd40f0564dff5e28"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572155469666000/smap/serial.log",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572155469666000/smap/serial.log",
+      "sha256": "c92f7976dc443e767db6b2da512bf6d421f1b50743f0783e2c2890f8a396d669"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572155469666000/smap/manifest.json",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572155469666000/smap/manifest.json",
+      "sha256": "8a81192ccbf2a2ab78e5c9b35ea87dd1d0cbe158e624651a869bb9fd62d388b3"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572155469666000/smap/qemu-command.json",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572155469666000/smap/qemu-command.json",
+      "sha256": "d3ac2e442cda333c521129d5d630108017f5b7f85941a1f8c89a90f61e535899"
+    },
+    {
+      "original": "build/exception-evidence/user-nx-stack/1792572155469666000/smap/qemu.log",
+      "retained": "runs/exception-evidence/user-nx-stack/1792572155469666000/smap/qemu.log",
+      "sha256": "ce34b9f67018473d08930f3c936d32d5736d2d6e061629e9c7d60f5c6d333594"
+    },
+    {
+      "original": "/private/tmp/genos-merged-full-candidate.log",
+      "retained": "full-coordination-failed.txt",
+      "sha256": "0ff12ef7bb3fa999b484877d4faf531d1343e3f0e6061484cc379809624db1ea"
+    },
+    {
+      "original": "/private/tmp/genos-merged-scripting-fixed.log",
+      "retained": "scripting-fixed-passed.txt",
+      "sha256": "741d29b4ecbe6452d18b7843037e2b105359a98a615dc0215ca633ec3016427e"
+    },
+    {
+      "original": "build/scripting-evidence/1792575488077529000/validation/syntax/serial.log",
+      "retained": "runs/scripting-evidence/1792575488077529000/validation/syntax/serial.log",
+      "sha256": "05c2554904ce806997e1dd3f24e93f0f998cd5560ae2ca69370f79ded3311ef7"
+    },
+    {
+      "original": "build/scripting-evidence/1792575488077529000/validation/syntax/manifest.json",
+      "retained": "runs/scripting-evidence/1792575488077529000/validation/syntax/manifest.json",
+      "sha256": "4aa57e6588387a827fd38de72837722549de847b76f845710788848e32b93c9c"
+    },
+    {
+      "original": "build/scripting-evidence/1792575488077529000/validation/syntax/qemu-command.json",
+      "retained": "runs/scripting-evidence/1792575488077529000/validation/syntax/qemu-command.json",
+      "sha256": "d256e4f2c65c22db0479097d5df764ce62fcc644a1d568e61b63b4fc2276a330"
+    },
+    {
+      "original": "build/scripting-evidence/1792575488077529000/validation/syntax/qemu.log",
+      "retained": "runs/scripting-evidence/1792575488077529000/validation/syntax/qemu.log",
+      "sha256": "781616513eb6f38dc1785021e5d9510a95bb8fb69075e65eacffd6bde0cda899"
+    },
+    {
+      "original": "build/scripting-evidence/1792575488077529000/validation/syntax/fixtures.json",
+      "retained": "runs/scripting-evidence/1792575488077529000/validation/syntax/fixtures.json",
+      "sha256": "92ce3fe2918c98ab83d9f1c9da0ea6a3ef6f19034d357c22e93b844d51a002d5"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/normal/build.log",
+      "retained": "runs/scripting-evidence/1792575975304631000/normal/build.log",
+      "sha256": "7142e39305595265aeb905144318acff852971ca9b606b6f728f6a903fe9b14c"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/validation/build.log",
+      "retained": "runs/scripting-evidence/1792575975304631000/validation/build.log",
+      "sha256": "42aa4ce5cedc717e2486581f93a8d8fcb7332ec3cc409cdbe41afafd2d6b8ab2"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/validation/unreadable/serial.log",
+      "retained": "runs/scripting-evidence/1792575975304631000/validation/unreadable/serial.log",
+      "sha256": "bcc5493227eba7fa24d26d28d0b13f840ed55589a3916ad63798a0074226bde5"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/validation/unreadable/manifest.json",
+      "retained": "runs/scripting-evidence/1792575975304631000/validation/unreadable/manifest.json",
+      "sha256": "348aa1722b45270718bc10732f5bf355f063db91b7f6412c081cefc97d183687"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/validation/unreadable/qemu-command.json",
+      "retained": "runs/scripting-evidence/1792575975304631000/validation/unreadable/qemu-command.json",
+      "sha256": "cafce2eca74dd803fceaacaab37a56106999142ffcb0fa1fdcdf9b114f004185"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/validation/unreadable/qemu.log",
+      "retained": "runs/scripting-evidence/1792575975304631000/validation/unreadable/qemu.log",
+      "sha256": "c31924d1dc2ed7e8e33f013602ad8c348f8285c7e80e661830ea121f1acabc46"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/validation/unreadable/fixtures.json",
+      "retained": "runs/scripting-evidence/1792575975304631000/validation/unreadable/fixtures.json",
+      "sha256": "49c070744b9195d148dbe6c7f83a4397a627e8cd621827e301e06e641b76991b"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/validation/startup-runtime/serial.log",
+      "retained": "runs/scripting-evidence/1792575975304631000/validation/startup-runtime/serial.log",
+      "sha256": "56927492ec669fcb88a4050b36cfc26f31894be5aa468f1a2a38d39a953fc678"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/validation/startup-runtime/manifest.json",
+      "retained": "runs/scripting-evidence/1792575975304631000/validation/startup-runtime/manifest.json",
+      "sha256": "7feff82d5aee1511f247f6a0dcf6b1652c4252532c4702413ccfedd5997365d5"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/validation/startup-runtime/qemu-command.json",
+      "retained": "runs/scripting-evidence/1792575975304631000/validation/startup-runtime/qemu-command.json",
+      "sha256": "50dc2c7aa9be45af886a58357a0474857482214c0694e7790af07f407db2932f"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/validation/startup-runtime/qemu.log",
+      "retained": "runs/scripting-evidence/1792575975304631000/validation/startup-runtime/qemu.log",
+      "sha256": "c31924d1dc2ed7e8e33f013602ad8c348f8285c7e80e661830ea121f1acabc46"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/validation/startup-runtime/fixtures.json",
+      "retained": "runs/scripting-evidence/1792575975304631000/validation/startup-runtime/fixtures.json",
+      "sha256": "ea12eb8c0e81a8b9c1772b7032b86964bd8b5b9883e0af81e6e10920f3efe087"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/validation/syntax/serial.log",
+      "retained": "runs/scripting-evidence/1792575975304631000/validation/syntax/serial.log",
+      "sha256": "1c24e0ff4eb7f653e728eb4c395f2cb222bb074e4fcfcfe0ac36ad898bcc2150"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/validation/syntax/manifest.json",
+      "retained": "runs/scripting-evidence/1792575975304631000/validation/syntax/manifest.json",
+      "sha256": "060dbcf428f4deea0a2ca0f87e12b678ccc335baad3f39feb6d77303bb065b7b"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/validation/syntax/qemu-command.json",
+      "retained": "runs/scripting-evidence/1792575975304631000/validation/syntax/qemu-command.json",
+      "sha256": "07e858fe7c24972df25eb3825754f94532de94c74a0378f06354fce9283f719b"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/validation/syntax/qemu.log",
+      "retained": "runs/scripting-evidence/1792575975304631000/validation/syntax/qemu.log",
+      "sha256": "c31924d1dc2ed7e8e33f013602ad8c348f8285c7e80e661830ea121f1acabc46"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/validation/syntax/fixtures.json",
+      "retained": "runs/scripting-evidence/1792575975304631000/validation/syntax/fixtures.json",
+      "sha256": "92ce3fe2918c98ab83d9f1c9da0ea6a3ef6f19034d357c22e93b844d51a002d5"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/validation/startup/serial.log",
+      "retained": "runs/scripting-evidence/1792575975304631000/validation/startup/serial.log",
+      "sha256": "3f9b413ca26d7b69cfc81b95b6b44b457da6fa398401c1e1304c46b306c40ab7"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/validation/startup/manifest.json",
+      "retained": "runs/scripting-evidence/1792575975304631000/validation/startup/manifest.json",
+      "sha256": "3f9da11321948be99940d24cffdda7232270febd4d4640abf22a5003950fa8c9"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/validation/startup/qemu-command.json",
+      "retained": "runs/scripting-evidence/1792575975304631000/validation/startup/qemu-command.json",
+      "sha256": "5d11f9ac43a09000342ae00b74d86599002a6c4207157e184790cd27d90e8de2"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/validation/startup/qemu.log",
+      "retained": "runs/scripting-evidence/1792575975304631000/validation/startup/qemu.log",
+      "sha256": "c31924d1dc2ed7e8e33f013602ad8c348f8285c7e80e661830ea121f1acabc46"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/validation/startup/fixtures.json",
+      "retained": "runs/scripting-evidence/1792575975304631000/validation/startup/fixtures.json",
+      "sha256": "94b289dc12ecfbfd91a71337907eebc63cded205aea16f35ef2c55f52d236f3b"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/validation/session/serial.log",
+      "retained": "runs/scripting-evidence/1792575975304631000/validation/session/serial.log",
+      "sha256": "90444fa2661b0fdcaa21cd7388a67521fbd9014473a53f04d1012da65a0ff7be"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/validation/session/manifest.json",
+      "retained": "runs/scripting-evidence/1792575975304631000/validation/session/manifest.json",
+      "sha256": "69f2d77f67be65803b53958c49db30c08b7f363be7fa44374d6968992c05e07d"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/validation/session/qemu-command.json",
+      "retained": "runs/scripting-evidence/1792575975304631000/validation/session/qemu-command.json",
+      "sha256": "772014ca9c1b22eefbb521530a36507f358e5269431e77c77df885945bea7eba"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/validation/session/qemu.log",
+      "retained": "runs/scripting-evidence/1792575975304631000/validation/session/qemu.log",
+      "sha256": "c31924d1dc2ed7e8e33f013602ad8c348f8285c7e80e661830ea121f1acabc46"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/validation/session/fixtures.json",
+      "retained": "runs/scripting-evidence/1792575975304631000/validation/session/fixtures.json",
+      "sha256": "83195b01328ad2f63a1d234a87d84bdb7476d27c6a6aa2c338a67c8953cd90e2"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/normal/unreadable/serial.log",
+      "retained": "runs/scripting-evidence/1792575975304631000/normal/unreadable/serial.log",
+      "sha256": "47bf3d2f8efb2ff142ab3f20f4dd9ab36ef5aeca3f0d2aaf73a71f9b6a7b788a"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/normal/unreadable/manifest.json",
+      "retained": "runs/scripting-evidence/1792575975304631000/normal/unreadable/manifest.json",
+      "sha256": "5458d3f38fcb7b56acdb0e444a750e9db85db87d91a8ab7f007ed06298debea1"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/normal/unreadable/qemu-command.json",
+      "retained": "runs/scripting-evidence/1792575975304631000/normal/unreadable/qemu-command.json",
+      "sha256": "86c6187fcb5449f761c4bdedcda2258786e75f5d91421cb2b43995b9e0091036"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/normal/unreadable/qemu.log",
+      "retained": "runs/scripting-evidence/1792575975304631000/normal/unreadable/qemu.log",
+      "sha256": "c31924d1dc2ed7e8e33f013602ad8c348f8285c7e80e661830ea121f1acabc46"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/normal/unreadable/fixtures.json",
+      "retained": "runs/scripting-evidence/1792575975304631000/normal/unreadable/fixtures.json",
+      "sha256": "49c070744b9195d148dbe6c7f83a4397a627e8cd621827e301e06e641b76991b"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/normal/startup-runtime/serial.log",
+      "retained": "runs/scripting-evidence/1792575975304631000/normal/startup-runtime/serial.log",
+      "sha256": "2ad01ba89ebde787b7a8666a4e3cb2b8d112007efdf50359678c859414dad629"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/normal/startup-runtime/manifest.json",
+      "retained": "runs/scripting-evidence/1792575975304631000/normal/startup-runtime/manifest.json",
+      "sha256": "65b954916f9ab693b0134ac5465c62331b8aa82dfe6327d31945b9f7517a4a8f"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/normal/startup-runtime/qemu-command.json",
+      "retained": "runs/scripting-evidence/1792575975304631000/normal/startup-runtime/qemu-command.json",
+      "sha256": "86d98c44b261e650ae50c388b899577ae8870ce566619c40a2a6cc4c42978f01"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/normal/startup-runtime/qemu.log",
+      "retained": "runs/scripting-evidence/1792575975304631000/normal/startup-runtime/qemu.log",
+      "sha256": "c31924d1dc2ed7e8e33f013602ad8c348f8285c7e80e661830ea121f1acabc46"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/normal/startup-runtime/fixtures.json",
+      "retained": "runs/scripting-evidence/1792575975304631000/normal/startup-runtime/fixtures.json",
+      "sha256": "ea12eb8c0e81a8b9c1772b7032b86964bd8b5b9883e0af81e6e10920f3efe087"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/normal/syntax/serial.log",
+      "retained": "runs/scripting-evidence/1792575975304631000/normal/syntax/serial.log",
+      "sha256": "f7c92be7727a73ca81e96f666d11e1a7d415d35bb30380cbc892652ea2641682"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/normal/syntax/manifest.json",
+      "retained": "runs/scripting-evidence/1792575975304631000/normal/syntax/manifest.json",
+      "sha256": "5ba22c45aa56ebcb0c405f8b30c051894cfa31dccbb2a8f158c5cd401de2aae2"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/normal/syntax/qemu-command.json",
+      "retained": "runs/scripting-evidence/1792575975304631000/normal/syntax/qemu-command.json",
+      "sha256": "756055fd0abc5d4f762affb013e4d1dce03bf1b8df409bc2c035b6f98fd46a28"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/normal/syntax/qemu.log",
+      "retained": "runs/scripting-evidence/1792575975304631000/normal/syntax/qemu.log",
+      "sha256": "c31924d1dc2ed7e8e33f013602ad8c348f8285c7e80e661830ea121f1acabc46"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/normal/syntax/fixtures.json",
+      "retained": "runs/scripting-evidence/1792575975304631000/normal/syntax/fixtures.json",
+      "sha256": "92ce3fe2918c98ab83d9f1c9da0ea6a3ef6f19034d357c22e93b844d51a002d5"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/normal/startup/serial.log",
+      "retained": "runs/scripting-evidence/1792575975304631000/normal/startup/serial.log",
+      "sha256": "b14943231d11ea4f9a458408fd0d2af3c4909604521e1be4193135a31f68cdd0"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/normal/startup/manifest.json",
+      "retained": "runs/scripting-evidence/1792575975304631000/normal/startup/manifest.json",
+      "sha256": "8c01ba9b6cba49501e2098a9cde386d5fbe15ece8ed768562f7ca041adfe2cd3"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/normal/startup/qemu-command.json",
+      "retained": "runs/scripting-evidence/1792575975304631000/normal/startup/qemu-command.json",
+      "sha256": "daef261eca68bbf1f7b38d49fbe42d6d372246624b4ac6cda9d0fe780dc8b6dd"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/normal/startup/qemu.log",
+      "retained": "runs/scripting-evidence/1792575975304631000/normal/startup/qemu.log",
+      "sha256": "c31924d1dc2ed7e8e33f013602ad8c348f8285c7e80e661830ea121f1acabc46"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/normal/startup/fixtures.json",
+      "retained": "runs/scripting-evidence/1792575975304631000/normal/startup/fixtures.json",
+      "sha256": "b4d06b137a14fbd69a0fc7f408d90bc5bf3710b98eac5d4a1fb29b5fe74833a0"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/normal/session/serial.log",
+      "retained": "runs/scripting-evidence/1792575975304631000/normal/session/serial.log",
+      "sha256": "dae0bc5916cb7530bff854277e56da04bfa01167dee357a68563c9f1a70a40f3"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/normal/session/manifest.json",
+      "retained": "runs/scripting-evidence/1792575975304631000/normal/session/manifest.json",
+      "sha256": "d3ae6f00f47eea6b5eca39a70549797c798c5085c9f2518470c2c4c0edb4b6cf"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/normal/session/qemu-command.json",
+      "retained": "runs/scripting-evidence/1792575975304631000/normal/session/qemu-command.json",
+      "sha256": "c5284afaca2435cdae7ea7c765617ac7a8ea595f24ddfc89659c0d5b943d1135"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/normal/session/qemu.log",
+      "retained": "runs/scripting-evidence/1792575975304631000/normal/session/qemu.log",
+      "sha256": "c31924d1dc2ed7e8e33f013602ad8c348f8285c7e80e661830ea121f1acabc46"
+    },
+    {
+      "original": "build/scripting-evidence/1792575975304631000/normal/session/fixtures.json",
+      "retained": "runs/scripting-evidence/1792575975304631000/normal/session/fixtures.json",
+      "sha256": "ebb6611b4024b48bc3dadec95a5c41bb23015d314de9f65e91f8b7d7bbccbc02"
+    },
+    {
+      "original": "/private/tmp/genos-merged-full-acceptance.log",
+      "retained": "full-acceptance-host-timeout.txt",
+      "sha256": "1b4bceffb41008e9bf5d96fac7b9aff77c33468cfbb403874632612269d8f11a"
+    },
+    {
+      "original": "build/validation-evidence/1792576276467028000/serial-persistence-create/manifest.txt",
+      "retained": "runs/validation-evidence/1792576276467028000/serial-persistence-create/manifest.txt",
+      "sha256": "0d510ea6fe6cf3e691b1dde23efa32fd04f88c72decaffba18626d7a5ac81ee9"
+    },
+    {
+      "original": "build/validation-evidence/1792576276467028000/serial-persistence-create/serial.log",
+      "retained": "runs/validation-evidence/1792576276467028000/serial-persistence-create/serial.log",
+      "sha256": "5295829cb7831fe63e2cae715440f0c7bea416a0dd01db4eb8cb3d578d3b91e6"
+    },
+    {
+      "original": "build/validation-evidence/1792576276467028000/serial-persistence-create/qemu.log",
+      "retained": "runs/validation-evidence/1792576276467028000/serial-persistence-create/qemu.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "latest_full_run": {
+    "command": "cargo xtask test",
+    "source_commit": "c60fa04",
+    "source_clean": true,
+    "exit_code": 1,
+    "status": "failed; full acceptance remains unverified",
+    "failure": "60000ms pre-ready serial-persistence-create timeout; progressing lifecycle stress",
+    "host_load_average": [
+      23.78,
+      18.93,
+      17.65
+    ],
+    "output": "full-acceptance-host-timeout.txt"
+  }
+}

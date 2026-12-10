@@ -5,6 +5,26 @@ allocation, with host/parser and live zero-budget evidence. The dated sections
 below retain exact commits, passing gates and the four strict CPU/IRET failures.
 Earlier entries retain their original scope and dates.
 
+## December 10 local integration
+
+The integration merge `dfef4aba` combines roadmap commit `2a7ad0ea` with
+`main` at `9004d671`. The [clean host run](evidence/december-integration-host/result.json)
+passed 1,054 tests across the ABI, bootloader, kernel, shell and xtask suites.
+All 145 test references in the F7.2 map resolve to this execution.
+
+The [console runs](evidence/december-integration-console/) passed interactive
+debug and release boots and five additional fresh release boots. Each exercised
+the shell, child-process lifecycle and persistent file I/O. The integer-state
+validation image passed all five native proofs. The manifests record the source
+and working-tree state for each boot. QEMU 11.1.4 and the expected firmware digest
+were used. The frozen profile specifies QEMU 11.1.2.
+
+A fresh [storage failure run](evidence/december-integration-console/storage-quarantine/manifest.json)
+passed on clean `2e593e4e`. The harness validates the CPU, stream and service
+faults in their respective phases, the failed persistent write, quarantine and
+continued temporary-file and shell operation. The December 6 scheduled failure
+on `main` remains a separate run. The 1,000-boot and 72-hour release gates are open.
+
 ## Original integration — 2026-09-08
 
 PR #4 (quality gates), PR #6 (normalized exception entry), and PR #7 (GenOS 0.56 integration) are merged to main. This integration preserves the later GenOS 0.50–0.55 network/SDK work and adds CPU page protections and transactional memory construction. It advances the roadmap without claiming a finished or hardened operating system.
@@ -2199,325 +2219,1091 @@ suite and the new timer/coverage jobs. The live success audit reports
 `build/ci-policy-evidence/0da9e7c-clock-coverage-green/`. The subsequent
 documentation head still requires its own checks before integration.
 
+## October 18 QEMU candidate refresh
 
-## October 13 complete host parser coverage
+The `genos-q35-tcg-v4` candidate changes only the QEMU pin to the installed
+`QEMU emulator version 11.1.2`. The Homebrew receipt identifies `homebrew/core`,
+stable 11.1.2, an arm64 bottle poured by Homebrew `7.0.7-25-g47b6582`. The
+resolved firmware is `/opt/homebrew/Cellar/qemu/11.1.2/share/qemu/edk2-x86_64-code.fd`;
+its freshly computed SHA-256 remains
+`33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a`.
+Rust reports 1.97.0 (`2d8144b7880597b6e6d3dfd63a9a9efae3f533d3`),
+host `aarch64-apple-darwin`, LLVM 22.1.6. Machine/CPU availability, complete
+tool output, installed binary/firmware/receipt hashes and the package receipt
+are retained under `build/qemu-repin/`. All other profile fields are unchanged.
+The old profile preflight rejects exactly `qemu_version`, retained in
+`old-reference-check.log`; historical evidence is not relabeled.
 
-Clean source `86b5b78e916fe8c6bccbe1fca8092b79aa992274` extracts the existing
-GFS2 and DHCP codecs into host-callable production modules and adds eight targets
-for partitions/snapshots, DHCP/DNS, ARP/ICMP, syscall admission and endpoint
-wait/cancel/revoke sequences. The device coordinators and validation shell call
-these same implementations. GFS2 version, ABI, device authority and commit order
-are unchanged. External snapshot entry decoding now rejects invalid cursor/slot
-bounds before indexing.
+Only QEMU 11.1.2 is installed, so the upgrade procedure's same-source old/new
+execution comparison remains open. Independent host/reviewer reproduction,
+roadmap qualification workloads and candidate promotion also remain open.
+This maintenance update does not advance the Experimental release level or
+claim that the known TCG CPU-semantic limitations have been repaired.
 
-The new DNS tests failed against the extracted original decoder: error/truncated
-responses, invalid compression pointers and overlong names were accepted. The
-fixed probe rejects these plus non-query replies and a wrong IN A question.
-Five exact former-acceptance inputs are retained in `tools/parser-stress/corpus/`
-with negative acceptance assertions and replay support. This is a bounded
-validation probe, not a general or authenticated resolver.
+Local targeted checks passed: six Python reference-profile tests, four Rust
+reference-profile tests (`cargo test -p xtask reference_vm --offline --locked`),
+and `cargo xtask reference-check`, which reports v4 with
+`reference_environment_match=true`. The Python version-mismatch regression now
+derives its invalid version from the profile so future pin updates cannot turn
+its mutation into a no-op.
 
-On the Debian cloud developer host, Rust 1.97.0, Clang 19.1.7 and the locked LLVM
-21.1.8 libFuzzer runtime passed all nineteen targets with 10,000 executions each,
-seed 47454, nonzero coverage and required fresh corpus growth. Each built from
-its own immutable Git archive and retained source, runtime, executable, input,
-log and manifest hashes. These are 190,000 completed executions; coverage values
-are host instrumentation counters, not a whole-kernel percentage.
+The previous commit attempt was blocked by the execution environment: Git could not create
+`/Users/erzen/Projects/GenOS/.git/worktrees/00-repin-qemu/index.lock`
+(`Operation not permitted`). That run created no commit and did not start
+`cargo xtask test`. The metadata permission is now restored; the six Python tests,
+four targeted Rust tests and matching reference preflight passed again before
+committing this refresh.
 
-| Target | Coverage counters | New corpus units | Evidence run |
-| --- | --- | --- | --- |
-| elf | 31 | 54 | `1791891430201302707` |
-| native-elf | 68 | 153 | `1791891519545803525` |
-| ipv4 | 42 | 33 | `1791891522930378509` |
-| ipv6 | 38 | 31 | `1791891526091046984` |
-| udp | 12 | 12 | `1791891529381215725` |
-| tcp | 12 | 2 | `1791891532560731825` |
-| socket | 210 | 340 | `1791891535964040706` |
-| boot-map | 38 | 33 | `1791891539269056408` |
-| paths | 91 | 157 | `1791891542456297390` |
-| descriptors | 39 | 57 | `1791891545550385941` |
-| handles | 176 | 251 | `1791891548718283756` |
-| partition | 17 | 21 | `1791891552186424630` |
-| snapshot | 191 | 39 | `1791891555226216731` |
-| dhcp | 35 | 31 | `1791891560234213192` |
-| dns | 40 | 71 | `1791891563496091288` |
-| arp | 19 | 22 | `1791891566709258118` |
-| icmp | 25 | 31 | `1791891569870853268` |
-| syscalls | 126 | 402 | `1791891573019621389` |
-| endpoints | 183 | 322 | `1791891576487962359` |
+The full `cargo xtask test` then passed (exit 0) on clean commit
+`af520ebb11e2ecd97559adc0440a6a80b25da149`. Retained output is
+`build/qemu-repin/full-test.log`, SHA-256
+`7134d29cc820ed967e462127ba07f6b2d54dc745bd17e16e83e8ede093a73a99`.
+The run passed all 387 host Rust tests, storage creation/restore/read-only/torn
+recovery/unavailable-device checks, serial input, network checks, standalone SDK
+execution, memory authority/pressure and construction rollback, all six protection
+probes (`nx-data`, `nx-stack`, `wp`, `kernel-text`, `smep`, `smap`), and normal
+debug/release acceptance with process cleanup and persistent file I/O. Per-run
+validation evidence remains under `build/validation-evidence/`; normal acceptance
+manifests and logs are under `build/normal-evidence/1792348515362563000/` and
+`build/normal-evidence/1792348544480133000/`. The tree remained clean after the run.
+This full xtask suite is not the separate strict CPU/KVM qualification, repeated
+boot or sustained-workload lanes; those and the comparison/reproduction limits
+above remain open for v4. No test or budget was weakened.
 
-Runs live under `build/coverage-fuzz/evidence/`. Additional checks passed:
+## October 19 bounded frame-buffer use grants (F3.1/F3.2 partial)
 
-- Workspace tests: 380 unit tests plus 13 compile-fail doc tests.
-- Parser harness: 10 tests, 33 retained inputs and 85,037 proper prefixes;
-  100,000 deterministic mutations with seed `0x47454e4f53`.
-- All 173 Python harness tests; strict kernel and shell lint for normal and
-  validation targets, parser lint, formatting, links and unsafe inventory.
-- Normal debug/release guest boots with real commands, process control and
-  persistent file I/O, retained at `build/normal-evidence/1791891465300305386/`
-  and `build/normal-evidence/1791891482040364551/`.
-- All 606 production storage fault images matched the independent host decoder
-  at `build/storage-fault-evidence/1791891459256923237/`. The evidence source set
-  now includes the extracted codec so a changed parser cannot retain an old hash.
+The production frame ledger now admits four global kernel-buffer CPU leases or
+exclusive device pins. Each use has the full allocation identity, peer and an
+independent non-wrapping generation. Exact-token retirement and outstanding-use
+release checks prevent stale/replayed use retirement and premature scrub/reuse.
+Address lookup cannot recover buffer allocation authority. This is cooperating
+kernel bookkeeping; no dynamic driver or user shared mapping is introduced, and
+the device-pin probe does not execute DMA. See [FRAME_GRANTS.md](FRAME_GRANTS.md)
+and [ADR-0016](adr/0016-bounded-buffer-use-grants.md) for the remaining boundaries.
 
-The 407 lexical unsafe sites are unchanged; the baseline refresh records moved
-source context and is not a new safety certification. Qualification used QEMU
-10.0.13 and distribution OVMF, which supplies portability evidence rather than
-matching the frozen reference. This container has no `/dev/kvm`, and external
-UDP DNS remains unavailable as recorded during environment onboarding. No strict
-hardware CPU or full network-suite success is claimed. Remote CI for this source
-requires its own execution after publication.
+Targeted native checks passed: 15 frame-grant tests, 15 physical allocator tests,
+the exact/ordered memory-evidence regression, kernel library Clippy and the
+memory-validation kernel target Clippy with warnings denied. Metadata measured
+327,984 bytes for the ledger and 591,760 bytes combined, within the unchanged
+328,000/592,000-byte ceilings. Documentation links and the frozen roadmap audit
+passed; the checklist stays 52/100. Logs are retained under
+`build/frame-grants-evidence/`. The Miri harness requires all 15 grant cases;
+no interpreted execution is claimed by these native results.
 
-F6.2's bounded host-target criterion is complete locally, bringing the audited
-original checklist to 53/100 (42/60 foundation entries). Full deferred syscall
-completion/user-copy, device/DMA/reset interleavings, F6.4 fault schedules,
-24/72-hour mixed pressure, independent review and the remaining roadmap gates
-stay open. GenOS remains Experimental.
+Unsafe review: the new adapter retirement function requires all CPU references
+or device access/translations to retire first. The single new unsafe probe block
+owns one real page on the admitted BSP with IRQs masked, publishes no real
+references/PTEs/DMA, and checks all bytes before release and before reallocation.
+Its device use is simulated. Scoped inventory entries are updated only for this
+item's six Rust files. The inherited inventory already differs in unrelated
+capability/network/storage/VFS/shell/parser files; those entries are deliberately
+not accepted by this change. Full-suite and VM execution results are recorded below.
+
+`cargo xtask test-memory` and then the full `cargo xtask test` passed (exit 0)
+on clean implementation commit `b16ffdb7d734a64d73019ff5846d87adb802e665`. The full run passed
+411 host Rust tests, storage creation/restore/read-only/torn/unavailable cases,
+serial input, deterministic network and no-HTTP cases, standalone SDK execution,
+memory authority/pressure/copy/translation and ten-cutoff construction rollback,
+all six exact-address protection faults, and normal debug/release acceptance.
+The new exact buffer-use record appears in the real-memory probe; the normal
+kernels exclude it. No tests or metadata budgets were weakened.
+
+Retained evidence: `build/frame-grants-evidence/full-test.log`, SHA-256
+`1ed603f2db3ddb389135c0d74827aeb7ed3b8f7cfe4ff0c37159c64f4ca6b4f5`; the targeted memory log/serial and a
+command/commit/hash manifest are in the same directory. Individual VM evidence
+remains under `build/validation-evidence/`, `build/exception-evidence/` and
+`build/normal-evidence/`. Two pure-Rust harness unit tests also passed; Miri itself
+was not run for this slice.
+
+The separate unsafe-inventory check remains nonpassing for inherited source
+context drift. The same mismatch reproduces against an immutable archive of base
+`9e420154c02b2b3f89563dd97cdced536d27c22e`; both outputs are retained as
+`unsafe-base-drift.log` and `unsafe-inherited-drift.log`. This item's scoped entries
+match; unrelated baseline entries remain unchanged. F3.1/F3.2 stay partial: user
+shared mappings, dynamic-driver adoption and hardware quiescence, raw-reference
+auditing and SMP retirement remain open. This evidence commit changes only docs;
+the executable source is the tested implementation commit above.
+
+### F3.1/F3.2 close-out audit continuation
+
+The [acceptance checklist](FRAME_GRANTS.md#f31f32-acceptance-checklist-and-retained-evidence)
+enumerates both roadmap items and their explicit remaining-work paragraphs.
+Both remain **Partial**: user shared mappings, dynamic-driver adoption/real
+device quiescence, complete raw-reference/direct-alias retirement and device
+isolation have no complete local proof. These are missing software/qualification,
+not an unavailable independent reviewer or multi-day dependency. SMP remains
+outside the admitted-BSP profile and requires its future shootdown protocol.
+
+The bounded audit found unrestricted static table references on paths where the
+MMU may update A/D flags. Paging now uses bounded volatile entry reads/writes
+through the production pure helper, with copied entry values and parent/slot
+rollback records. Clone rollback also unlinks each edge before releasing its
+child. No allocation, metadata, descriptor, ABI or image budget changes.
+
+Targeted local execution passed five page-table tests natively and under pinned
+`nightly-2026-09-21` Miri with strict provenance/seed 1, 15 grant tests, 15 bitmap
+tests, 15 compile-fail documentation tests (including two address-only grant
+forgeries), both kernel-library and memory-validation-target strict Clippy,
+formatting, Markdown links, two pure-harness tests and the frozen roadmap audit.
+The parent-edge invariant runs at every clone cutoff and successful destruction.
+Removing the unlink in a disposable source copy makes that regression fail at
+the owned-parent assertion; original source passes. Local logs and command/hash
+records are retained in `build/f3-close-evidence/`.
+
+The first Miri attempt could not create its default external sysroot cache under
+the workspace sandbox. A disposable writable sysroot completed setup and all
+five interpreted tests; it was deleted afterward. Both attempt logs remain.
+No undefined-behavior check was disabled and no native fallback counted as Miri.
+
+Unsafe review covers only `frame_grant.rs`, `page_table.rs` and `paging.rs`:
+private grant fields and compile-fail examples, bounded live raw entry access,
+MMU flag-update tolerance without Rust references, parent/slot lifetimes and
+unlink/invalidation/release ordering. The scoped inventory entries match those
+sources. The repository-wide inventory check still reports unrelated inherited
+source/context drift; it also fails on an immutable archive of starting commit
+`40a46f4198e2d4c787e77b418dd936c4f2524b18`. The base/current logs and exact remaining
+paths are retained alongside the scoped review. Unrelated entries were preserved.
+The first clean-commit `cargo xtask test` on `d338bed` passed all host tests but
+failed the unchanged 30-second serial-input deadline before issuing its shell
+challenge. The guest was still performing ordinary shell storage work, without
+a fault marker. A focused `cargo xtask test-serial` retry also expired during
+process-generation work. Both failures are retained at
+`build/f3-close-evidence/attempt1-full-test.{log,json}`, `serial-retry.log` and
+validation runs `1792419377185353000` / `1792419464795800000`. No environmental
+cause is established by those logs alone. The tiny volatile access adapter and
+helper are now always inlined to remove added debug call layers while preserving
+all bounds checks/access ordering; five native page-table tests and strict
+memory-validation-target Clippy still pass. The full gate must be rerun on that
+committed adjustment, without increasing any deadline.
+
+Clean adjustment `1637bd9` also failed: normal serial boot reached `GENOS_READY`
+at 47,721 ms but expired at its unchanged 60-second deadline without the challenge
+response (`build/validation-evidence/1792419603683285000/serial/`). Its full result
+is retained as `attempt2-full-test.{log,json}`. The untouched clean starting
+commit passed a focused serial comparison, whereas the adjusted branch again
+missed that gate (`baseline-serial.{log,json}`, `serial-inline-retry.log`). Host
+load varied; those results do not justify declaring the failure unrelated.
+
+Private inactive-tree validation/teardown now uses copied raw entry values after
+the existing live/inactive-root admission and CR3 retirement; hardware cannot
+write these owner-private entries. Potentially active/shared tables retain
+volatile accesses. This preserves the no-table-reference boundary without the
+volatile-call overhead on every empty private slot. Six native page-table tests,
+strict memory-validation-target Clippy and the focused serial gate passed
+(`serial-inactive-entry.log`, validation run `1792419875277448000`). The peer
+review checked both call sites and recursive paths against BSP, owner, root,
+translation and DMA lifetime requirements. The full unchanged gate remains
+required on the next clean implementation commit.
+
+#### Final retained results for this bounded slice
+
+Clean implementation `bc4857dc42c48409d0a0031087828bda554de941` passed
+`cargo xtask test-memory` (66.90 seconds), all six page-table cases under pinned
+Miri, and the full run's 625 host Rust tests (492 kernel, 37 shell, 72 build tool
+and 24 ABI unit/integration/documentation cases). The memory VM retains the exact
+ownership/buffer-use/translation records, all 32 heap allocation cutoffs, all ten
+process-construction cutoffs and exact frame recovery at
+`build/validation-evidence/1792420425307434000/serial-memory/`.
+
+The remaining full-suite components were executed separately on that same clean
+commit: `test-sdk`, `test-protections` (all 52 exact-address CPU cases across four
+feature profiles), `test-release` (normal debug and release), `test-recovery`
+(including shell fault/missing disk/failed flush) and `test-session-recovery`
+(CPU fault and replacement allocation failure) all passed. Their command, source,
+elapsed-time and log-hash records are in `build/f3-close-evidence/remaining-gates.json`.
+Every command retained a clean tree. This is component evidence, not a single
+passing full suite.
+
+`cargo xtask test` on that commit **did not pass**: after six successful
+storage/serial phases, the network guest reached readiness and completed passive
+stream/DNS proofs, but required HTTP proofs were absent at the unchanged
+120-second deadline. That failure is retained in
+`attempt3-full-test.{log,json}` (log SHA-256
+`f614d93d5d2c62d72ac57f57be8361815ca208e09afae6183d136705bdc41957`)
+and `build/validation-evidence/1792420154053932000/network/`.
+The unchanged commit subsequently passed that deterministic HTTP/concurrent-stream
+fixture, but its no-HTTP variant expired at the unchanged 30-second deadline.
+Untouched clean starting commit `40a46f4198e2d4c787e77b418dd936c4f2524b18`
+also passed HTTP and failed that same no-HTTP deadline, with no F3 changes:
+`baseline-network2.{log,json}` and
+`build/validation-evidence/1792420721705925000/network-without-http/`.
+A separate baseline attempt could not bind the shared fixed fixture port 18080
+(`baseline-network.{log,json}`). No specific cause of the earlier HTTP timeout
+is asserted from these observations. The current shared-host qualification
+remains nonpassing; no deadline or assertion was weakened.
+
+The commits are retained under the task's environmental-failure exception:
+the no-HTTP deadline failure reproduces independently of this change, the HTTP
+fixture passed on unchanged source, and every other full-suite component passed
+separately. An isolated run meeting the existing budgets is still required for
+a whole-suite pass. The [tracked result summary](F3_CLOSE_OUT_EVIDENCE.json)
+retains source identities, command outcomes and log hashes. Temporary sysroots,
+mutation fixtures and baseline archives were deleted by their scoped temporary
+directories; no user data or shared caches were removed. The inherited
+14-source unsafe-inventory drift remains nonpassing and separate from the three
+reviewed source entries, which match. F3.1/F3.2 remain unchecked for the missing
+criteria in their checklist, independently of this test-environment limitation.
 
 
-## October 13 loader map rejection qualification
+### October 20 read-only user sharing and current-consumer audit
 
-Clean source `a2e810e6b5d93175891aae6aa82411852a688445` extends the immutable-source
-boot-memory harness from six to thirteen cases. Seven new cases replace only
-bounded decoder inputs after the real `ExitBootServices`: descriptor stride and
-length, empty map, 257-descriptor capacity, page-count overflow, alignment and
-overlap. The production decoder/validator and terminal rejection path remain
-unchanged. Each fixture checks the exact `BootMemoryError` before its case-tagged
-record and the normal loader rejection. An early firmware-buffer mismatch takes
-a separate rejected path and cannot emit the expected proof tag.
+Clean implementation `78c7752017851f58902b741ea5641f2828b96dee` passed
+`cargo xtask test` locally in 1231.366 seconds with a clean source tree before and
+after. This includes 561 kernel host tests, the real-memory sharing/rollback lane,
+all 52 exact-address CPU protection probes, normal debug/release and recovery
+boots, storage selection/transfer, SDK, session recovery, scripting, pipelines,
+power and console workflows. All 20 frame-grant tests separately passed pinned
+Miri with strict provenance/seed 1. Formatting, strict library/complete-kernel
+Clippy, the lexical unsafe inventory, Markdown links, 16 compile-fail examples,
+metadata budgets and two pure-Rust harness validator tests also passed.
 
-All eight loader cases passed, without kernel entry or allocator/architecture
-initialization, under `build/boot-memory-evidence/1791892177220255249/`. Each
-retains its fixture patch, environment, image/serial identities and success
-manifest. The five existing kernel handoff cases also passed on the same source:
+[Retained results](evidence/f3-sharing/README.md) include exact command/source
+identities, hashes, full logs, the real memory serial log and environment manifest.
+The first full run on `f43ac6b` failed because the no-HTTP lane unexpectedly
+completed TCP with 65 bytes; that log remains retained. The complete retry passed
+with unchanged network code and test budgets; the initial cause was not conclusively
+diagnosed. Miri's first default-cache attempt was denied by the filesystem sandbox;
+explicit `/tmp` sysroot setup used installed sources offline and the final run passed.
 
-| Case | Evidence run |
+The [F3 checklist](FRAME_GRANTS.md#f31f32-acceptance-checklist-and-retained-evidence)
+now records bounded read-only user imports, creator/borrower teardown and the
+complete current reusable-page consumer audit, including validation-only raw
+reads. The sharing VM probe checks RO/NX admission/copy-out denial and actual CPU
+loads after revocation/remap; it does not add imported-leaf Ring 3 write/execute
+fault fixtures. Both F3.1/F3.2 remain partial: dynamic-driver adoption, real device
+quiescence/translation retirement and device isolation are missing software work.
+Future SMP remains unqualified with AP admission disabled. No remote CI or
+physical-machine result is claimed.
+
+## October 19 phase-local XSTATE qualification (F1.2 partial)
+
+Clean source `a115bd98d688f747020aa0787dc7cec9ead9dbea`, based on `2baff7e`,
+strengthens the existing bounded FXSAVE64 policy's validation. It changes no
+enabled CPU component, native ABI or storage format. Rollback uses the matched
+older kernel/userspace bundle; no migration is required.
+
+The earlier fixture did not require a PIT preemption with its distinct MMX
+values live, and an absolute timer total could satisfy the pending-x87 wait
+before that phase began. The new fixture measures new timer increments within
+each phase: at least two for x87, two for MMX and one with pending x87 state.
+Both payload phases cross direct and yielding syscalls. Each round now includes
+a #UD peer with MMX values live, a pending-x87 #MF peer and a normal exit.
+All snapshots, final captures, reused initial state and frame/process cleanup
+must match before success. The memory variant sweeps allocation budgets through
+three-peer construction, including failure after zero, one and two built peers.
+
+Executed locally with Rust 1.97.0, QEMU 11.1.2 and matching
+`genos-q35-tcg-v4` preflight:
+
+- `cargo test -p kernel --lib xstate`: 5 passed.
+- `cargo test -p xtask`: 47 passed, including absent, duplicate, reordered and
+  forged phase evidence and rejection of the old fourteen-preemption minimum.
+- CPU-feature and exception Python harness regressions: 8 and 10 passed.
+- Formatting, the validation/memory kernel build, strict kernel-binary Clippy
+  and Markdown link checks passed.
+- `cargo xtask test-memory`: passed on the clean commit. The manifest is
+  `build/validation-evidence/1792365099293762000/serial-memory/manifest.txt`;
+  its serial log records 26 preemptions, four expected faults across two rounds,
+  all six fresh images and `USER_XSTATE_ROLLBACK_OK partial=0,1,2 reclaimed=true`.
+- `cargo xtask test`: passed on the same clean commit, including host tests,
+  storage/network/serial phases, standalone SDK, memory rollback, all six
+  protection probes and normal debug/release boots. Output is retained in
+  `build/f1.2-full-test.log` (SHA-256
+  `593fd38cdd452240647e5667e85f73b8409d802d7c07c83b9e0d143fd5389c24`).
+  `build/f1.2-evidence-index.txt` lists the independent phase manifests.
+  The full-suite memory manifest is
+  `build/validation-evidence/1792365336715128000/serial-memory/manifest.txt`.
+
+Unsafe/assembly review covered the Ring 3 counter scratch registers, bounded
+private-data offsets and #UD branch, and unconditional reclamation with failure
+injection disabled before cleanup. No new unsafe site was added. Changed-file
+lexical inventory records are reconciled; the repository-wide checker still
+reports unrelated source drift already present at `2baff7e`, including network,
+storage and console sources. Those records were left unchanged in this slice.
+
+F1.2 remains partial. This is a reference-VM test of the enabled legacy state,
+not exhaustive FP/status/flag interaction coverage, an actual #XM qualification
+on this TCG version, broader CPU/firmware admission, nonzero TLS/debug APIs, SMP
+or physical-hardware qualification. The previously retained #XM failures and
+separate KVM evidence remain historical results; this run does not replace them.
+
+
+## October 19 post-batch serial timeout investigation
+
+Clean merged source `09ccac1a14720e7addc5318b69fd68c61426cba8` contains
+Z-f2.3-cpuaccess, AA-n2.2-ipv6nd and AB-hdma (merge commits `f8641ad`,
+`a172c56`, `09ccac1`). The reported full-suite failure is retained at
+`build/validation-evidence/1792409827090719000/serial-input/`. Its manifest
+records readiness at 28,818 ms of the existing 30,000 ms total deadline,
+leaving 1,182 ms for `uname`, the fresh nonce round trip and the mandatory
+500 ms post-response observation. Both commands completed with the exact
+visible and diagnostic responses from the same Ring 3 process; QEMU stderr
+is empty. `response=true` reports the nonce proof, not completion of that
+observation window. The run correctly failed its wall-clock liveness bound.
+
+The evidence supports load-induced flakiness rather than a merged-batch
+regression. The validation harness and serial command are unchanged from
+pre-batch `7ce0e7e`. The serial lane uses `-net none`, so the added DMA and
+IPv6 paths are inactive. The new CPU heap probes require
+`memory-test-faults`, which the serial lane does not enable. Review of the
+merge diffs found no conflicting boot/validation behavior. Unchanged HEAD
+and an isolated clean pre-batch control both passed the original deadline
+on the same matching `genos-q35-tcg-v4` environment (Rust 1.97.0, QEMU 11.1.2):
+
+| Run | Source | Ready (ms) | Complete (ms) | Result |
+|---|---|---:|---:|---|
+| Reported full-suite serial lane | `09ccac1` | 28,818 | — | Deadline exhausted |
+| `cargo xtask test-serial` rerun | `09ccac1` | 15,402 | 16,901 | Passed |
+| Isolated `cargo xtask test-serial` control | `7ce0e7e` | 14,086 | 15,573 | Passed |
+| New full-suite serial lane | `09ccac1` | 14,203 | 15,591 | Passed |
+
+These are diagnostic observations under variable host load, not a controlled
+performance benchmark. The successful runs needed about 1.5 seconds after
+readiness, exceeding the failed run's remaining budget. No kernel or harness
+change, deadline increase, retry policy, or evidence relaxation was needed.
+
+The complete `cargo xtask test` then passed (exit 0) on clean `09ccac1`:
+595 host Rust tests, 16 protection-harness regressions, storage and serial
+acceptance, both network variants, standalone SDK execution, memory rollback,
+all 52 exact-address CPU protection probes across four feature profiles,
+and normal debug/release and recovery boots. All ten validation, 52 CPU-profile
+and three normal/recovery manifests report success for the tested source.
+
+Retained evidence is under `build/post-batch-timeout-qualification/`:
+`original-timeout/`, `head-serial-rerun/`, `base-serial-control/` and
+`full-suite-serial/` preserve the corresponding manifests and serial/QEMU logs;
+the baseline command/build output is `base-serial-control.log`.
+`full-test.log` has SHA-256
+`3d1094ad8b6d269f9926d6952499960158b0cd2bf88a6b9064ecdee8e968255b`.
+`full-evidence-index.json` lists the complete suite's individual manifests,
+source identities and hashes; its SHA-256 is
+`e633c781b210b92ea9f1079efd25c27bbcd8f53ef63c365640996bd740b3cbe3`.
+`SHA256SUMS` also covers the retained control and failure artifacts. This
+documentation commit changes no executable source from the tested commit.
+
+## October 19 AC/AD/AE merged acceptance and roadmap audit
+
+The complete `cargo xtask test` passed (exit 0) on clean merged source
+`71266684eebee1b0634405c892e9f05e4e920f04`, containing AC-close-c1-spawn,
+AD-close-c1-streams and AE-close-c2-cd. No executable source, test, assertion,
+marker, deadline or observation window was changed during qualification.
+The run passed 605 host Rust tests, 16 protection-harness regressions, all ten
+validation/storage/network/SDK/memory boots, all 52 exact-address protection
+probes across four CPU feature profiles, and normal debug/release and recovery
+boots. The validation and normal manifests match `genos-q35-tcg-v4`; protection
+manifests identify their explicit CPU feature variants. All 65 manifests report
+passed and the same clean source commit.
+
+Two earlier full attempts failed unchanged timing gates: serial-input at
+30,000 ms and deep serial at 60,000 ms. Two isolated merged-source serial
+attempts also failed. A clean isolated pre-batch `22fcdc1` serial control failed
+the same 30,000 ms deadline even earlier in boot. On unchanged merged source,
+storage-create readiness varied from 23,769 to 55,804 ms; the successful full
+run's serial-input lane completed in 21,228 ms. Host load averages during the
+investigation were roughly 14–26. These observations support variable host
+contention rather than a demonstrated semantic merge defect; they are not a
+controlled performance comparison. Review of the shared construction, registry
+and cleanup paths found no concrete merge bug. The third full attempt passed
+without changing source or scheduling policy. Failed attempts remain failed in
+their retained manifests.
+
+### Retained merged-source evidence
+
+`build/batch-ac-ad-ae-qualification/evidence-index.json` records paths and
+SHA-256 hashes for the complete passing run, earlier failures, fresh narrow
+normal passes and baseline control. It indexes ten passing validation manifests,
+52 passing protection manifests and three passing normal/recovery manifests.
+The baseline checkout and its 335.5 MiB of rebuildable output were removed;
+its command log and failure artifacts remain in this qualification directory.
+No build artifact is committed.
+
+| Proof | Retained artifact |
 | --- | --- |
-| count | `1791892374060422659` |
-| overlap | `1791892388109776106` |
-| initrd-usable | `1791892401578991067` |
-| kernel-usable | `1791892415619555649` |
-| cmdline | `1791892430301489234` |
+| Complete passing command output | `build/batch-ac-ad-ae-qualification/full-test-3.log` |
+| Earlier full failure output | `build/batch-ac-ad-ae-qualification/full-test-2.log` |
+| Clean pre-batch serial control | `build/batch-ac-ad-ae-qualification/base-control/1792413360294945000/serial-input/` |
+| Full validation, including directory-manager and stream fixtures | `build/validation-evidence/1792413891328845000/serial/` |
+| Serial-input round trip | `build/validation-evidence/1792413931461603000/serial-input/` |
+| Physical spawn rollback, stream lifecycle and allocation cutoffs | `build/validation-evidence/1792414109889027000/serial-memory/` |
+| Normal debug command transcript | `build/normal-evidence/1792414587044875000/normal-debug/` |
+| Normal release command transcript | `build/normal-evidence/1792414649221269000/release/` |
+| Recovery transcript | `build/normal-evidence/1792414710836198000/recovery/` |
 
-The six harness tests reject missing/duplicated/wrong-case/error/phase evidence,
-verify each fixture keeps the actual exit and decoder without post-exit allocation,
-and inject a first-case timeout to require all later cases plus a failing overall
-result. All 177 Python tests pass. CI's existing loader-version context now runs
-the loader group, with separate retained per-case results; the other five context
-names and required-check policy are unchanged.
+The passing full-output SHA-256 is
+`ad6bc7497a4ab8baa93f7c3b0419aab956fd37f175d8e0e1e1867458c7ed365e`;
+the index SHA-256 is
+`01df9102866c28db7678c8a7b64fb4a3d52a3c8621c69c369a95f104548da2a6`.
 
-This is QEMU 10.0.13/distribution OVMF portability qualification. Synthetic
-post-exit decoder bytes are not firmware map-growth, stale-key retry or
-allocation-failure injection. Those requirements remain open; F1.1 and the
-53/100 checklist count do not advance because of this slice.
+### Skeptical roadmap closure audit
 
-Separately, PR #11's source `9ca892072d85a25c24f0463f20a1740c4c02fa9c` passed all
-83 required checks. Complete check-run API readback was matched against the
-versioned contract using `audit_execution(..., require_success=True)`, rejecting
-wrong head/app, missing/duplicate/unexecuted lanes. The report is retained at
-`build/roadmap-evidence/pr11-check-runs.json`. All three workflow runs succeeded,
-including hardware CPU and full network tests. This is remote execution evidence
-for PR #11, not an independent reference-review sign-off or a CI result for the
-later boot-map change.
+Diffing `ROADMAP.md` against pre-batch
+`22fcdc194864def7b4dcd57d16292b16de24b6ed` initially identifies exactly one
+new checked item: C2 command execution. Its historical branch artifact paths
+were absent locally, so this audit uses fresh passing evidence above. Every
+criterion has retained production-facing tests; C2 stays checked. The stream
+item's historical aggregate-gate blocker is now resolved. Its separately audited
+criteria below justify checking it as part of this qualification. No item needs
+reverting to Partial. These are bounded local proofs, not remote or physical
+hardware qualification.
 
-
-## October 13 five firmware lifecycle tasks
-
-Clean source `51ea61ef40aabd3db49e5a76afed8cf9deee439d` completes five bounded
-F1.1 tasks through eight real firmware cases, all passed under
-`build/firmware-lifecycle-evidence/1791895674666790761/`:
-
-| Task | Observed result |
+| Roadmap criterion | Actual retained test and passing execution |
 | --- | --- |
-| One stale exit key | Real INVALID_PARAMETER on attempt 1; a fresh map/key succeeds on attempt 2; kernel admission and readiness follow |
-| Both exit keys stale | Exactly two real INVALID_PARAMETER results; QMP confirms guest-reset; no kernel entry |
-| Map growth within headroom | One actual interior allocation grows the returned map from 5616 to 5712 bytes within a 6288-byte buffer; successful exit and handoff |
-| Map growth beyond headroom | Ten actual interior allocations grow the required map to 6816 bytes; two BUFFER_TOO_SMALL responses and guest-reset, without truncated handoff |
-| Boot allocation failure | Kernel exact-address request returns NOT_FOUND; initrd/BootInfo/map-buffer requests return OUT_OF_RESOURCES. The first three reach loader error handling and guest-shutdown; the map buffer reaches the existing BOOTLOADER_PANIC halt with a still-running guest |
+| C2 `cd`, `pwd`, relative paths | `userspace/shell/src/parser.rs` directory-command tests; `kernel/src/path_policy.rs` real-VFS traversal tests; `run_directory_scope_probe` in `kernel/src/userspace.rs` checks directory-handle adoption, failed cwd changes, copy-out, inheritance and stale authority. Full validation passes; both normal transcripts exercise relative file operations and session cwd reset. |
+| C2 quoting and escaping | Parser tests decode adjacent quoted fragments/empty words and reject unterminated quotes/trailing escapes and exceeded bounds. Both normal transcripts visibly verify quoted/escaped writes, read-back and nonmutation after rejected input. |
+| C2 general named launch | `tools/xtask/src/programs.rs` installs `C2-NAMED.APP`, absent from shell verbs. Both `normal_boot.rs` transcripts launch that mixed-case quoted name with a relative argument; explicit `run NAME PATH`, built-in precedence, invalid name/ELF/ABI, repeated failed construction, job exhaustion and subsequent successful launch are asserted. Lookup is over arbitrary immutable installed names; search paths, multiple arguments and mutable ELF loading remain outside this closure. |
+| C2 exit-status reporting | Both normal transcripts require `wait` statuses 0, 2 and 137 and reject live/reaped jobs. The full memory gate also passes `stored_program_probe.rs` stale-control and failed-reap-copyout tests. `ps` renders terminated statuses; no shell status variable is claimed. |
+| C2 confinement below the shell; normalization is not authority | `path_policy.rs` tests a narrower `/USER` root, prefix confusion and traversal-before-normalization. Parser tests preserve quoted parent components for kernel checks. The real-manager directory probe rejects forged/stale/wrong-kind/wrong-rights handles; both normal transcripts reject root/intermediate escapes with unchanged cwd/content. The transcript harness requires exact final frame recovery. |
+| C1 bounded streams and partial I/O | `stream.rs` tests admission/rollback/exhaustion, exact wrapped bytes and transfers larger than the buffer. Actual Ring 3 assertions in `stream_probe.S` require a 40-byte write to return 32, backpressure and 7/25-byte reads, plus copy-failure atomicity. Full validation and memory gates require the exact successful stream marker. |
+| C1 stream readiness | `waits_are_exact_one_shot_cancelable_and_recheck_readiness` tests token semantics; `stream_probe.rs::lifecycle` first requires real parked Ring 3 callers, then verifies data/space and terminal wakes. Both gates pass. |
+| C1 stream EOF and broken-peer errors | `writer_death_drains_bytes_before_eof_and_wakes_empty_reader` asserts queued-byte draining; `reader_death_wakes_full_writer_with_broken_peer_and_reclaims` asserts the opposite terminal case. Ring 3 checks EOF readiness/read-zero and the distinct broken-peer write error; exit/fault/kill scenarios verify both terminal wake directions. |
+| C1 stream cancellation and close | Real syscall 60 cancels a parked waiter and rejects replay; the assembly asserts the canceled result. Host tests enforce exact one-shot cancellation and stale-token denial. Actual close/reuse, close while parked, exhausted-pool readmission and stale-handle checks pass, with exact frame/process/stream baselines after each lifecycle scenario. |
+| C1 structured message/handle transfer stays separate | `endpoint.rs` retains the structured message protocol and host tests. `stream.rs` transports raw bounded bytes; explicit grants use a separate syscall and typed registry authority. Transfer tests assert donor revocation and byte preservation, rather than interpreting payloads as capabilities. |
 
-The map's descriptor stride is 48 bytes on this distribution firmware. These
-are observed sizes, not fixed input assumptions in the validator. Map growth
-allocates alternating pages from a checked, aligned, non-runtime conventional
-RAM span before the first exit attempt; the added pages remain LOADER_DATA in
-each disposable VM. No allocation follows a failed exit attempt.
+Native capability-explicit spawn remains unchecked: physical rollback now has
+passing merged evidence, but complete-request syscall/startup delivery, trusted
+manager registration, slot/handle publication with stdio grants and coordinator
+lifecycle integration still lack the required end-to-end implementation/proofs.
+This documentation commit changes no executable source from the passing commit.
+## October 19 AF/AG/AH merged acceptance and roadmap audit
 
-The pinned UEFI package archive and every unmodified file are verified before
-private vendoring/patching. Real firmware call results and the original helper's
-two-attempt loop, reset/panic and loader error handling remain under test;
-statuses are never fabricated. Each case retains the original package receipt,
-modified source and patch, whole source archive, image identity, build/VM
-commands, serial/QMP transcripts and hashed pass/failure manifest. Cargo registry
-sources, normal loader code and the user's data volume are unchanged.
+The complete `cargo xtask test` passed (exit 0) on clean merged source
+`6856d5436d8c71f7ff56c02f59efeb43fe8ad73a`, after AF-close-c3-pipes,
+AG-close-c4-exit and AH-close-c4-failtests. This documentation-only follow-up
+changes no executable source from that tested commit. No tests, deadlines,
+fixtures or acceptance requirements were weakened or skipped.
 
-The first run on `5f8fb50` rejected all eight cases because the new QMP validator
-incorrectly treated normal RTC_CHANGE initialization as an unexpected event.
-Those failed manifests/logs remain at
-`build/firmware-lifecycle-evidence/1791894793750760014/`. The corrected parser
-allows at most one typed RTC event after resume and before final status/exit;
-reset, stop, watchdog, wrong terminal reasons and malformed/duplicate evidence
-still fail. A fresh complete run on `eef7979` passed all eight before the final
-portable socket/command-retention run above. Previous failures were not rewritten.
+The run passed 622 host Rust tests, 16 CPU-protection harness regressions,
+all 52 exact-address CPU protection probes across four feature profiles,
+storage/serial and both network variants, SDK execution, physical allocation
+rollback, normal debug/release boots, recovery remount/status/export, all three
+session-failure cases and both session-recovery fixtures (plus their ten harness
+regressions). The three session-failure cases exercise real shell UD2 exhaustion,
+absent-controller shell use and an injected final ATA flush error. Session
+recovery exercises usable replacement after a Ring 3 UD2 and real replacement
+allocation failure into inspection/export.
 
-All 183 Python tests pass, including six new provenance/evidence tests. These
-reject omitted/duplicated/prefixed/unterminated/wrong-phase records, wrong call
-identity, false growth/status metadata, wrong allocation stage, paused guest,
-wrong natural shutdown reason, extra RTC events and tampered/unlisted dependency
-files. The source inventory now has 413 lexical sites across 122 files: one
-bounded unsafe UART block and five assembly sites were added only in the
-validation fixture, with caller, bounds, clobber and failure comments. No normal
-kernel/loader unsafe site changed.
+Retained local evidence:
 
-CI runs the firmware group in its own always-run step within the existing
-loader-version context, so a failed decoder group cannot hide firmware outcomes.
-Each case retains its own result, and any failed case fails the overall group.
-Required check names/protection policy remain unchanged; the publication head
-requires its own remote execution before integration.
+- Aggregate output: `build/af-ag-ah-qualification/full-test.log`, SHA-256
+  `8e9c058499e30498543142390221cc07514642410efd89c34c259773e86bf827`.
+- Manifest/log/fixture hash index: `build/af-ag-ah-qualification/evidence-index.json`,
+  SHA-256 `f21f6fefe2ef41d6991d8cd98cc90b8cd479e15e85aeebdd233c6828369557cb`.
+  It indexes this invocation's 84 passing manifests, including aggregate and
+  individual CPU-profile manifests; those are not 84 independent test cases.
+- Normal debug, release and recovery: `build/normal-evidence/1792418474310582000/`,
+  `1792418545823844000/` and `1792418608144358000/`, respectively.
+- Session failures: `build/session-failure-evidence/1792418667681363000/ShellFault/`,
+  `1792418671762889000/MissingDisk/` and `1792418678493636000/FailedFlush/`.
+- Both session-recovery fixtures: `build/session-recovery-evidence/1792418685988179000/`.
 
-This uses Rust 1.97.0 and QEMU 10.0.13/distribution OVMF. It is developer-profile
-portability evidence, not a frozen QEMU 11.1.1/firmware receipt or independent
-review. Together with the raw-map/BootInfo/ELF and thirteen live rejection proofs,
-it closes the bounded F1.1 implementation/fault-model criterion. The audited
-checklist reaches 54/100, including 43/60 foundation entries. F0.5 independent
-reference acquisition/reproduction, complete F1 CPU/context and the remaining
-roadmap gates stay open. GenOS remains Experimental.
+The first full attempt and a narrow `test-serial` rerun failed the unchanged
+30,000 ms serial-input deadline before readiness/challenge. Their manifests and
+serial logs remain at `build/validation-evidence/1792417679061797000/serial-input/`
+and `1792417724830525000/serial-input/`; narrow aggregate output is
+`build/af-ag-ah-qualification/serial-rerun.log`. Both logs end during progressing
+launch/reclaim/kill/reap work in the unchanged process-generation stress probe,
+with empty QEMU stderr and no panic. Review found no batch change to that probe,
+serial policy or boot ordering. Earlier pre-batch qualification above records
+the same timing failure. The second full attempt passed unchanged, including
+serial-input at `build/validation-evidence/1792417875958404000/serial-input/`.
+Together these observations support host-load timing variability; they do not
+justify a semantic source fix or a relaxed deadline.
 
-The first PR #13 CI head `2e2a919` retained the correct firmware outcomes but
-failed five cases because Ubuntu's QEMU 8.2.2 emitted two normal RTC_CHANGE
-notifications. The failed artifact `11815236846` has SHA-256
-`64bc48fde8bc89085c78f78475f6b7d662a9f1ac1e0b9a4812cbaa35e458b745`.
-Its original failed manifests remain unchanged. RTC notifications are now typed,
-phase-checked telemetry within the existing 256-message/1-MiB QMP reader budget;
-they do not supply success, reset or halt proof. Exact firmware record identities,
-retry counts, phase order and unique terminal acknowledgements remain required.
-A retained real QEMU 8.2 transcript tests repeated RTC events without allowing
-missing or duplicate status proof. All eight CI transcripts pass a read-only
-replay with the corrected validator; that replay is not a fresh CI execution.
-All 184 Python tests pass. Future CI artifact uploads explicitly retain hidden
-per-file dependency receipts as well as the original package and modified source.
+The skeptical checkbox audit compared `ROADMAP.md` against
+`b7ad25f2df1e07b37afbc8cdeea95dfb8b472db3`: **zero checkboxes changed to `[x]`**.
+The changed C3/C4 items remain unchecked with explicit Partial notes; the existing
+checked QEMU-host-controls item is unchanged context. No checkbox reversions
+were required. Historical branch aggregate artifacts named in the C3/C4 documents
+are absent from this worktree; this qualification uses fresh merged-source
+evidence instead. The roadmap now distinguishes historical branch results from
+the merged run and continues to list the missing guest integration criteria.
 
-## October 13 five native integer-state tasks
 
-Clean source `75fc71981d74fd1a01e82d4a2ab2608d90a867fe` passed the five
-[native integer-state tasks](CPU_STATE.md#five-native-integer-state-tasks): fresh
-registers, direct syscall return, yielding return, actual PIT capture with
-arithmetic/DF/AC/ID patterns, and fault/reuse isolation. Six real Ring 3 processes
-in two rounds use distinct values in all fifteen GPRs, exact RSP/CS/SS snapshots,
-two qualified timer captures each, two real #UD terminations and four healthy
-exits. Every process is reclaimed and each round returns to its frame baseline.
-The existing loader, context entry/return and syscall ABI are unchanged.
+## October 19 AL/AM/AN merged acceptance and roadmap audit
 
-Four independent clean-archive VM cases passed on distribution QEMU 10.0.13 and
-OVMF SHA-256 `624e06de18b4fa535e90db7160d00d3d07d206422b89999bf1e27d920264e4e0`:
+The complete `cargo xtask test` passed (exit 0) on clean merged source
+`6be6680fbde26b2ebea9d571184d9b2738dbb189`, after AL-close-c2-tools,
+AM-close-c3-jobs and AN-close-c3-script. No failures occurred and no code fixes
+were needed. This documentation-only follow-up changes no executable source
+from that tested commit. No tests, fixtures, deadlines or acceptance requirements
+were weakened or skipped.
 
-| Case | Retained evidence under `build/integer-context-evidence/` | Required result |
-| --- | --- | --- |
-| `intact` | `1791899707125239960` | All five ordered success markers, actual fault/yield/peer-exit records, live QEMU |
-| `gpr-corrupt` | `1791899727806060450` | All three peers reject altered direct-return GPR snapshots, cleanup, no success marker |
-| `flags-corrupt` | `1791899745971483391` | All three peers reject altered flag snapshots, cleanup, no success marker |
-| `timer-skipped` | `1791899765110257991` | Insufficient qualified captures reject, cleanup, no success marker |
+The run passed 644 host Rust tests, storage/serial and network acceptance, SDK
+execution, physical allocation rollback, 16 protection-harness tests, all 52
+exact-address CPU protection probes across four feature profiles, normal
+debug/release boots and recovery remount/status/export. All three session-failure
+cases, ten session-recovery harness tests, both guest session-recovery fixtures,
+seven scripting-harness tests and all ten normal/validation scripting cases passed.
 
-Each retains the original source archive/hash, private patch/hash, image hash,
-build and QEMU commands, environment identity, serial/QEMU logs and manifest.
-The intact image SHA-256 is
-`e1218c839c6cdca4ba5a9caa2add9aeb0b8d8290a92772071362ea9b395270b4`.
-Reference QEMU/firmware mismatches are explicit; these are portability proofs.
-Debug and release normal-image boots also passed with real shell process control
-and persistent file I/O, and no validation proof markers.
+Retained local evidence:
 
-The first three retained runs (`1791899377031012554`, `1791899435382778361`,
-`1791899500155374266`) rejected RF differences in timer frames: local TCG saved
-`0x250ed7` where the fixture required `0x240ed7`, even after replacing PAUSE with
-non-REP NOP. The proof now explicitly compares PUSHFQ-visible flags; only RF is
-projected out of timer frames. No DF/AC/arithmetic/ID bit is masked, and all user
-snapshot bits remain exact. A host test flips every flag bit and permits only
-the declared RF exclusion. Full RF semantics remain open. A fourth retained
-failure (`1791899636140637031`) exposed a fixture token-publication omission;
-publishing the actually observed initial RDI token fixed the selected #UD branch.
-Original failed manifests remain unchanged.
+- Full output: `build/al-am-an-qualification/full-test.log`, SHA-256
+  `ec2d0507afcaa247be20afdf5f1ef6c8dd096c6ea0b3142b86bde9150af89c6b`.
+- Index of this invocation's 94 manifests, including aggregate/profile records
+  (not 94 independent cases): `build/al-am-an-qualification/evidence-index.json`,
+  SHA-256 `27bdb334e3ebf93c8f29906552d56a252fb7b8168b3263ddddccd575473f50cb`.
+- Scripting fixtures, manifests, commands and transcripts:
+  `build/scripting-evidence/1792431717037939000/`.
+- Normal debug, release and recovery campaigns: `build/normal-evidence/1792431429395208000/`,
+  `1792431505706112000/` and `1792431576379952000/`.
+- Both session-recovery fixtures: `build/session-recovery-evidence/1792431664217329000/`.
 
-Host verification passed 383 workspace unit tests, thirteen compile-fail docs,
-189 Python tests, ten parser harness tests, all 85,037 retained-input prefixes
-and 100,000 deterministic mutations. Normal and validation kernel/tool linting,
-formatting, dependency direction, Markdown links and the refreshed lexical unsafe
-inventory passed. The inventory has 417 sites across 125 source files: four new
-validation sites (assembly file, global assembly, extern symbols and the bounded
-immutable ELF slice); normal entry code adds no unsafe operation.
+The skeptical roadmap audit used base
+`cc81b36f757e133055e52854317350cee829cd6f`. Exactly one item became checked:
+C3 scripting. Every criterion has passing tests and retained guest evidence:
 
-Aggregate validation now requires the five exact, unique, ordered proofs before
-shell readiness; normal images forbid them. Existing Build and boot CI runs all
-four cases before its full suite and retains their artifacts. This section records
-local execution, not a claim that configured remote CI already passed. The
-frozen checklist stays **54/100**: these complete five bounded F1.2 tasks, while
-full FP/flag interactions, larger profiles, physical/independent reference
-qualification and the wider roadmap remain open. GenOS remains Experimental.
+- **Small documented language:** `script::tests` execute sequential commands,
+  comments/CRLF/quotes, local variables, data-only substitution, conditionals and
+  nested/zero-count loops. Guest session fixtures execute the production engine
+  and actual echo/cat/touch/write/append/pwd/cd adapters in both boot modes.
+- **Startup/configuration:** host file/startup tests and guest absent-file,
+  lowercase startup/cwd/relative-file use, malformed, unreadable and runtime-error
+  fixtures exercise the documented production startup policy.
+- **Actionable errors:** host parse/load/runtime assertions and guest exact
+  path/line/message proofs cover failed commands, syntax, undefined variables,
+  line/work exhaustion and unavailable paths, followed by usable nonce echo/pwd.
+- **Advertised syntax has execution semantics:** parser tests enforce one source
+  path; whole-source admission rejects recursive source, session exit and
+  unsupported commands before effects. The documented bounded grammar matches
+  the exercised language and explicitly lists unsupported features.
 
-The negative timer fixture was subsequently made deterministic on `c4e4492`:
-it jumps over the whole admitted capture interval rather than exiting only the
-loop condition. Fresh evidence `1791900056139874447` passes without allowing a
-delayed VM to supply two legitimate intervening captures. Production entry and
-the positive fixture are unchanged.
+All ten fresh scripting manifests identify clean `6be6680` and passed status.
+Their retained artifact hashes were independently checked, and all ten serial
+logs replayed through the ordered acceptance parser to completion. No checkbox
+reversion is warranted. The C2 file-tool and C3 pipeline/job items remain unchecked
+with explicit Partial notes. Stale scripting branch artifact references were
+replaced with this retained campaign; focused file-tool branch evidence is now
+clearly distinguished from merged acceptance. No remote CI result is claimed.
 
-PR #14's first CI head `5dec57f` passed 82 required checks but failed the storage
-startup validator's obsolete assertion of exactly three deliberate CPU faults.
-The retained artifact `11819423664` has SHA-256
-`18f4624356b27d001bb2c1694d0c09360152a77d7a3315c019fc868cb13935be`.
-Its serial contains exactly the original page fault, two #MF faults and the new
-two #UD faults, with all new integer proofs before storage injection. The
-validator now requires those five exact ordered frame/termination identities and
-all five integer markers; arbitrary faults remain denied. The original failed
-manifest is unchanged. A read-only replay passes the corrected validator, and
-a fresh clean `433bbff` local storage run independently passes at
-`build/storage-startup-evidence/1791900252905092637`. All 189 Python tests pass.
 
-## October 13 complete TCP requirement matrix — N1.1
+## October 19 F1.2 close-out audit
 
-Clean source `478cbeb205f6db515bf4e4c4f4817f708231dfa1` completes the
-[N1.1 TCP inventory](TCP_REQUIREMENTS.md). All 119 RFC 9293 Appendix B identifiers
-(69 MUST, 31 SHLD, 18 MAY and one REC identifier) are assigned exactly once across
-25 topics. The published RFC 9293/6298/5681/5961 texts were reviewed through the
-connected browser; the matrix pins their URLs/publication revisions. Its
-implementation descriptions come from the current GenOS source, with SHA-256
-review receipts for the parser, transport coordinator and socket authority model.
-Compiled host test names, positive/negative/cleanup/exhaustion outcomes, existing
-guest producer/validator markers and planned missing scenarios are recorded.
-The matrix does not relabel missing mandatory behavior as optional conformance.
+The [complete acceptance checklist](CPU_STATE.md#f12-acceptance-checklist-and-evidence-map)
+maps F1.2 to implementation and evidence. The audit found that the former six
+peers replaced their x87 payload with MMX before every terminal fault. Two new
+x87-live #UD peers close that payload gap. Eight fresh/reused images now cross
+at least thirty phase-relative preemptions; the four-peer allocation sweep adds
+failure after three constructed peers. Existing direct/yield, pending #MF,
+selector, byte-corruption, parser-negative and cleanup checks remain required.
+Private masked MXCSR status bits are nonzero as well as rounding controls.
 
-The CI guard rejects any missing/duplicate requirement, omitted topic, stale source
-receipt, orphaned compiled test name, hidden gap, unknown guest CI context/marker
-or stale generated document. Seven mutation tests exercise these refusals,
-including each of the 119 individual requirement omissions. The required Host
-tests context executes the guard after actual workspace tests; configured CI
-alone is not a claim of successful remote execution.
+The new strict `test-xstate-metadata` command adds distinct nonzero FOP/FIP/FDP
+patterns through the same real boundaries. On pinned QEMU 11.1.2 TCG these
+fields read back zero and the oracle rejects the run. No failing comparison,
+original test or budget is removed. The new validation-only feature separates
+this additional qualification from the existing payload gate. F1.2 remains
+**Blocked:** a backend preserving those architectural fields, such as x86 KVM,
+is unavailable on this macOS arm64 host. Historical #XM hardware proofs do not
+establish this new nonzero-metadata criterion.
 
-The audit found that `parse_tcp` previously skipped opaque option bytes without
-checking internal lengths or EOL padding. The production parser now walks at
-most 40 option bytes, validates length-bearing extents and the known MSS shape,
-supports EOL/NOP and byte alignment, and preserves well-formed unknown kinds.
-Two parser tests and one correctly checksummed Ethernet/IPv4/TCP state-machine
-test prove malformed options cannot alter stream state while a valid unknown
-option delivers the exact application bytes. This is structural admission, not
-MSS/extension negotiation. Four permanent raw TCP inputs retain the invalid and
-valid boundary cases with explicit replay commands.
+### Executed local evidence
 
-Local verification passed 386 workspace unit tests, thirteen compile-fail docs,
-196 Python tests, ten parser harness tests, all 85,137 prefixes of 37 retained
-inputs and 100,000 deterministic mutations. Normal/validation bare-metal kernel,
-host library and parser-tool strict linting passed, along with formatting,
-dependency direction, generated-matrix consistency and Markdown link checks.
-The lexical unsafe inventory remains 417 sites across 125 source files; no unsafe
-operation or assembly changes were introduced.
+The full regression gate passed on clean implementation commit
+`c4e1dd08fd8525d712f63067b828cf420c553a7a`. The reviewed follow-up
+`27c7b9022c77e041147a17919b4b79c3263efd2e` changes only the standalone Python
+metadata runner and its host regressions: it completes at the metadata cleanup
+proof, before unrelated VFS/runtime startup. Kernel, xtask, ABI, bootloader,
+userspace and Cargo inputs are identical across those commits. No full-suite
+result on the follow-up is implied; its changed runner was tested separately.
+Both use Rust 1.97.0, QEMU 11.1.2 and the matching `genos-q35-tcg-v4` preflight.
 
-On the same clean source, the TCP-only coverage campaign passed 10,000 executions
-with coverage 22, feature count 31 and new corpus growth. Its original source/runtime
-archives, executable, command, inputs, log and manifest are retained under
-`build/coverage-fuzz/evidence/1791903044901295541/`. The existing guest network
-suite remains the real VirtIO/host-forwarding proof layer and will execute in
-required CI on the final PR head. Local external DNS remains unavailable, so no
-new local full-network run is claimed.
+- `cargo xtask test`: **passed** on clean `c4e1dd0`. This includes 507 kernel
+  host tests, 74 xtask tests, storage/network/serial phases, standalone SDK,
+  memory rollback, all 52 protection probes across four feature profiles,
+  normal debug/release/recovery, two session-recovery cases and ten scripting
+  cases. Output is retained in `build/f12-close-out/full-c4e1dd0.log`, SHA-256
+  `0dca137442e8afcce360b203bd728f58bc31d9234d6be9dd139c6dc3bf47c3b9`.
+  `build/f12-close-out/full-suite-manifests.json` indexes 91 retained manifests.
+  The memory proof is
+  `build/validation-evidence/1792432792704740000/serial-memory/manifest.txt`:
+  eight fresh/reused images, six selected faults, 30 preemptions and
+  `USER_XSTATE_ROLLBACK_OK partial=0,1,2,3 reclaimed=true`.
+- Strict-feature host XSTATE tests: **6 passed** on `27c7b90`; standalone
+  metadata harness regressions: **3 passed**, including completion before
+  later boot. CPU-backend/CPU-feature/exception Python regressions passed
+  **9/8/16**. Strict kernel-binary metadata-feature and xtask Clippy, formatting,
+  Markdown links and the unchanged 56/100 progress audit pass.
+- `python3 tools/test_xstate_metadata.py --cpu-backend tcg`: **failed**, exit 1,
+  on clean `27c7b90`. Its manifest is
+  `build/xstate-metadata-evidence/1792433732369330000/manifest.json`.
+  All four peers report `loaded=0 loaded_preemptions=0`: the immediate
+  FXRSTOR64/FXSAVE64 snapshot, before the first syscall or preemption, contains
+  zero FIP/FDP instead of the distinct nonzero pattern. The final source/log/
+  image identities and QMP TCG readback are retained. After all four peers are
+  reclaimed the exact record is
+  `USER_XSTATE_FAILURE_CLEANUP frames_restored=1 active_restored=1`, followed by
+  `USER_XSTATE_FAILED`; neither is accepted as success.
+- `cargo xtask test-xstate-metadata`: **failed**, exit 1, on the same clean
+  source with the same strict comparisons. The manifest is
+  `build/validation-evidence/1792433803388439000/serial-xstate-metadata/manifest.txt`.
+  The command successfully restores the production image after the failed run.
+- `python3 tools/test_xstate_metadata.py --cpu-backend kvm`: **failed** at
+  preflight, exit 1, on clean `27c7b90`: `KVM qualification requires Linux x86_64`.
+  `build/xstate-metadata-evidence/1792433733618626000/manifest.json` retains
+  this unavailable dependency without attempting a fallback or build.
 
-N1.1 is checked complete. N1.2–N1.5 and the IPv6/security gates remain open:
-the matrix exposes missing MSS negotiation, secure ISNs, TIME-WAIT, urgent-data
-handling, full RFC RTO/congestion policy and broader wire/owner qualification.
-No ABI/on-disk format changes or Internet-conformance/release promotion result
-from the inventory. N1.1 is outside the frozen kernel/console checklist; that
-separate checklist stays 54/100.
+The [tracked evidence index](F12_CLOSE_OUT_EVIDENCE.json) records command
+outcomes, exact commits, manifest/log hashes, scope and remaining action.
+The structural log fixtures in xtask were updated to the stronger record shape;
+they are parser inputs, not a substitute for the live manifests above.
+The immediate user snapshot fails before its first syscall, with zero recorded
+PIT preemptions. No kernel comparison or existing test/budget was weakened to
+hide this environment limitation.
+F1.2 remains **Blocked** until a backend preserving nonzero FOP/FIP/FDP passes
+that unchanged strict criterion, including reuse and cleanup.
+
+Unsafe/assembly review covers the new Ring 3 in-place snapshot (aligned offset
+512, wholly inside the owned data page), fourth-peer #UD before MMX replacement,
+phase counters and unconditional reclaim before failure reporting. No new unsafe
+site or production ABI is introduced. Scoped lexical inventory records match.
+The global inventory checker remains nonpassing for inherited, unrelated source
+changes at the starting commit; its exact drift and output are retained in the
+tracked index. Those records were left unchanged. Rollback uses a matched older
+kernel/userspace bundle; there is no format migration. No remote CI, physical
+CPU or release-level advancement is claimed.
+
+## October 20 F1.2 evidence refresh and bounded runner
+
+F1.2 remains **Blocked** on nonzero x87 metadata qualification. The clean-source
+implementation tested here is `57131ef18264135c37411e791ef763647290f959`.
+No kernel, userspace, ABI, CPU profile, comparison, test budget or roadmap
+criterion changed. The runner now bounds each QMP connection to ten seconds,
+64 messages and 1 MiB of input. Chunked reads check the overall deadline even
+when a peer trickles bytes or continuously sends asynchronous events.
+
+The prior F1.2 index's original `build/` artifacts were absent in this worktree.
+Its historical results and hashes remain historical records. Fresh raw text
+proofs, manifests, fixture patches and their SHA-256 mappings are now tracked
+under [the current evidence index](evidence/f1.2/index.json), so deleting
+regenerable `target/` and `build/` output does not remove this qualification
+record. The documentation-only evidence follow-up does not imply a full run on
+that later commit.
+
+### Criterion-to-evidence map
+
+The [acceptance checklist](CPU_STATE.md#f12-acceptance-checklist-and-evidence-map)
+retains six implemented criteria and one blocked criterion:
+
+| Criterion | Retained current-source evidence |
+| --- | --- |
+| Process-visible register inventory | [XSTATE host tests](evidence/f1.2/metadata-host.txt), [21 CPU admission/ISA/reset cases](evidence/f1.2/cpu-features.txt), per-case manifests/serial/fixture records in the index, and the inventory's explicit private/fixed/denied/observation policies |
+| Bounded CPUID-validated eager policy | Required-feature/control-mode rejection host tests; actual missing-feature and injected FXSR/SSE sample cases; [live policy readback and entry/return payload trace](evidence/f1.2/payload-memory/serial.txt) |
+| Justified narrower fallback | AVX, XSAVE, XGETBV, WRPKRU, WRFSBASE/WRGSBASE, debug/MSR and fast-entry denial plus inherited-state reset in the 21-case campaign; fixed image/layout host tests |
+| Defined initial state and rollback | Six host XSTATE tests; eight fresh/reused Ring 3 snapshots; `USER_XSTATE_ROLLBACK_OK partial=0,1,2,3 reclaimed=true` in the [memory manifest](evidence/f1.2/payload-memory/manifest.txt) and serial trace |
+| Kernel FPU/SIMD policy | [Full gate log](evidence/f1.2/full.txt) includes compilation of the existing soft-float kernel target in validation/normal/release modes; live `CPU_XSTATE_READY` readback records that policy |
+| Every enabled payload across preemption/syscall/fault/reuse | Eight processes, 30 phase-relative preemptions, direct/yield syscalls, x87-live #UD, MMX-live #UD, pending #MF, private MXCSR/selectors and exact frame/process reclamation in the memory trace |
+| Nonzero FOP/FIP/FDP across those boundaries | **Blocked:** [strict TCG manifest](evidence/f1.2/metadata-tcg/manifest.json) and [serial failure](evidence/f1.2/metadata-tcg/serial.txt); [KVM preflight manifest](evidence/f1.2/metadata-kvm/manifest.json) |
+
+### Executed checks and remaining dependency
+
+- `cargo xtask test`: passed, exit 0, on clean `57131ef`. The full log and
+  current-source manifests are retained in the index.
+- Strict-feature XSTATE host tests: 6 passed. CPU-backend, metadata-runner,
+  CPU-feature and exception host regressions: 14, 4, 8 and 16 passed.
+  These include QMP event/byte exhaustion, fragmented/coalesced input, deadline,
+  truncated response and socket failure; metadata boot cleanup checks timeout,
+  accelerator mismatch, QMP failure and guest failure, including terminate/kill.
+- `python3 tools/test_cpu_features.py --lane kernel`: all 21 passed on the same
+  clean commit. Actual firmware-limited FXSR/SSE CPU variants are not relabeled
+  as passing kernel proofs; the campaign retains the two explicit CPUID samples.
+- `cargo xtask reference-check`: matched `genos-q35-tcg-v4`, Rust 1.97.0,
+  QEMU 11.1.2 and the pinned firmware digest.
+- Strict metadata TCG probe: failed, exit 1. All four immediate restore/save
+  snapshots report `loaded=0 loaded_preemptions=0`; FIP/FDP bytes read zero
+  instead of their nonzero private values. The observed diagnostics do not show
+  an immediate FOP mismatch. Unconditional cleanup reports
+  `frames_restored=1 active_restored=1`, followed by `USER_XSTATE_FAILED`.
+  This is failure evidence, not qualification of the complete metadata contract.
+- Strict metadata KVM probe: failed at preflight, exit 1, with
+  `KVM qualification requires Linux x86_64`. The host is Darwin arm64;
+  no build, guest run or accelerator fallback occurred.
+
+The first full-gate attempt also remains retained in
+[its complete log](evidence/f1.2/full-failed.txt) and failed manifest/serial.
+`network-without-http` reached readiness at 29,045 ms, then expired the unchanged
+30,000-ms budget before completing its serial challenge while the CPU campaign
+was running concurrently. After that campaign finished, the unchanged full gate
+passed when run alone; this phase reached readiness at 23,861 ms and completed
+at 25,254 ms. No deadline, assertion or test was relaxed for the rerun.
+
+The sole remaining acceptance action is to run the unchanged strict nonzero
+FOP/FIP/FDP fixture on a backend preserving those fields, retaining all syscall,
+preemption, x87/MMX fault, reuse and cleanup comparisons. Linux x86_64 with a
+usable `/dev/kvm` is the existing supported probe route and is unavailable here.
+A different backend needs explicit identity and equivalent evidence. Rollback
+uses a matched kernel/userspace bundle; the runner changes no application or
+storage format. No remote execution or physical-machine result is claimed.
+
+## October 19 AO/AP/AQ merged acceptance and roadmap audit
+
+`cargo xtask test` **passed, exit 0**, on clean merged HEAD
+`f89c9bdf630ae45fa2a68bb5b5af8348c737ad3b` after AO-close-f1.2,
+AP-close-c1-programs and AQ-close-c1-supervise. The full run used Rust 1.97.0,
+QEMU 11.1.2 and the matching `genos-q35-tcg-v4` environment, with the four
+declared CPU feature variants for protection probes. It passed on the first
+attempt; no test, assertion, marker, deadline or budget was changed or skipped.
+No runtime fix was needed. The follow-up changes documentation only; this is
+the exact tested implementation commit, not a claim of a subsequent full run.
+
+Results include 646 Rust host tests (24 ABI, 507 kernel, 40 shell, 75 xtask),
+storage persistence/recovery/failure and both network variants, standalone SDK
+execution, physical allocation rollback, all 52 exact-address CPU protection
+probes, normal debug/release command campaigns, serial recovery, all three
+session-failure cases, both live session-recovery fixtures and all ten
+normal/validation scripting cases. The 16 protection, ten session-recovery
+and seven scripting Python harness regressions also pass.
+
+### Checkbox audit
+
+The diff from `1221cb7f6768d884ef46111394706e8b8eba7baf` changes exactly two
+roadmap checkboxes from `[ ]` to `[x]`. Both were checked against executable
+test assertions and fresh passing results, rather than accepting branch
+close-out prose or parser fixtures as runtime evidence:
+
+| Item and every stated criterion | Source tests and fresh evidence |
+| --- | --- |
+| Three independently built useful programs, launched from storage | `programs::build` exports/builds HEAD, WC and HEX independently and offline; utility host tests exercise useful output and I/O failures. `normal_boot::COMMANDS` launches all three through the actual stored APP/ELF path in debug/release and checks exact output, exit/reap and final frame recovery. |
+| Invalid ELF/ABI, every construction failure, stale/wrong-rights handles, cleanup of all intermediate resources | `stored_program` host tests plus `stored_program_probe::run` cover admission, exact executable/lifecycle authority, forgery/cancellation/reuse, capacity, generations, task/slot denial, late startup-copy and handle-publication failure. The memory run checks all ten physical cutoffs for each image, parent readiness, exact frame/process/handle baselines, unpublished rollback and retryable reap copy-out. See the complete [construction matrix](STORED_PROGRAMS.md#construction-failure-matrix). |
+| Supervised process groups and service discovery | `service_probe::case` runs independently owned two-member Ring 3 groups through real exit/fault/clean termination, typed endpoint discovery/delegation, wrong/stale recipient denial, revocation and shell replacement. The memory run requires the exact group proof and all 20 two-member physical cutoffs. |
+| Restart budgets and recovery-console availability | All eight `restart::tests` and seven `supervision::tests` pass. Real manager/runtime tests enforce bounded retries/backoff and exhaustion. `service_console_probe` requires commands during a storm, after exhaustion and under physical allocation denial. The session allocation-failure fixture separately proves usable allocator-free recovery after shell replacement OOM. |
+| Failed service or restart storm must preserve unrelated authority | Real group/runtime probes preserve exact peer identities, endpoint generations, sender/message values and live console capabilities across failure, retries, exhaustion and shell replacement; cleanup rejects late pending work after slot reuse. Host tests also preserve unrelated stream bytes and authority. See the [full supervision checklist](SERVICE_SUPERVISION.md#acceptance-checklist). |
+
+Every criterion has retained local passing evidence, so neither checkbox was
+reopened. This supports the documented immutable boot-disk program and fixed
+kernel-service contracts, not full explicit-spawn integration, mutable-file
+execution, userspace service-management syscalls or broader C1/SEC1 closure.
+F1.2 remains unchecked and blocked on nonzero FOP/FIP/FDP qualification; this
+default payload-gate pass does not turn its separately failing strict metadata
+criterion into a pass.
+
+### Fresh retained local artifacts
+
+Historical branch artifact paths absent from this checkout were not treated as
+current evidence. This run's manifests identify clean `f89c9bd`:
+
+- Complete output: `build/ao-ap-aq-merged-full-test.log`, SHA-256
+  `afedf944758707cb21ec3002c89b7aa7aae38e210e2bd3b3caee3d667dd54325`.
+- Index: `build/ao-ap-aq-merged-evidence-index.json`, SHA-256
+  `5d367714f82fe5776a13a0e920083396bae6ddb3f0e595d93c463f86d9c96bc7`.
+  It records 94 fresh passed manifests and hashes of retained manifest/log/text
+  artifacts. Aggregate manifests are included; this is not 94 independent cases.
+  Earlier same-commit component runs are excluded by the first full-run ID.
+- Real construction, authority, cleanup, storm and allocation-denial serial:
+  `build/validation-evidence/1792437514158083000/serial-memory/`.
+- Actual command campaigns:
+  `build/normal-evidence/1792438146641061000/normal-debug/` and
+  `build/normal-evidence/1792438221110650000/release/`.
+- Actual shell failure/OOM and usable recovery:
+  `build/session-recovery-evidence/1792438395803184000/{cpu-fault,allocation-failure}/`.
+- All ten scripting cases:
+  `build/scripting-evidence/1792438433541782000/{normal,validation}/`.
+
+The roadmap summary now agrees with `tools/console_progress.py`: 58/100,
+including 41/60 kernel foundations, 6/8 storage, 11/19 applications/terminal and
+0/13 console qualification. Stale storage-launch and optional-service notes
+were reconciled while their remaining broader criteria stay open. This is local
+acceptance; no remote CI or release-level promotion is claimed.
+
+
+## October 20 BA/BB/BC merged acceptance and roadmap audit
+
+`cargo xtask test` **passed, exit 0**, on clean merged HEAD
+`86bb11e0a0b26eb6213c9d873f4803429e0c86b3`, after BA-close-c1-spawn,
+BB-close-c2-tools and BC-close-c3-pipes. The first full invocation passed;
+no implementation fix, assertion, marker, timeout, budget or test selection was
+changed. This follow-up changes documentation only. The tested implementation
+uses Rust 1.97.0, QEMU 11.1.2 and `genos-q35-tcg-v4`, with the protection gates'
+explicit CPU variants. This is local acceptance, not remote or hardware evidence.
+
+The run passed 680 Rust host tests, storage and both network variants, standalone
+SDK execution, physical rollback, all 52 CPU protection probes and 14 group
+summaries, normal debug/release commands, recovery and session-failure/recovery,
+all ten scripting cases, both 106-step pipeline campaigns and the console
+write/fresh-boot readback workflow. Separately, `python3 tools/test_storage_faults.py`
+passed on the same clean HEAD: 2,361 independently decoded images, including all
+1,560 file-tool cases.
+
+### Skeptical checkbox audit
+
+`git diff c28a542adebd34cfaa9530cecbdcc0d97c5a9218 -- ROADMAP.md` identifies
+exactly four newly checked items. Each was audited against actual test assertions
+and fresh retained results, rather than treating historical close-out prose or
+harness parser fixtures as proof. All four remain checked; no stated criterion
+was found without passing local evidence within the documented bounds.
+
+| Newly checked item and every criterion | Tests and fresh local evidence |
+| --- | --- |
+| C1 capability-explicit spawn: executable reference, arguments, optional environment, working-directory authority, stdin/stdout/stderr, resource budget and complete validation before runnable publication | `native_spawn_tests.rs` exercises owned argument/environment bytes, absent/empty environment, directory rights, all three stream grants, bounds and initial budgets, malformed ELF/ABI, stale/wrong authority and unpublished failure. `spawn_runtime_probe.rs` exercises the actual manager, Ring 3 startup and exclusive grants, exit/fault/kill/parent cleanup, slot/handle/cancellation failures and six independent utility stdin/scoped-file runs. The fresh memory serial requires all five `NATIVE_SPAWN_*` proofs at lines 1557, 1626, 2033, 2053 and 2201, including ten physical cutoffs and exact frame baselines. Continuing resource charges and mutable-file execution remain outside this bounded contract. |
+| C2 copy, atomic move/rename, text viewing/editing, diagnostics and real ping/DNS over storage/streams and reviewed network interfaces | `file_tools_tests.rs` exercises actual VFS/StreamPool copy, atomic replace, editing and all-byte sanitized display; `file_tool_command_tests.rs` checks directory confinement and command errors. `storage_tests.rs` runs persistent mutation failure cutoffs; the fresh independent corpus gate checks every recovered snapshot. `normal_boot.rs` drives actual copy/move/edit/readback, memory/storage/network diagnostics, DNS and ICMP commands in both debug and release, including timeout, wrong-ID, reuse and unavailable-network paths. `network_tests.rs` checks real packet admission, while `socket_request_probe.rs` proves exact request authority and cleanup. ABI test ping is still distinct from ICMP. |
+| C3 redirection, multi-stage pipelines, defined status and partial-failure cleanup | `pipeline_run_tests.rs` checks all pair/spawn cutoffs and backend errors. `tools/test_pipelines.py` drives real native stages with VFS input/truncate/append, verifies last-stage and individual statuses, fails startup at every position and checks exact frame baselines/no jobs. Independent post-stop decoding verifies saved bytes. Fresh memory lines 1352/1364 additionally prove physical rollback and positive atomic startup. The merged ABI keeps full spawn feature 16/call 63 distinct from pipelines feature 32/call 64. |
+| C3 transfers larger than every pipe, slow/early consumers, peer death, blocked cancellation and prompt return without deadlock | Both fresh pipeline campaigns transfer 512 exact bytes through four 32-byte pipes with a one-byte slow consumer, check three-byte early exit, require WAITING neighbors before real exit/UD2 fault, cancel two scheduler-blocked waits and verify terminal child statuses. Every case must then execute a unique prompt command, report no jobs and restore exact frame counters. The harness independently decodes output and rejects missing, forged, reordered or leaking results. |
+
+The active pipeline contract remains one to three native stages, bounded ASCII
+syntax and 512-byte VFS files. General job control, whole combined console/reboot
+qualification, broader SEC1 authority review and F1.2 metadata qualification
+remain unchecked. The roadmap summary now agrees with `tools/console_progress.py`:
+62/100 (41/60 foundations, 6/8 storage, 15/19 applications/terminal, 0/13 console
+qualification). The frozen checklist text and denominator are unchanged.
+
+### Fresh retained artifacts
+
+Some historical C2/C3 artifact paths cited in component close-outs are absent in
+this checkout. They were not accepted as current proof. These fresh records
+qualify the merged source and supplement those historical records:
+
+- Full output: `build/ba-bb-bc-merged-audit/full-test.log`, SHA-256
+  `769112035035c5316b17cdbe73ff8d6d506e4a7b1b8fa2b2d8e0f1949d79b4e7`.
+- Index: `build/ba-bb-bc-merged-audit/evidence-index.json`, SHA-256
+  `30b0c6cd6a15e39a26557e0bc8c1c1e09596e1fe49fce33f4d7d9c36a29a5573`.
+  It indexes 98 passed manifests (including CPU group summaries and the separate
+  storage gate), and hashes 568 retained text/log/fixture artifacts. This is not
+  98 independent test cases. Earlier same-HEAD runs are excluded.
+- Spawn/pipeline physical and lifecycle proofs:
+  `build/validation-evidence/1792461245394074000/serial-memory/`.
+- Real file/network commands:
+  `build/normal-evidence/1792461631906297000/normal-debug/` and
+  `build/normal-evidence/1792461671967116000/release/`.
+- Independent storage corpus and its raw-image hashes:
+  `build/storage-fault-evidence/1792461054556360000/manifest.json`.
+- Both pipeline modes, serial, exact recovered bytes and manifests:
+  `build/pipeline-evidence/1792461937853749000/{normal,validation}/`.
+- Final persistent workflow:
+  `build/console-workflow-evidence/1792462055363146000/`.
+
+
+## October 20 BD/BE/BF merged acceptance and roadmap audit
+
+`cargo xtask test` **passed, exit 0**, on clean merged HEAD
+`dd4a4f01e1ca24c3ed59160109d1a2193664156a`, after BD-close-c3-jobs,
+BE-close-c4-exit and BF-close-c4-recovery. This fresh full invocation passed
+without implementation fixes or changes to test selection, assertions, markers,
+timeouts or budgets. The follow-up commit changes documentation only.
+
+The run passed **711 Rust host tests** (28 ABI, 543 kernel, 56 shell, 84 xtask),
+storage and both network modes, independently built SDK execution, memory and
+physical rollback, all **52 exact-address CPU protection probes**, normal
+debug/release, recovery, session failures/replacement, all ten scripting cases,
+both 122-step pipeline modes, all four guest-power cases and the persistent
+console workflow. The manifests record clean source, pinned `genos-q35-tcg-v4` with the
+protection gates' explicit CPU variants, Rust 1.97.0, QEMU 11.1.2 and firmware
+identities. This is local VM acceptance.
+
+### Skeptical checkbox audit
+
+`git diff 1b2a1a41a1d8cea6517fbe36708a8cb0e93ac6db -- ROADMAP.md`
+identifies exactly three newly checked items. Every stated criterion was checked
+against production implementation/test assertions and real retained passing
+artifacts. All three remain checked within their documented bounds; no criterion
+was found without retained local evidence. Some historical branch artifact paths cited
+by the component close-outs are absent in this checkout. Those paths were not
+accepted as evidence; the fresh merged-source records below replace them.
+
+| Item and every criterion | Actual implementation/assertions and retained local evidence |
+| --- | --- |
+| C4 guest exit and shell/session restart | Shell parser status tests; production restart budget/manager cleanup; normal recovery campaign checks nonzero exit, live child cleanup, fresh shell identity and exact frame baseline. Session fixtures execute actual Ring 3 UD2 and replacement allocation denial, then require usable replacement or independent inspection/export. |
+| C4 guest shutdown/reboot, privilege checks and bounded service stopping | `syscall`/power admission tests reject malformed requests; real memory probes require `USER_POWER_AUTHORITY_OK` and `USER_POWER_SERVICES_OK`, covering forged/type/rights/revoked/child/stale authority, three native service groups, exhaustion, discovery withdrawal, pending cancellation and exact frame cleanup. Power campaigns require ordered process/service/device teardown and QMP guest shutdown/reset; reboot independently reads the guest-written challenge after generation-3 restoration. |
+| C4 storage draining and explicit failure outcomes | Production `power_drain_*` tests cover healthy/read-only, absent, quarantined/dirty state, final-flush EIO and repeated no-replay cleanup. Platform/device host tests enforce bounded unsupported/unresponsive/reset exhaustion. Native unavailable-storage and final ATA EIO cases require no false acknowledgement, usable recovery status/cat/exact export and no guest power event after failed drain. |
+| C4 serial parser, inspection, read-only mount/export independent of shell/graphics | `RecoveryConsole` is created in the UART-only fallback after services stop; native shell-exhaustion/UD2/OOM fixtures enter it with graphics disabled. Recovery campaign requires ordered status/ls/cat, exact file export and atomic read-only media remount; host parser/storage tests cover binary boundaries, namespace, scan/reread errors and cleanup. |
+| C4 backup/restore and authorized repair | Production storage tests cover nested/binary/empty complete snapshots, one-use grant cancellation/replay denial, every read/publication cutoff and generation/namespace exhaustion. Four native transfer campaigns retain complete checksummed backups, exact decoded bytes, restore/repair generation changes, fresh physical read-only-policy admission and independent post-stop selected snapshots. Ordinary mutation remains sealed; restore requires existing valid GFS2 media. |
+| C4 failed shell, optional service and damaged configuration return to usable state | Actual UD2/exhaustion/allocation-denial campaigns; service group/console probes require exit/fault/storm isolation, surviving peer authority, live commands and reclamation. Both scripting modes test malformed, unreadable and runtime-failing startup files, then demand fresh nonce and pwd commands. |
+| C4 unavailable device, failed flush and interrupted recovery return to usable state | Absent storage/NIC and final ATA flush EIO campaigns require usable shell/inspection and denied writes. Interrupted restore/repair require unknown-outcome status, retained exact bytes, fresh grant/retry/remount and independently decoded post-stop snapshot. Host termination during partial upload boots the same media again and verifies the complete original source. No hot-removal or physical power-loss claim. |
+
+The merged ABI preserves interruption at call 65/feature 64 and power at
+call 66/feature 128. Full C3 job control, F1.2 metadata qualification, C5 stability,
+remote qualification and physical hardware remain open. `tools/console_progress.py`
+reports **65/100**: 41/60 foundations, 6/8 storage, 18/19 applications/terminal,
+0/13 console qualification. Frozen criterion wording and denominator are unchanged.
+
+### Fresh retained artifacts
+
+- Complete output: `build/bd-be-bf-fresh-audit/full-test.log`, SHA-256
+  `89a9c400017477e80556b690084cd66ffcb1f4e7066c836ce49131bff661a266`.
+- Artifact index: `build/bd-be-bf-fresh-audit/evidence-index.json`, SHA-256
+  `fb1b30c8986dca1141fe187106d01f8e36a23f12e3cbab1b8fd3c021141c5dc1`. It indexes 105 passed manifests
+  including aggregate CPU summaries, and hashes 488 files;
+  these are not 105 independent cases. Earlier same-HEAD runs are excluded.
+- Native authority/service cleanup and memory: `build/validation-evidence/1792483799859777000/serial-memory/`.
+- Optional-service failure/storm and live console: `build/validation-evidence/1792483590109108000/serial/`.
+- Exit/restart exhaustion, inspection/export/read-only remount: `build/normal-evidence/1792484279387919000/recovery/`.
+- Failed shell/device/flush: `build/session-failure-evidence/1792484316860356000/ShellFault/`, `build/session-failure-evidence/1792484320795494000/MissingDisk/`, `build/session-failure-evidence/1792484325426788000/FailedFlush/`.
+- UD2 and replacement allocation failure: `build/session-recovery-evidence/1792484353992090000/{cpu-fault,allocation-failure}/`.
+- Recovery transfers/interruption: `build/recovery-transfer-evidence/1792484331379861000/{roundtrip,failed-flush,failed-repair,host-stop}/`.
+- Damaged startup files: `build/scripting-evidence/1792484388650404000/{normal,validation}/{syntax,unreadable,startup-runtime}/`.
+- Native pipeline interruption: `build/pipeline-evidence/1792484521247932000/{normal,validation}/`.
+- Ordered shutdown/reboot/storage failures: `build/power-evidence/1792484666859034000/{shutdown,reboot,unavailable,failed-flush}/`.
+
+Only passed manifests with their actual serial/QMP/hash evidence count. Binary
+media are disposable; retained text evidence is Git-ignored and local to this checkout.
+
+The documentation follow-up passed `git diff --check`, all 196 local links and
+anchors in the four edited files, and the frozen checklist counter. All 488
+indexed file hashes and 343 manifest-provided retained-artifact hashes matched.
+Five complete serial backup captures decoded with valid checksums and exact
+entry bounds, including the host-stop restart capture.
+
+## October 20 BJ/BK/BL merged acceptance and roadmap audit
+
+The complete `cargo xtask test` passed with exit status **0** on clean merged
+`99df53f291f0a4b69dbf1b29a3d1ff30ab71a1e8`, branch
+`roadmap/codex-2026-10-14`. The tree was clean before and after the command.
+No failure, implementation fix, retry, skipped test or weakened assertion was
+needed. Only documentation changed after this run.
+
+Tracked evidence survives build cleanup:
+
+- [Complete command output](evidence/bj-bk-bl/full-test.txt), SHA-256
+  `a1a0ed9001ffd66ec9d43167aca281df7d0ed295787f46a2383bc9327f7aa40f`.
+- [Run summary and fresh local manifest index](evidence/bj-bk-bl/full-test.json).
+  The index identifies 106 passed manifests, including aggregate records; these
+  are not 106 independent tests. Its `build/` paths identify disposable local
+  raw artifacts; the index does not preserve those artifacts by itself.
+- [F5 retained-evidence replay and harness output](evidence/bj-bk-bl/f5-audit.txt):
+  `F5_EVIDENCE_OK cases=23`, ten retention regressions and ten guard-harness
+  regressions all passed. The underlying F5 raw artifacts are already tracked
+  under [evidence/f5/](evidence/f5/).
+
+The full run passed **764 Rust host tests**, **71 Python harness tests**, all
+**52 exact-address CPU protection probes** across four feature profiles, storage
+and network smoke, external SDK/Ring 3 boot, memory/sharing/rollback, normal debug
+and release boots, recovery/failure/transfer, both session-recovery cases, ten
+scripting VM cases, both pipeline modes, all four power cases and the final
+console workflow. Local TCG evidence does not qualify physical hardware or SMP.
+
+### Skeptical checkbox audit
+
+`git diff e9f25fded9ac1624acf107a7380d4723a1503170 -- ROADMAP.md`
+contains exactly one newly checked item, **F5.1**. Every criterion in its text
+has retained passing tests and remains checked within the declared one-BSP
+and terminal-emergency policy. No checkbox downgrade was needed.
+
+| F5.1 criterion | Implementation and retained passing test evidence |
+| --- | --- |
+| Guard all interrupt-shared state | The [entry-reachable state inventory](IRQ_GUARDS.md#acceptance-checklist-and-state-audit) maps each current object to its owner/exclusion. Actual IRQ callbacks enter `with_irq_context`; process/input/clock borrow under masking, and IRQ entry to memory/network/storage is refused. Ten guard cases, pending keyboard/input and allocator cases, six emergency/TSS cases and four startup-admission cases retain serial/QMP proofs. New sharing operations use the existing masked Memory adapter. |
+| Assert permitted execution context | Seven passing `execution_state` host tests exercise every rank's IF/IRQ policy, nested IRQ denial and interrupted-owner preservation. Actual PIT callbacks request forbidden network/storage/memory access and must refuse before borrowing; their raw logs and fixture patches are tracked. |
+| Assert lock order in debug/validation builds | Host tests exercise all 36 rank pairs, full six-rank capacity, unwind and reuse. Real Clock → Network and Clock → Process inversions refuse before the callback. Checks are unconditional, so validation and release use the same admission policy. |
+| No handler waits on an interrupted holder | `ExecutionState`, `ScopedCell` and `ContextSlot` make one compare/exchange attempt and refuse reentry. Live-QMP input/allocator fixtures prove deferred delivery across a held borrow and exactly one event after release. Cleanup tests preserve outer ownership and restore frame baselines; emergency entry deliberately halts without borrowing ordinary Rust state. |
+
+The [criterion-to-artifact map](IRQ_GUARDS.md#october-20-retained-close-out)
+names the actual manifests for each proof. Replay checks raw-file hashes,
+fixture/profile/source identities, serial validators and live QMP observations;
+the current full gate independently reruns the host policies. Retained specialized
+fixtures predate the merge; their interrupt-entry, scope, cell, slot and input
+implementations are unchanged by this batch. F5.4's separate cancellation proof
+is the 23rd replayed case and does not close its remaining adversarial schedules.
+
+The frozen checklist counter reports **67/100** (43/60 foundations, 6/8 storage,
+18/19 applications/terminal, 0/13 console qualification), versus **66/100** at
+the supplied base. Criterion wording and denominator are unchanged. F1.2's
+strict nonzero x87 metadata qualification remains blocked; F3.1/F3.2 still need
+dynamic-driver/device retirement work, and F5.2–F5.4 remain partial. Roadmap
+summary text now reflects bounded sharing/current-consumer auditing and marks
+the earlier F5.1 evidence reopening as historical.
+
+The documentation follow-up passed `git diff --check`, repository Markdown link
+validation, all 75 local anchors in the four edited Markdown files, the frozen
+checklist counter and verification of all 106 indexed manifest hashes/statuses
+plus both tracked output hashes.
+
+### October 21 F3 dynamic TX adoption and terminal retirement
+
+Clean implementation `bdc2a8c13bcd85ca01139623cb8188afadedf9d9` adopts one
+order-0 VirtIO TX grant with a lifetime device pin. Terminal reset readback
+precedes descriptor unlink, exact-token retirement, scrub and release; timeout,
+FAILED and late zero retain the allocation. The CPU-only token fits outside all
+hardware queue extents without increasing the 4096-byte queue or use-table budgets.
+
+[Retained evidence](evidence/f3-device/README.md) includes 613 passing kernel host
+cases, focused driver/grant tests and seventeen compile-fail examples, four pinned
+strict-provenance Miri cases, strict Clippy, matching scoped unsafe inventory,
+memory rollback and all four native power cases. Actual shutdown/reboot require
+reset/reclamation before network stop plus native QMP guest events. HTTP-enabled
+network execution passed; the complete network gate missed its no-HTTP deadline.
+
+Neither full `cargo xtask test` run passed: unchanged no-NIC 30-second serial-input
+and 60-second serial deadlines expired. Untouched `9c0bdae` also missed the
+30-second serial-input deadline mid-challenge. Its two network comparisons failed
+earlier with closed host channels, so no identical no-HTTP baseline failure or
+complete network-gate pass is claimed. Exact commits, clean-tree checks, hashes,
+serials and failure manifests remain retained. Tests/budgets were not weakened.
+Commits are retained under the requested unrelated-environmental-failure exception.
+
+The [criterion checklist](FRAME_GRANTS.md#f31f32-acceptance-checklist-and-retained-evidence)
+now closes F3.1 for its current-profile owner/sharing/pinned-buffer and driver-adoption
+criteria. F3.2 stays partial for device isolation, translation policy and broader
+driver retirement. Physical quiescence/cache/bus qualification is blocked on an
+unavailable named x86_64 machine/device. AP admission remains disabled; no SMP,
+physical device or hostile-DMA containment result is inferred.
+
+## October 21 CD/CE/CF merged acceptance and roadmap audit
+
+Full `cargo xtask test` **passed (exit 0)** on clean merged
+`b5f733f6a7a03f64fc03abd56d47a0b617fdc19d` (use the exact source identity in
+[the result manifest](evidence/cd-ce-cf/result.json)). The retained
+[complete command output](evidence/cd-ce-cf/full-suite.txt),
+[validation manifests](evidence/cd-ce-cf/validation-manifests.json),
+[188 protection-case manifests](evidence/cd-ce-cf/protection-manifests.txt) and
+[memory serial](evidence/cd-ce-cf/memory-serial.txt) record the unchanged gates.
+This includes 624 kernel host tests, growth-provider checks, 103 xtask tests,
+network with/without HTTP, SDK execution, all allocation cutoffs, four CPU feature
+profiles, normal debug/release/recovery boots, session recovery, both scripting
+and pipeline modes, console modes, all four power cases and the final console
+workflow. Earlier failed branch runs remain historical evidence. No test,
+assertion, profile or deadline was weakened or skipped.
+
+The skeptical audit compared every checkbox newly checked since
+`9c0bdae8d25a610621cd31ca924b125e1d61998d`. Exactly three changed:
+
+| Item | Decision and retained criterion evidence |
+| --- | --- |
+| F3.1 | Keep checked. `frame_grant` tests exercise sealed owner/allocation identity, stale/foreign/address-only denial, CPU sharing and exclusive pins. Cross-root imports exercise readonly authority, quotas, rollback and revocation. `network_device` tests exercise the actual dynamic TX consumer, timeout, reset and reclamation. The [retained F3 manifest](evidence/f3-device/result.json), [host/compile-fail results](evidence/f3-device/targeted.txt), Miri, real [memory](evidence/f3-device/memory-serial.txt) and [shutdown](evidence/f3-device/power/shutdown/serial.txt) proofs cover the literal criterion; archived hashes match. |
+| F5.3 | Keep checked. Production `cpu_local`/`cpu::BSP` and architecture companion own current process, paging, scheduler and interrupt/entry state. Retained [128-context proof](evidence/f5/context/context/manifest.json), [retirement](evidence/f5/retirement/cancellation/manifest.json), entry/table refusals and [four-vCPU BSP admission](evidence/f5/quad/manifest.json) exercise publication, CR3 retirement, cleared return pointers, reclamation and exactly one active CPU. The [caller/criterion map](CPU_LOCAL.md#f53-and-f54-acceptance-checklists) identifies each interface. |
+| F5.4 | Revert to unchecked, Partial. Allocation, context and request-cancellation schedules have retained passing evidence. The retained device schedule tests the historical permanent TX claim. Current merged production instead releases a dynamic pinned TX page after reset. The merged targeted rerun passed, but its raw records were discarded, as recorded in [CE merge validation](CPU_LOCAL.md#october-21-ce-merge-validation). Missing: retained combined delayed/nested completion/reset serial and QMP records, fixture and identity hashes proving forward progress, ownership and exact dynamic-page reclamation. Separate F3 power/reset tests and the full suite do not exercise that combined schedule. |
+
+The audit also found an evidence-replay merge conflict: CF expanded the live
+table suite from three to eight cases, while the F5 historical archive still
+contains its original three. Commit `56756b9` separates the immutable historical
+required inventory from supported live cases. All eight live cases remain
+supported/tested; no proof validation is bypassed. A regression replays the entire
+tracked archive. All **35 retained F5 proofs** replay; all **364 Python tests**
+pass ([output](evidence/cd-ce-cf/python-tests.txt)). Kernel/runtime source is
+unchanged after the full run; subsequent changes concern replay and documentation.
+
+The pre-batch checklist was 68/100. Keeping F3.1 and F5.3 and reverting F5.4 leaves
+**70/100**, including **46/60** foundations; `console_progress.py` verifies the
+frozen criterion text and count. F4 items stay unchecked pending their complete
+criterion close-out review, but their earlier full-suite deadline blocker is now
+resolved. This audit does not promote additional unchecked criteria.
+
+
+## October 26 CM/CN/CO merged acceptance and two-base audit
+
+The [skeptical criterion audit](MERGED_CM_CN_CO_AUDIT.md) covers every roadmap
+checkbox newly checked since `956acde` and since `9c0bdae`: two and nine items
+respectively. All retain actual local criterion evidence; none was reopened.
+N2 and SEC1/SEC2 remain Partial. The frozen console checklist is 74/100.
+
+**Full merged-source acceptance remains red.** Locked full attempts on clean
+`50226cd` failed at serial-input timing and then the network HTTP gate; the
+required unchanged network replay also failed. A final locked full attempt on
+clean audit-only `207ad17` passed host gates, creation and remount, then expired
+at serial input: ready at 29,641 ms, challenge issued, incomplete response at
+the unchanged 30,000-ms deadline. Load at inspection was 12.67 / 13.13 / 12.19.
+The [run index](evidence/merged-cm-cn-co/index.json) retains outputs, actual raw
+failures and exact source identities. An earlier unchanged full retry passed
+serial input in 27,392 ms; this is not an uninterrupted full-suite pass. No
+assertion, case or deadline was weakened and no functional cause was established.
+
+## October 26 H-VM modern TCG profile close-out
+
+Clean unchanged `a6693a35b4997a801cf7fb7849e13616a2f458d7` passed
+`~/.genos-codex/fulltest` (`cargo xtask test`), including 730 kernel and 106
+build-tool host tests, the existing VM regression suites and all five isolated
+modern VirtIO cases. The [result](evidence/hvm/full-a6693a3/result.json) records
+6,864.87 seconds including a rounded 3,775-second lock wait; the
+[full output](evidence/hvm/full-a6693a3/fulltest.txt) and
+[nine-criterion hashed evidence map](evidence/hvm/closeout-index.json) are retained.
+The [profile contract](VIRTIO_PROFILE.md) links actual block/console/network I/O,
+restart/removal, startup refusal, legacy labels, negative/exhaustion/cleanup
+fixtures and strict normal/validation/H-VM production kernel Clippy results.
+This closes H-VM's bounded trusted, coherent, single-CPU TCG profile with local
+evidence. Physical/hotplug/general DMA gates and remote integration remain separate.

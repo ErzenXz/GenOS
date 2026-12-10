@@ -1,0 +1,12 @@
+{
+  "source_commit": "10d6069cfcc4fd2d7dd36f8088493f7595950d79",
+  "source_clean": true,
+  "exit_code": 0,
+  "command": [
+    "cargo",
+    "xtask",
+    "test"
+  ],
+  "stdout_stderr": "full-regression.txt",
+  "scope": "Complete existing gate; TCG timings do not qualify hardware performance."
+}

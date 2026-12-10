@@ -3,6 +3,8 @@
 
 pub const FORBIDDEN: &[&str] = &[
     "BOOT_MODE validation",
+    "FRAME_BUFFER_USE_READY",
+    "FRAME_USER_SHARING_READY",
     "USER_ELF_VALIDATED",
     "PROCESS_GENERATION_STRESS_READY",
     "RUNTIME_ROLLBACK_READY",
@@ -11,9 +13,32 @@ pub const FORBIDDEN: &[&str] = &[
     "SDK_APPLICATION_READY",
     "SCHED_DISPATCH_BENCH",
     "SUPERVISOR_CLEANUP_READY",
+    "USER_STREAMS_READY",
+    "NATIVE_SPAWN_RUNTIME_READY",
+    "NATIVE_SPAWN_RUNTIME_ROLLBACK",
+    "NATIVE_SPAWN_UTILITIES_READY",
+    "SECURITY_SANDBOX_READY",
+    "SECURITY_VFS_REVALIDATION_READY",
+    "SECURITY_SERVICE_AUTHORITY_READY",
+    "USER_SERVICE_GROUPS_READY",
+    "USER_POWER_AUTHORITY_OK",
+    "USER_POWER_SERVICES_OK",
+    "USER_SERVICE_ROLLBACK_READY",
+    "USER_SERVICE_CONSOLE_READY",
+    "USER_SERVICE_CONSOLE_PRESSURE_READY",
+    "USER_FILE_TOOLS_OK",
+    "USER_SOCKET_REQUEST_AUTHORITY_OK",
+    "USER_FILE_TOOLS_CANCEL_OK",
     "USER_XSTATE_OK",
+    "USER_XSTATE_PHASES_OK",
+    "USER_XSTATE_ROLLBACK_OK",
     "USER_XSTATE_PREEMPTIONS",
     "USER_CPU_CONTEXT_OK",
+    "STORED_PROGRAM_CLEANUP_READY",
+    "PIPELINE_SPAWN_READY",
+    "CONSOLE_MODE_READY",
+    "PIPELINE_SPAWN_ROLLBACK",
+    "STORED_PROGRAM_ROLLBACK",
     "USER_INTEGER_",
 ];
 
@@ -21,12 +46,22 @@ pub const FORBIDDEN: &[&str] = &[
 enum Reply {
     Exact(&'static str),
     Prefix(&'static str),
+    Lines(&'static [&'static str]),
     Network,
+    Nic(&'static str, &'static str),
 }
 impl Reply {
     fn text(self, network: bool) -> &'static str {
         match self {
             Self::Exact(text) | Self::Prefix(text) => text,
+            Self::Lines(lines) => lines.last().copied().unwrap_or(""),
+            Self::Nic(online, offline) => {
+                if network {
+                    online
+                } else {
+                    offline
+                }
+            }
             Self::Network if network => "network online - DHCP configuration available",
             Self::Network => "network unavailable",
         }
@@ -49,9 +84,91 @@ const STEPS: &[(&str, Reply)] = &[
     ("cat /USER/APP.TXT\r", Reply::Exact("file unavailable")),
     (
         "uname\r",
-        Reply::Exact("GenOS v0.56 ring3-shell x86_64 ABI 18"),
+        Reply::Exact("GenOS v0.56 ring3-shell x86_64 ABI 19"),
     ),
+    (
+        "echo \"two words\" 'and more' escaped\\ space\r",
+        Reply::Exact("two words and more escaped space"),
+    ),
+    (
+        "echo 'unfinished\r",
+        Reply::Exact("malformed command quoting"),
+    ),
+    (
+        "echo trailing\\\r",
+        Reply::Exact("malformed command quoting"),
+    ),
+    (
+        "echo a a a a a a a a a a a a a a a a\r",
+        Reply::Exact("command exceeds parser limits"),
+    ),
+    (
+        "touch '/USER/..'\r",
+        Reply::Exact("file change denied; use /USER/FILE"),
+    ),
+    ("cat '/..'\r", Reply::Exact("file unavailable")),
+    ("echo recovered\r", Reply::Exact("recovered")),
     ("net\r", Reply::Network),
+    ("ping invalid\r", Reply::Exact("invalid network endpoint")),
+    ("dns bad..name\r", Reply::Exact("dns invalid hostname")),
+    (
+        "dns genos.test 10.0.2.2 65536\r",
+        Reply::Exact("invalid network endpoint"),
+    ),
+    (
+        "ping 10.0.2.2\r",
+        Reply::Nic("ping reply", "network unavailable"),
+    ),
+    (
+        "dns genos.test 10.0.2.2 18082\r",
+        Reply::Nic("dns A 192.0.2.42", "network unavailable"),
+    ),
+    (
+        "dns wrong.test 10.0.2.2 18082\r",
+        Reply::Nic("dns invalid response", "network unavailable"),
+    ),
+    (
+        "dns silent.test 10.0.2.2 18082\r",
+        Reply::Nic("dns no response", "network unavailable"),
+    ),
+    (
+        "ping 192.0.2.1\r",
+        Reply::Nic("ping no reply", "network unavailable"),
+    ),
+    (
+        "dns genos.test 10.0.2.2 18082\r",
+        Reply::Nic("dns A 192.0.2.42", "network unavailable"),
+    ),
+    (
+        "ping 10.0.2.2\r",
+        Reply::Nic("ping reply", "network unavailable"),
+    ),
+    (
+        "dns --aaaa bad..name\r",
+        Reply::Exact("dns invalid hostname"),
+    ),
+    (
+        "dns --aaaa genos.test 10.0.2.2 18082\r",
+        Reply::Nic(
+            "dns AAAA 2001:0db8:0000:0000:0000:0000:0000:0042",
+            "network unavailable",
+        ),
+    ),
+    (
+        "dns --aaaa wrong.test 10.0.2.2 18082\r",
+        Reply::Nic("dns invalid response", "network unavailable"),
+    ),
+    (
+        "dns --aaaa silent.test 10.0.2.2 18082\r",
+        Reply::Nic("dns no response", "network unavailable"),
+    ),
+    (
+        "dns --aaaa genos.test 10.0.2.2 18082\r",
+        Reply::Nic(
+            "dns AAAA 2001:0db8:0000:0000:0000:0000:0000:0042",
+            "network unavailable",
+        ),
+    ),
     ("mem\r", Reply::Exact("consistent=yes")),
     (
         "write /MEMORY.STATUS invalid\r",
@@ -65,13 +182,288 @@ const STEPS: &[(&str, Reply)] = &[
     ("mem\r", Reply::Exact("consistent=yes")),
     ("ps\r", Reply::Prefix("job 1 task=")),
     ("kill 1\r", Reply::Exact("killed job 1")),
-    ("wait 1\r", Reply::Exact("reaped job 1")),
+    ("wait 1\r", Reply::Exact("reaped job 1 killed status=137")),
     ("mem\r", Reply::Exact("consistent=yes")),
     (
         "write /USER/NORMAL.TXT NORMAL_BOOT_OK\r",
         Reply::Exact("file written"),
     ),
     ("cat /USER/NORMAL.TXT\r", Reply::Exact("NORMAL_BOOT_OK")),
+    (
+        "write '/USER/NORMAL.TXT' \"quoted  text\"\r",
+        Reply::Exact("file written"),
+    ),
+    ("cat /USER/NORMAL.TXT\r", Reply::Exact("quoted  text")),
+    (
+        "write /USER/NORMAL.TXT 'unterminated\r",
+        Reply::Exact("malformed command quoting"),
+    ),
+    ("cat /USER/NORMAL.TXT\r", Reply::Exact("quoted  text")),
+    (
+        "write /USER/NORMAL.TXT NORMAL_BOOT_OK\r",
+        Reply::Exact("file written"),
+    ),
+    ("pwd\r", Reply::Exact("/")),
+    ("cd /USER\r", Reply::Exact("/USER")),
+    ("mkdir C2\r", Reply::Exact("directory created")),
+    ("cd C2\r", Reply::Exact("/USER/C2")),
+    ("pwd\r", Reply::Exact("/USER/C2")),
+    (
+        "write NOTE.TXT \"relative  text\"\r",
+        Reply::Exact("file written"),
+    ),
+    ("append ./NOTE.TXT \\ end\r", Reply::Exact("file appended")),
+    ("cat NOTE.TXT\r", Reply::Exact("relative  text end")),
+    ("stat NOTE.TXT\r", Reply::Exact("NOTE.TXT file 18 B")),
+    ("ls\r", Reply::Exact("NOTE.TXT  18 B")),
+    ("cp NOTE.TXT COPY\r", Reply::Exact("file tool saved")),
+    ("cat COPY\r", Reply::Exact("relative  text end")),
+    ("write OLD keep\r", Reply::Exact("file written")),
+    ("mv COPY OLD\r", Reply::Exact("file tool saved")),
+    ("cat COPY\r", Reply::Exact("file unavailable")),
+    ("cat OLD\r", Reply::Exact("relative  text end")),
+    ("edit OLD 1 replaced\r", Reply::Exact("file tool saved")),
+    ("cat OLD\r", Reply::Exact("replaced")),
+    ("addline OLD second\r", Reply::Exact("file tool saved")),
+    ("cat OLD\r", Reply::Lines(&["replaced", "second"])),
+    ("delline OLD 1\r", Reply::Exact("file tool saved")),
+    ("cat OLD\r", Reply::Exact("second")),
+    (
+        "edit OLD 2 lost\r",
+        Reply::Exact("file tool failed; unchanged or storage quarantined"),
+    ),
+    (
+        "cp MISSING/../NOTE.TXT OLD\r",
+        Reply::Exact("file tool failed; unchanged or storage quarantined"),
+    ),
+    (
+        "mv OLD /README.TXT\r",
+        Reply::Exact("file tool failed; unchanged or storage quarantined"),
+    ),
+    (
+        "edit OLD 0 lost\r",
+        Reply::Exact("unknown userspace command"),
+    ),
+    ("cp OLD\r", Reply::Exact("unknown userspace command")),
+    ("cat OLD\r", Reply::Exact("second")),
+    ("cat NOTE.TXT\r", Reply::Exact("relative  text end")),
+    ("edit OLD 1 \"\"\r", Reply::Exact("file tool saved")),
+    ("addline OLD reused\r", Reply::Exact("file tool saved")),
+    ("cat OLD\r", Reply::Exact("reused")),
+    ("rm OLD\r", Reply::Exact("path removed")),
+    ("touch EMPTY\r", Reply::Exact("file touched")),
+    ("rm EMPTY\r", Reply::Exact("path removed")),
+    ("cd NOTE.TXT\r", Reply::Exact("directory unavailable")),
+    ("pwd\r", Reply::Exact("/USER/C2")),
+    ("cd \"\"\r", Reply::Exact("directory unavailable")),
+    ("cd MISSING\r", Reply::Exact("directory unavailable")),
+    (
+        "cat NOTE.TXT/../NOTE.TXT\r",
+        Reply::Exact("file unavailable"),
+    ),
+    (
+        "cat MISSING/../NOTE.TXT\r",
+        Reply::Exact("file unavailable"),
+    ),
+    ("cd ../../..\r", Reply::Exact("directory unavailable")),
+    ("pwd\r", Reply::Exact("/USER/C2")),
+    (
+        "write ../../../ESCAPE.TXT denied\r",
+        Reply::Exact("file change denied; use /USER/FILE"),
+    ),
+    ("cd /..\r", Reply::Exact("directory unavailable")),
+    ("cd /USER/../..\r", Reply::Exact("directory unavailable")),
+    ("pwd\r", Reply::Exact("/USER/C2")),
+    ("cd ..\r", Reply::Exact("/USER")),
+    ("cat C2/NOTE.TXT\r", Reply::Exact("relative  text end")),
+    ("cd C2\r", Reply::Exact("/USER/C2")),
+    ("cd .\r", Reply::Exact("/USER/C2")),
+    ("cd .\r", Reply::Exact("/USER/C2")),
+    ("cd .\r", Reply::Exact("/USER/C2")),
+    ("cd .\r", Reply::Exact("/USER/C2")),
+    ("cd .\r", Reply::Exact("/USER/C2")),
+    (
+        "touch AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\r",
+        Reply::Exact("file change denied; use /USER/FILE"),
+    ),
+    ("cat NOTE.TXT\r", Reply::Exact("relative  text end")),
+    ("rm NOTE.TXT\r", Reply::Exact("path removed")),
+    ("cd ..\r", Reply::Exact("/USER")),
+    ("rm C2\r", Reply::Exact("path removed")),
+    ("mkdir C2EMPTY\r", Reply::Exact("directory created")),
+    ("cd C2EMPTY\r", Reply::Exact("/USER/C2EMPTY")),
+    ("rm ../C2EMPTY\r", Reply::Exact("path removed")),
+    (
+        "touch STALE\r",
+        Reply::Exact("file change denied; use /USER/FILE"),
+    ),
+    ("cd /\r", Reply::Exact("/")),
+    (
+        "cat /USER/C2EMPTY/STALE\r",
+        Reply::Exact("file unavailable"),
+    ),
+    ("cd\r", Reply::Exact("/")),
+    ("pwd\r", Reply::Exact("/")),
+    ("exit 256\r", Reply::Exact("unknown userspace command")),
+    ("run init hold\r", Reply::Prefix("job 2 started task=")),
+    ("cd /USER\r", Reply::Exact("/USER")),
+    (
+        "exit 1\r",
+        Reply::Exact("GenOS shell - type help to list commands."),
+    ),
+    (
+        "echo restarted shell ready\r",
+        Reply::Exact("restarted shell ready"),
+    ),
+    ("pwd\r", Reply::Exact("/")),
+    ("ps\r", Reply::Exact("no jobs")),
+    ("mem\r", Reply::Exact("consistent=yes")),
+    ("cat /USER/NORMAL.TXT\r", Reply::Exact("NORMAL_BOOT_OK")),
+    ("run init hold\r", Reply::Prefix("job 1 started task=")),
+    ("kill 1\r", Reply::Exact("killed job 1")),
+    ("wait 1\r", Reply::Exact("reaped job 1 killed status=137")),
+    (
+        "exit\r",
+        Reply::Exact("GenOS shell - type help to list commands."),
+    ),
+    (
+        "echo fresh session ready\r",
+        Reply::Exact("fresh session ready"),
+    ),
+    ("run init hold\r", Reply::Prefix("job 1 started task=")),
+    ("wait 1\r", Reply::Exact("job still running")),
+    ("run init hold\r", Reply::Prefix("job 2 started task=")),
+    ("run init hold\r", Reply::Prefix("job 3 started task=")),
+    ("run init hold\r", Reply::Prefix("job 4 started task=")),
+    ("run init hold\r", Reply::Prefix("job 5 started task=")),
+    ("run init hold\r", Reply::Prefix("job 6 started task=")),
+    ("run init hold\r", Reply::Prefix("job 7 started task=")),
+    ("run init hold\r", Reply::Prefix("job 8 started task=")),
+    ("run init hold\r", Reply::Exact("job table full")),
+    ("c2-named /README.TXT\r", Reply::Exact("job table full")),
+    ("kill 1\r", Reply::Exact("killed job 1")),
+    ("kill 2\r", Reply::Exact("killed job 2")),
+    ("kill 3\r", Reply::Exact("killed job 3")),
+    ("kill 4\r", Reply::Exact("killed job 4")),
+    ("kill 5\r", Reply::Exact("killed job 5")),
+    ("kill 6\r", Reply::Exact("killed job 6")),
+    ("kill 7\r", Reply::Exact("killed job 7")),
+    ("kill 8\r", Reply::Exact("killed job 8")),
+    ("wait 1\r", Reply::Exact("reaped job 1 killed status=137")),
+    ("wait 1\r", Reply::Exact("job not found")),
+    ("wait 2\r", Reply::Exact("reaped job 2 killed status=137")),
+    ("wait 3\r", Reply::Exact("reaped job 3 killed status=137")),
+    ("wait 4\r", Reply::Exact("reaped job 4 killed status=137")),
+    ("wait 5\r", Reply::Exact("reaped job 5 killed status=137")),
+    ("wait 6\r", Reply::Exact("reaped job 6 killed status=137")),
+    ("wait 7\r", Reply::Exact("reaped job 7 killed status=137")),
+    ("wait 8\r", Reply::Exact("reaped job 8 killed status=137")),
+    ("ps\r", Reply::Exact("no jobs")),
+    ("run init\r", Reply::Prefix("job 9 started task=")),
+    (
+        "help\r",
+        Reply::Exact("Use /USER/... for files; JOB is the number shown by run or ps."),
+    ),
+    ("wait 9\r", Reply::Exact("reaped job 9 exited status=0")),
+    ("ps\r", Reply::Exact("no jobs")),
+    (
+        "write /USER/NATIVE.TXT 'one two'\r",
+        Reply::Exact("file written"),
+    ),
+    ("head /USER/NATIVE.TXT\r", Reply::Exact("one two")),
+    (
+        "help\r",
+        Reply::Exact("Use /USER/... for files; JOB is the number shown by run or ps."),
+    ),
+    ("wait 10\r", Reply::Exact("reaped job 10 exited status=0")),
+    (
+        "wc /USER/NATIVE.TXT\r",
+        Reply::Exact("lines=0 words=2 bytes=7"),
+    ),
+    (
+        "help\r",
+        Reply::Exact("Use /USER/... for files; JOB is the number shown by run or ps."),
+    ),
+    ("wait 11\r", Reply::Exact("reaped job 11 exited status=0")),
+    (
+        "run hex /USER/NATIVE.TXT\r",
+        Reply::Exact("00000000: 6f 6e 65 20 74 77 6f"),
+    ),
+    (
+        "help\r",
+        Reply::Exact("Use /USER/... for files; JOB is the number shown by run or ps."),
+    ),
+    ("wait 12\r", Reply::Exact("reaped job 12 exited status=0")),
+    ("cd /USER\r", Reply::Exact("/USER")),
+    ("wc NATIVE.TXT\r", Reply::Exact("lines=0 words=2 bytes=7")),
+    (
+        "help\r",
+        Reply::Exact("Use /USER/... for files; JOB is the number shown by run or ps."),
+    ),
+    ("wait 13\r", Reply::Exact("reaped job 13 exited status=0")),
+    ("cd /\r", Reply::Exact("/")),
+    (
+        "run badelf /README.TXT\r",
+        Reply::Exact("program unavailable"),
+    ),
+    ("run badabi /README.TXT\r", Reply::Exact("unsupported ABI")),
+    (
+        "run missing /README.TXT\r",
+        Reply::Exact("program unavailable"),
+    ),
+    ("run wc /MISSING\r", Reply::Prefix("job 14 started task=")),
+    (
+        "help\r",
+        Reply::Exact("Use /USER/... for files; JOB is the number shown by run or ps."),
+    ),
+    ("wait 14\r", Reply::Exact("reaped job 14 exited status=2")),
+    (
+        "head /README.TXT\r",
+        Reply::Lines(&["Welcome to GenOS.", "This file lives in the V1 RAM disk."]),
+    ),
+    (
+        "help\r",
+        Reply::Exact("Use /USER/... for files; JOB is the number shown by run or ps."),
+    ),
+    ("wait 15\r", Reply::Exact("reaped job 15 exited status=0")),
+    // C2-NAMED is installed by the image builder, absent from shell verbs.
+    // Failed open/spawn requests must consume neither a job ID nor a handle.
+    ("missing /README.TXT\r", Reply::Exact("program unavailable")),
+    ("badelf /README.TXT\r", Reply::Exact("program unavailable")),
+    ("badabi /README.TXT\r", Reply::Exact("unsupported ABI")),
+    (
+        "../c2-named /README.TXT\r",
+        Reply::Exact("program unavailable"),
+    ),
+    (
+        "abcdefghijklmnopq /README.TXT\r",
+        Reply::Exact("program unavailable"),
+    ),
+    ("c2-named \"\"\r", Reply::Exact("process launch failed")),
+    ("c2-named \"\"\r", Reply::Exact("process launch failed")),
+    ("c2-named \"\"\r", Reply::Exact("process launch failed")),
+    ("c2-named \"\"\r", Reply::Exact("process launch failed")),
+    ("c2-named \"\"\r", Reply::Exact("process launch failed")),
+    ("cd /USER\r", Reply::Exact("/USER")),
+    (
+        "'C2-NAMED' './NATIVE.TXT'\r",
+        Reply::Exact("lines=0 words=2 bytes=7"),
+    ),
+    (
+        "help\r",
+        Reply::Exact("Use /USER/... for files; JOB is the number shown by run or ps."),
+    ),
+    ("wait 16\r", Reply::Exact("reaped job 16 exited status=0")),
+    ("wait 16\r", Reply::Exact("job not found")),
+    ("c2-named ../..\r", Reply::Prefix("job 17 started task=")),
+    (
+        "help\r",
+        Reply::Exact("Use /USER/... for files; JOB is the number shown by run or ps."),
+    ),
+    ("wait 17\r", Reply::Exact("reaped job 17 exited status=2")),
+    ("cd /\r", Reply::Exact("/")),
+    ("ps\r", Reply::Exact("no jobs")),
+    ("mem\r", Reply::Exact("consistent=yes")),
     ("clear\r", Reply::Exact("\x1b[2J\x1b[H")),
     ("echo terminal ready\r", Reply::Exact("terminal ready")),
 ];
@@ -96,7 +488,9 @@ pub struct Transcript {
     kernel_ready: bool,
     shell_ready: bool,
     step: usize,
+    end_step: Option<usize>,
     command_seen: bool,
+    reply_line: usize,
     network: bool,
     memory_baseline: Option<(u64, u64)>,
     memory_samples: usize,
@@ -108,6 +502,25 @@ impl Transcript {
         Self {
             network,
             ..Self::default()
+        }
+    }
+
+    /// Focused execution of the same diagnostics assertions. The full normal
+    /// workflow remains mandatory in `xtask test`; no assertion is removed.
+    pub fn diagnostics(network: bool) -> Self {
+        let start = STEPS
+            .iter()
+            .position(|step| step.0 == "ping invalid\r")
+            .unwrap();
+        let end = STEPS
+            .iter()
+            .rposition(|step| step.0 == "ping 10.0.2.2\r")
+            .unwrap()
+            + 1;
+        Self {
+            step: start,
+            end_step: Some(end),
+            ..Self::new(network)
         }
     }
 
@@ -169,11 +582,11 @@ impl Transcript {
                     return Err("invalid shell readiness order".into());
                 }
                 self.shell_ready = true;
-                return Ok(Some(STEPS[0].0));
+                return Ok(Some(STEPS[self.step].0));
             }
             _ => {}
         }
-        if self.shell_ready && self.step < STEPS.len() {
+        if self.shell_ready && self.step < self.end_step.unwrap_or(STEPS.len()) {
             if line.strip_prefix("genos> ") == Some(STEPS[self.step].0.trim_end_matches('\r')) {
                 if self.command_seen {
                     return Err("duplicate command echo".into());
@@ -204,7 +617,7 @@ impl Transcript {
                         (0, None) => self.memory_baseline = Some((total, live)),
                         (1, Some((expected_total, baseline)))
                             if total == expected_total && live > baseline => {}
-                        (2, Some((expected_total, baseline)))
+                        (2.., Some((expected_total, baseline)))
                             if total == expected_total && live == baseline => {}
                         _ => {
                             return Err(
@@ -218,20 +631,35 @@ impl Transcript {
                     return Err("missing memory counters before consistency result".into());
                 }
             }
-            if self.command_seen && STEPS[self.step].1.matches(line, self.network) {
+            let matched = if self.command_seen {
+                if let Reply::Lines(lines) = STEPS[self.step].1 {
+                    if lines.get(self.reply_line) == Some(&line) {
+                        self.reply_line += 1;
+                    }
+                    self.reply_line == lines.len()
+                } else {
+                    STEPS[self.step].1.matches(line, self.network)
+                }
+            } else {
+                false
+            };
+            if matched {
                 if STEPS[self.step].0 == "mem\r" {
                     self.memory_samples += 1;
                     self.memory_seen = false;
                 }
                 self.command_seen = false;
+                self.reply_line = 0;
                 self.step += 1;
-                return Ok(STEPS.get(self.step).map(|step| step.0));
+                return Ok(
+                    (self.step < self.end_step.unwrap_or(STEPS.len())).then(|| STEPS[self.step].0)
+                );
             }
         }
         Ok(None)
     }
     pub fn complete(&self) -> bool {
-        self.shell_ready && self.step == STEPS.len()
+        self.shell_ready && self.step == self.end_step.unwrap_or(STEPS.len())
     }
     pub fn step(&self) -> usize {
         self.step
@@ -255,6 +683,14 @@ mod tests {
         proof
     }
 
+    fn feed_prefix(proof: &mut Transcript, response: &Reply) {
+        if let Reply::Lines(lines) = response {
+            for line in &lines[..lines.len() - 1] {
+                assert_eq!(proof.observe(line).unwrap(), None);
+            }
+        }
+    }
+
     fn feed_memory(proof: &mut Transcript, command: &str) {
         if command == "mem\r" {
             let live = if proof.memory_samples == 1 { 110 } else { 100 };
@@ -268,11 +704,77 @@ mod tests {
     }
 
     #[test]
+    fn default_transcript_still_requires_the_entire_normal_workflow() {
+        let mut proof = Transcript::default();
+        proof.observe("BOOT_MODE normal").unwrap();
+        for marker in crate::cpu_evidence::BOOT_SEQUENCE {
+            proof.observe(marker).unwrap();
+        }
+        proof.observe("GENOS_READY").unwrap();
+        assert_eq!(
+            proof.observe("NORMAL_SHELL_READY").unwrap(),
+            Some(STEPS[0].0)
+        );
+        assert!(!proof.complete());
+        assert_eq!(proof.end_step.unwrap_or(STEPS.len()), STEPS.len());
+    }
+
+    #[test]
+    fn focused_diagnostics_reuse_every_network_assertion_and_stop_at_its_boundary() {
+        for network in [false, true] {
+            let mut proof = Transcript::diagnostics(network);
+            let start = proof.step;
+            let end = proof.end_step.unwrap();
+            assert_eq!(end - start, 10);
+            proof.observe("BOOT_MODE normal").unwrap();
+            for marker in crate::cpu_evidence::BOOT_SEQUENCE {
+                proof.observe(marker).unwrap();
+            }
+            proof.observe("GENOS_READY").unwrap();
+            assert_eq!(
+                proof.observe("NORMAL_SHELL_READY").unwrap(),
+                Some(STEPS[start].0)
+            );
+            for (index, (command, response)) in STEPS.iter().enumerate().take(end).skip(start) {
+                assert_eq!(proof.observe(response.text(network)).unwrap(), None);
+                assert_eq!(proof.step, index);
+                proof
+                    .observe(&format!("genos> {}", command.trim_end_matches('\r')))
+                    .unwrap();
+                let next = proof.observe(response.text(network)).unwrap();
+                assert_eq!(next, (index + 1 < end).then(|| STEPS[index + 1].0));
+            }
+            assert!(proof.complete());
+        }
+    }
+
+    #[test]
+    fn multiline_application_output_requires_every_record_in_order() {
+        let mut proof = ready(false);
+        proof.step = STEPS
+            .iter()
+            .position(|step| matches!(step.1, Reply::Lines(_)))
+            .unwrap();
+        proof.command_seen = true;
+        let Reply::Lines(lines) = STEPS[proof.step].1 else {
+            unreachable!()
+        };
+        let before = proof.step;
+        assert_eq!(proof.observe(lines[1]).unwrap(), None);
+        assert_eq!(proof.step, before);
+        assert_eq!(proof.observe(lines[0]).unwrap(), None);
+        assert_eq!(proof.step, before);
+        assert!(proof.observe(lines[1]).unwrap().is_some());
+        assert_eq!(proof.step, before + 1);
+    }
+
+    #[test]
     fn stale_missing_or_leaked_memory_samples_are_rejected() {
         for (samples, record) in [
             (0, "frames_total=1000 live=100 free=901"),
             (1, "frames_total=1000 live=100 free=900"),
             (2, "frames_total=1000 live=101 free=899"),
+            (3, "frames_total=1000 live=101 free=899"),
             (2, "consistent=yes"),
         ] {
             let mut proof = ready(false);
@@ -303,6 +805,7 @@ mod tests {
                 let echo = format!("genos> {}", command.trim_end_matches('\r'));
                 assert_eq!(proof.observe(&echo).unwrap(), None);
                 feed_memory(&mut proof, command);
+                feed_prefix(&mut proof, response);
                 assert_eq!(
                     proof.observe(response.text(network)).unwrap(),
                     STEPS.get(index + 1).map(|s| s.0)
@@ -321,8 +824,9 @@ mod tests {
             let echo = format!("genos> {}", command.trim_end_matches('\r'));
             proof.observe(&echo).unwrap();
             feed_memory(&mut proof, command);
+            feed_prefix(&mut proof, response);
             assert_eq!(proof.observe("unrelated or stale response").unwrap(), None);
-            if matches!(response, Reply::Network) {
+            if matches!(response, Reply::Network | Reply::Nic(_, _)) {
                 assert_eq!(proof.observe(response.text(true)).unwrap(), None);
             }
             proof.observe(response.text(false)).unwrap();

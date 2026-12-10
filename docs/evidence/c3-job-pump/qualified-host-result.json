@@ -1,0 +1,19 @@
+{
+  "command": [
+    "cargo",
+    "test",
+    "--offline",
+    "--locked",
+    "-p",
+    "genos-shell",
+    "--lib",
+    "--",
+    "--test-threads=1"
+  ],
+  "source_commit": "2dc332a8c0baa8e6f24bfd4f8dca00ed5f0c7413",
+  "source_clean": true,
+  "exit_code": 0,
+  "elapsed_seconds": 0.337,
+  "source_clean_after": true,
+  "log_sha256": "1a38d56d08127628044138a48266d622d29e6c41ac53baf87708a7cf90c42487"
+}

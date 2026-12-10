@@ -1,6 +1,7 @@
 pub use genos_abi::{
     USER_ABI_VERSION, USER_PING_REPLY as PING_REPLY,
     USER_SYSCALL_ABI_VERSION as SYSCALL_ABI_VERSION,
+    USER_SYSCALL_CHECK_COMPATIBILITY as SYSCALL_CHECK_COMPATIBILITY,
     USER_SYSCALL_CLOSE_ENDPOINT as SYSCALL_CLOSE_ENDPOINT,
     USER_SYSCALL_CLOSE_HANDLE as SYSCALL_CLOSE_HANDLE,
     USER_SYSCALL_CONNECT_ENDPOINT as SYSCALL_CONNECT_ENDPOINT,
@@ -8,7 +9,10 @@ pub use genos_abi::{
     USER_SYSCALL_CONSOLE_SET_INPUT as SYSCALL_CONSOLE_SET_INPUT,
     USER_SYSCALL_CONSOLE_WRITE as SYSCALL_CONSOLE_WRITE,
     USER_SYSCALL_CREATE_DIRECTORY as SYSCALL_CREATE_DIRECTORY,
-    USER_SYSCALL_CREATE_ENDPOINT as SYSCALL_CREATE_ENDPOINT, USER_SYSCALL_EXIT as SYSCALL_EXIT,
+    USER_SYSCALL_CREATE_ENDPOINT as SYSCALL_CREATE_ENDPOINT,
+    USER_SYSCALL_EXECUTABLE_OPEN as SYSCALL_EXECUTABLE_OPEN, USER_SYSCALL_EXIT as SYSCALL_EXIT,
+    USER_SYSCALL_HEAP_MAP as SYSCALL_HEAP_MAP, USER_SYSCALL_HEAP_UNMAP as SYSCALL_HEAP_UNMAP,
+    USER_SYSCALL_NATIVE_SPAWN as SYSCALL_NATIVE_SPAWN,
     USER_SYSCALL_NETWORK_CONFIG as SYSCALL_NETWORK_CONFIG,
     USER_SYSCALL_OPEN_FILE as SYSCALL_OPEN_FILE,
     USER_SYSCALL_OPEN_FILE_WITH_RIGHTS as SYSCALL_OPEN_FILE_WITH_RIGHTS,
@@ -22,6 +26,7 @@ pub use genos_abi::{
     USER_SYSCALL_RECEIVE_ENDPOINT as SYSCALL_RECEIVE_ENDPOINT,
     USER_SYSCALL_REMOVE_PATH as SYSCALL_REMOVE_PATH, USER_SYSCALL_REPORT as SYSCALL_REPORT,
     USER_SYSCALL_SEND as SYSCALL_SEND, USER_SYSCALL_SEND_ENDPOINT as SYSCALL_SEND_ENDPOINT,
+    USER_SYSCALL_SET_WORKING_DIRECTORY as SYSCALL_SET_WORKING_DIRECTORY,
     USER_SYSCALL_SLEEP as SYSCALL_SLEEP, USER_SYSCALL_SOCKET_ACCEPT as SYSCALL_SOCKET_ACCEPT,
     USER_SYSCALL_SOCKET_BIND as SYSCALL_SOCKET_BIND,
     USER_SYSCALL_SOCKET_CLOSE as SYSCALL_SOCKET_CLOSE,
@@ -34,18 +39,80 @@ pub use genos_abi::{
     USER_SYSCALL_SOCKET_STATUS as SYSCALL_SOCKET_STATUS,
     USER_SYSCALL_SOCKET_WAIT as SYSCALL_SOCKET_WAIT,
     USER_SYSCALL_STAT_HANDLE as SYSCALL_STAT_HANDLE,
+    USER_SYSCALL_STREAM_CANCEL as SYSCALL_STREAM_CANCEL,
+    USER_SYSCALL_STREAM_CREATE as SYSCALL_STREAM_CREATE,
+    USER_SYSCALL_STREAM_GRANT as SYSCALL_STREAM_GRANT,
+    USER_SYSCALL_STREAM_READ as SYSCALL_STREAM_READ,
+    USER_SYSCALL_STREAM_WAIT as SYSCALL_STREAM_WAIT,
+    USER_SYSCALL_STREAM_WRITE as SYSCALL_STREAM_WRITE,
     USER_SYSCALL_SYSTEM_INFO as SYSCALL_SYSTEM_INFO,
     USER_SYSCALL_TCP_EXCHANGE as SYSCALL_TCP_EXCHANGE,
     USER_SYSCALL_TRUNCATE_HANDLE as SYSCALL_TRUNCATE_HANDLE,
     USER_SYSCALL_UDP_EXCHANGE as SYSCALL_UDP_EXCHANGE,
     USER_SYSCALL_WAIT_CHILD as SYSCALL_WAIT_CHILD, USER_SYSCALL_WAIT_INPUT as SYSCALL_WAIT_INPUT,
+    USER_SYSCALL_WORKING_DIRECTORY as SYSCALL_WORKING_DIRECTORY,
     USER_SYSCALL_WRITE as SYSCALL_WRITE, USER_SYSCALL_WRITE_HANDLE as SYSCALL_WRITE_HANDLE,
     USER_SYSCALL_YIELD as SYSCALL_YIELD,
 };
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum PowerAction {
+    Shutdown,
+    Reboot,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SyscallAction {
+    Power {
+        supervisor: u64,
+        action: PowerAction,
+    },
+    SpawnExplicit {
+        supervisor: u64,
+        address: u64,
+        length: u64,
+    },
+    FileTool {
+        operation: u64,
+        source_address: u64,
+        source_length: u64,
+        argument_address: u64,
+        argument_length: u64,
+        line: u64,
+    },
     Return(u64),
+    StreamCreate {
+        address: u64,
+        length: u64,
+    },
+    StreamRead {
+        handle: u64,
+        address: u64,
+        capacity: u64,
+    },
+    StreamWrite {
+        handle: u64,
+        address: u64,
+        length: u64,
+    },
+    StreamWait {
+        handle: u64,
+        timeout_ticks: u64,
+    },
+    StreamCancel {
+        process_handle: u64,
+    },
+    StreamGrant {
+        process_handle: u64,
+        handle: u64,
+    },
+    HeapMap {
+        pages: u64,
+    },
+    HeapUnmap {
+        address: u64,
+        pages: u64,
+    },
     Exit(u8),
     Yield,
     Report {
@@ -144,11 +211,50 @@ pub enum SyscallAction {
     ConsoleClear {
         handle: u64,
     },
+    ConsoleMode {
+        handle: u64,
+        operation: u64,
+        mode: u64,
+    },
+    ConsoleInterrupt {
+        handle: u64,
+        operation: u64,
+    },
+    SetWorkingDirectory {
+        handle: u64,
+    },
+    WorkingDirectory {
+        output_address: u64,
+        output_capacity: u64,
+    },
     ReadDirectory {
         handle: u64,
         cursor: u64,
         output_address: u64,
         output_length: u64,
+    },
+    ExecutableOpen {
+        name_address: u64,
+        name_length: u64,
+    },
+    PipelineSpawn {
+        supervisor: u64,
+        executable: u64,
+        argument_address: u64,
+        argument_length: u64,
+        reader: u64,
+        writer: u64,
+    },
+    NativeSpawn {
+        supervisor: u64,
+        executable: u64,
+        argument_address: u64,
+        argument_length: u64,
+    },
+    ProcessQuota {
+        supervisor: u64,
+        operation: u64,
+        limit: u64,
     },
     ProcessLaunch {
         supervisor: u64,
@@ -251,6 +357,7 @@ pub enum SyscallError {
     UnknownNumber,
     InvalidArgument,
     Unavailable,
+    UnsupportedVersion,
 }
 
 const CONSOLE_HANDLE_TAG: u64 = 0xc1 << 56;
@@ -276,6 +383,85 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
     match number {
         SYSCALL_PING if args == [0; 6] => Ok(SyscallAction::Return(PING_REPLY)),
         SYSCALL_ABI_VERSION if args == [0; 6] => Ok(SyscallAction::Return(USER_ABI_VERSION)),
+        SYSCALL_CHECK_COMPATIBILITY if args[3..] == [0; 3] => {
+            if args[0] != USER_ABI_VERSION
+                || args[1] != genos_abi::USER_IMAGE_LAYOUT_VERSION
+                || args[2] & !genos_abi::USER_FEATURES != 0
+            {
+                Err(SyscallError::UnsupportedVersion)
+            } else {
+                Ok(SyscallAction::Return(0))
+            }
+        }
+        SYSCALL_STREAM_CREATE
+            if args[0] != 0
+                && args[1] == core::mem::size_of::<genos_abi::UserStreamPair>() as u64
+                && args[0].checked_add(args[1]).is_some()
+                && args[2..] == [0; 4] =>
+        {
+            Ok(SyscallAction::StreamCreate {
+                address: args[0],
+                length: args[1],
+            })
+        }
+        SYSCALL_STREAM_READ | SYSCALL_STREAM_WRITE
+            if args[0] != 0
+                && args[2] <= genos_abi::USER_STREAM_IO_MAX as u64
+                && (args[2] == 0 || args[1] != 0)
+                && args[1].checked_add(args[2]).is_some()
+                && args[3..] == [0; 3] =>
+        {
+            if number == SYSCALL_STREAM_READ {
+                Ok(SyscallAction::StreamRead {
+                    handle: args[0],
+                    address: args[1],
+                    capacity: args[2],
+                })
+            } else {
+                Ok(SyscallAction::StreamWrite {
+                    handle: args[0],
+                    address: args[1],
+                    length: args[2],
+                })
+            }
+        }
+        SYSCALL_STREAM_WAIT
+            if args[0] != 0
+                && args[1] <= genos_abi::USER_STREAM_WAIT_MAX_TICKS
+                && args[2..] == [0; 4] =>
+        {
+            Ok(SyscallAction::StreamWait {
+                handle: args[0],
+                timeout_ticks: args[1],
+            })
+        }
+        SYSCALL_STREAM_GRANT if args[0] != 0 && args[1] != 0 && args[2..] == [0; 4] => {
+            Ok(SyscallAction::StreamGrant {
+                process_handle: args[0],
+                handle: args[1],
+            })
+        }
+        SYSCALL_STREAM_CANCEL if args[0] != 0 && args[1..] == [0; 5] => {
+            Ok(SyscallAction::StreamCancel {
+                process_handle: args[0],
+            })
+        }
+        SYSCALL_HEAP_MAP
+            if (1..=genos_abi::USER_HEAP_PAGE_CAPACITY).contains(&args[0])
+                && args[1..] == [0; 5] =>
+        {
+            Ok(SyscallAction::HeapMap { pages: args[0] })
+        }
+        SYSCALL_HEAP_UNMAP
+            if args[0] != 0
+                && (1..=genos_abi::USER_HEAP_PAGE_CAPACITY).contains(&args[1])
+                && args[2..] == [0; 4] =>
+        {
+            Ok(SyscallAction::HeapUnmap {
+                address: args[0],
+                pages: args[1],
+            })
+        }
         SYSCALL_EXIT if args[0] <= u8::MAX as u64 && args[1..] == [0; 5] => {
             Ok(SyscallAction::Exit(args[0] as u8))
         }
@@ -330,8 +516,8 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
         }
         SYSCALL_READ_HANDLE
             if args[0] != 0
-                && args[1] != 0
-                && (1..=genos_abi::USER_FILE_READ_MAX as u64).contains(&args[2])
+                && (args[2] == 0 || args[1] != 0)
+                && args[2] <= genos_abi::USER_FILE_READ_MAX as u64
                 && args[3..] == [0; 3] =>
         {
             Ok(SyscallAction::ReadHandle {
@@ -370,8 +556,8 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
         }
         SYSCALL_WRITE_HANDLE
             if args[0] != 0
-                && args[1] != 0
-                && (1..=genos_abi::USER_FILE_WRITE_MAX as u64).contains(&args[2])
+                && (args[2] == 0 || args[1] != 0)
+                && args[2] <= genos_abi::USER_FILE_WRITE_MAX as u64
                 && args[3..] == [0; 3] =>
         {
             Ok(SyscallAction::WriteHandle {
@@ -446,8 +632,54 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
                 length: args[2],
             })
         }
+        genos_abi::USER_SYSCALL_CONSOLE_MODE
+            if args[0] != 0
+                && ((args[1] == genos_abi::USER_CONSOLE_MODE_GET && args[2] == 0)
+                    || (args[1] == genos_abi::USER_CONSOLE_MODE_SET && args[2] & !3 == 0))
+                && args[3..] == [0; 3] =>
+        {
+            Ok(SyscallAction::ConsoleMode {
+                handle: args[0],
+                operation: args[1],
+                mode: args[2],
+            })
+        }
+        genos_abi::USER_SYSCALL_CONSOLE_INTERRUPT
+            if args[0] != 0
+                && args[1] <= genos_abi::USER_CONSOLE_INTERRUPT_DISARM
+                && args[2..] == [0; 4] =>
+        {
+            Ok(SyscallAction::ConsoleInterrupt {
+                handle: args[0],
+                operation: args[1],
+            })
+        }
+        genos_abi::USER_SYSCALL_POWER if args[0] != 0 && args[2..] == [0; 4] => {
+            let action = match args[1] {
+                genos_abi::USER_POWER_SHUTDOWN => PowerAction::Shutdown,
+                genos_abi::USER_POWER_REBOOT => PowerAction::Reboot,
+                _ => return Err(SyscallError::InvalidArgument),
+            };
+            Ok(SyscallAction::Power {
+                supervisor: args[0],
+                action,
+            })
+        }
         SYSCALL_CONSOLE_CLEAR if args[0] != 0 && args[1..] == [0; 5] => {
             Ok(SyscallAction::ConsoleClear { handle: args[0] })
+        }
+        SYSCALL_SET_WORKING_DIRECTORY if args[0] != 0 && args[1..] == [0; 5] => {
+            Ok(SyscallAction::SetWorkingDirectory { handle: args[0] })
+        }
+        SYSCALL_WORKING_DIRECTORY
+            if args[0] != 0
+                && (1..=genos_abi::USER_PATH_MAX as u64).contains(&args[1])
+                && args[2..] == [0; 4] =>
+        {
+            Ok(SyscallAction::WorkingDirectory {
+                output_address: args[0],
+                output_capacity: args[1],
+            })
         }
         SYSCALL_READ_DIRECTORY
             if args[0] != 0
@@ -464,6 +696,69 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
         }
         SYSCALL_TRUNCATE_HANDLE if args[0] != 0 && args[1..] == [0; 5] => {
             Ok(SyscallAction::TruncateHandle { handle: args[0] })
+        }
+        SYSCALL_EXECUTABLE_OPEN
+            if args[0] != 0 && (1..=16).contains(&args[1]) && args[2..] == [0; 4] =>
+        {
+            Ok(SyscallAction::ExecutableOpen {
+                name_address: args[0],
+                name_length: args[1],
+            })
+        }
+        genos_abi::USER_SYSCALL_SPAWN_EXPLICIT
+            if args[0] != 0
+                && args[1] != 0
+                && args[2] == genos_abi::native_spawn::SIZE as u64
+                && args[3..] == [0; 3] =>
+        {
+            Ok(SyscallAction::SpawnExplicit {
+                supervisor: args[0],
+                address: args[1],
+                length: args[2],
+            })
+        }
+        genos_abi::USER_SYSCALL_PIPELINE_SPAWN
+            if args[..3].iter().all(|value| *value != 0)
+                && (1..=genos_abi::USER_PATH_MAX as u64).contains(&args[3])
+                && args[4] != 0
+                && args[5] != 0
+                && args[4] != args[5] =>
+        {
+            Ok(SyscallAction::PipelineSpawn {
+                supervisor: args[0],
+                executable: args[1],
+                argument_address: args[2],
+                argument_length: args[3],
+                reader: args[4],
+                writer: args[5],
+            })
+        }
+        SYSCALL_NATIVE_SPAWN
+            if args[0] != 0
+                && args[1] != 0
+                && args[2] != 0
+                && (1..=genos_abi::USER_PATH_MAX as u64).contains(&args[3])
+                && args[4..] == [0; 2] =>
+        {
+            Ok(SyscallAction::NativeSpawn {
+                supervisor: args[0],
+                executable: args[1],
+                argument_address: args[2],
+                argument_length: args[3],
+            })
+        }
+        genos_abi::USER_SYSCALL_PROCESS_QUOTA
+            if args[0] != 0
+                && ((args[1] == genos_abi::USER_PROCESS_QUOTA_GET && args[2] == 0)
+                    || (args[1] == genos_abi::USER_PROCESS_QUOTA_SET
+                        && args[2] <= genos_abi::USER_PROCESS_HANDLE_CAPACITY))
+                && args[3..] == [0; 3] =>
+        {
+            Ok(SyscallAction::ProcessQuota {
+                supervisor: args[0],
+                operation: args[1],
+                limit: args[2],
+            })
         }
         SYSCALL_PROCESS_LAUNCH
             if args[0] != 0
@@ -505,6 +800,22 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
                 handle: args[0],
                 output_address: args[1],
                 output_length: args[2],
+            })
+        }
+        genos_abi::USER_SYSCALL_FILE_TOOL
+            if args[0] <= genos_abi::USER_FILE_TOOL_DELETE
+                && args[1] != 0
+                && (1..=genos_abi::USER_PATH_MAX as u64).contains(&args[2])
+                && (args[4] == 0 || args[3] != 0)
+                && args[4] <= genos_abi::USER_CONSOLE_TEXT_MAX as u64 =>
+        {
+            Ok(SyscallAction::FileTool {
+                operation: args[0],
+                source_address: args[1],
+                source_length: args[2],
+                argument_address: args[3],
+                argument_length: args[4],
+                line: args[5],
             })
         }
         SYSCALL_CREATE_DIRECTORY
@@ -573,7 +884,9 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
         SYSCALL_SOCKET_OPEN
             if matches!(
                 args[0],
-                genos_abi::USER_SOCKET_PROTOCOL_UDP | genos_abi::USER_SOCKET_PROTOCOL_TCP_STREAM
+                genos_abi::USER_SOCKET_PROTOCOL_UDP
+                    | genos_abi::USER_SOCKET_PROTOCOL_TCP_STREAM
+                    | genos_abi::USER_SOCKET_PROTOCOL_ICMP_ECHO
             ) && args[1..] == [0; 5] =>
         {
             Ok(SyscallAction::SocketOpen { protocol: args[0] })
@@ -683,6 +996,22 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
             Ok(SyscallAction::SocketClose { handle: args[0] })
         }
         SYSCALL_PING
+        | genos_abi::USER_SYSCALL_FILE_TOOL
+        | genos_abi::USER_SYSCALL_SPAWN_EXPLICIT
+        | SYSCALL_CHECK_COMPATIBILITY
+        | SYSCALL_STREAM_CREATE
+        | SYSCALL_STREAM_READ
+        | SYSCALL_STREAM_WRITE
+        | SYSCALL_STREAM_WAIT
+        | SYSCALL_STREAM_CANCEL
+        | SYSCALL_STREAM_GRANT
+        | SYSCALL_HEAP_MAP
+        | SYSCALL_HEAP_UNMAP
+        | SYSCALL_EXECUTABLE_OPEN
+        | SYSCALL_NATIVE_SPAWN
+        | genos_abi::USER_SYSCALL_PIPELINE_SPAWN
+        | genos_abi::USER_SYSCALL_CONSOLE_MODE
+        | genos_abi::USER_SYSCALL_CONSOLE_INTERRUPT
         | SYSCALL_ABI_VERSION
         | SYSCALL_EXIT
         | SYSCALL_YIELD
@@ -707,8 +1036,10 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
         | SYSCALL_CONSOLE_WRITE
         | SYSCALL_CONSOLE_SET_INPUT
         | SYSCALL_CONSOLE_CLEAR
+        | genos_abi::USER_SYSCALL_POWER
         | SYSCALL_READ_DIRECTORY
         | SYSCALL_TRUNCATE_HANDLE
+        | genos_abi::USER_SYSCALL_PROCESS_QUOTA
         | SYSCALL_PROCESS_LAUNCH
         | SYSCALL_PROCESS_STATUS
         | SYSCALL_PROCESS_KILL
@@ -728,6 +1059,8 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
         | SYSCALL_SOCKET_STATUS
         | SYSCALL_SOCKET_WAIT
         | SYSCALL_SOCKET_SHUTDOWN
+        | SYSCALL_SET_WORKING_DIRECTORY
+        | SYSCALL_WORKING_DIRECTORY
         | SYSCALL_SOCKET_CLOSE => Err(SyscallError::InvalidArgument),
         // `SYSCALL_SEND` and `SYSCALL_RECEIVE` stay reserved but unimplemented.
         _ => Err(SyscallError::UnknownNumber),
@@ -739,6 +1072,7 @@ pub const fn error_code(error: SyscallError) -> u64 {
         SyscallError::UnknownNumber => genos_abi::USER_ERROR_UNKNOWN_SYSCALL,
         SyscallError::InvalidArgument => genos_abi::USER_ERROR_INVALID_ARGUMENT,
         SyscallError::Unavailable => genos_abi::USER_ERROR_UNAVAILABLE,
+        SyscallError::UnsupportedVersion => genos_abi::USER_ERROR_UNSUPPORTED_VERSION,
     }
 }
 
@@ -757,7 +1091,422 @@ pub fn validate_user_buffer(address: u64, length: u64, range_start: u64, range_s
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn console_modes_require_optional_feature_and_bounded_scalar_shape() {
+        use super::*;
+        use genos_abi::*;
+        for mode in 0..4 {
+            assert_eq!(
+                dispatch(
+                    USER_SYSCALL_CONSOLE_MODE,
+                    [1, USER_CONSOLE_MODE_SET, mode, 0, 0, 0]
+                ),
+                Ok(SyscallAction::ConsoleMode {
+                    handle: 1,
+                    operation: USER_CONSOLE_MODE_SET,
+                    mode
+                })
+            );
+        }
+        assert_eq!(
+            dispatch(USER_SYSCALL_CONSOLE_MODE, [1, 0, 0, 0, 0, 0]),
+            Ok(SyscallAction::ConsoleMode {
+                handle: 1,
+                operation: 0,
+                mode: 0
+            })
+        );
+        for args in [
+            [0; 6],
+            [1, 2, 0, 0, 0, 0],
+            [1, 0, 1, 0, 0, 0],
+            [1, 1, 4, 0, 0, 0],
+            [1, 1, u64::MAX, 0, 0, 0],
+            [1, 1, 0, 1, 0, 0],
+            [1, 1, 0, 0, 1, 0],
+            [1, 1, 0, 0, 0, 1],
+        ] {
+            assert_eq!(
+                dispatch(USER_SYSCALL_CONSOLE_MODE, args),
+                Err(SyscallError::InvalidArgument)
+            );
+        }
+        assert_eq!(
+            dispatch(
+                SYSCALL_CHECK_COMPATIBILITY,
+                [
+                    USER_ABI_VERSION,
+                    USER_IMAGE_LAYOUT_VERSION,
+                    USER_FEATURE_CONSOLE_MODE,
+                    0,
+                    0,
+                    0
+                ]
+            ),
+            Ok(SyscallAction::Return(0))
+        );
+    }
+
+    #[test]
+    fn console_interrupt_requires_bounded_scalar_shape_and_optional_feature() {
+        use super::*;
+        use genos_abi::*;
+        for operation in 0..=USER_CONSOLE_INTERRUPT_DISARM {
+            assert_eq!(
+                dispatch(USER_SYSCALL_CONSOLE_INTERRUPT, [1, operation, 0, 0, 0, 0]),
+                Ok(SyscallAction::ConsoleInterrupt {
+                    handle: 1,
+                    operation
+                })
+            );
+        }
+        for args in [
+            [0; 6],
+            [1, 3, 0, 0, 0, 0],
+            [1, u64::MAX, 0, 0, 0, 0],
+            [1, 0, 1, 0, 0, 0],
+            [1, 0, 0, 1, 0, 0],
+            [1, 0, 0, 0, 1, 0],
+            [1, 0, 0, 0, 0, 1],
+        ] {
+            assert_eq!(
+                dispatch(USER_SYSCALL_CONSOLE_INTERRUPT, args),
+                Err(SyscallError::InvalidArgument)
+            );
+        }
+        assert_eq!(
+            dispatch(
+                SYSCALL_CHECK_COMPATIBILITY,
+                [
+                    USER_ABI_VERSION,
+                    USER_IMAGE_LAYOUT_VERSION,
+                    USER_FEATURE_CONSOLE_INTERRUPT,
+                    0,
+                    0,
+                    0
+                ]
+            ),
+            Ok(SyscallAction::Return(0))
+        );
+    }
     use super::*;
+
+    #[test]
+    fn power_request_validates_action_handle_and_reserved_arguments() {
+        use genos_abi::{USER_POWER_REBOOT, USER_POWER_SHUTDOWN, USER_SYSCALL_POWER};
+        for (raw, action) in [
+            (USER_POWER_SHUTDOWN, PowerAction::Shutdown),
+            (USER_POWER_REBOOT, PowerAction::Reboot),
+        ] {
+            assert_eq!(
+                dispatch(USER_SYSCALL_POWER, [7, raw, 0, 0, 0, 0]),
+                Ok(SyscallAction::Power {
+                    supervisor: 7,
+                    action
+                })
+            );
+        }
+        for raw in [2, 3, u64::MAX] {
+            assert_eq!(
+                dispatch(USER_SYSCALL_POWER, [7, raw, 0, 0, 0, 0]),
+                Err(SyscallError::InvalidArgument)
+            );
+        }
+        assert_eq!(
+            dispatch(USER_SYSCALL_POWER, [0; 6]),
+            Err(SyscallError::InvalidArgument)
+        );
+        for reserved in 2..6 {
+            let mut args = [7, USER_POWER_REBOOT, 0, 0, 0, 0];
+            args[reserved] = 1;
+            assert_eq!(
+                dispatch(USER_SYSCALL_POWER, args),
+                Err(SyscallError::InvalidArgument)
+            );
+        }
+    }
+
+    #[test]
+    fn file_tool_syscall_bounds_copied_ranges_and_negotiates_its_feature() {
+        use genos_abi::{USER_FEATURE_FILE_TOOLS, USER_SYSCALL_FILE_TOOL};
+        assert_eq!(
+            dispatch(
+                SYSCALL_CHECK_COMPATIBILITY,
+                [
+                    USER_ABI_VERSION,
+                    genos_abi::USER_IMAGE_LAYOUT_VERSION,
+                    USER_FEATURE_FILE_TOOLS,
+                    0,
+                    0,
+                    0
+                ]
+            ),
+            Ok(SyscallAction::Return(0))
+        );
+        assert_eq!(
+            dispatch(USER_SYSCALL_FILE_TOOL, [0, 0x1000, 64, 0x2000, 64, 0]),
+            Ok(SyscallAction::FileTool {
+                operation: 0,
+                source_address: 0x1000,
+                source_length: 64,
+                argument_address: 0x2000,
+                argument_length: 64,
+                line: 0,
+            })
+        );
+        for args in [
+            [5, 1, 1, 2, 1, 0],
+            [0, 0, 1, 2, 1, 0],
+            [0, 1, 0, 2, 1, 0],
+            [0, 1, 65, 2, 1, 0],
+            [0, 1, 1, 0, 1, 0],
+            [0, 1, 1, 2, 81, 0],
+        ] {
+            assert_eq!(
+                dispatch(USER_SYSCALL_FILE_TOOL, args),
+                Err(SyscallError::InvalidArgument)
+            );
+        }
+    }
+
+    #[test]
+    fn stream_extension_validates_shape_and_feature_negotiation() {
+        assert_eq!(
+            dispatch(SYSCALL_STREAM_CREATE, [0x6000, 16, 0, 0, 0, 0]),
+            Ok(SyscallAction::StreamCreate {
+                address: 0x6000,
+                length: 16
+            })
+        );
+        assert_eq!(
+            dispatch(SYSCALL_STREAM_READ, [7, 0x6000, 128, 0, 0, 0]),
+            Ok(SyscallAction::StreamRead {
+                handle: 7,
+                address: 0x6000,
+                capacity: 128
+            })
+        );
+        assert_eq!(
+            dispatch(SYSCALL_STREAM_WRITE, [7, 0x6000, 128, 0, 0, 0]),
+            Ok(SyscallAction::StreamWrite {
+                handle: 7,
+                address: 0x6000,
+                length: 128
+            })
+        );
+        for call in [SYSCALL_STREAM_READ, SYSCALL_STREAM_WRITE] {
+            assert!(dispatch(call, [7, 0, 0, 0, 0, 0]).is_ok());
+            for args in [
+                [0, 0x6000, 1, 0, 0, 0],
+                [7, 0, 1, 0, 0, 0],
+                [7, 0x6000, 129, 0, 0, 0],
+                [7, u64::MAX, 1, 0, 0, 0],
+            ] {
+                assert_eq!(dispatch(call, args), Err(SyscallError::InvalidArgument));
+            }
+        }
+        for timeout_ticks in [0, 1, genos_abi::USER_STREAM_WAIT_MAX_TICKS] {
+            assert_eq!(
+                dispatch(SYSCALL_STREAM_WAIT, [7, timeout_ticks, 0, 0, 0, 0]),
+                Ok(SyscallAction::StreamWait {
+                    handle: 7,
+                    timeout_ticks
+                })
+            );
+        }
+        assert_eq!(
+            dispatch(SYSCALL_STREAM_CANCEL, [9, 0, 0, 0, 0, 0]),
+            Ok(SyscallAction::StreamCancel { process_handle: 9 })
+        );
+        assert_eq!(
+            dispatch(SYSCALL_STREAM_GRANT, [9, 7, 0, 0, 0, 0]),
+            Ok(SyscallAction::StreamGrant {
+                process_handle: 9,
+                handle: 7
+            })
+        );
+        for (call, valid, used) in [
+            (SYSCALL_STREAM_CREATE, [0x6000, 16, 0, 0, 0, 0], 2),
+            (SYSCALL_STREAM_READ, [7, 0x6000, 128, 0, 0, 0], 3),
+            (SYSCALL_STREAM_WRITE, [7, 0x6000, 128, 0, 0, 0], 3),
+            (SYSCALL_STREAM_WAIT, [7, 1, 0, 0, 0, 0], 2),
+            (SYSCALL_STREAM_CANCEL, [9, 0, 0, 0, 0, 0], 1),
+            (SYSCALL_STREAM_GRANT, [9, 7, 0, 0, 0, 0], 2),
+        ] {
+            for index in used..6 {
+                let mut args = valid;
+                args[index] = 1;
+                assert_eq!(dispatch(call, args), Err(SyscallError::InvalidArgument));
+            }
+            assert_eq!(dispatch(call, [0; 6]), Err(SyscallError::InvalidArgument));
+        }
+        for args in [
+            [0, 16, 0, 0, 0, 0],
+            [0x6000, 15, 0, 0, 0, 0],
+            [0x6000, 17, 0, 0, 0, 0],
+            [u64::MAX - 8, 16, 0, 0, 0, 0],
+        ] {
+            assert_eq!(
+                dispatch(SYSCALL_STREAM_CREATE, args),
+                Err(SyscallError::InvalidArgument)
+            );
+        }
+        assert_eq!(
+            dispatch(SYSCALL_STREAM_WAIT, [7, 10_001, 0, 0, 0, 0]),
+            Err(SyscallError::InvalidArgument)
+        );
+        assert_eq!(
+            dispatch(SYSCALL_STREAM_GRANT, [9, 0, 0, 0, 0, 0]),
+            Err(SyscallError::InvalidArgument)
+        );
+        assert_eq!(
+            dispatch(
+                SYSCALL_CHECK_COMPATIBILITY,
+                [
+                    USER_ABI_VERSION,
+                    genos_abi::USER_IMAGE_LAYOUT_VERSION,
+                    genos_abi::USER_FEATURE_STREAMS,
+                    0,
+                    0,
+                    0
+                ]
+            ),
+            Ok(SyscallAction::Return(0))
+        );
+        assert_eq!(
+            dispatch(
+                SYSCALL_CHECK_COMPATIBILITY,
+                [
+                    USER_ABI_VERSION,
+                    genos_abi::USER_IMAGE_LAYOUT_VERSION,
+                    1 << 63,
+                    0,
+                    0,
+                    0
+                ]
+            ),
+            Err(SyscallError::UnsupportedVersion)
+        );
+    }
+
+    #[test]
+    fn optional_heap_contract_rejects_unknown_versions_features_and_reserved_arguments() {
+        let abi = genos_abi::USER_ABI_VERSION;
+        let layout = genos_abi::USER_IMAGE_LAYOUT_VERSION;
+        for features in [
+            0,
+            genos_abi::USER_FEATURE_OWNED_HEAP,
+            genos_abi::USER_FEATURE_STORED_PROGRAMS,
+            genos_abi::USER_FEATURES,
+        ] {
+            assert_eq!(
+                dispatch(
+                    SYSCALL_CHECK_COMPATIBILITY,
+                    [abi, layout, features, 0, 0, 0]
+                ),
+                Ok(SyscallAction::Return(0))
+            );
+        }
+        for args in [
+            [0, layout, 0, 0, 0, 0],
+            [abi + 1, layout, 0, 0, 0, 0],
+            [abi, 0, 0, 0, 0, 0],
+            [abi, layout + 1, 0, 0, 0, 0],
+            [abi, layout, 1 << 63, 0, 0, 0],
+        ] {
+            assert_eq!(
+                dispatch(SYSCALL_CHECK_COMPATIBILITY, args),
+                Err(SyscallError::UnsupportedVersion)
+            );
+        }
+        assert_eq!(
+            error_code(SyscallError::UnsupportedVersion),
+            genos_abi::USER_ERROR_UNSUPPORTED_VERSION
+        );
+        assert_eq!(
+            dispatch(SYSCALL_HEAP_MAP, [32, 0, 0, 0, 0, 0]),
+            Ok(SyscallAction::HeapMap { pages: 32 })
+        );
+        for (number, args) in [
+            (SYSCALL_CHECK_COMPATIBILITY, [abi, layout, 0, 1, 0, 0]),
+            (SYSCALL_HEAP_MAP, [0; 6]),
+            (SYSCALL_HEAP_MAP, [33, 0, 0, 0, 0, 0]),
+            (SYSCALL_HEAP_MAP, [1, 1, 0, 0, 0, 0]),
+            (SYSCALL_HEAP_UNMAP, [1, 0, 0, 0, 0, 0]),
+            (SYSCALL_HEAP_UNMAP, [1, 1, 1, 0, 0, 0]),
+        ] {
+            assert_eq!(dispatch(number, args), Err(SyscallError::InvalidArgument));
+        }
+    }
+
+    #[test]
+    fn empty_file_io_ignores_addresses_but_preserves_shape_and_handle_admission() {
+        for address in [0, 1, u64::MAX] {
+            assert_eq!(
+                dispatch(SYSCALL_READ_HANDLE, [7, address, 0, 0, 0, 0]),
+                Ok(SyscallAction::ReadHandle {
+                    handle: 7,
+                    output_address: address,
+                    output_capacity: 0,
+                })
+            );
+            assert_eq!(
+                dispatch(SYSCALL_WRITE_HANDLE, [7, address, 0, 0, 0, 0]),
+                Ok(SyscallAction::WriteHandle {
+                    handle: 7,
+                    input_address: address,
+                    input_length: 0,
+                })
+            );
+        }
+        for (number, limit) in [
+            (SYSCALL_READ_HANDLE, genos_abi::USER_FILE_READ_MAX),
+            (SYSCALL_WRITE_HANDLE, genos_abi::USER_FILE_WRITE_MAX),
+        ] {
+            for args in [
+                [0; 6],
+                [7, 0, 1, 0, 0, 0],
+                [7, 1, limit as u64 + 1, 0, 0, 0],
+                [7, 0, 0, 1, 0, 0],
+                [7, 0, 0, 0, 1, 0],
+                [7, 0, 0, 0, 0, 1],
+            ] {
+                assert_eq!(dispatch(number, args), Err(SyscallError::InvalidArgument));
+            }
+        }
+    }
+
+    #[test]
+    fn directory_syscalls_admit_only_bounded_exact_shapes() {
+        assert_eq!(
+            dispatch(SYSCALL_SET_WORKING_DIRECTORY, [7, 0, 0, 0, 0, 0]),
+            Ok(SyscallAction::SetWorkingDirectory { handle: 7 })
+        );
+        assert_eq!(
+            dispatch(SYSCALL_WORKING_DIRECTORY, [0x5000, 64, 0, 0, 0, 0]),
+            Ok(SyscallAction::WorkingDirectory {
+                output_address: 0x5000,
+                output_capacity: 64
+            })
+        );
+        for args in [[0; 6], [7, 1, 0, 0, 0, 0]] {
+            assert_eq!(
+                dispatch(SYSCALL_SET_WORKING_DIRECTORY, args),
+                Err(SyscallError::InvalidArgument)
+            );
+        }
+        for args in [
+            [0, 64, 0, 0, 0, 0],
+            [0x5000, 0, 0, 0, 0, 0],
+            [0x5000, 65, 0, 0, 0, 0],
+            [0x5000, 64, 1, 0, 0, 0],
+        ] {
+            assert_eq!(
+                dispatch(SYSCALL_WORKING_DIRECTORY, args),
+                Err(SyscallError::InvalidArgument)
+            );
+        }
+    }
 
     #[test]
     fn console_capabilities_are_tagged_exact_and_process_local() {
@@ -998,6 +1747,15 @@ mod tests {
             })
         );
         assert_eq!(
+            dispatch(
+                SYSCALL_SOCKET_OPEN,
+                [genos_abi::USER_SOCKET_PROTOCOL_ICMP_ECHO, 0, 0, 0, 0, 0]
+            ),
+            Ok(SyscallAction::SocketOpen {
+                protocol: genos_abi::USER_SOCKET_PROTOCOL_ICMP_ECHO
+            })
+        );
+        assert_eq!(
             dispatch(SYSCALL_SOCKET_OPEN, [1, 0, 0, 0, 0, 0]),
             Ok(SyscallAction::SocketOpen { protocol: 1 })
         );
@@ -1175,7 +1933,7 @@ mod tests {
             Err(SyscallError::InvalidArgument)
         );
         assert_eq!(
-            dispatch(SYSCALL_SOCKET_OPEN, [3, 0, 0, 0, 0, 0]),
+            dispatch(SYSCALL_SOCKET_OPEN, [4, 0, 0, 0, 0, 0]),
             Err(SyscallError::InvalidArgument)
         );
         assert_eq!(
@@ -1236,5 +1994,177 @@ mod tests {
         assert!(!validate_user_buffer(0x4ff9, 8, 0x4000, 0x1000));
         assert!(!validate_user_buffer(u64::MAX - 3, 8, 0x4000, 0x1000));
         assert!(!validate_user_buffer(0x4000, 0, 0x4000, 0x1000));
+    }
+    #[test]
+    fn explicit_spawn_requires_complete_fixed_shape() {
+        assert_eq!(
+            dispatch(
+                SYSCALL_CHECK_COMPATIBILITY,
+                [
+                    USER_ABI_VERSION,
+                    genos_abi::USER_IMAGE_LAYOUT_VERSION,
+                    genos_abi::USER_FEATURE_SPAWN_EXPLICIT,
+                    0,
+                    0,
+                    0
+                ]
+            ),
+            Ok(SyscallAction::Return(0))
+        );
+        let valid = [1, 0x1000, genos_abi::native_spawn::SIZE as u64, 0, 0, 0];
+        assert_eq!(
+            dispatch(genos_abi::USER_SYSCALL_SPAWN_EXPLICIT, valid),
+            Ok(SyscallAction::SpawnExplicit {
+                supervisor: 1,
+                address: 0x1000,
+                length: valid[2]
+            })
+        );
+        for index in 0..6 {
+            let mut bad = valid;
+            bad[index] = if index < 3 { 0 } else { 1 };
+            assert_eq!(
+                dispatch(genos_abi::USER_SYSCALL_SPAWN_EXPLICIT, bad),
+                Err(SyscallError::InvalidArgument)
+            );
+        }
+        let mut bad = valid;
+        bad[2] += 1;
+        assert_eq!(
+            dispatch(genos_abi::USER_SYSCALL_SPAWN_EXPLICIT, bad),
+            Err(SyscallError::InvalidArgument)
+        );
+    }
+
+    #[test]
+    fn pipeline_spawn_requires_bounded_argument_and_distinct_streams() {
+        assert_eq!(
+            dispatch(genos_abi::USER_SYSCALL_PIPELINE_SPAWN, [1, 2, 3, 64, 4, 5]),
+            Ok(SyscallAction::PipelineSpawn {
+                supervisor: 1,
+                executable: 2,
+                argument_address: 3,
+                argument_length: 64,
+                reader: 4,
+                writer: 5
+            })
+        );
+        for args in [
+            [0, 2, 3, 1, 4, 5],
+            [1, 0, 3, 1, 4, 5],
+            [1, 2, 0, 1, 4, 5],
+            [1, 2, 3, 0, 4, 5],
+            [1, 2, 3, 65, 4, 5],
+            [1, 2, 3, 1, 0, 5],
+            [1, 2, 3, 1, 4, 0],
+            [1, 2, 3, 1, 4, 4],
+        ] {
+            assert_eq!(
+                dispatch(genos_abi::USER_SYSCALL_PIPELINE_SPAWN, args),
+                Err(SyscallError::InvalidArgument)
+            );
+        }
+        assert_eq!(
+            dispatch(
+                SYSCALL_CHECK_COMPATIBILITY,
+                [
+                    USER_ABI_VERSION,
+                    genos_abi::USER_IMAGE_LAYOUT_VERSION,
+                    genos_abi::USER_FEATURE_PIPELINES,
+                    0,
+                    0,
+                    0
+                ]
+            ),
+            Ok(SyscallAction::Return(0))
+        );
+    }
+
+    #[test]
+    fn stored_program_calls_reject_unbounded_and_reserved_shapes() {
+        assert_eq!(
+            dispatch(SYSCALL_EXECUTABLE_OPEN, [0x1000, 2, 0, 0, 0, 0]),
+            Ok(SyscallAction::ExecutableOpen {
+                name_address: 0x1000,
+                name_length: 2
+            })
+        );
+        for args in [
+            [0, 2, 0, 0, 0, 0],
+            [1, 0, 0, 0, 0, 0],
+            [1, 17, 0, 0, 0, 0],
+            [1, 2, 1, 0, 0, 0],
+        ] {
+            assert_eq!(
+                dispatch(SYSCALL_EXECUTABLE_OPEN, args),
+                Err(SyscallError::InvalidArgument)
+            );
+        }
+        assert_eq!(
+            dispatch(SYSCALL_NATIVE_SPAWN, [1, 2, 3, 64, 0, 0]),
+            Ok(SyscallAction::NativeSpawn {
+                supervisor: 1,
+                executable: 2,
+                argument_address: 3,
+                argument_length: 64
+            })
+        );
+        for args in [
+            [0, 2, 3, 1, 0, 0],
+            [1, 0, 3, 1, 0, 0],
+            [1, 2, 0, 1, 0, 0],
+            [1, 2, 3, 0, 0, 0],
+            [1, 2, 3, 65, 0, 0],
+            [1, 2, 3, 1, 1, 0],
+            [1, 2, 3, 1, 0, 1],
+        ] {
+            assert_eq!(
+                dispatch(SYSCALL_NATIVE_SPAWN, args),
+                Err(SyscallError::InvalidArgument)
+            );
+        }
+    }
+    #[test]
+    fn process_quota_requires_exact_bounded_arguments() {
+        use genos_abi::*;
+        for limit in 0..=USER_PROCESS_HANDLE_CAPACITY {
+            assert_eq!(
+                dispatch(
+                    USER_SYSCALL_PROCESS_QUOTA,
+                    [7, USER_PROCESS_QUOTA_SET, limit, 0, 0, 0]
+                ),
+                Ok(SyscallAction::ProcessQuota {
+                    supervisor: 7,
+                    operation: USER_PROCESS_QUOTA_SET,
+                    limit
+                })
+            );
+        }
+        assert_eq!(
+            dispatch(
+                USER_SYSCALL_PROCESS_QUOTA,
+                [7, USER_PROCESS_QUOTA_GET, 0, 0, 0, 0]
+            ),
+            Ok(SyscallAction::ProcessQuota {
+                supervisor: 7,
+                operation: USER_PROCESS_QUOTA_GET,
+                limit: 0
+            })
+        );
+        for args in [
+            [0, 0, 0, 0, 0, 0],
+            [7, 0, 1, 0, 0, 0],
+            [7, 2, 0, 0, 0, 0],
+            [7, 1, USER_PROCESS_HANDLE_CAPACITY + 1, 0, 0, 0],
+            [7, 1, u64::MAX, 0, 0, 0],
+            [7, 1, 0, 1, 0, 0],
+            [7, 0, 0, 0, 1, 0],
+            [7, 0, 0, 0, 0, 1],
+        ] {
+            assert_eq!(
+                dispatch(USER_SYSCALL_PROCESS_QUOTA, args),
+                Err(SyscallError::InvalidArgument)
+            );
+        }
     }
 }

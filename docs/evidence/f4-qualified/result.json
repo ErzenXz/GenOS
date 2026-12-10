@@ -1,0 +1,16 @@
+{
+  "command": "~/.genos-codex/fulltest",
+  "source_commit": "a112f66bc8bc4f4e25d490771b38acb312d5f69b",
+  "source_clean_before": true,
+  "started_utc": "2026-10-26T20:29:32.279944+00:00",
+  "environment": {
+    "CARGO_HOME": "/tmp/genos-dd-cargo-tg7dsnb4",
+    "CARGO_NET_OFFLINE": "true",
+    "CARGO_BUILD_JOBS": "2",
+    "RUST_TEST_THREADS": "2"
+  },
+  "exit_code": 0,
+  "finished_utc": "2026-10-27T00:35:46.967325+00:00",
+  "elapsed_seconds": 14774.64,
+  "source_clean_after": true
+}

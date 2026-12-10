@@ -1,0 +1,30 @@
+{
+  "source_commit": "da311d3761497fbce8da5d6a8b04f34875753169",
+  "source_tree": "4a06ac4454d20e5d1b65b64f57f98ae09ff1d409",
+  "source_clean_before": true,
+  "source_clean_after": true,
+  "command": "~/.genos-codex/fulltest",
+  "environment": {
+    "CARGO_HOME": "/tmp/genos-sec45-followup-cargo",
+    "CARGO_NET_OFFLINE": "true"
+  },
+  "log_created_utc": "2026-10-26T19:08:54.043092+00:00",
+  "log_last_write_utc": "2026-10-26T20:11:21.770556+00:00",
+  "exit_code": 0,
+  "lock_wait_seconds_rounded": 0,
+  "load_at_lock_acquisition": 6.6,
+  "kernel_host_tests": 742,
+  "xtask_host_tests": 136,
+  "protection_groups": 48,
+  "variants_per_protection_group": 4,
+  "hvm_cases": 5,
+  "timing_failure": false,
+  "test_retries": 0,
+  "newly_checked_roadmap_items": [
+    "H-VM"
+  ],
+  "reopened_roadmap_items": [],
+  "historical_hvm_artifact_hashes_verified": 31,
+  "preflight": "Initial invocation failed before tests because the sandbox denied writes to the default Cargo registry cache; rerun used the existing writable temporary cache offline.",
+  "subsequent_changes": "Documentation and retained evidence only; no executable source, test, budget or dependency changes."
+}

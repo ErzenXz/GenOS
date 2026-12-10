@@ -1,3 +1,7 @@
+#[cfg(feature = "validation-boot")]
+#[path = "service_console_probe.rs"]
+mod service_console_probe;
+
 use kernel::{
     console_text::FixedText,
     input::{InputEvent, KeyEvent},
@@ -11,7 +15,6 @@ use kernel::{
 use crate::{network, serial, storage, userspace};
 
 const MAX_RUNTIME_EVENTS: usize = 4;
-const PASSIVE_TCP_PER_PROCESS_BUDGET: usize = 2;
 pub const SHELL_TASK_ID: u32 = 0x100;
 static VFS_ROLLBACK: ScopedCell<VfsSnapshot> = ScopedCell::new(VfsSnapshot::new());
 
@@ -101,7 +104,9 @@ pub struct RuntimeCoordinator {
     tasks: TaskRegistry,
     task_snapshot: TaskSnapshotSet,
     ids: TaskIds,
-    processes: userspace::ProcessManager,
+    services: kernel::supervision::Supervisor<userspace::ProcessManager>,
+    #[cfg(feature = "validation-boot")]
+    service_starts: usize,
     vfs: RamVfs,
     persistent_fs: storage::PersistentFs,
     pending_vfs_request: Option<userspace::UserVfsRequest>,
@@ -110,6 +115,9 @@ pub struct RuntimeCoordinator {
     socket_transport_started: bool,
     tcp_handshakes: [Option<PassiveHandshakeState>; network::PASSIVE_TCP_HANDSHAKE_SLOTS],
     tcp_streams: [Option<PassiveStreamState>; network::PASSIVE_TCP_STREAM_SLOTS],
+    shell_restart_budget: kernel::session::RestartBudget,
+    power_request: Option<kernel::syscall::PowerAction>,
+    power_stopping: bool,
     next_process_task_id: u32,
     completed_vfs_requests: u64,
     completed_lifecycle_launches: u64,
@@ -130,7 +138,9 @@ impl RuntimeCoordinator {
             tasks,
             task_snapshot: TaskSnapshotSet::new(),
             ids,
-            processes,
+            services: kernel::supervision::Supervisor::new(processes),
+            #[cfg(feature = "validation-boot")]
+            service_starts: 0,
             vfs,
             persistent_fs,
             pending_vfs_request: None,
@@ -139,6 +149,9 @@ impl RuntimeCoordinator {
             socket_transport_started: false,
             tcp_handshakes: [None; network::PASSIVE_TCP_HANDSHAKE_SLOTS],
             tcp_streams: [None; network::PASSIVE_TCP_STREAM_SLOTS],
+            shell_restart_budget: kernel::session::RestartBudget::new(),
+            power_request: None,
+            power_stopping: false,
             next_process_task_id: SHELL_TASK_ID + 1,
             completed_vfs_requests: 0,
             completed_lifecycle_launches: 0,
@@ -146,8 +159,150 @@ impl RuntimeCoordinator {
             last_completed_lifecycle_identity: None,
             last_completed_socket_identity: None,
         };
+        #[cfg(feature = "validation-boot")]
+        {
+            let frames = crate::memory::allocated_frames();
+            let before = file_tool_probe_hash(&coordinator.vfs);
+            coordinator.pending_vfs_request = Some(
+                coordinator
+                    .services
+                    .backend_mut()
+                    .canceled_file_tool_probe(0x10df),
+            );
+            let mut batch = RuntimeBatch::new();
+            // Exercise the actual publication entry, not just manager lookup.
+            coordinator.complete_vfs_request(0, &mut batch);
+            if file_tool_probe_hash(&coordinator.vfs) != before
+                || coordinator.pending_vfs_request.is_some()
+                || coordinator.completed_vfs_requests != 0
+                || batch.len != 0
+                || crate::memory::allocated_frames() != frames
+            {
+                serial::println("USER_FILE_TOOLS_CANCEL_FAILED");
+                crate::arch::halt_loop();
+            }
+            serial::println("USER_FILE_TOOLS_CANCEL_OK coordinator=stale-drop");
+        }
+        // Validation's temporary cancellation owner is already reclaimed. The
+        // normal recipe table is empty; reserve the console slot before service
+        // admission, while preserving that existing construction regression.
+        coordinator
+            .services
+            .backend_mut()
+            .configure_services(&[])
+            .expect("runtime requires its live console in slot zero");
         coordinator.refresh_task_snapshot();
         coordinator
+    }
+
+    /// Trusted boot policy only: no process gains management authority from a
+    /// name or ProcessKey. Recipes use immutable admitted images, not user PIDs.
+    #[allow(dead_code)] // Trusted boot recipe API; the reference recipe table is empty.
+    pub fn configure_services(
+        &mut self,
+        recipes: &[userspace::ServiceRecipe],
+        policy: kernel::restart::Policy,
+    ) -> bool {
+        // Validate policy before changing backend configuration.
+        if !self.services.is_empty()
+            || kernel::restart::Budget::new(policy).is_none()
+            || self
+                .services
+                .backend_mut()
+                .configure_services(recipes)
+                .is_err()
+        {
+            return false;
+        }
+        for recipe in recipes {
+            if self
+                .services
+                .register(
+                    userspace::SERVICE_OWNER,
+                    recipe.name,
+                    recipe.members,
+                    policy,
+                )
+                .is_err()
+            {
+                self.services.close_owner(userspace::SERVICE_OWNER);
+                return false;
+            }
+        }
+        true
+    }
+
+    /// Kernel-authenticated recipient only. Resolve the current discovery
+    /// instance again before delegating a typed, revocable endpoint capability.
+    #[allow(dead_code)] // Trusted service adapter; no ambient userspace name lookup.
+    pub fn connect_service(
+        &mut self,
+        name: &[u8],
+        recipient: kernel::process_handle::ProcessKey,
+    ) -> Option<u64> {
+        let instance = self.services.discover(userspace::SERVICE_OWNER, name)?;
+        if !self.services.resolve(userspace::SERVICE_OWNER, instance) {
+            return None;
+        }
+        self.services
+            .backend_mut()
+            .delegate_service_endpoint(instance, recipient)
+    }
+
+    /// Bounded cleanup before the irreversible allocator-free recovery handoff.
+    pub fn stop_services(&mut self) {
+        self.services.close_owner(userspace::SERVICE_OWNER);
+        self.refresh_task_snapshot();
+    }
+
+    pub fn take_power_request(&mut self) -> Option<kernel::syscall::PowerAction> {
+        self.power_request.take()
+    }
+
+    /// Irreversible, synchronous BSP stop. No process or supervisor is polled
+    /// after admission; every collection below has a fixed compile-time bound.
+    pub fn stop_for_power(&mut self) -> bool {
+        self.power_stopping = true;
+        self.stop_services();
+        serial::println("POWER_SERVICES_STOPPED");
+        let processes_stopped = self.services.backend_mut().stop_all_for_power();
+        self.pending_vfs_request = None;
+        self.pending_lifecycle_request = None;
+        self.pending_socket_request = None;
+        self.socket_transport_started = false;
+        self.tcp_handshakes.fill(None);
+        self.tcp_streams.fill(None);
+        self.refresh_task_snapshot();
+        serial::println(if processes_stopped {
+            "POWER_PROCESSES_STOPPED"
+        } else {
+            "POWER_PROCESSES_FAILED policy=recovery"
+        });
+        let network_stopped = network::stop_for_power();
+        serial::println(if network_stopped {
+            "POWER_NETWORK_STOPPED"
+        } else {
+            "POWER_NETWORK_FAILED policy=recovery"
+        });
+        let drained = match self.persistent_fs.drain_for_power(&mut self.vfs) {
+            storage::PowerDrainOutcome::Drained => {
+                serial::println("POWER_STORAGE_DRAINED");
+                true
+            }
+            storage::PowerDrainOutcome::Unavailable => {
+                serial::println("POWER_STORAGE_UNAVAILABLE");
+                true
+            }
+            storage::PowerDrainOutcome::Quarantined => {
+                serial::println("POWER_STORAGE_QUARANTINED policy=recovery");
+                false
+            }
+            storage::PowerDrainOutcome::Failed => {
+                serial::println("POWER_STORAGE_FAILED policy=recovery");
+                false
+            }
+        };
+        processes_stopped && network_stopped && drained
     }
 
     #[allow(dead_code)]
@@ -157,11 +312,15 @@ impl RuntimeCoordinator {
     }
 
     pub fn process_snapshot_is_authoritative(&self) -> bool {
-        self.processes.task_snapshots_match(&self.task_snapshot)
+        self.services
+            .backend()
+            .task_snapshots_match(&self.task_snapshot)
     }
 
     pub fn unified_handle_table_is_authoritative(&self) -> bool {
-        self.processes.unified_handle_table_is_authoritative()
+        self.services
+            .backend()
+            .unified_handle_table_is_authoritative()
     }
 
     pub fn async_request_identity_is_authoritative(&self) -> bool {
@@ -202,11 +361,40 @@ impl RuntimeCoordinator {
     }
 
     pub fn console_process_active(&self) -> bool {
-        self.processes.console_process_active()
+        self.services.backend().console_process_active()
     }
 
     pub fn console_input_ready(&self) -> bool {
-        self.processes.console_input_ready()
+        self.services.backend().console_input_ready()
+    }
+
+    pub fn console_mode(&self) -> u64 {
+        self.services.backend().console_mode()
+    }
+
+    pub fn console_interrupt_armed(&self) -> bool {
+        self.services.backend().console_interrupt_armed()
+    }
+
+    /// Serial fallback only: normal dispatch never resumes after the handoff.
+    /// The storage owner seals write authority even if remount fails.
+    pub fn recovery_mount_read_only(&mut self) -> storage::ReadOnlyRemountOutcome {
+        self.persistent_fs.remount_read_only(&mut self.vfs)
+    }
+
+    pub fn recovery_backup(&self, output: &mut [u8; storage::RECOVERY_SNAPSHOT_BYTES]) -> bool {
+        self.persistent_fs.recovery_backup(&self.vfs, output)
+    }
+
+    pub fn recovery_restore(
+        &mut self,
+        snapshot: &[u8; storage::RECOVERY_SNAPSHOT_BYTES],
+    ) -> storage::RecoveryOutcome {
+        self.persistent_fs.recovery_restore(&mut self.vfs, snapshot)
+    }
+
+    pub fn recovery_repair(&mut self) -> storage::RecoveryOutcome {
+        self.persistent_fs.recovery_repair(&mut self.vfs)
     }
 
     pub fn run_headless_boot_probe(&mut self, max_steps: u16) -> bool {
@@ -226,6 +414,10 @@ impl RuntimeCoordinator {
             self.finish_iteration(false, tick);
             if self.completed_vfs_requests > initial_vfs
                 && self.completed_lifecycle_launches > initial_lifecycle
+                // An independent network helper may launch while the shell is
+                // still running startup proofs. Keep its timers on real ticks
+                // until the console can accept the transcript commands.
+                && self.console_input_ready()
             {
                 serial::trace::print("HEADLESS_RUNTIME_OK vfs=");
                 serial::trace::print_u64(self.completed_vfs_requests - initial_vfs);
@@ -265,7 +457,7 @@ impl RuntimeCoordinator {
             &mut saw_uname_prompt,
             &mut saw_uname_output,
             b"/> uname",
-            b"GenOS v0.56 ring3-shell x86_64 ABI 18",
+            b"GenOS v0.56 ring3-shell x86_64 ABI 19",
         ) {
             return false;
         }
@@ -339,17 +531,20 @@ impl RuntimeCoordinator {
         &mut self,
         event: InputEvent,
     ) -> Result<Option<userspace::ProcessUpdate>, userspace::LaunchError> {
-        self.processes.deliver_input(event)
+        self.services.backend_mut().deliver_input(event)
     }
 
     pub fn deliver_console_input(
         &mut self,
         event: InputEvent,
     ) -> Result<Option<userspace::ProcessUpdate>, userspace::LaunchError> {
-        self.processes.deliver_console_input(event)
+        self.services.backend_mut().deliver_console_input(event)
     }
 
     pub fn advance(&mut self, tick: u64) -> RuntimeBatch {
+        if self.power_stopping {
+            return RuntimeBatch::new();
+        }
         // Boot probes use synthetic scheduler ticks; IPv6 DAD/lifetimes must
         // always use elapsed hardware time, including during those probes.
         network::advance_control(crate::interrupts::ticks());
@@ -357,12 +552,18 @@ impl RuntimeCoordinator {
         self.complete_lifecycle_request(&mut batch);
         self.complete_vfs_request(tick, &mut batch);
         self.complete_socket_request(tick, &mut batch);
-        if !self.socket_transport_started {
-            self.complete_passive_tcp_stream(tick);
-            self.complete_passive_tcp(tick);
-        }
+        self.complete_passive_tcp_stream(tick);
+        self.complete_passive_tcp(tick);
 
-        if let Some(update) = self.processes.poll(tick) {
+        if let Some(update) = self.services.backend_mut().poll(tick) {
+            if let Some(action) = update.power_request {
+                // Authentication and parking occurred in the exact live
+                // process. Freeze admission before another ready-burst poll,
+                // deferred completion or optional-service restart can occur.
+                self.power_stopping = true;
+                self.power_request = Some(action);
+                return batch;
+            }
             if let Some(request) = update.vfs_request {
                 self.pending_vfs_request = Some(request);
             }
@@ -372,12 +573,52 @@ impl RuntimeCoordinator {
             if let Some(request) = update.socket_request {
                 if self.pending_socket_request.is_none() {
                     self.pending_socket_request = Some(request);
-                } else if let Ok(owner) = self.processes.complete_socket_request(request, None) {
+                } else if let Ok(owner) = self
+                    .services
+                    .backend_mut()
+                    .complete_socket_request(request, None)
+                {
                     serial::trace::println("USER_SOCKET_TRANSPORT_QUEUE_FULL");
                     batch.push(RuntimeEvent::Process(owner));
                 }
             }
             batch.push(RuntimeEvent::Process(update));
+            if update.task_id == SHELL_TASK_ID
+                && matches!(
+                    update.state,
+                    userspace::ManagedState::Exited
+                        | userspace::ManagedState::Faulted
+                        | userspace::ManagedState::Killed
+                )
+            {
+                // The exact terminated incarnation has already lost authority;
+                // stale queued requests are rejected by their existing identity checks.
+                if !self.shell_restart_budget.reserve() {
+                    serial::println("SHELL_SESSION_RESTART_EXHAUSTED limit=3");
+                } else if self
+                    .services
+                    .backend_mut()
+                    .restart_shell(SHELL_TASK_ID)
+                    .is_err()
+                {
+                    serial::println("SHELL_SESSION_RESTART_FAILED policy=stop");
+                    batch.push(RuntimeEvent::Error(
+                        userspace::LaunchError::ProcessBuildFailed,
+                    ));
+                } else {
+                    serial::println("SHELL_SESSION_RESTARTED");
+                }
+            }
+        }
+
+        // One bounded supervision action follows ordinary dispatch; a crash
+        // cannot turn this iteration into an allocation or restart loop.
+        // Hardware time stays monotonic even in synthetic-tick boot probes.
+        if let Ok(Some(_event)) = self.services.step(crate::interrupts::ticks()) {
+            #[cfg(feature = "validation-boot")]
+            if _event.state == kernel::supervision::State::Running && _event.status.is_none() {
+                self.service_starts += 1;
+            }
         }
 
         self.tasks.scheduler_tick(tick);
@@ -406,7 +647,11 @@ impl RuntimeCoordinator {
         let Some(pending) = self.pending_lifecycle_request.take() else {
             return;
         };
-        if !self.processes.lifecycle_request_active(pending) {
+        if !self
+            .services
+            .backend_mut()
+            .lifecycle_request_active(pending)
+        {
             serial::trace::println("USER_LIFECYCLE_STALE_REQUEST_DROPPED");
             return;
         }
@@ -414,13 +659,14 @@ impl RuntimeCoordinator {
         let identity = pending.identity();
 
         let task_id = self.allocate_process_task_id();
-        let live_before = self.processes.live_count();
+        let live_before = self.services.backend_mut().live_count();
         match self
-            .processes
+            .services
+            .backend_mut()
             .complete_process_launch(request, Some(task_id))
         {
             Ok(completion) => {
-                if self.processes.live_count() > live_before {
+                if self.services.backend_mut().live_count() > live_before {
                     self.completed_lifecycle_launches =
                         self.completed_lifecycle_launches.saturating_add(1);
                     self.last_completed_lifecycle_identity = Some(identity);
@@ -435,7 +681,10 @@ impl RuntimeCoordinator {
         let Some(request) = self.pending_vfs_request.take() else {
             return;
         };
-        if !self.processes.vfs_request_active(request) {
+        if !self.services.backend_mut().vfs_request_active(request) {
+            if let Some(update) = self.services.backend_mut().reject_vfs_request(request) {
+                batch.push(RuntimeEvent::Process(update));
+            }
             serial::trace::println("USER_VFS_STALE_REQUEST_DROPPED");
             return;
         }
@@ -443,14 +692,28 @@ impl RuntimeCoordinator {
 
         self.tasks.mark_running(self.ids.vfs, tick);
         let completion = match request {
+            userspace::UserVfsRequest::FileTool(request) => {
+                // File commands publish only under /USER. Deny before staging
+                // or mutation when the persistent mount refuses new saves.
+                let effect = if self.persistent_fs.read_only() {
+                    None
+                } else {
+                    self.mutate_vfs(|vfs| request.command.apply(vfs, request.scope))
+                };
+                batch.vfs_changed |= effect.is_some();
+                self.services
+                    .backend_mut()
+                    .complete_file_tool(request, effect)
+            }
             userspace::UserVfsRequest::Open(request) => {
                 let writable = request.rights & genos_abi::USER_FILE_RIGHT_WRITE != 0;
                 let manageable = request.rights & genos_abi::USER_FILE_RIGHT_MANAGE != 0;
                 let mutable_path = request.path.as_str().eq_ignore_ascii_case("/USER")
                     || userspace::is_user_writable_path(request.path.as_str());
-                let mut allowed = (!writable && !manageable)
-                    || (writable && userspace::is_user_writable_path(request.path.as_str()))
-                    || (manageable && !writable && mutable_path);
+                let mut allowed = request.navigation.admits(&self.vfs, request.path)
+                    && ((!writable && !manageable)
+                        || (writable && userspace::is_user_writable_path(request.path.as_str()))
+                        || (manageable && !writable && mutable_path));
                 if self.persistent_write_denied(request.path.as_str()) && (writable || manageable) {
                     allowed = false;
                     serial::trace::println("PERSISTENT_READ_ONLY_MUTATION_DENIED");
@@ -469,11 +732,21 @@ impl RuntimeCoordinator {
                         allowed = false;
                     }
                 }
-                if allowed && request.path.as_str().eq_ignore_ascii_case("/MEMORY.STATUS") {
-                    // Capture once, then attach the complete report to the exact
-                    // read-only capability. Other opens cannot replace its bytes.
+                if allowed
+                    && (request.path.as_str().eq_ignore_ascii_case("/MEMORY.STATUS")
+                        || cfg!(feature = "performance-metrics")
+                            && request.path.as_str().eq_ignore_ascii_case("/PERF.STATUS"))
+                {
+                    // Capture once per read-only capability, after owner checks.
+                    #[cfg(feature = "performance-metrics")]
+                    let report = if request.path.as_str().eq_ignore_ascii_case("/PERF.STATUS") {
+                        crate::performance::report().ok()
+                    } else {
+                        crate::memory::report().ok()
+                    };
+                    #[cfg(not(feature = "performance-metrics"))]
                     let report = crate::memory::report().ok();
-                    self.processes.complete_file_open_snapshot(
+                    self.services.backend_mut().complete_file_open_snapshot(
                         request,
                         report.as_ref().map(|report| report.as_bytes()),
                     )
@@ -492,17 +765,26 @@ impl RuntimeCoordinator {
                                 kind: genos_abi::USER_FILE_KIND_DIRECTORY,
                             }),
                         });
-                    self.processes.complete_file_open(request, info)
+                    self.services
+                        .backend_mut()
+                        .complete_file_open(request, info)
                 }
             }
             userspace::UserVfsRequest::Read(request) => {
-                if request.handle == 0
+                if request
+                    .navigation
+                    .is_some_and(|navigation| !navigation.admits(&self.vfs, request.path))
+                {
+                    self.services
+                        .backend_mut()
+                        .complete_file_read(request, None)
+                } else if request.handle == 0
                     && request.path.as_str().eq_ignore_ascii_case("/MEMORY.STATUS")
                 {
                     // The legacy path-read syscall has no open lifetime. Each
                     // such operation receives one fresh bounded sample.
                     let report = crate::memory::report().ok();
-                    self.processes.complete_file_read(
+                    self.services.backend_mut().complete_file_read(
                         request,
                         report.as_ref().map(|report| report.as_bytes()),
                     )
@@ -511,7 +793,9 @@ impl RuntimeCoordinator {
                         let start = (request.offset as usize).min(data.len());
                         &data[start..]
                     });
-                    self.processes.complete_file_read(request, bytes)
+                    self.services
+                        .backend_mut()
+                        .complete_file_read(request, bytes)
                 }
             }
             userspace::UserVfsRequest::Write(request) => {
@@ -529,7 +813,9 @@ impl RuntimeCoordinator {
                     .map(|count| count as u64)
                 };
                 batch.vfs_changed |= written.is_some();
-                self.processes.complete_file_write(request, written)
+                self.services
+                    .backend_mut()
+                    .complete_file_write(request, written)
             }
             userspace::UserVfsRequest::Truncate(request) => {
                 let truncated = if self.persistent_write_denied(request.path.as_str()) {
@@ -540,7 +826,9 @@ impl RuntimeCoordinator {
                         .is_some()
                 };
                 batch.vfs_changed |= truncated;
-                self.processes.complete_file_truncate(request, truncated)
+                self.services
+                    .backend_mut()
+                    .complete_file_truncate(request, truncated)
             }
             userspace::UserVfsRequest::ReadDirectory(request) => {
                 let result = match self.vfs.read_dir_at(
@@ -562,7 +850,9 @@ impl RuntimeCoordinator {
                     Ok(None) => userspace::DirectoryReadResult::End,
                     Err(_) => userspace::DirectoryReadResult::Unavailable,
                 };
-                self.processes.complete_directory_read(request, result)
+                self.services
+                    .backend_mut()
+                    .complete_directory_read(request, result)
             }
             userspace::UserVfsRequest::CreateDirectory(request) => {
                 let created = if self.persistent_write_denied(request.target.as_str()) {
@@ -573,7 +863,9 @@ impl RuntimeCoordinator {
                         .is_some()
                 };
                 batch.vfs_changed |= created;
-                self.processes.complete_directory_create(request, created)
+                self.services
+                    .backend_mut()
+                    .complete_directory_create(request, created)
             }
             userspace::UserVfsRequest::RemovePath(request) => {
                 let removed = if self.persistent_write_denied(request.target.as_str()) {
@@ -584,7 +876,9 @@ impl RuntimeCoordinator {
                         .is_some()
                 };
                 batch.vfs_changed |= removed;
-                self.processes.complete_path_remove(request, removed)
+                self.services
+                    .backend_mut()
+                    .complete_path_remove(request, removed)
             }
         };
 
@@ -602,25 +896,18 @@ impl RuntimeCoordinator {
         let Some(request) = self.pending_socket_request else {
             return;
         };
-        if !self.processes.socket_request_active(request) {
+        if !self.services.backend_mut().socket_request_active(request) {
             network::cancel_socket_async();
             self.pending_socket_request = None;
             self.socket_transport_started = false;
             serial::trace::println(match request.protocol {
                 SocketProtocol::Udp => "USER_SOCKET_STALE_REQUEST_DROPPED protocol=udp",
+                SocketProtocol::IcmpEcho => "USER_SOCKET_STALE_REQUEST_DROPPED protocol=icmp",
                 SocketProtocol::TcpStream => "USER_SOCKET_STALE_REQUEST_DROPPED protocol=tcp",
             });
             return;
         }
         if !self.socket_transport_started {
-            if self.tcp_handshakes.iter().any(Option::is_some)
-                || network::tcp_passive_active()
-                || network::tcp_passive_stream_peers()
-                    .iter()
-                    .any(Option::is_some)
-            {
-                return;
-            }
             let started = match request.protocol {
                 SocketProtocol::Udp => network::start_udp_async(
                     request.target,
@@ -628,6 +915,9 @@ impl RuntimeCoordinator {
                     request.data.as_slice(),
                     tick,
                 ),
+                SocketProtocol::IcmpEcho => {
+                    network::start_icmp_async(request.target, request.data.as_slice(), tick)
+                }
                 SocketProtocol::TcpStream => network::start_tcp_async(
                     request.target,
                     request.port,
@@ -636,7 +926,10 @@ impl RuntimeCoordinator {
                 ),
             };
             if !started {
-                let completion = self.processes.complete_socket_request(request, None);
+                let completion = self
+                    .services
+                    .backend_mut()
+                    .complete_socket_request(request, None);
                 self.pending_socket_request = None;
                 self.socket_transport_started = false;
                 if let Ok(update) = completion {
@@ -647,11 +940,21 @@ impl RuntimeCoordinator {
             self.socket_transport_started = true;
             serial::trace::println(match request.protocol {
                 SocketProtocol::Udp => "USER_SOCKET_TRANSPORT_STARTED protocol=udp",
+                SocketProtocol::IcmpEcho => "USER_SOCKET_TRANSPORT_STARTED protocol=icmp",
                 SocketProtocol::TcpStream => "USER_SOCKET_TRANSPORT_STARTED protocol=tcp",
             });
         }
         let progress = match request.protocol {
             SocketProtocol::Udp => match network::poll_udp_async(tick) {
+                network::AsyncUdpProgress::Idle | network::AsyncUdpProgress::Failed => {
+                    SocketTransportProgress::Failed
+                }
+                network::AsyncUdpProgress::Pending => SocketTransportProgress::Pending,
+                network::AsyncUdpProgress::Complete { bytes, len } => {
+                    SocketTransportProgress::Complete { bytes, len }
+                }
+            },
+            SocketProtocol::IcmpEcho => match network::poll_icmp_async(tick) {
                 network::AsyncUdpProgress::Idle | network::AsyncUdpProgress::Failed => {
                     SocketTransportProgress::Failed
                 }
@@ -675,7 +978,8 @@ impl RuntimeCoordinator {
             SocketTransportProgress::Complete { bytes, len } => {
                 let identity = request.identity();
                 let completion = self
-                    .processes
+                    .services
+                    .backend_mut()
                     .complete_socket_request(request, Some(&bytes[..len]));
                 self.pending_socket_request = None;
                 self.socket_transport_started = false;
@@ -683,13 +987,17 @@ impl RuntimeCoordinator {
                     self.last_completed_socket_identity = Some(identity);
                     serial::trace::println(match request.protocol {
                         SocketProtocol::Udp => "USER_SOCKET_TRANSPORT_COMPLETE protocol=udp",
+                        SocketProtocol::IcmpEcho => "USER_SOCKET_TRANSPORT_COMPLETE protocol=icmp",
                         SocketProtocol::TcpStream => "USER_SOCKET_TRANSPORT_COMPLETE protocol=tcp",
                     });
                     batch.push(RuntimeEvent::Process(update));
                 }
             }
             SocketTransportProgress::Failed => {
-                let completion = self.processes.complete_socket_request(request, None);
+                let completion = self
+                    .services
+                    .backend_mut()
+                    .complete_socket_request(request, None);
                 self.pending_socket_request = None;
                 self.socket_transport_started = false;
                 if let Ok(update) = completion {
@@ -705,38 +1013,6 @@ impl RuntimeCoordinator {
             .position(|entry| entry.is_some_and(|handshake| handshake.tuple == tuple))
     }
 
-    fn passive_owner_count(&self, listener: userspace::UserTcpListener) -> usize {
-        let handshake_count = self
-            .tcp_handshakes
-            .iter()
-            .flatten()
-            .filter(|state| {
-                state.listener.owner_slot == listener.owner_slot
-                    && state.listener.owner_instance == listener.owner_instance
-            })
-            .count();
-        let stream_count = self
-            .tcp_streams
-            .iter()
-            .flatten()
-            .filter(|state| {
-                state.stream.map_or_else(
-                    || {
-                        state.listener.is_some_and(|owner| {
-                            owner.owner_slot == listener.owner_slot
-                                && owner.owner_instance == listener.owner_instance
-                        })
-                    },
-                    |owner| {
-                        owner.owner_slot == listener.owner_slot
-                            && owner.owner_instance == listener.owner_instance
-                    },
-                )
-            })
-            .count();
-        handshake_count.saturating_add(stream_count)
-    }
-
     fn stream_index(&self, peer: kernel::socket::TcpServerPeer) -> Option<usize> {
         self.tcp_streams
             .iter()
@@ -748,7 +1024,11 @@ impl RuntimeCoordinator {
             let Some(handshake) = self.tcp_handshakes[index] else {
                 continue;
             };
-            if !self.processes.tcp_listener_active(handshake.listener) {
+            if !self
+                .services
+                .backend_mut()
+                .tcp_listener_active(handshake.listener)
+            {
                 network::cancel_tcp_passive(handshake.tuple);
                 self.tcp_handshakes[index] = None;
                 serial::trace::println("TCP_PASSIVE_STALE_LISTENER_DROPPED");
@@ -757,20 +1037,34 @@ impl RuntimeCoordinator {
         match network::poll_tcp_passive(tick) {
             network::PassiveTcpProgress::Idle | network::PassiveTcpProgress::Pending => {}
             network::PassiveTcpProgress::Syn(syn) => {
-                let Some(listener) = self.processes.tcp_listener(syn.local_port) else {
+                let Some(listener) = self.services.backend_mut().tcp_listener(syn.local_port)
+                else {
                     network::reject_tcp_syn(syn);
                     return;
                 };
-                if self.passive_owner_count(listener) >= PASSIVE_TCP_PER_PROCESS_BUDGET {
-                    network::reject_tcp_syn(syn);
-                    serial::trace::println("TCP_PASSIVE_OWNER_BUDGET_REFUSED");
+                // Charge admission/refusal work to the validated listener owner,
+                // including rejected SYNs when that owner's slots are full.
+                if !network::admit_tcp_owner_ingress(
+                    kernel::socket::SocketOwner {
+                        slot: listener.owner_slot,
+                        incarnation: listener.owner_instance,
+                    },
+                    tick,
+                ) {
                     return;
                 }
                 let Some(free) = self.tcp_handshakes.iter().position(Option::is_none) else {
                     network::reject_tcp_syn(syn);
                     return;
                 };
-                if network::start_tcp_passive(syn, tick) {
+                if network::start_tcp_passive(
+                    syn,
+                    kernel::socket::SocketOwner {
+                        slot: listener.owner_slot,
+                        incarnation: listener.owner_instance,
+                    },
+                    tick,
+                ) {
                     self.tcp_handshakes[free] = Some(PassiveHandshakeState {
                         tuple: network::PassiveTcpFailure {
                             target: syn.target,
@@ -795,14 +1089,27 @@ impl RuntimeCoordinator {
                     .and_then(|index| self.tcp_handshakes[index].take())
                     .map(|handshake| handshake.listener);
                 if listener.is_some_and(|listener| {
-                    if !network::start_tcp_passive_stream(peer, early, tick) {
+                    if !network::start_tcp_passive_stream(
+                        peer,
+                        early,
+                        kernel::socket::SocketOwner {
+                            slot: listener.owner_slot,
+                            incarnation: listener.owner_instance,
+                        },
+                        tick,
+                    ) {
                         return false;
                     }
                     let Some(free) = self.tcp_streams.iter().position(Option::is_none) else {
                         network::cancel_tcp_passive_stream(peer);
                         return false;
                     };
-                    if self.processes.queue_tcp_peer(listener, peer).is_ok() {
+                    if self
+                        .services
+                        .backend_mut()
+                        .queue_tcp_peer(listener, peer)
+                        .is_ok()
+                    {
                         self.tcp_streams[free] = Some(PassiveStreamState {
                             peer,
                             listener: Some(listener),
@@ -845,7 +1152,7 @@ impl RuntimeCoordinator {
             };
             if state
                 .stream
-                .is_some_and(|stream| !self.processes.tcp_stream_active(stream))
+                .is_some_and(|stream| !self.services.backend_mut().tcp_stream_active(stream))
             {
                 network::cancel_tcp_passive_stream(state.peer);
                 self.tcp_streams[index] = None;
@@ -853,13 +1160,12 @@ impl RuntimeCoordinator {
                 continue;
             }
             if state.stream.is_none() {
-                state.stream = self.processes.tcp_stream(state.peer);
+                state.stream = self.services.backend_mut().tcp_stream(state.peer);
                 if state.stream.is_some() {
                     state.listener = None;
-                } else if state
-                    .listener
-                    .is_none_or(|listener| !self.processes.tcp_listener_active(listener))
-                {
+                } else if state.listener.is_none_or(|listener| {
+                    !self.services.backend_mut().tcp_listener_active(listener)
+                }) {
                     network::cancel_tcp_passive_stream(state.peer);
                     self.tcp_streams[index] = None;
                     serial::trace::println("TCP_PASSIVE_STREAM_UNCLAIMED");
@@ -868,10 +1174,10 @@ impl RuntimeCoordinator {
             }
             if state
                 .send
-                .is_some_and(|request| !self.processes.tcp_stream_send_active(request))
+                .is_some_and(|request| !self.services.backend_mut().tcp_stream_send_active(request))
             {
                 if let Some(stream) = state.stream {
-                    let _ = self.processes.fail_tcp_stream(stream);
+                    let _ = self.services.backend_mut().fail_tcp_stream(stream);
                 }
                 network::cancel_tcp_passive_stream(state.peer);
                 self.tcp_streams[index] = None;
@@ -890,7 +1196,8 @@ impl RuntimeCoordinator {
                     .and_then(|index| self.tcp_streams[index])
                     .and_then(|state| state.stream);
                 if stream.is_some_and(|stream| {
-                    self.processes
+                    self.services
+                        .backend_mut()
                         .queue_tcp_stream_receive(stream, &bytes[..len])
                         .is_ok()
                 }) && network::consume_tcp_passive_stream_receive(peer)
@@ -902,7 +1209,10 @@ impl RuntimeCoordinator {
                 if let Some(index) = self.stream_index(peer) {
                     let send = self.tcp_streams[index].and_then(|state| state.send);
                     if send.is_some_and(|request| {
-                        self.processes.complete_tcp_stream_send(request).is_ok()
+                        self.services
+                            .backend_mut()
+                            .complete_tcp_stream_send(request)
+                            .is_ok()
                     }) && network::consume_tcp_passive_stream_send(peer)
                     {
                         if let Some(state) = self.tcp_streams[index].as_mut() {
@@ -918,7 +1228,10 @@ impl RuntimeCoordinator {
                     .and_then(|index| self.tcp_streams[index])
                     .and_then(|state| state.stream);
                 if stream.is_some_and(|stream| {
-                    self.processes.mark_tcp_stream_read_closed(stream).is_ok()
+                    self.services
+                        .backend_mut()
+                        .mark_tcp_stream_read_closed(stream)
+                        .is_ok()
                 }) && network::consume_tcp_passive_peer_close(peer)
                 {
                     serial::trace::println("TCP_PASSIVE_STREAM_PEER_FIN_OK");
@@ -929,9 +1242,12 @@ impl RuntimeCoordinator {
                 let stream = index
                     .and_then(|index| self.tcp_streams[index])
                     .and_then(|state| state.stream);
-                if stream
-                    .is_some_and(|stream| self.processes.mark_tcp_stream_closed(stream).is_ok())
-                    && network::finish_tcp_passive_stream(peer)
+                if stream.is_some_and(|stream| {
+                    self.services
+                        .backend_mut()
+                        .mark_tcp_stream_closed(stream)
+                        .is_ok()
+                }) && network::finish_tcp_passive_stream(peer)
                 {
                     serial::trace::println("TCP_PASSIVE_STREAM_FIN_OK");
                 }
@@ -944,9 +1260,9 @@ impl RuntimeCoordinator {
                 if let Some(index) = self.stream_index(peer) {
                     if let Some(state) = self.tcp_streams[index] {
                         if let Some(stream) = state.stream {
-                            let _ = self.processes.fail_tcp_stream(stream);
+                            let _ = self.services.backend_mut().fail_tcp_stream(stream);
                         } else if let Some(listener) = state.listener {
-                            let _ = self.processes.drop_tcp_peer(listener, peer);
+                            let _ = self.services.backend_mut().drop_tcp_peer(listener, peer);
                         }
                     }
                     self.tcp_streams[index] = None;
@@ -964,7 +1280,7 @@ impl RuntimeCoordinator {
                 continue;
             };
             if state.send.is_none() {
-                if let Some(request) = self.processes.begin_tcp_stream_send(stream) {
+                if let Some(request) = self.services.backend_mut().begin_tcp_stream_send(stream) {
                     if network::start_tcp_passive_stream_send(
                         state.peer,
                         request.data.as_slice(),
@@ -972,7 +1288,7 @@ impl RuntimeCoordinator {
                     ) {
                         state.send = Some(request);
                     } else {
-                        let _ = self.processes.fail_tcp_stream(stream);
+                        let _ = self.services.backend_mut().fail_tcp_stream(stream);
                         network::cancel_tcp_passive_stream(state.peer);
                         self.tcp_streams[index] = None;
                         serial::trace::println("TCP_PASSIVE_STREAM_FAILED");
@@ -982,13 +1298,13 @@ impl RuntimeCoordinator {
             }
             if state.send.is_none()
                 && !state.close_started
-                && self.processes.tcp_stream_write_closed(stream)
+                && self.services.backend_mut().tcp_stream_write_closed(stream)
             {
                 if network::start_tcp_passive_stream_close(state.peer, tick) {
                     state.close_started = true;
                     serial::trace::println("TCP_PASSIVE_STREAM_FIN_SENT");
                 } else {
-                    let _ = self.processes.fail_tcp_stream(stream);
+                    let _ = self.services.backend_mut().fail_tcp_stream(stream);
                     network::cancel_tcp_passive_stream(state.peer);
                     self.tcp_streams[index] = None;
                     serial::trace::println("TCP_PASSIVE_STREAM_FAILED");
@@ -1041,7 +1357,26 @@ impl RuntimeCoordinator {
 
     fn refresh_task_snapshot(&mut self) {
         let mut snapshot = self.tasks.snapshot();
-        self.processes.append_task_snapshots(&mut snapshot);
+        self.services
+            .backend_mut()
+            .append_task_snapshots(&mut snapshot);
         self.task_snapshot = snapshot;
     }
+}
+
+#[cfg(feature = "validation-boot")]
+fn file_tool_probe_hash(vfs: &RamVfs) -> u64 {
+    // A comparison of all names/kinds/payloads, never a trust/integrity digest.
+    let mut hash = 0xcbf2_9ce4_8422_2325u64;
+    for node in vfs.list_root() {
+        for byte in node
+            .path()
+            .bytes()
+            .chain([0, node.kind() as u8])
+            .chain(node.data().iter().copied())
+        {
+            hash = (hash ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3);
+        }
+    }
+    hash
 }

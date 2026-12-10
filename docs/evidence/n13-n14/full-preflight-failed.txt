@@ -1,0 +1,16 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running `target/debug/xtask test`
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.014s
+
+OK
+Unsafe review coverage matches: 626 individually recorded lexical sites.
+Coverage and source identity do not prove semantic correctness.
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 0.071s
+
+OK
+F7.2 evidence check failed: source changed since execution: tools/xtask/src/programs.rs (programs::tests::every_opened_file_is_closed_on_errors)
+xtask: python3 exited with exit status: 1

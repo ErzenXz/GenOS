@@ -1,0 +1,8 @@
+   Compiling kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/BG-close-s2.2/kernel)
+    Checking cpufeatures v0.3.1
+    Checking zeroize v1.9.1
+    Checking rand_core v0.10.1
+    Checking cfg-if v1.0.4
+    Checking genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/BG-close-s2.2/crates/abi)
+    Checking chacha20 v0.10.2
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.78s

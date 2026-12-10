@@ -55,5 +55,21 @@ Do not silently rewrite an accepted ADR to make history appear cleaner. Small co
 | 0013 | [Bounded user CPU context](0013-bounded-user-cpu-context.md) | Proposed |
 | 0014 | [Terminal entry ownership](0014-terminal-entry-ownership.md) | Proposed |
 | 0015 | [Monotonic logical clock](0015-monotonic-logical-clock.md) | Proposed |
+| 0021 | [Ordered guest power requests](0021-ordered-guest-power.md) | Accepted for the experimental reference VM |
+
+| 0016 | [Bounded kernel-buffer use grants](0016-bounded-buffer-use-grants.md) | Accepted for the bounded kernel-buffer interface |
+| 0017 | [CPU-seeded entropy](0017-cpu-seeded-entropy.md) | Proposed |
+| 0018 | [Bounded file tools](0018-bounded-file-tools.md) | Implemented; local evidence in FILE_TOOLS.md |
+
+| 0020 | [Bounded console network diagnostics](0020-bounded-console-network-diagnostics.md) | Implemented; local evidence in FILE_TOOLS.md |
 
 Add accepted ADRs to this index in the same pull request.
+
+| 0023 | [Read-only user sharing](0023-read-only-user-sharing.md) | Accepted for the single-BSP kernel mapping API |
+
+| 0024 | [Offline namespace manifests](0024-offline-namespace-manifests.md) | Proposed; implemented host slice for S2.3 |
+| 0025 | [Process-owned serial console modes](0025-console-mode-ownership.md) | Proposed; implemented native slice for C3 |
+
+| 0026 | [Bounded selectable child admission](0026-console-process-quota.md) | Proposed; C5 workflow and concurrency |
+| 0027 | [Offline trusted-update store](0027-offline-trusted-update-store.md) | Proposed; partial SEC4/SEC5 host implementation |
+| 0028 | [Offline littlefs import candidates](0028-offline-littlefs-import-candidates.md) | Proposed; bounded S2.3 host importer |

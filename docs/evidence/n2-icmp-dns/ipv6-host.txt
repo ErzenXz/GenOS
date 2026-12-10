@@ -1,0 +1,58 @@
+   Compiling zeroize v1.9.1
+   Compiling rand_core v0.10.1
+   Compiling chacha20 v0.10.2
+   Compiling kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/DI-n2/kernel)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.47s
+     Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
+
+running 47 tests
+test ipv6::tests::malformed_neighbor_packets_cannot_create_a_false_duplicate ... ok
+test ipv6::tests::mac_derived_identifiers_are_stable_across_boots_and_prefixes_without_privacy ... ok
+test ipv6::tests::neighbor_tests::address_expiry_retains_router_and_link_local_udp_but_retires_global_work ... ok
+test ipv6::tests::neighbor_solicitation_gets_exact_checked_advertisement ... ok
+test ipv6::tests::advertisement_requires_link_local_router_exact_hop_limit_and_valid_lifetimes ... ok
+test ipv6::tests::duplicate_address_never_becomes_usable ... ok
+test ipv6::tests::echo_reply_must_match_source_destination_identity_and_payload ... ok
+test ipv6::tests::malformed_extensions_fragments_routing_and_jumbograms_are_rejected ... ok
+test ipv6::tests::neighbor_tests::expiry_during_global_dad_restarts_discovery_without_using_tentative_address ... ok
+test ipv6::tests::neighbor_tests::advertised_timers_round_up_preserve_zero_and_ignore_excess_reachable_time ... ok
+test ipv6::tests::every_truncation_and_checksum_corruption_fails_closed ... ok
+test ipv6::tests::neighbor_tests::initial_deprecated_address_never_starts_bootstrap_echo_and_router_loss_keeps_dad ... ok
+test ipv6::tests::neighbor_tests::global_dad_conflicts_and_malformed_solicitations_never_publish_a_route ... ok
+test ipv6::tests::neighbor_tests::live_ra_mac_replacement_retires_pinned_work_and_cannot_claim_reachable ... ok
+test ipv6::tests::neighbor_tests::expiry_precedes_neighbor_and_echo_receive_even_without_poll ... ok
+test ipv6::tests::neighbor_tests::live_ra_renews_without_repeating_dad_or_confirming_reachability ... ok
+test ipv6::tests::neighbor_tests::initial_prefix_without_default_router_completes_dad_and_stays_locally_usable ... ok
+test ipv6::tests::neighbor_tests::malformed_live_ra_is_atomic_including_duplicates_and_trailing_options ... ok
+test ipv6::tests::neighbor_tests::malformed_or_unrelated_advertisements_cannot_confirm_router_reachability ... ok
+test ipv6::tests::neighbor_tests::probe_budget_short_outputs_and_exhaustion_retire_the_exact_udp_slot ... ok
+test ipv6::tests::neighbor_tests::ra_during_dad_preserves_deadline_and_terminal_duplicate_never_recovers ... ok
+test ipv6::tests::neighbor_tests::extension_order_and_fragment_forms_follow_the_discard_policy ... ok
+test ipv6::tests::neighbor_tests::renewal_at_router_expiry_never_rescues_the_retired_udp_transaction ... ok
+test ipv6::tests::neighbor_tests::router_nud_probes_only_after_use_and_reachable_time_expires_to_stale ... ok
+test ipv6::tests::neighbor_tests::zero_router_lifetime_retains_local_address_and_recovery_skips_completed_dad ... ok
+test ipv6::tests::neighbor_tests::router_mac_override_and_router_bit_loss_have_defined_cleanup ... ok
+test ipv6::tests::neighbor_tests::address_capacity_retains_valid_prefix_until_expiry_and_saturates_deadlines ... ok
+test ipv6::tests::neighbor_tests::solicited_override_retires_old_udp_and_admission_checks_probe_deadline ... ok
+test ipv6::tests::slaac_uses_advertised_prefix_and_probes_both_addresses_before_use ... ok
+test ipv6::tests::router_discovery_and_route_expiry_have_bounded_lifetimes ... ok
+test ipv6::tests::tiny_output_buffers_never_panic_or_write_past_the_slice ... ok
+test ipv6::tests::udp_budgets_timeout_cancel_and_delayed_reply_preserve_slot_ownership ... ok
+test ipv6::tests::udp_checksum_is_mandatory_on_ipv6 ... ok
+test ipv6::tests::source_selection_respects_scope_dad_deprecation_and_supported_next_hops ... ok
+test ipv6::tests::neighbor_tests::unauthenticated_prefix_deprecation_obeys_two_hour_valid_lifetime_rule ... ok
+test ipv6::tests::udp_icmp_errors_preserve_unsent_terminal_cancel_and_final_deadline_state ... ok
+test ipv6::tests::udp_icmp_errors_cover_link_local_and_router_retirement ... ok
+test ipv6::tests::udp_final_deadline_precedes_receive_and_deprecation_preserves_admitted_work ... ok
+test ipv6::tests::udp_uses_selected_source_exact_endpoints_and_mandatory_checksum ... ok
+test ipv6::tests::udp_icmp_errors_reject_all_truncations_and_checksum_valid_foreign_quotes ... ok
+test ipv6::tests::udp_icmp_errors_deliver_only_to_the_exact_transmitted_owner ... ok
+test ipv6::tests::udp_rejects_truncation_corruption_foreign_tuples_and_ethernet_destinations ... ok
+test network_transport::network::ipv6_tests::ipv4_only_discovery_timeout_preserves_ipv4_and_device_failure_retires_udp ... ok
+test network_transport::network::ipv6_tests::live_ra_withdrawal_and_recovery_preserve_ipv4_and_exact_udp_ownership ... ok
+test network_transport::network::ipv6_tests::ipv6_only_and_dual_stack_deliver_udp_through_the_real_frame_pump ... ok
+test ipv6::tests::udp_overflow_route_loss_and_short_output_never_publish_partial_data ... ok
+test network_transport::network::ipv6_tests::ipv6_only_initialization_continues_after_bounded_dhcp_failure ... ok
+
+test result: ok. 47 passed; 0 failed; 0 ignored; 0 measured; 716 filtered out; finished in 0.04s
+

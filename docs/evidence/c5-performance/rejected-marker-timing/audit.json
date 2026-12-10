@@ -1,0 +1,4 @@
+{
+  "admitted": false,
+  "reason": "BEGIN/END times were parser observations; coalesced output can collapse durations. Retain raw campaign; never use its marker-derived cost/throughput for budgets. Replaced by separately submitted commands."
+}

@@ -1,0 +1,29 @@
+WARNING: Failed to find function "__sanitizer_acquire_crash_state". Reason dlsym(RTLD_DEFAULT, __sanitizer_acquire_crash_state): symbol not found.
+WARNING: Failed to find function "__sanitizer_print_stack_trace". Reason dlsym(RTLD_DEFAULT, __sanitizer_print_stack_trace): symbol not found.
+WARNING: Failed to find function "__sanitizer_set_death_callback". Reason dlsym(RTLD_DEFAULT, __sanitizer_set_death_callback): symbol not found.
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 47454
+INFO: Loaded 1 modules   (7339 inline 8-bit counters): 7339 [0x1002e74a0, 0x1002e914b), 
+INFO: Loaded 1 PC tables (7339 PCs): 7339 [0x1002e9150,0x100305c00), 
+INFO:        2 files found in /Users/erzen/Projects/GenOS-wt/CG-close-f6.2/build/coverage-fuzz/evidence/1792545706164822000/corpus
+INFO: seed corpus: files: 2 min: 42b max: 45b total: 87b rss: 25Mb
+#3	INITED cov: 9 ft: 9 corp: 1/42b exec/s: 0 rss: 25Mb
+#18	REDUCE cov: 9 ft: 9 corp: 1/34b lim: 42 exec/s: 0 rss: 25Mb L: 34/34 MS: 5 ChangeBit-CrossOver-ShuffleBytes-ChangeBit-EraseBytes-
+#33	REDUCE cov: 9 ft: 9 corp: 1/20b lim: 42 exec/s: 0 rss: 25Mb L: 20/20 MS: 5 ChangeBinInt-ChangeByte-ShuffleBytes-ChangeBit-EraseBytes-
+#36	REDUCE cov: 11 ft: 11 corp: 2/27b lim: 42 exec/s: 0 rss: 25Mb L: 7/20 MS: 3 ChangeBit-ChangeBit-CrossOver-
+#71	REDUCE cov: 11 ft: 11 corp: 2/23b lim: 42 exec/s: 0 rss: 25Mb L: 16/16 MS: 5 ChangeBinInt-ShuffleBytes-InsertByte-InsertRepeatedBytes-EraseBytes-
+#88	REDUCE cov: 11 ft: 11 corp: 2/22b lim: 42 exec/s: 0 rss: 25Mb L: 15/15 MS: 2 InsertByte-EraseBytes-
+#112	REDUCE cov: 11 ft: 11 corp: 2/19b lim: 42 exec/s: 0 rss: 25Mb L: 4/15 MS: 4 ShuffleBytes-ChangeBit-CopyPart-EraseBytes-
+#124	REDUCE cov: 11 ft: 11 corp: 2/17b lim: 42 exec/s: 0 rss: 25Mb L: 2/15 MS: 2 ShuffleBytes-EraseBytes-
+#270	REDUCE cov: 11 ft: 11 corp: 2/16b lim: 42 exec/s: 0 rss: 25Mb L: 1/15 MS: 1 EraseBytes-
+#530	REDUCE cov: 11 ft: 11 corp: 2/15b lim: 42 exec/s: 0 rss: 25Mb L: 14/14 MS: 5 EraseBytes-EraseBytes-ShuffleBytes-ShuffleBytes-CMP- DE: "\001\000\000\000\000\000\000\025"-
+#10000	DONE   cov: 11 ft: 11 corp: 2/15b lim: 133 exec/s: 0 rss: 26Mb
+###### Recommended dictionary. ######
+"\001\000\000\000\000\000\000\025" # Uses: 790
+###### End of recommended dictionary. ######
+Done 10000 runs in 0 second(s)
+stat::number_of_executed_units: 10000
+stat::average_exec_per_sec:     0
+stat::new_units_added:          9
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              26

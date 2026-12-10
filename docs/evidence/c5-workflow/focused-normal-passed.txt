@@ -1,0 +1,53 @@
+   Compiling xtask v0.1.0 (/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/tools/xtask)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.42s
+     Running `target/debug/xtask test-release`
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.02s
+    Finished `userspace` profile [optimized] target(s) in 0.01s
+    Finished `userspace` profile [optimized] target(s) in 0.01s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.02s
+Created build/sdk-programs/head (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/build/sdk-programs/head)
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/build/sdk-programs/head/sdk/abi)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/build/sdk-programs/head/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.46s
+Created build/sdk-programs/wc (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/build/sdk-programs/wc/sdk/abi)
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/build/sdk-programs/wc)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/build/sdk-programs/wc/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.42s
+Created build/sdk-programs/hex (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/build/sdk-programs/hex)
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/build/sdk-programs/hex/sdk/abi)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/build/sdk-programs/hex/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.40s
+Created build/sdk-programs/pipe (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/build/sdk-programs/pipe/sdk/abi)
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/build/sdk-programs/pipe)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/build/sdk-programs/pipe/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.42s
+normal-debug boot passed: no startup proofs; real uname, launch/status/kill/reap and persistent file I/O
+    Finished `release` profile [optimized] target(s) in 0.02s
+    Finished `userspace` profile [optimized] target(s) in 0.01s
+    Finished `userspace` profile [optimized] target(s) in 0.01s
+    Finished `release` profile [optimized] target(s) in 0.01s
+Created build/sdk-programs/head (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/build/sdk-programs/head)
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/build/sdk-programs/head/sdk/abi)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/build/sdk-programs/head/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.42s
+Created build/sdk-programs/wc (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/build/sdk-programs/wc/sdk/abi)
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/build/sdk-programs/wc)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/build/sdk-programs/wc/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.41s
+Created build/sdk-programs/hex (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/build/sdk-programs/hex)
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/build/sdk-programs/hex/sdk/abi)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/build/sdk-programs/hex/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.41s
+Created build/sdk-programs/pipe (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/build/sdk-programs/pipe/sdk/abi)
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/build/sdk-programs/pipe)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/build/sdk-programs/pipe/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.39s
+release boot passed: no startup proofs; real uname, launch/status/kill/reap and persistent file I/O

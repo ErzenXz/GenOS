@@ -1,6 +1,6 @@
 # GenOS userspace boundary
 
-GenOS boots the interactive command shell as a separately linked Ring 3 process and gives it opaque console, VFS, namespace, process-lifecycle, and socket capabilities plus bounded network exchanges. ABI 18 keeps normal filesystem and process control in `SHELL.ELF` without granting authority through raw paths or PIDs, preserves generation-safe UDP/TCP clients and bounded listener authority, and adds scheduler-backed waits on one exact socket capability. Each accepted capability may carry at least 1,024 bytes through repeated 128-byte cycles while retaining fixed two-segment receive storage. This document states exactly what the current implementation proves and what it does not.
+GenOS boots the interactive command shell as a separately linked Ring 3 process and gives it opaque console, VFS, namespace, process-lifecycle, and socket capabilities plus bounded network exchanges. ABI 19 keeps normal filesystem and process control in `SHELL.ELF` without granting authority through raw paths or PIDs, preserves generation-safe UDP/TCP clients and bounded listener authority, and adds scheduler-backed waits on one exact socket capability. Each accepted capability may carry at least 1,024 bytes through repeated 128-byte cycles while retaining fixed two-segment receive storage. This document states exactly what the current implementation proves and what it does not.
 
 ## Build and packaging pipeline
 
@@ -45,7 +45,7 @@ Every accepted page receives a newly allocated zeroed physical frame. File bytes
 
 At boot, GenOS creates three independent instances of `INIT.ELF` for the preemption and fault-containment proof:
 
-1. all instances query ABI version 18 and become eligible for timer scheduling;
+1. all instances query ABI version 19 and become eligible for timer scheduling;
 2. a 100 Hz PIT interrupt involuntarily preempts each process and saves its full CPU context;
 3. the first instance writes to its guard page and is terminated with page-fault status 142 before performing output work;
 4. the two healthy instances resume afterward, write greetings through the validated output syscall, report private values through validated copy-in, and exit with status 0.
@@ -56,7 +56,7 @@ The probe then creates an owned parent-child pair. Each has its own CR3 root. Th
 
 The fan-in probe then launches three processes: a receiver and its two producer children. Second-scale deadlines are intentionally wide enough to remain deterministic in both the headless smoke harness and the graphical desktop. Producer A sends `A1`; its immediate second send is refused with `USER_ERROR_UNAVAILABLE` while that message remains queued. Producer B independently sends `B1`. The receiver drains `A1` then `B1`, parks on its empty third receive, and is woken directly by producer A's later `A2`. The proof requires exactly three completed messages, one fairness denial, one direct wake, exact output, and reclamation of all three address spaces.
 
-After the probes, GenOS launches `SHELL.ELF` persistently in a fresh address space and passes separate opaque console and lifecycle capabilities in its entry registers. Before announcing `USER_SHELL_READY`, the shell verifies image layout 2, directory enumeration, file mutation, parent-directory namespace authority, command-history recall, lifecycle control, and any available QEMU network. Its namespace proof creates and removes `/USER/ABI14`, rejects a forged parent handle, and confirms a repeated removal is unavailable. Its history proof inserts two commands, traverses backward and forward through the same Arrow Up/Down functions used by the input loop, and verifies the editor clears at the newest position. The shell owns an eight-command history and executes `help`, `echo`, `uname`, `net`, `clear`, `ls`, `cat`, `stat`, `touch`, `write`, `append`, `mkdir`, `rm`, `run init [hold]`, `ps`, `kill JOB`, and `wait JOB`.
+After the probes, GenOS launches `SHELL.ELF` persistently in a fresh address space and passes separate opaque console and lifecycle capabilities in its entry registers. Before announcing `USER_SHELL_READY`, the shell verifies image layout 2, directory enumeration, file mutation, parent-directory namespace authority, command-history recall, lifecycle control, and any available QEMU network. Its namespace proof creates and removes `/USER/ABI14`, rejects a forged parent handle, and confirms a repeated removal is unavailable. Its history proof inserts two commands, traverses backward and forward through the same Arrow Up/Down functions used by the input loop, and verifies the editor clears at the newest position. The shell owns an eight-command history and executes `help`, `echo`, `uname`, `net`, `clear`, `ls`, `cat`, `stat`, `touch`, `write`, `append`, `mkdir`, `rm`, `cd`, `pwd`, `run init [hold]`, `ps`, `kill JOB`, and `wait JOB`.
 
 Finally, a file-mode process requests `UserSystemInfo` through structured copy-out and opens `/README.TXT`. The open request blocks while the desktop VFS resolves a regular file; completion installs an opaque, read-only capability in the calling process's four-slot handle table. Ring 3 copies out `UserFileStat`, reads 17 bytes, confirms that `stat_handle` now reports offset 17, then reads the remaining 37 bytes through the same handle. The kernel derives the path and offset from the capability rather than trusting userspace. Each read blocks, and a scheduler poll confirms that no userspace slice runs while the request is outstanding.
 
@@ -71,6 +71,10 @@ The validation probe next starts an input-mode process. After two bounded output
 While the first process still owns the one-shot input channel, a second input-mode process attempts the same wait. It receives `USER_ERROR_UNAVAILABLE`, reports that the channel is busy, exits normally, and releases its address space. The kernel then converts key `G` into the stable 32-byte `UserInputEvent`, revalidates the first process's private writable range, copies the event, writes `32` into saved `rax`, and returns that process to `Ready`. Ring 3 verifies the kind, code, printable value, and reserved field before reporting the exact key and exiting. Both task records are reaped and both ten-frame address spaces are reclaimed.
 
 The QEMU smoke test requires markers for structured copy-out, file block/wake, exact content verification, directory copy-out, handle truncation, input block/filter/ownership/wake, sleep/block/wake, owned child wait/wake, message send/receive, endpoint capability, channel fairness, endpoint wake, fan-in ordering, frame reclamation, fault containment, and the long-lived desktop. Recycled roots are visibly reused by later processes in the serial proof.
+
+The shell also executes bounded `source PATH` scripts and optional startup
+configuration at `/USER/STARTUP.SH`. The [scripting contract](SCRIPTING.md) defines
+its grammar, actual command statuses, limits, startup policy and error recovery.
 
 ## Serial shell lifecycle and validation modes
 
@@ -89,14 +93,29 @@ the execution proof above are **validation fixtures invoked by the kernel and
 test coordinator**, not commands accepted by the normal serial shell. The
 active command list and editing limits are in [TERMINAL.md](TERMINAL.md).
 
-## ABI version 18
+## ABI version 19
+
+The optional [owned-heap extension](USER_HEAP.md) adds call 51 (exact ABI/image
+layout/feature compatibility check), 52 (map 1–32 zeroed RW/NX pages) and 53
+(unmap an owned heap range). It retains existing calls and structures. Heap
+buffers use the same bounded, owner-checked copy paths as the fixed data page.
+
+The optional [stored-program extension](STORED_PROGRAMS.md) adds executable-open
+(54), one-path native spawn (55), executable close through existing call 15,
+and required-feature value 2. It uses immutable boot-storage APP envelopes for
+pre-execution ABI/layout admission. The separate [complete spawn interface](NATIVE_SPAWN.md)
+adds optional feature 16 and call 63: lifecycle authority, a pointer to one owned
+752-byte version-1 request and exact length. It admits an executable reference,
+arguments/environment, READ-directory scope, three exclusive streams and initial
+budgets before runnable publication. Child startup uses the private stack and
+terminal cleanup revokes the moved ends.
 
 The syscall number is passed in `rax`. Scalar arguments use `rdi`, `rsi`, `rdx`, `r10`, `r8`, and `r9`. Results are returned in `rax`.
 
 | Number | Runtime function | Arguments | Result |
 | ---: | --- | --- | --- |
 | 0 | `ping` | all zero | fixed GenOS reply value |
-| 1 | `abi_version` | all zero | ABI version `18` |
+| 1 | `abi_version` | all zero | ABI version `19` |
 | 2 | `exit` | status `0..255`; remaining arguments zero | terminates the current process instance |
 | 3 | `yield_now` | all zero | cooperatively returns to the kernel scheduler |
 | 4 | `report_u64` | owned user address and length `8` | validated value copied from user memory |
@@ -108,11 +127,11 @@ The syscall number is passed in `rax`. Scalar arguments use `rdi`, `rsi`, `rdx`,
 | 10 | `system_info` | writable address and exact structure size `160` | copies `UserSystemInfo` and returns `160` |
 | 11 | `read_file` | path address/length and writable output address/capacity | ABI 5 compatibility read; blocks and returns a byte count |
 | 12 | `open_file` | path address/length | blocks, then returns an opaque read-only handle or a bounded error |
-| 13 | `read_handle` | handle and writable output address/capacity | blocks, copies from the kernel-owned offset, advances it, and returns a byte count |
+| 13 | `read_handle` | handle and output address/capacity `0..128` | nonempty reads block, copy from the owned offset and advance by the count; empty reads check authority and return `0` |
 | 14 | `stat_handle` | handle, writable address, and exact structure size `32` | copies `UserFileStat` and returns `32` |
 | 15 | `close_handle` | handle | revokes the capability and returns `0`; stale or foreign values are rejected |
 | 16 | `open_file_with_rights` | path address/length and rights mask | blocks, then returns an opaque handle with granted read, write, or directory-management rights |
-| 17 | `write_handle` | handle and mapped input address/length | copies at most 128 bytes into the kernel, blocks, writes at the owned offset, and returns a byte count |
+| 17 | `write_handle` | handle and input address/length `0..128` | nonempty writes copy into the kernel, block and commit the admitted prefix; empty writes check authority and return `0` without storage I/O |
 | 18 | `wait_input` | writable event address, exact size `32`, and keyboard/pointer mask | blocks until a matching event is copied, then returns `32`; contention returns `USER_ERROR_UNAVAILABLE` |
 | 19 | `create_endpoint` | all zero | publishes this process's endpoint and returns its opaque receive handle; `USER_ERROR_UNAVAILABLE` when one is already published or the four handle slots are full |
 | 20 | `connect_endpoint` | target PID `1..255`; remaining arguments zero | returns an opaque send handle naming that PID and the generation it publishes now; `USER_ERROR_UNAVAILABLE` when the PID is not live, publishes nothing, or the caller's handle table is full |
@@ -143,6 +162,29 @@ The syscall number is passed in `rax`. Scalar arguments use `rdi`, `rsi`, `rdx`,
 | 45 | `socket_bind` | TCP-stream handle and local port `1024..65535` | claims the port exclusively across live processes and enters `Bound`, or returns unavailable when another listener owns it |
 | 46 | `socket_listen` | bound TCP-stream handle and backlog `1..2` | enters `Listening` with a fixed bounded pending-peer queue |
 | 47 | `socket_accept` | listening TCP-stream handle; remaining arguments zero | returns a fresh established child capability for the oldest queued peer, or `USER_ERROR_WOULD_BLOCK` while the backlog is empty |
+| 48 | `socket_wait` | socket handle, readiness mask, timeout ticks | returns readiness or parks until progress/deadline |
+| 49 | `set_working_directory` | owned READ directory handle | retains that directory as cwd and returns `0`; wrong-kind/stale/forged handles fail |
+| 50 | `working_directory` | writable output address/capacity | copies cwd without NUL and returns byte length; undersized/unmapped output fails |
+| 54 | `executable_open` | name address/length, 1–16 ASCII name bytes | admits an immutable stored APP and returns a process-owned executable handle; invalid image/version and full tables fail before publication |
+| 55 | `native_spawn` | lifecycle handle, executable handle, argument address/length | copies one printable path of 1–64 bytes, constructs privately, and returns a process handle; canceled/stale authority or failed construction publishes no child |
+| 62 | `file_tool` (optional feature 8) | operation, source address/length, argument address/length, one-based line or zero | copies complete printable input, parks exact owner/request, resolves real VFS traversal within process scope, stages copy/edit or renames files, and returns `0` only after one acknowledged commit; failure preserves the acknowledged RAM view and may quarantine storage |
+| 63 | `spawn_explicit` (optional feature 16) | lifecycle handle, request address, exact length 752; remaining arguments zero | copies the complete versioned request before deferral, constructs privately, atomically moves stdio and returns a typed process handle; failure retains donor streams |
+| 66 | `power` (optional feature 128) | exact local shell supervisor handle, action 0 shutdown or 1 reboot; four remaining arguments zero | parks the authorized live console shell, freezes dispatch and starts ordered stopping/draining; denial returns invalid argument; accepted requests never resume, including failure into independent inspection |
+| 67 | `console_mode` (optional feature 256) | live console capability, operation GET=0/SET=1, mode bits ECHO=1/LITERAL=2; three reserved arguments zero, GET mode zero | GET returns bits; SET returns zero or denies without mutation; exact process retirement restores the saved baseline; [contract and retained tests](JOBS.md#native-console-modes) |
+
+The supervisor capability also authorizes the local machine's
+[ordered power operation](GUEST_POWER.md). Both syscall entry and manager admission
+require the live console shell; the latter rechecks typed Lifecycle USE and Console
+entries. Children/services receive no such grant. This is trusted local boot-console
+policy, without login/session identity or a general power delegation interface.
+
+[File-tool contracts and evidence](FILE_TOOLS.md) specify operations 0 copy,
+1 move/replace, 2 replace line, 3 append line and 4 delete line. Source paths are
+1–64 bytes, destination paths 1–64, edit text 0–80. Copy/move/append use line zero;
+replace/delete use 1–512; delete takes empty text. Empty text does not dereference
+its address. All mutations are below `/USER`; move revokes both path handles
+across processes only after success. This additive extension keeps ABI 19 and
+the image layout unchanged; negotiate `USER_FEATURE_FILE_TOOLS` first.
 
 The output path validates the whole range against the userspace window, translates every byte through the owning address space, rejects unmapped holes, and replaces control or non-ASCII bytes before the shell sees them. The application uses runtime functions instead of handwritten assembly. Cooperative yield remains available for ABI compatibility, but the execution proof relies on timer preemption.
 
@@ -174,13 +216,21 @@ Revocation happens on every path that ends a capability. `close_endpoint` on a s
 
 Socket authority follows the same unified-table rule but has an independent `0xe7` tag, an encoded process slot/incarnation fragment, and an advancing per-process generation. A handle resolves only when its decoded slot, stored generation, exact value, typed `Socket` entry, and owning process slot/incarnation all agree. Closing and reopening the same metadata slot therefore produces a different value, another process cannot spend it, and PID or manager-slot reuse does not revive it.
 
-ABI 18 owns four socket objects per process and two fixed 128-byte queues per object. UDP connect enters `Established`; TCP-stream connect enters `Connecting` until its first bounded client transaction completes or fails. A send is admitted atomically only when the whole payload fits. A receive may copy a prefix and retains the unread suffix. Empty reads and saturated writes return `USER_ERROR_WOULD_BLOCK`. `socket_wait(handle, readiness, timeout)` either returns the observed readiness bits immediately or parks the process until readiness, a stale capability, or the bounded deadline; timeout returns `USER_ERROR_TIMED_OUT`.
+ABI 19 owns four socket objects per process and two fixed 128-byte queues per object. UDP connect enters `Established`; TCP-stream connect enters `Connecting` until its first bounded client transaction completes or fails. A send is admitted atomically only when the whole payload fits. A receive may copy a prefix and retains the unread suffix. Empty reads and saturated writes return `USER_ERROR_WOULD_BLOCK`. `socket_wait(handle, readiness, timeout)` either returns the observed readiness bits immediately or parks the process until readiness, a stale capability, or the bounded deadline; timeout returns `USER_ERROR_TIMED_OUT`.
+
+Protocol 3 (`IcmpEcho`) reuses this owned request path for bounded IPv4 echo.
+Connect requires sentinel port 1, and send admits at most 128 payload bytes.
+The kernel validates the exact peer, local destination, checksum, echo tag and
+complete payload. Close/shutdown/exit cancel the request; tags stop at boot-local
+u32 exhaustion. See [the C2 interface decision](adr/0020-bounded-console-network-diagnostics.md)
+for phase deadlines, limits and source review. Interactive `dns` uses owned UDP;
+`ping` uses this echo protocol. ABI call 0 remains the constant-reply test.
 
 `socket_status` exposes `Open`, `Connecting`, `Established`, `ReadClosed`, `WriteClosed`, `Closed`, `Failed`, `Bound`, or `Listening` plus readable, writable, connected, closed, error, and accept bits. Read/write shutdown clears the selected queued work before changing state. Full close removes both object metadata and typed authority. Exit, fault, kill, and supervisor cleanup close every socket owned by the exact process incarnation before its address space is reclaimed.
 
 An admitted UDP datagram or TCP client request moves into a separate in-flight slot with a nonzero monotonic request ID. Completion requires the exact process slot, incarnation, task, PID, socket protocol, capability, request ID, and byte length to remain live. The runtime coordinator performs bounded ARP and transport progress outside the syscall, admits only a response from the exact address and port with valid checksums and protocol state, and copies at most 128 bytes into the owning receive queue. Completion moves a TCP socket from `Connecting` to `Established`. Timeout, RST, or bounded response overflow marks it `Failed` with error readiness. Write shutdown, close, exit, fault, or kill invalidates the request and prevents stale delivery.
 
-ABI 18 binding is TCP-only and reserves ports below 1024. The process manager checks every live socket set before admitting a bind, so one local port has one owner system-wide. Listen fixes the backlog at one or two peers. Four passive transport slots exist globally, but one process incarnation may own at most two. Empty accept is non-blocking; an admitted peer makes the listener readable and accept-ready, and accept creates a separately revocable child capability in FIFO order. Allocation failure preserves the queued peer, handle-table failure rolls the child back, and close or owner cleanup makes the port immediately reusable.
+ABI 19 binding is TCP-only and reserves ports below 1024. The process manager checks every live socket set before admitting a bind, so one local port has one owner system-wide. Listen fixes the backlog at one or two peers. Four passive transport slots exist globally, but one process incarnation may own at most two. Empty accept is non-blocking; an admitted peer makes the listener readable and accept-ready, and accept creates a separately revocable child capability in FIFO order. Allocation failure preserves the queued peer, handle-table failure rolls the child back, and close or owner cleanup makes the port immediately reusable.
 
 The coordinator drives up to four concurrent checksum-validated passive SYN/SYN-ACK/ACK exchanges globally, capped at two for any one process incarnation. It queues each peer only if the same process incarnation, PID, typed handle, port, and backlog authority remain valid. Every accepted child retains its handshake's immutable MAC, address, ports, and initial sequences, including one bounded early data segment plus FIN acknowledged during handshake handoff. It becomes readable only after exact wire validation and writable while its bounded send queue has capacity; it remains excluded from the active client engine. Each accepted send completion uses its own nonzero request identity and requires the exact process slot, incarnation, task, PID, child handle, peer, byte count, and wire ACK.
 
@@ -188,7 +238,7 @@ The deterministic QEMU host connects two clients once the shell announces its li
 
 `wait_child` resolves the requested runtime PID only among children whose immutable parent process key matches the caller, then stores that exact child key while blocked. PID reuse cannot wake the wrong parent.
 
-`UserSystemInfo` is a `repr(C)` structure of twenty `u64` fields and reports the four-socket limit, 128-byte queue budget, and 40-byte status layout. ABI 18 preserves image-layout version `2`, the eight-page executable capacity, and the separate 24-byte `UserNetworkConfig`. `UserSocketStatus` reports protocol, lifecycle state, readiness bits, and queued send/receive bytes. The scheduler scans waiters from a rotating cursor and wakes at most two per pass, preventing an unbounded wake storm. `UserProcessStatus` reports an immutable instance ID, task ID, informational runtime PID, state, exit code, fault vector, and preemption count. These identity fields are observations, never authority. `UserDirectoryEntry` remains 96 bytes, `UserChannelMessage` 16 bytes, `UserFileStat` 32 bytes, and `UserInputEvent` 32 bytes. Their sizes, alignments, offsets, rights, limits, errors, masks, and codes are tested.
+`UserSystemInfo` is a `repr(C)` structure of twenty `u64` fields and reports the four-socket limit, 128-byte queue budget, and 40-byte status layout. ABI 19 preserves image-layout version `2`, the eight-page executable capacity, and the separate 24-byte `UserNetworkConfig`. `UserSocketStatus` reports protocol, lifecycle state, readiness bits, and queued send/receive bytes. The scheduler scans waiters from a rotating cursor and wakes at most two per pass, preventing an unbounded wake storm. `UserProcessStatus` reports an immutable instance ID, task ID, informational runtime PID, state, exit code, fault vector, and preemption count. These identity fields are observations, never authority. `UserDirectoryEntry` remains 96 bytes, `UserChannelMessage` 16 bytes, `UserFileStat` 32 bytes, and `UserInputEvent` 32 bytes. Their sizes, alignments, offsets, rights, limits, errors, masks, and codes are tested.
 
 Input mask `1` selects keyboard events and mask `2` selects pointer events; callers may combine them. Keyboard events use kind `1`; printable characters place ASCII in `value0`, while Enter, Backspace, Escape, Tab, Arrow Up, and Arrow Down have stable codes and zero values. Pointer movement uses kind `2`, signed deltas in `value0`/`value1`, and the active button mask in `code`. Pointer button events use kind `3`, cursor position in the signed values, and left/right/middle bits `1`, `2`, and `4` in `code`.
 
@@ -198,7 +248,9 @@ Paths are 1–64 ASCII bytes, must be absolute, and may use only letters, number
 
 Legacy `open_file` grants read-only authority. `open_file_with_rights` accepts `READ`, `WRITE`, and `MANAGE` rights; unknown bits and the unsafe `WRITE|MANAGE` combination are rejected. `WRITE` is restricted to regular files beneath `/USER/`. `MANAGE` requires `READ`, opens only an existing directory at or beneath `/USER`, and never creates a missing parent as a side effect. Namespace calls accept one validated child name, so separators, `.` and `..` cannot escape the owned directory.
 
-`stat_handle` exposes the open-time size and kind plus the live per-open offset and rights. Reads and writes resolve the kernel-owned path and offset rather than accepting either from userspace. A successful operation advances the offset by exactly the completed byte count; writes also extend the capability's observed size. `truncate_handle` requires a live write-capable regular-file handle under `/USER/`; successful completion sets both VFS size and that capability's offset and observed size to zero. Write payload bytes may come from any mapped readable user page but are copied into the pending kernel request before blocking. Completion must match the original task ID, Ring 3 PID, handle, path, offset, payload, and requested length. The older path-based `read_file` remains syscall 11 for compatibility, while new applications should use handles.
+`stat_handle` exposes the open-time size and kind plus the live per-open offset and rights. Reads and writes resolve the kernel-owned path and offset rather than accepting either from userspace. A successful operation advances the offset by exactly the completed byte count; reads and writes extend the capability's observed size when the cursor advances beyond it. Ordinary reads see live VFS bytes, including another handle's extension, and EOF does not rewind the cursor. The size remains an observation rather than a fresh filesystem stat. `truncate_handle` requires a live write-capable regular-file handle under `/USER/`; successful completion sets both VFS size and that capability's offset and observed size to zero, leaving peer cursors unchanged. File opens preflight both the per-process file and unified handle budgets before admitting file creation. Write payload bytes may come from any mapped readable user page but are copied into the pending kernel request before blocking. Completion must match the original task ID, Ring 3 PID, handle, path, offset, payload, and requested length. The older path-based `read_file` remains syscall 11 for compatibility, while new applications should use handles.
+
+Empty handle reads/writes still require a live process-owned regular-file capability with the corresponding right. They ignore the buffer address, leave offset/observed size unchanged, and allocate no pending request or request ID. They succeed at file and handle capacity, including offsets at or beyond EOF. Wrong type/rights and stale or foreign handles remain invalid. An empty write performs no snapshot or device operation and is not a sync/checkpoint, including on a quarantined volume. Nonempty writes retain the synchronous acknowledgement and quarantine contract. This relaxes empty-call admission in experimental ABI 19; older kernels may reject it. The legacy path-read call retains its nonempty-buffer rule.
 
 ## Interrupt safety
 
@@ -260,12 +312,20 @@ Only Ring 3 page faults and general-protection faults can become process-local t
 - `SHELL.ELF` is independently linked, mapped W^X, preempted, and kept as a persistent userspace task.
 - Only the exact console handle granted at shell launch can append lines, replace the editor, or clear scrollback.
 - Focused keyboard bursts remain queued until the Ring 3 shell rearms its one-shot input wait.
-- `help`, `echo`, `uname`, `clear`, `ls`, `cat`, `stat`, `touch`, `write`, `append`, `mkdir`, `rm`, `run init [hold]`, `ps`, `kill JOB`, and `wait JOB` are parsed and executed outside Ring 0.
+- `help`, `echo`, `uname`, `clear`, `ls`, `cat`, `stat`, `touch`, `write`, `append`, `mkdir`, `rm`, `cd`, `pwd`, `run init [hold]`, `ps`, `kill JOB`, and `wait JOB` are parsed and executed outside Ring 0.
 - Command history and Arrow Up/Down recall live in the shell's private userspace data page.
+
+The designated terminal shell is automatically reaped and replaced after a terminal
+exit/fault update. `restart_shell` rejects a live console or any non-console owner;
+it reuses the admitted packaged image only after resource revocation. Three launch
+attempts are allowed per boot, without refill. Failure or exhaustion leaves explicit
+serial stop evidence. This adds no syscall, power capability or general service
+supervisor. See [TERMINAL.md](TERMINAL.md) for session state and remaining recovery
+limits.
 
 ## Current limitations
 
-- `INIT.ELF` and `SHELL.ELF` are the only packaged userspace programs. Their immutable initrd bytes are registered directly with the loader and not copied into the writable session VFS.
+- Packaged programs include `INIT.ELF`, `SHELL.ELF` and independently SDK-built `HEAD.APP`, `WC.APP` and `HEX.APP`. Immutable initrd executable bytes are not copied into the 512-byte writable file store. [Named launch](STORED_PROGRAMS.md) supports one path argument; mutable-storage ELF loading and the full stream/environment/budget contract remain open.
 - Shell `wait JOB` is observational; blocking semantics are available only to a userspace parent through `wait_child`.
 - The process manager has four slots and the shell can own three job handles. A terminal process occupies one until `wait JOB` reaps it.
 - The recycled-frame pool is intentionally bounded to 256 frames; this milestone does not provide a general coalescing physical-memory allocator.
@@ -282,7 +342,11 @@ Only Ring 3 page faults and general-protection faults can become process-local t
 - Output is a bounded text syscall, not file-descriptor-based standard I/O.
 - The transition state is single-core and supports one active user process at a time.
 
-The duplicated normal command parser has been removed from the kernel. When `SHELL.ELF` is no longer live, the emergency parser accepts only `help`, `status`, `mem`, `reboot`, and `shutdown`; unit and boot checks reject file, namespace, lifecycle, and ordinary shell commands at that boundary.
+The duplicated normal command parser has been removed from the kernel. When
+`SHELL.ELF` is no longer live, the active [serial recovery parser](SERIAL_RECOVERY.md)
+provides bounded read-only inspection/export/remount and rejects power and lifecycle
+commands. The legacy framebuffer diagnostic parser is separate. Ordered machine
+power requires the normal shell supervisor through call 66.
 
 Boot validation also emits two deliberately scoped scheduler measurements. `SCHED_DISPATCH_BENCH` runs the real round-robin policy for 64 ticks and reports dispatch count plus maximum and average ready-to-dispatch latency. `SCHED_CONTEXT_BENCH` measures 32 real kernel-to-process-to-kernel CR3 switch pairs with serialized TSC reads and reports minimum and average pair cycles. It excludes userspace execution and does not claim end-to-end response latency.
 
@@ -312,24 +376,41 @@ values, wrong owner/tag/generation/type/rights, registry exhaustion, queue fairn
 close/revocation, parked-receive retirement, cleanup and generation exhaustion.
 The old endpoint tests lived under the kernel binary's disabled test target and
 had drifted from the registry interface; they have been replaced by these compiled
-tests. `cargo test -p kernel --lib endpoint` runs them. ABI 18, wire formats and
+tests. `cargo test -p kernel --lib endpoint` runs them. ABI 19, wire formats and
 persistent data need no migration; the extraction can be reverted as one source
 change without changing those formats.
 
 
-## Canonical path policy
+## Directory authority and canonical storage paths
 
-`kernel/src/path_policy.rs` owns the pure pathname checks shared by syscall input,
-write authority, child joining and VFS insertion. The existing namespace test now
-runs in the kernel library. Root is `/`; other paths contain nonempty ASCII
-components made from letters, digits, `.`, `_` and `-`, within the ABI path budget.
-Exact `.`/`..` components, duplicate separators and trailing separators are rejected.
-Paths remain case-insensitive. The shell currently uses absolute paths and has no
-working-directory navigation; rejected dot components are not interpreted as `cd`.
+ABI 19 retains an immutable namespace root and working directory per process.
+The shell starts at `/`. Changing cwd requires an owned, live READ directory
+capability; arbitrary strings and regular-file handles cannot install cwd.
+The temporary open handle can then close. Owned children inherit their parent's
+scope; a replacement shell starts fresh at `/`. Cwd copy-out requires a mapped
+writable data buffer with enough capacity; failure leaves directory state intact.
 
-Canonical validation runs before write-prefix authority and before VFS insertion.
-Malformed creation leaves the VFS node count unchanged. This tightens the previous
-raw VFS interface, which could create literal dot-component names even though it
-never implemented parent traversal. Such noncanonical legacy names are no longer
-accepted on restoration; there is no automatic rewrite of stored paths. Normal
-canonical files and ABI 18 remain compatible.
+`kernel/src/path_policy.rs` owns bounded traversal and canonical storage checks.
+File opens and compatibility reads accept relative paths and `.`/`..` under the
+kernel-owned scope. The coordinator checks every intermediate directory against
+the VFS before access or mutation. Traversal beyond the root fails, including
+an attempted escape followed by re-entry. This authority does not depend on
+shell string normalization. The current shell has root `/`; no public syscall
+changes its root. [TERMINAL.md](TERMINAL.md) records supported spelling and
+bounded path-identity semantics (no symlinks or directory rename).
+
+The VFS still stores only canonical absolute paths, within the ABI path budget,
+using ASCII letters, digits, `.`, `_` and `-` in nonempty components. Exact dot
+components, duplicate separators and trailing separators remain invalid stored
+names. Paths remain case-insensitive. Canonical validation runs before the
+`/USER/` write-policy check and VFS insertion. Malformed creation leaves the
+node count unchanged. Noncanonical legacy stored names are rejected during
+restoration; no automatic storage rewrite occurs. Rebuild the kernel, runtime,
+applications and SDK together when upgrading or rolling back ABI 19.
+
+## Bounded byte-stream component (C1 partial)
+
+The [stream contract](STREAMS.md) documents the implemented pure kernel component
+and its host regressions. Typed read/write handles use the existing unified
+registry, independently of structured endpoints. ABI 19 exposes no pipe syscall;
+process cleanup and scheduler wakeups are not yet wired to the component.

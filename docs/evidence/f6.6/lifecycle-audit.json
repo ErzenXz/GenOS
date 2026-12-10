@@ -1,0 +1,15 @@
+{
+  "status": "passed",
+  "commit": "0609d86e8c91047457b25fb362ca06ee461374b0",
+  "cycles": 10000,
+  "normal_exits": 5000,
+  "kills": 5000,
+  "reclaimed_frames": 100000,
+  "live_frames_baseline": 1263,
+  "unique_pids": 255,
+  "hardware_ticks": 66699,
+  "qualifies_10000_cycles": true,
+  "source_archive_replayed": true,
+  "reference_environment_match": true,
+  "scope": "retained source/trace/hash consistency; not a signed attestation, independent review or 24-hour qualification"
+}

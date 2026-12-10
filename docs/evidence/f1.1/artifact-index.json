@@ -1,0 +1,427 @@
+[
+  {
+    "path": "docs/evidence/f1.1/campaign/allocation-0/fixture.patch",
+    "bytes": 453,
+    "sha256": "3839fcf9c5332a7be2680f3fe554652f8c1389a5832e57237228e64aaf85f12d"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/allocation-0/manifest.json",
+    "bytes": 1223,
+    "sha256": "8727f93578e84d899ae907228650bab540c86df50a65f9d8ba297693e4f5c688"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/allocation-0/qemu-command.json",
+    "bytes": 708,
+    "sha256": "66c68d79ae1e57b5d6ec8f745791e078c199f4dc6f84fa0f0bd249c5cb21f2d4"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/allocation-0/serial.log",
+    "bytes": 449,
+    "sha256": "2769d1ad38956f5dd23c43aae3cf44ca46480dccc6ab4e7db2cf0621df56455b"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/allocation-1/fixture.patch",
+    "bytes": 453,
+    "sha256": "00cc49e8846ea8e6b64b47bd2ea77e4b96af24c2df5379ace812880878f64325"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/allocation-1/manifest.json",
+    "bytes": 1223,
+    "sha256": "77c72e0573084813cc63cc3119664730766e09994bfe2a5c0b103222f98171b4"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/allocation-1/qemu-command.json",
+    "bytes": 708,
+    "sha256": "1ae9fa1ce6ff79be375e0f79f30b39f38158957d79d4131bf3a37781075438f7"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/allocation-1/serial.log",
+    "bytes": 465,
+    "sha256": "8539c984895bb1c6b8c5d013c57301d75323cdb0545992106255615262fe7ebe"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/allocation-2/fixture.patch",
+    "bytes": 453,
+    "sha256": "d95b40e2e192aca8f8a85eb30c00ee1f27b297fd6a75e9f1de5c9e325c7e1ca6"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/allocation-2/manifest.json",
+    "bytes": 1223,
+    "sha256": "329137ba6d0842ecfa756b4d3dc7e496d627445f64747c5c857f7b6fe14ae4a2"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/allocation-2/qemu-command.json",
+    "bytes": 708,
+    "sha256": "846e23fbb220fb68926425c88d5dcffa7f23028d6fb47167b858dc86006d3bb2"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/allocation-2/serial.log",
+    "bytes": 465,
+    "sha256": "8539c984895bb1c6b8c5d013c57301d75323cdb0545992106255615262fe7ebe"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/cmdline/fixture.patch",
+    "bytes": 417,
+    "sha256": "d6441124f4d51dbb959ea0d002eeb9a96ec5fafa33f6594a8a020825d305c72e"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/cmdline/manifest.json",
+    "bytes": 1218,
+    "sha256": "ea5a7ab3a2721dcabb0858d99f6c15b672cc829713f4708ec6354642dfed450a"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/cmdline/qemu-command.json",
+    "bytes": 703,
+    "sha256": "e99e5ab9a5d65bfc8889eefeca2100a33f7cbe993a5e32829c83b723e477c8ee"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/cmdline/serial.log",
+    "bytes": 481,
+    "sha256": "d2055680e0f85f1c5239975997aab6ed9ed215c3710e172448f4e5b0d7b49846"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/count/fixture.patch",
+    "bytes": 429,
+    "sha256": "ca644e71f976bc74759360ba5b520ceb247bfecd1e7214628039ed547b50b5de"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/count/manifest.json",
+    "bytes": 1216,
+    "sha256": "17843dca209b3a642793062457fc21e24a4e6beda449308f613db8230aa80aa4"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/count/qemu-command.json",
+    "bytes": 701,
+    "sha256": "01a407e0100cd280206e5f2ace6978867cf9d985a1bfc8a1000343900e58d84b"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/count/serial.log",
+    "bytes": 481,
+    "sha256": "d2055680e0f85f1c5239975997aab6ed9ed215c3710e172448f4e5b0d7b49846"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/firmware-capacity/fixture.patch",
+    "bytes": 805,
+    "sha256": "7b60db27fef7fedc84f2c42146b6821d9d7d770279ae0ee5a8b771af89c3ca53"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/firmware-capacity/manifest.json",
+    "bytes": 1228,
+    "sha256": "dbdaa18402d0ef3c369c8fb625469aa4c34c940c615ab1af6d3931aa44d73eef"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/firmware-capacity/qemu-command.json",
+    "bytes": 713,
+    "sha256": "cb1ec1d9837d5de22480e96d408f17e0953171a5488f4c1a86216ff6de37f9d8"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/firmware-capacity/serial.log",
+    "bytes": 480,
+    "sha256": "12e54dd75f6d4f7dabcc0cc6c7a753fb07cb7297eb91d2c07fd243496b9936f2"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/firmware-grow/fixture.patch",
+    "bytes": 921,
+    "sha256": "597a673a6a9343d92ce50e8cb1dc01fe20f82eb14b27d8bcbf36fe9b13436f8a"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/firmware-grow/manifest.json",
+    "bytes": 1224,
+    "sha256": "080d421e3867ef82906ae4a3d5b337115b367b8ea99d73a7a0b22df44579aa3a"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/firmware-grow/qemu-command.json",
+    "bytes": 709,
+    "sha256": "4526c9685accfbcda83cb346e5d63000406c4946f98068f2052ef6b60a8d1c43"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/firmware-grow/serial.log",
+    "bytes": 1985,
+    "sha256": "88996fc5b5969f35cd51e187903eefefa25f3038c481b0177ad9710374cee620"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/firmware-grow-stale/fixture.patch",
+    "bytes": 2466,
+    "sha256": "58b14ba1fcd274aa621a5019b71931ad38ffd8adb391c08351c4f3be9b5f18f5"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/firmware-grow-stale/manifest.json",
+    "bytes": 1230,
+    "sha256": "f7f483aa2389d0bbbeb8c79873182362f6ab02114dc6d47c027931c3682b9a84"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/firmware-grow-stale/qemu-command.json",
+    "bytes": 715,
+    "sha256": "5faa3a2b017e599c288888c5c0dad574e9a9367c6212788924f615ec48f01a7c"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/firmware-grow-stale/serial.log",
+    "bytes": 2097,
+    "sha256": "6b936aa05261d537735e5340fbaf5e952ba4c43d39d7b37c5c3637ba027f2e67"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/firmware-stale/fixture.patch",
+    "bytes": 1469,
+    "sha256": "457bd06298e236d867d6f7c2ae082a710234de1f43581cd56184db35fb478ebb"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/firmware-stale/manifest.json",
+    "bytes": 1225,
+    "sha256": "647487352d3990548a0f57628c3aa2e051bdbe721e924fd98494ffbb342631c0"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/firmware-stale/qemu-command.json",
+    "bytes": 710,
+    "sha256": "c7a45e66b9ca16ff9bfd01d31736407597c8fb4514593ac13eb356197cb447af"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/firmware-stale/serial.log",
+    "bytes": 2044,
+    "sha256": "a7192d7cff6dd404b7bfbf639af355ad669a88391663dc0c8cb9524dff65ccc2"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/firmware-stale-exhaustion/fixture.patch",
+    "bytes": 1492,
+    "sha256": "39c12f88d82767304e5b96c8987ef2d7b98ce621b1beaf004be931abeb05d874"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/firmware-stale-exhaustion/manifest.json",
+    "bytes": 1236,
+    "sha256": "92da87818e2d6703dae6e6ab4b4ccb7d08332cac88f864caf7678583a3dc791b"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/firmware-stale-exhaustion/qemu-command.json",
+    "bytes": 721,
+    "sha256": "9e6739fc5931001f5d3e48b856b7f24fadd84577e5d6692c1f05abfbbb59308b"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/firmware-stale-exhaustion/serial.log",
+    "bytes": 681,
+    "sha256": "89e4189e7026f7ba4fd5d103405f7e716cb0afd4a7f56e76f7728275a591b6fa"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/framebuffer-kernel-alias/fixture.patch",
+    "bytes": 550,
+    "sha256": "52d8885efdf77b7c1ef386cc8ff32956700a866f9c223331ca521b0946531c0e"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/framebuffer-kernel-alias/manifest.json",
+    "bytes": 1235,
+    "sha256": "48ac7b10b32710c604f097cc63fa04b66273444d305a49b6e6dbc37917455a99"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/framebuffer-kernel-alias/qemu-command.json",
+    "bytes": 720,
+    "sha256": "0ce6224285c4c2084fe372054dec234a8d03380fd7160422461c1bbfbef4d8b6"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/framebuffer-kernel-alias/serial.log",
+    "bytes": 481,
+    "sha256": "d2055680e0f85f1c5239975997aab6ed9ed215c3710e172448f4e5b0d7b49846"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/framebuffer-unmapped/fixture.patch",
+    "bytes": 725,
+    "sha256": "75a62b48e0c291a5eff2afdeea1eca4252133c032009f0082c10717bb9eaf509"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/framebuffer-unmapped/manifest.json",
+    "bytes": 1231,
+    "sha256": "39efb94b46e27b81daadfcc7939afeaa73473b1db0c518b48638829705cca30f"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/framebuffer-unmapped/qemu-command.json",
+    "bytes": 716,
+    "sha256": "46ce0466db4e94e6fbbcb8a262767b495b0ce1998917bc36bf3187ecfed76fc3"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/framebuffer-unmapped/serial.log",
+    "bytes": 481,
+    "sha256": "d2055680e0f85f1c5239975997aab6ed9ed215c3710e172448f4e5b0d7b49846"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/initrd-info-alias/fixture.patch",
+    "bytes": 461,
+    "sha256": "398a1f137a49f47c44004ccf5be7d6dce33c37372aa36b0c83d30864a86fdad0"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/initrd-info-alias/manifest.json",
+    "bytes": 1228,
+    "sha256": "316960b75ca337ea00853f34a7c8a10013f3c14f12f8aee7231accfe39a03df7"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/initrd-info-alias/qemu-command.json",
+    "bytes": 713,
+    "sha256": "47eb05280c2ff31a62225a8f396219bafbca11bd828a6e0083d4554bfbc537c9"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/initrd-info-alias/serial.log",
+    "bytes": 481,
+    "sha256": "d2055680e0f85f1c5239975997aab6ed9ed215c3710e172448f4e5b0d7b49846"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/initrd-kernel-alias/fixture.patch",
+    "bytes": 453,
+    "sha256": "0ec132243084ee9b0636f233e1c7291a90ed14b3e3ecebdce82072c35a87bc81"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/initrd-kernel-alias/manifest.json",
+    "bytes": 1230,
+    "sha256": "c08712cb0d3d75b3503ec17651e219d01e57d047e9391d5d7ed7a69630e26765"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/initrd-kernel-alias/qemu-command.json",
+    "bytes": 715,
+    "sha256": "b230df8202078c958d4b6eed7123579ee5956919fe84e6fcfe64eda8e8249bf5"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/initrd-kernel-alias/serial.log",
+    "bytes": 481,
+    "sha256": "d2055680e0f85f1c5239975997aab6ed9ed215c3710e172448f4e5b0d7b49846"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/initrd-slice-overflow/fixture.patch",
+    "bytes": 862,
+    "sha256": "a30982b4015a27b4be1251f5ec0c3309bbd668b4dfd75d8f6818b69a82606ec1"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/initrd-slice-overflow/manifest.json",
+    "bytes": 1232,
+    "sha256": "32bd8105b9eb46c076419163a1d76f8ef6078d518bb1d3b4e7a9b0352886aa8f"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/initrd-slice-overflow/qemu-command.json",
+    "bytes": 717,
+    "sha256": "bbcf357e54326996d72fbf37a4b61a2eff4e308fc3a0c1cb582fb772504df57b"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/initrd-slice-overflow/serial.log",
+    "bytes": 481,
+    "sha256": "d2055680e0f85f1c5239975997aab6ed9ed215c3710e172448f4e5b0d7b49846"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/initrd-usable/fixture.patch",
+    "bytes": 550,
+    "sha256": "936bced7b120ec9d139f374277bf30809408bcdce561a486e307c01eac9bf315"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/initrd-usable/manifest.json",
+    "bytes": 1224,
+    "sha256": "45a3119e8e47433bcdf6949eb4f995c881bbd0ccdf5879681ed59fd276f32a55"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/initrd-usable/qemu-command.json",
+    "bytes": 709,
+    "sha256": "58fec50d2daa1fb2ee60ef2467cd34b489f64ff1a71204fd7d3d5a0681f1d9b8"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/initrd-usable/serial.log",
+    "bytes": 481,
+    "sha256": "d2055680e0f85f1c5239975997aab6ed9ed215c3710e172448f4e5b0d7b49846"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/kernel-usable/fixture.patch",
+    "bytes": 561,
+    "sha256": "f2ab20346c2a2a306d37e131f001601f22f4389478e8b0f8e41dc17ab9859603"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/kernel-usable/manifest.json",
+    "bytes": 1224,
+    "sha256": "86bd43c67f629d5626af8384baccb4b33e8b1ea4b043a844ecac27e00ad5d678"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/kernel-usable/qemu-command.json",
+    "bytes": 709,
+    "sha256": "9a5cf9b26716fdc7f11708bd3fa2d01f93f7b07b6fe030f4322892b17fc8e75f"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/kernel-usable/serial.log",
+    "bytes": 481,
+    "sha256": "d2055680e0f85f1c5239975997aab6ed9ed215c3710e172448f4e5b0d7b49846"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/loader-version/fixture.patch",
+    "bytes": 389,
+    "sha256": "3e2369a4bd77b92a94886e977f9768b834fc5be904cf6725202eb7df08e295ad"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/loader-version/manifest.json",
+    "bytes": 1225,
+    "sha256": "16d0fd9f78ec1a94a2604f8ea538998044359f08eb65c0c2b2801845aedf8738"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/loader-version/qemu-command.json",
+    "bytes": 710,
+    "sha256": "5b1099e9b5c5ebbf6b82141bacf8a91d41b25c4d357dfad8db1ed523c2bc79e9"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/loader-version/serial.log",
+    "bytes": 450,
+    "sha256": "80618b230d2fb492567ad3d458cfbf8b60adff752b55edc98e4625eb54784d78"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/overlap/fixture.patch",
+    "bytes": 455,
+    "sha256": "89ff895c717f1006964598caf6ec36e7614f57a8d27480728fd7d4f8c3e10e6b"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/overlap/manifest.json",
+    "bytes": 1218,
+    "sha256": "59a46b2f4e6dbc8156179adb63051bbf2b59bacaf6c46ee21677fc6ee43b465c"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/overlap/qemu-command.json",
+    "bytes": 703,
+    "sha256": "d0ca4bbe0a32430e77906eb7715fd12214113f203ef3a564a5c4ac04a30a79f4"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign/overlap/serial.log",
+    "bytes": 481,
+    "sha256": "d2055680e0f85f1c5239975997aab6ed9ed215c3710e172448f4e5b0d7b49846"
+  },
+  {
+    "path": "docs/evidence/f1.1/campaign.log",
+    "bytes": 3019,
+    "sha256": "b4984b7d610ae5c3d07a73b5a553efee3ba05cf8b3d91b60be12f0aa39328b31"
+  },
+  {
+    "path": "docs/evidence/f1.1/concurrent-timeout-manifest.txt",
+    "bytes": 2167,
+    "sha256": "eb641596f6737b809ba94309d586f837b033ede9d43376fa145c52be8b8d770d"
+  },
+  {
+    "path": "docs/evidence/f1.1/concurrent-timeout-serial.log",
+    "bytes": 131557,
+    "sha256": "2c0fc15131a0bf7e56d807254280968eb4dc1c67a3a8cb9061b434b2aee7d804"
+  },
+  {
+    "path": "docs/evidence/f1.1/full-suite-concurrent-timeout.log",
+    "bytes": 82335,
+    "sha256": "70fa35f649d792a1c6a15a2a51e73181026d134029fdf9b65f0e3982f65b560d"
+  },
+  {
+    "path": "docs/evidence/f1.1/full-suite-interrupted.log",
+    "bytes": 100783,
+    "sha256": "175c471d6d11935a48f120513ec9fedc42ee4afc8cad8621900b78ea7e1b7551"
+  },
+  {
+    "path": "docs/evidence/f1.1/full-suite-manifests.json",
+    "bytes": 230067,
+    "sha256": "b0e023fa31cb14a0cd10ba6b9f76169a0b1de4a5812da83fac407aa86c458238"
+  },
+  {
+    "path": "docs/evidence/f1.1/full-suite.log",
+    "bytes": 108746,
+    "sha256": "e7a0926dbefc93d9c7b17755a6f313d2bf9d502104b338583b060e56e74dae00"
+  },
+  {
+    "path": "docs/evidence/f1.1/targeted.json",
+    "bytes": 932,
+    "sha256": "797a4c057ac4612d68ea28d70fbcba30ebcc33423b760583f843eb5ed12b79ee"
+  },
+  {
+    "path": "docs/evidence/f1.1/targeted.log",
+    "bytes": 6983,
+    "sha256": "44c0b626e54472e79c61637e408635b40f3aa01aeba5d9e730434f9aadcafd67"
+  }
+]

@@ -1,0 +1,15 @@
+{
+  "command": [
+    "python3",
+    "-c",
+    "import subprocess; commands=[[\"cargo\",\"test\",\"-p\",\"kernel\",\"--lib\",\"network_device_under_test\"],[\"cargo\",\"test\",\"-p\",\"kernel\",\"--lib\",\"dma_buffer\"],[\"cargo\",\"test\",\"-p\",\"kernel\",\"--lib\",\"frame_grant\"],[\"cargo\",\"test\",\"-p\",\"kernel\",\"--doc\"],[\"python3\",\"-m\",\"unittest\",\"discover\",\"-s\",\"tools\",\"-p\",\"test_power_harness.py\"],[\"python3\",\"tools/check_docs.py\"],[\"python3\",\"tools/check_unsafe.py\",\"--check\"],[\"cargo\",\"fmt\",\"--all\",\"--\",\"--check\"]]; [subprocess.run(c,check=True) for c in commands]"
+  ],
+  "source_commit": "bdc2a8c13bcd85ca01139623cb8188afadedf9d9",
+  "source_clean_before": true,
+  "started_utc": "2026-10-20T23:45:01.465487+00:00",
+  "archive_sha256": "1b93f35e35dec154a365b7785b8bd19e035bd69de0a61bb4c589802fac469e8f",
+  "exit_code": 0,
+  "elapsed_seconds": 9.530165333002515,
+  "source_clean_after": true,
+  "log_sha256": "eca0564a0eed1f667d4005f37a8a9825bcd2a5e380655aaf6544f17712503340"
+}

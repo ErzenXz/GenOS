@@ -1,0 +1,548 @@
+{
+  "command": "cargo xtask test",
+  "commit": "99df53f291f0a4b69dbf1b29a3d1ff30ab71a1e8",
+  "branch": "roadmap/codex-2026-10-14",
+  "working_tree_before": "clean",
+  "working_tree_after_test_before_documentation": "clean",
+  "exit_code": 0,
+  "status": "passed",
+  "started_utc": "2026-10-20T10:34:17.417658+00:00",
+  "log_sha256": "a1a0ed9001ffd66ec9d43167aca281df7d0ed295787f46a2383bc9327f7aa40f",
+  "rust_host_tests_passed": 764,
+  "python_harness_tests_passed": 71,
+  "exact_address_cpu_probes": 52,
+  "f5_retained_cases_replayed": 23,
+  "f5_audit_log_sha256": "5ef4f4dc2b425ac980646a104746c74bc1c955e1538a537221c9e661098ee256",
+  "fresh_manifest_index": [
+    {
+      "path": "build/console-workflow-evidence/1792493833737148000/manifest.json",
+      "status": "passed",
+      "sha256": "f1773383fe50700bec364406466ccdfe1dc75315e05836914cdd4d82b81aa27e"
+    },
+    {
+      "path": "build/exception-evidence/kernel-alias-ro/1792493102971882000/base/manifest.json",
+      "status": "passed",
+      "sha256": "15dfc778c557b2c5de2c259bc3234e781f320b7cc4e33b2eb879eb74c1695dc1"
+    },
+    {
+      "path": "build/exception-evidence/kernel-alias-ro/1792493102971882000/both/manifest.json",
+      "status": "passed",
+      "sha256": "f48d70eb4560fa9570583a0676f1088570d193d684269ffe352453875843420c"
+    },
+    {
+      "path": "build/exception-evidence/kernel-alias-ro/1792493102971882000/manifest.json",
+      "status": "passed",
+      "sha256": "2c48b906acc4cbb77f4c4963598d47875ff3fb141b01dab8c98f743b078ea286"
+    },
+    {
+      "path": "build/exception-evidence/kernel-alias-ro/1792493102971882000/smap/manifest.json",
+      "status": "passed",
+      "sha256": "db96185cc8ec6f071b64e39df8d34ab42ea04538027cb23888f4027dd4077349"
+    },
+    {
+      "path": "build/exception-evidence/kernel-alias-ro/1792493102971882000/smep/manifest.json",
+      "status": "passed",
+      "sha256": "9fa6b0e47cee40cf6b5e9516b762304fb9c765cf1bdd1a7ba45d2301fd7bcf61"
+    },
+    {
+      "path": "build/exception-evidence/kernel-alias-rx/1792493072561354000/base/manifest.json",
+      "status": "passed",
+      "sha256": "3a8f73ef3b2781e207c43d4127efe8174c9d596d9eebbc0d89473dbb8e1d6af0"
+    },
+    {
+      "path": "build/exception-evidence/kernel-alias-rx/1792493072561354000/both/manifest.json",
+      "status": "passed",
+      "sha256": "3427889dba3f25f62f3fdaf840f81f035c18ad0edb09322c4b70b0e6458833b6"
+    },
+    {
+      "path": "build/exception-evidence/kernel-alias-rx/1792493072561354000/manifest.json",
+      "status": "passed",
+      "sha256": "1b943011c74e2a7cd0e2c96d4c7b2664efea82bb28f40adf97a14714354286bb"
+    },
+    {
+      "path": "build/exception-evidence/kernel-alias-rx/1792493072561354000/smap/manifest.json",
+      "status": "passed",
+      "sha256": "81c110b6a5a081acb544f096d8f8be484e35b97ad856dbac28042f5cdf831cae"
+    },
+    {
+      "path": "build/exception-evidence/kernel-alias-rx/1792493072561354000/smep/manifest.json",
+      "status": "passed",
+      "sha256": "742a0d164cfab3ecf5e39922718956bdb76e9c3f7dd8d9dd988bc03fd32851d6"
+    },
+    {
+      "path": "build/exception-evidence/kernel-direct-nx/1792493146713367000/base/manifest.json",
+      "status": "passed",
+      "sha256": "7d913713472b4a4f07da5d9bc42ed23d8506a8dfab456e2b118000c68ae10194"
+    },
+    {
+      "path": "build/exception-evidence/kernel-direct-nx/1792493146713367000/both/manifest.json",
+      "status": "passed",
+      "sha256": "135ed392bf44429b4ae0c85ed26028347b137ee43ad4fae1bf59d499cce07466"
+    },
+    {
+      "path": "build/exception-evidence/kernel-direct-nx/1792493146713367000/manifest.json",
+      "status": "passed",
+      "sha256": "3aa2bb473193f17987127eefec0d2538fdc99fa6b554bf83ebc0702c4a2ddcb9"
+    },
+    {
+      "path": "build/exception-evidence/kernel-direct-nx/1792493146713367000/smap/manifest.json",
+      "status": "passed",
+      "sha256": "975e284e8a8c3b20e6cea2051e5ba597e6ea49d13fe3c1ed083ed8c5e62320ec"
+    },
+    {
+      "path": "build/exception-evidence/kernel-direct-nx/1792493146713367000/smep/manifest.json",
+      "status": "passed",
+      "sha256": "ef2eb38bf55c2705f34976caabaefc5286bcd6fd0e0614eaaf87cd3783db75d3"
+    },
+    {
+      "path": "build/exception-evidence/kernel-failed-protect/1792493188494958000/base/manifest.json",
+      "status": "passed",
+      "sha256": "94d49b57dcab48f89f4a0cec8784c50b5665a48b708e2ab6f8300fcec2f7ff35"
+    },
+    {
+      "path": "build/exception-evidence/kernel-failed-protect/1792493188494958000/both/manifest.json",
+      "status": "passed",
+      "sha256": "580b30617cbc0f66d96f4111069749b377a3deeb1c9c45759c3fee32b3095e65"
+    },
+    {
+      "path": "build/exception-evidence/kernel-failed-protect/1792493188494958000/manifest.json",
+      "status": "passed",
+      "sha256": "2f8510527512a5b6bb040b808bff55186c26c5dd00f94cefc1bf2456f5976c1a"
+    },
+    {
+      "path": "build/exception-evidence/kernel-failed-protect/1792493188494958000/smap/manifest.json",
+      "status": "passed",
+      "sha256": "7a1cd12ae8b09aaf5919af2af0894d52efb0cf1b6829f024803eabf3d8daf5d0"
+    },
+    {
+      "path": "build/exception-evidence/kernel-failed-protect/1792493188494958000/smep/manifest.json",
+      "status": "passed",
+      "sha256": "7cb3ad1bee34856f54fe0835c8c528900c01cf221e53f1fade876b04b6c12924"
+    },
+    {
+      "path": "build/exception-evidence/kernel-kernel-text/1792493000539577000/base/manifest.json",
+      "status": "passed",
+      "sha256": "10d37b55e0ba90445c0dda7aab08bbc87c9488dbd6be487134edb468de57fb98"
+    },
+    {
+      "path": "build/exception-evidence/kernel-kernel-text/1792493000539577000/both/manifest.json",
+      "status": "passed",
+      "sha256": "ae7ae036aba0b75c8fa778cac422a2d16196d0bbd7960cb2f583e21d3f91b1ae"
+    },
+    {
+      "path": "build/exception-evidence/kernel-kernel-text/1792493000539577000/manifest.json",
+      "status": "passed",
+      "sha256": "ecac72975e3e889652c08de4f6b2baaa5e3f3d2834c6e2241a550aa249aeb5d9"
+    },
+    {
+      "path": "build/exception-evidence/kernel-kernel-text/1792493000539577000/smap/manifest.json",
+      "status": "passed",
+      "sha256": "db05c3c676894a9c55e1c292ba7c4fd6711c786fe32619ce4d0272579e6005ff"
+    },
+    {
+      "path": "build/exception-evidence/kernel-kernel-text/1792493000539577000/smep/manifest.json",
+      "status": "passed",
+      "sha256": "a63b6f0faf433ada65392c10f992e9ba390879b2351182cd252f80b3190ae263"
+    },
+    {
+      "path": "build/exception-evidence/kernel-smap/1792493051040992000/both/manifest.json",
+      "status": "passed",
+      "sha256": "03458df585918e132f665a22ec845d3d72df77844ef6940d9c479b69136f0ccf"
+    },
+    {
+      "path": "build/exception-evidence/kernel-smap/1792493051040992000/manifest.json",
+      "status": "passed",
+      "sha256": "bb9054a1320c0810e3ced052b8f0627b0f7d4a0f76c47967eb62474a03986c4a"
+    },
+    {
+      "path": "build/exception-evidence/kernel-smap/1792493051040992000/smap/manifest.json",
+      "status": "passed",
+      "sha256": "88697c51099105339a8727f5954a36cb3a26107336ce0366a495367bd2e8632b"
+    },
+    {
+      "path": "build/exception-evidence/kernel-smep/1792493027846869000/both/manifest.json",
+      "status": "passed",
+      "sha256": "c5178ed4c372accbb06d7315244b9aba874a46aff234fba6666d2e5dcbadd5e7"
+    },
+    {
+      "path": "build/exception-evidence/kernel-smep/1792493027846869000/manifest.json",
+      "status": "passed",
+      "sha256": "e1fb9f2d2539986c609d82638e0de0d1b11daf24e799fba024d2cd0da8bf194c"
+    },
+    {
+      "path": "build/exception-evidence/kernel-smep/1792493027846869000/smep/manifest.json",
+      "status": "passed",
+      "sha256": "e9a17daad4f470f4ca47ca8e5a5629a5bc9b166cefa52851e35b69821289905d"
+    },
+    {
+      "path": "build/exception-evidence/kernel-wp/1792492974967047000/base/manifest.json",
+      "status": "passed",
+      "sha256": "6b5626734f9c00234c02098de728dd90cf67aa53ad25f41127ff2a9022fbdcbc"
+    },
+    {
+      "path": "build/exception-evidence/kernel-wp/1792492974967047000/both/manifest.json",
+      "status": "passed",
+      "sha256": "c780b0daa5a4aaf6761858ca2f53174898bc0be9bdb87d11f3a6f2c04aa04e31"
+    },
+    {
+      "path": "build/exception-evidence/kernel-wp/1792492974967047000/manifest.json",
+      "status": "passed",
+      "sha256": "6208dc110e4a3d190a77db415f9ac1cf8159acb58aa9fb97f98ad6696bcd8dc3"
+    },
+    {
+      "path": "build/exception-evidence/kernel-wp/1792492974967047000/smap/manifest.json",
+      "status": "passed",
+      "sha256": "f9da52b63c484cbcc9ffeb5a2f503787bdbeeb3b7ee6ab1ac411614bdc9eab07"
+    },
+    {
+      "path": "build/exception-evidence/kernel-wp/1792492974967047000/smep/manifest.json",
+      "status": "passed",
+      "sha256": "0cbbd08016386e45943425d9db90b374773e355b91b0332d954b7402ce658c09"
+    },
+    {
+      "path": "build/exception-evidence/user-heap-unmapped/1792492892398266000/base/manifest.json",
+      "status": "passed",
+      "sha256": "fde92cec93ba11437115b7e27a06c84d48ea8a6810e018f4a33b5666374d9c01"
+    },
+    {
+      "path": "build/exception-evidence/user-heap-unmapped/1792492892398266000/both/manifest.json",
+      "status": "passed",
+      "sha256": "9cc54fda228e7b049e82267bf3f7e2516bf14f34e12f35f3ddda86f687b28ce6"
+    },
+    {
+      "path": "build/exception-evidence/user-heap-unmapped/1792492892398266000/manifest.json",
+      "status": "passed",
+      "sha256": "d90bb405a7f034984e316537f1a8683eeb87a5771c4c475a6962f7b791f54fee"
+    },
+    {
+      "path": "build/exception-evidence/user-heap-unmapped/1792492892398266000/smap/manifest.json",
+      "status": "passed",
+      "sha256": "7c6744d224046af79a7ffdba0326430205175ca08170ce0caccded6d256cc735"
+    },
+    {
+      "path": "build/exception-evidence/user-heap-unmapped/1792492892398266000/smep/manifest.json",
+      "status": "passed",
+      "sha256": "e6a5897afbe800c011eda7316b8adf4a11105ea8972f1fc424206b3934332caa"
+    },
+    {
+      "path": "build/exception-evidence/user-nx-data/1792492796934069000/base/manifest.json",
+      "status": "passed",
+      "sha256": "6b451345ba58c0d283b22a7a1f78499339352ce6d7749ee104b596993af11ed8"
+    },
+    {
+      "path": "build/exception-evidence/user-nx-data/1792492796934069000/both/manifest.json",
+      "status": "passed",
+      "sha256": "213e64b01f2ced3e5edc5edbf6db5b885f092fd449f7738d34b436223e994d73"
+    },
+    {
+      "path": "build/exception-evidence/user-nx-data/1792492796934069000/manifest.json",
+      "status": "passed",
+      "sha256": "db84f6413f0d558f58c9769bb1af71936203d103313c7e1e1ba9332bfc801602"
+    },
+    {
+      "path": "build/exception-evidence/user-nx-data/1792492796934069000/smap/manifest.json",
+      "status": "passed",
+      "sha256": "2391cf34ef04689fa67043b57ca92761855f2d83e2b1a63a41cec730431512cc"
+    },
+    {
+      "path": "build/exception-evidence/user-nx-data/1792492796934069000/smep/manifest.json",
+      "status": "passed",
+      "sha256": "792b682382316fa8f5f0b50f5d1352a2d1b02522b7a76829475fe988eee45ada"
+    },
+    {
+      "path": "build/exception-evidence/user-nx-heap/1792492853893885000/base/manifest.json",
+      "status": "passed",
+      "sha256": "2a2f5a71be5a38e5c4636a4f490746ec41ad5f770b8bf82dbfa6d98b63c129c7"
+    },
+    {
+      "path": "build/exception-evidence/user-nx-heap/1792492853893885000/both/manifest.json",
+      "status": "passed",
+      "sha256": "aada58dcc9664150e905decd963aa7b9932f832e6f556a60bbacb26cb1235ec1"
+    },
+    {
+      "path": "build/exception-evidence/user-nx-heap/1792492853893885000/manifest.json",
+      "status": "passed",
+      "sha256": "062f5f1d8e19226696a8966152e2cfc652388d67c3ba120ae7020c2b4cd7e9d1"
+    },
+    {
+      "path": "build/exception-evidence/user-nx-heap/1792492853893885000/smap/manifest.json",
+      "status": "passed",
+      "sha256": "9145f732e6b6b369f569a3fc970b312884f4ea716d9bae7e25f92789865c54fe"
+    },
+    {
+      "path": "build/exception-evidence/user-nx-heap/1792492853893885000/smep/manifest.json",
+      "status": "passed",
+      "sha256": "8dbfccac274bc5bc8e9337477ec339c64dbb73032b13e5f9fd374b5138263f74"
+    },
+    {
+      "path": "build/exception-evidence/user-nx-stack/1792492824529787000/base/manifest.json",
+      "status": "passed",
+      "sha256": "9dfd9dc0ae558d650dc0258c10cbf81b2b2f7842617c63eba07c3885322a145b"
+    },
+    {
+      "path": "build/exception-evidence/user-nx-stack/1792492824529787000/both/manifest.json",
+      "status": "passed",
+      "sha256": "7d12fcde9bc0c42ddd323a5ab07afa889acee603fd976cdd6ea974ccbdec2a24"
+    },
+    {
+      "path": "build/exception-evidence/user-nx-stack/1792492824529787000/manifest.json",
+      "status": "passed",
+      "sha256": "ca0b8d10d2fb8695d04f1dc4ff0879172f91b9877e1af8c24d1ecaa94947f0f8"
+    },
+    {
+      "path": "build/exception-evidence/user-nx-stack/1792492824529787000/smap/manifest.json",
+      "status": "passed",
+      "sha256": "3f423684b189f4633998d19fc2d42a45792130aa767735d61d8a0e91e5bfa46d"
+    },
+    {
+      "path": "build/exception-evidence/user-nx-stack/1792492824529787000/smep/manifest.json",
+      "status": "passed",
+      "sha256": "0d827b6d46e7be2b4d9782f121cd714c39593eee118b73f0aa012fab529c6148"
+    },
+    {
+      "path": "build/exception-evidence/user-user-guard/1792492948038399000/base/manifest.json",
+      "status": "passed",
+      "sha256": "205fa2555b3448722697568b3f9fef85ce4b019823b7a219c01f6ebb5b69bba6"
+    },
+    {
+      "path": "build/exception-evidence/user-user-guard/1792492948038399000/both/manifest.json",
+      "status": "passed",
+      "sha256": "9a98083472bae8ec7fa168deb920ff60a7ddd46626487aa1e2c754b96b3331f3"
+    },
+    {
+      "path": "build/exception-evidence/user-user-guard/1792492948038399000/manifest.json",
+      "status": "passed",
+      "sha256": "bd4542a7c70223f5301f36b810750c55e79b1aac2376bfd474f4a71074bc3a65"
+    },
+    {
+      "path": "build/exception-evidence/user-user-guard/1792492948038399000/smap/manifest.json",
+      "status": "passed",
+      "sha256": "b3201ec57172cf5b9bc9c1b96734a959a89c1f7449283ca3d271fe29234b41bd"
+    },
+    {
+      "path": "build/exception-evidence/user-user-guard/1792492948038399000/smep/manifest.json",
+      "status": "passed",
+      "sha256": "3c1cb70e2148edd1b0a7ea6e5ef3a795f162d9bc9be38abd4bc5a301003d2a38"
+    },
+    {
+      "path": "build/exception-evidence/user-user-text-write/1792492920569773000/base/manifest.json",
+      "status": "passed",
+      "sha256": "8aca2995f34f1e034fd3382af81d2681cceb05a902ff42a3b0b807078ca8e381"
+    },
+    {
+      "path": "build/exception-evidence/user-user-text-write/1792492920569773000/both/manifest.json",
+      "status": "passed",
+      "sha256": "05c0d01e8daaa92af4ec1757c779e3d3f879eab0e4e148050e3e6591a1bc8c6e"
+    },
+    {
+      "path": "build/exception-evidence/user-user-text-write/1792492920569773000/manifest.json",
+      "status": "passed",
+      "sha256": "b97c9ef53154e48759d08beb7276322205484db5d217b409bbd026a67d504584"
+    },
+    {
+      "path": "build/exception-evidence/user-user-text-write/1792492920569773000/smap/manifest.json",
+      "status": "passed",
+      "sha256": "1fb72c3ab4d67618837258d31947fd172bf7750f9cb26c7c59867be8803ad830"
+    },
+    {
+      "path": "build/exception-evidence/user-user-text-write/1792492920569773000/smep/manifest.json",
+      "status": "passed",
+      "sha256": "d2202b6d7b5ced00ae8d81fe184c0e0ca295c46a0389e5cc330eb83a72ccfc12"
+    },
+    {
+      "path": "build/normal-evidence/1792493233214827000/normal-debug/manifest.txt",
+      "status": "passed",
+      "sha256": "81f19f46efcdd1dd59dc9f34a2a54dd9005bd57220f7d2318232d3febf1053ab"
+    },
+    {
+      "path": "build/normal-evidence/1792493280301875000/release/manifest.txt",
+      "status": "passed",
+      "sha256": "617d2ec91a12ce9fe12b225e2e950598bff4a588e0c97b04f3ab7215369a73f0"
+    },
+    {
+      "path": "build/normal-evidence/1792493337325359000/recovery/manifest.txt",
+      "status": "passed",
+      "sha256": "2f0e76e7eb8085708844c1078abcf306beb162259e061dcecaff10afe1c95cd0"
+    },
+    {
+      "path": "build/pipeline-evidence/1792493625188872000/normal/manifest.json",
+      "status": "passed",
+      "sha256": "e968b6db26eef08861473044913d801679a1fd9ee14d0061e80b02858695d12b"
+    },
+    {
+      "path": "build/pipeline-evidence/1792493625188872000/validation/manifest.json",
+      "status": "passed",
+      "sha256": "64a5aae9aaedaea4c1abf14af8adbb39899a6af5379cc7c0642b6bb39652b144"
+    },
+    {
+      "path": "build/power-evidence/1792493786240517000/failed-flush/manifest.json",
+      "status": "passed",
+      "sha256": "3406cf2c01309fa9f29b531fe3131e0f66c797e6edefec749bad65a5f14ad200"
+    },
+    {
+      "path": "build/power-evidence/1792493786240517000/reboot/manifest.json",
+      "status": "passed",
+      "sha256": "4e0f7a442f4d7d215502b39779a9bb96895905c0a51f3d46c4b90916aff921a5"
+    },
+    {
+      "path": "build/power-evidence/1792493786240517000/shutdown/manifest.json",
+      "status": "passed",
+      "sha256": "1f8c62a15dfb0a5ff67f9e6434b14fab98a5714c854d3c19c14aef934e9b44d5"
+    },
+    {
+      "path": "build/power-evidence/1792493786240517000/unavailable/manifest.json",
+      "status": "passed",
+      "sha256": "433f8d2dffb98b9dfa9f05076b8608e3b4443b51b0a01ef8f53a352e9f3e2eab"
+    },
+    {
+      "path": "build/recovery-transfer-evidence/1792493399294540000/failed-flush/manifest.json",
+      "status": "passed",
+      "sha256": "cc9443fb58033072e725a81cbdceb9fe154deeae1c98f379261e8d9fff044dd6"
+    },
+    {
+      "path": "build/recovery-transfer-evidence/1792493399294540000/failed-repair/manifest.json",
+      "status": "passed",
+      "sha256": "e1414296380e32270ef093aeb68eb51e649442123a56bb53e0d50230852f75ca"
+    },
+    {
+      "path": "build/recovery-transfer-evidence/1792493399294540000/host-stop/manifest.json",
+      "status": "passed",
+      "sha256": "948a39a66ea1515dec872a4533a049a60212895c22278a99a93bcfdaea574a42"
+    },
+    {
+      "path": "build/recovery-transfer-evidence/1792493399294540000/roundtrip/manifest.json",
+      "status": "passed",
+      "sha256": "1c59763fdfaf081869d27e23ff30e7187a10d989a58fe79a844fca8122270d35"
+    },
+    {
+      "path": "build/scripting-evidence/1792493466851661000/normal/session/manifest.json",
+      "status": "passed",
+      "sha256": "df725fdfee257ea5315acca6fee9521aa410accf57a5420c9f85c6df895a3e89"
+    },
+    {
+      "path": "build/scripting-evidence/1792493466851661000/normal/startup-runtime/manifest.json",
+      "status": "passed",
+      "sha256": "93759ba183da28be0970f6a10bbd32098c4a1909d95de622b2f023edcaecae67"
+    },
+    {
+      "path": "build/scripting-evidence/1792493466851661000/normal/startup/manifest.json",
+      "status": "passed",
+      "sha256": "8ab8c43a1fc6dc511908d67a3d3dcad9ea6319c41ad3c7e38557dc23725241b4"
+    },
+    {
+      "path": "build/scripting-evidence/1792493466851661000/normal/syntax/manifest.json",
+      "status": "passed",
+      "sha256": "75261d2e7daf422d2e62b9205b5164d6b44b730196f3d480661da4ce37fb8c6f"
+    },
+    {
+      "path": "build/scripting-evidence/1792493466851661000/normal/unreadable/manifest.json",
+      "status": "passed",
+      "sha256": "82d1e560e3b21e07ad502a064d2b48e216b4d9937104035d06b93395efe37ded"
+    },
+    {
+      "path": "build/scripting-evidence/1792493466851661000/validation/session/manifest.json",
+      "status": "passed",
+      "sha256": "43ccdb94673b8c94935c3fc12a512a255cd97df96876daa2084e7135f5718477"
+    },
+    {
+      "path": "build/scripting-evidence/1792493466851661000/validation/startup-runtime/manifest.json",
+      "status": "passed",
+      "sha256": "bc52ef9551e49591ddbca363c9df846fc96f81e3915315aeb9212070dd5958b2"
+    },
+    {
+      "path": "build/scripting-evidence/1792493466851661000/validation/startup/manifest.json",
+      "status": "passed",
+      "sha256": "65fec2ccd0d8c93f4cd66e4c7bfc1c33597da4fc710f7e202b491f515bcae650"
+    },
+    {
+      "path": "build/scripting-evidence/1792493466851661000/validation/syntax/manifest.json",
+      "status": "passed",
+      "sha256": "f06594cb1a0853efe3436c516c90f904f0e2001a94557b844f16549f1ea03b4c"
+    },
+    {
+      "path": "build/scripting-evidence/1792493466851661000/validation/unreadable/manifest.json",
+      "status": "passed",
+      "sha256": "a960792c357877aba2cf73dbbaa298f18648bf676c42db10bb6c1f8a44b283cc"
+    },
+    {
+      "path": "build/session-failure-evidence/1792493379698632000/ShellFault/manifest.txt",
+      "status": "passed",
+      "sha256": "c76e1696b8d445a55a3ff6229d7a16884f070918964d36ce57bca6af2f0ff2a9"
+    },
+    {
+      "path": "build/session-failure-evidence/1792493384759925000/MissingDisk/manifest.txt",
+      "status": "passed",
+      "sha256": "3b74ac6b54744f6bb0b727edfd1f6eacbc9e8fdc1c83504ceeb19ce0e7c89c52"
+    },
+    {
+      "path": "build/session-failure-evidence/1792493392798702000/FailedFlush/manifest.txt",
+      "status": "passed",
+      "sha256": "8e1ea2aa6af65adb5782088843b600efb6c39ddb8acad1c07d2369cc9b051d52"
+    },
+    {
+      "path": "build/session-recovery-evidence/1792493425987105000/allocation-failure/manifest.json",
+      "status": "passed",
+      "sha256": "9a9f2ea46601103bd81598f59cf632e681efb649c2053f1e4d4ab996a1291d98"
+    },
+    {
+      "path": "build/session-recovery-evidence/1792493425987105000/cpu-fault/manifest.json",
+      "status": "passed",
+      "sha256": "36ce41bcb5d8486e967a70f7ec49ff75e969d416238e35514c46fcd96d1ce5bc"
+    },
+    {
+      "path": "build/storage-selection-evidence/1792492701920042000/manifest.json",
+      "status": "passed",
+      "sha256": "9c0631c857e10527b79fa86f97582e6fcb911503880cc62a4e3f1565681c1aa2"
+    },
+    {
+      "path": "build/validation-evidence/1792492491111316000/serial-persistence-create/manifest.txt",
+      "status": "passed",
+      "sha256": "4635816d4e9fb31be625a294c9d409f29d0527b6651c78e8c939b87591356f84"
+    },
+    {
+      "path": "build/validation-evidence/1792492513422850000/serial/manifest.txt",
+      "status": "passed",
+      "sha256": "81268aebdd85a5a6e7adb5d41fb5b81d2c3852d9e17b71b4ffcf4c661dcf27a6"
+    },
+    {
+      "path": "build/validation-evidence/1792492547497469000/serial-input/manifest.txt",
+      "status": "passed",
+      "sha256": "71730ff3c9f04ec58d96c3dfa6d5e1549118917eb07bc84217237b52fc3e2ba7"
+    },
+    {
+      "path": "build/validation-evidence/1792492569271768000/serial-storage-read-only/manifest.txt",
+      "status": "passed",
+      "sha256": "7b1805ffef3a65d42816ceeac339898d1fdc2ab543d0302bc526d90b01558aea"
+    },
+    {
+      "path": "build/validation-evidence/1792492589818479000/serial-storage-recovery/manifest.txt",
+      "status": "passed",
+      "sha256": "2cc12dc4103aaf41ca4f4893768ef998f25ca8c9c35fa923245be5365b22dccd"
+    },
+    {
+      "path": "build/validation-evidence/1792492610486676000/serial-storage-failure/manifest.txt",
+      "status": "passed",
+      "sha256": "9dc54f8d291b66f7b58cc3fe28a1101ac6413f1c44a5ee33e470954eb5cfca8d"
+    },
+    {
+      "path": "build/validation-evidence/1792492636505802000/network/manifest.txt",
+      "status": "passed",
+      "sha256": "179900ebc36ae5f37acb37adaed156739e2d478f133d70f9aeecb8ac9f4b7435"
+    },
+    {
+      "path": "build/validation-evidence/1792492671018447000/network-without-http/manifest.txt",
+      "status": "passed",
+      "sha256": "17cd211d6e081c8af51779ddecf6aa059d818227de10f53eb08c195d1be2ff57"
+    },
+    {
+      "path": "build/validation-evidence/1792492725828021000/serial-sdk/manifest.txt",
+      "status": "passed",
+      "sha256": "8a7a89fd219384d9d3ea45cb7e94d02fd495559491600955fe6297d934cf241f"
+    },
+    {
+      "path": "build/validation-evidence/1792492757587115000/serial-memory/manifest.txt",
+      "status": "passed",
+      "sha256": "e8e2ac4e32b5b74f966098fad5ebcd5cf3a5e1d3af6734b161bc87e6bbc7f4c1"
+    }
+  ]
+}

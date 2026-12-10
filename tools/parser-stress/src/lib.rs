@@ -1,12 +1,13 @@
 //! Shared production invariant checks for deterministic and coverage-guided input.
 pub mod handles;
-pub mod protocols;
+pub mod network;
 pub mod requests;
 pub mod storage;
+pub mod syscalls;
 use kernel::{elf::ElfImage, ipv6, native_image, net, socket};
 
+/// Independently selectable coverage targets. `all` is the deterministic smoke.
 pub const TARGETS: &[&str] = &[
-    "all",
     "elf",
     "native-elf",
     "ipv4",
@@ -18,12 +19,13 @@ pub const TARGETS: &[&str] = &[
     "paths",
     "descriptors",
     "handles",
-    "partition",
-    "snapshot",
     "dhcp",
-    "dns",
+    "ethernet",
     "arp",
     "icmp",
+    "dns",
+    "partitions",
+    "snapshots",
     "syscalls",
     "endpoints",
 ];
@@ -337,40 +339,29 @@ pub fn exercise(target: &str, bytes: &[u8]) -> bool {
         "ipv4" => check_ipv4(bytes),
         "ipv6" => check_ipv6(bytes),
         "udp" => check_udp(bytes),
+        "dhcp" => check_dhcp(bytes),
         "tcp" => check_tcp(bytes),
         "socket" => check_socket(bytes),
         "boot-map" => check_boot_map(bytes),
         "paths" => check_paths(bytes),
         "descriptors" => check_descriptors(bytes),
         "handles" => handles::exercise(bytes),
-        "partition" => storage::partition(bytes),
-        "snapshot" => storage::snapshot(bytes),
-        "dhcp" => protocols::dhcp(bytes),
-        "dns" => protocols::dns(bytes),
-        "arp" => protocols::arp(bytes),
-        "icmp" => protocols::icmp(bytes),
-        "syscalls" => requests::syscalls(bytes),
+        "ethernet" => network::check_ethernet(bytes),
+        "arp" => network::check_arp(bytes),
+        "icmp" => network::check_icmp(bytes),
+        "dns" => network::check_dns(bytes),
+        "partitions" | "partition" => storage::check_partitions(bytes),
+        "snapshot" => storage::check_raw_snapshot(bytes),
+        "snapshots" => storage::check_snapshots(bytes),
+        "syscalls" => {
+            requests::syscalls(bytes);
+            syscalls::exercise(bytes)
+        }
         "endpoints" => requests::endpoints(bytes),
         "all" => {
-            check_elf(bytes);
-            check_native_elf(bytes);
-            check_ipv4(bytes);
-            check_ipv6(bytes);
-            check_udp(bytes);
-            check_tcp(bytes);
-            check_socket(bytes);
-            check_boot_map(bytes);
-            check_paths(bytes);
-            check_descriptors(bytes);
-            handles::exercise(bytes);
-            storage::partition(bytes);
-            storage::snapshot(bytes);
-            protocols::dhcp(bytes);
-            protocols::dns(bytes);
-            protocols::arp(bytes);
-            protocols::icmp(bytes);
-            requests::syscalls(bytes);
-            requests::endpoints(bytes);
+            for target in TARGETS {
+                exercise(target, bytes);
+            }
             true
         }
         _ => unreachable!(),
@@ -528,6 +519,49 @@ fn check_descriptors(bytes: &[u8]) -> bool {
         }
         assert_eq!(tx.used_index(), used);
         assert_eq!(tx.is_quarantined(), quarantined);
+    }
+    true
+}
+
+fn check_dhcp(bytes: &[u8]) -> bool {
+    [0x47454e53, 0x47454e4f].into_iter().any(|xid| {
+        let offer = check_dhcp_type(bytes, xid, 2);
+        let ack = check_dhcp_type(bytes, xid, 5);
+        assert!(!(offer && ack));
+        offer || ack
+    })
+}
+
+fn check_dhcp_type(bytes: &[u8], xid: u32, expected_type: u8) -> bool {
+    use kernel::dhcp;
+    let before = bytes.to_vec();
+    let result = dhcp::parse(bytes, xid, expected_type);
+    assert_eq!(bytes, before);
+    assert_eq!(dhcp::parse(bytes, xid, expected_type), result);
+    let Some(config) = result else {
+        return false;
+    };
+    assert!(bytes.len() <= dhcp::MAX_PAYLOAD);
+    assert_eq!(&bytes[..3], &[2, 1, 6]);
+    assert_eq!(config.address, bytes[16..20]);
+    for address in [config.address, config.gateway, config.dns, config.server] {
+        assert_ne!(address, [0; 4]);
+    }
+    assert!(dhcp::parse(bytes, xid ^ 1, expected_type).is_none());
+    assert!(dhcp::parse(bytes, xid, if expected_type == 2 { 5 } else { 2 }).is_none());
+    // Removing the END and all following padding must reject the same options.
+    let mut cursor = 240;
+    loop {
+        let kind = bytes[cursor];
+        if kind == 255 {
+            assert!(dhcp::parse(&bytes[..cursor], xid, expected_type).is_none());
+            break;
+        }
+        cursor += if kind == 0 {
+            1
+        } else {
+            2 + usize::from(bytes[cursor + 1])
+        };
     }
     true
 }

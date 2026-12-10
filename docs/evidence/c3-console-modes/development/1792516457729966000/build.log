@@ -1,0 +1,49 @@
+   Compiling xtask v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-console-mode-n3vhijwu/source/tools/xtask)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.41s
+     Running `target/debug/xtask build`
+   Compiling proc-macro2 v1.0.106
+   Compiling unicode-ident v1.0.24
+   Compiling quote v1.0.45
+   Compiling bitflags v2.13.0
+   Compiling bit_field v0.10.3
+   Compiling uguid v2.2.1
+   Compiling log v0.4.32
+   Compiling cfg-if v1.0.4
+   Compiling genos_abi v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-console-mode-n3vhijwu/source/crates/abi)
+   Compiling ucs2 v0.3.3
+   Compiling uefi-raw v0.13.0
+   Compiling syn v2.0.117
+   Compiling ptr_meta_derive v0.3.1
+   Compiling uefi-macros v0.19.0
+   Compiling ptr_meta v0.3.1
+   Compiling uefi v0.36.1
+   Compiling bootloader v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-console-mode-n3vhijwu/source/bootloader)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.79s
+   Compiling genos_abi v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-console-mode-n3vhijwu/source/crates/abi)
+   Compiling genos-init v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-console-mode-n3vhijwu/source/userspace/init)
+   Compiling genos-user-runtime v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-console-mode-n3vhijwu/source/userspace/runtime)
+    Finished `userspace` profile [optimized] target(s) in 0.47s
+   Compiling genos_abi v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-console-mode-n3vhijwu/source/crates/abi)
+   Compiling genos-shell v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-console-mode-n3vhijwu/source/userspace/shell)
+   Compiling genos-user-runtime v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-console-mode-n3vhijwu/source/userspace/runtime)
+error[E0308]: mismatched types
+    --> userspace/shell/src/main.rs:1011:62
+     |
+1011 |                     write_job_result(console, b"MODE_BYTE=", event.value0, runtime::CONSOLE_LINE_STATUS);
+     |                     ----------------                         ^^^^^^^^^^^^ expected `u64`, found `i64`
+     |                     |
+     |                     arguments to this function are incorrect
+     |
+note: function defined here
+    --> userspace/shell/src/main.rs:1565:4
+     |
+1565 | fn write_job_result(console: u64, prefix: &[u8], id: u64, kind: u64) {
+     |    ^^^^^^^^^^^^^^^^                              -------
+help: you can convert an `i64` to a `u64` and panic if the converted value doesn't fit
+     |
+1011 |                     write_job_result(console, b"MODE_BYTE=", event.value0.try_into().unwrap(), runtime::CONSOLE_LINE_STATUS);
+     |                                                                          ++++++++++++++++++++
+
+For more information about this error, try `rustc --explain E0308`.
+error: could not compile `genos-shell` (bin "genos-shell") due to 1 previous error
+xtask: shell build exited with exit status: 101

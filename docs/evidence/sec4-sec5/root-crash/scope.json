@@ -1,0 +1,12 @@
+{
+  "base_commit": "e98ad27e5002b548e065832c8eba064522276abd",
+  "implementation_commit": "2ee6382bdb95c4c9ba664799f605aa281fb2d3f1",
+  "changed_source_files": [
+    "tools/xtask/src/update.rs",
+    "tools/xtask/src/update_crash_tests.rs",
+    "tools/xtask/src/update_fixtures.rs",
+    "tools/xtask/src/update_tests.rs"
+  ],
+  "guest_or_existing_harness_changes": [],
+  "interpretation": "Both full attempts passed host tests but the unchanged reference-VM serial-input check timed out before challenge. Prior two boots crossed its 30s budget. Only host updater source/tests changed; these paths do not execute in QEMU. Retain as unrelated readiness timeouts under the environmental-failure exception. Exact timing cause unproven; no full-regression pass for this implementation."
+}

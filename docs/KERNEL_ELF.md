@@ -77,9 +77,11 @@ The pages remain `LOADER_CODE` and are retained across the boot handoff.
 These guarantees assume a conforming, identity-mapped x86-64 UEFI allocator and
 accessible source bytes supplied by the filesystem layer. They do not contain
 hostile firmware/DMA, authenticate the kernel, or recover from a machine fault
-while writing newly allocated RAM. File reads and later initrd/handoff
-construction are separate allocation boundaries; exhaustive failure injection
-for those paths remains open under F1.1/F3.4.
+while writing newly allocated RAM. File reads use the UEFI filesystem/pool layer. Retained kernel, initrd and
+BootInfo page construction now uses explicit owners: failure frees all earlier
+page allocations, and ownership transfers before the first exit attempt. The
+[F1.1 campaign](F11_BOOT_HANDOFF.md) injects each of these three page failures.
+Pool-allocator internals and hostile firmware remain outside that campaign.
 
 ## Verification
 

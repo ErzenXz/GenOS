@@ -1,0 +1,28 @@
+--- a/kernel/src/arch.rs
++++ b/kernel/src/arch.rs
+@@ -376,6 +376,25 @@
+         asm!("lidt [{}]", in(reg) &ptr, options(readonly, nostack, preserves_flags));
+     }
+     crate::serial::println("IDT initialized");
++    // SAFETY: isolated fixture poisons inherited state before the unchanged
++    // production reset. IF is clear; no user code or FS/GS-relative Rust runs.
++    unsafe {
++        for msr in [0xc000_0100u32, 0xc000_0101, 0xc000_0102] {
++            asm!("wrmsr", in("ecx") msr, in("eax") 0x12345000u32, in("edx") 0u32,
++                options(nostack, preserves_flags));
++            let (low, high): (u32, u32);
++            asm!("rdmsr", in("ecx") msr, out("eax") low, out("edx") high,
++                options(nostack, preserves_flags));
++            assert!(low == 0x12345000 && high == 0);
++        }
++        asm!("mov dr0, {address}", "mov dr7, {control}",
++            address = in(reg) crate::paging::USER_CODE, control = in(reg) 0x401u64,
++            options(nostack, preserves_flags));
++        let control: u64;
++        asm!("mov {}, dr7", out(reg) control, options(nostack, preserves_flags));
++        assert_eq!(control, 0x401);
++    }
++    crate::serial::println("CPU_INHERITED_AUX_FIXTURE_READY bases=nonzero debug=enabled observed=1");
+     if !init_auxiliary_state() {
+         crate::serial::println("CPU_AUX_STATE_FAILED");
+         halt_loop();

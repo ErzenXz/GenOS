@@ -1,0 +1,72 @@
+   Compiling xtask v0.1.0 (/Users/erzen/Projects/GenOS-wt/DB-s2.3/tools/xtask)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.58s
+     Running unittests src/main.rs (target/debug/deps/xtask-8644254bc587d542)
+
+running 8 tests
+test storage_import::tests::importer_child_process_cut ... ok
+test storage_import::tests::real_import_preserves_binary_empty_directory_and_retained_manifest ... ok
+
+running 1 test
+test storage_import::tests::readback_detects_extra_entry_payload_kind_and_spelling_mismatches ... ok
+
+running 1 test
+littlefs migration candidate published; source preserved; no activation
+migration candidate matches retained source and complete namespace; no activation
+STORAGE_IMPORT_SECTOR_FAILURES_OK schedules=292 full-volume=refused retry=passed
+test storage_import::tests::target_full_volume_and_each_before_after_sector_failure_leave_source_reusable ... ok
+
+running 1 test
+
+running 1 test
+littlefs migration candidate published; source preserved; no activation
+migration candidate matches retained source and complete namespace; no activation
+
+running 1 test
+
+running 1 test
+littlefs migration candidate published; source preserved; no activation
+migration candidate matches retained source and complete namespace; no activation
+
+running 1 test
+
+running 1 test
+littlefs migration candidate published; source preserved; no activation
+migration candidate matches retained source and complete namespace; no activation
+
+running 1 test
+
+running 1 test
+littlefs migration candidate published; source preserved; no activation
+migration candidate matches retained source and complete namespace; no activation
+
+running 1 test
+migration candidate matches retained source and complete namespace; no activation
+
+running 1 test
+migration candidate matches retained source and complete namespace; no activation
+littlefs migration candidate published; source preserved; no activation
+migration candidate matches retained source and complete namespace; no activation
+
+running 1 test
+migration candidate matches retained source and complete namespace; no activation
+
+running 1 test
+migration candidate matches retained source and complete namespace; no activation
+littlefs migration candidate published; source preserved; no activation
+migration candidate matches retained source and complete namespace; no activation
+
+running 1 test
+migration candidate matches retained source and complete namespace; no activation
+
+running 1 test
+migration candidate matches retained source and complete namespace; no activation
+littlefs migration candidate published; source preserved; no activation
+migration candidate matches retained source and complete namespace; no activation
+test storage_import::tests::importer_refuses_unsupported_names_metadata_depth_file_and_namespace_quotas_before_writes ... ok
+test storage_import::tests::all_publication_errors_and_repeated_process_cuts_preserve_absent_or_complete_result ... ok
+test storage_import::tests::envelope_version_features_geometry_manifest_source_and_partial_images_fail_closed ... ok
+STORAGE_IMPORT_RECOVERY_FAILURES_OK schedules=344 repeat=2 unchanged=true retry=passed
+test storage_import::tests::repeated_read_only_recovery_failures_never_mutate_and_fresh_retry_succeeds ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 136 filtered out; finished in 1.95s
+

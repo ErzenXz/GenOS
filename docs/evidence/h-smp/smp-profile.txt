@@ -1,0 +1,9 @@
+[fulltest] waiting for lock in /Users/erzen/Projects/GenOS-wt/CQ-hsmp
+[fulltest] lock acquired after 17s; load=19.2
+   Compiling xtask v0.1.0 (/Users/erzen/Projects/GenOS-wt/CQ-hsmp/tools/xtask)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.98s
+     Running `target/debug/xtask test-smp`
+SMP_PROBE_OK case=dual evidence=/Users/erzen/Projects/GenOS-wt/CQ-hsmp/build/smp-evidence/1793013308849435000/dual
+SMP_PROBE_OK case=quad evidence=/Users/erzen/Projects/GenOS-wt/CQ-hsmp/build/smp-evidence/1793013308849435000/quad
+SMP_PROBE_OK case=capacity evidence=/Users/erzen/Projects/GenOS-wt/CQ-hsmp/build/smp-evidence/1793013308849435000/capacity
+SMP_PROBE_OK case=timeout evidence=/Users/erzen/Projects/GenOS-wt/CQ-hsmp/build/smp-evidence/1793013308849435000/timeout

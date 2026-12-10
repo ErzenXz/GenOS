@@ -1,0 +1,54 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running `target/debug/xtask test-network`
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.02s
+    Finished `userspace` profile [optimized] target(s) in 0.01s
+    Finished `userspace` profile [optimized] target(s) in 0.01s
+   Compiling kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/CK-c5-perf/kernel)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.91s
+Created build/sdk-programs/head (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/sdk-programs/head/sdk/abi)
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/sdk-programs/head)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/sdk-programs/head/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.41s
+Created build/sdk-programs/wc (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/sdk-programs/wc)
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/sdk-programs/wc/sdk/abi)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/sdk-programs/wc/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.42s
+Created build/sdk-programs/hex (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/sdk-programs/hex/sdk/abi)
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/sdk-programs/hex)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/sdk-programs/hex/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.40s
+Created build/sdk-programs/pipe (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/sdk-programs/pipe/sdk/abi)
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/sdk-programs/pipe)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/sdk-programs/pipe/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.45s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+    Finished `userspace` profile [optimized] target(s) in 0.01s
+    Finished `userspace` profile [optimized] target(s) in 0.01s
+   Compiling kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/CK-c5-perf/kernel)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.66s
+Created build/sdk-programs/head (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/sdk-programs/head)
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/sdk-programs/head/sdk/abi)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/sdk-programs/head/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.44s
+Created build/sdk-programs/wc (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/sdk-programs/wc/sdk/abi)
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/sdk-programs/wc)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/sdk-programs/wc/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.47s
+Created build/sdk-programs/hex (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/sdk-programs/hex/sdk/abi)
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/sdk-programs/hex)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/sdk-programs/hex/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.42s
+Created build/sdk-programs/pipe (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/sdk-programs/pipe/sdk/abi)
+   Compiling genos-app v0.1.0 (/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/sdk-programs/pipe)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/CK-c5-perf/build/sdk-programs/pipe/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.40s
+production kernel excludes network fault-injection hooks
+xtask: failed to bind network smoke server: Address already in use (os error 48); evidence: build/validation-evidence/1792554615774991000/network

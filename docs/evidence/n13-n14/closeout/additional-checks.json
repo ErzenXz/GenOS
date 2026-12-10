@@ -1,0 +1,49 @@
+{
+  "implementation_source": "c8bc2d3e2347c677c3678b784fd1f063861a0db1",
+  "targeted": {
+    "command": [
+      "cargo",
+      "test",
+      "-p",
+      "kernel",
+      "network_transport",
+      "--",
+      "--nocapture"
+    ],
+    "exit_code": 0,
+    "tests": 83,
+    "transcript": "extra-targeted.txt.gz",
+    "source_clean": false,
+    "note": "Development run before c8bc2d3; final clean full run reexecutes all tests."
+  },
+  "clippy": {
+    "command": [
+      "cargo",
+      "clippy",
+      "-p",
+      "kernel",
+      "--lib",
+      "-p",
+      "xtask",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exit_code": 0,
+    "transcript": "extra-clippy.txt"
+  },
+  "interrupted_runs": [
+    {
+      "source_commit": "2f8f9905a7769d6bf6a255dd55f51db8657f1bb7",
+      "transcript": "incomplete-2f8f990.txt.gz",
+      "exit_code": null,
+      "note": "Prior agent left a partial transcript with no completion/result; not counted as passing."
+    },
+    {
+      "source_commit": "2f8f9905a7769d6bf6a255dd55f51db8657f1bb7",
+      "transcript": "interrupted-2f8f990.txt.gz",
+      "exit_code": 130,
+      "note": "Stopped with Ctrl-C to add the reviewed coverage gaps before final clean execution."
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "status": "implemented, retained local evidence",
+  "roadmap_items": [
+    "N1.3",
+    "N1.4"
+  ],
+  "source_commit": "c8bc2d3e2347c677c3678b784fd1f063861a0db1",
+  "reference_profile": "genos-q35-tcg-v4; x86_64 TCG on macOS ARM",
+  "criteria": "../../TCP_OWNER_FAIRNESS.md",
+  "full_regression": {
+    "result": "closeout/full-result.json",
+    "transcript": "closeout/full-test.txt",
+    "phase_artifacts": "closeout/full-phases.json",
+    "source_clean": true,
+    "exit_code": 0,
+    "kernel_host_tests": 680,
+    "xtask_tests": 106
+  },
+  "targeted": {
+    "checks": "closeout/checks.json",
+    "transport_tests": 83,
+    "capture_validator_tests": 3,
+    "note": "Earlier 82-test source is 3af76c7. Additional 83-test development run and full clean c8bc2d3 execution cover final harness changes. See additional-checks.json."
+  },
+  "additional_checks": "closeout/additional-checks.json",
+  "scripted_captures": "closeout/host-captures.json",
+  "native": {
+    "manifest": "closeout/native-network/manifest.txt",
+    "serial": "closeout/native-network/serial.txt",
+    "host_witnesses": "closeout/native-network/cross-owner-host.txt",
+    "capture": "closeout/native-network/cross-owner.pcap.gz",
+    "wire_analysis": "closeout/native-network/wire-analysis.json"
+  },
+  "negative_controls": [
+    "closeout/starvation-negative-control.json",
+    "negative-control.txt"
+  ],
+  "failed_full_runs": [
+    "full-preflight-failed.json",
+    "closeout/full-sdk-failed.json"
+  ],
+  "interrupted_run": {
+    "source_commit": "37bfb2bf585533061e9fa852d2bc035e562e1251",
+    "reason": "Agent interrupted baseline full run after review found admission starvation and a child partial-read gap, before implementing fixes. Not a passing run.",
+    "transcript": "closeout/interrupted-baseline-full.txt.gz"
+  },
+  "historical_strict_kernel_binary_clippy": "strict-bin-clippy.json",
+  "historical": {
+    "status": "implementation committed; native/full runs pending",
+    "roadmap_items": [
+      "N1.3",
+      "N1.4"
+    ],
+    "baseline_commit": "956acde94755cd2e1b9aea2caacc6e40bddacb14",
+    "criteria": "../../TCP_OWNER_FAIRNESS.md",
+    "targeted": {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "kernel",
+        "network_transport",
+        "--",
+        "--nocapture"
+      ],
+      "capture_env": "GENOS_TCP_CAPTURE_DIR=/tmp/genos-cm-captures",
+      "transport_tests": 79,
+      "exit_code": 0,
+      "transcript": "targeted.txt",
+      "capture_index": "host-captures.json",
+      "clean_source": false
+    },
+    "checks": "checks.json",
+    "negative_control": {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "kernel",
+        "owner_ingress_work_is_shared_bounded_and_reclaimed_at_next_tick",
+        "--",
+        "--nocapture"
+      ],
+      "change": "Temporarily bypass only the route_passive_segment owner ingress guard; restore source in finally.",
+      "exit_code": 101,
+      "expected_responses": 8,
+      "observed_responses": 64,
+      "transcript": "negative-control.txt",
+      "capture": "negative-tcp-fairness-54130003.pcap.gz"
+    },
+    "shell_build": {
+      "text_bytes": 32756,
+      "limit_bytes": 32768,
+      "transcript": "shell-build.txt",
+      "note": "The verified PING prefix changes only its I byte to O; bounded completed counter and shared code layout retain every proof and budget."
+    }
+  },
+  "remaining_for_N13_N14": [],
+  "scope_limits": [
+    "Single interface; four handshake cells, four passive streams, two reservations per exact owner; one active operation globally.",
+    "Known-owner state-machine/admission visits are budgeted; global classification and delivery under a saturated upstream link are not per-owner delivery guarantees.",
+    "Deterministic synthetic-time repetition, not a multi-day wall-clock soak; general TCP/RFC work remains N1.1/N1.2."
+  ]
+}

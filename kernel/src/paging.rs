@@ -1,6 +1,6 @@
 use core::arch::asm;
 
-use crate::memory::{self, Grant, Kind, Owner};
+use crate::memory::{self, Grant, Kind, Owner, SharedMapping};
 
 const ENTRY_COUNT: usize = 512;
 const PRESENT: u64 = 1 << 0;
@@ -11,15 +11,17 @@ const NO_EXECUTE: u64 = 1 << 63;
 const TABLE_ADDRESS_MASK: u64 = kernel::cpu_paging::ROOT_ADDRESS_MASK;
 const PAGE_2M_ADDRESS_MASK: u64 = 0x000f_ffff_ffe0_0000;
 const PAGE_1G_ADDRESS_MASK: u64 = 0x000f_ffff_c000_0000;
+#[cfg(feature = "validation-boot")]
+pub use kernel::native_image::USER_CODE;
 pub use kernel::native_image::{
-    PAGE_SIZE, USER_BASE, USER_CODE, USER_DATA, USER_STACK_BOTTOM, USER_STACK_GUARD,
-    USER_STACK_PAGES, USER_STACK_TOP,
+    PAGE_SIZE, USER_BASE, USER_DATA, USER_STACK_BOTTOM, USER_STACK_GUARD, USER_STACK_PAGES,
+    USER_STACK_TOP,
 };
 const USER_PML4_INDEX: usize = 128;
 
 // This admitted BSP owns one CPU-local record. IRQ exclusion spans hardware
 // changes and their read-back publication; emergency entry never mutates it.
-static CPU_PAGING: kernel::cpu_paging::CpuPaging = kernel::cpu_paging::CpuPaging::new();
+static CPU_PAGING: &kernel::cpu_paging::CpuPaging = &crate::cpu::BSP.paging;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct AddressSpace {
@@ -115,11 +117,14 @@ pub fn create_user_address_space() -> Result<AddressSpace, PagingError> {
     let owner = memory::new_owner().ok_or(PagingError::OutOfMemory)?;
     let authority = memory::alloc_frame(owner, Kind::Table).ok_or(PagingError::OutOfMemory)?;
     let root = authority.address();
+    // SAFETY: the sealed supervisor tree outlives every process and this new
+    // root is exclusively owned and unpublished. Copy values, never references
+    // to source entries whose accessed flags the MMU can update.
     unsafe {
-        let source = table(kernel_root);
-        let destination = table_mut(root);
-        destination.copy_from_slice(source);
-        if destination[USER_PML4_INDEX] & PRESENT != 0 {
+        for slot in 0..ENTRY_COUNT {
+            write_entry(root, slot, read_entry(kernel_root, slot));
+        }
+        if read_entry(root, USER_PML4_INDEX) & PRESENT != 0 {
             assert!(
                 memory::free_frame(authority),
                 "unpublished user root ownership"
@@ -146,6 +151,85 @@ pub fn map_user_page(
     })
 }
 
+/// Share an existing read-only, non-executable user leaf with another root.
+/// Both roots must be inactive. The creator retains allocation/quota ownership;
+/// the borrower consumes one quota charge and gains only read access. Creator
+/// destruction revokes all imports before any source allocation can be reused.
+#[allow(dead_code)] // Kernel API; no userspace sharing syscall is advertised.
+pub fn map_shared_user_page(
+    source: AddressSpace,
+    source_address: u64,
+    borrower: AddressSpace,
+    address: u64,
+) -> Result<(), PagingError> {
+    crate::arch::without_interrupts(|| {
+        if active_root() == source.root || active_root() == borrower.root {
+            return Err(PagingError::ActiveAddressSpace);
+        }
+        let physical =
+            user_page(source, source_address, false).ok_or(PagingError::InvalidAddress)?;
+        let (_, _, entry) = user_leaf(source, source_address).ok_or(PagingError::InvalidAddress)?;
+        // Never export a writable/executable leaf, or re-export an import.
+        if entry & (WRITABLE | NO_EXECUTE) != NO_EXECUTE
+            || !memory::mapping_matches(source.owner, physical, source_address)
+            || !memory::is_live(borrower.authority)
+        {
+            return Err(PagingError::InvalidAddress);
+        }
+        let grant = memory::find_grant(source.owner, physical, Kind::User)
+            .ok_or(PagingError::InvalidAddress)?;
+        let token = memory::begin_shared_mapping(grant, borrower.authority, address)
+            .ok_or(PagingError::OutOfMemory)?;
+        let result = map_user_page_authorized(borrower, address, grant, false, false, Some(token));
+        if result.is_err() {
+            // SAFETY: publication failed and rolled back every new table edge;
+            // no imported PTE or translation exists. IRQs exclude concurrent use.
+            assert!(unsafe { memory::cancel_shared_mapping(token) });
+        }
+        result
+    })
+}
+
+/// Creator-authorized revocation of one exact imported leaf. Empty borrower
+/// tables stay charged to that root until its ordinary destruction.
+#[allow(dead_code)]
+pub fn revoke_shared_user_page(
+    source: AddressSpace,
+    source_address: u64,
+    borrower: AddressSpace,
+    address: u64,
+) -> Result<(), PagingError> {
+    crate::arch::without_interrupts(|| {
+        if active_root() == source.root || active_root() == borrower.root {
+            return Err(PagingError::ActiveAddressSpace);
+        }
+        let physical =
+            user_page(source, source_address, false).ok_or(PagingError::InvalidAddress)?;
+        if !memory::mapping_matches(source.owner, physical, source_address) {
+            return Err(PagingError::InvalidAddress);
+        }
+        let token = memory::shared_mapping_at(borrower.owner, physical, address)
+            .filter(|token| token.borrower_root() == borrower.authority)
+            .ok_or(PagingError::MissingMapping)?;
+        let (table, slot, entry) =
+            user_leaf(borrower, address).ok_or(PagingError::InvalidAddress)?;
+        if entry & TABLE_ADDRESS_MASK != physical || entry & (WRITABLE | NO_EXECUTE) != NO_EXECUTE {
+            return Err(PagingError::InvalidAddress);
+        }
+        // SAFETY: both exact roots are inactive after BSP CR3 retirement;
+        // every authority/entry was validated under this IRQ scope. The source
+        // primary pin retains the physical page after this borrow is revoked.
+        unsafe {
+            write_entry(table, slot, 0);
+            assert!(
+                memory::cancel_shared_mapping(token),
+                "validated shared revocation"
+            );
+        }
+        Ok(())
+    })
+}
+
 fn map_user_page_inner(
     space: AddressSpace,
     virtual_address: u64,
@@ -153,11 +237,33 @@ fn map_user_page_inner(
     writable: bool,
     executable: bool,
 ) -> Result<(), PagingError> {
+    map_user_page_authorized(space, virtual_address, grant, writable, executable, None)
+}
+
+fn map_user_page_authorized(
+    space: AddressSpace,
+    virtual_address: u64,
+    grant: Grant,
+    writable: bool,
+    executable: bool,
+    shared: Option<SharedMapping>,
+) -> Result<(), PagingError> {
     if active_root() == space.root {
         return Err(PagingError::ActiveAddressSpace);
     }
     let physical_address = grant.address();
-    if !memory::is_live(space.authority) || !memory::can_map(grant, space.owner) {
+    let admitted = match shared {
+        Some(token) => {
+            !writable
+                && !executable
+                && token.borrower_root() == space.authority
+                && token.allocation() == grant
+                && memory::shared_mapping_at(space.owner, physical_address, virtual_address)
+                    == Some(token)
+        }
+        None => memory::can_map(grant, space.owner),
+    };
+    if !memory::is_live(space.authority) || !admitted {
         return Err(PagingError::InvalidAddress);
     }
     if virtual_address & (PAGE_SIZE - 1) != 0
@@ -180,7 +286,7 @@ fn map_user_page_inner(
         }
         flags |= NO_EXECUTE;
     }
-    let mut created = [(core::ptr::null_mut::<u64>(), 0u64); 3];
+    let mut created = [(0u64, 0usize, 0u64); 3];
     let mut count = 0;
     // SAFETY: this private process root is owned by the caller. Allocation
     // records every new parent edge so failure can revoke it before freeing.
@@ -188,34 +294,36 @@ fn map_user_page_inner(
         (|| {
             let mut current = space.root;
             for shift in [39, 30, 21] {
-                let entry = &mut table_mut(current)[index(virtual_address, shift)];
-                let empty = *entry & PRESENT == 0;
-                let child = ensure_user_table(entry, space.owner)?;
+                let slot = index(virtual_address, shift);
+                let empty = read_entry(current, slot) & PRESENT == 0;
+                let child = ensure_user_table(current, slot, space.owner)?;
                 if empty {
-                    created[count] = (entry as *mut u64, child);
+                    created[count] = (current, slot, child);
                     count += 1;
                 }
                 current = child;
             }
-            let pte = &mut table_mut(current)[index(virtual_address, 12)];
-            if *pte & PRESENT != 0 {
+            let slot = index(virtual_address, 12);
+            if read_entry(current, slot) & PRESENT != 0 {
                 return Err(PagingError::AddressInUse);
             }
             // Seal the only kernel alias before publishing user authority.
             // After this point all admission checks have passed under one
             // critical section; pin publication cannot recoverably fail.
             set_user_alias_writable(physical_address, writable)?;
-            assert!(memory::pin_mapping(grant, space.owner, virtual_address));
-            *pte = physical_address | flags;
+            if shared.is_none() {
+                assert!(memory::pin_mapping(grant, space.owner, virtual_address));
+            }
+            write_entry(current, slot, physical_address | flags);
             Ok(())
         })()
     };
     if result.is_err() {
-        for &(parent, child) in created[..count].iter().rev() {
+        for &(parent, slot, child) in created[..count].iter().rev() {
             // SAFETY: children are unpublished in reverse order, while each
             // parent still exists. No failed transaction published a leaf.
             unsafe {
-                parent.write(0);
+                write_entry(parent, slot, 0);
             }
             assert!(
                 // SAFETY: rollback removed this new parent edge; the unpublished
@@ -256,35 +364,35 @@ pub fn protect_kernel_page(
     // SAFETY: BSP initialization owns these supervisor tables with IF clear;
     // every child table is populated before its parent entry is published.
     unsafe {
-        let mut created = [(core::ptr::null_mut::<u64>(), 0u64, 0u64); 2];
+        let mut created = [(0u64, 0usize, 0u64, 0u64); 2];
         let mut count = 0;
         let result = (|| {
             let mut current = root;
             for shift in [39, 30, 21] {
-                let entry = &mut table_mut(current)[index(address, shift)];
-                if *entry & PRESENT == 0 || *entry & USER != 0 {
+                let slot = index(address, shift);
+                let mut entry = read_entry(current, slot);
+                if entry & PRESENT == 0 || entry & USER != 0 {
                     return Err(PagingError::MissingMapping);
                 }
                 // This API only tightens effective permissions. Relaxing a leaf
                 // cannot override an ancestor restriction (including one copied
                 // from a huge mapping), so reject such requests explicitly.
-                if (writable && *entry & WRITABLE == 0) || (executable && *entry & NO_EXECUTE != 0)
-                {
+                if (writable && entry & WRITABLE == 0) || (executable && entry & NO_EXECUTE != 0) {
                     return Err(PagingError::InvalidAddress);
                 }
-                if *entry & HUGE_OR_PAT != 0 {
+                if entry & HUGE_OR_PAT != 0 {
                     if shift == 39 {
                         return Err(PagingError::InvalidAddress);
                     }
-                    let original = *entry;
+                    let original = entry;
                     let child = allocate_table()?;
                     let mask = if shift == 30 {
                         PAGE_1G_ADDRESS_MASK
                     } else {
                         PAGE_2M_ADDRESS_MASK
                     };
-                    let base = *entry & mask;
-                    let mut flags = *entry & !mask;
+                    let base = entry & mask;
+                    let mut flags = entry & !mask;
                     let step = if shift == 30 { 1 << 21 } else { PAGE_SIZE };
                     if shift == 21 {
                         let pat = flags & (1 << 12) != 0;
@@ -293,39 +401,42 @@ pub fn protect_kernel_page(
                             flags |= 1 << 7;
                         }
                     }
-                    for (slot, leaf) in table_mut(child).iter_mut().enumerate() {
-                        *leaf = (base + slot as u64 * step) | flags;
+                    for leaf in 0..ENTRY_COUNT {
+                        write_entry(child, leaf, (base + leaf as u64 * step) | flags);
                     }
                     // Leaf-only PAT/dirty/global attributes must not become
                     // table-address bits or reserved bits in the parent.
-                    *entry = child | (*entry & (0x3f | NO_EXECUTE));
-                    created[count] = (entry as *mut u64, original, child);
+                    entry = child | (entry & (0x3f | NO_EXECUTE));
+                    write_entry(current, slot, entry);
+                    created[count] = (current, slot, original, child);
                     count += 1;
                 }
-                current = *entry & TABLE_ADDRESS_MASK;
+                current = entry & TABLE_ADDRESS_MASK;
             }
-            let entry = &mut table_mut(current)[index(address, 12)];
-            if *entry & PRESENT == 0 || *entry & USER != 0 {
+            let slot = index(address, 12);
+            let mut entry = read_entry(current, slot);
+            if entry & PRESENT == 0 || entry & USER != 0 {
                 return Err(PagingError::MissingMapping);
             }
-            if (writable && *entry & WRITABLE == 0) || (executable && *entry & NO_EXECUTE != 0) {
+            if (writable && entry & WRITABLE == 0) || (executable && entry & NO_EXECUTE != 0) {
                 return Err(PagingError::InvalidAddress);
             }
-            *entry &= !(WRITABLE | NO_EXECUTE);
+            entry &= !(WRITABLE | NO_EXECUTE);
             if writable {
-                *entry |= WRITABLE;
+                entry |= WRITABLE;
             }
             if !executable {
-                *entry |= NO_EXECUTE;
+                entry |= NO_EXECUTE;
             }
+            write_entry(current, slot, entry);
             Ok(())
         })();
         if result.is_err() {
             // Restore every published parent edge before flushing translations
             // and releasing its child. A later allocation or leaf check must
             // never return an error with a split table still attached.
-            for &(parent, original, _) in created[..count].iter().rev() {
-                parent.write(original);
+            for &(parent, slot, original, _) in created[..count].iter().rev() {
+                write_entry(parent, slot, original);
             }
         }
         if count != 0 {
@@ -336,7 +447,7 @@ pub fn protect_kernel_page(
             asm!("invlpg [{}]", in(reg) address, options(nostack, preserves_flags));
         }
         if result.is_err() {
-            for &(_, _, child) in created[..count].iter().rev() {
+            for &(_, _, _, child) in created[..count].iter().rev() {
                 assert!(
                     release_owned_table(Owner::KERNEL, child),
                     "supervisor split rollback lost ownership"
@@ -373,7 +484,7 @@ pub unsafe fn guard_kernel_page(address: u64) -> Result<(), PagingError> {
     }
     let mut current = root;
     for shift in [39, 30, 21] {
-        let entry = table(current)[index(address, shift)];
+        let entry = read_entry(current, index(address, shift));
         // protect_kernel_image has already split every data page. This helper
         // neither allocates tables nor changes neighboring mappings.
         if entry & PRESENT == 0 || entry & (USER | HUGE_OR_PAT) != 0 {
@@ -381,15 +492,16 @@ pub unsafe fn guard_kernel_page(address: u64) -> Result<(), PagingError> {
         }
         current = entry & TABLE_ADDRESS_MASK;
     }
-    let entry = &mut table_mut(current)[index(address, 12)];
-    if *entry & PRESENT == 0
-        || *entry & USER != 0
-        || *entry & TABLE_ADDRESS_MASK != address
-        || *entry & NO_EXECUTE == 0
+    let slot = index(address, 12);
+    let entry = read_entry(current, slot);
+    if entry & PRESENT == 0
+        || entry & USER != 0
+        || entry & TABLE_ADDRESS_MASK != address
+        || entry & NO_EXECUTE == 0
     {
         return Err(PagingError::InvalidAddress);
     }
-    *entry = 0;
+    write_entry(current, slot, 0);
     // SAFETY: the caller's bootstrap ownership has retired this dedicated
     // guard mapping; invalidate the BSP's old translation before verification.
     asm!("invlpg [{}]", in(reg) address, options(nostack, preserves_flags));
@@ -471,7 +583,7 @@ pub fn seal_kernel_mappings(boot_info: &genos_abi::BootInfo) -> Result<(), Pagin
     // process publication. Restriction is global across its future shared roots.
     unsafe fn seal_table(physical: u64, level: u8, text_start: u64, text_end: u64) -> bool {
         for slot in 0..ENTRY_COUNT {
-            let entry = table(physical)[slot];
+            let entry = read_entry(physical, slot);
             if entry & PRESENT == 0 {
                 continue;
             }
@@ -484,7 +596,7 @@ pub fn seal_kernel_mappings(boot_info: &genos_abi::BootInfo) -> Result<(), Pagin
                         return false;
                     }
                 } else {
-                    table_mut(physical)[slot] |= NO_EXECUTE;
+                    write_entry(physical, slot, entry | NO_EXECUTE);
                 }
             } else if !seal_table(entry & TABLE_ADDRESS_MASK, level - 1, text_start, text_end) {
                 return false;
@@ -523,25 +635,27 @@ fn set_user_alias_writable(frame: u64, writable: bool) -> Result<(), PagingError
             .sealed_root()
             .ok_or(PagingError::InvalidAddress)?;
         for shift in [39, 30, 21] {
-            let entry = table(current)[index(frame, shift)];
+            let entry = read_entry(current, index(frame, shift));
             if entry & PRESENT == 0 || entry & (USER | HUGE_OR_PAT) != 0 {
                 return Err(PagingError::InvalidAddress);
             }
             current = entry & TABLE_ADDRESS_MASK;
         }
-        let entry = &mut table_mut(current)[index(frame, 12)];
-        if *entry & PRESENT == 0
-            || *entry & USER != 0
-            || *entry & NO_EXECUTE == 0
-            || *entry & TABLE_ADDRESS_MASK != frame
+        let slot = index(frame, 12);
+        let mut entry = read_entry(current, slot);
+        if entry & PRESENT == 0
+            || entry & USER != 0
+            || entry & NO_EXECUTE == 0
+            || entry & TABLE_ADDRESS_MASK != frame
         {
             return Err(PagingError::InvalidAddress);
         }
         if writable {
-            *entry |= WRITABLE;
+            entry |= WRITABLE;
         } else {
-            *entry &= !WRITABLE;
+            entry &= !WRITABLE;
         }
+        write_entry(current, slot, entry);
         asm!("invlpg [{}]", in(reg) frame, options(nostack, preserves_flags));
     }
     Ok(())
@@ -606,6 +720,16 @@ pub fn active_root() -> u64 {
     CPU_PAGING.active_root().unwrap_or(0)
 }
 
+/// Retain the BSP supervisor identity mapping for a bounded device capability.
+pub fn admits_device_region(base: u64, length: u32) -> bool {
+    let Some(root) = CPU_PAGING.sealed_root() else {
+        return false;
+    };
+    // SAFETY: BSP owns the initialized active hierarchy, IRQs cannot mutate
+    // topology during this boot admission, and the mappings remain permanent.
+    unsafe { kernel::virtio_pci::identity_span(&PhysicalTables, root, base, length) }
+}
+
 pub fn benchmark_address_space_switch(
     space: AddressSpace,
     samples: u32,
@@ -651,29 +775,49 @@ pub fn translate(space: AddressSpace, virtual_address: u64) -> Option<u64> {
 /// ancestor permissions. Never return a supervisor/huge/foreign mapping as user
 /// memory. Called only with local IRQs masked for the complete copy lifetime.
 fn user_page(space: AddressSpace, address: u64, write: bool) -> Option<u64> {
+    let (_, _, entry) = user_leaf(space, address)?;
+    if write && entry & WRITABLE == 0 {
+        return None;
+    }
+    let physical = entry & TABLE_ADDRESS_MASK;
+    let owned = memory::mapping_matches(space.owner, physical, address);
+    let shared = entry & (WRITABLE | NO_EXECUTE) == NO_EXECUTE
+        && memory::shared_mapping_at(space.owner, physical, address).is_some();
+    (owned || shared).then_some(physical)
+}
+
+/// Resolve copied leaf metadata only; the IRQ-masked caller holds the complete
+/// lifetime. Tables must belong to this exact live root owner, including imports.
+fn user_leaf(space: AddressSpace, address: u64) -> Option<(u64, usize, u64)> {
     if !memory::is_live(space.authority)
         || !address.is_multiple_of(PAGE_SIZE)
         || !(USER_BASE..USER_BASE + (1 << 39)).contains(&address)
     {
         return None;
     }
-    // SAFETY: the live root grant and owner check protect every table lifetime.
-    // The BSP excludes mapping/teardown/scheduling until the caller finishes;
-    // each child grant is checked before dereference. No reference escapes.
+    // SAFETY: each private table grant is checked before access. The BSP masks
+    // IRQs throughout the caller's operation; no table/reference can escape.
+    // User ancestors must retain writable traversal (leaf authority still wins).
     unsafe {
         let mut current = space.root;
         for shift in [39, 30, 21, 12] {
             memory::find_grant(space.owner, current, Kind::Table)?;
-            let entry = table(current)[index(address, shift)];
+            let slot = index(address, shift);
+            let entry = read_entry(current, slot);
             if entry & (PRESENT | USER) != PRESENT | USER
-                || (write && entry & WRITABLE == 0)
-                || (shift != 12 && entry & HUGE_OR_PAT != 0)
+                || (shift != 12
+                    && (entry & HUGE_OR_PAT != 0
+                        || entry & WRITABLE == 0
+                        || entry & NO_EXECUTE != 0))
             {
                 return None;
             }
+            if shift == 12 {
+                return Some((current, slot, entry));
+            }
             current = entry & TABLE_ADDRESS_MASK;
         }
-        memory::mapping_matches(space.owner, current, address).then_some(current)
+        None
     }
 }
 
@@ -738,25 +882,25 @@ pub fn copy_to_user(space: AddressSpace, address: u64, input: &[u8]) -> bool {
 
 fn translate_root(root: u64, virtual_address: u64) -> Option<u64> {
     unsafe {
-        let pml4e = table(root)[index(virtual_address, 39)];
+        let pml4e = read_entry(root, index(virtual_address, 39));
         if pml4e & PRESENT == 0 {
             return None;
         }
-        let pdpte = table(pml4e & TABLE_ADDRESS_MASK)[index(virtual_address, 30)];
+        let pdpte = read_entry(pml4e & TABLE_ADDRESS_MASK, index(virtual_address, 30));
         if pdpte & PRESENT == 0 {
             return None;
         }
         if pdpte & HUGE_OR_PAT != 0 {
             return Some((pdpte & PAGE_1G_ADDRESS_MASK) + (virtual_address & ((1 << 30) - 1)));
         }
-        let pde = table(pdpte & TABLE_ADDRESS_MASK)[index(virtual_address, 21)];
+        let pde = read_entry(pdpte & TABLE_ADDRESS_MASK, index(virtual_address, 21));
         if pde & PRESENT == 0 {
             return None;
         }
         if pde & HUGE_OR_PAT != 0 {
             return Some((pde & PAGE_2M_ADDRESS_MASK) + (virtual_address & ((1 << 21) - 1)));
         }
-        let pte = table(pde & TABLE_ADDRESS_MASK)[index(virtual_address, 12)];
+        let pte = read_entry(pde & TABLE_ADDRESS_MASK, index(virtual_address, 12));
         if pte & PRESENT == 0 {
             return None;
         }
@@ -771,6 +915,73 @@ pub fn allocate_zeroed_frame(space: AddressSpace) -> Result<Grant, PagingError> 
     memory::alloc_frame(space.owner, Kind::User).ok_or(PagingError::OutOfMemory)
 }
 
+/// Adapter for the heap transaction, used only after returning to the kernel
+/// root. The arena shares the already constructed image's first leaf table;
+/// heap operations never allocate or retain additional page-table frames.
+pub struct UserHeapBackend(pub AddressSpace);
+
+impl kernel::user_heap::Backend for UserHeapBackend {
+    fn map_page(&mut self, address: u64) -> Result<(), ()> {
+        crate::arch::without_interrupts(|| {
+            if active_root() == self.0.root
+                || user_page(self.0, USER_DATA, true).is_none()
+                || !heap_page_address(address)
+            {
+                return Err(());
+            }
+            let frame = allocate_zeroed_frame(self.0).map_err(|_| ())?;
+            if map_user_page_inner(self.0, address, frame, true, false).is_err() {
+                // SAFETY: failed publication leaves this newly zeroed grant
+                // exclusively owned and unpinned. IRQs exclude scheduling and
+                // teardown throughout allocation, rollback and release.
+                assert!(unsafe { memory::free_frame(frame) });
+                return Err(());
+            }
+            Ok(())
+        })
+    }
+
+    fn unmap_page(&mut self, address: u64) {
+        unmap_heap_page(self.0, address).expect("heap ledger and private mapping disagree");
+    }
+}
+
+fn heap_page_address(address: u64) -> bool {
+    address.is_multiple_of(PAGE_SIZE)
+        && (kernel::user_heap::BASE
+            ..kernel::user_heap::BASE + genos_abi::USER_HEAP_PAGE_CAPACITY * PAGE_SIZE)
+            .contains(&address)
+}
+
+fn unmap_heap_page(space: AddressSpace, address: u64) -> Result<(), PagingError> {
+    crate::arch::without_interrupts(|| {
+        if active_root() == space.root {
+            return Err(PagingError::ActiveAddressSpace);
+        }
+        if !heap_page_address(address) {
+            return Err(PagingError::InvalidAddress);
+        }
+        let physical = user_page(space, address, true).ok_or(PagingError::MissingMapping)?;
+        // SAFETY: user_page checked every owned table and the exact pinned
+        // leaf. This root is inactive after CR3 retirement on the admitted BSP,
+        // with PCID/PGE disabled. IRQ exclusion prevents user execution or any
+        // competing mutation until the leaf is unlinked, unpinned and scrubbed.
+        // The fixed heap arena leaves its shared image/stack tables alive.
+        unsafe {
+            let mut current = space.root;
+            for shift in [39, 30, 21] {
+                current = read_entry(current, index(address, shift)) & TABLE_ADDRESS_MASK;
+            }
+            write_entry(current, index(address, 12), 0);
+            set_user_alias_writable(physical, true).expect("owned heap supervisor alias");
+            let grant = memory::retire_mapping(space.owner, physical, address)
+                .expect("validated heap mapping pin");
+            assert!(memory::free_frame(grant), "validated heap ownership");
+        }
+        Ok(())
+    })
+}
+
 pub fn destroy_user_address_space(space: AddressSpace) -> Result<u64, PagingError> {
     crate::arch::without_interrupts(|| {
         if !memory::is_live(space.authority) {
@@ -779,31 +990,57 @@ pub fn destroy_user_address_space(space: AddressSpace) -> Result<u64, PagingErro
         if active_root() == space.root {
             return Err(PagingError::ActiveAddressSpace);
         }
+        let exports = memory::shared_mappings_from(space.owner);
+        for token in exports.iter().flatten() {
+            let borrower = shared_borrower(*token);
+            if active_root() == borrower.root {
+                return Err(PagingError::ActiveAddressSpace);
+            }
+            if user_page(borrower, token.virtual_address(), false) != Some(token.address()) {
+                return Err(PagingError::InvalidAddress);
+            }
+        }
         // SAFETY: the live root token identifies this private owner. This BSP
         // has switched away (CR3 flushes nonglobal user translations; PCID is
         // not enabled). Validate the complete tree before any mutation, then
         // unlink each edge before scrubbing/releasing its backing grant.
         unsafe {
-            let entry = table(space.root)[USER_PML4_INDEX];
+            let entry = read_entry(space.root, USER_PML4_INDEX);
             let mut released = 0;
             if entry & PRESENT != 0 {
                 if entry & HUGE_OR_PAT != 0 || entry & USER == 0 {
                     return Err(PagingError::InvalidAddress);
                 }
-                let user_root = entry & TABLE_ADDRESS_MASK;
-                let tree_frames = validate_user_table(space.owner, user_root, 3, USER_BASE)?;
+                let tree_frames =
+                    validate_user_table(space.owner, entry & TABLE_ADDRESS_MASK, 3, USER_BASE)?;
                 if memory::owner_frames(space.owner) != tree_frames + 1 {
                     return Err(PagingError::InvalidAddress);
                 }
-                table_mut(space.root)[USER_PML4_INDEX] = 0;
+            } else if memory::owner_frames(space.owner) != 1 {
+                return Err(PagingError::InvalidAddress);
+            }
+            // All source tables and every exported root/leaf have passed. No
+            // recoverable failure follows the first unlink. CR3 switch-away
+            // retired each inactive root's translations (PCID/PGE disabled).
+            for token in exports.into_iter().flatten() {
+                let borrower = shared_borrower(token);
+                let (table, slot, _) = user_leaf(borrower, token.virtual_address())
+                    .expect("validated shared borrower");
+                write_entry(table, slot, 0);
+                assert!(
+                    memory::cancel_shared_mapping(token),
+                    "validated exported mapping"
+                );
+            }
+            if entry & PRESENT != 0 {
+                let user_root = entry & TABLE_ADDRESS_MASK;
+                write_entry(space.root, USER_PML4_INDEX, 0);
                 released += release_user_table(space.owner, user_root, 3, USER_BASE);
                 assert!(
                     release_owned_table(space.owner, user_root),
                     "validated user root ownership"
                 );
                 released += 1;
-            } else if memory::owner_frames(space.owner) != 1 {
-                return Err(PagingError::InvalidAddress);
             }
             assert!(
                 memory::free_frame(space.authority),
@@ -819,6 +1056,14 @@ pub fn destroy_user_address_space(space: AddressSpace) -> Result<u64, PagingErro
     })
 }
 
+fn shared_borrower(token: SharedMapping) -> AddressSpace {
+    AddressSpace {
+        root: token.borrower_root().address(),
+        authority: token.borrower_root(),
+        owner: token.owner(),
+    }
+}
+
 struct PhysicalTables;
 // SAFETY: the BSP owns cloned tables exclusively; callers validate source
 // roots. Frames are identity-mapped, zeroed before publication, and allocated
@@ -828,12 +1073,10 @@ unsafe impl kernel::page_table::TableMemory for PhysicalTables {
         unsafe { allocate_table().ok() }
     }
     unsafe fn read(&self, root: u64, slot: usize) -> u64 {
-        // Hardware may update accessed/dirty flags in the active source tree.
-        // Do not create an immutable Rust reference spanning those updates.
-        core::ptr::read_volatile((root as *const u64).add(slot))
+        read_entry(root, slot)
     }
     unsafe fn write(&mut self, root: u64, slot: usize, entry: u64) {
-        core::ptr::write_volatile((root as *mut u64).add(slot), entry);
+        write_entry(root, slot, entry);
     }
     fn release(&mut self, frame: u64) {
         assert!(
@@ -849,20 +1092,22 @@ unsafe fn clone_table(source_phys: u64, level: u8) -> Result<u64, PagingError> {
         .ok_or(PagingError::OutOfMemory)
 }
 
-unsafe fn ensure_user_table(entry: &mut u64, owner: Owner) -> Result<u64, PagingError> {
-    if *entry & PRESENT == 0 {
+unsafe fn ensure_user_table(parent: u64, slot: usize, owner: Owner) -> Result<u64, PagingError> {
+    let mut entry = read_entry(parent, slot);
+    if entry & PRESENT == 0 {
         let table_phys = memory::alloc_frame(owner, Kind::Table)
             .ok_or(PagingError::OutOfMemory)?
             .address();
-        *entry = table_phys | PRESENT | WRITABLE | USER;
-    } else if *entry & HUGE_OR_PAT != 0
-        || *entry & USER == 0
-        || *entry & WRITABLE == 0
-        || *entry & NO_EXECUTE != 0
+        entry = table_phys | PRESENT | WRITABLE | USER;
+        write_entry(parent, slot, entry);
+    } else if entry & HUGE_OR_PAT != 0
+        || entry & USER == 0
+        || entry & WRITABLE == 0
+        || entry & NO_EXECUTE != 0
     {
         return Err(PagingError::AddressInUse);
     }
-    let child = *entry & TABLE_ADDRESS_MASK;
+    let child = entry & TABLE_ADDRESS_MASK;
     if memory::find_grant(owner, child, Kind::Table).is_none() {
         return Err(PagingError::InvalidAddress);
     }
@@ -893,7 +1138,10 @@ unsafe fn validate_user_table(
         return Err(PagingError::InvalidAddress);
     }
     let mut frames = 1;
-    for (slot, &entry) in table(physical).iter().enumerate() {
+    for slot in 0..ENTRY_COUNT {
+        // The caller admitted an inactive private root after CR3 retirement;
+        // hardware cannot update A/D bits in this exclusively owned user tree.
+        let entry = kernel::page_table::read_inactive_entry(physical as *const u64, slot);
         if entry & PRESENT == 0 {
             continue;
         }
@@ -903,10 +1151,13 @@ unsafe fn validate_user_table(
         let frame = entry & TABLE_ADDRESS_MASK;
         let address = base + ((slot as u64) << (12 + 9 * (level - 1)));
         if level == 1 {
-            if !memory::mapping_matches(owner, frame, address) {
+            if memory::mapping_matches(owner, frame, address) {
+                frames += 1;
+            } else if entry & (WRITABLE | NO_EXECUTE) != NO_EXECUTE
+                || memory::shared_mapping_at(owner, frame, address).is_none()
+            {
                 return Err(PagingError::InvalidAddress);
             }
-            frames += 1;
         } else {
             frames += validate_user_table(owner, frame, level - 1, address)?;
         }
@@ -917,14 +1168,25 @@ unsafe fn validate_user_table(
 unsafe fn release_user_table(owner: Owner, physical: u64, level: u8, base: u64) -> u64 {
     let mut released = 0;
     for slot in 0..ENTRY_COUNT {
-        let entry = table(physical)[slot];
+        // As for validation: the private tree remains inactive and exclusively
+        // owned until all edges/pins have been retired and its frames released.
+        let entry = kernel::page_table::read_inactive_entry(physical as *const u64, slot);
         if entry & PRESENT == 0 {
             continue;
         }
         let frame = entry & TABLE_ADDRESS_MASK;
         let address = base + ((slot as u64) << (12 + 9 * (level - 1)));
-        table_mut(physical)[slot] = 0;
+        write_entry(physical, slot, 0);
         if level == 1 {
+            if let Some(token) = memory::shared_mapping_at(owner, frame, address) {
+                // Only this borrower's edge retires; the source alias stays RO
+                // and its allocation remains pinned by its primary mapping.
+                assert!(
+                    memory::cancel_shared_mapping(token),
+                    "validated imported mapping"
+                );
+                continue;
+            }
             // The owning root is inactive and its prior CR3 was retired. No
             // executable/read-only user translation survives this unlink.
             // Restore write access only now, so scrub/reuse cannot defeat it.
@@ -944,12 +1206,19 @@ unsafe fn release_user_table(owner: Owner, physical: u64, level: u8, base: u64) 
     released
 }
 
-unsafe fn table(physical: u64) -> &'static [u64; ENTRY_COUNT] {
-    &*(physical as *const [u64; ENTRY_COUNT])
+/// Caller validates live identity-mapped table storage and holds the BSP's
+/// topology authority. Hardware may update A/D flags even with interrupts off;
+/// return a copied entry rather than any reference to the table allocation.
+#[inline(always)]
+unsafe fn read_entry(physical: u64, slot: usize) -> u64 {
+    kernel::page_table::read_entry(physical as *const u64, slot)
 }
 
-unsafe fn table_mut(physical: u64) -> &'static mut [u64; ENTRY_COUNT] {
-    &mut *(physical as *mut [u64; ENTRY_COUNT])
+/// As above, with entry mutation authority. Publication, invalidation and
+/// unlink-before-release remain the caller's ordering obligations.
+#[inline(always)]
+unsafe fn write_entry(physical: u64, slot: usize, entry: u64) {
+    kernel::page_table::write_entry(physical as *mut u64, slot, entry);
 }
 
 unsafe fn write_cr3(root: u64) {
@@ -1066,6 +1335,243 @@ pub fn run_ownership_probe() -> bool {
     })
 }
 
+/// Exercise imported leaves through the production allocator, mapper, copies,
+/// CR3 switches and both teardown orders. Every OOM position is rolled back.
+#[cfg(feature = "memory-test-faults")]
+pub fn run_shared_mapping_probe() -> bool {
+    use kernel::frame_grant::SHARED_MAPPING_CAPACITY;
+    crate::arch::without_interrupts(|| {
+        let baseline = memory::allocated_frames();
+        let Ok(source) = create_user_address_space() else {
+            return false;
+        };
+        let Ok(borrower) = create_user_address_space() else {
+            return false;
+        };
+        let Ok(stranger) = create_user_address_space() else {
+            return false;
+        };
+        let Ok(grant) = allocate_zeroed_frame(source) else {
+            return false;
+        };
+        let frame = grant.address();
+        // SAFETY: one unpublished live exclusive page. Poison before its RO
+        // supervisor/user aliases are sealed. No reference survives publication.
+        unsafe {
+            core::ptr::write_bytes(frame as *mut u8, 0xa5, PAGE_SIZE as usize);
+        }
+        if map_user_page(source, USER_DATA, grant, false, false).is_err() {
+            return false;
+        }
+        for (offset, writable, executable) in [(1, true, false), (2, false, true)] {
+            let Ok(leaf) = allocate_zeroed_frame(source) else {
+                return false;
+            };
+            if map_user_page(
+                source,
+                USER_DATA + offset * PAGE_SIZE,
+                leaf,
+                writable,
+                executable,
+            )
+            .is_err()
+                || map_shared_user_page(source, USER_DATA + offset * PAGE_SIZE, borrower, USER_DATA)
+                    .is_ok()
+            {
+                return false;
+            }
+        }
+        let Ok(private) = allocate_zeroed_frame(stranger) else {
+            return false;
+        };
+        if map_user_page(stranger, USER_DATA, private, true, false).is_err()
+            || !copy_to_user(stranger, USER_DATA, &[0x7e])
+            || map_shared_user_page(source, USER_DATA, stranger, USER_DATA)
+                != Err(PagingError::AddressInUse)
+            || memory::shared_mappings_from(source.owner)
+                .iter()
+                .any(Option::is_some)
+        {
+            return false;
+        }
+        let constructed = memory::allocated_frames();
+        // An empty borrower requires exactly three private table allocations.
+        for cutoff in 0..3 {
+            memory::fail_after(Some(cutoff));
+            let result = map_shared_user_page(source, USER_DATA, borrower, USER_DATA);
+            memory::fail_after(None);
+            if result != Err(PagingError::OutOfMemory)
+                || memory::allocated_frames() != constructed
+                || translate(borrower, USER_DATA).is_some()
+                || memory::shared_mappings_from(source.owner)
+                    .iter()
+                    .any(Option::is_some)
+                || !memory::snapshot().1
+            {
+                return false;
+            }
+        }
+        // Leave just three borrower quota charges. Reserving the import uses
+        // one; the third table allocation then fails after two edges exist.
+        // Canceling must return both those frames and the reserved import charge.
+        let mut quota_grants = [None; kernel::frame_grant::USER_FRAME_LIMIT - 4];
+        for slot in &mut quota_grants {
+            let Ok(grant) = allocate_zeroed_frame(borrower) else {
+                return false;
+            };
+            *slot = Some(grant);
+        }
+        let quota_baseline = memory::allocated_frames();
+        if map_shared_user_page(source, USER_DATA, borrower, USER_DATA)
+            != Err(PagingError::OutOfMemory)
+            || memory::allocated_frames() != quota_baseline
+            || translate(borrower, USER_DATA).is_some()
+            || memory::shared_mappings_from(source.owner)
+                .iter()
+                .any(Option::is_some)
+            || !memory::snapshot().1
+        {
+            return false;
+        }
+        for grant in quota_grants.into_iter().flatten() {
+            // SAFETY: unpublished private quota fixtures have no aliases or
+            // references. The failed mapping retired its independent tables.
+            if !unsafe { memory::free_frame(grant) } {
+                return false;
+            }
+        }
+        if memory::allocated_frames() != constructed {
+            return false;
+        }
+        if map_shared_user_page(source, USER_DATA, borrower, USER_DATA).is_err() {
+            return false;
+        }
+        let shared_baseline = memory::allocated_frames();
+        let mut byte = [0];
+        if !copy_from_user(borrower, USER_DATA, &mut byte)
+            || byte != [0xa5]
+            || copy_to_user(borrower, USER_DATA, &[0x5a])
+            || map_shared_user_page(source, USER_DATA, source, USER_DATA + 3 * PAGE_SIZE).is_ok()
+            || map_shared_user_page(borrower, USER_DATA, stranger, USER_DATA).is_ok()
+            || map_shared_user_page(source, USER_DATA, borrower, USER_DATA).is_ok()
+            || revoke_shared_user_page(stranger, USER_DATA, borrower, USER_DATA).is_ok()
+        {
+            return false;
+        }
+        let old = memory::shared_mapping_at(borrower.owner, frame, USER_DATA).unwrap();
+        activate(borrower);
+        // SAFETY: this fixture's live read-only imported PTE, with local IRQs
+        // masked. read_user_byte temporarily enables AC and restores flags.
+        let cpu_read = unsafe { read_user_byte(USER_DATA) } == 0xa5;
+        let active_denied = destroy_user_address_space(source)
+            == Err(PagingError::ActiveAddressSpace)
+            && revoke_shared_user_page(source, USER_DATA, borrower, USER_DATA)
+                == Err(PagingError::ActiveAddressSpace);
+        activate_kernel();
+        activate(source);
+        let source_active_denied =
+            map_shared_user_page(source, USER_DATA, stranger, USER_DATA + PAGE_SIZE)
+                == Err(PagingError::ActiveAddressSpace);
+        activate_kernel();
+        if !cpu_read || !source_active_denied || !active_denied
+            || revoke_shared_user_page(source, USER_DATA, borrower, USER_DATA).is_err()
+            || revoke_shared_user_page(source, USER_DATA, borrower, USER_DATA).is_ok()
+            || map_shared_user_page(source, USER_DATA, borrower, USER_DATA).is_err()
+            // SAFETY: deliberately stale authority must fail before mutation.
+            || unsafe { memory::cancel_shared_mapping(old) }
+        {
+            return false;
+        }
+        for offset in 1..SHARED_MAPPING_CAPACITY {
+            if map_shared_user_page(
+                source,
+                USER_DATA,
+                borrower,
+                USER_DATA + offset as u64 * PAGE_SIZE,
+            )
+            .is_err()
+            {
+                return false;
+            }
+        }
+        if map_shared_user_page(source, USER_DATA, stranger, USER_DATA).is_ok()
+            || memory::allocated_frames() != shared_baseline
+            // SAFETY: pins must reject the release before scrub.
+            || unsafe { memory::free_frame(grant) }
+            || !copy_from_user(source, USER_DATA, &mut byte) || byte != [0xa5]
+        {
+            return false;
+        }
+        // Creator exit revokes all imported PTEs before restoring writable
+        // supervisor authority/scrubbing its own primary mapping.
+        if destroy_user_address_space(source).is_err() {
+            return false;
+        }
+        for offset in 0..SHARED_MAPPING_CAPACITY {
+            if translate(borrower, USER_DATA + offset as u64 * PAGE_SIZE).is_some() {
+                return false;
+            }
+        }
+        // SAFETY: IF is clear, no allocation has intervened, and all CPU user
+        // roots were retired before destruction. Test-only read of scrubbed RAM.
+        if unsafe {
+            (0..PAGE_SIZE)
+                .any(|offset| core::ptr::read_volatile((frame + offset) as *const u8) != 0)
+        } || map_shared_user_page(source, USER_DATA, borrower, USER_DATA).is_ok()
+            || unsafe { memory::cancel_shared_mapping(old) }
+        {
+            return false;
+        }
+        let Ok(replacement) = allocate_zeroed_frame(borrower) else {
+            return false;
+        };
+        if map_user_page(borrower, USER_DATA, replacement, true, false).is_err()
+            || !copy_to_user(borrower, USER_DATA, &[0x3c])
+        {
+            return false;
+        }
+        activate(borrower);
+        // SAFETY: same VA after revocation/remap now names its live replacement.
+        let remapped = unsafe { read_user_byte(USER_DATA) } == 0x3c;
+        activate_kernel();
+        if !remapped
+            || destroy_user_address_space(borrower).is_err()
+            || destroy_user_address_space(stranger).is_err()
+            || memory::allocated_frames() != baseline
+        {
+            return false;
+        }
+        // Reverse teardown: borrower exit leaves the source bytes/primary pin.
+        let Ok(source) = create_user_address_space() else {
+            return false;
+        };
+        let Ok(borrower) = create_user_address_space() else {
+            return false;
+        };
+        let Ok(grant) = allocate_zeroed_frame(source) else {
+            return false;
+        };
+        if map_user_page(source, USER_DATA, grant, false, false).is_err()
+            || map_shared_user_page(source, USER_DATA, borrower, USER_DATA).is_err()
+            || destroy_user_address_space(borrower).is_err()
+            || !copy_from_user(source, USER_DATA, &mut byte)
+            || byte != [0]
+        {
+            return false;
+        }
+        let Ok(reused_root) = create_user_address_space() else {
+            return false;
+        };
+        if map_shared_user_page(source, USER_DATA, borrower, USER_DATA).is_ok()
+            || destroy_user_address_space(reused_root).is_err()
+            || destroy_user_address_space(source).is_err()
+        {
+            return false;
+        }
+        memory::allocated_frames() == baseline && memory::snapshot().1
+    })
+}
+
 #[cfg(feature = "memory-test-faults")]
 pub fn run_pressure_probe() -> bool {
     crate::arch::without_interrupts(|| {
@@ -1167,19 +1673,127 @@ pub fn run_user_copy_probe() -> bool {
     })
 }
 
+/// Read through the actual CPU translation rather than the supervisor alias.
+///
+/// # Safety
+/// The validation caller must mask IRQs and activate a live root containing this
+/// readable user byte. AC is bounded to the read and all flags are restored;
+/// no reference escapes and a missing translation deliberately faults the CPU.
+#[cfg(feature = "memory-test-faults")]
+unsafe fn read_user_byte(address: u64) -> u8 {
+    let value: u32;
+    asm!("pushfq", "pop {saved}", "mov {access}, {saved}", "or {access}, 0x40000",
+        "push {access}", "popfq", "movzx {value:e}, byte ptr [{address}]",
+        "push {saved}", "popfq", saved = out(reg) _, access = out(reg) _,
+        value = lateout(reg) value, address = in(reg) address, options(preserves_flags));
+    value as u8
+}
+
+#[cfg(feature = "memory-test-faults")]
+pub fn run_heap_probe() -> bool {
+    use kernel::user_heap::{Error, Heap, BASE};
+    crate::arch::without_interrupts(|| {
+        let baseline = memory::allocated_frames();
+        let mut spaces = [None; 2];
+        for slot in &mut spaces {
+            let Ok(space) = create_user_address_space() else {
+                return false;
+            };
+            let Ok(data) = allocate_zeroed_frame(space) else {
+                return false;
+            };
+            if map_user_page(space, USER_DATA, data, true, false).is_err() {
+                return false;
+            }
+            *slot = Some(space);
+        }
+        let [Some(first), Some(other)] = spaces else {
+            return false;
+        };
+        let constructed = memory::allocated_frames();
+        let mut heap = Heap::new();
+        let mut backend = UserHeapBackend(first);
+        for cutoff in 0..32 {
+            memory::fail_after(Some(cutoff));
+            let result = heap.map(32, &mut backend);
+            memory::fail_after(None);
+            if result != Err(Error::Unavailable)
+                || heap.mapped_pages() != 0
+                || memory::allocated_frames() != constructed
+                || translate(first, BASE).is_some()
+            {
+                return false;
+            }
+        }
+        if heap.map(32, &mut backend) != Ok(BASE)
+            || heap.map(1, &mut backend) != Err(Error::Unavailable)
+            || unmap_heap_page(other, BASE) != Err(PagingError::MissingMapping)
+            || unmap_heap_page(first, USER_DATA) != Err(PagingError::InvalidAddress)
+            || !copy_to_user(first, BASE, &[0xa5])
+        {
+            return false;
+        }
+        activate(first);
+        // SAFETY: the probe owns the live heap mapping and masks IRQs. Warm
+        // its translation before denial/unmap; verify denied mutation keeps it.
+        let warm = unsafe { read_user_byte(BASE) } == 0xa5;
+        let active_denied = unmap_heap_page(first, BASE) == Err(PagingError::ActiveAddressSpace);
+        // SAFETY: active-root denial cannot remove the still-owned mapping.
+        let denied_intact = unsafe { read_user_byte(BASE) } == 0xa5;
+        activate_kernel();
+        let mut byte = [0];
+        if !warm
+            || !active_denied
+            || !denied_intact
+            || !copy_from_user(first, BASE, &mut byte)
+            || byte != [0xa5]
+            || heap.unmap(BASE, 32, &mut backend).is_err()
+            || heap.unmap(BASE, 1, &mut backend) != Err(Error::InvalidArgument)
+            || memory::allocated_frames() != constructed
+            || heap.map(2, &mut backend) != Ok(BASE)
+        {
+            return false;
+        }
+        // The original heap translations were warm before production unmap.
+        // Re-enter the same root/VA after remap and require zeroed replacement
+        // bytes through the CPU, while a peer root retains different bytes.
+        let mut other_heap = Heap::new();
+        let mut other_backend = UserHeapBackend(other);
+        if other_heap.map(1, &mut other_backend) != Ok(BASE) || !copy_to_user(other, BASE, &[0xb2])
+        {
+            return false;
+        }
+        for (space, expected) in [(first, 0), (other, 0xb2), (first, 0)] {
+            activate(space);
+            // SAFETY: both heap ledgers own the exact active mapping; local
+            // IRQ exclusion and bounded AC access follow read_user_byte.
+            let matches = unsafe { read_user_byte(BASE) } == expected;
+            activate_kernel();
+            if !matches {
+                return false;
+            }
+        }
+        let mut zero = [0xff; PAGE_SIZE as usize];
+        if !copy_from_user(first, BASE, &mut zero)
+            || zero.iter().any(|&byte| byte != 0)
+            || heap.unmap(BASE + PAGE_SIZE, 1, &mut backend).is_err()
+            || !copy_to_user(first, BASE + PAGE_SIZE - 1, &[0x5a])
+            || copy_to_user(first, BASE + PAGE_SIZE - 1, &[0x11, 0x22])
+            || !copy_from_user(first, BASE + PAGE_SIZE - 1, &mut byte)
+            || byte != [0x5a]
+        {
+            return false;
+        }
+        // Deliberately leave one live heap page: the same walker used by exit,
+        // fault and kill must reclaim it along with all roots and tables.
+        destroy_user_address_space(first).is_ok()
+            && destroy_user_address_space(other).is_ok()
+            && memory::allocated_frames() == baseline
+    })
+}
+
 #[cfg(feature = "memory-test-faults")]
 pub fn run_translation_probe() -> bool {
-    // SAFETY: fixtures below activate a live root with a known user byte. The
-    // BSP masks IRQs; this bounded read temporarily sets AC for the SMAP-enabled
-    // profile and restores all flags before returning. No user reference escapes.
-    unsafe fn read_user_byte(address: u64) -> u8 {
-        let value: u32;
-        asm!("pushfq", "pop {saved}", "mov {access}, {saved}", "or {access}, 0x40000",
-            "push {access}", "popfq", "movzx {value:e}, byte ptr [{address}]",
-            "push {saved}", "popfq", saved = out(reg) _, access = out(reg) _,
-            value = lateout(reg) value, address = in(reg) address, options(preserves_flags));
-        value as u8
-    }
     crate::arch::without_interrupts(|| {
         let baseline = memory::allocated_frames();
         let Ok(first) = create_user_address_space() else {

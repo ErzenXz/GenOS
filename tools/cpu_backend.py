@@ -6,6 +6,12 @@ import os
 from pathlib import Path
 import platform
 import socket
+import time
+
+
+QMP_TIMEOUT = 10
+QMP_MESSAGE_LIMIT = 64
+QMP_BYTE_LIMIT = 1024 * 1024
 
 
 def preflight(backend: str) -> dict:
@@ -62,15 +68,38 @@ def qmp_command(channel: Path, request: dict, transcript: list) -> object:
     if payload["id"] == capabilities_id:
         raise ValueError("QMP request uses the reserved capabilities ID")
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
-        connection.settimeout(10)
+        deadline = time.monotonic() + QMP_TIMEOUT
+        connection.settimeout(QMP_TIMEOUT)
         connection.connect(str(channel))
         with connection.makefile("rwb") as wire:
+            buffered = bytearray()
+            received_bytes = 0
+            received_messages = 0
+
             def receive() -> dict:
-                line = wire.readline(1024 * 1024 + 1)
-                if not line:
-                    raise RuntimeError("QMP connection closed before its response")
-                if len(line) > 1024 * 1024 or not line.endswith(b"\n"):
-                    raise RuntimeError("QMP response exceeded the line limit")
+                nonlocal received_bytes, received_messages
+                if received_messages >= QMP_MESSAGE_LIMIT:
+                    raise RuntimeError("QMP exchange exceeded the message limit")
+                while True:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        raise TimeoutError("QMP exchange exceeded its deadline")
+                    if b"\n" in buffered:
+                        break
+                    if received_bytes >= QMP_BYTE_LIMIT:
+                        raise RuntimeError("QMP exchange exceeded the byte limit")
+                    connection.settimeout(remaining)
+                    # read1 performs at most one underlying read. readline's
+                    # repeated reads could let a trickling peer evade the total
+                    # deadline even with a socket inactivity timeout.
+                    chunk = wire.read1(min(65536, QMP_BYTE_LIMIT - received_bytes))
+                    if not chunk:
+                        raise RuntimeError("QMP connection closed before its response")
+                    received_bytes += len(chunk)
+                    buffered.extend(chunk)
+                line, _, tail = buffered.partition(b"\n")
+                buffered[:] = tail
+                received_messages += 1
                 message = json.loads(line)
                 transcript.append({"direction": "received", "message": message})
                 if not isinstance(message, dict):
@@ -78,6 +107,12 @@ def qmp_command(channel: Path, request: dict, transcript: list) -> object:
                 return message
 
             greeting = receive()
+            # Startup can emit RESUME after accepting the socket but before
+            # sending the greeting. Retain asynchronous events without treating
+            # them as the greeting or granting command authority. receive()
+            # keeps the original whole-exchange deadline and byte/message caps.
+            while "event" in greeting and "QMP" not in greeting:
+                greeting = receive()
             if not isinstance(greeting.get("QMP"), dict):
                 raise RuntimeError("QMP greeting missing")
             answer = None

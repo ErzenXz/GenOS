@@ -1,0 +1,16 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
+
+running 9 tests
+test file_handle::tests::exhausted_generation_never_spills_into_pid_or_restarts_after_cleanup ... ok
+test file_handle::tests::owner_cleanup_preserves_generation_and_prevents_stale_sample_reuse ... ok
+test file_handle::tests::cross_kind_collision_spends_generation_without_revoking_foreign_authority ... ok
+test file_handle::tests::path_revocation_matches_exact_case_insensitive_paths_and_reclaims_slots ... ok
+test file_handle::tests::metadata_registry_and_snapshot_exhaustion_roll_back_exactly ... ok
+test file_handle::tests::cursor_updates_require_authority_and_saturate_without_altering_identity ... ok
+test file_handle::tests::failed_revocation_keeps_metadata_and_snapshot_for_diagnosis ... ok
+test file_handle::tests::malformed_rights_and_snapshot_metadata_never_publish ... ok
+test file_handle::tests::exact_encoding_local_registry_and_every_bit_forgery ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 561 filtered out; finished in 0.04s
+

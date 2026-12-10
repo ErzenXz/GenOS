@@ -1,6 +1,8 @@
 use core::arch::asm;
 use core::sync::atomic::{AtomicBool, Ordering};
 use kernel::boot_cpu::{BootClaim, Features as BootFeatures};
+use kernel::execution_state::{ExecutionState, Scope};
+use kernel::permanent_dma::PermanentDma;
 use kernel::stack::{GuardedStack, Layout as StackLayout, GUARD_BYTES};
 
 // Entry can leave a user's floating-point state live while Rust handles the
@@ -14,7 +16,11 @@ use kernel::stack::{GuardedStack, Layout as StackLayout, GUARD_BYTES};
 compile_error!("kernel Rust must use the x86_64-unknown-none soft-float target without SIMD");
 
 static BOOT_CLAIM: BootClaim = BootClaim::new();
-static STACK_GUARDS_READY: AtomicBool = AtomicBool::new(false);
+// SAFETY: this immutable reference covers only the disjoint atomic flag; it
+// never borrows live stack, descriptor or assembly-owned state.
+static STACK_GUARDS_READY: &AtomicBool =
+    unsafe { &*core::ptr::addr_of!(crate::cpu::BSP_ARCH.stack_guards_ready) };
+static EXECUTION: &ExecutionState = &crate::cpu::BSP.execution;
 const IA32_APIC_BASE: u32 = 0x1b;
 
 /// First operation at the kernel entry point, before UART, tables or memory.
@@ -23,7 +29,7 @@ const IA32_APIC_BASE: u32 = 0x1b;
 pub fn claim_boot_cpu() -> bool {
     disable_interrupts();
     let (features, apic_base) = boot_cpu_identity();
-    BOOT_CLAIM.claim(features, apic_base)
+    BOOT_CLAIM.claim(features, apic_base) && BOOT_STACK.try_claim().is_ok()
 }
 
 fn boot_cpu_identity() -> (BootFeatures, Option<u64>) {
@@ -53,7 +59,6 @@ fn boot_cpu_identity() -> (BootFeatures, Option<u64>) {
 // Reserved by the kernel ELF's BSS segment; the frame allocator never grants
 // these pages to applications. Admission happens before this shared stack is used.
 const BOOT_STACK_SIZE: usize = 2 * 1024 * 1024;
-static mut BOOT_STACK: GuardedStack<BOOT_STACK_SIZE> = GuardedStack::new();
 
 /// Transfer the admitted BSP from its small firmware entry frame to kernel storage.
 ///
@@ -75,6 +80,7 @@ pub unsafe extern "sysv64" fn enter_boot_stack(
         "mov r8, rdi",
         "mov r9, rsi",
         "lea rdi, [rip + {stack}]",
+        "add rdi, {stack_offset}",
         "add rdi, {guard}",
         "mov rcx, {words}",
         "mov rax, {watermark}",
@@ -85,7 +91,9 @@ pub unsafe extern "sysv64" fn enter_boot_stack(
         "xor ebp, ebp",
         "call r9",
         "ud2",
-        stack = sym BOOT_STACK,
+        stack = sym crate::cpu::BSP_ARCH,
+        stack_offset = const core::mem::offset_of!(Architecture, boot_stack)
+            + PermanentDma::<GuardedStack<BOOT_STACK_SIZE>>::payload_offset(),
         guard = const GUARD_BYTES,
         words = const BOOT_STACK_SIZE / 8,
         watermark = const kernel::stack::WATERMARK_WORD,
@@ -134,6 +142,9 @@ impl TaskStateSegment {
 #[repr(C, align(4096))]
 struct Idt([IdtEntry; 256]);
 
+// The IDT protection call maps exactly one isolated payload page.
+const _: () = assert!(core::mem::size_of::<Idt>() == 4096);
+
 #[repr(C, packed)]
 #[derive(Clone, Copy)]
 struct IdtEntry {
@@ -177,59 +188,106 @@ impl IdtEntry {
 
 // The atomic BSP entry/table gates own these objects with IF clear. The IDT
 // has its own page and becomes CPU-enforced read-only after IRQ installation.
-static mut IDT: Idt = Idt([IdtEntry::missing(); 256]);
-static mut GDT: [u64; 7] = [0; 7];
-static mut TSS: TaskStateSegment = TaskStateSegment::new();
-static mut INTERRUPT_STACK: GuardedStack<INTERRUPT_STACK_SIZE> = GuardedStack::new();
-static mut PRIVILEGE_STACK: GuardedStack<PRIVILEGE_STACK_SIZE> = GuardedStack::new();
-static mut DOUBLE_FAULT_STACK: GuardedStack<EMERGENCY_STACK_SIZE> = GuardedStack::new();
-static mut NMI_STACK: GuardedStack<EMERGENCY_STACK_SIZE> = GuardedStack::new();
-static mut MACHINE_CHECK_STACK: GuardedStack<EMERGENCY_STACK_SIZE> = GuardedStack::new();
-static mut DEBUG_STACK: GuardedStack<EMERGENCY_STACK_SIZE> = GuardedStack::new();
-
-unsafe extern "C" {
-    static mut genos_entry_config: kernel::exception::EntryConfig;
+#[repr(C)]
+pub(crate) struct Architecture {
+    // A dedicated complete page: sealing the IDT never covers mutable fields.
+    idt: PermanentDma<Idt>,
+    stack_guards_ready: AtomicBool,
+    gdt: PermanentDma<[u64; 7]>,
+    tss: PermanentDma<TaskStateSegment>,
+    pub(crate) entry: kernel::cpu_entry::EntryState,
+    pub(crate) user_return: kernel::cpu_entry::ReturnState,
+    boot_stack: PermanentDma<GuardedStack<BOOT_STACK_SIZE>>,
+    interrupt_stack: PermanentDma<GuardedStack<INTERRUPT_STACK_SIZE>>,
+    privilege_stack: PermanentDma<GuardedStack<PRIVILEGE_STACK_SIZE>>,
+    double_fault_stack: PermanentDma<GuardedStack<EMERGENCY_STACK_SIZE>>,
+    nmi_stack: PermanentDma<GuardedStack<EMERGENCY_STACK_SIZE>>,
+    machine_check_stack: PermanentDma<GuardedStack<EMERGENCY_STACK_SIZE>>,
+    debug_stack: PermanentDma<GuardedStack<EMERGENCY_STACK_SIZE>>,
 }
+
+impl Architecture {
+    pub(crate) const fn new() -> Self {
+        Self {
+            idt: PermanentDma::new(Idt([IdtEntry::missing(); 256])),
+            stack_guards_ready: AtomicBool::new(false),
+            gdt: PermanentDma::new([0; 7]),
+            tss: PermanentDma::new(TaskStateSegment::new()),
+            entry: kernel::cpu_entry::EntryState::new(),
+            user_return: kernel::cpu_entry::ReturnState::new(),
+            boot_stack: PermanentDma::new(GuardedStack::new()),
+            interrupt_stack: PermanentDma::new(GuardedStack::new()),
+            privilege_stack: PermanentDma::new(GuardedStack::new()),
+            double_fault_stack: PermanentDma::new(GuardedStack::new()),
+            nmi_stack: PermanentDma::new(GuardedStack::new()),
+            machine_check_stack: PermanentDma::new(GuardedStack::new()),
+            debug_stack: PermanentDma::new(GuardedStack::new()),
+        }
+    }
+}
+
+const _: () = {
+    assert!(core::mem::size_of::<Idt>() == 4096);
+    assert!(core::mem::offset_of!(Architecture, idt) == 0);
+    assert!(core::mem::offset_of!(Architecture, gdt) >= core::mem::size_of::<PermanentDma<Idt>>());
+    assert!(PermanentDma::<Idt>::payload_offset() == 4096);
+    assert!(core::mem::offset_of!(Architecture, boot_stack).is_multiple_of(4096));
+    assert!(core::mem::offset_of!(Architecture, interrupt_stack).is_multiple_of(4096));
+    assert!(core::mem::offset_of!(Architecture, privilege_stack).is_multiple_of(4096));
+    assert!(core::mem::offset_of!(Architecture, double_fault_stack).is_multiple_of(4096));
+    assert!(core::mem::offset_of!(Architecture, nmi_stack).is_multiple_of(4096));
+    assert!(core::mem::offset_of!(Architecture, machine_check_stack).is_multiple_of(4096));
+    assert!(core::mem::offset_of!(Architecture, debug_stack).is_multiple_of(4096));
+};
+
+// PermanentDma keeps CPU-owned table and stack backing immovable, with one
+// irreversible initialization claim and no Rust references to its payloads.
+// SAFETY: these references cover only the disjoint claim wrappers, never the
+// surrounding architecture record, hardware-owned tables or live stack bytes.
+// The record is permanent; each wrapper keeps its irreversible claim contract.
+static IDT: &PermanentDma<Idt> = unsafe { &*core::ptr::addr_of!(crate::cpu::BSP_ARCH.idt) };
+static GDT: &PermanentDma<[u64; 7]> = unsafe { &*core::ptr::addr_of!(crate::cpu::BSP_ARCH.gdt) };
+static TSS: &PermanentDma<TaskStateSegment> =
+    unsafe { &*core::ptr::addr_of!(crate::cpu::BSP_ARCH.tss) };
+
+static BOOT_STACK: &PermanentDma<GuardedStack<BOOT_STACK_SIZE>> =
+    unsafe { &*core::ptr::addr_of!(crate::cpu::BSP_ARCH.boot_stack) };
+static INTERRUPT_STACK: &PermanentDma<GuardedStack<INTERRUPT_STACK_SIZE>> =
+    unsafe { &*core::ptr::addr_of!(crate::cpu::BSP_ARCH.interrupt_stack) };
+static PRIVILEGE_STACK: &PermanentDma<GuardedStack<PRIVILEGE_STACK_SIZE>> =
+    unsafe { &*core::ptr::addr_of!(crate::cpu::BSP_ARCH.privilege_stack) };
+static DOUBLE_FAULT_STACK: &PermanentDma<GuardedStack<EMERGENCY_STACK_SIZE>> =
+    unsafe { &*core::ptr::addr_of!(crate::cpu::BSP_ARCH.double_fault_stack) };
+static NMI_STACK: &PermanentDma<GuardedStack<EMERGENCY_STACK_SIZE>> =
+    unsafe { &*core::ptr::addr_of!(crate::cpu::BSP_ARCH.nmi_stack) };
+static MACHINE_CHECK_STACK: &PermanentDma<GuardedStack<EMERGENCY_STACK_SIZE>> =
+    unsafe { &*core::ptr::addr_of!(crate::cpu::BSP_ARCH.machine_check_stack) };
+static DEBUG_STACK: &PermanentDma<GuardedStack<EMERGENCY_STACK_SIZE>> =
+    unsafe { &*core::ptr::addr_of!(crate::cpu::BSP_ARCH.debug_stack) };
 
 /// These addresses describe reserved storage, without referencing its unmapped
 /// guards. The ordering is also the bounded guard-proof fixture's stack index.
 pub fn stack_regions() -> [(&'static str, StackLayout); 7] {
     [
-        (
-            "boot",
-            core::ptr::addr_of!(BOOT_STACK) as u64,
-            BOOT_STACK_SIZE,
-        ),
-        (
-            "irq",
-            core::ptr::addr_of!(INTERRUPT_STACK) as u64,
-            INTERRUPT_STACK_SIZE,
-        ),
+        ("boot", BOOT_STACK.as_ptr() as u64, BOOT_STACK_SIZE),
+        ("irq", INTERRUPT_STACK.as_ptr() as u64, INTERRUPT_STACK_SIZE),
         (
             "privilege",
-            core::ptr::addr_of!(PRIVILEGE_STACK) as u64,
+            PRIVILEGE_STACK.as_ptr() as u64,
             PRIVILEGE_STACK_SIZE,
         ),
         (
             "double-fault",
-            core::ptr::addr_of!(DOUBLE_FAULT_STACK) as u64,
+            DOUBLE_FAULT_STACK.as_ptr() as u64,
             EMERGENCY_STACK_SIZE,
         ),
-        (
-            "nmi",
-            core::ptr::addr_of!(NMI_STACK) as u64,
-            EMERGENCY_STACK_SIZE,
-        ),
+        ("nmi", NMI_STACK.as_ptr() as u64, EMERGENCY_STACK_SIZE),
         (
             "machine-check",
-            core::ptr::addr_of!(MACHINE_CHECK_STACK) as u64,
+            MACHINE_CHECK_STACK.as_ptr() as u64,
             EMERGENCY_STACK_SIZE,
         ),
-        (
-            "debug",
-            core::ptr::addr_of!(DEBUG_STACK) as u64,
-            EMERGENCY_STACK_SIZE,
-        ),
+        ("debug", DEBUG_STACK.as_ptr() as u64, EMERGENCY_STACK_SIZE),
     ]
     .map(|(name, base, size)| {
         (
@@ -354,19 +412,7 @@ pub fn init() {
     // stack addresses are initialized before LIDT publishes the new table.
     unsafe {
         init_gdt();
-        let idt_ptr = core::ptr::addr_of_mut!(IDT.0) as *mut IdtEntry;
-        for index in 0..256 {
-            idt_ptr.add(index).write(IdtEntry::new(
-                index,
-                crate::interrupts::vector_handler(index),
-                index == crate::userspace::SYSCALL_VECTOR,
-            ));
-        }
-        let ptr = DescriptorTablePointer {
-            limit: (core::mem::size_of::<Idt>() - 1) as u16,
-            base: core::ptr::addr_of!(IDT) as u64,
-        };
-        asm!("lidt [{}]", in(reg) &ptr, options(readonly, nostack, preserves_flags));
+        init_idt();
     }
     crate::serial::println("IDT initialized");
     if !init_auxiliary_state() {
@@ -587,11 +633,106 @@ pub fn init_page_protections() -> bool {
     true
 }
 
-pub fn idt_address() -> u64 {
-    core::ptr::addr_of!(IDT) as u64
+/// Validation snapshot after coordinator retirement; never borrow assembly state.
+#[cfg(feature = "validation-boot")]
+#[allow(dead_code)] // Called by archived scheduling fixtures.
+pub(crate) fn entry_retired() -> bool {
+    if interrupts_enabled() {
+        return false;
+    }
+    // SAFETY: sole admitted BSP, IF clear, called only from the coordinator
+    // after returning from entry assembly. Emergency entries terminate. These
+    // raw scalar reads create no borrow spanning hardware-owned record fields.
+    unsafe {
+        let state = core::ptr::addr_of!(crate::cpu::BSP_ARCH.user_return).read_volatile();
+        let active = core::ptr::addr_of!(crate::cpu::BSP_ARCH.entry.active).read_volatile();
+        active == 0 && state.retired()
+    }
 }
 
+pub fn idt_address() -> u64 {
+    IDT.as_ptr() as u64
+}
+
+/// Publish the isolated IDT payload page exactly once, before IRQ enable.
+///
+/// # Safety
+/// The admitted BSP owns table initialization, with IF clear. Every vector
+/// handler is installed before LIDT; later protection maps only the payload page
+/// read-only. The claim flag remains outside that page. No reference covers IDT.
+unsafe fn init_idt() {
+    if interrupts_enabled() {
+        crate::serial::println("ARCH_TABLE_STORAGE_REJECTED reason=irq policy=halt");
+        halt_loop();
+    }
+    let mut claim = IDT.try_claim().unwrap_or_else(|_| {
+        crate::serial::println("ARCH_TABLE_STORAGE_REJECTED reason=idt policy=halt");
+        halt_loop();
+    });
+    let idt = claim.as_mut_ptr();
+    // SAFETY: unique irreversible claim precedes CPU publication. All 256
+    // initialized entries fit the page; no mutable or shared Rust borrow forms.
+    let entries = core::ptr::addr_of_mut!((*idt).0).cast::<IdtEntry>();
+    for index in 0..256 {
+        entries.add(index).write(IdtEntry::new(
+            index,
+            crate::interrupts::vector_handler(index),
+            index == crate::userspace::SYSCALL_VECTOR,
+        ));
+    }
+    let ptr = DescriptorTablePointer {
+        limit: (core::mem::size_of::<Idt>() - 1) as u16,
+        base: idt as u64,
+    };
+    asm!("lidt [{}]", in(reg) &ptr, options(readonly, nostack, preserves_flags));
+}
+
+/// Consume auxiliary-stack initialization authority before clearing any bytes.
+/// Claims never release, including partial failure: live CPU stacks cannot be
+/// retired or initialized again in this boot. The boot stack is already live
+/// under its separate entry claim and is never cleared here.
+fn claim_auxiliary_stacks() {
+    fn claim<const N: usize>(stack: &'static PermanentDma<GuardedStack<N>>) {
+        if stack.try_claim().is_err() {
+            crate::serial::println("ARCH_TABLE_STORAGE_REJECTED reason=stack policy=halt");
+            halt_loop();
+        }
+    }
+    if interrupts_enabled() {
+        crate::serial::println("ARCH_TABLE_STORAGE_REJECTED reason=irq policy=halt");
+        halt_loop();
+    }
+    claim(INTERRUPT_STACK);
+    claim(PRIVILEGE_STACK);
+    claim(DOUBLE_FAULT_STACK);
+    claim(NMI_STACK);
+    claim(MACHINE_CHECK_STACK);
+    claim(DEBUG_STACK);
+}
+
+/// Initialize CPU-visible backing under arch::init's irreversible table claim.
+///
+/// # Safety
+/// The caller is the admitted BSP with IF clear, before publishing this GDT/TSS
+/// or invoking entry assembly. Firmware mappings cover the static allocations.
+/// Later CPU descriptor writes and assembly IST writes require their permanent
+/// raw backing; no Rust reference may cover either object after publication.
 unsafe fn init_gdt() {
+    if interrupts_enabled() {
+        crate::serial::println("ARCH_TABLE_STORAGE_REJECTED reason=irq policy=halt");
+        halt_loop();
+    }
+    let mut gdt_claim = GDT.try_claim().unwrap_or_else(|_| {
+        crate::serial::println("ARCH_TABLE_STORAGE_REJECTED reason=gdt policy=halt");
+        halt_loop();
+    });
+    let mut tss_claim = TSS.try_claim().unwrap_or_else(|_| {
+        crate::serial::println("ARCH_TABLE_STORAGE_REJECTED reason=tss policy=halt");
+        halt_loop();
+    });
+    let gdt = gdt_claim.as_mut_ptr();
+    let tss = tss_claim.as_mut_ptr();
+    claim_auxiliary_stacks();
     let regions = stack_regions();
     for (_, region) in &regions[1..] {
         // SAFETY: these six stacks are disjoint and have never been published
@@ -603,45 +744,54 @@ unsafe fn init_gdt() {
             (region.top - region.usable_start) as usize,
         );
     }
-    TSS.ist[(INTERRUPT_IST_INDEX - 1) as usize] = regions[1].1.top;
-    // SAFETY: static storage lives for the kernel lifetime, is disjoint, and
-    // has 16-byte aligned tops. The processor owns each emergency stack on
-    // entry; no normal Rust code creates references into these buffers.
-    TSS.ist[1] = regions[3].1.top;
-    TSS.ist[2] = regions[4].1.top;
-    TSS.ist[3] = regions[5].1.top;
-    TSS.ist[4] = regions[6].1.top;
-    TSS.rsp[0] = regions[2].1.top;
+    // SAFETY: these claims uniquely admit CPU initialization before hardware
+    // publication. Packed fields may be unaligned; form raw field pointers and
+    // use unaligned writes, never references. All indices are within the TSS.
+    // Stack backing remains permanently reserved with disjoint aligned tops.
+    let ist = core::ptr::addr_of_mut!((*tss).ist).cast::<u64>();
+    ist.add((INTERRUPT_IST_INDEX - 1) as usize)
+        .write_unaligned(regions[1].1.top);
+    for (index, region) in regions[3..].iter().enumerate() {
+        ist.add(index + 1).write_unaligned(region.1.top);
+    }
+    core::ptr::addr_of_mut!((*tss).rsp)
+        .cast::<u64>()
+        .write_unaligned(regions[2].1.top);
     // SAFETY: this boot-only publication precedes LIDT and all entry calls.
     // Raw packed-field addresses avoid unaligned Rust references. Static TSS
     // and disjoint stack storage remain supervisor-mapped for the kernel's
     // lifetime; only the admitted BSP's assembly guard writes these slots later.
-    core::ptr::addr_of_mut!(genos_entry_config).write(kernel::exception::EntryConfig {
-        slots: core::array::from_fn(|index| {
-            core::ptr::addr_of_mut!(TSS.ist).cast::<u64>().add(index) as u64
-        }),
-        tops: [
-            regions[1].1.top,
-            regions[3].1.top,
-            regions[4].1.top,
-            regions[5].1.top,
-            regions[6].1.top,
-        ],
-        terminal_top: regions[3].1.top,
-    });
+    core::ptr::addr_of_mut!(crate::cpu::BSP_ARCH.entry.config).write(
+        kernel::exception::EntryConfig {
+            slots: core::array::from_fn(|index| ist.add(index) as u64),
+            tops: [
+                regions[1].1.top,
+                regions[3].1.top,
+                regions[4].1.top,
+                regions[5].1.top,
+                regions[6].1.top,
+            ],
+            terminal_top: regions[3].1.top,
+        },
+    );
 
-    GDT[0] = 0;
-    GDT[1] = 0x00af_9a00_0000_ffff;
-    GDT[2] = 0x00cf_9200_0000_ffff;
-    let (tss_low, tss_high) = tss_descriptor(core::ptr::addr_of!(TSS) as u64);
-    GDT[3] = tss_low;
-    GDT[4] = tss_high;
-    GDT[5] = 0x00cf_f200_0000_ffff;
-    GDT[6] = 0x00af_fa00_0000_ffff;
+    let (tss_low, tss_high) = tss_descriptor(tss as u64);
+    // SAFETY: the only CPU claim initializes the complete aligned array before
+    // LGDT/LTR. The CPU may later update accessed/busy bits; Rust never borrows
+    // this array and never accesses it again after publication.
+    gdt.write([
+        0,
+        0x00af_9a00_0000_ffff,
+        0x00cf_9200_0000_ffff,
+        tss_low,
+        tss_high,
+        0x00cf_f200_0000_ffff,
+        0x00af_fa00_0000_ffff,
+    ]);
 
     let ptr = DescriptorTablePointer {
         limit: (core::mem::size_of::<[u64; 7]>() - 1) as u16,
-        base: core::ptr::addr_of!(GDT) as u64,
+        base: gdt as u64,
     };
 
     asm!(
@@ -700,18 +850,187 @@ pub fn disable_interrupts() {
 /// Callers must not block or access this protected state from NMI/fatal handlers.
 /// This is single-BSP serialization, not an SMP lock.
 pub fn without_interrupts<R>(operation: impl FnOnce() -> R) -> R {
-    struct Restore(bool);
+    struct Restore {
+        enabled: bool,
+        #[cfg(any(feature = "validation-boot", feature = "performance-metrics"))]
+        start: u64,
+    }
     impl Drop for Restore {
         fn drop(&mut self) {
-            if self.0 {
+            if self.enabled {
+                #[cfg(any(feature = "validation-boot", feature = "performance-metrics"))]
+                {
+                    // One outer scope per enabled->masked transition. Nested
+                    // scopes and IRQ callbacks do not double-count the interval.
+                    let elapsed = timestamp_cycles().wrapping_sub(self.start);
+                    if !crate::cpu::BSP.interrupts.masked_work.observe(elapsed) {
+                        reject_latency("masked");
+                    }
+                }
                 enable_interrupts();
             }
         }
     }
     let enabled = interrupts_enabled();
     disable_interrupts();
-    let _restore = Restore(enabled);
+    let _restore = Restore {
+        enabled,
+        #[cfg(any(feature = "validation-boot", feature = "performance-metrics"))]
+        start: if enabled { timestamp_cycles() } else { 0 },
+    };
     operation()
+}
+
+/// Check scope order before the subsystem creates a state borrow. The tracker
+/// preserves IF and never waits. This is one BSP's execution record, not a lock
+/// granting another CPU permission to run. Emergency assembly never calls it.
+pub fn with_execution_scope<R>(scope: Scope, operation: impl FnOnce() -> R) -> R {
+    EXECUTION
+        .try_with(scope, !interrupts_enabled(), operation)
+        .unwrap_or_else(|_| {
+            disable_interrupts();
+            crate::serial::println(match scope {
+                Scope::Process => "CPU_LOCAL_ACCESS_REJECTED policy=halt",
+                Scope::Network => "NETWORK_ACCESS_REJECTED policy=halt",
+                Scope::Storage => "STORAGE_ACCESS_REJECTED policy=halt",
+                Scope::Memory => "MEMORY_ACCESS_REJECTED policy=halt",
+                Scope::Input => "INPUT_ACCESS_REJECTED policy=halt",
+                Scope::Clock => "TICK_CLOCK_ACCESS_REJECTED policy=halt",
+            });
+            halt_loop();
+        })
+}
+
+pub fn with_irq_context<R>(operation: impl FnOnce() -> R) -> R {
+    #[cfg(any(feature = "validation-boot", feature = "performance-metrics"))]
+    let start = timestamp_cycles();
+    let result = EXECUTION
+        .try_irq(!interrupts_enabled(), operation)
+        .unwrap_or_else(|_| reject_execution());
+    #[cfg(any(feature = "validation-boot", feature = "performance-metrics"))]
+    {
+        let elapsed = timestamp_cycles().wrapping_sub(start);
+        if !crate::cpu::BSP.interrupts.irq_work.observe(elapsed) {
+            reject_latency("irq");
+        }
+    }
+    result
+}
+
+/// Sample returning Rust syscall dispatch, including process scope retirement.
+/// Entry/xstate assembly, IRET, deferred work and process teardown are excluded.
+/// The interrupt gate and entry guard own exclusion; this grants no state borrow.
+pub fn with_syscall_sample<R>(operation: impl FnOnce() -> R) -> R {
+    #[cfg(any(feature = "validation-boot", feature = "performance-metrics"))]
+    let start = {
+        if interrupts_enabled() || in_irq_context() {
+            reject_execution();
+        }
+        timestamp_cycles()
+    };
+    let result = operation();
+    #[cfg(any(feature = "validation-boot", feature = "performance-metrics"))]
+    {
+        let elapsed = timestamp_cycles().wrapping_sub(start);
+        if interrupts_enabled() || in_irq_context() {
+            reject_execution();
+        }
+        if !crate::cpu::BSP.interrupts.syscall_work.observe(elapsed) {
+            reject_latency("syscall");
+        }
+    }
+    result
+}
+
+/// Start a syscall sampling campaign outside IRQ/syscall dispatch with IF clear.
+/// Zero observes only. Reset preserves the limit and is explicit at the caller.
+#[cfg(any(feature = "validation-boot", feature = "performance-metrics"))]
+#[allow(dead_code)]
+pub fn configure_syscall_budget(limit: u64) {
+    if interrupts_enabled() || in_irq_context() {
+        reject_execution();
+    }
+    crate::cpu::BSP.interrupts.syscall_work.configure(limit);
+}
+
+#[cfg(any(feature = "validation-boot", feature = "performance-metrics"))]
+#[allow(dead_code)]
+pub fn syscall_latency(reset: bool) -> kernel::latency_budget::Snapshot {
+    if interrupts_enabled() || in_irq_context() {
+        reject_execution();
+    }
+    let state = &crate::cpu::BSP.interrupts.syscall_work;
+    if reset {
+        state.reset();
+    }
+    state.snapshot()
+}
+
+/// Observation for validation instrumentation, not permission to borrow state.
+#[cfg(any(feature = "validation-boot", feature = "performance-metrics"))]
+pub fn in_irq_context() -> bool {
+    EXECUTION.in_irq()
+}
+
+/// Sample returning Rust IRQ callbacks, including scope admission/retirement and
+/// device EOI. Assembly entry, xstate and IRET/trampoline tails are excluded.
+/// Read/reset only with IF clear, outside an IRQ callback.
+#[cfg(any(feature = "validation-boot", feature = "performance-metrics"))]
+#[allow(dead_code)]
+pub fn irq_latency(reset: bool) -> (u64, u64) {
+    if interrupts_enabled() || in_irq_context() {
+        reject_execution();
+    }
+    let state = &crate::cpu::BSP.interrupts.irq_work;
+    if reset {
+        state.reset();
+    }
+    let sample = state.snapshot();
+    (sample.samples, sample.maximum)
+}
+
+fn reject_execution() -> ! {
+    disable_interrupts();
+    crate::serial::println("EXECUTION_CONTEXT_REJECTED policy=halt");
+    halt_loop();
+}
+
+/// Diagnostic observation only. Call with IF clear, outside a measured scope.
+/// The sample covers post-CLI timestamp to callback retirement, excluding the
+/// recorder tail before STI. Raw CLI/entry/IRET spans are not measured here.
+#[cfg(any(feature = "validation-boot", feature = "performance-metrics"))]
+#[allow(dead_code)]
+pub fn masked_latency(reset: bool) -> (u64, u64) {
+    if interrupts_enabled() {
+        reject_execution();
+    }
+    let state = &crate::cpu::BSP.interrupts.masked_work;
+    if reset {
+        state.reset();
+    }
+    let sample = state.snapshot();
+    (sample.samples, sample.maximum)
+}
+
+/// Configure sampled callback budgets for one validation campaign. Zero keeps
+/// observation only. This does not cover assembly tails or pending-edge delay.
+#[cfg(any(feature = "validation-boot", feature = "performance-metrics"))]
+#[allow(dead_code)]
+pub fn configure_latency_budgets(masked: u64, irq: u64) {
+    if interrupts_enabled() || in_irq_context() {
+        reject_execution();
+    }
+    crate::cpu::BSP.interrupts.masked_work.configure(masked);
+    crate::cpu::BSP.interrupts.irq_work.configure(irq);
+}
+
+#[cfg(any(feature = "validation-boot", feature = "performance-metrics"))]
+fn reject_latency(kind: &str) -> ! {
+    disable_interrupts();
+    crate::serial::print("LATENCY_BUDGET_REJECTED kind=");
+    crate::serial::print(kind);
+    crate::serial::println(" policy=halt");
+    halt_loop();
 }
 
 pub fn interrupts_enabled() -> bool {

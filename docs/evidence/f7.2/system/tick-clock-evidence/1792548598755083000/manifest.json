@@ -1,0 +1,32 @@
+{
+  "status": "passed",
+  "commit": "0530eefeffc47b69806d6a7b6b8d203a6eab48f6",
+  "harness_commit": "beda05fd875c93bdc92f69645a33645fe925f37a",
+  "source_clean": true,
+  "archive_sha256": "eae7a63163fbc23cc5e436a32377d5bc731587c66537f2f8c126d84cb8e035a4",
+  "scope": "real PIT transition; monotonic logical time and caller IF preservation",
+  "reference_profile": "genos-q35-tcg-v4",
+  "reference_environment_match": true,
+  "execution_profile": "genos-q35-tcg-v4",
+  "cpu_backend": "tcg",
+  "cpu_model": "qemu64-v1,smep=on,smap=on",
+  "accelerator": "tcg,thread=single",
+  "reference_mismatches": [],
+  "firmware_path": "/opt/homebrew/share/qemu/edk2-x86_64-code.fd",
+  "firmware_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+  "profile_sha256": "afac48c0d5072a9684cc950d36bbb53a746a4da591d3431cd7c018750affd3e5",
+  "rust": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6",
+  "qemu": "QEMU emulator version 11.1.2\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers",
+  "fixture_sha256": "86fdb78f8b536a7f71ee3173d079ba7137d53712d79368917e8d18a1cc9492c1",
+  "image_sha256": "ca1a30d403b64bb040697ae1f2d9ea908dd89238c7632917bbbff087cd7d75b0",
+  "files_sha256": {
+    "build.log": "08c0136e14ffd8499bbff9bada79f259a939794cfb9894dba3cf104d76c10082",
+    "fixture.patch": "86fdb78f8b536a7f71ee3173d079ba7137d53712d79368917e8d18a1cc9492c1",
+    "qemu-command.json": "e81b0f572e96928138943ebf5a66348effb093f913304af82004dfce2ee6f56c",
+    "qemu.log": "3ac08fd9440156f6e0b1e4a1333ba14504632992a706123a79114f4462e920c4",
+    "qmp-received.jsonl": "f2b66b5dbfe8b4ff47ffe713ccbfe6db15dbaaa7b6d9dd1dc2810f7bd6d793b0",
+    "qmp-sent.jsonl": "416f23c9564b14264d63a6f89268b7bef32a4828cbc895b3776e692bec67babb",
+    "qmp.json": "e70c5fc37f6c8582885d859e6e8e290c4caa2d50211c94764a2155ed3c9d3f22",
+    "serial.log": "3132c2b8c1038fbc6c8ec39827305f7eb7bcb4bdb28a2102545ba203d31e6158"
+  }
+}

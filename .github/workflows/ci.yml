@@ -46,6 +46,7 @@ jobs:
         run: |
           cargo clippy -p genos_abi -- -D warnings
           cargo clippy -p xtask -- -D warnings
+          cargo fetch --locked --manifest-path tools/parser-stress/Cargo.toml
           cargo clippy --manifest-path tools/parser-stress/Cargo.toml --all-targets --offline -- -D warnings
 
       - name: Lint UEFI bootloader
@@ -86,6 +87,7 @@ jobs:
       - name: Run workspace tests
         run: |
           cargo test --workspace
+          cargo fetch --locked --manifest-path tools/parser-stress/Cargo.toml
           cargo test --manifest-path tools/parser-stress/Cargo.toml --offline
           python3 -m unittest discover -s tools -p 'test_*.py'
           python3 tools/check_tcp_matrix.py
@@ -138,7 +140,8 @@ jobs:
   build-and-boot:
     name: Build and boot
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # This job runs the complete host and VM suite in addition to the four integer probes.
+    timeout-minutes: 180
 
     steps:
       - name: Check out repository
@@ -147,8 +150,38 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
-      - name: Install system dependencies
-        run: sudo apt-get update && sudo apt-get install --yes mtools ovmf qemu-system-x86
+      - name: Fetch source revisions for the retained evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          revisions=$(jq -er '[.runs[.production.run].source_commit, .counterexamples[].source_commit] | unique | .[]' docs/F72_GUARANTEES.json)
+          while read -r revision; do
+            [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+            git fetch --no-tags --depth=1 origin "$revision"
+          done <<< "$revisions"
+
+      - name: Install reference VM build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes mtools ninja-build pkg-config python3-venv libglib2.0-dev libpixman-1-dev libslirp-dev libfdt-dev zlib1g-dev
+
+      - name: Build the pinned reference QEMU and install its EDK2 firmware
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=11.1.2
+          prefix="$RUNNER_TEMP/genos-qemu"
+          source_dir=$(mktemp -d)
+          trap 'rm -rf "$source_dir"' EXIT
+          cd "$source_dir"
+          curl --fail --location --retry 3 --output qemu.tar.xz "https://download.qemu.org/qemu-$version.tar.xz"
+          echo '731b5681e4bb18be313231579b8efd0296c5b015fa36dc533874b639ba838016  qemu.tar.xz' | sha256sum --check
+          tar -xf qemu.tar.xz
+          cd "qemu-$version"
+          ./configure --prefix="$prefix" --target-list=x86_64-softmmu --enable-slirp --disable-docs --disable-guest-agent --disable-werror
+          ninja -C build install
+          echo "$prefix/bin" >> "$GITHUB_PATH"
+          echo "GENOS_OVMF_CODE=$prefix/share/qemu/edk2-x86_64-code.fd" >> "$GITHUB_ENV"
 
       - name: Activate pinned Rust toolchain
         run: |
@@ -156,6 +189,9 @@ jobs:
           rustup target add x86_64-unknown-none x86_64-unknown-uefi
           rustc -Vv
           cargo -V
+
+      - name: Verify the reference emulator, firmware and toolchain
+        run: cargo xtask reference-check
 
       - name: Build image and run multi-phase QEMU suite
         run: |
@@ -240,6 +276,8 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+      - name: Fetch locked parser dependencies
+        run: cargo fetch --locked --manifest-path tools/parser-stress/Cargo.toml
       - name: Run production parsers and socket invariants
         shell: bash
         run: |
@@ -268,7 +306,14 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - name: Install runtime compiler
-        run: sudo apt-get update && sudo apt-get install --yes clang
+        run: |
+          if ! command -v clang++ >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install --yes clang
+          fi
+          clang++ --version
+      - name: Fetch locked coverage dependencies
+        run: cargo fetch --locked --manifest-path tools/coverage-fuzz/Cargo.toml
       - name: Run instrumented production invariants on immutable source
         run: python3 tools/test_coverage_fuzz.py --target ${{ matrix.target }} --runs 10000 --seed 47454 --require-growth
       - name: Retain source, corpus, build and execution evidence
@@ -332,7 +377,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        case: [loader-version, count, overlap, initrd-usable, kernel-usable, cmdline]
+        case: [loader-version, count, overlap, initrd-usable, kernel-usable, cmdline,
+               initrd-info-alias, initrd-kernel-alias, framebuffer-kernel-alias,
+               framebuffer-unmapped, initrd-slice-overflow, allocation-0, allocation-1, allocation-2,
+               firmware-grow, firmware-stale, firmware-grow-stale,
+               firmware-capacity, firmware-stale-exhaustion]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -343,9 +392,7 @@ jobs:
       - name: Install developer VM dependencies
         run: sudo apt-get update && sudo apt-get install --yes mtools ovmf qemu-system-x86
       - name: Check boot-memory evidence and fixture regressions
-        run: |
-          python3 -m unittest discover -s tools -p 'test_boot_memory_harness.py'
-          python3 -m unittest discover -s tools -p 'test_firmware_lifecycle_harness.py'
+        run: python3 -m unittest discover -s tools -p 'test_boot_memory_harness.py'
       - name: Reject the malformed handoff before kernel initialization
         shell: bash
         run: |
@@ -355,10 +402,6 @@ jobs:
           else
             python3 tools/test_boot_memory.py --case "${{ matrix.case }}" 2>&1 | tee build/boot-memory-run.log
           fi
-      - name: Qualify real firmware lifecycle and allocation failures
-        if: ${{ always() && matrix.case == 'loader-version' }}
-        shell: bash
-        run: python3 tools/test_firmware_lifecycle.py 2>&1 | tee build/firmware-lifecycle-run.log
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -367,7 +410,5 @@ jobs:
           path: |
             build/boot-memory-run.log
             build/boot-memory-evidence/
-            build/firmware-lifecycle-run.log
-            build/firmware-lifecycle-evidence/
           if-no-files-found: warn
           retention-days: 14

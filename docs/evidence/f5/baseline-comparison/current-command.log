@@ -1,0 +1,3 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running `target/debug/xtask test-input-only`
+xtask: validation deadline expired after 30000 ms (challenge_issued=false, response=false); evidence: build/validation-evidence/1792541331458078000/serial-input

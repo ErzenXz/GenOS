@@ -1,0 +1,82 @@
+--- a/kernel/src/main.rs
++++ b/kernel/src/main.rs
+@@ -98,6 +98,7 @@
+     // Enable interrupts before DHCP so the boot networking proof exercises the
+     // same completion path as the runtime instead of silently polling.
+     interrupts::enable();
++    memory::run_memory_irq_probe();
+     let mut entropy_probe = zeroize::Zeroizing::new([0; 32]);
+     serial::println(if kernel::entropy::fill(&mut *entropy_probe).is_ok() {
+         "ENTROPY_READY source=cpu csprng=chacha20"
+--- a/kernel/src/memory.rs
++++ b/kernel/src/memory.rs
+@@ -123,6 +123,7 @@
+             .grants
+             .allocate(owner, kind, || state.allocator.alloc_frame())?;
+         let frame = grant.address();
++        if kind == Kind::User { memory_irq_window(); }
+         // SAFETY: the bitmap just granted this usable, aligned page exclusively.
+         // Firmware/retained supervisor identity mappings cover managed RAM.
+         // It is zeroed before any caller can publish a user or table mapping.
+@@ -424,3 +425,61 @@
+         }
+     })
+ }
++
++fn memory_irq_window() {
++    assert!(!crate::arch::interrupts_enabled());
++    let before = crate::interrupts::stats().keyboard_irqs;
++    assert_eq!(crate::input_hw::event_depth(), 0);
++    crate::serial::println("MEMORY_ALLOC_IRQ_WINDOW if=clear");
++    let deadline = crate::arch::timestamp_cycles().saturating_add(5_000_000_000);
++    loop {
++        if let Some(byte) = crate::serial::read_byte() {
++            assert_eq!(byte, b'!');
++            break;
++        }
++        assert!(crate::arch::timestamp_cycles() < deadline);
++        core::hint::spin_loop();
++    }
++    // SAFETY: read only PS/2 status while IF is clear; the actual IRQ must
++    // consume the pending data byte after the memory borrow ends.
++    assert_eq!(unsafe { crate::arch::inb(0x64) } & 0x21, 1);
++    assert_eq!(crate::interrupts::stats().keyboard_irqs, before);
++    assert_eq!(crate::input_hw::event_depth(), 0);
++    crate::serial::println("MEMORY_ALLOC_IRQ_DEFERRED pending=keyboard irqs=unchanged queue=empty");
++}
++
++pub fn run_memory_irq_probe() {
++    assert!(crate::arch::interrupts_enabled());
++    let before = crate::interrupts::stats().keyboard_irqs;
++    let baseline = allocated_frames();
++    let grant = alloc_frame(Owner::KERNEL, Kind::User).expect("probe allocation");
++    assert!(crate::arch::interrupts_enabled());
++    let deadline = crate::arch::timestamp_cycles().saturating_add(5_000_000_000);
++    while crate::interrupts::stats().keyboard_irqs == before {
++        assert!(crate::arch::timestamp_cycles() < deadline);
++        core::hint::spin_loop();
++    }
++    assert_eq!(crate::interrupts::stats().keyboard_irqs, before + 1);
++    assert_eq!(crate::input_hw::pop_event(), Some(kernel::input::InputEvent::Key(kernel::input::KeyEvent::Char(b'a'))));
++    assert_eq!(crate::input_hw::event_depth(), 0);
++    assert!(is_live(grant));
++    assert_eq!(allocated_frames(), baseline + 1);
++    // SAFETY: the fixture owns this fresh, unmapped grant exclusively. No user
++    // references, mappings or DMA exist. Keep IF clear across release and the
++    // deliberate free-page inspection, before any coordinator can reuse it.
++    crate::arch::without_interrupts(|| unsafe {
++        assert!(!crate::arch::interrupts_enabled());
++        let pointer = grant.address() as *mut u8;
++        assert!((0..PAGE_SIZE as usize).all(|i| pointer.add(i).read_volatile() == 0));
++        core::ptr::write_bytes(pointer, 0x5a, PAGE_SIZE as usize);
++        assert!(free_frame(grant));
++        assert!((0..PAGE_SIZE as usize).all(|i| pointer.add(i).read_volatile() == 0));
++        assert_eq!(allocated_frames(), baseline);
++        assert!(!is_live(grant));
++        assert!(!crate::arch::interrupts_enabled());
++    });
++    assert!(crate::arch::interrupts_enabled());
++    crate::serial::println("MEMORY_ALLOC_IRQ_READY key=97 delivered=1 zeroed=true scrubbed=true reclaimed=true if=restored");
++    crate::arch::disable_interrupts();
++    crate::arch::halt_loop();
++}

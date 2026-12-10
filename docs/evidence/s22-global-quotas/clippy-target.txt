@@ -1,0 +1,4 @@
+    Updating crates.io index
+warning: failed to write cache, path: /Users/erzen/.cargo/registry/index/index.crates.io-1949cf8c6b5b557f/.cache/ol/pc/olpc-cjson, error: Operation not permitted (os error 1)
+   Compiling kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/DA-s2.2/kernel)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.94s

@@ -1,0 +1,2 @@
+{"execute": "qmp_capabilities", "id": "genos-capabilities"}
+{"execute": "cont", "id": "genos-start"}

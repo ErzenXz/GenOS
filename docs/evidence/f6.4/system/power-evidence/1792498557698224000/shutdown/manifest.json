@@ -1,0 +1,45 @@
+{
+  "reference_profile": "genos-q35-tcg-v4",
+  "reference_environment_match": true,
+  "execution_profile": "genos-q35-tcg-v4",
+  "cpu_backend": "tcg",
+  "cpu_model": "qemu64-v1,smep=on,smap=on",
+  "accelerator": "tcg,thread=single",
+  "reference_mismatches": [],
+  "firmware_path": "/opt/homebrew/share/qemu/edk2-x86_64-code.fd",
+  "firmware_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+  "profile_sha256": "afac48c0d5072a9684cc950d36bbb53a746a4da591d3431cd7c018750affd3e5",
+  "rust": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6",
+  "qemu": "QEMU emulator version 11.1.2\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers",
+  "commit": "dbf9372254874ca92e4c2ece64c1ab14f0cb7b56",
+  "source_clean": true,
+  "mode": "normal",
+  "image_sha256": "6ee0aa7eec2cbf167d09b2e90d5e48603cdb8cab9695074191b53661a421e2a5",
+  "case": "shutdown",
+  "status": "passed",
+  "result": {
+    "events": [
+      {
+        "timestamp": {
+          "seconds": 1792498572,
+          "microseconds": 537746
+        },
+        "event": "SHUTDOWN",
+        "data": {
+          "guest": true,
+          "reason": "guest-shutdown"
+        }
+      }
+    ],
+    "fixture_sha256": "c52a290c803790af1f98e777ad0a7b922928be3a62c94a60bebb061aef122634",
+    "challenge": "POWER_1792498564010042000"
+  },
+  "files_sha256": {
+    "challenge.json": "1985d32b0a2a812c4c4e609311855eab0b9d51d23f6f5639fed6651ca88bdc28",
+    "qmp-commands.log": "fa702cc268f2a540a3f8b48e429477146fa496152c2a4438cd744635ab37e38e",
+    "serial.log": "3b51a24e018fceb74217a59305c2a12144a2e2b4eb849ab1c160d949a79fb8ad",
+    "qemu-command.json": "bc18d6aaa291bbf87234d785070ec8c480b4e19c0b5572fce3e6082307b7aad8",
+    "qemu.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "qmp.log": "1a9f33de90033356b2c34867af6093da352c15c202bf6938de5b153c452386e1"
+  }
+}

@@ -1,0 +1,4 @@
+Preparing a sysroot for Miri (target: aarch64-apple-darwin)... fatal error: failed to build sysroot: failed to create target directory
+
+Caused by:
+    Operation not permitted (os error 1)

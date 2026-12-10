@@ -3,9 +3,35 @@ pub const IPV4_HEADER_BYTES: usize = 20;
 pub const UDP_HEADER_BYTES: usize = 8;
 pub const TCP_HEADER_BYTES: usize = 20;
 
-/// Match the bounded echo probe after its IPv4 peer/protocol checks.
-pub fn is_icmp_echo_reply(payload: &[u8], identity: [u8; 4]) -> bool {
-    payload.len() >= 8 && payload[0] == 0 && payload[4..8] == identity && checksum(payload) == 0
+/// The Ethernet II header; payload remains borrowed from the caller's frame.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct EthernetFrame<'a> {
+    pub destination: [u8; 6],
+    pub source: [u8; 6],
+    pub ethertype: u16,
+    pub payload: &'a [u8],
+}
+
+pub fn parse_ethernet(frame: &[u8]) -> Option<EthernetFrame<'_>> {
+    let header = frame.get(..ETHERNET_HEADER_BYTES)?;
+    Some(EthernetFrame {
+        destination: header[..6].try_into().ok()?,
+        source: header[6..12].try_into().ok()?,
+        ethertype: u16::from_be_bytes([header[12], header[13]]),
+        payload: &frame[ETHERNET_HEADER_BYTES..],
+    })
+}
+
+/// Admit a complete ICMP echo reply, including checksum and zero code.
+/// Matching peer addresses, tag and request bytes remains the caller's policy.
+pub fn parse_icmp_echo_reply(payload: &[u8]) -> Option<(u32, &[u8])> {
+    if payload.len() < 8 || payload[0] != 0 || payload[1] != 0 || checksum(payload) != 0 {
+        return None;
+    }
+    Some((
+        u32::from_be_bytes(payload[4..8].try_into().ok()?),
+        &payload[8..],
+    ))
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -32,6 +58,9 @@ pub struct TcpPacket<'a> {
     pub acknowledgment: u32,
     pub flags: u8,
     pub window: u16,
+    /// Peer receive MSS from SYN options only; transport still applies its own
+    /// send/path bounds. Parsing this field does not negotiate an extension.
+    pub maximum_segment_size: Option<u16>,
     pub payload: &'a [u8],
 }
 
@@ -84,12 +113,11 @@ pub fn transport_checksum_valid(
 }
 
 pub fn parse_ipv4_frame(frame: &[u8]) -> Option<Ipv4Packet<'_>> {
-    if frame.len() < ETHERNET_HEADER_BYTES + IPV4_HEADER_BYTES
-        || u16::from_be_bytes([frame[12], frame[13]]) != 0x0800
-    {
+    let ethernet = parse_ethernet(frame)?;
+    if ethernet.ethertype != 0x0800 || ethernet.payload.len() < IPV4_HEADER_BYTES {
         return None;
     }
-    let ip = &frame[ETHERNET_HEADER_BYTES..];
+    let ip = ethernet.payload;
     if ip[0] >> 4 != 4 {
         return None;
     }
@@ -108,7 +136,7 @@ pub fn parse_ipv4_frame(frame: &[u8]) -> Option<Ipv4Packet<'_>> {
         return None;
     }
     Some(Ipv4Packet {
-        source_mac: frame[6..12].try_into().ok()?,
+        source_mac: ethernet.source,
         source: ip[12..16].try_into().ok()?,
         destination: ip[16..20].try_into().ok()?,
         protocol: ip[9],
@@ -117,8 +145,9 @@ pub fn parse_ipv4_frame(frame: &[u8]) -> Option<Ipv4Packet<'_>> {
 }
 
 pub fn parse_arp_reply(frame: &[u8], sender: [u8; 4], target: [u8; 4]) -> Option<[u8; 6]> {
+    let ethernet = parse_ethernet(frame)?;
     (frame.len() >= 42
-        && frame[12..14] == 0x0806u16.to_be_bytes()
+        && ethernet.ethertype == 0x0806
         && frame[14..16] == 1u16.to_be_bytes()
         && frame[16..18] == 0x0800u16.to_be_bytes()
         && frame[18] == 6
@@ -150,12 +179,10 @@ pub fn parse_tcp(payload: &[u8]) -> Option<TcpPacket<'_>> {
         return None;
     }
     let header_len = usize::from(payload[12] >> 4).checked_mul(4)?;
-    if header_len < TCP_HEADER_BYTES
-        || header_len > payload.len()
-        || !tcp_options_valid(&payload[TCP_HEADER_BYTES..header_len])
-    {
+    if header_len < TCP_HEADER_BYTES || header_len > payload.len() {
         return None;
     }
+    let maximum_segment_size = parse_tcp_options(&payload[TCP_HEADER_BYTES..header_len])?;
     Some(TcpPacket {
         source_port: u16::from_be_bytes([payload[0], payload[1]]),
         destination_port: u16::from_be_bytes([payload[2], payload[3]]),
@@ -163,30 +190,44 @@ pub fn parse_tcp(payload: &[u8]) -> Option<TcpPacket<'_>> {
         acknowledgment: u32::from_be_bytes(payload[8..12].try_into().ok()?),
         flags: payload[13],
         window: u16::from_be_bytes([payload[14], payload[15]]),
+        maximum_segment_size: maximum_segment_size.filter(|_| payload[13] & 0x02 != 0),
         payload: &payload[header_len..],
     })
 }
 
-/// Validate only option structure, not negotiation. Unknown well-formed kinds
-/// remain valid input. The data offset bounds this walk to at most 40 bytes.
-fn tcp_options_valid(mut options: &[u8]) -> bool {
-    while let Some((&kind, rest)) = options.split_first() {
+/// Validate at most the 40 option bytes admitted by the four-bit data offset.
+/// Unknown options are valid unsupported extensions, and may start at any byte.
+/// Malformed lengths/padding fail before a caller can mutate transport state.
+fn parse_tcp_options(mut options: &[u8]) -> Option<Option<u16>> {
+    let mut maximum_segment_size = None;
+    while let Some(&kind) = options.first() {
         match kind {
-            0 => return rest.iter().all(|byte| *byte == 0), // EOL padding
-            1 => options = rest,                            // NOP has no length field
+            0 => {
+                return options
+                    .iter()
+                    .all(|&byte| byte == 0)
+                    .then_some(maximum_segment_size)
+            }
+            1 => options = &options[1..],
             _ => {
-                let Some(&length) = rest.first() else {
-                    return false;
-                };
-                let length = usize::from(length);
-                if length < 2 || length > options.len() || (kind == 2 && length != 4) {
-                    return false;
+                let length = usize::from(*options.get(1)?);
+                if length < 2 || length > options.len() {
+                    return None;
+                }
+                if kind == 2 {
+                    if length != 4 {
+                        return None;
+                    }
+                    let mss = u16::from_be_bytes([options[2], options[3]]);
+                    // Do not let a repeated MSS enlarge an earlier peer bound.
+                    maximum_segment_size =
+                        Some(maximum_segment_size.map_or(mss, |old: u16| old.min(mss)));
                 }
                 options = &options[length..];
             }
         }
     }
-    true
+    Some(maximum_segment_size)
 }
 
 pub fn is_initial_tcp_syn(packet: &TcpPacket<'_>) -> bool {
@@ -210,6 +251,146 @@ pub fn is_tcp_handshake_ack(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn tcp_options_packet(options: &[u8], flags: u8) -> [u8; 63] {
+        assert!(options.len() <= 40 && options.len().is_multiple_of(4));
+        let mut packet = [0u8; 63];
+        let header_len = TCP_HEADER_BYTES + options.len();
+        packet[12] = ((header_len / 4) as u8) << 4;
+        packet[13] = flags;
+        packet[TCP_HEADER_BYTES..header_len].copy_from_slice(options);
+        packet[header_len..header_len + 3].copy_from_slice(b"end");
+        packet
+    }
+
+    #[test]
+    fn tcp_options_accept_unknown_extensions_and_unaligned_mss_on_syn() {
+        for alignment in 0..4 {
+            let mut options = [1u8; 12];
+            options[alignment..alignment + 4].copy_from_slice(&[2, 4, 0x05, 0xb4]);
+            options[alignment + 4..alignment + 8].copy_from_slice(&[254, 4, 0xab, 0xcd]);
+            let packet = tcp_options_packet(&options, 0x02);
+            let tcp = parse_tcp(&packet[..35]).unwrap();
+            assert_eq!(tcp.maximum_segment_size, Some(1460), "offset {alignment}");
+            assert_eq!(tcp.payload, b"end");
+        }
+        // A valid unknown option ends at an odd offset; MSS needs no alignment.
+        let options = [254, 3, 0xaa, 2, 4, 0x05, 0xb4, 1];
+        for flags in [0x02, 0x12] {
+            let packet = tcp_options_packet(&options, flags);
+            let tcp = parse_tcp(&packet[..31]).unwrap();
+            assert_eq!(tcp.maximum_segment_size, Some(1460));
+            assert_eq!(tcp.payload, b"end");
+        }
+        for flags in [0, 0x10, 0x11, 0x14, 0x20] {
+            let packet = tcp_options_packet(&options, flags);
+            let tcp = parse_tcp(&packet[..31]).unwrap();
+            assert_eq!(tcp.maximum_segment_size, None);
+            assert_eq!(tcp.payload, b"end");
+        }
+        let packet = tcp_options_packet(&[2, 4, 0x05, 0xb4, 2, 4, 0x02, 0x18], 0x02);
+        assert_eq!(
+            parse_tcp(&packet[..31]).unwrap().maximum_segment_size,
+            Some(536)
+        );
+    }
+
+    #[test]
+    fn tcp_options_eol_padding_nop_and_absent_mss_preserve_payload() {
+        for options in [
+            &[][..],
+            &[0, 0, 0, 0],
+            &[1, 1, 1, 1],
+            &[1, 0, 0, 0],
+            &[253, 2, 0, 0],
+        ] {
+            let packet = tcp_options_packet(options, 0x02);
+            let tcp = parse_tcp(&packet[..23 + options.len()]).unwrap();
+            assert_eq!(tcp.maximum_segment_size, None);
+            assert_eq!(tcp.payload, b"end");
+        }
+        let packet = tcp_options_packet(&[2, 4, 0, 0], 0x02);
+        assert_eq!(
+            parse_tcp(&packet[..27]).unwrap().maximum_segment_size,
+            Some(0)
+        );
+    }
+
+    #[test]
+    fn tcp_options_malformed_lengths_and_nonzero_eol_padding_are_rejected() {
+        for options in [
+            [254, 0, 0, 0],
+            [254, 1, 0, 0],
+            [254, 5, 0, 0],
+            [1, 1, 1, 254],
+            [1, 1, 254, 3],
+            [2, 0, 0, 0],
+            [2, 2, 0, 0],
+            [2, 3, 0, 0],
+            [2, 5, 0, 0],
+            [0, 1, 0, 0],
+            [0, 0, 2, 4],
+        ] {
+            for flags in [0x02, 0x10, 0x11, 0x14] {
+                let packet = tcp_options_packet(&options, flags);
+                assert!(parse_tcp(&packet[..27]).is_none(), "{options:?}, {flags}");
+            }
+            // The parser owns no state: rejection cannot poison the next input.
+            let valid = tcp_options_packet(&[2, 4, 0x05, 0xb4], 0x02);
+            assert_eq!(
+                parse_tcp(&valid[..27]).unwrap().maximum_segment_size,
+                Some(1460)
+            );
+        }
+    }
+
+    #[test]
+    fn tcp_options_maximum_header_and_every_truncation_are_bounded() {
+        for options in [[1; 40], {
+            let mut options = [0u8; 40];
+            options[0] = 254;
+            options[1] = 40;
+            options
+        }] {
+            let packet = tcp_options_packet(&options, 0x10);
+            for length in 0..60 {
+                assert!(parse_tcp(&packet[..length]).is_none());
+            }
+            assert!(parse_tcp(&packet[..60]).unwrap().payload.is_empty());
+            assert_eq!(parse_tcp(&packet).unwrap().payload, b"end");
+        }
+        for length in 0..20 {
+            let mut packet = [0u8; 20];
+            packet[12] = ((length / 4) as u8) << 4;
+            assert!(parse_tcp(&packet).is_none());
+        }
+    }
+
+    #[test]
+    fn ethernet_header_and_echo_reply_preserve_borrowed_bounds() {
+        let arp = include_bytes!("../../tools/parser-stress/corpus/arp-valid.bin");
+        for length in 0..ETHERNET_HEADER_BYTES {
+            assert!(parse_ethernet(&arp[..length]).is_none());
+        }
+        let header_only = parse_ethernet(&arp[..ETHERNET_HEADER_BYTES]).unwrap();
+        assert!(header_only.payload.is_empty());
+        assert_eq!(header_only.ethertype, 0x0806);
+        let reply = include_bytes!("../../tools/parser-stress/corpus/icmp-valid.bin");
+        assert_eq!(
+            parse_icmp_echo_reply(reply),
+            Some((0x4745_0001, b"GENOSNET".as_slice()))
+        );
+        for length in 0..reply.len() {
+            assert!(parse_icmp_echo_reply(&reply[..length]).is_none());
+        }
+        for rejected in [
+            include_bytes!("../../tools/parser-stress/corpus/icmp-bad-code.bin"),
+            include_bytes!("../../tools/parser-stress/corpus/icmp-bad-checksum.bin"),
+        ] {
+            assert!(parse_icmp_echo_reply(rejected).is_none());
+            assert!(parse_icmp_echo_reply(reply).is_some());
+        }
+    }
 
     fn valid_frame() -> [u8; ETHERNET_HEADER_BYTES + IPV4_HEADER_BYTES + UDP_HEADER_BYTES + 3] {
         let mut frame = [0u8; ETHERNET_HEADER_BYTES + IPV4_HEADER_BYTES + UDP_HEADER_BYTES + 3];
@@ -350,6 +531,32 @@ mod tests {
     }
 
     #[test]
+    fn arp_reply_requires_the_exact_peer_and_rejects_every_truncation() {
+        let sender = [10, 0, 2, 2];
+        let target = [10, 0, 2, 15];
+        let mac = [0x52, 0x54, 0, 0x12, 0x34, 0x56];
+        let mut frame = [0u8; 42];
+        frame[12..14].copy_from_slice(&0x0806u16.to_be_bytes());
+        frame[14..16].copy_from_slice(&1u16.to_be_bytes());
+        frame[16..18].copy_from_slice(&0x0800u16.to_be_bytes());
+        frame[18] = 6;
+        frame[19] = 4;
+        frame[20..22].copy_from_slice(&2u16.to_be_bytes());
+        frame[22..28].copy_from_slice(&mac);
+        frame[28..32].copy_from_slice(&sender);
+        frame[38..42].copy_from_slice(&target);
+
+        assert_eq!(parse_arp_reply(&frame, sender, target), Some(mac));
+        for len in 0..frame.len() {
+            assert!(parse_arp_reply(&frame[..len], sender, target).is_none());
+        }
+        assert!(parse_arp_reply(&frame, [10, 0, 2, 3], target).is_none());
+        assert!(parse_arp_reply(&frame, sender, [10, 0, 2, 16]).is_none());
+
+        frame[20..22].copy_from_slice(&1u16.to_be_bytes());
+        assert!(parse_arp_reply(&frame, sender, target).is_none());
+    }
+    #[test]
     fn tcp_options_admit_unknown_and_unaligned_options_without_eating_payload() {
         for options in [
             &[30, 4, 0xab, 0xcd][..],            // valid unsupported option
@@ -383,32 +590,5 @@ mod tests {
             segment[20..].copy_from_slice(&options);
             assert!(parse_tcp(&segment).is_none(), "accepted {options:?}");
         }
-    }
-
-    #[test]
-    fn arp_reply_requires_the_exact_peer_and_rejects_every_truncation() {
-        let sender = [10, 0, 2, 2];
-        let target = [10, 0, 2, 15];
-        let mac = [0x52, 0x54, 0, 0x12, 0x34, 0x56];
-        let mut frame = [0u8; 42];
-        frame[12..14].copy_from_slice(&0x0806u16.to_be_bytes());
-        frame[14..16].copy_from_slice(&1u16.to_be_bytes());
-        frame[16..18].copy_from_slice(&0x0800u16.to_be_bytes());
-        frame[18] = 6;
-        frame[19] = 4;
-        frame[20..22].copy_from_slice(&2u16.to_be_bytes());
-        frame[22..28].copy_from_slice(&mac);
-        frame[28..32].copy_from_slice(&sender);
-        frame[38..42].copy_from_slice(&target);
-
-        assert_eq!(parse_arp_reply(&frame, sender, target), Some(mac));
-        for len in 0..frame.len() {
-            assert!(parse_arp_reply(&frame[..len], sender, target).is_none());
-        }
-        assert!(parse_arp_reply(&frame, [10, 0, 2, 3], target).is_none());
-        assert!(parse_arp_reply(&frame, sender, [10, 0, 2, 16]).is_none());
-
-        frame[20..22].copy_from_slice(&1u16.to_be_bytes());
-        assert!(parse_arp_reply(&frame, sender, target).is_none());
     }
 }

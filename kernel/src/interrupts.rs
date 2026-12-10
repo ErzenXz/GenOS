@@ -15,11 +15,13 @@ const PIC_EOI: u8 = 0x20;
 const PIC_READ_ISR: u8 = 0x0b;
 const ENABLE_HARDWARE_INTERRUPTS: bool = true;
 
-static TICKS: AtomicU64 = AtomicU64::new(0);
-static CLOCK: ScopedCell<Clock> = ScopedCell::new(Clock::new());
-static KEYBOARD_IRQS: AtomicU64 = AtomicU64::new(0);
-static MOUSE_IRQS: AtomicU64 = AtomicU64::new(0);
-static NETWORK_IRQS: AtomicU64 = AtomicU64::new(0);
+// Aliases name fields in the one admitted CPU record, not independent state.
+// Existing adapters continue to own masking, execution scope and borrow checks.
+static TICKS: &AtomicU64 = &crate::cpu::BSP.interrupts.ticks;
+static CLOCK: &ScopedCell<Clock> = &crate::cpu::BSP.interrupts.clock;
+static KEYBOARD_IRQS: &AtomicU64 = &crate::cpu::BSP.interrupts.keyboard_irqs;
+static MOUSE_IRQS: &AtomicU64 = &crate::cpu::BSP.interrupts.mouse_irqs;
+static NETWORK_IRQS: &AtomicU64 = &crate::cpu::BSP.interrupts.network_irqs;
 
 #[allow(dead_code)]
 #[derive(Clone, Copy)]
@@ -47,7 +49,13 @@ global_asm!(
     config_slots = const core::mem::offset_of!(kernel::exception::EntryConfig, slots),
     config_tops = const core::mem::offset_of!(kernel::exception::EntryConfig, tops),
     config_terminal = const core::mem::offset_of!(kernel::exception::EntryConfig, terminal_top),
-    config_bytes = const core::mem::size_of::<kernel::exception::EntryConfig>(),
+    cpu_arch = sym crate::cpu::BSP_ARCH,
+    entry_config = const core::mem::offset_of!(crate::arch::Architecture, entry)
+        + core::mem::offset_of!(kernel::cpu_entry::EntryState, config),
+    entry_parent = const core::mem::offset_of!(crate::arch::Architecture, entry)
+        + core::mem::offset_of!(kernel::cpu_entry::EntryState, parent),
+    entry_active = const core::mem::offset_of!(crate::arch::Architecture, entry)
+        + core::mem::offset_of!(kernel::cpu_entry::EntryState, active),
     exception_error = const core::mem::offset_of!(ExceptionFrame, error),
     user_rip = const userspace::USER_CONTEXT_RIP_OFFSET,
     user_cs = const userspace::USER_CONTEXT_CS_OFFSET,
@@ -95,6 +103,7 @@ pub fn init() {
     }
     crate::serial::println("EXCEPTION_ENTRY_READY vectors=256 fatal_ist=dedicated");
     crate::serial::println("IRQ_READY");
+    crate::serial::println("INTERRUPT_PROFILE pic8259-pit-legacy network=msix");
 }
 
 pub fn enable() {
@@ -114,12 +123,16 @@ pub fn enable() {
 // One BSP owns the logical clock. Callbacks return owned values, never enable
 // IRQs or dispatch, and retire the scoped borrow before caller IF is restored.
 fn with_clock<R>(operation: impl for<'a> FnOnce(&'a mut Clock) -> R) -> R {
-    arch::without_interrupts(|| match CLOCK.try_with(operation) {
-        Ok(value) => value,
-        Err(_) => {
-            crate::serial::println("TICK_CLOCK_ACCESS_REJECTED policy=halt");
-            arch::halt_loop();
-        }
+    arch::without_interrupts(|| {
+        arch::with_execution_scope(kernel::execution_state::Scope::Clock, || {
+            match CLOCK.try_with(operation) {
+                Ok(value) => value,
+                Err(_) => {
+                    crate::serial::println("TICK_CLOCK_ACCESS_REJECTED policy=halt");
+                    arch::halt_loop();
+                }
+            }
+        })
     })
 }
 
@@ -150,34 +163,42 @@ pub fn stats() -> InterruptStats {
 
 #[no_mangle]
 extern "C" fn genos_irq0_rust(frame: *mut userspace::UserContext) -> u64 {
-    TICKS.fetch_add(1, Ordering::Relaxed);
-    with_clock(Clock::hardware_tick);
-    let preempted = userspace::timer_preempt(frame);
-    unsafe { pic_eoi(0) };
-    u64::from(preempted)
+    arch::with_irq_context(|| {
+        TICKS.fetch_add(1, Ordering::Relaxed);
+        with_clock(Clock::hardware_tick);
+        let preempted = userspace::timer_preempt(frame);
+        unsafe { pic_eoi(0) };
+        u64::from(preempted)
+    })
 }
 
 #[no_mangle]
 extern "C" fn genos_irq1_rust() {
-    KEYBOARD_IRQS.fetch_add(1, Ordering::Relaxed);
-    input_hw::keyboard_irq();
-    unsafe { pic_eoi(1) };
+    arch::with_irq_context(|| {
+        KEYBOARD_IRQS.fetch_add(1, Ordering::Relaxed);
+        input_hw::keyboard_irq();
+        unsafe { pic_eoi(1) };
+    })
 }
 
 #[no_mangle]
 extern "C" fn genos_irq12_rust() {
-    MOUSE_IRQS.fetch_add(1, Ordering::Relaxed);
-    input_hw::mouse_irq();
-    unsafe { pic_eoi(12) };
+    arch::with_irq_context(|| {
+        MOUSE_IRQS.fetch_add(1, Ordering::Relaxed);
+        input_hw::mouse_irq();
+        unsafe { pic_eoi(12) };
+    })
 }
 
 #[no_mangle]
 extern "C" fn genos_irq48_rust() {
-    NETWORK_IRQS.fetch_add(1, Ordering::Relaxed);
-    crate::network_device::record_virtio_interrupt();
-    // SAFETY: this MSI-X vector is routed to the BSP local APIC; acknowledge
-    // its identity-mapped EOI register without touching protocol state.
-    unsafe { core::ptr::write_volatile(0xfee0_00b0 as *mut u32, 0) };
+    arch::with_irq_context(|| {
+        NETWORK_IRQS.fetch_add(1, Ordering::Relaxed);
+        crate::network_device::record_virtio_interrupt();
+        // SAFETY: this MSI-X vector is routed to the BSP local APIC; acknowledge
+        // its identity-mapped EOI register without touching protocol state.
+        unsafe { core::ptr::write_volatile(0xfee0_00b0 as *mut u32, 0) };
+    })
 }
 
 #[no_mangle]
@@ -186,7 +207,7 @@ extern "C" fn genos_vector_rust(frame: &ExceptionFrame, sampled_cr2: u64) -> u64
     // clear IF. Fatal/NMI/debug stacks do not overlap the ordinary IRQ stack.
     let cr2 = if frame.vector == 14 { sampled_cr2 } else { 0 };
     if (32..48).contains(&frame.vector) {
-        unexpected_pic_irq((frame.vector - 32) as u8);
+        arch::with_irq_context(|| unexpected_pic_irq((frame.vector - 32) as u8));
         return 0;
     }
     print_fault(frame, cr2);

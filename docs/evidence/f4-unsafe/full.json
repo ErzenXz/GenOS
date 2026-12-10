@@ -1,0 +1,19 @@
+{
+  "source_commit": "15418aa11ce78877a2c5d4d74318af074656d1cb",
+  "source_tree": "bb3c334742b71cd1adfe1dec6bc2a89830ec5e8b",
+  "command": [
+    "cargo",
+    "xtask",
+    "test"
+  ],
+  "environment": {
+    "CARGO_BUILD_JOBS": "2"
+  },
+  "started_unix": 1792546945.519198,
+  "elapsed_seconds": 2478.09,
+  "exit_code": 0,
+  "clean_before": true,
+  "status_after": "",
+  "log_sha256": "8bf7460aa588fe0a8aee507efa33ad86cec737baecb5766c044283fca139d1c9",
+  "source_context_manifest_sha256": "77951def85da2578c396830e572cc17288ccddb860562c4ff8405a5f3d1aa661"
+}

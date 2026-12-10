@@ -34,6 +34,8 @@ pub const FULL: &[&str] = &[
     "PERSISTENT_STORAGE_READY",
     "BLOCK_CACHE_HIT_OK",
     "VFS_READY",
+    "USER_FILE_TOOLS_OK identity=exact cancel=clean move=revoke frames=reclaimed",
+    "USER_SOCKET_REQUEST_AUTHORITY_OK protocols=3 forged=10 cleanup=shutdown,close,kill reuse=denied frames=reclaimed",
     "USER_ASYNC_EXIT_OK",
     "USER_OUTPUT_ASYNC_OK",
     "USER_KILL_OK",
@@ -63,6 +65,7 @@ pub const FULL: &[&str] = &[
     "USER_INPUT_OWNERSHIP_OK",
     "USER_INPUT_WAKE_OK",
     "USER_ASYNC_LIFECYCLE_OK",
+    "USER_POWER_AUTHORITY_OK",
     "USER_PROCESS_LAUNCHED",
     "USER_SUPERVISOR_CLEANUP_OK mode=exit",
     "USER_SUPERVISOR_CLEANUP_OK mode=fault",
@@ -70,9 +73,18 @@ pub const FULL: &[&str] = &[
     "USER_SUPERVISOR_NO_STALE_TASKS_OK",
     "USER_SUPERVISOR_NO_STALE_HANDLES_OK",
     "USER_SUPERVISOR_PENDING_CANCEL_OK",
+    "USER_SESSION_FAULT_RESTART_OK cases=1",
     "SUPERVISOR_CLEANUP_READY",
+    "USER_FILE_EMPTY_IO_OK authority=true requests=0 reclaimed=true",
+    "USER_STREAMS_READY partial=true copy_atomic=true waits=true canceled=true peers=true exhausted=true reclaimed=true",
+    "USER_POWER_SERVICES_OK groups=3 members=3 capacity=exhausted discovery=revoked pending=cancelled frames=baseline",
+    "SECURITY_SERVICE_AUTHORITY_READY ring3=true denied=1960 endpoint=explicit forgery=denied replay=denied queue=exhausted vfs=revoked reclaimed=true",
+    "USER_SERVICE_GROUPS_READY ring3=true storm=bounded discovery=revoked peers=preserved authority=isolated reclaimed=true",
     "USER_PROCESS_KILLED",
     "USER_PROCESS_REAPED",
+    "USER_STORED_PROGRAM_LAUNCHED",
+    "PIPELINE_SPAWN_READY atomic=true denied=true startup=true reclaimed=true",
+    "STORED_PROGRAM_CLEANUP_READY images=3 invalid=denied stale=denied rights=denied full=denied canceled=denied frames_unchanged=true",
     "USER_ROLLBACK_FULL_TABLE_OK",
     "USER_ROLLBACK_LAUNCH_REFUSED_OK",
     "USER_ROLLBACK_COPYOUT_OK",
@@ -83,11 +95,13 @@ pub const FULL: &[&str] = &[
     "USER_STALE_PROCESS_HANDLE_REJECTED_OK",
     "PROCESS_GENERATION_STRESS_READY",
     "SCHED_DISPATCH_BENCH_OK",
+    "USER_FILE_TOOLS_CANCEL_OK coordinator=stale-drop",
     "USER_DIRECTORY_READ_OK",
     "USER_STORAGE_STATUS_VISIBLE_OK",
     "USER_RAMFS_TEMP_APP_OK",
     "USER_HANDLE_TRUNCATE_OK",
     "USER_DURABLE_RESTORE_OK",
+    "USER_FILE_QUOTA_STREAM_OK bytes=512 short=2 handles=4 cleanup=complete",
     "USER_SOCKET_LISTENER_CAPABILITY_READY abi=18",
     "USER_SOCKET_CAPABILITY_READY abi=18",
     "USER_PROCESS_STATUS",
@@ -97,6 +111,7 @@ pub const FULL: &[&str] = &[
     "USER_SHELL_READY",
     "USER_CONSOLE_TRANSCRIPT_OK commands=2",
     "USER_CONSOLE_HEADLESS_OK",
+    "USER_SERVICE_CONSOLE_READY storms=1 restarts=3 commands=live peer=preserved reclaimed=true",
     "TASKS_READY",
     "SCHED_READY",
     "RUNTIME_COORDINATOR_READY",
@@ -186,6 +201,7 @@ pub const WITHOUT_HTTP: &[&str] = &[
 ];
 
 const REPEATED: &[&str] = &[
+    "USER_STORED_PROGRAM_LAUNCHED",
     "USER_ELF_LOADED",
     "USER_FAULT_TERMINATED",
     "USER_PROCESS_LAUNCHED",
@@ -229,6 +245,7 @@ fn template(marker: &str) -> String {
         "USER_HANDLE_TRUNCATE_OK" | "USER_SOCKET_WAIT_BLOCK" | "USER_SOCKET_WAIT_WAKE"
         | "USER_SOCKET_WAIT_TIMEOUT" | "USER_SOCKET_UDP_TIMEOUT" | "USER_SOCKET_TCP_ERROR" => "pid={pid}",
         "USER_PROCESS_LAUNCHED" => "owner={pid} pid={pid} handle={hex} mode=hold",
+        "USER_STORED_PROGRAM_LAUNCHED" => "owner={pid} pid={pid} handle={hex} mode=normal",
         "USER_PROCESS_STATUS" => "owner={pid} target={pid}",
         "USER_PROCESS_KILLED" => "owner={pid} pid={pid} code=137",
         "USER_PROCESS_REAPED" => "owner={pid} pid={pid}",
@@ -372,17 +389,19 @@ impl<'a> Contract<'a> {
         required.extend(self.required.iter().copied());
         required.sort_unstable();
         required.dedup();
+        let keys: Vec<_> = required.iter().map(|marker| key(marker)).collect();
         let patterns: Vec<_> = required.iter().map(|m| template(m)).collect();
         let mut positions = vec![Vec::new(); required.len()];
         let mut complete = true;
         for (position, line) in lines.iter().enumerate() {
+            let line_key = key(line);
             let mut recognized = false;
             let mut valid = false;
-            for (i, marker) in required.iter().enumerate() {
-                if key(line) == key(marker) {
+            for (i, marker_key) in keys.iter().enumerate() {
+                if line_key == *marker_key {
                     recognized = true;
                     if matches(&patterns[i], line) {
-                        if key(marker) == "NETWORK_REGRESSION_BUDGET_OK"
+                        if *marker_key == "NETWORK_REGRESSION_BUDGET_OK"
                             && !network_budget_valid(line)
                         {
                             return Err(
@@ -398,7 +417,7 @@ impl<'a> Contract<'a> {
                 return Err(format!("malformed proof fields: {line}"));
             }
             // Do not accept a success token embedded in a different log record.
-            if !recognized && required.iter().any(|m| line.contains(key(m))) {
+            if !recognized && keys.iter().any(|marker_key| line.contains(marker_key)) {
                 return Err(format!("embedded proof record: {line}"));
             }
         }
@@ -416,19 +435,52 @@ impl<'a> Contract<'a> {
                 complete = false;
                 continue;
             }
-            if !REPEATED.contains(&key(marker)) && found.len() != 1 {
-                return Err(format!("duplicate one-shot proof: {marker}"));
+            if !REPEATED.contains(&key(marker)) {
+                // One durable-file truncate and two quota-fixture truncates.
+                // Keep an exact count, including rejection of extra records.
+                let expected = if self.full && key(marker) == "USER_HANDLE_TRUNCATE_OK" {
+                    3
+                } else {
+                    1
+                };
+                if found.len() > expected {
+                    return Err(format!("duplicate proof: {marker}"));
+                }
+                complete &= found.len() == expected;
             }
             if *marker == "BOOT_MODE validation" || *marker == "GENOS_READY" {
                 continue;
             }
             let terminal = matches!(*marker, "IRQ_TICK_OK" | "TERMINAL_IDLE_OK");
             for position in found {
+                if self.full && *marker == "USER_STORED_PROGRAM_LAUNCHED"
+                    && (!locate("SUPERVISOR_CLEANUP_READY").is_some_and(|start| *position > start)
+                        || locate("STORED_PROGRAM_CLEANUP_READY images=3 invalid=denied stale=denied rights=denied full=denied canceled=denied frames_unchanged=true")
+                            .is_some_and(|end| *position >= end)) {
+                    return Err("stored-program launch outside its construction phase".into());
+                }
                 if !policy.is_some_and(|start| *position > start)
                     || (terminal && !ready.is_some_and(|start| *position > start))
                     || (!terminal && ready.is_some_and(|end| *position >= end))
                 {
                     return Err(format!("proof outside its boot phase: {marker}"));
+                }
+            }
+        }
+        if self.full {
+            let truncates = &positions[required
+                .iter()
+                .position(|marker| *marker == "USER_HANDLE_TRUNCATE_OK")
+                .expect("full contract includes truncation")];
+            for position in truncates.iter().skip(1) {
+                if locate("USER_DURABLE_RESTORE_OK").is_some_and(|start| *position <= start)
+                    || locate(
+                        "USER_FILE_QUOTA_STREAM_OK bytes=512 short=2 handles=4 cleanup=complete",
+                    )
+                    .is_some_and(|end| *position >= end)
+                    || lines[*position] != lines[truncates[0]]
+                {
+                    return Err("quota truncation outside its phase or wrong owner".into());
                 }
             }
         }
@@ -470,13 +522,32 @@ impl<'a> Contract<'a> {
         self.ordered(&[
             "MEMORY_HYGIENE_READY bytes=4096 invalid_free=denied reused=zero",
             "FRAME_OWNERSHIP_READY stale=denied foreign=denied alias=denied pinned=denied reclaimed=true",
+            "FRAME_BUFFER_USE_READY shared=denied pinned=denied stale=denied exhausted=denied reclaimed=true",
+            "FRAME_USER_SHARING_READY readonly=true authority=denied exhausted=denied quota=denied allocation_points=3 revoked=true cpu=remapped reclaimed=true",
             "MEMORY_PRESSURE_READY owner_limit=64 isolated=true reclaimed=true",
             "USER_COPY_READY bounded=true permissions=true atomic=true stale=denied",
             "TLB_RETIREMENT_READY switched=true reused=true reclaimed=true",
             "IRQ_CRITICAL_SECTION_READY nested=preserved outer=restored",
+            "USER_HEAP_ROLLBACK_READY allocation_points=32 foreign=denied double=denied reused=zero reclaimed=true cpu=remapped roots=isolated denied=intact",
             "NATIVE_IMAGE_PREFLIGHT_OK malformed=1 allocation_budget=0 invalid_layout=true valid_oom=true frames_unchanged=true",
             "MEMORY_ROLLBACK_READY allocation_points=10 leaked_frames=0",
+            "USER_XSTATE_ROLLBACK_OK partial=0,1,2,3 reclaimed=true",
+            "NATIVE_SPAWN_PHYSICAL_ROLLBACK allocation_points=10 frames_unchanged=true",
+            "NATIVE_SPAWN_PHYSICAL_READY cycles=32 rejected=4 restored=true frames_unchanged=true",
+            "NATIVE_SPAWN_RUNTIME_READY ring3=true startup=owned stdio=exclusive terminal=exit,fault,kill,parent reclaimed=true",
+            "NATIVE_SPAWN_RUNTIME_ROLLBACK allocation_points=10 startup=denied slots=denied handles=denied canceled=denied frames_unchanged=true",
+            "SECURITY_SANDBOX_READY readonly=true handles=bounded heap=bounded reuse=true reclaimed=true",
+            "SECURITY_VFS_REVALIDATION_READY operations=6 revoked=denied reused=denied wake=true replay=denied reclaimed=true",
+            "NATIVE_SPAWN_UTILITIES_READY images=3 stdin=true paths=scoped stdout=partial waits=true reclaimed=true",
         ], &required, &positions)?;
+        self.ordered(
+            &[
+                "PIPELINE_SPAWN_ROLLBACK allocation_cutoffs=true reclaimed=true",
+                "PIPELINE_SPAWN_READY atomic=true denied=true startup=true reclaimed=true",
+            ],
+            &required,
+            &positions,
+        )?;
         if self.network {
             for chain in [
                 &[
@@ -682,6 +753,66 @@ mod tests {
     const WITHOUT_HTTP_LOG: &str = include_str!("../tests/fixtures/without-http.log");
 
     #[test]
+    fn service_authority_proof_requires_exact_denials_and_cleanup() {
+        let marker = "SECURITY_SERVICE_AUTHORITY_READY ring3=true denied=1960 endpoint=explicit forgery=denied replay=denied queue=exhausted vfs=revoked reclaimed=true";
+        let contract = Contract::phase(&[], true);
+        for field in [
+            "denied=1960",
+            "endpoint=explicit",
+            "forgery=denied",
+            "replay=denied",
+            "queue=exhausted",
+            "vfs=revoked",
+            "reclaimed=true",
+        ] {
+            assert!(contract
+                .assess(&VALIDATION.replace(marker, &marker.replace(field, "omitted=false")))
+                .is_err());
+        }
+        assert_eq!(contract.assess(&VALIDATION.replace(marker, "")), Ok(false));
+        assert!(contract
+            .assess(&VALIDATION.replace(marker, &format!("{marker}\n{marker}")))
+            .is_err());
+    }
+
+    #[test]
+    fn service_group_proof_requires_every_exact_boundary() {
+        let marker = "USER_SERVICE_GROUPS_READY ring3=true storm=bounded discovery=revoked peers=preserved authority=isolated reclaimed=true";
+        let contract = Contract::phase(&[], true);
+        for field in [
+            "ring3=true",
+            "storm=bounded",
+            "discovery=revoked",
+            "peers=preserved",
+            "authority=isolated",
+            "reclaimed=true",
+        ] {
+            assert!(contract
+                .assess(&VALIDATION.replace(marker, &marker.replace(field, "omitted=false")))
+                .is_err());
+        }
+        assert!(contract
+            .assess(&VALIDATION.replace(marker, &format!("USER_OUTPUT text={marker}")))
+            .is_err());
+    }
+
+    #[test]
+    fn stored_launches_have_a_separate_strict_shape_and_phase() {
+        assert!(Contract::phase(&[], true).assess(&VALIDATION.replace(
+            "USER_STORED_PROGRAM_LAUNCHED owner=27 pid=30 handle=0xd100000000000601 mode=normal",
+            "USER_STORED_PROGRAM_LAUNCHED owner=27 pid=30 handle=0xd100000000000601 mode=hold")).is_err());
+        assert!(Contract::phase(&[], true).assess(&VALIDATION.replace(
+            "USER_STORED_PROGRAM_LAUNCHED owner=27 pid=30 handle=0xd100000000000601 mode=normal",
+            "USER_PROCESS_LAUNCHED owner=27 pid=30 handle=0xd100000000000601 mode=normal")).is_err());
+        let record =
+            "USER_STORED_PROGRAM_LAUNCHED owner=27 pid=30 handle=0xd100000000000601 mode=normal\n";
+        let without = VALIDATION.replace(record, "");
+        assert!(Contract::phase(&[], true)
+            .assess(&without.replace("GENOS_READY", &format!("{record}GENOS_READY")))
+            .is_err());
+    }
+
+    #[test]
     fn captured_record_shapes_complete_each_contract() {
         for (contract, log) in [
             (Contract::phase(&[], true), VALIDATION),
@@ -690,6 +821,91 @@ mod tests {
         ] {
             assert_eq!(contract.assess(log), Ok(true));
         }
+    }
+
+    #[test]
+    fn empty_file_io_requires_complete_authority_and_cleanup_proof() {
+        let contract = Contract::phase(&[], true);
+        for bad in [
+            "USER_FILE_EMPTY_IO_OK authority=true requests=0",
+            "USER_FILE_EMPTY_IO_OK authority=true requests=1 reclaimed=true",
+        ] {
+            let log = VALIDATION.replace(
+                "USER_FILE_EMPTY_IO_OK authority=true requests=0 reclaimed=true",
+                bad,
+            );
+            assert_ne!(contract.assess(&log), Ok(true));
+        }
+    }
+
+    #[test]
+    fn socket_request_authority_requires_exact_protocol_cleanup_and_frames() {
+        let contract = Contract::phase(&[], true);
+        let marker = "USER_SOCKET_REQUEST_AUTHORITY_OK protocols=3 forged=10 cleanup=shutdown,close,kill reuse=denied frames=reclaimed";
+        for field in [
+            "protocols=3",
+            "forged=10",
+            "cleanup=shutdown,close,kill",
+            "reuse=denied",
+            "frames=reclaimed",
+        ] {
+            assert_ne!(
+                contract.assess(&VALIDATION.replace(marker, &marker.replace(field, "invalid"))),
+                Ok(true)
+            );
+        }
+        assert_ne!(contract.assess(&VALIDATION.replace(marker, "")), Ok(true));
+        assert_ne!(
+            contract.assess(&VALIDATION.replace(marker, &format!("{marker}\n{marker}"))),
+            Ok(true)
+        );
+    }
+
+    #[test]
+    fn file_tools_require_exact_identity_cancellation_and_reclamation_proof() {
+        let contract = Contract::phase(&[], true);
+        let marker = "USER_FILE_TOOLS_OK identity=exact cancel=clean move=revoke frames=reclaimed";
+        for bad in [
+            "",
+            "USER_FILE_TOOLS_OK",
+            "USER_FILE_TOOLS_OK identity=exact cancel=clean move=revoke frames=leaked",
+        ] {
+            assert_ne!(contract.assess(&VALIDATION.replace(marker, bad)), Ok(true));
+        }
+    }
+
+    #[test]
+    fn quota_truncates_require_exact_count_owner_and_phase() {
+        let contract = Contract::phase(&[], true);
+        let lines: Vec<_> = VALIDATION.lines().collect();
+        let truncates: Vec<_> = lines
+            .iter()
+            .enumerate()
+            .filter_map(|(index, line)| {
+                line.starts_with("USER_HANDLE_TRUNCATE_OK").then_some(index)
+            })
+            .collect();
+        assert_eq!(truncates.len(), 3);
+        for index in &truncates {
+            let mut omitted = lines.clone();
+            omitted.remove(*index);
+            assert_ne!(contract.assess(&omitted.join("\n")), Ok(true));
+        }
+        let mut foreign = lines.clone();
+        foreign[truncates[1]] = "USER_HANDLE_TRUNCATE_OK pid=34";
+        assert!(contract.assess(&foreign.join("\n")).is_err());
+        let mut early = lines.clone();
+        let record = early.remove(truncates[1]);
+        early.insert(truncates[0], record);
+        assert!(contract.assess(&early.join("\n")).is_err());
+        let mut late = lines.clone();
+        let record = late.remove(truncates[2]);
+        let quota = late
+            .iter()
+            .position(|line| line.starts_with("USER_FILE_QUOTA_STREAM_OK"))
+            .unwrap();
+        late.insert(quota + 1, record);
+        assert!(contract.assess(&late.join("\n")).is_err());
     }
 
     #[test]
@@ -802,16 +1018,52 @@ mod tests {
     }
 
     #[test]
+    fn memory_pipeline_requires_both_rollback_and_later_positive_startup() {
+        let rollback = "PIPELINE_SPAWN_ROLLBACK allocation_cutoffs=true reclaimed=true";
+        let ready = "PIPELINE_SPAWN_READY atomic=true denied=true startup=true reclaimed=true";
+        let log = VALIDATION.replace(ready, &format!("{rollback}\n{ready}"));
+        let markers = [rollback, ready];
+        let contract = Contract::phase(&markers, false);
+        assert_eq!(contract.assess(&log), Ok(true));
+        for marker in [rollback, ready] {
+            assert_eq!(contract.assess(&log.replace(marker, "")), Ok(false));
+            assert!(contract
+                .assess(&log.replace(marker, &format!("{marker}\n{marker}")))
+                .is_err());
+        }
+        assert!(contract
+            .assess(&log.replace(
+                &format!("{rollback}\n{ready}"),
+                &format!("{ready}\n{rollback}")
+            ))
+            .is_err());
+        assert!(contract
+            .assess(&log.replace("allocation_cutoffs=true", "allocation_cutoffs=false"))
+            .is_err());
+    }
+
+    #[test]
     fn memory_authority_proofs_require_unique_ordered_exact_results() {
         let markers = [
             "MEMORY_HYGIENE_READY bytes=4096 invalid_free=denied reused=zero",
             "FRAME_OWNERSHIP_READY stale=denied foreign=denied alias=denied pinned=denied reclaimed=true",
+            "FRAME_BUFFER_USE_READY shared=denied pinned=denied stale=denied exhausted=denied reclaimed=true",
+            "FRAME_USER_SHARING_READY readonly=true authority=denied exhausted=denied quota=denied allocation_points=3 revoked=true cpu=remapped reclaimed=true",
             "MEMORY_PRESSURE_READY owner_limit=64 isolated=true reclaimed=true",
             "USER_COPY_READY bounded=true permissions=true atomic=true stale=denied",
             "TLB_RETIREMENT_READY switched=true reused=true reclaimed=true",
             "IRQ_CRITICAL_SECTION_READY nested=preserved outer=restored",
+            "USER_HEAP_ROLLBACK_READY allocation_points=32 foreign=denied double=denied reused=zero reclaimed=true cpu=remapped roots=isolated denied=intact",
             "NATIVE_IMAGE_PREFLIGHT_OK malformed=1 allocation_budget=0 invalid_layout=true valid_oom=true frames_unchanged=true",
             "MEMORY_ROLLBACK_READY allocation_points=10 leaked_frames=0",
+            "USER_XSTATE_ROLLBACK_OK partial=0,1,2,3 reclaimed=true",
+            "NATIVE_SPAWN_PHYSICAL_ROLLBACK allocation_points=10 frames_unchanged=true",
+            "NATIVE_SPAWN_PHYSICAL_READY cycles=32 rejected=4 restored=true frames_unchanged=true",
+            "NATIVE_SPAWN_RUNTIME_READY ring3=true startup=owned stdio=exclusive terminal=exit,fault,kill,parent reclaimed=true",
+            "NATIVE_SPAWN_RUNTIME_ROLLBACK allocation_points=10 startup=denied slots=denied handles=denied canceled=denied frames_unchanged=true",
+            "SECURITY_SANDBOX_READY readonly=true handles=bounded heap=bounded reuse=true reclaimed=true",
+            "SECURITY_VFS_REVALIDATION_READY operations=6 revoked=denied reused=denied wake=true replay=denied reclaimed=true",
+            "NATIVE_SPAWN_UTILITIES_READY images=3 stdin=true paths=scoped stdout=partial waits=true reclaimed=true",
         ];
         let log = VALIDATION.replace(
             "USERMODE_READY\n",

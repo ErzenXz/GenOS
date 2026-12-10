@@ -1,13 +1,15 @@
 #![no_std]
 
 pub mod boot_memory;
+pub mod native_spawn;
+pub use native_spawn::UserSpawnRequest;
 
 pub const BOOT_INFO_MAGIC: u64 = 0x4745_4e4f_535f_4249; // GENOS_BI
 pub const BOOT_INFO_VERSION: u32 = 1;
 pub const BOOTLOADER_VERSION: u32 = 1;
 pub const MAX_MEMORY_REGIONS: usize = 256;
 pub const MAX_CMDLINE_LEN: usize = 128;
-pub const USER_ABI_VERSION: u64 = 18;
+pub const USER_ABI_VERSION: u64 = 19;
 pub const USER_IMAGE_LAYOUT_VERSION: u64 = 2;
 pub const USER_EXECUTABLE_PAGE_CAPACITY: u64 = 8;
 pub const USER_SYSCALL_PING: u64 = 0;
@@ -61,6 +63,83 @@ pub const USER_SYSCALL_SOCKET_BIND: u64 = 45;
 pub const USER_SYSCALL_SOCKET_LISTEN: u64 = 46;
 pub const USER_SYSCALL_SOCKET_ACCEPT: u64 = 47;
 pub const USER_SYSCALL_SOCKET_WAIT: u64 = 48;
+pub const USER_SYSCALL_SET_WORKING_DIRECTORY: u64 = 49;
+pub const USER_SYSCALL_WORKING_DIRECTORY: u64 = 50;
+pub const USER_SYSCALL_CHECK_COMPATIBILITY: u64 = 51;
+pub const USER_SYSCALL_HEAP_MAP: u64 = 52;
+pub const USER_SYSCALL_HEAP_UNMAP: u64 = 53;
+/// Additive storage-program extension: immutable initrd executable handles.
+pub const USER_SYSCALL_EXECUTABLE_OPEN: u64 = 54;
+pub const USER_SYSCALL_NATIVE_SPAWN: u64 = 55;
+/// Optional, additive ABI 19 byte streams; close through call 15.
+pub const USER_SYSCALL_STREAM_CREATE: u64 = 56;
+pub const USER_SYSCALL_STREAM_READ: u64 = 57;
+pub const USER_SYSCALL_STREAM_WRITE: u64 = 58;
+pub const USER_SYSCALL_STREAM_WAIT: u64 = 59;
+pub const USER_SYSCALL_STREAM_CANCEL: u64 = 60;
+pub const USER_SYSCALL_STREAM_GRANT: u64 = 61;
+/// Optional additive ABI 19 extension: one bounded, atomic file publication.
+pub const USER_SYSCALL_FILE_TOOL: u64 = 62;
+/// Complete capability-explicit request, separate from the call-55 adapter.
+pub const USER_SYSCALL_SPAWN_EXPLICIT: u64 = 63;
+pub const USER_FEATURE_SPAWN_EXPLICIT: u64 = 16;
+pub const USER_FEATURE_FILE_TOOLS: u64 = 8;
+/// Optional atomic two-stream native launch; entry receives reader in RCX, writer in R8.
+pub const USER_SYSCALL_PIPELINE_SPAWN: u64 = 64;
+pub const USER_FEATURE_PIPELINES: u64 = 32;
+/// Optional bounded console interruption latch; no user-memory copy-out.
+pub const USER_SYSCALL_CONSOLE_INTERRUPT: u64 = 65;
+pub const USER_FEATURE_CONSOLE_INTERRUPT: u64 = 64;
+pub const USER_CONSOLE_INTERRUPT_ARM: u64 = 0;
+pub const USER_CONSOLE_INTERRUPT_TAKE: u64 = 1;
+pub const USER_CONSOLE_INTERRUPT_DISARM: u64 = 2;
+/// Ordered machine power request using the local shell supervisor capability.
+pub const USER_SYSCALL_POWER: u64 = 66;
+pub const USER_FEATURE_POWER: u64 = 128;
+/// Optional serial input policy, restored when its exact console owner retires.
+pub const USER_SYSCALL_CONSOLE_MODE: u64 = 67;
+pub const USER_FEATURE_CONSOLE_MODE: u64 = 256;
+/// Lifecycle-authorized per-owner child-record admission quota (get/set).
+pub const USER_SYSCALL_PROCESS_QUOTA: u64 = 68;
+pub const USER_FEATURE_PROCESS_QUOTA: u64 = 512;
+pub const USER_PROCESS_QUOTA_GET: u64 = 0;
+pub const USER_PROCESS_QUOTA_SET: u64 = 1;
+pub const USER_CONSOLE_MODE_GET: u64 = 0;
+pub const USER_CONSOLE_MODE_SET: u64 = 1;
+pub const USER_CONSOLE_MODE_ECHO: u64 = 1;
+pub const USER_CONSOLE_MODE_LITERAL: u64 = 2;
+pub const USER_POWER_SHUTDOWN: u64 = 0;
+pub const USER_POWER_REBOOT: u64 = 1;
+pub const USER_FILE_TOOL_COPY: u64 = 0;
+pub const USER_FILE_TOOL_MOVE: u64 = 1;
+pub const USER_FILE_TOOL_REPLACE: u64 = 2;
+pub const USER_FILE_TOOL_APPEND: u64 = 3;
+pub const USER_FILE_TOOL_DELETE: u64 = 4;
+pub const USER_FEATURE_STREAMS: u64 = 4;
+pub const USER_STREAM_IO_MAX: usize = 128;
+pub const USER_STREAM_CAPACITY: usize = 8;
+pub const USER_STREAM_BUFFER_CAPACITY: usize = 32;
+pub const USER_STREAM_HANDLE_CAPACITY: u64 = 4;
+pub const USER_STREAM_WAIT_MAX_TICKS: u64 = 10_000;
+pub const USER_STREAM_PENDING: u64 = 0;
+pub const USER_STREAM_READY: u64 = 1;
+pub const USER_STREAM_EOF: u64 = 2;
+pub const USER_STREAM_BROKEN_PEER: u64 = 3;
+pub const USER_STREAM_CLOSED: u64 = 4;
+pub const USER_FEATURE_STORED_PROGRAMS: u64 = 2;
+/// Optional, additive ABI 19 extension. Check before using calls 52–53.
+pub const USER_FEATURE_OWNED_HEAP: u64 = 1;
+pub const USER_FEATURES: u64 = USER_FEATURE_OWNED_HEAP
+    | USER_FEATURE_STORED_PROGRAMS
+    | USER_FEATURE_STREAMS
+    | USER_FEATURE_FILE_TOOLS
+    | USER_FEATURE_SPAWN_EXPLICIT
+    | USER_FEATURE_PIPELINES
+    | USER_FEATURE_CONSOLE_INTERRUPT
+    | USER_FEATURE_POWER
+    | USER_FEATURE_CONSOLE_MODE
+    | USER_FEATURE_PROCESS_QUOTA;
+pub const USER_HEAP_PAGE_CAPACITY: u64 = 32;
 pub const USER_CONSOLE_LINE_OUTPUT: u64 = 0;
 pub const USER_CONSOLE_LINE_PROMPT: u64 = 1;
 pub const USER_CONSOLE_LINE_ERROR: u64 = 2;
@@ -77,6 +156,9 @@ pub const USER_SOCKET_HANDLE_CAPACITY: u64 = 4;
 pub const USER_SOCKET_BUFFER_CAPACITY: u64 = 128;
 pub const USER_SOCKET_PROTOCOL_UDP: u64 = 1;
 pub const USER_SOCKET_PROTOCOL_TCP_STREAM: u64 = 2;
+/// Bounded IPv4 echo transactions; connect uses the reserved port sentinel 1.
+pub const USER_SOCKET_PROTOCOL_ICMP_ECHO: u64 = 3;
+pub const USER_ICMP_ECHO_PORT: u16 = 1;
 pub const USER_SOCKET_STATE_OPEN: u64 = 1;
 pub const USER_SOCKET_STATE_CONNECTING: u64 = 2;
 pub const USER_SOCKET_STATE_ESTABLISHED: u64 = 3;
@@ -104,7 +186,7 @@ pub const USER_SOCKET_LISTENER_PORT_MIN: u64 = 1024;
 pub const USER_SOCKET_SHUTDOWN_READ: u64 = 1;
 pub const USER_SOCKET_SHUTDOWN_WRITE: u64 = 2;
 pub const USER_SOCKET_SHUTDOWN_BOTH: u64 = USER_SOCKET_SHUTDOWN_READ | USER_SOCKET_SHUTDOWN_WRITE;
-pub const USER_PROCESS_HANDLE_CAPACITY: u64 = 3;
+pub const USER_PROCESS_HANDLE_CAPACITY: u64 = 8;
 pub const USER_PROCESS_IMAGE_INIT: u64 = 1;
 pub const USER_PROCESS_MODE_NORMAL: u64 = 0;
 pub const USER_PROCESS_MODE_HOLD: u64 = 1;
@@ -151,6 +233,25 @@ pub const USER_ERROR_INVALID_ARGUMENT: u64 = u64::MAX - 1;
 pub const USER_ERROR_UNAVAILABLE: u64 = u64::MAX - 2;
 pub const USER_ERROR_WOULD_BLOCK: u64 = u64::MAX - 3;
 pub const USER_ERROR_TIMED_OUT: u64 = u64::MAX - 4;
+pub const USER_ERROR_UNSUPPORTED_VERSION: u64 = u64::MAX - 5;
+pub const USER_ERROR_BROKEN_PEER: u64 = u64::MAX - 6;
+pub const USER_ERROR_CANCELED: u64 = u64::MAX - 7;
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct UserStreamPair {
+    pub reader: u64,
+    pub writer: u64,
+}
+
+impl UserStreamPair {
+    pub const fn empty() -> Self {
+        Self {
+            reader: 0,
+            writer: 0,
+        }
+    }
+}
 pub const USER_PAGE_SIZE: u64 = 4096;
 pub const USER_TIMER_HZ: u64 = 100;
 pub const USER_PING_REPLY: u64 = 0x4745_4e4f_535f_4f4b;

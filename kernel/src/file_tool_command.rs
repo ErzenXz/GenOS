@@ -1,0 +1,145 @@
+//! Bounded, single-publication file commands. Process-owned directory scope is
+//! supplied by the runtime; every traversal is checked against the real VFS.
+use crate::{
+    console_text::FixedText,
+    file_tools::{CopyJob, FileReader, TextEditor, ToolError},
+    path_policy::{is_user_writable_path, DirectoryScope},
+    vfs::{NodeKind, RamVfs, VfsError, MAX_FILE_BYTES},
+};
+use genos_abi::{
+    USER_FILE_TOOL_APPEND, USER_FILE_TOOL_COPY, USER_FILE_TOOL_DELETE, USER_FILE_TOOL_MOVE,
+    USER_FILE_TOOL_REPLACE,
+};
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Command {
+    pub operation: u64,
+    pub source: FixedText,
+    pub argument: FixedText,
+    pub line: u64,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Effect {
+    pub source: FixedText,
+    pub target: FixedText,
+    pub moved: bool,
+}
+
+impl Command {
+    /// Validate raw copied bytes before converting to FixedText (which otherwise
+    /// sanitizes non-ASCII). An empty argument is valid for empty edited lines.
+    pub fn from_bytes(operation: u64, source: &[u8], argument: &[u8], line: u64) -> Option<Self> {
+        if source.is_empty()
+            || source.len() > genos_abi::USER_PATH_MAX
+            || argument.len() > genos_abi::USER_CONSOLE_TEXT_MAX
+            || !source
+                .iter()
+                .chain(argument)
+                .all(|b| (b' '..=b'~').contains(b))
+        {
+            return None;
+        }
+        let valid = match operation {
+            USER_FILE_TOOL_COPY | USER_FILE_TOOL_MOVE => {
+                !argument.is_empty() && argument.len() <= genos_abi::USER_PATH_MAX && line == 0
+            }
+            USER_FILE_TOOL_REPLACE => (1..=MAX_FILE_BYTES as u64).contains(&line),
+            USER_FILE_TOOL_APPEND => line == 0,
+            USER_FILE_TOOL_DELETE => {
+                argument.is_empty() && (1..=MAX_FILE_BYTES as u64).contains(&line)
+            }
+            _ => false,
+        };
+        valid.then(|| Self {
+            operation,
+            source: FixedText::from_str(core::str::from_utf8(source).expect("validated ASCII")),
+            argument: FixedText::from_str(core::str::from_utf8(argument).expect("validated ASCII")),
+            line,
+        })
+    }
+
+    /// No process can run between reading and publishing this bounded command.
+    /// The caller must check request liveness and storage quarantine first and
+    /// execute this inside the scoped snapshot/commit adapter. An Err has made
+    /// no namespace change. Success here alone is not a save acknowledgement.
+    pub fn apply(self, vfs: &mut RamVfs, scope: DirectoryScope) -> Result<Effect, VfsError> {
+        if Self::from_bytes(
+            self.operation,
+            self.source.as_str().as_bytes(),
+            self.argument.as_str().as_bytes(),
+            self.line,
+        ) != Some(self)
+        {
+            return Err(VfsError::InvalidPath);
+        }
+        let resolve = |input: FixedText| {
+            scope
+                .resolve(input.as_str(), |path| {
+                    vfs.find(path)
+                        .is_some_and(|n| n.kind() == NodeKind::Directory)
+                })
+                .ok_or(VfsError::InvalidPath)
+        };
+        let source = resolve(self.source)?;
+        let target = if matches!(self.operation, USER_FILE_TOOL_COPY | USER_FILE_TOOL_MOVE) {
+            resolve(self.argument)?
+        } else {
+            source
+        };
+        if !is_user_writable_path(target.as_str())
+            || (self.operation == USER_FILE_TOOL_MOVE && !is_user_writable_path(source.as_str()))
+        {
+            return Err(VfsError::InvalidPath);
+        }
+        match self.operation {
+            USER_FILE_TOOL_COPY => {
+                let mut reader = FileReader::open(vfs, source.as_str())?;
+                let mut job = CopyJob::new();
+                // Includes the final EOF probe for an exactly full file.
+                for _ in 0..=MAX_FILE_BYTES / 32 {
+                    if job
+                        .poll(|out| reader.read(out))
+                        .map_err(tool_error)?
+                        .complete
+                    {
+                        break;
+                    }
+                }
+                job.finish()
+                    .map_err(tool_error)?
+                    .write_to(vfs, target.as_str())?;
+            }
+            USER_FILE_TOOL_MOVE => vfs.rename_file(source.as_str(), target.as_str(), true)?,
+            _ => {
+                let mut editor = TextEditor::open(vfs, source.as_str()).map_err(tool_error)?;
+                let text = self.argument.as_str().as_bytes();
+                match self.operation {
+                    USER_FILE_TOOL_REPLACE => editor.replace_line(self.line as usize, text),
+                    USER_FILE_TOOL_APPEND => editor.append_line(text),
+                    USER_FILE_TOOL_DELETE => editor.delete_line(self.line as usize),
+                    _ => unreachable!("validated operation"),
+                }
+                .map_err(tool_error)?;
+                editor.finish().write_to(vfs, target.as_str())?;
+            }
+        }
+        Ok(Effect {
+            source,
+            target,
+            moved: self.operation == USER_FILE_TOOL_MOVE,
+        })
+    }
+}
+
+fn tool_error(error: ToolError) -> VfsError {
+    match error {
+        ToolError::Vfs(error) => error,
+        ToolError::NoSpace => VfsError::NoSpace,
+        _ => VfsError::InvalidPath,
+    }
+}
+
+#[cfg(test)]
+#[path = "file_tool_command_tests.rs"]
+mod tests;

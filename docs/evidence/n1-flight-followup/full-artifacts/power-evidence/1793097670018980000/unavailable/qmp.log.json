@@ -1,0 +1,7 @@
+{
+  "original_path": "power-evidence/1793097670018980000/unavailable/qmp.log",
+  "encoding": "utf8 JSON string preserving original control bytes and line endings",
+  "bytes": 732,
+  "sha256": "8bba4a556ebfe5407ece506c72b44e2c1217151b9ca206050768a1f5b755e6ec",
+  "text": "{\"QMP\": {\"version\": {\"qemu\": {\"micro\": 2, \"minor\": 1, \"major\": 11}, \"package\": \"\"}, \"capabilities\": [\"oob\"]}}\r\n{\"return\": {}, \"id\": \"genos-capabilities\"}\r\n{\"timestamp\": {\"seconds\": 1793097698, \"microseconds\": 928522}, \"event\": \"RESUME\"}\r\n{\"return\": {}, \"id\": \"genos-start\"}\r\n{\"timestamp\": {\"seconds\": 1793097700, \"microseconds\": 83386}, \"event\": \"RTC_CHANGE\", \"data\": {\"offset\": -1, \"qom-path\": \"/machine/unattached/device[2]/rtc\"}}\r\n{\"timestamp\": {\"seconds\": 1793097700, \"microseconds\": 234573}, \"event\": \"RTC_CHANGE\", \"data\": {\"offset\": -1, \"qom-path\": \"/machine/unattached/device[2]/rtc\"}}\r\n{\"timestamp\": {\"seconds\": 1793097704, \"microseconds\": 163980}, \"event\": \"SHUTDOWN\", \"data\": {\"guest\": true, \"reason\": \"guest-shutdown\"}}\r\n"
+}

@@ -16,7 +16,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 MATRIX = ROOT / 'tools/tcp-requirements.json'
-DOCUMENT = ROOT / 'docs/TCP_REQUIREMENTS.md'
+DOCUMENT = ROOT / 'docs/TCP_TRACEABILITY.md'
 EXPECTED_IDS = {f'{kind}-{number}' for kind, count in
                 [('MUST', 69), ('SHLD', 31), ('MAY', 18), ('REC', 1)]
                 for number in range(1, count + 1)}
@@ -142,7 +142,7 @@ def render(matrix: dict) -> str:
         'The wire path is Ethernet/IPv4 TCP. Active transactions have one 128-byte',
         'request/response; passive streams have four global handshake/stream slots,',
         'two per process incarnation, 128-byte application buffers, one outstanding',
-        'send flight and one deferred receive segment. Repeated passive operations',
+        'send flight and bounded sparse receive reassembly. Repeated passive operations',
         'can transfer more bytes than a buffer. Three retry attempts and 200 logical',
         'ticks of passive idle lifetime are resource policies. Logical ticks are not',
         'a qualified wall-clock RFC timer. IPv6 application TCP remains N2.1.', '',

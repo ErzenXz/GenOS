@@ -1,0 +1,27 @@
+{
+  "status": "failed",
+  "commit": "edfe78468fe1f05d5e345e78b4779c7924d28dae",
+  "command": [
+    "cargo",
+    "xtask",
+    "test-network"
+  ],
+  "host": {
+    "system": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "machine": "arm64"
+  },
+  "scope": "validation network-test-faults, single-CPU x86_64 TCG, 512 MiB; not hardware timing",
+  "cpu_scope": "whole test-network child tree: builds, host server, both VM boots; not guest network CPU",
+  "cache_policy": "same checkout and build cache; rebuilt by test-network each sample; no cache eviction",
+  "memory_scope": "stack_bytes is NetworkStack static footprint; reserved_dma_bytes is permanent VirtIO DMA plus TX page, not RSS or all network memory; active_streams/pending_syns are occupancy at budget acceptance, not cleanup proof; rx_batch_max and tx_outstanding_max are observed admitted completed-RX and published-TX maxima; max_buffered is observed receive bytes; max_stream_bytes is transfer size, not memory; queue_capacity is configured descriptors, not observed occupancy",
+  "remaining": [
+    "guest network CPU attribution",
+    "guest total allocated memory and network dynamic allocation attribution",
+    "bulk sustained throughput and nonfaulted RTT"
+  ],
+  "samples": [],
+  "failure": "test-network failed with exit 1; see /private/tmp/genos-c5-network-edfe784/sample-001/test-network.log",
+  "files_sha256": {
+    "sample-001/test-network.log": "5399f12c446ca8497c71f4925ab541151508f5d1100e3ab1a2cd13529c3f2dcb"
+  }
+}

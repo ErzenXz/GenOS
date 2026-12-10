@@ -1,0 +1,44 @@
+{
+  "base_commit": "c5d821b05541cec548eb4e4e5727efd345f22ca0",
+  "tested_commit": "ea3ca5eae12da21cb8e94e65bcdf436a7adc5207",
+  "command": [
+    "cargo",
+    "xtask",
+    "test"
+  ],
+  "exit_code": 0,
+  "clean_before": true,
+  "clean_after": true,
+  "kernel_tests": 634,
+  "xtask_tests": 103,
+  "cpu_mapping_cases": 188,
+  "final_console_workflow": "passed",
+  "checkboxes_newly_completed": [
+    "F4.4",
+    "F6.2"
+  ],
+  "checkboxes_reopened": [],
+  "F7.2": "remains Partial and unchecked",
+  "retained_hash_checks": [
+    {
+      "index": "docs/evidence/f4-unsafe/index.json",
+      "field": "files_sha256",
+      "checked": 84,
+      "mismatches": 0
+    },
+    {
+      "index": "docs/F62_CLOSE_OUT_EVIDENCE.json",
+      "field": "retained_sha256",
+      "checked": 71,
+      "mismatches": 0
+    }
+  ],
+  "files_sha256": {
+    "full-suite.txt": "8eeec4e3cb9c4c266d2282c6e2b018a257ebbb3058f1dafd94e2a666eb63274c",
+    "fuzz-audit.txt": "2bcc63b84a7c2b955ec9cc2e0ab1d6cac866b29c94164072c2690ae03f9660df",
+    "fuzz-tests.txt": "05ea917d1f0d71adfaf9912db9702e9a3720eaa052002c63bf5a81f3dc1dc07d",
+    "unsafe-audit.txt": "5fc01aa8147a19781ec2ac02d4252e4333888e7b043765864254551cd4463b7a",
+    "unsafe-tests.txt": "203e8d11dc9529763cb172c4d4acdffe3b67db7d123ed6f2223ef9c377a8923b"
+  },
+  "followup_scope": "ROADMAP coherence and retained audit evidence only; no runtime, tests, profiles or deadlines changed."
+}

@@ -44,6 +44,40 @@ pub extern "C" fn _start() -> ! {
     if runtime::abi_version() != runtime::ABI_VERSION {
         runtime::exit(78);
     }
+    if runtime::check_compatibility(runtime::ABI_VERSION, 2, runtime::FEATURE_OWNED_HEAP) != 0
+        || runtime::check_compatibility(0, 2, 0) != runtime::ERROR_UNSUPPORTED_VERSION
+        || runtime::check_compatibility(runtime::ABI_VERSION, 0, 0) != runtime::ERROR_UNSUPPORTED_VERSION
+        || runtime::check_compatibility(runtime::ABI_VERSION, 2, 1 << 63) != runtime::ERROR_UNSUPPORTED_VERSION
+    { runtime::exit(78); }
+    let heap = runtime::heap_map(runtime::HEAP_PAGE_CAPACITY);
+    if heap >= runtime::ERROR_UNAVAILABLE { runtime::exit(2); }
+    // SAFETY: these pages were just mapped by this process and remain owned.
+    // No references survive the unmap calls below; all accesses are volatile.
+    unsafe {
+        for offset in 0..runtime::HEAP_PAGE_CAPACITY * 4096 {
+            if core::ptr::read_volatile((heap + offset) as *const u8) != 0 { runtime::exit(3); }
+        }
+        core::ptr::write_volatile(heap as *mut u64, 0x1234);
+        core::ptr::write_volatile((heap + 32 * 4096 - 8) as *mut u64, 0x5678);
+        if core::ptr::read_volatile(heap as *const u64) != 0x1234
+            || core::ptr::read_volatile((heap + 32 * 4096 - 8) as *const u64) != 0x5678
+            || runtime::heap_map(1) != runtime::ERROR_UNAVAILABLE
+            || runtime::heap_unmap(runtime::STACK_GUARD, 1) != runtime::ERROR_INVALID_ARGUMENT
+            || runtime::heap_unmap(heap - 4096, 1) != runtime::ERROR_INVALID_ARGUMENT
+            || runtime::heap_unmap(heap, 32) != 0
+            || runtime::heap_unmap(heap, 1) != runtime::ERROR_INVALID_ARGUMENT
+            || runtime::report_u64(heap as *const u64) != runtime::ERROR_INVALID_ARGUMENT
+        { runtime::exit(4); }
+    }
+    let reused = runtime::heap_map(1);
+    if reused != heap { runtime::exit(5); }
+    // SAFETY: the address has been mapped again and is freshly zeroed. Leave
+    // it owned until process exit so the kernel must reclaim a live heap leaf.
+    unsafe {
+        if core::ptr::read_volatile(reused as *const u64) != 0 { runtime::exit(6); }
+        core::ptr::write_volatile(reused as *mut u8, b'H');
+        if runtime::write(core::slice::from_raw_parts(reused as *const u8, 1)) != 1 { runtime::exit(7); }
+    }
     let text = b"Hello from the standalone GenOS SDK";
     if runtime::write(text) != text.len() as u64 { runtime::exit(1); }
     runtime::exit(0)
@@ -104,6 +138,10 @@ fn export(destination: &Path) -> Result<(), String> {
             include_str!("../../../crates/abi/src/lib.rs"),
         ),
         (
+            "sdk/abi/src/native_spawn.rs",
+            include_str!("../../../crates/abi/src/native_spawn.rs"),
+        ),
+        (
             "sdk/abi/src/boot_memory.rs",
             include_str!("../../../crates/abi/src/boot_memory.rs"),
         ),
@@ -118,7 +156,7 @@ fn export(destination: &Path) -> Result<(), String> {
         fs::write(destination.join(name), contents).map_err(|e| format!("export {name}: {e}"))?;
     }
     println!(
-        "Created {} (ABI 18, image layout 2). Build there with cargo build --release --offline.",
+        "Created {} (ABI 19, image layout 2). Build there with cargo build --release --offline.",
         destination.display()
     );
     Ok(())
@@ -130,9 +168,17 @@ pub fn build_external_example() -> Result<(PathBuf, Vec<u8>), String> {
         .map_err(|e| e.to_string())?
         .as_nanos();
     let directory = std::env::temp_dir().join(format!("genos-sdk-{}-{unique}", std::process::id()));
-    new_app(&directory)?;
+    let elf = build_external_source(&directory, APP_SOURCE)?;
+    // Ring 3 boot validation uses the real ELF parser, mapper and cleanup.
+    Ok((directory, elf))
+}
+
+/// Export fresh ABI/runtime sources and build one independent offline workspace.
+pub fn build_external_source(destination: &Path, source: &str) -> Result<Vec<u8>, String> {
+    new_app(destination)?;
+    fs::write(destination.join("src/main.rs"), source).map_err(|e| e.to_string())?;
     let status = Command::new("cargo")
-        .current_dir(&directory)
+        .current_dir(destination)
         .env_remove("CARGO_TARGET_DIR")
         .env_remove("RUSTFLAGS")
         .env_remove("CARGO_ENCODED_RUSTFLAGS")
@@ -142,14 +188,11 @@ pub fn build_external_example() -> Result<(PathBuf, Vec<u8>), String> {
     if !status.success() {
         return Err(format!(
             "standalone SDK build failed; retained {}",
-            directory.display()
+            destination.display()
         ));
     }
-    let elf = fs::read(directory.join("target/x86_64-unknown-none/release/genos-app"))
-        .map_err(|e| e.to_string())?;
-    // Ring 3 boot validation uses the kernel's real ELF parser and mapper,
-    // capability boundary, output syscall, exit, and frame reclamation.
-    Ok((directory, elf))
+    fs::read(destination.join("target/x86_64-unknown-none/release/genos-app"))
+        .map_err(|e| e.to_string())
 }
 
 #[cfg(test)]

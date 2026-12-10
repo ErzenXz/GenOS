@@ -1,0 +1,89 @@
+   Compiling xtask v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-zhqvqpgi/source/tools/xtask)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.32s
+     Running `target/debug/xtask build-test`
+   Compiling proc-macro2 v1.0.106
+   Compiling unicode-ident v1.0.24
+   Compiling quote v1.0.45
+   Compiling bitflags v2.13.0
+   Compiling uguid v2.2.1
+   Compiling bit_field v0.10.3
+   Compiling log v0.4.32
+   Compiling cfg-if v1.0.4
+   Compiling genos_abi v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-zhqvqpgi/source/crates/abi)
+   Compiling ucs2 v0.3.3
+   Compiling uefi-raw v0.13.0
+   Compiling syn v2.0.117
+   Compiling ptr_meta_derive v0.3.1
+   Compiling uefi-macros v0.19.0
+   Compiling ptr_meta v0.3.1
+   Compiling uefi v0.36.1
+   Compiling bootloader v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-zhqvqpgi/source/bootloader)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.37s
+   Compiling genos_abi v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-zhqvqpgi/source/crates/abi)
+   Compiling genos-init v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-zhqvqpgi/source/userspace/init)
+   Compiling genos-user-runtime v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-zhqvqpgi/source/userspace/runtime)
+    Finished `userspace` profile [optimized] target(s) in 0.52s
+   Compiling genos-shell v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-zhqvqpgi/source/userspace/shell)
+   Compiling genos_abi v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-zhqvqpgi/source/crates/abi)
+   Compiling genos-user-runtime v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-zhqvqpgi/source/userspace/runtime)
+    Finished `userspace` profile [optimized] target(s) in 1.16s
+   Compiling kernel v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-zhqvqpgi/source/kernel)
+   Compiling cfg-if v1.0.4
+   Compiling cpufeatures v0.3.1
+   Compiling rand_core v0.10.1
+   Compiling zeroize v1.9.1
+   Compiling genos_abi v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-zhqvqpgi/source/crates/abi)
+   Compiling chacha20 v0.10.2
+warning: unreachable statement
+   --> kernel/src/interrupts.rs:164:9
+    |
+162 |     unsafe { crate::arch::halt_loop(); }
+    |              ------------------------ any code following this expression is unreachable
+163 |
+164 |         with_clock(Clock::hardware_tick);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ unreachable statement
+    |
+    = note: `#[warn(unreachable_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: unreachable statement
+   --> kernel/src/main.rs:104:5
+    |
+102 |       arch::enable_interrupts(); arch::halt_loop();
+    |                                  ----------------- any code following this expression is unreachable
+103 |
+104 | /     if paging::seal_kernel_mappings(boot_info).is_err() {
+105 | |         serial::println("PHYSICAL_ALIAS_POLICY_FAILED");
+106 | |         arch::halt_loop();
+107 | |     }
+    | |_____^ unreachable statement
+
+warning: unnecessary `unsafe` block
+   --> kernel/src/interrupts.rs:162:5
+    |
+162 |     unsafe { crate::arch::halt_loop(); }
+    |     ^^^^^^ unnecessary `unsafe` block
+    |
+    = note: `#[warn(unused_unsafe)]` (part of `#[warn(unused)]`) on by default
+
+warning: `kernel` (bin "kernel") generated 3 warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.06s
+Created build/sdk-programs/head (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos-app v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-zhqvqpgi/source/build/sdk-programs/head)
+   Compiling genos_abi v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-zhqvqpgi/source/build/sdk-programs/head/sdk/abi)
+   Compiling genos-user-runtime v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-zhqvqpgi/source/build/sdk-programs/head/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.44s
+Created build/sdk-programs/wc (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos-app v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-zhqvqpgi/source/build/sdk-programs/wc)
+   Compiling genos_abi v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-zhqvqpgi/source/build/sdk-programs/wc/sdk/abi)
+   Compiling genos-user-runtime v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-zhqvqpgi/source/build/sdk-programs/wc/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.41s
+Created build/sdk-programs/hex (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos_abi v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-zhqvqpgi/source/build/sdk-programs/hex/sdk/abi)
+   Compiling genos-app v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-zhqvqpgi/source/build/sdk-programs/hex)
+   Compiling genos-user-runtime v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-zhqvqpgi/source/build/sdk-programs/hex/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.41s
+Created build/sdk-programs/pipe (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos-app v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-zhqvqpgi/source/build/sdk-programs/pipe)
+   Compiling genos_abi v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-zhqvqpgi/source/build/sdk-programs/pipe/sdk/abi)
+   Compiling genos-user-runtime v0.1.0 (/private/var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-containment-zhqvqpgi/source/build/sdk-programs/pipe/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.47s

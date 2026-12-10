@@ -1,0 +1,30 @@
+--- a/kernel/src/main.rs
++++ b/kernel/src/main.rs
+@@ -90,6 +90,16 @@
+         arch::halt_loop();
+     }
+     serial::println("IDT_READONLY_READY");
++    for (name, region) in arch::stack_regions() {
++        serial::print("STACK_GUARD_REGION name="); serial::print(name);
++        for (label, value) in [(" lower=0x", region.lower_guard), (" usable=0x", region.usable_start),
++                              (" top=0x", region.top), (" end=0x", region.allocation_end)] {
++            serial::print(label); serial::print_hex(value);
++        }
++        serial::println("");
++    }
++    serial::println("ENTRY_CASE_ARMED case=syscall-gp");
++
+     if paging::seal_kernel_mappings(boot_info).is_err() {
+         serial::println("PHYSICAL_ALIAS_POLICY_FAILED");
+         arch::halt_loop();
+--- a/kernel/src/userspace.rs
++++ b/kernel/src/userspace.rs
+@@ -7594,6 +7594,8 @@
+     // SAFETY: the interrupt gate owns this complete, aligned saved frame on the
+     // privilege stack. Entry ownership excludes nested Rust, and process storage
+     // is disjoint. The frame borrow ends before assembly restore/nonlocal exit.
++    crate::serial::println("ENTRY_WINDOW case=syscall-gp");
++    unsafe { core::arch::asm!("mov ax, 0x38", "mov ds, ax", out("rax") _, options(nostack)); }
+     let frame = unsafe { &mut *frame };
+     with_current_process(|process| dispatch_syscall(frame, process)).unwrap_or_else(|| {
+         crate::serial::trace::println("USER_PROCESS_MISSING");

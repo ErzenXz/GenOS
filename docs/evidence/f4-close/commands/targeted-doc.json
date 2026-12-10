@@ -1,0 +1,16 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "kernel",
+    "--doc"
+  ],
+  "commit": "9d651ffb9b53cac794059c6d215f6565ccff7ea7",
+  "source_clean": true,
+  "started_utc": "2026-10-20T23:45:51Z",
+  "status": "passed",
+  "exit_code": 0,
+  "duration_s": 5.143,
+  "log_sha256": "7f67c7081aee2abb3bcd272e001bf73fc5a9397737ac474651da01336affcf81"
+}

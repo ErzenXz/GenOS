@@ -1,0 +1,29 @@
+{
+  "source_commit": "02da0b38b138ffa47e5bec675a775b51704e1589",
+  "source_clean": true,
+  "exit_code": 0,
+  "commands": [
+    [
+      "cargo",
+      "test",
+      "--locked",
+      "--color",
+      "never",
+      "-p",
+      "kernel",
+      "--lib"
+    ],
+    [
+      "cargo",
+      "test",
+      "--locked",
+      "--color",
+      "never",
+      "-p",
+      "bootloader",
+      "--lib"
+    ]
+  ],
+  "elapsed_seconds": 2.38,
+  "scope": "Default-feature host kernel and bootloader library tests only; no fresh VM or complete xtask execution."
+}

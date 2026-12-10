@@ -1,0 +1,58 @@
+{
+  "source_commit": "b2604241fcea6fa33abd6aa61fddfd07633c77fb",
+  "source_clean": true,
+  "exit_code": 0,
+  "commands": [
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "genos_abi"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "bootloader",
+        "--lib"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "kernel",
+        "--lib"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "genos-shell",
+        "--lib"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "xtask"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "cargo_cache": "temporary APFS clone; shared registry unchanged",
+  "elapsed_seconds": 82.214,
+  "utc": "2026-10-27T15:31:29.560904+00:00"
+}

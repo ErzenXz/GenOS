@@ -1,0 +1,10 @@
+{
+  "command": "cargo xtask test",
+  "commit": "852c7f153379d290e43a44c29202db572a5e7697",
+  "source_clean": true,
+  "exit_code": 0,
+  "log": "full-test.txt",
+  "log_sha256": "4728bd9dad5700e6f0bd993b6d45d0e11debca4083f5638a570250b41ac88e0d",
+  "recorded_utc": "2026-10-21T05:09:46.694339+00:00",
+  "source_tree_sha": "4c20a2dee30a364ad2d552fb41df558d0de26971"
+}

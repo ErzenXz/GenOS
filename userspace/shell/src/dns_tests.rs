@@ -1,5 +1,11 @@
 use super::*;
 
+fn first_a(packet: &[u8]) -> Option<u32> {
+    Some(u32::from_be_bytes(
+        first_address(packet, RecordType::A)?.try_into().ok()?,
+    ))
+}
+
 fn reply() -> std::vec::Vec<u8> {
     std::vec![
         0x47, 0x45, 0x81, 0x80, 0, 1, 0, 1, 0, 0, 0, 0, 7, b'e', b'x', b'a', b'm', b'p', b'l',
@@ -50,7 +56,7 @@ fn expanded_names_have_a_bounded_wire_length() {
         bytes.extend_from_slice(&[b'a'; 63]);
     }
     bytes.push(0);
-    assert_eq!(skip_dns_name(&bytes, 0), None);
-    assert_eq!(skip_dns_name(&[1, b'a', 0], 0), Some(3));
-    assert_eq!(skip_dns_name(&[0; 2], usize::MAX), None);
+    assert_eq!(name(&bytes, 0, &[]).map(|(end, _)| end), None);
+    assert_eq!(name(&[1, b'a', 0], 0, &[]).map(|(end, _)| end), Some(3));
+    assert_eq!(name(&[0; 2], usize::MAX, &[]).map(|(end, _)| end), None);
 }

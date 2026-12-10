@@ -1,0 +1,544 @@
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01HBdsDxe: loading Boot0002 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+BdsDxe: starting Boot0002 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+GenOS UEFI loader v1
+Loaded \EFI\GENOS\KERNEL.ELF
+Loaded \EFI\GENOS\INITRD.GRD
+Loading kernel ELF
+Loading initrd
+GenOS kernel entered
+BOOT_MODE normal
+BOOT_MEMORY_MAP_VALIDATED
+CPU_XSTATE_READY mode=fxsave64 bytes=512 user=x87,mmx,sse,sse2 kernel=soft-float
+SMP_DISABLED policy=bsp-only active_cpus=1 initial_apic_id=0 cpuid_max_logical_per_package=0
+GDT/TSS initialized
+IDT initialized
+CPU_AUX_STATE_READY selectors=private fsbase=0 gsbase=0 kernelgsbase=0 debug=off ldt=off
+CPU_FAST_ENTRY_DISABLED syscall=off sysenter=off
+CPU_MACHINE_CHECK_READY available=1 policy=halt
+EXCEPTION_NESTING_READY policy=halt terminal=double-fault ist_slots=5
+RECOVERY_BOUNDARY_OK
+Usable memory bytes: 481165312 regions=11
+FRAME_ALLOCATOR_BITMAP_READY capacity_gib=8
+CPU_TLB_POLICY_READY pcid=off global=off
+PAGING_CLONE_BEGIN root=0x1f801000
+PAGING_READY root=0x1000 tables=1029
+CPU_PROTECTIONS_READY nx=1 wp=1 smep=1 smap=1
+KERNEL_IMAGE_PROTECTED text=rx rodata=r data=rw-nx
+KERNEL_STACK_GUARDS_READY stacks=7 guards=14 bytes=4096
+EXCEPTION_ENTRY_READY vectors=256 fatal_ist=dedicated
+IRQ_READY
+IDT_READONLY_READY
+PHYSICAL_ALIAS_POLICY_READY identity=only user_alias=sealed direct=nx
+IRQ_HARDWARE_ON
+ENTROPY_UNAVAILABLE secrets=unsupported
+NETWORK_DEVICE_UNAVAILABLE
+RAMFS_TEMP_CLEAN_OK
+RAMFS_TEMP_READY path=/TMP/SESSION.TXT
+RAMFS_TEMPORARY_READY
+PCI_STORAGE_CONTROLLER_READY vendor=0x8086 device=0x7010 prog_if=0x80 io=0x1f0 control=0x3f6
+BLOCK_DEVICE_READY driver=ata-pio sector_bytes=512
+PARTITION_DISCOVERED scheme=mbr type=0x7f start=64 sectors=16320
+BLOCK_CACHE_READY entries=8 policy=write-back
+PERSISTENT_STORAGE_RESTORED generation=1
+PERSISTENT_STORAGE_READY
+BLOCK_CACHE_STATS hits=1 misses=121 writebacks=0
+BLOCK_CACHE_HIT_OK
+VFS_READY
+TASKS_READY
+SCHED_READY
+RUNTIME_COORDINATOR_READY
+SERVER_TERMINAL_READY mode=serial ui=off
+SERIAL_TERMINAL_READY port=com1
+GENOS_READY
+
+GenOS shell - type help to list commands.
+[?2004h
+NORMAL_SHELL_READY
+genos> echo WF_1792553539441527000_AX[2Kgenos> echo WF_1792553539441527000_AX[1D[2Kgenos> echo WF_1792553539441527000_AB
+WF_1792553539441527000_AB
+genos> echo WF_527000_2
+WF_527000_2
+genos> write /USER/CANCEL BAD^C
+genos> echo WF_1792553539441527000_CANCEL
+WF_1792553539441527000_CANCEL
+genos> echo WF_527000_4
+WF_527000_4
+genos> cat /USER/CANCEL
+file unavailable
+genos> echo WF_527000_6
+WF_527000_6
+genos> mem
+memory allocator
+frames_total=117472 live=1280 free=116192
+peak_live=1280 regions=11
+allocations=1280 releases=0
+allocation_failures=0
+invalid_releases=0
+preparation_failures=0
+consistent=yes
+grants_live=1280 capacity=8192 kernel=1263 user=17
+grant_denials=0 grant_exhaustion=0
+owner_limit=64 quota_denials=0
+genos> echo WF_527000_8
+WF_527000_8
+genos> mkdir /USER/PROJECT
+directory created
+genos> echo WF_527000_10
+WF_527000_10
+genos> cd /USER/PROJECT
+/USER/PROJECT
+genos> echo WF_527000_12
+WF_527000_12
+genos> write NOTE draft
+file written
+genos> echo WF_527000_14
+WF_527000_14
+genos> edit NOTE 1 WF_1792553539441527000
+file tool saved
+genos> echo WF_527000_16
+WF_527000_16
+genos> addline NOTE second
+file tool saved
+genos> echo WF_527000_18
+WF_527000_18
+genos> edit NOTE 9 LOST
+file tool failed; unchanged or storage quarantined
+genos> echo WF_527000_20
+WF_527000_20
+genos> cat NOTE
+WF_1792553539441527000
+second
+genos> echo WF_527000_22
+WF_527000_22
+genos> touch COPY
+file touched
+genos> echo WF_527000_24
+WF_527000_24
+genos> cat < NOTE | cat > COPY
+pipeline stages=0,0
+pipeline status=0
+genos> echo WF_527000_26
+WF_527000_26
+genos> cat COPY
+WF_1792553539441527000
+second
+genos> echo WF_527000_28
+WF_527000_28
+genos> gen | cat | hold
+pipeline parked
+^C
+pipeline canceled waits=2
+pipeline stages=130,130,137
+pipeline status=130
+genos> echo WF_527000_31
+WF_527000_31
+genos> ps
+no jobs
+genos> echo WF_527000_33
+WF_527000_33
+genos> mem
+memory allocator
+frames_total=117472 live=1280 free=116192
+peak_live=1310 regions=11
+allocations=1330 releases=50
+allocation_failures=0
+invalid_releases=0
+preparation_failures=0
+consistent=yes
+grants_live=1280 capacity=8192 kernel=1263 user=17
+grant_denials=0 grant_exhaustion=0
+owner_limit=64 quota_denials=0
+genos> echo WF_527000_35
+WF_527000_35
+genos> quota
+child quota=8
+genos> echo WF_527000_37
+WF_527000_37
+genos> quota 0
+child quota=0
+genos> echo WF_527000_39
+WF_527000_39
+genos> run init hold
+process launch failed
+genos> echo WF_527000_41
+WF_527000_41
+genos> quota 9
+quota rejected
+genos> echo WF_527000_43
+WF_527000_43
+genos> quota 8
+child quota=8
+genos> echo WF_527000_45
+WF_527000_45
+genos> run init hold
+hello from INIT.ELF in ring 3
+job 1 started task=262 pid=10
+genos> echo WF_527000_47
+WF_527000_47
+genos> run init hold
+hello from INIT.ELF in ring 3
+job 2 started task=263 pid=11
+genos> echo WF_527000_49
+WF_527000_49
+genos> run init hold
+hello from INIT.ELF in ring 3
+job 3 started task=264 pid=12
+genos> echo WF_527000_51
+WF_527000_51
+genos> run init hold
+hello from INIT.ELF in ring 3
+job 4 started task=265 pid=13
+genos> echo WF_527000_53
+WF_527000_53
+genos> run init hold
+hello from INIT.ELF in ring 3
+job 5 started task=266 pid=14
+genos> echo WF_527000_55
+WF_527000_55
+genos> run init hold
+hello from INIT.ELF in ring 3
+job 6 started task=267 pid=15
+genos> echo WF_527000_57
+WF_527000_57
+genos> run init hold
+hello from INIT.ELF in ring 3
+job 7 started task=268 pid=16
+genos> echo WF_527000_59
+WF_527000_59
+genos> run init hold
+hello from INIT.ELF in ring 3
+job 8 started task=269 pid=17
+genos> echo WF_527000_61
+WF_527000_61
+genos> ps
+job 1 task=262 pid=10 ready
+job 2 task=263 pid=11 ready
+job 3 task=264 pid=12 ready
+job 4 task=265 pid=13 ready
+job 5 task=266 pid=14 ready
+job 6 task=267 pid=15 ready
+job 7 task=268 pid=16 ready
+job 8 task=269 pid=17 ready
+genos> echo WF_527000_63
+WF_527000_63
+genos> quota 7
+quota rejected
+genos> echo WF_527000_65
+WF_527000_65
+genos> run init hold
+job table full
+genos> echo WF_527000_67
+WF_527000_67
+genos> wait 1
+job still running
+genos> echo WF_527000_69
+WF_527000_69
+genos> kill 1
+killed job 1
+genos> echo WF_527000_71
+WF_527000_71
+genos> kill 2
+killed job 2
+genos> echo WF_527000_73
+WF_527000_73
+genos> kill 3
+killed job 3
+genos> echo WF_527000_75
+WF_527000_75
+genos> kill 4
+killed job 4
+genos> echo WF_527000_77
+WF_527000_77
+genos> kill 5
+killed job 5
+genos> echo WF_527000_79
+WF_527000_79
+genos> kill 6
+killed job 6
+genos> echo WF_527000_81
+WF_527000_81
+genos> kill 7
+killed job 7
+genos> echo WF_527000_83
+WF_527000_83
+genos> kill 8
+killed job 8
+genos> echo WF_527000_85
+WF_527000_85
+genos> wait 1
+reaped job 1 killed status=137
+genos> echo WF_527000_87
+WF_527000_87
+genos> wait 2
+reaped job 2 killed status=137
+genos> echo WF_527000_89
+WF_527000_89
+genos> wait 3
+reaped job 3 killed status=137
+genos> echo WF_527000_91
+WF_527000_91
+genos> wait 4
+reaped job 4 killed status=137
+genos> echo WF_527000_93
+WF_527000_93
+genos> wait 5
+reaped job 5 killed status=137
+genos> echo WF_527000_95
+WF_527000_95
+genos> wait 6
+reaped job 6 killed status=137
+genos> echo WF_527000_97
+WF_527000_97
+genos> wait 7
+reaped job 7 killed status=137
+genos> echo WF_527000_99
+WF_527000_99
+genos> wait 8
+reaped job 8 killed status=137
+genos> echo WF_527000_101
+WF_527000_101
+genos> wait 1
+job not found
+genos> echo WF_527000_103
+WF_527000_103
+genos> ps
+no jobs
+genos> echo WF_527000_105
+WF_527000_105
+genos> mem
+memory allocator
+frames_total=117472 live=1280 free=116192
+peak_live=1360 regions=11
+allocations=1410 releases=130
+allocation_failures=0
+invalid_releases=0
+preparation_failures=0
+consistent=yes
+grants_live=1280 capacity=8192 kernel=1263 user=17
+grant_denials=0 grant_exhaustion=0
+owner_limit=64 quota_denials=0
+genos> echo WF_527000_107
+WF_527000_107
+genos> run init hold
+hello from INIT.ELF in ring 3
+job 9 started task=270 pid=18
+genos> echo WF_527000_109
+WF_527000_109
+genos> exit 1
+SHELL_SESSION_RESTARTED
+GenOS shell - type help to list commands.
+genos> echo WF_527000_111
+WF_527000_111
+genos> pwd
+/
+genos> echo WF_527000_113
+WF_527000_113
+genos> ps
+no jobs
+genos> echo WF_527000_115
+WF_527000_115
+genos> mem
+memory allocator
+frames_total=117472 live=1280 free=116192
+peak_live=1360 regions=11
+allocations=1437 releases=157
+allocation_failures=0
+invalid_releases=0
+preparation_failures=0
+consistent=yes
+grants_live=1280 capacity=8192 kernel=1263 user=17
+grant_denials=0 grant_exhaustion=0
+owner_limit=64 quota_denials=0
+genos> echo WF_527000_117
+WF_527000_117
+genos> cat /USER/PROJECT/NOTE
+WF_1792553539441527000
+second
+genos> echo WF_527000_119
+WF_527000_119
+genos> hex /USER/PROJECT/NOTE
+00000000: 57 46 5f 31 37 39 32 35 35 33 35 33 39 34 34 31
+job 1 started task=271 pid=20
+00000010: 35 32 37 30 30 30 0a 73 65 63 6f 6e 64 0a
+genos> echo WF_527000_121
+WF_527000_121
+genos> help
+Commands: help clear uname net mem
+Network: ping IPV4 | dns NAME [SERVER_IPV4 PORT]
+Text: echo TEXT (quotes/backslash escapes)
+Scripts: source PATH; optional startup /USER/STARTUP.SH
+Session: exit [0..255] | shutdown | reboot
+Files: ls [PATH] | cat PATH | stat PATH | touch PATH
+Write: write PATH TEXT | append PATH TEXT
+Tools: cp SOURCE TARGET | mv SOURCE TARGET (replace files)
+Lines: edit PATH LINE TEXT | addline PATH TEXT | delline PATH LINE
+Paths: pwd | cd [PATH] | mkdir PATH | rm PATH
+Programs: NAME PATH or run NAME PATH; run init [hold]
+Jobs: ps | kill/wait JOB | quota [0..8]
+Pipes: see docs
+Use /USER/... for files; JOB is the number shown by run or ps.
+genos> echo WF_527000_123
+WF_527000_123
+genos> wait 1
+reaped job 1 exited status=0
+genos> echo WF_527000_125
+WF_527000_125
+genos> ps
+no jobs
+genos> echo WF_527000_127
+WF_527000_127
+genos> mem
+memory allocator
+frames_total=117472 live=1280 free=116192
+peak_live=1360 regions=11
+allocations=1447 releases=167
+allocation_failures=0
+invalid_releases=0
+preparation_failures=0
+consistent=yes
+grants_live=1280 capacity=8192 kernel=1263 user=17
+grant_denials=0 grant_exhaustion=0
+owner_limit=64 quota_denials=0
+genos> echo WF_527000_129
+WF_527000_129
+genos> reboot
+POWER_REQUEST action=reboot
+POWER_SERVICES_STOPPED
+POWER_PROCESSES_STOPPED
+POWER_NETWORK_STOPPED
+POWER_STORAGE_DRAINED
+POWER_PLATFORM_REQUEST action=reboot
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01HBdsDxe: loading Boot0002 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+BdsDxe: starting Boot0002 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+GenOS UEFI loader v1
+Loaded \EFI\GENOS\KERNEL.ELF
+Loaded \EFI\GENOS\INITRD.GRD
+Loading kernel ELF
+Loading initrd
+GenOS kernel entered
+BOOT_MODE normal
+BOOT_MEMORY_MAP_VALIDATED
+CPU_XSTATE_READY mode=fxsave64 bytes=512 user=x87,mmx,sse,sse2 kernel=soft-float
+SMP_DISABLED policy=bsp-only active_cpus=1 initial_apic_id=0 cpuid_max_logical_per_package=0
+GDT/TSS initialized
+IDT initialized
+CPU_AUX_STATE_READY selectors=private fsbase=0 gsbase=0 kernelgsbase=0 debug=off ldt=off
+CPU_FAST_ENTRY_DISABLED syscall=off sysenter=off
+CPU_MACHINE_CHECK_READY available=1 policy=halt
+EXCEPTION_NESTING_READY policy=halt terminal=double-fault ist_slots=5
+RECOVERY_BOUNDARY_OK
+Usable memory bytes: 481169408 regions=11
+FRAME_ALLOCATOR_BITMAP_READY capacity_gib=8
+CPU_TLB_POLICY_READY pcid=off global=off
+PAGING_CLONE_BEGIN root=0x1f801000
+PAGING_READY root=0x1000 tables=1029
+CPU_PROTECTIONS_READY nx=1 wp=1 smep=1 smap=1
+KERNEL_IMAGE_PROTECTED text=rx rodata=r data=rw-nx
+KERNEL_STACK_GUARDS_READY stacks=7 guards=14 bytes=4096
+EXCEPTION_ENTRY_READY vectors=256 fatal_ist=dedicated
+IRQ_READY
+IDT_READONLY_READY
+PHYSICAL_ALIAS_POLICY_READY identity=only user_alias=sealed direct=nx
+IRQ_HARDWARE_ON
+ENTROPY_UNAVAILABLE secrets=unsupported
+NETWORK_DEVICE_UNAVAILABLE
+RAMFS_TEMP_CLEAN_OK
+RAMFS_TEMP_READY path=/TMP/SESSION.TXT
+RAMFS_TEMPORARY_READY
+PCI_STORAGE_CONTROLLER_READY vendor=0x8086 device=0x7010 prog_if=0x80 io=0x1f0 control=0x3f6
+BLOCK_DEVICE_READY driver=ata-pio sector_bytes=512
+PARTITION_DISCOVERED scheme=mbr type=0x7f start=64 sectors=16320
+BLOCK_CACHE_READY entries=8 policy=write-back
+PERSISTENT_STORAGE_RESTORED generation=10
+PERSISTENT_STORAGE_READY
+BLOCK_CACHE_STATS hits=1 misses=121 writebacks=0
+BLOCK_CACHE_HIT_OK
+VFS_READY
+TASKS_READY
+SCHED_READY
+RUNTIME_COORDINATOR_READY
+SERVER_TERMINAL_READY mode=serial ui=off
+SERIAL_TERMINAL_READY port=com1
+GENOS_READY
+
+GenOS shell - type help to list commands.
+[?2004h
+NORMAL_SHELL_READY
+genos> pwd
+/
+genos> echo WF_527000_132
+WF_527000_132
+genos> ps
+no jobs
+genos> echo WF_527000_134
+WF_527000_134
+genos> quota
+child quota=8
+genos> echo WF_527000_136
+WF_527000_136
+genos> mem
+memory allocator
+frames_total=117473 live=1280 free=116193
+peak_live=1280 regions=11
+allocations=1280 releases=0
+allocation_failures=0
+invalid_releases=0
+preparation_failures=0
+consistent=yes
+grants_live=1280 capacity=8192 kernel=1263 user=17
+grant_denials=0 grant_exhaustion=0
+owner_limit=64 quota_denials=0
+genos> echo WF_527000_138
+WF_527000_138
+genos> cat /USER/PROJECT/NOTE
+WF_1792553539441527000
+second
+genos> echo WF_527000_140
+WF_527000_140
+genos> cat /USER/PROJECT/COPY
+WF_1792553539441527000
+second
+genos> echo WF_527000_142
+WF_527000_142
+genos> hex /USER/PROJECT/NOTE
+00000000: 57 46 5f 31 37 39 32 35 35 33 35 33 39 34 34 31
+job 1 started task=257 pid=5
+00000010: 35 32 37 30 30 30 0a 73 65 63 6f 6e 64 0a
+genos> echo WF_527000_144
+WF_527000_144
+genos> help
+Commands: help clear uname net mem
+Network: ping IPV4 | dns NAME [SERVER_IPV4 PORT]
+Text: echo TEXT (quotes/backslash escapes)
+Scripts: source PATH; optional startup /USER/STARTUP.SH
+Session: exit [0..255] | shutdown | reboot
+Files: ls [PATH] | cat PATH | stat PATH | touch PATH
+Write: write PATH TEXT | append PATH TEXT
+Tools: cp SOURCE TARGET | mv SOURCE TARGET (replace files)
+Lines: edit PATH LINE TEXT | addline PATH TEXT | delline PATH LINE
+Paths: pwd | cd [PATH] | mkdir PATH | rm PATH
+Programs: NAME PATH or run NAME PATH; run init [hold]
+Jobs: ps | kill/wait JOB | quota [0..8]
+Pipes: see docs
+Use /USER/... for files; JOB is the number shown by run or ps.
+genos> echo WF_527000_146
+WF_527000_146
+genos> wait 1
+reaped job 1 exited status=0
+genos> echo WF_527000_148
+WF_527000_148
+genos> mem
+memory allocator
+frames_total=117473 live=1280 free=116193
+peak_live=1290 regions=11
+allocations=1290 releases=10
+allocation_failures=0
+invalid_releases=0
+preparation_failures=0
+consistent=yes
+grants_live=1280 capacity=8192 kernel=1263 user=17
+grant_denials=0 grant_exhaustion=0
+owner_limit=64 quota_denials=0
+genos> echo WF_527000_150
+WF_527000_150
+genos> 

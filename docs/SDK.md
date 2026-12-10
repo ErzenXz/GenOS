@@ -19,11 +19,14 @@ The executable is `target/x86_64-unknown-none/release/genos-app`. All dependenci
 
 ## Current application contract
 
-- ABI 18 and image layout 2; startup checks the running kernel ABI and exits with status 78 on a mismatch. There is no promise that a different ABI version will accept this executable.
+- ABI 19 and image layout 2; startup checks the running kernel ABI and exits with status 78 on a mismatch. There is no promise that a different ABI version will accept this executable.
 - A fixed 4 KiB executable page and 4 KiB writable data page for this small template, with linker assertions. The kernel supplies a separate guarded stack and validates W^X and every mapped page.
 - `UserProcessHeader` occupies the first 16 bytes of the writable page. Its fields belong to the kernel.
 - No allocator, C library, dynamic linker, POSIX compatibility, package installation, or automatic network authority is provided by this template.
-- The example writes a bounded greeting through a validated pointer syscall and exits. A panic exits with status 101.
+- The example negotiates the optional [owned-heap extension](USER_HEAP.md),
+  tests bounded map/unmap and zeroed reuse, writes a bounded greeting and exits
+  with a live heap page for exit reclamation. Unsupported ABI/layout/features
+  exit with status 78; a panic exits with status 101.
 
 ## End-to-end verification
 
@@ -31,4 +34,11 @@ From the GenOS checkout, `cargo xtask test-sdk` exports to a fresh system tempor
 
 `cargo xtask test` includes this gate. Ordinary `cargo xtask build` images omit the SDK test application. On completion, the test rebuilds the normal production image. The external source workspace is retained and its path printed for inspection.
 
-This establishes external build and isolated execution. General named application launch from the shell, manifests, signed packages, repository distribution, and a stable SDK release process remain roadmap work. Do not replace `INIT.ELF` with an arbitrary application: it is still used by the kernel's lifecycle acceptance probes.
+Normal images also install three [storage-backed SDK utilities](STORED_PROGRAMS.md):
+`head PATH`, `wc PATH` and `hex PATH` (also `run NAME PATH`). Each builds in its
+own exported workspace and launches through executable/lifecycle handles. Their
+versioned APP envelope enables pre-execution ABI/layout rejection. This bounded
+one-argument launch uses console records and inherited directory scope; full
+capability-explicit stdio/arguments/environment/budgets, mutable-storage ELF
+loading, signed packages, repository distribution and a stable SDK release
+process remain roadmap work. Do not replace `INIT.ELF` with an arbitrary application: it is still used by the kernel's lifecycle acceptance probes.

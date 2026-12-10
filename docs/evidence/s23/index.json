@@ -1,0 +1,380 @@
+{
+  "roadmap_item": "S2.3",
+  "status": "Partial",
+  "implementation_commit": "b43319cb86f6c1768aeb2ca4e17b32c6545ee3d5",
+  "full_gate": {
+    "command": "cargo xtask test",
+    "exit_code": 0,
+    "source_clean": true,
+    "host_tests": {
+      "abi": 28,
+      "kernel": 543,
+      "shell": 56,
+      "xtask": 93
+    },
+    "protection_probes": 52
+  },
+  "storage_faults": {
+    "command": "python3 tools/test_storage_faults.py",
+    "exit_code": 0,
+    "source_clean": true,
+    "cases": 2361,
+    "file_tool_cases": 1560
+  },
+  "scope": "GFS2 v3 recovery selection only; not cross-format migration or physical power-loss qualification",
+  "retention": "Text transcripts/manifests retained here. Generated binary images and build output are deleted after qualification; reproduce from retained test sources. Original manifest filenames and hashes are unchanged.",
+  "remaining": [
+    "richer persisted metadata",
+    "new-provider versioned envelope and importer",
+    "independent new-provider manifest/corpus",
+    "interrupted new-provider activation and second-recovery faults",
+    "downgrade refusal for unrepresentable entries",
+    "physical device/controller/power-cut fixture qualification"
+  ],
+  "artifacts": [
+    {
+      "source": "/tmp/genos-s23.jAcvnN/full-test.txt",
+      "retained": "docs/evidence/s23/full-test.txt",
+      "sha256": "86d4724d679cc0eeb839c97fb2779319c2b04aa846779e79ae1d6899b4da1eb5"
+    },
+    {
+      "source": "build/storage-selection-evidence/1792485782359909000/commands.txt",
+      "retained": "docs/evidence/s23/selection/commands.txt",
+      "sha256": "9f095ce83712db2938a4e08180d9168077fbfdf01ca9c50499260dbffe6e88d3"
+    },
+    {
+      "source": "build/storage-selection-evidence/1792485782359909000/initial/serial.txt",
+      "retained": "docs/evidence/s23/selection/initial/serial.txt",
+      "sha256": "7591ce23d1b99eabdd87a9bf292dedc5a66e2bd8ea0a66fc87290346f2a4ae2d"
+    },
+    {
+      "source": "build/storage-selection-evidence/1792485782359909000/initial/stderr.txt",
+      "retained": "docs/evidence/s23/selection/initial/stderr.txt",
+      "sha256": "f4fd82a3950653071c32410592a28d5808abfd6fb0a91aafbd26fd8c48c12afa"
+    },
+    {
+      "source": "build/storage-selection-evidence/1792485782359909000/manifest.json",
+      "retained": "docs/evidence/s23/selection/manifest.json",
+      "sha256": "2acd3bd84ad4662d9a33907a7bb7f965083f910ee4b7f0b6a9df94d38afd71eb"
+    },
+    {
+      "source": "build/storage-selection-evidence/1792485782359909000/refused.txt",
+      "retained": "docs/evidence/s23/selection/refused.txt",
+      "sha256": "cf8f9e8e41129f37920cd27781400e51c81adc4ade1bbaaa6aeb9c7090c09865"
+    },
+    {
+      "source": "build/storage-selection-evidence/1792485782359909000/updated/serial.txt",
+      "retained": "docs/evidence/s23/selection/updated/serial.txt",
+      "sha256": "7591ce23d1b99eabdd87a9bf292dedc5a66e2bd8ea0a66fc87290346f2a4ae2d"
+    },
+    {
+      "source": "build/storage-selection-evidence/1792485782359909000/updated/stderr.txt",
+      "retained": "docs/evidence/s23/selection/updated/stderr.txt",
+      "sha256": "a506bffd37b4f62b4452522d9d38c5f923ab07c3db46e7981a3c19f2ffd89cde"
+    },
+    {
+      "source": "build/recovery-transfer-evidence/1792486386255289000/build.log",
+      "retained": "docs/evidence/s23/guest-transfer/build.log",
+      "sha256": "6c907e045d4f16ae8bc504883987475e8676f0d195bf4e540744fa6c2609ca67"
+    },
+    {
+      "source": "build/recovery-transfer-evidence/1792486386255289000/failed-flush/backup.sha256",
+      "retained": "docs/evidence/s23/guest-transfer/failed-flush/backup.sha256",
+      "sha256": "563c8fa40d0868ca7ddd6f0cb09a15855aec678e9f08fa16623579b774c25e75"
+    },
+    {
+      "source": "build/recovery-transfer-evidence/1792486386255289000/failed-flush/blkdebug.conf",
+      "retained": "docs/evidence/s23/guest-transfer/failed-flush/blkdebug.conf",
+      "sha256": "27045c9c34e2eeeb2479a6f86b0be63cace6d78c72a49c249f0aa1e6c9722d8b"
+    },
+    {
+      "source": "build/recovery-transfer-evidence/1792486386255289000/failed-flush/fixture.json",
+      "retained": "docs/evidence/s23/guest-transfer/failed-flush/fixture.json",
+      "sha256": "a68f2b468cee439f0b4dfbc38f29ad3e0a9df1a70f9a3ac59cf5981af4ed9ad3"
+    },
+    {
+      "source": "build/recovery-transfer-evidence/1792486386255289000/failed-flush/manifest.json",
+      "retained": "docs/evidence/s23/guest-transfer/failed-flush/manifest.json",
+      "sha256": "5c3c8334bbfca1335dee51d645a0a9bd81e0127a4d4d018caf42bfff97a1e62e"
+    },
+    {
+      "source": "build/recovery-transfer-evidence/1792486386255289000/failed-flush/qemu-command.json",
+      "retained": "docs/evidence/s23/guest-transfer/failed-flush/qemu-command.json",
+      "sha256": "c36e93084ebf514cf5aed808194615f1231ac74aea7897c3ce32d26879b8f763"
+    },
+    {
+      "source": "build/recovery-transfer-evidence/1792486386255289000/failed-flush/qemu.log",
+      "retained": "docs/evidence/s23/guest-transfer/failed-flush/qemu.log",
+      "sha256": "9f9d7833469ff0940be8e011d33f89046eb33995af5d7b52c4e31de07a221c4d"
+    },
+    {
+      "source": "build/recovery-transfer-evidence/1792486386255289000/failed-flush/serial.log",
+      "retained": "docs/evidence/s23/guest-transfer/failed-flush/serial.log",
+      "sha256": "87990a59b0002d921d7db301d47d2d7e71332dc2fd495d6459395ac748a6a094"
+    },
+    {
+      "source": "build/recovery-transfer-evidence/1792486386255289000/failed-repair/backup.sha256",
+      "retained": "docs/evidence/s23/guest-transfer/failed-repair/backup.sha256",
+      "sha256": "41cf5df6560db9ecc4ba3f0f20d2aa2afb009ccc7118f35164475168f7586c1d"
+    },
+    {
+      "source": "build/recovery-transfer-evidence/1792486386255289000/failed-repair/blkdebug.conf",
+      "retained": "docs/evidence/s23/guest-transfer/failed-repair/blkdebug.conf",
+      "sha256": "27045c9c34e2eeeb2479a6f86b0be63cace6d78c72a49c249f0aa1e6c9722d8b"
+    },
+    {
+      "source": "build/recovery-transfer-evidence/1792486386255289000/failed-repair/fixture.json",
+      "retained": "docs/evidence/s23/guest-transfer/failed-repair/fixture.json",
+      "sha256": "cd035bde53822ef07f60a56405fd5d725a6d5191c48ae33521b133b58569592d"
+    },
+    {
+      "source": "build/recovery-transfer-evidence/1792486386255289000/failed-repair/manifest.json",
+      "retained": "docs/evidence/s23/guest-transfer/failed-repair/manifest.json",
+      "sha256": "201d5d924d1560935d5ba158c12038b2678a58d411ed9f39a52d4f1860421c15"
+    },
+    {
+      "source": "build/recovery-transfer-evidence/1792486386255289000/failed-repair/qemu-command.json",
+      "retained": "docs/evidence/s23/guest-transfer/failed-repair/qemu-command.json",
+      "sha256": "e6e25e7721da52e3cbf8c68446c2beb55ce3fcbb7218d1dbe36b4086e4c6dfe1"
+    },
+    {
+      "source": "build/recovery-transfer-evidence/1792486386255289000/failed-repair/qemu.log",
+      "retained": "docs/evidence/s23/guest-transfer/failed-repair/qemu.log",
+      "sha256": "9f9d7833469ff0940be8e011d33f89046eb33995af5d7b52c4e31de07a221c4d"
+    },
+    {
+      "source": "build/recovery-transfer-evidence/1792486386255289000/failed-repair/serial.log",
+      "retained": "docs/evidence/s23/guest-transfer/failed-repair/serial.log",
+      "sha256": "95c530f59d0adec897c41f700cf2b9e40989139074ac85e1572aa5fe82eb8d60"
+    },
+    {
+      "source": "build/recovery-transfer-evidence/1792486386255289000/host-stop/backup.sha256",
+      "retained": "docs/evidence/s23/guest-transfer/host-stop/backup.sha256",
+      "sha256": "0f4d691800e29720922f25b38e3ce69f4aeaddf7523fcb739a5aafd1d133cc7e"
+    },
+    {
+      "source": "build/recovery-transfer-evidence/1792486386255289000/host-stop/fixture.json",
+      "retained": "docs/evidence/s23/guest-transfer/host-stop/fixture.json",
+      "sha256": "0cda1e2a58bd8942b026c39f397d77204a2416196ffa1882a7a5116e93964219"
+    },
+    {
+      "source": "build/recovery-transfer-evidence/1792486386255289000/host-stop/manifest.json",
+      "retained": "docs/evidence/s23/guest-transfer/host-stop/manifest.json",
+      "sha256": "765c08853933811065a7e871b7ecdc881e972f048c8d711b49f1f17633e8913f"
+    },
+    {
+      "source": "build/recovery-transfer-evidence/1792486386255289000/host-stop/qemu-command.json",
+      "retained": "docs/evidence/s23/guest-transfer/host-stop/qemu-command.json",
+      "sha256": "2a5428f1cf13387a3ee93069f1a1392cf588342953aa98368b81dc1b8f485034"
+    },
+    {
+      "source": "build/recovery-transfer-evidence/1792486386255289000/host-stop/qemu.log",
+      "retained": "docs/evidence/s23/guest-transfer/host-stop/qemu.log",
+      "sha256": "9f9d7833469ff0940be8e011d33f89046eb33995af5d7b52c4e31de07a221c4d"
+    },
+    {
+      "source": "build/recovery-transfer-evidence/1792486386255289000/host-stop/restart/qemu.log",
+      "retained": "docs/evidence/s23/guest-transfer/host-stop/restart/qemu.log",
+      "sha256": "9f9d7833469ff0940be8e011d33f89046eb33995af5d7b52c4e31de07a221c4d"
+    },
+    {
+      "source": "build/recovery-transfer-evidence/1792486386255289000/host-stop/restart/serial.log",
+      "retained": "docs/evidence/s23/guest-transfer/host-stop/restart/serial.log",
+      "sha256": "9defc8048e2d1d0d78cd941b346e9ccc7fc6d4f38ad44f7933e8f1e800e6de83"
+    },
+    {
+      "source": "build/recovery-transfer-evidence/1792486386255289000/host-stop/serial.log",
+      "retained": "docs/evidence/s23/guest-transfer/host-stop/serial.log",
+      "sha256": "97b6fcdeb7cf0f3af9fcd1f7e3b3d0ccff7d056051481ce9fbf58fb502af8032"
+    },
+    {
+      "source": "build/recovery-transfer-evidence/1792486386255289000/roundtrip/backup.sha256",
+      "retained": "docs/evidence/s23/guest-transfer/roundtrip/backup.sha256",
+      "sha256": "b67bb614b819a60f445e39fe8c2ef677866b7b2bd99b5be26f31e28b6ba75033"
+    },
+    {
+      "source": "build/recovery-transfer-evidence/1792486386255289000/roundtrip/fixture.json",
+      "retained": "docs/evidence/s23/guest-transfer/roundtrip/fixture.json",
+      "sha256": "7e7b9e17119e07679702fa104d76786a3c0371950c11619330512a8991e627af"
+    },
+    {
+      "source": "build/recovery-transfer-evidence/1792486386255289000/roundtrip/manifest.json",
+      "retained": "docs/evidence/s23/guest-transfer/roundtrip/manifest.json",
+      "sha256": "6ba4f0a10c2d598a57dc2317d67e2af12ee119748bbe7481694972d3e9f5a32b"
+    },
+    {
+      "source": "build/recovery-transfer-evidence/1792486386255289000/roundtrip/qemu-command.json",
+      "retained": "docs/evidence/s23/guest-transfer/roundtrip/qemu-command.json",
+      "sha256": "0bb308ed7644bfa69d55d474c4898b998c15f0e063cd43a8932573d02fddcbc9"
+    },
+    {
+      "source": "build/recovery-transfer-evidence/1792486386255289000/roundtrip/qemu.log",
+      "retained": "docs/evidence/s23/guest-transfer/roundtrip/qemu.log",
+      "sha256": "9f9d7833469ff0940be8e011d33f89046eb33995af5d7b52c4e31de07a221c4d"
+    },
+    {
+      "source": "build/recovery-transfer-evidence/1792486386255289000/roundtrip/serial.log",
+      "retained": "docs/evidence/s23/guest-transfer/roundtrip/serial.log",
+      "sha256": "904778b73393df44d611c459ef8c3e2455e523cc4c88d37b2f7ca59b67d3bf77"
+    },
+    {
+      "source": "build/storage-fault-evidence/1792486839306473000/manifest.json",
+      "retained": "docs/evidence/s23/storage-faults/manifest.json",
+      "sha256": "14f173e8a022574b40c5203d475d197d1321e5dd75f0f407fe53ab3012cb4480"
+    },
+    {
+      "source": "build/storage-fault-evidence/1792486839306473000/command-0.log",
+      "retained": "docs/evidence/s23/storage-faults/command-0.log",
+      "sha256": "3190fe7b318fe4ab3ebaeba4c83baa2114d0fe5201cdaa7678090cef1672d005"
+    },
+    {
+      "source": "build/storage-fault-evidence/1792486839306473000/command-1.log",
+      "retained": "docs/evidence/s23/storage-faults/command-1.log",
+      "sha256": "d93d4d7c2dbf6186e689dd9714f63f99f5e6afdd209774de97db02820b6cc2e6"
+    },
+    {
+      "source": "build/normal-evidence/1792486247358640000/normal-debug/manifest.txt",
+      "retained": "docs/evidence/s23/normal-debug/manifest.txt",
+      "sha256": "6c74b56bd923d00af4ca9875a9119692634ae309c14a0673835b2e6bcd2ca991"
+    },
+    {
+      "source": "build/normal-evidence/1792486247358640000/normal-debug/qemu.log",
+      "retained": "docs/evidence/s23/normal-debug/qemu.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "build/normal-evidence/1792486247358640000/normal-debug/serial.log",
+      "retained": "docs/evidence/s23/normal-debug/serial.log",
+      "sha256": "888ab98bfd9581c43c15188787bba774a2952db611f212ef9d284fa4d35d7395"
+    },
+    {
+      "source": "build/normal-evidence/1792486287775081000/release/manifest.txt",
+      "retained": "docs/evidence/s23/release/manifest.txt",
+      "sha256": "fd286e32204ec91ff294c6927df91fea7ebec0c3bf4f300fca19f479b0801109"
+    },
+    {
+      "source": "build/normal-evidence/1792486287775081000/release/qemu.log",
+      "retained": "docs/evidence/s23/release/qemu.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "build/normal-evidence/1792486287775081000/release/serial.log",
+      "retained": "docs/evidence/s23/release/serial.log",
+      "sha256": "88dac49172c9883e411cb73c98f4be5553ae07f6f6902c962c2d1a8bfc70ec01"
+    },
+    {
+      "source": "build/validation-evidence/1792485556062603000/serial-persistence-create/manifest.txt",
+      "retained": "docs/evidence/s23/validation-create/manifest.txt",
+      "sha256": "aa6f214fe768ea66db33880896fb0967f3fa0e00555870d5a02b336bc108f366"
+    },
+    {
+      "source": "build/validation-evidence/1792485556062603000/serial-persistence-create/qemu.log",
+      "retained": "docs/evidence/s23/validation-create/qemu.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "build/validation-evidence/1792485556062603000/serial-persistence-create/serial.log",
+      "retained": "docs/evidence/s23/validation-create/serial.log",
+      "sha256": "8562f8f141b5116cf920741718898c9a683f136eee0ac11c7843e6bc428209ce"
+    },
+    {
+      "source": "build/validation-evidence/1792485648503204000/serial-storage-read-only/manifest.txt",
+      "retained": "docs/evidence/s23/validation-read-only/manifest.txt",
+      "sha256": "4f58f318e5aff1c9287441214d8b6e0e58518d0bd69e948a5de6fd8f41fdef06"
+    },
+    {
+      "source": "build/validation-evidence/1792485648503204000/serial-storage-read-only/qemu.log",
+      "retained": "docs/evidence/s23/validation-read-only/qemu.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "build/validation-evidence/1792485648503204000/serial-storage-read-only/serial.log",
+      "retained": "docs/evidence/s23/validation-read-only/serial.log",
+      "sha256": "6fc961215cb6f550d5cb40fd08fc9479318e1e207c6d892062c26778f8b4eae7"
+    },
+    {
+      "source": "/tmp/genos-s23.jAcvnN/format.txt",
+      "retained": "docs/evidence/s23/format.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "/tmp/genos-s23.jAcvnN/clippy.txt",
+      "retained": "docs/evidence/s23/clippy.txt",
+      "sha256": "a41051563a4cb5fc1b1bcdd9aa0ba28ca80f7736d629d90cc138218756e8e3a9"
+    },
+    {
+      "source": "/tmp/genos-s23.jAcvnN/docs.txt",
+      "retained": "docs/evidence/s23/docs.txt",
+      "sha256": "bca58faa7a12b989637b4d1a577c388ff33b73344f4fb624876bdbe739fcb558"
+    }
+  ],
+  "checks": [
+    {
+      "command": "cargo fmt --all --check",
+      "exit_code": 0
+    },
+    {
+      "command": "cargo clippy -p xtask --all-targets -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "command": "python3 tools/check_docs.py",
+      "exit_code": 0
+    }
+  ],
+  "criteria": {
+    "atomic_file_replacement_rename": {
+      "status": "Implemented for bounded GFS2 files",
+      "evidence": [
+        "normal-debug/serial.log",
+        "release/serial.log",
+        "validation-create/serial.log",
+        "storage-faults/command-0.log",
+        "storage-faults/command-1.log"
+      ]
+    },
+    "metadata_filename_policy": {
+      "status": "Partial: legacy path/kind/length/order preserved; richer persisted metadata absent",
+      "evidence": [
+        "full-test.txt",
+        "storage-faults/manifest.json",
+        "selection/manifest.json"
+      ]
+    },
+    "backup_export_restore": {
+      "status": "Implemented for GFS2; new-provider qualification remains",
+      "evidence": [
+        "full-test.txt",
+        "guest-transfer/roundtrip/manifest.json",
+        "guest-transfer/failed-flush/manifest.json",
+        "guest-transfer/failed-repair/manifest.json",
+        "guest-transfer/host-stop/manifest.json"
+      ]
+    },
+    "versioned_cross_format_migration": {
+      "status": "Open: selected provider, envelope, importer and independent target decoder missing",
+      "evidence": []
+    },
+    "interrupted_selection_recovery": {
+      "status": "Partial: only versioned GFS2 recovery selector implemented",
+      "evidence": [
+        "full-test.txt",
+        "selection/manifest.json",
+        "selection/initial/serial.txt",
+        "selection/updated/serial.txt",
+        "selection/refused.txt"
+      ]
+    },
+    "legacy_read_only_downgrade": {
+      "status": "Partial: read-only GFS2 access implemented; new-provider reverse-conversion refusal missing",
+      "evidence": [
+        "validation-read-only/serial.log",
+        "selection/manifest.json"
+      ]
+    },
+    "physical_power_loss": {
+      "status": "External dependency: identified physical device/controller/cache and controllable power-cut fixture unavailable",
+      "evidence": []
+    }
+  }
+}

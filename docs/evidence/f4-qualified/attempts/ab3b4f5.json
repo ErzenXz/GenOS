@@ -1,0 +1,15 @@
+{
+  "command": "~/.genos-codex/fulltest",
+  "source_commit": "ab3b4f58c50bf7470acd5f4765e6421c7aba5c0f",
+  "source_clean_before": true,
+  "started_utc": "2026-10-26T20:18:32.000801+00:00",
+  "environment": {
+    "CARGO_HOME": "/tmp/genos-dd-cargo-tg7dsnb4",
+    "CARGO_NET_OFFLINE": "true"
+  },
+  "exit_code": 130,
+  "status": "interrupted",
+  "reason": "Stopped after source review found duplicate-name and macro-generated-name admission gaps in the new ownership guard; no test failure or budget change.",
+  "source_clean_at_stop": true,
+  "exit_code_source": "Controlling exec session returned 130 on interruption; helper exit was not captured because interruption unwound the wrapper."
+}

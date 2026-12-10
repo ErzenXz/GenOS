@@ -1,0 +1,26 @@
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01HBdsDxe: loading Boot0001 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+BdsDxe: starting Boot0001 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+GenOS UEFI loader v1
+Loaded \EFI\GENOS\KERNEL.ELF
+Loaded \EFI\GENOS\INITRD.GRD
+Loading kernel ELF
+Loading initrd
+GenOS kernel entered
+BOOT_MODE normal
+BOOT_MEMORY_MAP_VALIDATED
+CPU_XSTATE_READY mode=fxsave64 bytes=512 user=x87,mmx,sse,sse2 kernel=soft-float
+SMP_DISABLED policy=bsp-only active_cpus=1 initial_apic_id=0 cpuid_max_logical_per_package=4
+GDT/TSS initialized
+IDT initialized
+CPU_AUX_STATE_READY selectors=private fsbase=0 gsbase=0 kernelgsbase=0 debug=off ldt=off
+CPU_FAST_ENTRY_DISABLED syscall=off sysenter=off
+CPU_MACHINE_CHECK_READY available=1 policy=halt
+EXCEPTION_NESTING_READY policy=halt terminal=double-fault ist_slots=5
+SMP_DISCOVERED cpus=4 policy=park-only
+SMP_AP_REPORTED slot=0 apic_id=1 stack=private tables=private root=isolated if=0
+SMP_AP_PARKED slot=0 apic_id=1 scheduling=disabled
+SMP_AP_REPORTED slot=1 apic_id=2 stack=private tables=private root=isolated if=0
+SMP_AP_PARKED slot=1 apic_id=2 scheduling=disabled
+SMP_AP_REPORTED slot=2 apic_id=3 stack=private tables=private root=isolated if=0
+SMP_AP_PARKED slot=2 apic_id=3 scheduling=disabled
+SMP_PARK_READY discovered=4 parked=3 active_runtime_cpus=1 resources=permanent

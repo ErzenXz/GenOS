@@ -1,0 +1,75 @@
+{
+  "source_commit": "fba550ef43d90a12be76eb12cef216da9bac5b91",
+  "source_clean_before": true,
+  "full_command": "~/.genos-codex/fulltest",
+  "targeted": [
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "-p",
+        "xtask"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "--offline",
+        "--locked",
+        "-p",
+        "xtask",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "python3",
+        "tools/check_docs.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "python3",
+        "tools/check_unsafe.py",
+        "--check"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "python3",
+        "tools/check_unsafe_review.py"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "sha256": {
+    "tools/xtask/src/update.rs": "c8f9920f5d433955420362a69a07f40e394af3c05a2e398c1a16ed40f97d5f79",
+    "tools/xtask/src/update_tests.rs": "4fc50eebc9de3018686d52d46c4d1fd88e88ded58fc3b7477959a5dd540a9ce9",
+    "tools/xtask/src/update_fixtures.rs": "2edce74fbca87096f5e3b0bc69470b36518fa2db3847debed0182b63c5366948",
+    "tools/xtask/src/update_threshold_tests.rs": "b3bd8dac0e9c1876fde1cfd83109a4d9c1232cc6c8a88543a445c410acefa451",
+    "Cargo.lock": "7b0344b689040b5d1181e348dde0fb4a9d2c28b058bc6ce8827ba60120a17284"
+  },
+  "full_exit_code": 0,
+  "elapsed_seconds": 3685.93,
+  "source_clean_after": true
+}

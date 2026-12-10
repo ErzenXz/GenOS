@@ -92,7 +92,7 @@ fn system_info_copy_out_layout_is_stable() {
     assert_eq!(core::mem::align_of::<UserDirectoryEntry>(), 8);
     assert_eq!(core::mem::offset_of!(UserDirectoryEntry, name), 32);
     assert_eq!(UserDirectoryEntry::empty().name_length, 0);
-    assert_eq!(USER_ABI_VERSION, 18);
+    assert_eq!(USER_ABI_VERSION, 19);
     assert_eq!(USER_IMAGE_LAYOUT_VERSION, 2);
     assert_eq!(USER_EXECUTABLE_PAGE_CAPACITY, 8);
     assert_eq!(USER_MESSAGE_CAPACITY, 4);
@@ -243,4 +243,136 @@ fn process_header_keeps_kernel_owned_offsets() {
     assert_eq!(core::mem::size_of::<UserProcessHeader>(), 16);
     assert_eq!(core::mem::offset_of!(UserProcessHeader, token), 0);
     assert_eq!(core::mem::offset_of!(UserProcessHeader, preemptions), 8);
+}
+
+#[test]
+fn working_directory_syscalls_have_distinct_numbers() {
+    assert_eq!(genos_abi::USER_SYSCALL_SET_WORKING_DIRECTORY, 49);
+    assert_eq!(genos_abi::USER_SYSCALL_WORKING_DIRECTORY, 50);
+}
+
+#[test]
+fn stream_extension_layout_and_wire_values_are_stable() {
+    use genos_abi::*;
+    assert_eq!(USER_ABI_VERSION, 19);
+    assert_eq!(USER_FEATURE_STREAMS, 4);
+    assert_ne!(USER_FEATURES & USER_FEATURE_STREAMS, 0);
+    assert_eq!(
+        [
+            USER_SYSCALL_STREAM_CREATE,
+            USER_SYSCALL_STREAM_READ,
+            USER_SYSCALL_STREAM_WRITE,
+            USER_SYSCALL_STREAM_WAIT,
+            USER_SYSCALL_STREAM_CANCEL,
+            USER_SYSCALL_STREAM_GRANT
+        ],
+        [56, 57, 58, 59, 60, 61]
+    );
+    assert_eq!(core::mem::size_of::<UserStreamPair>(), 16);
+    assert_eq!(core::mem::align_of::<UserStreamPair>(), 8);
+    assert_eq!(core::mem::offset_of!(UserStreamPair, reader), 0);
+    assert_eq!(core::mem::offset_of!(UserStreamPair, writer), 8);
+    assert_eq!(
+        UserStreamPair::empty(),
+        UserStreamPair {
+            reader: 0,
+            writer: 0
+        }
+    );
+    assert_eq!(
+        [
+            USER_STREAM_PENDING,
+            USER_STREAM_READY,
+            USER_STREAM_EOF,
+            USER_STREAM_BROKEN_PEER,
+            USER_STREAM_CLOSED
+        ],
+        [0, 1, 2, 3, 4]
+    );
+    assert_eq!(USER_ERROR_BROKEN_PEER, u64::MAX - 6);
+    assert_eq!(USER_ERROR_CANCELED, u64::MAX - 7);
+    assert_eq!(USER_STREAM_IO_MAX, 128);
+    assert_eq!(USER_STREAM_CAPACITY, 8);
+    assert_eq!(USER_STREAM_BUFFER_CAPACITY, 32);
+    assert_eq!(USER_STREAM_HANDLE_CAPACITY, 4);
+    assert_eq!(USER_STREAM_WAIT_MAX_TICKS, 10_000);
+}
+
+#[test]
+fn pipeline_spawn_is_an_additive_noncolliding_extension() {
+    use genos_abi::*;
+    assert_eq!(USER_SYSCALL_PIPELINE_SPAWN, 64);
+    assert_eq!(USER_SYSCALL_SPAWN_EXPLICIT, 63);
+    assert_ne!(USER_SYSCALL_PIPELINE_SPAWN, USER_SYSCALL_SPAWN_EXPLICIT);
+    assert_ne!(USER_SYSCALL_PIPELINE_SPAWN, USER_SYSCALL_FILE_TOOL);
+    assert_eq!(USER_FEATURE_PIPELINES, 32);
+    assert_eq!(USER_FEATURE_SPAWN_EXPLICIT, 16);
+    assert_eq!(
+        USER_FEATURES & USER_FEATURE_SPAWN_EXPLICIT,
+        USER_FEATURE_SPAWN_EXPLICIT
+    );
+    assert_eq!(
+        USER_FEATURES & USER_FEATURE_PIPELINES,
+        USER_FEATURE_PIPELINES
+    );
+    assert_eq!(
+        USER_FEATURE_PIPELINES
+            & (USER_FEATURE_STREAMS | USER_FEATURE_FILE_TOOLS | USER_FEATURE_SPAWN_EXPLICIT),
+        0
+    );
+}
+
+#[test]
+fn console_interruption_and_power_are_independently_negotiated_extensions() {
+    use genos_abi::*;
+    // Keep the existing console latch ABI stable as power is added.
+    assert_eq!(USER_SYSCALL_CONSOLE_INTERRUPT, 65);
+    assert_eq!(USER_FEATURE_CONSOLE_INTERRUPT, 64);
+    assert_eq!(USER_SYSCALL_POWER, 66);
+    assert_eq!(USER_FEATURE_POWER, 128);
+    assert_ne!(USER_SYSCALL_CONSOLE_INTERRUPT, USER_SYSCALL_POWER);
+    let features = [
+        USER_FEATURE_OWNED_HEAP,
+        USER_FEATURE_STORED_PROGRAMS,
+        USER_FEATURE_STREAMS,
+        USER_FEATURE_FILE_TOOLS,
+        USER_FEATURE_SPAWN_EXPLICIT,
+        USER_FEATURE_PIPELINES,
+        USER_FEATURE_CONSOLE_INTERRUPT,
+        USER_FEATURE_POWER,
+        USER_FEATURE_CONSOLE_MODE,
+        USER_FEATURE_PROCESS_QUOTA,
+    ];
+    let mut advertised = 0;
+    for feature in features {
+        assert!(feature.is_power_of_two());
+        assert_eq!(advertised & feature, 0);
+        assert_eq!(USER_FEATURES & feature, feature);
+        advertised |= feature;
+    }
+    assert_eq!(USER_FEATURES, advertised);
+}
+
+#[test]
+fn console_modes_preserve_existing_calls_and_use_a_distinct_feature() {
+    use genos_abi::*;
+    assert_eq!(USER_SYSCALL_CONSOLE_MODE, 67);
+    assert_eq!(USER_FEATURE_CONSOLE_MODE, 256);
+    assert_ne!(USER_SYSCALL_CONSOLE_MODE, USER_SYSCALL_POWER);
+    assert_ne!(USER_SYSCALL_CONSOLE_MODE, USER_SYSCALL_CONSOLE_INTERRUPT);
+    assert_eq!(USER_CONSOLE_MODE_GET, 0);
+    assert_eq!(USER_CONSOLE_MODE_SET, 1);
+    assert_eq!(USER_CONSOLE_MODE_ECHO, 1);
+    assert_eq!(USER_CONSOLE_MODE_LITERAL, 2);
+    assert_eq!(USER_CONSOLE_MODE_ECHO & USER_CONSOLE_MODE_LITERAL, 0);
+}
+
+#[test]
+fn process_quota_extension_keeps_distinct_call_and_feature() {
+    use genos_abi::*;
+    assert_eq!(USER_SYSCALL_PROCESS_QUOTA, 68);
+    assert_eq!(USER_FEATURE_PROCESS_QUOTA, 512);
+    assert_eq!(USER_PROCESS_HANDLE_CAPACITY, 8);
+    assert_eq!(USER_PROCESS_QUOTA_GET, 0);
+    assert_eq!(USER_PROCESS_QUOTA_SET, 1);
 }

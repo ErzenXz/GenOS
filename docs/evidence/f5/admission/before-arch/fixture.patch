@@ -1,0 +1,12 @@
+--- a/kernel/src/main.rs
++++ b/kernel/src/main.rs
+@@ -64,6 +64,9 @@
+     }
+     serial::println("BOOT_MEMORY_MAP_VALIDATED");
+ 
++    serial::println("INTERRUPT_ADMISSION_WINDOW case=before-arch");
++    interrupts::init();
++    serial::println("INTERRUPT_ADMISSION_RETURNED"); arch::halt_loop();
+     arch::init();
+     if !kernel::recovery::boundary_is_minimal() {
+         serial::println("RECOVERY_BOUNDARY_FAILED");

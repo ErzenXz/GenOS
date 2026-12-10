@@ -7,6 +7,14 @@ Writable open/create, offset write, truncate, directory create and path removal
 all use this adapter. There are no separate raw capture/restore functions or
 unscoped mutable rollback accesses.
 
+The [C2 file-tool components](FILE_TOOLS.md) prepare whole-file replacements
+without a live destination mutation and add `RamVfs::rename_file` as one
+allocation-free namespace operation. Their host storage tests execute the
+replacement/rename inside this same owned snapshot and production sync path,
+including failures and remount. They are not yet connected to runtime/syscall
+dispatch; a future caller must enforce path/handle rights and mount policy before
+entering the adapter, then acknowledge only a committed result.
+
 `RamVfs::copy_from` copies its owned node array and length through safe Rust.
 `VfsSnapshot::with_snapshot` captures the complete live view before its callback
 receives separate mutable live and immutable saved views. Exclusive snapshot

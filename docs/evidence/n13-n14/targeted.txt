@@ -1,0 +1,238 @@
+   Compiling kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/CM-close-n1.3-n1.4/kernel)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.26s
+     Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
+
+running 79 tests
+test network_transport::network::active_tests::active_and_passive_ports_never_share_wire_authority ... ok
+test network_transport::network::active_tests::async_syn_reset_requires_acknowledgment_of_this_syn ... ok
+test network_transport::network::active_tests::active_destination_denial_preserves_port_and_transmit_authority ... ok
+test network_transport::network::active_tests::async_out_of_order_fin_cannot_complete_or_advance_receive_sequence ... ok
+test network_transport::network::active_tests::async_response_capacity_is_exact_and_overflow_fails_without_acknowledging_loss ... ok
+test network_transport::network::active_tests::async_overflow_after_partial_response_never_acknowledges_discarded_suffix ... ok
+test network_transport::network::active_tests::active_tcp_progresses_while_passive_owners_remain_continuously_live ... ok
+test network_transport::network::active_tests::async_data_and_fin_require_ack_and_current_send_acknowledgment ... ok
+test network_transport::network::active_tests::async_synchronized_reset_requires_exact_sequence_and_bounds_challenges ... ok
+test network_transport::network::active_tests::compatibility_fin_after_gap_does_not_complete_before_contiguous_data ... ok
+test network_transport::network::active_tests::compatibility_response_overflow_is_explicit_and_never_acknowledges_discarded_bytes ... ok
+test network_transport::network::active_tests::async_truncated_corrupt_and_foreign_tuple_frames_cannot_mutate_response ... ok
+test network_transport::network::active_tests::owned_tcp_rejects_oversize_payload_instead_of_truncating_fin_position ... ok
+test network_transport::network::close_tests::failed_fin_publication_can_be_cancelled_without_retaining_owner_budget ... ok
+test network_transport::network::active_tests::shared_active_mailbox_is_bounded_first_arrival_and_cleared_on_cancel ... ok
+test network_transport::network::close_tests::initial_fin_preserves_receive_window_and_current_retransmission_timer ... ok
+F6.4 TCP composition seed=0xf6040001
+test network_transport::network::power_stop_tests::power_stop_cancels_active_work_and_denies_repeated_admission ... ok
+test network_transport::network::active_tests::async_response_transmit_failure_and_retry_exhaustion_release_operation ... ok
+test network_transport::network::close_tests::fin_retry_exhaustion_releases_only_its_slot_and_allows_reuse ... ok
+test network_transport::network::ipv6_tests::ipv6_only_and_dual_stack_deliver_udp_through_the_real_frame_pump ... ok
+test network_transport::network::ipv6_tests::ipv4_only_discovery_timeout_preserves_ipv4_and_device_failure_retires_udp ... ok
+F6.4 TCP seed=0xf6040001 exhausted recovery round=0
+test network_transport::network::close_tests::simultaneous_close_waits_for_exact_fin_ack_and_retransmits_fin ... ok
+test network_transport::network::schedule_tests::tcp_schedule_generator_has_retained_regression_vector ... ok
+test network_transport::network::tests::cancellation_and_reset_leave_sibling_stream_usable ... ok
+test network_transport::network::tests::deferred_data_and_fin_wait_until_every_gap_closes ... ok
+test network_transport::network::tests::checksum_corruption_and_foreign_tuple_never_change_stream_state ... ok
+F6.4 TCP composition seed=0xf6040002
+TCP fairness script seed=0x54130001
+F6.4 TCP seed=0xf6040001 exhausted recovery round=1
+F6.4 cancellation seed=0xf6040001 round=0 udp=retired tcp=retired accepted=retired retry=failed
+F6.4 TCP composition seed=0xf604ffff
+TCP fairness script seed=0x54130003
+F6.4 TCP seed=0xf6040002 exhausted recovery round=0
+F6.4 TCP composition seed=0xffffffff
+F6.4 cancellation seed=0xf6040001 round=1 udp=retired tcp=retired accepted=retired retry=failed
+F6.4 TCP seed=0xf6040002 exhausted recovery round=1
+test network_transport::network::tests::duplicates_are_acknowledged_without_duplicate_delivery ... ok
+test network_transport::network::close_tests::local_first_close_preserves_receive_half_and_wraps_fin_sequence ... ok
+test network_transport::network::schedule_tests::seeded_corruption_reorder_loss_zero_window_and_failed_recovery ... ok
+test network_transport::network::tests::fairness::owner_limits_combine_handshakes_streams_and_distinguish_incarnations ... ok
+TCP fairness script seed=0x54130002
+F6.4 TCP seed=0xf604ffff exhausted recovery round=0
+F6.4 cancellation seed=0xf6040002 round=0 udp=retired tcp=retired accepted=retired retry=failed
+F6.4 TCP seed=0xf604ffff exhausted recovery round=1
+F6.4 cancellation seed=0xf6040002 round=1 udp=retired tcp=retired accepted=retired retry=failed
+F6.4 TCP seed=0xffffffff exhausted recovery round=0
+test network_transport::network::tests::fairness::handshake_exhaustion_and_establishment_transfer_preserve_owner_budget ... ok
+test network_transport::network::tests::fairness::owner_ingress_work_is_shared_bounded_and_reclaimed_at_next_tick ... ok
+test network_transport::network::tests::forged_ack_cannot_change_peer_window_or_complete_send ... ok
+test network_transport::network::tests::fin_waits_for_an_open_receive_window ... ok
+test network_transport::network::tests::full_receive_window_reopens_after_consumption_without_losing_bytes ... ok
+F6.4 cancellation seed=0xf604ffff round=0 udp=retired tcp=retired accepted=retired retry=failed
+F6.4 TCP seed=0xffffffff exhausted recovery round=1
+test network_transport::network::tests::icmp_echo_budgets_timeouts_and_failed_transmits_release_slot ... ok
+test network_transport::network::tests::icmp_echo_cancellation_rejects_delayed_reply_and_never_reuses_exhausted_tags ... ok
+test network_transport::network::schedule_tests::seeded_loss_exhaustion_and_reset_leave_no_stream_owner ... ok
+test network_transport::network::tests::icmp_echo_maximum_payload_completes_and_deadline_rejects_late_reply ... ok
+test network_transport::network::tests::icmp_echo_requires_exact_wire_identity_and_payload ... ok
+F6.4 cancellation seed=0xf604ffff round=1 udp=retired tcp=retired accepted=retired retry=failed
+test network_transport::network::tests::no_data_or_second_fin_is_admitted_after_peer_eof ... ok
+test network_transport::network::tests::invalid_passive_sources_cannot_reserve_slots_or_provoke_replies ... ok
+test network_transport::network::tests::option::active_reply_and_compatibility_decoders_validate_wire_options ... ok
+test network_transport::network::tests::option::valid_unaligned_options_preserve_passive_data_fin_and_reuse ... ok
+TCP fairness script seed=0xtest network_transport::network::tests::option::malformed_option_frames_cannot_ack_send_change_window_or_receive ... ok
+test network_transport::network::tests::overlap_cannot_deliver_conflicting_deferred_bytes ... ok
+54140000
+F6.4 cancellation seed=0xffffffff round=0 udp=retired tcp=retired accepted=retired retry=failed
+test network_transport::network::tests::partial_ack_cannot_ack_unsent_bytes_or_postpone_with_duplicates ... ok
+test network_transport::network::tests::partial_ack_preserves_retry_budget_and_cleans_up ... ok
+test network_transport::network::tests::partial_ack_cancellation_and_transmit_failure_release_slots ... ok
+test network_transport::network::tests::persist::persist_probe_ack_retires_only_the_emitted_byte_across_wrap ... ok
+F6.4 cancellation seed=0xffffffff round=1 udp=retired tcp=retired accepted=retired retry=failed
+test network_transport::network::tests::persist::persist_with_long_rto_reaches_first_probe_and_partial_probe_ack_keeps_remaining_bytes ... ok
+test network_transport::network::tests::partial_ack_retransmits_only_suffix_across_wrap_and_wire_faults ... ok
+test network_transport::network::schedule_tests::seeded_udp_active_tcp_and_accepted_cancellation_recovery_fails_again ... ok
+test network_transport::network::tests::persist::unsolicited_and_invalid_persist_ack_cannot_buy_lifetime_or_hide_device_failure ... ok
+test network_transport::network::tests::reassembly::disjoint_and_over_capacity_merge_cannot_evict_held_bytes ... ok
+test network_transport::network::tests::reassembly::fin_after_duplicate_prefix_and_fin_before_gap_close_are_not_lost ... ok
+test network_transport::network::tests::reassembly::merging_deferred_overlaps_retains_first_bytes_and_fin ... ok
+test network_transport::network::tests::reassembly::old_prefix_retransmission_delivers_only_new_suffix_across_wrap ... ok
+test network_transport::network::tests::reassembly::oversized_valid_segment_fills_bounded_window_without_reset_or_early_fin ... ok
+test network_transport::network::tests::reassembly::sparse_intervals_keep_first_bytes_fin_and_advertised_right_edge_across_wrap ... ok
+test network_transport::network::tests::reassembly::sparse_queue_cancellation_reuse_and_reset_leave_sibling_intact ... ok
+test network_transport::network::tests::reset_requires_exact_receive_sequence_and_challenges_in_window_guess ... ok
+test network_transport::network::tests::retained_icmp_reply_expires_with_request_and_cannot_cross_protocol_reuse ... ok
+test network_transport::network::tests::retransmitted_ack_does_not_supply_an_ambiguous_rtt_sample ... ok
+test network_transport::network::tests::slow_reader_does_not_stop_outbound_retransmissions ... ok
+test network_transport::network::tests::sequence_wrap_preserves_order_and_exact_send_completion ... ok
+test network_transport::network::tests::stream_capacity_exhaustion_is_bounded_and_reusable ... ok
+test network_transport::network::tests::udp_reply_survives_passive_pump_and_active_scan_has_fixed_frame_budget ... ok
+test network_transport::network::tests::zero_window_defers_payload_and_reopening_resumes_exact_bytes ... ok
+test network_transport::network::timing_tests::wire_ack_samples_follow_srtt_rttvar_and_one_second_floor ... ok
+test network_transport::network::timing_tests::wire_karn_partial_duplicate_future_ack_and_recovery ... ok
+test network_transport::network::timing_tests::wire_timeout_budget_cleans_up_and_device_failure_does_not_keep_timer ... ok
+test network_transport::network::tests::reassembly::singleton_interval_exhaustion_recovers_by_consumption_without_eviction ... ok
+test network_transport::network::ipv6_tests::ipv6_only_initialization_continues_after_bounded_dhcp_failure ... ok
+test network_transport::network::tests::zero_window_persists_with_bounded_probes_and_releases_its_slot ... ok
+test network_transport::network::tests::fairness::duplicate_syn_flood_cannot_extend_retries_or_block_another_owner ... ok
+test network_transport::network::tests::persist::responsive_zero_window_survives_capped_probe_backoff_until_application_cancels ... ok
+TCP mixed-owner campaign seed=0x54140000 rounds=100 tick=71703
+TCP fairness script seed=0x54140001
+test network_transport::network::tests::fairness::slow_readers_cannot_starve_other_owner_retry_exhaustion_or_cleanup ... ok
+TCP mixed-owner campaign seed=0x54140001 rounds=100 tick=71686
+TCP fairness script seed=0x54140002
+TCP mixed-owner campaign seed=0x54140002 rounds=100 tick=71676
+TCP fairness script seed=0x54140003
+TCP mixed-owner campaign seed=0x54140003 rounds=100 tick=71736
+TCP fairness script seed=0x54140004
+TCP mixed-owner campaign seed=0x54140004 rounds=100 tick=71710
+TCP fairness script seed=0x54140005
+TCP mixed-owner campaign seed=0x54140005 rounds=100 tick=71688
+TCP fairness script seed=0x54140006
+TCP mixed-owner campaign seed=0x54140006 rounds=100 tick=71712
+TCP fairness script seed=0x54140007
+TCP mixed-owner campaign seed=0x54140007 rounds=100 tick=71691
+TCP fairness script seed=0x54140008
+TCP mixed-owner campaign seed=0x54140008 rounds=100 tick=71661
+TCP fairness script seed=0x54140009
+TCP mixed-owner campaign seed=0x54140009 rounds=100 tick=71678
+TCP fairness script seed=0x5414000a
+TCP mixed-owner campaign seed=0x5414000a rounds=100 tick=71720
+TCP fairness script seed=0x5414000b
+TCP mixed-owner campaign seed=0x5414000b rounds=100 tick=71733
+TCP fairness script seed=0x5414000c
+TCP mixed-owner campaign seed=0x5414000c rounds=100 tick=71720
+TCP fairness script seed=0x5414000d
+TCP mixed-owner campaign seed=0x5414000d rounds=100 tick=71684
+TCP fairness script seed=0x5414000e
+TCP mixed-owner campaign seed=0x5414000e rounds=100 tick=71690
+TCP fairness script seed=0x5414000f
+TCP mixed-owner campaign seed=0x5414000f rounds=100 tick=71707
+TCP fairness script seed=0x54140010
+TCP mixed-owner campaign seed=0x54140010 rounds=100 tick=71702
+TCP fairness script seed=0x54140011
+TCP mixed-owner campaign seed=0x54140011 rounds=100 tick=71690
+TCP fairness script seed=0x54140012
+TCP mixed-owner campaign seed=0x54140012 rounds=100 tick=71735
+TCP fairness script seed=0x54140013
+TCP mixed-owner campaign seed=0x54140013 rounds=100 tick=71676
+TCP fairness script seed=0x54140014
+TCP mixed-owner campaign seed=0x54140014 rounds=100 tick=71632
+TCP fairness script seed=0x54140015
+TCP mixed-owner campaign seed=0x54140015 rounds=100 tick=71736
+TCP fairness script seed=0x54140016
+TCP mixed-owner campaign seed=0x54140016 rounds=100 tick=71633
+TCP fairness script seed=0x54140017
+TCP mixed-owner campaign seed=0x54140017 rounds=100 tick=71732
+TCP fairness script seed=0x54140018
+TCP mixed-owner campaign seed=0x54140018 rounds=100 tick=71720
+TCP fairness script seed=0x54140019
+TCP mixed-owner campaign seed=0x54140019 rounds=100 tick=71714
+TCP fairness script seed=0x5414001a
+TCP mixed-owner campaign seed=0x5414001a rounds=100 tick=71693
+TCP fairness script seed=0x5414001b
+TCP mixed-owner campaign seed=0x5414001b rounds=100 tick=71705
+TCP fairness script seed=0x5414001c
+TCP mixed-owner campaign seed=0x5414001c rounds=100 tick=71703
+TCP fairness script seed=0x5414001d
+TCP mixed-owner campaign seed=0x5414001d rounds=100 tick=71697
+TCP fairness script seed=0x5414001e
+TCP mixed-owner campaign seed=0x5414001e rounds=100 tick=71716
+TCP fairness script seed=0x5414001f
+TCP mixed-owner campaign seed=0x5414001f rounds=100 tick=71676
+TCP fairness script seed=0x54140020
+TCP mixed-owner campaign seed=0x54140020 rounds=100 tick=71670
+TCP fairness script seed=0x54140021
+TCP mixed-owner campaign seed=0x54140021 rounds=100 tick=71699
+TCP fairness script seed=0x54140022
+TCP mixed-owner campaign seed=0x54140022 rounds=100 tick=71720
+TCP fairness script seed=0x54140023
+TCP mixed-owner campaign seed=0x54140023 rounds=100 tick=71695
+TCP fairness script seed=0x54140024
+TCP mixed-owner campaign seed=0x54140024 rounds=100 tick=71682
+TCP fairness script seed=0x54140025
+TCP mixed-owner campaign seed=0x54140025 rounds=100 tick=71717
+TCP fairness script seed=0x54140026
+TCP mixed-owner campaign seed=0x54140026 rounds=100 tick=71698
+TCP fairness script seed=0x54140027
+TCP mixed-owner campaign seed=0x54140027 rounds=100 tick=71695
+TCP fairness script seed=0x54140028
+TCP mixed-owner campaign seed=0x54140028 rounds=100 tick=71663
+TCP fairness script seed=0x54140029
+TCP mixed-owner campaign seed=0x54140029 rounds=100 tick=71722
+TCP fairness script seed=0x5414002a
+TCP mixed-owner campaign seed=0x5414002a rounds=100 tick=71674
+TCP fairness script seed=0x5414002b
+TCP mixed-owner campaign seed=0x5414002b rounds=100 tick=71733
+TCP fairness script seed=0x5414002c
+TCP mixed-owner campaign seed=0x5414002c rounds=100 tick=71690
+TCP fairness script seed=0x5414002d
+TCP mixed-owner campaign seed=0x5414002d rounds=100 tick=71714
+TCP fairness script seed=0x5414002e
+TCP mixed-owner campaign seed=0x5414002e rounds=100 tick=71722
+TCP fairness script seed=0x5414002f
+TCP mixed-owner campaign seed=0x5414002f rounds=100 tick=71676
+TCP fairness script seed=0x54140030
+TCP mixed-owner campaign seed=0x54140030 rounds=100 tick=71700
+TCP fairness script seed=0x54140031
+TCP mixed-owner campaign seed=0x54140031 rounds=100 tick=71680
+TCP fairness script seed=0x54140032
+TCP mixed-owner campaign seed=0x54140032 rounds=100 tick=71653
+TCP fairness script seed=0x54140033
+TCP mixed-owner campaign seed=0x54140033 rounds=100 tick=71661
+TCP fairness script seed=0x54140034
+TCP mixed-owner campaign seed=0x54140034 rounds=100 tick=71713
+TCP fairness script seed=0x54140035
+TCP mixed-owner campaign seed=0x54140035 rounds=100 tick=71686
+TCP fairness script seed=0x54140036
+TCP mixed-owner campaign seed=0x54140036 rounds=100 tick=71689
+TCP fairness script seed=0x54140037
+TCP mixed-owner campaign seed=0x54140037 rounds=100 tick=71743
+TCP fairness script seed=0x54140038
+TCP mixed-owner campaign seed=0x54140038 rounds=100 tick=71695
+TCP fairness script seed=0x54140039
+TCP mixed-owner campaign seed=0x54140039 rounds=100 tick=71670
+TCP fairness script seed=0x5414003a
+TCP mixed-owner campaign seed=0x5414003a rounds=100 tick=71697
+TCP fairness script seed=0x5414003b
+TCP mixed-owner campaign seed=0x5414003b rounds=100 tick=71707
+TCP fairness script seed=0x5414003c
+TCP mixed-owner campaign seed=0x5414003c rounds=100 tick=71719
+TCP fairness script seed=0x5414003d
+TCP mixed-owner campaign seed=0x5414003d rounds=100 tick=71719
+TCP fairness script seed=0x5414003e
+TCP mixed-owner campaign seed=0x5414003e rounds=100 tick=71678
+TCP fairness script seed=0x5414003f
+TCP mixed-owner campaign seed=0x5414003f rounds=100 tick=71710
+test network_transport::network::tests::owner_schedule::generated_two_owner_mixed_pressure_campaign_retains_exact_delivery_and_cleanup ... ok
+
+test result: ok. 79 passed; 0 failed; 0 ignored; 0 measured; 597 filtered out; finished in 12.84s
+

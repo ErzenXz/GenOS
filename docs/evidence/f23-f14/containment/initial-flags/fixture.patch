@@ -1,0 +1,30 @@
+--- a/kernel/src/main.rs
++++ b/kernel/src/main.rs
+@@ -90,6 +90,16 @@
+         arch::halt_loop();
+     }
+     serial::println("IDT_READONLY_READY");
++    for (name, region) in arch::stack_regions() {
++        serial::print("STACK_GUARD_REGION name="); serial::print(name);
++        for (label, value) in [(" lower=0x", region.lower_guard), (" usable=0x", region.usable_start),
++                              (" top=0x", region.top), (" end=0x", region.allocation_end)] {
++            serial::print(label); serial::print_hex(value);
++        }
++        serial::println("");
++    }
++    serial::println("ENTRY_CASE_ARMED case=initial-flags");
++
+     if paging::seal_kernel_mappings(boot_info).is_err() {
+         serial::println("PHYSICAL_ALIAS_POLICY_FAILED");
+         arch::halt_loop();
+--- a/kernel/src/cpu_context.rs
++++ b/kernel/src/cpu_context.rs
+@@ -64,7 +64,7 @@
+             rax: 0,
+             rip: entry,
+             cs: USER_CODE_SELECTOR as u64,
+-            rflags: 0x202,
++            rflags: 2,
+             rsp: stack_top,
+             ss: crate::segments::USER_DATA as u64,
+         }

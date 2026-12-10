@@ -1,0 +1,13 @@
+{
+  "command": [
+    "cargo",
+    "xtask",
+    "test"
+  ],
+  "source_revision": "d5f4fd23c3b2a7763b3d460c14f09e6c5204f54c",
+  "source_clean_before": true,
+  "source_clean_after": true,
+  "exit_code": 0,
+  "elapsed_seconds": 2409.728,
+  "finished_utc": "2026-10-21T02:13:07.606023+00:00"
+}

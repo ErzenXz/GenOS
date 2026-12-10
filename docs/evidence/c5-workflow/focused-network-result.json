@@ -1,0 +1,37 @@
+{
+  "source_commit": "00440d7bd21c7eeefe9a9139a2d7b02f5e9a9ec9",
+  "source_clean": true,
+  "command": [
+    "cargo",
+    "xtask",
+    "test-network"
+  ],
+  "first_exit_code": 1,
+  "rerun_exit_code": 0,
+  "runs": [
+    {
+      "manifest": "build/validation-evidence/1792554418237300000/network/manifest.txt",
+      "label": "network",
+      "status": "passed",
+      "completed_ms": "36855"
+    },
+    {
+      "manifest": "build/validation-evidence/1792554462229405000/network-without-http/manifest.txt",
+      "label": "network-without-http",
+      "status": "failed",
+      "completed_ms": null
+    },
+    {
+      "manifest": "build/validation-evidence/1792554603718062000/network/manifest.txt",
+      "label": "network",
+      "status": "passed",
+      "completed_ms": "37289"
+    },
+    {
+      "manifest": "build/validation-evidence/1792554647091193000/network-without-http/manifest.txt",
+      "label": "network-without-http",
+      "status": "passed",
+      "completed_ms": "29573"
+    }
+  ]
+}

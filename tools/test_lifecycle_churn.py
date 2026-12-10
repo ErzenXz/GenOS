@@ -58,7 +58,7 @@ pub fn run_lifecycle_churn_probe() {
         let incarnation = managed.key.incarnation;
         assert_eq!(managed.key.slot, 0);
         assert!(incarnation > previous_incarnation);
-        assert!(managed.handle_table_is_consistent());
+        assert!(managed.handle_table_is_consistent(&manager.streams));
         previous_incarnation = incarnation;
         let allocated = memory::allocated_frames().checked_sub(baseline).expect("churn allocation");
         assert!(allocated > 0);

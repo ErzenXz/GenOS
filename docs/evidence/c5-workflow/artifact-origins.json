@@ -1,0 +1,1717 @@
+[
+  {
+    "original": "build/console-workflow-evidence/1792552898399872000/build.log",
+    "retained": "failed-workflow-1/build.txt",
+    "sha256": "fc9221c10b2855b788f9903ea8376e3b6f5f97b633661190b1ca4a6e647eb163"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792552898399872000/manifest.json",
+    "retained": "failed-workflow-1/manifest.json",
+    "sha256": "1cf4a55e618986ee0d61802fe0ae732b4293c6bd5bb58d49d918f5d5db6bba49"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792552898399872000/progress.json",
+    "retained": "failed-workflow-1/progress.json",
+    "sha256": "068d25a25bc238763842a2ec3e8d79afba1df43f65c3e181a231cacfe1fcf8bb"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792552898399872000/write/qemu-command.json",
+    "retained": "failed-workflow-1/write/qemu-command.json",
+    "sha256": "7ba41c1b0036428877e325eaa5511f8d2f0bad3a6a5cc9284694a60b1b9e4d98"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792552898399872000/write/qemu.log",
+    "retained": "failed-workflow-1/write/qemu.txt",
+    "sha256": "586794376ec4619de444307404e2b87f2534144becef8f9dc06490af8aa2e177"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792552898399872000/write/qmp-commands.log",
+    "retained": "failed-workflow-1/write/qmp-commands.txt",
+    "sha256": "fa702cc268f2a540a3f8b48e429477146fa496152c2a4438cd744635ab37e38e"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792552898399872000/write/qmp.log",
+    "retained": "failed-workflow-1/write/qmp.txt",
+    "sha256": "142099dc6a1c702eed339394cc53bfb0f559d5bda679776dc8d2a76a0f3c7906"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792552898399872000/write/serial.bin",
+    "retained": "failed-workflow-1/write/serial.txt",
+    "sha256": "3a9b97f015dd5d6ad4faf2322e5a23ee0028694e385bd0982da83e85ebf2ee78"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553100791612000/build.log",
+    "retained": "failed-workflow-2/build.txt",
+    "sha256": "efd2758399beb401e3bad582de3dcbf5e64af2fecee13a3e3bd4d2a9186674f8"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553100791612000/manifest.json",
+    "retained": "failed-workflow-2/manifest.json",
+    "sha256": "95f115f13164f23e496c670241e0a5f33355f84e24ac78d6cf744f558e7d8122"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553100791612000/progress.json",
+    "retained": "failed-workflow-2/progress.json",
+    "sha256": "7e952ac0c871553bf3d39724cd17c098d47bc1e3cf8ae4a8a2756de7192adf09"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553100791612000/write/qemu-command.json",
+    "retained": "failed-workflow-2/write/qemu-command.json",
+    "sha256": "457ddfb9b0f2a7060c53681cef905dd6374f431c060696adfca709dcdca36e0d"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553100791612000/write/qemu.log",
+    "retained": "failed-workflow-2/write/qemu.txt",
+    "sha256": "d877a8faecf67d848b0ded9ab20b8d8622196be87c33e63e40144aac29b9b879"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553100791612000/write/qmp-commands.log",
+    "retained": "failed-workflow-2/write/qmp-commands.txt",
+    "sha256": "fa702cc268f2a540a3f8b48e429477146fa496152c2a4438cd744635ab37e38e"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553100791612000/write/qmp.log",
+    "retained": "failed-workflow-2/write/qmp.txt",
+    "sha256": "e8f0d22ca7f08ad74813af256151af89aac0e78238f8f55c9e8c0ab5d630c160"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553100791612000/write/serial.bin",
+    "retained": "failed-workflow-2/write/serial.txt",
+    "sha256": "1e48a848d2a1420ff23af94ce8d8e55a9ee751fbb9ab91f61859a18f369929ed"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553294469194000/build.log",
+    "retained": "failed-workflow-3/build.txt",
+    "sha256": "bd4ded813cd1260063679fa1088fed3d2b327c059a58c1fc5e263a2b56b3e80f"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553294469194000/manifest.json",
+    "retained": "failed-workflow-3/manifest.json",
+    "sha256": "b97067b9b37375e25bc7282a0fef1bcad8b3dd4dd2af63c103cdd10c004f7332"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553294469194000/progress.json",
+    "retained": "failed-workflow-3/progress.json",
+    "sha256": "f9c8f9b4ffa80cf5bcf6b3ba48a2d712cf80c4e4f1e0a55654731a8e89338d94"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553294469194000/write/qemu-command.json",
+    "retained": "failed-workflow-3/write/qemu-command.json",
+    "sha256": "e165800b91de3bbc2a41148e7f9e76d653211388284cdc99b810e18ca9dda693"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553294469194000/write/qemu.log",
+    "retained": "failed-workflow-3/write/qemu.txt",
+    "sha256": "06de4ef847854bfd8e0f0aad3688c41dcf7ea3e359e35b30763a2926c9972052"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553294469194000/write/qmp-commands.log",
+    "retained": "failed-workflow-3/write/qmp-commands.txt",
+    "sha256": "fa702cc268f2a540a3f8b48e429477146fa496152c2a4438cd744635ab37e38e"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553294469194000/write/qmp.log",
+    "retained": "failed-workflow-3/write/qmp.txt",
+    "sha256": "3981d615b62619541e7aa6e70044c0e5fac133645cd85415b1f7bf927e882d9b"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553294469194000/write/serial.bin",
+    "retained": "failed-workflow-3/write/serial.txt",
+    "sha256": "20eafca7d37ffde055391df8a4e515f95f94f940d12a8ec34c054041c0c7bd55"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553537266714000/build.log",
+    "retained": "targeted/build.txt",
+    "sha256": "655f9b59c672304574ba6e00657bcc5ff444672c3dd706be4107e2aba095c93d"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553537266714000/manifest.json",
+    "retained": "targeted/manifest.json",
+    "sha256": "db17fe4ca23d5f4043bcedd9627a3e7970942e0a5a2718c6b54d6f29ae039c2c"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553537266714000/progress.json",
+    "retained": "targeted/progress.json",
+    "sha256": "1bdbbe9d7109dfe5ef5b68e59eb4fc73d339291d8fbdf8153f1e515b416ace50"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553537266714000/remount/qemu-command.json",
+    "retained": "targeted/remount/qemu-command.json",
+    "sha256": "60f0940e39b5fc50dc9b81b3f5880200d023ce8d18dd3d9367f3ab34524569d1"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553537266714000/remount/qemu.log",
+    "retained": "targeted/remount/qemu.txt",
+    "sha256": "e90bed51426eb1710c09c3543632998e10766882bd222036208d84f236d1ba8c"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553537266714000/remount/qmp-commands.log",
+    "retained": "targeted/remount/qmp-commands.txt",
+    "sha256": "fa702cc268f2a540a3f8b48e429477146fa496152c2a4438cd744635ab37e38e"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553537266714000/remount/qmp.log",
+    "retained": "targeted/remount/qmp.txt",
+    "sha256": "d4ca45daf0604555e1dcfaf129771dee70641bc8c0c54d44a32267cf11f453cb"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553537266714000/remount/serial.bin",
+    "retained": "targeted/remount/serial.txt",
+    "sha256": "a0bea92823209bfe940d30baf909247ab5b751a2808b1366a944c8fe0066406c"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553537266714000/write/qemu-command.json",
+    "retained": "targeted/write/qemu-command.json",
+    "sha256": "18b1ed87306c1b3555fbc1150da2637c8a23e1859d1df8651878c7e3dea62063"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553537266714000/write/qemu.log",
+    "retained": "targeted/write/qemu.txt",
+    "sha256": "e90bed51426eb1710c09c3543632998e10766882bd222036208d84f236d1ba8c"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553537266714000/write/qmp-commands.log",
+    "retained": "targeted/write/qmp-commands.txt",
+    "sha256": "fa702cc268f2a540a3f8b48e429477146fa496152c2a4438cd744635ab37e38e"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553537266714000/write/qmp.log",
+    "retained": "targeted/write/qmp.txt",
+    "sha256": "351be8a288d17bea5c545e356cb87b3e91366a46b951c849b54ddae9ce984bcf"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792553537266714000/write/serial.bin",
+    "retained": "targeted/write/serial.txt",
+    "sha256": "9732f6f4439eb9549920cefbe48296eb14046c35951dae0cb5c4f171fbaa1cef"
+  },
+  {
+    "original": "/tmp/genos-c5-workflow-targeted.log",
+    "retained": "targeted-command-1.txt",
+    "sha256": "51a2644053f1544ba43d0318faf8bef86fb76eb63d242d6c966f92437ee7ba31"
+  },
+  {
+    "original": "/tmp/genos-c5-workflow-targeted-2.log",
+    "retained": "targeted-command-2.txt",
+    "sha256": "11987df6532cc79a0e9b4a2908cf0ab5b5e4d2a0e0db222e06eeb369bf8d6483"
+  },
+  {
+    "original": "/tmp/genos-c5-workflow-targeted-3.log",
+    "retained": "targeted-command-3.txt",
+    "sha256": "2a1c7b3415f795f36e7287946945f95080209131709b9ff754f53d99653e9dd6"
+  },
+  {
+    "original": "/tmp/genos-c5-workflow-targeted-4.log",
+    "retained": "targeted-command-4.txt",
+    "sha256": "1c34ddb66a8f81528158cb5a56b59c3b452340fee9ddfbe6a03869ecc2365d1a"
+  },
+  {
+    "original": "/tmp/genos-c5-workflow-targeted-5.log",
+    "retained": "targeted-command-5.txt",
+    "sha256": "1229695158836cecf3bcb72d81e41372cbcc72f24c13387bb0c01d0fac2ba9f1"
+  },
+  {
+    "original": "/tmp/genos-c5-full-test.txt",
+    "retained": "full-attempt-2.txt",
+    "sha256": "91221d9bb2778c429f0274b2b3f3a06f9ababf6e820b74fbd1ba7c2a3afa9efc"
+  },
+  {
+    "original": "/tmp/genos-c5-full-test.txt",
+    "retained": "full-test.txt",
+    "sha256": "4728bd9dad5700e6f0bd993b6d45d0e11debca4083f5638a570250b41ac88e0d"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792559279628600000/build.log",
+    "retained": "full-workflow/build.txt",
+    "sha256": "ff61ff27cf625fb9d760391fe10da036e8eefbf63feacaf5365607b5bd10685b"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792559279628600000/manifest.json",
+    "retained": "full-workflow/manifest.json",
+    "sha256": "c9bf6ad29ad93d0eab3fa927a91cc20dab5491246f6beb2698dd3212eec1876f"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792559279628600000/progress.json",
+    "retained": "full-workflow/progress.json",
+    "sha256": "14c09ebce8325d078106c6d41ad87edb06981d2aa71daecb4c0c11371bb97705"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792559279628600000/remount/qemu-command.json",
+    "retained": "full-workflow/remount/qemu-command.json",
+    "sha256": "d9f86be19b00e97c7b13d986f4bf3c213fda6e7f6078e16e2f31e0cb0220d440"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792559279628600000/remount/qemu.log",
+    "retained": "full-workflow/remount/qemu.txt",
+    "sha256": "ef07afcd9729e43026acf4217a8fe4cf70dfff45c5c745a654df4179030c42ab"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792559279628600000/remount/qmp-commands.log",
+    "retained": "full-workflow/remount/qmp-commands.txt",
+    "sha256": "fa702cc268f2a540a3f8b48e429477146fa496152c2a4438cd744635ab37e38e"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792559279628600000/remount/qmp.log",
+    "retained": "full-workflow/remount/qmp.txt",
+    "sha256": "25c225bcdd9c416065b6a9ee9d029b37a0b4ad9a5fdd9b5a41b390bd0bf74103"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792559279628600000/remount/serial.bin",
+    "retained": "full-workflow/remount/serial.txt",
+    "sha256": "1e4a78985ccbd8d5dd509a490f782f64f2d7f869c128146d3fc943b562c87e82"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792559279628600000/write/qemu-command.json",
+    "retained": "full-workflow/write/qemu-command.json",
+    "sha256": "ffd1a7808fac6539c0f96aa3e047391116032b8f729e9473591e30c458a31e65"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792559279628600000/write/qemu.log",
+    "retained": "full-workflow/write/qemu.txt",
+    "sha256": "ef07afcd9729e43026acf4217a8fe4cf70dfff45c5c745a654df4179030c42ab"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792559279628600000/write/qmp-commands.log",
+    "retained": "full-workflow/write/qmp-commands.txt",
+    "sha256": "fa702cc268f2a540a3f8b48e429477146fa496152c2a4438cd744635ab37e38e"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792559279628600000/write/qmp.log",
+    "retained": "full-workflow/write/qmp.txt",
+    "sha256": "08bcb9632c7e5430f0cf86ec8e982b67743787ee69c50d74626f70c3f0002c56"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792559279628600000/write/serial.bin",
+    "retained": "full-workflow/write/serial.txt",
+    "sha256": "d9f3664b479db7712f71311876cc02e27f1a21ea7ca77d91135b7cc76e408632"
+  },
+  {
+    "original": "build/console-mode-evidence/1792559221606519000/manifest.json",
+    "retained": "full-suite-manifests/console-mode-evidence/1792559221606519000/manifest.json",
+    "sha256": "6b353481a8648ac4da0513ea40d244928ace7b4f8c0b603a94d7bcaec0d3fb8e"
+  },
+  {
+    "original": "build/console-workflow-evidence/1792559279628600000/manifest.json",
+    "retained": "full-suite-manifests/console-workflow-evidence/1792559279628600000/manifest.json",
+    "sha256": "c9bf6ad29ad93d0eab3fa927a91cc20dab5491246f6beb2698dd3212eec1876f"
+  },
+  {
+    "original": "build/exception-evidence/kernel-acpi-nx/1792557782636775000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-acpi-nx/1792557782636775000/base/manifest.json",
+    "sha256": "80cc0af3a5314606d7eb6b9841fb8eb20b0bc52601d6486fa372d5954030e683"
+  },
+  {
+    "original": "build/exception-evidence/kernel-acpi-nx/1792557782636775000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-acpi-nx/1792557782636775000/both/manifest.json",
+    "sha256": "7ddebb242d3184748560df0a32aaaf2abd61f4997023a35912b0eb6754c398b9"
+  },
+  {
+    "original": "build/exception-evidence/kernel-acpi-nx/1792557782636775000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-acpi-nx/1792557782636775000/manifest.json",
+    "sha256": "ecef05afd89b914c4a4fcf6628d084a467d305a4a5c4cf9ccfa7b4dd5c8b4cf8"
+  },
+  {
+    "original": "build/exception-evidence/kernel-acpi-nx/1792557782636775000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-acpi-nx/1792557782636775000/smap/manifest.json",
+    "sha256": "613aabde346be467b269394cb93d53c5c349248ff43a5a3b37c01220614ffc7c"
+  },
+  {
+    "original": "build/exception-evidence/kernel-acpi-nx/1792557782636775000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-acpi-nx/1792557782636775000/smep/manifest.json",
+    "sha256": "6514e9a357fe26e5c70d514e7c306347bc0f429ff07e1e95fbd41b7b193a6130"
+  },
+  {
+    "original": "build/exception-evidence/kernel-alias-ro/1792557642903355000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-alias-ro/1792557642903355000/base/manifest.json",
+    "sha256": "881d5b1f73ab0518a78d710862b39a0a3d628b6b2b404d72a3db8fb0a952d450"
+  },
+  {
+    "original": "build/exception-evidence/kernel-alias-ro/1792557642903355000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-alias-ro/1792557642903355000/both/manifest.json",
+    "sha256": "12fee6aa8662f99f2fefad7e2c3bd161eaeb0a78b7e919fd18bd09b8d2721d3c"
+  },
+  {
+    "original": "build/exception-evidence/kernel-alias-ro/1792557642903355000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-alias-ro/1792557642903355000/manifest.json",
+    "sha256": "6ed160a126548fd483bcd6be8fd52b81dee48dac06d0475834ab210d2afa4549"
+  },
+  {
+    "original": "build/exception-evidence/kernel-alias-ro/1792557642903355000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-alias-ro/1792557642903355000/smap/manifest.json",
+    "sha256": "05f65564c19cea9f1bbdf713215a1f360f2e370dd6a8c8dce172d08ed971cc60"
+  },
+  {
+    "original": "build/exception-evidence/kernel-alias-ro/1792557642903355000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-alias-ro/1792557642903355000/smep/manifest.json",
+    "sha256": "2d1ffc81e8061e4c9105f6d99ba5a6d2fd6a3bef3a7d6bd37597c035e37225f9"
+  },
+  {
+    "original": "build/exception-evidence/kernel-alias-rx/1792557615220014000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-alias-rx/1792557615220014000/base/manifest.json",
+    "sha256": "6e68fc5c0bea69e74a8e90383bee9420b6f8f1adf1bb59e809d97f26155d9715"
+  },
+  {
+    "original": "build/exception-evidence/kernel-alias-rx/1792557615220014000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-alias-rx/1792557615220014000/both/manifest.json",
+    "sha256": "6beb0555c153816619595a859ddbb4664b826f57c0e1ef5fc035b2de3ba447e7"
+  },
+  {
+    "original": "build/exception-evidence/kernel-alias-rx/1792557615220014000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-alias-rx/1792557615220014000/manifest.json",
+    "sha256": "353cddf346957bda8923e41710dc5e858a8dc68b6e858e3bcd2efe0f506c5f21"
+  },
+  {
+    "original": "build/exception-evidence/kernel-alias-rx/1792557615220014000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-alias-rx/1792557615220014000/smap/manifest.json",
+    "sha256": "06148bc66ff1b580b35e8508095ff0cb3fe19dd7ab50e74bd3a39f28018dba17"
+  },
+  {
+    "original": "build/exception-evidence/kernel-alias-rx/1792557615220014000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-alias-rx/1792557615220014000/smep/manifest.json",
+    "sha256": "17f1f52ceb1596554557f2811f2df1d182eedb1fae043b81ebfb3ee0cba42175"
+  },
+  {
+    "original": "build/exception-evidence/kernel-apic-nx/1792557809921466000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-apic-nx/1792557809921466000/base/manifest.json",
+    "sha256": "98878c7e60ff2d5f957ae6ac9328b9afc6c31d3a2d68831027b7b8be66c505a1"
+  },
+  {
+    "original": "build/exception-evidence/kernel-apic-nx/1792557809921466000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-apic-nx/1792557809921466000/both/manifest.json",
+    "sha256": "a8b62e19a7822edb3934d3e38985909386b67955d203cb7c20ca5d610dafabb5"
+  },
+  {
+    "original": "build/exception-evidence/kernel-apic-nx/1792557809921466000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-apic-nx/1792557809921466000/manifest.json",
+    "sha256": "b45ff5136ec41eb5f5ae7478fb2df37b90ac0735c706e3884f7e0fe8b154ea1e"
+  },
+  {
+    "original": "build/exception-evidence/kernel-apic-nx/1792557809921466000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-apic-nx/1792557809921466000/smap/manifest.json",
+    "sha256": "b18e563b65fb5b296f73a1584ee3cd511bfdfbd450296312d1ac2aa39bd4c2ce"
+  },
+  {
+    "original": "build/exception-evidence/kernel-apic-nx/1792557809921466000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-apic-nx/1792557809921466000/smep/manifest.json",
+    "sha256": "3bd5daf8f9a75b71c90d4256747281325e63380df4c621fd1da5220465e225f3"
+  },
+  {
+    "original": "build/exception-evidence/kernel-bootinfo-nx/1792557838452322000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-bootinfo-nx/1792557838452322000/base/manifest.json",
+    "sha256": "56f2b5fe7ca46c6d20e2412e7cd328ebf836b99f53e44321e6a5263e7cf9aabf"
+  },
+  {
+    "original": "build/exception-evidence/kernel-bootinfo-nx/1792557838452322000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-bootinfo-nx/1792557838452322000/both/manifest.json",
+    "sha256": "c7a72d3c2f9a513feade4631476a4063a6317304bdeeeb8a9b2b2941b0d6e95c"
+  },
+  {
+    "original": "build/exception-evidence/kernel-bootinfo-nx/1792557838452322000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-bootinfo-nx/1792557838452322000/manifest.json",
+    "sha256": "c859e44fe270366637e8ec51e0a625d560d2a7680198b9115fd19b56f9eeb7e5"
+  },
+  {
+    "original": "build/exception-evidence/kernel-bootinfo-nx/1792557838452322000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-bootinfo-nx/1792557838452322000/smap/manifest.json",
+    "sha256": "790a479e260af282cb795f10223149765fa6bd245c6e19031f667f21811aba6a"
+  },
+  {
+    "original": "build/exception-evidence/kernel-bootinfo-nx/1792557838452322000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-bootinfo-nx/1792557838452322000/smep/manifest.json",
+    "sha256": "02808d78668ea8f2210a6487055673c5c2f84ada1f55a5f15529b8276454873f"
+  },
+  {
+    "original": "build/exception-evidence/kernel-bss-nx/1792557866365110000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-bss-nx/1792557866365110000/base/manifest.json",
+    "sha256": "f48b83743172e2f6995bf1ba3a21cee37f056b3d3cc735fac0f618d800e1fe57"
+  },
+  {
+    "original": "build/exception-evidence/kernel-bss-nx/1792557866365110000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-bss-nx/1792557866365110000/both/manifest.json",
+    "sha256": "e4a0bdb8a7ebe9b50bad51e622534a6e1a99d1c87723e3e47d18a5fba05c4482"
+  },
+  {
+    "original": "build/exception-evidence/kernel-bss-nx/1792557866365110000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-bss-nx/1792557866365110000/manifest.json",
+    "sha256": "b7f088a6d6ea2d2da8e6d501341dd3f4bbdebcf934d8362a8346e23a1f4aac0b"
+  },
+  {
+    "original": "build/exception-evidence/kernel-bss-nx/1792557866365110000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-bss-nx/1792557866365110000/smap/manifest.json",
+    "sha256": "488b5b95f3dd4023524d3a8f5af8252e1a3d87989a891bfaefe12d8a8f73391a"
+  },
+  {
+    "original": "build/exception-evidence/kernel-bss-nx/1792557866365110000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-bss-nx/1792557866365110000/smep/manifest.json",
+    "sha256": "7911a3a1169ef08430596a128dd0f3e44963f4a04da9b306a3be8ce36ba67510"
+  },
+  {
+    "original": "build/exception-evidence/kernel-data-nx/1792557894077155000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-data-nx/1792557894077155000/base/manifest.json",
+    "sha256": "81c4fe000db7dc068f9f0092215aa88505c29231a187e478086182853e573692"
+  },
+  {
+    "original": "build/exception-evidence/kernel-data-nx/1792557894077155000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-data-nx/1792557894077155000/both/manifest.json",
+    "sha256": "5aa8e2031202ee67352fe980b601659c5b7d25dd521c79451bb946da6ed2c1e6"
+  },
+  {
+    "original": "build/exception-evidence/kernel-data-nx/1792557894077155000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-data-nx/1792557894077155000/manifest.json",
+    "sha256": "0e16eaa062834ff2d9e70f6310a1b837324a10bab3eb0c8d45ee9b283a9d9d9c"
+  },
+  {
+    "original": "build/exception-evidence/kernel-data-nx/1792557894077155000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-data-nx/1792557894077155000/smap/manifest.json",
+    "sha256": "820528dcce1741944fa76f57a5f52f0c91c504b80b87a142ebf7a89d85a42754"
+  },
+  {
+    "original": "build/exception-evidence/kernel-data-nx/1792557894077155000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-data-nx/1792557894077155000/smep/manifest.json",
+    "sha256": "2cc198a632b66e19bd31d58ecd7468facf532660bfe6404eacc62661ebfad5e4"
+  },
+  {
+    "original": "build/exception-evidence/kernel-direct-nx/1792557671187935000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-direct-nx/1792557671187935000/base/manifest.json",
+    "sha256": "17746377ff2d5ed4f3fa7969f88540399ef589db5a9e99f31930712deab6db42"
+  },
+  {
+    "original": "build/exception-evidence/kernel-direct-nx/1792557671187935000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-direct-nx/1792557671187935000/both/manifest.json",
+    "sha256": "fcc91d8ad320dae53e07c14e7e732a635fe28bcb767f019a52f4193f8248024c"
+  },
+  {
+    "original": "build/exception-evidence/kernel-direct-nx/1792557671187935000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-direct-nx/1792557671187935000/manifest.json",
+    "sha256": "0f84d7dff08687ea87a2a09a6654d9ef0f715f9b017744a0e49523c2f00e5f9c"
+  },
+  {
+    "original": "build/exception-evidence/kernel-direct-nx/1792557671187935000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-direct-nx/1792557671187935000/smap/manifest.json",
+    "sha256": "f1fdcf5da80f4d741020696a463b3fac2244a3a6c62365d6992882c4d7900add"
+  },
+  {
+    "original": "build/exception-evidence/kernel-direct-nx/1792557671187935000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-direct-nx/1792557671187935000/smep/manifest.json",
+    "sha256": "222cc2d93c8ca54f0695d4ad8d941712a69c5352093c230a85569fb6096452fd"
+  },
+  {
+    "original": "build/exception-evidence/kernel-failed-protect/1792557698726835000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-failed-protect/1792557698726835000/base/manifest.json",
+    "sha256": "d5c891dabd75f8db47f3a90a393dc8b2d366c0330fae02fb5b8546bfe9810dd7"
+  },
+  {
+    "original": "build/exception-evidence/kernel-failed-protect/1792557698726835000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-failed-protect/1792557698726835000/both/manifest.json",
+    "sha256": "0428436e3d3d43444ebccef1a68bf208c8f7e1e41ef2e2e0e840f3dce8958b1b"
+  },
+  {
+    "original": "build/exception-evidence/kernel-failed-protect/1792557698726835000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-failed-protect/1792557698726835000/manifest.json",
+    "sha256": "b5ae4afb16a479106be2f64de924d773e612c06c21e3efb752871e1dde0e1e08"
+  },
+  {
+    "original": "build/exception-evidence/kernel-failed-protect/1792557698726835000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-failed-protect/1792557698726835000/smap/manifest.json",
+    "sha256": "3799155040b6f5a0a67626aa24d95689991dc8fcfec75ed0620ccacf8fd88c1e"
+  },
+  {
+    "original": "build/exception-evidence/kernel-failed-protect/1792557698726835000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-failed-protect/1792557698726835000/smep/manifest.json",
+    "sha256": "af890f1f9dfaa12fe77a9485bb0d294487330c1e56ec90a48388317d0623b8fe"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-boot-lower/1792557921417065000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-boot-lower/1792557921417065000/base/manifest.json",
+    "sha256": "0c6d32bbad4d1d60fe8fc76bd557567fd2249d0339acb614f339160ffb6835ad"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-boot-lower/1792557921417065000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-boot-lower/1792557921417065000/both/manifest.json",
+    "sha256": "b7b3a653dcf2291759d4582ae7c36d4c06282e3d0ce4fee3e1b9196d0dc83084"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-boot-lower/1792557921417065000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-boot-lower/1792557921417065000/manifest.json",
+    "sha256": "e9b4fca6363c449baf5dacfd7d2ea7dbb2496e1a306c11452401ab179eadc820"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-boot-lower/1792557921417065000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-boot-lower/1792557921417065000/smap/manifest.json",
+    "sha256": "b01dac8b9e7e7dbea73a135701529c48c1d32b1a9d16b00f00c89d382db2062f"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-boot-lower/1792557921417065000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-boot-lower/1792557921417065000/smep/manifest.json",
+    "sha256": "c6bbdde1deb59f26d89b5bf773b87a809cfc26de45e48ceef590ed62d179bf29"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-boot-upper/1792557949218701000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-boot-upper/1792557949218701000/base/manifest.json",
+    "sha256": "33b7d787768885b9ec3eb653761fcb592275af92565b291aa941c8abca5f922a"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-boot-upper/1792557949218701000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-boot-upper/1792557949218701000/both/manifest.json",
+    "sha256": "a5995e250aa64ff87f9ea6f58a0c8b40aca4c2de686eff1d0eb8cc405c629799"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-boot-upper/1792557949218701000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-boot-upper/1792557949218701000/manifest.json",
+    "sha256": "06e3babe63247b0779ccd26184d9dba2c4468c65c696b42803b2bc6b8b40fd5f"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-boot-upper/1792557949218701000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-boot-upper/1792557949218701000/smap/manifest.json",
+    "sha256": "0df58fa85c1ea200b9e66bdaefc4e4afb0a9102f1896cda20ce3ead17e27e5d5"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-boot-upper/1792557949218701000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-boot-upper/1792557949218701000/smep/manifest.json",
+    "sha256": "2fef7f98ea594c6da3ad7e2a9d6637ffd5f0cbef15a95e198eb30755f38cc659"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-debug-lower/1792557976637208000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-debug-lower/1792557976637208000/base/manifest.json",
+    "sha256": "08a831af785b094dc2b643fdd2a7c70cf855faa033de161ab708b62b8c588769"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-debug-lower/1792557976637208000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-debug-lower/1792557976637208000/both/manifest.json",
+    "sha256": "018006431ef4c5aba60f217a4d4523122c124206da60d6afc766307164c41a66"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-debug-lower/1792557976637208000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-debug-lower/1792557976637208000/manifest.json",
+    "sha256": "77ff9a31ab9b73ffb1b2629885cddc62c7fce7a9bcccab78ada03e22bcc4f499"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-debug-lower/1792557976637208000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-debug-lower/1792557976637208000/smap/manifest.json",
+    "sha256": "1e4bd31efd975937841e11457a3e5fd73090e0cb12e5fe95a94b048a8a1e3d42"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-debug-lower/1792557976637208000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-debug-lower/1792557976637208000/smep/manifest.json",
+    "sha256": "033d2b5262435ce496a8dffa6484d0e633e2bfd14de8fd6be149df76b6eff6f7"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-debug-upper/1792558004182808000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-debug-upper/1792558004182808000/base/manifest.json",
+    "sha256": "fb48b91dcc6032273be1b07efd7f4022371ebe6c41bd795c7209c499434fe306"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-debug-upper/1792558004182808000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-debug-upper/1792558004182808000/both/manifest.json",
+    "sha256": "99685e9aa5e6ac4ba1ff0b1605fcd97b73abe94ceeb4e54cd4ebe88bc5631c6e"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-debug-upper/1792558004182808000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-debug-upper/1792558004182808000/manifest.json",
+    "sha256": "62acb92e4ba585b11c51bb4c377c78014163510524c953a1a60f7fd1e8918e50"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-debug-upper/1792558004182808000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-debug-upper/1792558004182808000/smap/manifest.json",
+    "sha256": "3172fcbc9eb510eea95edd7ceeb256b1b21be41b009f001d8b462e34bf1dfbb3"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-debug-upper/1792558004182808000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-debug-upper/1792558004182808000/smep/manifest.json",
+    "sha256": "6790b8549f6571a3d853c9280869751def9265bec4fae35c02581bce492137ec"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-double-fault-lower/1792558031205782000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-double-fault-lower/1792558031205782000/base/manifest.json",
+    "sha256": "c25d04f5e9ab466b803af1762059ba4fc4585ff8cce15acbd6fa0c240281870f"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-double-fault-lower/1792558031205782000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-double-fault-lower/1792558031205782000/both/manifest.json",
+    "sha256": "adbde2a3043c4a3c0f7ec240ee94fcd685d3479b732ee1e7cf1eb2aa4d99f57b"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-double-fault-lower/1792558031205782000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-double-fault-lower/1792558031205782000/manifest.json",
+    "sha256": "4122439770e2653f5c5c19f9d6805509caeda02e39ae9934a50a304b14473107"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-double-fault-lower/1792558031205782000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-double-fault-lower/1792558031205782000/smap/manifest.json",
+    "sha256": "6ee01465f6aa540e89c5e7981d9fdd40f968016819e95348e23ff4b960dadb38"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-double-fault-lower/1792558031205782000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-double-fault-lower/1792558031205782000/smep/manifest.json",
+    "sha256": "de71c1e0a1867836741261b160cb6710ea5695f63d2a84efdf3b9d4113e38e81"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-double-fault-upper/1792558058480787000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-double-fault-upper/1792558058480787000/base/manifest.json",
+    "sha256": "04a1a5209637eded025d0da46de11af47d45b757cf319397a2638632fde4a70d"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-double-fault-upper/1792558058480787000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-double-fault-upper/1792558058480787000/both/manifest.json",
+    "sha256": "a127edeaff4cb3fa463790a24dba83dd26224fd0c0e58de23df98ae4334fc0ba"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-double-fault-upper/1792558058480787000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-double-fault-upper/1792558058480787000/manifest.json",
+    "sha256": "13ccc224399814448dd68abe535d511dbcbd5b3d30b5a9fa8440c10bfea15d37"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-double-fault-upper/1792558058480787000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-double-fault-upper/1792558058480787000/smap/manifest.json",
+    "sha256": "b99b0191b80dd174f1336cd7063f30fd1f97977f798ffe09f670df08bc5f3eb0"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-double-fault-upper/1792558058480787000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-double-fault-upper/1792558058480787000/smep/manifest.json",
+    "sha256": "72c0701dd048be13126385f6cb1c1ce3c0de3b45208d25bbcc0bb25df3792287"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-irq-lower/1792558085719880000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-irq-lower/1792558085719880000/base/manifest.json",
+    "sha256": "18d6a5616fa70cc896abc5dd4d763a72c35002fca20f4a80a3a9a146e49eea72"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-irq-lower/1792558085719880000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-irq-lower/1792558085719880000/both/manifest.json",
+    "sha256": "91dd385bc3951bc929402ad919f1ac4ef1ace580af4d2d30f65c06aaffe2f58c"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-irq-lower/1792558085719880000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-irq-lower/1792558085719880000/manifest.json",
+    "sha256": "99688b9a8c0da5951109d833c4c1246abf6346b9b0cff4cfca179e761fd957f8"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-irq-lower/1792558085719880000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-irq-lower/1792558085719880000/smap/manifest.json",
+    "sha256": "e3a3e7f73595a7315825ab341634a7dead9f313f184ab11bd4dff087824612d5"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-irq-lower/1792558085719880000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-irq-lower/1792558085719880000/smep/manifest.json",
+    "sha256": "9b182b137f5edc31d901539fc338105a38c439de7b81f46a34186537c76e42db"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-irq-upper/1792558112597999000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-irq-upper/1792558112597999000/base/manifest.json",
+    "sha256": "92e4d199a71bffe5b04e70375b88bd04504ab493c147b595ffe8c7a02a7a0024"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-irq-upper/1792558112597999000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-irq-upper/1792558112597999000/both/manifest.json",
+    "sha256": "bd677467bc7b9d2baee46cff581917078b7b2aa5ad456707ea0ed1497a1d894f"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-irq-upper/1792558112597999000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-irq-upper/1792558112597999000/manifest.json",
+    "sha256": "85c36c1a3030c32a49efdfae8ea872eaef7147ee37cfbb8a9dc6d8858348a8c4"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-irq-upper/1792558112597999000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-irq-upper/1792558112597999000/smap/manifest.json",
+    "sha256": "61a663d677d1af050c604ab14de0680b334f86b5715ebba5cb471f55d75809dc"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-irq-upper/1792558112597999000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-irq-upper/1792558112597999000/smep/manifest.json",
+    "sha256": "8886078123a3381e9bc684b134bd9c2743e306a964ed98a48939b2adc4988464"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-machine-check-lower/1792558139677842000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-machine-check-lower/1792558139677842000/base/manifest.json",
+    "sha256": "d9d2a6c911d03fc1852e92e3f6f3600665805514f32f86a80e84fc063b17e11c"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-machine-check-lower/1792558139677842000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-machine-check-lower/1792558139677842000/both/manifest.json",
+    "sha256": "cb275909d1906c73f5a6401c9381556ec652feda8bf4dfb2bc66db0b9f985f2e"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-machine-check-lower/1792558139677842000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-machine-check-lower/1792558139677842000/manifest.json",
+    "sha256": "6af25572ec798b0caf4b2ed9d397dbfd334c8ed14fa0b8b6848d75786c6fb4bb"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-machine-check-lower/1792558139677842000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-machine-check-lower/1792558139677842000/smap/manifest.json",
+    "sha256": "4cdf4c0ee034809039876dfe97d62b0935fc2269293a34eeb6e006b04a66d81b"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-machine-check-lower/1792558139677842000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-machine-check-lower/1792558139677842000/smep/manifest.json",
+    "sha256": "6cd95e068fdfd30fce03e907ee0337c624d29da7ab36301e995a13cf49c3e794"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-machine-check-upper/1792558168494907000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-machine-check-upper/1792558168494907000/base/manifest.json",
+    "sha256": "6fea41a447ce548e5cf789f33c984f3b079187174ff0d93a6ab268d473833b88"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-machine-check-upper/1792558168494907000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-machine-check-upper/1792558168494907000/both/manifest.json",
+    "sha256": "f9c512fc3312778c7af643624906dde377a373eb5ea01be3953a3f133017d190"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-machine-check-upper/1792558168494907000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-machine-check-upper/1792558168494907000/manifest.json",
+    "sha256": "9062255b61b1abdd224fc67bb0cdf0e372d93e47afe84d5b116b0849f73083ce"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-machine-check-upper/1792558168494907000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-machine-check-upper/1792558168494907000/smap/manifest.json",
+    "sha256": "67ff4c04b8228f184b3be1fe7dba14ed2dafa945c77c258f7860f94da15cfb7e"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-machine-check-upper/1792558168494907000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-machine-check-upper/1792558168494907000/smep/manifest.json",
+    "sha256": "f78d601b57ce9f7cebf19f69f0b8a8618d4ffe6d787c07f5cd06f78bf7e241b6"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-nmi-lower/1792558195791666000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-nmi-lower/1792558195791666000/base/manifest.json",
+    "sha256": "84500e24bcd21c1affa023e63702cb0e5688877150a2c24365b1309ba50148f3"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-nmi-lower/1792558195791666000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-nmi-lower/1792558195791666000/both/manifest.json",
+    "sha256": "dfb8c1b05aa54d0ba5c5ab56beae4eee651f05f20ba47754e32ff119cdb78601"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-nmi-lower/1792558195791666000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-nmi-lower/1792558195791666000/manifest.json",
+    "sha256": "69bc5a08a8b6499fb3eb67b44de5d5fabdc8929dad55b1e444b1fc86e6ad5d2b"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-nmi-lower/1792558195791666000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-nmi-lower/1792558195791666000/smap/manifest.json",
+    "sha256": "1b84a1bd6b4dc9c300c197912a68c64d071af419b7b663727e0421d57f8cf356"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-nmi-lower/1792558195791666000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-nmi-lower/1792558195791666000/smep/manifest.json",
+    "sha256": "037c57e0fcbf133f7255f650aef676fd0c4e8ba889757e4d765a58347dea3eda"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-nmi-upper/1792558223201754000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-nmi-upper/1792558223201754000/base/manifest.json",
+    "sha256": "cadebb5f561fb2a12bc428466ef1490f294e12e934354d521b6d661c7debf911"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-nmi-upper/1792558223201754000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-nmi-upper/1792558223201754000/both/manifest.json",
+    "sha256": "9e46a29a6c171101243537d5b4b0677be24e1de1f4e4230fd69e759404a88e0c"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-nmi-upper/1792558223201754000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-nmi-upper/1792558223201754000/manifest.json",
+    "sha256": "c99a18abf49d86e7d1a7da75ff857a1a8754c240abe5c1c5f5eeab0db03719e4"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-nmi-upper/1792558223201754000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-nmi-upper/1792558223201754000/smap/manifest.json",
+    "sha256": "dfbeaa8808e73ed271d27c3779899e5735981048a04818b3fcc8e990a2ecbf6f"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-nmi-upper/1792558223201754000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-nmi-upper/1792558223201754000/smep/manifest.json",
+    "sha256": "a69f811430435d37a753f8b65dac09521a7dd127c12aeeb14d30796292313906"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-privilege-lower/1792558251098306000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-privilege-lower/1792558251098306000/base/manifest.json",
+    "sha256": "d93cac1f071388d4719623d9b837f557fa18d8c79c0641b53a3f49d3299383e8"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-privilege-lower/1792558251098306000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-privilege-lower/1792558251098306000/both/manifest.json",
+    "sha256": "3b70ea0f7d91b29273cc51d4a78bfc8642ad4296adf2134425a0155f48d00a24"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-privilege-lower/1792558251098306000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-privilege-lower/1792558251098306000/manifest.json",
+    "sha256": "e49024d1727df89d22627817b394fe298b47912fff3fc2feca1ed2f11ab9bd0d"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-privilege-lower/1792558251098306000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-privilege-lower/1792558251098306000/smap/manifest.json",
+    "sha256": "905569026a6c8c56a36d4264ce4bcf2d257154e65f037a86fb214b85deb56b82"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-privilege-lower/1792558251098306000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-privilege-lower/1792558251098306000/smep/manifest.json",
+    "sha256": "b3b72fe224f488f2ef2d17ae3ae16834259e78d93e8e70793d6edf318cb0fd66"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-privilege-upper/1792558278384485000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-privilege-upper/1792558278384485000/base/manifest.json",
+    "sha256": "ceb7321c949de8f91c69380e7306ee66fdf47b959b6bce083d2d58edac29b525"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-privilege-upper/1792558278384485000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-privilege-upper/1792558278384485000/both/manifest.json",
+    "sha256": "4638a951fa2cc1d92f61851fc532a5efb62c026e7a23c5ab81272494bac62ffa"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-privilege-upper/1792558278384485000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-privilege-upper/1792558278384485000/manifest.json",
+    "sha256": "9ceccc81f18166591beccdc48113471cbd6243cd047b54f2d609fbde5e274058"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-privilege-upper/1792558278384485000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-privilege-upper/1792558278384485000/smap/manifest.json",
+    "sha256": "c4d50eb65ad39fba45e92cf046550ca957fa490795bdc91470972f17923aea43"
+  },
+  {
+    "original": "build/exception-evidence/kernel-guard-privilege-upper/1792558278384485000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-guard-privilege-upper/1792558278384485000/smep/manifest.json",
+    "sha256": "7009ea912c94ad3593a609c2ec7e13a53ab0ae15a56f57368cf4d39d6ddaea89"
+  },
+  {
+    "original": "build/exception-evidence/kernel-huge-nx/1792558306021612000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-huge-nx/1792558306021612000/base/manifest.json",
+    "sha256": "609d1416f4c0d9551526cc499529ab17a0cc63f43feda986c86e61524ca83612"
+  },
+  {
+    "original": "build/exception-evidence/kernel-huge-nx/1792558306021612000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-huge-nx/1792558306021612000/both/manifest.json",
+    "sha256": "b2f4857503c56def0247a79e957546e59bc5f27650f7a29422955ecbf20aeb81"
+  },
+  {
+    "original": "build/exception-evidence/kernel-huge-nx/1792558306021612000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-huge-nx/1792558306021612000/manifest.json",
+    "sha256": "c00ab663d380f293ae76f477885a53fbc3f54b2b95a0b68f237af455b437b710"
+  },
+  {
+    "original": "build/exception-evidence/kernel-huge-nx/1792558306021612000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-huge-nx/1792558306021612000/smap/manifest.json",
+    "sha256": "ae136c6abfe395f0b91cd0cc0eb6aeb340b4b14ce91d0e6269b48e643fc169b6"
+  },
+  {
+    "original": "build/exception-evidence/kernel-huge-nx/1792558306021612000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-huge-nx/1792558306021612000/smep/manifest.json",
+    "sha256": "c052434501858e0e5cfc51aa93c56d4b214677da2234d991431ff73d5bb02256"
+  },
+  {
+    "original": "build/exception-evidence/kernel-idt-nx/1792557726139527000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-idt-nx/1792557726139527000/base/manifest.json",
+    "sha256": "4903d70a844533ea535891c399b5f89c9c5a3ad38ee30a309f307769dfa4f063"
+  },
+  {
+    "original": "build/exception-evidence/kernel-idt-nx/1792557726139527000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-idt-nx/1792557726139527000/both/manifest.json",
+    "sha256": "c91a7d73591cffe7ec11943ce3ed1ed04310c71e5f1bdff72b55482c5eac4c21"
+  },
+  {
+    "original": "build/exception-evidence/kernel-idt-nx/1792557726139527000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-idt-nx/1792557726139527000/manifest.json",
+    "sha256": "42728043c1a3f8216880e32b84a2c2c8fb0bc0b3593fc33d3793e11c3b16149f"
+  },
+  {
+    "original": "build/exception-evidence/kernel-idt-nx/1792557726139527000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-idt-nx/1792557726139527000/smap/manifest.json",
+    "sha256": "f6c6fac7d576e6f990e510edc149f2f6ac18027b2835fb004940318219b524af"
+  },
+  {
+    "original": "build/exception-evidence/kernel-idt-nx/1792557726139527000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-idt-nx/1792557726139527000/smep/manifest.json",
+    "sha256": "6bd914a4f7a30f256a9b69d715efb8b37df785523431a7d99f33494ec3efc16b"
+  },
+  {
+    "original": "build/exception-evidence/kernel-initrd-nx/1792558333122340000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-initrd-nx/1792558333122340000/base/manifest.json",
+    "sha256": "65c31277481c277e9ba8238652be5c83b302c3e34a02b38cdff0951e6c2435dc"
+  },
+  {
+    "original": "build/exception-evidence/kernel-initrd-nx/1792558333122340000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-initrd-nx/1792558333122340000/both/manifest.json",
+    "sha256": "6e1e988dd409089893047c2ebe2bd9039bc577ba82d1dc8e9a9dc31f4aea9d2c"
+  },
+  {
+    "original": "build/exception-evidence/kernel-initrd-nx/1792558333122340000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-initrd-nx/1792558333122340000/manifest.json",
+    "sha256": "f76700224f47436155ebc8fc89f97f5ecb49721e0667a6e6a8c5679cb7eaeef9"
+  },
+  {
+    "original": "build/exception-evidence/kernel-initrd-nx/1792558333122340000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-initrd-nx/1792558333122340000/smap/manifest.json",
+    "sha256": "41ef1b850d49305e621f9c2ffd29c3218fc358b3ffc57ec5d97ce1086682ca5a"
+  },
+  {
+    "original": "build/exception-evidence/kernel-initrd-nx/1792558333122340000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-initrd-nx/1792558333122340000/smep/manifest.json",
+    "sha256": "de999c2eebed7e8dd8a86ca09d2dd9b3919c702f08ea72f7d751631013b7e15b"
+  },
+  {
+    "original": "build/exception-evidence/kernel-kernel-text/1792557544656706000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-kernel-text/1792557544656706000/base/manifest.json",
+    "sha256": "5e350e5a93226675b28a55d19c0d9d48d60f2140c39c306188c31d9a3bc47c5a"
+  },
+  {
+    "original": "build/exception-evidence/kernel-kernel-text/1792557544656706000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-kernel-text/1792557544656706000/both/manifest.json",
+    "sha256": "5cda26ece8bd0f8124adbb177e4323a3f20c1483b5f36d010fdf5d4d5330e4be"
+  },
+  {
+    "original": "build/exception-evidence/kernel-kernel-text/1792557544656706000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-kernel-text/1792557544656706000/manifest.json",
+    "sha256": "5d0c8f0cd485eb70e410ad9171f467d6d69e3b4115c245f22268eb6c9e512b84"
+  },
+  {
+    "original": "build/exception-evidence/kernel-kernel-text/1792557544656706000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-kernel-text/1792557544656706000/smap/manifest.json",
+    "sha256": "a0b170366b1febc833ebbcb826bc08886bcc82fc971d53c7447ec71b716e3344"
+  },
+  {
+    "original": "build/exception-evidence/kernel-kernel-text/1792557544656706000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-kernel-text/1792557544656706000/smep/manifest.json",
+    "sha256": "2d5d2c7a6aad2b1db57b75c3b62e4d1e0e394731f9b507515e411dc7191800c2"
+  },
+  {
+    "original": "build/exception-evidence/kernel-loader-nx/1792558360119989000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-loader-nx/1792558360119989000/base/manifest.json",
+    "sha256": "b3a6a074a3ff7d9d4473390d6906d79b2bae2557c3503dc08b44edd41afac24a"
+  },
+  {
+    "original": "build/exception-evidence/kernel-loader-nx/1792558360119989000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-loader-nx/1792558360119989000/both/manifest.json",
+    "sha256": "9992452889329950d9d31eddec7e802e751f41227abaf3aa50e940f2f623ba14"
+  },
+  {
+    "original": "build/exception-evidence/kernel-loader-nx/1792558360119989000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-loader-nx/1792558360119989000/manifest.json",
+    "sha256": "4069c89094deea128bc7dcb6947e84890c17f90bf735ca9c429b75d7af14d1c3"
+  },
+  {
+    "original": "build/exception-evidence/kernel-loader-nx/1792558360119989000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-loader-nx/1792558360119989000/smap/manifest.json",
+    "sha256": "de9e452c1681b93de29a5379fc31bc0985795cdeee596b0ff54ea870f2758d56"
+  },
+  {
+    "original": "build/exception-evidence/kernel-loader-nx/1792558360119989000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-loader-nx/1792558360119989000/smep/manifest.json",
+    "sha256": "6853c741cc7afee00e84e43a7e9beb1b0c34b7b2d1902ac080a79681e97bc12b"
+  },
+  {
+    "original": "build/exception-evidence/kernel-reserved-nx/1792558387130730000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-reserved-nx/1792558387130730000/base/manifest.json",
+    "sha256": "02b8c77334e339a390ef9fca64809df71028d5160c57d72d24b230758cf0c179"
+  },
+  {
+    "original": "build/exception-evidence/kernel-reserved-nx/1792558387130730000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-reserved-nx/1792558387130730000/both/manifest.json",
+    "sha256": "28e25fe6be4b800e9c20f2f6ecc0ac62a7c77d7bd9f0099652cd214f69ca5b76"
+  },
+  {
+    "original": "build/exception-evidence/kernel-reserved-nx/1792558387130730000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-reserved-nx/1792558387130730000/manifest.json",
+    "sha256": "86059cef4851190839a3f7600d1ffd84267fb8af9ecbc03c524c3fa8df4c9317"
+  },
+  {
+    "original": "build/exception-evidence/kernel-reserved-nx/1792558387130730000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-reserved-nx/1792558387130730000/smap/manifest.json",
+    "sha256": "5ba349f88c48ef284785d781139611694ca7957ea27915eeb84be8123edb66f3"
+  },
+  {
+    "original": "build/exception-evidence/kernel-reserved-nx/1792558387130730000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-reserved-nx/1792558387130730000/smep/manifest.json",
+    "sha256": "0fd669ae89746639a36047cdd020a3807db4088422b82b319356be28c559943a"
+  },
+  {
+    "original": "build/exception-evidence/kernel-rodata-nx/1792558414608486000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-rodata-nx/1792558414608486000/base/manifest.json",
+    "sha256": "69314bdf822962c2a37d0a4b5f7b1ba1e09e71210dec922b8014a9a997147ed0"
+  },
+  {
+    "original": "build/exception-evidence/kernel-rodata-nx/1792558414608486000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-rodata-nx/1792558414608486000/both/manifest.json",
+    "sha256": "00055c94485fb77e18e85d3cdf0e7e2a6d5b14ccfc50e2179de6f0576d21dfe3"
+  },
+  {
+    "original": "build/exception-evidence/kernel-rodata-nx/1792558414608486000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-rodata-nx/1792558414608486000/manifest.json",
+    "sha256": "b5c5d8a79e07fd63bd3d7ff7d6dffdf744f21bbf0e9e5198482bad23b3eb6599"
+  },
+  {
+    "original": "build/exception-evidence/kernel-rodata-nx/1792558414608486000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-rodata-nx/1792558414608486000/smap/manifest.json",
+    "sha256": "0bbd594dbcde4b8d6b40787d42a2b56adaea1d173da80c82493655ec3f5e0e12"
+  },
+  {
+    "original": "build/exception-evidence/kernel-rodata-nx/1792558414608486000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-rodata-nx/1792558414608486000/smep/manifest.json",
+    "sha256": "ca73fe8ecf7e9db5457b2ab76a5035768d9458c9fe69a4ecf4b4f2df625a0bf7"
+  },
+  {
+    "original": "build/exception-evidence/kernel-rodata-write/1792558441622643000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-rodata-write/1792558441622643000/base/manifest.json",
+    "sha256": "fd725a7a875f2ac1be1642ab1cdd16a1410462a63e644fcce19641513765b39a"
+  },
+  {
+    "original": "build/exception-evidence/kernel-rodata-write/1792558441622643000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-rodata-write/1792558441622643000/both/manifest.json",
+    "sha256": "3a22e4aba024012cb82a315065d63a44a493e1abf07c80e5f33581f7bbbb4940"
+  },
+  {
+    "original": "build/exception-evidence/kernel-rodata-write/1792558441622643000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-rodata-write/1792558441622643000/manifest.json",
+    "sha256": "08d86189b1316474d15628e55ea3c659c363a7b03390c58d092ac9d6b57a980a"
+  },
+  {
+    "original": "build/exception-evidence/kernel-rodata-write/1792558441622643000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-rodata-write/1792558441622643000/smap/manifest.json",
+    "sha256": "6f1ab295fdbec087692631828dde36d1f4b82f8cd90617e166e1b1ef406b626b"
+  },
+  {
+    "original": "build/exception-evidence/kernel-rodata-write/1792558441622643000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-rodata-write/1792558441622643000/smep/manifest.json",
+    "sha256": "595147181b0fc69f010536cb02eb45a39e028af1a40a9392fb9e9d3b9844f68d"
+  },
+  {
+    "original": "build/exception-evidence/kernel-shared-access/1792557753521945000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-shared-access/1792557753521945000/base/manifest.json",
+    "sha256": "0511171bc8a35e8130e694e30a8404963c4319be94f866d9c2fb70efd856c742"
+  },
+  {
+    "original": "build/exception-evidence/kernel-shared-access/1792557753521945000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-shared-access/1792557753521945000/both/manifest.json",
+    "sha256": "c5054ba0dbbf7812d31f626ff74ef6981dfe3eb45850b6fb99f8b3335b0dc96a"
+  },
+  {
+    "original": "build/exception-evidence/kernel-shared-access/1792557753521945000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-shared-access/1792557753521945000/manifest.json",
+    "sha256": "df7067988b4fe85138e92f83b545c1e4157f07c6ab2d630d141e8fe86b454377"
+  },
+  {
+    "original": "build/exception-evidence/kernel-shared-access/1792557753521945000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-shared-access/1792557753521945000/smap/manifest.json",
+    "sha256": "ec5926ca8a12df36ec2552021439be414f3ed4485142a4f234dfeabafd2cf0ec"
+  },
+  {
+    "original": "build/exception-evidence/kernel-shared-access/1792557753521945000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-shared-access/1792557753521945000/smep/manifest.json",
+    "sha256": "520004be38b94d10e9fe6d4f3141b32b4bafcb0c98e15271ded840c90db3c775"
+  },
+  {
+    "original": "build/exception-evidence/kernel-smap/1792557593754320000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-smap/1792557593754320000/both/manifest.json",
+    "sha256": "95bd80ab9c4d46c2842bf83c1d28058980b93c967446d75e28e43fbe46847915"
+  },
+  {
+    "original": "build/exception-evidence/kernel-smap/1792557593754320000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-smap/1792557593754320000/manifest.json",
+    "sha256": "d8780352c1b83fad71c27fa86ef34ccfb38f794b25825ee916571d66637f9fe3"
+  },
+  {
+    "original": "build/exception-evidence/kernel-smap/1792557593754320000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-smap/1792557593754320000/smap/manifest.json",
+    "sha256": "28e7d0882f92e2b5bafdebbe56820df110f9438300ec4602e4eeb2da1da15efa"
+  },
+  {
+    "original": "build/exception-evidence/kernel-smep/1792557572194818000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-smep/1792557572194818000/both/manifest.json",
+    "sha256": "e1d70c7cfa0be2858d6c954235cf02800b6f33c62edeb3c507250c956b3a90a3"
+  },
+  {
+    "original": "build/exception-evidence/kernel-smep/1792557572194818000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-smep/1792557572194818000/manifest.json",
+    "sha256": "1e2f1f5ea3e8d35299e69e20d7217c6692d571ff2c0c5870be4a2b40bc90a1a2"
+  },
+  {
+    "original": "build/exception-evidence/kernel-smep/1792557572194818000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-smep/1792557572194818000/smep/manifest.json",
+    "sha256": "185baf1ef8f6eebc266cac75054b40944e1d453c6db715cb2a3e00df4c86f441"
+  },
+  {
+    "original": "build/exception-evidence/kernel-stack-boot-nx/1792558468547320000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-stack-boot-nx/1792558468547320000/base/manifest.json",
+    "sha256": "68fbbfe37bbe3ce52c405c86d928f5db6b47925a412df824eba185e275254a89"
+  },
+  {
+    "original": "build/exception-evidence/kernel-stack-boot-nx/1792558468547320000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-stack-boot-nx/1792558468547320000/both/manifest.json",
+    "sha256": "629b0836a43e7157c3a8667098429582a6d07ec3a7d955f1df80591728692163"
+  },
+  {
+    "original": "build/exception-evidence/kernel-stack-boot-nx/1792558468547320000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-stack-boot-nx/1792558468547320000/manifest.json",
+    "sha256": "304e813c09c1f2206272a7ff46419070d2755a1f58b46c2eb46f709b287d5967"
+  },
+  {
+    "original": "build/exception-evidence/kernel-stack-boot-nx/1792558468547320000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-stack-boot-nx/1792558468547320000/smap/manifest.json",
+    "sha256": "4480e3bd6000554c89c9ffa9a214a3cbee7c760939a4590439dbc2541af0fe90"
+  },
+  {
+    "original": "build/exception-evidence/kernel-stack-boot-nx/1792558468547320000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-stack-boot-nx/1792558468547320000/smep/manifest.json",
+    "sha256": "b192e67f8cdf255273dfd9d13c79bb6ef9516693182ac146905ca8a7a92f67f8"
+  },
+  {
+    "original": "build/exception-evidence/kernel-stack-debug-nx/1792558495493077000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-stack-debug-nx/1792558495493077000/base/manifest.json",
+    "sha256": "3a9150c54eda8484ea8940bbf78f73df39e9ce301fbcb273a5d8ad3198a4c839"
+  },
+  {
+    "original": "build/exception-evidence/kernel-stack-debug-nx/1792558495493077000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-stack-debug-nx/1792558495493077000/both/manifest.json",
+    "sha256": "d23ca42eb109b5f4f08f11cd11a750a993d98c259bc80bce0d88ff515b2fbf60"
+  },
+  {
+    "original": "build/exception-evidence/kernel-stack-debug-nx/1792558495493077000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-stack-debug-nx/1792558495493077000/manifest.json",
+    "sha256": "ce98451fd34cfc73e2d5efd0487633f32f6953546eb6ee0a30145b89096b414c"
+  },
+  {
+    "original": "build/exception-evidence/kernel-stack-debug-nx/1792558495493077000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-stack-debug-nx/1792558495493077000/smap/manifest.json",
+    "sha256": "2d77a31539e933a289bebe9b7505190e0b4872e8790b15265187177cbf614184"
+  },
+  {
+    "original": "build/exception-evidence/kernel-stack-debug-nx/1792558495493077000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-stack-debug-nx/1792558495493077000/smep/manifest.json",
+    "sha256": "86a58d8e7f4ea02146338eee9e014899d3a20260579827c5c06216a197cb095f"
+  },
+  {
+    "original": "build/exception-evidence/kernel-stack-double-fault-nx/1792558522408490000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-stack-double-fault-nx/1792558522408490000/base/manifest.json",
+    "sha256": "5cc2d892955111b0c32109a57b2ea2307b75edc4795060c60a12c441bd548868"
+  },
+  {
+    "original": "build/exception-evidence/kernel-stack-double-fault-nx/1792558522408490000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-stack-double-fault-nx/1792558522408490000/both/manifest.json",
+    "sha256": "94a0721ad3a0f08b0d06287043ce9c4555cbd8f84c400b31e3ca24e13a226041"
+  },
+  {
+    "original": "build/exception-evidence/kernel-stack-double-fault-nx/1792558522408490000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-stack-double-fault-nx/1792558522408490000/manifest.json",
+    "sha256": "62d04f7b293de547348ea1d71a3977471893a6fdecbca5dbdb1e3c7f67927aee"
+  },
+  {
+    "original": "build/exception-evidence/kernel-stack-double-fault-nx/1792558522408490000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-stack-double-fault-nx/1792558522408490000/smap/manifest.json",
+    "sha256": "f1879e4e99502e6e450a8f86862460169b72f356d42d76c0c773188c2c9e11b5"
+  },
+  {
+    "original": "build/exception-evidence/kernel-stack-double-fault-nx/1792558522408490000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-stack-double-fault-nx/1792558522408490000/smep/manifest.json",
+    "sha256": "b83177d4a00967d9ce7feedf4208a1da59d61348cb4accd6c6ed90f49f24376f"
+  },
+  {
+    "original": "build/exception-evidence/kernel-stack-irq-nx/1792558549360883000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-stack-irq-nx/1792558549360883000/base/manifest.json",
+    "sha256": "2d64d573a71ed2bea9a6d2cc2b16322b99e8789209a105e1795cf150abfdf7d0"
+  },
+  {
+    "original": "build/exception-evidence/kernel-stack-irq-nx/1792558549360883000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-stack-irq-nx/1792558549360883000/both/manifest.json",
+    "sha256": "8c1acc230730850c06798d7d353502b70f0ee1c1220035a39277fc759be337bf"
+  },
+  {
+    "original": "build/exception-evidence/kernel-stack-irq-nx/1792558549360883000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-stack-irq-nx/1792558549360883000/manifest.json",
+    "sha256": "acfc02d71b6a829c6c40627bfa06520565f7bc04a4bdbc099bdbeb0d235f4812"
+  },
+  {
+    "original": "build/exception-evidence/kernel-stack-irq-nx/1792558549360883000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-stack-irq-nx/1792558549360883000/smap/manifest.json",
+    "sha256": "054f8ea6caee8e80c15c1bd52c239ed31baa3aefa9026a1a0576b8c7b4b1edd5"
+  },
+  {
+    "original": "build/exception-evidence/kernel-stack-irq-nx/1792558549360883000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-stack-irq-nx/1792558549360883000/smep/manifest.json",
+    "sha256": "a4458e0437237866bccf71abff9ea1ccb4fe37e9ba664a54efc0a6d1bd432689"
+  },
+  {
+    "original": "build/exception-evidence/kernel-stack-machine-check-nx/1792558576309886000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-stack-machine-check-nx/1792558576309886000/base/manifest.json",
+    "sha256": "e3a5edc2817151ecd24e772c2f3532a3f80b2cf92f4d2cc7a37184365ba77115"
+  },
+  {
+    "original": "build/exception-evidence/kernel-stack-machine-check-nx/1792558576309886000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-stack-machine-check-nx/1792558576309886000/both/manifest.json",
+    "sha256": "a261bde050ec115d0a460784a18cd1b6413b5daa62cc429a58f28deb3f828e9e"
+  },
+  {
+    "original": "build/exception-evidence/kernel-stack-machine-check-nx/1792558576309886000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-stack-machine-check-nx/1792558576309886000/manifest.json",
+    "sha256": "eff8dc4c77ff0e73839582db0d76dddbaf523673306ea7aec89cf673583faf58"
+  },
+  {
+    "original": "build/exception-evidence/kernel-stack-machine-check-nx/1792558576309886000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-stack-machine-check-nx/1792558576309886000/smap/manifest.json",
+    "sha256": "5905a73470736bd97e65270ef016e6b880a9568af50c1e7c1b52cde032a7aac9"
+  },
+  {
+    "original": "build/exception-evidence/kernel-stack-machine-check-nx/1792558576309886000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-stack-machine-check-nx/1792558576309886000/smep/manifest.json",
+    "sha256": "7c3187614324951527edea45267b9640113bd91ef0953ce1ef7decb638397593"
+  },
+  {
+    "original": "build/exception-evidence/kernel-stack-nmi-nx/1792558603218779000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-stack-nmi-nx/1792558603218779000/base/manifest.json",
+    "sha256": "42c2cba6e1158ea995174fe72a196fee039e2d0b6d9ae0aa0cd29cc69003ee66"
+  },
+  {
+    "original": "build/exception-evidence/kernel-stack-nmi-nx/1792558603218779000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-stack-nmi-nx/1792558603218779000/both/manifest.json",
+    "sha256": "c6e1c3f5aa5f020ea97bbf7bce4744779e3bc1351d45397c8517a2f650c0aa0b"
+  },
+  {
+    "original": "build/exception-evidence/kernel-stack-nmi-nx/1792558603218779000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-stack-nmi-nx/1792558603218779000/manifest.json",
+    "sha256": "e593e9fbe1f3072de8a5cc955b13c26509613a25b919d92a0fc6c1963fd183dd"
+  },
+  {
+    "original": "build/exception-evidence/kernel-stack-nmi-nx/1792558603218779000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-stack-nmi-nx/1792558603218779000/smap/manifest.json",
+    "sha256": "57eb13b9ddd78132414713afaef42d7dd253ef6d434650bbd49256ab41e649bf"
+  },
+  {
+    "original": "build/exception-evidence/kernel-stack-nmi-nx/1792558603218779000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-stack-nmi-nx/1792558603218779000/smep/manifest.json",
+    "sha256": "c3f1f93741ea1465950aff87f85f800aef34cfa3c79ece4f8fe0a909071e130e"
+  },
+  {
+    "original": "build/exception-evidence/kernel-stack-privilege-nx/1792558630057993000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-stack-privilege-nx/1792558630057993000/base/manifest.json",
+    "sha256": "49290f413c3aef744eb7819ba77a5a4e107a4213b7527e49b6970b35400cd04b"
+  },
+  {
+    "original": "build/exception-evidence/kernel-stack-privilege-nx/1792558630057993000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-stack-privilege-nx/1792558630057993000/both/manifest.json",
+    "sha256": "ce8803fc5d9e116ed30f46673d1f8fd843ad551168c670595a4ca0774d35bacc"
+  },
+  {
+    "original": "build/exception-evidence/kernel-stack-privilege-nx/1792558630057993000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-stack-privilege-nx/1792558630057993000/manifest.json",
+    "sha256": "9d51daea2674002a3207636bd444de2beb3929483c938676bcd8f334e3bf4619"
+  },
+  {
+    "original": "build/exception-evidence/kernel-stack-privilege-nx/1792558630057993000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-stack-privilege-nx/1792558630057993000/smap/manifest.json",
+    "sha256": "92a9c04958c7cfe276dbbda5e02b84170d78a0cab82b5ee796bfc3ba3aa64c18"
+  },
+  {
+    "original": "build/exception-evidence/kernel-stack-privilege-nx/1792558630057993000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-stack-privilege-nx/1792558630057993000/smep/manifest.json",
+    "sha256": "69b5f316e47631dfe55f875510319fa35a5820db4e68adb6c753efcd1f75acb5"
+  },
+  {
+    "original": "build/exception-evidence/kernel-wp/1792557516470039000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-wp/1792557516470039000/base/manifest.json",
+    "sha256": "6a212bb5de2348a47a375aba1348bebf726c773646e871e9cb59e9fdc2a07a4b"
+  },
+  {
+    "original": "build/exception-evidence/kernel-wp/1792557516470039000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-wp/1792557516470039000/both/manifest.json",
+    "sha256": "24bab7b2126497fbce984f36ac359e7b3758681b0d255f3cf1a8f5836d2ebb8b"
+  },
+  {
+    "original": "build/exception-evidence/kernel-wp/1792557516470039000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-wp/1792557516470039000/manifest.json",
+    "sha256": "b527fd4ac7972b9c30f96bc6b32ae52d3c4ae890a646b7876ac1cc7a14fef679"
+  },
+  {
+    "original": "build/exception-evidence/kernel-wp/1792557516470039000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-wp/1792557516470039000/smap/manifest.json",
+    "sha256": "267900bc3631843e2fc8aa838d84b8085afb4f682cf2ca2466a81c802235cd99"
+  },
+  {
+    "original": "build/exception-evidence/kernel-wp/1792557516470039000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/kernel-wp/1792557516470039000/smep/manifest.json",
+    "sha256": "78e70a3e588f08eda6c5f632c50c74162476a76aa1b62aa4d8d4202925b91c18"
+  },
+  {
+    "original": "build/exception-evidence/user-heap-unmapped/1792557427615273000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/user-heap-unmapped/1792557427615273000/base/manifest.json",
+    "sha256": "25dbfacfec6315d730226e89e848eccb48d06548abe0a2d1206501dd502de54d"
+  },
+  {
+    "original": "build/exception-evidence/user-heap-unmapped/1792557427615273000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/user-heap-unmapped/1792557427615273000/both/manifest.json",
+    "sha256": "193cb0910ae495e81c7e61673f8e428ad668b67b0ed8686dd0ad23bb624e793e"
+  },
+  {
+    "original": "build/exception-evidence/user-heap-unmapped/1792557427615273000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/user-heap-unmapped/1792557427615273000/manifest.json",
+    "sha256": "cfead3ffeb19590483be5e9d7535db76e967449a90766d7d1a118011bfd5c325"
+  },
+  {
+    "original": "build/exception-evidence/user-heap-unmapped/1792557427615273000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/user-heap-unmapped/1792557427615273000/smap/manifest.json",
+    "sha256": "e57644f05e2e93ba321c4f9c08a44776a0859c13ec1a46a478b672e34a046799"
+  },
+  {
+    "original": "build/exception-evidence/user-heap-unmapped/1792557427615273000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/user-heap-unmapped/1792557427615273000/smep/manifest.json",
+    "sha256": "5e5351978bd643fa57933fb1f817dacb664f591a4efc8bf76d556fc6ba241b02"
+  },
+  {
+    "original": "build/exception-evidence/user-nx-data/1792557337172689000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/user-nx-data/1792557337172689000/base/manifest.json",
+    "sha256": "8d567700138c0e6613a413786db660086f33e16bc21562a642672a509edd232a"
+  },
+  {
+    "original": "build/exception-evidence/user-nx-data/1792557337172689000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/user-nx-data/1792557337172689000/both/manifest.json",
+    "sha256": "fbabeeba0f03db48ac5aec464c3053a72d24b37286af0a989f638ac78cd32fc4"
+  },
+  {
+    "original": "build/exception-evidence/user-nx-data/1792557337172689000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/user-nx-data/1792557337172689000/manifest.json",
+    "sha256": "ea04dde46b22b7caf6dd152c878cf0f0951c01d798709ef1aebca66bccb70224"
+  },
+  {
+    "original": "build/exception-evidence/user-nx-data/1792557337172689000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/user-nx-data/1792557337172689000/smap/manifest.json",
+    "sha256": "9789e3b46a6054d06bae9b7963980f2663b68756be1193f028720b3fc7a1fb8e"
+  },
+  {
+    "original": "build/exception-evidence/user-nx-data/1792557337172689000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/user-nx-data/1792557337172689000/smep/manifest.json",
+    "sha256": "644acda392c9809607eb3b28f3fa1680819913f20a6fa65682affd5a8bd14ebf"
+  },
+  {
+    "original": "build/exception-evidence/user-nx-heap/1792557397440954000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/user-nx-heap/1792557397440954000/base/manifest.json",
+    "sha256": "f26b7a5093aa8487c7414c8b4ccd7c7f68ca630cf66dd0b0bd9a2ac229de7cb7"
+  },
+  {
+    "original": "build/exception-evidence/user-nx-heap/1792557397440954000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/user-nx-heap/1792557397440954000/both/manifest.json",
+    "sha256": "d030ba8cfc2061121abda142160987ab0c3b0f8ff073d9caa28103d17535f858"
+  },
+  {
+    "original": "build/exception-evidence/user-nx-heap/1792557397440954000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/user-nx-heap/1792557397440954000/manifest.json",
+    "sha256": "402718dc4b2d87ddbb7a3f1cd3110af2bd09f935f9e3b4576367f2fefb9e52ce"
+  },
+  {
+    "original": "build/exception-evidence/user-nx-heap/1792557397440954000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/user-nx-heap/1792557397440954000/smap/manifest.json",
+    "sha256": "e688d03b7cb2fc50dd054bc480f880d59127569a8af3ce1427dc35625fdd1e3b"
+  },
+  {
+    "original": "build/exception-evidence/user-nx-heap/1792557397440954000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/user-nx-heap/1792557397440954000/smep/manifest.json",
+    "sha256": "de882253164f0185966aa25b48b2f0a8965b954e6dd22638b63900f59cd7359f"
+  },
+  {
+    "original": "build/exception-evidence/user-nx-stack/1792557367555832000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/user-nx-stack/1792557367555832000/base/manifest.json",
+    "sha256": "80cc8d0d0cf4d4ba059084be3112f7071e89774ceb3c23eeb19538a959b9c604"
+  },
+  {
+    "original": "build/exception-evidence/user-nx-stack/1792557367555832000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/user-nx-stack/1792557367555832000/both/manifest.json",
+    "sha256": "7da11061fb0b621bce0e781afcfb80829aa7e2b72fda6ddddf1257dceb62e3c3"
+  },
+  {
+    "original": "build/exception-evidence/user-nx-stack/1792557367555832000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/user-nx-stack/1792557367555832000/manifest.json",
+    "sha256": "038c6c74452258923acdb36a8b5b7981d13171dbdb3e419ef8e968925e81ac78"
+  },
+  {
+    "original": "build/exception-evidence/user-nx-stack/1792557367555832000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/user-nx-stack/1792557367555832000/smap/manifest.json",
+    "sha256": "3bf09b2178fdd44d46e8c537178ebad711972f9302ff8d9d5c741ec216cbbb82"
+  },
+  {
+    "original": "build/exception-evidence/user-nx-stack/1792557367555832000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/user-nx-stack/1792557367555832000/smep/manifest.json",
+    "sha256": "8483848cd4cfd6a3bd61fb1caee2600430af5da5ec4e688a3547816c2515ad0f"
+  },
+  {
+    "original": "build/exception-evidence/user-user-guard/1792557486656601000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/user-user-guard/1792557486656601000/base/manifest.json",
+    "sha256": "a432ca01026d13956a003d73dc5de90b4ca02d059c55d3ce6382229e595df1c0"
+  },
+  {
+    "original": "build/exception-evidence/user-user-guard/1792557486656601000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/user-user-guard/1792557486656601000/both/manifest.json",
+    "sha256": "45caf2b4ec5eaa9c9e20e03f26653eb030fbc9b008533f8f6bb49d05cc04dbbb"
+  },
+  {
+    "original": "build/exception-evidence/user-user-guard/1792557486656601000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/user-user-guard/1792557486656601000/manifest.json",
+    "sha256": "2b858a62c85ac005c89b224a8b24307a449c1d966761789687b8f77f720bf119"
+  },
+  {
+    "original": "build/exception-evidence/user-user-guard/1792557486656601000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/user-user-guard/1792557486656601000/smap/manifest.json",
+    "sha256": "573da4de71fc14d65054bb5186086dabaa4a5ddb3a0f3fdeafbe5151c9bf5f97"
+  },
+  {
+    "original": "build/exception-evidence/user-user-guard/1792557486656601000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/user-user-guard/1792557486656601000/smep/manifest.json",
+    "sha256": "59bde1c279e1649019aa27aa21fa0e52dc26564df013edde7a30915c4311f933"
+  },
+  {
+    "original": "build/exception-evidence/user-user-text-write/1792557457466134000/base/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/user-user-text-write/1792557457466134000/base/manifest.json",
+    "sha256": "dd6b0321fe76b13e9a9b88c589bfad662669bd549931ffae9c6680fa30d78fbe"
+  },
+  {
+    "original": "build/exception-evidence/user-user-text-write/1792557457466134000/both/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/user-user-text-write/1792557457466134000/both/manifest.json",
+    "sha256": "56bd509bd4589f3e374d6dbd88111f0af8c103e8318785abe8997a9c47462f3e"
+  },
+  {
+    "original": "build/exception-evidence/user-user-text-write/1792557457466134000/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/user-user-text-write/1792557457466134000/manifest.json",
+    "sha256": "029f42aab2cefe3b59f516713fef39c9dec82503f35a3d800eb84afe8d7965f2"
+  },
+  {
+    "original": "build/exception-evidence/user-user-text-write/1792557457466134000/smap/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/user-user-text-write/1792557457466134000/smap/manifest.json",
+    "sha256": "5dfca10ffe4452ca7a494dc04d2d2623312baaa20428ed56c91ab07592a4f94c"
+  },
+  {
+    "original": "build/exception-evidence/user-user-text-write/1792557457466134000/smep/manifest.json",
+    "retained": "full-suite-manifests/exception-evidence/user-user-text-write/1792557457466134000/smep/manifest.json",
+    "sha256": "57e1ab085a5bc393d10e3aeb6c57a4eb7a35d3a321e6aa01b1f73a608922fcc8"
+  },
+  {
+    "original": "build/normal-evidence/1792558664224438000/normal-debug/manifest.txt",
+    "retained": "full-suite-manifests/normal-evidence/1792558664224438000/normal-debug/manifest.txt",
+    "sha256": "27a0588271d59fd658207fb40611c062745cbfedf21dc98afbfa5d7a5cc36f80"
+  },
+  {
+    "original": "build/normal-evidence/1792558721933366000/release/manifest.txt",
+    "retained": "full-suite-manifests/normal-evidence/1792558721933366000/release/manifest.txt",
+    "sha256": "8ed60788cc1898c8ee9ae7050432609445f13240be9246cbff62079ececb51c9"
+  },
+  {
+    "original": "build/normal-evidence/1792558783267576000/recovery/manifest.txt",
+    "retained": "full-suite-manifests/normal-evidence/1792558783267576000/recovery/manifest.txt",
+    "sha256": "06a888d408230169dd303c6c2801ff26f99327cdd1d8da2e55118373f3caa8a2"
+  },
+  {
+    "original": "build/normal-normal-debug-manifest.txt",
+    "retained": "full-suite-manifests/normal-normal-debug-manifest.txt",
+    "sha256": "27a0588271d59fd658207fb40611c062745cbfedf21dc98afbfa5d7a5cc36f80"
+  },
+  {
+    "original": "build/normal-recovery-manifest.txt",
+    "retained": "full-suite-manifests/normal-recovery-manifest.txt",
+    "sha256": "06a888d408230169dd303c6c2801ff26f99327cdd1d8da2e55118373f3caa8a2"
+  },
+  {
+    "original": "build/normal-release-manifest.txt",
+    "retained": "full-suite-manifests/normal-release-manifest.txt",
+    "sha256": "8ed60788cc1898c8ee9ae7050432609445f13240be9246cbff62079ececb51c9"
+  },
+  {
+    "original": "build/pipeline-evidence/1792559070121722000/normal/manifest.json",
+    "retained": "full-suite-manifests/pipeline-evidence/1792559070121722000/normal/manifest.json",
+    "sha256": "b25f108dc8857b1dc6853ab62a8bd6f2ad552e6247e11ea07d11e66437bb2764"
+  },
+  {
+    "original": "build/pipeline-evidence/1792559070121722000/validation/manifest.json",
+    "retained": "full-suite-manifests/pipeline-evidence/1792559070121722000/validation/manifest.json",
+    "sha256": "bae52ec393babf541959178cdb0dcfcc05b43880ae0fff7bec33e7afa5a44630"
+  },
+  {
+    "original": "build/power-evidence/1792559248211218000/failed-flush/manifest.json",
+    "retained": "full-suite-manifests/power-evidence/1792559248211218000/failed-flush/manifest.json",
+    "sha256": "d355d86e0fae718aa1efc5ef6b1abe1cc07fc1db25e3bb784f5941b5aa9e8f49"
+  },
+  {
+    "original": "build/power-evidence/1792559248211218000/reboot/manifest.json",
+    "retained": "full-suite-manifests/power-evidence/1792559248211218000/reboot/manifest.json",
+    "sha256": "941a082c149f1d6f6a388899f6db2acbd51d0882db8f0bb9d7e327602bb30eba"
+  },
+  {
+    "original": "build/power-evidence/1792559248211218000/shutdown/manifest.json",
+    "retained": "full-suite-manifests/power-evidence/1792559248211218000/shutdown/manifest.json",
+    "sha256": "28cda9e4ed92b79f2a73a64440c81b81e1d23da4bc8c55efef4143ff000cae0f"
+  },
+  {
+    "original": "build/power-evidence/1792559248211218000/unavailable/manifest.json",
+    "retained": "full-suite-manifests/power-evidence/1792559248211218000/unavailable/manifest.json",
+    "sha256": "22c169f5e5dec784e2b0c0f10ca79aec935efe957a623036cc716297b0721b1b"
+  },
+  {
+    "original": "build/recovery-transfer-evidence/1792558852673329000/failed-flush/manifest.json",
+    "retained": "full-suite-manifests/recovery-transfer-evidence/1792558852673329000/failed-flush/manifest.json",
+    "sha256": "9c446f326cb25d5939ce829007399f19e3930fdef3b7f093542bc8ce82afdfbd"
+  },
+  {
+    "original": "build/recovery-transfer-evidence/1792558852673329000/failed-repair/manifest.json",
+    "retained": "full-suite-manifests/recovery-transfer-evidence/1792558852673329000/failed-repair/manifest.json",
+    "sha256": "c046fe6dac7ca636c1bad033b601df36c2560de9ae02b9680beae581d33a24cd"
+  },
+  {
+    "original": "build/recovery-transfer-evidence/1792558852673329000/host-stop/manifest.json",
+    "retained": "full-suite-manifests/recovery-transfer-evidence/1792558852673329000/host-stop/manifest.json",
+    "sha256": "172ed9365e46e2a0a9caff526f3ae79020307d07720591fb06d964a613b154c8"
+  },
+  {
+    "original": "build/recovery-transfer-evidence/1792558852673329000/roundtrip/manifest.json",
+    "retained": "full-suite-manifests/recovery-transfer-evidence/1792558852673329000/roundtrip/manifest.json",
+    "sha256": "24ac9da16773e9564bab1b87b10100298c7f208e6f78da49b851ab7447cf2e28"
+  },
+  {
+    "original": "build/scripting-evidence/1792558914782265000/normal/session/manifest.json",
+    "retained": "full-suite-manifests/scripting-evidence/1792558914782265000/normal/session/manifest.json",
+    "sha256": "722a05edeea395089e0c235f487b2d15a4e56507c1dc627788bed9554ae3a434"
+  },
+  {
+    "original": "build/scripting-evidence/1792558914782265000/normal/startup/manifest.json",
+    "retained": "full-suite-manifests/scripting-evidence/1792558914782265000/normal/startup/manifest.json",
+    "sha256": "7c6792a89f46f902de49604f4dc38c40f441b566f6ff2de394f51e5a3448005f"
+  },
+  {
+    "original": "build/scripting-evidence/1792558914782265000/normal/startup-runtime/manifest.json",
+    "retained": "full-suite-manifests/scripting-evidence/1792558914782265000/normal/startup-runtime/manifest.json",
+    "sha256": "7223c329ab14bbdb7110612a42e804d0110bd35a4b69a0754dfbdaf57b704d12"
+  },
+  {
+    "original": "build/scripting-evidence/1792558914782265000/normal/syntax/manifest.json",
+    "retained": "full-suite-manifests/scripting-evidence/1792558914782265000/normal/syntax/manifest.json",
+    "sha256": "2858e605609210c1b14e6eaeaddf7194c06e3cf3146de7957e9390e32a22c940"
+  },
+  {
+    "original": "build/scripting-evidence/1792558914782265000/normal/unreadable/manifest.json",
+    "retained": "full-suite-manifests/scripting-evidence/1792558914782265000/normal/unreadable/manifest.json",
+    "sha256": "35d9ce4d3fc1ab9208ab71d7ae7bd27ca95646b6dda236baaa436916d0afd3e6"
+  },
+  {
+    "original": "build/scripting-evidence/1792558914782265000/validation/session/manifest.json",
+    "retained": "full-suite-manifests/scripting-evidence/1792558914782265000/validation/session/manifest.json",
+    "sha256": "618fd6ab234c716ff44dd72fcf709c9f22606d987292249e8e7170330bf91f27"
+  },
+  {
+    "original": "build/scripting-evidence/1792558914782265000/validation/startup/manifest.json",
+    "retained": "full-suite-manifests/scripting-evidence/1792558914782265000/validation/startup/manifest.json",
+    "sha256": "42b9c767f0a3210c2f08cdfa2b3f6a85e50f5f4b3beddd818786d93838c4c096"
+  },
+  {
+    "original": "build/scripting-evidence/1792558914782265000/validation/startup-runtime/manifest.json",
+    "retained": "full-suite-manifests/scripting-evidence/1792558914782265000/validation/startup-runtime/manifest.json",
+    "sha256": "d9afe46186fd52bcdd2e3fddfb2e3dff3fc5eb01931b1eb8fe062e9ee40893fc"
+  },
+  {
+    "original": "build/scripting-evidence/1792558914782265000/validation/syntax/manifest.json",
+    "retained": "full-suite-manifests/scripting-evidence/1792558914782265000/validation/syntax/manifest.json",
+    "sha256": "f505e911cf12a2d5d391a054e9897529ca742f608b3418adbf931cb01eb6d650"
+  },
+  {
+    "original": "build/scripting-evidence/1792558914782265000/validation/unreadable/manifest.json",
+    "retained": "full-suite-manifests/scripting-evidence/1792558914782265000/validation/unreadable/manifest.json",
+    "sha256": "16c4825d014da937fcf6c35b68b9c95721fdfe0cdd1d4227b6bc81e7fba52543"
+  },
+  {
+    "original": "build/session-failure-evidence/1792558837550903000/ShellFault/manifest.txt",
+    "retained": "full-suite-manifests/session-failure-evidence/1792558837550903000/ShellFault/manifest.txt",
+    "sha256": "c4ec35b20a6c4de06cc2bb22e2f430162081335740c96fbea458fea307103c8a"
+  },
+  {
+    "original": "build/session-failure-evidence/1792558841664639000/MissingDisk/manifest.txt",
+    "retained": "full-suite-manifests/session-failure-evidence/1792558841664639000/MissingDisk/manifest.txt",
+    "sha256": "db7b8a7c5828b0adb12b86b6f0f96b739a3ab79dae1a8b6d78415848b1fd2705"
+  },
+  {
+    "original": "build/session-failure-evidence/1792558846486519000/FailedFlush/manifest.txt",
+    "retained": "full-suite-manifests/session-failure-evidence/1792558846486519000/FailedFlush/manifest.txt",
+    "sha256": "bc1ec0e7439a17e58f45cf602aea29610a1291157eb3af5214326977738e43d2"
+  },
+  {
+    "original": "build/session-recovery-evidence/1792558875808952000/allocation-failure/manifest.json",
+    "retained": "full-suite-manifests/session-recovery-evidence/1792558875808952000/allocation-failure/manifest.json",
+    "sha256": "374eefa9303bebfb808b1d0694816e42331a12a94ce8387d173388849cbd32aa"
+  },
+  {
+    "original": "build/session-recovery-evidence/1792558875808952000/cpu-fault/manifest.json",
+    "retained": "full-suite-manifests/session-recovery-evidence/1792558875808952000/cpu-fault/manifest.json",
+    "sha256": "7f601cf630d3ac79ccd1339551491bc187615f961a7445b76551ee3725e478cd"
+  },
+  {
+    "original": "build/storage-selection-evidence/1792557251594482000/manifest.json",
+    "retained": "full-suite-manifests/storage-selection-evidence/1792557251594482000/manifest.json",
+    "sha256": "37cb51f2cbe84d747ed697a2d15cc53da0b9d77fc7c91f411ad489df82f12e3a"
+  },
+  {
+    "original": "build/validation-evidence/1792557012680785000/serial-persistence-create/manifest.txt",
+    "retained": "full-suite-manifests/validation-evidence/1792557012680785000/serial-persistence-create/manifest.txt",
+    "sha256": "d9151f3547d506042f208a597adf47343d2f2ce8f3f6b800ce23f3d225784f83"
+  },
+  {
+    "original": "build/validation-evidence/1792557037540460000/serial/manifest.txt",
+    "retained": "full-suite-manifests/validation-evidence/1792557037540460000/serial/manifest.txt",
+    "sha256": "98c40aba2634598f3c72652dc44adecdcfabb5716880adfbce8c795282d02ac4"
+  },
+  {
+    "original": "build/validation-evidence/1792557074504399000/serial-input/manifest.txt",
+    "retained": "full-suite-manifests/validation-evidence/1792557074504399000/serial-input/manifest.txt",
+    "sha256": "56abb0cf13b00b9854fe1250787983d2d121593418dac347f822ac97ac302ae8"
+  },
+  {
+    "original": "build/validation-evidence/1792557099663247000/serial-storage-read-only/manifest.txt",
+    "retained": "full-suite-manifests/validation-evidence/1792557099663247000/serial-storage-read-only/manifest.txt",
+    "sha256": "c6fb57166525ea1e446759a029f294189d533fc8acc853dca39979d2c9b3a19d"
+  },
+  {
+    "original": "build/validation-evidence/1792557124231187000/serial-storage-recovery/manifest.txt",
+    "retained": "full-suite-manifests/validation-evidence/1792557124231187000/serial-storage-recovery/manifest.txt",
+    "sha256": "74f05247a63dd2054679e2f419714829fd96017d18648838941ee55aa2d85342"
+  },
+  {
+    "original": "build/validation-evidence/1792557148936236000/serial-storage-failure/manifest.txt",
+    "retained": "full-suite-manifests/validation-evidence/1792557148936236000/serial-storage-failure/manifest.txt",
+    "sha256": "af172a17f8c35cc8b88864167917435c5e5cf2a1036313c50166b228cc489d06"
+  },
+  {
+    "original": "build/validation-evidence/1792557175221481000/network/manifest.txt",
+    "retained": "full-suite-manifests/validation-evidence/1792557175221481000/network/manifest.txt",
+    "sha256": "22cb31acd6bbaea3abeeb7aa7d54ad0bdd26f9f631faabfad141795c99186e0f"
+  },
+  {
+    "original": "build/validation-evidence/1792557217757842000/network-without-http/manifest.txt",
+    "retained": "full-suite-manifests/validation-evidence/1792557217757842000/network-without-http/manifest.txt",
+    "sha256": "4a4017aec9b4e403c3a4f99bce561abacdcb6cbd0bb2b43aacbd668b18685e95"
+  },
+  {
+    "original": "build/validation-evidence/1792557266693161000/serial-sdk/manifest.txt",
+    "retained": "full-suite-manifests/validation-evidence/1792557266693161000/serial-sdk/manifest.txt",
+    "sha256": "a8d1bfc30a81dc792d2ddbca28928ca90886a60dcbebeca1151dd57601f77281"
+  },
+  {
+    "original": "build/validation-evidence/1792557299250451000/serial-memory/manifest.txt",
+    "retained": "full-suite-manifests/validation-evidence/1792557299250451000/serial-memory/manifest.txt",
+    "sha256": "882b6fc519eb07991abda3177ee8a4391471fad8c69b44b13bf8c26b9a4f23ec"
+  },
+  {
+    "original": "build/validation-evidence/1792557299250451000/serial-memory/manifest.txt",
+    "retained": "full-quota-validation/manifest.txt",
+    "sha256": "882b6fc519eb07991abda3177ee8a4391471fad8c69b44b13bf8c26b9a4f23ec"
+  },
+  {
+    "original": "build/validation-evidence/1792557299250451000/serial-memory/serial.log",
+    "retained": "full-quota-validation/serial.txt",
+    "sha256": "5a54c7436dcb50776adc7924f66595872e08b35c3221ee515839f6a134297134"
+  },
+  {
+    "original": "build/validation-evidence/1792557299250451000/serial-memory/qemu.log",
+    "retained": "full-quota-validation/qemu.txt",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "original": "build/validation-evidence/1792557175221481000/network/manifest.txt",
+    "retained": "full-network/manifest.txt",
+    "sha256": "22cb31acd6bbaea3abeeb7aa7d54ad0bdd26f9f631faabfad141795c99186e0f"
+  },
+  {
+    "original": "build/validation-evidence/1792557175221481000/network/serial.log",
+    "retained": "full-network/serial.txt",
+    "sha256": "7c282062d7370fc2fa010ace58c236063dec6a901c8294ebf9148fb5e056790d"
+  },
+  {
+    "original": "build/validation-evidence/1792557175221481000/network/qemu.log",
+    "retained": "full-network/qemu.txt",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+]

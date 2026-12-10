@@ -1,0 +1,16 @@
+{
+  "files": {
+    "full-suite-passed.txt": "6bc584ad4f64bd89a74050b05d725fa5fbd70be618ab84f6cdb3ce2d8b52d429",
+    "initial-full-test.txt": "47ce144ca441209a2490b51e2fd2b4de8b5d526d58fddad991d99cb79159133e",
+    "network-failed/manifest.txt": "5f21d9a4d2419f15ab9cbdf35a758c62da57cfcd55c3c43b7e609f00cc3dfb30",
+    "network-failed/qemu.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "network-failed/serial.log": "b9041ae1cffe5b1f82423785c1357491fa2f2c9dc9a137ed8960aa8f6893fdb8",
+    "network-fixed/manifest.txt": "360bebc584d907a3ff5d528e985ad7a811f49c02dde5fefce181c3aa995f1354",
+    "network-fixed/qemu.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "network-fixed/serial.log": "85909dd317fa0e094a682fc84bee046b380ca1d46476f2e1fb40018a289c8a7c",
+    "network-fixed.txt": "0e607a5762d1ac4d920ac193c3d7fde68cfc67211112e75587d95f18788e22c6",
+    "without-http-fixed/manifest.txt": "8af4facec3d8fb2c987298a5b079d201336baa3764d928f6fb5d32e66fc5f4ad",
+    "without-http-fixed/qemu.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "without-http-fixed/serial.log": "c160fbe1ab9fc3159c322ba5e82c91ec9d5f01b8d1e45af4f19585f0029a4078"
+  }
+}

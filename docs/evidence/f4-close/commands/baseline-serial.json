@@ -1,0 +1,14 @@
+{
+  "argv": [
+    "cargo",
+    "xtask",
+    "test-serial"
+  ],
+  "commit": "9c0bdae8d25a610621cd31ca924b125e1d61998d",
+  "source_clean": true,
+  "started_utc": "2026-10-21T00:02:57Z",
+  "status": "failed",
+  "exit_code": 1,
+  "duration_s": 40.288,
+  "log_sha256": "c50f385f76a6bf1d70671d5c9a59992e40a8b69aebcfe8bf5dbefb75b03213c1"
+}

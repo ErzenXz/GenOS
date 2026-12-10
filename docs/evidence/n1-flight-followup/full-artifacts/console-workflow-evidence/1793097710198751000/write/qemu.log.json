@@ -1,0 +1,7 @@
+{
+  "original_path": "console-workflow-evidence/1793097710198751000/write/qemu.log",
+  "encoding": "utf8 JSON string preserving original control bytes and line endings",
+  "bytes": 80,
+  "sha256": "64f6137f8109753d9d5fd21eacb4d81af20f80e758f194039ae6992139360e3b",
+  "text": "qemu-system-x86_64: terminating on signal 15 from pid 37523 (<unknown process>)\n"
+}

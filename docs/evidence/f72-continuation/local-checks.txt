@@ -1,0 +1,17 @@
+COMMAND ["python3", "-m", "unittest", "discover", "-s", "tools", "-p", "test_guarantees.py"]
+........................
+----------------------------------------------------------------------
+Ran 24 tests in 0.169s
+
+OK
+COMMAND ["python3", "tools/check_guarantees.py"]
+F7.2 map consistent: 32 families, 145 executed test references
+F7.2 Partial: protection/cancellation: Audit abandoned private-mapping construction and unpublished permission-transition rollback; justify synchronous non-applicability separately.; protection/cleanup: Audit exact unmap, TLB invalidation and alias retirement before frame reuse.; protection/exhaustion: Audit mapping-capacity/admission refusal before permission publication.; protection/negative: Audit execute-from-data, write-read-only, SMEP/SMAP, physical-alias and stale-TLB refusal against the actual VM assertions.; protection/success: Audit retained hardware feature-enable/readback and allowed mapping-access assertions.; boot-policy/cleanup: Audit production-image restoration after validation success and failure, plus the remaining actual normal/validation VM boundary assertions. Host transcript tests do not close this boundary.; review/failures: Three old-source failures now have checked source, failing outcome, fixture and observation identities. Expanded historical inventory distinguishes mutation controls from regression-only evidence. Original raw records remain absent for listed cases; exhaustive historical and guarantee-boundary review stays open.
+COMMAND ["python3", "tools/check_guarantees.py", "--require-complete"]
+F7.2 evidence check failed: F7.2 remains open: protection/cancellation: Audit abandoned private-mapping construction and unpublished permission-transition rollback; justify synchronous non-applicability separately.; protection/cleanup: Audit exact unmap, TLB invalidation and alias retirement before frame reuse.; protection/exhaustion: Audit mapping-capacity/admission refusal before permission publication.; protection/negative: Audit execute-from-data, write-read-only, SMEP/SMAP, physical-alias and stale-TLB refusal against the actual VM assertions.; protection/success: Audit retained hardware feature-enable/readback and allowed mapping-access assertions.; boot-policy/cleanup: Audit production-image restoration after validation success and failure, plus the remaining actual normal/validation VM boundary assertions. Host transcript tests do not close this boundary.; review/failures: Three old-source failures now have checked source, failing outcome, fixture and observation identities. Expanded historical inventory distinguishes mutation controls from regression-only evidence. Original raw records remain absent for listed cases; exhaustive historical and guarantee-boundary review stays open.
+COMMAND ["python3", "tools/check_docs.py"]
+Markdown link validation failed:
+- docs/evidence/f72-continuation/README.md:62: missing link target local-checks.json
+COLLECTION CORRECTION: result JSON target staged before link-check retry.
+COMMAND ["python3", "tools/check_docs.py"]
+Markdown link validation passed

@@ -1,9 +1,8 @@
 # Production parser and socket stress harness
 
 This standalone host crate calls `kernel`'s actual public ELF, native-image admission, IPv4, IPv6, UDP,
-TCP, ARP, checksum, TCP-classification, and socket-handle APIs through a local
-path dependency. It also calls production GFS2, DHCP, DNS and ICMP codecs,
-syscall scalar admission and endpoint lifecycle APIs. It adds no network dependencies, production allocation, or
+TCP, DHCP, ARP, checksum, TCP-classification, and socket-handle APIs through a local
+path dependency. It adds no network dependencies, production allocation, or
 hardware access. The host harness itself uses standard-library allocation.
 
 ```sh
@@ -13,8 +12,7 @@ cargo test --manifest-path tools/parser-stress/Cargo.toml --offline
 ```
 
 The default seed is `0x47454e4f53`, with 25,000 deterministic mutations. Every run
-first checks 37 retained corpus inputs and every proper prefix of those inputs
-(85,137 truncations). The corpus includes accepted ELF/network headers, overflowing
+first checks all retained corpus inputs and every proper prefix of those inputs. The original corpus includes accepted ELF/network headers, overflowing
 ELF offsets, truncated ELF payloads, IPv4 fragments, truncated IPv6 options,
 invalid TCP offsets, and a socket lifecycle. Two native ELF fixtures exercise a
 valid fixed-address image and rejection of W+X in its final load segment. Mutation operators truncate, insert,
@@ -30,8 +28,7 @@ queue limits, shutdown, stale and forged handles, owner isolation, incarnation
 isolation, and teardown. Rejected handles must leave both owners' socket state
 unchanged. Each input executes at most 64 socket commands.
 
-Use `--help` to list all nineteen targets, including `partition`, `snapshot`,
-`dhcp`, `dns`, `arp`, `icmp`, `syscalls` and `endpoints`, and `--target TARGET` to focus mutation input on one target;
+Use `--target elf|native-elf|ipv4|ipv6|udp|tcp|dhcp|socket|boot-map|paths|descriptors|handles|ethernet|arp|icmp|dns|partitions|snapshots|syscalls` to focus mutation input on one target;
 the deterministic initial corpus still runs for all targets. `--target all` is
 the default. `--iterations` accepts 0 through 10,000,000. Seeds accept decimal
 or `0x` hexadecimal values, including zero.
@@ -55,7 +52,7 @@ an explicit parser target; sockets and `all` perform invariant checks instead.
 After fixing a failure, minimize and copy its input into `corpus/`, add an entry
 to the corpus table in `src/main.rs`, and record the bug and expected result in
 this document. Files in `target/failures/` are temporary artifacts and must be
-retained by the caller before cleaning the build. Thirteen inputs are boundary fixtures. `socket-zero-slot.bin` is a minimized
+retained by the caller before cleaning the build. Boundary fixtures preserve malformed input cases. `socket-zero-slot.bin` is a minimized
 regression from seed 0: a correctly tagged handle with slot byte zero caused
 `then_some(slot - 1)` to underflow before rejection. The decoder now evaluates
 the subtraction only after its range check, and host tests exercise every slot
@@ -64,30 +61,56 @@ pattern and received the same correction.
 
 ## Limits
 
-TCP option regressions retain former acceptance of a zero option length and
-nonzero EOL padding. They must reject before state mutation; valid unknown kinds
-and byte-aligned MSS options remain accepted. These are raw TCP structural
-inputs; full packet checksum/state coverage is in the production transport tests.
-
-```sh
-cargo run --manifest-path tools/parser-stress/Cargo.toml --release --offline -- --target tcp --input tools/parser-stress/corpus/tcp-option-zero-length.bin --expect reject
-cargo run --manifest-path tools/parser-stress/Cargo.toml --release --offline -- --target tcp --input tools/parser-stress/corpus/tcp-eol-nonzero-padding.bin --expect reject
-cargo run --manifest-path tools/parser-stress/Cargo.toml --release --offline -- --target tcp --input tools/parser-stress/corpus/tcp-unknown-option-valid.bin --expect accept
-cargo run --manifest-path tools/parser-stress/Cargo.toml --release --offline -- --target tcp --input tools/parser-stress/corpus/tcp-mss-unaligned-valid.bin --expect accept
-```
-
 This is reproducible mutation stress, **not coverage-guided fuzzing**, exhaustive
 verification, a sanitizer campaign, or proof of memory safety. A separate
 [coverage lane](../coverage-fuzz/README.md) reuses these assertions. The iteration
-count counts mutated inputs, not discovered execution paths. The host-callable
-GFS2 and DHCP seams are the production codecs; snapshot mutations separately
-repair checksums to reach semantic entry validation. DNS rejection fixtures
-retain former acceptance of error/truncated replies, invalid compression
-pointers and a wrong question class. This is a bounded probe, not a general
-resolver. Actual firmware exit, device I/O, user-copy and scheduler execution need
-dedicated fuzz targets. Socket stress covers selected public operations, not
+count counts mutated inputs, not discovered execution paths. Production DNS, MBR partition admission, GFS2 snapshot validation/application,
+and syscall admission/typed-handle sequences now have shared host-callable
+assertions. See the coverage lane for per-target scope and evidence. Socket stress covers selected public operations, not
 every network-completion interleaving. F6 remains open.
 
 The local `[workspace]` keeps this host utility separate from boot-image members.
-Its lockfile contains only local harness, kernel, ABI, shell and runtime packages. Nested build
+Its lockfile contains only the harness, `kernel`, and `genos_abi`. Nested build
 output is excluded by this directory's `.gitignore`.
+
+## DHCP regressions
+
+The public `kernel::dhcp::parse` is used by the production network stack. It
+requires Ethernet BOOTREPLY hardware fields, matching transaction and OFFER/ACK
+type, valid singleton recognized options and END. Router/DNS lists must contain
+whole IPv4 addresses. Unknown options are bounded and skipped; overload and
+concatenated duplicate options are unsupported. The existing default subnet and
+first router/DNS selection remain. This is parser admission, not complete lease,
+server or client-MAC authentication; the production caller also does not yet
+validate BOOTP chaddr or bind the ACK server/address to the preceding OFFER. No resources are allocated or retained.
+
+The following hand-constructed counterexamples were accepted by the old parser:
+
+| Fixture | Invariant |
+| --- | --- |
+| `dhcp-missing-end.bin` | Required END must be present before acceptance |
+| `dhcp-duplicate-type.bin` | Conflicting message types cannot override one another |
+| `dhcp-router-tail.bin` | Address-list lengths must be a nonzero multiple of four |
+| `dhcp-bad-hardware.bin` | BOOTP hardware fields must describe Ethernet and six-byte addresses |
+
+Replay each case by substituting its filename below; every case also runs in
+the deterministic corpus and kernel regression tests. `dhcp-valid.bin` is the
+positive OFFER seed (`--expect accept`).
+
+```sh
+cargo test -p kernel --lib dhcp --offline
+cargo run --manifest-path tools/parser-stress/Cargo.toml --release --offline -- --target dhcp --input tools/parser-stress/corpus/dhcp-missing-end.bin --expect reject
+cargo run --manifest-path tools/parser-stress/Cargo.toml --release --offline -- --target dhcp --iterations 25000
+```
+
+Unit tests cover every truncated prefix, ACK, unknown options, malformed known
+lengths, option overload, the exact payload cap, over-cap refusal, missing END
+at budget exhaustion and reuse after rejection. The F6.2 criteria and per-target execution evidence are tracked in the
+[coverage checklist](../coverage-fuzz/README.md#f62-acceptance-checklist-and-evidence-map).
+
+
+The extended corpus includes explicit Ethernet/ARP/ICMP, DNS A/AAAA, MBR,
+GFS2 and syscall/typed-handle cases. Every fixture and prefix runs before
+mutation, with rejection, exhaustion and cleanup checks in the shared library
+and its tests. The coverage lane documents
+[formats, invariants and exact replay commands](../coverage-fuzz/README.md#regression-retention-and-replay).

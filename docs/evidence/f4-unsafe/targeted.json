@@ -1,0 +1,211 @@
+{
+  "source_context_manifest_sha256": "77951def85da2578c396830e572cc17288ccddb860562c4ff8405a5f3d1aa661",
+  "commands": [
+    {
+      "command": [
+        "python3",
+        "tools/test_unsafe_review.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.16
+    },
+    {
+      "command": [
+        "python3",
+        "tools/check_unsafe_review.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.9
+    },
+    {
+      "command": [
+        "python3",
+        "tools/check_unsafe.py",
+        "--check"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.68
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "kernel",
+        "--lib",
+        "ramfs"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.06
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "kernel",
+        "--lib",
+        "dma_buffer"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.06
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "kernel",
+        "--lib",
+        "page_table"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.05
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "kernel",
+        "--lib",
+        "--features",
+        "growth-provider",
+        "growth_provider"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 2.6
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "kernel",
+        "--doc"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.41
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "bootloader",
+        "--lib"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.06
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "bootloader",
+        "--doc"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.18
+    },
+    {
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tools",
+        "-p",
+        "test_*.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 8.67
+    },
+    {
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.78
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "kernel",
+        "--lib",
+        "--features",
+        "growth-provider",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.14
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "kernel",
+        "--bin",
+        "kernel",
+        "--target",
+        "x86_64-unknown-none",
+        "--features",
+        "validation-boot,memory-test-faults",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.11
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "bootloader",
+        "--target",
+        "x86_64-unknown-uefi",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.48
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "genos-init",
+        "--target",
+        "x86_64-unknown-none",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.08
+    },
+    {
+      "command": [
+        "python3",
+        "tools/check_docs.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.32
+    }
+  ],
+  "log_sha256": "5e9c856a0c7fa10d39b7e3c62c6eceedf94f2399cc83d60758f9391e479f1685"
+}

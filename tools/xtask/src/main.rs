@@ -12,10 +12,23 @@ use std::{
 };
 
 mod cpu_evidence;
+mod dns_fixture;
 mod evidence_contract;
 mod normal_boot;
+mod programs;
+mod recovery_boot;
+mod recovery_failures;
 mod reference_vm;
 mod sdk;
+#[cfg(feature = "growth-import")]
+mod storage_import;
+mod storage_manifest;
+mod storage_selection;
+mod storage_transfer;
+mod tcp_owner_capture;
+mod update;
+#[cfg(test)]
+mod update_fixtures;
 mod validation_run;
 
 const BUILD_DIR: &str = "build";
@@ -42,10 +55,25 @@ fn main() {
     let mut args = env::args().skip(1);
     let command = args.next().unwrap_or_else(|| "build".to_string());
     let result = match command.as_str() {
+        "update" => update::run(args.collect()),
         "build" => build(),
+        "build-smp" => build_mode(BuildMode::Normal, Some("smp-park")),
+        "test-smp" => run_tool("python3", ["tools/test_smp.py"]),
         "build-test" => build_validation(),
+        "test-virtio" => test_virtio(),
+        "build-memory-test" => build_mode(BuildMode::Validation, Some("memory-test-faults")),
+        "qualify" => {
+            let arguments: Vec<String> = args.collect();
+            run_tool(
+                "python3",
+                std::iter::once("tools/qualify.py".to_string()).chain(arguments),
+            )
+        }
+        "build-xstate-metadata" => build_mode(BuildMode::Validation, Some("xstate-metadata-test")),
         "build-release" => build_mode(BuildMode::Release, None),
+        "build-perf" => build_mode(BuildMode::MeasuredRelease, None),
         "test-release" => test_normal_boots(),
+        "test-diagnostics" => test_diagnostics(),
         "reference-check" => find_ovmf_code().and_then(|firmware| reference_vm::check(&firmware)),
         "test-reference" => test_reference(),
         "test-repeat" => {
@@ -57,16 +85,92 @@ fn main() {
             }
         }
         "run" => run(),
+        "run-selected" => match args.next() {
+            Some(path) if args.next().is_none() => run_selected(Path::new(&path)),
+            _ => Err("usage: cargo xtask run-selected SELECTION".into()),
+        },
+        "select-data" => match (args.next(), args.next(), args.next()) {
+            (Some(source), Some(candidate), Some(selection)) if args.next().is_none() => {
+                storage_selection::select(
+                    Path::new(&source),
+                    Path::new(&candidate),
+                    Path::new(&selection),
+                )
+            }
+            _ => Err(
+                "usage: cargo xtask select-data RETAINED_SOURCE READ_ONLY_CANDIDATE SELECTION"
+                    .into(),
+            ),
+        },
+        "manifest-data" | "verify-data-manifest" => match (args.next(), args.next()) {
+            (Some(image), Some(manifest)) if args.next().is_none() => {
+                if command == "manifest-data" {
+                    storage_manifest::export(Path::new(&image), Path::new(&manifest))
+                } else {
+                    storage_manifest::verify(Path::new(&image), Path::new(&manifest))
+                }
+            }
+            _ => Err(format!("usage: cargo xtask {command} IMAGE MANIFEST")),
+        },
+        "migrate-data" | "verify-migrated-data" => match (args.next(), args.next()) {
+            (Some(source), Some(candidate)) if args.next().is_none() => {
+                #[cfg(feature = "growth-import")]
+                {
+                    if command == "migrate-data" {
+                        storage_import::migrate(Path::new(&source), Path::new(&candidate))
+                    } else {
+                        storage_import::verify(Path::new(&source), Path::new(&candidate))
+                    }
+                }
+                #[cfg(not(feature = "growth-import"))]
+                {
+                    let _ = (source, candidate);
+                    Err("migration commands require --features growth-import".into())
+                }
+            }
+            _ => Err(format!(
+                "usage: cargo run -p xtask --features growth-import -- {command} SOURCE CANDIDATE"
+            )),
+        },
+        "check-gfs2-downgrade" => match args.next() {
+            Some(path) if args.next().is_none() => {
+                storage_manifest::check_downgrade(Path::new(&path))
+            }
+            _ => Err("usage: cargo xtask check-gfs2-downgrade MANIFEST".into()),
+        },
         "test" => test(),
         "test-network" => test_network(),
+        "bench-network" => match args.next() {
+            Some(count) if args.next().is_none() => count
+                .parse::<usize>()
+                .map_err(|_| "usage: cargo xtask bench-network 3..100".to_string())
+                .and_then(|count| {
+                    if (3..=100).contains(&count) {
+                        test_network_samples(count, true)
+                    } else {
+                        Err("network sample count must be 3..100".into())
+                    }
+                }),
+            _ => Err("usage: cargo xtask bench-network 3..100".into()),
+        },
         "new-app" => match args.next() {
             Some(path) if args.next().is_none() => sdk::new_app(Path::new(&path)),
             _ => Err("usage: cargo xtask new-app PATH (a new directory)".to_string()),
         },
         "test-sdk" => test_sdk(),
         "test-memory" => test_memory(),
+        "test-xstate-metadata" => test_xstate_metadata(),
         "test-protections" => test_protections(),
         "test-serial" => test_serial(),
+        "test-recovery" => test_recovery(),
+        "test-power" => test_power(),
+        "test-session-recovery" => test_session_recovery(),
+        "test-scripting" => test_scripting(),
+        "test-pipelines" => test_pipelines(),
+        "test-console-modes" => test_console_modes(),
+        "test-console-workflow" => test_console_workflow(),
+        "test-session-failures" => test_session_failures(),
+        "test-recovery-transfer" => test_recovery_transfer(),
         "bench" => benchmark(),
         "inspect-data" => inspect_data_command(),
         "check-storage-corpus" => match args.next() {
@@ -74,6 +178,18 @@ fn main() {
             _ => Err("usage: cargo xtask check-storage-corpus DIRECTORY".into()),
         },
         "repair-data" => repair_data_command(),
+        "backup-data" | "export-data" | "restore-data" => match (args.next(), args.next()) {
+            (Some(source), Some(destination)) if args.next().is_none() => {
+                storage_transfer::transfer(
+                    Path::new(&source),
+                    Path::new(&destination),
+                    command == "restore-data",
+                )
+            }
+            _ => Err(format!(
+                "usage: cargo xtask {command} SOURCE NEW_DESTINATION"
+            )),
+        },
         "clean" => clean(),
         other => Err(format!("unknown xtask command: {other}")),
     };
@@ -89,18 +205,19 @@ enum BuildMode {
     Normal,
     Validation,
     Release,
+    MeasuredRelease,
 }
 
 impl BuildMode {
     fn kernel_path(self) -> &'static str {
-        if self == Self::Release {
+        if matches!(self, Self::Release | Self::MeasuredRelease) {
             "target/x86_64-unknown-none/release/kernel"
         } else {
             "target/x86_64-unknown-none/debug/kernel"
         }
     }
     fn bootloader_path(self) -> &'static str {
-        if self == Self::Release {
+        if matches!(self, Self::Release | Self::MeasuredRelease) {
             "target/x86_64-unknown-uefi/release/bootloader.efi"
         } else {
             "target/x86_64-unknown-uefi/debug/bootloader.efi"
@@ -116,7 +233,11 @@ fn build_validation() -> Result<(), String> {
 }
 
 fn build_mode(mode: BuildMode, fault: Option<&str>) -> Result<(), String> {
-    if fault.is_some() && mode != BuildMode::Validation {
+    build_mode_for(mode, fault, true)
+}
+
+fn build_mode_for(mode: BuildMode, fault: Option<&str>, default_data: bool) -> Result<(), String> {
+    if fault.is_some() && fault != Some("smp-park") && mode != BuildMode::Validation {
         return Err("fault injection requires validation boot".to_string());
     }
     fs::create_dir_all(BUILD_DIR).map_err(|e| e.to_string())?;
@@ -127,8 +248,11 @@ fn build_mode(mode: BuildMode, fault: Option<&str>) -> Result<(), String> {
         "--target",
         "x86_64-unknown-uefi",
     ];
-    if mode == BuildMode::Release {
+    if matches!(mode, BuildMode::Release | BuildMode::MeasuredRelease) {
         loader.push("--release");
+    }
+    if fault == Some("smp-park") {
+        loader.extend(["--features", "smp-park"]);
     }
     cargo(loader)?;
     cargo([
@@ -152,28 +276,56 @@ fn build_mode(mode: BuildMode, fault: Option<&str>) -> Result<(), String> {
     if mode == BuildMode::Validation {
         shell.extend(["--features", "validation-boot"]);
     }
-    cargo(shell)?;
+    // The shell is a fixed-address ET_EXEC with nearby text/data. PIC keeps
+    // references relative; the target core's kernel code model permits LTO.
+    // Repeated sequences are outlined with the pinned compiler so the complete
+    // validation shell retains the unchanged eight-page executable ceiling.
+    // Constants use the admitted low R/NX image slot. The shell has no unwinder;
+    // omit its frame pointers to keep combined diagnostics/pipelines in eight RX
+    // pages. Kernel frame pointers and the large static model remain unchanged.
+    let status = Command::new("cargo")
+        .args(shell)
+        .env("CARGO_ENCODED_RUSTFLAGS", "-C\x1fforce-frame-pointers=no\x1f-C\x1fno-redzone=yes\x1f-C\x1frelocation-model=pic\x1f-C\x1fcode-model=kernel\x1f-C\x1flink-arg=-no-pie\x1f-C\x1fllvm-args=-enable-machine-outliner=always\x1f-C\x1fllvm-args=-machine-outliner-reruns=3\x1f-C\x1fllvm-args=-enable-merge-functions\x1f-C\x1fllvm-args=-ir-outliner\x1f-C\x1fllvm-args=-tail-merge-size=1\x1f-C\x1fllvm-args=-tail-merge-threshold=1000")
+        .env("CARGO_PROFILE_USERSPACE_LTO", "fat")
+        .status()
+        .map_err(|error| format!("failed to build shell: {error}"))?;
+    if !status.success() {
+        return Err(format!("shell build exited with {status}"));
+    }
     let mut kernel = vec!["build", "-p", "kernel", "--target", "x86_64-unknown-none"];
-    if mode == BuildMode::Release {
+    if matches!(mode, BuildMode::Release | BuildMode::MeasuredRelease) {
         kernel.push("--release");
     }
     let features = match fault {
         Some("network-test-faults") => "validation-boot,network-test-faults",
+        Some("hvm-test") => "hvm-test",
         Some("memory-test-faults") => "validation-boot,memory-test-faults",
+        Some("xstate-metadata-test") => "validation-boot,xstate-metadata-test",
+        Some("smp-park") => "smp-park",
         Some(_) => return Err("unknown validation fault mode".to_string()),
         None => "validation-boot",
     };
-    if mode == BuildMode::Validation {
+    if mode == BuildMode::Validation || fault == Some("smp-park") {
         kernel.extend(["--features", features]);
+    }
+    if mode == BuildMode::MeasuredRelease {
+        kernel.extend(["--features", "performance-metrics"]);
     }
     cargo(kernel)?;
     write_initrd(Path::new(INITRD))?;
     create_image_for(mode)?;
-    ensure_data_image()?;
+    if default_data {
+        ensure_data_image()?;
+    }
     fs::write(
         "build/image-mode.txt",
         format!(
-            "{mode:?}\n{}\n{}\n",
+            "{}\n{}\n{}\n",
+            if fault == Some("smp-park") {
+                "SmpPark".to_string()
+            } else {
+                format!("{mode:?}")
+            },
             mode.kernel_path(),
             mode.bootloader_path()
         ),
@@ -184,8 +336,21 @@ fn build_mode(mode: BuildMode, fault: Option<&str>) -> Result<(), String> {
 
 fn run() -> Result<(), String> {
     build_mode(BuildMode::Release, None)?;
+    run_with_data(Path::new(DATA_IMAGE), false)
+}
+
+fn run_selected(selection: &Path) -> Result<(), String> {
+    storage_selection::resolve(selection)?;
+    build_mode_for(BuildMode::Release, None, false)?;
+    // Revalidate after building, immediately before handing the disk to QEMU.
+    let image = storage_selection::resolve(selection)?;
+    run_with_data(&image, true)
+}
+
+fn run_with_data(data: &Path, read_only: bool) -> Result<(), String> {
     let firmware = find_ovmf_code()?;
-    let status = reference_vm::command()?
+    let mut command = reference_vm::command()?;
+    command
         .arg("-drive")
         .arg(format!(
             "if=pflash,format=raw,readonly=on,file={}",
@@ -200,7 +365,11 @@ fn run() -> Result<(), String> {
         .arg(reference_vm::profile()?.get("storage_controller"))
         .arg("-drive")
         .arg(format!(
-            "if=none,id=genos-data,format=raw,cache=writeback,file={DATA_IMAGE}"
+            "if=none,id=genos-data,format=raw,cache=writeback,snapshot={},file={}",
+            if read_only { "on" } else { "off" },
+            data.to_str()
+                .ok_or("data image path is not UTF-8")?
+                .replace(',', ",,")
         ))
         .arg("-device")
         .arg(reference_vm::profile()?.get("storage_device"))
@@ -209,28 +378,274 @@ fn run() -> Result<(), String> {
         .arg("-device")
         .arg(reference_vm::profile()?.get("network_device"))
         .arg("-nographic")
-        .arg("-no-reboot")
-        .status()
-        .map_err(|e| format!("failed to launch qemu: {e}"))?;
-    if status.success() {
-        Ok(())
-    } else {
-        Err(format!("qemu exited with {status}"))
+        .arg("-no-reboot");
+    #[cfg(unix)]
+    {
+        // Preserve the launcher's PID so signals and supervising test cleanup
+        // reach QEMU directly instead of leaving an orphaned child VM.
+        use std::os::unix::process::CommandExt;
+        Err(format!("failed to launch qemu: {}", command.exec()))
+    }
+    #[cfg(not(unix))]
+    {
+        let status = command.status().map_err(|error| error.to_string())?;
+        if status.success() {
+            Ok(())
+        } else {
+            Err(format!("qemu exited with {status}"))
+        }
     }
 }
 
 fn test() -> Result<(), String> {
+    run_tool("python3", ["tools/test_kernel_ownership.py"])?;
+    run_tool("python3", ["tools/check_kernel_ownership.py"])?;
+    run_tool("python3", ["tools/test_unsafe_review.py"])?;
+    run_tool("python3", ["tools/check_unsafe_review.py"])?;
+    run_tool(
+        "python3",
+        [
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tools",
+            "-p",
+            "test_guarantees.py",
+        ],
+    )?;
+    run_tool("python3", ["tools/check_guarantees.py"])?;
+    for harness in [
+        "test_syscall_budget_harness.py",
+        "test_irq_device_harness.py",
+        "test_retain_f5_evidence.py",
+    ] {
+        run_tool(
+            "python3",
+            ["-m", "unittest", "discover", "-s", "tools", "-p", harness],
+        )?;
+    }
+    run_tool("python3", ["tools/retain_f5_evidence.py", "--verify"])?;
+    run_tool("python3", ["tools/test_irq_device.py"])?;
+    for case in ["normal", "exceeded"] {
+        run_tool("python3", ["tools/test_syscall_budget.py", "--case", case])?;
+    }
     cargo(["test", "-p", "genos_abi"])?;
+    cargo(["test", "-p", "bootloader", "--lib"])?;
     cargo(["test", "-p", "kernel", "--lib"])?;
+    run_tool("python3", ["tools/test_growth_provider.py"])?;
+    cargo([
+        "test",
+        "-p",
+        "kernel",
+        "--lib",
+        "--features",
+        "growth-provider",
+        "growth_provider",
+    ])?;
     cargo(["test", "-p", "genos-shell", "--lib"])?;
     cargo(["test", "-p", "xtask"])?;
+    cargo([
+        "test",
+        "-p",
+        "xtask",
+        "--features",
+        "growth-import",
+        "storage_import",
+    ])?;
+    cargo(["build", "-p", "xtask", "--features", "growth-import"])?;
+    run_tool("python3", ["tools/test_storage_import.py"])?;
+    run_tool(
+        "python3",
+        [
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tools",
+            "-p",
+            "test_perf_*.py",
+        ],
+    )?;
+    run_tool("python3", ["tools/test_storage_manifest.py"])?;
     build_validation()?;
     ensure_test_data_image(true)?;
     smoke_qemu()?;
+    run_tool("python3", ["tools/test_storage_selection.py"])?;
     test_sdk()?;
     test_memory()?;
     test_protections()?;
-    test_normal_boots()
+    test_normal_boots()?;
+    test_recovery()?;
+    test_session_recovery()?;
+    test_scripting()?;
+    test_pipelines()?;
+    test_console_modes()?;
+    test_power()?;
+    test_console_workflow()?;
+    test_virtio()
+}
+
+fn test_virtio() -> Result<(), String> {
+    run_tool("python3", ["tools/test_virtio_vm_harness.py"])?;
+    build_mode_for(BuildMode::Validation, Some("hvm-test"), false)?;
+    let firmware = find_ovmf_code()?;
+    run_tool(
+        "python3",
+        [
+            "tools/test_virtio_vm.py",
+            "--firmware",
+            firmware.to_str().ok_or("firmware path")?,
+        ],
+    )
+}
+
+fn test_power() -> Result<(), String> {
+    for arguments in [
+        vec![
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tools",
+            "-p",
+            "test_power_harness.py",
+        ],
+        vec!["tools/test_power.py"],
+    ] {
+        let status = Command::new("python3")
+            .args(arguments)
+            .status()
+            .map_err(|error| format!("failed to run power gate: {error}"))?;
+        if !status.success() {
+            return Err("power gate failed; see build/power-evidence/".into());
+        }
+    }
+    Ok(())
+}
+
+fn test_console_workflow() -> Result<(), String> {
+    for arguments in [
+        vec![
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tools",
+            "-p",
+            "test_console_workflow_harness.py",
+        ],
+        vec!["tools/test_console_workflow.py"],
+    ] {
+        let status = Command::new("python3")
+            .args(arguments)
+            .status()
+            .map_err(|error| format!("failed to run console workflow gate: {error}"))?;
+        if !status.success() {
+            return Err(
+                "console workflow gate failed; see build/console-workflow-evidence/".into(),
+            );
+        }
+    }
+    Ok(())
+}
+
+fn test_scripting() -> Result<(), String> {
+    for arguments in [
+        vec![
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tools",
+            "-p",
+            "test_scripting_harness.py",
+        ],
+        vec!["tools/test_scripting.py"],
+    ] {
+        let status = Command::new("python3")
+            .args(arguments)
+            .status()
+            .map_err(|error| format!("failed to run scripting gate: {error}"))?;
+        if !status.success() {
+            return Err("scripting gate failed; see build/scripting-evidence/".into());
+        }
+    }
+    Ok(())
+}
+
+fn test_pipelines() -> Result<(), String> {
+    for arguments in [
+        vec![
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tools",
+            "-p",
+            "test_pipelines_harness.py",
+        ],
+        vec!["tools/test_pipelines.py"],
+    ] {
+        let status = Command::new("python3")
+            .args(arguments)
+            .status()
+            .map_err(|error| format!("failed to run pipeline gate: {error}"))?;
+        if !status.success() {
+            return Err("pipeline gate failed; see build/pipeline-evidence/".into());
+        }
+    }
+    Ok(())
+}
+
+fn test_console_modes() -> Result<(), String> {
+    for arguments in [
+        vec![
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tools",
+            "-p",
+            "test_console_modes_harness.py",
+        ],
+        vec!["tools/test_console_modes.py"],
+    ] {
+        let status = Command::new("python3")
+            .args(arguments)
+            .status()
+            .map_err(|error| format!("failed to run console modes gate: {error}"))?;
+        if !status.success() {
+            return Err("console modes gate failed; see build/console-mode-evidence/".into());
+        }
+    }
+    Ok(())
+}
+
+fn test_session_recovery() -> Result<(), String> {
+    for arguments in [
+        vec![
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tools",
+            "-p",
+            "test_session_recovery_harness.py",
+        ],
+        vec!["tools/test_session_recovery.py"],
+    ] {
+        let status = Command::new("python3")
+            .args(arguments)
+            .status()
+            .map_err(|error| format!("failed to run session recovery gate: {error}"))?;
+        if !status.success() {
+            return Err(
+                "session recovery gate failed; see build/session-recovery-evidence/".into(),
+            );
+        }
+    }
+    Ok(())
 }
 
 fn test_serial() -> Result<(), String> {
@@ -285,7 +700,71 @@ fn test_repeated_boots(count: usize) -> Result<(), String> {
 }
 
 fn smoke_normal_qemu(mode: BuildMode, iteration: Option<usize>) -> Result<(), String> {
-    let base_label = if mode == BuildMode::Release {
+    smoke_interactive_qemu(mode, iteration, false, false)
+}
+
+fn test_diagnostics() -> Result<(), String> {
+    for mode in [BuildMode::Normal, BuildMode::Release] {
+        build_mode(mode, None)?;
+        verify_normal_binary(mode)?;
+        smoke_interactive_qemu(mode, None, false, true)?;
+    }
+    Ok(())
+}
+
+fn test_recovery() -> Result<(), String> {
+    build_mode(BuildMode::Normal, None)?;
+    verify_normal_binary(BuildMode::Normal)?;
+    smoke_interactive_qemu(BuildMode::Normal, None, true, false)?;
+    recovery_failures::run()?;
+    test_recovery_transfer()
+}
+
+fn test_recovery_transfer() -> Result<(), String> {
+    for arguments in [
+        vec![
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tools",
+            "-p",
+            "test_recovery_transfer_harness.py",
+        ],
+        vec!["tools/test_recovery_transfer.py"],
+    ] {
+        let status = Command::new("python3")
+            .args(arguments)
+            .status()
+            .map_err(|error| error.to_string())?;
+        if !status.success() {
+            return Err("serial recovery transfer acceptance failed".into());
+        }
+    }
+    Ok(())
+}
+
+fn test_session_failures() -> Result<(), String> {
+    build_mode(BuildMode::Normal, None)?;
+    verify_normal_binary(BuildMode::Normal)?;
+    recovery_failures::run()
+}
+
+fn smoke_interactive_qemu(
+    mode: BuildMode,
+    iteration: Option<usize>,
+    recovery: bool,
+    diagnostics: bool,
+) -> Result<(), String> {
+    let base_label = if diagnostics {
+        if mode == BuildMode::Release {
+            "diagnostics-release"
+        } else {
+            "diagnostics-debug"
+        }
+    } else if recovery {
+        "recovery"
+    } else if mode == BuildMode::Release {
         "release"
     } else {
         "normal-debug"
@@ -357,6 +836,11 @@ fn smoke_normal_qemu(mode: BuildMode, iteration: Option<usize>) -> Result<(), St
     } else {
         command.args(["-net", "none"]);
     }
+    let dns_fixture = if mode == BuildMode::Release {
+        Some(dns_fixture::Fixture::start()?)
+    } else {
+        None
+    };
     let environment = reference_vm::environment(&firmware)?;
     manifest.push_str(&environment.report);
     manifest.push_str(&format!(
@@ -390,9 +874,15 @@ fn smoke_normal_qemu(mode: BuildMode, iteration: Option<usize>) -> Result<(), St
             }
         }
     });
-    let mut transcript = normal_boot::Transcript::new(mode == BuildMode::Release);
+    let mut transcript = if diagnostics {
+        normal_boot::Transcript::diagnostics(mode == BuildMode::Release)
+    } else {
+        normal_boot::Transcript::new(mode == BuildMode::Release)
+    };
     let mut freshness = normal_boot::Freshness::new(&run_id)?;
     let mut challenge_sent = false;
+    let mut recovery_transcript = recovery_boot::Transcript::default();
+    let mut recovery_started = false;
     let mut settled_at = None;
     // Cross-architecture TCG and loaded CI hosts need the same 120-second
     // wall-clock budget as the other boot gates; evidence requirements are unchanged.
@@ -404,7 +894,12 @@ fn smoke_normal_qemu(mode: BuildMode, iteration: Option<usize>) -> Result<(), St
         if let Ok(line) = receiver.recv_timeout(Duration::from_millis(100)) {
             output.push_str(&line);
             output.push('\n');
-            match transcript.observe(&line) {
+            let observed = if recovery_started {
+                recovery_transcript.observe(&line)
+            } else {
+                transcript.observe(&line)
+            };
+            match observed {
                 Err(error) => {
                     failure = Some(error);
                     break;
@@ -435,7 +930,21 @@ fn smoke_normal_qemu(mode: BuildMode, iteration: Option<usize>) -> Result<(), St
                 }
                 challenge_sent = true;
             }
-            if freshness.complete() && settled_at.is_none() {
+            if freshness.complete() && recovery && !recovery_started {
+                let command = recovery_transcript.start()?;
+                if let Err(error) = input
+                    .write_all(command.as_bytes())
+                    .and_then(|()| input.flush())
+                {
+                    failure = Some(format!("recovery command write failed: {error}"));
+                    break;
+                }
+                recovery_started = true;
+            }
+            if freshness.complete()
+                && (!recovery || recovery_transcript.complete())
+                && settled_at.is_none()
+            {
                 settled_at = Some(Instant::now() + Duration::from_millis(500));
             }
         }
@@ -471,6 +980,20 @@ fn smoke_normal_qemu(mode: BuildMode, iteration: Option<usize>) -> Result<(), St
         reference_vm::sha256(&evidence.join("serial.log"))?,
         reference_vm::sha256(&evidence.join("qemu.log"))?
     ));
+    if let Some(fixture) = dns_fixture {
+        match fixture.finish() {
+            Ok(counts) if counts.a >= 3 && counts.aaaa >= 3 => {
+                manifest.push_str(&format!(
+                "dns_fixture_replies={}\ndns_fixture_a_replies={}\ndns_fixture_aaaa_replies={}\n",
+                counts.a + counts.aaaa, counts.a, counts.aaaa
+            ))
+            }
+            result => {
+                passed = false;
+                failure = Some(format!("missing local DNS wire witness: {result:?}"));
+            }
+        }
+    }
     let outcome = if passed { "passed" } else { "failed" };
     manifest = manifest.replacen("status=incomplete\n", &format!("status={outcome}\n"), 1);
     if !passed {
@@ -489,21 +1012,95 @@ fn smoke_normal_qemu(mode: BuildMode, iteration: Option<usize>) -> Result<(), St
             evidence.display()
         ));
     }
-    println!("{label} boot passed: no startup proofs; real uname, launch/status/kill/reap and persistent file I/O");
+    if diagnostics {
+        println!("{label} boot passed: bounded DNS/ICMP diagnostics and fresh serial challenge");
+    } else {
+        println!("{label} boot passed: no startup proofs; real uname, launch/status/kill/reap and persistent file I/O");
+    }
     Ok(())
 }
 
 fn test_protections() -> Result<(), String> {
+    run_tool(
+        "python3",
+        [
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tools",
+            "-p",
+            "test_cpu_backend.py",
+        ],
+    )?;
     // Existing build-and-boot CI runs this entry point and retains serial*.log.
     // Expand the suite here without changing workflow definitions or grants.
+    let host_status = Command::new("python3")
+        .args([
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tools",
+            "-p",
+            "test_exception_harness.py",
+        ])
+        .status()
+        .map_err(|e| format!("failed to run protection harness tests: {e}"))?;
+    if !host_status.success() {
+        return Err("protection harness tests failed".to_string());
+    }
     let mut manifests = String::new();
+    let mut probes = 0;
     for (mode, fault) in [
         ("user", "nx-data"),
         ("user", "nx-stack"),
+        ("user", "nx-heap"),
+        ("user", "heap-unmapped"),
+        ("user", "user-text-write"),
+        ("user", "user-guard"),
         ("kernel", "wp"),
         ("kernel", "kernel-text"),
         ("kernel", "smep"),
         ("kernel", "smap"),
+        ("kernel", "alias-rx"),
+        ("kernel", "alias-ro"),
+        ("kernel", "direct-nx"),
+        ("kernel", "failed-protect"),
+        ("kernel", "idt-nx"),
+        ("kernel", "shared-access"),
+        ("kernel", "acpi-nx"),
+        ("kernel", "apic-nx"),
+        ("kernel", "bootinfo-nx"),
+        ("kernel", "bss-nx"),
+        ("kernel", "data-nx"),
+        ("kernel", "guard-boot-lower"),
+        ("kernel", "guard-boot-upper"),
+        ("kernel", "guard-debug-lower"),
+        ("kernel", "guard-debug-upper"),
+        ("kernel", "guard-double-fault-lower"),
+        ("kernel", "guard-double-fault-upper"),
+        ("kernel", "guard-irq-lower"),
+        ("kernel", "guard-irq-upper"),
+        ("kernel", "guard-machine-check-lower"),
+        ("kernel", "guard-machine-check-upper"),
+        ("kernel", "guard-nmi-lower"),
+        ("kernel", "guard-nmi-upper"),
+        ("kernel", "guard-privilege-lower"),
+        ("kernel", "guard-privilege-upper"),
+        ("kernel", "huge-nx"),
+        ("kernel", "initrd-nx"),
+        ("kernel", "loader-nx"),
+        ("kernel", "reserved-nx"),
+        ("kernel", "rodata-nx"),
+        ("kernel", "rodata-write"),
+        ("kernel", "stack-boot-nx"),
+        ("kernel", "stack-debug-nx"),
+        ("kernel", "stack-double-fault-nx"),
+        ("kernel", "stack-irq-nx"),
+        ("kernel", "stack-machine-check-nx"),
+        ("kernel", "stack-nmi-nx"),
+        ("kernel", "stack-privilege-nx"),
     ] {
         let run_id = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -519,24 +1116,34 @@ fn test_protections() -> Result<(), String> {
                 fault,
                 "--run-id",
                 &run_id,
+                "--feature-profile",
+                "all",
             ])
             .status()
             .map_err(|e| format!("failed to run protection probe: {e}"))?;
         let evidence = PathBuf::from(format!("build/exception-evidence/{mode}-{fault}/{run_id}"));
         // Use the exact invocation's evidence, never a previous successful
         // run's files if this invocation failed before creating its directory.
-        let copied = fs::copy(
-            evidence.join("serial.log"),
-            format!("build/serial-protection-{mode}-{fault}.log"),
-        );
-        if status.success() {
-            copied.map_err(|e| format!("missing protection serial evidence: {e}"))?;
-        }
-        if let Ok(manifest) = fs::read_to_string(evidence.join("manifest.json")) {
-            manifests.push_str(&manifest);
-            manifests.push('\n');
-        } else if status.success() {
-            return Err("missing protection manifest".to_string());
+        for profile in ["base", "smep", "smap", "both"] {
+            if (fault == "smep" && !["smep", "both"].contains(&profile))
+                || (fault == "smap" && !["smap", "both"].contains(&profile))
+            {
+                continue;
+            }
+            let copied = fs::copy(
+                evidence.join(profile).join("serial.log"),
+                format!("build/serial-protection-{profile}-{mode}-{fault}.log"),
+            );
+            if status.success() {
+                copied.map_err(|e| format!("missing protection serial evidence: {e}"))?;
+            }
+            if let Ok(manifest) = fs::read_to_string(evidence.join(profile).join("manifest.json")) {
+                manifests.push_str(&manifest);
+                manifests.push('\n');
+            } else if status.success() {
+                return Err("missing protection manifest".to_string());
+            }
+            probes += 1;
         }
         fs::write("build/serial-protection-manifests.log", &manifests)
             .map_err(|e| e.to_string())?;
@@ -544,8 +1151,25 @@ fn test_protections() -> Result<(), String> {
             return Err(format!("protection probe failed: {mode}/{fault}"));
         }
     }
-    println!("all six exact-address CPU protection probes passed");
+    println!("all {probes} CPU mapping-access cases passed across four feature profiles");
     Ok(())
+}
+
+// Deliberately separate from the passing TCG payload lane: this qualification
+// never converts absent metadata preservation into a skipped or passing proof.
+fn test_xstate_metadata() -> Result<(), String> {
+    let result = (|| {
+        build_mode(BuildMode::Validation, Some("xstate-metadata-test"))?;
+        ensure_test_data_image(false)?;
+        smoke_qemu_phase(
+            Path::new("build/serial-xstate-metadata.log"),
+            Path::new(TEST_DATA_IMAGE),
+            false,
+            &["USER_XSTATE_METADATA_OK fields=fop,fip,fdp phases=x87,mmx fault=x87-ud reused=true reclaimed=true"],
+            false,
+        )
+    })();
+    restore_production_after(result)
 }
 
 fn test_memory() -> Result<(), String> {
@@ -571,12 +1195,44 @@ fn test_memory() -> Result<(), String> {
                 "FRAME_ALLOCATOR_BITMAP_READY",
                 "MEMORY_HYGIENE_READY bytes=4096 invalid_free=denied reused=zero",
                 "FRAME_OWNERSHIP_READY stale=denied foreign=denied alias=denied pinned=denied reclaimed=true",
+                "FRAME_BUFFER_USE_READY shared=denied pinned=denied stale=denied exhausted=denied reclaimed=true",
+            "FRAME_USER_SHARING_READY readonly=true authority=denied exhausted=denied quota=denied allocation_points=3 revoked=true cpu=remapped reclaimed=true",
                 "MEMORY_PRESSURE_READY owner_limit=64 isolated=true reclaimed=true",
                 "USER_COPY_READY bounded=true permissions=true atomic=true stale=denied",
                 "TLB_RETIREMENT_READY switched=true reused=true reclaimed=true",
                 "IRQ_CRITICAL_SECTION_READY nested=preserved outer=restored",
+            "USER_HEAP_ROLLBACK_READY allocation_points=32 foreign=denied double=denied reused=zero reclaimed=true cpu=remapped roots=isolated denied=intact",
                 "NATIVE_IMAGE_PREFLIGHT_OK malformed=1 allocation_budget=0 invalid_layout=true valid_oom=true frames_unchanged=true",
                 "MEMORY_ROLLBACK_READY allocation_points=10 leaked_frames=0",
+                "USER_XSTATE_ROLLBACK_OK partial=0,1,2,3 reclaimed=true",
+                "PIPELINE_SPAWN_ROLLBACK allocation_cutoffs=true reclaimed=true",
+                "PIPELINE_SPAWN_READY atomic=true denied=true startup=true reclaimed=true",
+                "CONSOLE_INTERRUPT_READY authenticated=true coalesced=true lifecycle=true reclaimed=true",
+                "CONSOLE_MODE_READY authenticated=true exclusive=true lifecycle=true reclaimed=true",
+                "STORED_PROGRAM_FAILURES name=head startup=denied slots=denied incarnation=denied frames_unchanged=true",
+                "STORED_PROGRAM_FAILURES name=wc startup=denied slots=denied incarnation=denied frames_unchanged=true",
+                "STORED_PROGRAM_FAILURES name=hex startup=denied slots=denied incarnation=denied frames_unchanged=true",
+                "STORED_PROGRAM_ROLLBACK name=head allocation_points=10 frames_unchanged=true",
+                "STORED_PROGRAM_ROLLBACK name=wc allocation_points=10 frames_unchanged=true",
+                "STORED_PROGRAM_ROLLBACK name=hex allocation_points=10 frames_unchanged=true",
+                "STORED_PROGRAM_CLEANUP_READY images=3 invalid=denied stale=denied rights=denied full=denied canceled=denied frames_unchanged=true",
+                "NATIVE_SPAWN_PHYSICAL_ROLLBACK allocation_points=10 frames_unchanged=true",
+                "NATIVE_SPAWN_PHYSICAL_READY cycles=32 rejected=4 restored=true frames_unchanged=true",
+            "NATIVE_SPAWN_RUNTIME_READY ring3=true startup=owned stdio=exclusive terminal=exit,fault,kill,parent reclaimed=true",
+            "NATIVE_SPAWN_RUNTIME_ROLLBACK allocation_points=10 startup=denied slots=denied handles=denied canceled=denied frames_unchanged=true",
+            "SECURITY_SANDBOX_READY readonly=true handles=bounded heap=bounded reuse=true reclaimed=true",
+            "SECURITY_VFS_REVALIDATION_READY operations=6 revoked=denied reused=denied wake=true replay=denied reclaimed=true",
+            "NATIVE_SPAWN_UTILITIES_READY images=3 stdin=true paths=scoped stdout=partial waits=true reclaimed=true",
+                "SECURITY_SERVICE_AUTHORITY_READY ring3=true denied=1960 endpoint=explicit forgery=denied replay=denied queue=exhausted vfs=revoked reclaimed=true",
+                "USER_SERVICE_GROUPS_READY ring3=true storm=bounded discovery=revoked peers=preserved authority=isolated reclaimed=true",
+                "USER_POWER_AUTHORITY_OK",
+                "USER_POWER_SERVICES_OK groups=3 members=3 capacity=exhausted discovery=revoked pending=cancelled frames=baseline",
+                "USER_SERVICE_ROLLBACK_READY members=2 allocation_points=20 reclaimed=true",
+                "USER_SERVICE_CONSOLE_READY storms=1 restarts=3 commands=live peer=preserved reclaimed=true",
+                "USER_SERVICE_CONSOLE_PRESSURE_READY allocation=denied console=live peer=preserved reclaimed=true",
+                "PROCESS_OWNER_READY full=denied rights=denied stale=denied pending=revoked generations=preserved reclaimed=true",
+                "USER_FILE_EMPTY_IO_OK authority=true requests=0 reclaimed=true",
+                "USER_STREAMS_READY partial=true copy_atomic=true waits=true canceled=true peers=true exhausted=true reclaimed=true",
                 "USER_SHELL_READY",
                 "GENOS_READY",
             ],
@@ -602,6 +1258,7 @@ fn test_sdk() -> Result<(), String> {
             Path::new(TEST_DATA_IMAGE),
             false,
             &[
+                "SDK_HEAP_READY pages=32 exhaustion=denied unowned=denied double=denied reclaimed=true",
                 "SDK_APPLICATION_READY abi=18 exit=0 reclaimed=true",
                 "USER_SHELL_READY",
                 "GENOS_READY",
@@ -701,10 +1358,43 @@ fn restore_production_after(result: Result<(), String>) -> Result<(), String> {
 }
 
 fn test_network() -> Result<(), String> {
+    test_network_samples(1, false)
+}
+
+fn test_network_samples(count: usize, measurement: bool) -> Result<(), String> {
     let result = (|| {
         build_network_test_image()?;
-        ensure_test_data_image(false)?;
-        smoke_network_qemu()
+        for sample in 0..count {
+            if measurement {
+                // No guest is running: this is a host fixture dependency, not
+                // an extension of any existing guest deadline. Never evict an
+                // unrelated listener; time out if its port stays unavailable.
+                let started = Instant::now();
+                loop {
+                    match TcpListener::bind((Ipv4Addr::LOCALHOST, 18080)) {
+                        Ok(probe) => {
+                            drop(probe);
+                            break;
+                        }
+                        Err(error)
+                            if error.kind() == std::io::ErrorKind::AddrInUse
+                                && started.elapsed() < Duration::from_secs(90) =>
+                        {
+                            thread::sleep(Duration::from_millis(100))
+                        }
+                        Err(error) => return Err(format!("network fixture unavailable: {error}")),
+                    }
+                }
+                println!(
+                    "NETWORK_SAMPLE index={} host_fixture_wait_ms={}",
+                    sample + 1,
+                    started.elapsed().as_millis()
+                );
+            }
+            ensure_test_data_image(measurement)?;
+            smoke_network_qemu()?;
+        }
+        Ok(())
     })();
     restore_production_after(result)?;
     let normal_server_result = (|| {
@@ -725,6 +1415,12 @@ fn verify_production_fault_hooks_absent() -> Result<(), String> {
         b"TCP_FAULT_DATA_DROP_INJECTED".as_slice(),
         b"MEMORY_ROLLBACK_READY".as_slice(),
         b"NATIVE_IMAGE_PREFLIGHT_OK".as_slice(),
+        b"PIPELINE_SPAWN_READY".as_slice(),
+        b"CONSOLE_INTERRUPT_READY".as_slice(),
+        b"CONSOLE_MODE_READY".as_slice(),
+        b"PIPELINE_SPAWN_ROLLBACK".as_slice(),
+        b"NATIVE_SPAWN_PHYSICAL_READY".as_slice(),
+        b"NATIVE_SPAWN_PHYSICAL_ROLLBACK".as_slice(),
         b"TCP_FAULT_REORDER_HELD".as_slice(),
         b"TCP_FAULT_REORDER_RELEASED".as_slice(),
     ] {
@@ -842,6 +1538,7 @@ fn write_initrd_with_sdk(path: &Path, sdk_elf: Option<Vec<u8>>) -> Result<(), St
         ("INIT.ELF", user_init),
         ("SHELL.ELF", user_shell),
     ];
+    files.extend(programs::build()?);
     if let Some(elf) = sdk_elf {
         files.push(("SDK.ELF", elf));
     }
@@ -1007,6 +1704,7 @@ fn smoke_qemu() -> Result<(), String> {
             "BLOCK_CACHE_HIT_OK",
             "PERSISTENT_STORAGE_CREATED",
             "USER_DURABLE_WRITE_OK",
+            "USER_FILE_QUOTA_STREAM_OK bytes=512 short=2 handles=4 cleanup=complete",
             "USER_SHELL_READY",
         ],
         false,
@@ -1059,6 +1757,7 @@ fn smoke_qemu() -> Result<(), String> {
             "USER_STORAGE_STATUS_VISIBLE_OK",
             "USER_RAMFS_TEMP_APP_OK",
             "USER_DURABLE_RESTORE_OK",
+            "USER_FILE_QUOTA_STREAM_OK bytes=512 short=2 handles=4 cleanup=complete",
             "USER_SHELL_READY",
         ],
         false,
@@ -1200,6 +1899,12 @@ fn smoke_network_qemu() -> Result<(), String> {
             .map_err(|error| error.to_string())?
             .port();
         drop(inbound_reservation);
+        let owner_reservation = TcpListener::bind("127.0.0.1:0").map_err(|e| e.to_string())?;
+        let owner_host_port = owner_reservation
+            .local_addr()
+            .map_err(|e| e.to_string())?
+            .port();
+        drop(owner_reservation);
         let listener = TcpListener::bind("0.0.0.0:18080")
             .map_err(|error| format!("failed to bind network smoke server: {error}"))?;
         listener
@@ -1257,11 +1962,15 @@ fn smoke_network_qemu() -> Result<(), String> {
         command
             .arg("-netdev")
             .arg(format!(
-                "{},hostfwd=tcp:127.0.0.1:{inbound_host_port}-:18081",
+                "{},hostfwd=tcp:127.0.0.1:{inbound_host_port}-:18081,hostfwd=tcp:127.0.0.1:{owner_host_port}-:18082",
                 reference_vm::profile()?.get("network_backend")
             ))
             .arg("-device")
             .arg(reference_vm::profile()?.get("network_device"));
+        command.arg("-object").arg(format!(
+            "filter-dump,id=n13capture,netdev=net0,file={}",
+            evidence.directory.join("cross-owner.pcap").display()
+        ));
         let (inbound_trigger_sender, inbound_trigger_receiver) = mpsc::channel();
         let (inbound_sender, inbound_receiver) = mpsc::channel();
         let inbound_client = thread::spawn(move || {
@@ -1278,7 +1987,45 @@ fn smoke_network_qemu() -> Result<(), String> {
             let connect_barrier = Arc::new(Barrier::new(2));
             let send_barrier = Arc::new(Barrier::new(2));
             let mut workers = Vec::new();
+            let (owner_done_a, owner_wait_a) = mpsc::channel();
+            let (owner_done_b, owner_wait_b) = mpsc::channel();
+            let mut owner_waits = [owner_wait_a, owner_wait_b].into_iter();
+            // The third connection belongs to a separately spawned Ring 3
+            // process, whose listener is published after the shell accepts.
+            workers.push(thread::spawn(move || -> bool {
+                let address =
+                    SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::LOCALHOST, owner_host_port));
+                let deadline = Instant::now() + Duration::from_secs(20);
+                while Instant::now() < deadline {
+                    if let Ok(mut stream) =
+                        TcpStream::connect_timeout(&address, Duration::from_millis(200))
+                    {
+                        let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
+                        let _ = stream.set_write_timeout(Some(Duration::from_secs(2)));
+                        let _ = stream.set_nodelay(true);
+                        thread::sleep(Duration::from_millis(250));
+                        let mut response = [0u8; 17];
+                        // Exercise real byte-stream receives across scheduler
+                        // advances; the capture gate requires both fragments.
+                        if stream.write_all(b"GENOS_OW").is_ok()
+                            && {
+                                thread::sleep(Duration::from_millis(250));
+                                stream.write_all(b"NER_CHILD").is_ok()
+                            }
+                            && stream.read_exact(&mut response).is_ok()
+                            && &response == b"GENOS_OWNER_CHILD"
+                        {
+                            let _ = owner_done_a.send(());
+                            let _ = owner_done_b.send(());
+                            return true;
+                        }
+                    }
+                    thread::sleep(Duration::from_millis(100));
+                }
+                false
+            }));
             for scenario in 0..2 {
+                let owner_wait = owner_waits.next().expect("two owner barriers");
                 let connect_barrier = Arc::clone(&connect_barrier);
                 let send_barrier = Arc::clone(&send_barrier);
                 workers.push(thread::spawn(move || -> bool {
@@ -1362,6 +2109,12 @@ fn smoke_network_qemu() -> Result<(), String> {
                             thread::sleep(Duration::from_millis(250));
                             continue;
                         }
+                        // Keep the shell-owned streams open until the independent
+                        // owner has echoed its bytes. Failure remains bounded even
+                        // if that owner never accepts or responds.
+                        if owner_wait.recv_timeout(Duration::from_secs(20)).is_err() {
+                            return false;
+                        }
                         let half_closed = stream.shutdown(Shutdown::Write).is_ok();
                         let mut trailing = [0u8; 1];
                         let closed = matches!(stream.read(&mut trailing), Ok(0));
@@ -1380,6 +2133,7 @@ fn smoke_network_qemu() -> Result<(), String> {
             let _ = inbound_sender.send(all_ok);
         });
         let mut inbound_triggered = false;
+        let mut owner_reaped = false;
         let guest_result = evidence.run(
             &mut command,
             &firmware,
@@ -1387,6 +2141,7 @@ fn smoke_network_qemu() -> Result<(), String> {
             evidence_contract::Contract::network(false),
             validation_run::RunPolicy::boot(120, 0),
             |line| {
+                owner_reaped |= line.ends_with(" text=reaped job 1 exited status=0");
                 if !inbound_triggered && line == "USER_SOCKET_PASSIVE_LISTENER_READY" {
                     inbound_trigger_sender.send(()).map_err(|e| e.to_string())?;
                     inbound_triggered = true;
@@ -1405,12 +2160,18 @@ fn smoke_network_qemu() -> Result<(), String> {
         let _ = server.join();
         let _ = inbound_client.join();
         guest_result?;
-        if !server_ok || !inbound_ok {
+        if !server_ok || !inbound_ok || !owner_reaped {
             return Err(format!(
-                "network host protocol witnesses failed: HTTP={server_ok} inbound={inbound_ok}"
+                "network host protocol witnesses failed: HTTP={server_ok} inbound={inbound_ok} owner_reaped={owner_reaped}"
             ));
         }
-        println!("network smoke passed: DHCP, ICMP, DNS, TCP/HTTP, concurrent passive streams, and timeout policy");
+        let capture = fs::read(evidence.directory.join("cross-owner.pcap"))
+            .map_err(|e| format!("missing cross-owner NIC capture: {e}"))?;
+        tcp_owner_capture::verify(&capture)?;
+        fs::write(evidence.directory.join("cross-owner-host.txt"), format!(
+            "independent_ring3_child=true\nchild_reaped=true\nshell_port=18081\nchild_port=18082\nhost_protocol_witnesses=true\nwire_overlap=true\npcap_bytes={}\n", capture.len()
+        )).map_err(|e| e.to_string())?;
+        println!("network smoke passed: DHCP, ICMP, DNS, TCP/HTTP, cross-owner Ring 3 streams and capture, and timeout policy");
         Ok(())
     })();
     evidence.finish(result)
@@ -1434,7 +2195,9 @@ fn smoke_network_without_http_server() -> Result<(), String> {
             &firmware,
             Path::new(TEST_DATA_IMAGE),
             evidence_contract::Contract::network(true),
-            validation_run::RunPolicy::boot(30, 0),
+            // Match the main network gate on cross-architecture TCG hosts.
+            // Required protocol proofs and freshness checks remain unchanged.
+            validation_run::RunPolicy::boot(120, 0),
             |_| Ok(()),
         )
     })();
@@ -1496,10 +2259,9 @@ fn inspect_persistent_image_at(path: &Path, expect_torn_slot: bool) -> Result<()
     if persistent != Some(b"GenOS persistent storage survived a reboot.")
         || unrelated != Some(b"unrelated file remains intact")
         || shell != Some(b"Ring 3 shell file mutation is ready.")
-        || slot
-            .entries
-            .iter()
-            .any(|entry| entry.path.starts_with("/TMP/"))
+        || slot.entries.iter().any(|entry| {
+            entry.path.starts_with("/TMP/") || matches!(entry.path.as_str(), "/USER/Q" | "/USER/QX")
+        })
     {
         return Err(
             "persistent image contents or RAM-filesystem separation are invalid".to_string(),
@@ -2013,7 +2775,7 @@ mod tests {
             .expect("runtime VFS completion is bounded");
         let vfs_completion = &runtime[vfs_start..vfs_end];
         let active_gate = vfs_completion
-            .find("if !self.processes.vfs_request_active(request)")
+            .find("if !self.services.backend_mut().vfs_request_active(request)")
             .expect("stale VFS gate exists");
         let mutation_dispatch = vfs_completion
             .find("let completion = match request")
@@ -2058,18 +2820,20 @@ mod tests {
     #[test]
     fn every_supervisor_terminal_path_uses_the_same_cleanup() {
         let userspace = include_str!("../../../kernel/src/userspace.rs");
-        let terminal = userspace
+        let lifecycle = include_str!("../../../kernel/src/userspace_lifecycle.rs");
+        let state = include_str!("../../../kernel/src/userspace_state.rs");
+        let terminal = lifecycle
             .find("fn complete_terminal")
             .expect("terminal completion exists");
-        let cleanup = userspace
+        let cleanup = lifecycle
             .find("fn terminate_process_at")
             .expect("central termination exists");
-        let external_kill = userspace.find("pub fn kill").expect("external kill exists");
-        assert!(userspace[terminal..cleanup].contains("terminate_process_at"));
-        assert!(userspace[external_kill..].contains("terminate_process_at"));
-        assert!(userspace[cleanup..].contains("cleanup_supervised_children"));
-        assert!(userspace.contains("self.process.console_handle = 0"));
-        assert!(userspace.contains("self.process.lifecycle_handle = 0"));
+        let external_kill = lifecycle.find("pub fn kill").expect("external kill exists");
+        assert!(lifecycle[terminal..cleanup].contains("terminate_process_at"));
+        assert!(lifecycle[external_kill..].contains("terminate_process_at"));
+        assert!(lifecycle[cleanup..].contains("cleanup_supervised_children"));
+        assert!(state.contains("self.process.console_handle = 0"));
+        assert!(state.contains("self.process.lifecycle_handle = 0"));
         assert!(userspace.contains("USER_SUPERVISOR_NO_STALE_TASKS_OK"));
         assert!(userspace.contains("USER_SUPERVISOR_PENDING_CANCEL_OK"));
     }
@@ -2295,7 +3059,10 @@ mod tests {
             include_str!("evidence_contract.rs")
         );
         let driver = include_str!("../../../kernel/src/network.rs");
-        let device = include_str!("../../../kernel/src/network_device.rs");
+        let device = concat!(
+            include_str!("../../../kernel/src/network_device.rs"),
+            include_str!("../../../kernel/src/virtio_profile.rs")
+        );
         let protocol = include_str!("../../../kernel/src/net.rs");
         let runtime = include_str!("../../../kernel/src/runtime.rs");
         let userspace = include_str!("../../../kernel/src/userspace.rs");
@@ -2351,14 +3118,26 @@ mod tests {
         assert!(driver.contains("tcp_congestion_events"));
         assert!(driver.contains("TCP_CONGESTION_BACKOFF"));
         assert!(driver.contains("pump_passive_rx"));
-        assert!(driver.contains("DeferredTcpSegment"));
+        assert!(driver.contains("deferred: kernel::tcp_reassembly::TcpReassembly"));
+        let reassembly = include_str!("../../../kernel/src/tcp_reassembly.rs");
+        assert!(reassembly.contains("PAYLOAD_CAPACITY: usize = 128"));
+        assert!(reassembly.contains("RECEIVE_WINDOW: u32 = 256"));
+        assert!(reassembly.contains("pub fn contiguous_end"));
+        assert!(reassembly.contains("pub fn drain_prefix"));
         assert!(driver.contains("receive_window"));
         assert!(driver.contains("tcp_retransmissions"));
         assert!(driver.contains("ASYNC_UDP_RX_POLLS_PER_TICK"));
         assert!(driver.contains("ASYNC_TCP_RX_POLLS_PER_TICK"));
         assert!(driver.contains("NETWORK_ICMP_ECHO_OK"));
         assert!(device.contains("VIRTIO_F_VERSION_1"));
-        assert!(device.contains("VIRTIO_PCI_CAP_COMMON_CFG"));
+        let pci = include_str!("../../../kernel/src/virtio_pci.rs");
+        let bus = include_str!("../../../kernel/src/virtio_bus.rs");
+        assert!(pci.contains("VIRTIO_PCI_CAP_COMMON_CFG"));
+        assert!(pci.contains("pub fn admit("));
+        assert!(pci.contains("pub fn probe_bars("));
+        assert!(pci.contains("pub unsafe fn identity_span("));
+        assert!(device.contains("crate::virtio_bus::admit("));
+        assert!(bus.contains("virtio_pci::admit("));
         assert!(device.contains("PermanentDma<VirtioDmaMemory>"));
         assert!(device.contains("dma: DmaClaim<VirtioDmaMemory>"));
         assert!(device.contains("VIRTIO_NET_MSIX_READY"));
@@ -2369,13 +3148,26 @@ mod tests {
         assert!(protocol.contains("parse_arp_reply"));
         assert!(protocol.contains("passive_tcp_handshake_requires_exact_bounded_packets"));
         assert!(protocol.contains("malformed_packets_are_rejected_without_indexing_past_bounds"));
-        assert!(runtime.contains("PASSIVE_TCP_PER_PROCESS_BUDGET: usize = 2"));
-        assert!(runtime.contains("passive_owner_count"));
-        assert!(runtime.contains("TCP_PASSIVE_OWNER_BUDGET_REFUSED"));
+        assert!(driver.contains("PASSIVE_TCP_PER_OWNER_BUDGET: usize = 2"));
+        assert_eq!(
+            driver
+                .matches("self.passive_owner_count(owner) >= PASSIVE_TCP_PER_OWNER_BUDGET")
+                .count(),
+            2
+        );
+        assert!(driver.contains("TCP_PASSIVE_OWNER_BUDGET_REFUSED"));
+        assert!(runtime.contains("slot: listener.owner_slot"));
+        assert!(runtime.contains("incarnation: listener.owner_instance"));
         assert!(userspace.contains("SOCKET_WAIT_WAKE_BUDGET: usize = 2"));
-        assert!(userspace.contains("socket_wait_schedule: RoundRobin<MAX_ASYNC_PROCESSES>"));
+        let cpu_local = include_str!("../../../kernel/src/cpu_local.rs");
+        assert!(userspace.contains("schedule: CpuScheduler<MAX_ASYNC_PROCESSES>"));
+        assert!(userspace.contains("self.schedule.wait_scan()"));
+        assert!(userspace.contains("self.schedule.wait_selected(index)"));
+        assert!(cpu_local.contains("wait: RoundRobin<N>"));
+        assert!(cpu_local.contains("self.wait.scan()"));
+        assert!(cpu_local.contains("self.wait.selected(index)"));
         assert!(userspace.contains("BlockReason::Socket"));
-        assert!(abi.contains("USER_ABI_VERSION: u64 = 18"));
+        assert!(abi.contains("USER_ABI_VERSION: u64 = 19"));
         assert!(abi.contains("USER_SYSCALL_SOCKET_WAIT: u64 = 48"));
         assert!(abi.contains("USER_SOCKET_WAIT_MAX_TICKS: u64 = 10_000"));
         assert!(shell.contains("runtime::udp_exchange"));

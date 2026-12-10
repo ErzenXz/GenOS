@@ -1,0 +1,68 @@
+{
+  "source_commit": "f0f1093acb70be8f5e22f754f0460a5004e22342",
+  "source_status_before": "",
+  "targeted": [
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "xtask",
+        "update",
+        "--",
+        "--test-threads=1"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "xtask",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "python3",
+        "tools/check_docs.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "python3",
+        "tools/check_unsafe_review.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "python3",
+        "tools/check_unsafe.py",
+        "--check"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "full_command": "~/.genos-codex/fulltest",
+  "full_exit_code": 1,
+  "elapsed_seconds": 121.48,
+  "cargo_home": "temporary registry cache; no host cache mutation",
+  "guest_update_claim": false
+}

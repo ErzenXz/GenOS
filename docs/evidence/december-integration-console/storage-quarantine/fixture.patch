@@ -1,0 +1,13 @@
+--- a/kernel/src/storage.rs
++++ b/kernel/src/storage.rs
+@@ -147,7 +147,9 @@
+     }
+ 
+     fn write(&mut self, lba: u32, data: &[u8; SECTOR_BYTES]) -> Result<(), StorageError> {
+-        ata_write_sector(self, lba, data)
++        let _ = (lba, data);
++        crate::serial::println("STORAGE_CREATE_WRITE_FAILURE_ARMED");
++        Err(StorageError::Device)
+     }
+ 
+     fn flush(&mut self) -> Result<(), StorageError> {

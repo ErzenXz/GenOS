@@ -1,0 +1,12 @@
+   Compiling xtask v0.1.0 (/Users/erzen/Projects/GenOS/tools/xtask)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.83s
+     Running unittests src/main.rs (target/debug/deps/xtask-59b17457829f987b)
+
+running 4 tests
+test update::crash_tests::update_sigkill_each_root_publication_retains_only_complete_trust_and_cleans_scratch ... ok
+test update::crash_tests::update_sigkill_every_cache_cleanup_boundary_reopens_without_changing_selected_trust ... ok
+test update::crash_tests::update_sigkill_every_lifecycle_publication_retains_authorized_recovery ... ok
+test update::crash_tests::update_sigkill_provisioning_reopens_complete_state_or_requires_operator_reprovision ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 145 filtered out; finished in 6.72s
+

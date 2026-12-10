@@ -1,0 +1,12 @@
+{
+  "case": "small-queue",
+  "passed": true,
+  "elapsed_seconds": 3.8670889170025475,
+  "expected_markers": [
+    "HVM_BLOCK_REJECTED",
+    "HVM_PROFILE_FAILED"
+  ],
+  "block_sha256": "5647f05ec18958947d32874eeb788fa396a05d0bab7c1b71f112ceb7e9b31eee",
+  "serial_sha256": "226eb8d6c391943e3673709e3798c56645458aab5380f51ac3ef10aa0daf65a9",
+  "console_sha256": "591b05f44d15cb9b28a658c53e0abd51943299d4a6648b0ae461bda69e4ee489"
+}

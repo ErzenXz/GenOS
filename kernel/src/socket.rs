@@ -20,6 +20,9 @@ const SOCKET_OWNER_INCARNATION_MASK: u64 = (1u64 << 28) - 1;
 pub enum SocketProtocol {
     Udp = 1,
     TcpStream = 2,
+    /// IPv4 echo only: connect uses port sentinel 1; send queues at most 128
+    /// opaque payload bytes and receive returns the exactly matching reply.
+    IcmpEcho = 3,
 }
 
 impl SocketProtocol {
@@ -27,6 +30,7 @@ impl SocketProtocol {
         match value {
             1 => Some(Self::Udp),
             2 => Some(Self::TcpStream),
+            3 => Some(Self::IcmpEcho),
             _ => None,
         }
     }
@@ -50,6 +54,15 @@ pub enum SocketState {
 pub struct SocketOwner {
     pub slot: u8,
     pub incarnation: u64,
+}
+
+/// Exact immutable operation admitted before external transport side effects.
+pub struct TransportRequest<'a> {
+    pub protocol: SocketProtocol,
+    pub request_id: u64,
+    pub target: u32,
+    pub port: u16,
+    pub data: &'a [u8],
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -139,6 +152,7 @@ struct SocketEntry {
     send: ByteQueue,
     in_flight_request: u64,
     in_flight_send: usize,
+    in_flight_payload: ByteQueue,
     receive: ByteQueue,
 }
 
@@ -234,6 +248,7 @@ impl SocketSet {
             send: ByteQueue::new(),
             in_flight_request: 0,
             in_flight_send: 0,
+            in_flight_payload: ByteQueue::new(),
             receive: ByteQueue::new(),
         });
         Ok(handle)
@@ -247,13 +262,17 @@ impl SocketSet {
         port: u16,
     ) -> Result<(), SocketError> {
         let entry = self.entry_mut(owner, handle)?;
-        if target == 0 || port == 0 || entry.state != SocketState::Open {
+        if target == 0
+            || port == 0
+            || (entry.protocol == SocketProtocol::IcmpEcho && port != 1)
+            || entry.state != SocketState::Open
+        {
             return Err(SocketError::InvalidState);
         }
         entry.target = target;
         entry.port = port;
         entry.state = match entry.protocol {
-            SocketProtocol::Udp => SocketState::Established,
+            SocketProtocol::Udp | SocketProtocol::IcmpEcho => SocketState::Established,
             SocketProtocol::TcpStream => SocketState::Connecting,
         };
         Ok(())
@@ -450,7 +469,7 @@ impl SocketSet {
                 && entry.server_peer.is_none()
                 && matches!(
                     entry.protocol,
-                    SocketProtocol::Udp | SocketProtocol::TcpStream
+                    SocketProtocol::Udp | SocketProtocol::TcpStream | SocketProtocol::IcmpEcho
                 )
                 && matches!(
                     entry.state,
@@ -486,6 +505,7 @@ impl SocketSet {
         }
         let len = entry.send.len;
         output[..len].copy_from_slice(&entry.send.bytes[..len]);
+        entry.in_flight_payload = entry.send;
         entry.send.clear();
         entry.in_flight_request = request_id;
         entry.in_flight_send = len;
@@ -496,21 +516,23 @@ impl SocketSet {
         &self,
         owner: SocketOwner,
         handle: u64,
-        protocol: SocketProtocol,
-        request_id: u64,
-        length: usize,
+        request: TransportRequest<'_>,
     ) -> bool {
         self.entry(owner, handle).is_ok_and(|entry| {
             entry.server_peer.is_none()
-                && entry.protocol == protocol
+                && entry.protocol == request.protocol
                 && matches!(
                     entry.state,
                     SocketState::Connecting | SocketState::Established
                 )
-                && entry.in_flight_request == request_id
-                && entry.in_flight_send == length
-                && request_id != 0
-                && length != 0
+                && entry.in_flight_request == request.request_id
+                && entry.in_flight_send == request.data.len()
+                && entry.target == request.target
+                && entry.port == request.port
+                && entry.in_flight_payload.len == request.data.len()
+                && entry.in_flight_payload.bytes[..entry.in_flight_payload.len] == *request.data
+                && request.request_id != 0
+                && !request.data.is_empty()
         })
     }
 
@@ -536,6 +558,7 @@ impl SocketSet {
         let result = entry.receive.push(response);
         entry.in_flight_request = 0;
         entry.in_flight_send = 0;
+        entry.in_flight_payload.clear();
         if result.is_ok() && protocol == SocketProtocol::TcpStream {
             entry.state = SocketState::Established;
         } else if result.is_err() {
@@ -560,6 +583,7 @@ impl SocketSet {
         }
         entry.in_flight_request = 0;
         entry.in_flight_send = 0;
+        entry.in_flight_payload.clear();
         entry.state = SocketState::Failed;
         Ok(())
     }
@@ -672,6 +696,7 @@ impl SocketSet {
         let sent = entry.in_flight_send;
         entry.in_flight_request = 0;
         entry.in_flight_send = 0;
+        entry.in_flight_payload.clear();
         Ok(sent)
     }
 
@@ -721,6 +746,7 @@ impl SocketSet {
         entry.send.clear();
         entry.in_flight_request = 0;
         entry.in_flight_send = 0;
+        entry.in_flight_payload.clear();
         entry.state = SocketState::Closed;
         Ok(())
     }
@@ -785,6 +811,7 @@ impl SocketSet {
         let result = entry.receive.push(response);
         entry.in_flight_request = 0;
         entry.in_flight_send = 0;
+        entry.in_flight_payload.clear();
         if result.is_err() {
             entry.state = SocketState::Failed;
         }
@@ -806,6 +833,7 @@ impl SocketSet {
         }
         entry.in_flight_request = 0;
         entry.in_flight_send = 0;
+        entry.in_flight_payload.clear();
         entry.state = SocketState::Failed;
         Ok(())
     }
@@ -886,6 +914,7 @@ impl SocketSet {
             entry.send.clear();
             entry.in_flight_request = 0;
             entry.in_flight_send = 0;
+            entry.in_flight_payload.clear();
         }
         entry.state = match (read, write, entry.state) {
             (true, true, _)
@@ -903,6 +932,7 @@ impl SocketSet {
         entry.send.clear();
         entry.in_flight_request = 0;
         entry.in_flight_send = 0;
+        entry.in_flight_payload.clear();
         entry.state = SocketState::Failed;
         Ok(())
     }
@@ -1157,6 +1187,228 @@ mod tests {
     }
 
     #[test]
+    fn transport_requests_bind_destination_and_exact_payload() {
+        for protocol in [
+            SocketProtocol::Udp,
+            SocketProtocol::TcpStream,
+            SocketProtocol::IcmpEcho,
+        ] {
+            let port = if protocol == SocketProtocol::IcmpEcho {
+                1
+            } else {
+                18080
+            };
+            let mut sockets = SocketSet::new();
+            let handle = sockets.open(OWNER, protocol).unwrap();
+            sockets.connect(OWNER, handle, 0x0a00_0202, port).unwrap();
+            sockets.send(OWNER, handle, b"query").unwrap();
+            let mut output = [0; SOCKET_BUFFER_CAPACITY];
+            sockets
+                .begin_transport(OWNER, handle, protocol, 77, &mut output)
+                .unwrap();
+            let active = |target, port, data: &[u8]| {
+                sockets.transport_request_active(
+                    OWNER,
+                    handle,
+                    TransportRequest {
+                        protocol,
+                        request_id: 77,
+                        target,
+                        port,
+                        data,
+                    },
+                )
+            };
+            assert!(!active(0x0a00_0203, port, b"query"));
+            assert!(!active(0x0a00_0202, 18081, b"query"));
+            assert!(!active(0x0a00_0202, port, b"QUERY"));
+            assert!(!active(0x0a00_0202, port, b"quer"));
+            assert!(!active(0x0a00_0202, port, b""));
+            assert!(active(0x0a00_0202, port, b"query"));
+            assert!(!sockets.transport_request_active(
+                OTHER,
+                handle,
+                TransportRequest {
+                    protocol,
+                    request_id: 77,
+                    target: 0x0a00_0202,
+                    port,
+                    data: b"query",
+                }
+            ));
+            sockets
+                .complete_transport(OWNER, handle, protocol, 77, b"reply")
+                .unwrap();
+            let entry = sockets.entry(OWNER, handle).unwrap();
+            assert_eq!(entry.in_flight_payload.len, 0);
+            assert_eq!(entry.in_flight_payload.bytes, [0; SOCKET_BUFFER_CAPACITY]);
+            assert!(!sockets.transport_request_active(
+                OWNER,
+                handle,
+                TransportRequest {
+                    protocol,
+                    request_id: 77,
+                    target: 0x0a00_0202,
+                    port,
+                    data: b"query",
+                }
+            ));
+        }
+    }
+
+    #[test]
+    fn transport_binding_survives_budget_exhaustion_without_replacement() {
+        let mut sockets = SocketSet::new();
+        let mut handles = [0; SOCKET_CAPACITY];
+        let payload = [0x51; SOCKET_BUFFER_CAPACITY];
+        for handle in &mut handles {
+            *handle = sockets.open(OWNER, SocketProtocol::Udp).unwrap();
+            sockets.connect(OWNER, *handle, 1, 53).unwrap();
+            sockets.send(OWNER, *handle, &payload).unwrap();
+            let mut output = [0; SOCKET_BUFFER_CAPACITY];
+            sockets
+                .begin_transport(OWNER, *handle, SocketProtocol::Udp, 7, &mut output)
+                .unwrap();
+            assert_eq!(
+                sockets.send(OWNER, *handle, b"x"),
+                Err(SocketError::WouldBlock)
+            );
+            assert_eq!(
+                sockets.begin_transport(OWNER, *handle, SocketProtocol::Udp, 8, &mut output),
+                Err(SocketError::InvalidState)
+            );
+        }
+        assert_eq!(
+            sockets.open(OWNER, SocketProtocol::Udp),
+            Err(SocketError::Capacity)
+        );
+        for handle in handles {
+            assert!(sockets.transport_request_active(
+                OWNER,
+                handle,
+                TransportRequest {
+                    protocol: SocketProtocol::Udp,
+                    request_id: 7,
+                    target: 1,
+                    port: 53,
+                    data: &payload,
+                }
+            ));
+            sockets
+                .fail_transport(OWNER, handle, SocketProtocol::Udp, 7)
+                .unwrap();
+            assert_eq!(
+                sockets
+                    .entry(OWNER, handle)
+                    .unwrap()
+                    .in_flight_payload
+                    .bytes,
+                [0; SOCKET_BUFFER_CAPACITY]
+            );
+        }
+        assert_eq!(sockets.close_owner(OWNER), SOCKET_CAPACITY);
+        assert!(sockets.open(OWNER, SocketProtocol::Udp).is_ok());
+    }
+
+    #[test]
+    fn transport_binding_clears_on_shutdown_failure_and_close() {
+        for protocol in [SocketProtocol::Udp, SocketProtocol::IcmpEcho] {
+            for cleanup in 0..5 {
+                let port = if protocol == SocketProtocol::IcmpEcho {
+                    1
+                } else {
+                    53
+                };
+                let mut sockets = SocketSet::new();
+                let handle = sockets.open(OWNER, protocol).unwrap();
+                sockets.connect(OWNER, handle, 1, port).unwrap();
+                sockets.send(OWNER, handle, b"secret").unwrap();
+                let mut output = [0; SOCKET_BUFFER_CAPACITY];
+                sockets
+                    .begin_transport(OWNER, handle, protocol, 7, &mut output)
+                    .unwrap();
+                match cleanup {
+                    0 => sockets.shutdown(OWNER, handle, false, true).unwrap(),
+                    1 => sockets.fail(OWNER, handle).unwrap(),
+                    2 => sockets.close(OWNER, handle).unwrap(),
+                    4 => {
+                        assert_eq!(sockets.close_owner(OWNER), 1);
+                    }
+                    _ => {
+                        let oversized = [0; SOCKET_BUFFER_CAPACITY + 1];
+                        assert_eq!(
+                            sockets.complete_transport(OWNER, handle, protocol, 7, &oversized),
+                            Err(SocketError::WouldBlock)
+                        );
+                    }
+                }
+                assert!(!sockets.transport_request_active(
+                    OWNER,
+                    handle,
+                    TransportRequest {
+                        protocol,
+                        request_id: 7,
+                        target: 1,
+                        port,
+                        data: b"secret",
+                    }
+                ));
+                if let Ok(entry) = sockets.entry(OWNER, handle) {
+                    assert_eq!(entry.in_flight_payload.len, 0);
+                    assert_eq!(entry.in_flight_payload.bytes, [0; SOCKET_BUFFER_CAPACITY]);
+                }
+                sockets.close_owner(OWNER);
+                let replacement = sockets.open(OWNER, protocol).unwrap();
+                assert_ne!(replacement, handle);
+            }
+        }
+    }
+
+    #[test]
+    fn icmp_echo_has_bounded_owned_handles_and_reserved_peer_sentinel() {
+        let mut sockets = SocketSet::new();
+        let mut handles = [0; SOCKET_CAPACITY];
+        for handle in &mut handles {
+            *handle = sockets.open(OWNER, SocketProtocol::IcmpEcho).unwrap();
+            assert_eq!(
+                sockets.connect(OWNER, *handle, 1, 53),
+                Err(SocketError::InvalidState)
+            );
+            assert_eq!(
+                sockets.status(OWNER, *handle).unwrap().state,
+                SocketState::Open
+            );
+            sockets.connect(OWNER, *handle, 1, 1).unwrap();
+            assert_eq!(
+                sockets.send(OWNER, *handle, &[0; SOCKET_BUFFER_CAPACITY + 1]),
+                Err(SocketError::WouldBlock)
+            );
+            assert_eq!(sockets.status(OWNER, *handle).unwrap().queued_send, 0);
+            sockets
+                .send(OWNER, *handle, &[7; SOCKET_BUFFER_CAPACITY])
+                .unwrap();
+            assert_eq!(
+                sockets.close(OTHER, *handle),
+                Err(SocketError::InvalidHandle)
+            );
+        }
+        assert_eq!(
+            sockets.open(OWNER, SocketProtocol::IcmpEcho),
+            Err(SocketError::Capacity)
+        );
+        assert_eq!(sockets.close_owner(OTHER), 0);
+        assert_eq!(sockets.close_owner(OWNER), SOCKET_CAPACITY);
+        let replacement = sockets.open(OWNER, SocketProtocol::IcmpEcho).unwrap();
+        assert!(!handles.contains(&replacement));
+        for handle in handles {
+            assert_eq!(
+                sockets.send(OWNER, handle, b"stale"),
+                Err(SocketError::InvalidHandle)
+            );
+        }
+    }
+
+    #[test]
     fn tcp_transport_preserves_connecting_state_until_exact_completion() {
         let mut sockets = SocketSet::new();
         let handle = sockets.open(OWNER, SocketProtocol::TcpStream).unwrap();
@@ -1172,7 +1424,17 @@ mod tests {
             Ok((0x0a00_0202, 18080, 5))
         );
         assert_eq!(&request[..5], b"GET /");
-        assert!(sockets.transport_request_active(OWNER, handle, SocketProtocol::TcpStream, 77, 5,));
+        assert!(sockets.transport_request_active(
+            OWNER,
+            handle,
+            TransportRequest {
+                protocol: SocketProtocol::TcpStream,
+                request_id: 77,
+                target: 0x0a00_0202,
+                port: 18080,
+                data: b"GET /",
+            }
+        ));
         assert_eq!(
             sockets.complete_transport(OWNER, handle, SocketProtocol::Udp, 77, b"HTTP",),
             Err(SocketError::InvalidState)

@@ -215,8 +215,12 @@ fn run(token: u64) -> u8 {
     }
 
     if token == FAULT_TOKEN {
+        // SAFETY: deliberately issue a Ring 3 store into the unmapped guard.
+        // Assembly expresses the CPU fault without requiring a valid Rust
+        // pointer; no Rust reference is formed. The kernel terminates this
+        // process and reclaims its mappings; there is no successful store.
         unsafe {
-            write_volatile(runtime::STACK_GUARD as *mut u64, token);
+            core::arch::asm!("mov qword ptr [{address}], {value}", address = in(reg) runtime::STACK_GUARD, value = in(reg) token, options(nostack, preserves_flags));
         }
         return 254;
     }

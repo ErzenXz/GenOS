@@ -1,0 +1,7 @@
+{
+  "original_path": "power-evidence/1793097670018980000/shutdown/qmp.log",
+  "encoding": "utf8 JSON string preserving original control bytes and line endings",
+  "bytes": 733,
+  "sha256": "f129c3b15b9f28d6d1a56a264e911d7208a99e4a38134dc43b7b9a8a777b3b51",
+  "text": "{\"QMP\": {\"version\": {\"qemu\": {\"micro\": 2, \"minor\": 1, \"major\": 11}, \"package\": \"\"}, \"capabilities\": [\"oob\"]}}\r\n{\"return\": {}, \"id\": \"genos-capabilities\"}\r\n{\"timestamp\": {\"seconds\": 1793097674, \"microseconds\": 949524}, \"event\": \"RESUME\"}\r\n{\"return\": {}, \"id\": \"genos-start\"}\r\n{\"timestamp\": {\"seconds\": 1793097676, \"microseconds\": 132845}, \"event\": \"RTC_CHANGE\", \"data\": {\"offset\": -1, \"qom-path\": \"/machine/unattached/device[2]/rtc\"}}\r\n{\"timestamp\": {\"seconds\": 1793097676, \"microseconds\": 378974}, \"event\": \"RTC_CHANGE\", \"data\": {\"offset\": -1, \"qom-path\": \"/machine/unattached/device[2]/rtc\"}}\r\n{\"timestamp\": {\"seconds\": 1793097683, \"microseconds\": 435562}, \"event\": \"SHUTDOWN\", \"data\": {\"guest\": true, \"reason\": \"guest-shutdown\"}}\r\n"
+}

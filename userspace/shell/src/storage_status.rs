@@ -10,16 +10,28 @@ pub enum StorageMode {
 }
 
 pub fn parse(status: &[u8]) -> Option<StorageMode> {
-    match status {
-        b"state=healthy" | b"state=recovered" => Some(StorageMode::Writable),
-        b"state=readonly" => Some(StorageMode::ReadOnly),
-        b"state=error" => Some(StorageMode::Unavailable),
-        b"state=readonly\ncommit=not-published\nview=last-acknowledged\nrecovery=remount"
-        | b"state=readonly\ncommit=unknown\nview=last-acknowledged\nrecovery=remount" => {
-            Some(StorageMode::Quarantined)
+    // Slice equality shares the byte comparison across records. Matching byte
+    // string patterns expands each record into separate per-byte branches,
+    // crowding the validation shell's fixed eight-page executable budget.
+    for (record, mode) in [
+        (&b"state=healthy"[..], StorageMode::Writable),
+        (&b"state=recovered"[..], StorageMode::Writable),
+        (&b"state=readonly"[..], StorageMode::ReadOnly),
+        (&b"state=error"[..], StorageMode::Unavailable),
+        (
+            &b"state=readonly\ncommit=not-published\nview=last-acknowledged\nrecovery=remount"[..],
+            StorageMode::Quarantined,
+        ),
+        (
+            &b"state=readonly\ncommit=unknown\nview=last-acknowledged\nrecovery=remount"[..],
+            StorageMode::Quarantined,
+        ),
+    ] {
+        if status == record {
+            return Some(mode);
         }
-        _ => None,
     }
+    None
 }
 
 #[cfg(test)]

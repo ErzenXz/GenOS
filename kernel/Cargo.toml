@@ -18,14 +18,29 @@ path = "src/lib.rs"
 
 [dependencies]
 genos_abi.workspace = true
+chacha20 = { version = "=0.10.2", default-features = false, features = ["rng", "zeroize"] }
+zeroize = { version = "=1.9.1", default-features = false }
 
 [features]
 default = []
+# Separate terminal AP startup/parking experiment; never schedules an AP.
+smp-park = []
+# Unmounted candidate provider. Normal GFS2 images do not select this backend.
+# Enables the pinned freestanding C core and its host integration tests.
+growth-provider = []
 # Run deterministic boot proof suites; normal images omit all stress execution.
 validation-boot = []
 # Enables deterministic, bounded packet fault injection used only by the
 # `cargo xtask test-network` QEMU acceptance gate. Production images never
 # compile the trigger payloads or deliberate packet delay/drop paths.
 network-test-faults = ["validation-boot"]
+# Isolated modern-device validation image; exits before global network startup.
+hvm-test = ["network-test-faults"]
 # Explicit validation images only: inject failures before physical allocation.
 memory-test-faults = ["validation-boot"]
+
+# Strict nonzero x87 metadata qualification; a TCG limitation is a failed run.
+xstate-metadata-test = ["validation-boot"]
+
+# Observational callback timers for the separately labeled performance image.
+performance-metrics = []

@@ -1,0 +1,9 @@
+{
+  "OK.SH": "# guest script\nset NAME SCRIPT_1793143312107686000\ncd /USER\nwrite RESULT.TXT ${NAME}\nappend RESULT.TXT ' done'\ncat RESULT.TXT\ntouch EMPTY.TXT\nfalse\nif\necho MUST_NOT_EXECUTE\nelse\nrepeat 2\necho loop\nend\nend\npwd\n",
+  "BAD.SH": "echo MUST_NOT_EXECUTE\nif\n",
+  "UNDEF.SH": "echo ${UNDEFINED}\n",
+  "WORK.SH": "repeat 16\nrepeat 16\ntrue\nend\nend\n",
+  "LINES.SH": "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n",
+  "EXACT.SH": "#xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n#xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n#xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n#xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n#xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n#xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n#xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n#xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n",
+  "FAIL.SH": "cat /DOES_NOT_EXIST\nif\necho MUST_NOT_EXECUTE\nelse\necho handled\nend\nfalse\n"
+}

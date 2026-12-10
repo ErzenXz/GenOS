@@ -1,0 +1,12 @@
+$ cargo clippy -p kernel --bin kernel --target x86_64-unknown-none -- -D warnings
+    Checking cfg-if v1.0.4
+    Checking zeroize v1.9.1
+   Compiling kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/DC-n1.1-n1.2/kernel)
+    Checking rand_core v0.10.1
+    Checking cpufeatures v0.3.1
+    Checking chacha20 v0.10.2
+    Checking genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/DC-n1.1-n1.2/crates/abi)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.77s
+$ cargo clippy -p kernel --bin kernel --target x86_64-unknown-none --features network-test-faults -- -D warnings
+   Compiling kernel v0.1.0 (/Users/erzen/Projects/GenOS-wt/DC-n1.1-n1.2/kernel)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.69s

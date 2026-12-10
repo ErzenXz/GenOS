@@ -53,9 +53,8 @@ slots, equal bounded service, wake batches, empty/singleton capacities and curso
 overflow boundaries. This is policy evidence, not whole-system fairness or an
 IRQ latency qualification.
 
-These are scoped F4.1 extractions. Process construction, ELF mapping, lifecycle,
-syscall coordination, typed process/file handles
-still need their own decomposition and ownership review. The current-process
+These are scoped F4.1 extractions. Process construction, ELF mapping, lifecycle and
+syscall coordination still need their own decomposition and ownership review. The current-process
 binding now has a [scoped slot and explicit adapter contract](CPU_LOCAL.md);
 the wider shared-state audit remains open.
 
@@ -86,26 +85,101 @@ launch still builds its own validated plan and inactive root. No paging, schedul
 mutable process or executable authority is granted by the publication interface.
 See [the ownership contract](CPU_LOCAL.md#immutable-boot-images).
 
-## Host-callable wire and storage codecs
 
-`kernel::storage_format` owns the existing bounded GFS2 partition and snapshot
-admission, encoding, checksum and transactional RAM mount implementation.
-`storage` retains device discovery, the write-back cache, commit/flush order,
-quarantine and coordinator ownership. The shared codec neither issues I/O nor
-authorizes disk writes. Its external entry decoder rejects overflow and bounds
-outside the fixed slot before indexing. Disk and snapshot versions are unchanged.
+## Typed process handles
 
-`kernel::dhcp` owns the existing DHCP wire codec. `network` calls it after its
-Ethernet/IP/UDP admission and retains device, route and transaction state.
-`kernel::net::is_icmp_echo_reply` is the existing bounded probe predicate;
-peer/protocol checks still belong to the network coordinator.
+`kernel::process_handle` owns the fixed process-capability metadata table, exact
+handle encoding and boot-lifetime generation allocator. `ManagedProcess` owns one
+`ProcessHandles` table and the shared `HandleTable`; the composition root retains
+one `GenerationSequence` shared by every owner. A `ProcessKey` is a slot and
+incarnation value, not proof that the target is live. Status, kill and reap still
+check that exact key against the coordinator's current slot before acting.
 
-`genos_shell::dns` owns the validation probe's A-record decoder. It now rejects
-error/truncated/non-query replies, a wrong IN A question, invalid compression
-references and names longer than 255 expanded bytes. Traversal is bounded to
-128 steps, so cycles cannot loop. It does not supply a general resolver or
-trusted response authentication. The probe remains validation-only in the shell.
+Allocation finds metadata capacity first, reserves a generation, registers
+Process/use authority, then publishes metadata. Full metadata consumes no
+generation. Registry rejection spends the reserved generation but changes neither
+table. The existing 48-bit exhaustion boundary is preserved: `MAX - 1` is the
+last issued generation and `MAX` refuses further allocation without wrapping.
+Close removes metadata only after registry revocation succeeds. Owner teardown
+clears the shared registry before clearing subsystem metadata. Failed child
+publication still reclaims the built child in `complete_process_launch`; a failed
+reap copy-out still retains both child and handle in the coordinator.
 
-The standalone parser/coverage harness calls these production seams and the
-existing scalar syscall and endpoint modules. Harness maps, queues and allocation
-remain host-only; they grant no userspace memory or hardware authority.
+Six host tests exercise production allocation/lookup/close code, every one-bit
+handle mutation, owner separation, slot reuse, metadata and registry exhaustion,
+registration collision, wrong-kind/rights denial, failed revocation, owner cleanup
+and sticky generation exhaustion. The existing VM rollback and 257-launch
+process-generation probes exercise the lifecycle adapter. The dependency checker
+also rejects process-handle dependencies on lifecycle, paging, scheduling,
+syscalls and I/O coordinators, including grouped/aliased references, and forbids
+presentation from acquiring this module's authority. This is a conservative
+source rule, not an unsafe-code or complete call-graph audit.
+
+This F4.1 slice changes no ABI, capacity, error code or cleanup ordering. Revert
+the module and its coordinator adapter together to roll back; no data migration
+is needed. Process construction, lifecycle coordination, syscall coordination
+and copy adapters remain open. Typed file ownership is now extracted as described
+in the [criterion map](F4_CLOSE_OUT.md#typed-file-owner-contract).
+
+
+Local evidence on clean implementation commit
+`7e05b57925b1b382e2285bb750a0d8de0c45e15e` (October 19, Rust 1.97.0,
+QEMU 11.1.2, matching `genos-q35-tcg-v4`): `cargo xtask test` passed end to end,
+including 393 kernel host tests and all 19 VM workflows. The VM serial log
+contains the full-table, failed-launch, reap copy-out and cancellation rollback
+records plus the 257-launch stale-process-handle rejection. Storage/input/network,
+standalone SDK, allocation rollback, all six protection faults, normal debug and
+release boots and recovery acceptance passed. The retained full output is
+`build/f4.1-evidence/full-test.log`, SHA-256
+`441177f81811cc0655f6db8bb75e0f6dd4a0496691dc14bc88cca8ceb3442ca1`;
+`build/f4.1-evidence/evidence-index.txt` lists all passed manifests.
+
+The six targeted process-handle tests, five dependency-check tests, production
+dependency scan, strict kernel library/normal/validation-binary Clippy, formatting,
+Markdown links and whitespace checks also passed. Scoped unsafe inventory records
+were refreshed for the three changed Rust files; their 24 unsafe constructs have
+identical kinds and hashes to the starting commit. The repository-wide unsafe
+inventory check still reports inherited IPv6/network/shell source drift, reproduced
+against starting commit `a839037` in
+`build/f4.1-evidence/unsafe-base-drift.log` and retained after this extraction in
+`unsafe-inherited-drift.log` in the same directory. No unrelated inventory records
+were accepted. This evidence update changes documentation only; F4.1 stays partial.
+
+
+Merge validation with the roadmap branch (October 19): normal `cargo xtask build`
+and validation `cargo xtask test-serial` passed, including the full-table,
+failed-launch, reap copy-out and cancellation rollback records and the 257-launch
+stale-process-handle rejection. All 404 kernel host tests, 59 xtask tests, five
+dependency-check tests, eleven inventory-tool tests, the production dependency
+scan, strict kernel-library Clippy and formatting passed. Local output is retained
+in `build/merge-f4.1-*.log`. This targeted merge validation does not replace the
+historical full-suite evidence above. The merged inventory refresh is limited to
+`lib.rs`, `process_handle.rs` and `userspace.rs`; their unsafe construct kinds and
+hashes are unchanged, and all other baseline entries are preserved from the
+roadmap branch. At that October 19 validation, the repository-wide inventory
+check still reported the inherited IPv6/network/shell drift; F4.1 remains partial.
+
+
+## Typed file handles
+
+`kernel::file_handle` owns metadata, snapshot attachment/revocation and bounded
+per-owner generation allocation. The coordinator keeps the shared authority
+registry and asynchronous request/lifecycle checks. Immutable metadata access and
+explicit cursor operations replace mutable capability borrows. The
+[criterion, failure and evidence map](F4_CLOSE_OUT.md) records the exhaustion fix,
+negative/cleanup tests, compatibility and the remaining F4.1/F4.2 work.
+
+
+## Remaining process adapter extraction
+
+The October 21 continuation moves owned process/pending records to
+`userspace_state`, private ELF mapping/rollback to `userspace_image`, launch and
+terminal coordination to `userspace_lifecycle`, syscall action adaptation to
+`userspace_syscall`, and assembly backing to `userspace_entry`. Host-testable
+`userspace_copy` owns the copy adapters behind one process-bound Memory interface.
+The dependency guard rejects construction imports of coordinator/registry
+objects and copy-adapter imports of concrete process/mapping authority. This is
+still a conservative lexical rule, not a complete call-graph analysis. The
+[criterion map](F4_CLOSE_OUT.md#remaining-process-adapter-boundaries) records
+failure, cleanup, rollback, tests and execution status for these seams. Earlier
+partial notes above describe their dated sources.

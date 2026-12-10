@@ -1,0 +1,6 @@
+F4_CLOSE_REPLAY_POSITIVE_OK
+F4_CLOSE_REPLAY_REJECTION_OK artifact changed
+F4_CLOSE_REPLAY_REJECTION_OK missing/linked artifact
+F4_CLOSE_REPLAY_REJECTION_OK command did not pass
+F4_CLOSE_REPLAY_REJECTION_OK missing pointer retirement fixture
+F4_CLOSE_REPLAY_REJECTION_OK missing/duplicate direct process-owner proof

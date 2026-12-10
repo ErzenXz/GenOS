@@ -1,0 +1,30 @@
+--- a/kernel/src/main.rs
++++ b/kernel/src/main.rs
+@@ -85,11 +85,27 @@
+         arch::halt_loop();
+     }
+     interrupts::init();
++    unsafe {
++        let present = (arch::idt_address() + 13 * 16 + 5) as *mut u8;
++        core::ptr::write_volatile(present, core::ptr::read_volatile(present) & !0x80);
++    }
+     if paging::protect_kernel_page(arch::idt_address(), false, false).is_err() {
+         serial::println("IDT_PROTECTION_FAILED");
+         arch::halt_loop();
+     }
+     serial::println("IDT_READONLY_READY");
++    for (name, region) in arch::stack_regions() {
++        serial::print("STACK_GUARD_REGION name="); serial::print(name);
++        for (label, value) in [(" lower=0x", region.lower_guard), (" usable=0x", region.usable_start),
++                              (" top=0x", region.top), (" end=0x", region.allocation_end)] {
++            serial::print(label); serial::print_hex(value);
++        }
++        serial::println("");
++    }
++    serial::println("ENTRY_CASE_ARMED case=double-fault");
++    unsafe { core::arch::asm!("mov ax, 0x38", "mov ds, ax", out("rax") _, options(nostack)); }
++    serial::println("ENTRY_PROBE_RETURNED"); arch::halt_loop();
++
+     if paging::seal_kernel_mappings(boot_info).is_err() {
+         serial::println("PHYSICAL_ALIAS_POLICY_FAILED");
+         arch::halt_loop();

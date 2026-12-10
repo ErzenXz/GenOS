@@ -1,0 +1,8 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running `target/debug/xtask test-console-workflow`
+................
+----------------------------------------------------------------------
+Ran 16 tests in 0.157s
+
+OK
+CONSOLE_WORKFLOW status=passed evidence=/Users/erzen/Projects/GenOS-wt/CJ-close-c5-workflow/build/console-workflow-evidence/1792553537266714000

@@ -1,0 +1,15 @@
+{
+  "argv": [
+    "python3",
+    "tools/test_fault_containment.py",
+    "--case",
+    "irq-nmi"
+  ],
+  "commit": "9d651ffb9b53cac794059c6d215f6565ccff7ea7",
+  "source_clean": true,
+  "started_utc": "2026-10-20T23:55:16Z",
+  "status": "passed",
+  "exit_code": 0,
+  "duration_s": 25.245,
+  "log_sha256": "b69d6a9ccf3704764d15a89d6e7321b65b0af9cb9de24ca5d099a298e1e9f0cb"
+}

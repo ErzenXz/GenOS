@@ -1,0 +1,66 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running unittests src/lib.rs (target/miri/aarch64-apple-darwin/debug/build/kernel/deacc688973906af/out/kernel-deacc688973906af)
+warning: use of deprecated method `core::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+  --> kernel/src/diagnostic_counter.rs:19:14
+   |
+19 |             .fetch_update(Ordering::AcqRel, Ordering::Acquire, |value| {
+   |              ^^^^^^^^^^^^
+   |
+   = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+   |
+19 -             .fetch_update(Ordering::AcqRel, Ordering::Acquire, |value| {
+19 +             .try_update(Ordering::AcqRel, Ordering::Acquire, |value| {
+   |
+
+warning: use of deprecated method `core::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+  --> kernel/src/process_handle.rs:42:14
+   |
+42 |             .fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
+   |              ^^^^^^^^^^^^
+   |
+help: replace the use of the deprecated method
+   |
+42 -             .fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
+42 +             .try_update(Ordering::AcqRel, Ordering::Acquire, |current| {
+   |
+
+warning: use of deprecated method `core::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+  --> kernel/src/stored_program.rs:13:10
+   |
+13 |         .fetch_update(Ordering::AcqRel, Ordering::Acquire, |next| {
+   |          ^^^^^^^^^^^^
+   |
+help: replace the use of the deprecated method
+   |
+13 -         .fetch_update(Ordering::AcqRel, Ordering::Acquire, |next| {
+13 +         .try_update(Ordering::AcqRel, Ordering::Acquire, |next| {
+   |
+
+
+running 20 tests
+test frame_grant::tests::buffer_use_exhaustion_preserves_live_leases_and_recovers ... ok
+test frame_grant::tests::buffer_uses_reject_foreign_owner_kind_and_mapped_frames ... ok
+test frame_grant::tests::denied_buffer_releases_preserve_bitmap_identity_and_every_byte ... ok
+test frame_grant::tests::device_pin_capacity_is_global_and_cleanup_reuses_every_slot ... ok
+test frame_grant::tests::device_pin_is_exclusive_and_stale_pin_cannot_retire_repin ... ok
+test frame_grant::tests::exhaustion_precedes_physical_allocation_and_recovers ... ok
+test frame_grant::tests::failed_preparation_preserves_identity_and_accounting ... ok
+test frame_grant::tests::identity_counters_never_wrap ... ok
+test frame_grant::tests::imported_capacity_is_global_and_cleanup_reuses_every_slot ... ok
+test frame_grant::tests::imported_mapping_capacity_generation_and_quota_fail_before_publication ... ok
+test frame_grant::tests::imported_mapping_denials_preserve_bitmap_identity_and_every_byte ... ok
+test frame_grant::tests::imported_mapping_denies_foreign_kind_unmapped_and_reused_identity ... ok
+test frame_grant::tests::imported_mapping_pins_source_and_root_until_exact_retirement ... ok
+test frame_grant::tests::kernel_metadata_budget_is_explicit ... ok
+test frame_grant::tests::kernel_reserve_remains_available_when_user_admission_is_full ... ok
+test frame_grant::tests::mapping_pins_deny_release_and_aliases_until_exact_retirement ... ok
+test frame_grant::tests::owner_kind_slot_and_address_forgery_cannot_release ... ok
+test frame_grant::tests::owner_quota_counts_tables_and_leaves_and_denial_never_allocates ... ok
+test frame_grant::tests::reuse_rejects_stale_grant_before_memory_access ... ok
+test frame_grant::tests::shared_buffer_requires_each_exact_lease_before_release ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 541 filtered out; finished in 12.17s
+
+warning: 3 warnings emitted
+

@@ -1,0 +1,180 @@
+{
+  "schema_version": 1,
+  "status": "Partial: read-only user sharing and current-consumer reference audit implemented; device criteria remain open",
+  "base_commit": "e9f25fded9ac1624acf107a7380d4723a1503170",
+  "implementation_commit": "78c7752017851f58902b741ea5641f2828b96dee",
+  "criterion_checklist": "docs/FRAME_GRANTS.md#f31f32-acceptance-checklist-and-retained-evidence",
+  "runs": {
+    "full": {
+      "command": [
+        "cargo",
+        "xtask",
+        "test"
+      ],
+      "commit": "f43ac6b74fefc39761eff1a6015e76f76881e270",
+      "source_clean_before": true,
+      "started_utc": "2026-10-20T10:01:44.993252+00:00",
+      "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6\n",
+      "scope": "Single-BSP reference QEMU; no physical hardware, IOMMU or SMP qualification",
+      "archive_sha256": "ed163a4152b876e48b8caf480fc51ee812b3ed95a15eca3db3481877f7d6abe6",
+      "exit_code": 1,
+      "elapsed_seconds": 227.25,
+      "source_clean_after": true,
+      "log_sha256": "026c8667997e420274de214a58aa310f1cde6578316c0150d35c41558aac7873"
+    },
+    "full-retry": {
+      "command": [
+        "cargo",
+        "xtask",
+        "test"
+      ],
+      "commit": "78c7752017851f58902b741ea5641f2828b96dee",
+      "source_clean_before": true,
+      "started_utc": "2026-10-20T10:07:44.902947+00:00",
+      "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6\n",
+      "scope": "Single-BSP reference QEMU; no physical hardware, IOMMU or SMP qualification",
+      "archive_sha256": "2afe7252467f6db45022f126e646e1a762ba326546ed796fc49b9a79c07850e6",
+      "exit_code": 0,
+      "elapsed_seconds": 1231.366,
+      "source_clean_after": true,
+      "log_sha256": "f905b84dcfc345fa8e01b5a43b1d2cac7305ea147b4d411292b7ea75b15b376f"
+    },
+    "miri": {
+      "command": [
+        "cargo",
+        "+nightly-2026-09-21",
+        "miri",
+        "test",
+        "-p",
+        "kernel",
+        "--lib",
+        "frame_grant::tests"
+      ],
+      "commit": "f43ac6b74fefc39761eff1a6015e76f76881e270",
+      "source_clean_before": true,
+      "started_utc": "2026-10-20T10:01:46.151127+00:00",
+      "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6\n",
+      "scope": "Single-BSP reference QEMU; no physical hardware, IOMMU or SMP qualification",
+      "archive_sha256": "ed163a4152b876e48b8caf480fc51ee812b3ed95a15eca3db3481877f7d6abe6",
+      "exit_code": 1,
+      "elapsed_seconds": 0.328,
+      "source_clean_after": true,
+      "log_sha256": "8c98fd90c6bf4ad97a4441b9d8021faeba7eadb2361f66aacbd918d089e9d498"
+    },
+    "miri-setup": {
+      "command": [
+        "cargo",
+        "+nightly-2026-09-21",
+        "miri",
+        "setup"
+      ],
+      "commit": "f43ac6b74fefc39761eff1a6015e76f76881e270",
+      "source_clean_before": true,
+      "started_utc": "2026-10-20T10:02:23.219251+00:00",
+      "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6\n",
+      "scope": "Single-BSP reference QEMU; no physical hardware, IOMMU or SMP qualification",
+      "archive_sha256": "ed163a4152b876e48b8caf480fc51ee812b3ed95a15eca3db3481877f7d6abe6",
+      "exit_code": 0,
+      "elapsed_seconds": 13.471,
+      "source_clean_after": true,
+      "log_sha256": "d42596261caef78eb13fd4a4daa79169f4cd6f529602c625ffb2476e6220e779"
+    },
+    "miri-final": {
+      "command": [
+        "cargo",
+        "+nightly-2026-09-21",
+        "miri",
+        "test",
+        "-p",
+        "kernel",
+        "--lib",
+        "frame_grant::tests"
+      ],
+      "commit": "78c7752017851f58902b741ea5641f2828b96dee",
+      "source_clean_before": true,
+      "started_utc": "2026-10-20T10:07:46.065467+00:00",
+      "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6\n",
+      "scope": "Single-BSP reference QEMU; no physical hardware, IOMMU or SMP qualification",
+      "archive_sha256": "2afe7252467f6db45022f126e646e1a762ba326546ed796fc49b9a79c07850e6",
+      "exit_code": 0,
+      "elapsed_seconds": 9.945,
+      "source_clean_after": true,
+      "log_sha256": "468cee098cf7fdfedbece61e879f992d31233fa922d37607c0f1122e838080d1",
+      "environment": {
+        "MIRI_SYSROOT": "/tmp/genos-f3-miri-sysroot",
+        "MIRIFLAGS": "-Zmiri-strict-provenance -Zmiri-seed=1",
+        "CARGO_NET_OFFLINE": "true"
+      }
+    },
+    "static-checks": {
+      "command": [
+        "python3",
+        "-c",
+        "import subprocess; commands=[[\"cargo\",\"fmt\",\"--all\",\"--\",\"--check\"],[\"python3\",\"tools/check_docs.py\"],[\"python3\",\"tools/check_unsafe.py\",\"--check\"],[\"cargo\",\"clippy\",\"-p\",\"kernel\",\"--lib\",\"--\",\"-D\",\"warnings\"],[\"cargo\",\"clippy\",\"-p\",\"kernel\",\"--bin\",\"kernel\",\"--features\",\"memory-test-faults\",\"--target\",\"x86_64-unknown-none\",\"--\",\"-D\",\"warnings\"],[\"cargo\",\"test\",\"-p\",\"kernel\",\"--doc\"],[\"cargo\",\"test\",\"-p\",\"kernel\",\"--lib\",\"production_metadata_and_managed_ram_bounds_are_explicit\",\"--\",\"--nocapture\"],[\"python3\",\"-m\",\"unittest\",\"discover\",\"-s\",\"tools\",\"-p\",\"test_pure_rust_harness.py\"]]; [(print(command,flush=True),subprocess.run(command,check=True)) for command in commands]"
+      ],
+      "commit": "78c7752017851f58902b741ea5641f2828b96dee",
+      "source_clean_before": true,
+      "started_utc": "2026-10-20T10:09:07.585726+00:00",
+      "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6\n",
+      "scope": "Single-BSP reference QEMU; no physical hardware, IOMMU or SMP qualification",
+      "archive_sha256": "2afe7252467f6db45022f126e646e1a762ba326546ed796fc49b9a79c07850e6",
+      "exit_code": 0,
+      "elapsed_seconds": 3.951,
+      "source_clean_after": true,
+      "log_sha256": "10b89fe55e1626d60e500e24f27a07fd3c6093028c38e9aaeccabb4ae6f8cf3c"
+    }
+  },
+  "full_suite_host_test_counts": [
+    19,
+    2,
+    11,
+    0,
+    22,
+    561,
+    56,
+    93
+  ],
+  "criterion_evidence": {
+    "user_shared_mappings": [
+      "kernel/src/frame_grant.rs: imported_* tests",
+      "kernel/src/paging.rs: run_shared_mapping_probe",
+      "memory-manifest.txt",
+      "memory-serial.txt",
+      "miri.txt"
+    ],
+    "reference_retirement": [
+      "docs/FRAME_GRANTS.md: Current reusable-page reference audit",
+      "current-consumer-audit.json",
+      "memory-serial.txt",
+      "full-suite.txt"
+    ]
+  },
+  "limits": [
+    "Kernel-only read-only NX sharing API; no sharing syscall, writable sharing or re-export",
+    "Sharing probe checks PTE/copy permissions and Ring 0 CPU loads; no imported-leaf Ring 3 write/execute fault fixture",
+    "Trusted Ring 0 and trusted coherent reference VirtIO device; no IOMMU or SMP qualification"
+  ],
+  "open_criteria": [
+    "Dynamic-driver adoption of frame-buffer pins",
+    "Real device quiescence and device translation retirement before dynamic buffer reuse",
+    "Device isolation/IOMMU enforcement",
+    "Future SMP acknowledged retirement; AP admission disabled"
+  ],
+  "failure_notes": [
+    "Initial full run failed when the no-HTTP-server lane unexpectedly completed TCP (65 bytes); later full retry passed with unchanged network code and budgets. Cause was not conclusively diagnosed.",
+    "Initial Miri setup could not create its default cache outside the writable sandbox. Explicit /tmp sysroot setup used installed sources offline; final 20-test run passed."
+  ],
+  "files_sha256": {
+    "current-consumer-audit.json": "75132d82e4162ceb45e64b6de386cb5df051c054bb9f0758006599f47c68d8fc",
+    "full-suite.txt": "f905b84dcfc345fa8e01b5a43b1d2cac7305ea147b4d411292b7ea75b15b376f",
+    "initial-full-suite.txt": "026c8667997e420274de214a58aa310f1cde6578316c0150d35c41558aac7873",
+    "initial-miri-cache-denial.txt": "8c98fd90c6bf4ad97a4441b9d8021faeba7eadb2361f66aacbd918d089e9d498",
+    "initial-network-manifest.txt": "b77167f65c3b2ebe09b7eb8960008dd060cc0600746c974facfcec56c6eed03d",
+    "initial-network-serial.txt": "db57bf11d446c6b6f9bb5d0f5bb883dd6cde61db70014808b6d4235085cdc890",
+    "memory-manifest.txt": "f758ba09c367e06a202e4d10ba0e4a00bece1bc1686d2e68c84efb96a979fdcd",
+    "memory-serial.txt": "3083825a420c7a0379dfb4226a84135c7998d4e9a4f57d82d419d7ef1cc68c8c",
+    "miri-setup.txt": "d42596261caef78eb13fd4a4daa79169f4cd6f529602c625ffb2476e6220e779",
+    "miri.txt": "468cee098cf7fdfedbece61e879f992d31233fa922d37607c0f1122e838080d1",
+    "static-checks.txt": "10b89fe55e1626d60e500e24f27a07fd3c6093028c38e9aaeccabb4ae6f8cf3c"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "command": [
+    "/Users/erzen/.genos-codex/fulltest"
+  ],
+  "source_commit": "3af76c700f9aa678b78c89ab666ad750d30dc5bd",
+  "source_clean": true,
+  "started_utc": "2026-10-26T09:13:06.388147+00:00",
+  "exit_code": 1,
+  "finished_utc": "2026-10-26T09:13:53.477350+00:00"
+}

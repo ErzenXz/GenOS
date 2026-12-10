@@ -1,0 +1,19 @@
+   Compiling genos-shell v0.1.0 (/Users/erzen/Projects/GenOS-wt/DI-n2/userspace/shell)
+   Compiling genos_abi v0.1.0 (/Users/erzen/Projects/GenOS-wt/DI-n2/crates/abi)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzen/Projects/GenOS-wt/DI-n2/userspace/runtime)
+error: linking with `rust-lld` failed: exit status: 1
+  |
+  = note:  "rust-lld" "-flavor" "gnu" "/Users/erzen/Projects/GenOS-wt/DI-n2/target/x86_64-unknown-none/userspace/deps/rustcmWnlfj/symbols.o" "<1 object files omitted>" "--as-needed" "-Bstatic" "/Users/erzen/Projects/GenOS-wt/DI-n2/target/x86_64-unknown-none/userspace/deps/{libgenos_shell-4673e30244860d5f,libgenos_user_runtime-9057266d57890fca,libgenos_abi-aa5998a52943f13c}.rlib" "<sysroot>/lib/rustlib/x86_64-unknown-none/lib/{libcore-*,libcompiler_builtins-*}.rlib" "-L" "/Users/erzen/Projects/GenOS-wt/DI-n2/target/x86_64-unknown-none/userspace/deps/rustcmWnlfj/raw-dylibs" "-Bdynamic" "--eh-frame-hdr" "-z" "noexecstack" "-o" "/Users/erzen/Projects/GenOS-wt/DI-n2/target/x86_64-unknown-none/userspace/deps/genos_shell-f7a8b4923de4993a" "--gc-sections" "-z" "relro" "-z" "now" "--strip-debug" "-T/Users/erzen/Projects/GenOS-wt/DI-n2/userspace/shell/linker.ld"
+  = note: some arguments are omitted. use `--verbose` to show all linker arguments
+  = note: rust-lld: error: GenOS shell constants exceed one page
+          rust-lld: error: GenOS shell text exceeds eight pages
+          rust-lld: error: section .rodata virtual address range overlaps with .data
+          >>> .rodata range is [0x400000001000, 0x400000002D5F]
+          >>> .data range is [0x400000002000, 0x400000002F19]
+          
+          rust-lld: error: section .rodata load address range overlaps with .data
+          >>> .rodata range is [0x400000001000, 0x400000002D5F]
+          >>> .data range is [0x400000002000, 0x400000002F19]
+          
+
+error: could not compile `genos-shell` (bin "genos-shell") due to 1 previous error

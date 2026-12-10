@@ -1,0 +1,26 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.09s
+   Doc-tests kernel
+
+running 19 tests
+test kernel/src/display/framebuffer.rs - display::framebuffer::FramebufferDevice<'a>::from_pixels (line 146) - compile fail ... ok
+test kernel/src/boot_image.rs - boot_image::ImageSlot::publish (line 31) - compile fail ... ok
+test kernel/src/display/framebuffer.rs - display::framebuffer::FramebufferDevice<'a>::from_mmio (line 183) - compile fail ... ok
+test kernel/src/context_slot.rs - context_slot::ContextSlot<T>::with_current (line 61) - compile fail ... ok
+test kernel/src/display/framebuffer.rs - display::framebuffer::FramebufferDevice<'a>::from_pixels (line 138) - compile fail ... ok
+test kernel/src/display/framebuffer.rs - display::framebuffer::FramebufferDevice<'a>::from_mmio (line 189) - compile fail ... ok
+test kernel/src/file_handle.rs - file_handle::FileHandles::get (line 104) - compile fail ... ok
+test kernel/src/frame_grant.rs - frame_grant::Grant (line 33) - compile fail ... ok
+test kernel/src/ramfs.rs - ramfs::RamFs<'a>::from_initrd (line 20) - compile fail ... ok
+test kernel/src/dma_buffer.rs - dma_buffer::BufferMemory (line 23) - compile fail ... ok
+test kernel/src/permanent_dma.rs - permanent_dma::PermanentDma<T>::try_claim (line 59) - compile fail ... ok
+test kernel/src/frame_grant.rs - frame_grant::Grant (line 40) - compile fail ... ok
+test kernel/src/permanent_dma.rs - permanent_dma::PermanentDma<T>::try_claim (line 77) - compile fail ... ok
+test kernel/src/permanent_dma.rs - permanent_dma::PermanentDma<T>::try_claim (line 71) - compile fail ... ok
+test kernel/src/scoped_cell.rs - scoped_cell::ScopedCell<T>::try_with (line 36) - compile fail ... ok
+test kernel/src/scoped_cell.rs - scoped_cell::ScopedCell<T>::try_with (line 42) - compile fail ... ok
+test kernel/src/frame_grant.rs - frame_grant::SharedMapping (line 92) - compile fail ... ok
+test kernel/src/permanent_dma.rs - permanent_dma::PermanentDma<T>::try_claim (line 65) - compile fail ... ok
+test kernel/src/vfs_snapshot.rs - vfs_snapshot::VfsSnapshot::with_snapshot (line 21) - compile fail ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+

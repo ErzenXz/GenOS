@@ -1,0 +1,25 @@
+[fulltest] waiting for lock in /Users/erzen/Projects/GenOS
+[fulltest] lock acquired after 0s; load=6.1
+   Compiling xtask v0.1.0 (/Users/erzen/Projects/GenOS/tools/xtask)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.94s
+     Running `target/debug/xtask test`
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.073s
+
+OK
+Kernel ownership records match 89 initialized static declarations (including aliases/tests).
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.021s
+
+OK
+Unsafe review coverage matches: 719 individually recorded lexical sites.
+Coverage and source identity do not prove semantic correctness.
+........................
+----------------------------------------------------------------------
+Ran 24 tests in 0.158s
+
+OK
+F7.2 evidence check failed: missing/duplicate successful test: storage_transfer::tests::process_interruption_at_each_step_recovers_complete_snapshot
+xtask: python3 exited with exit status: 1

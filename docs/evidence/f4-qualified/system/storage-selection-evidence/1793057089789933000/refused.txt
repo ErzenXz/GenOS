@@ -1,0 +1,3 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running `target/debug/xtask run-selected /var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-selection-idt9yyen/selection`
+xtask: selection image identity mismatch; preserve and inspect both images

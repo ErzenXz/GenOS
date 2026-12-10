@@ -1,0 +1,15 @@
+{
+  "observed_at": "2026-10-26T12:23:41+0100",
+  "logical_cpus": 10,
+  "load_average": [
+    12.37109375,
+    15.3056640625,
+    17.40673828125
+  ],
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "default_full_failures": [
+    "build/validation-evidence/1793013505232319000/serial-input",
+    "build/validation-evidence/1793013708239405000/serial-input"
+  ],
+  "base_failure_record": "docs/MERGED_CM_CN_CO_AUDIT.md"
+}

@@ -1,0 +1,25 @@
+{
+  "case": "normal",
+  "passed": true,
+  "elapsed_seconds": 2.9491551669998444,
+  "expected_markers": [
+    "HVM_BLOCK_IO_OK capacity=4096 read=true write=true flush=true range=denied",
+    "HVM_BLOCK_RESTART_OK",
+    "HVM_BLOCK_REMOVE_OK",
+    "HVM_CONSOLE_TX_OK",
+    "HVM_CONSOLE_RX_OK",
+    "HVM_CONSOLE_TX_OK",
+    "HVM_CONSOLE_RX_OK",
+    "HVM_CONSOLE_RESTART_REMOVE_OK",
+    "HVM_LIFECYCLE_TX_FIRST_OK",
+    "HVM_LIFECYCLE_RX_FIRST_OK",
+    "HVM_LIFECYCLE_STOP_OK",
+    "HVM_LIFECYCLE_RESTART_TX_OK",
+    "HVM_LIFECYCLE_RESTART_RX_OK",
+    "HVM_LIFECYCLE_REMOVE_DENIAL_OK",
+    "HVM_PROFILE_OK"
+  ],
+  "block_sha256": "fbde96b8d8ef9fd94fa1d1dcff56364a32853921e591c26a814f6049a17c4e6f",
+  "serial_sha256": "5d4f76b905f18c16d055c5a19f99f24ab7281332753ed0e5f25c8d32d4b099b3",
+  "console_sha256": "d4dd3905da5d818417230d0d80e9d61c88508583aece527be85ff64ef7701384"
+}

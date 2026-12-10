@@ -1,0 +1,40 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
+
+running 33 tests
+test virtio_block::tests::admission_denials_preserve_output_and_do_not_publish ... ok
+test virtio_block::tests::initialization_rejects_missing_features_readonly_bad_geometry_and_queue ... ok
+test virtio_block::tests::startup_reset_exhaustion_denies_every_later_lifecycle_without_io ... ok
+test virtio_block::tests::pci_adapter_programs_admitted_queue_and_checks_notify_extent ... ok
+test virtio_block::tests::timeout_and_late_completion_preserve_dma_until_confirmed_terminal_reset ... ok
+test virtio_block::tests::unexpected_device_status_permanently_denies_request_reuse ... ok
+test virtio_block::tests::malformed_ids_indices_lengths_and_status_quarantine_without_copy ... ok
+test virtio_block::tests::changed_fixed_descriptor_chain_cannot_authorize_completion_copy ... ok
+test virtio_block::tests::duplicate_idle_completion_fails_before_republishing ... ok
+test virtio_block::tests::read_write_flush_and_wrapping_rings_use_real_wire_layout ... ok
+test virtio_block::tests::restart_requires_quiescence_and_reuses_one_permanent_page ... ok
+test virtio_console::tests::queue_layout_matches_split_ring_alignment ... ok
+test virtio_console::tests::queue_admission_rejects_undersize_enabled_and_notification_extent ... ok
+test virtio_console::tests::restart_requires_observed_reset_and_has_lifetime_budget ... ok
+test virtio_console::tests::reset_scrubs_only_after_acknowledgement_and_requires_explicit_restart ... ok
+test virtio_console::tests::startup_reset_exhaustion_denies_lifecycle_io_and_preserves_bytes ... ok
+test virtio_console::tests::unknown_reset_and_removal_deny_restart_without_io_even_after_late_zero ... ok
+test virtio_console::tests::duplicate_idle_completion_and_descriptor_corruption_fail_closed ... ok
+test virtio_console::tests::receive_small_output_retains_completion_then_reposts_once ... ok
+test virtio_console::tests::malformed_used_state_quarantines_without_buffer_reuse ... ok
+test virtio_pci::tests::mapping_provenance_rejects_holes_aliases_readonly_user_and_exhaustion ... ok
+test virtio_profile::tests::notification_extent_alignment_and_overflow ... ok
+test virtio_profile::tests::feature_refusal_reset_request_or_unexpected_status_never_reaches_driver_ok ... ok
+test virtio_profile::tests::each_modern_profile_selects_only_its_required_mask ... ok
+test virtio_profile::tests::missing_required_features_fail_before_selection ... ok
+test virtio_profile::tests::reset_budget_exhaustion_never_negotiates ... ok
+test virtio_profile::tests::every_unexpected_selected_bit_and_missing_bit_is_rejected ... ok
+test virtio_profile::tests::startup_reset_and_exact_features_precede_queues ... ok
+test virtio_pci::tests::sizing_disables_firmware_decoding_and_restores_registers_on_all_paths ... ok
+test virtio_pci::tests::capability_admission_bounds_identity_extents_chain_and_duplicates ... ok
+test virtio_pci::tests::full_chain_budget_msix_table_pending_and_overlap ... ok
+test virtio_profile::tests::repeated_reset_never_retries_after_success_failure_or_late_zero ... ok
+test virtio_console::tests::transmit_exhaustion_completion_and_wrap_reuse ... ok
+
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 697 filtered out; finished in 0.02s
+

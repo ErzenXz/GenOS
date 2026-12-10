@@ -1,0 +1,23 @@
+{
+  "source_commit": "0afe43e919fcde51716a3133b2f19a0145db5f6f",
+  "source_clean": true,
+  "command": [
+    "/Users/erzen/.genos-codex/fulltest"
+  ],
+  "started_utc": "2026-10-26T12:32:33Z",
+  "load_before": [
+    10.0126953125,
+    9.849609375,
+    14.02099609375
+  ],
+  "status": "passed",
+  "exit_code": 0,
+  "elapsed_seconds": 3246.2380632500062,
+  "source_clean_after": true,
+  "source_commit_after": "0afe43e919fcde51716a3133b2f19a0145db5f6f",
+  "load_after": [
+    9.00244140625,
+    9.27392578125,
+    9.873046875
+  ]
+}

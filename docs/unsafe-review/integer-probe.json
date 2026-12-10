@@ -1,0 +1,78 @@
+[
+  {
+    "path": "kernel/src/integer_probe.S",
+    "kind": "assembly_file",
+    "line": 1,
+    "column": 1,
+    "sha256": "897df2836e568320f2e5766ad732b8226f3b71fbdc142bb6180841cac54dcf94",
+    "caller_obligations": "The linked range is an ELF image in kernel rodata. Snapshots use the private user stack and fixed data-page offsets. Integer register patterns and PUSHFQ are executed only after the normal ELF loader enters Ring 3.",
+    "aliasing_lifetime": "The kernel only reads the linked rodata. Each process receives its own mapped copy and private writable data and stack pages.",
+    "synchronization": "The validation boot runs this probe on the admitted BSP. Each process slice returns to the caller before its saved data is inspected or reclaimed.",
+    "assembly": "The ELF records registers in its own data page. The timer interval changes RCX using flag-preserving instructions. Syscalls use the normal privilege transition.",
+    "failure_containment": "Allocation, user copy, observation or cleanup failure prevents the success records. The deliberate invalid instruction is taken in Ring 3.",
+    "evidence": [
+      "kernel/src/integer_probe.S",
+      "kernel/src/integer_probe.rs",
+      "tools/test_integer_context.py",
+      "docs/CPU_STATE.md"
+    ],
+    "disposition": "reviewed"
+  },
+  {
+    "path": "kernel/src/integer_probe.rs",
+    "kind": "global_asm_macro",
+    "line": 12,
+    "column": 1,
+    "sha256": "cb3bcefecc3a0d6b351e78127439d247fc1e0e94a2618401ac5bf4989596d0ac",
+    "caller_obligations": "The linked assembly contributes immutable ELF bytes and boundary symbols. The substituted code/data addresses and syscall IDs come from the production ABI.",
+    "aliasing_lifetime": "The kernel only reads the linked rodata. Each process receives its own mapped copy and private writable data and stack pages.",
+    "synchronization": "The validation boot runs this probe on the admitted BSP. Each process slice returns to the caller before its saved data is inspected or reclaimed.",
+    "assembly": "The ELF records registers in its own data page. The timer interval changes RCX using flag-preserving instructions. Syscalls use the normal privilege transition.",
+    "failure_containment": "Allocation, user copy, observation or cleanup failure prevents the success records. The deliberate invalid instruction is taken in Ring 3.",
+    "evidence": [
+      "kernel/src/integer_probe.S",
+      "kernel/src/integer_probe.rs",
+      "tools/test_integer_context.py",
+      "docs/CPU_STATE.md"
+    ],
+    "disposition": "reviewed"
+  },
+  {
+    "path": "kernel/src/integer_probe.rs",
+    "kind": "unsafe_extern",
+    "line": 21,
+    "column": 1,
+    "sha256": "2e2047cde1c6b4c16bb4ce30105437bcd5d2ebdecff8b68bce81e23659996ef2",
+    "caller_obligations": "These declarations name four symbols defined in integer_probe.S. The ELF bounds delimit the image, and the timer labels lie inside its code segment. No foreign function is called.",
+    "aliasing_lifetime": "The kernel only reads the linked rodata. Each process receives its own mapped copy and private writable data and stack pages.",
+    "synchronization": "The validation boot runs this probe on the admitted BSP. Each process slice returns to the caller before its saved data is inspected or reclaimed.",
+    "assembly": "The ELF records registers in its own data page. The timer interval changes RCX using flag-preserving instructions. Syscalls use the normal privilege transition.",
+    "failure_containment": "Allocation, user copy, observation or cleanup failure prevents the success records. The deliberate invalid instruction is taken in Ring 3.",
+    "evidence": [
+      "kernel/src/integer_probe.S",
+      "kernel/src/integer_probe.rs",
+      "tools/test_integer_context.py",
+      "docs/CPU_STATE.md"
+    ],
+    "disposition": "reviewed"
+  },
+  {
+    "path": "kernel/src/integer_probe.rs",
+    "kind": "unsafe_block",
+    "line": 33,
+    "column": 17,
+    "sha256": "2289fdeeaf1378b1d3aac23ad8db3a4c6ea53234fa32c4c2814c8451261251b9",
+    "caller_obligations": "The slice begins at the aligned assembly image and ends at the following end label in the same section. The linker keeps the bytes immutable for the full borrow.",
+    "aliasing_lifetime": "The kernel only reads the linked rodata. Each process receives its own mapped copy and private writable data and stack pages.",
+    "synchronization": "The validation boot runs this probe on the admitted BSP. Each process slice returns to the caller before its saved data is inspected or reclaimed.",
+    "assembly": "The ELF records registers in its own data page. The timer interval changes RCX using flag-preserving instructions. Syscalls use the normal privilege transition.",
+    "failure_containment": "Allocation, user copy, observation or cleanup failure prevents the success records. The deliberate invalid instruction is taken in Ring 3.",
+    "evidence": [
+      "kernel/src/integer_probe.S",
+      "kernel/src/integer_probe.rs",
+      "tools/test_integer_context.py",
+      "docs/CPU_STATE.md"
+    ],
+    "disposition": "reviewed"
+  }
+]

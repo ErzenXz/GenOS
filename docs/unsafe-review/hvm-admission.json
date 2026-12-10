@@ -1,0 +1,230 @@
+[
+  {
+    "path": "kernel/src/paging.rs",
+    "line": 730,
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "65348598882ab36a9fde2459e47f99fe65412e559375614c7f4af78c6d17d85c",
+    "disposition": "reviewed",
+    "caller_obligations": "identity_span reads a valid caller-owned live four-level page-table root, with readable child IDs and no topology mutation. Production caller first obtains the permanent sealed kernel root; absent seal returns false.",
+    "aliasing_lifetime": "Only volatile entry copies are obtained through TableMemory; no leaf references or mappings are created. The sealed supervisor hierarchy and admitted device identity leaves remain retained through ensuing MMIO.",
+    "synchronization": "Single admitted BSP; kernel device-map topology is immutable after sealing. Hardware accessed/dirty updates are tolerated by volatile table reads. No SMP admission is claimed.",
+    "assembly": "No new inline assembly. PCI port helpers use their existing reviewed CPL0 IN/OUT wrappers; no Rust pointer or register-state ABI is inferred from configuration data.",
+    "failure_containment": "Zero/overflow/over-budget extents, missing/read-only/user/aliased leaves and level-four huge entries reject without mutation or allocation. The capability ceiling bounds the page walk.",
+    "evidence": [
+      "docs/VIRTIO_PROFILE.md",
+      "kernel/src/virtio_pci_tests.rs",
+      "tools/test_virtio_vm.py",
+      "kernel/src/paging.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/virtio_bus.rs",
+    "line": 17,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "6c744d02e0cd35bda377496f2f89bdda9ab1ecad1add9ae36b16822cf0df896f",
+    "disposition": "reviewed",
+    "caller_obligations": "read aligned config via CF8/CFC: exclusive BSP boot owner before kernel DMA publication; IO/memory/BM decoding is verified disabled during aperture sizing. Firmware allocations remain reserved until startup reset.",
+    "aliasing_lifetime": "No Rust memory reference is derived from config ports. Restored BARs and command retain firmware state until the admitted driver owns reset and queue publication.",
+    "synchronization": "One boot coordinator owns the CF8 selector and CFC data operation; IRQ handlers never access PCI config. No concurrent function owner or active-device reprobe is admitted.",
+    "assembly": "No new inline assembly. PCI port helpers use their existing reviewed CPL0 IN/OUT wrappers; no Rust pointer or register-state ABI is inferred from configuration data.",
+    "failure_containment": "Sizing restores every written BAR and command on all returns; bad masks/regions/mappings deny MMIO admission. Command writes are 16-bit and cannot replay status bits.",
+    "evidence": [
+      "docs/VIRTIO_PROFILE.md",
+      "kernel/src/virtio_pci_tests.rs",
+      "tools/test_virtio_vm.py",
+      "kernel/src/virtio_bus.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/virtio_bus.rs",
+    "line": 25,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "bb0f9b454edc541fe23578ebfdb3dc6b07bddc17f65adce252fa19c028880f3b",
+    "disposition": "reviewed",
+    "caller_obligations": "size and restore BARs via aligned config writes: exclusive BSP boot owner before kernel DMA publication; IO/memory/BM decoding is verified disabled during aperture sizing. Firmware allocations remain reserved until startup reset.",
+    "aliasing_lifetime": "No Rust memory reference is derived from config ports. Restored BARs and command retain firmware state until the admitted driver owns reset and queue publication.",
+    "synchronization": "One boot coordinator owns the CF8 selector and CFC data operation; IRQ handlers never access PCI config. No concurrent function owner or active-device reprobe is admitted.",
+    "assembly": "No new inline assembly. PCI port helpers use their existing reviewed CPL0 IN/OUT wrappers; no Rust pointer or register-state ABI is inferred from configuration data.",
+    "failure_containment": "Sizing restores every written BAR and command on all returns; bad masks/regions/mappings deny MMIO admission. Command writes are 16-bit and cannot replay status bits.",
+    "evidence": [
+      "docs/VIRTIO_PROFILE.md",
+      "kernel/src/virtio_pci_tests.rs",
+      "tools/test_virtio_vm.py",
+      "kernel/src/virtio_bus.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/virtio_bus.rs",
+    "line": 33,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "dea8e2723bb227bac48d7feab886ac8c61da6e318c48deee4a32e65af1c24a45",
+    "disposition": "reviewed",
+    "caller_obligations": "write only the 16-bit command without replaying W1C status: exclusive BSP boot owner before kernel DMA publication; IO/memory/BM decoding is verified disabled during aperture sizing. Firmware allocations remain reserved until startup reset.",
+    "aliasing_lifetime": "No Rust memory reference is derived from config ports. Restored BARs and command retain firmware state until the admitted driver owns reset and queue publication.",
+    "synchronization": "One boot coordinator owns the CF8 selector and CFC data operation; IRQ handlers never access PCI config. No concurrent function owner or active-device reprobe is admitted.",
+    "assembly": "No new inline assembly. PCI port helpers use their existing reviewed CPL0 IN/OUT wrappers; no Rust pointer or register-state ABI is inferred from configuration data.",
+    "failure_containment": "Sizing restores every written BAR and command on all returns; bad masks/regions/mappings deny MMIO admission. Command writes are 16-bit and cannot replay status bits.",
+    "evidence": [
+      "docs/VIRTIO_PROFILE.md",
+      "kernel/src/virtio_pci_tests.rs",
+      "tools/test_virtio_vm.py",
+      "kernel/src/virtio_bus.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/virtio_pci.rs",
+    "line": 265,
+    "column": 5,
+    "kind": "unsafe_fn",
+    "sha256": "02c201a51b0e4c0fbdf3890dcdf81d1e66ae721ec7fa675d984417bedb276b01",
+    "disposition": "reviewed",
+    "caller_obligations": "identity_span reads a valid caller-owned live four-level page-table root, with readable child IDs and no topology mutation. Production caller first obtains the permanent sealed kernel root; absent seal returns false.",
+    "aliasing_lifetime": "Only volatile entry copies are obtained through TableMemory; no leaf references or mappings are created. The sealed supervisor hierarchy and admitted device identity leaves remain retained through ensuing MMIO.",
+    "synchronization": "Single admitted BSP; kernel device-map topology is immutable after sealing. Hardware accessed/dirty updates are tolerated by volatile table reads. No SMP admission is claimed.",
+    "assembly": "No new inline assembly. PCI port helpers use their existing reviewed CPL0 IN/OUT wrappers; no Rust pointer or register-state ABI is inferred from configuration data.",
+    "failure_containment": "Zero/overflow/over-budget extents, missing/read-only/user/aliased leaves and level-four huge entries reject without mutation or allocation. The capability ceiling bounds the page walk.",
+    "evidence": [
+      "docs/VIRTIO_PROFILE.md",
+      "kernel/src/virtio_pci_tests.rs",
+      "tools/test_virtio_vm.py",
+      "kernel/src/virtio_pci.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/virtio_pci.rs",
+    "line": 285,
+    "column": 25,
+    "kind": "unsafe_block",
+    "sha256": "ef1ed8a57df2055e22259ebdefe2bcf8f05a2ef99e420d2fb2d1bb7e63b0288c",
+    "disposition": "reviewed",
+    "caller_obligations": "identity_span reads a valid caller-owned live four-level page-table root, with readable child IDs and no topology mutation. Production caller first obtains the permanent sealed kernel root; absent seal returns false.",
+    "aliasing_lifetime": "Only volatile entry copies are obtained through TableMemory; no leaf references or mappings are created. The sealed supervisor hierarchy and admitted device identity leaves remain retained through ensuing MMIO.",
+    "synchronization": "Single admitted BSP; kernel device-map topology is immutable after sealing. Hardware accessed/dirty updates are tolerated by volatile table reads. No SMP admission is claimed.",
+    "assembly": "No new inline assembly. PCI port helpers use their existing reviewed CPL0 IN/OUT wrappers; no Rust pointer or register-state ABI is inferred from configuration data.",
+    "failure_containment": "Zero/overflow/over-budget extents, missing/read-only/user/aliased leaves and level-four huge entries reject without mutation or allocation. The capability ceiling bounds the page walk.",
+    "evidence": [
+      "docs/VIRTIO_PROFILE.md",
+      "kernel/src/virtio_pci_tests.rs",
+      "tools/test_virtio_vm.py",
+      "kernel/src/virtio_pci.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/virtio_pci_tests.rs",
+    "line": 158,
+    "column": 1,
+    "kind": "unsafe_impl",
+    "sha256": "92d327a48a62601e4a7a25dfae10e9037e539136c10d0deabf328a50f1c73796",
+    "disposition": "reviewed",
+    "caller_obligations": "TableMemory fixture maps IDs 4096..16384 to four live arrays with checked Rust indexing; read-only admission must never allocate/write/free. The fixture mutates entries only between complete walks.",
+    "aliasing_lifetime": "The test owns all four initialized table arrays for every synchronous call; invalid IDs cannot escape the fixture and Rust bounds checks remain active.",
+    "synchronization": "No hardware actor or concurrent fixture access; each table mutation happens after identity_span returns.",
+    "assembly": "No new inline assembly. PCI port helpers use their existing reviewed CPL0 IN/OUT wrappers; no Rust pointer or register-state ABI is inferred from configuration data.",
+    "failure_containment": "Mutation holes/user/read-only/alias/overflow/budget cases deny mapping and allocation/write/free stubs fail if reached.",
+    "evidence": [
+      "docs/VIRTIO_PROFILE.md",
+      "kernel/src/virtio_pci_tests.rs",
+      "tools/test_virtio_vm.py",
+      "kernel/src/virtio_pci_tests.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/virtio_pci_tests.rs",
+    "line": 162,
+    "column": 5,
+    "kind": "unsafe_fn",
+    "sha256": "eb8962e45f386aa89c205383a422fc6886afc96f7c4e54b315638a6f6a709c03",
+    "disposition": "reviewed",
+    "caller_obligations": "TableMemory fixture maps IDs 4096..16384 to four live arrays with checked Rust indexing; read-only admission must never allocate/write/free. The fixture mutates entries only between complete walks.",
+    "aliasing_lifetime": "The test owns all four initialized table arrays for every synchronous call; invalid IDs cannot escape the fixture and Rust bounds checks remain active.",
+    "synchronization": "No hardware actor or concurrent fixture access; each table mutation happens after identity_span returns.",
+    "assembly": "No new inline assembly. PCI port helpers use their existing reviewed CPL0 IN/OUT wrappers; no Rust pointer or register-state ABI is inferred from configuration data.",
+    "failure_containment": "Mutation holes/user/read-only/alias/overflow/budget cases deny mapping and allocation/write/free stubs fail if reached.",
+    "evidence": [
+      "docs/VIRTIO_PROFILE.md",
+      "kernel/src/virtio_pci_tests.rs",
+      "tools/test_virtio_vm.py",
+      "kernel/src/virtio_pci_tests.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/virtio_pci_tests.rs",
+    "line": 165,
+    "column": 5,
+    "kind": "unsafe_fn",
+    "sha256": "a7dbdb4fa8cce17d12e32cd9cf771b600c28b3b49d1f5d716cef8fed04139619",
+    "disposition": "reviewed",
+    "caller_obligations": "TableMemory fixture maps IDs 4096..16384 to four live arrays with checked Rust indexing; read-only admission must never allocate/write/free. The fixture mutates entries only between complete walks.",
+    "aliasing_lifetime": "The test owns all four initialized table arrays for every synchronous call; invalid IDs cannot escape the fixture and Rust bounds checks remain active.",
+    "synchronization": "No hardware actor or concurrent fixture access; each table mutation happens after identity_span returns.",
+    "assembly": "No new inline assembly. PCI port helpers use their existing reviewed CPL0 IN/OUT wrappers; no Rust pointer or register-state ABI is inferred from configuration data.",
+    "failure_containment": "Mutation holes/user/read-only/alias/overflow/budget cases deny mapping and allocation/write/free stubs fail if reached.",
+    "evidence": [
+      "docs/VIRTIO_PROFILE.md",
+      "kernel/src/virtio_pci_tests.rs",
+      "tools/test_virtio_vm.py",
+      "kernel/src/virtio_pci_tests.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/virtio_pci_tests.rs",
+    "line": 183,
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "ebb32d5bc263dc12eececdd1002576b978486dd946972ad78ead61580b00236d",
+    "disposition": "reviewed",
+    "caller_obligations": "TableMemory fixture maps IDs 4096..16384 to four live arrays with checked Rust indexing; read-only admission must never allocate/write/free. The fixture mutates entries only between complete walks.",
+    "aliasing_lifetime": "The test owns all four initialized table arrays for every synchronous call; invalid IDs cannot escape the fixture and Rust bounds checks remain active.",
+    "synchronization": "No hardware actor or concurrent fixture access; each table mutation happens after identity_span returns.",
+    "assembly": "No new inline assembly. PCI port helpers use their existing reviewed CPL0 IN/OUT wrappers; no Rust pointer or register-state ABI is inferred from configuration data.",
+    "failure_containment": "Mutation holes/user/read-only/alias/overflow/budget cases deny mapping and allocation/write/free stubs fail if reached.",
+    "evidence": [
+      "docs/VIRTIO_PROFILE.md",
+      "kernel/src/virtio_pci_tests.rs",
+      "tools/test_virtio_vm.py",
+      "kernel/src/virtio_pci_tests.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/virtio_vm_probe.rs",
+    "line": 37,
+    "column": 21,
+    "kind": "unsafe_block",
+    "sha256": "2ae4dd99bd5ec244b40637853744c4cada9ee6d58ac33a6d4e1bc44dfa3a200b",
+    "disposition": "reviewed",
+    "caller_obligations": "Isolated hvm-test boot only, before global network/VFS initialization. PCI identity/capabilities/BAR/mapping admission precedes construction; the unique irreversible PermanentDma claim supplies a fresh static queue allocation.",
+    "aliasing_lifetime": "Consumed static borrow derives from the sole claim to permanently reserved kernel storage. The raw pointer stays live after owner drop; no DMA reference or second CPU owner coexists with publication.",
+    "synchronization": "One BSP coordinator performs synchronous operations; IRQ handlers do not access block/console DMA or selectors. Queue release/acquire and terminal reset protocols remain in the reviewed drivers.",
+    "assembly": "No new inline assembly. PCI port helpers use their existing reviewed CPL0 IN/OUT wrappers; no Rust pointer or register-state ABI is inferred from configuration data.",
+    "failure_containment": "Startup rejection, timeout and malformed completion preserve permanent allocations. Probe halts on failed marker; successful logical removal retains backing. Only the disposable harness disk is attached.",
+    "evidence": [
+      "docs/VIRTIO_PROFILE.md",
+      "kernel/src/virtio_pci_tests.rs",
+      "tools/test_virtio_vm.py",
+      "kernel/src/virtio_vm_probe.rs"
+    ]
+  },
+  {
+    "path": "kernel/src/virtio_vm_probe.rs",
+    "line": 96,
+    "column": 23,
+    "kind": "unsafe_block",
+    "sha256": "c82d111d28d400e56aefe0a4a756fa991b0dcf09ee31eaaf745fe853d1852b6c",
+    "disposition": "reviewed",
+    "caller_obligations": "Isolated hvm-test boot only, before global network/VFS initialization. PCI identity/capabilities/BAR/mapping admission precedes construction; the unique irreversible PermanentDma claim supplies a fresh static queue allocation.",
+    "aliasing_lifetime": "Consumed static borrow derives from the sole claim to permanently reserved kernel storage. The raw pointer stays live after owner drop; no DMA reference or second CPU owner coexists with publication.",
+    "synchronization": "One BSP coordinator performs synchronous operations; IRQ handlers do not access block/console DMA or selectors. Queue release/acquire and terminal reset protocols remain in the reviewed drivers.",
+    "assembly": "No new inline assembly. PCI port helpers use their existing reviewed CPL0 IN/OUT wrappers; no Rust pointer or register-state ABI is inferred from configuration data.",
+    "failure_containment": "Startup rejection, timeout and malformed completion preserve permanent allocations. Probe halts on failed marker; successful logical removal retains backing. Only the disposable harness disk is attached.",
+    "evidence": [
+      "docs/VIRTIO_PROFILE.md",
+      "kernel/src/virtio_pci_tests.rs",
+      "tools/test_virtio_vm.py",
+      "kernel/src/virtio_vm_probe.rs"
+    ]
+  }
+]

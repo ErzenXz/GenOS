@@ -1,0 +1,68 @@
+[
+  {
+    "request": {
+      "execute": "qmp_capabilities"
+    }
+  },
+  {
+    "response": {
+      "return": {}
+    }
+  },
+  {
+    "request": {
+      "execute": "query-kvm"
+    }
+  },
+  {
+    "response": {
+      "return": {
+        "enabled": false,
+        "present": false
+      }
+    }
+  },
+  {
+    "request": {
+      "execute": "qmp_capabilities"
+    }
+  },
+  {
+    "response": {
+      "return": {}
+    }
+  },
+  {
+    "request": {
+      "execute": "inject-nmi"
+    }
+  },
+  {
+    "response": {
+      "return": {}
+    }
+  },
+  {
+    "request": {
+      "execute": "qmp_capabilities"
+    }
+  },
+  {
+    "response": {
+      "return": {}
+    }
+  },
+  {
+    "request": {
+      "execute": "query-status"
+    }
+  },
+  {
+    "response": {
+      "return": {
+        "status": "running",
+        "running": true
+      }
+    }
+  }
+]

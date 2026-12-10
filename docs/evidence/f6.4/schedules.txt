@@ -1,0 +1,262 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.10s
+     Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
+
+running 24 tests
+test cpu_local::tests::records_and_scheduler_cursors_are_independent_and_unwind_releases_scopes ... 
+thread 'cpu_local::tests::records_and_scheduler_cursors_are_independent_and_unwind_releases_scopes' (2460179) panicked at kernel/src/cpu_local_tests.rs:289:51:
+scope unwind
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+ok
+test irq_schedule_tests::irq_schedule_generator_retains_fixed_seed_and_zero_rejection ... 
+thread 'irq_schedule_tests::irq_schedule_generator_retains_fixed_seed_and_zero_rejection' (2460181) panicked at kernel/src/irq_schedule_tests.rs:29:5:
+assertion `left != right` failed: zero xorshift seed
+  left: 0
+ right: 0
+ok
+test irq_schedule_tests::seeded_irq_delay_nested_failure_exhaustion_cleanup_and_replay ... IRQ_SCHEDULE_OK seed=1 operations=128 final=Snapshot { ticks: 1171, depth: 0, dropped: 516, pending: 0 }
+IRQ_SCHEDULE_OK seed=2 operations=128 final=Snapshot { ticks: 843, depth: 0, dropped: 300, pending: 0 }
+IRQ_SCHEDULE_OK seed=3 operations=128 final=Snapshot { ticks: 1163, depth: 0, dropped: 567, pending: 0 }
+IRQ_SCHEDULE_OK seed=17 operations=128 final=Snapshot { ticks: 979, depth: 0, dropped: 380, pending: 0 }
+IRQ_SCHEDULE_OK seed=64 operations=128 final=Snapshot { ticks: 1044, depth: 0, dropped: 525, pending: 0 }
+IRQ_SCHEDULE_OK seed=255 operations=128 final=Snapshot { ticks: 1309, depth: 0, dropped: 787, pending: 0 }
+IRQ_SCHEDULE_OK seed=3940 operations=128 final=Snapshot { ticks: 1367, depth: 0, dropped: 917, pending: 0 }
+IRQ_SCHEDULE_OK seed=18446744073709551615 operations=128 final=Snapshot { ticks: 1112, depth: 0, dropped: 656, pending: 0 }
+ok
+test network_device_under_test::reset_schedule_tests::seeded_device_failure_reset_timeout_and_failed_recovery_preserve_dma ... F6.4 device seed=0xf6041001 polls=2 delay=1 timeout=false
+F6.4 device seed=0xf6041001 polls=2 delay=2 timeout=true
+F6.4 device seed=0xf6041002 polls=3 delay=2 timeout=false
+F6.4 device seed=0xf6041002 polls=3 delay=3 timeout=true
+F6.4 device seed=0xf604ffff polls=16 delay=15 timeout=false
+F6.4 device seed=0xf604ffff polls=16 delay=16 timeout=true
+F6.4 device seed=0xffffffff polls=16 delay=15 timeout=false
+F6.4 device seed=0xffffffff polls=16 delay=16 timeout=true
+ok
+test network_transport::network::schedule_tests::seeded_corruption_reorder_loss_zero_window_and_failed_recovery ... F6.4 TCP composition seed=0xf6040001
+F6.4 TCP composition seed=0xf6040002
+F6.4 TCP composition seed=0xf604ffff
+F6.4 TCP composition seed=0xffffffff
+ok
+test network_transport::network::schedule_tests::seeded_loss_exhaustion_and_reset_leave_no_stream_owner ... F6.4 TCP seed=0xf6040001 exhausted recovery round=0
+F6.4 TCP seed=0xf6040001 exhausted recovery round=1
+F6.4 TCP seed=0xf6040002 exhausted recovery round=0
+F6.4 TCP seed=0xf6040002 exhausted recovery round=1
+F6.4 TCP seed=0xf604ffff exhausted recovery round=0
+F6.4 TCP seed=0xf604ffff exhausted recovery round=1
+F6.4 TCP seed=0xffffffff exhausted recovery round=0
+F6.4 TCP seed=0xffffffff exhausted recovery round=1
+ok
+test network_transport::network::schedule_tests::seeded_udp_active_tcp_and_accepted_cancellation_recovery_fails_again ... F6.4 cancellation seed=0xf6040001 round=0 udp=retired tcp=retired accepted=retired retry=failed
+F6.4 cancellation seed=0xf6040001 round=1 udp=retired tcp=retired accepted=retired retry=failed
+F6.4 cancellation seed=0xf6040002 round=0 udp=retired tcp=retired accepted=retired retry=failed
+F6.4 cancellation seed=0xf6040002 round=1 udp=retired tcp=retired accepted=retired retry=failed
+F6.4 cancellation seed=0xf604ffff round=0 udp=retired tcp=retired accepted=retired retry=failed
+F6.4 cancellation seed=0xf604ffff round=1 udp=retired tcp=retired accepted=retired retry=failed
+F6.4 cancellation seed=0xffffffff round=0 udp=retired tcp=retired accepted=retired retry=failed
+F6.4 cancellation seed=0xffffffff round=1 udp=retired tcp=retired accepted=retired retry=failed
+ok
+test network_transport::network::schedule_tests::tcp_schedule_generator_has_retained_regression_vector ... ok
+test ownership_schedule_tests::ownership_schedule_generator_has_retained_vectors ... ok
+test ownership_schedule_tests::physical_exhaustion_repeats_then_reuses_all_reclaimed_frames ... ok
+test ownership_schedule_tests::seeded_allocation_copy_and_cancellation_recovery_fails_again ... OWNERSHIP_SCHEDULE_SEED seed=0
+OWNERSHIP_SCHEDULE_SEED seed=1
+OWNERSHIP_SCHEDULE_SEED seed=2
+OWNERSHIP_SCHEDULE_SEED seed=7
+OWNERSHIP_SCHEDULE_SEED seed=31
+OWNERSHIP_SCHEDULE_SEED seed=63
+OWNERSHIP_SCHEDULE_SEED seed=18446744073709551614
+OWNERSHIP_SCHEDULE_SEED seed=18446744073709551615
+OWNERSHIP_SCHEDULES_PASS generator=splitmix64-v1 seeds=0,1,2,7,31,63,18446744073709551614,18446744073709551615 allocation_cases=192 failed_map_attempts=384 stream_cases=384 baseline_frames=0 final_frames=0 final_streams=0
+ok
+test scheduler::tests::bounded_wakeup_batches_keep_snapshot_order_and_rotate_between_owners ... ok
+test scheduler::tests::each_scan_is_bounded_unique_and_wraps_after_the_last_selection ... ok
+test scheduler::tests::empty_singleton_and_maximum_capacity_do_not_divide_or_overflow ... ok
+test scheduler::tests::every_ready_subset_gets_bounded_service_without_visiting_blocked_slots ... ok
+test scheduler::tests::idle_invalid_and_partially_consumed_scans_preserve_cursor ... ok
+test scheduler::tests::live_burst_preserves_round_robin_selection_and_consumes_each_batch ... ok
+test scheduler::tests::live_burst_stops_at_idle_and_bounds_continuously_ready_work ... ok
+test storage_under_test::commit_tests::cross_subsystem_schedules::seeded_transport_and_recovery_fail_again_then_exhaust_retry_budget ... F64_CROSS_SUBSYSTEM_SEED seed=0
+F64_CROSS_SUBSYSTEM_SEED seed=1
+F64_CROSS_SUBSYSTEM_SEED seed=2
+F64_CROSS_SUBSYSTEM_SEED seed=3
+F64_CROSS_SUBSYSTEM_SEED seed=4
+F64_CROSS_SUBSYSTEM_SEED seed=5
+F64_CROSS_SUBSYSTEM_SEED seed=6
+F64_CROSS_SUBSYSTEM_SEED seed=7
+F64_CROSS_SUBSYSTEM_SEED seed=8
+F64_CROSS_SUBSYSTEM_SEED seed=9
+F64_CROSS_SUBSYSTEM_SEED seed=10
+F64_CROSS_SUBSYSTEM_SEED seed=11
+F64_CROSS_SUBSYSTEM_SEED seed=12
+F64_CROSS_SUBSYSTEM_SEED seed=13
+F64_CROSS_SUBSYSTEM_SEED seed=14
+F64_CROSS_SUBSYSTEM_SEED seed=15
+F64_CROSS_SUBSYSTEM_SEED seed=16
+F64_CROSS_SUBSYSTEM_SEED seed=17
+F64_CROSS_SUBSYSTEM_SEED seed=18
+F64_CROSS_SUBSYSTEM_SEED seed=19
+F64_CROSS_SUBSYSTEM_SEED seed=20
+F64_CROSS_SUBSYSTEM_SEED seed=21
+F64_CROSS_SUBSYSTEM_SEED seed=22
+F64_CROSS_SUBSYSTEM_SEED seed=23
+F64_CROSS_SUBSYSTEM_SEED seed=24
+F64_CROSS_SUBSYSTEM_SEED seed=25
+F64_CROSS_SUBSYSTEM_SEED seed=26
+F64_CROSS_SUBSYSTEM_SEED seed=27
+F64_CROSS_SUBSYSTEM_SEED seed=28
+F64_CROSS_SUBSYSTEM_SEED seed=29
+F64_CROSS_SUBSYSTEM_SEED seed=30
+F64_CROSS_SUBSYSTEM_SEED seed=31
+F64_CROSS_SUBSYSTEM_SEED seed=32
+F64_CROSS_SUBSYSTEM_SEED seed=33
+F64_CROSS_SUBSYSTEM_SEED seed=34
+F64_CROSS_SUBSYSTEM_SEED seed=35
+F64_CROSS_SUBSYSTEM_SEED seed=36
+F64_CROSS_SUBSYSTEM_SEED seed=37
+F64_CROSS_SUBSYSTEM_SEED seed=38
+F64_CROSS_SUBSYSTEM_SEED seed=39
+F64_CROSS_SUBSYSTEM_SEED seed=40
+F64_CROSS_SUBSYSTEM_SEED seed=41
+F64_CROSS_SUBSYSTEM_SEED seed=42
+F64_CROSS_SUBSYSTEM_SEED seed=43
+F64_CROSS_SUBSYSTEM_SEED seed=44
+F64_CROSS_SUBSYSTEM_SEED seed=45
+F64_CROSS_SUBSYSTEM_SEED seed=46
+F64_CROSS_SUBSYSTEM_SEED seed=47
+F64_CROSS_SUBSYSTEM_SEED seed=48
+F64_CROSS_SUBSYSTEM_SEED seed=49
+F64_CROSS_SUBSYSTEM_SEED seed=50
+F64_CROSS_SUBSYSTEM_SEED seed=51
+F64_CROSS_SUBSYSTEM_SEED seed=52
+F64_CROSS_SUBSYSTEM_SEED seed=53
+F64_CROSS_SUBSYSTEM_SEED seed=54
+F64_CROSS_SUBSYSTEM_SEED seed=55
+F64_CROSS_SUBSYSTEM_SEED seed=56
+F64_CROSS_SUBSYSTEM_SEED seed=57
+F64_CROSS_SUBSYSTEM_SEED seed=58
+F64_CROSS_SUBSYSTEM_SEED seed=59
+F64_CROSS_SUBSYSTEM_SEED seed=60
+F64_CROSS_SUBSYSTEM_SEED seed=61
+F64_CROSS_SUBSYSTEM_SEED seed=62
+F64_CROSS_SUBSYSTEM_SEED seed=63
+F64_CROSS_SUBSYSTEM_SEED seed=64
+F64_CROSS_SUBSYSTEM_SEED seed=65
+F64_CROSS_SUBSYSTEM_SEED seed=66
+F64_CROSS_SUBSYSTEM_SEED seed=67
+F64_CROSS_SUBSYSTEM_SEED seed=68
+F64_CROSS_SUBSYSTEM_SEED seed=69
+F64_CROSS_SUBSYSTEM_SEED seed=70
+F64_CROSS_SUBSYSTEM_SEED seed=71
+F64_CROSS_SUBSYSTEM_SEED seed=72
+F64_CROSS_SUBSYSTEM_SEED seed=73
+F64_CROSS_SUBSYSTEM_SEED seed=74
+F64_CROSS_SUBSYSTEM_SEED seed=75
+F64_CROSS_SUBSYSTEM_SEED seed=76
+F64_CROSS_SUBSYSTEM_SEED seed=77
+F64_CROSS_SUBSYSTEM_SEED seed=78
+F64_CROSS_SUBSYSTEM_SEED seed=79
+F64_CROSS_SUBSYSTEM_SEED seed=80
+F64_CROSS_SUBSYSTEM_SEED seed=81
+F64_CROSS_SUBSYSTEM_SEED seed=82
+F64_CROSS_SUBSYSTEM_SEED seed=83
+F64_CROSS_SUBSYSTEM_SEED seed=84
+F64_CROSS_SUBSYSTEM_SEED seed=85
+F64_CROSS_SUBSYSTEM_SEED seed=86
+F64_CROSS_SUBSYSTEM_SEED seed=87
+F64_CROSS_SUBSYSTEM_SEED seed=88
+F64_CROSS_SUBSYSTEM_SEED seed=89
+F64_CROSS_SUBSYSTEM_SEED seed=90
+F64_CROSS_SUBSYSTEM_SEED seed=91
+F64_CROSS_SUBSYSTEM_SEED seed=92
+F64_CROSS_SUBSYSTEM_SEED seed=93
+F64_CROSS_SUBSYSTEM_SEED seed=94
+F64_CROSS_SUBSYSTEM_SEED seed=95
+F64_CROSS_SUBSYSTEM_SEED seed=96
+F64_CROSS_SUBSYSTEM_SEED seed=97
+F64_CROSS_SUBSYSTEM_SEED seed=98
+F64_CROSS_SUBSYSTEM_SEED seed=99
+F64_CROSS_SUBSYSTEM_SEED seed=100
+F64_CROSS_SUBSYSTEM_SEED seed=101
+F64_CROSS_SUBSYSTEM_SEED seed=102
+F64_CROSS_SUBSYSTEM_SEED seed=103
+F64_CROSS_SUBSYSTEM_SEED seed=104
+F64_CROSS_SUBSYSTEM_SEED seed=105
+F64_CROSS_SUBSYSTEM_SEED seed=106
+F64_CROSS_SUBSYSTEM_SEED seed=107
+F64_CROSS_SUBSYSTEM_SEED seed=108
+F64_CROSS_SUBSYSTEM_SEED seed=109
+F64_CROSS_SUBSYSTEM_SEED seed=110
+F64_CROSS_SUBSYSTEM_SEED seed=111
+F64_CROSS_SUBSYSTEM_SEED seed=112
+F64_CROSS_SUBSYSTEM_SEED seed=113
+F64_CROSS_SUBSYSTEM_SEED seed=114
+F64_CROSS_SUBSYSTEM_SEED seed=115
+F64_CROSS_SUBSYSTEM_SEED seed=116
+F64_CROSS_SUBSYSTEM_SEED seed=117
+F64_CROSS_SUBSYSTEM_SEED seed=118
+F64_CROSS_SUBSYSTEM_SEED seed=119
+F64_CROSS_SUBSYSTEM_SEED seed=120
+F64_CROSS_SUBSYSTEM_SEED seed=121
+F64_CROSS_SUBSYSTEM_SEED seed=122
+F64_CROSS_SUBSYSTEM_SEED seed=123
+F64_CROSS_SUBSYSTEM_SEED seed=124
+F64_CROSS_SUBSYSTEM_SEED seed=125
+F64_CROSS_SUBSYSTEM_SEED seed=126
+F64_CROSS_SUBSYSTEM_SEED seed=127
+F64_CROSS_SUBSYSTEM_SEED seed=128
+F64_CROSS_SUBSYSTEM_SEED seed=129
+F64_CROSS_SUBSYSTEM_SEED seed=130
+F64_CROSS_SUBSYSTEM_SEED seed=131
+F64_CROSS_SUBSYSTEM_SEED seed=132
+F64_CROSS_SUBSYSTEM_SEED seed=133
+F64_CROSS_SUBSYSTEM_SEED seed=134
+F64_CROSS_SUBSYSTEM_SEED seed=135
+F64_CROSS_SUBSYSTEM_SEED seed=136
+F64_CROSS_SUBSYSTEM_SEED seed=137
+F64_CROSS_SUBSYSTEM_SEED seed=138
+F64_CROSS_SUBSYSTEM_SEED seed=139
+F64_CROSS_SUBSYSTEM_SEED seed=140
+F64_CROSS_SUBSYSTEM_SEED seed=141
+F64_CROSS_SUBSYSTEM_SEED seed=142
+F64_CROSS_SUBSYSTEM_SEED seed=143
+F64_CROSS_SUBSYSTEM_SEED seed=144
+F64_CROSS_SUBSYSTEM_SEED seed=145
+F64_CROSS_SUBSYSTEM_SEED seed=146
+F64_CROSS_SUBSYSTEM_SEED seed=147
+F64_CROSS_SUBSYSTEM_SEED seed=148
+F64_CROSS_SUBSYSTEM_SEED seed=149
+F64_CROSS_SUBSYSTEM_SEED seed=150
+F64_CROSS_SUBSYSTEM_SEED seed=151
+F64_CROSS_SUBSYSTEM_SEED seed=152
+F64_CROSS_SUBSYSTEM_SEED seed=153
+F64_CROSS_SUBSYSTEM_SEED seed=154
+F64_CROSS_SUBSYSTEM_SEED seed=155
+F64_CROSS_SUBSYSTEM_SEED seed=156
+F64_CROSS_SUBSYSTEM_SEED seed=157
+F64_CROSS_SUBSYSTEM_SEED seed=158
+F64_CROSS_SUBSYSTEM_SEED seed=159
+F64_CROSS_SUBSYSTEM_SEED seed=160
+F64_CROSS_SUBSYSTEM_SEED seed=161
+F64_CROSS_SUBSYSTEM_SEED seed=162
+F64_CROSS_SUBSYSTEM_SEED seed=163
+F64_CROSS_SUBSYSTEM_SEED seed=164
+F64_CROSS_SUBSYSTEM_SEED seed=165
+F64_CROSS_SUBSYSTEM_SEED seed=166
+F64_CROSS_SUBSYSTEM_SEED seed=167
+F64_CROSS_SUBSYSTEM_SEED seed=168
+F64_CROSS_SUBSYSTEM_SEED seed=169
+F64_CROSS_SUBSYSTEM_SEED seed=170
+F64_CROSS_SUBSYSTEM_SEED seed=171
+F64_CROSS_SUBSYSTEM_SEED seed=172
+F64_CROSS_SUBSYSTEM_SEED seed=173
+F64_CROSS_SUBSYSTEM_SEED seed=174
+F64_CROSS_SUBSYSTEM_SEED seed=175
+F64_CROSS_SUBSYSTEM seeds=0..176 copies=2-failed-per-transfer recoveries=2-failed+success retry-budget=exhausted
+ok
+test storage_under_test::commit_tests::schedules::retained_boundary_seeds_replay_identical_operation_traces ... ok
+test storage_under_test::commit_tests::schedules::schedule_bounds_and_generator_are_stable ... ok
+test storage_under_test::commit_tests::schedules::seeded_storage_recovery_schedules ... ok
+test tasks::tests::scheduler_benchmark_records_bounded_ready_to_dispatch_latency ... ok
+test tasks::tests::scheduler_rotates_workers_after_a_quantum ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 548 filtered out; finished in 2.21s
+

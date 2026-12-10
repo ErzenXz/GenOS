@@ -52,7 +52,12 @@ AUX = 'CPU_AUX_STATE_READY selectors=private fsbase=0 gsbase=0 kernelgsbase=0 de
 INHERITED = 'CPU_INHERITED_AUX_FIXTURE_READY bases=nonzero debug=enabled observed=1'
 
 
-def cpu_variant(case: str, profile: dict[str, str]) -> str:
+def cpu_variant(case: str, profile: dict[str, str], feature_profile: str | None = None) -> str:
+    if feature_profile is not None:
+        if case != 'missing-nx':
+            raise ValueError('feature profile selection is only supported for missing-nx')
+        smep, smap = MIXED[feature_profile]
+        return f'qemu64-v1,smep={"on" if smep else "off"},smap={"on" if smap else "off"},nx=off'
     if case.startswith('sample-') or case == 'aux-inherited':
         return profile['cpu']
     if case.startswith('missing-'):
@@ -176,7 +181,11 @@ def validate_log(log: str, case: str) -> None:
                     or any('CPU_CPUID_SAMPLE_HARDWARE_MISSING' in line for line in lines)):
                 raise ValueError('missing real hardware and explicitly injected sample identity')
         forbidden = ['USERMODE_READY', 'GENOS_READY', 'NORMAL_SHELL_READY', 'EXCEPTION_FRAME', 'KERNEL PANIC']
-        forbidden += (['KERNEL_IMAGE_PROTECTED'] if name == 'nx' else ['GDT/TSS initialized', POLICY])
+        forbidden += (['KERNEL_IMAGE_PROTECTED', 'CPU_PROTECTIONS_READY',
+                       'KERNEL_STACK_GUARDS_READY', 'IDT_READONLY_READY',
+                       'USER_', 'CPU_MAPPING_', 'CPU_PROTECTION_PROBE_', 'KERNEL_EXCEPTION_PROBE_',
+                       'CPU_SHARED_ACCESS_'] if name == 'nx'
+                      else ['GDT/TSS initialized', POLICY])
         if any(any(token in line for token in forbidden) for line in lines):
             raise ValueError('unsupported CPU continued or faulted instead of rejection')
         return
@@ -194,11 +203,12 @@ def validate_log(log: str, case: str) -> None:
         raise ValueError('mixed feature configuration did not boot cleanly')
 
 
-def boot(root: Path, evidence: Path, case: str, timeout: int) -> None:
+def boot(root: Path, evidence: Path, case: str, timeout: int,
+         feature_profile: str | None = None) -> None:
     serial = evidence / 'serial.log'
     profile = load_profile(root)
     args = qemu_args(root=root)
-    args[args.index('-cpu') + 1] = cpu_variant(case, profile)
+    args[args.index('-cpu') + 1] = cpu_variant(case, profile, feature_profile)
     args += ['-drive', f'if=pflash,format=raw,readonly=on,file={firmware_path()}',
              '-drive', profile['boot_drive'] + ',file=build/genos.img', '-net', 'none',
              '-display', 'none', '-monitor', 'none', '-serial', f'file:{serial}', '-no-reboot']
@@ -237,26 +247,41 @@ def main() -> None:
     selection.add_argument('--case', choices=CASES)
     selection.add_argument('--lane', choices=LANES, default='all',
                            help='kernel: 21 admission/ISA/reset checks; firmware-limit: 2 real unsupported CPUs; all: collect all 23')
+    parser.add_argument('--feature-profile', choices=[*MIXED, 'all'],
+                        help='only with --case missing-nx: qualify exclusion in the selected SMEP/SMAP variants')
     parser.add_argument('--timeout', type=int, default=120)
     options = parser.parse_args()
     if sys.version_info < (3, 12) or options.timeout <= 0:
         parser.error('Python >=3.12 and positive timeout required')
+    if options.feature_profile is not None and options.case != 'missing-nx':
+        parser.error('--feature-profile requires --case missing-nx')
     source = Path(__file__).resolve().parents[1]
     commit = require_clean_source(source)
     archive = subprocess.run(['git', 'archive', '--format=tar', commit], cwd=source,
                              stdout=subprocess.PIPE, check=True, timeout=30).stdout
     run = source / 'build/cpu-feature-evidence' / str(time.time_ns())
     failed = []
-    for case in ([options.case] if options.case else LANES[options.lane]):
-        evidence = run / case
+    profiles = list(MIXED) if options.feature_profile == 'all' else [options.feature_profile]
+    cases = [options.case] if options.case else LANES[options.lane]
+    for case, feature_profile in ((case, profile) for case in cases for profile in profiles):
+        identity = case + ('-' + feature_profile if feature_profile is not None else '')
+        evidence = run / identity
         evidence.mkdir(parents=True, exist_ok=False)
         manifest = {'case': case, 'status': 'incomplete', 'commit': commit, 'source_clean': True,
-                    'cpu_variant': cpu_variant(case, load_profile(source)),
+                    'cpu_variant': cpu_variant(case, load_profile(source), feature_profile),
                     'scope': ('inherited FS/GS base and debug state fixture' if case == 'aux-inherited'
                               else 'injected CPUID sample after actual hardware query' if case.startswith('sample-')
                               else 'explicit CPU feature variant')}
+        if feature_profile is not None:
+            manifest.update(feature_profile=feature_profile, nx_required=True,
+                            access_probes='excluded-before-page-protection-and-user-execution')
         try:
             manifest.update(environment(Path(firmware_path()), source))
+            if feature_profile is not None:
+                manifest.update(cpu_model=manifest['cpu_variant'],
+                                execution_profile=f'{manifest["reference_profile"]}-missing-nx-{feature_profile}',
+                                reference_environment_match=False)
+                manifest['reference_mismatches'] = [*manifest['reference_mismatches'], 'cpu_variant']
             with tempfile.TemporaryDirectory(prefix='genos-cpu-feature-') as temporary:
                 root = Path(temporary) / 'source'
                 root.mkdir()
@@ -269,20 +294,23 @@ def main() -> None:
                     subprocess.run(['cargo', 'xtask', 'build-test' if case.startswith('isa-') else 'build'], cwd=root, stdout=output,
                                    stderr=subprocess.STDOUT, check=True, timeout=600)
                 manifest['image_sha256'] = hashlib.sha256((root / 'build/genos.img').read_bytes()).hexdigest()
-                boot(root, evidence, case, options.timeout)
+                if feature_profile is None:
+                    boot(root, evidence, case, options.timeout)
+                else:
+                    boot(root, evidence, case, options.timeout, feature_profile)
                 manifest['status'] = 'passed'
         except Exception as error:
             manifest.update(status='failed', failure=f'{type(error).__name__}: {error}')
-            failed.append(case)
+            failed.append(identity)
         finally:
             serial = evidence / 'serial.log'
             if serial.exists():
                 manifest['serial_sha256'] = hashlib.sha256(serial.read_bytes()).hexdigest()
             (evidence / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
         if manifest['status'] == 'passed':
-            print(f'CPU_FEATURE_PROBE_OK case={case} evidence={evidence}', flush=True)
+            print(f'CPU_FEATURE_PROBE_OK case={identity} evidence={evidence}', flush=True)
         else:
-            print(f'CPU_FEATURE_PROBE_FAILED case={case} evidence={evidence} failure={manifest["failure"]}',
+            print(f'CPU_FEATURE_PROBE_FAILED case={identity} evidence={evidence} failure={manifest["failure"]}',
                   file=sys.stderr, flush=True)
     if failed:
         print('CPU_FEATURE_CAMPAIGN_FAILED cases=' + ','.join(failed), file=sys.stderr, flush=True)

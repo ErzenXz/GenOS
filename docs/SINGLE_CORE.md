@@ -1,5 +1,9 @@
 # BSP admission and the current single-core contract
 
+The default/R1 contract below remains unchanged. The separate non-default
+[AP parking experiment](SMP_PARKING.md) starts APs only into permanent terminal
+records and isolated page tables; it never admits them to runtime scheduling.
+
 GenOS admits exactly one hardware-designated bootstrap processor (BSP) to
 kernel initialization. This closes the accidental-entry part of roadmap F5;
 it does not complete the concurrency gate or provide SMP support.
@@ -98,18 +102,22 @@ within it. They are not a claim that every shared global has been audited.
   floating-point/SIMD ownership is explicitly bounded by the
   [CPU state policy](CPU_STATE.md).
 
-There is no general lock hierarchy yet. Active-address-space globals, physical allocator ownership, scheduler-local state and some
-runtime/device globals still require explicit ownership, IRQ-safe access and
-per-CPU abstractions. Before a second CPU can run, GenOS needs a reviewed AP
-startup/parking protocol, per-CPU GDT/TSS/stacks and process state, IRQ-safe
-synchronization and lock ordering, address-space sharing rules, TLB
-shootdowns and delayed/nested interrupt stress proofs. None is implied by
+The [execution-scope hierarchy](IRQ_GUARDS.md) covers network, storage, memory,
+input and clock adapters, with separate ordinary-IRQ ranks and non-waiting
+context refusal. It does not cover every mutable object. The Rust CPU-local
+runtime objects now share a [BSP record and owned scheduler companion](CPU_LOCAL.md#bsp-runtime-record).
+Its [architecture companion](CPU_LOCAL.md#october-21-architecture-boundary-and-delivery-evidence)
+now groups tables/stacks and assembly entry/return state. Wider runtime/device
+ownership still needs review. Before a second CPU can run, GenOS needs a reviewed
+AP startup/parking protocol, separate instances of those CPU records and stacks,
+IRQ-safe synchronization and lock ordering, address-space sharing rules, TLB
+shootdowns and cross-CPU delayed/nested interrupt stress proofs. None is implied by
 the admission gate. See [known limitations](KNOWN_LIMITATIONS.md).
 
-The current process binding and paging metadata now have
+The current process binding, paging metadata and ordinary IRQ state now have
 [scoped CPU-local interfaces](CPU_LOCAL.md). Before another CPU can enter, each
-CPU needs its own record plus the reviewed scheduler/interrupt state and shared
-retirement protocol. The standalone metadata atomics do not enable kernel SMP.
+CPU needs its own runtime record, scheduler companion, architecture entry state
+and reviewed shared retirement protocol. Metadata atomics do not enable kernel SMP.
 
 ## Reproducible checks
 

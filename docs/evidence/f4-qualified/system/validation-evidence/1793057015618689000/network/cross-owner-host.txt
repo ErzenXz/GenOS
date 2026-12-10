@@ -1,0 +1,7 @@
+independent_ring3_child=true
+child_reaped=true
+shell_port=18081
+child_port=18082
+host_protocol_witnesses=true
+wire_overlap=true
+pcap_bytes=15494

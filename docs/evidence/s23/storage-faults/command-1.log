@@ -1,0 +1,3 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running `target/debug/xtask check-storage-corpus /Users/erzen/Projects/GenOS-wt/BH-close-s2.3/build/storage-fault-evidence/1792486839306473000/corpus`
+STORAGE_HOST_GUEST_AGREEMENT_OK cases=2361

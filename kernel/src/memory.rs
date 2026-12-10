@@ -1,7 +1,8 @@
 use genos_abi::{BootInfo, MemoryRegionKind};
-pub use kernel::frame_grant::{Grant, Kind, Owner};
+pub use kernel::frame_grant::{BufferUse, Grant, Kind, Owner, SharedMapping};
 use kernel::frame_grant::{Ledger, GRANT_CAPACITY};
 use kernel::physmem::{scrub_page, FrameAllocator, KERNEL_BITMAP_WORDS, PAGE_SIZE};
+use kernel::scoped_cell::ScopedCell;
 
 // Permanent in-place storage avoids copying the bitmap/ledger onto a stack.
 // The admitted BSP owns it; only with_state creates references to it.
@@ -14,16 +15,15 @@ struct MemoryState {
     fail_after: Option<usize>,
 }
 
-static mut STATE: MemoryState = MemoryState {
+// Coordinator-owned; IRQ-masked scopes also serialize entry-time callers.
+static STATE: ScopedCell<MemoryState> = ScopedCell::new(MemoryState {
     allocator: FrameAllocator::new(),
     grants: Ledger::new(),
     boot_started: false,
     ready: false,
     #[cfg(feature = "memory-test-faults")]
     fail_after: None,
-};
-static ACCESS: kernel::context_slot::ContextSlot<MemoryState> =
-    kernel::context_slot::ContextSlot::new();
+});
 
 fn reject(message: &str) -> ! {
     crate::arch::disable_interrupts();
@@ -32,19 +32,14 @@ fn reject(message: &str) -> ! {
 }
 
 // Private, non-escaping callbacks cannot enable interrupts, switch contexts or
-// reenter memory. Both slot guards retire before prior IF is restored.
+// reenter memory. The owned cell borrow retires before prior IF is restored.
 fn with_state<R>(operation: impl for<'a> FnOnce(&'a mut MemoryState) -> R) -> R {
     crate::arch::without_interrupts(|| {
-        let pointer = core::ptr::NonNull::new(core::ptr::addr_of_mut!(STATE)).unwrap();
-        // SAFETY: BSP admission excludes other CPUs; local IRQs are masked.
-        // STATE is permanent/stationary, with no owner reference or other access.
-        // Emergency/NMI entries cannot enter memory Rust code. The slot refuses
-        // reentry before dereference, and the HRTB prevents a state borrow escaping.
-        let result = unsafe { ACCESS.run(pointer, || ACCESS.with_current(operation)) };
-        match result {
-            Ok(Ok(Some(value))) => value,
-            _ => reject("MEMORY_ACCESS_REJECTED policy=halt"),
-        }
+        crate::arch::with_execution_scope(kernel::execution_state::Scope::Memory, || {
+            STATE
+                .try_with(operation)
+                .unwrap_or_else(|_| reject("MEMORY_ACCESS_REJECTED policy=halt"))
+        })
     })
 }
 
@@ -181,11 +176,52 @@ pub fn pin_mapping(grant: Grant, owner: Owner, address: u64) -> bool {
 pub fn mapping_matches(owner: Owner, frame: u64, address: u64) -> bool {
     with_memory(|_, grants| grants.mapping_matches(owner, frame, address))
 }
+// Imported user leaves have separate lifetime authority; they never acquire
+// release authority over their source allocation. Paging checks RO/NX first.
+pub fn begin_shared_mapping(grant: Grant, root: Grant, address: u64) -> Option<SharedMapping> {
+    with_memory(|_, grants| grants.begin_shared_mapping(grant, root, address))
+}
+pub fn shared_mapping_at(owner: Owner, frame: u64, address: u64) -> Option<SharedMapping> {
+    with_memory(|_, grants| grants.shared_mapping_at(owner, frame, address))
+}
+pub fn shared_mappings_from(
+    owner: Owner,
+) -> [Option<SharedMapping>; kernel::frame_grant::SHARED_MAPPING_CAPACITY] {
+    with_memory(|_, grants| grants.shared_mappings_from(owner))
+}
+/// # Safety
+/// Unlink the exact imported PTE from its inactive, translation-retired root
+/// before retirement. Failed publication may cancel its unpublished token.
+pub unsafe fn cancel_shared_mapping(token: SharedMapping) -> bool {
+    with_memory(|_, grants| grants.cancel_shared_mapping(token))
+}
 /// # Safety
 /// The exact PTE must be removed and translations retired before this call.
 /// No DMA or other aliases may still reference this exclusively mapped frame.
 pub unsafe fn retire_mapping(owner: Owner, frame: u64, address: u64) -> Option<Grant> {
     with_memory(|_, grants| grants.retire(owner, frame, address))
+}
+// CPU leases and the dynamic VirtIO TX allocation share this bounded use table.
+#[allow(dead_code)]
+pub fn share_buffer(grant: Grant, borrower: Owner) -> Option<BufferUse> {
+    with_memory(|_, grants| grants.share_buffer(grant, borrower))
+}
+#[allow(dead_code)]
+pub fn pin_device_buffer(grant: Grant, device: Owner) -> Option<BufferUse> {
+    with_memory(|_, grants| grants.pin_device_buffer(grant, device))
+}
+#[allow(dead_code)]
+pub fn buffer_use_is_live(token: BufferUse, peer: Owner) -> bool {
+    with_memory(|_, grants| grants.buffer_use_is_live(token, peer))
+}
+/// # Safety
+/// Retire every CPU reference, alias and access for this lease first. For a
+/// device pin, establish device quiescence and retire translations before calling;
+/// a timeout/completion alone does not prove that DMA has stopped. No CPU/device
+/// access under the retired token may follow. The BSP masks IRQs during mutation.
+#[allow(dead_code)]
+pub unsafe fn retire_buffer_use(token: BufferUse, peer: Owner) -> bool {
+    with_memory(|_, grants| grants.retire_buffer_use(token, peer))
 }
 pub fn owner_frames(owner: Owner) -> usize {
     with_memory(|_, grants| grants.owner_frames(owner))
@@ -302,5 +338,108 @@ pub fn run_hygiene_probe() -> bool {
             && returned
             && allocated_frames() == baseline
             && snapshot().1
+    })
+}
+
+#[cfg(feature = "memory-test-faults")]
+pub fn run_buffer_use_probe() -> bool {
+    crate::arch::without_interrupts(|| {
+        let baseline = allocated_frames();
+        let Some(grant) = alloc_frame(Owner::KERNEL, Kind::Buffer) else {
+            return false;
+        };
+        let mut peers = [Owner::KERNEL; kernel::frame_grant::BUFFER_USE_CAPACITY];
+        let mut leases = [None; kernel::frame_grant::BUFFER_USE_CAPACITY];
+        for peer in &mut peers {
+            let Some(owner) = new_owner() else {
+                return false;
+            };
+            *peer = owner;
+        }
+        let Some(extra) = new_owner() else {
+            return false;
+        };
+        let frame = grant.address();
+        // SAFETY: this BSP validation fixture owns the sole kernel buffer grant
+        // with IRQs masked. It publishes no actual references, PTEs or DMA, so
+        // lease/pin retirement is quiescent. Raw reads check the entire poisoned
+        // page before release and the free page before another allocation.
+        unsafe {
+            core::ptr::write_bytes(frame as *mut u8, 0xa5, PAGE_SIZE as usize);
+            for (lease, peer) in leases.iter_mut().zip(peers) {
+                *lease = share_buffer(grant, peer);
+                if lease.is_none() {
+                    return false;
+                }
+            }
+            let intact = || {
+                (0..PAGE_SIZE)
+                    .all(|offset| core::ptr::read_volatile((frame + offset) as *const u8) == 0xa5)
+            };
+            let old = leases[0].unwrap();
+            if share_buffer(grant, extra).is_some()
+                || free_frame(grant)
+                || pin_device_buffer(grant, extra).is_some()
+                || retire_buffer_use(old, extra)
+                || !buffer_use_is_live(old, peers[0])
+                || allocated_frames() != baseline + 1
+                || !intact()
+                || !retire_buffer_use(old, peers[0])
+            {
+                return false;
+            }
+            leases[0] = share_buffer(grant, peers[0]);
+            if leases[0].is_none()
+                || retire_buffer_use(old, peers[0])
+                || free_frame(grant)
+                || !intact()
+            {
+                return false;
+            }
+            for (lease, peer) in leases.into_iter().zip(peers) {
+                if !retire_buffer_use(lease.unwrap(), peer) {
+                    return false;
+                }
+            }
+            let Some(pin) = pin_device_buffer(grant, extra) else {
+                return false;
+            };
+            if share_buffer(grant, peers[0]).is_some()
+                || pin_device_buffer(grant, peers[0]).is_some()
+                || retire_buffer_use(pin, peers[0])
+                || free_frame(grant)
+                || !intact()
+                || !retire_buffer_use(pin, extra)
+            {
+                return false;
+            }
+            let Some(repin) = pin_device_buffer(grant, extra) else {
+                return false;
+            };
+            if retire_buffer_use(pin, extra)
+                || free_frame(grant)
+                || !intact()
+                || !retire_buffer_use(repin, extra)
+                || !free_frame(grant)
+                || !(0..PAGE_SIZE)
+                    .all(|offset| core::ptr::read_volatile((frame + offset) as *const u8) == 0)
+            {
+                return false;
+            }
+            let Some(fresh) = alloc_frame(Owner::KERNEL, Kind::Buffer) else {
+                return false;
+            };
+            core::ptr::write_bytes(fresh.address() as *mut u8, 0x5a, PAGE_SIZE as usize);
+            let stale_denied = !free_frame(grant)
+                && !retire_buffer_use(repin, extra)
+                && (0..PAGE_SIZE).all(|offset| {
+                    core::ptr::read_volatile((fresh.address() + offset) as *const u8) == 0x5a
+                });
+            stale_denied
+                && fresh.address() == frame
+                && free_frame(fresh)
+                && allocated_frames() == baseline
+                && snapshot().1
+        }
     })
 }

@@ -18,6 +18,9 @@ import sys
 
 SCHEMA_VERSION = 1
 EXCLUDED_DIRS = frozenset({".git", ".cache", "target", "build", "dist", "out", "generated", "vendor", "node_modules", "__pycache__"})
+# Exact repository-relative replay capsule, not a directory-name exclusion:
+# these archived sources reproduce historical defects, not current workspace code.
+EXCLUDED_REPOSITORY_PATHS = frozenset({"docs/evidence/f72-continuation/framebuffer"})
 SOURCE_SUFFIXES = frozenset({".rs", ".s", ".S", ".asm"})
 CONTEXT_LINES = 3
 ROOT = Path(__file__).resolve().parents[1]
@@ -178,6 +181,25 @@ def classify_unsafe(tokens: list[Token], index: int) -> str:
     return "unsafe_extern" if following and following[0] == "extern" else "unsafe_keyword"
 
 
+def static_mut_end(tokens: list[Token], index: int) -> int:
+    """Hash through the declaration semicolon, including every initializer group.
+
+    This only validates lexical termination/balance, not Rust declaration syntax.
+    In particular, macro metavariables remain ordinary tokens in the inventory.
+    """
+    pairs = {"{": "}", "(": ")", "[": "]"}
+    stack = []
+    for token in tokens[index + 2:]:
+        if token.text in pairs:
+            stack.append(pairs[token.text])
+        elif token.text in pairs.values():
+            if not stack or token.text != stack.pop():
+                raise ValueError(f"unbalanced static mut declaration at offset {token.start}")
+        elif token.text == ";" and not stack:
+            return token.end
+    raise ValueError(f"unterminated static mut declaration at offset {tokens[index].start}")
+
+
 def inventory_source(relative: str, source: str) -> list[dict]:
     tokens = rust_tokens(source)
     lines = source.splitlines()
@@ -187,9 +209,13 @@ def inventory_source(relative: str, source: str) -> list[dict]:
             kind = classify_unsafe(tokens, index)
         elif token.text in {"asm", "global_asm", "naked_asm"} and index + 1 < len(tokens) and tokens[index + 1].text == "!":
             kind = f"{token.text}_macro"
+        elif (token.text == "static" and index + 1 < len(tokens)
+              and tokens[index + 1].text == "mut"
+              and (index == 0 or tokens[index - 1].text != "'")):
+            kind = "static_mut"
         else:
             continue
-        end = construct_end(tokens, index)
+        end = static_mut_end(tokens, index) if kind == "static_mut" else construct_end(tokens, index)
         line = source.count("\n", 0, token.start) + 1
         end_line = source.count("\n", 0, end) + 1
         context_start = max(1, line - CONTEXT_LINES)
@@ -207,12 +233,18 @@ def inventory_source(relative: str, source: str) -> list[dict]:
     return sites
 
 
+def excluded_directory(root: Path, path: Path) -> bool:
+    return (path.name in EXCLUDED_DIRS or
+            path.relative_to(root).as_posix() in EXCLUDED_REPOSITORY_PATHS)
+
+
 def build_inventory(root: Path) -> dict:
     files = []
     sites = []
     paths = []
     for directory, subdirectories, names in os.walk(root, followlinks=False):
-        subdirectories[:] = sorted(name for name in subdirectories if name not in EXCLUDED_DIRS)
+        subdirectories[:] = sorted(name for name in subdirectories
+                                   if not excluded_directory(root, Path(directory) / name))
         for name in names:
             if Path(name).suffix in SOURCE_SUFFIXES:
                 paths.append(Path(directory) / name)
@@ -240,6 +272,7 @@ def build_inventory(root: Path) -> dict:
     return {
         "schema_version": SCHEMA_VERSION,
         "scope": {"suffixes": sorted(SOURCE_SUFFIXES), "excluded_directory_names": sorted(EXCLUDED_DIRS),
+                  "excluded_repository_paths": sorted(EXCLUDED_REPOSITORY_PATHS),
                   "context_lines": CONTEXT_LINES,
                   "semantics": "lexical source inventory; all cfg branches; no macro expansion or safety proof"},
         "counts": dict(sorted(Counter(site["kind"] for site in sites).items())),

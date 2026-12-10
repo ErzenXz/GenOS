@@ -1,0 +1,42 @@
+[
+  {
+    "command": "cargo test -p bootloader --lib -- --nocapture",
+    "exit_code": 0
+  },
+  {
+    "command": "cargo test -p genos_abi",
+    "exit_code": 0
+  },
+  {
+    "command": "cargo clippy -p bootloader --lib -- -D warnings",
+    "exit_code": 0
+  },
+  {
+    "command": "cargo clippy -p bootloader --target x86_64-unknown-uefi -- -D warnings",
+    "exit_code": 0
+  },
+  {
+    "command": "cargo clippy -p genos_abi --all-targets -- -D warnings",
+    "exit_code": 0
+  },
+  {
+    "command": "cargo fmt --all --check",
+    "exit_code": 0
+  },
+  {
+    "command": "python3 -m unittest discover -s tools -p test_boot_memory_harness.py",
+    "exit_code": 0
+  },
+  {
+    "command": "python3 -m unittest discover -s tools -p test_unsafe_inventory.py",
+    "exit_code": 0
+  },
+  {
+    "command": "python3 tools/check_unsafe.py --check",
+    "exit_code": 0
+  },
+  {
+    "command": "python3 tools/check_docs.py",
+    "exit_code": 0
+  }
+]

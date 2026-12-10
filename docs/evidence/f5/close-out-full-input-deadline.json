@@ -1,0 +1,14 @@
+{
+  "command": "cargo xtask test",
+  "commit": "0400bc848871f54c296c860a5160fc6dc2b3a857",
+  "source_clean": true,
+  "exit_code": 1,
+  "elapsed_seconds": 152.32533570800297,
+  "port_18080_free_at_start": true,
+  "source_clean_after": true,
+  "log_sha256": "d32810e9d306c88c74a6f0593912b63ab3db90beef5c11670ea874b0d39c73e4",
+  "manifest_records": 3,
+  "logical_cpus": 10,
+  "load_at_start": "1:55  1 user, load averages: 15.94 28.99 32.09",
+  "load_at_finish": "1:58  1 user, load averages: 13.89 22.68 28.98"
+}

@@ -1,0 +1,7 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.29s
+     Running `target/debug/xtask check-storage-corpus /var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-f64-audit-u15b_xmy/corpus`
+STORAGE_HOST_GUEST_AGREEMENT_OK cases=192
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running `target/debug/xtask check-storage-corpus /var/folders/49/q59nf3n92gv9hschrn1k4g0w0000gn/T/genos-f64-audit-dr_l_dy2/corpus`
+STORAGE_HOST_GUEST_AGREEMENT_OK cases=6
+F64_RETAINED_AUDIT_OK files=1415

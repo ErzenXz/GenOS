@@ -1,0 +1,17 @@
+
+running 1 test
+
+thread 'display::framebuffer::f72_historical_phase::clipped_line_retains_original_phase_and_padding' (26994153) panicked at kernel/src/display/framebuffer.rs:1009:9:
+assertion `left == right` failed: original Bresenham phase must retain pixel (0,1)
+  left: 2781043260
+ right: 255
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test display::framebuffer::f72_historical_phase::clipped_line_retains_original_phase_and_padding ... FAILED
+
+failures:
+
+failures:
+    display::framebuffer::f72_historical_phase::clipped_line_retains_original_phase_and_padding
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.00s
+
