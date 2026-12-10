@@ -1349,7 +1349,28 @@ fn network_tool(
             != core::mem::size_of::<runtime::UserNetworkConfig>() as u64
         {
             b"network unavailable"
-        } else if kind.is_none() {
+        } else if let Some(kind) = kind {
+            if address == 0 {
+                address = config.dns;
+            }
+            // Wrapping shell-local transaction tags distinguish consecutive
+            // commands; they are not DNS authentication or a source of entropy.
+            static mut QUERY_ID: u16 = 0;
+            // SAFETY: only this single shell thread accesses QUERY_ID.
+            let id = unsafe {
+                QUERY_ID = QUERY_ID.wrapping_add(1);
+                QUERY_ID
+            };
+            match dns::lookup_at(address, port, hostname, id, kind, buffer) {
+                Ok(answer) => {
+                    dns_answer(console, &answer);
+                    return;
+                }
+                Err(dns::LookupError::InvalidName) => b"dns invalid hostname",
+                Err(dns::LookupError::MalformedResponse) => b"dns invalid response",
+                Err(_) => b"dns no response",
+            }
+        } else {
             let payload = b"GENOS-C2-ECHO";
             buffer[..payload.len()].copy_from_slice(payload);
             if dns::exchange(
@@ -1364,27 +1385,6 @@ fn network_tool(
                 b"ping reply"
             } else {
                 b"ping no reply"
-            }
-        } else {
-            if address == 0 {
-                address = config.dns;
-            }
-            // Wrapping shell-local transaction tags distinguish consecutive
-            // commands; they are not DNS authentication or a source of entropy.
-            static mut QUERY_ID: u16 = 0;
-            // SAFETY: only this single shell thread accesses QUERY_ID.
-            let id = unsafe {
-                QUERY_ID = QUERY_ID.wrapping_add(1);
-                QUERY_ID
-            };
-            match dns::lookup_at(address, port, hostname, id, kind.unwrap(), buffer) {
-                Ok(answer) => {
-                    dns_answer(console, &answer);
-                    return;
-                }
-                Err(dns::LookupError::InvalidName) => b"dns invalid hostname",
-                Err(dns::LookupError::MalformedResponse) => b"dns invalid response",
-                Err(_) => b"dns no response",
             }
         }
     } else {

@@ -3071,7 +3071,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1374,
+    "line": 1358,
     "column": 13,
     "kind": "static_mut",
     "sha256": "ea25e23aed6abf6419568399b01f152e9df4ee592807709f472ca945daa36d9e",
@@ -3093,7 +3093,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1376,
+    "line": 1360,
     "column": 22,
     "kind": "unsafe_block",
     "sha256": "f0b4da054df2a46fbfa722a82679e6838c5df7c0ab5f829bc2af82371aebf6dd",

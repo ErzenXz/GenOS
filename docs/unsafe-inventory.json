@@ -1271,7 +1271,7 @@
     {
       "lines": 2229,
       "path": "userspace/shell/src/main.rs",
-      "sha256": "ea984684e8407ecc60f5ae7a0588a52a44e326f8089de34e9507797db821d802"
+      "sha256": "96634edc13ab49f41bcb50c165587f27b07dbe69b446fcb35f7e6a98385d8b35"
     },
     {
       "lines": 859,
@@ -8300,20 +8300,20 @@
       "column": 13,
       "construct_sha256": "ea25e23aed6abf6419568399b01f152e9df4ee592807709f472ca945daa36d9e",
       "context": "            }\n            // Wrapping shell-local transaction tags distinguish consecutive\n            // commands; they are not DNS authentication or a source of entropy.\n            static mut QUERY_ID: u16 = 0;\n            // SAFETY: only this single shell thread accesses QUERY_ID.\n            let id = unsafe {\n                QUERY_ID = QUERY_ID.wrapping_add(1);",
-      "context_start_line": 1371,
-      "end_line": 1374,
+      "context_start_line": 1355,
+      "end_line": 1358,
       "kind": "static_mut",
-      "line": 1374,
+      "line": 1358,
       "path": "userspace/shell/src/main.rs"
     },
     {
       "column": 22,
       "construct_sha256": "f0b4da054df2a46fbfa722a82679e6838c5df7c0ab5f829bc2af82371aebf6dd",
       "context": "            // commands; they are not DNS authentication or a source of entropy.\n            static mut QUERY_ID: u16 = 0;\n            // SAFETY: only this single shell thread accesses QUERY_ID.\n            let id = unsafe {\n                QUERY_ID = QUERY_ID.wrapping_add(1);\n                QUERY_ID\n            };",
-      "context_start_line": 1373,
-      "end_line": 1379,
+      "context_start_line": 1357,
+      "end_line": 1363,
       "kind": "unsafe_block",
-      "line": 1376,
+      "line": 1360,
       "path": "userspace/shell/src/main.rs"
     },
     {
