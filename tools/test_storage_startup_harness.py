@@ -3,18 +3,27 @@ import subprocess
 from pathlib import Path
 import unittest
 
-from test_storage_startup import PROOFS, WRITE, FAIL_WRITE, checkout_archive, patch_fixture, validate_log
+from test_storage_startup import PROOFS, STREAM_READY, SERVICES_READY, WRITE, FAIL_WRITE, checkout_archive, patch_fixture, validate_log
+
+
+def fault_records(identities):
+    lines = []
+    for pid, vector, error, cr2 in identities:
+        lines.append(f"EXCEPTION_FRAME vector={vector} cpl=3 error=0x{error:x} rip=0x400000001140 cs=0x33 rflags=0x10246 rsp=0x400000010000 ss=0x2b cr2=0x{cr2:x}")
+        lines.append(f"USER_FAULT_TERMINATED pid={pid} vector={vector} error=0x{error:x} rip=0x400000001140 cr2=0x{cr2:x}")
+    return lines
 
 
 def valid_log():
-    early = []
-    for pid, vector, error, cr2 in [(1, 14, 6, 0x40000000b000),
-                                    (123, 6, 0, 0), (120, 6, 0, 0), (122, 16, 0, 0),
-                                    (123, 6, 0, 0), (120, 6, 0, 0), (122, 16, 0, 0),
-                                    (132, 6, 0, 0), (132, 6, 0, 0)]:
-        early.append(f"EXCEPTION_FRAME vector={vector} cpl=3 error=0x{error:x} rip=0x400000001140 cs=0x33 rflags=0x10246 rsp=0x400000010000 ss=0x2b cr2=0x{cr2:x}")
-        early.append(f"USER_FAULT_TERMINATED pid={pid} vector={vector} error=0x{error:x} rip=0x400000001140 cr2=0x{cr2:x}")
-    return "\n".join([PROOFS[0], *early, *PROOFS[1:]]) + "\n"
+    xstate = [(123, 6, 0, 0), (120, 6, 0, 0), (122, 16, 0, 0)]
+    lines = [PROOFS[0], *fault_records([(1, 14, 6, 0x40000000b000)] + xstate * 2 + [(132, 6, 0, 0)] * 2)]
+    for marker in PROOFS[1:]:
+        if marker == STREAM_READY:
+            lines.extend(fault_records([(141, 6, 0, 0)] * 2))
+        elif marker == SERVICES_READY:
+            lines.extend(fault_records([(pid, 6, 0, 0) for pid in (59, 61, 62, 63, 64)]))
+        lines.append(marker)
+    return "\n".join(lines) + "\n"
 
 
 class StorageStartupHarnessTests(unittest.TestCase):
@@ -50,6 +59,15 @@ class StorageStartupHarnessTests(unittest.TestCase):
                     good.replace(frame + "\n", "", 1), good + frame + "\n",
                     good.replace(frame + "\n", "", 1) + frame + "\n"]:
             with self.subTest(log=bad), self.assertRaises(ValueError):
+                validate_log(bad)
+
+    def test_stream_and_service_faults_must_match_their_phase_and_pid(self):
+        good = valid_log()
+        pair = "\n".join(fault_records([(141, 6, 0, 0)])) + "\n"
+        misplaced = good.replace(pair, "", 1).replace(STREAM_READY + "\n", STREAM_READY + "\n" + pair)
+        for bad in (misplaced, good.replace("pid=141 ", "pid=140 ", 1),
+                    good.replace("pid=61 ", "pid=60 ", 1), good + pair):
+            with self.assertRaises(ValueError):
                 validate_log(bad)
 
     def test_disposable_checkout_preserves_commit_identity_and_archived_content(self):
