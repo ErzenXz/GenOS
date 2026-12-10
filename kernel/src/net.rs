@@ -556,4 +556,39 @@ mod tests {
         frame[20..22].copy_from_slice(&1u16.to_be_bytes());
         assert!(parse_arp_reply(&frame, sender, target).is_none());
     }
+    #[test]
+    fn tcp_options_admit_unknown_and_unaligned_options_without_eating_payload() {
+        for options in [
+            &[30, 4, 0xab, 0xcd][..],            // valid unsupported option
+            &[1, 2, 4, 0x02, 0x00, 0, 0, 0][..], // unaligned MSS, EOL/padding
+            &[1; 40][..],                        // maximum option extent
+        ] {
+            let mut segment = [0u8; 65];
+            let header = TCP_HEADER_BYTES + options.len();
+            segment[12] = ((header / 4) as u8) << 4;
+            segment[20..header].copy_from_slice(options);
+            segment[header..header + 5].copy_from_slice(b"bytes");
+            assert_eq!(parse_tcp(&segment[..header + 5]).unwrap().payload, b"bytes");
+            for length in 0..header {
+                assert!(parse_tcp(&segment[..length]).is_none());
+            }
+        }
+    }
+
+    #[test]
+    fn tcp_options_reject_bad_lengths_known_mss_shape_and_nonzero_eol_padding() {
+        for options in [
+            [30, 0, 0, 0],
+            [30, 1, 0, 0],
+            [30, 5, 0, 0],
+            [1, 1, 1, 30],
+            [2, 3, 0, 0],
+            [0, 0, 0, 1],
+        ] {
+            let mut segment = [0u8; 24];
+            segment[12] = 6 << 4;
+            segment[20..].copy_from_slice(&options);
+            assert!(parse_tcp(&segment).is_none(), "accepted {options:?}");
+        }
+    }
 }

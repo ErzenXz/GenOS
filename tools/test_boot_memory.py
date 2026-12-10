@@ -21,7 +21,17 @@ import time
 from test_exception_entry import firmware_path, replace_once, require_clean_source
 from reference_vm import environment, load_profile, qemu_args
 
-CASES = ("loader-version", "count", "overlap", "initrd-usable", "kernel-usable", "cmdline",
+LOADER_ERRORS = {
+    "loader-stride": "DescriptorStride",
+    "loader-length": "DescriptorLength",
+    "loader-empty": "Empty",
+    "loader-capacity": "Capacity",
+    "loader-range": "Range",
+    "loader-alignment": "Alignment",
+    "loader-overlap": "Overlap",
+}
+LOADER_CASES = ("loader-version", *LOADER_ERRORS)
+CASES = (*LOADER_CASES, "count", "overlap", "initrd-usable", "kernel-usable", "cmdline",
          "initrd-info-alias", "initrd-kernel-alias", "framebuffer-kernel-alias",
          "framebuffer-unmapped", "initrd-slice-overflow", "allocation-0", "allocation-1", "allocation-2",
          "firmware-grow", "firmware-stale", "firmware-grow-stale",
@@ -38,7 +48,11 @@ def completion_marker(case: str) -> str:
         return "BOOT_ALLOCATION_REJECTED reclaimed=true"
     if case.startswith("firmware-"):
         return "BOOT_FIRMWARE_EXIT_REJECTED"
-    return "BOOT_MEMORY_MAP_REJECTED" if case == "loader-version" else "BOOT_INFO_REJECTED"
+    return "BOOT_MEMORY_MAP_REJECTED" if case in LOADER_CASES else "BOOT_INFO_REJECTED"
+
+
+def loader_error_record(case: str) -> str:
+    return f"BOOT_MEMORY_FIXTURE_ERROR case={case} error={LOADER_ERRORS[case]}"
 
 
 def patch_fixture(root: Path, case: str) -> str:
@@ -98,6 +112,38 @@ impl Firmware for Services {""")
                              "        } else if status == Status::SUCCESS {\n            crate::serial_record(b\"BOOT_FIXTURE_MAP_REFRESHED\\r\\n\");\n            Ok(meta)")
     elif case == "loader-version":
         after = replace_once(before, "meta.desc_size, meta.desc_version", "meta.desc_size, 0xffff")
+    elif case in LOADER_ERRORS:
+        # Bounded stack-backed bytes replace only decoder inputs. No allocation,
+        # firmware call or boot service can occur after ExitBootServices.
+        length = {"loader-length": 39, "loader-empty": 0,
+                  "loader-capacity": 40 * 257, "loader-overlap": 80}.get(case, 40)
+        setup = f"    let mut fixture = [0u8; {length}];\n"
+        if case in ("loader-range", "loader-alignment", "loader-overlap"):
+            start = 1 if case == "loader-alignment" else 4096
+            pages = "u64::MAX" if case == "loader-range" else "1u64"
+            setup += (
+                "    fixture[..4].copy_from_slice(&7u32.to_le_bytes());\n"
+                f"    fixture[8..16].copy_from_slice(&{start}u64.to_le_bytes());\n"
+                f"    fixture[24..32].copy_from_slice(&{pages}.to_le_bytes());\n"
+            )
+            if case == "loader-overlap":
+                setup += "    let first = fixture[..40].try_into().unwrap();\n    let first: [u8; 40] = first;\n    fixture[40..].copy_from_slice(&first);\n"
+        else:
+            setup = setup.replace("let mut fixture", "let fixture")
+        stride = 39 if case == "loader-stride" else 40
+        expected = LOADER_ERRORS[case]
+        anchor = "    boot_info.memory_map = boot_memory::decode_uefi_map(bytes, meta.desc_size, meta.desc_version)?;"
+        replacement = (
+            "    let _ = bytes;\n" + setup +
+            f"    let result = boot_memory::decode_uefi_map(&fixture, {stride}, 1);\n"
+            f"    if result.as_ref().err() != Some(&boot_memory::BootMemoryError::{expected}) {{\n"
+            "        halt_after_exit(b\"BOOT_MEMORY_FIXTURE_WRONG_ERROR\\r\\n\");\n"
+            "    }\n    boot_info.memory_map = result?;"
+        )
+        after = replace_once(before, anchor, replacement)
+        rejection = 'halt_after_exit(b"BOOT_MEMORY_MAP_REJECTED\\r\\n");'
+        tagged = f'halt_after_exit(b"{loader_error_record(case)}\\r\\nBOOT_MEMORY_MAP_REJECTED\\r\\n");'
+        after = replace_once(after, rejection, tagged)
     else:
         mutations = {
             "count": "boot_info.memory_map.region_count = 257;",
@@ -125,9 +171,15 @@ def validate_log(log: str, case: str) -> None:
     marker = completion_marker(case)
     if lines.count(marker) != 1:
         raise ValueError("missing or duplicated exact completion marker")
+    records = [line for line in lines if "BOOT_MEMORY_FIXTURE_ERROR" in line]
+    expected = [loader_error_record(case)] if case in LOADER_ERRORS else []
+    if records != expected or (expected and lines.index(expected[0]) >= lines.index(marker)):
+        raise ValueError("missing, duplicated, wrong-case or reordered decoder error")
+    if case not in CASES or any(token in log for token in ("BOOT_MEMORY_FIXTURE_WRONG_ERROR", "BOOT_MEMORY_FIXTURE_INPUT_REJECTED")):
+        raise ValueError("unknown or rejected boot fixture")
     successful = case in SUCCESS_CASES
     enters_kernel = successful or (not case.startswith(("allocation-", "firmware-"))
-                                   and case != "loader-version")
+                                   and case not in LOADER_CASES)
     if lines.count("GenOS kernel entered") != int(enters_kernel):
         raise ValueError("wrong rejection phase")
     forbidden = ["EXCEPTION_FRAME", "KERNEL PANIC", "BOOTLOADER_PANIC",
@@ -215,7 +267,10 @@ def boot(root: Path, evidence: Path, case: str, timeout: int) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--case", choices=CASES)
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--case", choices=CASES)
+    selection.add_argument("--loader-admission", action="store_true",
+                           help="run every loader decoder case, retaining all failures")
     parser.add_argument("--timeout", type=int, default=120)
     options = parser.parse_args()
     if sys.version_info < (3, 12) or options.timeout <= 0:
@@ -225,7 +280,9 @@ def main() -> None:
     archive = subprocess.run(["git", "archive", "--format=tar", commit], cwd=source,
                              stdout=subprocess.PIPE, check=True, timeout=30).stdout
     run = source / "build/boot-memory-evidence" / str(time.time_ns())
-    for case in ([options.case] if options.case else CASES):
+    cases = [options.case] if options.case else LOADER_CASES if options.loader_admission else CASES
+    failures = []
+    for case in cases:
         evidence = run / case
         evidence.mkdir(parents=True, exist_ok=False)
         manifest = {"case": case, "status": "incomplete", "commit": commit, "source_clean": True}
@@ -249,13 +306,16 @@ def main() -> None:
         except Exception as error:
             manifest["status"] = "failed"
             manifest["failure"] = str(error)
-            raise
+            failures.append((case, str(error)))
         finally:
             serial = evidence / "serial.log"
             if serial.exists():
                 manifest["serial_sha256"] = hashlib.sha256(serial.read_bytes()).hexdigest()
             (evidence / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
-        print(f"BOOT_MEMORY_PROBE_OK case={case} evidence={evidence}", flush=True)
+        outcome = "OK" if manifest["status"] == "passed" else "FAILED"
+        print(f"BOOT_MEMORY_PROBE_{outcome} case={case} evidence={evidence}", flush=True)
+    if failures:
+        raise RuntimeError(f"boot memory qualification failed: {failures}")
 
 
 if __name__ == "__main__":

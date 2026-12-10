@@ -10,6 +10,8 @@ clients, and companion timing/congestion criteria. Unchecked implementation and
 criterion-specific evidence remain open. A profile limitation does not waive a mandatory TCP rule
 or establish RFC conformance.
 
+The [compiled-test traceability matrix](TCP_TRACEABILITY.md) maps the TCP topics to specific source and tests.
+
 The profile has four global passive handshake slots and four stream slots,
 with a two-slot per-process-incarnation ceiling. Each stream has a 128-byte
 send queue with a contiguous transmitted prefix, a 128-byte delivery buffer and sparse

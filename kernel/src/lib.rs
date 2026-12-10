@@ -33,6 +33,8 @@ pub mod geometry;
 pub mod growth_provider;
 pub mod input;
 pub mod input_state;
+#[cfg(any(test, feature = "validation-boot"))]
+pub mod integer_state;
 pub mod ipc;
 pub mod ipv6;
 pub mod jobs;

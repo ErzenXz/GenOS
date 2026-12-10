@@ -88,6 +88,10 @@ fn check_slot(slot: &[u8; SLOT_BYTES]) -> bool {
     true
 }
 
+pub fn check_raw_snapshot(bytes: &[u8]) -> bool {
+    bytes.try_into().is_ok_and(check_slot)
+}
+
 pub fn check_snapshots(bytes: &[u8]) -> bool {
     if bytes.len() > SLOT_BYTES {
         return false;

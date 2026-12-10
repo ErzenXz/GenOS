@@ -39,6 +39,7 @@ pub const FORBIDDEN: &[&str] = &[
     "CONSOLE_MODE_READY",
     "PIPELINE_SPAWN_ROLLBACK",
     "STORED_PROGRAM_ROLLBACK",
+    "USER_INTEGER_",
 ];
 
 #[derive(Clone, Copy)]

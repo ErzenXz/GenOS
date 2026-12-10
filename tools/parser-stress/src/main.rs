@@ -158,7 +158,10 @@ fn run() -> Result<(), String> {
             _ => return Err(format!("unknown argument: {arg}")),
         }
     }
-    if target != "all" && !TARGETS.contains(&target.as_str()) {
+    if target != "all"
+        && !TARGETS.contains(&target.as_str())
+        && !matches!(target.as_str(), "partition" | "snapshot")
+    {
         return Err(format!("unknown target: {target}"));
     }
     if iterations > 10_000_000 {
@@ -478,6 +481,132 @@ fn run() -> Result<(), String> {
             "syscalls",
             true,
             include_bytes!("../corpus/syscalls-sequence.bin"),
+        ),
+        (
+            "tcp-option-zero-length",
+            "tcp",
+            false,
+            include_bytes!("../corpus/tcp-option-zero-length.bin"),
+        ),
+        (
+            "tcp-eol-nonzero-padding",
+            "tcp",
+            false,
+            include_bytes!("../corpus/tcp-eol-nonzero-padding.bin"),
+        ),
+        (
+            "tcp-unknown-option-valid",
+            "tcp",
+            true,
+            include_bytes!("../corpus/tcp-unknown-option-valid.bin"),
+        ),
+        (
+            "tcp-mss-unaligned-valid",
+            "tcp",
+            true,
+            include_bytes!("../corpus/tcp-mss-unaligned-valid.bin"),
+        ),
+        (
+            "partition-valid",
+            "partitions",
+            true,
+            include_bytes!("../corpus/partition-valid.bin"),
+        ),
+        (
+            "partition-overflow",
+            "partitions",
+            false,
+            include_bytes!("../corpus/partition-overflow.bin"),
+        ),
+        (
+            "partition-short",
+            "partitions",
+            false,
+            include_bytes!("../corpus/partition-short.bin"),
+        ),
+        (
+            "snapshot-valid",
+            "snapshot",
+            true,
+            include_bytes!("../corpus/snapshot-valid.bin"),
+        ),
+        (
+            "snapshot-checksum",
+            "snapshot",
+            false,
+            include_bytes!("../corpus/snapshot-checksum.bin"),
+        ),
+        (
+            "snapshot-path",
+            "snapshot",
+            false,
+            include_bytes!("../corpus/snapshot-path.bin"),
+        ),
+        (
+            "dhcp-valid-upstream",
+            "dhcp",
+            true,
+            include_bytes!("../corpus/dhcp-valid-upstream.bin"),
+        ),
+        (
+            "dhcp-truncated-option",
+            "dhcp",
+            false,
+            include_bytes!("../corpus/dhcp-truncated-option.bin"),
+        ),
+        (
+            "dns-valid",
+            "dns",
+            true,
+            include_bytes!("../corpus/dns-valid.bin"),
+        ),
+        (
+            "dns-truncated",
+            "dns",
+            false,
+            include_bytes!("../corpus/dns-truncated.bin"),
+        ),
+        (
+            "syscalls-sequence-upstream",
+            "syscalls",
+            true,
+            include_bytes!("../corpus/syscalls-sequence-upstream.bin"),
+        ),
+        (
+            "endpoints-sequence",
+            "endpoints",
+            true,
+            include_bytes!("../corpus/endpoints-sequence.bin"),
+        ),
+        (
+            "dns-error",
+            "dns",
+            false,
+            include_bytes!("../corpus/dns-error.bin"),
+        ),
+        (
+            "dns-truncated-flag",
+            "dns",
+            false,
+            include_bytes!("../corpus/dns-truncated-flag.bin"),
+        ),
+        (
+            "dns-forward-pointer",
+            "dns",
+            false,
+            include_bytes!("../corpus/dns-forward-pointer.bin"),
+        ),
+        (
+            "dns-self-pointer",
+            "dns",
+            false,
+            include_bytes!("../corpus/dns-self-pointer.bin"),
+        ),
+        (
+            "dns-wrong-question",
+            "dns",
+            false,
+            include_bytes!("../corpus/dns-wrong-question.bin"),
         ),
     ];
     let mut truncations = 0;

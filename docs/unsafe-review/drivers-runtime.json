@@ -187,7 +187,7 @@
   },
   {
     "path": "kernel/src/lib.rs",
-    "line": 121,
+    "line": 123,
     "column": 9,
     "kind": "unsafe_fn",
     "sha256": "c310339d010c2c279dec79e3d8bdc635ba9247882638991d300a61bbe205ffc0",
@@ -205,7 +205,7 @@
   },
   {
     "path": "kernel/src/lib.rs",
-    "line": 124,
+    "line": 126,
     "column": 9,
     "kind": "unsafe_fn",
     "sha256": "17c7b12b790576fd937eb7f726ddfd58cd1f981940ec1fb7386e9d0084b8af7f",
@@ -223,7 +223,7 @@
   },
   {
     "path": "kernel/src/lib.rs",
-    "line": 127,
+    "line": 129,
     "column": 9,
     "kind": "unsafe_fn",
     "sha256": "3f568f289ddbf53aced0e01a8c08b8663d90f40db51a5e1be26743d1cdb1909d",
@@ -241,7 +241,7 @@
   },
   {
     "path": "kernel/src/lib.rs",
-    "line": 130,
+    "line": 132,
     "column": 9,
     "kind": "unsafe_fn",
     "sha256": "00dea65152448b96d0d5ddf452abeaf12431daf027379b4aebfe7ac7e715a65b",
@@ -259,7 +259,7 @@
   },
   {
     "path": "kernel/src/lib.rs",
-    "line": 133,
+    "line": 135,
     "column": 9,
     "kind": "unsafe_fn",
     "sha256": "1a6c18dc0212beeffb26ec78ecbc3d296d3fd9d71a685cb427653cb62ab59fa2",
@@ -277,7 +277,7 @@
   },
   {
     "path": "kernel/src/lib.rs",
-    "line": 136,
+    "line": 138,
     "column": 9,
     "kind": "unsafe_fn",
     "sha256": "238b04576c64e3b2b07a66a69a9a15c9f6c008fa62d62f5039892dedddb70d60",
@@ -2023,7 +2023,7 @@
   },
   {
     "path": "kernel/src/userspace.rs",
-    "line": 1876,
+    "line": 1880,
     "column": 29,
     "kind": "unsafe_block",
     "sha256": "fe3c67f2a642ca920ca0bd07db860e11290edecbd4538d33bf626ab8d5aff2ff",
@@ -2042,7 +2042,7 @@
   },
   {
     "path": "kernel/src/userspace.rs",
-    "line": 2158,
+    "line": 2162,
     "column": 33,
     "kind": "unsafe_block",
     "sha256": "07ad3750ae8cfdfcd8d74d5633eae93dabb717364113fb540ec3957ec5ee45d2",
@@ -2061,7 +2061,7 @@
   },
   {
     "path": "kernel/src/userspace.rs",
-    "line": 2951,
+    "line": 2955,
     "column": 21,
     "kind": "unsafe_block",
     "sha256": "82861082af2167042927b49e242128a137b1a5a53421fc474865ec7f3a02a510",
@@ -2080,7 +2080,7 @@
   },
   {
     "path": "kernel/src/userspace.rs",
-    "line": 3243,
+    "line": 3247,
     "column": 25,
     "kind": "unsafe_block",
     "sha256": "87ecc97ca918ce699cac443d5a424e743b596b96b2a0ca686a0db088eb2a22b5",
@@ -2099,7 +2099,7 @@
   },
   {
     "path": "kernel/src/userspace.rs",
-    "line": 4026,
+    "line": 4030,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "de56fdd1748a31c30f23e86806333e71337ff780ed7992d9ce519557739688b8",
@@ -2118,7 +2118,7 @@
   },
   {
     "path": "kernel/src/userspace.rs",
-    "line": 4034,
+    "line": 4038,
     "column": 29,
     "kind": "unsafe_fn",
     "sha256": "7105bd854c1001e7f949bf6f9f55f225a21cc2eed5788df010c6b5e4ea23acdd",
@@ -2136,7 +2136,7 @@
   },
   {
     "path": "kernel/src/userspace.rs",
-    "line": 6082,
+    "line": 6086,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "d54e9da3a8f4355ad30e078230cb082c4516dcbb5c7e9b9a741e7f206cb87081",
@@ -2155,7 +2155,7 @@
   },
   {
     "path": "kernel/src/userspace.rs",
-    "line": 6146,
+    "line": 6150,
     "column": 21,
     "kind": "unsafe_block",
     "sha256": "9a85270d40a4be6774bae5de5a9b01e2b689b3ff81020e650597b14c0ccdf993",
@@ -2174,7 +2174,7 @@
   },
   {
     "path": "kernel/src/userspace.rs",
-    "line": 6200,
+    "line": 6204,
     "column": 17,
     "kind": "unsafe_block",
     "sha256": "9a85270d40a4be6774bae5de5a9b01e2b689b3ff81020e650597b14c0ccdf993",
@@ -2193,7 +2193,7 @@
   },
   {
     "path": "kernel/src/userspace.rs",
-    "line": 6220,
+    "line": 6224,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "98384fcaf00edc724dae187ecd01b995ae500246c87f2fa8edb6d25c195c022a",
@@ -2212,7 +2212,7 @@
   },
   {
     "path": "kernel/src/userspace.rs",
-    "line": 6281,
+    "line": 6285,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "3e9a5561a7918f56cd09f3ed60eba0c18c94fb637e82c0325eac5579331a2f0a",
@@ -2364,7 +2364,7 @@
   },
   {
     "path": "kernel/src/xstate_probe.rs",
-    "line": 31,
+    "line": 35,
     "column": 17,
     "kind": "unsafe_block",
     "sha256": "2289fdeeaf1378b1d3aac23ad8db3a4c6ea53234fa32c4c2814c8451261251b9",
@@ -2383,7 +2383,7 @@
   },
   {
     "path": "kernel/src/xstate_probe.rs",
-    "line": 54,
+    "line": 58,
     "column": 21,
     "kind": "unsafe_block",
     "sha256": "ae006e7a592a65e22899738dafb6a3665bbb350b85226ee15a90fc68aa35c940",
@@ -2402,7 +2402,7 @@
   },
   {
     "path": "kernel/src/xstate_probe.rs",
-    "line": 194,
+    "line": 198,
     "column": 16,
     "kind": "unsafe_block",
     "sha256": "3e6764a4818ce4b9998c734545f31bbe9afe6183548196c6eaf8d46be9f06409",

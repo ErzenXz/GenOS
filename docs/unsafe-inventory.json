@@ -1,13 +1,13 @@
 {
   "counts": {
     "asm_macro": 80,
-    "assembly_file": 7,
-    "global_asm_macro": 8,
+    "assembly_file": 8,
+    "global_asm_macro": 9,
     "naked_asm_macro": 2,
     "static_mut": 10,
     "unsafe_attribute": 2,
-    "unsafe_block": 471,
-    "unsafe_extern": 12,
+    "unsafe_block": 472,
+    "unsafe_extern": 13,
     "unsafe_fn": 113,
     "unsafe_impl": 11,
     "unsafe_trait": 3
@@ -339,6 +339,21 @@
       "sha256": "f64bbef73bde9ab31ea2cc701918fa4b52631dcac132f4f57fe8012ceedb745c"
     },
     {
+      "lines": 134,
+      "path": "kernel/src/integer_probe.S",
+      "sha256": "897df2836e568320f2e5766ad732b8226f3b71fbdc142bb6180841cac54dcf94"
+    },
+    {
+      "lines": 198,
+      "path": "kernel/src/integer_probe.rs",
+      "sha256": "128fdbbc066e00e818472b2e225cccb82c0ed4a5e67f5d3d98a6213ea549d98a"
+    },
+    {
+      "lines": 161,
+      "path": "kernel/src/integer_state.rs",
+      "sha256": "71332ce0c39df06407b9cf0e0d25ff7e5ccece72cdaad1a90e555e9499a0ba7c"
+    },
+    {
       "lines": 187,
       "path": "kernel/src/interrupt_entry.S",
       "sha256": "56141d678c84132716da844b9ddaff0898d73f9b2f705150993f4243087c03e9"
@@ -409,9 +424,9 @@
       "sha256": "e439cd99aa1d6cd70b4ad5e8770286fcc0f06f26ee34b2b55b34523ac6a6affa"
     },
     {
-      "lines": 151,
+      "lines": 153,
       "path": "kernel/src/lib.rs",
-      "sha256": "15b492852c7b9e8a7a79fc12575adcbff05b536630575ce9ce55ea4f3972d12c"
+      "sha256": "7096d183d8d724581ebb3997fc0a8dbc065e108c4ddcb0b3d89a587c69f89c9d"
     },
     {
       "lines": 387,
@@ -449,9 +464,9 @@
       "sha256": "a3b2d1573fc4079b57f88ff1ba45b676f500d3022254c391bc62507198542bf5"
     },
     {
-      "lines": 559,
+      "lines": 594,
       "path": "kernel/src/net.rs",
-      "sha256": "735ad2635d14832ac29c876592bcbbd8aa6182b048e01475181016202213d917"
+      "sha256": "22f08efa433b3000b3ff2e5ecae5055bd1d8be8c0c4ae822a97b22bb31f11178"
     },
     {
       "lines": 3503,
@@ -519,9 +534,9 @@
       "sha256": "422eb66cdfe23109974755c35554a4d6ce71d47ce694574d8f510e9aefac096f"
     },
     {
-      "lines": 987,
+      "lines": 1020,
       "path": "kernel/src/network_tests.rs",
-      "sha256": "3d76ddd9bf34c6ac183d29f94d760b42bbceaf01309fb5890b4c3581d36ebcb8"
+      "sha256": "a508cb99dcb57ddeb676c63e9203951e26524b91d796c1075b0b5f8aaa9c1194"
     },
     {
       "lines": 135,
@@ -869,9 +884,9 @@
       "sha256": "e53190109ee6e49f1c6a8878e9c8f0db7b7ac487459e31e379288a462a890738"
     },
     {
-      "lines": 6425,
+      "lines": 6429,
       "path": "kernel/src/userspace.rs",
-      "sha256": "9b35db93158afec91c78ca20bcb21a5a102ac4aee5ac6e0de722c20685abb804"
+      "sha256": "a7cf8e8d811af6f787b58457a3f4f82f41c923bfa66eccc5865ac7d6c838d898"
     },
     {
       "lines": 269,
@@ -974,9 +989,9 @@
       "sha256": "491baad4fa90ba83cf311b12f0f645b5864557fdb3709b122e6fc4bfa9cacdb4"
     },
     {
-      "lines": 312,
+      "lines": 316,
       "path": "kernel/src/xstate_probe.rs",
-      "sha256": "1f729ddd57206760ad850a84dc2ca2d6142d0ce6ffbc234f59d5d3d80f9c1d04"
+      "sha256": "df361458086d454fd2d586d3e6ca2976134769186570ad97ec88d85e241f03ba"
     },
     {
       "lines": 26,
@@ -1004,14 +1019,14 @@
       "sha256": "aab99bd600607356ab9e718b36d2ef0aab46729327ef3813c88bc114827137b5"
     },
     {
-      "lines": 558,
+      "lines": 567,
       "path": "tools/parser-stress/src/lib.rs",
-      "sha256": "4b0f7d4046250629e39b30b503bb0fa271c3cf5eb251dec06fc70c72ad22c21b"
+      "sha256": "5fb343fed8b492b99cee41bd8ff8d5abecbf870072f2378a31107cf3f498ffb5"
     },
     {
-      "lines": 505,
+      "lines": 634,
       "path": "tools/parser-stress/src/main.rs",
-      "sha256": "00ecbfd4e00a0b5868477106bf7b96baaa2f3e6fee37057f463f49aa8fe0ae7d"
+      "sha256": "aebbd1c8cedd8992c91bad9227e95e21b20b3154614c249db8e149232c6bfdd4"
     },
     {
       "lines": 142,
@@ -1019,9 +1034,14 @@
       "sha256": "232a51b1dbef56d214f23b9a6009dddec4266f115da7b47d5d23341aadf0fa08"
     },
     {
-      "lines": 157,
+      "lines": 223,
+      "path": "tools/parser-stress/src/requests.rs",
+      "sha256": "8c6c21d4b20c488a06ee18758b8a8c7cc12fb98c06f7e8d97ae811c3bd7ee165"
+    },
+    {
+      "lines": 161,
       "path": "tools/parser-stress/src/storage.rs",
-      "sha256": "ade7816515c6a95ecab07712c64abe08b7b5ca3d19a8ac8a480290d0509e3ff5"
+      "sha256": "bb3d5327d0f092ea5f5878a67443c1909e54383ea7f8700d796554d4d1327603"
     },
     {
       "lines": 265,
@@ -1029,14 +1049,19 @@
       "sha256": "05a2436a7ea85d6e1fdd54355a27bdcf0b99734ed9ea9bbc96c6b2f938e505ce"
     },
     {
-      "lines": 86,
+      "lines": 90,
       "path": "tools/parser-stress/tests/cli.rs",
-      "sha256": "491e671c0e13fa6b80d33c6e9e9d6c89adc46c350cee8dec60fb277ed2580b32"
+      "sha256": "cbf0235f4de41017d491b3183df1f7973a646020ca397a0b56c76161be048a89"
     },
     {
       "lines": 85,
       "path": "tools/parser-stress/tests/handles.rs",
       "sha256": "b2b043c4837def1f4aeb1b9c46925bb9490cc9083eddb726c77b8bc9ece02941"
+    },
+    {
+      "lines": 122,
+      "path": "tools/parser-stress/tests/surfaces.rs",
+      "sha256": "a23883f60285f8f9ea8be7353e8b0182fbf7ff1a6e5c2d0457a58e82136e1589"
     },
     {
       "lines": 114,
@@ -1049,9 +1074,9 @@
       "sha256": "72f79aa1021f0b06ac57cb49af0a149ed54cf8c1b24c0e7bc751c76c33aa3003"
     },
     {
-      "lines": 123,
+      "lines": 155,
       "path": "tools/xtask/src/cpu_evidence.rs",
-      "sha256": "c040f1975a0c18098c209ea1f7e48772ef2678a6a0d4ed3f2f5b9451764329cf"
+      "sha256": "deef13c63cd517ae20555a4900f95697960799065739d10e228e2d6780539363"
     },
     {
       "lines": 171,
@@ -1059,9 +1084,9 @@
       "sha256": "6c36e5617b1dfaf5b813c9c8028cec4c378e55df85c66b93353e0c14768169be"
     },
     {
-      "lines": 1194,
+      "lines": 1196,
       "path": "tools/xtask/src/evidence_contract.rs",
-      "sha256": "47126e3625b41a10edf5c114c0d7a7c17b7c93c6c97520e1ae292dd0af217836"
+      "sha256": "ea0225e3701053335cdf4f557b5ab96a4d54259ecc1f2b729c6389846963d351"
     },
     {
       "lines": 3213,
@@ -1069,9 +1094,9 @@
       "sha256": "114c99673a50846dd46f91386dc1b4524b2a905234774b9eebd14d3bc6bfaf90"
     },
     {
-      "lines": 1013,
+      "lines": 1014,
       "path": "tools/xtask/src/normal_boot.rs",
-      "sha256": "92265fe5f6340e3eb164909cc5c5ccea58ba9b06c6bbf74748fdead3680fd752"
+      "sha256": "a1d87f1e096a56f0ea5fb747a97da7a4f8e997fa3ecdc42c577b68f94a0f836d"
     },
     {
       "lines": 327,
@@ -1219,9 +1244,14 @@
       "sha256": "240566c4746e070c2794f95a7745b8a11f2397b8203afc30191a7e684583b727"
     },
     {
-      "lines": 783,
+      "lines": 787,
       "path": "userspace/shell/src/dns.rs",
-      "sha256": "aacff15f24e0b52165f26962d62e44ac60cb3ec97c0e90066df372ab2b9cc8a9"
+      "sha256": "a3d92f3eedf547abaccd80c90ce1c1c087e734e2ff7b593b7e22ad27a297c34a"
+    },
+    {
+      "lines": 62,
+      "path": "userspace/shell/src/dns_tests.rs",
+      "sha256": "34e99dd9fdcdaf214daf50d0a7495658d76b037ea2a7504613633efdde2e818f"
     },
     {
       "lines": 267,
@@ -3348,6 +3378,46 @@
     },
     {
       "column": 1,
+      "construct_sha256": "897df2836e568320f2e5766ad732b8226f3b71fbdc142bb6180841cac54dcf94",
+      "context": "// Validation-only fixed-address Ring 3 ELF, admitted by the production loader.\n// Snapshots use a balanced user-stack PUSH/POP to save RAX without modifying\n// any register or flag. All accesses are aligned; AC never tests misalignment.\n// No error-code word, privilege transition or kernel call is synthesized here.\n.pushsection .rodata\n.balign 16\n.global genos_integer_probe_elf",
+      "context_start_line": 1,
+      "end_line": 134,
+      "kind": "assembly_file",
+      "line": 1,
+      "path": "kernel/src/integer_probe.S"
+    },
+    {
+      "column": 1,
+      "construct_sha256": "cb3bcefecc3a0d6b351e78127439d247fc1e0e94a2618401ac5bf4989596d0ac",
+      "context": "use super::{build_process, reclaim_process, run_slice, ProcessEvent, UserProcess};\nuse crate::{memory, paging};\n\nglobal_asm!(\n    include_str!(\"integer_probe.S\"),\n    user_code = const paging::USER_CODE,\n    user_data = const paging::USER_DATA,",
+      "context_start_line": 9,
+      "end_line": 19,
+      "kind": "global_asm_macro",
+      "line": 12,
+      "path": "kernel/src/integer_probe.rs"
+    },
+    {
+      "column": 1,
+      "construct_sha256": "2e2047cde1c6b4c16bb4ce30105437bcd5d2ebdecff8b68bce81e23659996ef2",
+      "context": "    exit_call = const genos_abi::USER_SYSCALL_EXIT,\n);\n\nunsafe extern \"C\" {\n    static genos_integer_probe_elf: u8;\n    static genos_integer_probe_elf_end: u8;\n    static genos_integer_timer_start: u8;",
+      "context_start_line": 18,
+      "end_line": 26,
+      "kind": "unsafe_extern",
+      "line": 21,
+      "path": "kernel/src/integer_probe.rs"
+    },
+    {
+      "column": 17,
+      "construct_sha256": "2289fdeeaf1378b1d3aac23ad8db3a4c6ea53234fa32c4c2814c8451261251b9",
+      "context": "    let end = core::ptr::addr_of!(genos_integer_probe_elf_end);\n    // SAFETY: ordered linked assembly symbols delimit one immutable kernel-\n    // lifetime ELF in rodata. Only the production loader executes its copy.\n    let image = unsafe { core::slice::from_raw_parts(begin, end as usize - begin as usize) };\n    let user_address =\n        |symbol: *const u8| paging::USER_CODE + (symbol as u64 - begin as u64 - 4096);\n    let timer_start = user_address(core::ptr::addr_of!(genos_integer_timer_start));",
+      "context_start_line": 30,
+      "end_line": 33,
+      "kind": "unsafe_block",
+      "line": 33,
+      "path": "kernel/src/integer_probe.rs"
+    },
+    {
+      "column": 1,
       "construct_sha256": "56141d678c84132716da844b9ddaff0898d73f9b2f705150993f4243087c03e9",
       "context": "// The kernel target disables the red zone. All entries are interrupt gates.\n// Preserve every GPR before using scratch registers, clear DF for the SysV\n// ABI, and retain the original saved-frame pointer across stack alignment.\n.macro genos_push_regs\n    push rax\n    push rcx\n    push rdx",
       "context_start_line": 1,
@@ -3510,60 +3580,60 @@
       "column": 9,
       "construct_sha256": "c310339d010c2c279dec79e3d8bdc635ba9247882638991d300a61bbe205ffc0",
       "context": "    pub fn halt_loop() -> ! {\n        panic!(\"unexpected privileged halt in host test\")\n    }\n    pub unsafe fn inb(_: u16) -> u8 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inw(_: u16) -> u16 {",
-      "context_start_line": 118,
-      "end_line": 123,
+      "context_start_line": 120,
+      "end_line": 125,
       "kind": "unsafe_fn",
-      "line": 121,
+      "line": 123,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "17c7b12b790576fd937eb7f726ddfd58cd1f981940ec1fb7386e9d0084b8af7f",
       "context": "    pub unsafe fn inb(_: u16) -> u8 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inw(_: u16) -> u16 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inl(_: u16) -> u32 {",
-      "context_start_line": 121,
-      "end_line": 126,
+      "context_start_line": 123,
+      "end_line": 128,
       "kind": "unsafe_fn",
-      "line": 124,
+      "line": 126,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "3f568f289ddbf53aced0e01a8c08b8663d90f40db51a5e1be26743d1cdb1909d",
       "context": "    pub unsafe fn inw(_: u16) -> u16 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn inl(_: u16) -> u32 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outb(_: u16, _: u8) {",
-      "context_start_line": 124,
-      "end_line": 129,
+      "context_start_line": 126,
+      "end_line": 131,
       "kind": "unsafe_fn",
-      "line": 127,
+      "line": 129,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "00dea65152448b96d0d5ddf452abeaf12431daf027379b4aebfe7ac7e715a65b",
       "context": "    pub unsafe fn inl(_: u16) -> u32 {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outb(_: u16, _: u8) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outw(_: u16, _: u16) {",
-      "context_start_line": 127,
-      "end_line": 132,
+      "context_start_line": 129,
+      "end_line": 134,
       "kind": "unsafe_fn",
-      "line": 130,
+      "line": 132,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "1a6c18dc0212beeffb26ec78ecbc3d296d3fd9d71a685cb427653cb62ab59fa2",
       "context": "    pub unsafe fn outb(_: u16, _: u8) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outw(_: u16, _: u16) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outl(_: u16, _: u32) {",
-      "context_start_line": 130,
-      "end_line": 135,
+      "context_start_line": 132,
+      "end_line": 137,
       "kind": "unsafe_fn",
-      "line": 133,
+      "line": 135,
       "path": "kernel/src/lib.rs"
     },
     {
       "column": 9,
       "construct_sha256": "238b04576c64e3b2b07a66a69a9a15c9f6c008fa62d62f5039892dedddb70d60",
       "context": "    pub unsafe fn outw(_: u16, _: u16) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n    pub unsafe fn outl(_: u16, _: u32) {\n        panic!(\"unexpected hardware I/O in driver test\")\n    }\n}",
-      "context_start_line": 133,
-      "end_line": 138,
+      "context_start_line": 135,
+      "end_line": 140,
       "kind": "unsafe_fn",
-      "line": 136,
+      "line": 138,
       "path": "kernel/src/lib.rs"
     },
     {
@@ -6040,110 +6110,110 @@
       "column": 29,
       "construct_sha256": "fe3c67f2a642ca920ca0bd07db860e11290edecbd4538d33bf626ab8d5aff2ff",
       "context": "                    queued_send: status.queued_send as u64,\n                    queued_receive: status.queued_receive as u64,\n                };\n                let bytes = unsafe {\n                    core::slice::from_raw_parts(\n                        core::ptr::from_ref(&status).cast::<u8>(),\n                        core::mem::size_of::<UserSocketStatus>(),",
-      "context_start_line": 1873,
-      "end_line": 1881,
+      "context_start_line": 1877,
+      "end_line": 1885,
       "kind": "unsafe_block",
-      "line": 1876,
+      "line": 1880,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 33,
       "construct_sha256": "07ad3750ae8cfdfcd8d74d5633eae93dabb717364113fb540ec3957ec5ee45d2",
       "context": "                    entry.size = info.size;\n                    entry.name_length = name.len() as u64;\n                    entry.name[..name.len()].copy_from_slice(name);\n                    let bytes = unsafe {\n                        core::slice::from_raw_parts(\n                            core::ptr::addr_of!(entry).cast::<u8>(),\n                            core::mem::size_of::<UserDirectoryEntry>(),",
-      "context_start_line": 2155,
-      "end_line": 2163,
+      "context_start_line": 2159,
+      "end_line": 2167,
       "kind": "unsafe_block",
-      "line": 2158,
+      "line": 2162,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 21,
       "construct_sha256": "82861082af2167042927b49e242128a137b1a5a53421fc474865ec7f3a02a510",
       "context": "            return Err(LaunchError::InvalidResult);\n        }\n        let event = input.to_user_event();\n        let bytes = unsafe {\n            core::slice::from_raw_parts(\n                core::ptr::addr_of!(event).cast::<u8>(),\n                core::mem::size_of::<UserInputEvent>(),",
-      "context_start_line": 2948,
-      "end_line": 2956,
+      "context_start_line": 2952,
+      "end_line": 2960,
       "kind": "unsafe_block",
-      "line": 2951,
+      "line": 2955,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 25,
       "construct_sha256": "87ecc97ca918ce699cac443d5a424e743b596b96b2a0ca686a0db088eb2a22b5",
       "context": "                rights: capability.rights,\n            });\n        let copied = stat.is_some_and(|stat| {\n            let bytes = unsafe {\n                core::slice::from_raw_parts(\n                    core::ptr::addr_of!(stat).cast::<u8>(),\n                    core::mem::size_of::<UserFileStat>(),",
-      "context_start_line": 3240,
-      "end_line": 3248,
+      "context_start_line": 3244,
+      "end_line": 3252,
       "kind": "unsafe_block",
-      "line": 3243,
+      "line": 3247,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 5,
       "construct_sha256": "de56fdd1748a31c30f23e86806333e71337ff780ed7992d9ce519557739688b8",
       "context": "}\n\nfn user_process_status_bytes(status: &UserProcessStatus) -> &[u8] {\n    unsafe {\n        core::slice::from_raw_parts(\n            core::ptr::from_ref(status).cast::<u8>(),\n            core::mem::size_of::<UserProcessStatus>(),",
-      "context_start_line": 4023,
-      "end_line": 4031,
+      "context_start_line": 4027,
+      "end_line": 4035,
       "kind": "unsafe_block",
-      "line": 4026,
+      "line": 4030,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 29,
       "construct_sha256": "7105bd854c1001e7f949bf6f9f55f225a21cc2eed5788df010c6b5e4ea23acdd",
       "context": "    }\n}\n\npub fn syscall_handler() -> unsafe extern \"C\" fn() {\n    genos_syscall_stub\n}\n",
-      "context_start_line": 4031,
-      "end_line": 4036,
+      "context_start_line": 4035,
+      "end_line": 4040,
       "kind": "unsafe_fn",
-      "line": 4034,
+      "line": 4038,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 5,
       "construct_sha256": "d54e9da3a8f4355ad30e078230cb082c4516dcbb5c7e9b9a741e7f206cb87081",
       "context": "    // those callbacks use the slot's checked, non-escaping mutable borrow. The\n    // assembly entry guard halts nested/emergency entries before another Rust\n    // callback. Root restoration precedes unpublication and IF restoration.\n    unsafe {\n        CURRENT_PROCESS.run(process_pointer, || {\n            paging::activate(space);\n            // All field pointers derive from the same original process pointer;",
-      "context_start_line": 6079,
-      "end_line": 6094,
+      "context_start_line": 6083,
+      "end_line": 6098,
       "kind": "unsafe_block",
-      "line": 6082,
+      "line": 6086,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 21,
       "construct_sha256": "9a85270d40a4be6774bae5de5a9b01e2b689b3ff81020e650597b14c0ccdf993",
       "context": "        // SAFETY: IRQ assembly owns the complete saved GPR/return frame on its\n        // disjoint TSS stack. Its borrow ends before assembly restores the frame;\n        // the current process lives in the suspended coordinator's storage.\n        let frame = unsafe { &mut *frame };\n        if !process.preemption_armed {\n            return false;\n        }",
-      "context_start_line": 6143,
-      "end_line": 6146,
+      "context_start_line": 6147,
+      "end_line": 6150,
       "kind": "unsafe_block",
-      "line": 6146,
+      "line": 6150,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 17,
       "construct_sha256": "9a85270d40a4be6774bae5de5a9b01e2b689b3ff81020e650597b14c0ccdf993",
       "context": "    // SAFETY: the interrupt gate owns this complete, aligned saved frame on the\n    // privilege stack. Entry ownership excludes nested Rust, and process storage\n    // is disjoint. The frame borrow ends before assembly restore/nonlocal exit.\n    let frame = unsafe { &mut *frame };\n    arch::with_syscall_sample(|| {\n        with_current_process(|process| dispatch_syscall(frame, process)).unwrap_or_else(|| {\n            crate::serial::trace::println(\"USER_PROCESS_MISSING\");",
-      "context_start_line": 6197,
-      "end_line": 6200,
+      "context_start_line": 6201,
+      "end_line": 6204,
       "kind": "unsafe_block",
-      "line": 6200,
+      "line": 6204,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 9,
       "construct_sha256": "98384fcaf00edc724dae187ecd01b995ae500246c87f2fa8edb6d25c195c022a",
       "context": "        // entries. run_slice keeps the published process live and suspends its owner\n        // borrow; xstate assembly has finished before Rust and resumes after it.\n        // No callback switches context/enables IF or returns a process reference.\n        unsafe { CURRENT_PROCESS.with_current(access) }.unwrap_or_else(|_| {\n            crate::serial::println(\"CPU_LOCAL_ACCESS_REJECTED policy=halt\");\n            arch::halt_loop();\n        })",
-      "context_start_line": 6217,
-      "end_line": 6220,
+      "context_start_line": 6221,
+      "end_line": 6224,
       "kind": "unsafe_block",
-      "line": 6220,
+      "line": 6224,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 5,
       "construct_sha256": "3e9a5561a7918f56cd09f3ed60eba0c18c94fb637e82c0325eac5579331a2f0a",
       "context": "}\n\nfn channel_message_bytes(message: &UserChannelMessage) -> &[u8] {\n    unsafe {\n        core::slice::from_raw_parts(\n            core::ptr::from_ref(message).cast::<u8>(),\n            core::mem::size_of::<UserChannelMessage>(),",
-      "context_start_line": 6278,
-      "end_line": 6286,
+      "context_start_line": 6282,
+      "end_line": 6290,
       "kind": "unsafe_block",
-      "line": 6281,
+      "line": 6285,
       "path": "kernel/src/userspace.rs"
     },
     {
@@ -6870,30 +6940,30 @@
       "column": 17,
       "construct_sha256": "2289fdeeaf1378b1d3aac23ad8db3a4c6ea53234fa32c4c2814c8451261251b9",
       "context": "    let end = core::ptr::addr_of!(genos_xstate_probe_elf_end);\n    // SAFETY: the linked assembly emits these ordered symbols around one\n    // immutable ELF fixture; the whole interval is kernel-lifetime rodata.\n    let image = unsafe { core::slice::from_raw_parts(begin, end as usize - begin as usize) };\n    #[cfg(feature = \"memory-test-faults\")]\n    if !allocation_rollback(image) {\n        return false;",
-      "context_start_line": 28,
-      "end_line": 31,
+      "context_start_line": 32,
+      "end_line": 35,
       "kind": "unsafe_block",
-      "line": 31,
+      "line": 35,
       "path": "kernel/src/xstate_probe.rs"
     },
     {
       "column": 21,
       "construct_sha256": "ae006e7a592a65e22899738dafb6a3665bbb350b85226ee15a90fc68aa35c940",
       "context": "                    // SAFETY: this inactive process owns the mapped data page;\n                    // offsets 96..104, 128..192 and 512..1024 fit its 4096 bytes.\n                    // No Ring 3 execution or references to these bytes exist.\n                    unsafe {\n                        core::ptr::write_unaligned(\n                            (process.data_frame + 96) as *mut kernel::segments::State,\n                            segments,",
-      "context_start_line": 51,
-      "end_line": 71,
+      "context_start_line": 55,
+      "end_line": 75,
       "kind": "unsafe_block",
-      "line": 54,
+      "line": 58,
       "path": "kernel/src/xstate_probe.rs"
     },
     {
       "column": 16,
       "construct_sha256": "3e6764a4818ce4b9998c734545f31bbe9afe6183548196c6eaf8d46be9f06409",
       "context": "    // SAFETY: run_slice returned to kernel mappings with this process inactive;\n    // its data page is live and private until the unconditional reclamation.\n    // The fixture uses only these bounded offsets inside that page.\n    let data = unsafe { core::slice::from_raw_parts(process.data_frame as *const u8, 4096) };\n    let x87_fault = seed & 16 != 0;\n    let completion = if x87_fault {\n        process.event == ProcessEvent::Fault",
-      "context_start_line": 191,
-      "end_line": 194,
+      "context_start_line": 195,
+      "end_line": 198,
       "kind": "unsafe_block",
-      "line": 194,
+      "line": 198,
       "path": "kernel/src/xstate_probe.rs"
     },
     {

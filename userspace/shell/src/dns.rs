@@ -781,3 +781,7 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "dns_tests.rs"]
+mod wire_tests;

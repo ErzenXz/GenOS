@@ -26,7 +26,7 @@ OUT = ROOT / "build/coverage-fuzz"
 TARGETS = (
     "elf", "native-elf", "ipv4", "ipv6", "udp", "tcp", "socket",
     "boot-map", "paths", "descriptors", "handles", "dhcp",
-    "ethernet", "arp", "icmp", "dns", "partitions", "snapshots", "syscalls",
+    "ethernet", "arp", "icmp", "dns", "partitions", "snapshots", "syscalls", "endpoints",
 )
 SEEDS = {
     "dhcp": ('dhcp-valid.bin', 'dhcp-missing-end.bin', 'dhcp-duplicate-type.bin', 'dhcp-router-tail.bin', 'dhcp-bad-hardware.bin'),
@@ -50,7 +50,8 @@ SEEDS = {
                    "partitions-too-small.bin", "partitions-bad-signature.bin"),
     "snapshots": ("snapshots-valid.bin", "snapshots-duplicate.bin", "snapshots-missing-parent.bin",
                   "snapshots-partial-entry.bin", "snapshots-outside-user.bin", "snapshots-directory-payload.bin"),
-    "syscalls": ("syscalls-sequence.bin",),
+    "syscalls": ("syscalls-sequence.bin", "syscalls-sequence-upstream.bin"),
+    "endpoints": ("endpoints-sequence.bin",),
 }
 
 

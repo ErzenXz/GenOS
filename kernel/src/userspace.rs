@@ -51,6 +51,10 @@ mod file_tool_probe;
 #[path = "socket_request_probe.rs"]
 mod socket_request_probe;
 
+#[cfg(feature = "validation-boot")]
+#[path = "integer_probe.rs"]
+mod integer_probe;
+
 use genos_abi::{
     UserChannelMessage, UserDirectoryEntry, UserFileStat, UserInputEvent, UserNetworkConfig,
     UserProcessHeader, UserProcessStatus, UserSocketStatus, UserSystemInfo, USER_ABI_VERSION,

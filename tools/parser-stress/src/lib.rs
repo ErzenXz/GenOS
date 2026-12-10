@@ -1,6 +1,7 @@
 //! Shared production invariant checks for deterministic and coverage-guided input.
 pub mod handles;
 pub mod network;
+pub mod requests;
 pub mod storage;
 pub mod syscalls;
 use kernel::{elf::ElfImage, ipv6, native_image, net, socket};
@@ -26,6 +27,7 @@ pub const TARGETS: &[&str] = &[
     "partitions",
     "snapshots",
     "syscalls",
+    "endpoints",
 ];
 
 fn subslice(parent: &[u8], child: &[u8]) {
@@ -348,9 +350,14 @@ pub fn exercise(target: &str, bytes: &[u8]) -> bool {
         "arp" => network::check_arp(bytes),
         "icmp" => network::check_icmp(bytes),
         "dns" => network::check_dns(bytes),
-        "partitions" => storage::check_partitions(bytes),
+        "partitions" | "partition" => storage::check_partitions(bytes),
+        "snapshot" => storage::check_raw_snapshot(bytes),
         "snapshots" => storage::check_snapshots(bytes),
-        "syscalls" => syscalls::exercise(bytes),
+        "syscalls" => {
+            requests::syscalls(bytes);
+            syscalls::exercise(bytes)
+        }
+        "endpoints" => requests::endpoints(bytes),
         "all" => {
             for target in TARGETS {
                 exercise(target, bytes);
@@ -517,18 +524,20 @@ fn check_descriptors(bytes: &[u8]) -> bool {
 }
 
 fn check_dhcp(bytes: &[u8]) -> bool {
-    let offer = check_dhcp_type(bytes, 2);
-    let ack = check_dhcp_type(bytes, 5);
-    assert!(!(offer && ack));
-    offer || ack
+    [0x47454e53, 0x47454e4f].into_iter().any(|xid| {
+        let offer = check_dhcp_type(bytes, xid, 2);
+        let ack = check_dhcp_type(bytes, xid, 5);
+        assert!(!(offer && ack));
+        offer || ack
+    })
 }
 
-fn check_dhcp_type(bytes: &[u8], expected_type: u8) -> bool {
+fn check_dhcp_type(bytes: &[u8], xid: u32, expected_type: u8) -> bool {
     use kernel::dhcp;
     let before = bytes.to_vec();
-    let result = dhcp::parse(bytes, 0x47454e53, expected_type);
+    let result = dhcp::parse(bytes, xid, expected_type);
     assert_eq!(bytes, before);
-    assert_eq!(dhcp::parse(bytes, 0x47454e53, expected_type), result);
+    assert_eq!(dhcp::parse(bytes, xid, expected_type), result);
     let Some(config) = result else {
         return false;
     };
@@ -538,14 +547,14 @@ fn check_dhcp_type(bytes: &[u8], expected_type: u8) -> bool {
     for address in [config.address, config.gateway, config.dns, config.server] {
         assert_ne!(address, [0; 4]);
     }
-    assert!(dhcp::parse(bytes, 0x47454e52, expected_type).is_none());
-    assert!(dhcp::parse(bytes, 0x47454e53, if expected_type == 2 { 5 } else { 2 }).is_none());
+    assert!(dhcp::parse(bytes, xid ^ 1, expected_type).is_none());
+    assert!(dhcp::parse(bytes, xid, if expected_type == 2 { 5 } else { 2 }).is_none());
     // Removing the END and all following padding must reject the same options.
     let mut cursor = 240;
     loop {
         let kind = bytes[cursor];
         if kind == 255 {
-            assert!(dhcp::parse(&bytes[..cursor], 0x47454e53, expected_type).is_none());
+            assert!(dhcp::parse(&bytes[..cursor], xid, expected_type).is_none());
             break;
         }
         cursor += if kind == 0 {
