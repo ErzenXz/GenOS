@@ -37,7 +37,7 @@ jobs:
         id: boots
         run: |
           mkdir -p build
-          cargo xtask test-repeat "$GENOS_REPEAT_COUNT" 2>&1 | tee build/repeat-run.log
+          cargo xtask test-repeat "$GENOS_REPEAT_COUNT" --jobs 8 2>&1 | tee build/repeat-run.log
       - name: Audit boot progress, manifests and captured output
         if: ${{ !cancelled() && steps.boots.outcome != 'skipped' }}
         shell: bash

@@ -1140,7 +1140,7 @@ fn ata_flush_with(io: &mut impl AtaControl, polls: usize) -> Result<(), StorageE
     wait_command_idle_with(io, polls)?;
     io.command(ATA_COMMAND_FLUSH);
     io.settle();
-    wait_status_with(false, io, polls)
+    wait_status_with(false, io, polls, arch::timestamp_cycles)
 }
 
 fn select_sector(io: &AtaIo, lba: u32, command: u8) -> Result<(), StorageError> {
@@ -1223,18 +1223,29 @@ fn wait_drq(io: &AtaIo) -> Result<(), StorageError> {
 }
 
 fn wait_status(io: &AtaIo, data_phase: bool) -> Result<(), StorageError> {
-    wait_status_with(data_phase, &mut AtaControlPorts(io), ATA_POLL_LIMIT)
+    wait_status_with(
+        data_phase,
+        &mut AtaControlPorts(io),
+        ATA_POLL_LIMIT,
+        arch::timestamp_cycles,
+    )
 }
 
 fn wait_status_with(
     data_phase: bool,
     io: &mut impl AtaControl,
     polls: usize,
+    mut cycles: impl FnMut() -> u64,
 ) -> Result<(), StorageError> {
-    for _ in 0..polls {
+    for sample in 1..=polls {
         let status = io.status();
         match ata_status_ready(status, data_phase) {
             Ok(true) => return Ok(()),
+            Ok(false) if !data_phase && sample < polls && sample.is_multiple_of(1024) => {
+                // Give the backing store time between bursts of status reads.
+                // A stalled clock must never turn a device failure into an infinite wait.
+                pace_completion(&mut cycles);
+            }
             Ok(false) => core::hint::spin_loop(),
             Err(error) => {
                 serial::print("ATA_COMMAND_ERROR phase=");
@@ -1251,6 +1262,17 @@ fn wait_status_with(
     serial::print("ATA_COMMAND_TIMEOUT phase=");
     serial::println(if data_phase { "data" } else { "complete" });
     Err(StorageError::Device)
+}
+
+// These are cycle and work bounds on the reference VM, independent of IRQ delivery.
+fn pace_completion(mut cycles: impl FnMut() -> u64) {
+    let start = cycles();
+    for _ in 0..65_536 {
+        if cycles().wrapping_sub(start) >= 4_000_000 {
+            break;
+        }
+        core::hint::spin_loop();
+    }
 }
 
 #[cfg(test)]

@@ -114,6 +114,9 @@ mod arch {
     ) -> R {
         operation()
     }
+    pub fn timestamp_cycles() -> u64 {
+        panic!("unexpected hardware clock access in host test")
+    }
     pub fn disable_interrupts() {
         panic!("unexpected privileged IRQ control in host test")
     }

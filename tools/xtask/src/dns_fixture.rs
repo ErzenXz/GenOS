@@ -69,8 +69,8 @@ fn response(query: &[u8]) -> Option<Vec<u8>> {
 }
 
 impl Fixture {
-    pub fn start() -> Result<Self, String> {
-        let socket = UdpSocket::bind(("127.0.0.1", 18082))
+    pub fn start(port: u16) -> Result<Self, String> {
+        let socket = UdpSocket::bind(("127.0.0.1", port))
             .map_err(|e| format!("bind C2 DNS witness: {e}"))?;
         socket
             .set_read_timeout(Some(Duration::from_millis(50)))

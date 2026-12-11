@@ -240,8 +240,13 @@ stale error bits, unexpected DRQ, ERR, DF, absent-device status and exhausted
 poll budgets. Successful read transfers also check final completion before
 publishing bytes to cache.
 
-The driver allows 1,000,000 status samples per phase, not a promised wall-clock
-ATA timeout. ATA permits flushes longer than 30 seconds, so this reference-only
+The driver allows 1,000,000 status samples per phase. After each burst of
+1,024 pending completion samples, it pauses for up to 4,000,000 timestamp cycles
+or 65,536 spins, whichever comes first. This gives delayed backing I/O time to
+complete even before timer interrupts run. It issues each command once, checks
+errors on every sample and still requires an explicit completion status. The
+cycle budget makes no wall-clock guarantee. ATA permits flushes longer than
+30 seconds, so this reference-only
 poll budget may reject a functioning slow physical device. An error or timeout
 never becomes durable success. IDENTIFY-based device/capacity negotiation and
 physical-controller timing qualification remain unsupported. The relevant

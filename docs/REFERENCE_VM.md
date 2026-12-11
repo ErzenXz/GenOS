@@ -145,6 +145,11 @@ Python CPU fixtures retain the same environment fields in their JSON manifests,
 plus their exact source patch and individual build/serial/QEMU log hashes.
 
 The weekly repeated-boot job verifies the reference environment before booting.
+It runs `cargo xtask test-repeat 1000 --jobs 8` against one release image. Each
+worker resets its own test volume and binds its own loopback DNS fixture.
+The runner joins each batch in boot order and stops on failure. The local
+default is one worker. Use 1–12 workers and a clean evidence directory for
+each campaign so old runs of the same commit cannot supply duplicate records.
 To audit its downloaded `repeated-boot-evidence` artifact, point `evidence` at
 the extracted directory and supply the workflow's commit and requested count.
 
