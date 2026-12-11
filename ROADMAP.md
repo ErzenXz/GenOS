@@ -945,6 +945,9 @@ thresholds supplied by a standard or proof that no defects remain.
 - [ ] Measure cold/warm boot-to-input-ready, idle CPU/wakeups/memory, input/command latency, syscall/process/stream/storage cost and worst observed IRQ-masked time. Publish raw samples, spread and correctness results; freeze budgets from evidence rather than inventing performance wins.
   **Partial, implemented with local evidence:** the [criteria and results](docs/PERFORMANCE.md) retain three cold/warm measured-release samples, checked workload costs, idle resources, network baselines, raw data/spread and evidence-derived budget proposals. Remaining local implementation: instrument complete raw CLI, already-masked and assembly IF-off spans; callback maxima do not cover them. A later candidate must evaluate predeclared acceptance budgets. This is not a KVM/hardware dependency; full C5 qualification remains open.
 - [ ] Have an independent clean environment reproduce the candidate image/workflow and complete Stage 10's independent console release checklist. Use a dedicated test environment capable of the required uninterrupted soak; the current 180-minute scheduled job cannot establish a 24/72-hour run.
+  The 180-minute limit above records the original acceptance checklist.
+  The repeated-boot job now allows 300 minutes for 125 batches of eight VMs.
+  The 24-hour and 72-hour workloads still require a dedicated environment.
 
 ## Stage 8 — Modern hardware, SMP, and power management
 

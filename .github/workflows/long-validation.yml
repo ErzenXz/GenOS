@@ -22,7 +22,8 @@ jobs:
   repeated-boot:
     name: Repeated normal release boot
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    # 125 batches of eight VMs, up to 120 seconds each, plus setup and evidence upload.
+    timeout-minutes: 300
     env:
       GENOS_REPEAT_COUNT: ${{ inputs.boots || '1000' }}
     steps:
@@ -37,7 +38,7 @@ jobs:
         id: boots
         run: |
           mkdir -p build
-          cargo xtask test-repeat "$GENOS_REPEAT_COUNT" 2>&1 | tee build/repeat-run.log
+          cargo xtask test-repeat "$GENOS_REPEAT_COUNT" --jobs 8 2>&1 | tee build/repeat-run.log
       - name: Audit boot progress, manifests and captured output
         if: ${{ !cancelled() && steps.boots.outcome != 'skipped' }}
         shell: bash

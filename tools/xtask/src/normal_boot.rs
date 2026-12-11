@@ -468,7 +468,22 @@ const STEPS: &[(&str, Reply)] = &[
     ("echo terminal ready\r", Reply::Exact("terminal ready")),
 ];
 
-pub fn repetition_count(value: Option<&str>) -> Result<usize, String> {
+pub const DNS_PORT: u16 = 18082;
+
+pub fn repeat_options(args: Vec<String>) -> Result<(usize, usize), String> {
+    let jobs = match args.as_slice() {
+        [] | [_] => 1,
+        [_, flag, jobs] if flag == "--jobs" => jobs
+            .parse::<usize>()
+            .ok()
+            .filter(|jobs| (1..=12).contains(jobs))
+            .ok_or("repeat jobs must be an integer from 1 through 12")?,
+        _ => return Err("usage: cargo xtask test-repeat [1..1000] [--jobs 1..12]".into()),
+    };
+    Ok((repetition_count(args.first().map(String::as_str))?, jobs))
+}
+
+fn repetition_count(value: Option<&str>) -> Result<usize, String> {
     let count = match value {
         None => 10,
         Some(value) => value
@@ -483,6 +498,7 @@ pub fn repetition_count(value: Option<&str>) -> Result<usize, String> {
 
 #[derive(Default)]
 pub struct Transcript {
+    commands: Vec<String>,
     policy: bool,
     startup_step: usize,
     kernel_ready: bool,
@@ -505,6 +521,23 @@ impl Transcript {
         }
     }
 
+    pub fn with_dns_port(mut self, port: u16) -> Self {
+        if port != DNS_PORT {
+            let endpoint = format!("10.0.2.2 {port}");
+            self.commands = STEPS
+                .iter()
+                .map(|(cmd, _)| cmd.replace("10.0.2.2 18082", &endpoint))
+                .collect();
+        }
+        self
+    }
+
+    fn command(&self) -> &str {
+        self.commands
+            .get(self.step)
+            .map_or(STEPS[self.step].0, String::as_str)
+    }
+
     /// Focused execution of the same diagnostics assertions. The full normal
     /// workflow remains mandatory in `xtask test`; no assertion is removed.
     pub fn diagnostics(network: bool) -> Self {
@@ -524,7 +557,7 @@ impl Transcript {
         }
     }
 
-    pub fn observe(&mut self, line: &str) -> Result<Option<&'static str>, String> {
+    pub fn observe(&mut self, line: &str) -> Result<Option<&str>, String> {
         if FORBIDDEN.iter().any(|marker| line.contains(marker)) {
             return Err(format!("normal boot executed a validation proof: {line}"));
         }
@@ -582,12 +615,12 @@ impl Transcript {
                     return Err("invalid shell readiness order".into());
                 }
                 self.shell_ready = true;
-                return Ok(Some(STEPS[self.step].0));
+                return Ok(Some(self.command()));
             }
             _ => {}
         }
         if self.shell_ready && self.step < self.end_step.unwrap_or(STEPS.len()) {
-            if line.strip_prefix("genos> ") == Some(STEPS[self.step].0.trim_end_matches('\r')) {
+            if line.strip_prefix("genos> ") == Some(self.command().trim_end_matches('\r')) {
                 if self.command_seen {
                     return Err("duplicate command echo".into());
                 }
@@ -652,7 +685,7 @@ impl Transcript {
                 self.reply_line = 0;
                 self.step += 1;
                 return Ok(
-                    (self.step < self.end_step.unwrap_or(STEPS.len())).then(|| STEPS[self.step].0)
+                    (self.step < self.end_step.unwrap_or(STEPS.len())).then(|| self.command())
                 );
             }
         }
@@ -783,6 +816,42 @@ mod tests {
             proof.memory_samples = samples;
             proof.memory_baseline = (samples > 0).then_some((1000, 100));
             assert!(proof.observe(record).is_err(), "{record}");
+        }
+    }
+
+    #[test]
+    fn parallel_boot_witness_requires_the_assigned_endpoint() {
+        let mut proof = ready(true).with_dns_port(18083);
+        proof.step = STEPS
+            .iter()
+            .position(|(cmd, _)| *cmd == "dns genos.test 10.0.2.2 18082\r")
+            .unwrap();
+        assert_eq!(proof.command(), "dns genos.test 10.0.2.2 18083\r");
+        proof
+            .observe("genos> dns genos.test 10.0.2.2 18082")
+            .unwrap();
+        assert!(!proof.command_seen);
+        proof
+            .observe("genos> dns genos.test 10.0.2.2 18083")
+            .unwrap();
+        assert!(proof.command_seen);
+    }
+
+    #[test]
+    fn parallel_repetition_is_opt_in_and_bounded() {
+        let options =
+            |args: &str| repeat_options(args.split_whitespace().map(String::from).collect());
+        assert_eq!(options(""), Ok((10, 1)));
+        assert_eq!(options("7"), Ok((7, 1)));
+        assert_eq!(options("1000 --jobs 12"), Ok((1000, 12)));
+        for invalid in [
+            "1 --jobs 0",
+            "1 --jobs 13",
+            "1 --jobs",
+            "1 2 3",
+            "1 --jobs 2 3",
+        ] {
+            assert!(options(invalid).is_err());
         }
     }
 

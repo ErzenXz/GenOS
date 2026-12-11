@@ -1165,6 +1165,22 @@ fn ata_flush_settles_then_waits_for_real_completion_and_rejects_error_or_timeout
             self.settled = true;
         }
     }
+    // A slow completion may consume the final sample, but never a second command.
+    let mut delayed = Control {
+        statuses: std::iter::repeat_n(0x80, 1024).chain([0x50]).collect(),
+        events: Vec::new(),
+        submitted: true,
+        settled: true,
+    };
+    let mut ticks = [u64::MAX - 1, 0, 4_000_000].into_iter();
+    assert_eq!(
+        wait_status_with(false, &mut delayed, 1025, || ticks.next().unwrap()),
+        Ok(())
+    );
+    assert!(ticks.next().is_none());
+    assert!(delayed.statuses.is_empty());
+    assert!(delayed.events.iter().all(|event| *event == "status"));
+
     for (statuses, expected) in [
         (vec![0x50, 0x80, 0x89, 0x58, 0x50], Ok(())),
         (vec![0x50, 0x80, 0x51], Err(StorageError::Device)),
@@ -1198,6 +1214,16 @@ fn ata_flush_settles_then_waits_for_real_completion_and_rejects_error_or_timeout
             assert!(!io.events.contains(&"flush"));
         }
     }
+}
+
+#[test]
+fn stalled_completion_clock_has_a_finite_work_bound() {
+    let mut reads = 0;
+    pace_completion(|| {
+        reads += 1;
+        10
+    });
+    assert_eq!(reads, 65_537);
 }
 
 #[test]

@@ -76,14 +76,8 @@ fn main() {
         "test-diagnostics" => test_diagnostics(),
         "reference-check" => find_ovmf_code().and_then(|firmware| reference_vm::check(&firmware)),
         "test-reference" => test_reference(),
-        "test-repeat" => {
-            let count = args.next();
-            if args.next().is_some() {
-                Err("usage: cargo xtask test-repeat [1..1000]".into())
-            } else {
-                normal_boot::repetition_count(count.as_deref()).and_then(test_repeated_boots)
-            }
-        }
+        "test-repeat" => normal_boot::repeat_options(args.collect())
+            .and_then(|(count, jobs)| test_repeated_boots(count, jobs)),
         "run" => run(),
         "run-selected" => match args.next() {
             Some(path) if args.next().is_none() => run_selected(Path::new(&path)),
@@ -688,18 +682,48 @@ fn test_normal_boots() -> Result<(), String> {
     Ok(())
 }
 
-fn test_repeated_boots(count: usize) -> Result<(), String> {
+#[derive(Clone, Copy)]
+struct Repetition {
+    ordinal: usize,
+    lane: usize,
+}
+
+fn test_repeated_boots(count: usize, jobs: usize) -> Result<(), String> {
     build_mode(BuildMode::Release, None)?;
     verify_normal_binary(BuildMode::Release)?;
-    for iteration in 1..=count {
-        smoke_normal_qemu(BuildMode::Release, Some(iteration))?;
-        println!("NORMAL_BOOT_REPETITION_PROGRESS completed={iteration} requested={count}");
+    for first in (1..=count).step_by(jobs) {
+        // A lane owns its volume until the guest has exited. Join in ordinal
+        // order so a failed boot cannot be obscured by later successes.
+        thread::scope(|scope| -> Result<(), String> {
+            let workers: Vec<_> = (first..(first + jobs).min(count + 1))
+                .map(|ordinal| {
+                    let run = Repetition {
+                        ordinal,
+                        lane: ordinal - first,
+                    };
+                    scope.spawn(move || smoke_normal_qemu(BuildMode::Release, Some(run)))
+                })
+                .collect();
+            for (lane, worker) in workers.into_iter().enumerate() {
+                let iteration = first + lane;
+                worker
+                    .join()
+                    .map_err(|_| format!("boot {iteration} worker panicked"))??;
+                report_normal_boot(&format!("repeat-{iteration:04}"));
+                println!("NORMAL_BOOT_REPETITION_PROGRESS completed={iteration} requested={count}");
+            }
+            Ok(())
+        })?;
     }
     println!("NORMAL_BOOT_REPETITION_OK completed={count} requested={count}");
     Ok(())
 }
 
-fn smoke_normal_qemu(mode: BuildMode, iteration: Option<usize>) -> Result<(), String> {
+fn report_normal_boot(label: &str) {
+    println!("{label} boot passed: no startup proofs; real uname, launch/status/kill/reap and persistent file I/O");
+}
+
+fn smoke_normal_qemu(mode: BuildMode, iteration: Option<Repetition>) -> Result<(), String> {
     smoke_interactive_qemu(mode, iteration, false, false)
 }
 
@@ -752,7 +776,7 @@ fn test_session_failures() -> Result<(), String> {
 
 fn smoke_interactive_qemu(
     mode: BuildMode,
-    iteration: Option<usize>,
+    iteration: Option<Repetition>,
     recovery: bool,
     diagnostics: bool,
 ) -> Result<(), String> {
@@ -771,26 +795,35 @@ fn smoke_interactive_qemu(
     };
     let label = iteration.map_or_else(
         || base_label.to_string(),
-        |index| format!("repeat-{index:04}"),
+        |run| format!("repeat-{:04}", run.ordinal),
     );
-    let run_id = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_err(|e| e.to_string())?
-        .as_nanos()
-        .to_string();
-    let evidence = PathBuf::from(format!("build/normal-evidence/{run_id}/{label}"));
-    fs::create_dir_all(&evidence).map_err(|e| e.to_string())?;
+    let parent = Path::new("build/normal-evidence");
+    fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    let run_id = loop {
+        let id = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_err(|e| e.to_string())?
+            .as_nanos()
+            .to_string();
+        match fs::create_dir(parent.join(&id)) {
+            Ok(()) => break id,
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(e.to_string()),
+        }
+    };
+    let evidence = parent.join(&run_id).join(&label);
+    fs::create_dir(&evidence).map_err(|e| e.to_string())?;
     let manifest_path = evidence.join("manifest.txt");
     let latest_manifest = format!("build/normal-{label}-manifest.txt");
     let mut manifest = format!("status=incomplete\nrun_id={run_id}\nmode={mode:?}\n");
     fs::write(&manifest_path, &manifest).map_err(|e| e.to_string())?;
     fs::write(&latest_manifest, &manifest).map_err(|e| e.to_string())?;
-    // Reuse one disposable volume across repetitions and reinitialize it before
-    // each boot. Retain logs/manifests, not a thousand 8-MiB volume copies.
-    let data_label = if iteration.is_some() {
-        "repeat"
-    } else {
-        base_label
+    // Reinitialize one disposable volume per lane for every fresh boot.
+    let lane = iteration.map_or(0, |run| run.lane);
+    let data_label = match iteration {
+        None => base_label.to_string(),
+        Some(_) if lane == 0 => "repeat".into(),
+        Some(_) => format!("repeat-{lane}"),
     };
     let data_image = PathBuf::from(format!("build/genos-data-{data_label}-test.img"));
     write_partitioned_image(&data_image, false)?;
@@ -836,8 +869,9 @@ fn smoke_interactive_qemu(
     } else {
         command.args(["-net", "none"]);
     }
+    let dns_port = normal_boot::DNS_PORT + lane as u16;
     let dns_fixture = if mode == BuildMode::Release {
-        Some(dns_fixture::Fixture::start()?)
+        Some(dns_fixture::Fixture::start(dns_port)?)
     } else {
         None
     };
@@ -877,7 +911,7 @@ fn smoke_interactive_qemu(
     let mut transcript = if diagnostics {
         normal_boot::Transcript::diagnostics(mode == BuildMode::Release)
     } else {
-        normal_boot::Transcript::new(mode == BuildMode::Release)
+        normal_boot::Transcript::new(mode == BuildMode::Release).with_dns_port(dns_port)
     };
     let mut freshness = normal_boot::Freshness::new(&run_id)?;
     let mut challenge_sent = false;
@@ -1014,8 +1048,8 @@ fn smoke_interactive_qemu(
     }
     if diagnostics {
         println!("{label} boot passed: bounded DNS/ICMP diagnostics and fresh serial challenge");
-    } else {
-        println!("{label} boot passed: no startup proofs; real uname, launch/status/kill/reap and persistent file I/O");
+    } else if iteration.is_none() {
+        report_normal_boot(&label);
     }
     Ok(())
 }
