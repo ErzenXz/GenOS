@@ -160,28 +160,7 @@ jobs:
             git fetch --no-tags --depth=1 origin "$revision"
           done <<< "$revisions"
 
-      - name: Install reference VM build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes mtools ninja-build pkg-config python3-venv libglib2.0-dev libpixman-1-dev libslirp-dev libfdt-dev zlib1g-dev
-
-      - name: Build the pinned reference QEMU and install its EDK2 firmware
-        shell: bash
-        run: |
-          set -euo pipefail
-          version=11.1.2
-          prefix="$RUNNER_TEMP/genos-qemu"
-          source_dir=$(mktemp -d)
-          trap 'rm -rf "$source_dir"' EXIT
-          cd "$source_dir"
-          curl --fail --location --retry 3 --output qemu.tar.xz "https://download.qemu.org/qemu-$version.tar.xz"
-          echo '731b5681e4bb18be313231579b8efd0296c5b015fa36dc533874b639ba838016  qemu.tar.xz' | sha256sum --check
-          tar -xf qemu.tar.xz
-          cd "qemu-$version"
-          ./configure --prefix="$prefix" --target-list=x86_64-softmmu --enable-slirp --disable-docs --disable-guest-agent --disable-werror
-          ninja -C build install
-          echo "$prefix/bin" >> "$GITHUB_PATH"
-          echo "GENOS_OVMF_CODE=$prefix/share/qemu/edk2-x86_64-code.fd" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/setup-reference-vm
 
       - name: Activate pinned Rust toolchain
         run: |

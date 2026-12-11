@@ -46,6 +46,10 @@ def audit(
             raise AuditError(f"duplicate boot {ordinal}: {selected[ordinal][0]} and {path}")
         selected[ordinal] = path, fields
 
+    for ordinal, (path, fields) in sorted(selected.items()):
+        if fields.get("status") != "passed":
+            raise AuditError(f"first failed boot {ordinal}: {path}: {fields.get('failure', 'unknown')}")
+
     expected = set(range(1, count + 1))
     if set(selected) != expected:
         missing = sorted(expected - set(selected))
@@ -60,8 +64,6 @@ def audit(
     run_ids: set[str] = set()
     for ordinal in range(1, count + 1):
         path, fields = selected[ordinal]
-        if fields.get("status") != "passed":
-            raise AuditError(f"first failed boot {ordinal}: {path}: {fields.get('failure', 'unknown')}")
         if fields.get("run_id") != path.parent.parent.name or fields["run_id"] in run_ids:
             raise AuditError(f"missing or repeated run ID at boot {ordinal}: {path}")
         run_ids.add(fields["run_id"])

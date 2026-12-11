@@ -23,19 +23,28 @@ jobs:
     name: Repeated normal release boot
     runs-on: ubuntu-latest
     timeout-minutes: 180
+    env:
+      GENOS_REPEAT_COUNT: ${{ inputs.boots || '1000' }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Install reference VM dependencies
-        run: sudo apt-get update && sudo apt-get install --yes mtools ovmf qemu-system-x86
+      - uses: ./.github/actions/setup-reference-vm
+      - name: Verify the reference environment before the first boot
+        run: cargo xtask reference-check
       - name: Exercise fresh boots and real process/file lifecycles
         shell: bash
-        env:
-          GENOS_REPEAT_COUNT: ${{ inputs.boots || '1000' }}
+        id: boots
         run: |
           mkdir -p build
           cargo xtask test-repeat "$GENOS_REPEAT_COUNT" 2>&1 | tee build/repeat-run.log
+      - name: Audit boot progress, manifests and captured output
+        if: ${{ !cancelled() && steps.boots.outcome != 'skipped' }}
+        shell: bash
+        run: |
+          python3 tools/audit_repeat_boots.py --count "$GENOS_REPEAT_COUNT" --commit "$GITHUB_SHA" \
+            --log build/repeat-run.log --evidence-dir build/normal-evidence --artifacts-dir build \
+            2>&1 | tee build/repeat-audit.txt
       - name: Retain every completed boot and the first failure
         if: always()
         uses: actions/upload-artifact@v7
@@ -43,6 +52,8 @@ jobs:
           name: repeated-boot-evidence
           path: |
             build/repeat-run.log
+            build/repeat-audit.txt
+            build/normal-evidence/*/repeat-*/manifest.txt
             build/serial-repeat-*.log
             build/normal-repeat-*-manifest.txt
             build/normal-repeat-*-qemu.log
