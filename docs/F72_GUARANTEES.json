@@ -109,11 +109,11 @@
       "result_sha256": "bdc8a42e7644a3140947a0a648008a424f47bf6729b5ea3736a7a9052e0e7205"
     },
     "december-integration-host": {
-      "source_commit": "70343be6abf7450da710031fc8cfa868cbda7d41",
+      "source_commit": "3a60af52a8af9d968f988e31d5441ead21164c26",
       "log": "docs/evidence/december-integration-host/host-tests.txt",
       "result": "docs/evidence/december-integration-host/result.json",
-      "sha256": "02112b59e79df27467b10ef875f5928afeea04157d1b3902fb99acf9cc36958c",
-      "result_sha256": "78dc4b75f1e2ff8ea4727a699c30f8885924d3bfef5664c1278078bbcb237887"
+      "sha256": "3a770a2cce49d4ddb4eb37eaa7dd2209eb11d0328bed5bf1fc25577ec225710c",
+      "result_sha256": "cf59f1b5b7ee9dc8ccff8b944f9f257067947ffad5b8c55c15607ddeb8ed2a9f"
     }
   },
   "proofs": {
@@ -2397,7 +2397,7 @@
       "kernel/src/jobs.rs": "4fe1fa4914f15aceae65164013401455eeb4c9ea1d86b379b2c111deef756271",
       "kernel/src/jobs_tests.rs": "2920873045f4c064aa0f569b4174e75125c8ffd1c6badf64182dc3e1b9f671c0",
       "kernel/src/latency_budget.rs": "e439cd99aa1d6cd70b4ad5e8770286fcc0f06f26ee34b2b55b34523ac6a6affa",
-      "kernel/src/lib.rs": "7096d183d8d724581ebb3997fc0a8dbc065e108c4ddcb0b3d89a587c69f89c9d",
+      "kernel/src/lib.rs": "1f1c991c98b3c7aa224dc6a6dcc9b5960e6820132e5efdfe7f570a8faf32bb33",
       "kernel/src/main.rs": "fc9158237700ef3081dcfe62294b9b0d511d54e733bfcd20efe38ff0db8a2d71",
       "kernel/src/memory.rs": "b0546e0b17735d015e6642250e6b2524b3ad708c6170d51d9330a97d53443ac3",
       "kernel/src/memory_report.rs": "2df874349b849d6befe3d17219903c65fcab4b31f24fdbaa9e7d7895ef33a320",
@@ -2468,13 +2468,13 @@
       "kernel/src/spawn_runtime_probe.S": "f903337c9f6463546fb42b5030a37a3dbc748f86c8a52d83987ebc3da9047fc5",
       "kernel/src/spawn_runtime_probe.rs": "5a122fb400f902126ee1639237e75e33bb85db911e911a3a240abcee6c60ce6d",
       "kernel/src/stack.rs": "c18a18eb2576c3e004154e216ab6c40545b455f7b0b2ba3954e27870571d4694",
-      "kernel/src/storage.rs": "1ee001869995fc6cf21801b8d55712097575cb6b56c4bf7863dc8068d39aeea6",
+      "kernel/src/storage.rs": "00d149f87ec9d1a02c48c6e5e10bc68270674ab5e47c05f4ee2f8648640edafe",
       "kernel/src/storage_device.rs": "55e22063bf1eb11344428115de41449616764d1d274442b06c31913d410bc8cf",
       "kernel/src/storage_device_tests.rs": "654a4e26d42bc5c883ecf8f9cc558b7816f998110a4c2a0fd2b72c530db052b5",
       "kernel/src/storage_format.rs": "cdd6a17d6a6e44507919f1dd53834950c3bb05f3addcdeab70e3ce17b7ab37a8",
       "kernel/src/storage_recovery_tests.rs": "99f8fd95b074405c283e56e8ea469d6f3f77c376a1edbbe8073e3702a28c67ec",
       "kernel/src/storage_schedule_tests.rs": "c3b99e13363ded8049b34819a25931dc74c8f75b39d5ecc180a4878051f988b5",
-      "kernel/src/storage_tests.rs": "0172b5f2dfd28e7f0aa90ba0002c5f8a64fd65161fbdc0c99a66cd495f7063bf",
+      "kernel/src/storage_tests.rs": "7f2ec957b1863410b6a393aa687d095ceae42b972b4347b614fd6d3172dcedfa",
       "kernel/src/stored_program.rs": "3fe02d49f4bde2142edda369c2ff86f5681748c3209fe21668f18dda0a9d7666",
       "kernel/src/stored_program_probe.rs": "a304600b6b21f47301a80a8798300316cf7c73a7deb93cb2c6ca1aed69905d02",
       "kernel/src/stream.rs": "cb836830215f045bf41cdfa6424119e30dfd8f05c660a2dda1086faf5f244276",
@@ -2585,10 +2585,10 @@
       "tools/reference-vm.conf": "afac48c0d5072a9684cc950d36bbb53a746a4da591d3431cd7c018750affd3e5",
       "tools/xtask/Cargo.toml": "30e20be0b8e756d53a48b54ede02a30ad5a4b5c8d0f17f531a16062e1bbb14bd",
       "tools/xtask/src/cpu_evidence.rs": "deef13c63cd517ae20555a4900f95697960799065739d10e228e2d6780539363",
-      "tools/xtask/src/dns_fixture.rs": "6c36e5617b1dfaf5b813c9c8028cec4c378e55df85c66b93353e0c14768169be",
+      "tools/xtask/src/dns_fixture.rs": "100ed6b57db9f7207e67db1dc41d53bcc2daa35a81fc9d1ec5fefdf9661d9395",
       "tools/xtask/src/evidence_contract.rs": "ea0225e3701053335cdf4f557b5ab96a4d54259ecc1f2b729c6389846963d351",
-      "tools/xtask/src/main.rs": "114c99673a50846dd46f91386dc1b4524b2a905234774b9eebd14d3bc6bfaf90",
-      "tools/xtask/src/normal_boot.rs": "a1d87f1e096a56f0ea5fb747a97da7a4f8e997fa3ecdc42c577b68f94a0f836d",
+      "tools/xtask/src/main.rs": "535119d5ce12fd5c8fbf07fc42f3e94cca2e352f264364ba35e3945a1acdc869",
+      "tools/xtask/src/normal_boot.rs": "e3382222168af46ab8d9c0c6ba55986d6d711ffe43a7fc0abfa373411fad1568",
       "tools/xtask/src/programs.rs": "86dd2e27d5cefc2772d2d86fc2b6c74dc2fc022c043a041460987d2f9e4c3d7e",
       "tools/xtask/src/recovery_boot.rs": "0aa71d155e6f7eebec7fbce0fd16fd6cf801832e27eb022cb354f4395e0e6b09",
       "tools/xtask/src/recovery_failures.rs": "c3d1cbf1eb6b99c58b6ecfd2aa00c03f55f60b7198eb069870619b085277b039",

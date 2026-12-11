@@ -1,4 +1,5 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+   Compiling genos_abi v0.1.0 (/Users/erzenkrasniqi/.codex/worktrees/audit-reference-boots/GenOS/crates/abi)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.25s
      Running unittests src/lib.rs (target/debug/deps/genos_abi-492b94e3d18c0e83)
 
 running 19 tests
@@ -57,7 +58,8 @@ running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+   Compiling bootloader v0.1.0 (/Users/erzenkrasniqi/.codex/worktrees/audit-reference-boots/GenOS/bootloader)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
      Running unittests src/lib.rs (target/debug/deps/bootloader-414be00d1793514f)
 
 running 26 tests
@@ -88,12 +90,12 @@ test smp::tests::physical_ranges_reject_overflow_truncation_and_empty_reads ... 
 test smp::tests::rsdp_requires_both_checksums_revision_and_bounded_length ... ok
 test smp::tests::table_bounds_checksum_and_signature ... ok
 
-test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
      Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
 
-running 769 tests
+running 770 tests
 test boot_cpu::tests::both_feature_bits_are_required_before_reading_apic_base ... ok
 test boot_cpu::tests::hardware_bsp_role_is_required_even_if_apic_id_is_zero ... ok
 test boot_cpu::tests::interrupt_setup_and_enablement_require_completed_prior_phases ... ok
@@ -716,6 +718,7 @@ test storage_under_test::commit_tests::schedules::retained_boundary_seeds_replay
 test storage_under_test::commit_tests::schedules::schedule_bounds_and_generator_are_stable ... ok
 test storage_under_test::commit_tests::schedules::seeded_storage_recovery_schedules ... ok
 test storage_under_test::commit_tests::semantically_invalid_newer_slots_do_not_shadow_a_mountable_old_generation ... ok
+test storage_under_test::commit_tests::stalled_completion_clock_has_a_finite_work_bound ... ok
 test storage_under_test::commit_tests::successful_flush_is_durable_and_rejections_issue_no_device_commands ... ok
 test storage_under_test::commit_tests::torn_sector_and_second_failure_during_recovery_preserve_a_valid_generation ... ok
 test storage_under_test::tests::busy_status_cannot_publish_stale_errors_or_complete_a_data_phase ... ok
@@ -864,9 +867,11 @@ test xstate::tests::probe_metadata_is_nonzero_private_and_compared_at_every_boun
 test xstate::tests::rejects_each_missing_required_feature ... ok
 test xstate::tests::rejects_lazy_and_extended_state_modes ... ok
 
-test result: ok. 769 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.76s
+test result: ok. 770 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.67s
 
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+   Compiling genos-shell v0.1.0 (/Users/erzenkrasniqi/.codex/worktrees/audit-reference-boots/GenOS/userspace/shell)
+   Compiling genos-user-runtime v0.1.0 (/Users/erzenkrasniqi/.codex/worktrees/audit-reference-boots/GenOS/userspace/runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.93s
      Running unittests src/lib.rs (target/debug/deps/genos_shell-b8b08fe6429d729f)
 
 running 76 tests
@@ -949,11 +954,10 @@ test storage_status::tests::rejects_unknown_duplicate_inconsistent_and_nontext_r
 
 test result: ok. 76 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
 
-   Compiling xtask v0.1.0 (/Users/erzenkrasniqi/.codex/worktrees/genos-integration/GenOS/tools/xtask)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.04s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
      Running unittests src/main.rs (target/debug/deps/xtask-59b17457829f987b)
 
-running 149 tests
+running 151 tests
 test cpu_evidence::tests::missing_duplicate_embedded_and_wrong_phase_state_evidence_cannot_pass ... ok
 test dns_fixture::tests::aaaa_fixture_validates_type_truncation_and_negative_replies ... ok
 test dns_fixture::tests::fixture_requires_exact_question_and_exposes_foreign_transaction ... ok
@@ -983,6 +987,8 @@ test normal_boot::tests::failure_proof_and_debug_trace_output_are_rejected ... o
 test normal_boot::tests::focused_diagnostics_reuse_every_network_assertion_and_stop_at_its_boundary ... ok
 test normal_boot::tests::missing_duplicate_or_embedded_readiness_never_passes ... ok
 test normal_boot::tests::multiline_application_output_requires_every_record_in_order ... ok
+test normal_boot::tests::parallel_boot_witness_requires_the_assigned_endpoint ... ok
+test normal_boot::tests::parallel_repetition_is_opt_in_and_bounded ... ok
 test normal_boot::tests::repetition_budget_is_explicit_and_bounded ... ok
 test normal_boot::tests::responses_require_their_own_echo_and_the_correct_result ... ok
 test normal_boot::tests::stale_missing_or_leaked_memory_samples_are_rejected ... ok
@@ -1104,5 +1110,5 @@ test validation_run::tests::recorded_validation_input_trace_is_not_mistaken_for_
 test validation_run::tests::serial_input_requires_the_issued_command_and_its_own_visible_reply ... ok
 test validation_run::tests::validation_trace_and_visible_output_must_both_prove_the_current_round_trip ... ok
 
-test result: ok. 149 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 44.94s
+test result: ok. 151 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 56.13s
 

@@ -1,5 +1,5 @@
 {
-  "source_commit": "70343be6abf7450da710031fc8cfa868cbda7d41",
+  "source_commit": "3a60af52a8af9d968f988e31d5441ead21164c26",
   "source_clean": true,
   "exit_code": 0,
   "commands": [
@@ -65,5 +65,5 @@
   "environment": {
     "RUST_TEST_THREADS": "1"
   },
-  "elapsed_seconds": 63.646
+  "elapsed_seconds": 77.768
 }
