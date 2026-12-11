@@ -41,7 +41,7 @@ Remaining coverage-guided targets, complete operation and fault matrices,
 sustained qualification and independent reference reproduction remain open. A pinned
 Miri run on selected pure Rust modules and a bounded
 ownership model have scoped local evidence; neither covers the whole kernel or
-unbounded execution. The configured 180-minute long-run job is
+unbounded execution. The configured 300-minute repeated-boot job is
 not a completed run and cannot establish the proposed 24/72-hour soak durations.
 The separate local [10,000-cycle lifecycle workload](LIFECYCLE_QUALIFICATION.md)
 passed with exact reclamation, but uses one serial child in a debug validation
