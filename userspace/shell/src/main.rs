@@ -75,7 +75,14 @@ const HELP: &[&[u8]] = &[
     static_text!(b"Paths: pwd | cd [PATH] | mkdir PATH | rm PATH"),
     static_text!(b"Programs: NAME PATH or run NAME PATH; run init [hold]"),
     static_text!(b"Jobs: ps | kill/wait JOB | quota [0..8]"),
+    #[cfg(feature = "validation-boot")]
     static_text!(b"Pipes: see docs"),
+    #[cfg(not(feature = "validation-boot"))]
+    b"Pipes: cat < FILE | upper | match TEXT > OUT; filters: upper lower match",
+    #[cfg(not(feature = "validation-boot"))]
+    b"Background: bg PIPELINE > FILE | jobs | fg ID | cancel ID",
+    #[cfg(not(feature = "validation-boot"))]
+    b"Session: status | uptime | history | history clear",
     static_text!(b"Use /USER/... for files; JOB is the number shown by run or ps."),
 ];
 // Console writes have a fixed ABI budget. A growing one-line help string used
@@ -177,18 +184,40 @@ pub extern "C" fn _start(console: u64, supervisor: u64) -> ! {
         runtime::exit(254);
     }
 
+    #[cfg(not(feature = "validation-boot"))]
+    let mut backend = pipeline_native::Native {
+        console,
+        supervisor,
+    };
+    #[cfg(not(feature = "validation-boot"))]
+    let mut background = genos_shell::pipeline_run::Background::new(&mut backend);
     loop {
         let event = unsafe { &mut *addr_of_mut!(DATA.event) };
-        if runtime::wait_input(event, runtime::INPUT_MASK_KEYBOARD)
-            != core::mem::size_of::<runtime::UserInputEvent>() as u64
-        {
+        #[cfg(not(feature = "validation-boot"))]
+        let received = if background.advance() {
+            let size = runtime::wait_input_tick(event, runtime::INPUT_MASK_KEYBOARD);
+            if size == 0 {
+                continue;
+            }
+            size
+        } else {
+            runtime::wait_input(event, runtime::INPUT_MASK_KEYBOARD)
+        };
+        #[cfg(feature = "validation-boot")]
+        let received = runtime::wait_input(event, runtime::INPUT_MASK_KEYBOARD);
+        if received != core::mem::size_of::<runtime::UserInputEvent>() as u64 {
             runtime::exit(253);
         }
         if event.kind != runtime::INPUT_KIND_KEY {
             continue;
         }
         if event.code == runtime::KEY_ENTER {
-            execute(console, supervisor);
+            execute(
+                console,
+                supervisor,
+                #[cfg(not(feature = "validation-boot"))]
+                &mut background,
+            );
         } else {
             let editor = unsafe { &mut *addr_of_mut!(DATA.editor) };
             match event.code {
@@ -989,7 +1018,14 @@ fn prove_history() -> bool {
 }
 
 #[inline(never)]
-fn execute(console: u64, supervisor: u64) {
+fn execute(
+    console: u64,
+    supervisor: u64,
+    #[cfg(not(feature = "validation-boot"))] background: &mut genos_shell::pipeline_run::Background<
+        '_,
+        pipeline_native::Native,
+    >,
+) {
     let editor = unsafe { &mut *addr_of_mut!(DATA.editor) };
     let len = editor.line().len();
     let mut command = [0u8; LINE_CAPACITY];
@@ -998,7 +1034,9 @@ fn execute(console: u64, supervisor: u64) {
     }
     let line = &command[..len];
     if len != 0 {
-        editor.remember();
+        if cfg!(feature = "validation-boot") || line.trim_ascii() != b"history" {
+            editor.remember();
+        }
         let mut prompt = [0u8; LINE_CAPACITY];
         prompt[0] = b'/';
         prompt[1] = b'>';
@@ -1008,6 +1046,50 @@ fn execute(console: u64, supervisor: u64) {
             *target = *source;
         }
         let _ = runtime::console_write(console, &prompt[..3 + copy], runtime::CONSOLE_LINE_PROMPT);
+    }
+    #[cfg(not(feature = "validation-boot"))]
+    match line.trim_ascii() {
+        b"history" => {
+            for entry in editor.history() {
+                let _ = runtime::console_write(console, entry, runtime::CONSOLE_LINE_OUTPUT);
+            }
+            editor.clear_line();
+            return;
+        }
+        b"history clear" => {
+            editor.clear_history();
+            editor.clear_line();
+            let _ =
+                runtime::console_write(console, b"history cleared", runtime::CONSOLE_LINE_STATUS);
+            return;
+        }
+        b"status" | b"uptime" => {
+            if let Some(seconds) = runtime::uptime_seconds() {
+                write_job_result(
+                    console,
+                    b"uptime seconds=",
+                    seconds,
+                    runtime::CONSOLE_LINE_OUTPUT,
+                );
+            } else {
+                let _ = runtime::console_write(
+                    console,
+                    b"uptime unavailable",
+                    runtime::CONSOLE_LINE_ERROR,
+                );
+            }
+            if line.trim_ascii() == b"status" {
+                print_working_directory(console);
+                print_file(console, b"/STORAGE.STATUS");
+                print_file(console, b"/MEMORY.STATUS");
+                change_quota(console, supervisor, None);
+                list_jobs(console);
+                pipeline_native::control(console, b"jobs", background);
+            }
+            editor.clear_line();
+            return;
+        }
+        _ => {}
     }
     #[cfg(not(feature = "validation-boot"))]
     if line == b"perf" || line == b"perfping" || line == b"perfstream" {
@@ -1051,8 +1133,19 @@ fn execute(console: u64, supervisor: u64) {
         editor.clear_line();
         return;
     }
+    #[cfg(not(feature = "validation-boot"))]
+    if pipeline_native::control(console, line, background) {
+        editor.clear_line();
+        return;
+    }
     if genos_shell::pipeline::has_operators(line) {
-        pipeline_native::execute(console, supervisor, line);
+        pipeline_native::execute(
+            console,
+            supervisor,
+            line,
+            #[cfg(not(feature = "validation-boot"))]
+            background,
+        );
         editor.clear_line();
         return;
     }

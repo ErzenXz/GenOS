@@ -168,13 +168,14 @@ The shell launches arbitrary immutable installed APP names with one path argumen
 see the [C2 acceptance scope and evidence](TERMINAL.md#c2-command-execution-acceptance-checklist).
 The general application/console platform still lacks mutable-storage ELF loading,
 stable SDK compatibility, broader terminal encoding/escape coverage, general
-foreground/background job ownership, terminal modes and guest backup/restore/authorized
-repair. Bounded arguments/environment, explicit stdio, owned heap growth, streams,
+job groups and application terminal-mode delegation. The independent
+[recovery console](SERIAL_RECOVERY.md) provides bounded backup, restore and repair. Bounded arguments/environment, explicit stdio, owned heap growth, streams,
 service discovery/supervision and [native pipelines/redirection](PIPELINES.md) have
 separate implemented scopes; they do not establish a general application platform.
 The [native interruption slice](JOBS.md#native-foreground-interruption) now accepts
 Ctrl-C independently of input waits and reclaims the current native pipeline;
-active `jobs`/`fg`/`bg`, background-preservation evidence and mode restoration remain open.
+the normal shell adds one [background slot](JOBS.md#normal-shell-background-pipelines).
+Guest evidence for concurrent pipelines and delegated mode restoration remains open.
 The [bounded scripting language](SCRIPTING.md) now executes `source`, optional
 startup/cwd configuration and path/line error recovery. Scripts exclude native
 launch, recursive sourcing, session exit and pipeline/redirection syntax.

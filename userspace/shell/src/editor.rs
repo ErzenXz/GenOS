@@ -131,6 +131,23 @@ impl<const N: usize, const H: usize> Editor<N, H> {
         self.history_cursor = self.history_len;
     }
 
+    pub fn history(&self) -> impl Iterator<Item = &[u8]> {
+        self.history[..self.history_len]
+            .iter()
+            .zip(&self.history_lens)
+            .map(|(line, &len)| &line[..len])
+    }
+
+    pub fn clear_history(&mut self) {
+        self.history.fill([0; N]);
+        self.history_lens.fill(0);
+        self.history_len = 0;
+        self.history_cursor = 0;
+        self.draft.fill(0);
+        self.draft_len = 0;
+        self.draft_cursor = 0;
+    }
+
     pub fn history_up(&mut self) -> bool {
         if self.history_len == 0 || self.history_cursor == 0 {
             return false;
@@ -249,6 +266,22 @@ mod tests {
         assert!(editor.history_down());
         assert_eq!(editor.line(), b"echo");
         assert_eq!(editor.cursor(), 3);
+    }
+
+    #[test]
+    fn history_lists_only_live_entries_and_clears_navigation() {
+        let mut editor = Editor::<8, 2>::new();
+        for line in [b"old".as_slice(), b"second", b"last"] {
+            assert!(editor.load(line));
+            editor.remember();
+        }
+        assert!(editor.history().eq([b"second".as_slice(), b"last"]));
+        assert!(editor.history_up());
+        editor.clear_history();
+        assert_eq!(editor.history().count(), 0);
+        assert!(!editor.history_down());
+        assert!(!editor.history_up());
+        assert_eq!(editor.line(), b"last");
     }
 
     #[test]

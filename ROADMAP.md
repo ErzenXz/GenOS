@@ -855,8 +855,8 @@ choices, not prerequisites for GenOS's own launch/stream model.
   `f62220c`. That branch's full attempt stopped at the existing 30-second
   serial-startup gate; the clean original base reproduces that failure, retained
   in the execution record. The later [merged full suite](docs/MERGED_DF_DJ_AUDIT.md#combined-source-execution-and-fixes)
-  passes on clean `9b7313a`, including both 122-step pipeline modes. Native group
-  dispatch is still unimplemented. Active native pipeline `jobs`/`fg`/`bg`, authenticated background membership,
+  passes on clean `9b7313a`, including both 122-step pipeline modes. The normal shell now supports one [background pipeline](docs/JOBS.md#normal-shell-background-pipelines)
+  with `bg`, `jobs`, `fg` and `cancel`. Guest verification, authenticated group membership,
   input/mode delegation, background-preserving interruption and delegated
   mode-owner exit/fault/kill restoration with live siblings remain open. These
   are implementation dependencies available here; the item remains Partial.

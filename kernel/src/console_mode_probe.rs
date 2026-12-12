@@ -35,9 +35,12 @@ fn reclaimed(manager: &ProcessManager, frames: u64, active: u8) {
 fn input_wait(manager: &mut ProcessManager, index: usize) {
     manager.block_input(
         index,
-        paging::USER_DATA + 0x300,
-        core::mem::size_of::<UserInputEvent>() as u64,
-        genos_abi::USER_INPUT_MASK_KEYBOARD,
+        PendingInput {
+            address: paging::USER_DATA + 0x300,
+            length: core::mem::size_of::<UserInputEvent>() as u64,
+            mask: genos_abi::USER_INPUT_MASK_KEYBOARD,
+            deadline: None,
+        },
     );
 }
 
@@ -129,6 +132,7 @@ pub(super) fn run() {
             other.state = ManagedState::Waiting;
             other.blocked_on = BlockReason::Input;
             other.pending_input = Some(PendingInput {
+                deadline: None,
                 address: paging::USER_DATA + 0x300,
                 length: core::mem::size_of::<UserInputEvent>() as u64,
                 mask: genos_abi::USER_INPUT_MASK_KEYBOARD,
@@ -147,11 +151,32 @@ pub(super) fn run() {
             other.blocked_on = BlockReason::None;
             other.state = ManagedState::Ready;
         }
-        input_wait(&mut manager, 0);
+        let timed = PendingInput {
+            address: paging::USER_DATA + 0x300,
+            length: core::mem::size_of::<UserInputEvent>() as u64,
+            mask: genos_abi::USER_INPUT_MASK_KEYBOARD,
+            deadline: Some(10),
+        };
+        manager.block_input(0, timed);
+        manager.wake_sleepers(9);
+        check(manager.console_input_ready());
+        manager.wake_sleepers(10);
+        let owner = manager.slots[0].as_ref().unwrap();
+        check(owner.state == ManagedState::Ready && owner.pending_input.is_none());
+        check(owner.blocked_on == BlockReason::None && owner.process.context.rax == 0);
+        manager.block_input(
+            0,
+            PendingInput {
+                deadline: Some(11),
+                ..timed
+            },
+        );
         let delivered = manager
             .deliver_console_input(InputEvent::Key(KeyEvent::Char(b'Z')))
             .unwrap();
         check(delivered.is_some_and(|update| update.task_id == TASK));
+        manager.wake_sleepers(11);
+        check(manager.slots[0].as_ref().unwrap().process.context.rax == timed.length);
         check(manager.slots[0].as_ref().unwrap().pending_input.is_none());
         check(memory::allocated_frames() == frames);
         check(manager.unified_handle_table_is_authoritative());

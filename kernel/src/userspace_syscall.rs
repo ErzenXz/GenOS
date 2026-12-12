@@ -85,6 +85,10 @@ pub(super) fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProces
             process.event = ProcessEvent::Yield;
             1
         }
+        Ok(SyscallAction::Uptime) => {
+            frame.rax = crate::interrupts::ticks() / USER_TIMER_HZ;
+            0
+        }
         Ok(SyscallAction::Return(value)) => {
             if number == syscall::SYSCALL_PING && value == syscall::PING_REPLY {
                 let count = PING_COUNT.record();
@@ -591,6 +595,7 @@ pub(super) fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProces
             output_address,
             output_length,
             mask,
+            timed,
         }) => {
             if output_length as usize == core::mem::size_of::<UserInputEvent>()
                 && valid_user_data_buffer(process, output_address, output_length)
@@ -601,6 +606,7 @@ pub(super) fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProces
                     address: output_address,
                     length: output_length,
                     mask,
+                    timed,
                 };
                 1
             } else {

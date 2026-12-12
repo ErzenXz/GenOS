@@ -99,6 +99,7 @@ pub(super) enum ProcessEvent {
         address: u64,
         length: u64,
         mask: u64,
+        timed: bool,
     },
     CreateEndpoint,
     ConnectEndpoint(u8),
@@ -319,6 +320,7 @@ pub(super) struct PendingNamespaceMutation {
 
 #[derive(Clone, Copy, Eq, PartialEq)]
 pub(super) struct PendingInput {
+    pub(super) deadline: Option<u64>,
     pub(super) address: u64,
     pub(super) length: u64,
     pub(super) mask: u64,

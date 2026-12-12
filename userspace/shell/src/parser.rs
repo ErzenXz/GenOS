@@ -56,7 +56,16 @@ pub const INPUT_CAPACITY: usize = 80;
 pub const WORD_CAPACITY: usize = 16;
 
 /// NUL-separated spellings shared with terminal completion.
-pub const COMMAND_WORDS: &[u8] = b"help\0uname\0net\0mem\0clear\0pwd\0cd\0exit\0ps\0ls\0echo\0cat\0stat\0touch\0mkdir\0rm\0write\0append\0run\0head\0wc\0hex\0kill\0wait\0cp\0mv\0edit\0addline\0delline\0source\0ping\0dns\0shutdown\0reboot\0quota\0";
+macro_rules! command_words {
+    ($extra:literal) => {
+        concat!("help\0uname\0net\0mem\0clear\0pwd\0cd\0exit\0ps\0ls\0echo\0cat\0stat\0touch\0mkdir\0rm\0write\0append\0run\0head\0wc\0hex\0kill\0wait\0cp\0mv\0edit\0addline\0delline\0source\0ping\0dns\0shutdown\0reboot\0quota\0", $extra).as_bytes()
+    };
+}
+#[cfg(feature = "validation-boot")]
+pub const COMMAND_WORDS: &[u8] = command_words!("");
+#[cfg(not(feature = "validation-boot"))]
+pub const COMMAND_WORDS: &[u8] =
+    command_words!("bg\0jobs\0fg\0cancel\0history\0status\0uptime\0upper\0lower\0match\0");
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ParseError {
@@ -339,7 +348,7 @@ fn parse_line_number(input: &[u8]) -> Option<u64> {
 fn command_opcode(verb: &[u8]) -> usize {
     COMMAND_WORDS
         .split(|byte| *byte == 0)
-        .take(35) // Exclude the final empty completion spelling.
+        .take(35) // Only the base spellings have parser opcodes.
         .position(|candidate| candidate == verb)
         .unwrap_or(35)
 }
@@ -656,15 +665,15 @@ mod tests {
             ParsedLine::new(&[b'x'; INPUT_CAPACITY + 1]).unwrap_err(),
             ParseError::TooLong
         );
-        let words = [b'x', b' '].repeat(WORD_CAPACITY);
+        let words = b"x ".repeat(WORD_CAPACITY);
         assert!(ParsedLine::new(&words).is_ok());
-        let words = [b'x', b' '].repeat(WORD_CAPACITY + 1);
+        let words = b"x ".repeat(WORD_CAPACITY + 1);
         assert_eq!(
             ParsedLine::new(&words).unwrap_err(),
             ParseError::TooManyWords
         );
         // Empty quoted words still consume the bounded word table.
-        let words = [b'\'', b'\'', b' '].repeat(WORD_CAPACITY + 1);
+        let words = b"'' ".repeat(WORD_CAPACITY + 1);
         assert_eq!(
             ParsedLine::new(&words).unwrap_err(),
             ParseError::TooManyWords

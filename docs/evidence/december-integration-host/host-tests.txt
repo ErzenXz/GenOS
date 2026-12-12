@@ -1,5 +1,4 @@
-   Compiling genos_abi v0.1.0 (/Users/erzenkrasniqi/.codex/worktrees/audit-reference-boots/GenOS/crates/abi)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.25s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
      Running unittests src/lib.rs (target/debug/deps/genos_abi-492b94e3d18c0e83)
 
 running 19 tests
@@ -59,7 +58,7 @@ running 0 tests
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
    Compiling bootloader v0.1.0 (/Users/erzenkrasniqi/.codex/worktrees/audit-reference-boots/GenOS/bootloader)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.21s
      Running unittests src/lib.rs (target/debug/deps/bootloader-414be00d1793514f)
 
 running 26 tests
@@ -90,12 +89,12 @@ test smp::tests::physical_ranges_reject_overflow_truncation_and_empty_reads ... 
 test smp::tests::rsdp_requires_both_checksums_revision_and_bounded_length ... ok
 test smp::tests::table_bounds_checksum_and_signature ... ok
 
-test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
      Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
 
-running 770 tests
+running 771 tests
 test boot_cpu::tests::both_feature_bits_are_required_before_reading_apic_base ... ok
 test boot_cpu::tests::hardware_bsp_role_is_required_even_if_apic_id_is_zero ... ok
 test boot_cpu::tests::interrupt_setup_and_enablement_require_completed_prior_phases ... ok
@@ -768,6 +767,7 @@ test syscall::tests::process_quota_requires_exact_bounded_arguments ... ok
 test syscall::tests::stored_program_calls_reject_unbounded_and_reserved_shapes ... ok
 test syscall::tests::stream_extension_validates_shape_and_feature_negotiation ... ok
 test syscall::tests::syscall_arguments_are_rejected_before_dispatch ... ok
+test syscall::tests::uptime_is_scalar_and_rejects_all_reserved_arguments ... ok
 test syscall::tests::user_buffers_must_stay_inside_the_owned_mapping ... ok
 test tasks::tests::empty_snapshots_and_zero_dispatch_metrics_are_explicit ... ok
 test tasks::tests::scheduler_benchmark_records_bounded_ready_to_dispatch_latency ... ok
@@ -867,14 +867,13 @@ test xstate::tests::probe_metadata_is_nonzero_private_and_compared_at_every_boun
 test xstate::tests::rejects_each_missing_required_feature ... ok
 test xstate::tests::rejects_lazy_and_extended_state_modes ... ok
 
-test result: ok. 770 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.67s
+test result: ok. 771 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.11s
 
    Compiling genos-shell v0.1.0 (/Users/erzenkrasniqi/.codex/worktrees/audit-reference-boots/GenOS/userspace/shell)
-   Compiling genos-user-runtime v0.1.0 (/Users/erzenkrasniqi/.codex/worktrees/audit-reference-boots/GenOS/userspace/runtime)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.93s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
      Running unittests src/lib.rs (target/debug/deps/genos_shell-b8b08fe6429d729f)
 
-running 76 tests
+running 80 tests
 test diagnostics::tests::ipv6_format_is_bounded_and_preserves_every_address_bit ... ok
 test diagnostics::tests::numeric_endpoints_reject_ambiguous_and_exhausted_input ... ok
 test dns::tests::accepts_a_and_aaaa_and_rejects_every_truncation ... ok
@@ -892,6 +891,7 @@ test dns::wire_tests::error_truncation_opcode_and_wrong_question_do_not_prove_re
 test dns::wire_tests::expanded_names_have_a_bounded_wire_length ... ok
 test dns::wire_tests::out_of_bounds_self_and_cyclic_compression_are_rejected ... ok
 test editor::tests::completion_extends_only_shared_command_prefix ... ok
+test editor::tests::history_lists_only_live_entries_and_clears_navigation ... ok
 test editor::tests::history_restores_draft_and_oldest_record_is_evicted ... ok
 test editor::tests::insertion_deletion_cursor_and_capacity_are_bounded ... ok
 test parser::tests::arbitrary_installed_names_do_not_require_a_shell_command_entry ... ok
@@ -919,6 +919,9 @@ test pipeline::tests::dispatch_preserves_literal_operators_and_plain_parser_erro
 test pipeline::tests::output_location_tracking_preserves_admission_and_error_precedence ... ok
 test pipeline::tests::plans_three_stages_and_redirect_modes_without_copying_arguments ... ok
 test pipeline::tests::rejects_malformed_unsupported_and_exhausted_plans ... ok
+test pipeline_run::tests::background_cancel_reuse_and_foreground_interrupt_retire_only_selected_handles ... ok
+test pipeline_run::tests::background_ignores_the_foreground_latch_and_preserves_output_until_collected ... ok
+test pipeline_run::tests::background_rejects_console_output_exhaustion_and_partial_launch_without_a_record ... ok
 test pipeline_run::tests::death_observation_is_one_shot_and_requires_both_neighbors_parked ... ok
 test pipeline_run::tests::dropping_resumable_jobs_reclaims_full_pipes_and_partially_acknowledged_output ... ok
 test pipeline_run::tests::explicit_interrupt_retires_full_pipe_without_another_scheduler_tick ... ok
@@ -952,12 +955,18 @@ test storage_status::tests::distinguishes_legacy_modes_and_both_quarantine_outco
 test storage_status::tests::rejects_incomplete_records_except_the_complete_legacy_record ... ok
 test storage_status::tests::rejects_unknown_duplicate_inconsistent_and_nontext_records ... ok
 
-test result: ok. 76 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+test result: ok. 80 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
 
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+   Compiling aws-lc-sys v0.46.0
+   Compiling aws-lc-rs v1.18.2
+   Compiling rustls-webpki v0.103.16
+   Compiling rustls v0.23.46
+   Compiling tough v0.24.0
+   Compiling xtask v0.1.0 (/Users/erzenkrasniqi/.codex/worktrees/audit-reference-boots/GenOS/tools/xtask)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 27.55s
      Running unittests src/main.rs (target/debug/deps/xtask-59b17457829f987b)
 
-running 151 tests
+running 153 tests
 test cpu_evidence::tests::missing_duplicate_embedded_and_wrong_phase_state_evidence_cannot_pass ... ok
 test dns_fixture::tests::aaaa_fixture_validates_type_truncation_and_negative_replies ... ok
 test dns_fixture::tests::fixture_requires_exact_question_and_exposes_foreign_transaction ... ok
@@ -996,7 +1005,9 @@ test normal_boot::tests::visible_command_responses_drive_both_network_configurat
 test programs::common::tests::stdin_processing_preserves_stream_lifetime_and_reports_io_failure ... ok
 test programs::pipe_io::tests::early_exit_errors_and_invalid_counts_are_bounded ... ok
 test programs::pipe_io::tests::exact_oversized_relay_generation_and_slow_partial_io ... ok
+test programs::pipe_io::tests::filters_preserve_partial_io_line_boundaries_and_non_ascii_bytes ... ok
 test programs::pipe_io::tests::repeated_false_readiness_exhausts_and_terminal_modes_pause ... ok
+test programs::pipe_io::tests::selection_bounds_lines_and_reports_cancellation ... ok
 test programs::tests::envelopes_bind_exact_abi_layout_and_feature_values ... ok
 test programs::tests::every_opened_file_is_closed_on_errors ... ok
 test programs::tests::head_emits_lines_blanks_wrapped_records_and_unterminated_tail ... ok
@@ -1110,5 +1121,5 @@ test validation_run::tests::recorded_validation_input_trace_is_not_mistaken_for_
 test validation_run::tests::serial_input_requires_the_issued_command_and_its_own_visible_reply ... ok
 test validation_run::tests::validation_trace_and_visible_output_must_both_prove_the_current_round_trip ... ok
 
-test result: ok. 151 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 56.13s
+test result: ok. 153 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 53.30s
 
