@@ -13,6 +13,10 @@ impl VfsSnapshot {
         }
     }
 
+    pub fn extend(&mut self, bytes: &'static mut [u8; crate::vfs::LARGE_ARENA_BYTES]) {
+        self.saved.extend(bytes);
+    }
+
     /// Capture the complete prior view before invoking the operation. Neither
     /// view may escape, and exclusive self access prevents snapshot replacement
     /// until the callback returns. This does not itself commit or restore:

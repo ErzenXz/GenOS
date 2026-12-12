@@ -349,7 +349,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 612,
+    "line": 615,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "c2305149c658716e104b194b62e9615fa831e20b420d3db6edab277e2111918b",
@@ -369,7 +369,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 617,
+    "line": 620,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "8bc5f88f1dd33428f87455f40a6e4cf6e671119c033d9cd7332a993de569e860",
@@ -389,7 +389,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 623,
+    "line": 626,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "55db4f98ec58506678a40bdf20c26ea145113bb670d350dd4789cb385ac46829",
@@ -409,7 +409,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 634,
+    "line": 637,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "0a12b08d6b4b694b07bace4822226dd26de572b2de66471718f64f978756d638",
@@ -429,7 +429,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 645,
+    "line": 648,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "1cfb8baac4b8bf4f7bef2089830a763fcb1d77ce4e9a67df2903b400a0405d9d",
@@ -449,7 +449,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 894,
+    "line": 897,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "8639f55ca4216ee0e77979faf2d4a5f3d095360f1221f00e1c3f23c0655f82ee",
@@ -469,7 +469,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 900,
+    "line": 903,
     "column": 31,
     "kind": "unsafe_block",
     "sha256": "ec9702a8a542d13f7c7be75f106066007b18faf9669867fed79cd537a0931ea9",
@@ -489,7 +489,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 907,
+    "line": 910,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "a19a6aabe8ba033662939f125bb4ebd5ea901981d8fedca039b17186daae0af6",
@@ -509,7 +509,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 920,
+    "line": 923,
     "column": 26,
     "kind": "unsafe_block",
     "sha256": "20d211d2ac77c4e1163dc9de0a3141cc3c6d13d074512a13348d35caf5aa1604",
@@ -529,7 +529,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 922,
+    "line": 925,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "303e3c564e2353fc7482a2575a974e1102bd10fa97b66964000783017b9a40b2",
@@ -549,7 +549,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 992,
+    "line": 995,
     "column": 5,
     "kind": "unsafe_fn",
     "sha256": "8eaa653bd2a9f7c10ed479f653e347fce8063296e1b70ba223b0ef37db7068d8",
@@ -569,7 +569,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1042,
+    "line": 1045,
     "column": 20,
     "kind": "unsafe_block",
     "sha256": "f6a76f746e52f3d9c52da47824c9b5fd920d2e130de4a5bde702c131fb326500",
@@ -589,7 +589,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1059,
+    "line": 1062,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "45854134cd1e49b7153454e783eb74fdc1d555bad0a151f6ac53bbf3804a9927",
@@ -610,7 +610,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1148,
+    "line": 1151,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "2163b2b26bda8f14696915bfdabf7914a25ca4dc102c4307d5608ab31a8d2fde",
@@ -631,7 +631,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1307,
+    "line": 1310,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "2ee31ee5f45f126d2d0710bdf878538913aa4629bfb5201255cf48da5539eafc",
@@ -651,7 +651,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1345,
+    "line": 1348,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "9b9fb0a37b350e17a9e226b40cf0a59d1d20a7fc967580bcf97dcec692857417",
@@ -671,7 +671,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1357,
+    "line": 1360,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "e6df77d0221046a67acc99f17d50ef095960fec40924a527d0addc5dc1deda00",
@@ -691,7 +691,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1374,
+    "line": 1377,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "e9e83a8b536ee6519faa114b6f25307a434100740e711f9db99811851d4382eb",
@@ -711,7 +711,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1378,
+    "line": 1381,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "373761bf6d432441e12f94927265a4e6323004fd3c49e87c3e4c86d4865a0dfa",
@@ -731,7 +731,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1382,
+    "line": 1385,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "35916b450fbc97ad17adc4592cb778bc5a099dfe391047c73e74780a4461f33b",
@@ -751,7 +751,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1386,
+    "line": 1389,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "c5bf5e9644b9e6ff3509daf175849128b18f8d96b025bd9c408554c9bdd4457f",
@@ -771,7 +771,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1390,
+    "line": 1393,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "b8435bcf714ac0a31ec5c2fb98d248bd586bd06cf2ccbe6d4b9ae2458a4fa717",
@@ -791,7 +791,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1394,
+    "line": 1397,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "bd2fba263873c0ab5c1e85f03c0d2fb9b2b2174ad306261ef4cd2ce54316e8c6",
@@ -811,7 +811,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1398,
+    "line": 1401,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "f915debd93090a431069d0b77c45d1fc5fb46708a876c969438c64a4817c5cea",
@@ -831,7 +831,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1435,
+    "line": 1438,
     "column": 24,
     "kind": "unsafe_block",
     "sha256": "46844d2f71ee5ca4662462eef5fe8e0e42595362b19545c728943f4c7c6e7588",
@@ -851,7 +851,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1458,
+    "line": 1461,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "7596704153e50ce6fb2c0c31fa160248387ee2a38aad2fca4e49f282b2ff1d70",
@@ -871,7 +871,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1480,
+    "line": 1483,
     "column": 21,
     "kind": "unsafe_block",
     "sha256": "d7ccd53f13a3afaefffea046e8c5daf4826e43b02fd1a3242359f599d3b68381",
@@ -891,7 +891,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1484,
+    "line": 1487,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "7238e9e2594a3255e42108c880bc85fba1f145861b09e34fe6be4239d13c611f",
@@ -911,7 +911,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1597,
+    "line": 1600,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "778c96d15d1e55b8d66214b76bff28739942c274276d2f7180caa146e0060c86",
@@ -931,7 +931,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1601,
+    "line": 1604,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "3d13644024622077f4d2c83f1843e2b8d804dbf53c351a2aff67962181bb6d9e",
@@ -951,7 +951,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1857,
+    "line": 1860,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "2a51966fbe0f7681d9d95061a7f5a9286e995ffa37f502663dc5c515229e642b",
@@ -971,7 +971,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1892,
+    "line": 1895,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "40d2a00c0e0f9dbd2c73f07abb13f1ccb04c4508a33e7045b4116c61c5c83f3c",
@@ -991,7 +991,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1901,
+    "line": 1904,
     "column": 17,
     "kind": "unsafe_block",
     "sha256": "50c07f41ae239daead9a04e7a340cbad57e0e3022cd841a1a1984d097366e69a",
@@ -1011,7 +1011,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1927,
+    "line": 1930,
     "column": 17,
     "kind": "unsafe_block",
     "sha256": "8b3b61c2de65c365332b6cfb3b747358cbd4ae5556bfaa648bba4d25e8deb88f",
@@ -1031,7 +1031,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2025,
+    "line": 2028,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "076ee83702a9905ad22b5d516d9a4ac483de1f4a9a4edc43699ef071a4b9cd89",
@@ -1051,7 +1051,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2064,
+    "line": 2067,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "57c91aaebfc054c46175b0c1e9d7e49af27d6cd72d689e8638e98a387472c319",
@@ -1071,7 +1071,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2103,
+    "line": 2106,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "fac19e8cda0e17c9c81ae87362aea5180f4948569d5bf368a32136f1715bccf4",
@@ -1091,7 +1091,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2151,
+    "line": 2154,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "45ece2562fcd37c8675191ceec33764b1a1a93b3d36637f9ba3bf98bff84b4c9",
@@ -1111,7 +1111,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2186,
+    "line": 2189,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "7d94986ab09a0cd623f83ee5d1568d8495eb00e0311ee00dabb4db89e99c3b4d",
@@ -1131,7 +1131,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2198,
+    "line": 2201,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "6cac5ddb695438ffc089af9a28d68c4e6cc20f492dd93f9268044153a957f883",
@@ -1151,7 +1151,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2221,
+    "line": 2224,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "c7ef7e4c3c2ccbbf9e7dce41cfcc9062965958c613ffd907ea0ec380a1dddb84",
@@ -1171,7 +1171,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2250,
+    "line": 2253,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "f44a4bd736aa69fa5a83312436a5d5a70f56f24e9199f79bc1c99800c89480e7",
@@ -1191,7 +1191,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2262,
+    "line": 2265,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "a8f603db4416f721a6d79f8d098e6fe027a1ab9a9f74fccce43e39b0036f72d8",
@@ -1211,7 +1211,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2289,
+    "line": 2292,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "87e92ba04c7b8d2c8a12a89034077b6522443beff825a922ab5956a1e35fdc7e",
@@ -1231,7 +1231,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2332,
+    "line": 2335,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "849657fa9f5dda8b44a32cd1e666898d1043aff1a604d51f44b0e504c919c95e",
@@ -1251,7 +1251,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2381,
+    "line": 2384,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "0a35a33344efa95c90fc866268c445bef05925a50bab74b2b1b27f307e411abd",
@@ -1271,7 +1271,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2413,
+    "line": 2416,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "9a4335cf4dff84a77cf07bf54695216ca584612ed1924d1d4361f0c555064b8f",
@@ -1291,7 +1291,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2452,
+    "line": 2455,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "1d5260232d8c393bd32cddb73aa0bcd1e636fff309365a8a811c361b6f85bc40",
@@ -1311,7 +1311,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2480,
+    "line": 2483,
     "column": 17,
     "kind": "unsafe_block",
     "sha256": "e15eae76ef08c25f53eb69d3102413e7bacd9290d6b40077a89345b67d837b13",
@@ -1719,7 +1719,26 @@
   },
   {
     "path": "kernel/src/storage.rs",
-    "line": 1026,
+    "line": 998,
+    "column": 23,
+    "kind": "unsafe_block",
+    "sha256": "06c310eefe7367754fe980a3dd50441e90ccd1498bd539f1cc7d974206efabc5",
+    "disposition": "reviewed",
+    "caller_obligations": "mount_or_create runs once on the BSP under STORAGE. Obtain the irreversible BACKING claim before dereferencing the initialized static. Never expose these bytes to a device.",
+    "aliasing_lifetime": "The claim excludes a second borrower for the kernel lifetime. Split the unique reference into disjoint live, recovery, rollback and per-slot regions. The raw pointer is never used again.",
+    "synchronization": "Only the serialized storage and VFS coordinators use the resulting owners. No IRQ or secondary CPU touches this allocation.",
+    "assembly": "No assembly or DMA transfer uses the backing pointer.",
+    "failure_containment": "A repeated mount is rejected before claim. A failed mount cannot return the static to another claimant. Invalid or torn payloads fail verification before selection.",
+    "evidence": [
+      "kernel/src/storage.rs",
+      "kernel/src/permanent_dma.rs",
+      "kernel/src/storage_tests.rs",
+      "docs/STORAGE.md"
+    ]
+  },
+  {
+    "path": "kernel/src/storage.rs",
+    "line": 1232,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "9b9fb0a37b350e17a9e226b40cf0a59d1d20a7fc967580bcf97dcec692857417",
@@ -1738,7 +1757,7 @@
   },
   {
     "path": "kernel/src/storage.rs",
-    "line": 1038,
+    "line": 1244,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "e6df77d0221046a67acc99f17d50ef095960fec40924a527d0addc5dc1deda00",
@@ -1757,7 +1776,7 @@
   },
   {
     "path": "kernel/src/storage.rs",
-    "line": 1078,
+    "line": 1284,
     "column": 20,
     "kind": "unsafe_block",
     "sha256": "b6c2e28b1a512b697b865c2d2605574ae1464e1fe87e45ec36085a6c267c4765",
@@ -1776,7 +1795,7 @@
   },
   {
     "path": "kernel/src/storage.rs",
-    "line": 1089,
+    "line": 1295,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "be0ff1069cb8aa9aa3f1837195abc696b4e51ce4a5c99a228282a3d8b7ba0c2b",
@@ -1795,7 +1814,7 @@
   },
   {
     "path": "kernel/src/storage.rs",
-    "line": 1112,
+    "line": 1318,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "39fb5b3290e3deb9acbbd6a8e26f746c506be1b7e1ab2fa3d390cf4ba47f7c96",
@@ -1814,7 +1833,7 @@
   },
   {
     "path": "kernel/src/storage.rs",
-    "line": 1117,
+    "line": 1323,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "57668df09e4419fd137d79a80108670d73d892a55c5c87556868dc71179ef9c6",
@@ -1833,7 +1852,7 @@
   },
   {
     "path": "kernel/src/storage.rs",
-    "line": 1122,
+    "line": 1328,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "69e9b0e41c4923ab3ec47571a4b7949ea03e27c6ed7c0b5b2fd6a3aa6019c41b",
@@ -1852,7 +1871,7 @@
   },
   {
     "path": "kernel/src/storage.rs",
-    "line": 1135,
+    "line": 1341,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "a9b28101e81cf6379c8314e8c45282db5b0aafc0d88a01d16cdef6025009797e",
@@ -1871,7 +1890,7 @@
   },
   {
     "path": "kernel/src/storage.rs",
-    "line": 1153,
+    "line": 1359,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "1c3568d37ec78c26a09ee4e8a3519cb61e5ac7b0a63206fe913df634ad113fcc",
@@ -1890,7 +1909,7 @@
   },
   {
     "path": "kernel/src/storage.rs",
-    "line": 1160,
+    "line": 1366,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "53d123d711d1896a0c03dd213641e2fac1f7c90f667e0df01a4d7274f01cdace",

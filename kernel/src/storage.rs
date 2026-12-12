@@ -303,7 +303,123 @@ impl BlockCache {
     }
 }
 
+// One fixed region per slot. Never rewrite the selected generation's data.
+// Cache comparisons are byte-exact. A checksum is never a write-skip test.
+struct Payload {
+    bytes: &'static mut [u8; kernel::vfs::LARGE_USER_BYTES],
+    hashes: [u32; DATA_PAGES],
+    known: usize,
+}
+
+impl Payload {
+    fn new(bytes: &'static mut [u8; kernel::vfs::LARGE_USER_BYTES]) -> Self {
+        Self {
+            bytes,
+            hashes: [0; DATA_PAGES],
+            known: 0,
+        }
+    }
+
+    fn base(partition: Partition, slot: usize) -> Result<u32, StorageError> {
+        if slot >= 2 || partition.sectors < LARGE_PARTITION_SECTORS {
+            return Err(StorageError::InvalidPartition);
+        }
+        let end = partition
+            .start_lba
+            .checked_add(LARGE_PARTITION_SECTORS)
+            .filter(|end| *end <= 1 << 28)
+            .ok_or(StorageError::InvalidPartition)?;
+        Ok(end - (2 - slot as u32) * DATA_SECTORS)
+    }
+
+    fn load(
+        &mut self,
+        base: u32,
+        length: usize,
+        record: &[u8; SLOT_BYTES],
+        io: &mut impl BlockIo<Error = StorageError>,
+    ) -> Result<(), StorageError> {
+        self.known = 0;
+        let mut sector = [0; SECTOR_BYTES];
+        for (i, out) in self.bytes[..length].chunks_mut(SECTOR_BYTES).enumerate() {
+            io.read(base + i as u32, &mut sector)?;
+            out.copy_from_slice(&sector[..out.len()]);
+        }
+        for (page, block) in self.bytes[..length].chunks(DATA_PAGE).enumerate() {
+            let hash = data_hash(block);
+            let offset = PAGE_HASHES + 4 * page;
+            if record[offset..offset + 4] != hash.to_le_bytes() {
+                return Err(StorageError::InvalidRecord);
+            }
+            self.hashes[page] = hash;
+        }
+        self.known = length;
+        Ok(())
+    }
+
+    fn stage(
+        &mut self,
+        base: u32,
+        vfs: &RamVfs,
+        record: &mut [u8; SLOT_BYTES],
+        io: &mut impl BlockIo<Error = StorageError>,
+    ) -> Result<(), StorageError> {
+        let old = core::mem::take(&mut self.known);
+        let mut changed = [false; DATA_PAGES];
+        let mut cursor = 0;
+        for node in vfs
+            .list_root()
+            .filter(|n| kernel::path_policy::is_user_writable_path(n.path()))
+        {
+            let mut data = node.data();
+            while !data.is_empty() {
+                let page = cursor / DATA_PAGE;
+                let n = data.len().min(DATA_PAGE - cursor % DATA_PAGE);
+                let out = &mut self.bytes[cursor..cursor + n];
+                if cursor + n > old || *out != data[..n] {
+                    changed[page] = true;
+                    out.copy_from_slice(&data[..n]);
+                }
+                cursor += n;
+                data = &data[n..];
+            }
+        }
+        for (page, block) in self.bytes[..cursor].chunks(DATA_PAGE).enumerate() {
+            if changed[page] || (old != cursor && block.len() < DATA_PAGE) {
+                self.hashes[page] = data_hash(block);
+                for (i, bytes) in block.chunks(SECTOR_BYTES).enumerate() {
+                    let mut sector = [0; SECTOR_BYTES];
+                    sector[..bytes.len()].copy_from_slice(bytes);
+                    io.write(base + (page * DATA_PAGE / SECTOR_BYTES + i) as u32, &sector)?;
+                }
+            }
+            let offset = PAGE_HASHES + 4 * page;
+            record[offset..offset + 4].copy_from_slice(&self.hashes[page].to_le_bytes());
+        }
+        // Invalidate this comparison cache on any later failure. The caller
+        // orders data and metadata with the pre-publication flush.
+        self.known = cursor;
+        Ok(())
+    }
+}
+
+struct Backing {
+    live: [u8; kernel::vfs::LARGE_ARENA_BYTES],
+    saved: [u8; kernel::vfs::LARGE_ARENA_BYTES],
+    recovery: [u8; kernel::vfs::LARGE_ARENA_BYTES],
+    slots: [[u8; kernel::vfs::LARGE_USER_BYTES]; 2],
+}
+
+static BACKING: kernel::permanent_dma::PermanentDma<Backing> =
+    kernel::permanent_dma::PermanentDma::new(Backing {
+        live: [0; kernel::vfs::LARGE_ARENA_BYTES],
+        saved: [0; kernel::vfs::LARGE_ARENA_BYTES],
+        recovery: [0; kernel::vfs::LARGE_ARENA_BYTES],
+        slots: [[0; kernel::vfs::LARGE_USER_BYTES]; 2],
+    });
+
 pub struct PersistentFs {
+    payloads: Option<[Payload; 2]>,
     partition: Option<Partition>,
     cache: BlockCache,
     active_slot: Option<usize>,
@@ -393,7 +509,7 @@ impl PersistentFs {
                 self.read_only = true;
                 self.cache.discard();
                 state.buffer.fill(0);
-                state.recovery_candidate = RamVfs::new();
+                state.recovery_candidate.clear();
                 return RecoveryOutcome::Unavailable;
             }
             self.recovery_write_with(
@@ -412,7 +528,7 @@ impl PersistentFs {
                 self.read_only = true;
                 self.cache.discard();
                 state.buffer.fill(0);
-                state.recovery_candidate = RamVfs::new();
+                state.recovery_candidate.clear();
                 return RecoveryOutcome::Unavailable;
             }
             self.recovery_write_with(
@@ -435,11 +551,11 @@ impl PersistentFs {
     ) -> RecoveryOutcome {
         self.read_only = true;
         self.cache.discard();
-        *candidate = RamVfs::new();
+        candidate.clear();
         let result = self.recovery_write_candidate(vfs, snapshot, io, buffer, candidate);
         self.read_only = true;
         self.cache.discard();
-        *candidate = RamVfs::new();
+        candidate.clear();
         buffer.fill(0);
         result
     }
@@ -479,7 +595,7 @@ impl PersistentFs {
         if let Some(snapshot) = snapshot {
             // Remove the selected media's persistent paths from the private
             // namespace, retaining session/initrd data and its reserved status.
-            *candidate = RamVfs::new();
+            candidate.clear();
             if vfs.find("/").is_some() {
                 candidate.init_root();
             }
@@ -573,7 +689,7 @@ impl PersistentFs {
             self.quarantine = None;
         }
         // The scratch namespace must not retain partial or previous exports.
-        *candidate = RamVfs::new();
+        candidate.clear();
         self.cache.discard();
         result
     }
@@ -599,10 +715,11 @@ impl PersistentFs {
             readable: true,
         }; 2];
         for (slot, summary) in slots.iter_mut().enumerate() {
-            if self.read_slot_with(slot, buffer, io).is_err() {
-                return Outcome::IoFailure;
-            }
-            summary.generation = validate_snapshot(buffer).ok();
+            summary.generation = match self.scan_slot(slot, buffer, io) {
+                Ok(generation) => Some(generation),
+                Err(StorageError::InvalidRecord) => None,
+                Err(_) => return Outcome::IoFailure,
+            };
         }
         let Some(selected) = newest_valid_slot(&slots) else {
             return Outcome::InvalidSnapshot;
@@ -610,14 +727,12 @@ impl PersistentFs {
         // Reread from the device rather than accepting cache bytes from an
         // earlier scan; partial reads cannot expose a partial namespace.
         self.cache.discard();
-        if self.read_slot_with(selected, buffer, io).is_err() {
-            return Outcome::IoFailure;
-        }
-        let generation = match validate_snapshot(buffer) {
+        let generation = match self.scan_slot(selected, buffer, io) {
             Ok(generation) if Some(generation) == slots[selected].generation => generation,
+            Err(StorageError::Device) => return Outcome::IoFailure,
             _ => return Outcome::InvalidSnapshot,
         };
-        *candidate = RamVfs::new();
+        candidate.clear();
         if vfs.find("/").is_some() {
             candidate.init_root();
         }
@@ -633,7 +748,7 @@ impl PersistentFs {
                 return Outcome::NamespaceFull;
             }
         }
-        if apply_snapshot_entries(candidate, buffer).is_err()
+        if self.import_slot(selected, candidate, buffer).is_err()
             || !seed_status(candidate, b"state=readonly\nview=recovered-media")
         {
             return Outcome::NamespaceFull;
@@ -644,6 +759,7 @@ impl PersistentFs {
 
     fn unavailable() -> Self {
         Self {
+            payloads: None,
             partition: None,
             cache: BlockCache::new(),
             active_slot: None,
@@ -703,7 +819,16 @@ impl PersistentFs {
         let Some(generation) = self.generation.checked_add(1) else {
             return CommitOutcome::Rejected;
         };
-        if encode_snapshot(vfs, generation, buffer).is_err() {
+        let large = needs_large_record(vfs);
+        let data_base = if large {
+            match Payload::base(partition, target) {
+                Ok(base) if self.payloads.is_some() => Some(base),
+                _ => return CommitOutcome::Rejected,
+            }
+        } else {
+            None
+        };
+        if encode_record(vfs, generation, buffer, large).is_err() {
             return CommitOutcome::Rejected;
         }
         let Some(base) = partition.start_lba.checked_add(SLOT_OFFSETS[target]) else {
@@ -719,6 +844,9 @@ impl PersistentFs {
             sector.copy_from_slice(&buffer[..SECTOR_BYTES]);
             self.cache.write(base, &sector, io)?;
             self.cache.flush(io)?;
+            if let Some(data_base) = data_base {
+                self.payloads.as_mut().unwrap()[target].stage(data_base, vfs, buffer, io)?;
+            }
             for index in 1..SLOT_SECTORS as usize {
                 sector.copy_from_slice(&buffer[index * SECTOR_BYTES..(index + 1) * SECTOR_BYTES]);
                 self.cache.write(base + index as u32, &sector, io)?;
@@ -739,6 +867,9 @@ impl PersistentFs {
             Ok(())
         })();
         if result.is_err() {
+            if let Some(payloads) = &mut self.payloads {
+                payloads[target].known = 0;
+            }
             let failure = if publishing {
                 CommitFailure::Unknown
             } else {
@@ -763,6 +894,41 @@ impl PersistentFs {
         serial::trace::print_u64(target as u64);
         serial::trace::println("");
         CommitOutcome::Committed
+    }
+
+    fn scan_slot(
+        &mut self,
+        slot: usize,
+        record: &mut [u8; SLOT_BYTES],
+        io: &mut impl BlockIo<Error = StorageError>,
+    ) -> Result<u64, StorageError> {
+        self.read_slot_with(slot, record, io)?;
+        let (generation, length) = validate_record(record)?;
+        if large_record(record) {
+            let base = Payload::base(self.partition.ok_or(StorageError::InvalidPartition)?, slot)?;
+            let payloads = self
+                .payloads
+                .as_mut()
+                .ok_or(StorageError::InvalidPartition)?;
+            payloads[slot].load(base, length, record, io)?;
+        }
+        Ok(generation)
+    }
+
+    fn import_slot(
+        &self,
+        slot: usize,
+        vfs: &mut RamVfs,
+        record: &[u8; SLOT_BYTES],
+    ) -> Result<(), StorageError> {
+        if !large_record(record) {
+            return apply_snapshot(vfs, record);
+        }
+        let data = &self
+            .payloads
+            .as_ref()
+            .ok_or(StorageError::InvalidPartition)?[slot];
+        import_record(vfs, record, &data.bytes[..data.known])
     }
 
     fn read_slot_with(
@@ -825,14 +991,42 @@ pub fn mount_or_create(vfs: &mut RamVfs) -> (PersistentBootState, PersistentFs) 
         serial::print_hex(controller.control_base as u64);
         serial::println("");
         serial::println("BLOCK_DEVICE_READY driver=ata-pio sector_bytes=512");
-        mount_device_with(vfs, &mut state.io, &mut state.buffer)
+        let mut claim = BACKING.try_claim().expect("one mount per kernel");
+        // SAFETY: the one-shot claim permanently excludes all other claimants.
+        // This static never enters a DMA mapping. Only disjoint field borrows
+        // escape, each with a single owner for the remaining kernel lifetime.
+        let backing = unsafe { &mut *claim.as_mut_ptr() };
+        state.recovery_candidate.extend(&mut backing.recovery);
+        #[cfg(not(test))]
+        crate::runtime::extend_rollback(&mut backing.saved);
+        mount_with_backing(
+            vfs,
+            &mut state.io,
+            &mut state.buffer,
+            Some((&mut backing.live, &mut backing.slots)),
+        )
     })
 }
 
+#[cfg(test)]
 fn mount_device_with(
     vfs: &mut RamVfs,
     io: &mut impl BlockIo<Error = StorageError>,
     buffer: &mut [u8; SLOT_BYTES],
+) -> (PersistentBootState, PersistentFs) {
+    mount_with_backing(vfs, io, buffer, None)
+}
+
+type MountBacking = (
+    &'static mut [u8; kernel::vfs::LARGE_ARENA_BYTES],
+    &'static mut [[u8; kernel::vfs::LARGE_USER_BYTES]; 2],
+);
+
+fn mount_with_backing(
+    vfs: &mut RamVfs,
+    io: &mut impl BlockIo<Error = StorageError>,
+    buffer: &mut [u8; SLOT_BYTES],
+    backing: Option<MountBacking>,
 ) -> (PersistentBootState, PersistentFs) {
     // Reserve the diagnostic node before importing a possibly full volume.
     // Later quarantine status updates must not require another VFS slot.
@@ -857,7 +1051,14 @@ fn mount_device_with(
     serial::println("");
     serial::println("BLOCK_CACHE_READY entries=8 policy=write-back");
 
+    let payloads = backing
+        .filter(|_| partition.sectors >= LARGE_PARTITION_SECTORS)
+        .map(|(live, [left, right])| {
+            vfs.extend(live);
+            [Payload::new(left), Payload::new(right)]
+        });
     let mut fs = PersistentFs {
+        payloads,
         partition: Some(partition),
         cache,
         active_slot: None,
@@ -871,16 +1072,21 @@ fn mount_device_with(
         readable: false,
     }; 2];
     for (slot, summary) in summaries.iter_mut().enumerate() {
-        let readable = fs.read_slot_with(slot, buffer, io).is_ok();
+        let scanned = fs.scan_slot(slot, buffer, io);
+        let readable = matches!(scanned, Ok(_) | Err(StorageError::InvalidRecord));
+        if matches!(scanned, Err(StorageError::InvalidPartition)) {
+            return unavailable(vfs);
+        }
         *summary = SlotSummary {
-            generation: readable.then(|| validate_snapshot(buffer).ok()).flatten(),
+            generation: scanned.ok(),
             blank: readable && buffer.iter().all(|byte| *byte == 0),
             readable,
         };
     }
 
     if let Some(selected) = newest_valid_slot(&summaries) {
-        if fs.read_slot_with(selected, buffer, io).is_err() || apply_snapshot(vfs, buffer).is_err()
+        if fs.scan_slot(selected, buffer, io).ok() != summaries[selected].generation
+            || fs.import_slot(selected, vfs, buffer).is_err()
         {
             return unavailable(vfs);
         }

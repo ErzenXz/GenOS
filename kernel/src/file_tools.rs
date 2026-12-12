@@ -166,6 +166,9 @@ fn valid_text(bytes: &[u8]) -> bool {
 impl TextEditor {
     pub fn open(vfs: &RamVfs, path: &str) -> Result<Self, ToolError> {
         let data = vfs.read(path).map_err(ToolError::Vfs)?;
+        if data.len() > MAX_FILE_BYTES {
+            return Err(ToolError::NoSpace);
+        }
         if !valid_text(data) {
             return Err(ToolError::InvalidText);
         }
@@ -298,7 +301,7 @@ impl Usage {
                 .filter(|n| n.kind() == NodeKind::File)
                 .map(|n| n.len())
                 .sum(),
-            per_file_limit: MAX_FILE_BYTES,
+            per_file_limit: vfs.file_limit(),
         }
     }
 }

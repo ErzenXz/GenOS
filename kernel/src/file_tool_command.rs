@@ -2,9 +2,8 @@
 //! supplied by the runtime; every traversal is checked against the real VFS.
 use crate::{
     console_text::FixedText,
-    file_tools::{CopyJob, FileReader, TextEditor, ToolError},
     path_policy::{is_user_writable_path, DirectoryScope},
-    vfs::{NodeKind, RamVfs, VfsError, MAX_FILE_BYTES},
+    vfs::{NodeKind, RamVfs, VfsError, LARGE_FILE_BYTES},
 };
 use genos_abi::{
     USER_FILE_TOOL_APPEND, USER_FILE_TOOL_COPY, USER_FILE_TOOL_DELETE, USER_FILE_TOOL_MOVE,
@@ -44,10 +43,10 @@ impl Command {
             USER_FILE_TOOL_COPY | USER_FILE_TOOL_MOVE => {
                 !argument.is_empty() && argument.len() <= genos_abi::USER_PATH_MAX && line == 0
             }
-            USER_FILE_TOOL_REPLACE => (1..=MAX_FILE_BYTES as u64).contains(&line),
+            USER_FILE_TOOL_REPLACE => (1..=LARGE_FILE_BYTES as u64).contains(&line),
             USER_FILE_TOOL_APPEND => line == 0,
             USER_FILE_TOOL_DELETE => {
-                argument.is_empty() && (1..=MAX_FILE_BYTES as u64).contains(&line)
+                argument.is_empty() && (1..=LARGE_FILE_BYTES as u64).contains(&line)
             }
             _ => false,
         };
@@ -108,46 +107,44 @@ impl Command {
             return Err(VfsError::InvalidPath);
         }
         match self.operation {
-            USER_FILE_TOOL_COPY => {
-                let mut reader = FileReader::open(vfs, source.as_str())?;
-                let mut job = CopyJob::new();
-                // Includes the final EOF probe for an exactly full file.
-                for _ in 0..=MAX_FILE_BYTES / 32 {
-                    if job
-                        .poll(|out| reader.read(out))
-                        .map_err(tool_error)?
-                        .complete
-                    {
-                        break;
-                    }
-                }
-                job.finish()
-                    .map_err(tool_error)?
-                    .write_to(vfs, target.as_str())?;
-            }
+            USER_FILE_TOOL_COPY => vfs.copy_file(source.as_str(), target.as_str())?,
             USER_FILE_TOOL_MOVE => vfs.rename_file(source.as_str(), target.as_str(), true)?,
             _ => {
-                let mut editor = TextEditor::open(vfs, source.as_str()).map_err(tool_error)?;
-                let text = self.argument.as_str().as_bytes();
-                match self.operation {
-                    USER_FILE_TOOL_REPLACE => editor.replace_line(self.line as usize, text),
-                    USER_FILE_TOOL_APPEND => editor.append_line(text),
-                    USER_FILE_TOOL_DELETE => editor.delete_line(self.line as usize),
-                    _ => unreachable!("validated operation"),
+                let path = source.as_str();
+                let data = vfs.read(path)?;
+                if !data
+                    .iter()
+                    .all(|&b| b == b'\n' || (b' '..=b'~').contains(&b))
+                {
+                    return Err(VfsError::InvalidPath);
                 }
-                .map_err(tool_error)?;
-                editor.finish().write_to(vfs, target.as_str())?;
+                let text = self.argument.as_str().as_bytes();
+                if self.operation == USER_FILE_TOOL_APPEND {
+                    let mut line = [0; genos_abi::USER_CONSOLE_TEXT_MAX + 2];
+                    let sep = usize::from(!data.is_empty() && !data.ends_with(b"\n"));
+                    line[0] = b'\n';
+                    line[sep..sep + text.len()].copy_from_slice(text);
+                    line[sep + text.len()] = b'\n';
+                    vfs.append(path, &line[..sep + text.len() + 1])?;
+                } else {
+                    let mut start = 0;
+                    let mut lines = data.split_inclusive(|&b| b == b'\n');
+                    for _ in 1..self.line {
+                        start += lines.next().ok_or(VfsError::InvalidPath)?.len();
+                    }
+                    let line = lines.next().ok_or(VfsError::InvalidPath)?;
+                    let preserve_lf =
+                        self.operation == USER_FILE_TOOL_REPLACE && line.ends_with(b"\n");
+                    vfs.splice(
+                        path,
+                        start,
+                        start + line.len() - usize::from(preserve_lf),
+                        text,
+                    )?;
+                }
             }
         }
         Ok(effect)
-    }
-}
-
-fn tool_error(error: ToolError) -> VfsError {
-    match error {
-        ToolError::Vfs(error) => error,
-        ToolError::NoSpace => VfsError::NoSpace,
-        _ => VfsError::InvalidPath,
     }
 }
 

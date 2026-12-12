@@ -48,21 +48,32 @@ def sources(case: str, nonce: str) -> dict[str, bytes | None]:
 
 
 def disk_fixture(files: dict[str, bytes | None]) -> bytes:
-    """Version-3 GFS2 snapshot, admitted by the real guest storage decoder."""
+    """Independent small and extended GFS2 fixture for the reference partition."""
+    payload = b"".join(data or b"" for data in files.values())
+    large = len(payload) > 17 * 1024 or any(len(data or b"") > 8192 for data in files.values())
     slot = bytearray(40 * 512)
     slot[:4] = b"GFS2"
-    struct.pack_into("<HBBQ", slot, 4, 3, len(files), 0xa5, 1)
+    struct.pack_into("<HBBQ", slot, 4, 4 if large else 3, len(files), 0xa5, 1)
     cursor = 64
-    if len(files) > 30 or sum(len(data or b"") for data in files.values()) > 17 * 1024:
+    if len(files) > 30 or len(payload) > 2 << 20:
         raise ValueError("fixture exceeds shared VFS limits")
-    for name, data in files.items():
+    for index, (name, data) in enumerate(files.items()):
         path = ("/USER/" + name).encode()
         body = data or b""
-        if not 1 <= len(path) <= 64 or len(body) > 8192:
+        if not 1 <= len(path) <= 64 or len(body) > 1 << 20:
             raise ValueError("fixture exceeds VFS limits")
+        if large:
+            struct.pack_into("<I", slot, 3072 + 4 * index, len(body))
+            body = b""
         entry = struct.pack("<BBH", len(path), 2 if data is None else 1, len(body)) + path + body
         slot[cursor:cursor + len(entry)] = entry
         cursor += len(entry)
+    if large:
+        for start in range(0, len(payload), 4096):
+            digest = 0x811c9dc5
+            for byte in payload[start:start + 4096]:
+                digest = ((digest ^ byte) * 0x01000193) & 0xffffffff
+            struct.pack_into("<I", slot, 4096 + 4 * (start // 4096), digest)
     struct.pack_into("<I", slot, 16, cursor)
     checksum = 0x811c9dc5
     for byte in slot:
@@ -73,6 +84,8 @@ def disk_fixture(files: dict[str, bytes | None]) -> bytes:
     struct.pack_into("<II", disk, 454, 64, len(disk) // 512 - 64)
     disk[510:512] = b"\x55\xaa"
     disk[65 * 512:105 * 512] = slot
+    if large:
+        disk[145 * 512:145 * 512 + len(payload)] = payload
     return bytes(disk)
 
 

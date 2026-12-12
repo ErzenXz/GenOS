@@ -223,9 +223,10 @@ mod tests {
         // The CAS metadata must remain writable when the payload is protected
         // read-only (IDT) or the first payload page is unmapped (stack guard).
         assert!(core::ptr::addr_of!(MEMORY.claimed).addr() < before.addr());
-        let mut claim = MEMORY.try_claim().unwrap();
-        assert_eq!(before, claim.as_mut_ptr());
-        drop(claim);
+        {
+            let mut claim = MEMORY.try_claim().unwrap();
+            assert_eq!(before, claim.as_mut_ptr());
+        }
         for _ in 0..64 {
             assert!(matches!(MEMORY.try_claim(), Err(AlreadyClaimed)));
             assert_eq!(MEMORY.as_ptr(), before);

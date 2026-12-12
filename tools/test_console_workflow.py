@@ -37,7 +37,7 @@ QUOTAS = {
     "frames_per_owner_including_tables": ("kernel/src/frame_grant.rs", "USER_FRAME_LIMIT", 64),
     "global_frame_grants": ("kernel/src/frame_grant.rs", "GRANT_CAPACITY", 8192),
     "vfs_nodes": ("kernel/src/vfs.rs", "MAX_NODES", 32),
-    "file_bytes": ("kernel/src/vfs.rs", "MAX_FILE_BYTES", 8192),
+    "file_bytes": ("kernel/src/vfs.rs", "LARGE_FILE_BYTES", 1048576),
     "path_bytes": ("kernel/src/vfs.rs", "MAX_PATH_BYTES", 64),
 }
 

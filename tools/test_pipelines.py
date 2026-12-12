@@ -19,7 +19,7 @@ from test_scripting import BANNER, VALIDATION_BANNER, disk_fixture, elf_layout
 SERIAL_BYTE_BUDGET = 1024 * 1024
 
 DATA = (b"abcdefghijklmnopqrstuvwxyzABCDEF" * 16)
-FIXTURES = {"IN": DATA, "HALF": DATA[:256], "OUT": b"obsolete suffix", "APP": b"obsolete" * 64, "FULL": b"x" * 7680}
+FIXTURES = {"IN": DATA, "HALF": DATA[:256], "OUT": b"obsolete suffix", "APP": b"obsolete" * 64, "FULL": b"x" * ((1 << 20) - 512)}
 EXPECTED = {"OUT": DATA, "APP": DATA, "EARLY": DATA[:3], "FULL": FIXTURES["FULL"] + bytes(97 + i % 26 for i in range(512))}
 
 
@@ -32,7 +32,7 @@ def snapshot_files(image: bytes) -> tuple[int, dict[str, bytes]]:
             continue
         version, count, committed, generation = struct.unpack_from("<HBBQ", slot, 4)
         used, expected = struct.unpack_from("<II", slot, 16)
-        if version != 3 or committed != 0xa5 or not 1 <= count <= 30 or not 64 <= used <= len(slot):
+        if version not in (3, 4) or committed != 0xa5 or not 1 <= count <= 30 or not 64 <= used <= len(slot):
             continue
         slot[20:24] = bytes(4)
         checksum = 0x811c9dc5
@@ -41,24 +41,41 @@ def snapshot_files(image: bytes) -> tuple[int, dict[str, bytes]]:
         if checksum != expected:
             continue
         cursor, files, payload = 64, {}, 0
-        for _ in range(count):
+        base = (145 + (sector - 65) // 40 * 4096) * 512
+        if version == 4 and (used > 3072 or base + (2 << 20) > len(image)):
+            continue
+        for index in range(count):
             if cursor + 4 > used:
                 raise ValueError("truncated snapshot entry")
             size, kind, length = struct.unpack_from("<BBH", slot, cursor)
             cursor += 4
-            payload += length
-            if (not 1 <= size <= 64 or kind not in (1, 2) or length > 8192
-                    or payload > 17 * 1024 or (kind == 2 and length) or cursor + size + length > used):
+            actual = struct.unpack_from("<I", slot, 3072 + 4 * index)[0] if version == 4 else length
+            if (not 1 <= size <= 64 or kind not in (1, 2)
+                    or (version == 4 and (length or actual > 1 << 20 or payload + actual > 2 << 20))
+                    or (version == 3 and (length > 8192 or payload + length > 17 * 1024))
+                    or (kind == 2 and actual) or cursor + size + length > used):
                 raise ValueError("invalid snapshot entry")
             name = bytes(slot[cursor:cursor + size]).decode("ascii")
             cursor += size
             if not name.startswith("/USER/") or name in files:
                 raise ValueError("invalid snapshot path")
-            files[name] = bytes(slot[cursor:cursor + length])
+            files[name] = (bytes(image[base + payload:base + payload + actual]) if version == 4
+                           else bytes(slot[cursor:cursor + length]))
+            payload += actual
             cursor += length
         if cursor != used:
             raise ValueError("snapshot trailing entries")
-        valid.append((generation, files))
+        if version == 4:
+            for start in range(0, payload, 4096):
+                digest = 0x811c9dc5
+                for byte in image[base + start:base + min(start + 4096, payload)]:
+                    digest = ((digest ^ byte) * 0x01000193) & 0xffffffff
+                if struct.unpack_from("<I", slot, 4096 + 4 * (start // 4096))[0] != digest:
+                    break
+            else:
+                valid.append((generation, files))
+        else:
+            valid.append((generation, files))
     if not valid:
         raise ValueError("no valid committed snapshot")
     return max(valid, key=lambda candidate: candidate[0])

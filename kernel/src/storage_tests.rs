@@ -173,7 +173,6 @@ fn growth_callbacks_share_the_production_device_fault_seam_without_touching_gfs2
                     assert_eq!(operation.sync(), Err(CallbackError::Quarantined));
                 }
                 assert!(adapter.quarantined());
-                drop(adapter);
                 assert_eq!(disk.operations.len(), at + 1);
                 assert_eq!(disk.media[..82], legacy);
                 disk.power_cut();
@@ -187,6 +186,7 @@ fn growth_callbacks_share_the_production_device_fault_seam_without_touching_gfs2
 
 fn empty_fs() -> PersistentFs {
     PersistentFs {
+        payloads: None,
         partition: Some(Partition {
             start_lba: 1,
             sectors: 81,
@@ -1743,4 +1743,145 @@ fn ata_retry_admission_distinguishes_old_error_from_pending_or_failed_device() {
     // failure; admission is not a successful I/O or durability acknowledgement.
     assert_eq!(ata_status_ready(0x41, false), Err(StorageError::Device));
     assert_eq!(ata_status_ready(0x59, true), Err(StorageError::Device));
+}
+
+fn large_disk() -> Disk {
+    let mut disk = baseline(false);
+    disk.media
+        .resize(1 + LARGE_PARTITION_SECTORS as usize, [0; SECTOR_BYTES]);
+    disk.media[0][458..462].copy_from_slice(&LARGE_PARTITION_SECTORS.to_le_bytes());
+    disk.power_cut();
+    disk
+}
+
+fn test_arena() -> &'static mut [u8; kernel::vfs::LARGE_ARENA_BYTES] {
+    vec![0u8; kernel::vfs::LARGE_ARENA_BYTES]
+        .leak()
+        .try_into()
+        .unwrap()
+}
+
+fn large_mount(disk: &mut Disk) -> (PersistentBootState, PersistentFs, RamVfs) {
+    let mut vfs = namespace();
+    let slots = vec![0u8; 2 * kernel::vfs::LARGE_USER_BYTES]
+        .leak()
+        .as_chunks_mut::<{ kernel::vfs::LARGE_USER_BYTES }>()
+        .0
+        .try_into()
+        .unwrap();
+    let (state, fs) = mount_with_backing(
+        &mut vfs,
+        disk,
+        &mut [0; SLOT_BYTES],
+        Some((test_arena(), slots)),
+    );
+    (state, fs, vfs)
+}
+
+#[test]
+fn large_volume_migrates_reopens_and_reclaims_two_mib() {
+    use kernel::vfs::{VfsError, LARGE_FILE_BYTES, LARGE_USER_BYTES};
+    let mut disk = large_disk();
+    let (state, mut fs, mut live) = large_mount(&mut disk);
+    assert_eq!(state, PersistentBootState::Restored);
+    assert_eq!(live.file_limit(), LARGE_FILE_BYTES);
+    assert_eq!(live.read(PERSISTENT_PATH).unwrap(), &[b'b'; 512]);
+    let binary: Vec<u8> = (0..LARGE_FILE_BYTES).map(|i| (i % 251) as u8).collect();
+    live.remove(KEEP_PATH).unwrap();
+    live.write(PERSISTENT_PATH, &binary[..LARGE_FILE_BYTES - 2])
+        .unwrap();
+    assert_eq!(
+        live.write_at(
+            PERSISTENT_PATH,
+            LARGE_FILE_BYTES - 2,
+            &[
+                binary[LARGE_FILE_BYTES - 2],
+                binary[LARGE_FILE_BYTES - 1],
+                7
+            ]
+        ),
+        Ok(2)
+    );
+    assert_eq!(live.append(PERSISTENT_PATH, b"!"), Err(VfsError::NoSpace));
+    live.copy_file(PERSISTENT_PATH, KEEP_PATH).unwrap();
+    assert_eq!(live.user_bytes(), LARGE_USER_BYTES);
+    assert_eq!(live.write("/USER/EXTRA", b"x"), Err(VfsError::NoSpace));
+    assert_eq!(
+        fs.commit_with(&live, &mut disk, &mut [0; SLOT_BYTES]),
+        CommitOutcome::Committed
+    );
+    disk.power_cut();
+    let (_, mut fs, mut live) = large_mount(&mut disk);
+    assert_eq!(fs.generation, 3);
+    assert_eq!(live.read(PERSISTENT_PATH).unwrap(), binary);
+    assert_eq!(live.read(KEEP_PATH).unwrap(), binary);
+    assert_eq!(live.read(TEMP_PATH).unwrap(), TEMP_PAYLOAD);
+    assert!(!fs.recovery_backup(&live, &mut [0; SLOT_BYTES]));
+    for value in [1, 2] {
+        disk.operations.clear();
+        live.write_at(KEEP_PATH, 20, &[value]).unwrap();
+        assert_eq!(
+            fs.commit_with(&live, &mut disk, &mut [0; SLOT_BYTES]),
+            CommitOutcome::Committed
+        );
+    }
+    assert!(
+        disk.operations.len() <= 52,
+        "one changed page plus metadata"
+    );
+    disk.power_cut();
+    let (_, mut fs, mut live) = large_mount(&mut disk);
+    assert_eq!(live.read(KEEP_PATH).unwrap()[20], 2);
+    live.truncate(KEEP_PATH).unwrap();
+    live.write(PERSISTENT_PATH, b"small again").unwrap();
+    assert_eq!(
+        fs.commit_with(&live, &mut disk, &mut [0; SLOT_BYTES]),
+        CommitOutcome::Committed
+    );
+    disk.power_cut();
+    let (_, fs, live) = large_mount(&mut disk);
+    assert_eq!(fs.generation, 6);
+    assert_eq!(live.read(PERSISTENT_PATH).unwrap(), b"small again");
+    assert_eq!(live.user_bytes(), 11);
+}
+
+#[test]
+fn large_volume_faults_and_corruption_never_publish_a_mixed_generation() {
+    let mut disk = large_disk();
+    let (_, mut fs, mut live) = large_mount(&mut disk);
+    live.write(PERSISTENT_PATH, &[5; 10001]).unwrap();
+    assert_eq!(
+        fs.commit_with(&live, &mut disk, &mut [0; SLOT_BYTES]),
+        CommitOutcome::Committed
+    );
+    let mut candidate = RamVfs::new();
+    candidate.extend(test_arena());
+    for op in [2, 10, 21, 22, 60, 62, 63] {
+        disk.operations.clear();
+        disk.failure = Some((op, Effect::Before));
+        live.write(PERSISTENT_PATH, &[6; 10001]).unwrap();
+        assert!(matches!(
+            fs.commit_with(&live, &mut disk, &mut [0; SLOT_BYTES]),
+            CommitOutcome::Failed(_)
+        ));
+        disk.power_cut();
+        assert_eq!(
+            fs.remount_read_only_with(&mut live, &mut disk, &mut [0; SLOT_BYTES], &mut candidate),
+            ReadOnlyRemountOutcome::Mounted { generation: 3 }
+        );
+        assert_eq!(live.read(PERSISTENT_PATH).unwrap(), &[5; 10001]);
+        fs.read_only = false;
+        fs.partition.as_mut().unwrap().read_only = false;
+    }
+    live.write(PERSISTENT_PATH, &[6; 10001]).unwrap();
+    assert_eq!(
+        fs.commit_with(&live, &mut disk, &mut [0; SLOT_BYTES]),
+        CommitOutcome::Committed
+    );
+    disk.media[(1 + DATA_START + DATA_SECTORS) as usize][20] ^= 1;
+    disk.power_cut();
+    let (state, fs, live) = large_mount(&mut disk);
+    assert_eq!(state, PersistentBootState::Recovered);
+    assert_eq!(fs.generation, 3);
+    assert_eq!(live.read(PERSISTENT_PATH).unwrap(), &[5; 10001]);
 }

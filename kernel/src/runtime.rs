@@ -21,6 +21,10 @@ static VFS_ROLLBACK: ScopedCell<VfsSnapshot> = ScopedCell::new(VfsSnapshot::new(
 
 // The single BSP coordinator holds this scope from capture through mutation,
 // storage commit and any restore/status publication. IRQ handlers never enter it.
+pub(crate) fn extend_rollback(bytes: &'static mut [u8; kernel::vfs::LARGE_ARENA_BYTES]) {
+    with_vfs_rollback(|saved| saved.extend(bytes));
+}
+
 fn with_vfs_rollback<R>(operation: impl for<'a> FnOnce(&'a mut VfsSnapshot) -> R) -> R {
     VFS_ROLLBACK.try_with(operation).unwrap_or_else(|_| {
         crate::arch::disable_interrupts();
@@ -720,10 +724,11 @@ impl RuntimeCoordinator {
                 {
                     return None;
                 }
-                let mut bytes = [0; kernel::vfs::MAX_FILE_BYTES];
-                let n = with_session(|volume| volume.export(effect.source.as_str(), &mut bytes))
-                    .ok()?;
-                self.mutate_vfs(|vfs| vfs.write(target, &bytes[..n]))?;
+                self.mutate_vfs(|vfs| {
+                    with_session(|volume| {
+                        volume.copy_to_persistent(effect.source.as_str(), vfs, target)
+                    })
+                })?;
                 return Some(effect);
             }
         }

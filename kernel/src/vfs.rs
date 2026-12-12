@@ -1,7 +1,11 @@
 use crate::console_text::FixedText;
 
 pub const MAX_NODES: usize = 32;
+// Inline GFS2 v3 and bounded line editor limits.
 pub const MAX_FILE_BYTES: usize = 8192;
+pub const LARGE_FILE_BYTES: usize = 1048576;
+pub const LARGE_USER_BYTES: usize = 2 << 20;
+pub const LARGE_ARENA_BYTES: usize = LARGE_USER_BYTES + 4096;
 pub const MAX_USER_BYTES: usize = 17 * 1024;
 // Leave room for initrd and system files outside the persisted namespace.
 const ARENA_BYTES: usize = MAX_USER_BYTES + 4096;
@@ -75,10 +79,34 @@ impl<'a> VfsNode<'a> {
     }
 }
 
+struct Arena {
+    inline: [u8; ARENA_BYTES],
+    extended: Option<&'static mut [u8; LARGE_ARENA_BYTES]>,
+}
+
+impl core::ops::Deref for Arena {
+    type Target = [u8];
+    fn deref(&self) -> &[u8] {
+        match &self.extended {
+            Some(bytes) => &bytes[..],
+            None => &self.inline,
+        }
+    }
+}
+
+impl core::ops::DerefMut for Arena {
+    fn deref_mut(&mut self) -> &mut [u8] {
+        match &mut self.extended {
+            Some(bytes) => &mut bytes[..],
+            None => &mut self.inline,
+        }
+    }
+}
+
 pub struct RamVfs {
     nodes: [Node; MAX_NODES],
     len: usize,
-    bytes: [u8; ARENA_BYTES],
+    bytes: Arena,
     used: usize,
 }
 
@@ -87,15 +115,48 @@ impl RamVfs {
         Self {
             nodes: [Node::empty(); MAX_NODES],
             len: 0,
-            bytes: [0; ARENA_BYTES],
+            bytes: Arena {
+                inline: [0; ARENA_BYTES],
+                extended: None,
+            },
             used: 0,
+        }
+    }
+
+    /// The storage owner supplies exclusive static backing. No multi-MiB
+    /// arrays travel through a kernel stack frame, even during rollback.
+    pub fn extend(&mut self, bytes: &'static mut [u8; LARGE_ARENA_BYTES]) {
+        bytes[..self.used].copy_from_slice(&self.bytes[..self.used]);
+        self.bytes.extended = Some(bytes);
+    }
+
+    pub fn clear(&mut self) {
+        self.bytes[..self.used].fill(0);
+        self.used = 0;
+        self.len = 0;
+        self.nodes.fill(Node::empty());
+    }
+
+    pub fn file_limit(&self) -> usize {
+        if self.bytes.extended.is_some() {
+            LARGE_FILE_BYTES
+        } else {
+            MAX_FILE_BYTES
+        }
+    }
+
+    pub fn user_limit(&self) -> usize {
+        if self.bytes.extended.is_some() {
+            LARGE_USER_BYTES
+        } else {
+            MAX_USER_BYTES
         }
     }
 
     pub fn copy_from(&mut self, source: &Self) {
         self.nodes.copy_from_slice(&source.nodes);
         self.len = source.len;
-        self.bytes.copy_from_slice(&source.bytes);
+        self.bytes[..source.used].copy_from_slice(&source.bytes[..source.used]);
         self.used = source.used;
     }
 
@@ -119,12 +180,12 @@ impl RamVfs {
         if crate::path_policy::is_user_writable_path(path) {
             self.user_free()
         } else {
-            ARENA_BYTES - self.used
+            self.bytes.len() - self.used
         }
     }
 
     fn user_free(&self) -> usize {
-        (ARENA_BYTES - self.used).min(MAX_USER_BYTES - self.user_bytes())
+        (self.bytes.len() - self.used).min(self.user_limit() - self.user_bytes())
     }
 
     pub fn space_report(&self) -> FixedText {
@@ -133,7 +194,7 @@ impl RamVfs {
         text.push_str(" free=");
         text.push_u64(self.user_free() as u64);
         text.push_str(" file_limit=");
-        text.push_u64(MAX_FILE_BYTES as u64);
+        text.push_u64(self.file_limit() as u64);
         text.push_str(" free_nodes=");
         text.push_u64((MAX_NODES - self.len) as u64);
         text
@@ -182,7 +243,7 @@ impl RamVfs {
     }
 
     pub fn write(&mut self, path: &str, data: &[u8]) -> Result<(), VfsError> {
-        if data.len() > MAX_FILE_BYTES {
+        if data.len() > self.file_limit() {
             return Err(VfsError::NoSpace);
         }
         if let Some(index) = self.find_index(path) {
@@ -202,7 +263,7 @@ impl RamVfs {
     }
 
     pub fn append(&mut self, path: &str, data: &[u8]) -> Result<(), VfsError> {
-        if data.len() > MAX_FILE_BYTES {
+        if data.len() > self.file_limit() {
             return Err(VfsError::NoSpace);
         }
         let Some(index) = self.find_index(path) else {
@@ -212,7 +273,7 @@ impl RamVfs {
         if node.kind == NodeKind::Directory {
             return Err(VfsError::IsDirectory);
         }
-        if data.len() > (MAX_FILE_BYTES - node.len).min(self.free_for(path)) {
+        if data.len() > (self.file_limit() - node.len).min(self.free_for(path)) {
             return Err(VfsError::NoSpace);
         }
         let start = node.offset + node.len;
@@ -232,7 +293,9 @@ impl RamVfs {
         if offset > self.nodes[index].len {
             return Err(VfsError::InvalidOffset);
         }
-        let limit = MAX_FILE_BYTES.min(self.nodes[index].len + self.free_for(path));
+        let limit = self
+            .file_limit()
+            .min(self.nodes[index].len + self.free_for(path));
         let count = data.len().min(limit - offset);
         if count == 0 && !data.is_empty() {
             return Err(VfsError::NoSpace);
@@ -244,6 +307,70 @@ impl RamVfs {
         let start = self.nodes[index].offset + offset;
         self.bytes[start..start + count].copy_from_slice(&data[..count]);
         Ok(count)
+    }
+
+    /// Replace a byte range in place. Enlarge before sliding right and
+    /// shrink after sliding left so the next file is never overwritten.
+    pub(crate) fn splice(
+        &mut self,
+        path: &str,
+        start: usize,
+        end: usize,
+        text: &[u8],
+    ) -> Result<(), VfsError> {
+        let index = self.find_index(path).ok_or(VfsError::NotFound)?;
+        let old = self.read(path)?.len();
+        if start > end || end > old {
+            return Err(VfsError::InvalidOffset);
+        }
+        let len = (old - (end - start))
+            .checked_add(text.len())
+            .ok_or(VfsError::NoSpace)?;
+        if len > self.file_limit() || len > old + self.free_for(path) {
+            return Err(VfsError::NoSpace);
+        }
+        let base = self.nodes[index].offset;
+        if len > old {
+            self.resize(index, len);
+        }
+        self.bytes
+            .copy_within(base + end..base + old, base + start + text.len());
+        self.bytes[base + start..base + start + text.len()].copy_from_slice(text);
+        if len < old {
+            self.resize(index, len);
+        }
+        Ok(())
+    }
+
+    /// Full-file copy within a single rollback transaction. Resizing the
+    /// target can relocate the source, so fetch offsets only after resize.
+    pub fn copy_file(&mut self, source: &str, target: &str) -> Result<(), VfsError> {
+        let from = self.find_index(source).ok_or(VfsError::NotFound)?;
+        let size = self.read(source)?.len();
+        let to = match self.find_index(target) {
+            Some(i) if i == from => return Ok(()),
+            Some(i) => {
+                if self.nodes[i].kind != NodeKind::File {
+                    return Err(VfsError::IsDirectory);
+                }
+                if size > self.nodes[i].len + self.free_for(target) {
+                    return Err(VfsError::NoSpace);
+                }
+                i
+            }
+            None => {
+                if size > self.free_for(target) {
+                    return Err(VfsError::NoSpace);
+                }
+                self.insert(target, NodeKind::File, &[])?;
+                self.len - 1
+            }
+        };
+        self.resize(to, size);
+        let start = self.nodes[from].offset;
+        self.bytes
+            .copy_within(start..start + size, self.nodes[to].offset);
+        Ok(())
     }
 
     pub fn truncate(&mut self, path: &str) -> Result<(), VfsError> {
@@ -315,7 +442,8 @@ impl RamVfs {
         if crate::path_policy::is_user_writable_path(target)
             && !crate::path_policy::is_user_writable_path(source)
             && self.nodes[source_index].len
-                > MAX_USER_BYTES - self.user_bytes() + target_index.map_or(0, |i| self.nodes[i].len)
+                > self.user_limit() - self.user_bytes()
+                    + target_index.map_or(0, |i| self.nodes[i].len)
         {
             return Err(VfsError::NoSpace);
         }
@@ -421,12 +549,19 @@ impl RamVfs {
         Ok(None)
     }
 
+    /// Undo an unpublished import that only appended new nodes.
+    pub(crate) fn discard_import(&mut self, count: usize) {
+        while self.len > count {
+            self.remove_index(self.len - 1);
+        }
+    }
+
     pub fn count(&self) -> usize {
         self.len
     }
 
     fn insert(&mut self, path: &str, kind: NodeKind, data: &[u8]) -> Result<(), VfsError> {
-        if kind == NodeKind::File && data.len() > MAX_FILE_BYTES {
+        if kind == NodeKind::File && data.len() > self.file_limit() {
             return Err(VfsError::NoSpace);
         }
         if !crate::path_policy::valid_absolute_path(path) {

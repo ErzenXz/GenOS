@@ -108,7 +108,6 @@ fn callbacks_translate_exact_partition_sectors_and_sync_durable_bytes() {
         );
     }
     assert!(!adapter.quarantined());
-    drop(adapter);
     assert_eq!(&disk.media[17][..], &bytes[..512]);
     assert_eq!(&disk.media[18][..], &bytes[512..]);
     for sector in [16, 19, 20, 21, 22, 23] {
@@ -168,7 +167,6 @@ fn invalid_geometry_alignment_lengths_and_overflow_issue_no_commands() {
         assert_eq!(op.counts().total(), 0);
     }
     assert!(!adapter.quarantined());
-    drop(adapter);
     assert!(disk.calls.is_empty());
 }
 
@@ -183,7 +181,6 @@ fn last_representable_lba_is_allowed_without_wrapping() {
         op.program(0, 3584, &[7; SECTOR_BYTES]).unwrap();
         op.sync().unwrap();
     }
-    drop(adapter);
     assert_eq!(disk.calls[7], Command::Write(u32::MAX));
     assert_eq!(disk.calls[8], Command::Write(u32::MAX));
     assert_eq!(disk.media[7], [7; SECTOR_BYTES]);
@@ -222,7 +219,6 @@ fn each_before_after_callback_command_failure_quarantines_without_cleanup_io() {
                 adapter.operation(13),
                 Err(CallbackError::Quarantined)
             ));
-            drop(adapter);
             assert_eq!(disk.calls.len(), at + 1, "drop must issue no I/O");
             if at == 12 && after {
                 assert_eq!(disk.media[9], [7; 512], "failed flush can reach media");
@@ -273,7 +269,6 @@ fn budget_exhaustion_admits_whole_callbacks_and_never_wraps_or_resets_quarantine
             adapter.operation(1),
             Err(CallbackError::Quarantined)
         ));
-        drop(adapter);
         assert_eq!(disk.calls, [Command::Read(0)]);
     }
     let mut disk = Disk::new(0, 8);
@@ -286,7 +281,6 @@ fn budget_exhaustion_admits_whole_callbacks_and_never_wraps_or_resets_quarantine
         );
         assert_eq!(op.counts().total(), 0);
     }
-    drop(adapter);
     assert!(disk.calls.is_empty());
 }
 
@@ -329,7 +323,6 @@ fn read_only_operations_and_canceled_clean_admission_never_write_or_flush() {
         );
     }
     assert!(!adapter.quarantined());
-    drop(adapter);
     assert_eq!(disk.calls, [Command::Read(0)]);
 }
 
@@ -351,7 +344,6 @@ fn cancellation_after_program_or_erase_never_flushes_and_seals_future_operations
             adapter.operation(9),
             Err(CallbackError::Quarantined)
         ));
-        drop(adapter);
         assert_eq!(disk.calls.len(), if erase { 8 } else { 1 });
         assert!(!disk.calls.contains(&Command::Flush));
         assert!(disk.media.iter().all(|sector| *sector == [0x55; 512]));
@@ -383,7 +375,6 @@ fn synced_guard_can_be_reused_but_a_later_unsynced_write_rearms_quarantine() {
         op.program(0, 0, &[3; 512]).unwrap();
     }
     assert!(adapter.quarantined());
-    drop(adapter);
     assert_eq!(disk.media[0], [2; 512]);
     assert_eq!(disk.pending[0], [3; 512]);
     assert_eq!(
@@ -409,7 +400,6 @@ fn unwinding_disposes_a_dirty_guard_without_retry_or_flush() {
     }));
     assert!(result.is_err());
     assert!(adapter.quarantined());
-    drop(adapter);
     assert_eq!(disk.calls, [Command::Write(0)]);
     assert_eq!(disk.media[0], [0x55; 512]);
 }
