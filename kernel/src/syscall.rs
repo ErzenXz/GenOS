@@ -81,6 +81,7 @@ pub enum SyscallAction {
         line: u64,
     },
     Return(u64),
+    Uptime,
     StreamCreate {
         address: u64,
         length: u64,
@@ -180,6 +181,7 @@ pub enum SyscallAction {
         output_address: u64,
         output_length: u64,
         mask: u64,
+        timed: bool,
     },
     CreateEndpoint,
     ConnectEndpoint {
@@ -381,6 +383,7 @@ pub const fn lifecycle_capability_valid(owned: u64, presented: u64) -> bool {
 
 pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallError> {
     match number {
+        genos_abi::USER_SYSCALL_UPTIME if args == [0; 6] => Ok(SyscallAction::Uptime),
         SYSCALL_PING if args == [0; 6] => Ok(SyscallAction::Return(PING_REPLY)),
         SYSCALL_ABI_VERSION if args == [0; 6] => Ok(SyscallAction::Return(USER_ABI_VERSION)),
         SYSCALL_CHECK_COMPATIBILITY if args[3..] == [0; 3] => {
@@ -571,12 +574,14 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
                 && args[1] == core::mem::size_of::<genos_abi::UserInputEvent>() as u64
                 && args[2] != 0
                 && args[2] & !genos_abi::USER_INPUT_MASK_ALL == 0
-                && args[3..] == [0; 3] =>
+                && args[3] <= 1
+                && args[4..] == [0; 2] =>
         {
             Ok(SyscallAction::WaitInput {
                 output_address: args[0],
                 output_length: args[1],
                 mask: args[2],
+                timed: args[3] == 1,
             })
         }
         SYSCALL_CREATE_ENDPOINT if args == [0; 6] => Ok(SyscallAction::CreateEndpoint),
@@ -996,6 +1001,7 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
             Ok(SyscallAction::SocketClose { handle: args[0] })
         }
         SYSCALL_PING
+        | genos_abi::USER_SYSCALL_UPTIME
         | genos_abi::USER_SYSCALL_FILE_TOOL
         | genos_abi::USER_SYSCALL_SPAWN_EXPLICIT
         | SYSCALL_CHECK_COMPATIBILITY
@@ -1390,6 +1396,17 @@ mod tests {
     }
 
     #[test]
+    fn uptime_is_scalar_and_rejects_all_reserved_arguments() {
+        let call = genos_abi::USER_SYSCALL_UPTIME;
+        assert_eq!(dispatch(call, [0; 6]), Ok(SyscallAction::Uptime));
+        for index in 0..6 {
+            let mut args = [0; 6];
+            args[index] = 1;
+            assert_eq!(dispatch(call, args), Err(SyscallError::InvalidArgument));
+        }
+    }
+
+    #[test]
     fn optional_heap_contract_rejects_unknown_versions_features_and_reserved_arguments() {
         let abi = genos_abi::USER_ABI_VERSION;
         let layout = genos_abi::USER_IMAGE_LAYOUT_VERSION;
@@ -1639,8 +1656,22 @@ mod tests {
                 output_address: 0x6000,
                 output_length: 32,
                 mask: 1,
+                timed: false,
             })
         );
+        assert!(matches!(
+            dispatch(SYSCALL_WAIT_INPUT, [0x6000, 32, 1, 1, 0, 0]),
+            Ok(SyscallAction::WaitInput { timed: true, .. })
+        ));
+        for tail in [[2, 0, 0], [1, 1, 0], [1, 0, 1]] {
+            assert_eq!(
+                dispatch(
+                    SYSCALL_WAIT_INPUT,
+                    [0x6000, 32, 1, tail[0], tail[1], tail[2]]
+                ),
+                Err(SyscallError::InvalidArgument)
+            );
+        }
         assert_eq!(
             dispatch(SYSCALL_CREATE_ENDPOINT, [0; 6]),
             Ok(SyscallAction::CreateEndpoint)

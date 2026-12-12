@@ -73,6 +73,7 @@ pub use genos_abi::{
     USER_CONSOLE_INTERRUPT_DISARM as CONSOLE_INTERRUPT_DISARM,
     USER_CONSOLE_INTERRUPT_TAKE as CONSOLE_INTERRUPT_TAKE,
     USER_FEATURE_CONSOLE_INTERRUPT as FEATURE_CONSOLE_INTERRUPT,
+    USER_FEATURE_TIMED_INPUT as FEATURE_TIMED_INPUT, USER_FEATURE_UPTIME as FEATURE_UPTIME,
 };
 
 /// Check FEATURE_CONSOLE_INTERRUPT before use. ARM/DISARM return zero; TAKE
@@ -234,6 +235,14 @@ pub fn write(bytes: &[u8]) -> u64 {
             [bytes.as_ptr() as u64, bytes.len() as u64, 0, 0, 0, 0],
         )
     }
+}
+
+/// Whole logical seconds since timer initialization. Old kernels and
+/// restricted profiles can refuse the call. No wall clock is implied.
+pub fn uptime_seconds() -> Option<u64> {
+    // SAFETY: this scalar query has no pointer arguments.
+    let value = unsafe { syscall(genos_abi::USER_SYSCALL_UPTIME, [0; 6]) };
+    (value <= u64::MAX / TIMER_HZ).then_some(value)
 }
 
 pub fn sleep(ticks: u64) -> u64 {
@@ -626,6 +635,17 @@ pub fn close_handle(handle: u64) -> u64 {
 }
 
 pub fn wait_input(event: &mut UserInputEvent, mask: u64) -> u64 {
+    wait_input_inner(event, mask, false)
+}
+
+/// Requires FEATURE_TIMED_INPUT. Zero means the next timer tick arrived
+/// without input. Only a full event-size return updates the caller's event.
+pub fn wait_input_tick(event: &mut UserInputEvent, mask: u64) -> u64 {
+    wait_input_inner(event, mask, true)
+}
+
+fn wait_input_inner(event: &mut UserInputEvent, mask: u64, timed: bool) -> u64 {
+    // SAFETY: exclusive event storage remains live until the wait returns.
     unsafe {
         syscall(
             SYSCALL_WAIT_INPUT,
@@ -633,7 +653,7 @@ pub fn wait_input(event: &mut UserInputEvent, mask: u64) -> u64 {
                 event as *mut UserInputEvent as u64,
                 core::mem::size_of::<UserInputEvent>() as u64,
                 mask,
-                0,
+                u64::from(timed),
                 0,
                 0,
             ],

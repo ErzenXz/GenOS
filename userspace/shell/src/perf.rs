@@ -199,7 +199,7 @@ mod tests {
         }
         fn close(&mut self, handle: u64) -> Result<(), StreamError> {
             self.closes.push(handle);
-            if self.closes.len() % 2 == 0 {
+            if self.closes.len().is_multiple_of(2) {
                 self.live = false;
                 self.buffer.clear();
             }

@@ -102,6 +102,11 @@ pub const USER_FEATURE_CONSOLE_MODE: u64 = 256;
 /// Lifecycle-authorized per-owner child-record admission quota (get/set).
 pub const USER_SYSCALL_PROCESS_QUOTA: u64 = 68;
 pub const USER_FEATURE_PROCESS_QUOTA: u64 = 512;
+/// WAIT_INPUT argument four may request a one-tick wait. Zero still blocks.
+pub const USER_FEATURE_TIMED_INPUT: u64 = 1024;
+/// Whole seconds on the kernel's logical timer since initialization.
+pub const USER_SYSCALL_UPTIME: u64 = 69;
+pub const USER_FEATURE_UPTIME: u64 = 2048;
 pub const USER_PROCESS_QUOTA_GET: u64 = 0;
 pub const USER_PROCESS_QUOTA_SET: u64 = 1;
 pub const USER_CONSOLE_MODE_GET: u64 = 0;
@@ -138,7 +143,9 @@ pub const USER_FEATURES: u64 = USER_FEATURE_OWNED_HEAP
     | USER_FEATURE_CONSOLE_INTERRUPT
     | USER_FEATURE_POWER
     | USER_FEATURE_CONSOLE_MODE
-    | USER_FEATURE_PROCESS_QUOTA;
+    | USER_FEATURE_PROCESS_QUOTA
+    | USER_FEATURE_TIMED_INPUT
+    | USER_FEATURE_UPTIME;
 pub const USER_HEAP_PAGE_CAPACITY: u64 = 32;
 pub const USER_CONSOLE_LINE_OUTPUT: u64 = 0;
 pub const USER_CONSOLE_LINE_PROMPT: u64 = 1;

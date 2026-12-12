@@ -1,4 +1,4 @@
-//! Bounded byte-preserving workers shared by the installed pipeline executable.
+//! Bounded stream workers shared by the installed pipeline executable.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Error {
     WouldBlock,
@@ -47,6 +47,8 @@ fn charge(budget: &mut usize) -> Result<(), Error> {
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum Mode {
     Cat,
+    Upper,
+    Lower,
     Slow,
     Take,
     Gen,
@@ -56,8 +58,17 @@ enum Mode {
 }
 
 pub fn run(command: &[u8], io: &mut impl Io) -> u8 {
+    if let Some(pattern) = command.strip_prefix(b"match ") {
+        let pattern = pattern.trim_ascii();
+        if pattern.is_empty() || command.len() > 64 {
+            return 2;
+        }
+        return select_lines(pattern, io).map_or_else(status, |()| 0);
+    }
     let mode = match command {
         b"cat" => Mode::Cat,
+        b"upper" => Mode::Upper,
+        b"lower" => Mode::Lower,
         b"slow" => Mode::Slow,
         b"take" => Mode::Take,
         b"gen" => Mode::Gen,
@@ -100,25 +111,26 @@ fn execute(mode: Mode, io: &mut impl Io) -> Result<(), Error> {
     }
     let mut remaining = 3;
     loop {
-        charge(&mut budget)?;
         let capacity = match mode {
             Mode::Slow => 1,
             Mode::Take => remaining,
             _ => buffer.len(),
         };
-        let count = match io.read(buffer.get_mut(..capacity).ok_or(Error::Failed)?) {
-            Ok(count) if count <= capacity => count,
-            Ok(_) => return Err(Error::Failed),
-            Err(Error::WouldBlock) => {
-                io.wait(false)?;
-                continue;
-            }
-            Err(error) => return Err(error),
-        };
+        let count = read_chunk(
+            io,
+            buffer.get_mut(..capacity).ok_or(Error::Failed)?,
+            &mut budget,
+        )?;
         if count == 0 {
             return Ok(());
         }
-        write_all(io, buffer.get(..count).ok_or(Error::Failed)?, &mut budget)?;
+        let chunk = buffer.get_mut(..count).ok_or(Error::Failed)?;
+        match mode {
+            Mode::Upper => chunk.make_ascii_uppercase(),
+            Mode::Lower => chunk.make_ascii_lowercase(),
+            _ => {}
+        }
+        write_all(io, chunk, &mut budget)?;
         if mode == Mode::Take {
             remaining -= count;
             if remaining == 0 {
@@ -128,6 +140,62 @@ fn execute(mode: Mode, io: &mut impl Io) -> Result<(), Error> {
             io.pause(1)?;
         }
     }
+}
+
+fn read_chunk(io: &mut impl Io, buffer: &mut [u8], budget: &mut usize) -> Result<usize, Error> {
+    loop {
+        charge(budget)?;
+        match io.read(buffer) {
+            Ok(count) if count <= buffer.len() => return Ok(count),
+            Ok(_) => return Err(Error::Failed),
+            Err(Error::WouldBlock) => io.wait(false)?,
+            Err(error) => return Err(error),
+        }
+    }
+}
+
+/// Keep complete matching lines, including their original LF when present.
+/// Bound buffering to one maximum-size console file even on a longer stream.
+#[inline(never)]
+fn select_lines(pattern: &[u8], io: &mut impl Io) -> Result<(), Error> {
+    let mut budget = 65_536;
+    let mut line = [0u8; 512];
+    let mut length = 0;
+    let mut buffer = [0u8; 32];
+    loop {
+        let n = read_chunk(io, &mut buffer, &mut budget)?;
+        for &byte in buffer.iter().take(n) {
+            if byte == b'\n' {
+                let record = line.get(..length).ok_or(Error::Failed)?;
+                if contains(record, pattern) {
+                    write_all(io, record, &mut budget)?;
+                    write_all(io, b"\n", &mut budget)?;
+                }
+                length = 0;
+            } else {
+                *line.get_mut(length).ok_or(Error::Failed)? = byte;
+                length += 1;
+            }
+        }
+        if n == 0 {
+            let record = line.get(..length).ok_or(Error::Failed)?;
+            if contains(record, pattern) {
+                write_all(io, record, &mut budget)?;
+            }
+            return Ok(());
+        }
+    }
+}
+
+// Avoid slice::windows' zero-width panic path in the one-page worker.
+fn contains(mut record: &[u8], pattern: &[u8]) -> bool {
+    while let Some((_, tail)) = record.split_first() {
+        if record.starts_with(pattern) {
+            return true;
+        }
+        record = tail;
+    }
+    false
 }
 
 #[cfg(test)]
@@ -214,6 +282,38 @@ mod tests {
             Err(Error::Failed)
         }
     }
+    #[test]
+    fn filters_preserve_partial_io_line_boundaries_and_non_ascii_bytes() {
+        for (command, expected) in [
+            (b"upper".as_slice(), b"START:ALPHA\nX\xff\nALPHA".as_slice()),
+            (b"lower", b"start:alpha\nx\xff\nalpha"),
+            (b"match Alpha", b"start:Alpha\nAlpha"),
+            (b"match absent", b""),
+        ] {
+            let mut io = Fixture::new();
+            io.input = b"start:Alpha\nX\xff\nAlpha".iter().copied().collect();
+            assert_eq!(run(command, &mut io), 0);
+            assert_eq!(io.output, expected);
+        }
+    }
+
+    #[test]
+    fn selection_bounds_lines_and_reports_cancellation() {
+        for size in [512, 513] {
+            let mut io = Fixture::new();
+            io.input = std::iter::repeat_n(b'x', size)
+                .chain(std::iter::once(b'\n'))
+                .collect();
+            assert_eq!(run(b"match x", &mut io), if size == 512 { 0 } else { 2 });
+            assert_eq!(io.output.len(), if size == 512 { 513 } else { 0 });
+        }
+        let mut io = Fixture::new();
+        assert_eq!(run(b"match ", &mut io), 2);
+        io.blocked = true;
+        io.wait_failure = Some(Error::Canceled);
+        assert_eq!(run(b"match x", &mut io), 130);
+    }
+
     #[test]
     fn exact_oversized_relay_generation_and_slow_partial_io() {
         for mode in [b"cat".as_slice(), b"slow", b"gen"] {

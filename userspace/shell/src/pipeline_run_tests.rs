@@ -682,3 +682,75 @@ fn interrupt_and_output_errors_discard_only_unacknowledged_partial_output() {
         );
     }
 }
+
+#[test]
+fn background_ignores_the_foreground_latch_and_preserves_output_until_collected() {
+    let mut backend = Fixture::new();
+    let expected: Vec<_> = backend.input.iter().copied().collect();
+    let mut slot = Background::new(&mut backend);
+    let id = slot.launch(&plan()).unwrap();
+    assert_eq!(slot.status(), Some((id, None)));
+    assert_eq!(slot.launch(&plan()), Err(LaunchError::Busy));
+    assert_eq!(slot.collect(id + 1, true), None);
+    while slot.advance() {
+        slot.job.backend.pause();
+    }
+    assert_eq!(slot.job.backend.calls.get("poll_interrupt"), None);
+    assert_eq!(slot.job.backend.output, expected);
+    slot.job.backend.retired();
+    let report = slot.status().unwrap().1.unwrap();
+    assert_eq!(report.status, 0);
+    assert_eq!(slot.launch(&plan()), Err(LaunchError::Busy));
+    assert_eq!(slot.collect(id, true), Some(report));
+    assert_eq!(slot.status(), None);
+    assert!(!slot.advance());
+}
+
+#[test]
+fn background_cancel_reuse_and_foreground_interrupt_retire_only_selected_handles() {
+    let mut backend = Fixture::new();
+    let mut slot = Background::new(&mut backend);
+    let id = slot.launch(&plan()).unwrap();
+    assert!(slot.advance());
+    assert_eq!(slot.collect(id, true).unwrap().status, 130);
+    slot.job.backend.retired();
+    let next = slot.launch(&plan()).unwrap();
+    assert!(next > id);
+    assert_eq!(slot.collect(id, true), None);
+    slot.job.backend.interrupt_at = Some(0);
+    assert!(slot.advance());
+    assert_eq!(slot.collect(next, false).unwrap().status, 130);
+    slot.job.backend.retired();
+    assert_eq!(slot.collect(next, false), None);
+    slot.job.backend.interrupt_at = None;
+    slot.job.backend.input = b"fresh".iter().copied().collect();
+    let third = slot.launch(&plan()).unwrap();
+    assert_eq!(slot.collect(third, false).unwrap().status, 0);
+    assert_eq!(slot.job.backend.output, b"fresh");
+    slot.job.backend.retired();
+}
+
+#[test]
+fn background_rejects_console_output_exhaustion_and_partial_launch_without_a_record() {
+    let mut backend = Fixture::new();
+    let mut slot = Background::new(&mut backend);
+    assert_eq!(
+        slot.launch(&pipeline::parse(b"cat | slow").unwrap()),
+        Err(LaunchError::RedirectRequired)
+    );
+    assert!(slot.job.backend.calls.is_empty());
+    slot.job.backend.fail = Some(("spawn", 2));
+    assert!(matches!(
+        slot.launch(&plan()),
+        Err(LaunchError::Failed(Report {
+            failed_stage: Some(2),
+            ..
+        }))
+    ));
+    assert_eq!(slot.status(), None);
+    slot.job.backend.retired();
+    slot.last_id = u64::MAX;
+    let before = slot.job.backend.calls.clone();
+    assert_eq!(slot.launch(&plan()), Err(LaunchError::Exhausted));
+    assert_eq!(slot.job.backend.calls, before);
+}

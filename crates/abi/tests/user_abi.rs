@@ -342,6 +342,8 @@ fn console_interruption_and_power_are_independently_negotiated_extensions() {
         USER_FEATURE_POWER,
         USER_FEATURE_CONSOLE_MODE,
         USER_FEATURE_PROCESS_QUOTA,
+        USER_FEATURE_TIMED_INPUT,
+        USER_FEATURE_UPTIME,
     ];
     let mut advertised = 0;
     for feature in features {

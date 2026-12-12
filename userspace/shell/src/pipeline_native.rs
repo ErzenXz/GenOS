@@ -1,13 +1,13 @@
-//! Foreground pipeline syscall adapter; all ABI copy-outs use the shell data page.
+//! Native pipeline syscall adapter; all ABI copy-outs use the shell data page.
 use super::{addr_of_mut, append, append_u64, runtime, DATA, LINE_CAPACITY};
 use genos_shell::{pipeline, pipeline_run as runner};
 use runner::{Backend, Error, State};
 
 const STATUS: &[u8] = static_text!(b"pipeline status=");
 
-struct Native {
-    console: u64,
-    supervisor: u64,
+pub(super) struct Native {
+    pub(super) console: u64,
+    pub(super) supervisor: u64,
 }
 
 fn count(value: u64, limit: usize) -> Result<usize, Error> {
@@ -38,6 +38,9 @@ impl Backend for Native {
             command,
             b"cat" | b"slow" | b"take" | b"gen" | b"hold" | b"fault" | b"die"
         );
+        #[cfg(not(feature = "validation-boot"))]
+        let worker =
+            worker || matches!(command, b"upper" | b"lower") || command.starts_with(b"match ");
         let executable = runtime::executable_open(if worker { b"pipe" } else { command });
         if super::handle_error(executable) {
             return Err(Error::Failed);
@@ -190,7 +193,12 @@ fn number(console: u64, prefix: &[u8], number: usize) {
 }
 
 #[inline(never)]
-pub(super) fn execute(console: u64, supervisor: u64, line: &[u8]) {
+pub(super) fn execute(
+    console: u64,
+    supervisor: u64,
+    line: &[u8],
+    #[cfg(not(feature = "validation-boot"))] background: &mut runner::Background<'_, Native>,
+) {
     let report = match pipeline::parse(line) {
         Ok(plan)
             if runtime::check_compatibility(
@@ -202,13 +210,23 @@ pub(super) fn execute(console: u64, supervisor: u64, line: &[u8]) {
             ) == 0
                 && runtime::console_interrupt(console, runtime::CONSOLE_INTERRUPT_ARM) == 0 =>
         {
-            let report = runner::run(
-                &plan,
-                &mut Native {
-                    console,
-                    supervisor,
-                },
-            );
+            let mut backend = Native {
+                console,
+                supervisor,
+            };
+            #[cfg(feature = "validation-boot")]
+            let report = runner::run(&plan, &mut backend);
+            #[cfg(not(feature = "validation-boot"))]
+            let report = {
+                let mut job = runner::Job::start(&plan, &mut backend);
+                loop {
+                    if let Some(report) = job.step() {
+                        break report;
+                    }
+                    background.advance();
+                    runtime::sleep(1);
+                }
+            };
             if runtime::console_interrupt(console, runtime::CONSOLE_INTERRUPT_DISARM) != 0 {
                 runtime::exit(252);
             }
@@ -219,6 +237,10 @@ pub(super) fn execute(console: u64, supervisor: u64, line: &[u8]) {
             return;
         }
     };
+    display(console, report);
+}
+
+fn display(console: u64, report: runner::Report) {
     if let Some(stage) = report.failed_stage {
         number(
             console,
@@ -246,4 +268,84 @@ pub(super) fn execute(console: u64, supervisor: u64, line: &[u8]) {
         let _ = runtime::console_write(console, &output[..length], runtime::CONSOLE_LINE_STATUS);
     }
     number(console, STATUS, report.status as usize);
+}
+
+#[cfg(not(feature = "validation-boot"))]
+#[inline(never)]
+pub(super) fn control(
+    console: u64,
+    line: &[u8],
+    background: &mut runner::Background<'_, Native>,
+) -> bool {
+    use runner::LaunchError;
+    let line = line.trim_ascii();
+    let split = line.iter().position(|&b| b == b' ').unwrap_or(line.len());
+    let (verb, args) = line.split_at(split);
+    let args = args.trim_ascii();
+    let error = |message: &[u8]| {
+        let _ = runtime::console_write(console, message, runtime::CONSOLE_LINE_ERROR);
+    };
+    match verb {
+        b"bg" => {
+            let Ok(plan) = pipeline::parse(args) else {
+                error(b"usage: bg PIPELINE > FILE");
+                return true;
+            };
+            let required = runtime::FEATURE_STREAMS
+                | runtime::FEATURE_PIPELINES
+                | runtime::FEATURE_CONSOLE_INTERRUPT
+                | runtime::FEATURE_TIMED_INPUT;
+            if runtime::check_compatibility(
+                runtime::ABI_VERSION,
+                runtime::IMAGE_LAYOUT_VERSION,
+                required,
+            ) != 0
+            {
+                error(b"background pipelines unavailable");
+                return true;
+            }
+            match background.launch(&plan) {
+                Ok(id) => number(console, b"started pipeline ", id as usize),
+                Err(LaunchError::Busy) => error(b"pipeline slot full; use jobs then fg or cancel"),
+                Err(LaunchError::RedirectRequired) => error(b"usage: bg PIPELINE > FILE"),
+                Err(LaunchError::Exhausted) => error(b"pipeline resources unavailable"),
+                Err(LaunchError::Failed(report)) => display(console, report),
+            }
+        }
+        b"jobs" if args.is_empty() => match background.status() {
+            Some((id, Some(report))) => {
+                number(console, b"finished pipeline ", id as usize);
+                display(console, report);
+            }
+            Some((id, None)) => number(console, b"running pipeline ", id as usize),
+            None => {
+                let _ =
+                    runtime::console_write(console, b"no pipelines", runtime::CONSOLE_LINE_STATUS);
+            }
+        },
+        b"fg" | b"cancel" => {
+            let Some((id, report)) = background
+                .status()
+                .filter(|(id, _)| Some(*id) == super::parse_u64(args))
+            else {
+                error(b"unknown pipeline; use jobs");
+                return true;
+            };
+            let arm = verb == b"fg" && report.is_none();
+            if arm && runtime::console_interrupt(console, runtime::CONSOLE_INTERRUPT_ARM) != 0 {
+                error(b"foreground unavailable");
+                return true;
+            }
+            let result = background.collect(id, verb == b"cancel");
+            if arm && runtime::console_interrupt(console, runtime::CONSOLE_INTERRUPT_DISARM) != 0 {
+                runtime::exit(252);
+            }
+            if let Some(report) = result {
+                display(console, report);
+            }
+        }
+        b"jobs" => error(b"usage: jobs"),
+        _ => return false,
+    }
+    true
 }

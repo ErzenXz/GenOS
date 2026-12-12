@@ -35,14 +35,19 @@ the actual terminal presents one editable line. Control+A is reserved by QEMU's
 default serial multiplexer; use the Home key for shell navigation in `make run`.
 Type one command and press Enter. Commands support single/double quotes and backslash escapes; pipelines and
 redirection use the separate bounded [native pipeline interface](PIPELINES.md).
-While a native pipeline runs, Ctrl-C interrupts all its stages and returns status
-130; other command-time keys are discarded. Background `jobs`/`fg`/`bg` and
-application terminal modes remain unavailable; see [job scope](JOBS.md).
+While a foreground pipeline runs, Ctrl-C interrupts all its stages and returns
+status 130. Other command-time keys are discarded. The normal shell also runs
+one [background pipeline](JOBS.md#normal-shell-background-pipelines) with file output.
 The initial working directory and namespace root are `/`.
 
 | Command | Behavior |
 | --- | --- |
 | `help` | Bounded usage lines for every available command |
+| `status`, `uptime` | Show uptime in logical seconds. `status` also prints the current directory, storage and memory records, child quota, jobs and pipeline status |
+| `history`, `history clear` | List the last eight commands oldest first or clear the shell recall buffer. Serial output and captured transcripts persist |
+| `bg PIPELINE > FILE`, `jobs` | Launch one native pipeline with file output or inspect its running or finished state |
+| `fg ID`, `cancel ID` | Wait in the foreground or cancel a pipeline. Both collect the final report and release its slot |
+| `upper`, `lower`, `match TEXT` | Pipeline stages for ASCII case conversion and literal line selection |
 | `head PATH`, `wc PATH`, `hex PATH` | Launch independently built [storage utilities](STORED_PROGRAMS.md); track/reap them as jobs |
 | `run NAME PATH` | Launch a named immutable installed APP with one path argument |
 | `NAME PATH` | Resolve any other valid name in the installed APP namespace; built-ins take precedence |
@@ -200,8 +205,29 @@ dispatch within their fixed stage/stream budgets. The separate cooperative execu
 is host-tested. The [bounded scripting language](SCRIPTING.md) executes `source`
 and optional guest startup configuration with variables, status branches and loops;
 its exclusions include native launch and pipeline/redirection syntax. Native Ctrl-C
-interrupts the foreground pipeline; general background ownership and terminal mode
-restoration remain open in [C3 job control](JOBS.md).
+interrupts the foreground pipeline. The shell owns the console throughout.
+See [C3 job control](JOBS.md) for the remaining delegation work.
+
+### Using the normal shell
+
+The following commands create a file, select the lines containing `build`,
+convert them to uppercase and save the result. Use the number printed by
+`bg` if a previous job has already used ID 1.
+
+```text
+touch /USER/NOTES
+addline /USER/NOTES "build kernel"
+addline /USER/NOTES review
+touch /USER/RESULT
+bg cat < /USER/NOTES | match build | upper > /USER/RESULT
+jobs
+fg 1
+cat /USER/RESULT
+```
+
+The result contains `BUILD KERNEL`. Use distinct input and output files.
+These interactive additions ship in the normal shell. The diagnostic
+validation shell retains its existing foreground-only command set.
 
 ## C2 command execution acceptance checklist
 

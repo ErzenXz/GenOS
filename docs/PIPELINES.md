@@ -15,6 +15,14 @@ cat < /USER/HALF >> /USER/OUT
 gen | cat | take > /USER/FIRST
 ```
 
+The normal shell also routes `upper`, `lower` and `match TEXT` through
+`PIPE.APP`. Case conversion changes ASCII letters only. Matching is literal,
+case-sensitive and line based. The stage accepts up to 64 bytes including
+`match `, trims surrounding spaces from the pattern and preserves each selected
+line's LF or unterminated ending. A line exceeding 512 bytes before LF returns
+stage status 2. Earlier writes can already be visible. See the
+[background example](TERMINAL.md#using-the-normal-shell).
+
 The installed, independently SDK-built `PIPE.APP` provides `cat` (byte relay),
 `slow` (one byte and one timer-tick sleep per read), `take` (forward three bytes,
 then exit), and `gen` (1,024 repeating lowercase alphabet bytes). Diagnostic

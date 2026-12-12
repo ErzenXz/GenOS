@@ -54,6 +54,15 @@ pub struct Report {
     pub canceled_waits: Option<u8>,
 }
 
+impl Report {
+    const INITIAL: Self = Self {
+        status: 125,
+        stages: [None; 3],
+        failed_stage: None,
+        canceled_waits: None,
+    };
+}
+
 #[derive(Clone, Copy)]
 enum Observation {
     None,
@@ -97,17 +106,18 @@ impl<'a, B: Backend> Job<'a, B> {
     // Keep admission separate from pumping within the fixed native RX budget.
     #[inline(never)]
     pub fn start(plan: &Plan<'_>, backend: &'a mut B) -> Self {
-        let mut job = Self {
+        let mut job = Self::idle(backend);
+        job.launch(plan);
+        job
+    }
+
+    fn idle(backend: &'a mut B) -> Self {
+        Self {
             backend,
             ends: [0; 4],
             children: [0; 3],
             files: [0; 2],
-            report: Report {
-                status: 125,
-                stages: [None; 3],
-                failed_stage: None,
-                canceled_waits: None,
-            },
+            report: Report::INITIAL,
             feed: 0,
             drain: 0,
             input: [0; 128],
@@ -116,17 +126,25 @@ impl<'a, B: Backend> Job<'a, B> {
             output: [0; 80],
             output_length: 0,
             written: 0,
-            count: plan.count as u8,
-            turns: 4096,
+            count: 0,
+            turns: 0,
             observation: Observation::None,
-        };
-        match job.admit(plan) {
-            Ok(()) => {}
-            Err(status) => {
-                job.finish(status);
-            }
         }
-        job
+    }
+
+    fn launch(&mut self, plan: &Plan<'_>) {
+        self.count = plan.count as u8;
+        self.turns = 4096;
+        self.pending = 0;
+        self.offset = 0;
+        self.output_length = 0;
+        self.written = 0;
+        self.feed = 0;
+        self.drain = 0;
+        self.report = Report::INITIAL;
+        if let Err(status) = self.admit(plan) {
+            self.finish(status);
+        }
     }
 
     fn finish(&mut self, status: u8) -> Report {
@@ -227,6 +245,10 @@ impl<'a, B: Backend> Job<'a, B> {
     /// The 4,096-turn budget spans resumptions.
     #[inline(never)]
     pub fn step(&mut self) -> Option<Report> {
+        self.pump(true)
+    }
+
+    fn pump(&mut self, foreground: bool) -> Option<Report> {
         if self.count == 0 {
             return Some(self.report);
         }
@@ -234,15 +256,15 @@ impl<'a, B: Backend> Job<'a, B> {
             return Some(self.finish(124));
         }
         self.turns -= 1;
-        match self.turn() {
+        match self.turn(foreground) {
             Ok(Some(status)) => Some(self.finish(status)),
             Ok(None) => None,
             Err(_) => Some(self.finish(2)),
         }
     }
 
-    fn turn(&mut self) -> Result<Option<u8>, Error> {
-        if self.backend.poll_interrupt()? {
+    fn turn(&mut self, foreground: bool) -> Result<Option<u8>, Error> {
+        if foreground && self.backend.poll_interrupt()? {
             self.cancel_waits();
             return Ok(Some(130));
         }
@@ -344,7 +366,11 @@ impl<'a, B: Backend> Job<'a, B> {
                 .map(Some)
                 .ok_or(Error::Failed);
         }
-        if parked + sleeping == self.count && parked == self.count - 1 && sleeping == 1 {
+        if foreground
+            && parked + sleeping == self.count
+            && parked == self.count - 1
+            && sleeping == 1
+        {
             match core::mem::replace(&mut self.observation, Observation::None) {
                 Observation::Hold => {
                     if self.backend.interrupt() {
@@ -407,6 +433,85 @@ pub fn run(plan: &Plan<'_>, backend: &mut impl Backend) -> Report {
             return report;
         }
         job.backend.pause();
+    }
+}
+
+/// One shell-local slot. Children are controlled only through the handles in
+/// the job. A number from a previous launch can never select a later job.
+pub struct Background<'a, B: Backend> {
+    job: Job<'a, B>,
+    last_id: u64,
+    occupied: bool,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum LaunchError {
+    Busy,
+    RedirectRequired,
+    Exhausted,
+    Failed(Report),
+}
+
+impl<'a, B: Backend> Background<'a, B> {
+    pub fn new(backend: &'a mut B) -> Self {
+        Self {
+            job: Job::idle(backend),
+            last_id: 0,
+            occupied: false,
+        }
+    }
+
+    pub fn launch(&mut self, plan: &Plan<'_>) -> Result<u64, LaunchError> {
+        if self.occupied {
+            return Err(LaunchError::Busy);
+        }
+        if plan.output.is_none() {
+            return Err(LaunchError::RedirectRequired);
+        }
+        let id = self.last_id.checked_add(1).ok_or(LaunchError::Exhausted)?;
+        // Retry any outstanding cleanup before reusing handle slots.
+        if !self.job.cleanup() {
+            return Err(LaunchError::Exhausted);
+        }
+        self.job.launch(plan);
+        if self.job.count == 0 {
+            return Err(LaunchError::Failed(self.job.report));
+        }
+        self.last_id = id;
+        self.occupied = true;
+        Ok(id)
+    }
+
+    pub fn status(&self) -> Option<(u64, Option<Report>)> {
+        self.occupied.then_some((
+            self.last_id,
+            (self.job.count == 0).then_some(self.job.report),
+        ))
+    }
+
+    /// Return whether the caller should schedule another timed input wait.
+    pub fn advance(&mut self) -> bool {
+        self.occupied && self.job.pump(false).is_none()
+    }
+
+    /// The caller arms the console latch before foregrounding a live job.
+    /// A completed result can be collected without performing any further I/O.
+    pub fn collect(&mut self, id: u64, cancel: bool) -> Option<Report> {
+        if !self.occupied || self.last_id != id {
+            return None;
+        }
+        let report = if cancel {
+            self.job.interrupt()
+        } else {
+            loop {
+                if let Some(report) = self.job.step() {
+                    break report;
+                }
+                self.job.backend.pause();
+            }
+        };
+        self.occupied = false;
+        Some(report)
     }
 }
 

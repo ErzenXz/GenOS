@@ -4,16 +4,31 @@ Native foreground pipelines now use an authenticated, process-owned Ctrl-C
 latch independently of parked keyboard waits; see [the native slice](#native-foreground-interruption).
 The [native console mode API](#native-console-modes) restores serial modes on
 console-owner retirement. The [resumable native runner](#resumable-native-pipeline-runner)
-now retains execution state between turns. Background pipeline ownership remains
-unimplemented in the active shell.
+now retains execution state between turns. The normal shell uses that runner for one background slot.
 
-`kernel/src/jobs.rs` owns bounded records around the real cooperative
-[pipeline executor](PIPELINES.md). It is an executable library component,
-not connected to the active Ring 3 shell, serial input, or process manager.
-The interactive shell still provides only the commands in [TERMINAL.md](TERMINAL.md).
-For pipelines, `jobs`, `fg`, and `bg` remain component operations rather than
-active interactive group controls. The shell's existing single-process `jobs`
-records do not track native pipelines. C3 remains unchecked.
+## Normal shell background pipelines
+
+`bg PIPELINE > FILE` starts up to three native children with a separate output
+file. The file must already exist. Use `>>` to append. Redirection opens before
+child launch, so a later failure can leave a truncated file or partial output.
+The shell keeps the console and each child's process handle. Pipeline IDs are
+session-local, monotonic and separate from `ps` process job numbers.
+
+`jobs` shows the ID and state. A finished result stays available until `fg ID`
+or `cancel ID` collects it. For a live job, `fg` waits with Ctrl-C armed and
+`cancel` terminates the pipeline. A successful cancellation reports 130.
+Stale IDs and occupied slots are rejected before touching any children.
+
+The shell advances the background pump before keyboard waits and between
+ordinary foreground pipeline turns. Only the foreground pump consumes Ctrl-C.
+One-tick keyboard waits keep the pump moving at an idle prompt. Other synchronous
+commands can delay pumping. Each pipeline has a cumulative 4,096-turn limit.
+The shell retains input and terminal mode authority throughout. General group
+delegation and guest verification of concurrent interaction remain open.
+
+The following sections describe the separate cooperative library in
+`kernel/src/jobs.rs`. Its stage and terminal hooks are independent of the
+normal shell's native process handles.
 
 ## Ownership and bounds
 

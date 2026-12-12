@@ -132,7 +132,7 @@ The syscall number is passed in `rax`. Scalar arguments use `rdi`, `rsi`, `rdx`,
 | 15 | `close_handle` | handle | revokes the capability and returns `0`; stale or foreign values are rejected |
 | 16 | `open_file_with_rights` | path address/length and rights mask | blocks, then returns an opaque handle with granted read, write, or directory-management rights |
 | 17 | `write_handle` | handle and input address/length `0..128` | nonempty writes copy into the kernel, block and commit the admitted prefix; empty writes check authority and return `0` without storage I/O |
-| 18 | `wait_input` | writable event address, exact size `32`, and keyboard/pointer mask | blocks until a matching event is copied, then returns `32`; contention returns `USER_ERROR_UNAVAILABLE` |
+| 18 | `wait_input` | writable event address, exact size `32`, keyboard/pointer mask, wait mode | mode 0 blocks until delivery. Optional feature 1024 admits mode 1 for a one-tick wait. Delivery returns 32, expiry returns zero without copy-out, contention returns `USER_ERROR_UNAVAILABLE` |
 | 19 | `create_endpoint` | all zero | publishes this process's endpoint and returns its opaque receive handle; `USER_ERROR_UNAVAILABLE` when one is already published or the four handle slots are full |
 | 20 | `connect_endpoint` | target PID `1..255`; remaining arguments zero | returns an opaque send handle naming that PID and the generation it publishes now; `USER_ERROR_UNAVAILABLE` when the PID is not live, publishes nothing, or the caller's handle table is full |
 | 21 | `send_endpoint` | nonzero send handle and a `u64` value; remaining arguments zero | `0` when the message is delivered or queued; `USER_ERROR_INVALID_ARGUMENT` for a handle that is not a live send capability or whose target generation is gone; `USER_ERROR_UNAVAILABLE` when this producer already has a message queued, the queue is full, or the copy into a parked receiver fails |
@@ -171,6 +171,7 @@ The syscall number is passed in `rax`. Scalar arguments use `rdi`, `rsi`, `rdx`,
 | 63 | `spawn_explicit` (optional feature 16) | lifecycle handle, request address, exact length 752; remaining arguments zero | copies the complete versioned request before deferral, constructs privately, atomically moves stdio and returns a typed process handle; failure retains donor streams |
 | 66 | `power` (optional feature 128) | exact local shell supervisor handle, action 0 shutdown or 1 reboot; four remaining arguments zero | parks the authorized live console shell, freezes dispatch and starts ordered stopping/draining; denial returns invalid argument; accepted requests never resume, including failure into independent inspection |
 | 67 | `console_mode` (optional feature 256) | live console capability, operation GET=0/SET=1, mode bits ECHO=1/LITERAL=2; three reserved arguments zero, GET mode zero | GET returns bits; SET returns zero or denies without mutation; exact process retirement restores the saved baseline; [contract and retained tests](JOBS.md#native-console-modes) |
+| 69 | `uptime` (optional feature 2048) | six zero arguments | whole logical seconds since timer initialization, available to the developer profile |
 
 The supervisor capability also authorizes the local machine's
 [ordered power operation](GUEST_POWER.md). Both syscall entry and manager admission
@@ -304,7 +305,7 @@ Only Ring 3 page faults and general-protection faults can become process-local t
 - Directory creation and removal require an exact process-owned parent handle carrying `MANAGE`; protected parents never reach the VFS.
 - Removing a non-empty directory is rejected, and successful deletion revokes every open handle naming the removed path before it can be recreated.
 - Open, read, and write completions bind task ID, Ring 3 PID, handle generation, path, offset, limits, and payload identity.
-- A blocked input waiter leaves runnable selection until one matching event is copied into its validated private data page.
+- A blocked input waiter leaves runnable selection until delivery to its validated private data page or the optional one-tick deadline. Both paths consume the same pending record.
 - Keyboard and pointer masks are enforced before routing; a mismatch remains available to normal desktop handling.
 - Input ownership is one-shot and exclusive, with explicit contention failure rather than event duplication or waiter replacement.
 - Keyboard characters, special keys, pointer deltas, positions, and button bits have tested fixed-layout encodings.

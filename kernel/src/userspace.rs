@@ -1324,7 +1324,16 @@ impl ProcessManager {
                     address,
                     length,
                     mask,
-                } => self.block_input(index, address, length, mask),
+                    timed,
+                } => self.block_input(
+                    index,
+                    PendingInput {
+                        address,
+                        length,
+                        mask,
+                        deadline: timed.then(|| tick.saturating_add(1)),
+                    },
+                ),
                 ProcessEvent::CreateEndpoint => self.complete_endpoint_create(index),
                 ProcessEvent::ConnectEndpoint(pid) => self.complete_endpoint_connect(index, pid),
                 ProcessEvent::SendEndpoint { handle, value } => {
@@ -1984,6 +1993,20 @@ impl ProcessManager {
 
     fn wake_sleepers(&mut self, tick: u64) {
         for managed in self.slots.iter_mut().flatten() {
+            // Delivery consumes the same record. A timeout never copies a stale
+            // event or wakes a new wait after delivery or process retirement.
+            if managed.state == ManagedState::Waiting
+                && managed.blocked_on == BlockReason::Input
+                && managed
+                    .pending_input
+                    .and_then(|input| input.deadline)
+                    .is_some_and(|deadline| tick >= deadline)
+            {
+                managed.pending_input = None;
+                managed.blocked_on = BlockReason::None;
+                managed.state = ManagedState::Ready;
+                managed.process.context.rax = 0;
+            }
             if managed.state == ManagedState::Sleeping && tick >= managed.wake_at {
                 managed.state = ManagedState::Ready;
                 managed.wake_at = 0;
@@ -2769,7 +2792,8 @@ impl ProcessManager {
         }
     }
 
-    fn block_input(&mut self, index: usize, address: u64, length: u64, mask: u64) {
+    fn block_input(&mut self, index: usize, pending: PendingInput) {
+        let mask = pending.mask;
         let waiter_exists = self.slots.iter().enumerate().any(|(slot, managed)| {
             slot != index
                 && managed.as_ref().is_some_and(|managed| {
@@ -2795,11 +2819,7 @@ impl ProcessManager {
         }
         managed.state = ManagedState::Waiting;
         managed.blocked_on = BlockReason::Input;
-        managed.pending_input = Some(PendingInput {
-            address,
-            length,
-            mask,
-        });
+        managed.pending_input = Some(pending);
         crate::serial::trace::print("USER_INPUT_BLOCK pid=");
         crate::serial::trace::print_u64(managed.process.pid as u64);
         crate::serial::trace::print(" mask=");

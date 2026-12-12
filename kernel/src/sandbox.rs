@@ -125,6 +125,7 @@ mod tests {
             USER_SYSCALL_STREAM_GRANT,
             USER_SYSCALL_POWER,
             USER_SYSCALL_PROCESS_QUOTA,
+            USER_SYSCALL_UPTIME,
             69,
             u64::MAX,
         ] {
