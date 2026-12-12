@@ -264,7 +264,7 @@
     {
       "lines": 246,
       "path": "kernel/src/file_snapshot.rs",
-      "sha256": "f272213d8b03d435e17a423b106914aa1e16758c18afcd35985308b45ec4b836"
+      "sha256": "06c823a915673b2f89f0dde9e8a46b3c2b8c57892a97e288c6b025487ef5c466"
     },
     {
       "lines": 156,
@@ -274,7 +274,7 @@
     {
       "lines": 190,
       "path": "kernel/src/file_tool_command_tests.rs",
-      "sha256": "38201ce53b5356389565bc28d80085617025b19101e91b961bedb666f5eb958e"
+      "sha256": "2943d1c4722d17ec8c794bddfeb7e6f3adcbc925b760d924b3733142b795bda1"
     },
     {
       "lines": 147,
@@ -289,7 +289,7 @@
     {
       "lines": 362,
       "path": "kernel/src/file_tools_tests.rs",
-      "sha256": "ffb344e83bd84ad657672f36571e69953dfe67ba4a84b07298fad751972e5114"
+      "sha256": "5113c18466cf9a75476ea3b1115107183f8fc1bff034af6138982ee93f802d91"
     },
     {
       "lines": 1281,
@@ -592,9 +592,9 @@
       "sha256": "1cd5c0d1941391caa9173254b34d8316acbab3fc0e3f4d83d734fc20d3090818"
     },
     {
-      "lines": 391,
+      "lines": 435,
       "path": "kernel/src/process_handle.rs",
-      "sha256": "c46d967708e8cd251e919a41ca62adc3cfac01191a43f8b77839a333bfc27888"
+      "sha256": "77b3a2e737442b70acc4c692ca3bfe779251b1bdf26465d20517cc2a6a541a5e"
     },
     {
       "lines": 66,
@@ -642,9 +642,9 @@
       "sha256": "2427baec1715521d04df4aacc1e1f1bd6e2f6c4e8f7b25ec279993109c5eb8a7"
     },
     {
-      "lines": 1495,
+      "lines": 1501,
       "path": "kernel/src/runtime.rs",
-      "sha256": "6a41050be7b182a5cda3370509e780c2850e62ecd53368663be9f3ece5083e7c"
+      "sha256": "8b742021d86d381ed5a04e46101d026a7acfcc9acccfab82f143ac28aae0d67c"
     },
     {
       "lines": 254,
@@ -787,9 +787,9 @@
       "sha256": "654a4e26d42bc5c883ecf8f9cc558b7816f998110a4c2a0fd2b72c530db052b5"
     },
     {
-      "lines": 467,
+      "lines": 498,
       "path": "kernel/src/storage_format.rs",
-      "sha256": "cdd6a17d6a6e44507919f1dd53834950c3bb05f3addcdeab70e3ce17b7ab37a8"
+      "sha256": "f8e4a6f6b035bd33c7c045f3f17f6b3abd2fb7dfedae2cc1b567cdf1ffa8ce66"
     },
     {
       "lines": 419,
@@ -802,9 +802,9 @@
       "sha256": "c3b99e13363ded8049b34819a25931dc74c8f75b39d5ecc180a4878051f988b5"
     },
     {
-      "lines": 1728,
+      "lines": 1746,
       "path": "kernel/src/storage_tests.rs",
-      "sha256": "7f2ec957b1863410b6a393aa687d095ceae42b972b4347b614fd6d3172dcedfa"
+      "sha256": "d23d5f30f8ca852221b421f6764a27cd290d345e397a25c6c02b5998944842e0"
     },
     {
       "lines": 388,
@@ -879,7 +879,7 @@
     {
       "lines": 6493,
       "path": "kernel/src/userspace.rs",
-      "sha256": "da2d5d2989d2eb58eb1e7ff1f3d51029c4537064379538ef2e7961a98b06cceb"
+      "sha256": "794e3f8ba94d16cedf4679a59a2e31ea2e24eed03fb690c6e75a6148a80added"
     },
     {
       "lines": 269,
@@ -902,9 +902,9 @@
       "sha256": "a6503b6108ec5b6ebf9b539263dae1d2a53ac3adf27d67b67c62e54db0c38509"
     },
     {
-      "lines": 734,
+      "lines": 710,
       "path": "kernel/src/userspace_lifecycle.rs",
-      "sha256": "94891534a0804523eca3bf02a5ac6e543183f72b0e346c5aafd21feacda7adc7"
+      "sha256": "66324051c04931565c0b737b6602137320ab45d0575ca449d104f56be1f7cf9b"
     },
     {
       "lines": 233,
@@ -927,14 +927,14 @@
       "sha256": "bf65ba0d04baa5b61e0be8d01c6d3c21f1acd0b61672a2563835df17740e393e"
     },
     {
-      "lines": 602,
+      "lines": 743,
       "path": "kernel/src/vfs.rs",
-      "sha256": "47e520f040e59441f2cfc28fb77412c2a4c21b0305337bc55268e6e51e20b931"
+      "sha256": "98fd8dc59b40d7863259a1c0402b55f90447f221af9d16c1a3c365a088c53d1c"
     },
     {
-      "lines": 145,
+      "lines": 142,
       "path": "kernel/src/vfs_snapshot.rs",
-      "sha256": "234b66549e722a1a7cd79e91f8325d88c61fa6244f2d821ce54bac39fa46b88d"
+      "sha256": "aed71837193908c085fc3869ebf833afe397998e2c54e0941b8614d067dd2472"
     },
     {
       "lines": 911,
@@ -1079,12 +1079,12 @@
     {
       "lines": 1196,
       "path": "tools/xtask/src/evidence_contract.rs",
-      "sha256": "ea0225e3701053335cdf4f557b5ab96a4d54259ecc1f2b729c6389846963d351"
+      "sha256": "24ebffb9e431480125f1f67dcfe93010508cf364a8d80e066708861ed451473e"
     },
     {
-      "lines": 3247,
+      "lines": 3248,
       "path": "tools/xtask/src/main.rs",
-      "sha256": "535119d5ce12fd5c8fbf07fc42f3e94cca2e352f264364ba35e3945a1acdc869"
+      "sha256": "c569f0c2aba98f45b4e7ae36b274a4d21ecdecb7fabfac700997835dbe7a9b7b"
     },
     {
       "lines": 1083,
@@ -1127,9 +1127,9 @@
       "sha256": "57cf4294a3c2a4f76990292661570f6d7b4270461d4f56a86d90823d6a59ed61"
     },
     {
-      "lines": 681,
+      "lines": 684,
       "path": "tools/xtask/src/storage_manifest.rs",
-      "sha256": "b865660376632ab307aa3486f0d10f9b1ddd48d7d66ade7d4d238ac685346406"
+      "sha256": "e2749d1a3af573e3235b5e349afab5bddb3395517ea6fd5de85037a74fbf0fed"
     },
     {
       "lines": 692,
@@ -1254,7 +1254,7 @@
     {
       "lines": 168,
       "path": "userspace/shell/src/file_quota_probe.rs",
-      "sha256": "f6929306768e6f8105c890c72288641bb58594ee4644975edde9efed2177776c"
+      "sha256": "0c72617d02ca46500178a09beb67111d0b800cf8adc86830875707241a5ca2e5"
     },
     {
       "lines": 15,
@@ -1262,14 +1262,14 @@
       "sha256": "e6db3cf6fd9b089522a9d36074f5fef7de22a52b9083eb8fe10ef41a330730a9"
     },
     {
-      "lines": 2410,
+      "lines": 2468,
       "path": "userspace/shell/src/main.rs",
-      "sha256": "8e11c72152b75baebc0b9ea1cec7153c03be892b90418eb214dcbf11ee68a61e"
+      "sha256": "6805c2cbf4894af7888193d46d6d45378be0d0710da8fcc85fddb8af630258fd"
     },
     {
       "lines": 869,
       "path": "userspace/shell/src/parser.rs",
-      "sha256": "0961e533be69e09f5eb3b653ea60cee1473a94019e55a2707e2f56993aa22800"
+      "sha256": "e2e2fa490725b9f27bf716358b1f9154549a89359d5c400ee88df54a4aa8900b"
     },
     {
       "lines": 359,

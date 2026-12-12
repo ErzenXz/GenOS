@@ -340,7 +340,7 @@ fn parse_line_number(input: &[u8]) -> Option<u64> {
         }
         value = value.checked_mul(10)?.checked_add(u64::from(byte - b'0'))?;
     }
-    (1..=512).contains(&value).then_some(value)
+    (1..=8192).contains(&value).then_some(value)
 }
 
 // Keep lookup's iterator/comparison register pressure separate from command
@@ -512,11 +512,11 @@ mod tests {
             ),
             (b"mv A B", genos_user_runtime::FILE_TOOL_MOVE, b"A", b"B", 0),
             (
-                b"edit A 512 two  words",
+                b"edit A 8192 two  words",
                 genos_user_runtime::FILE_TOOL_REPLACE,
                 b"A",
                 b"two  words",
-                512,
+                8192,
             ),
             (
                 b"edit A 1 \"\"",
@@ -556,7 +556,7 @@ mod tests {
             b"cp A B C",
             b"mv A",
             b"edit A 0 x",
-            b"edit A 513 x",
+            b"edit A 8193 x",
             b"edit A -1 x",
             b"edit A 18446744073709551616 x",
             b"edit A 1",

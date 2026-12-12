@@ -32,7 +32,7 @@ def main() -> None:
         directory = Path(temporary)
         source = directory / "source.img"
         manifest = directory / "namespace"
-        files = {"Mixed": None, "Mixed/Binary": bytes([0, 255, 10, 13]), "Empty": b""}
+        files = {"Mixed": None, "Mixed/Binary": bytes([0, 255, 10, 13]) * 2048, "Empty": b""}
         initial = disk_fixture(files)
         source.write_bytes(initial)
 
@@ -64,12 +64,12 @@ def main() -> None:
         damaged.write_bytes(expected[:-1])
         command("verify-data-manifest", source, damaged, success=False)
         command("check-gfs2-downgrade", damaged, success=False)
-        growth = [("F", 513, "a" * 64, "/USER/" + str(n) + "X" * 59) for n in range(32)]
+        growth = [("F", 8193, "a" * 64, "/USER/" + str(n) + "X" * 59) for n in range(32)]
         over = directory / "growth"
         over.write_bytes(encode(growth))
         report = command("check-gfs2-downgrade", over, success=False, contains="downgrade refused")
         for _, _, _, path in growth:
-            for reason in ("path exceeds 64 bytes", "file exceeds 512 bytes"):
+            for reason in ("path exceeds 64 bytes", "file exceeds 8192 bytes"):
                 if f"{path}: {reason}" not in report:
                     raise ValueError("preflight omitted an unrepresentable entry/reason")
         for _, _, _, path in growth[30:]:

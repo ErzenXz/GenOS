@@ -43,7 +43,7 @@ impl Default for VfsSnapshot {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::vfs::{VfsError, MAX_FILE_BYTES, MAX_NODES};
+    use crate::vfs::{VfsError, MAX_NODES};
 
     #[test]
     fn capture_precedes_mutation_and_owned_result_can_leave() {
@@ -65,11 +65,8 @@ mod tests {
         let mut live = RamVfs::new();
         live.init_root();
         for index in 1..MAX_NODES {
-            live.write(
-                &std::format!("/file{index}"),
-                &[index as u8; MAX_FILE_BYTES],
-            )
-            .unwrap();
+            live.write(&std::format!("/file{index}"), &[index as u8; 512])
+                .unwrap();
         }
         let mut snapshot = VfsSnapshot::new();
         snapshot.with_snapshot(&mut live, |live, saved| {
@@ -83,7 +80,7 @@ mod tests {
         for index in 1..MAX_NODES {
             assert_eq!(
                 live.read(&std::format!("/file{index}")),
-                Ok(&[index as u8; MAX_FILE_BYTES][..])
+                Ok(&[index as u8; 512][..])
             );
         }
     }

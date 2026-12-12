@@ -1,7 +1,10 @@
 use crate::console_text::FixedText;
 
 pub const MAX_NODES: usize = 32;
-pub const MAX_FILE_BYTES: usize = 512;
+pub const MAX_FILE_BYTES: usize = 8192;
+pub const MAX_USER_BYTES: usize = 17 * 1024;
+// Leave room for initrd and system files outside the persisted namespace.
+const ARENA_BYTES: usize = MAX_USER_BYTES + 4096;
 pub const MAX_PATH_BYTES: usize = 64;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -23,25 +26,38 @@ pub enum VfsError {
 }
 
 #[derive(Clone, Copy)]
-pub struct VfsNode {
+struct Node {
     path: FixedText,
     kind: NodeKind,
-    data: [u8; MAX_FILE_BYTES],
+    offset: usize,
     len: usize,
 }
 
-impl VfsNode {
-    pub const fn empty() -> Self {
+impl Node {
+    const fn empty() -> Self {
         Self {
             path: FixedText::empty(),
             kind: NodeKind::File,
-            data: [0; MAX_FILE_BYTES],
+            offset: 0,
             len: 0,
         }
     }
-
-    pub fn path(&self) -> &str {
+    fn path(&self) -> &str {
         self.path.as_str()
+    }
+}
+
+/// A view cannot outlive the packed data or survive a mutation.
+#[derive(Clone, Copy)]
+pub struct VfsNode<'a> {
+    path: &'a str,
+    kind: NodeKind,
+    data: &'a [u8],
+}
+
+impl<'a> VfsNode<'a> {
+    pub fn path(&self) -> &'a str {
+        self.path
     }
 
     pub fn kind(&self) -> NodeKind {
@@ -49,35 +65,98 @@ impl VfsNode {
     }
 
     pub fn len(&self) -> usize {
-        self.len
+        self.data.len()
     }
-
     pub fn is_empty(&self) -> bool {
-        self.len == 0
+        self.data.is_empty()
     }
-
-    pub fn data(&self) -> &[u8] {
-        &self.data[..self.len]
+    pub fn data(&self) -> &'a [u8] {
+        self.data
     }
 }
 
 pub struct RamVfs {
-    nodes: [VfsNode; MAX_NODES],
+    nodes: [Node; MAX_NODES],
     len: usize,
+    bytes: [u8; ARENA_BYTES],
+    used: usize,
 }
 
 impl RamVfs {
     pub const fn new() -> Self {
         Self {
-            nodes: [VfsNode::empty(); MAX_NODES],
+            nodes: [Node::empty(); MAX_NODES],
             len: 0,
+            bytes: [0; ARENA_BYTES],
+            used: 0,
         }
     }
 
-    /// Replace all owned nodes and metadata without a raw copy or heap allocation.
     pub fn copy_from(&mut self, source: &Self) {
         self.nodes.copy_from_slice(&source.nodes);
         self.len = source.len;
+        self.bytes.copy_from_slice(&source.bytes);
+        self.used = source.used;
+    }
+
+    fn view<'a>(&'a self, node: &'a Node) -> VfsNode<'a> {
+        VfsNode {
+            path: node.path(),
+            kind: node.kind,
+            data: &self.bytes[node.offset..node.offset + node.len],
+        }
+    }
+
+    pub fn user_bytes(&self) -> usize {
+        self.nodes[..self.len]
+            .iter()
+            .filter(|node| crate::path_policy::is_user_writable_path(node.path()))
+            .map(|node| node.len)
+            .sum()
+    }
+
+    fn free_for(&self, path: &str) -> usize {
+        if crate::path_policy::is_user_writable_path(path) {
+            self.user_free()
+        } else {
+            ARENA_BYTES - self.used
+        }
+    }
+
+    fn user_free(&self) -> usize {
+        (ARENA_BYTES - self.used).min(MAX_USER_BYTES - self.user_bytes())
+    }
+
+    pub fn space_report(&self) -> FixedText {
+        let mut text = FixedText::from_str("/USER used=");
+        text.push_u64(self.user_bytes() as u64);
+        text.push_str(" free=");
+        text.push_u64(self.user_free() as u64);
+        text.push_str(" file_limit=");
+        text.push_u64(MAX_FILE_BYTES as u64);
+        text.push_str(" free_nodes=");
+        text.push_u64((MAX_NODES - self.len) as u64);
+        text
+    }
+
+    // Node order is also extent order, including empty files and directories.
+    // Callers check both quotas before moving any bytes.
+    fn resize(&mut self, index: usize, len: usize) {
+        let old = self.nodes[index].len;
+        if old == len {
+            return;
+        }
+        let start = self.nodes[index].offset;
+        let used = self.used - old + len;
+        self.bytes.copy_within(start + old..self.used, start + len);
+        if used < self.used {
+            self.bytes[used..self.used].fill(0);
+        }
+        for node in &mut self.nodes[index + 1..self.len] {
+            node.offset = node.offset - old + len;
+        }
+        self.used = used;
+        self.nodes[index].len = len;
     }
 
     pub fn init_root(&mut self) {
@@ -110,8 +189,13 @@ impl RamVfs {
             if self.nodes[index].kind == NodeKind::Directory {
                 return Err(VfsError::IsDirectory);
             }
-            self.nodes[index].len = 0;
-            self.write_data(index, data)
+            if data.len() > self.nodes[index].len + self.free_for(path) {
+                return Err(VfsError::NoSpace);
+            }
+            self.resize(index, data.len());
+            let start = self.nodes[index].offset;
+            self.bytes[start..start + data.len()].copy_from_slice(data);
+            Ok(())
         } else {
             self.insert(path, NodeKind::File, data)
         }
@@ -121,30 +205,23 @@ impl RamVfs {
         if data.len() > MAX_FILE_BYTES {
             return Err(VfsError::NoSpace);
         }
-        let index = if let Some(index) = self.find_index(path) {
-            index
-        } else {
-            self.insert(path, NodeKind::File, &[])?;
-            self.find_index(path).ok_or(VfsError::NotFound)?
+        let Some(index) = self.find_index(path) else {
+            return self.insert(path, NodeKind::File, data);
         };
-        if self.nodes[index].kind == NodeKind::Directory {
+        let node = &self.nodes[index];
+        if node.kind == NodeKind::Directory {
             return Err(VfsError::IsDirectory);
         }
-        let start = self.nodes[index].len;
-        if start
-            .checked_add(data.len())
-            .is_none_or(|end| end > MAX_FILE_BYTES)
-        {
+        if data.len() > (MAX_FILE_BYTES - node.len).min(self.free_for(path)) {
             return Err(VfsError::NoSpace);
         }
-        for (offset, byte) in data.iter().enumerate() {
-            self.nodes[index].data[start + offset] = *byte;
-        }
-        self.nodes[index].len += data.len();
+        let start = node.offset + node.len;
+        self.resize(index, node.len + data.len());
+        self.bytes[start..start + data.len()].copy_from_slice(data);
         Ok(())
     }
 
-    /// Write the largest prefix that fits the per-file quota. A nonempty write
+    /// Write the largest prefix that fits both quotas. A nonempty write
     /// with no capacity returns NoSpace; an empty write returns zero. Holes are
     /// rejected. The caller must commit before acknowledging this byte count.
     pub fn write_at(&mut self, path: &str, offset: usize, data: &[u8]) -> Result<usize, VfsError> {
@@ -155,13 +232,17 @@ impl RamVfs {
         if offset > self.nodes[index].len {
             return Err(VfsError::InvalidOffset);
         }
-        let count = data.len().min(MAX_FILE_BYTES - offset);
+        let limit = MAX_FILE_BYTES.min(self.nodes[index].len + self.free_for(path));
+        let count = data.len().min(limit - offset);
         if count == 0 && !data.is_empty() {
             return Err(VfsError::NoSpace);
         }
         let end = offset + count;
-        self.nodes[index].data[offset..end].copy_from_slice(&data[..count]);
-        self.nodes[index].len = self.nodes[index].len.max(end);
+        if end > self.nodes[index].len {
+            self.resize(index, end);
+        }
+        let start = self.nodes[index].offset + offset;
+        self.bytes[start..start + count].copy_from_slice(&data[..count]);
         Ok(count)
     }
 
@@ -170,7 +251,7 @@ impl RamVfs {
         if self.nodes[index].kind == NodeKind::Directory {
             return Err(VfsError::IsDirectory);
         }
-        self.nodes[index].len = 0;
+        self.resize(index, 0);
         Ok(())
     }
 
@@ -218,37 +299,73 @@ impl RamVfs {
         }
         let slash = target.rfind('/').ok_or(VfsError::InvalidPath)?;
         let parent = if slash == 0 { "/" } else { &target[..slash] };
-        match self.find(parent) {
-            Some(node) if node.kind == NodeKind::Directory => {}
-            Some(_) => return Err(VfsError::NotDirectory),
-            None => return Err(VfsError::NotFound),
+        let parent_index = self.find_index(parent).ok_or(VfsError::NotFound)?;
+        if self.nodes[parent_index].kind != NodeKind::Directory {
+            return Err(VfsError::NotDirectory);
         }
-        if let Some(target_index) = self.find_index(target) {
-            if target_index != source_index {
-                if self.nodes[target_index].kind != NodeKind::File {
-                    return Err(VfsError::IsDirectory);
-                }
-                if !replace {
-                    return Err(VfsError::Exists);
-                }
-                self.nodes[target_index] = self.nodes[source_index];
-                self.nodes[target_index].path = FixedText::from_str(target);
-                self.remove_index(source_index);
-                return Ok(());
+        let target_index = self.find_index(target).filter(|&i| i != source_index);
+        if let Some(i) = target_index {
+            if self.nodes[i].kind != NodeKind::File {
+                return Err(VfsError::IsDirectory);
+            }
+            if !replace {
+                return Err(VfsError::Exists);
             }
         }
+        if crate::path_policy::is_user_writable_path(target)
+            && !crate::path_policy::is_user_writable_path(source)
+            && self.nodes[source_index].len
+                > MAX_USER_BYTES - self.user_bytes() + target_index.map_or(0, |i| self.nodes[i].len)
+        {
+            return Err(VfsError::NoSpace);
+        }
         self.nodes[source_index].path = FixedText::from_str(target);
+        // Preserve replacement order. A new name below a later directory
+        // must also follow that directory in the ordered GFS2 snapshot.
+        if let Some(i) = target_index {
+            self.remove_index(i);
+            self.move_node(
+                source_index - usize::from(i < source_index),
+                i - usize::from(source_index < i),
+            );
+        } else if parent_index > source_index {
+            self.move_node(source_index, self.len - 1);
+        }
         Ok(())
     }
 
+    fn move_node(&mut self, from: usize, to: usize) {
+        if from == to {
+            return;
+        }
+        let first = from.min(to);
+        let last = from.max(to);
+        let mut offset = self.nodes[first].offset;
+        let end = self.nodes[last].offset + self.nodes[last].len;
+        let len = self.nodes[from].len;
+        let nodes = &mut self.nodes[first..=last];
+        if from < to {
+            self.bytes[offset..end].rotate_left(len);
+            nodes.rotate_left(1);
+        } else {
+            self.bytes[offset..end].rotate_right(len);
+            nodes.rotate_right(1);
+        }
+        for node in nodes {
+            node.offset = offset;
+            offset += node.len;
+        }
+    }
+
     fn remove_index(&mut self, index: usize) {
+        self.resize(index, 0);
         let mut i = index + 1;
         while i < self.len {
             self.nodes[i - 1] = self.nodes[i];
             i += 1;
         }
         self.len -= 1;
-        self.nodes[self.len] = VfsNode::empty();
+        self.nodes[self.len] = Node::empty();
     }
 
     pub fn stat(&self, path: &str) -> Result<FixedText, VfsError> {
@@ -264,11 +381,12 @@ impl RamVfs {
         Ok(text)
     }
 
-    pub fn find(&self, path: &str) -> Option<&VfsNode> {
+    pub fn find(&self, path: &str) -> Option<VfsNode<'_>> {
         self.nodes
             .iter()
             .take(self.len)
             .find(|node| eq_ignore_ascii_case(node.path(), path))
+            .map(|node| self.view(node))
     }
 
     pub fn list_root(&self) -> VfsIter<'_> {
@@ -285,7 +403,7 @@ impl RamVfs {
         &self,
         directory: &str,
         cursor: usize,
-    ) -> Result<Option<&VfsNode>, VfsError> {
+    ) -> Result<Option<VfsNode<'_>>, VfsError> {
         let parent = self.find(directory).ok_or(VfsError::NotFound)?;
         if parent.kind() != NodeKind::Directory {
             return Err(VfsError::NotDirectory);
@@ -296,7 +414,7 @@ impl RamVfs {
                 continue;
             }
             if ordinal == cursor {
-                return Ok(Some(node));
+                return Ok(Some(self.view(node)));
             }
             ordinal += 1;
         }
@@ -326,31 +444,18 @@ impl RamVfs {
                 None => return Err(VfsError::NotFound),
             }
         }
-        if self.len >= MAX_NODES {
+        if self.len >= MAX_NODES || data.len() > self.free_for(path) {
             return Err(VfsError::NoSpace);
         }
-        let index = self.len;
-        self.nodes[index] = VfsNode {
+        self.nodes[self.len] = Node {
             path: FixedText::from_str(path),
             kind,
-            data: [0; MAX_FILE_BYTES],
-            len: 0,
+            offset: self.used,
+            len: data.len(),
         };
+        self.bytes[self.used..self.used + data.len()].copy_from_slice(data);
+        self.used += data.len();
         self.len += 1;
-        if kind == NodeKind::File {
-            self.write_data(index, data)?;
-        }
-        Ok(())
-    }
-
-    fn write_data(&mut self, index: usize, data: &[u8]) -> Result<(), VfsError> {
-        if data.len() > MAX_FILE_BYTES {
-            return Err(VfsError::NoSpace);
-        }
-        for (offset, byte) in data.iter().enumerate() {
-            self.nodes[index].data[offset] = *byte;
-        }
-        self.nodes[index].len = data.len();
         Ok(())
     }
 
@@ -374,14 +479,14 @@ pub struct VfsIter<'a> {
 }
 
 impl<'a> Iterator for VfsIter<'a> {
-    type Item = &'a VfsNode;
+    type Item = VfsNode<'a>;
 
     fn next(&mut self) -> Option<Self::Item> {
         while self.index < self.vfs.len {
             let node = &self.vfs.nodes[self.index];
             self.index += 1;
             if node.path() != "/" {
-                return Some(node);
+                return Some(self.vfs.view(node));
             }
         }
         None
@@ -416,6 +521,42 @@ fn direct_child(directory: &str, candidate: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shared_quota_and_compaction_preserve_neighbors() {
+        let mut fs = RamVfs::new();
+        fs.init_root();
+        fs.mkdir("/USER").unwrap();
+        fs.write("/USER/A", &[1; MAX_FILE_BYTES]).unwrap();
+        fs.touch("/USER/EMPTY").unwrap();
+        fs.write("/USER/B", &[2; MAX_FILE_BYTES]).unwrap();
+        fs.write("/STATUS", b"system").unwrap();
+        fs.write("/user/C", &[3; 1022]).unwrap();
+        assert_eq!(fs.write_at("/user/empty", 0, b"abc"), Ok(2));
+        assert_eq!(fs.user_bytes(), MAX_USER_BYTES);
+        assert!(fs.space_report().as_str().contains("used=17408 free=0 "));
+        assert_eq!(fs.write("/USER/C", &[4; 1023]), Err(VfsError::NoSpace));
+        assert_eq!(fs.append("/USER/new", b"x"), Err(VfsError::NoSpace));
+        assert!(fs.find("/USER/new").is_none());
+        assert_eq!(
+            fs.rename_file("/STATUS", "/USER/EMPTY", true),
+            Err(VfsError::NoSpace)
+        );
+        assert_eq!(fs.write_at("/USER/C", 1021, b"xy"), Ok(1));
+        assert_eq!(fs.read("/USER/C").unwrap()[1021], b'x');
+        fs.write("/USER/A", b"ok").unwrap();
+        fs.append("/USER/EMPTY", &[5; 8190]).unwrap();
+        assert_eq!(&fs.read("/USER/EMPTY").unwrap()[..2], b"ab");
+        assert_eq!(fs.read("/USER/B").unwrap(), &[2; MAX_FILE_BYTES]);
+        fs.rename_file("/USER/B", "/USER/A", true).unwrap();
+        assert_eq!(fs.read("/USER/A").unwrap(), &[2; MAX_FILE_BYTES]);
+        fs.rename_file("/USER/EMPTY", "/USER/C", true).unwrap();
+        assert_eq!(&fs.read("/USER/C").unwrap()[2..], &[5; 8190]);
+        fs.truncate("/USER/A").unwrap();
+        fs.remove("/USER/C").unwrap();
+        assert_eq!(fs.user_bytes(), 0);
+        assert_eq!(fs.read("/STATUS").unwrap(), b"system");
+    }
 
     #[test]
     fn vfs_create_write_read_delete() {

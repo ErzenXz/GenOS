@@ -5,7 +5,7 @@
 use crate::capability::{HandleKind, HandleTable};
 use genos_abi::{USER_FILE_RIGHT_MANAGE, USER_FILE_RIGHT_READ, USER_FILE_RIGHT_WRITE};
 
-pub const SNAPSHOT_BYTES: usize = crate::vfs::MAX_FILE_BYTES;
+pub const SNAPSHOT_BYTES: usize = 512;
 
 #[derive(Clone, Copy)]
 struct Entry {

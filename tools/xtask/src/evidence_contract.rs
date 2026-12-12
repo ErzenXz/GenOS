@@ -101,7 +101,7 @@ pub const FULL: &[&str] = &[
     "USER_RAMFS_TEMP_APP_OK",
     "USER_HANDLE_TRUNCATE_OK",
     "USER_DURABLE_RESTORE_OK",
-    "USER_FILE_QUOTA_STREAM_OK bytes=512 short=2 handles=4 cleanup=complete",
+    "USER_FILE_QUOTA_STREAM_OK bytes=8192 short=2 handles=4 cleanup=complete",
     "USER_SOCKET_LISTENER_CAPABILITY_READY abi=18",
     "USER_SOCKET_CAPABILITY_READY abi=18",
     "USER_PROCESS_STATUS",
@@ -475,7 +475,7 @@ impl<'a> Contract<'a> {
             for position in truncates.iter().skip(1) {
                 if locate("USER_DURABLE_RESTORE_OK").is_some_and(|start| *position <= start)
                     || locate(
-                        "USER_FILE_QUOTA_STREAM_OK bytes=512 short=2 handles=4 cleanup=complete",
+                        "USER_FILE_QUOTA_STREAM_OK bytes=8192 short=2 handles=4 cleanup=complete",
                     )
                     .is_some_and(|end| *position >= end)
                     || lines[*position] != lines[truncates[0]]

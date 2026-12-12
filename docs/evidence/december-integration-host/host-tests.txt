@@ -1,5 +1,4 @@
-   Compiling genos_abi v0.1.0 (/Users/erzenkrasniqi/.codex/worktrees/audit-reference-boots/GenOS/crates/abi)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.47s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
      Running unittests src/lib.rs (target/debug/deps/genos_abi-492b94e3d18c0e83)
 
 running 19 tests
@@ -58,8 +57,7 @@ running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Compiling bootloader v0.1.0 (/Users/erzenkrasniqi/.codex/worktrees/audit-reference-boots/GenOS/bootloader)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.19s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
      Running unittests src/lib.rs (target/debug/deps/bootloader-414be00d1793514f)
 
 running 26 tests
@@ -95,7 +93,7 @@ test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
      Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
 
-running 775 tests
+running 778 tests
 test boot_cpu::tests::both_feature_bits_are_required_before_reading_apic_base ... ok
 test boot_cpu::tests::hardware_bsp_role_is_required_even_if_apic_id_is_zero ... ok
 test boot_cpu::tests::interrupt_setup_and_enablement_require_completed_prior_phases ... ok
@@ -550,6 +548,7 @@ test pipeline_redirect::tests::redirected_transfer_retries_partial_writes_and_tr
 test power::tests::shutdown_and_reset_issue_once_and_exhaust_without_retry ... ok
 test power::tests::unknown_chipset_or_invalid_pm_mapping_has_no_power_side_effect ... ok
 test process_handle::tests::close_reuse_and_owner_cleanup_never_reissue_old_authority ... ok
+test process_handle::tests::control_requires_the_original_parent_and_child_instances ... ok
 test process_handle::tests::exact_encoding_target_and_owner_registry_are_preserved ... ok
 test process_handle::tests::metadata_exhaustion_preserves_entries_and_does_not_spend_a_generation ... ok
 test process_handle::tests::registry_exhaustion_or_collision_publishes_nothing_and_spends_generation ... ok
@@ -683,6 +682,7 @@ test storage_format::tests::exhausted_or_duplicate_mount_rolls_back_and_fresh_mo
 test storage_format::tests::malformed_committed_entries_and_checksum_reject_without_publication ... ok
 test storage_format::tests::maximum_node_and_file_snapshot_round_trips ... ok
 test storage_format::tests::partition_bounds_read_only_and_first_valid_entry ... ok
+test storage_format::tests::rename_into_newer_directory_keeps_parent_and_payload_order ... ok
 test storage_under_test::commit_tests::ata_flush_settles_then_waits_for_real_completion_and_rejects_error_or_timeout ... ok
 test storage_under_test::commit_tests::ata_retry_admission_distinguishes_old_error_from_pending_or_failed_device ... ok
 test storage_under_test::commit_tests::cross_subsystem_schedules::seeded_transport_and_recovery_fail_again_then_exhaust_retry_budget ... ok
@@ -824,6 +824,7 @@ test vfs::tests::namespace_quota_denial_preserves_files_and_remove_reclaims_slot
 test vfs::tests::offset_writes_overwrite_extend_and_reject_holes ... ok
 test vfs::tests::oversized_file_operations_preserve_existing_data_and_namespace ... ok
 test vfs::tests::remove_rejects_non_empty_directories ... ok
+test vfs::tests::shared_quota_and_compaction_preserve_neighbors ... ok
 test vfs::tests::short_writes_exhaust_and_reclaim_file_quota ... ok
 test vfs::tests::vfs_create_write_read_delete ... ok
 test vfs::tests::vfs_lists_seeded_files ... ok
@@ -872,11 +873,9 @@ test xstate::tests::probe_metadata_is_nonzero_private_and_compared_at_every_boun
 test xstate::tests::rejects_each_missing_required_feature ... ok
 test xstate::tests::rejects_lazy_and_extended_state_modes ... ok
 
-test result: ok. 775 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.47s
+test result: ok. 778 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.91s
 
-   Compiling genos-user-runtime v0.1.0 (/Users/erzenkrasniqi/.codex/worktrees/audit-reference-boots/GenOS/userspace/runtime)
-   Compiling genos-shell v0.1.0 (/Users/erzenkrasniqi/.codex/worktrees/audit-reference-boots/GenOS/userspace/shell)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.43s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
      Running unittests src/lib.rs (target/debug/deps/genos_shell-b8b08fe6429d729f)
 
 running 80 tests
@@ -964,7 +963,7 @@ test storage_status::tests::rejects_unknown_duplicate_inconsistent_and_nontext_r
 test result: ok. 80 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
 
    Compiling xtask v0.1.0 (/Users/erzenkrasniqi/.codex/worktrees/audit-reference-boots/GenOS/tools/xtask)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.95s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.61s
      Running unittests src/main.rs (target/debug/deps/xtask-59b17457829f987b)
 
 running 153 tests
@@ -1122,5 +1121,5 @@ test validation_run::tests::recorded_validation_input_trace_is_not_mistaken_for_
 test validation_run::tests::serial_input_requires_the_issued_command_and_its_own_visible_reply ... ok
 test validation_run::tests::validation_trace_and_visible_output_must_both_prove_the_current_round_trip ... ok
 
-test result: ok. 153 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 52.83s
+test result: ok. 153 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 49.04s
 

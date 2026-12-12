@@ -1738,7 +1738,7 @@ fn smoke_qemu() -> Result<(), String> {
             "BLOCK_CACHE_HIT_OK",
             "PERSISTENT_STORAGE_CREATED",
             "USER_DURABLE_WRITE_OK",
-            "USER_FILE_QUOTA_STREAM_OK bytes=512 short=2 handles=4 cleanup=complete",
+            "USER_FILE_QUOTA_STREAM_OK bytes=8192 short=2 handles=4 cleanup=complete",
             "USER_SHELL_READY",
         ],
         false,
@@ -1791,7 +1791,7 @@ fn smoke_qemu() -> Result<(), String> {
             "USER_STORAGE_STATUS_VISIBLE_OK",
             "USER_RAMFS_TEMP_APP_OK",
             "USER_DURABLE_RESTORE_OK",
-            "USER_FILE_QUOTA_STREAM_OK bytes=512 short=2 handles=4 cleanup=complete",
+            "USER_FILE_QUOTA_STREAM_OK bytes=8192 short=2 handles=4 cleanup=complete",
             "USER_SHELL_READY",
         ],
         false,
@@ -2353,6 +2353,7 @@ fn decode_filesystem_slot(slot: usize, snapshot: &[u8]) -> Result<InspectedSlot,
     }
     let generation = u64::from_le_bytes(snapshot[8..16].try_into().unwrap());
     let mut cursor = SNAPSHOT_HEADER_BYTES;
+    let mut payload = 0;
     let mut entries = Vec::new();
     for _ in 0..snapshot[6] {
         if cursor + 4 > used {
@@ -2365,7 +2366,8 @@ fn decode_filesystem_slot(slot: usize, snapshot: &[u8]) -> Result<InspectedSlot,
             _ => return Err("invalid GenOS filesystem entry kind".to_string()),
         };
         let data_len = u16::from_le_bytes([snapshot[cursor + 2], snapshot[cursor + 3]]) as usize;
-        if path_len == 0 || (directory && data_len != 0) {
+        payload += data_len;
+        if data_len > 8192 || payload > 17 * 1024 || path_len == 0 || (directory && data_len != 0) {
             return Err("invalid GenOS filesystem entry header".to_string());
         }
         let path_start = cursor + 4;
@@ -2387,7 +2389,6 @@ fn decode_filesystem_slot(slot: usize, snapshot: &[u8]) -> Result<InspectedSlot,
                         byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-')
                     })
             })
-            || data_len > 512
             || entries
                 .iter()
                 .any(|entry: &InspectedEntry| entry.path.eq_ignore_ascii_case(&path))

@@ -170,7 +170,7 @@ the final uninterrupted passing execution separately.
 Current bounds matter: 9 managed asynchronous process slots including the shell;
 32 unified handles per process including 4 file and 4 socket handles; 8 child
 records per owner with a selectable admission quota of 0..8; 32 VFS nodes;
-512-byte files; 64-byte paths; 80-byte console writes; 128-byte socket queues;
+8 KiB files sharing 17 KiB under `/USER`; 64-byte paths; 80-byte console writes; 128-byte socket queues;
 32 heap pages per process within the existing 64-frame owner quota;
 4 global passive handshake slots and 4 stream slots, with a combined 2-slot
 per-owner ceiling; 8192 live dynamic frame grants
@@ -555,8 +555,8 @@ references, not an automatic filesystem selection. See [storage/platform researc
   admits short growth prefixes and reclaims only acknowledged truncations/removals.
   The [boot-local session volume](docs/STORAGE.md#session-volume) now supports
   1 MiB files and 1,024 entries under `/TMP`, with host tests for allocation,
-  quota exhaustion, copying and reuse. GFS2 retains its 512-byte file and
-  32-node bounds. Both volumes use 64-byte paths. Guest verification,
+  quota exhaustion, copying and reuse. GFS2 supports 8 KiB files sharing 17 KiB
+  of persistent data within a 32-node VFS. Both volumes use 64-byte paths. Guest verification,
   durable provider routing, per-owner data/namespace quotas, independent
   growth-format recovery and reference-VM budget measurements remain open.
   The [retained execution record](docs/STORAGE.md#october-27-aggregate-quota-execution-record)
@@ -813,7 +813,7 @@ choices, not prerequisites for GenOS's own launch/stream model.
   debug/release command transcripts and 1,560 file-tool fault cases independently
   decoded within 2,361 images. Owned DNS/ICMP requests have bounded packet/time
   budgets, exact authority, negative/exhaustion/cancellation and cleanup proofs.
-  The documented 512-byte/32-node/ASCII and bounded DNS/IPv4 echo profiles apply;
+  The documented 8 KiB/32-node/ASCII and bounded DNS/IPv4 echo profiles apply;
   ABI call 0 remains a constant-reply test. The [fresh merged-source audit](docs/VERIFICATION.md#october-20-babbbc-merged-acceptance-and-roadmap-audit)
   retains passing command and fault-corpus evidence. No remote integration is claimed.
 

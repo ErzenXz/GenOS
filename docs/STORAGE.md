@@ -56,7 +56,20 @@ The partition reserves two 40-sector, 20 KiB snapshot slots. Each slot contains:
 
 The decoder rejects unknown versions, missing commits, invalid checksums, truncated entries, invalid kinds, directory payloads, invalid UTF-8, duplicate paths, paths outside `/USER/`, and inconsistent used lengths. Directory entries remain in VFS insertion order so parents mount before descendants.
 
-The on-disk namespace inherits current VFS bounds: at most 32 total nodes, paths of at most 64 bytes, and files of at most 512 bytes. A complete snapshot fits within one slot under those limits.
+The kernel packs files into a shared byte array in directory listing order.
+A persistent file can hold 8 KiB. All files under `/USER` share 17 KiB of
+payload. Paths can use 64 bytes and the RAM namespace holds 32 nodes including
+root, directories and system files. The array includes another 4 KiB for
+system data. The `space` command reports available payload and node capacity
+from a read-only sample at open time. It does not measure physical disk space
+or guarantee a writable mount.
+
+Both 20 KiB slots retain the GFS2 v3 layout and checksum. At most 30 persistent
+entries, their headers and paths, the record header and 17 KiB of payload fit
+in one slot. Existing 512-byte files mount without conversion. **Back up the
+volume before downgrading.** A kernel with the old limit can reject a snapshot
+containing a file over 512 bytes and select a stale generation. Keep the new
+kernel and recovery tools together when using larger files.
 
 ## Commit and recovery
 
@@ -509,8 +522,9 @@ and atomic rename/link and meaningful sync assumptions remain unchanged.
 `verify-data-manifest` reconstructs the recovered GFS2 namespace and requires exact
 path/kind/order/length/hash equality. Unrelated image sectors or an inactive bad
 slot do not change namespace identity. `check-gfs2-downgrade` performs a **preflight
-only**, without writing an image: it reports every entry over 64 path bytes or 512
-file bytes, and every entry beyond the 30-entry persistent budget. An empty
+only**, without writing an image: it reports every entry over 64 path bytes or 8192
+file bytes, each entry beyond the 30-entry persistent budget, and any
+aggregate payload above 17 KiB. An empty
 namespace is refused because GFS2 v3 rejects zero-entry snapshots. Parser refusal
 precedes preflight for unsupported kinds/metadata, ambiguous names or malformed
 namespaces. No entry is truncated or dropped. Passing preflight does not prove
@@ -538,7 +552,7 @@ S2.3 or mark the missing provider as an external blocker.
 ## S2.3 acceptance checklist
 
 The checklist covers the full roadmap item and the remaining criteria from its
-previous Partial note. Current GFS2 limits remain 512-byte files, 32 RAM nodes and
+previous Partial note. Current GFS2 limits are 8 KiB files, 32 RAM nodes and
 64-byte complete paths. Retained test implementations are linked below; fresh
 committed-source execution results are recorded separately in the close-out
 execution record. Earlier `build/` paths in C2/C4 documents are historical and are
@@ -640,9 +654,10 @@ qualification remain open as listed in the acceptance checklist.
 ## Bounded file-stream quota slice (S2.2)
 
 The existing file-handle write path now accepts the largest prefix fitting the
-512-byte per-file quota. For example, a three-byte write at offset 510 returns
+8 KiB per-file and 17 KiB shared quotas. A three-byte write at offset 8190
+with sufficient shared capacity returns
 2 and writes only its first two bytes. A subsequent nonempty write at offset
-512 fails with no mutation. At the VFS layer a zero-length write at a valid
+8192 fails with no mutation. At the VFS layer a zero-length write at a valid
 offset returns zero. Empty handle reads/writes also return zero after checking
 the exact regular-file authority and corresponding right. They ignore the
 buffer address, preserve offset/observed size, and publish no pending request,
@@ -662,7 +677,7 @@ handle a positive short count: current shell helpers require a full count and
 can report failure after a prefix has committed.
 
 The quota is fixed and global in policy: 32 total VFS nodes including root and
-system/session files, 512 bytes per file, and 64-byte complete paths. There is no
+system files, 8 KiB per file, 17 KiB per persistent volume and 64-byte paths. There is no
 per-owner reservation or quota reporting ABI. Truncate reclaims logical file
 capacity; remove reclaims a namespace slot. A replacement node starts empty.
 These limits keep the existing two 20 KiB GFS2 slots and rollback storage valid.
@@ -690,8 +705,8 @@ through power cut and remount and preservation of unrelated files. This is an
 additional test, not an expansion of the retained 606-image corpus above.
 
 The writable phases of `cargo xtask test` additionally require the exact Ring 3
-`USER_FILE_QUOTA_STREAM_OK bytes=512 short=2 handles=4 cleanup=complete` proof.
-The production syscall/coordinator path writes 510 bytes, acknowledges two of
+`USER_FILE_QUOTA_STREAM_OK bytes=8192 short=2 handles=4 cleanup=complete` proof.
+The production syscall/coordinator path writes 8190 bytes, acknowledges two of
 three requested bytes, rejects further growth, and verifies every byte through a
 reader opened while the file was empty. It checks independent offsets, repeated
 EOF, truncate/reuse without rewinding a peer, stale-handle rejection and removal
@@ -726,14 +741,14 @@ counted as a large-capacity result.
 
 | Criterion | Retained evidence or exact remaining work |
 | --- | --- |
-| [ ] Larger files: at least 1 MiB | The optional `growth_provider::tests::one_mib_binary_file_short_counts_exhaustion_truncate_and_remount` proves host-backed 1 MiB binary bytes, partial counts, exhaustion, truncate/remove reuse and remount with 4 KiB I/O. `vfs::MAX_FILE_BYTES` remains 512; guest runtime/ABI routing and Ring 3 create/read/reopen remain absent. |
+| [ ] Larger files: at least 1 MiB | The optional `growth_provider::tests::one_mib_binary_file_short_counts_exhaustion_truncate_and_remount` proves host-backed 1 MiB binary bytes, partial counts, exhaustion, truncate/remove reuse and remount with 4 KiB I/O. `vfs::MAX_FILE_BYTES` is 8192; guest runtime/ABI routing and Ring 3 create/read/reopen remain absent. |
 | [ ] Larger directories: 1024 namespace entries | `growth_provider::tests::host_namespace_1024_entries_and_exact_255_byte_path_traverse_and_reclaim` exercises host traversal/churn/remount. `vfs::MAX_NODES` remains 32; [Aggregate accounting](#global-growth-quotas-and-mount-recount-october-26) now denies entry 1025 and recounts all non-root files/directories on host-backed remount. Guest enumeration remains absent. |
 | [ ] Complete paths of 255 bytes | Optional provider `Path` checks exact 255-byte paths, rejects 256 bytes and depth 33 without truncation; host tests persist/reopen a nested 255-byte path. `USER_PATH_MAX` and VFS remain 64; ABI/navigation/file-handle and independent-checker widening remain absent. |
 | [x] Bounded byte streams | `stream::tests` admission/rollback, short I/O, wrapped bytes, transfers larger than the queue, EOF/backpressure, cancellation and owner cleanup; Ring 3 `stream_probe.rs`/`.S` and exact `USER_STREAMS_READY` gate. See [C1 checklist](STREAMS.md#acceptance-checklist-and-retained-evidence). These are transport streams; they do not supply large persistent files. |
-| [x] Explicit current file/namespace/handle quotas with exhaustion and cleanup | Constants and compile-time snapshot bounds; `vfs::tests::{short_writes_exhaust_and_reclaim_file_quota,namespace_quota_denial_preserves_files_and_remove_reclaims_slot}`; `file_quota_probe.rs` fifth-open denial before creation and close/truncate/remove reuse. Limits remain 512 bytes/file, 32 nodes, 64-byte paths, four file handles/process and twenty registry entries/process. |
+| [x] Explicit current file/namespace/handle quotas with exhaustion and cleanup | Constants and compile-time snapshot bounds; `vfs::tests::{short_writes_exhaust_and_reclaim_file_quota,namespace_quota_denial_preserves_files_and_remove_reclaims_slot}`; `file_quota_probe.rs` fifth-open denial before creation and close/truncate/remove reuse. Limits are 8192 bytes/file, 32 nodes, 64-byte paths, four file handles/process and twenty registry entries/process. |
 | [x] Global data/namespace quotas in the optional growth core | [Quota slice](#global-growth-quotas-and-mount-recount-october-26): 1024 non-root entries and 32 MiB logical data, bounded read-only mount recount, exhaustion without quarantine, short extension prefixes, acknowledged truncate/remove reclamation and fault/cleanup tests. This is not guest ABI or durable per-owner accounting. |
 | [ ] Per-owner data/namespace budgets for the growth profile | Global growth limits and process handle limits now exist. Persistent bytes have no durable owner accounting/reservation or quota-reporting ABI. Define owner lifetime and admission/reclamation across create, overwrite, remove, failed commit and process exit; implement and test before advertising these budgets. |
-| [x] Partial file I/O with exact progress, failure and EOF semantics | `vfs::tests::every_file_cursor_preserves_binary_prefix_and_reports_quota_progress` checks all 513 offsets and six request lengths (3078 cases), binary bytes, zero progress and remove/reuse. `storage_under_test::commit_tests::quota_short_write_acknowledgement_and_recovery_are_complete_snapshots` checks successful prefixes and 176 before/after I/O faults; `file_quota_probe.rs` verifies actual Ring 3 510+2-byte writes, live independent cursors, repeated EOF and stale denial. |
+| [x] Partial file I/O with exact progress, failure and EOF semantics | `vfs::tests::every_file_cursor_preserves_binary_prefix_and_reports_quota_progress` checks all 8193 offsets and six request lengths (49158 cases), binary bytes, zero progress and remove/reuse. `storage_under_test::commit_tests::quota_short_write_acknowledgement_and_recovery_are_complete_snapshots` checks successful prefixes and 176 before/after I/O faults; `file_quota_probe.rs` verifies actual Ring 3 8190+2-byte writes, live independent cursors, repeated EOF and stale denial. |
 | [x] Empty file I/O checks authority without consuming resources | `syscall::tests::empty_file_io_ignores_addresses_but_preserves_shape_and_handle_admission` covers null/extreme addresses and malformed shapes. Production-manager `run_empty_file_io_probe` uses every file slot at file capacity with null/extreme addresses and checks unchanged cursor/size, no pending request or consumed ID and exact slot cleanup. The validation-only Ring 3 file matrix in `stream_probe.rs`/`.S` checks all four file slots, read/write-only, directory/console/foreign/zero/stale handles and null/extreme addresses (54 calls), then normal exit and exact frame/active-process reclamation. The full validation and memory gates require `USER_FILE_EMPTY_IO_OK authority=true requests=0 reclaimed=true`; the parser rejects incomplete or nonzero-request proofs. |
 | [x] Checked sector-callback prerequisite, unmounted | `storage_device::tests` covers partition/arithmetic/alignment bounds, command accounting/exhaustion, read-only admission, before/after read/write/flush errors, sticky quarantine and no-I/O cancellation/unwind disposal. `storage_under_test::commit_tests::growth_callbacks_share_the_production_device_fault_seam_without_touching_gfs2` adds 44 failures and legacy remount checks through the shared production device interface. See [scoped evidence](#checked-growth-sector-callbacks-october-20). This is not a mounted provider or a capacity result. |
 | [x] Pinned provider core, optional host/freestanding slice only | [Core evidence](#pinned-growth-provider-core-october-20): pinned littlefs, `LFS_NO_MALLOC`, stable static caches, checked callbacks, exact process-incarnation file-slot admission, cross-mount stale denial, command exhaustion and no-I/O disposal. Host capacity/fault tests and C address/undefined sanitizer checks run in `cargo xtask test`. This row does not imply the mounted-runtime criterion below. |
@@ -1133,8 +1148,8 @@ versioned source-manifest quotas/name policy before candidate writes. Import
 preflight also reserves one of the provider's 1024 non-root entries for the
 synthetic `/USER` directory, leaving at most 1023 source entries. Unsupported
 kinds, directory payloads, case aliases, missing parents and incompatible parent
-spelling are refused. Source limits still apply: 30 persistent entries, 512-byte
-files and 64-byte paths. Wider manifest limits do not enlarge the source decoder.
+spelling are refused. Source limits still apply: 30 persistent entries, 8 KiB
+files sharing 17 KiB and 64-byte paths. Wider manifest limits do not enlarge the source decoder.
 No timestamps, modes or ownership are synthesized.
 
 The 8 MiB image uses partition type `0x7d`, distinct from legacy `0x7e/0x7f`.

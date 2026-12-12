@@ -25,10 +25,11 @@ const _: () = {
     assert!(crate::vfs::MAX_PATH_BYTES == genos_abi::USER_PATH_MAX);
     assert!(crate::vfs::MAX_PATH_BYTES <= u8::MAX as usize);
     assert!(crate::vfs::MAX_FILE_BYTES <= u16::MAX as usize);
+    assert!(core::mem::size_of::<RamVfs>() < 32 * 1024);
     assert!(
         RECORD_HEADER_BYTES
-            + crate::vfs::MAX_NODES
-                * (ENTRY_HEADER_BYTES + crate::vfs::MAX_PATH_BYTES + crate::vfs::MAX_FILE_BYTES)
+            + crate::vfs::MAX_NODES * (ENTRY_HEADER_BYTES + crate::vfs::MAX_PATH_BYTES)
+            + crate::vfs::MAX_USER_BYTES
             <= SLOT_BYTES
     );
 };
@@ -170,12 +171,15 @@ pub fn validate_snapshot(snapshot: &[u8; SLOT_BYTES]) -> Result<u64, StorageErro
         return Err(StorageError::InvalidRecord);
     }
     let mut cursor = RECORD_HEADER_BYTES;
+    let mut payload = 0;
     let mut prior: [Option<(&str, NodeKind)>; crate::vfs::MAX_NODES] =
         [None; crate::vfs::MAX_NODES];
     for index in 0..snapshot[6] as usize {
         let (path, kind, data, next) = decode_entry(snapshot, cursor, used)?;
         let path = core::str::from_utf8(path).map_err(|_| StorageError::InvalidRecord)?;
-        if !path.starts_with("/USER/")
+        payload += data.len();
+        if payload > crate::vfs::MAX_USER_BYTES
+            || !path.starts_with("/USER/")
             || !crate::path_policy::valid_absolute_path(path)
             || data.len() > crate::vfs::MAX_FILE_BYTES
             || prior[..index]
@@ -442,6 +446,29 @@ mod tests {
     }
 
     #[test]
+    fn rename_into_newer_directory_keeps_parent_and_payload_order() {
+        let mut source = RamVfs::new();
+        source.init_root();
+        source.mkdir("/USER").unwrap();
+        source.write("/USER/A", &[7; 8192]).unwrap();
+        source.write("/USER/B", b"middle").unwrap();
+        source.mkdir("/USER/D").unwrap();
+        source.rename_file("/USER/A", "/USER/D/A", false).unwrap();
+        source.write("/USER/C", b"last").unwrap();
+        source.rename_file("/USER/C", "/USER/B", true).unwrap();
+        assert_eq!(source.read("/USER/D/A").unwrap(), &[7; 8192]);
+        assert_eq!(source.read("/USER/B").unwrap(), b"last");
+        let mut bytes = [0; SLOT_BYTES];
+        encode_snapshot(&source, 7, &mut bytes).unwrap();
+        seal(&mut bytes);
+        let mut target = RamVfs::new();
+        target.init_root();
+        target.mkdir("/USER").unwrap();
+        apply_snapshot(&mut target, &bytes).unwrap();
+        assert_eq!(view(&target), view(&source));
+    }
+
+    #[test]
     fn maximum_node_and_file_snapshot_round_trips() {
         let mut source = RamVfs::new();
         source.init_root();
@@ -450,7 +477,11 @@ mod tests {
             source
                 .write(
                     &std::format!("/USER/F{index}"),
-                    &[index as u8; crate::vfs::MAX_FILE_BYTES],
+                    &[index as u8; crate::vfs::MAX_FILE_BYTES][..match index {
+                        2 | 3 => 8192,
+                        4 => 997,
+                        _ => 1,
+                    }],
                 )
                 .unwrap();
         }

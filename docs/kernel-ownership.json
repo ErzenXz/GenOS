@@ -200,6 +200,27 @@
     "contract": "Scoped VFS rollback holds snapshot through mutation/storage outcome; Busy halts; callback cannot leak saved borrows."
   },
   {
+    "path": "kernel/src/runtime.rs",
+    "names": [
+      "SESSION"
+    ],
+    "class": "coordinator-owned",
+    "scope": "reference",
+    "contract": "The BSP VFS coordinator serializes /TMP access through with_session. ScopedCell rejects reentry and no borrow escapes the callback. IRQ handlers never access this pool."
+  },
+  {
+    "path": "kernel/src/session_volume.rs",
+    "names": [
+      "VOLUME"
+    ],
+    "class": "coordinator-owned",
+    "scope": "host-test",
+    "contract": "Each host test owns a separate static volume to keep its pool off the stack. Access is scoped to the test through ScopedCell.",
+    "occurrences": {
+      "VOLUME": 3
+    }
+  },
+  {
     "path": "kernel/src/smp.rs",
     "names": [
       "TABLES"

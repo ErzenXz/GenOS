@@ -798,6 +798,12 @@ impl RuntimeCoordinator {
                     self.services
                         .backend_mut()
                         .complete_file_open(request, info)
+                } else if allowed && path.eq_ignore_ascii_case("/SPACE.STATUS") {
+                    // One consistent quota sample per read-only handle.
+                    let report = self.vfs.space_report();
+                    self.services
+                        .backend_mut()
+                        .complete_file_open_snapshot(request, Some(report.as_str().as_bytes()))
                 } else if allowed
                     && (request.path.as_str().eq_ignore_ascii_case("/MEMORY.STATUS")
                         || cfg!(feature = "performance-metrics")

@@ -52,6 +52,7 @@ def decode_snapshot(data: bytes) -> tuple[int, dict[str, bytes | None]]:
     if checksum != struct.unpack_from("<I", data, 20)[0]:
         raise ValueError("snapshot checksum mismatch")
     cursor = 64
+    payload = 0
     files = {}
     names = set()
     for _ in range(count):
@@ -59,7 +60,9 @@ def decode_snapshot(data: bytes) -> tuple[int, dict[str, bytes | None]]:
             raise ValueError("truncated entry header")
         length, kind, size = struct.unpack_from("<BBH", data, cursor)
         cursor += 4
-        if not 1 <= length <= 64 or kind not in (1, 2) or size > 512 or kind == 2 and size:
+        payload += size
+        if (not 1 <= length <= 64 or kind not in (1, 2) or size > 8192
+                or payload > 17 * 1024 or kind == 2 and size):
             raise ValueError("invalid entry bounds/type")
         end = cursor + length + size
         if end > used:

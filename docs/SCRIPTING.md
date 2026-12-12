@@ -138,7 +138,7 @@ source: interactive backslash escapes do not translate `\n` into a newline.
 A command error can leave earlier successful effects in place. Syntax is checked
 across the entire source before effects; runtime variable/work-limit errors stop
 at the failing line. The shell keeps running after either kind. `cat`/append
-EOF scans are bounded to 65 reads, covering the current 512-byte VFS file limit.
+EOF scans are bounded to 8193 reads, covering a 1 MiB session file including EOF.
 No cancellation of scheduler-blocked jobs is promised by this sequential language.
 
 ## Acceptance checklist and retained evidence
@@ -182,9 +182,8 @@ exact/exceeded byte/line/word/name/value/depth/iteration/work limits, every sele
 partial-read failure, invalid read counts, open/close failures and 100 repeated
 loads with balanced handle ownership. Guest session fixtures execute twelve
 successful loads plus failure/recovery loads with only four file handles,
-require unchanged frame accounting and admit exactly 512 source bytes. A 513-byte
-guest VFS file is unavailable under the existing 512-byte file limit; source
-overflow remains covered by the host loader test. Seven harness tests reject
+require unchanged frame accounting and admit exactly 512 source bytes. The script loader still limits source to 512 bytes even on larger volumes.
+Source overflow remains covered by the host loader test. Seven harness tests reject
 omitted/duplicate/reordered/forged responses, wrong nonces/policies, memory leaks,
 faults and effects before full-source admission; an early VM setup error also
 removes the disposable data image.

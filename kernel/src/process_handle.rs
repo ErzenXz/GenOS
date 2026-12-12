@@ -23,6 +23,19 @@ pub struct ProcessCapability {
     pub target: ProcessKey,
 }
 
+impl ProcessCapability {
+    /// Resolve only the original child of this exact owner. Either slot may
+    /// have been recycled since the registry issued the handle.
+    pub fn matches_child(
+        &self,
+        owner: ProcessKey,
+        child: ProcessKey,
+        parent: Option<ProcessKey>,
+    ) -> bool {
+        self.target == child && child.slot != owner.slot && parent == Some(owner)
+    }
+}
+
 /// One boot-lifetime sequence shared by all process owners. Never reset it on
 /// close, failed registration or owner cleanup: consumed generations stay spent.
 pub struct GenerationSequence {
@@ -177,6 +190,37 @@ mod tests {
         slot: 2,
         incarnation: 77,
     };
+
+    #[test]
+    fn control_requires_the_original_parent_and_child_instances() {
+        let owner = ProcessKey {
+            slot: 1,
+            incarnation: 10,
+        };
+        let capability = ProcessCapability {
+            handle: 1,
+            target: TARGET,
+        };
+        assert!(capability.matches_child(owner, TARGET, Some(owner)));
+        assert!(!capability.matches_child(owner, TARGET, None));
+        assert!(!capability.matches_child(
+            owner,
+            TARGET,
+            Some(ProcessKey {
+                incarnation: 11,
+                ..owner
+            })
+        ));
+        assert!(!capability.matches_child(
+            owner,
+            ProcessKey {
+                incarnation: 78,
+                ..TARGET
+            },
+            Some(owner)
+        ));
+        assert!(!capability.matches_child(TARGET, TARGET, Some(TARGET)));
+    }
 
     #[test]
     fn runtime_quota_exhaustion_shrink_reuse_and_cleanup() {

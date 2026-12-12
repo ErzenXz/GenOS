@@ -3,7 +3,7 @@
 The interactive Ring 3 shell now dispatches `cp SOURCE TARGET`,
 `mv SOURCE TARGET`, `edit PATH LINE TEXT`, `addline PATH TEXT` and
 `delline PATH LINE`. These are bounded file operations, with one-based lines,
-printable ASCII/LF editing and a 512-byte limit for persistent files.
+printable ASCII/LF editing and an 8 KiB limit for persistent files.
 Line edits target `/USER`. Copy can read files admitted by the process directory
 scope and write to `/USER` or the [session volume](STORAGE.md#session-volume).
 `mv` renames or replaces a file within a single writable volume. `cat`, `stat`, `mem`, `net` and
@@ -104,7 +104,7 @@ in-flight file copy cannot observe concurrent source mutation. `CopyJob::poll`
 does one read of at most 32 bytes through a supplied bounded reader, including
 `FileReader::read` or `StreamPool::read` with its exact owner's registry. It
 retains short reads, retries `WouldBlock` and requires drained EOF before
-`finish` returns an owned `FileBuffer`. A 512-byte input needs a final one-byte
+`finish` returns an owned `FileBuffer`. An 8 KiB input needs a final one-byte
 EOF probe; a larger input fails with `NoSpace` rather than publishing a prefix.
 An invalid returned count or a terminal read error retires the job and clears
 staging. A completed or retired job performs no more reads.
@@ -114,7 +114,7 @@ discards its private buffer. Neither path creates a temporary VFS node, truncate
 an existing destination or owns a handle. The caller retains ownership of stream
 handles and readiness registrations and must close/cancel them on its normal
 cleanup path. Stream input already consumed is not rewound. Each job contains a
-fixed 512-byte buffer. The integrated file command serializes staging in the
+fixed 8 KiB buffer. The integrated file command serializes staging in the
 coordinator; arbitrary process-visible streaming copy jobs are not exposed.
 
 After releasing the immutable source borrow, `FileBuffer::write_to` replaces or
@@ -170,7 +170,7 @@ and uncertain commits separately.
 
 Ten component tests cover real seven-byte stream queues, short reads, drained
 EOF, `WouldBlock`, owner cleanup and reuse, cancellation at each copy chunk,
-terminal read failures, invalid counts, 512-byte and 32-node exhaustion,
+terminal read failures, invalid counts, 8 KiB and 32-node exhaustion,
 replacement at node capacity, rename node-order/case/path errors, editor bounds
 and discard, and all 256 display byte values.
 
