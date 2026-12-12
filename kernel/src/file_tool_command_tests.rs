@@ -1,5 +1,6 @@
 use super::*;
 use crate::file_tools::Usage;
+use crate::vfs::MAX_FILE_BYTES;
 use std::borrow::ToOwned;
 
 fn scope(path: &str) -> DirectoryScope {
@@ -64,7 +65,7 @@ fn command_shape_rejects_bad_operations_bytes_and_counts_before_staging() {
         (USER_FILE_TOOL_MOVE, b"A", b"", 0),
         (USER_FILE_TOOL_COPY, b"A", b"B", 1),
         (USER_FILE_TOOL_REPLACE, b"A", b"text", 0),
-        (USER_FILE_TOOL_REPLACE, b"A", b"text", 8193),
+        (USER_FILE_TOOL_REPLACE, b"A", b"text", 1048577),
         (USER_FILE_TOOL_APPEND, b"A", b"text", 1),
         (USER_FILE_TOOL_DELETE, b"A", b"text", 1),
         (USER_FILE_TOOL_DELETE, b"A", b"", u64::MAX),
@@ -187,4 +188,38 @@ fn binary_edit_denial_and_same_file_operations_have_defined_results() {
         .apply(&mut vfs, scope("/USER"))
         .unwrap();
     assert_eq!(vfs.read("/USER/a").unwrap(), b"first\nsecond");
+}
+
+#[test]
+fn large_text_edits_and_copy_preserve_adjacent_files() {
+    let mut vfs = RamVfs::new();
+    vfs.extend(
+        std::vec![0u8; crate::vfs::LARGE_ARENA_BYTES]
+            .leak()
+            .try_into()
+            .unwrap(),
+    );
+    vfs.init_root();
+    vfs.mkdir("/USER").unwrap();
+    let cwd = scope("/USER");
+    vfs.write("/USER/DEST", b"old").unwrap();
+    vfs.write("/USER/TEXT", &b"a\n".repeat(10000)).unwrap();
+    vfs.write("/USER/NEXT", b"untouched").unwrap();
+    command(USER_FILE_TOOL_REPLACE, "TEXT", "last", 10000)
+        .apply(&mut vfs, cwd)
+        .unwrap();
+    command(USER_FILE_TOOL_DELETE, "TEXT", "", 9999)
+        .apply(&mut vfs, cwd)
+        .unwrap();
+    command(USER_FILE_TOOL_APPEND, "TEXT", "end", 0)
+        .apply(&mut vfs, cwd)
+        .unwrap();
+    command(USER_FILE_TOOL_COPY, "TEXT", "DEST", 0)
+        .apply(&mut vfs, cwd)
+        .unwrap();
+    let bytes = vfs.read("/USER/DEST").unwrap();
+    assert_eq!(bytes.len(), 20005);
+    assert!(bytes.ends_with(b"a\nlast\nend\n"));
+    assert_eq!(vfs.read("/USER/TEXT").unwrap(), bytes);
+    assert_eq!(vfs.read("/USER/NEXT").unwrap(), b"untouched");
 }

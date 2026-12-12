@@ -340,7 +340,7 @@ fn parse_line_number(input: &[u8]) -> Option<u64> {
         }
         value = value.checked_mul(10)?.checked_add(u64::from(byte - b'0'))?;
     }
-    (1..=8192).contains(&value).then_some(value)
+    (1..=1048576).contains(&value).then_some(value)
 }
 
 // Keep lookup's iterator/comparison register pressure separate from command
@@ -410,9 +410,73 @@ impl ParsedLine {
     }
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Batch {
+    Pause,
+    Resume,
+    Stop,
+    Reap,
+}
+
+pub fn job_batch(line: &[u8]) -> Option<Batch> {
+    match line {
+        b"pause all" => Some(Batch::Pause),
+        b"resume all" => Some(Batch::Resume),
+        b"stop all" => Some(Batch::Stop),
+        b"reap" => Some(Batch::Reap),
+        _ => None,
+    }
+}
+
+/// A wait budget counts one-tick sleeps. Zero performs one nonblocking poll.
+pub fn wait_budget(input: &[u8]) -> Option<(u64, u64)> {
+    let mut parts = input
+        .split(u8::is_ascii_whitespace)
+        .filter(|s| !s.is_empty());
+    let number = |digits: &[u8]| {
+        digits.iter().try_fold(0u64, |n, &digit| {
+            if !digit.is_ascii_digit() {
+                return None;
+            }
+            n.checked_mul(10)?.checked_add(u64::from(digit - b'0'))
+        })
+    };
+    let id = number(parts.next()?)?;
+    let ticks = number(parts.next()?)?;
+    (id != 0 && ticks <= 1000 && parts.next().is_none()).then_some((id, ticks))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn job_batches_and_wait_budgets_require_explicit_targets() {
+        assert_eq!(job_batch(b"stop all"), Some(Batch::Stop));
+        assert_eq!(job_batch(b"pause all"), Some(Batch::Pause));
+        assert_eq!(job_batch(b"resume all"), Some(Batch::Resume));
+        for line in [
+            b"stop".as_slice(),
+            b"stop 0",
+            b"stop all 2",
+            b"stop allx",
+            b"stop  all",
+        ] {
+            assert_eq!(job_batch(line), None);
+        }
+        assert_eq!(wait_budget(b"1 0"), Some((1, 0)));
+        assert_eq!(wait_budget(b" 27  1000"), Some((27, 1000)));
+        for args in [
+            b"1".as_slice(),
+            b"0 1",
+            b"1 -1",
+            b"2 1001",
+            b"2 1 3",
+            b"18446744073709551616 2",
+        ] {
+            assert_eq!(wait_budget(args), None);
+        }
+    }
 
     #[test]
     fn power_commands_require_no_arguments() {
@@ -512,11 +576,11 @@ mod tests {
             ),
             (b"mv A B", genos_user_runtime::FILE_TOOL_MOVE, b"A", b"B", 0),
             (
-                b"edit A 8192 two  words",
+                b"edit A 1048576 two  words",
                 genos_user_runtime::FILE_TOOL_REPLACE,
                 b"A",
                 b"two  words",
-                8192,
+                1048576,
             ),
             (
                 b"edit A 1 \"\"",
@@ -556,7 +620,7 @@ mod tests {
             b"cp A B C",
             b"mv A",
             b"edit A 0 x",
-            b"edit A 8193 x",
+            b"edit A 1048577 x",
             b"edit A -1 x",
             b"edit A 18446744073709551616 x",
             b"edit A 1",

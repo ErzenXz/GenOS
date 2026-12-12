@@ -1,4 +1,4 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
      Running unittests src/lib.rs (target/debug/deps/genos_abi-492b94e3d18c0e83)
 
 running 19 tests
@@ -22,7 +22,7 @@ test boot_memory::tests::retained_objects_must_be_disjoint_and_failures_leave_in
 test native_spawn::tests::exact_roundtrip_and_atomic_string_exhaustion ... ok
 test native_spawn::tests::malformed_offsets_versions_counts_and_tails_fail_closed ... ok
 
-test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
      Running tests/boot_info.rs (target/debug/deps/boot_info-4241e2441a9758d4)
 
@@ -57,7 +57,7 @@ running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.01s
      Running unittests src/lib.rs (target/debug/deps/bootloader-414be00d1793514f)
 
 running 26 tests
@@ -90,10 +90,11 @@ test smp::tests::table_bounds_checksum_and_signature ... ok
 
 test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+   Compiling kernel v0.1.0 (/Users/erzenkrasniqi/.codex/worktrees/audit-reference-boots/GenOS/kernel)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.20s
      Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
 
-running 778 tests
+running 781 tests
 test boot_cpu::tests::both_feature_bits_are_required_before_reading_apic_base ... ok
 test boot_cpu::tests::hardware_bsp_role_is_required_even_if_apic_id_is_zero ... ok
 test boot_cpu::tests::interrupt_setup_and_enablement_require_completed_prior_phases ... ok
@@ -229,6 +230,7 @@ test file_tool_command::tests::binary_edit_denial_and_same_file_operations_have_
 test file_tool_command::tests::command_shape_rejects_bad_operations_bytes_and_counts_before_staging ... ok
 test file_tool_command::tests::denied_traversals_read_only_names_and_invalid_lines_preserve_the_whole_vfs ... ok
 test file_tool_command::tests::exact_limits_failure_cleanup_and_reuse_use_no_temporary_node ... ok
+test file_tool_command::tests::large_text_edits_and_copy_preserve_adjacent_files ... ok
 test file_tool_command::tests::real_commands_resolve_cwd_and_publish_copy_move_and_each_edit ... ok
 test file_tools::tests::cancellation_and_drop_at_every_chunk_preserve_namespace_and_bytes ... ok
 test file_tools::tests::copy_uses_short_real_vfs_reads_and_publishes_only_after_eof ... ok
@@ -698,6 +700,8 @@ test storage_under_test::commit_tests::final_flush_failure_can_mean_old_or_new_m
 test storage_under_test::commit_tests::full_namespace_mount_failure_keeps_existing_files_and_reserved_status ... ok
 test storage_under_test::commit_tests::full_volume_and_saturated_counters_keep_the_last_complete_snapshot ... ok
 test storage_under_test::commit_tests::growth_callbacks_share_the_production_device_fault_seam_without_touching_gfs2 ... ok
+test storage_under_test::commit_tests::large_volume_faults_and_corruption_never_publish_a_mixed_generation ... ok
+test storage_under_test::commit_tests::large_volume_migrates_reopens_and_reclaims_two_mib ... ok
 test storage_under_test::commit_tests::lower_case_persistent_paths_are_durable_and_keep_filename_spelling ... ok
 test storage_under_test::commit_tests::lying_device_loses_acknowledged_durability_but_never_mounts_a_mixed_snapshot ... ok
 test storage_under_test::commit_tests::power_drain_failure_quarantines_and_repetition_never_replays ... ok
@@ -873,12 +877,13 @@ test xstate::tests::probe_metadata_is_nonzero_private_and_compared_at_every_boun
 test xstate::tests::rejects_each_missing_required_feature ... ok
 test xstate::tests::rejects_lazy_and_extended_state_modes ... ok
 
-test result: ok. 778 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.91s
+test result: ok. 781 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.02s
 
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+   Compiling genos-shell v0.1.0 (/Users/erzenkrasniqi/.codex/worktrees/audit-reference-boots/GenOS/userspace/shell)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
      Running unittests src/lib.rs (target/debug/deps/genos_shell-b8b08fe6429d729f)
 
-running 80 tests
+running 81 tests
 test diagnostics::tests::ipv6_format_is_bounded_and_preserves_every_address_bit ... ok
 test diagnostics::tests::numeric_endpoints_reject_ambiguous_and_exhausted_input ... ok
 test dns::tests::accepts_a_and_aaaa_and_rejects_every_truncation ... ok
@@ -904,6 +909,7 @@ test parser::tests::directory_commands_preserve_paths_for_kernel_resolution ... 
 test parser::tests::exit_accepts_only_a_bounded_unsigned_status ... ok
 test parser::tests::external_name_spelling_reaches_kernel_admission_without_normalization ... ok
 test parser::tests::file_tools_preserve_arguments_and_reject_invalid_builtin_syntax ... ok
+test parser::tests::job_batches_and_wait_budgets_require_explicit_targets ... ok
 test parser::tests::line_and_word_budgets_accept_exact_limits_and_reject_exhaustion ... ok
 test parser::tests::malformed_words_fail_before_dispatch_and_leave_no_parser_state ... ok
 test parser::tests::network_tools_require_exact_bounded_arguments ... ok
@@ -960,13 +966,18 @@ test storage_status::tests::distinguishes_legacy_modes_and_both_quarantine_outco
 test storage_status::tests::rejects_incomplete_records_except_the_complete_legacy_record ... ok
 test storage_status::tests::rejects_unknown_duplicate_inconsistent_and_nontext_records ... ok
 
-test result: ok. 80 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: ok. 81 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
 
+   Compiling aws-lc-sys v0.46.0
+   Compiling aws-lc-rs v1.18.2
+   Compiling rustls v0.23.46
+   Compiling rustls-webpki v0.103.16
+   Compiling tough v0.24.0
    Compiling xtask v0.1.0 (/Users/erzenkrasniqi/.codex/worktrees/audit-reference-boots/GenOS/tools/xtask)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.61s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 23.99s
      Running unittests src/main.rs (target/debug/deps/xtask-59b17457829f987b)
 
-running 153 tests
+running 154 tests
 test cpu_evidence::tests::missing_duplicate_embedded_and_wrong_phase_state_evidence_cannot_pass ... ok
 test dns_fixture::tests::aaaa_fixture_validates_type_truncation_and_negative_replies ... ok
 test dns_fixture::tests::fixture_requires_exact_question_and_exposes_foreign_transaction ... ok
@@ -1064,6 +1075,7 @@ test tests::console_transcript_uses_real_ring3_input_and_output ... ok
 test tests::corrupt_user_volume_is_never_silently_reformatted ... ok
 test tests::desktop_shell_does_not_complete_runtime_requests ... ok
 test tests::every_supervisor_terminal_path_uses_the_same_cleanup ... ok
+test tests::extended_image_repair_copies_and_verifies_external_payload ... ok
 test tests::mbr_partition_decoder_rejects_missing_and_out_of_bounds_ranges ... ok
 test tests::network_harness_covers_real_protocols_and_bounded_failure ... ok
 test tests::network_smoke_waits_for_request_on_an_accepted_socket ... ok
@@ -1121,5 +1133,5 @@ test validation_run::tests::recorded_validation_input_trace_is_not_mistaken_for_
 test validation_run::tests::serial_input_requires_the_issued_command_and_its_own_visible_reply ... ok
 test validation_run::tests::validation_trace_and_visible_output_must_both_prove_the_current_round_trip ... ok
 
-test result: ok. 153 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 49.04s
+test result: ok. 154 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 50.67s
 

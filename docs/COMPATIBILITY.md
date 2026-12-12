@@ -135,7 +135,7 @@ Newly implemented mechanisms still require their exact committed VM evidence.
   slots, three process handles, and bounded message/input buffers. No general
   persistent app launch, arguments/environment, heap/mmap, dynamic linker, POSIX
   compatibility layer, process identity/security domain or service supervisor.
-- **Storage:** GFS2 v3 with 32 total VFS nodes, 64-byte paths and 8 KiB files sharing 17 KiB;
+- **Storage:** GFS2 v3/v4 with 32 total VFS nodes, 64-byte paths and 1 MiB files sharing 2 MiB;
   whole-snapshot synchronous commits and no cancel point during admitted commit.
   Flush honesty and no unrelated-sector damage remain assumptions. FNV is not
   cryptographic integrity. Unknown final outcomes require remount. Blank readable

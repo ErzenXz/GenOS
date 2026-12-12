@@ -11,6 +11,30 @@ pub const PARTITION_ENTRY_BYTES: usize = 16;
 
 pub const RECORD_MAGIC: [u8; 4] = *b"GFS2";
 pub const RECORD_VERSION: u16 = 3;
+pub const LARGE_VERSION: u16 = 4;
+pub const DATA_PAGE: usize = 4096;
+pub const DATA_PAGES: usize = crate::vfs::LARGE_USER_BYTES / DATA_PAGE;
+pub const DATA_SECTORS: u32 = (crate::vfs::LARGE_USER_BYTES / SECTOR_BYTES) as u32;
+pub const DATA_START: u32 = 1 + 2 * SLOT_SECTORS;
+pub const LARGE_PARTITION_SECTORS: u32 = DATA_START + 2 * DATA_SECTORS;
+const LENGTHS: usize = 3072;
+pub const PAGE_HASHES: usize = 4096;
+
+pub fn large_record(snapshot: &[u8; SLOT_BYTES]) -> bool {
+    snapshot[4..6] == LARGE_VERSION.to_le_bytes()
+}
+
+pub fn data_hash(bytes: &[u8]) -> u32 {
+    bytes.iter().fold(0x811c_9dc5u32, |hash, &b| {
+        (hash ^ b as u32).wrapping_mul(0x0100_0193)
+    })
+}
+
+fn external_len(snapshot: &[u8; SLOT_BYTES], index: usize) -> usize {
+    let offset = LENGTHS + index * 4;
+    u32::from_le_bytes(snapshot[offset..offset + 4].try_into().unwrap()) as usize
+}
+
 pub const RECORD_COMMITTED: u8 = 0xa5;
 pub const RECORD_HEADER_BYTES: usize = 64;
 pub const RECORD_CHECKSUM_OFFSET: usize = 20;
@@ -21,6 +45,13 @@ pub const SLOT_BYTES: usize = SLOT_SECTORS as usize * SECTOR_BYTES;
 // GFS2 keeps a whole bounded snapshot. Capacity growth must not silently
 // outgrow its slot or length fields; a larger provider needs its own budgets.
 const _: () = {
+    assert!(
+        RECORD_HEADER_BYTES
+            + crate::vfs::MAX_NODES * (ENTRY_HEADER_BYTES + crate::vfs::MAX_PATH_BYTES)
+            <= LENGTHS
+    );
+    assert!(LENGTHS + 4 * crate::vfs::MAX_NODES <= PAGE_HASHES);
+    assert!(PAGE_HASHES + 4 * DATA_PAGES <= SLOT_BYTES);
     assert!(crate::vfs::MAX_NODES <= u8::MAX as usize);
     assert!(crate::vfs::MAX_PATH_BYTES == genos_abi::USER_PATH_MAX);
     assert!(crate::vfs::MAX_PATH_BYTES <= u8::MAX as usize);
@@ -95,9 +126,32 @@ pub fn encode_snapshot(
     generation: u64,
     output: &mut [u8; SLOT_BYTES],
 ) -> Result<(), StorageError> {
+    encode_record(vfs, generation, output, false)
+}
+
+pub fn needs_large_record(vfs: &RamVfs) -> bool {
+    vfs.user_bytes() > crate::vfs::MAX_USER_BYTES
+        || vfs.list_root().any(|node| {
+            crate::path_policy::is_user_writable_path(node.path())
+                && node.len() > crate::vfs::MAX_FILE_BYTES
+        })
+}
+
+/// V4 stores ordered paths in the existing slot, with zero inline lengths.
+/// The length table and page digests are covered by the slot checksum.
+pub fn encode_record(
+    vfs: &RamVfs,
+    generation: u64,
+    output: &mut [u8; SLOT_BYTES],
+    large: bool,
+) -> Result<(), StorageError> {
+    if !large && needs_large_record(vfs) {
+        return Err(StorageError::NoSpace);
+    }
     output.fill(0);
     output[..4].copy_from_slice(&RECORD_MAGIC);
-    output[4..6].copy_from_slice(&RECORD_VERSION.to_le_bytes());
+    let version = if large { LARGE_VERSION } else { RECORD_VERSION };
+    output[4..6].copy_from_slice(&version.to_le_bytes());
     output[7] = 0;
     output[8..16].copy_from_slice(&generation.to_le_bytes());
     let mut cursor = RECORD_HEADER_BYTES;
@@ -107,9 +161,12 @@ pub fn encode_snapshot(
             continue;
         }
         let path = node.path().as_bytes();
-        let data = match node.kind() {
-            NodeKind::File => node.data(),
-            NodeKind::Directory => &[],
+        let data = if large {
+            let offset = LENGTHS + entries as usize * 4;
+            output[offset..offset + 4].copy_from_slice(&(node.len() as u32).to_le_bytes());
+            &[][..]
+        } else {
+            node.data()
         };
         let end = cursor
             .checked_add(ENTRY_HEADER_BYTES + path.len() + data.len())
@@ -146,8 +203,18 @@ pub fn encode_snapshot(
 
 /// Check the full slot and ordered namespace before returning its generation.
 pub fn validate_snapshot(snapshot: &[u8; SLOT_BYTES]) -> Result<u64, StorageError> {
+    if large_record(snapshot) {
+        return Err(StorageError::InvalidRecord);
+    }
+    validate_record(snapshot).map(|(generation, _)| generation)
+}
+
+/// This validates metadata only. An external record also needs every page
+/// checked against its digest before it can participate in slot selection.
+pub fn validate_record(snapshot: &[u8; SLOT_BYTES]) -> Result<(u64, usize), StorageError> {
+    let large = large_record(snapshot);
     if snapshot[..4] != RECORD_MAGIC
-        || u16::from_le_bytes([snapshot[4], snapshot[5]]) != RECORD_VERSION
+        || (!large && u16::from_le_bytes([snapshot[4], snapshot[5]]) != RECORD_VERSION)
         || snapshot[6] == 0
         || snapshot[6] as usize > crate::vfs::MAX_NODES - 2
         || snapshot[7] != RECORD_COMMITTED
@@ -159,7 +226,7 @@ pub fn validate_snapshot(snapshot: &[u8; SLOT_BYTES]) -> Result<u64, StorageErro
             .try_into()
             .map_err(|_| StorageError::InvalidRecord)?,
     ) as usize;
-    if !(RECORD_HEADER_BYTES..=SLOT_BYTES).contains(&used) {
+    if !(RECORD_HEADER_BYTES..=SLOT_BYTES).contains(&used) || (large && used > LENGTHS) {
         return Err(StorageError::InvalidRecord);
     }
     let expected = u32::from_le_bytes(
@@ -177,8 +244,25 @@ pub fn validate_snapshot(snapshot: &[u8; SLOT_BYTES]) -> Result<u64, StorageErro
     for index in 0..snapshot[6] as usize {
         let (path, kind, data, next) = decode_entry(snapshot, cursor, used)?;
         let path = core::str::from_utf8(path).map_err(|_| StorageError::InvalidRecord)?;
-        payload += data.len();
-        if payload > crate::vfs::MAX_USER_BYTES
+        let length = if large {
+            external_len(snapshot, index)
+        } else {
+            data.len()
+        };
+        if large
+            && (!data.is_empty()
+                || length > crate::vfs::LARGE_FILE_BYTES
+                || (kind == NodeKind::Directory && length != 0))
+        {
+            return Err(StorageError::InvalidRecord);
+        }
+        payload += length;
+        if payload
+            > if large {
+                crate::vfs::LARGE_USER_BYTES
+            } else {
+                crate::vfs::MAX_USER_BYTES
+            }
             || !path.starts_with("/USER/")
             || !crate::path_policy::valid_absolute_path(path)
             || data.len() > crate::vfs::MAX_FILE_BYTES
@@ -203,62 +287,75 @@ pub fn validate_snapshot(snapshot: &[u8; SLOT_BYTES]) -> Result<u64, StorageErro
     if cursor != used {
         return Err(StorageError::InvalidRecord);
     }
-    Ok(u64::from_le_bytes(
-        snapshot[8..16]
-            .try_into()
-            .map_err(|_| StorageError::InvalidRecord)?,
+    Ok((
+        u64::from_le_bytes(snapshot[8..16].try_into().unwrap()),
+        payload,
     ))
 }
 
-/// Atomically append a validated persistent namespace to the caller's VFS.
-#[inline(never)]
 pub fn apply_snapshot(vfs: &mut RamVfs, snapshot: &[u8; SLOT_BYTES]) -> Result<(), StorageError> {
-    validate_snapshot(snapshot)?;
-    // Decode into a bounded private namespace. A later malformed entry or
-    // exhausted VFS must not expose an earlier portion of an unmounted volume.
-    // This boot-only scratch value is below 32 KiB on the owned 2 MiB stack.
-    let mut candidate = RamVfs::new();
-    if vfs.find("/").is_some() {
-        candidate.init_root();
-    }
-    for node in vfs.list_root() {
-        match node.kind() {
-            NodeKind::File => candidate.write(node.path(), node.data()),
-            NodeKind::Directory => candidate.mkdir(node.path()),
-        }
-        .map_err(|_| StorageError::Vfs)?;
-    }
-    apply_snapshot_entries(&mut candidate, snapshot)?;
-    *vfs = candidate;
-    Ok(())
+    apply_snapshot_entries(vfs, snapshot)
 }
 
-/// Populate an unpublished recovery candidate. On error the owner must discard
-/// this candidate; use `apply_snapshot` when mutation must be atomic.
 pub fn apply_snapshot_entries(
-    candidate: &mut RamVfs,
+    vfs: &mut RamVfs,
     snapshot: &[u8; SLOT_BYTES],
 ) -> Result<(), StorageError> {
     validate_snapshot(snapshot)?;
-    let used = u32::from_le_bytes(
-        snapshot[16..20]
-            .try_into()
-            .map_err(|_| StorageError::InvalidRecord)?,
-    ) as usize;
-    let mut cursor = RECORD_HEADER_BYTES;
-    for _ in 0..snapshot[6] {
-        let (path, kind, data, next) = decode_entry(snapshot, cursor, used)?;
-        let path = core::str::from_utf8(path).map_err(|_| StorageError::InvalidRecord)?;
-        if !path.starts_with("/USER/") || candidate.find(path).is_some() {
+    import_record(vfs, snapshot, &[])
+}
+
+/// Only newly inserted entries are visible to this operation. Unwind them
+/// in reverse order on any failure without moving or replacing the arena.
+pub fn import_record(
+    vfs: &mut RamVfs,
+    snapshot: &[u8; SLOT_BYTES],
+    external: &[u8],
+) -> Result<(), StorageError> {
+    let (_, payload) = validate_record(snapshot)?;
+    let large = large_record(snapshot);
+    if large {
+        if external.len() != payload {
             return Err(StorageError::InvalidRecord);
         }
-        match kind {
-            NodeKind::File => candidate.write(path, data).map_err(|_| StorageError::Vfs)?,
-            NodeKind::Directory => candidate.mkdir(path).map_err(|_| StorageError::Vfs)?,
+        for (page, bytes) in external.chunks(DATA_PAGE).enumerate() {
+            let off = PAGE_HASHES + 4 * page;
+            if snapshot[off..off + 4] != data_hash(bytes).to_le_bytes() {
+                return Err(StorageError::InvalidRecord);
+            }
         }
-        cursor = next;
     }
-    Ok(())
+    let count = vfs.count();
+    let result = (|| {
+        let mut cursor = RECORD_HEADER_BYTES;
+        let mut start = 0;
+        for index in 0..snapshot[6] as usize {
+            let (path, kind, inline, next) = decode_entry(snapshot, cursor, SLOT_BYTES)?;
+            let path = core::str::from_utf8(path).map_err(|_| StorageError::InvalidRecord)?;
+            if vfs.find(path).is_some() {
+                return Err(StorageError::InvalidRecord);
+            }
+            let data = if large {
+                let end = start + external_len(snapshot, index);
+                let bytes = &external[start..end];
+                start = end;
+                bytes
+            } else {
+                inline
+            };
+            match kind {
+                NodeKind::File => vfs.write(path, data),
+                NodeKind::Directory => vfs.mkdir(path),
+            }
+            .map_err(|_| StorageError::Vfs)?;
+            cursor = next;
+        }
+        Ok(())
+    })();
+    if result.is_err() {
+        vfs.discard_import(count);
+    }
+    result
 }
 
 pub type DecodedEntry<'a> = (&'a [u8], NodeKind, &'a [u8], usize);

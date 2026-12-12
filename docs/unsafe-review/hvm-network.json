@@ -1,7 +1,7 @@
 [
   {
     "path": "kernel/src/network_device.rs",
-    "line": 748,
+    "line": 751,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "7cecc7c54ac34db34c2dcadafbf90209a6f670479494767cd6271cdeae0fe79b",
@@ -20,7 +20,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 852,
+    "line": 855,
     "column": 26,
     "kind": "unsafe_block",
     "sha256": "a1d5d1b06a6674298619445b6c0f708c05193f49376dfc51c72f028c9a58d0e6",
@@ -39,7 +39,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 856,
+    "line": 859,
     "column": 17,
     "kind": "unsafe_block",
     "sha256": "2808f5480f146737e0dc121236b9005c2951b071a72226d61eb641314e0d2f3a",
@@ -58,7 +58,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 864,
+    "line": 867,
     "column": 21,
     "kind": "unsafe_block",
     "sha256": "90e75290c1013eb7cf6ac80a581654315eabecf21a5b740f027143be636343e1",
@@ -77,7 +77,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 885,
+    "line": 888,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "31662c2a9993b1e4e2c2e2a5520c71e1c7885073e68cb60a7944f7d1b15d6b80",
@@ -96,12 +96,12 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 933,
+    "line": 936,
     "column": 5,
     "kind": "unsafe_fn",
     "sha256": "d730964678b18c32e895c123693e8d9916450b12c2c6455dae029fdb86834449",
     "disposition": "reviewed",
-    "caller_obligations": "configure_queue: caller has completed exact feature negotiation after observed reset; admit disabled queue, capacity >=8 and MSI-X readback before publishing this owner\u2019s fixed descriptor/available/used extents.",
+    "caller_obligations": "configure_queue: caller has completed exact feature negotiation after observed reset; admit disabled queue, capacity >=8 and MSI-X readback before publishing this owner’s fixed descriptor/available/used extents.",
     "aliasing_lifetime": "Permanent DMA claim and PCI regions stay owned across every epoch and logical removal. Temporary raw queue accesses do not escape. TX pin/page is live until observed reset retires hardware access, descriptor unlink and exact ledger retirement; queues/RX are never reclaimed.",
     "synchronization": "One BSP coordinator serializes config selectors, queue publication and lifecycle operations; IRQ only updates atomic diagnostics. ready=false excludes synchronous TX/RX throughout stop/reconstruction. Acquire reset observation precedes unlink/free; release/SeqCst queue publication precedes device notification.",
     "assembly": "No handwritten assembly in this construct. Nested MMIO uses admitted aligned volatile accesses; separately reviewed PCI port helpers retain their register/port obligations.",
@@ -115,7 +115,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 971,
+    "line": 974,
     "column": 5,
     "kind": "unsafe_fn",
     "sha256": "d23031a4c5a723f579af71dc6dae276a9e13861efebd42ca53b4ee827d04a31e",
@@ -134,7 +134,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1798,
+    "line": 1801,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "2b8e6c09d4ef12fb3b9cefe9657a3d76493a97fdd32b4cbabbac8b6192fc9575",

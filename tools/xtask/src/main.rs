@@ -1738,7 +1738,7 @@ fn smoke_qemu() -> Result<(), String> {
             "BLOCK_CACHE_HIT_OK",
             "PERSISTENT_STORAGE_CREATED",
             "USER_DURABLE_WRITE_OK",
-            "USER_FILE_QUOTA_STREAM_OK bytes=8192 short=2 handles=4 cleanup=complete",
+            "USER_FILE_QUOTA_STREAM_OK bytes=8193 large=1 handles=4 cleanup=complete",
             "USER_SHELL_READY",
         ],
         false,
@@ -1791,7 +1791,7 @@ fn smoke_qemu() -> Result<(), String> {
             "USER_STORAGE_STATUS_VISIBLE_OK",
             "USER_RAMFS_TEMP_APP_OK",
             "USER_DURABLE_RESTORE_OK",
-            "USER_FILE_QUOTA_STREAM_OK bytes=8192 short=2 handles=4 cleanup=complete",
+            "USER_FILE_QUOTA_STREAM_OK bytes=8193 large=1 handles=4 cleanup=complete",
             "USER_SHELL_READY",
         ],
         false,
@@ -2310,7 +2310,7 @@ fn inspect_filesystem_image(path: &Path) -> Result<ImageReport, String> {
 }
 
 fn inspect_filesystem_bytes(bytes: &[u8]) -> Result<ImageReport, String> {
-    let (partition_start, _) = valid_genos_partition(bytes)?;
+    let (partition_start, sectors) = valid_genos_partition(bytes)?;
     let mut report = ImageReport {
         valid_slots: Vec::new(),
         invalid_slots: Vec::new(),
@@ -2321,7 +2321,16 @@ fn inspect_filesystem_bytes(bytes: &[u8]) -> Result<ImageReport, String> {
         if snapshot.iter().all(|byte| *byte == 0) {
             continue;
         }
-        match decode_filesystem_slot(slot, snapshot) {
+        let external = if snapshot[4..6] == 4u16.to_le_bytes() {
+            if sectors < 81 + 2 * 4096 {
+                return Err("GFS2 v4 payload exceeds partition".into());
+            }
+            let base = (partition_start + 81 + slot * 4096) * 512;
+            Some(&bytes[base..base + (2 << 20)])
+        } else {
+            None
+        };
+        match decode_filesystem_slot(slot, snapshot, external) {
             Ok(valid) => report.valid_slots.push(valid),
             Err(_) => report.invalid_slots.push(slot),
         }
@@ -2329,10 +2338,14 @@ fn inspect_filesystem_bytes(bytes: &[u8]) -> Result<ImageReport, String> {
     Ok(report)
 }
 
-fn decode_filesystem_slot(slot: usize, snapshot: &[u8]) -> Result<InspectedSlot, String> {
+fn decode_filesystem_slot(
+    slot: usize,
+    snapshot: &[u8],
+    external: Option<&[u8]>,
+) -> Result<InspectedSlot, String> {
     if snapshot.len() != SLOT_BYTES
         || &snapshot[..4] != b"GFS2"
-        || u16::from_le_bytes([snapshot[4], snapshot[5]]) != 3
+        || u16::from_le_bytes([snapshot[4], snapshot[5]]) != if external.is_some() { 4 } else { 3 }
         || snapshot[6] == 0
         || snapshot[6] > 30
         || snapshot[7] != 0xa5
@@ -2340,7 +2353,8 @@ fn decode_filesystem_slot(slot: usize, snapshot: &[u8]) -> Result<InspectedSlot,
         return Err("invalid GenOS filesystem slot header".to_string());
     }
     let used = u32::from_le_bytes(snapshot[16..20].try_into().unwrap()) as usize;
-    if !(SNAPSHOT_HEADER_BYTES..=SLOT_BYTES).contains(&used) {
+    if !(SNAPSHOT_HEADER_BYTES..=SLOT_BYTES).contains(&used) || (external.is_some() && used > 3072)
+    {
         return Err("invalid GenOS filesystem used length".to_string());
     }
     let expected = u32::from_le_bytes(
@@ -2355,7 +2369,7 @@ fn decode_filesystem_slot(slot: usize, snapshot: &[u8]) -> Result<InspectedSlot,
     let mut cursor = SNAPSHOT_HEADER_BYTES;
     let mut payload = 0;
     let mut entries = Vec::new();
-    for _ in 0..snapshot[6] {
+    for index in 0..snapshot[6] as usize {
         if cursor + 4 > used {
             return Err("truncated GenOS filesystem entry".to_string());
         }
@@ -2366,8 +2380,23 @@ fn decode_filesystem_slot(slot: usize, snapshot: &[u8]) -> Result<InspectedSlot,
             _ => return Err("invalid GenOS filesystem entry kind".to_string()),
         };
         let data_len = u16::from_le_bytes([snapshot[cursor + 2], snapshot[cursor + 3]]) as usize;
-        payload += data_len;
-        if data_len > 8192 || payload > 17 * 1024 || path_len == 0 || (directory && data_len != 0) {
+        let start = payload;
+        let length = if external.is_some() {
+            let offset = 3072 + index * 4;
+            let len = u32::from_le_bytes(snapshot[offset..offset + 4].try_into().unwrap()) as usize;
+            if data_len != 0 || len > 1 << 20 {
+                return Err("invalid GFS2 v4 length".into());
+            }
+            len
+        } else {
+            data_len
+        };
+        payload += length;
+        if data_len > 8192
+            || payload > external.map_or(17 * 1024, <[u8]>::len)
+            || path_len == 0
+            || (directory && length != 0)
+        {
             return Err("invalid GenOS filesystem entry header".to_string());
         }
         let path_start = cursor + 4;
@@ -2409,12 +2438,25 @@ fn decode_filesystem_slot(slot: usize, snapshot: &[u8]) -> Result<InspectedSlot,
         entries.push(InspectedEntry {
             path,
             directory,
-            data: snapshot[data_start..end].to_vec(),
+            data: external
+                .map_or(&snapshot[data_start..end], |data| &data[start..payload])
+                .to_vec(),
         });
         cursor = end;
     }
     if cursor != used {
         return Err("filesystem entry table does not match used length".to_string());
+    }
+    if let Some(data) = external {
+        for (page, bytes) in data[..payload].chunks(4096).enumerate() {
+            let offset = 4096 + page * 4;
+            let hash = bytes.iter().fold(0x811c_9dc5u32, |hash, &b| {
+                (hash ^ b as u32).wrapping_mul(0x0100_0193)
+            });
+            if snapshot[offset..offset + 4] != hash.to_le_bytes() {
+                return Err("invalid GFS2 v4 page digest".into());
+            }
+        }
     }
     Ok(InspectedSlot {
         slot,
@@ -2544,6 +2586,13 @@ fn repair_filesystem_image_with(
     let target_start = (partition_start + SLOT_OFFSETS[target_slot]) * 512;
     let source_snapshot = bytes[source_start..source_start + SLOT_BYTES].to_vec();
     bytes[target_start..target_start + SLOT_BYTES].copy_from_slice(&source_snapshot);
+    if source_snapshot[4..6] == 4u16.to_le_bytes() {
+        // Copy only the recovered payload, never unused sectors of old files.
+        let length: usize = source.entries.iter().map(|entry| entry.data.len()).sum();
+        let from = (partition_start + 81 + source.slot * 4096) * 512;
+        let to = (partition_start + 81 + target_slot * 4096) * 512;
+        bytes.copy_within(from..from + length, to);
+    }
     let repaired = &mut bytes[target_start..target_start + SLOT_BYTES];
     let generation = source
         .generation
@@ -2916,12 +2965,59 @@ mod tests {
         let checksum = snapshot_checksum(&bytes);
         bytes[SNAPSHOT_CHECKSUM_OFFSET..SNAPSHOT_CHECKSUM_OFFSET + 4]
             .copy_from_slice(&checksum.to_le_bytes());
-        let decoded = decode_filesystem_slot(0, &bytes).unwrap();
+        let decoded = decode_filesystem_slot(0, &bytes, None).unwrap();
         assert_eq!(decoded.generation, 1);
         assert_eq!(decoded.entries[0].path, "/USER/PERSIST.TXT");
         assert_eq!(decoded.entries[0].data, payload);
         bytes[SNAPSHOT_HEADER_BYTES + 8] ^= 1;
-        assert!(decode_filesystem_slot(0, &bytes).is_err());
+        assert!(decode_filesystem_slot(0, &bytes, None).is_err());
+    }
+
+    #[test]
+    fn extended_image_repair_copies_and_verifies_external_payload() {
+        let mut image = vec![0; DATA_IMAGE_BYTES];
+        image[510..512].copy_from_slice(&[0x55, 0xaa]);
+        image[450] = PARTITION_TYPE_GENOS;
+        image[454..458].copy_from_slice(&(PARTITION_START_LBA as u32).to_le_bytes());
+        image[458..462].copy_from_slice(
+            &((DATA_IMAGE_BYTES / 512 - PARTITION_START_LBA) as u32).to_le_bytes(),
+        );
+        let start = (PARTITION_START_LBA + 1) * 512;
+        let data = (PARTITION_START_LBA + 81) * 512;
+        let value = vec![19u8; 1 << 20];
+        image[data..data + value.len()].copy_from_slice(&value);
+        let slot = &mut image[start..start + SLOT_BYTES];
+        slot[..8].copy_from_slice(b"GFS2\x04\x00\x01\xa5");
+        slot[8] = 1;
+        slot[16] = 75;
+        slot[64] = 7;
+        slot[65] = 1;
+        slot[68..75].copy_from_slice(b"/USER/A");
+        slot[3072..3076].copy_from_slice(&(value.len() as u32).to_le_bytes());
+        for (page, bytes) in value.chunks(4096).enumerate() {
+            let hash = bytes.iter().fold(0x811c_9dc5u32, |hash, &b| {
+                (hash ^ b as u32).wrapping_mul(0x0100_0193)
+            });
+            slot[4096 + page * 4..4100 + page * 4].copy_from_slice(&hash.to_le_bytes());
+        }
+        let sum = snapshot_checksum(slot);
+        slot[20..24].copy_from_slice(&sum.to_le_bytes());
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("large.img");
+        fs::write(&path, &image).unwrap();
+        repair_filesystem_image(&path).unwrap();
+        let mut repaired = fs::read(&path).unwrap();
+        assert_eq!(
+            inspect_filesystem_bytes(&repaired)
+                .unwrap()
+                .valid_slots
+                .len(),
+            2
+        );
+        repaired[data + 20] ^= 1;
+        let report = inspect_filesystem_bytes(&repaired).unwrap();
+        assert_eq!(report.invalid_slots, vec![0]);
+        assert_eq!(report.valid_slots[0].entries[0].data, value);
     }
 
     #[test]

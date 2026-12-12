@@ -228,6 +228,26 @@ impl SessionVolume {
         Ok(())
     }
 
+    /// Caller holds the persistent rollback view for the whole transfer.
+    pub fn copy_to_persistent(
+        &self,
+        path: &str,
+        vfs: &mut crate::vfs::RamVfs,
+        target: &str,
+    ) -> Result<(), VfsError> {
+        let index = self.file(path)?;
+        let size = self.entries[index].size;
+        if size > vfs.file_limit() {
+            return Err(VfsError::NoSpace);
+        }
+        vfs.write(target, &[])?;
+        for start in (0..size).step_by(BLOCK) {
+            let block = self.pages[index][start / BLOCK] as usize - 1;
+            vfs.append(target, &self.data[block][..(size - start).min(BLOCK)])?;
+        }
+        Ok(())
+    }
+
     /// Export only a complete file. A short persistent destination must
     /// reject the copy before starting a disk transaction.
     pub fn export(&self, path: &str, output: &mut [u8]) -> Result<usize, VfsError> {

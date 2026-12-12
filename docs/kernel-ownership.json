@@ -248,6 +248,15 @@
     "contract": "Ranked synchronous ScopedCell owns PIO ports/buffers/mount phase; one mount attempt, rollback/quarantine before scope retirement."
   },
   {
+    "path": "kernel/src/storage.rs",
+    "names": [
+      "BACKING"
+    ],
+    "class": "coordinator-owned",
+    "scope": "reference",
+    "contract": "An irreversible boot claim gives the BSP separate live, rollback, recovery and per-slot storage. The coordinator alone uses each region. No device or IRQ has access."
+  },
+  {
     "path": "kernel/src/stored_program.rs",
     "names": [
       "NEXT_GENERATION"

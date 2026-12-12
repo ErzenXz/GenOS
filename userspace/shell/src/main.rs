@@ -84,9 +84,11 @@ const HELP: &[&[u8]] = &[
     #[cfg(not(feature = "validation-boot"))]
     b"Session: status | space | uptime | history | history clear",
     #[cfg(not(feature = "validation-boot"))]
-    b"Process: inspect JOB | pause JOB | resume JOB | stop JOB | reap",
+    b"Process: inspect JOB | pause/resume/stop JOB or all | reap",
     #[cfg(not(feature = "validation-boot"))]
-    b"Storage: /TMP session files up to 1 MiB, 2 MiB pool; /USER 8 KiB, 17 KiB pool",
+    b"Wait: waitfor JOB TICKS (0..1000). Timeout keeps the job.",
+    #[cfg(not(feature = "validation-boot"))]
+    b"Storage: /USER persistent, /TMP session. Each 1 MiB/file, 2 MiB pool. See space.",
     static_text!(b"Use /USER/... for files; JOB is the number shown by run or ps."),
 ];
 // Console writes have a fixed ABI budget. A growing one-line help string used
@@ -1056,12 +1058,25 @@ fn execute(
     }
     #[cfg(not(feature = "validation-boot"))]
     match line.trim_ascii() {
-        b"reap" => {
+        input if parser::job_batch(input).is_some() => {
+            use parser::Batch;
+            let batch = parser::job_batch(input).unwrap();
             // SAFETY: copy the shell-owned table so no reference overlaps a
             // successful reap that clears a slot. This shell is single threaded.
             let snapshot = unsafe { DATA.jobs };
             let mut collected = 0;
             for job in snapshot.iter().filter(|job| job.id != 0) {
+                if batch != Batch::Reap {
+                    let action = match batch {
+                        Batch::Pause => Action::Pause,
+                        Batch::Resume => Action::Resume,
+                        Batch::Stop => Action::Stop,
+                        Batch::Reap => unreachable!(),
+                    };
+                    control_job_id(console, job.id, action);
+                    collected += 1;
+                    continue;
+                }
                 // SAFETY: exclusive access to the ABI output field until the
                 // synchronous status call completes. No borrow crosses reap.
                 let status = unsafe { &mut *addr_of_mut!(DATA.process_status) };
@@ -1080,8 +1095,25 @@ fn execute(
             if collected == 0 {
                 let _ = runtime::console_write(
                     console,
-                    b"no finished jobs",
+                    if batch == Batch::Reap {
+                        b"no finished jobs"
+                    } else {
+                        b"no jobs"
+                    },
                     runtime::CONSOLE_LINE_STATUS,
+                );
+            }
+            editor.clear_line();
+            return;
+        }
+        input if input.starts_with(b"waitfor ") => {
+            if let Some((id, ticks)) = parser::wait_budget(&input[8..]) {
+                control_job_id(console, id, Action::WaitFor(ticks));
+            } else {
+                let _ = runtime::console_write(
+                    console,
+                    b"usage: waitfor JOB TICKS (0..1000)",
+                    runtime::CONSOLE_LINE_ERROR,
                 );
             }
             editor.clear_line();
@@ -1756,6 +1788,8 @@ enum Action {
     Resume,
     #[cfg(not(feature = "validation-boot"))]
     Stop,
+    #[cfg(not(feature = "validation-boot"))]
+    WaitFor(u64),
 }
 
 fn control_job(console: u64, argument: &[u8], action: Action) {
@@ -1769,7 +1803,7 @@ fn control_job(console: u64, argument: &[u8], action: Action) {
 fn control_job_id(console: u64, id: u64, action: Action) {
     let reap = action == Action::Wait;
     #[cfg(not(feature = "validation-boot"))]
-    let reap = reap || action == Action::Stop;
+    let reap = reap || matches!(action, Action::Stop | Action::WaitFor(_));
     // SAFETY: this single shell thread owns the job records. Timer returns
     // update only DATA.header; no shared job reference survives a local mutation.
     let jobs = unsafe { &*addr_of!(DATA.jobs) };
@@ -1822,7 +1856,26 @@ fn control_job_id(console: u64, id: u64, action: Action) {
     }
     let result = if reap {
         let status = unsafe { &mut *addr_of_mut!(DATA.process_status) };
-        runtime::process_reap(handle, status)
+        #[cfg(not(feature = "validation-boot"))]
+        let mut remaining = if let Action::WaitFor(ticks) = action {
+            ticks
+        } else {
+            0
+        };
+        #[cfg(not(feature = "validation-boot"))]
+        let result = loop {
+            let code = runtime::process_reap(handle, status);
+            if code != runtime::ERROR_UNAVAILABLE || remaining == 0 {
+                break code;
+            }
+            if runtime::sleep(1) != 0 {
+                break code;
+            }
+            remaining -= 1;
+        };
+        #[cfg(feature = "validation-boot")]
+        let result = runtime::process_reap(handle, status);
+        result
     } else {
         runtime::process_kill(handle)
     };

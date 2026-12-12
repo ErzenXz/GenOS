@@ -342,7 +342,7 @@ limits.
 - The endpoint handle table holds four capabilities per process and each endpoint queue holds four messages, with at most one queued message per producer. A producer that wants to send again must wait for the receiver to drain its previous message.
 - There are no priorities, timeouts, non-blocking receive, multicast, or reply correlation in the endpoint contract.
 - The userspace file API is capped at four handles and 128 bytes per read or write. `/USER/` files and directories are synchronously committed through the partitioned `GFS2` mount, while `/TMP/` and root initrd files remain session-only. Arbitrary seek, nonzero-length resize, shared handles, and live metadata refresh across separate opens are not implemented yet.
-- The durable mount inherits the RAM VFS limits of 32 nodes, 64-byte paths, and 8 KiB per file sharing 17 KiB. Each mutation rewrites a complete alternating snapshot; there is no free-space allocator, large-file extent format, controller discovery, repair writer, or explicit read-only recovery boot yet.
+- The durable mount inherits the RAM VFS limits of 32 nodes, 64-byte paths, and 1 MiB per file sharing 2 MiB. Each mutation rewrites a complete alternating snapshot; there is no free-space allocator, large-file extent format, controller discovery, repair writer, or explicit read-only recovery boot yet.
 - The runtime coordinator holds one pending VFS request because it schedules at most one userspace slice and services one completion per tick.
 - Input waits have no general per-process backlog, timeout, per-window capability, or multi-waiter queue. Queue preservation while rearming is currently special to the designated console process.
 - There is no heap allocator or userspace window API.

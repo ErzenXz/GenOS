@@ -101,7 +101,7 @@ Input and output use the actual confined VFS rights and errors. Output opens
 READ|WRITE; truncate clears it, append reads to EOF before writing. Each file
 write uses the existing acknowledged snapshot path. Setup is not a file
 transaction: truncation and successful prefixes remain visible if a later launch
-or write fails, like ordinary shell redirection. The 8 KiB persistent file ceiling
+or write fails, like ordinary shell redirection. The 1 MiB persistent file ceiling
 still applies; oversized output returns 2 and retains the acknowledged prefix.
 Console output is sanitized to printable records; files retain exact bytes.
 An 80-byte output staging buffer coalesces small reads before snapshot writes;
@@ -206,7 +206,7 @@ artifacts remain indexed as development failures; neither was relabeled passed.
 The assigned pipeline criteria were closed on that historical branch source.
 Merged-source verification remains separate. The full C1 spawn record and C3 job-control,
 background ownership, terminal restoration and scripting criteria retain their
-own roadmap statuses. The three-native-stage and 8 KiB persistent file limits above
+own roadmap statuses. The three-native-stage and 1 MiB persistent file limits above
 remain explicit supported bounds.
 
 New focused commands:

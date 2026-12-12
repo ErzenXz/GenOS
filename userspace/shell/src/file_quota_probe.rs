@@ -131,12 +131,11 @@ fn transfer(
             return false;
         }
     }
-    if write_handle(writer, b"xyz") != 2
-        || !position(writer, 8192, stat)
-        || stat.size != 8192
-        || write_handle(writer, b"z") != runtime::ERROR_UNAVAILABLE
-        || !position(writer, 8192, stat)
-        || stat.size != 8192
+    // Cross the inline v3 boundary without issuing 8192 synchronous
+    // commits. The full per-file limit is exercised by host media tests.
+    if write_handle(writer, b"xyz") != 3
+        || !position(writer, 8193, stat)
+        || stat.size != 8193
         || write_handle(reader, b"z") != runtime::ERROR_INVALID_ARGUMENT
     {
         return false;
@@ -151,16 +150,17 @@ fn transfer(
             return false;
         }
     }
-    if read_handle(reader, buffer) != 0
+    if read_handle(reader, buffer) != 1
+        || buffer[0] != b'z'
         || read_handle(reader, buffer) != 0
-        || !position(reader, 8192, stat)
+        || !position(reader, 8193, stat)
         || truncate_handle(writer) != 0
         || read_handle(reader, buffer) != 0
-        || !position(reader, 8192, stat)
+        || !position(reader, 8193, stat)
         || !position(writer, 0, stat)
         || write_handle(writer, b"r") != 1
         || read_handle(reader, buffer) != 0
-        || !position(reader, 8192, stat)
+        || !position(reader, 8193, stat)
     {
         return false;
     }

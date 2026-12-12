@@ -112,6 +112,9 @@ trait FrameDevice {
     fn receive(&mut self, packet: &mut PacketBuffer) -> bool;
 }
 
+// The freestanding driver owns one inline device. Boxing would require
+// allocator availability during early PCI initialization.
+#[allow(clippy::large_enum_variant)]
 pub enum NetworkDevice {
     Unavailable,
     Virtio(VirtioNet),

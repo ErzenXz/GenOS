@@ -176,6 +176,11 @@ class PipelineHarnessTests(unittest.TestCase):
         self.assertEqual(generation, 1)
         self.assertEqual(files["/USER/IN"], DATA)
         self.assertEqual(len(DATA), 512)
+        self.assertEqual(files["/USER/FULL"], FIXTURES["FULL"])
+        damaged = bytearray(image)
+        damaged[145 * 512 + 20] ^= 1
+        with self.assertRaisesRegex(ValueError, "no valid"):
+            snapshot_files(damaged)
         self.assertGreater(len(FIXTURES["APP"]), len(FIXTURES["HALF"]))
         broken = bytearray(image)
         broken[65 * 512 + 90] ^= 1

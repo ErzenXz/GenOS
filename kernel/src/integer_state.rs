@@ -140,8 +140,8 @@ mod tests {
                 ))
             );
             for peer in seeds.into_iter().filter(|peer| *peer != seed) {
-                for index in 0..15 {
-                    assert_ne!(words[index], pattern(peer)[index]);
+                for (word, other) in words[..15].iter().zip(pattern(peer)) {
+                    assert_ne!(*word, other);
                 }
             }
             let yielded = yielding(seed, true);
