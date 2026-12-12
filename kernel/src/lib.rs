@@ -66,6 +66,7 @@ pub mod serial_keys;
 pub mod serial_prompt;
 pub mod serial_transport;
 pub mod session;
+pub mod session_volume;
 pub mod smp_topology;
 pub mod socket;
 pub mod stack;

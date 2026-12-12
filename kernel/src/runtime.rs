@@ -6,6 +6,7 @@ use kernel::{
     console_text::FixedText,
     input::{InputEvent, KeyEvent},
     scoped_cell::ScopedCell,
+    session_volume::{self, SessionVolume},
     socket::SocketProtocol,
     tasks::{TaskRegistry, TaskSnapshotSet, TaskState},
     vfs::{NodeKind, RamVfs, VfsError},
@@ -26,6 +27,18 @@ fn with_vfs_rollback<R>(operation: impl for<'a> FnOnce(&'a mut VfsSnapshot) -> R
         serial::println("VFS_TRANSACTION_REJECTED policy=halt");
         crate::arch::halt_loop();
     })
+}
+
+// Only the serialized VFS coordinator uses the boot-local pool. Keep it
+// outside the kernel stack and the GFS2 rollback and recovery snapshots.
+static SESSION: ScopedCell<SessionVolume> = ScopedCell::new(SessionVolume::new());
+
+fn with_session<R>(operation: impl for<'a> FnOnce(&'a mut SessionVolume) -> R) -> R {
+    SESSION.try_with(operation).expect("session volume reentry")
+}
+
+pub(crate) fn session_directory(path: &str) -> bool {
+    with_session(|volume| volume.is_directory(path))
 }
 
 enum SocketTransportProgress {
@@ -677,6 +690,49 @@ impl RuntimeCoordinator {
         }
     }
 
+    #[inline(never)]
+    fn apply_file_command(
+        &mut self,
+        request: userspace::FileToolRequest,
+    ) -> Option<kernel::file_tool_command::Effect> {
+        let command = request.command;
+        if matches!(
+            command.operation,
+            genos_abi::USER_FILE_TOOL_COPY | genos_abi::USER_FILE_TOOL_MOVE
+        ) {
+            let effect = command
+                .resolve(request.scope, |path| {
+                    self.vfs
+                        .find(path)
+                        .is_some_and(|node| node.kind() == NodeKind::Directory)
+                        || (session_volume::owns(path) && session_directory(path))
+                })
+                .ok()?;
+            let target = effect.target.as_str();
+            if session_volume::owns(target) {
+                with_session(|volume| volume.transfer(&self.vfs, effect)).ok()?;
+                return Some(effect);
+            }
+            if session_volume::owns(effect.source.as_str()) {
+                if effect.moved
+                    || self.persistent_fs.read_only()
+                    || !userspace::is_user_writable_path(target)
+                {
+                    return None;
+                }
+                let mut bytes = [0; kernel::vfs::MAX_FILE_BYTES];
+                let n = with_session(|volume| volume.export(effect.source.as_str(), &mut bytes))
+                    .ok()?;
+                self.mutate_vfs(|vfs| vfs.write(target, &bytes[..n]))?;
+                return Some(effect);
+            }
+        }
+        if self.persistent_fs.read_only() {
+            return None;
+        }
+        self.mutate_vfs(|vfs| command.apply(vfs, request.scope))
+    }
+
     fn complete_vfs_request(&mut self, tick: u64, batch: &mut RuntimeBatch) {
         let Some(request) = self.pending_vfs_request.take() else {
             return;
@@ -693,13 +749,7 @@ impl RuntimeCoordinator {
         self.tasks.mark_running(self.ids.vfs, tick);
         let completion = match request {
             userspace::UserVfsRequest::FileTool(request) => {
-                // File commands publish only under /USER. Deny before staging
-                // or mutation when the persistent mount refuses new saves.
-                let effect = if self.persistent_fs.read_only() {
-                    None
-                } else {
-                    self.mutate_vfs(|vfs| request.command.apply(vfs, request.scope))
-                };
+                let effect = self.apply_file_command(request);
                 batch.vfs_changed |= effect.is_some();
                 self.services
                     .backend_mut()
@@ -708,17 +758,19 @@ impl RuntimeCoordinator {
             userspace::UserVfsRequest::Open(request) => {
                 let writable = request.rights & genos_abi::USER_FILE_RIGHT_WRITE != 0;
                 let manageable = request.rights & genos_abi::USER_FILE_RIGHT_MANAGE != 0;
-                let mutable_path = request.path.as_str().eq_ignore_ascii_case("/USER")
-                    || userspace::is_user_writable_path(request.path.as_str());
+                let path = request.path.as_str();
+                let mutable_path = kernel::path_policy::mutable_directory(path);
                 let mut allowed = request.navigation.admits(&self.vfs, request.path)
                     && ((!writable && !manageable)
-                        || (writable && userspace::is_user_writable_path(request.path.as_str()))
+                        || (writable && kernel::path_policy::mutable_file(path))
                         || (manageable && !writable && mutable_path));
                 if self.persistent_write_denied(request.path.as_str()) && (writable || manageable) {
                     allowed = false;
                     serial::trace::println("PERSISTENT_READ_ONLY_MUTATION_DENIED");
                 }
+                let session = session_volume::owns(path);
                 if allowed
+                    && !session
                     && writable
                     && !manageable
                     && self.vfs.find(request.path.as_str()).is_none()
@@ -732,7 +784,21 @@ impl RuntimeCoordinator {
                         allowed = false;
                     }
                 }
-                if allowed
+                if allowed && session {
+                    let info =
+                        with_session(|volume| volume.open(path, writable).ok()).map(|entry| {
+                            userspace::FileOpenInfo {
+                                size: entry.size as u64,
+                                kind: match entry.kind {
+                                    NodeKind::Directory => genos_abi::USER_FILE_KIND_DIRECTORY,
+                                    NodeKind::File => genos_abi::USER_FILE_KIND_REGULAR,
+                                },
+                            }
+                        });
+                    self.services
+                        .backend_mut()
+                        .complete_file_open(request, info)
+                } else if allowed
                     && (request.path.as_str().eq_ignore_ascii_case("/MEMORY.STATUS")
                         || cfg!(feature = "performance-metrics")
                             && request.path.as_str().eq_ignore_ascii_case("/PERF.STATUS"))
@@ -778,6 +844,14 @@ impl RuntimeCoordinator {
                     self.services
                         .backend_mut()
                         .complete_file_read(request, None)
+                } else if session_volume::owns(request.path.as_str()) {
+                    let mut buffer = [0; genos_abi::USER_FILE_READ_MAX];
+                    let size = with_session(|volume| {
+                        volume.read(request.path.as_str(), request.offset as usize, &mut buffer)
+                    });
+                    self.services
+                        .backend_mut()
+                        .complete_file_read(request, size.ok().map(|n| &buffer[..n]))
                 } else if request.handle == 0
                     && request.path.as_str().eq_ignore_ascii_case("/MEMORY.STATUS")
                 {
@@ -799,7 +873,17 @@ impl RuntimeCoordinator {
                 }
             }
             userspace::UserVfsRequest::Write(request) => {
-                let written = if self.persistent_write_denied(request.path.as_str()) {
+                let written = if session_volume::owns(request.path.as_str()) {
+                    with_session(|volume| {
+                        volume.write(
+                            request.path.as_str(),
+                            request.offset as usize,
+                            request.data.as_slice(),
+                        )
+                    })
+                    .ok()
+                    .map(|n| n as u64)
+                } else if self.persistent_write_denied(request.path.as_str()) {
                     serial::trace::println("PERSISTENT_READ_ONLY_MUTATION_DENIED");
                     None
                 } else {
@@ -818,7 +902,9 @@ impl RuntimeCoordinator {
                     .complete_file_write(request, written)
             }
             userspace::UserVfsRequest::Truncate(request) => {
-                let truncated = if self.persistent_write_denied(request.path.as_str()) {
+                let truncated = if session_volume::owns(request.path.as_str()) {
+                    with_session(|volume| volume.truncate(request.path.as_str()).is_ok())
+                } else if self.persistent_write_denied(request.path.as_str()) {
                     serial::trace::println("PERSISTENT_READ_ONLY_MUTATION_DENIED");
                     false
                 } else {
@@ -831,20 +917,33 @@ impl RuntimeCoordinator {
                     .complete_file_truncate(request, truncated)
             }
             userspace::UserVfsRequest::ReadDirectory(request) => {
-                let result = match self.vfs.read_dir_at(
-                    request.path.as_str(),
-                    request.cursor.min(usize::MAX as u64) as usize,
-                ) {
+                let path = request.path.as_str();
+                let cursor = request.cursor as usize;
+                // The read-only seed stays in the recovery-visible RAM VFS at
+                // index zero. Session entries follow it in the /TMP listing.
+                let root = path.eq_ignore_ascii_case(session_volume::ROOT);
+                let entry = if (root && cursor > 0) || session_volume::owns(path) {
+                    with_session(|volume| volume.entry(path, cursor - usize::from(root)))
+                } else {
+                    self.vfs.read_dir_at(path, cursor).map(|node| {
+                        node.map(|node| session_volume::Entry {
+                            path: FixedText::from_str(node.path()),
+                            kind: node.kind(),
+                            size: node.len(),
+                        })
+                    })
+                };
+                let result = match entry {
                     Ok(Some(node)) => {
-                        let name = node.path().rsplit('/').next().unwrap_or("");
-                        let kind = match node.kind() {
+                        let name = node.path.as_str().rsplit('/').next().unwrap_or("");
+                        let kind = match node.kind {
                             NodeKind::File => genos_abi::USER_FILE_KIND_REGULAR,
                             NodeKind::Directory => genos_abi::USER_FILE_KIND_DIRECTORY,
                         };
                         userspace::DirectoryReadResult::Entry(userspace::DirectoryEntryInfo {
                             name: FixedText::from_str(name),
                             kind,
-                            size: node.len() as u64,
+                            size: node.size as u64,
                         })
                     }
                     Ok(None) => userspace::DirectoryReadResult::End,
@@ -855,7 +954,14 @@ impl RuntimeCoordinator {
                     .complete_directory_read(request, result)
             }
             userspace::UserVfsRequest::CreateDirectory(request) => {
-                let created = if self.persistent_write_denied(request.target.as_str()) {
+                let created = if request
+                    .parent
+                    .as_str()
+                    .eq_ignore_ascii_case(session_volume::ROOT)
+                    || session_volume::owns(request.parent.as_str())
+                {
+                    with_session(|volume| volume.mkdir(request.target.as_str()).is_ok())
+                } else if self.persistent_write_denied(request.target.as_str()) {
                     serial::trace::println("PERSISTENT_READ_ONLY_MUTATION_DENIED");
                     false
                 } else {
@@ -868,7 +974,14 @@ impl RuntimeCoordinator {
                     .complete_directory_create(request, created)
             }
             userspace::UserVfsRequest::RemovePath(request) => {
-                let removed = if self.persistent_write_denied(request.target.as_str()) {
+                let removed = if request
+                    .parent
+                    .as_str()
+                    .eq_ignore_ascii_case(session_volume::ROOT)
+                    || session_volume::owns(request.parent.as_str())
+                {
+                    with_session(|volume| volume.remove(request.target.as_str()).is_ok())
+                } else if self.persistent_write_denied(request.target.as_str()) {
                     serial::trace::println("PERSISTENT_READ_ONLY_MUTATION_DENIED");
                     false
                 } else {

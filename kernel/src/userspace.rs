@@ -92,7 +92,7 @@ use kernel::{
 
 use crate::{arch, memory, network, paging};
 pub use kernel::path_policy::is_user_writable_path;
-use kernel::path_policy::{is_user_writable_directory, join_child_path, DirectoryScope};
+use kernel::path_policy::{join_child_path, mutable_directory, mutable_file, DirectoryScope};
 
 pub const SYSCALL_VECTOR: usize = 0x80;
 const SOCKET_WAIT_WAKE_BUDGET: usize = 2;
@@ -462,6 +462,7 @@ impl Navigation {
         self.scope.resolve(self.input.as_str(), |path| {
             vfs.find(path)
                 .is_some_and(|node| node.kind() == NodeKind::Directory)
+                || (kernel::session_volume::owns(path) && crate::runtime::session_directory(path))
         }) == Some(expected)
     }
 }
@@ -1134,7 +1135,7 @@ impl ProcessManager {
             let Some(managed) = self.slots[index].as_ref() else {
                 continue;
             };
-            if managed.state != ManagedState::Ready || managed.process.completed {
+            if managed.paused || managed.state != ManagedState::Ready || managed.process.completed {
                 continue;
             }
             assert!(self.schedule.selected(index));
@@ -1312,6 +1313,9 @@ impl ProcessManager {
                     address,
                     length,
                 } => self.complete_process_status(index, handle, address, length),
+                ProcessEvent::ProcessPause { handle, paused } => {
+                    self.complete_process_pause(index, handle, paused)
+                }
                 ProcessEvent::ProcessKill { handle } => {
                     self.complete_controlled_kill(index, handle)
                 }
@@ -2303,7 +2307,7 @@ impl ProcessManager {
             .filter(|capability| {
                 capability.kind == USER_FILE_KIND_DIRECTORY
                     && capability.rights & USER_FILE_RIGHT_MANAGE != 0
-                    && is_user_writable_directory(capability.path.as_str())
+                    && mutable_directory(capability.path.as_str())
             });
         let target = capability.and_then(|capability| join_child_path(capability.path, name));
         let Some((capability, target)) = capability.zip(target) else {
@@ -2406,7 +2410,7 @@ impl ProcessManager {
                         capability.path == request.parent
                             && capability.kind == USER_FILE_KIND_DIRECTORY
                             && capability.rights & USER_FILE_RIGHT_MANAGE != 0
-                            && is_user_writable_directory(capability.path.as_str())
+                            && mutable_directory(capability.path.as_str())
                     })
         });
         if !valid {
@@ -3049,10 +3053,9 @@ impl ProcessManager {
             || rights == 0
             || rights & !USER_FILE_RIGHTS_MASK != 0
             || (writable && manageable)
-            || (writable && !is_user_writable_path(path.as_str()))
+            || (writable && !mutable_file(path.as_str()))
             || (manageable
-                && (rights & USER_FILE_RIGHT_READ == 0
-                    || !is_user_writable_directory(path.as_str())))
+                && (rights & USER_FILE_RIGHT_READ == 0 || !mutable_directory(path.as_str())))
         {
             managed.process.context.rax =
                 syscall::error_code(syscall::SyscallError::InvalidArgument);
@@ -3313,7 +3316,7 @@ impl ProcessManager {
             .filter(|capability| {
                 capability.kind == USER_FILE_KIND_REGULAR
                     && capability.rights & USER_FILE_RIGHT_WRITE != 0
-                    && is_user_writable_path(capability.path.as_str())
+                    && mutable_file(capability.path.as_str())
             })
         else {
             managed.process.context.rax =
@@ -3454,7 +3457,7 @@ impl ProcessManager {
             .filter(|capability| {
                 capability.kind == USER_FILE_KIND_REGULAR
                     && capability.rights & USER_FILE_RIGHT_WRITE != 0
-                    && is_user_writable_path(capability.path.as_str())
+                    && mutable_file(capability.path.as_str())
             })
         else {
             managed.process.context.rax =
@@ -3527,7 +3530,7 @@ impl ProcessManager {
                 capability.path == request.path
                     && capability.kind == USER_FILE_KIND_REGULAR
                     && capability.rights & USER_FILE_RIGHT_WRITE != 0
-                    && is_user_writable_path(capability.path.as_str())
+                    && mutable_file(capability.path.as_str())
             });
         if !valid_capability {
             return Err(LaunchError::InvalidResult);
@@ -4126,6 +4129,7 @@ pub fn run_probe(elf_bytes: &'static [u8]) {
                 | ProcessEvent::ProcessQuota { .. }
                 | ProcessEvent::ProcessLaunch { .. }
                 | ProcessEvent::ProcessStatus { .. }
+                | ProcessEvent::ProcessPause { .. }
                 | ProcessEvent::ProcessKill { .. }
                 | ProcessEvent::ProcessReap { .. }
                 | ProcessEvent::WaitInput { .. }
@@ -5752,7 +5756,47 @@ pub fn run_transactional_rollback_probe() {
         .as_ref()
         .map(|owner| owner.process.context.rax)
         .unwrap_or_else(|| fail("USER_ROLLBACK_OWNER_MISSING"));
+    let target = manager.slots[owner_index]
+        .as_ref()
+        .unwrap()
+        .process_capability(handle)
+        .unwrap()
+        .target;
+    for (presented, paused, expected) in [
+        (handle ^ 1, true, false),
+        (handle, true, true),
+        (handle, true, true),
+        (handle, false, false),
+        (handle, true, true),
+    ] {
+        manager.complete_process_pause(owner_index, presented, paused);
+        let result = manager.slots[owner_index]
+            .as_ref()
+            .unwrap()
+            .process
+            .context
+            .rax;
+        let status = manager.process_status_for_key(target).unwrap();
+        if (result == 0) != (presented == handle)
+            || (status.state == genos_abi::USER_PROCESS_STATE_PAUSED) != expected
+        {
+            fail("USER_PAUSE_AUTHORITY_FAILED");
+        }
+    }
     manager.complete_controlled_kill(owner_index, handle);
+    manager.complete_process_pause(owner_index, handle, false);
+    if manager.slots[owner_index]
+        .as_ref()
+        .unwrap()
+        .process
+        .context
+        .rax
+        != genos_abi::USER_ERROR_UNAVAILABLE
+        || manager.process_status_for_key(target).unwrap().state
+            != genos_abi::USER_PROCESS_STATE_KILLED
+    {
+        fail("USER_PAUSE_TERMINAL_FAILED");
+    }
     let child_key = manager.slots[owner_index]
         .as_ref()
         .and_then(|owner| owner.process_capability(handle))

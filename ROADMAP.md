@@ -553,8 +553,11 @@ references, not an automatic filesystem selection. See [storage/platform researc
   by the guest runtime. The [aggregate-quota slice](docs/STORAGE.md#global-growth-quotas-and-mount-recount-october-26)
   now enforces 1024 non-root entries and 32 MiB logical data, recounts on mount,
   admits short growth prefixes and reclaims only acknowledged truncations/removals.
-  The runtime's 512-byte file, 32-node and 64-byte path limits remain;
-  runtime/ABI routing, durable per-owner data/namespace quotas, independent
+  The [boot-local session volume](docs/STORAGE.md#session-volume) now supports
+  1 MiB files and 1,024 entries under `/TMP`, with host tests for allocation,
+  quota exhaustion, copying and reuse. GFS2 retains its 512-byte file and
+  32-node bounds. Both volumes use 64-byte paths. Guest verification,
+  durable provider routing, per-owner data/namespace quotas, independent
   growth-format recovery and reference-VM budget measurements remain open.
   The [retained execution record](docs/STORAGE.md#october-27-aggregate-quota-execution-record)
   includes the passing locked full gate on `a173c41`. This is Partial, with no

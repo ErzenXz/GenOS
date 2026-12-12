@@ -268,6 +268,10 @@ pub enum SyscallAction {
         output_address: u64,
         output_length: u64,
     },
+    ProcessPause {
+        handle: u64,
+        paused: bool,
+    },
     ProcessKill {
         handle: u64,
     },
@@ -792,6 +796,14 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
                 output_length: args[2],
             })
         }
+        genos_abi::USER_SYSCALL_PROCESS_PAUSE
+            if args[0] != 0 && args[1] <= 1 && args[2..] == [0; 4] =>
+        {
+            Ok(SyscallAction::ProcessPause {
+                handle: args[0],
+                paused: args[1] == 1,
+            })
+        }
         SYSCALL_PROCESS_KILL if args[0] != 0 && args[1..] == [0; 5] => {
             Ok(SyscallAction::ProcessKill { handle: args[0] })
         }
@@ -1002,6 +1014,7 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
         }
         SYSCALL_PING
         | genos_abi::USER_SYSCALL_UPTIME
+        | genos_abi::USER_SYSCALL_PROCESS_PAUSE
         | genos_abi::USER_SYSCALL_FILE_TOOL
         | genos_abi::USER_SYSCALL_SPAWN_EXPLICIT
         | SYSCALL_CHECK_COMPATIBILITY
@@ -1393,6 +1406,28 @@ mod tests {
             ),
             Err(SyscallError::UnsupportedVersion)
         );
+    }
+
+    #[test]
+    fn pause_requires_a_handle_and_exact_mode_and_reserved_fields() {
+        let call = genos_abi::USER_SYSCALL_PROCESS_PAUSE;
+        for mode in [0, 1] {
+            assert_eq!(
+                dispatch(call, [7, mode, 0, 0, 0, 0]),
+                Ok(SyscallAction::ProcessPause {
+                    handle: 7,
+                    paused: mode == 1
+                })
+            );
+        }
+        for args in [
+            [0; 6],
+            [7, 2, 0, 0, 0, 0],
+            [7, 0, 1, 0, 0, 0],
+            [7, 1, 0, 0, 0, 1],
+        ] {
+            assert_eq!(dispatch(call, args), Err(SyscallError::InvalidArgument));
+        }
     }
 
     #[test]

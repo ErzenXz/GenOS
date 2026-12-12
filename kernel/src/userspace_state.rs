@@ -87,6 +87,10 @@ pub(super) enum ProcessEvent {
         address: u64,
         length: u64,
     },
+    ProcessPause {
+        handle: u64,
+        paused: bool,
+    },
     ProcessKill {
         handle: u64,
     },
@@ -223,6 +227,8 @@ pub(super) struct ManagedProcess {
     pub(super) console_process: bool,
     pub(super) supervisor: bool,
     pub(super) state: ManagedState,
+    // Orthogonal to blocked_on: wakeups may complete while dispatch is paused.
+    pub(super) paused: bool,
     pub(super) wake_at: u64,
     pub(super) blocked_on: BlockReason,
     pub(super) request_ids: RequestSequence,
@@ -385,6 +391,7 @@ impl ManagedProcess {
             console_process,
             supervisor,
             state: ManagedState::Ready,
+            paused: false,
             wake_at: 0,
             blocked_on: BlockReason::None,
             request_ids: RequestSequence::new(),
@@ -459,6 +466,7 @@ impl ManagedProcess {
     }
 
     pub(super) fn revoke_resources(&mut self, streams: &mut StreamPool) {
+        self.paused = false;
         streams.close_owner(&mut self.handles, stream_owner(self.key));
         self.pending_stream_wait = None;
         self.sockets.close_owner(SocketOwner {

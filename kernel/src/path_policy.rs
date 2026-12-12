@@ -35,6 +35,18 @@ pub fn is_user_writable_directory(path: &str) -> bool {
     paths_equal(path, USER_WRITABLE_PREFIX.trim_end_matches('/')) || is_user_writable_path(path)
 }
 
+/// Runtime authority includes boot-local files. GFS2 serialization must use
+/// the narrower persistent predicate above.
+pub fn mutable_file(path: &str) -> bool {
+    is_user_writable_path(path) || crate::session_volume::owns(path)
+}
+
+pub fn mutable_directory(path: &str) -> bool {
+    is_user_writable_directory(path)
+        || paths_equal(path, crate::session_volume::ROOT)
+        || crate::session_volume::owns(path)
+}
+
 pub fn paths_equal(left: &str, right: &str) -> bool {
     left.len() == right.len()
         && left

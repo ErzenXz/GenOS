@@ -200,10 +200,10 @@ establish that an executable fits; actual linking remains required.
 ## Storage integrity and scale
 
 Current persistence uses two bounded GFS2 snapshots on the ATA/MBR reference path,
-with inspection, repair and read-only recovery. The VFS allows 32 nodes, 64-byte paths
-and 512-byte files. It has no general file-data allocator, scalable metadata model,
-atomic replacement/rename contract, production backup/migration policy or complete
-fault matrix at every mutation/recovery boundary.
+with inspection, repair and read-only recovery. The legacy VFS allows 32 nodes,
+64-byte paths and 512-byte files. The separate [session volume](STORAGE.md#session-volume)
+supports 1,024 entries and 1 MiB files in a 2 MiB pool. Larger persistent files,
+durable migration and complete fault coverage remain open.
 
 The uncertain final-commit outcome is now reproduced and contained: a device
 failure quarantines the volume, discards cached writes, restores the last

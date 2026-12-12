@@ -300,7 +300,11 @@ impl ProcessManager {
             instance_id: key.incarnation,
             task_id: managed.task_id as u64,
             runtime_pid: managed.process.pid as u64,
-            state: managed_state_abi(managed.state),
+            state: if managed.paused {
+                genos_abi::USER_PROCESS_STATE_PAUSED
+            } else {
+                managed_state_abi(managed.state)
+            },
             exit_code: if managed.process.completed {
                 managed.process.exit_code as u64
             } else {
@@ -345,6 +349,33 @@ impl ProcessManager {
             crate::serial::trace::print_u64(status.map(|status| status.runtime_pid).unwrap_or(0));
             crate::serial::trace::println("");
         }
+    }
+
+    pub(super) fn complete_process_pause(&mut self, owner_index: usize, handle: u64, paused: bool) {
+        let owner = self.slots[owner_index].as_ref().expect("selected owner");
+        let owner_key = owner.key;
+        let target = owner.process_capability(handle).map(|cap| cap.target);
+        let child = target.and_then(|key| {
+            self.slots
+                .get_mut(key.slot as usize)?
+                .as_mut()
+                .filter(|candidate| {
+                    candidate.key == key
+                        && candidate.parent_key == Some(owner_key)
+                        && candidate.key != owner_key
+                })
+        });
+        let result = match child {
+            None => genos_abi::USER_ERROR_INVALID_ARGUMENT,
+            Some(child) if child.process.completed => genos_abi::USER_ERROR_UNAVAILABLE,
+            Some(child) => {
+                child.paused = paused;
+                0
+            }
+        };
+        let owner = self.slots[owner_index].as_mut().expect("selected owner");
+        owner.process.context.rax = result;
+        owner.state = ManagedState::Ready;
     }
 
     pub(super) fn complete_controlled_kill(&mut self, owner_index: usize, handle: u64) {

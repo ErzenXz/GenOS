@@ -107,6 +107,9 @@ pub const USER_FEATURE_TIMED_INPUT: u64 = 1024;
 /// Whole seconds on the kernel's logical timer since initialization.
 pub const USER_SYSCALL_UPTIME: u64 = 69;
 pub const USER_FEATURE_UPTIME: u64 = 2048;
+/// Suspend or restore scheduling of a live child selected by a process handle.
+pub const USER_SYSCALL_PROCESS_PAUSE: u64 = 70;
+pub const USER_FEATURE_PROCESS_PAUSE: u64 = 4096;
 pub const USER_PROCESS_QUOTA_GET: u64 = 0;
 pub const USER_PROCESS_QUOTA_SET: u64 = 1;
 pub const USER_CONSOLE_MODE_GET: u64 = 0;
@@ -145,7 +148,8 @@ pub const USER_FEATURES: u64 = USER_FEATURE_OWNED_HEAP
     | USER_FEATURE_CONSOLE_MODE
     | USER_FEATURE_PROCESS_QUOTA
     | USER_FEATURE_TIMED_INPUT
-    | USER_FEATURE_UPTIME;
+    | USER_FEATURE_UPTIME
+    | USER_FEATURE_PROCESS_PAUSE;
 pub const USER_HEAP_PAGE_CAPACITY: u64 = 32;
 pub const USER_CONSOLE_LINE_OUTPUT: u64 = 0;
 pub const USER_CONSOLE_LINE_PROMPT: u64 = 1;
@@ -203,6 +207,7 @@ pub const USER_PROCESS_STATE_WAITING: u64 = 3;
 pub const USER_PROCESS_STATE_EXITED: u64 = 4;
 pub const USER_PROCESS_STATE_FAULTED: u64 = 5;
 pub const USER_PROCESS_STATE_KILLED: u64 = 6;
+pub const USER_PROCESS_STATE_PAUSED: u64 = 7;
 pub const USER_PATH_MAX: usize = 64;
 pub const USER_DIRECTORY_NAME_MAX: usize = 64;
 pub const USER_FILE_KIND_REGULAR: u64 = 1;

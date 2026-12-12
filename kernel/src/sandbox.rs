@@ -126,6 +126,7 @@ mod tests {
             USER_SYSCALL_POWER,
             USER_SYSCALL_PROCESS_QUOTA,
             USER_SYSCALL_UPTIME,
+            USER_SYSCALL_PROCESS_PAUSE,
             69,
             u64::MAX,
         ] {
