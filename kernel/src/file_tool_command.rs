@@ -59,11 +59,12 @@ impl Command {
         })
     }
 
-    /// No process can run between reading and publishing this bounded command.
-    /// The caller must check request liveness and storage quarantine first and
-    /// execute this inside the scoped snapshot/commit adapter. An Err has made
-    /// no namespace change. Success here alone is not a save acknowledgement.
-    pub fn apply(self, vfs: &mut RamVfs, scope: DirectoryScope) -> Result<Effect, VfsError> {
+    /// Validate both traversals before selecting the destination volume.
+    pub fn resolve(
+        self,
+        scope: DirectoryScope,
+        directory: impl Fn(&str) -> bool,
+    ) -> Result<Effect, VfsError> {
         if Self::from_bytes(
             self.operation,
             self.source.as_str().as_bytes(),
@@ -75,10 +76,7 @@ impl Command {
         }
         let resolve = |input: FixedText| {
             scope
-                .resolve(input.as_str(), |path| {
-                    vfs.find(path)
-                        .is_some_and(|n| n.kind() == NodeKind::Directory)
-                })
+                .resolve(input.as_str(), &directory)
                 .ok_or(VfsError::InvalidPath)
         };
         let source = resolve(self.source)?;
@@ -87,6 +85,23 @@ impl Command {
         } else {
             source
         };
+        Ok(Effect {
+            source,
+            target,
+            moved: self.operation == USER_FILE_TOOL_MOVE,
+        })
+    }
+
+    /// No process can run between reading and publishing this bounded command.
+    /// The caller must check request liveness and storage quarantine first and
+    /// execute this inside the scoped snapshot/commit adapter. An Err has made
+    /// no namespace change. Success here alone is not a save acknowledgement.
+    pub fn apply(self, vfs: &mut RamVfs, scope: DirectoryScope) -> Result<Effect, VfsError> {
+        let effect = self.resolve(scope, |path| {
+            vfs.find(path)
+                .is_some_and(|n| n.kind() == NodeKind::Directory)
+        })?;
+        let Effect { source, target, .. } = effect;
         if !is_user_writable_path(target.as_str())
             || (self.operation == USER_FILE_TOOL_MOVE && !is_user_writable_path(source.as_str()))
         {
@@ -124,11 +139,7 @@ impl Command {
                 editor.finish().write_to(vfs, target.as_str())?;
             }
         }
-        Ok(Effect {
-            source,
-            target,
-            moved: self.operation == USER_FILE_TOOL_MOVE,
-        })
+        Ok(effect)
     }
 }
 

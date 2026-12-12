@@ -57,9 +57,9 @@
       "sha256": "80334cdb6f108c72a82b5eae8b136b3113fea5f1b13314378ba915636dffb07c"
     },
     {
-      "lines": 605,
+      "lines": 610,
       "path": "crates/abi/src/lib.rs",
-      "sha256": "d26c760a55c6cc67520dd551f79411145775636a39160cbac87a00f277b0bc96"
+      "sha256": "70081ef8eef3f79755ce6ac8759f8d96dccafd9dae874c4f5139d92ef3d92d88"
     },
     {
       "lines": 216,
@@ -72,9 +72,9 @@
       "sha256": "270bb1ed51e84c7dfa1796e289dfec49ea97b91347f26a0d38524cd0fb383381"
     },
     {
-      "lines": 380,
+      "lines": 381,
       "path": "crates/abi/tests/user_abi.rs",
-      "sha256": "f365e1b8635fbd91f8b23f86d07e6be6a4182ca9309059c1500e8c33dff7c924"
+      "sha256": "15fca7fcad0f17de493c9ad70f7145a7c806ba1f9645b35f32c2dcf065e40ad5"
     },
     {
       "lines": 19,
@@ -267,9 +267,9 @@
       "sha256": "f272213d8b03d435e17a423b106914aa1e16758c18afcd35985308b45ec4b836"
     },
     {
-      "lines": 145,
+      "lines": 156,
       "path": "kernel/src/file_tool_command.rs",
-      "sha256": "a859aa6c107613305e3e818eb2e6bab947a430650ebec8af381caebd39d10055"
+      "sha256": "4960944eae5d11c5434709e5fa0fb78e436536504726268bb0c1efac976e512a"
     },
     {
       "lines": 190,
@@ -412,9 +412,9 @@
       "sha256": "e439cd99aa1d6cd70b4ad5e8770286fcc0f06f26ee34b2b55b34523ac6a6affa"
     },
     {
-      "lines": 156,
+      "lines": 157,
       "path": "kernel/src/lib.rs",
-      "sha256": "1f1c991c98b3c7aa224dc6a6dcc9b5960e6820132e5efdfe7f570a8faf32bb33"
+      "sha256": "246899c548fa9eb7f190ffb46ef069cab1eb344bd85797302e21abae4dfbd183"
     },
     {
       "lines": 387,
@@ -552,9 +552,9 @@
       "sha256": "d9b042bc27285fc95811bcc949c6b58ee9893b21047f98a1bad689f666441f73"
     },
     {
-      "lines": 304,
+      "lines": 316,
       "path": "kernel/src/path_policy.rs",
-      "sha256": "d6369af772712a8c5dc5c30c6c619efa7787a64379269d0f1c3394309009bef8"
+      "sha256": "c302f0ccfc5c8221ff24d75773037547fb377871b79fb5f42ddfe08798bc8e48"
     },
     {
       "lines": 48,
@@ -642,9 +642,9 @@
       "sha256": "2427baec1715521d04df4aacc1e1f1bd6e2f6c4e8f7b25ec279993109c5eb8a7"
     },
     {
-      "lines": 1382,
+      "lines": 1495,
       "path": "kernel/src/runtime.rs",
-      "sha256": "edbb30ac6f8756cb0c2b3e483d4b5c7be662eec3411c8cd7b36f7a78af75e860"
+      "sha256": "6a41050be7b182a5cda3370509e780c2850e62ecd53368663be9f3ece5083e7c"
     },
     {
       "lines": 254,
@@ -652,9 +652,9 @@
       "sha256": "ac8167a11b43b44e67a8c3b886bef585db880f81345c1b6ebeb0efd50e6163d1"
     },
     {
-      "lines": 160,
+      "lines": 161,
       "path": "kernel/src/sandbox.rs",
-      "sha256": "93dc789bb227abd9507ec2ea70f16411d0ae35a58ebb8520576d1bea0323e1d6"
+      "sha256": "fa99fbee95e8f133ad645debc45676ba03b5709261070e4285d57ad093c102da"
     },
     {
       "lines": 191,
@@ -722,6 +722,11 @@
       "sha256": "22415358c05ff573a52a37f3323f12065a2a270419c46dabf0f0fc2e828c1a3c"
     },
     {
+      "lines": 414,
+      "path": "kernel/src/session_volume.rs",
+      "sha256": "9405d9c3f4338e1e1af8ed664372db1752a7798956961711e5e9be0076f47651"
+    },
+    {
       "lines": 725,
       "path": "kernel/src/shell.rs",
       "sha256": "0df598a4c2d2a4879d19668f1ba4cd051bb066d16a689b4f97e3fff997271927"
@@ -769,7 +774,7 @@
     {
       "lines": 1321,
       "path": "kernel/src/storage.rs",
-      "sha256": "00d149f87ec9d1a02c48c6e5e10bc68270674ab5e47c05f4ee2f8648640edafe"
+      "sha256": "2c4bfa7fd418dc1fa04aad241dc9bcf11b372d70c4500fd92406d595b195ace1"
     },
     {
       "lines": 262,
@@ -832,9 +837,9 @@
       "sha256": "6c8c5e88cccad3d3cb9b861f5d94cc8e8eae1f6914c04731e7a31dfa9f6cd388"
     },
     {
-      "lines": 2201,
+      "lines": 2236,
       "path": "kernel/src/syscall.rs",
-      "sha256": "efd065821facba2b55c5ca9b0c2530173a7405c8ceebdc8ea4bdfcbf0db8b078"
+      "sha256": "aadf960e06252dc2ead20935bdf7de1ecea9c1e01a6e72ff36525fd1465ba554"
     },
     {
       "lines": 719,
@@ -872,14 +877,14 @@
       "sha256": "e53190109ee6e49f1c6a8878e9c8f0db7b7ac487459e31e379288a462a890738"
     },
     {
-      "lines": 6449,
+      "lines": 6493,
       "path": "kernel/src/userspace.rs",
-      "sha256": "535bf87e9d095a532d871ddc6c4b03e6a0e25091afb4aa24dcfbf9084afd3326"
+      "sha256": "da2d5d2989d2eb58eb1e7ff1f3d51029c4537064379538ef2e7961a98b06cceb"
     },
     {
       "lines": 269,
       "path": "kernel/src/userspace_authority.rs",
-      "sha256": "035b84755d4c2083f88bf10e191a8c0ce03038840158f20c5b9f1f9b7bbfae5f"
+      "sha256": "ce7377a13a799c176915271d8ab3b4f5d7d36052a888bc185af1865862ace2ff"
     },
     {
       "lines": 347,
@@ -897,9 +902,9 @@
       "sha256": "a6503b6108ec5b6ebf9b539263dae1d2a53ac3adf27d67b67c62e54db0c38509"
     },
     {
-      "lines": 703,
+      "lines": 734,
       "path": "kernel/src/userspace_lifecycle.rs",
-      "sha256": "fb246023d46d4b985ce46ffca68901a6c98539de9d2121ab401938cb3f555bf8"
+      "sha256": "94891534a0804523eca3bf02a5ac6e543183f72b0e346c5aafd21feacda7adc7"
     },
     {
       "lines": 233,
@@ -907,9 +912,9 @@
       "sha256": "930f47429ea37d098f0b8f32ef15d5c015a7da77998424500a1d866c6dfb8313"
     },
     {
-      "lines": 669,
+      "lines": 677,
       "path": "kernel/src/userspace_state.rs",
-      "sha256": "3659b6efc26550b1856d76003eec1ab3795ec3821c26da4efd7ee8551e1e99b2"
+      "sha256": "4e82d3971cbf76e0bf2c777e70107b72694569943f8ae07685269e980748cd74"
     },
     {
       "lines": 351,
@@ -917,9 +922,9 @@
       "sha256": "e5c9c6556d73f6f4ad3a7e6ab3adb5b0271735894fb9c5efe2fb1f5e3e131b6c"
     },
     {
-      "lines": 931,
+      "lines": 937,
       "path": "kernel/src/userspace_syscall.rs",
-      "sha256": "0bd7893225293b91c48c220a8b0ca2d1980cfcc289f32d719ab1e2c0892f5c25"
+      "sha256": "bf65ba0d04baa5b61e0be8d01c6d3c21f1acd0b61672a2563835df17740e393e"
     },
     {
       "lines": 602,
@@ -1217,9 +1222,9 @@
       "sha256": "31ede604a90f4b907399510121e67d062ade008ca426d87fd95819eb781f0536"
     },
     {
-      "lines": 1052,
+      "lines": 1065,
       "path": "userspace/runtime/src/lib.rs",
-      "sha256": "6de640e7eda7d8312b8f1b0a44be0d6014d20ae5ea4148b27684b7a5c6b7fbaf"
+      "sha256": "0ccf092bdd5c4137af6185391e317f5f4fb4d6b9c495fad0797c130ab74ba913"
     },
     {
       "lines": 9,
@@ -1257,14 +1262,14 @@
       "sha256": "e6db3cf6fd9b089522a9d36074f5fef7de22a52b9083eb8fe10ef41a330730a9"
     },
     {
-      "lines": 2322,
+      "lines": 2410,
       "path": "userspace/shell/src/main.rs",
-      "sha256": "58f33e4b024e662702fb63f1bc296e0cfd8a8e7af8919b2de2ccf71a07e505f2"
+      "sha256": "8e11c72152b75baebc0b9ea1cec7153c03be892b90418eb214dcbf11ee68a61e"
     },
     {
-      "lines": 868,
+      "lines": 869,
       "path": "userspace/shell/src/parser.rs",
-      "sha256": "65c12c8aaef13ed5ed4dc2ed658d86e748dbbd9762809b6cfd460934353f217f"
+      "sha256": "0961e533be69e09f5eb3b653ea60cee1473a94019e55a2707e2f56993aa22800"
     },
     {
       "lines": 359,

@@ -64,8 +64,9 @@ macro_rules! command_words {
 #[cfg(feature = "validation-boot")]
 pub const COMMAND_WORDS: &[u8] = command_words!("");
 #[cfg(not(feature = "validation-boot"))]
-pub const COMMAND_WORDS: &[u8] =
-    command_words!("bg\0jobs\0fg\0cancel\0history\0status\0uptime\0upper\0lower\0match\0");
+pub const COMMAND_WORDS: &[u8] = command_words!(
+    "pause\0resume\0reap\0bg\0jobs\0fg\0cancel\0history\0status\0uptime\0upper\0lower\0match\0"
+);
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ParseError {

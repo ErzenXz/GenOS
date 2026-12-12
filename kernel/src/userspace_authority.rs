@@ -86,14 +86,14 @@ impl ProcessManager {
                     capability.kind == USER_FILE_KIND_REGULAR
                         && capability.path == request.path
                         && capability.offset == request.offset
-                        && is_user_writable_path(capability.path.as_str())
+                        && mutable_file(capability.path.as_str())
                 }),
             UserVfsRequest::Truncate(request) => owner
                 .file_handle(request.handle, USER_FILE_RIGHT_WRITE)
                 .is_some_and(|capability| {
                     capability.kind == USER_FILE_KIND_REGULAR
                         && capability.path == request.path
-                        && is_user_writable_path(capability.path.as_str())
+                        && mutable_file(capability.path.as_str())
                 }),
             UserVfsRequest::ReadDirectory(request) => owner
                 .file_handle(request.handle, USER_FILE_RIGHT_READ)
@@ -105,7 +105,7 @@ impl ProcessManager {
                 .is_some_and(|capability| {
                     capability.kind == USER_FILE_KIND_DIRECTORY
                         && capability.path == request.parent
-                        && is_user_writable_directory(capability.path.as_str())
+                        && mutable_directory(capability.path.as_str())
                 }),
         }
     }

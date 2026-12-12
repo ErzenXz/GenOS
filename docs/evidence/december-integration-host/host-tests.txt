@@ -1,4 +1,5 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+   Compiling genos_abi v0.1.0 (/Users/erzenkrasniqi/.codex/worktrees/audit-reference-boots/GenOS/crates/abi)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.47s
      Running unittests src/lib.rs (target/debug/deps/genos_abi-492b94e3d18c0e83)
 
 running 19 tests
@@ -58,7 +59,7 @@ running 0 tests
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
    Compiling bootloader v0.1.0 (/Users/erzenkrasniqi/.codex/worktrees/audit-reference-boots/GenOS/bootloader)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.21s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.19s
      Running unittests src/lib.rs (target/debug/deps/bootloader-414be00d1793514f)
 
 running 26 tests
@@ -89,12 +90,12 @@ test smp::tests::physical_ranges_reject_overflow_truncation_and_empty_reads ... 
 test smp::tests::rsdp_requires_both_checksums_revision_and_bounded_length ... ok
 test smp::tests::table_bounds_checksum_and_signature ... ok
 
-test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
      Running unittests src/lib.rs (target/debug/deps/kernel-e2a536fc02cbfc88)
 
-running 771 tests
+running 775 tests
 test boot_cpu::tests::both_feature_bits_are_required_before_reading_apic_base ... ok
 test boot_cpu::tests::hardware_bsp_role_is_required_even_if_apic_id_is_zero ... ok
 test boot_cpu::tests::interrupt_setup_and_enablement_require_completed_prior_phases ... ok
@@ -629,6 +630,9 @@ test serial_transport::tests::readiness_finishes_without_consuming_the_remaining
 test serial_transport::tests::stuck_uart_exhausts_exact_budget ... ok
 test session::tests::a_new_boot_has_an_independent_budget ... ok
 test session::tests::successful_and_failed_launches_share_a_finite_boot_budget ... ok
+test session_volume::tests::capacity_short_io_and_reused_blocks_preserve_exact_file_lengths ... ok
+test session_volume::tests::copy_preflights_space_and_export_refuses_partial_persistence ... ok
+test session_volume::tests::namespace_quota_parent_checks_and_seed_protection ... ok
 test smp_topology::tests::all_input_prefixes_fail_without_publication ... ok
 test smp_topology::tests::capacity_duplicate_and_missing_bsp_fail_closed ... ok
 test smp_topology::tests::competing_report_and_timeout_cannot_reopen_failed_slot ... ok
@@ -761,6 +765,7 @@ test syscall::tests::known_calls_have_stable_results ... ok
 test syscall::tests::legacy_message_calls_are_reserved_and_unimplemented ... ok
 test syscall::tests::lifecycle_capabilities_are_tagged_and_exact ... ok
 test syscall::tests::optional_heap_contract_rejects_unknown_versions_features_and_reserved_arguments ... ok
+test syscall::tests::pause_requires_a_handle_and_exact_mode_and_reserved_fields ... ok
 test syscall::tests::pipeline_spawn_requires_bounded_argument_and_distinct_streams ... ok
 test syscall::tests::power_request_validates_action_handle_and_reserved_arguments ... ok
 test syscall::tests::process_quota_requires_exact_bounded_arguments ... ok
@@ -867,10 +872,11 @@ test xstate::tests::probe_metadata_is_nonzero_private_and_compared_at_every_boun
 test xstate::tests::rejects_each_missing_required_feature ... ok
 test xstate::tests::rejects_lazy_and_extended_state_modes ... ok
 
-test result: ok. 771 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.11s
+test result: ok. 775 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.47s
 
+   Compiling genos-user-runtime v0.1.0 (/Users/erzenkrasniqi/.codex/worktrees/audit-reference-boots/GenOS/userspace/runtime)
    Compiling genos-shell v0.1.0 (/Users/erzenkrasniqi/.codex/worktrees/audit-reference-boots/GenOS/userspace/shell)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.43s
      Running unittests src/lib.rs (target/debug/deps/genos_shell-b8b08fe6429d729f)
 
 running 80 tests
@@ -957,13 +963,8 @@ test storage_status::tests::rejects_unknown_duplicate_inconsistent_and_nontext_r
 
 test result: ok. 80 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
 
-   Compiling aws-lc-sys v0.46.0
-   Compiling aws-lc-rs v1.18.2
-   Compiling rustls-webpki v0.103.16
-   Compiling rustls v0.23.46
-   Compiling tough v0.24.0
    Compiling xtask v0.1.0 (/Users/erzenkrasniqi/.codex/worktrees/audit-reference-boots/GenOS/tools/xtask)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 27.55s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.95s
      Running unittests src/main.rs (target/debug/deps/xtask-59b17457829f987b)
 
 running 153 tests
@@ -1121,5 +1122,5 @@ test validation_run::tests::recorded_validation_input_trace_is_not_mistaken_for_
 test validation_run::tests::serial_input_requires_the_issued_command_and_its_own_visible_reply ... ok
 test validation_run::tests::validation_trace_and_visible_output_must_both_prove_the_current_round_trip ... ok
 
-test result: ok. 153 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 53.30s
+test result: ok. 153 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 52.83s
 

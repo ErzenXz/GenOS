@@ -3,10 +3,10 @@
 The interactive Ring 3 shell now dispatches `cp SOURCE TARGET`,
 `mv SOURCE TARGET`, `edit PATH LINE TEXT`, `addline PATH TEXT` and
 `delline PATH LINE`. These are bounded file operations, with one-based lines,
-printable ASCII/LF editing, 512-byte files and the existing 32-node namespace.
-`mv` replaces an existing file; directory moves are unsupported. Copy can read
-stored VFS file bytes admitted by the process directory scope; every destination and every
-move source must be below `/USER`. `cat`, `stat`, `mem`, `net` and
+printable ASCII/LF editing and a 512-byte limit for persistent files.
+Line edits target `/USER`. Copy can read files admitted by the process directory
+scope and write to `/USER` or the [session volume](STORAGE.md#session-volume).
+`mv` renames or replaces a file within a single writable volume. `cat`, `stat`, `mem`, `net` and
 `cat /STORAGE.STATUS` provide viewing and diagnostics.
 
 Call 62, negotiated with optional ABI 19 feature `USER_FEATURE_FILE_TOOLS` (8),

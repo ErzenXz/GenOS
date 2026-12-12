@@ -83,6 +83,10 @@ const HELP: &[&[u8]] = &[
     b"Background: bg PIPELINE > FILE | jobs | fg ID | cancel ID",
     #[cfg(not(feature = "validation-boot"))]
     b"Session: status | uptime | history | history clear",
+    #[cfg(not(feature = "validation-boot"))]
+    b"Process: pause JOB | resume JOB | reap (collect finished jobs)",
+    #[cfg(not(feature = "validation-boot"))]
+    b"Storage: /TMP session files up to 1 MiB, 2 MiB pool; /USER saves up to 512 B",
     static_text!(b"Use /USER/... for files; JOB is the number shown by run or ps."),
 ];
 // Console writes have a fixed ABI budget. A growing one-line help string used
@@ -109,6 +113,9 @@ const MUTATION_PROOF_APPEND: &[u8] = static_text!(b" is ready.");
 const MUTATION_PROOF_EXPECTED: &[u8] = static_text!(b"Ring 3 shell file mutation is ready.");
 const JOB_CAPACITY: usize = runtime::PROCESS_HANDLE_CAPACITY as usize;
 const HISTORY_CAPACITY: usize = 8;
+// One full session file plus the EOF probe. The kernel fills each ordinary
+// read up to its 128-byte limit unless the file ends first.
+const MAX_FILE_READS: usize = (1 << 20) / runtime::FILE_READ_MAX;
 const COMMAND_WORDS: &[u8] = parser::COMMAND_WORDS;
 #[cfg(feature = "validation-boot")]
 const NAMESPACE_PROOF_DIRECTORY: &[u8] = b"ABI14";
@@ -677,7 +684,7 @@ fn prove_passive_tcp_accept(
     if !accepted_any {
         return true;
     }
-    control_job(console, b"1", true);
+    control_job(console, b"1", Action::Wait);
     if completed == 0 {
         return false;
     }
@@ -1049,6 +1056,46 @@ fn execute(
     }
     #[cfg(not(feature = "validation-boot"))]
     match line.trim_ascii() {
+        b"reap" => {
+            // SAFETY: copy the shell-owned table so no reference overlaps a
+            // successful reap that clears a slot. This shell is single threaded.
+            let snapshot = unsafe { DATA.jobs };
+            let mut collected = 0;
+            for job in snapshot.iter().filter(|job| job.id != 0) {
+                // SAFETY: exclusive access to the ABI output field until the
+                // synchronous status call completes. No borrow crosses reap.
+                let status = unsafe { &mut *addr_of_mut!(DATA.process_status) };
+                if runtime::process_status(job.handle, status) == process_status_size()
+                    && matches!(
+                        status.state,
+                        runtime::PROCESS_EXITED
+                            | runtime::PROCESS_KILLED
+                            | runtime::PROCESS_FAULTED
+                    )
+                {
+                    control_job_id(console, job.id, Action::Wait);
+                    collected += 1;
+                }
+            }
+            if collected == 0 {
+                let _ = runtime::console_write(
+                    console,
+                    b"no finished jobs",
+                    runtime::CONSOLE_LINE_STATUS,
+                );
+            }
+            editor.clear_line();
+            return;
+        }
+        input if input.starts_with(b"pause ") || input.starts_with(b"resume ") => {
+            if let Some(id) = input.strip_prefix(b"pause ") {
+                control_job(console, id, Action::Pause);
+            } else if let Some(id) = input.strip_prefix(b"resume ") {
+                control_job(console, id, Action::Resume);
+            }
+            editor.clear_line();
+            return;
+        }
         b"history" => {
             for entry in editor.history() {
                 let _ = runtime::console_write(console, entry, runtime::CONSOLE_LINE_OUTPUT);
@@ -1273,8 +1320,8 @@ fn execute(
         ),
         Command::Ps => list_jobs(console),
         Command::Quota(limit) => change_quota(console, supervisor, limit),
-        Command::Kill(id) => control_job(console, id, false),
-        Command::Wait(id) => control_job(console, id, true),
+        Command::Kill(id) => control_job(console, id, Action::Kill),
+        Command::Wait(id) => control_job(console, id, Action::Wait),
         Command::Unknown => {
             let _ = runtime::console_write(console, UNKNOWN, runtime::CONSOLE_LINE_ERROR);
         }
@@ -1661,11 +1708,26 @@ fn list_jobs(console: u64) {
     }
 }
 
-fn control_job(console: u64, argument: &[u8], reap: bool) {
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Action {
+    Kill,
+    Wait,
+    #[cfg(not(feature = "validation-boot"))]
+    Pause,
+    #[cfg(not(feature = "validation-boot"))]
+    Resume,
+}
+
+fn control_job(console: u64, argument: &[u8], action: Action) {
     let Some(id) = parse_u64(argument) else {
         let _ = runtime::console_write(console, b"job id required", runtime::CONSOLE_LINE_ERROR);
         return;
     };
+    control_job_id(console, id, action);
+}
+
+fn control_job_id(console: u64, id: u64, action: Action) {
+    let reap = action == Action::Wait;
     // SAFETY: this single shell thread owns the job records. Timer returns
     // update only DATA.header; no shared job reference survives a local mutation.
     let jobs = unsafe { &*addr_of!(DATA.jobs) };
@@ -1675,6 +1737,31 @@ fn control_job(console: u64, argument: &[u8], reap: bool) {
         return;
     };
     let handle = unsafe { DATA.jobs[slot].handle };
+    #[cfg(not(feature = "validation-boot"))]
+    if matches!(action, Action::Pause | Action::Resume) {
+        let paused = action == Action::Pause;
+        if runtime::check_compatibility(
+            runtime::ABI_VERSION,
+            runtime::IMAGE_LAYOUT_VERSION,
+            runtime::FEATURE_PROCESS_PAUSE,
+        ) == 0
+            && runtime::process_pause(handle, paused) == 0
+        {
+            let prefix: &[u8] = if paused {
+                b"paused job "
+            } else {
+                b"resumed job "
+            };
+            write_job_result(console, prefix, id, runtime::CONSOLE_LINE_STATUS);
+        } else {
+            let _ = runtime::console_write(
+                console,
+                b"job finished or unavailable",
+                runtime::CONSOLE_LINE_ERROR,
+            );
+        }
+        return;
+    }
     let result = if reap {
         let status = unsafe { &mut *addr_of_mut!(DATA.process_status) };
         runtime::process_reap(handle, status)
@@ -1740,6 +1827,7 @@ fn process_status_size() -> u64 {
 
 fn process_state(state: u64) -> &'static [u8] {
     match state {
+        runtime::PROCESS_PAUSED => b"paused",
         runtime::PROCESS_READY => b"ready",
         runtime::PROCESS_SLEEPING => b"sleeping",
         runtime::PROCESS_WAITING => b"waiting",
@@ -2088,7 +2176,7 @@ fn change_file(console: u64, path: &[u8], text: &[u8], truncate: bool) -> u8 {
 }
 
 fn advance_to_end(handle: u64) -> bool {
-    for _ in 0..=64 {
+    for _ in 0..=MAX_FILE_READS {
         let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };
         let count = runtime::read_handle(handle, buffer);
         if handle_error(count) {
@@ -2155,11 +2243,11 @@ fn print_file(console: u64, path: &[u8]) -> u8 {
     let mut length = 0;
     let mut status = 0;
     // GenOS files are bounded; the extra read establishes EOF at the limit.
-    for iteration in 0..=64 {
+    for iteration in 0..=MAX_FILE_READS {
         // SAFETY: the shell thread exclusively owns this ABI-page copy-out buffer.
         let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };
         let count = runtime::read_handle(handle, buffer);
-        if count > buffer.len() as u64 || (iteration == 64 && count != 0) {
+        if count > buffer.len() as u64 || (iteration == MAX_FILE_READS && count != 0) {
             status = 1;
             break;
         }

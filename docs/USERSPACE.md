@@ -172,6 +172,12 @@ The syscall number is passed in `rax`. Scalar arguments use `rdi`, `rsi`, `rdx`,
 | 66 | `power` (optional feature 128) | exact local shell supervisor handle, action 0 shutdown or 1 reboot; four remaining arguments zero | parks the authorized live console shell, freezes dispatch and starts ordered stopping/draining; denial returns invalid argument; accepted requests never resume, including failure into independent inspection |
 | 67 | `console_mode` (optional feature 256) | live console capability, operation GET=0/SET=1, mode bits ECHO=1/LITERAL=2; three reserved arguments zero, GET mode zero | GET returns bits; SET returns zero or denies without mutation; exact process retirement restores the saved baseline; [contract and retained tests](JOBS.md#native-console-modes) |
 | 69 | `uptime` (optional feature 2048) | six zero arguments | whole logical seconds since timer initialization, available to the developer profile |
+| 70 | `process_pause` (optional feature 4096) | owned process handle, 1 pause or 0 resume, remaining fields zero | zero on success, unavailable for a finished child, invalid argument for missing or stale authority |
+
+The kernel checks the parent and the target's slot and incarnation before changing
+dispatch eligibility. Paused children report state 7. Their underlying wait or
+sleep may complete before resume. Repeating the same request succeeds while the
+child is live. Kill and exit cleanup clear the flag before terminal status is read.
 
 The supervisor capability also authorizes the local machine's
 [ordered power operation](GUEST_POWER.md). Both syscall entry and manager admission

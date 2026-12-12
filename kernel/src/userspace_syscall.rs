@@ -880,6 +880,12 @@ pub(super) fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProces
                 0
             }
         }
+        Ok(SyscallAction::ProcessPause { handle, paused }) => {
+            frame.rax = 0;
+            process.context = *frame;
+            process.event = ProcessEvent::ProcessPause { handle, paused };
+            1
+        }
         Ok(SyscallAction::ProcessKill { handle }) => {
             frame.rax = 0;
             process.context = *frame;

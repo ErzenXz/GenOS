@@ -2,7 +2,28 @@
 
 GenOS 0.56 has a bounded persistent `/USER/` namespace, PCI controller discovery, conservative host repair, and explicit read-only recovery. Storage qualification and capacity growth remain open under roadmap S1/S2. QEMU attaches the dedicated 8 MiB `build/genos-data.img` disk to a PCI IDE controller. The kernel discovers the controller and GenOS partition, mounts the newest committed `GFS2` snapshot into the VFS, and synchronously commits successful Ring 3 mutations.
 
-`/TMP/SESSION.TXT` remains session RAM and is never serialized. Initrd files at the VFS root also remain outside the persistent volume.
+## Session volume
+
+The VFS coordinator routes ordinary files under `/TMP` to a separate
+boot-local pool after validating the pending process request. The existing
+`/TMP/SESSION.TXT` seed remains read-only and visible to recovery. New session
+entries belong to the running kernel and survive shell replacement. Reboot
+discards them. GFS2 backup and recovery cover persistent files only.
+
+The pool has 512 blocks of 4 KiB each, 1,024 file or directory records and a
+1 MiB limit per file. Entries and block maps have separate static memory.
+The 64-byte path and 128-byte transfer limits still apply. Writes can return
+a short count at either quota. A nonempty write with zero capacity fails.
+Truncation and deletion release blocks. Reads stop at the recorded length
+and writes reject holes, including after block reuse.
+
+Copy checks destination space before replacing a file. Within `/TMP` a
+move reuses the source blocks. Moves between volumes are rejected. Copying
+from `/TMP` to `/USER` requires a complete file within the persistent limit,
+a writable mount and a successful snapshot commit. The session pool stays
+available during persistent write quarantine.
+
+## Persistent storage
 
 The current ATA PIO path is a **legacy storage profile**. No VirtIO block
 driver is selected or implemented. The [modern VirtIO network profile](VIRTIO_PROFILE.md)

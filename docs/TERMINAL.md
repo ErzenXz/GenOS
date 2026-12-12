@@ -70,7 +70,9 @@ The initial working directory and namespace root are `/`.
 | `rm PATH` | Remove a file or empty directory |
 | `run init` | Start the built-in example process |
 | `run init hold` | Keep the example running for lifecycle testing |
-| `ps` | Show jobs owned by this shell, with exit codes for terminated jobs |
+| `ps` | Show jobs owned by this shell, including paused jobs and exit codes for terminated jobs |
+| `pause JOB`, `resume JOB` | Pause or resume CPU dispatch for an owned child. Timers and admitted I/O can still complete |
+| `reap` | Collect all finished process jobs, print each result and free their job slots |
 | `quota [N]` | Query/select the kernel child-record admission limit (0..8); zero denies launches, and occupied records prevent shrinking below their count. See [C5 quotas](CONSOLE_WORKFLOW.md#actual-quotas). |
 | `kill JOB` | Stop the named shell job |
 | `wait JOB` | Reap a finished job and print its state and exit code; report if it is still running |
@@ -121,8 +123,10 @@ fault into usable replacement commands, exact frame reclamation and read-only
 inspection after restart exhaustion or failed replacement allocation. Other CPU
 fault classes and sustained mixed failures remain unqualified.
 
-Writable files belong below `/USER/`. The current file budget is 512 bytes and
-the pathname budget is 64 bytes. Paths are case-insensitive and accept ASCII
+Use `/USER/` for files that must survive a reboot. Its per-file limit is
+512 bytes. Use `/TMP/` for larger session files. The kernel shares 2 MiB of
+RAM across 1,024 entries and allows up to 1 MiB per file. These files survive
+shell replacement and disappear on reboot. The pathname budget is 64 bytes. Paths are case-insensitive and accept ASCII
 letters, digits, `.`, `_` and `-` within components. Relative paths start at the process working directory;
 absolute paths start at
 its kernel-owned root. `.` stays in the current directory and `..` walks to its
@@ -226,6 +230,21 @@ cat /USER/RESULT
 ```
 
 The result contains `BUILD KERNEL`. Use distinct input and output files.
+
+For a larger session file, `gen` produces 1,024 bytes. These commands
+create a copy, rename it and show the stored length.
+
+```text
+gen > /TMP/RAW
+cp /TMP/RAW /TMP/COPY
+mv /TMP/COPY /TMP/RESULT
+stat /TMP/RESULT
+```
+
+Use the process job number from `ps` with `pause` and `resume`. A paused
+child keeps its resources. `kill` still works, and `reap` releases finished
+jobs. Pipeline IDs belong to the separate `jobs` display.
+
 These interactive additions ship in the normal shell. The diagnostic
 validation shell retains its existing foreground-only command set.
 
@@ -393,10 +412,11 @@ and scoped checklist are above.
 `cp SOURCE TARGET` copies a complete bounded file; `mv SOURCE TARGET` atomically
 renames/replaces a file. `edit PATH LINE TEXT`, `addline PATH TEXT` and
 `delline PATH LINE` save one line operation per command; quote `""` for an empty
-replacement or appended line. Lines are one-based, files are at most 512 bytes,
-and editing requires printable ASCII/LF. These commands save through one storage
-commit, report failure instead of a short destination, and use normal cwd/root
-resolution. Copy reads stored VFS bytes: copying `/MEMORY.STATUS` gives the boot
+replacement or appended line. Line editing works on printable ASCII/LF
+files in `/USER` with one-based lines. Use `cp` to copy between volumes and
+`mv` to rename within one volume. A copy to `/USER` over 512 bytes fails
+before changing the destination. A successful persistent change uses one
+storage commit. Session changes stay in memory. Copy reads stored VFS bytes: copying `/MEMORY.STATUS` gives the boot
 report, while `mem`/`cat` request fresh per-open diagnostics. Existing `cat`
 rendering omits blank records and wraps long ones; line editing counts actual
 file lines. See [contracts and criterion evidence](FILE_TOOLS.md).
