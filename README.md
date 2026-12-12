@@ -13,6 +13,8 @@ GenOS is **not a Linux distribution** and does not use the Linux kernel. QEMU su
 
 ## Project status
 
+See the [console release dashboard](ROADMAP.md#console-release-dashboard) for the ten milestones, current evidence and remaining release checks.
+
 GenOS is an **experimental developer preview**. The active product path is serial-first and intentionally runs without a framebuffer UI.
 
 The current system is useful for:

@@ -3,7 +3,7 @@
 The interactive Ring 3 shell now dispatches `cp SOURCE TARGET`,
 `mv SOURCE TARGET`, `edit PATH LINE TEXT`, `addline PATH TEXT` and
 `delline PATH LINE`. These are bounded file operations, with one-based lines,
-printable ASCII/LF editing and an 8 KiB limit for persistent files.
+printable ASCII/LF editing and a 1 MiB limit on the reference disk.
 Line edits target `/USER`. Copy can read files admitted by the process directory
 scope and write to `/USER` or the [session volume](STORAGE.md#session-volume).
 `mv` renames or replaces a file within a single writable volume. `cat`, `stat`, `mem`, `net` and
@@ -16,7 +16,7 @@ mutation, resolves every original traversal component against the VFS, then
 runs `file_tool_command::Command::apply` in the scoped snapshot/commit adapter.
 One parked request per process and one executing coordinator command bound
 staging; no heap allocation, temporary namespace node or extra handle is used.
-Copy needs at most 17 32-byte reads including the EOF probe. Process death before
+The coordinator copies between packed extents and splices edited lines in place. The standalone 8 KiB staging helpers described below remain available to bounded callers. Process death before
 dispatch cancels publication; once admitted by the coordinator, the bounded
 operation completes without scheduling another process. There is no mid-commit
 cancel/undo guarantee. One-shot line editing reads the latest file and publishes
@@ -114,8 +114,7 @@ discards its private buffer. Neither path creates a temporary VFS node, truncate
 an existing destination or owns a handle. The caller retains ownership of stream
 handles and readiness registrations and must close/cancel them on its normal
 cleanup path. Stream input already consumed is not rewound. Each job contains a
-fixed 8 KiB buffer. The integrated file command serializes staging in the
-coordinator; arbitrary process-visible streaming copy jobs are not exposed.
+fixed 8 KiB buffer. The persistent shell copy uses the arena directly and does not allocate this buffer. Arbitrary process-visible streaming copy jobs are not exposed.
 
 After releasing the immutable source borrow, `FileBuffer::write_to` replaces or
 creates a whole bounded RAM file. Existing destination bytes survive validation

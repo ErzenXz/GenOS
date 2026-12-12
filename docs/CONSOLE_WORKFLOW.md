@@ -73,7 +73,7 @@ remain the separate [C1 contract](NATIVE_SPAWN.md).
 | Heap pages per process | 32 (128 KiB) | `crates/abi/src/lib.rs`: `USER_HEAP_PAGE_CAPACITY` |
 | Frames per owner, including page tables | 64 | `kernel/src/frame_grant.rs`: `USER_FRAME_LIMIT` |
 | Global frame grants | 8192 | `kernel/src/frame_grant.rs`: `GRANT_CAPACITY` |
-| VFS nodes / bytes per file / bytes per path | 32 / 512 / 64 | `kernel/src/vfs.rs`: `MAX_{NODES,FILE_BYTES,PATH_BYTES}` |
+| VFS nodes / bytes per file / bytes per path | 32 / 1048576 / 64 | `kernel/src/vfs.rs` with reference-disk backing, using `MAX_NODES`, `LARGE_FILE_BYTES` and `MAX_PATH_BYTES` |
 
 `quotas()` reads these constants and rejects drift. The registry accommodates all
 fixed per-owner handle classes together; increasing concurrency does not grant

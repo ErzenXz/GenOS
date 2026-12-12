@@ -1,18 +1,46 @@
 # GenOS roadmap
 
-**Updated: 2026-10-27. Foundation series after `98c8b38`; exact tested commits are in [VERIFICATION.md](docs/VERIFICATION.md). Current level: Experimental.**
+## Console release dashboard
 
-GenOS is an independent Rust operating system. The immediate product goal is a
-reliable kernel and useful terminal on a precisely defined reference machine.
-Graphical UI comes after that console milestone. “Best” means measurable correctness,
-recovery, latency, resource use and maintainability for supported workloads; it is
-not a claim of universal superiority or absence of bugs.
+**12 December 2026 · Experimental · Working branch**
 
-This refresh reconciles the code, retained local tests, older roadmap entries and
-[primary-source research](docs/research/README.md). The September 8 refresh changed
-the plan; the September 22–23 foundation work adds implementation and tests.
-Previous stage numbers remain for links and history. The
-[previous roadmap](docs/history/2026-09-08-roadmap-before-refresh.md) is archived.
+The finish line for this plan is **R3, a stable GenOS console on one
+x86-64 reference VM**. The target machine has 512 MiB of RAM, one admitted
+CPU, UEFI, a serial terminal and the GenOS data disk. Graphics, everyday
+physical hardware and public network services have separate release gates.
+
+**Where we are** — Three capabilities have earlier guest evidence, two new
+capabilities pass host checks, two milestones have open engineering work
+and three release milestones remain. None of R1, R2 or R3 is signed off.
+A host check exercises code without starting a guest. Earlier guest results
+belong to the revisions that produced them. The rows differ in effort, so
+a count of implemented features would overstate release readiness.
+
+| Milestone | Current evidence | What closes it on the release candidate |
+| --- | --- | --- |
+| 01 · Kernel integrity | Partial | Close F0–F7, including exceptional returns, permission rollback, frame reuse, interrupt budgets and independent build evidence. See [verification](docs/VERIFICATION.md). |
+| 02 · Interactive shell | Earlier guest | Repeat command editing, path navigation, file changes and shell replacement with the [console workflow](docs/CONSOLE_WORKFLOW.md). |
+| 03 · Native apps | Earlier guest | Sustain the shell plus eight owned native children, enforce admission limits and reclaim their resources. See [C5](#c5--stable-console-reference-acceptance). |
+| 04 · Pipes and scripts | Earlier guest | Recheck byte delivery, cancellation, redirects and script limits with current storage. See [pipelines](docs/PIPELINES.md) and [scripts](docs/SCRIPTING.md). |
+| 05 · Persistent 1 MiB files | Host passed | Kernel tests cover 2 MiB total, exact remount, partial writes, interruption and corrupt-page fallback. Confirm a full file through Ring 3, power cycle, then compare independently. See [storage](docs/STORAGE.md). |
+| 06 · Process controls | Host passed | The normal shell builds with batch controls and bounded waits. Verify live, paused, exited and faulted jobs, timeout retention and cleanup through the terminal. See [commands](docs/TERMINAL.md). |
+| 07 · Storage recovery and growth | Partial | Extend serial backup and restore to large snapshots, finish owner budgets and namespace growth, and complete S1/S2 failure and latency checks. |
+| 08 · Integrated preview | Open | Merge the dependent changes, pass required checks on the combined revision and publish one reproducible image. R2 requires R1, S1/S2 and C1–C4. |
+| 09 · Sustained operation | Open | Qualify the candidate under C5 with 1,000 fresh boots, 10,000 lifecycle cycles, a 72-hour mixed workload and the independent storage fault matrix. |
+| 10 · Stable console | Open | Review resource baselines and latency budgets, resolve unexplained failures, reproduce on an independent clean host and publish the supported profile and recovery instructions. |
+
+**Current verification** — [1,076 Rust host tests passed](docs/evidence/december-integration-host/host-tests.txt)
+on `5c23f556`. Both shell profiles and the kernel built. Offline backup and
+read-only restore preserved two 1 MiB files in a disposable image. This
+revision has no guest run. [Build and test record](docs/evidence/december-integration-host/result.json).
+
+**Next engineering priority** — Make full-volume backup and restore cover the
+new large-file layout. Then close the kernel rollback and owner-budget gaps.
+Retain failures and exact revision IDs when updating the evidence below.
+
+The detailed F, S and C criteria below remain the release checklist. Older
+execution records and the [previous roadmap](docs/history/2026-09-08-roadmap-before-refresh.md)
+preserve the scope of earlier results.
 
 ## Status language
 
@@ -170,7 +198,7 @@ the final uninterrupted passing execution separately.
 Current bounds matter: 9 managed asynchronous process slots including the shell;
 32 unified handles per process including 4 file and 4 socket handles; 8 child
 records per owner with a selectable admission quota of 0..8; 32 VFS nodes;
-8 KiB files sharing 17 KiB under `/USER`; 64-byte paths; 80-byte console writes; 128-byte socket queues;
+1 MiB files sharing 2 MiB under `/USER`; 64-byte paths; 80-byte console writes; 128-byte socket queues;
 32 heap pages per process within the existing 64-frame owner quota;
 4 global passive handshake slots and 4 stream slots, with a combined 2-slot
 per-owner ceiling; 8192 live dynamic frame grants
@@ -535,7 +563,7 @@ references, not an automatic filesystem selection. See [storage/platform researc
 - [ ] **S2.2:** support larger files/directories and streams with explicit quotas and partial-I/O semantics. Initial candidate tests: at least 1 MiB files, 1024 namespace entries and 255-byte complete paths; validate budgets before freezing C5.
   **Partial:** bounded file-stream writes now return the prefix fitting the current
   per-file quota, with zero-progress exhaustion, namespace exhaustion/reuse and
-  before/after device-failure recovery tests. Ring 3 probes cover short counts,
+  before/after device-failure recovery tests. The current Ring 3 probe targets the 8 KiB format transition,
   independent live-file cursors, handle exhaustion before file creation and
   close/truncate/remove reuse. Empty handle I/O now validates authority and returns
   zero without a request, cursor change or device I/O, including at capacity.
@@ -555,7 +583,7 @@ references, not an automatic filesystem selection. See [storage/platform researc
   admits short growth prefixes and reclaims only acknowledged truncations/removals.
   The [boot-local session volume](docs/STORAGE.md#session-volume) now supports
   1 MiB files and 1,024 entries under `/TMP`, with host tests for allocation,
-  quota exhaustion, copying and reuse. GFS2 supports 8 KiB files sharing 17 KiB
+  quota exhaustion, copying and reuse. GFS2 supports 1 MiB files sharing 2 MiB
   of persistent data within a 32-node VFS. Both volumes use 64-byte paths. Guest verification,
   durable provider routing, per-owner data/namespace quotas, independent
   growth-format recovery and reference-VM budget measurements remain open.
@@ -813,7 +841,7 @@ choices, not prerequisites for GenOS's own launch/stream model.
   debug/release command transcripts and 1,560 file-tool fault cases independently
   decoded within 2,361 images. Owned DNS/ICMP requests have bounded packet/time
   budgets, exact authority, negative/exhaustion/cancellation and cleanup proofs.
-  The documented 8 KiB/32-node/ASCII and bounded DNS/IPv4 echo profiles apply;
+  The documented 1 MiB/32-node/ASCII and bounded DNS/IPv4 echo profiles apply;
   ABI call 0 remains a constant-reply test. The [fresh merged-source audit](docs/VERIFICATION.md#october-20-babbbc-merged-acceptance-and-roadmap-audit)
   retains passing command and fault-corpus evidence. No remote integration is claimed.
 
