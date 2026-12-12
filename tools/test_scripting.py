@@ -53,10 +53,12 @@ def disk_fixture(files: dict[str, bytes | None]) -> bytes:
     slot[:4] = b"GFS2"
     struct.pack_into("<HBBQ", slot, 4, 3, len(files), 0xa5, 1)
     cursor = 64
+    if len(files) > 30 or sum(len(data or b"") for data in files.values()) > 17 * 1024:
+        raise ValueError("fixture exceeds shared VFS limits")
     for name, data in files.items():
         path = ("/USER/" + name).encode()
         body = data or b""
-        if not 1 <= len(path) <= 64 or len(body) > 512:
+        if not 1 <= len(path) <= 64 or len(body) > 8192:
             raise ValueError("fixture exceeds VFS limits")
         entry = struct.pack("<BBH", len(path), 2 if data is None else 1, len(body)) + path + body
         slot[cursor:cursor + len(entry)] = entry

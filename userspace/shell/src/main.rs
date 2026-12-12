@@ -82,11 +82,11 @@ const HELP: &[&[u8]] = &[
     #[cfg(not(feature = "validation-boot"))]
     b"Background: bg PIPELINE > FILE | jobs | fg ID | cancel ID",
     #[cfg(not(feature = "validation-boot"))]
-    b"Session: status | uptime | history | history clear",
+    b"Session: status | space | uptime | history | history clear",
     #[cfg(not(feature = "validation-boot"))]
-    b"Process: pause JOB | resume JOB | reap (collect finished jobs)",
+    b"Process: inspect JOB | pause JOB | resume JOB | stop JOB | reap",
     #[cfg(not(feature = "validation-boot"))]
-    b"Storage: /TMP session files up to 1 MiB, 2 MiB pool; /USER saves up to 512 B",
+    b"Storage: /TMP session files up to 1 MiB, 2 MiB pool; /USER 8 KiB, 17 KiB pool",
     static_text!(b"Use /USER/... for files; JOB is the number shown by run or ps."),
 ];
 // Console writes have a fixed ABI budget. A growing one-line help string used
@@ -1087,11 +1087,35 @@ fn execute(
             editor.clear_line();
             return;
         }
-        input if input.starts_with(b"pause ") || input.starts_with(b"resume ") => {
+        b"space" => {
+            print_file(console, b"/SPACE.STATUS");
+            editor.clear_line();
+            return;
+        }
+        input if input.starts_with(b"inspect ") => {
+            if let Some(id) = parse_u64(&input[8..]).filter(|id| *id != 0) {
+                list_jobs(console, Some(id));
+            } else {
+                let _ = runtime::console_write(
+                    console,
+                    b"job id required",
+                    runtime::CONSOLE_LINE_ERROR,
+                );
+            }
+            editor.clear_line();
+            return;
+        }
+        input
+            if input.starts_with(b"pause ")
+                || input.starts_with(b"resume ")
+                || input.starts_with(b"stop ") =>
+        {
             if let Some(id) = input.strip_prefix(b"pause ") {
                 control_job(console, id, Action::Pause);
             } else if let Some(id) = input.strip_prefix(b"resume ") {
                 control_job(console, id, Action::Resume);
+            } else if let Some(id) = input.strip_prefix(b"stop ") {
+                control_job(console, id, Action::Stop);
             }
             editor.clear_line();
             return;
@@ -1128,9 +1152,10 @@ fn execute(
             if line.trim_ascii() == b"status" {
                 print_working_directory(console);
                 print_file(console, b"/STORAGE.STATUS");
+                print_file(console, b"/SPACE.STATUS");
                 print_file(console, b"/MEMORY.STATUS");
                 change_quota(console, supervisor, None);
-                list_jobs(console);
+                list_jobs(console, None);
                 pipeline_native::control(console, b"jobs", background);
             }
             editor.clear_line();
@@ -1318,7 +1343,7 @@ fn execute(
             runtime::PROCESS_MODE_NORMAL,
             Some((program, argument)),
         ),
-        Command::Ps => list_jobs(console),
+        Command::Ps => list_jobs(console, None),
         Command::Quota(limit) => change_quota(console, supervisor, limit),
         Command::Kill(id) => control_job(console, id, Action::Kill),
         Command::Wait(id) => control_job(console, id, Action::Wait),
@@ -1677,12 +1702,15 @@ fn launch_job(console: u64, supervisor: u64, mode: u64, native: Option<(&[u8], &
     let _ = runtime::console_write(console, &output[..len], runtime::CONSOLE_LINE_STATUS);
 }
 
-fn list_jobs(console: u64) {
+fn list_jobs(console: u64, selected: Option<u64>) {
     let mut any = false;
     // SAFETY: this single shell thread owns the job records. Timer returns
     // update only DATA.header; no shared job reference survives a local mutation.
     let jobs = unsafe { &*addr_of!(DATA.jobs) };
     for job in jobs.iter().filter(|job| job.id != 0) {
+        if selected.is_some_and(|id| id != job.id) {
+            continue;
+        }
         any = true;
         let status = unsafe { &mut *addr_of_mut!(DATA.process_status) };
         let result = runtime::process_status(job.handle, status);
@@ -1698,12 +1726,22 @@ fn list_jobs(console: u64) {
             append(&mut output, &mut len, b" ");
             append(&mut output, &mut len, process_state(status.state));
             append_exit_status(&mut output, &mut len, status);
+            #[cfg(not(feature = "validation-boot"))]
+            if selected.is_some() {
+                append(&mut output, &mut len, b" preemptions=");
+                append_u64(&mut output, &mut len, status.preemptions);
+            }
         } else {
             append(&mut output, &mut len, b" unavailable");
         }
         let _ = runtime::console_write(console, &output[..len], runtime::CONSOLE_LINE_OUTPUT);
     }
     if !any {
+        #[cfg(not(feature = "validation-boot"))]
+        if selected.is_some() {
+            let _ = runtime::console_write(console, b"job not found", runtime::CONSOLE_LINE_ERROR);
+            return;
+        }
         let _ = runtime::console_write(console, b"no jobs", runtime::CONSOLE_LINE_OUTPUT);
     }
 }
@@ -1716,6 +1754,8 @@ enum Action {
     Pause,
     #[cfg(not(feature = "validation-boot"))]
     Resume,
+    #[cfg(not(feature = "validation-boot"))]
+    Stop,
 }
 
 fn control_job(console: u64, argument: &[u8], action: Action) {
@@ -1728,10 +1768,12 @@ fn control_job(console: u64, argument: &[u8], action: Action) {
 
 fn control_job_id(console: u64, id: u64, action: Action) {
     let reap = action == Action::Wait;
+    #[cfg(not(feature = "validation-boot"))]
+    let reap = reap || action == Action::Stop;
     // SAFETY: this single shell thread owns the job records. Timer returns
     // update only DATA.header; no shared job reference survives a local mutation.
     let jobs = unsafe { &*addr_of!(DATA.jobs) };
-    let slot = jobs.iter().position(|job| job.id == id);
+    let slot = jobs.iter().position(|job| job.id != 0 && job.id == id);
     let Some(slot) = slot else {
         let _ = runtime::console_write(console, b"job not found", runtime::CONSOLE_LINE_ERROR);
         return;
@@ -1761,6 +1803,22 @@ fn control_job_id(console: u64, id: u64, action: Action) {
             );
         }
         return;
+    }
+    #[cfg(not(feature = "validation-boot"))]
+    if action == Action::Stop {
+        // The owner handle remains valid until reap. A child can finish
+        // before kill, in which case reap preserves its actual exit status.
+        match runtime::process_kill(handle) {
+            0 | runtime::ERROR_UNAVAILABLE => {}
+            _ => {
+                let _ = runtime::console_write(
+                    console,
+                    b"job control failed",
+                    runtime::CONSOLE_LINE_ERROR,
+                );
+                return;
+            }
+        }
     }
     let result = if reap {
         let status = unsafe { &mut *addr_of_mut!(DATA.process_status) };

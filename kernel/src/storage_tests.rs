@@ -1271,7 +1271,7 @@ fn raw_snapshot(entries: &[(&str, NodeKind, &[u8])], generation: u64) -> [u8; SL
 
 #[test]
 fn semantically_invalid_newer_slots_do_not_shadow_a_mountable_old_generation() {
-    let oversized = [b'x'; 513];
+    let oversized = [b'x'; crate::vfs::MAX_FILE_BYTES + 1];
     let long_path = std::format!("/USER/{}", "X".repeat(59));
     let cases = [
         vec![("/USER/..", NodeKind::File, &b"x"[..])],
@@ -1280,6 +1280,11 @@ fn semantically_invalid_newer_slots_do_not_shadow_a_mountable_old_generation() {
         vec![("/USER/é", NodeKind::File, &b"x"[..])],
         vec![("/USER/MISSING/X", NodeKind::File, &b"x"[..])],
         vec![("/USER/BIG", NodeKind::File, &oversized[..])],
+        vec![
+            ("/USER/A", NodeKind::File, &oversized[..8192]),
+            ("/USER/B", NodeKind::File, &oversized[..8192]),
+            ("/USER/C", NodeKind::File, &oversized[..1025]),
+        ],
         vec![(long_path.as_str(), NodeKind::File, &b"x"[..])],
         vec![
             ("/USER/X", NodeKind::File, &b"a"[..]),
@@ -1371,7 +1376,19 @@ fn quota_short_write_acknowledgement_and_recovery_are_complete_snapshots() {
     use crate::vfs_snapshot::VfsSnapshot;
 
     for write_through in [false, true] {
-        let original = baseline(write_through);
+        let mut original = Disk::new(write_through);
+        let mut fs = empty_fs();
+        let mut original_view = contents(b'b');
+        original_view
+            .write(PERSISTENT_PATH, &[b'b'; MAX_FILE_BYTES])
+            .unwrap();
+        for _ in 0..2 {
+            assert_eq!(
+                fs.commit_with(&original_view, &mut original, &mut [0; SLOT_BYTES]),
+                CommitOutcome::Committed
+            );
+        }
+        original.operations.clear();
         let mut expected = [b'b'; MAX_FILE_BYTES];
         expected[MAX_FILE_BYTES - 2..].copy_from_slice(b"xy");
         // Success plus before/after failure at every device operation. The
@@ -1383,6 +1400,7 @@ fn quota_short_write_acknowledgement_and_recovery_are_complete_snapshots() {
             disk.failure = failure;
             let mut fs = mounted_fs();
             let mut live = contents(b'b');
+            live.copy_from(&original_view);
             let mut snapshot = VfsSnapshot::new();
             let acknowledged = snapshot.with_snapshot(&mut live, |live, saved| {
                 let count = live

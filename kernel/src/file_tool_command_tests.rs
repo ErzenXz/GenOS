@@ -64,7 +64,7 @@ fn command_shape_rejects_bad_operations_bytes_and_counts_before_staging() {
         (USER_FILE_TOOL_MOVE, b"A", b"", 0),
         (USER_FILE_TOOL_COPY, b"A", b"B", 1),
         (USER_FILE_TOOL_REPLACE, b"A", b"text", 0),
-        (USER_FILE_TOOL_REPLACE, b"A", b"text", 513),
+        (USER_FILE_TOOL_REPLACE, b"A", b"text", 8193),
         (USER_FILE_TOOL_APPEND, b"A", b"text", 1),
         (USER_FILE_TOOL_DELETE, b"A", b"text", 1),
         (USER_FILE_TOOL_DELETE, b"A", b"", u64::MAX),

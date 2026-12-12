@@ -49,7 +49,7 @@ decoder drops unknown escape sequences and flattens bracketed-paste newlines;
 paste exhaustion discards the remainder through its closing delimiter. No
 history or completion is offered. CRLF submits only once. Each polling iteration
 consumes at most 16 UART bytes. Read/list/export work is bounded by the existing
-32-node, 512-byte-file namespace and uses no process handles or heap allocation.
+32-node namespace with 8 KiB files sharing 17 KiB and uses no process handles or heap allocation.
 Snapshot upload uses a fixed 20,480-byte console buffer. It has no idle deadline;
 Control+C, escape expiration, malformed/overflowed input or an unexpected command
 clears staging and authorization. Publication is synchronous bounded ATA work;

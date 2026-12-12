@@ -203,9 +203,12 @@ impl Manifest {
             if entry.path.len() > 64 {
                 errors.push(format!("{}: path exceeds 64 bytes", entry.path));
             }
-            if entry.length > 512 {
-                errors.push(format!("{}: file exceeds 512 bytes", entry.path));
+            if entry.length > 8192 {
+                errors.push(format!("{}: file exceeds 8192 bytes", entry.path));
             }
+        }
+        if self.0.iter().map(|entry| entry.length).sum::<u64>() > 17 * 1024 {
+            errors.push("namespace exceeds 17 KiB of file data".into());
         }
         errors
     }
@@ -497,14 +500,14 @@ mod tests {
     fn downgrade_reports_all_unrepresentable_entries_and_all_reasons_without_conversion() {
         let f = Fixture::new();
         let mut entries: Vec<_> = (0..32).map(|n| file(&format!("/USER/F{n}"), 512)).collect();
-        entries[0].length = 513;
+        entries[0].length = 8193;
         entries[1].path = format!("/USER/{}", "L".repeat(59)); // 65 bytes.
         entries[31].path = format!("/USER/{}", "Z".repeat(59));
         entries[31].length = MAX_FILE;
         let m = Manifest(entries);
         m.validate().unwrap();
         let errors = m.downgrade_refusals();
-        assert_eq!(errors.len(), 6);
+        assert_eq!(errors.len(), 7);
         for index in [0, 1, 30, 31] {
             assert!(errors.iter().any(|e| e.starts_with(&m.0[index].path)));
         }

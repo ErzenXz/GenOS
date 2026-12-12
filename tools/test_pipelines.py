@@ -19,8 +19,8 @@ from test_scripting import BANNER, VALIDATION_BANNER, disk_fixture, elf_layout
 SERIAL_BYTE_BUDGET = 1024 * 1024
 
 DATA = (b"abcdefghijklmnopqrstuvwxyzABCDEF" * 16)
-FIXTURES = {"IN": DATA, "HALF": DATA[:256], "OUT": b"obsolete suffix", "APP": b"obsolete" * 64}
-EXPECTED = {"OUT": DATA, "APP": DATA, "EARLY": DATA[:3], "FULL": bytes(97 + i % 26 for i in range(512))}
+FIXTURES = {"IN": DATA, "HALF": DATA[:256], "OUT": b"obsolete suffix", "APP": b"obsolete" * 64, "FULL": b"x" * 7680}
+EXPECTED = {"OUT": DATA, "APP": DATA, "EARLY": DATA[:3], "FULL": FIXTURES["FULL"] + bytes(97 + i % 26 for i in range(512))}
 
 
 def snapshot_files(image: bytes) -> tuple[int, dict[str, bytes]]:
@@ -40,13 +40,15 @@ def snapshot_files(image: bytes) -> tuple[int, dict[str, bytes]]:
             checksum = ((checksum ^ byte) * 0x01000193) & 0xffffffff
         if checksum != expected:
             continue
-        cursor, files = 64, {}
+        cursor, files, payload = 64, {}, 0
         for _ in range(count):
             if cursor + 4 > used:
                 raise ValueError("truncated snapshot entry")
             size, kind, length = struct.unpack_from("<BBH", slot, cursor)
             cursor += 4
-            if not 1 <= size <= 64 or kind not in (1, 2) or length > 512 or cursor + size + length > used:
+            payload += length
+            if (not 1 <= size <= 64 or kind not in (1, 2) or length > 8192
+                    or payload > 17 * 1024 or (kind == 2 and length) or cursor + size + length > used):
                 raise ValueError("invalid snapshot entry")
             name = bytes(slot[cursor:cursor + size]).decode("ascii")
             cursor += size
@@ -103,7 +105,7 @@ class Proof:
             scenario(b"\x03", ["@running-canceled-waits", "@running-canceled-stages", "pipeline status=130"])
         for position, command in enumerate(("missing | cat | cat", "gen | missing | cat", "gen | cat | missing"), 1):
             scenario(command, [f"pipeline setup failed stage={position}", "pipeline status=125"])
-        scenario("gen | cat | cat > /USER/FULL", ["@overflow-stages", "pipeline status=2"])
+        scenario("gen | cat | cat >> /USER/FULL", ["@overflow-stages", "pipeline status=2"])
         scenario("cat < /USER > /USER/DIRECTORY", ["@aborted-single-stages", "pipeline status=2"])
         for command, status in (("cat < /USER/IN > /MEMORY.STATUS", 2),
                                 ("cat < /USER/ABSENT > /USER/NOFILE", 2),

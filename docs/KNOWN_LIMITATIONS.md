@@ -201,7 +201,7 @@ establish that an executable fits; actual linking remains required.
 
 Current persistence uses two bounded GFS2 snapshots on the ATA/MBR reference path,
 with inspection, repair and read-only recovery. The legacy VFS allows 32 nodes,
-64-byte paths and 512-byte files. The separate [session volume](STORAGE.md#session-volume)
+64-byte paths and 8 KiB files sharing 17 KiB. The separate [session volume](STORAGE.md#session-volume)
 supports 1,024 entries and 1 MiB files in a 2 MiB pool. Larger persistent files,
 durable migration and complete fault coverage remain open.
 

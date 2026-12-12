@@ -100,7 +100,7 @@ fn real_stream_partial_io_would_block_eof_and_owner_cleanup() {
             .bytes,
         0
     );
-    // Transfer 512 bytes through an actual seven-byte stream queue.
+    // Transfer a full file through an actual seven-byte stream queue.
     let input = [b'x'; MAX_FILE_BYTES];
     let mut offset = 0;
     while offset < input.len() {
@@ -347,7 +347,7 @@ fn viewer_sanitizes_all_byte_values_across_short_reads_and_reports_usage() {
         Usage {
             nodes: 5,
             node_limit: MAX_NODES,
-            file_bytes: 512 + 4 + 256,
+            file_bytes: MAX_FILE_BYTES + 4 + 256,
             per_file_limit: MAX_FILE_BYTES
         }
     );

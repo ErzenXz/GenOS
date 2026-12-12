@@ -57,6 +57,7 @@ The initial working directory and namespace root are `/`.
 | `uname` | Version, architecture and experimental ABI |
 | `echo TEXT` | Print text |
 | `net` | Report whether network configuration is available; no new ping |
+| `space` | Show persistent bytes used and free, the per-file limit and remaining VFS nodes. Also included in `status` |
 | `mem` | Read allocator counters and consistency from `/MEMORY.STATUS` |
 | `pwd` | Print the kernel-owned working directory |
 | `cd [PATH]` | Change to a directory (default `/`) and print its path |
@@ -72,6 +73,8 @@ The initial working directory and namespace root are `/`.
 | `run init hold` | Keep the example running for lifecycle testing |
 | `ps` | Show jobs owned by this shell, including paused jobs and exit codes for terminated jobs |
 | `pause JOB`, `resume JOB` | Pause or resume CPU dispatch for an owned child. Timers and admitted I/O can still complete |
+| `inspect JOB` | Show the selected child’s task, PID, state, exit details and preemption count |
+| `stop JOB` | Kill and collect an owned job, including a paused child. A child that already finished keeps its exit result |
 | `reap` | Collect all finished process jobs, print each result and free their job slots |
 | `quota [N]` | Query/select the kernel child-record admission limit (0..8); zero denies launches, and occupied records prevent shrinking below their count. See [C5 quotas](CONSOLE_WORKFLOW.md#actual-quotas). |
 | `kill JOB` | Stop the named shell job |
@@ -124,7 +127,7 @@ inspection after restart exhaustion or failed replacement allocation. Other CPU
 fault classes and sustained mixed failures remain unqualified.
 
 Use `/USER/` for files that must survive a reboot. Its per-file limit is
-512 bytes. Use `/TMP/` for larger session files. The kernel shares 2 MiB of
+8 KiB and all persistent files share 17 KiB. Use `/TMP/` for larger session files. The kernel shares 2 MiB of
 RAM across 1,024 entries and allows up to 1 MiB per file. These files survive
 shell replacement and disappear on reboot. The pathname budget is 64 bytes. Paths are case-insensitive and accept ASCII
 letters, digits, `.`, `_` and `-` within components. Relative paths start at the process working directory;
@@ -414,7 +417,7 @@ renames/replaces a file. `edit PATH LINE TEXT`, `addline PATH TEXT` and
 `delline PATH LINE` save one line operation per command; quote `""` for an empty
 replacement or appended line. Line editing works on printable ASCII/LF
 files in `/USER` with one-based lines. Use `cp` to copy between volumes and
-`mv` to rename within one volume. A copy to `/USER` over 512 bytes fails
+`mv` to rename within one volume. A copy to `/USER` over 8 KiB or beyond the remaining pool fails
 before changing the destination. A successful persistent change uses one
 storage commit. Session changes stay in memory. Copy reads stored VFS bytes: copying `/MEMORY.STATUS` gives the boot
 report, while `mem`/`cat` request fresh per-open diagnostics. Existing `cat`

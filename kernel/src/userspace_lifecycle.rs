@@ -316,6 +316,15 @@ impl ProcessManager {
         })
     }
 
+    fn controlled_child(&self, owner_index: usize, handle: u64) -> Option<ProcessKey> {
+        let owner = self.slots.get(owner_index)?.as_ref()?;
+        let capability = owner.process_capability(handle)?;
+        let child = self.slots.get(capability.target.slot as usize)?.as_ref()?;
+        capability
+            .matches_child(owner.key, child.key, child.parent_key)
+            .then_some(child.key)
+    }
+
     pub(super) fn complete_process_status(
         &mut self,
         index: usize,
@@ -323,11 +332,9 @@ impl ProcessManager {
         address: u64,
         length: u64,
     ) {
-        let capability = self.slots[index]
-            .as_ref()
-            .and_then(|managed| managed.process_capability(handle));
-        let status =
-            capability.and_then(|capability| self.process_status_for_key(capability.target));
+        let status = self
+            .controlled_child(index, handle)
+            .and_then(|key| self.process_status_for_key(key));
         let copied = status.is_some_and(|status| {
             let bytes = user_process_status_bytes(&status);
             length as usize == bytes.len()
@@ -352,19 +359,9 @@ impl ProcessManager {
     }
 
     pub(super) fn complete_process_pause(&mut self, owner_index: usize, handle: u64, paused: bool) {
-        let owner = self.slots[owner_index].as_ref().expect("selected owner");
-        let owner_key = owner.key;
-        let target = owner.process_capability(handle).map(|cap| cap.target);
-        let child = target.and_then(|key| {
-            self.slots
-                .get_mut(key.slot as usize)?
-                .as_mut()
-                .filter(|candidate| {
-                    candidate.key == key
-                        && candidate.parent_key == Some(owner_key)
-                        && candidate.key != owner_key
-                })
-        });
+        let child = self
+            .controlled_child(owner_index, handle)
+            .and_then(|key| self.slots[key.slot as usize].as_mut());
         let result = match child {
             None => genos_abi::USER_ERROR_INVALID_ARGUMENT,
             Some(child) if child.process.completed => genos_abi::USER_ERROR_UNAVAILABLE,
@@ -379,23 +376,13 @@ impl ProcessManager {
     }
 
     pub(super) fn complete_controlled_kill(&mut self, owner_index: usize, handle: u64) {
-        let capability = self.slots[owner_index]
-            .as_ref()
-            .and_then(|managed| managed.process_capability(handle));
-        let target_index = capability.and_then(|capability| {
-            self.slots
-                .get(capability.target.slot as usize)
-                .filter(|slot| {
-                    slot.as_ref()
-                        .is_some_and(|managed| managed.key == capability.target)
-                })
-                .map(|_| capability.target.slot as usize)
-        });
-        let live_target = target_index.filter(|target_index| {
-            *target_index != owner_index
-                && self.slots[*target_index]
-                    .as_ref()
-                    .is_some_and(|managed| !managed.process.completed)
+        let target_index = self
+            .controlled_child(owner_index, handle)
+            .map(|key| key.slot as usize);
+        let live_target = target_index.filter(|&i| {
+            self.slots[i]
+                .as_ref()
+                .is_some_and(|managed| !managed.process.completed)
         });
         let Some(target_index) = live_target else {
             let managed = self.slots[owner_index]
@@ -432,20 +419,9 @@ impl ProcessManager {
         address: u64,
         length: u64,
     ) {
-        let capability = self.slots[owner_index]
-            .as_ref()
-            .and_then(|managed| managed.process_capability(handle));
-        let target_index = capability.and_then(|capability| {
-            self.slots
-                .get(capability.target.slot as usize)
-                .filter(|slot| {
-                    slot.as_ref()
-                        .is_some_and(|managed| managed.key == capability.target)
-                })
-                .map(|_| capability.target.slot as usize)
-        });
-        let status =
-            capability.and_then(|capability| self.process_status_for_key(capability.target));
+        let target = self.controlled_child(owner_index, handle);
+        let target_index = target.map(|key| key.slot as usize);
+        let status = target.and_then(|key| self.process_status_for_key(key));
         let terminal = target_index.is_some_and(|target_index| {
             self.slots[target_index]
                 .as_ref()

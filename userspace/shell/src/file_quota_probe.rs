@@ -124,28 +124,28 @@ fn transfer(
     buffer: &mut [u8; runtime::FILE_READ_MAX],
     stat: &mut runtime::UserFileStat,
 ) -> bool {
-    for chunk in 0..4 {
+    for chunk in 0..64 {
         buffer.fill(b'0' + chunk);
-        let count = if chunk == 3 { 126 } else { 128 };
+        let count = if chunk == 63 { 126 } else { 128 };
         if write_handle(writer, &buffer[..count]) != count as u64 {
             return false;
         }
     }
     if write_handle(writer, b"xyz") != 2
-        || !position(writer, 512, stat)
-        || stat.size != 512
+        || !position(writer, 8192, stat)
+        || stat.size != 8192
         || write_handle(writer, b"z") != runtime::ERROR_UNAVAILABLE
-        || !position(writer, 512, stat)
-        || stat.size != 512
+        || !position(writer, 8192, stat)
+        || stat.size != 8192
         || write_handle(reader, b"z") != runtime::ERROR_INVALID_ARGUMENT
     {
         return false;
     }
-    for chunk in 0..4 {
-        let count = if chunk == 3 { 126 } else { 128 };
+    for chunk in 0..64 {
+        let count = if chunk == 63 { 126 } else { 128 };
         if read_handle(reader, buffer) != 128
             || buffer[..count].iter().any(|byte| *byte != b'0' + chunk)
-            || (chunk == 3 && &buffer[126..] != b"xy")
+            || (chunk == 63 && &buffer[126..] != b"xy")
             || !position(reader, (u64::from(chunk) + 1) * 128, stat)
         {
             return false;
@@ -153,14 +153,14 @@ fn transfer(
     }
     if read_handle(reader, buffer) != 0
         || read_handle(reader, buffer) != 0
-        || !position(reader, 512, stat)
+        || !position(reader, 8192, stat)
         || truncate_handle(writer) != 0
         || read_handle(reader, buffer) != 0
-        || !position(reader, 512, stat)
+        || !position(reader, 8192, stat)
         || !position(writer, 0, stat)
         || write_handle(writer, b"r") != 1
         || read_handle(reader, buffer) != 0
-        || !position(reader, 512, stat)
+        || !position(reader, 8192, stat)
     {
         return false;
     }
