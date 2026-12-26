@@ -251,3 +251,14 @@ payload rates use checked bytes divided by whole command wall time.
 On Linux the collector records QEMU user/system ticks and resident pages
 from procfs with clock and page units. Host package and interrupt wakeup
 fields remain Darwin-only. Both platforms retain guest timer IRQ deltas.
+
+## Clean release comparison
+
+`cargo xtask qualify reproduce build/compare` compiles the freestanding
+kernel and UEFI loader twice in separate archived source and target trees.
+`cargo xtask qualify reproduce build/compare-image --image` additionally
+compares both userspace binaries, the initrd and raw FAT boot image using
+the normal image builder. The latter requires mtools. Any byte difference,
+including volume identity or timestamps, fails the comparison. The report
+lists both sets of SHA-256 hashes and mismatches. Both builds share one
+host and dependency cache. Independent reproduction remains separate.

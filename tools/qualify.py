@@ -254,12 +254,18 @@ def main() -> None:
     lifecycle.add_argument('--faults', action='store_true')
     pressure = commands.add_parser('pressure', help='timed single boot pressure (default 24h)')
     pressure.add_argument('--seconds', type=int, default=86400)
-    from qualification_run import PLANS, run
+    from qualification_run import PLANS, run, compare_builds
+    repro = commands.add_parser('reproduce', help='compare two clean release builds')
+    repro.add_argument('output', type=Path)
+    repro.add_argument('--image', action='store_true', help='include userspace, initrd and raw FAT image')
     for mode in PLANS:
         lane = commands.add_parser(mode)
         lane.add_argument('output', type=Path)
         lane.add_argument('--audit', action='store_true')
     options = parser.parse_args()
+    if options.mode == 'reproduce':
+        compare_builds(options.output, options.image)
+        return
     if options.mode in PLANS:
         return run(options.mode, options.output, options.audit)
     if options.mode == 'lifecycle':

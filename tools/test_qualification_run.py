@@ -62,3 +62,33 @@ class JournalTests(unittest.TestCase):
             command(self.root, [sys.executable, "-c", "import time; time.sleep(3)"], .05)
         self.assertEqual(command(self.root, [sys.executable, "-c", "print(1)"], 5)["deadline"], 5)
         self.assertEqual((self.root / "command.log").read_text(), "1\n")
+
+    def test_comparison_uses_disjoint_trees_and_retains_mismatch(self):
+        import io
+        import tarfile
+        from unittest.mock import patch
+        from qualification_run import compare_builds
+        archive = io.BytesIO()
+        with tarfile.open(fileobj=archive, mode="w"):
+            pass
+        for different in [False, True]:
+            roots = set()
+            def build(folder, args, timeout, source, env):
+                roots.add(source)
+                name = "kernel" if args[-1].endswith("none") else "bootloader.efi"
+                target = Path(env["CARGO_TARGET_DIR"]) / args[-1] / "release" / name
+                target.parent.mkdir(parents=True)
+                target.write_text(str(len(roots) if different else 0))
+            with patch("qualification_run.require_clean_source", return_value="c"), \
+                    patch("qualification_run.subprocess.check_output", side_effect=[archive.getvalue(), "rust"]), \
+                    patch("qualification_run.command", side_effect=build):
+                output = self.root / str(different)
+                if different:
+                    with self.assertRaises(ValueError):
+                        compare_builds(output)
+                else:
+                    compare_builds(output)
+                self.assertEqual(len(roots), 2)
+                self.assertFalse(any(p.exists() for p in roots))
+                report = json.loads((output / "comparison.json").read_bytes())
+                self.assertEqual(len(report["mismatches"]), 2 if different else 0)

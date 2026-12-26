@@ -132,9 +132,9 @@ def limit_files():
     resource.setrlimit(resource.RLIMIT_FSIZE, (cap, cap))
 
 
-def command(folder, args, timeout, root=ROOT):
+def command(folder, args, timeout, root=ROOT, *, env=None):
     with (folder / "command.log").open("wb") as log:
-        child = subprocess.Popen(args, cwd=root, stdout=log, stderr=subprocess.STDOUT,
+        child = subprocess.Popen(args, cwd=root, env=env, stdout=log, stderr=subprocess.STDOUT,
                                  start_new_session=True, preexec_fn=limit_files)
         try:
             if child.wait(timeout=timeout):
@@ -181,3 +181,53 @@ def run(mode, output, audit=False):
     print(f"{mode} status={index['status']} sha256={seal(index)} index={output / 'index.json'}")
     if index["status"] != "passed":
         sys.exit(1)
+
+
+def compare_builds(output, image=False):
+    """Use separate source and target trees, including the Cargo build scripts."""
+    import io
+    import tarfile
+    import tempfile
+
+    commit = require_clean_source(ROOT)
+    output.mkdir(parents=True)
+    inputs = [".cargo", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "bootloader",
+              "kernel", "crates", "userspace", "tools"]
+    archive = subprocess.check_output(["git", "archive", commit, *inputs], cwd=ROOT, timeout=30)
+    paths = ["target/x86_64-unknown-none/release/kernel",
+             "target/x86_64-unknown-uefi/release/bootloader.efi"]
+    commands = [["cargo", "build", "--release", "--offline", "--locked", "-p", package, "--target", target]
+                for package, target in [("kernel", "x86_64-unknown-none"), ("bootloader", "x86_64-unknown-uefi")]]
+    if image:
+        paths += ["build/INITRD.GRD", "build/genos.img",
+                  "target/x86_64-unknown-none/userspace/genos-init",
+                  "target/x86_64-unknown-none/userspace/genos-shell"]
+        commands = [["cargo", "run", "--offline", "--locked", "-p", "xtask", "--", "build-release"]]
+    report = {"commit": commit, "image": image, "commands": commands, "status": "incomplete",
+              "archive_sha256": hashlib.sha256(archive).hexdigest(), "artifacts": [],
+              "rust": subprocess.check_output(["rustc", "-Vv"], text=True)}
+    path = output / "comparison.json"
+    save(path, report)
+    for attempt in range(2):
+        with tempfile.TemporaryDirectory(dir=output) as temp:
+            source = Path(temp).resolve()
+            with tarfile.open(fileobj=io.BytesIO(archive)) as tree:
+                tree.extractall(source, filter="data")
+            for i, args in enumerate(commands):
+                folder = output / f"build-{attempt+1}-{i+1}"
+                folder.mkdir()
+                command(folder, args, 600, source, env=os.environ | {
+                    "CARGO_TARGET_DIR": str(source / "target"), "CARGO_NET_OFFLINE": "true",
+                    "CARGO_INCREMENTAL": "0"})
+            report["artifacts"].append({name: sha(source / name) for name in paths})
+            save(path, report)
+    if require_clean_source(ROOT) != commit:
+        raise ValueError("changed source during build comparison")
+    left, right = report["artifacts"]
+    report["mismatches"] = [name for name in paths if left[name] != right[name]]
+    report["status"] = "failed" if report["mismatches"] else "passed"
+    save(path, report)
+    print(f"build comparison status={report['status']} report={path}", flush=True)
+    if report["mismatches"]:
+        raise ValueError("different builds: " + ", ".join(report["mismatches"]))
+    return report
