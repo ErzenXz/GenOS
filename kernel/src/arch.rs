@@ -27,7 +27,8 @@ const IA32_APIC_BASE: u32 = 0x1b;
 /// Rejected entrants must halt without accessing BSP-owned mutable state.
 /// IF remains clear on both success and rejection.
 pub fn claim_boot_cpu() -> bool {
-    disable_interrupts();
+    // Firmware may leave IF set. No timestamp or BSP access before admission.
+    raw_cli();
     let (features, apic_base) = boot_cpu_identity();
     BOOT_CLAIM.claim(features, apic_base) && BOOT_STACK.try_claim().is_ok()
 }
@@ -840,13 +841,18 @@ pub fn enable_interrupts() {
     unsafe { asm!("sti", options(nostack)) };
 }
 
-pub fn disable_interrupts() {
-    #[cfg(feature = "performance-metrics")]
-    let before = interrupts_enabled().then(timestamp_cycles);
+#[inline(always)]
+fn raw_cli() {
     // SAFETY: CPL0 only. CLI clears IF without changing the stack. The
     // implicit memory clobber prevents memory accesses escaping a critical
     // section. This masks local IRQs, not NMIs, exceptions or other CPUs.
     unsafe { asm!("cli", options(nostack)) };
+}
+
+pub fn disable_interrupts() {
+    #[cfg(feature = "performance-metrics")]
+    let before = interrupts_enabled().then(timestamp_cycles);
+    raw_cli();
     #[cfg(feature = "performance-metrics")]
     if let Some(start) = before {
         crate::performance::enter(kernel::masked_span::Origin::Cli, Some(start));
