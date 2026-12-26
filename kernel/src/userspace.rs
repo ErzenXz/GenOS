@@ -1154,6 +1154,7 @@ impl ProcessManager {
                 ProcessEvent::Power { supervisor, action } => {
                     power_request = self.block_power(index, supervisor, action);
                 }
+                ProcessEvent::Exchange(_) => unreachable!("exchange escaped run_slice"),
                 ProcessEvent::Stream(action) => self.complete_stream_action(index, action, tick),
                 ProcessEvent::Yield => {
                     TOTAL_YIELDS.fetch_add(1, Ordering::AcqRel);
@@ -4170,6 +4171,7 @@ pub fn run_probe(elf_bytes: &'static [u8]) {
                 ProcessEvent::Yield | ProcessEvent::Preempt => {}
                 ProcessEvent::Exit | ProcessEvent::Fault => live -= 1,
                 ProcessEvent::Sleep(_)
+                | ProcessEvent::Exchange(_)
                 | ProcessEvent::Stream(_)
                 | ProcessEvent::WaitChild(_)
                 | ProcessEvent::ReadFile { .. }
@@ -6192,6 +6194,34 @@ fn shell_elf() -> Result<&'static [u8], LaunchError> {
 }
 
 fn run_slice(process: &mut UserProcess) {
+    loop {
+        dispatch_until_event(process);
+        let ProcessEvent::Exchange(action) = process.event else {
+            return;
+        };
+        // The caller still owns this exact process. Resume it directly with
+        // the synchronous result, without a yield or another scheduler scan.
+        // Each exchange keeps the transport's existing finite poll limits.
+        #[cfg(feature = "performance-metrics")]
+        if !arch::interrupts_enabled() || arch::in_irq_context() {
+            crate::serial::println("PERF_FAILED exchange_context");
+            arch::halt_loop();
+        }
+        process.context.rax = kernel::userspace_copy::complete_exchange(
+            process,
+            action,
+            |tcp, target, port, input, output| {
+                if tcp {
+                    network::tcp_exchange(target, port, input, output)
+                } else {
+                    network::udp_exchange(target, port, input, output)
+                }
+            },
+        );
+    }
+}
+
+fn dispatch_until_event(process: &mut UserProcess) {
     let restore_interrupts = arch::interrupts_enabled();
     arch::disable_interrupts();
     process.event = ProcessEvent::None;
@@ -6439,36 +6469,6 @@ fn console_line_kind(kind: u64) -> Option<LineKind> {
         genos_abi::USER_CONSOLE_LINE_STATUS => Some(LineKind::Status),
         _ => None,
     }
-}
-
-#[allow(clippy::too_many_arguments)]
-fn complete_network_exchange(
-    process: &UserProcess,
-    tcp: bool,
-    target: u32,
-    port: u16,
-    input_address: u64,
-    input_length: u64,
-    output_address: u64,
-    output_capacity: u64,
-) -> u64 {
-    let Some(input) = copy_user_bytes(process, input_address, input_length) else {
-        return syscall::error_code(syscall::SyscallError::InvalidArgument);
-    };
-    if !valid_user_data_buffer(process, output_address, output_capacity) {
-        return syscall::error_code(syscall::SyscallError::InvalidArgument);
-    }
-    let mut output = [0u8; USER_FILE_READ_MAX];
-    let capacity = (output_capacity as usize).min(output.len());
-    let result = if tcp {
-        network::tcp_exchange(target, port, input.as_slice(), &mut output[..capacity])
-    } else {
-        network::udp_exchange(target, port, input.as_slice(), &mut output[..capacity])
-    };
-    result
-        .filter(|length| copy_to_user_data(process, output_address, &output[..*length]))
-        .map(|length| length as u64)
-        .unwrap_or_else(|| syscall::error_code(syscall::SyscallError::Unavailable))
 }
 
 fn channel_message_bytes(message: &UserChannelMessage) -> &[u8] {

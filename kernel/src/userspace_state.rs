@@ -15,6 +15,7 @@ pub(super) enum ProcessEvent {
     None,
     FileTool(kernel::file_tool_command::Command),
     Stream(SyscallAction),
+    Exchange(SyscallAction),
     Yield,
     Preempt,
     Sleep(u64),

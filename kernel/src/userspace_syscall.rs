@@ -434,45 +434,12 @@ pub(super) fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProces
                 .unwrap_or_else(|| syscall::error_code(syscall::SyscallError::Unavailable));
             0
         }
-        Ok(SyscallAction::UdpExchange {
-            target,
-            port,
-            input_address,
-            input_length,
-            output_address,
-            output_capacity,
-        }) => {
-            frame.rax = complete_network_exchange(
-                process,
-                false,
-                target,
-                port,
-                input_address,
-                input_length,
-                output_address,
-                output_capacity,
-            );
-            0
-        }
-        Ok(SyscallAction::TcpExchange {
-            target,
-            port,
-            input_address,
-            input_length,
-            output_address,
-            output_capacity,
-        }) => {
-            frame.rax = complete_network_exchange(
-                process,
-                true,
-                target,
-                port,
-                input_address,
-                input_length,
-                output_address,
-                output_capacity,
-            );
-            0
+        Ok(action @ (SyscallAction::UdpExchange { .. } | SyscallAction::TcpExchange { .. })) => {
+            // Suspend before touching the device. No borrowed user bytes or
+            // current-process reference may cross the coordinator boundary.
+            process.context = *frame;
+            process.event = ProcessEvent::Exchange(action);
+            1
         }
         Ok(SyscallAction::SocketOpen { protocol }) => {
             frame.rax = 0;

@@ -559,3 +559,15 @@ includes the entire containing interval even when the caller already had IF
 clear. Multiple attempts under one mask count once. Separate masks such as
 the preceding kernel-root switch remain in the origin totals. This does
 not measure wall time from exit to reap.
+
+## Compatibility network exchanges (guest run pending)
+
+The UDP/TCP exchange traps capture scalar arguments and the return frame.
+After trampoline retirement, kernel-root activation, process unpublication
+and caller IF restoration, the owning coordinator resolves the input and
+output mappings and runs the existing bounded transport. It revalidates
+copy-out and resumes the same process with the result. No yield, new queue,
+other process selection or asynchronous ABI is introduced. A masked caller
+stays masked. The measured console requires enabled IF for these exchanges.
+A synchronous call still occupies the coordinator until completion or poll
+exhaustion. Revert the capture and completion together for rollback.
