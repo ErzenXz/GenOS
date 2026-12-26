@@ -309,6 +309,8 @@ pub struct Host {
     reachable_ticks: u64,
     retrans_ticks: u64,
     udp: Option<udp::Exchange>,
+    error_after: u64,
+    pmtu: Option<error::Path>,
     peers: [Option<udp::Peer>; 4],
     prefixes: [Option<([u8; 8], u64)>; 4],
     replacement: Option<AddressLease>,
@@ -334,6 +336,8 @@ impl Host {
             reachable_ticks: 30 * TICKS_PER_SECOND,
             retrans_ticks: TICKS_PER_SECOND,
             udp: None,
+            error_after: tick,
+            pmtu: None,
             peers: [None; 4],
             prefixes: [None; 4],
             replacement: None,
@@ -469,8 +473,14 @@ impl Host {
         }
         self.advance_lifetimes(tick);
         if packet.next_header == 17 {
-            self.receive_udp(&packet, tick);
-            return None;
+            if self.udp.as_ref().is_some_and(|e| {
+                packet.destination == e.local.address
+                    && packet.payload[2..4] == e.local.port.to_be_bytes()
+            }) {
+                self.receive_udp(&packet, tick);
+                return None;
+            }
+            return self.port_unreachable(frame, &packet, tick, output);
         }
         if packet.next_header != 58 {
             return None;
@@ -535,6 +545,7 @@ impl Host {
                 _ => None,
             };
             if tentative == Some(target) && (body[0] == 136 || packet.source == UNSPECIFIED) {
+                self.pmtu = None;
                 self.peers.fill(None);
                 self.prefixes.fill(None);
                 self.replacement = None;

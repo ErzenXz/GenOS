@@ -309,11 +309,15 @@ impl Host {
 
     pub(super) fn poll_udp(&mut self, tick: u64, output: &mut [u8]) -> Option<usize> {
         let live = self.udp_route_live(tick);
+        let path_limit = {
+            let e = self.udp.as_ref()?;
+            self.path_mtu(e.local.address, e.remote.address, e.mac, tick)
+        };
         let exchange = self.udp.as_mut()?;
         if exchange.result.is_some() {
             return None;
         }
-        if !live {
+        if !live || exchange.len + 48 > usize::from(path_limit) {
             exchange.result = Some(false);
             return None;
         }

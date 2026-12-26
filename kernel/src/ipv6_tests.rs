@@ -1015,3 +1015,91 @@ fn on_link_prefix_capacity_does_not_evict_a_live_route() {
     peer[1] = 4;
     assert!(host.on_link(peer, 302));
 }
+
+#[test]
+fn udp_closed_port_limits_errors_quotes_and_refills_only_after_success() {
+    let mut host = configured();
+    let mut output = [0; FRAME_CAPACITY];
+    let remote = udp_remote();
+    let mut input = udp_reply(&host, remote, &[7; 1400]);
+    let mut corrupt = input.clone();
+    corrupt[80] ^= 1;
+    assert!(host.receive(&corrupt, 202, &mut output).is_none());
+    for source in [UNSPECIFIED, ALL_NODES, host.link_local] {
+        let invalid = udp_reply(
+            &host,
+            UdpEndpoint {
+                address: source,
+                port: 53,
+            },
+            b"x",
+        );
+        assert!(host.receive(&invalid, 202, &mut output).is_none());
+    }
+    assert!(host.receive(&input, 202, &mut output[..1293]).is_none());
+    let len = host.receive(&input, 202, &mut output).unwrap();
+    assert_eq!(len, 1294);
+    let error = parse_frame(&output[..len]).unwrap();
+    assert!(valid_transport(&error));
+    assert_eq!(error.destination, remote.address);
+    assert_eq!(&error.payload[..2], &[1, 4]);
+    assert_eq!(&error.payload[8..], &input[14..1246]);
+    assert!(host.receive(&input, 301, &mut output).is_none());
+    input = udp_reply(&host, remote, b"x");
+    let original = input.len();
+    input.extend_from_slice(&[42; 16]);
+    assert_eq!(host.receive(&input, 302, &mut output), Some(original + 48));
+    let id = host.start_udp(remote, b"open", 303).unwrap();
+    let mut foreign = remote;
+    foreign.port += 1;
+    assert!(host
+        .receive(&udp_reply(&host, foreign, b"other"), 403, &mut output)
+        .is_none());
+    assert_eq!(host.udp_progress(id), Ok(UdpProgress::Pending));
+    host.cancel_udp(id).unwrap();
+}
+
+#[test]
+fn path_mtu_exact_quote_only_decreases_one_path_then_expires() {
+    let mut host = configured();
+    host.route.as_mut().unwrap().mtu = 1500;
+    let remote = udp_remote();
+    let local = host.address.unwrap().address;
+    let mut output = [0; FRAME_CAPACITY];
+    for (i, reported, expected) in [
+        (0, 1279u32, 1500),
+        (1, 1420, 1420),
+        (2, 1480, 1420),
+        (3, 1280, 1280),
+    ] {
+        let tick = 202 + i * 2;
+        let id = host.start_udp(remote, b"probe", tick).unwrap();
+        let len = host.poll(tick, &mut output).unwrap();
+        let mut body = udp_error(&output[..len], 2, 0)[54..].to_vec();
+        body[4..8].copy_from_slice(&reported.to_be_bytes());
+        let before = host.path_mtu(local, remote.address, ROUTER_MAC, tick);
+        body[48] ^= 1;
+        host.receive(&wire(ROUTER, local, 64, &body), tick + 1, &mut output);
+        assert_eq!(
+            host.path_mtu(local, remote.address, ROUTER_MAC, tick + 1),
+            before
+        );
+        body[48] ^= 1;
+        host.receive(&wire(ROUTER, local, 64, &body), tick + 1, &mut output);
+        assert_eq!(host.udp_progress(id), Ok(UdpProgress::Failed));
+        assert_eq!(
+            host.path_mtu(local, remote.address, ROUTER_MAC, tick + 1),
+            expected
+        );
+        assert_eq!(host.path_mtu(local, ROUTER, ROUTER_MAC, tick + 1), 1500);
+        assert_eq!(host.path_mtu(local, remote.address, MAC, tick + 1), 1500);
+    }
+    assert_eq!(
+        host.path_mtu(local, remote.address, ROUTER_MAC, 60208),
+        1280
+    );
+    assert_eq!(
+        host.path_mtu(local, remote.address, ROUTER_MAC, 60209),
+        1500
+    );
+}
