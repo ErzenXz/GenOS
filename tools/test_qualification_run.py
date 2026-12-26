@@ -92,3 +92,23 @@ class JournalTests(unittest.TestCase):
                 self.assertFalse(any(p.exists() for p in roots))
                 report = json.loads((output / "comparison.json").read_bytes())
                 self.assertEqual(len(report["mismatches"]), 2 if different else 0)
+
+    def test_acceptance_order_and_short_evidence_rejection(self):
+        from unittest.mock import patch
+        from qualification_run import acceptance_step, PLANS, CHECKS, ROOT
+        names = PLANS["acceptance"]
+        self.assertEqual(len(names), len(set(names)))
+        self.assertEqual(names[-1004:-4], BOOTS)
+        self.assertEqual(names[-4:], ("pressure", "mixed24", "mixed72", "reproduce"))
+        for key in ["suite", "storage_startup", "storage_faults", "storage_schedules",
+                    "perf-network", "perf-console", "lifecycle", "faults"]:
+            self.assertIn(key, names)
+        for command_line in CHECKS.values():
+            if command_line[1].endswith(".py"):
+                self.assertTrue((ROOT / command_line[1]).is_file())
+        with patch("qualification_run.command", return_value={}), \
+                patch("audit_pressure.audit", return_value={"qualifies_24h": False}), \
+                patch("audit_lifecycle_churn.audit", return_value={"faults": 2499}):
+            for name in ("pressure", "faults", "unknown"):
+                with self.assertRaises(ValueError):
+                    acceptance_step(name, self.root, "commit")

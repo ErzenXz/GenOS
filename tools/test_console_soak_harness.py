@@ -44,20 +44,27 @@ class SoakTests(unittest.TestCase):
         self.assertEqual(proof.live_peak, 8)
         self.assertEqual(proof.samples[-1]["elapsed"], 86400)
 
+    def test_fast_batches_are_paced_and_wake_is_not_completion(self):
+        sleeps = []
+        proof = SoakProof("WF_12", 259200, lambda: 0, sleeps.append)
+        feed(proof)
+        self.assertEqual(sleeps, [15])
+        self.assertFalse(proof.complete)
+
     def test_reset_leak_wrong_identity_missing_pause_and_short_file_fail(self):
         for old, new in [("kernel=80 user=20", "kernel=81 user=19"),
                          ("live=100 free=900", "live=101 free=899"),
                          ("releases=3", "releases=2"), ("paused job 9", "paused job 8"),
                          ("pid=10 ready", "pid=9 ready"), ("1048576 B", "8192 B"),
                          ("pipeline status=0", "BOOT_MODE normal"), ("status=137", "status=1")]:
-            proof = SoakProof("WF_12", 86400)
+            proof = SoakProof("WF_12", 86400, sleep=lambda _: None)
             feed(proof)
             with self.subTest(old=old), self.assertRaises(ValueError):
                 feed(proof, lambda line: line.replace(old, new))
 
     def test_batch_limit_and_disk_cleanup_on_short_or_interrupted_boot(self):
         with patch("console_soak.MAX_BATCHES", 1), self.assertRaisesRegex(ValueError, "budget"):
-            feed(SoakProof("WF_1", 86400))
+            feed(SoakProof("WF_1", 86400, sleep=lambda _: None))
         for error in [KeyboardInterrupt(), {}]:
             with patch("console_soak.boot", side_effect=[error]) as vm:
                 with self.assertRaises((ValueError, KeyboardInterrupt)):

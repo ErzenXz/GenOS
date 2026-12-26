@@ -36,7 +36,9 @@ def archived_template(source: bytes) -> str:
 def audit(root: Path, cycles: int = QUALIFICATION_CYCLES, source: Path | None = None) -> dict:
     check_cycles(cycles)
     manifest = json.loads((root / 'manifest.json').read_text())
-    if (manifest.get('status') != 'passed' or manifest.get('source_clean') is not True
+    regression = (cycles < QUALIFICATION_CYCLES and manifest.get('regression_completed') is True
+                  and manifest.get('status') == 'incomplete' and 'failure' not in manifest)
+    if ((manifest.get('status') != 'passed' and not regression) or manifest.get('source_clean') is not True
             or manifest.get('cycles') != cycles
             or manifest.get('qualifies_10000_cycles') is not (cycles == QUALIFICATION_CYCLES)):
         raise ValueError('failed, dirty, incomplete or wrong-scope lifecycle evidence')
@@ -90,7 +92,7 @@ def audit(root: Path, cycles: int = QUALIFICATION_CYCLES, source: Path | None = 
             expected = patch_fixture(fixture, cycles, template=template, faults=faults)
             if hashlib.sha256(expected.encode()).hexdigest() != manifest['fixture_sha256']:
                 raise ValueError('fixture is not the preserved production source plus probe')
-    return {'status': 'passed', 'commit': manifest['commit'], **result,
+    return {'status': 'passed' if cycles == QUALIFICATION_CYCLES else 'incomplete', 'commit': manifest['commit'], **result,
             'qualifies_10000_cycles': cycles == QUALIFICATION_CYCLES,
             'source_archive_replayed': source is not None,
             'reference_environment_match': manifest.get('reference_environment_match'),

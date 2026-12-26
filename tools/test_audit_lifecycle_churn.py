@@ -44,6 +44,18 @@ class LifecycleAuditTests(unittest.TestCase):
             self.assertIs(audit(root,4)['qualifies_10000_cycles'],False)
             with self.assertRaises(ValueError):audit(root)
 
+    def test_short_regression_replay_never_reports_passed(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            manifest = evidence(root)
+            manifest.update(status='incomplete', regression_completed=True)
+            save(root, manifest)
+            self.assertEqual(audit(root, 4)['status'], 'incomplete')
+            manifest['failure'] = 'interrupted'
+            save(root, manifest)
+            with self.assertRaises(ValueError):
+                audit(root, 4)
+
     def test_failed_dirty_forged_scope_and_wrong_totals_are_rejected(self):
         for key,value in [('status','failed'),('source_clean',False),('cycles',10000),
                           ('qualifies_10000_cycles',True),('commit','a'*39),

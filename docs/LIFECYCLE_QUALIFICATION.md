@@ -54,8 +54,8 @@ python3 tools/test_lifecycle_churn.py --cycles 20 --timeout 120
 ```
 
 Use `--cycles 20` with the replay command for the corresponding short run.
-Only 10,000 completed cycles set `qualifies_10000_cycles=true`; short passes are
-explicitly marked false. The weekly/manual long-validation workflow runs the
+Only 10,000 completed cycles set `qualifies_10000_cycles=true`. A complete
+short regression exits zero for CI and reports incomplete qualification. The weekly/manual long-validation workflow runs the
 fixed 10,000-cycle command and retains failure evidence. A separate required
 512-cycle pull-request lane crosses the former byte-counter failure and PID
 reuse boundaries; it is regression evidence, not the full lifecycle gate.
@@ -116,4 +116,4 @@ the ordinary output checks. This separate 10,000-cycle campaign requires
 and termination addresses, status 142 and the same reap and frame checks.
 The default exit/kill campaign remains mandatory. Both use the same audit
 command. A short regression may succeed as a regression while its
-`qualification_status` remains incomplete. Guest execution is pending.
+`status` remains incomplete. Guest execution is pending.

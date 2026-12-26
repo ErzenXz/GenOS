@@ -276,7 +276,10 @@ def validate_log(log: str, cycles: int, *, faults=False) -> dict:
 
 
 def main() -> None:
+    from qualification_run import limit_files
+    limit_files()
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output', type=Path)
     parser.add_argument('--faults', action='store_true', help='replace every fourth cycle with a guard fault')
     parser.add_argument('--cycles', type=int, default=QUALIFICATION_CYCLES)
     parser.add_argument('--timeout', type=int, default=1800)
@@ -288,7 +291,7 @@ def main() -> None:
     source = Path(__file__).resolve().parents[1]
     commit = require_clean_source(source)
     archive = subprocess.check_output(['git', 'archive', '--format=tar', commit], cwd=source, timeout=30)
-    evidence = source / 'build/lifecycle-churn-evidence' / str(time.time_ns())
+    evidence = options.output or source / 'build/lifecycle-churn-evidence' / str(time.time_ns())
     evidence.mkdir(parents=True, exist_ok=False)
     manifest = {'status': 'incomplete', 'commit': commit, 'source_clean': True,
                 'archive_sha256': hashlib.sha256(archive).hexdigest(), 'cycles': options.cycles, 'faults': options.faults,
@@ -311,17 +314,20 @@ def main() -> None:
             boot(root, evidence, options.timeout, halt_marker=f'LIFECYCLE_CHURN_COMPLETE cycles={options.cycles} ',
                  validate_serial=lambda log: validate_log(log, options.cycles, faults=options.faults))
             manifest['result'] = validate_log((evidence / 'serial.log').read_text(), options.cycles, faults=options.faults)
-            manifest.update(status='passed', qualifies_10000_cycles=options.cycles == QUALIFICATION_CYCLES,
-                            qualification_status='passed' if options.cycles == QUALIFICATION_CYCLES else 'incomplete')
+            full = options.cycles == QUALIFICATION_CYCLES
+            manifest.update(status='passed' if full else 'incomplete', qualifies_10000_cycles=full,
+                            regression_completed=True)
     except BaseException as error:
-        manifest.update(status='failed', failure=f'{type(error).__name__}: {error}')
+        manifest.update(status='incomplete' if isinstance(error, KeyboardInterrupt) else 'failed',
+                        failure=f'{type(error).__name__}: {error}')
         raise
     finally:
         manifest['elapsed_seconds'] = time.monotonic() - started
         manifest['files_sha256'] = {str(p.relative_to(evidence)): hashlib.sha256(p.read_bytes()).hexdigest()
                                   for p in sorted(evidence.rglob('*')) if p.is_file()}
         (evidence / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
-    print(f'LIFECYCLE_CHURN_OK cycles={options.cycles} qualifies={manifest["qualifies_10000_cycles"]} evidence={evidence}', flush=True)
+    outcome = 'OK' if full else 'INCOMPLETE'
+    print(f'LIFECYCLE_CHURN_{outcome} cycles={options.cycles} qualifies={manifest["qualifies_10000_cycles"]} evidence={evidence}', flush=True)
 
 
 if __name__ == '__main__':

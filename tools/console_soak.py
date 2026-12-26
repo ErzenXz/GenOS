@@ -13,11 +13,12 @@ MAX_BATCHES = 20000
 
 
 class SoakProof(WorkflowProof):
-    def __init__(self, nonce, seconds, clock=time.monotonic):
+    def __init__(self, nonce, seconds, clock=time.monotonic, sleep=time.sleep):
         super().__init__("remount", nonce)
         self.steps = self.steps[:1]
         self.seconds, self.clock = seconds, clock
-        self.started = clock()
+        self.sleep = sleep
+        self.started = self.last_batch = clock()
         self.ready = self.warmed = None
         self.samples = []
         self.grants = self.counters = None
@@ -52,7 +53,7 @@ class SoakProof(WorkflowProof):
         self.add("cat /TMP/OUT", value)
         jobs = range(8*n + 1, 8*n + 9)
         for job in jobs:
-            self.add("run init hold", f"@job:{job}")
+            self.add("run init hold", f"@job:{job}", "hello from INIT.ELF in ring 3")
         self.add("ps", *(f"@live:{job}" for job in jobs))
         self.add("run init hold", "job table full")
         self.add("pause all", *(f"paused job {job}" for job in jobs))
@@ -99,6 +100,12 @@ class SoakProof(WorkflowProof):
             self.samples.append({"elapsed": now - self.warmed, "allocations": self.counters[0],
                                  "releases": self.counters[1], "frames": self.baseline, "grants": self.grants})
             if now - self.warmed < self.seconds:
+                # Cap serial volume even on fast hosts. Completion is only
+                # considered after all replies from the following batch.
+                pause = self.last_batch + 15 - now
+                if pause > 0:
+                    self.sleep(pause)
+                self.last_batch = self.clock()
                 self.steps.clear()
                 self.jobs.clear()
                 self.children.clear()

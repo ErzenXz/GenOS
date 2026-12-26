@@ -118,6 +118,11 @@ def run_series(output, identity, plan, execute, audit=False):
                 index.update(status="failed", failure=str(error)[:2048])
                 checkpoint(path, index)
                 raise
+            if name == BOOTS[-1]:
+                from perf_console import spread
+                samples = [json.loads((output / f"{i:04}-{label}" / "result.json").read_bytes())
+                           ["boot_input_seconds"] for i, label in enumerate(plan) if label in BOOTS]
+                index["boot_input_seconds"] = spread(samples)
             index["steps"].append(item)
             index.pop("current")
             if n + 1 == len(plan):
@@ -153,6 +158,87 @@ def command(folder, args, timeout, root=ROOT, *, env=None):
     return {"command": args, "deadline": timeout}
 
 
+# Standalone reference checks supplement the complete xtask test matrix.
+# Each script without --case exercises its default full case list.
+def acceptance_commands():
+    checks = {"reference": ["cargo", "xtask", "test-reference"],
+              "suite": ["cargo", "xtask", "test"]}
+    for gate in ("test-session-failures", "test-diagnostics", "test-smp"):
+        checks[gate] = ["cargo", "xtask", gate]
+    for script in ("storage_faults", "storage_schedules", "storage_startup",
+                   "boot_memory", "bsp", "startup_dependencies", "kernel_elf",
+                   "stack_guards", "cpu_features", "cpu_paging", "xstate_metadata",
+                   "user_entry_retirement", "fault_containment", "arch_table_access",
+                   "memory_access", "memory_snapshot", "coordinator_access",
+                   "interrupt_admission", "input_irq", "tick_clock", "irq_guards",
+                   "irq_context", "irq_cancellation"):
+        checks[script] = [sys.executable, f"tools/test_{script}.py"]
+    for script, cases in [("irq_budget", ["normal", "exceeded-masked", "exceeded-irq"]),
+                          ("integer_context", ["intact", "gpr-corrupt", "flags-corrupt", "timer-skipped"])]:
+        for case in cases:
+            checks[f"{script}-{case}"] = [sys.executable, f"tools/test_{script}.py", "--case", case]
+    for mode in ("user", "kernel"):
+        for fault in ("de", "ud", "gp", "pf", "mf"):
+            checks[f"{mode}-{fault}"] = [sys.executable, "tools/test_exception_entry.py",
+                                        "--mode", mode, "--fault", fault]
+    return checks
+
+
+CHECKS = acceptance_commands()
+PLANS["acceptance"] = ("release", *CHECKS, "perf-console", "perf-network", "lifecycle",
+                       "faults", *BOOTS, "pressure", "mixed24", "mixed72", "reproduce")
+
+
+def acceptance_step(name, folder, commit):
+    evidence = folder / "evidence"
+    if name in CHECKS:
+        def manifests():
+            return set((ROOT / "build").glob("*-evidence/**/manifest.*"))
+        before = manifests()
+        record = command(folder, CHECKS[name], 43200)
+        for path in sorted(manifests() - before):
+            if path.is_file() and not path.is_symlink():
+                target = evidence / path.relative_to(ROOT / "build")
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(path, target)
+        return record
+    if name == "reproduce":
+        return compare_builds(evidence, image=True)
+    if name.startswith("perf-"):
+        args = [sys.executable, "tools/" + name.replace("-", "_") + ".py",
+                "--output", str(evidence), "--samples", "3"]
+        if name == "perf-console":
+            args.extend(["--budgets", "docs/evidence/c5-performance/proposed-budgets.json"])
+        record = command(folder, args, 3600)
+        summary = "manifest.json" if name == "perf-console" else "summary.json"
+        metrics = json.loads((evidence / summary).read_bytes())
+        if metrics["status"] != "passed" or metrics["commit"] != commit or len(metrics["samples"]) != 3:
+            raise ValueError("incomplete measurements")
+        return record | {"spread": metrics["spread"]}
+    if name == "pressure":
+        from audit_pressure import audit
+        record = command(folder, [sys.executable, "tools/qualify.py", "pressure",
+                                  "--output", str(evidence)], 88200)
+        proof = audit(evidence, source=ROOT)
+        if not proof["qualifies_24h"]:
+            raise ValueError("short pressure run")
+    elif name in ("lifecycle", "faults"):
+        from audit_lifecycle_churn import audit
+        args = [sys.executable, "tools/test_lifecycle_churn.py", "--output", str(evidence)]
+        if name == "faults":
+            args.append("--faults")
+        record = command(folder, args, 3000)
+        proof = audit(evidence, source=ROOT)
+        if proof.get("faults", 0) != (2500 if name == "faults" else 0):
+            raise ValueError("wrong lifecycle fault count")
+    else:
+        raise ValueError("unknown acceptance step")
+    manifest = json.loads((evidence / "manifest.json").read_bytes())
+    if proof["commit"] != commit or manifest["reference_environment_match"] is not True:
+        raise ValueError("fixture candidate mismatch")
+    return record | {"proof": proof}
+
+
 def run(mode, output, audit=False):
     from console_soak import run_console
     output = output.resolve()
@@ -173,6 +259,13 @@ def run(mode, output, audit=False):
             shutil.copyfile(ROOT / "build/genos.img", image)
             return record | {"environment": RELEASE_ENV, "image_sha256": sha(image)}
         release = json.loads((output / "0000-release/result.json").read_text())
+        if name not in BOOTS and name not in ("mixed24", "mixed72"):
+            result = acceptance_step(name, folder, identity["commit"])
+            if require_clean_source(ROOT) != identity["commit"]:
+                raise ValueError("changed source during acceptance")
+            if name == "reproduce" and result["artifacts"][0]["build/genos.img"] != release["image_sha256"]:
+                raise ValueError("reproduced image differs from soak candidate")
+            return result
         if sha(image) != release["image_sha256"]:
             raise ValueError("release image changed")
         seconds = {"mixed24": 86400, "mixed72": 259200}.get(name, 0)

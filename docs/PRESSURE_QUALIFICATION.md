@@ -84,3 +84,8 @@ Replay the pressure evidence with exact source/fixture, duration, QMP and hash c
 ```sh
 python3 tools/audit_pressure.py docs/evidence/f6.6/pressure-1800s
 ```
+
+Current short pressure commands report incomplete qualification and exit
+nonzero even after successful smoke cleanup. The audit distinguishes a
+complete smoke transcript from a truncated or failed transport. Historical
+evidence retains its original scope. The new large-file run is pending.

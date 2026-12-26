@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Optional F6.6 qualification; deliberately excluded from cargo xtask test."""
+"""F6.6 and console qualification, replay and release comparison."""
 from __future__ import annotations
 import argparse
 import difflib
@@ -210,11 +210,11 @@ def validate_log(log: str, *, large=False) -> dict:
             'cache_entries': 8, 'dirty_cache_entries': 0, 'active_processes': 0}
 
 
-def run_pressure(seconds: int) -> Path:
+def run_pressure(seconds: int, output=None) -> Path:
     source = Path(__file__).resolve().parents[1]
     commit = require_clean_source(source)
     archive = subprocess.check_output(['git', 'archive', '--format=tar', commit], cwd=source, timeout=30)
-    evidence = source / 'build/pressure-evidence' / str(time.time_ns())
+    evidence = output or source / 'build/pressure-evidence' / str(time.time_ns())
     evidence.mkdir(parents=True)
     manifest = {'status': 'incomplete', 'commit': commit, 'source_clean': True,
                 'archive_sha256': hashlib.sha256(archive).hexdigest(), 'requested_seconds': seconds,
@@ -236,9 +236,12 @@ def run_pressure(seconds: int) -> Path:
             manifest['transport'] = boot(root, evidence, seconds, lambda log: validate_log(log, large=True))
             manifest['result'] = validate_log((evidence / 'serial.log').read_text(), large=True)
             manifest['final_data_sha256'] = hashlib.sha256((root / 'build/genos-data.img').read_bytes()).hexdigest()
-            manifest.update(status='passed', qualifies_24h=seconds == 86400 and manifest['transport']['actual_pressure_seconds'] >= 86400)
+            if manifest['transport']['actual_pressure_seconds'] < seconds:
+                raise ValueError('premature pressure completion')
+            manifest.update(status='passed' if seconds == 86400 else 'incomplete', qualifies_24h=seconds == 86400)
     except BaseException as error:
-        manifest.update(status='failed', failure=f'{type(error).__name__}: {error}')
+        manifest.update(status='incomplete' if isinstance(error, KeyboardInterrupt) else 'failed',
+                        failure=f'{type(error).__name__}: {error}')
         raise
     finally:
         manifest['files_sha256'] = {str(p.relative_to(evidence)): hashlib.sha256(p.read_bytes()).hexdigest()
@@ -248,11 +251,14 @@ def run_pressure(seconds: int) -> Path:
 
 
 def main() -> None:
+    from qualification_run import limit_files
+    limit_files()
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='mode', required=True)
     lifecycle = commands.add_parser('lifecycle', help='10000 cycles with 1800s VM and 600s build deadlines')
     lifecycle.add_argument('--faults', action='store_true')
     pressure = commands.add_parser('pressure', help='timed single boot pressure (default 24h)')
+    pressure.add_argument('--output', type=Path)
     pressure.add_argument('--seconds', type=int, default=86400)
     from qualification_run import PLANS, run, compare_builds
     repro = commands.add_parser('reproduce', help='compare two clean release builds')
@@ -272,7 +278,10 @@ def main() -> None:
         subprocess.run([sys.executable, str(Path(__file__).with_name('test_lifecycle_churn.py'))] + (['--faults'] if options.faults else []), check=True)
     else:
         if not 1 <= options.seconds <= 86400: parser.error('seconds must be from 1 through 86400')
-        print('PRESSURE_OK evidence=' + str(run_pressure(options.seconds)), flush=True)
+        evidence = run_pressure(options.seconds, options.output)
+        if options.seconds < 86400:
+            sys.exit(f'PRESSURE_INCOMPLETE evidence={evidence}')
+        print('PRESSURE_OK evidence=' + str(evidence), flush=True)
 
 
 if __name__ == '__main__':

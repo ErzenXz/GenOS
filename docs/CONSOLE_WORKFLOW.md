@@ -178,6 +178,8 @@ stop the independent decoder checks both full files and the exact generation.
 The first complete batch warms the workload before timing. Each command has
 a 120-second progress limit. Mixed runs allow 600 seconds beyond the timed
 interval for startup and completion, 20,000 batches and 256 MiB serial.
+Starts are paced at least 15 seconds apart on fast hosts. Only a complete
+batch after the interval can end the run.
 A fresh boot retains the 120-second total and 1 MiB serial limits.
 
 Repeat the command to resume, or append `--audit` to check the index against
@@ -186,3 +188,23 @@ replacement of the entire index. This checks consistency, without signatures
 or independent review. A failed step blocks reuse. An interruption retains
 the partial step and restarts that whole step, at most three times. Timed
 intervals never add across boots. Keep the index and evidence together.
+
+## Ordered acceptance
+
+`cargo xtask qualify acceptance build/candidate` runs the reference checks,
+complete `cargo xtask test` matrix, standalone diagnostics, storage faults
+and schedules, startup, CPU and IRQ probes, both performance collectors,
+both full lifecycle campaigns, 1,000 fresh boots, 24-hour fixture pressure,
+24-hour and 72-hour console workloads and the two-build image comparison.
+The fixed order is in `tools/qualification_run.py`. The reference is TCG.
+The separate KVM-only XM checks and independent host review remain outside
+this profile. The console collector uses the tracked proposed limits.
+Run on a dedicated clean checkout with no concurrent builds or emulators.
+
+`build/candidate/index.json` records the full plan, candidate, current
+step, ordered artifact digests and elapsed seconds. Existing suite logs and
+raw VM artifacts retain their ordinary paths. The index binds copies of
+new suite manifests, the supervised command logs and the soak records.
+An interrupted command resumes from its start. A failed command stops the
+series. Append `--audit` to verify the same plan on the clean revision.
+No guest result is claimed here.
