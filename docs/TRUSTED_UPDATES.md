@@ -418,7 +418,9 @@ authenticated medium offline until the replacement is qualified.
 
 Host tests exercise 21 export interruption positions and a successful control,
 decision write/sync failures, every prefix of attempt, health and recovery
-blocks, authority rejection and cleanup. Run the pending guest campaign from
+blocks, authority rejection and cleanup. Both trial and fallback exercise
+failed seeks, writes, flushes, short reads and mismatched readback through
+the publication routine shared with firmware. Run the pending guest campaign from
 the repository root with `cargo xtask build-release && python3 bootloader/guest_update.py`.
 It uses the reference CPU and firmware with a disposable writable boot drive,
 no NIC or data disk, signed test metadata and the same release binaries packed

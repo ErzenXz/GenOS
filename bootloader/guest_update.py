@@ -56,7 +56,9 @@ def boot(disk, choice, stop=False):
             while time.monotonic() < deadline:
                 if process.poll() is not None:
                     raise RuntimeError(f"early exit {process.returncode}")
-                if log.exists() and reached(log.read_bytes(), choice, stop):
+                # A serial read can end in the middle of an event name.
+                data = log.read_bytes() if log.exists() else b""
+                if reached(data.rpartition(b"\n")[0], choice, stop):
                     print(choice or "legacy", "stopped" if stop else "ready")
                     return
                 time.sleep(.05)

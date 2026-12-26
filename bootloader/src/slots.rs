@@ -26,14 +26,24 @@ fn bounded(file: &mut RegularFile, limit: usize) -> Option<Vec<u8>> {
     (file.read(&mut bytes).ok()? == len).then_some(bytes)
 }
 
-fn publish(file: &mut RegularFile, index: usize, sector: &Sector) -> Option<()> {
-    let offset = (index * BLOCK) as u64;
-    file.set_position(offset).ok()?;
-    file.write(sector).ok()?;
-    file.flush().ok()?;
-    file.set_position(offset).ok()?;
-    let mut check = [0; BLOCK];
-    (file.read(&mut check).ok()? == BLOCK && &check == sector).then_some(())
+struct Journal(RegularFile);
+
+impl selection::Journal for Journal {
+    fn seek(&mut self, offset: u64) -> Result<(), Error> {
+        self.0.set_position(offset).map_err(|_| Error::Publish)
+    }
+
+    fn write_sector(&mut self, sector: &Sector) -> Result<(), Error> {
+        self.0.write(sector).map_err(|_| Error::Publish)
+    }
+
+    fn sync(&mut self) -> Result<(), Error> {
+        self.0.flush().map_err(|_| Error::Publish)
+    }
+
+    fn read_sector(&mut self, sector: &mut Sector) -> Result<usize, Error> {
+        self.0.read(sector).map_err(|_| Error::Publish)
+    }
 }
 
 type Payload = (Vec<u8>, Vec<u8>);
@@ -67,22 +77,31 @@ pub fn load(fs: &mut SimpleFileSystem) -> Result<Option<Payload>, Status> {
         },
         |index, sector| {
             let mut dir = fs.open_volume().map_err(|_| Error::Publish)?;
-            let mut file = dir
+            let file = dir
                 .open(path, FileMode::ReadWrite, FileAttribute::empty())
                 .map_err(|_| Error::Publish)?
                 .into_regular_file()
                 .ok_or(Error::Publish)?;
-            publish(&mut file, index, sector).ok_or(Error::Publish)
+            selection::publish(&mut Journal(file), index, sector)
         },
     )
     .map_err(|_| Status::LOAD_ERROR)?;
     let release = u64::from_le_bytes(bytes[16..24].try_into().unwrap());
     let (kernel, initrd) = envelope::admit(&bytes, release).ok_or(Status::LOAD_ERROR)?;
+    let mut archive = Vec::new();
+    archive
+        .try_reserve_exact(initrd.len())
+        .map_err(|_| Status::OUT_OF_RESOURCES)?;
+    archive.extend_from_slice(initrd);
+    let len = kernel.len();
+    let mut bytes = bytes;
+    bytes.copy_within(BLOCK..BLOCK + len, 0);
+    bytes.truncate(len);
     super::serial_record(match choice {
         Choice::Stable => b"GENOS_AB_STABLE\r\n",
         Choice::Fallback => b"GENOS_AB_FALLBACK\r\n",
         Choice::Trial => b"GENOS_AB_TRIAL\r\n",
         Choice::Confirmed => b"GENOS_AB_CONFIRMED\r\n",
     });
-    Ok(Some((kernel.to_vec(), initrd.to_vec())))
+    Ok(Some((bytes, archive)))
 }

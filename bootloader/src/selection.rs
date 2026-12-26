@@ -90,6 +90,30 @@ const HEALTHY: u8 = 2;
 const RECOVER: u8 = 3;
 const EMPTY: Sector = [0; BLOCK];
 
+/// Absolute offsets are byte positions in the existing fixed-size file.
+pub trait Journal {
+    fn seek(&mut self, offset: u64) -> Result<(), Error>;
+    fn write_sector(&mut self, sector: &Sector) -> Result<(), Error>;
+    fn sync(&mut self) -> Result<(), Error>;
+    fn read_sector(&mut self, sector: &mut Sector) -> Result<usize, Error>;
+}
+
+pub fn publish(file: &mut impl Journal, index: usize, event: &Sector) -> Result<(), Error> {
+    if !matches!(index, 1 | 2) {
+        return Err(Error::Publish);
+    }
+    let offset = (index * BLOCK) as u64;
+    file.seek(offset)?;
+    file.write_sector(event)?;
+    file.sync()?;
+    file.seek(offset)?;
+    let mut check = EMPTY;
+    if file.read_sector(&mut check)? != BLOCK || &check != event {
+        return Err(Error::Publish);
+    }
+    Ok(())
+}
+
 /// The writer must flush and verify the complete sector before returning.
 /// Any ambiguous event consumes trial authority. Never guess a damaged plan.
 pub fn select(

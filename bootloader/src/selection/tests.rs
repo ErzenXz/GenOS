@@ -113,3 +113,93 @@ fn interruption_never_returns_unpublished_trial_or_partial_health() {
         }
     }
 }
+
+struct Device {
+    record: Record,
+    offset: usize,
+    step: usize,
+    fault: usize,
+}
+
+impl Device {
+    fn boundary(&mut self) -> Result<(), Error> {
+        self.step += 1;
+        if self.step == self.fault {
+            Err(Error::Publish)
+        } else {
+            Ok(())
+        }
+    }
+}
+
+impl Journal for Device {
+    fn seek(&mut self, offset: u64) -> Result<(), Error> {
+        self.boundary()?;
+        self.offset = offset as usize;
+        Ok(())
+    }
+    fn write_sector(&mut self, sector: &Sector) -> Result<(), Error> {
+        self.boundary()?;
+        self.record[self.offset..self.offset + BLOCK].copy_from_slice(sector);
+        self.offset += BLOCK;
+        Ok(())
+    }
+    fn sync(&mut self) -> Result<(), Error> {
+        assert_eq!(self.step, 2);
+        self.boundary()
+    }
+    fn read_sector(&mut self, sector: &mut Sector) -> Result<usize, Error> {
+        self.boundary()?;
+        sector.copy_from_slice(&self.record[self.offset..self.offset + BLOCK]);
+        if self.fault == 6 {
+            sector[0] ^= 1;
+        }
+        Ok(if self.fault == 7 { BLOCK - 1 } else { BLOCK })
+    }
+}
+
+#[test]
+fn trial_and_fallback_require_successful_seek_write_flush_and_exact_readback() {
+    for fallback in [false, true] {
+        let mut record = pending(17).unwrap();
+        if fallback {
+            boot(&mut record).unwrap();
+        }
+        for fault in 1..=8 {
+            let mut device = Device {
+                record,
+                offset: 0,
+                step: 0,
+                fault,
+            };
+            assert_eq!(publish(&mut device, 0, &EMPTY), Err(Error::Publish));
+            assert_eq!(
+                publish(&mut device, usize::MAX, &EMPTY),
+                Err(Error::Publish)
+            );
+            let result = select(
+                &record,
+                |trial| Some(bundle(if trial { 2 } else { 1 })),
+                |index, event| publish(&mut device, index, event),
+            )
+            .map(|(choice, _)| choice);
+            if fault < 8 {
+                assert_eq!(result, Err(Error::Publish));
+            } else {
+                assert_eq!(
+                    result,
+                    Ok(if fallback {
+                        Choice::Fallback
+                    } else {
+                        Choice::Trial
+                    })
+                );
+            }
+            assert_eq!(device.step, fault.min(5));
+            assert_eq!(
+                boot(&mut device.record).unwrap() == Choice::Trial,
+                !fallback && fault <= 2
+            );
+        }
+    }
+}
