@@ -308,6 +308,45 @@ class Session:
         return output
 
 
+SPAN_KINDS = ("CLI", "GATE", "SYS", "IRET", "DROP")
+U64_MAX = (1 << 64) - 1
+
+
+def read_spans(session):
+    markers = ["SPAN_" + kind for kind in SPAN_KINDS]
+    result = session.command("cat /SPAN.STATUS", [marker + " *" for marker in markers])
+    lines = [line for line in result["lines"] if line.startswith("SPAN_")]
+    if len(lines) != len(markers):
+        raise ValueError("incomplete or duplicate span evidence")
+    return {kind: numeric(line, marker, "n inner upper")
+            for kind, marker, line in zip(SPAN_KINDS, markers, lines, strict=True)}
+
+
+def check_spans(before, after, limit):
+    # Maxima are cumulative since the first STI. Never subtract two maxima.
+    summary = {}
+    for kind in SPAN_KINDS:
+        first, last = before[kind], after[kind]
+        for row in (first, last):
+            if not (0 <= row["n"] < U64_MAX and 0 <= row["inner"] <= row["upper"] < U64_MAX
+                    and (row["n"] > 0 or row["upper"] == 0)):
+                raise ValueError("invalid or exhausted span counters: " + kind)
+        count = last["n"] - first["n"]
+        if (count <= 0 or last["inner"] < first["inner"] or last["upper"] < first["upper"]
+                or last["upper"] == 0):
+            raise ValueError("missing progress or regressed span: " + kind)
+        if limit is not None and last["upper"] > limit:
+            raise ValueError(f"{kind} upper TSC {last['upper']} exceeds budget {limit}")
+        prefix = "span_" + kind.lower()
+        summary[prefix + "_count"] = count
+        summary[prefix + "_inner_max_tsc"] = last["inner"]
+        summary[prefix + "_upper_max_tsc"] = last["upper"]
+    total = sum(summary["span_" + kind + "_count"] for kind in ("cli", "gate", "sys"))
+    if max(summary["span_iret_count"], summary["span_drop_count"]) > total:
+        raise ValueError("more tagged spans than origins")
+    return summary
+
+
 def spread(values):
     if len(values) < 3 or any(type(value) not in (int, float) or value < 0 for value in values):
         raise ValueError("require at least three nonnegative samples")
@@ -315,7 +354,7 @@ def spread(values):
             "max": max(values), "range": max(values) - min(values)}
 
 
-def run_sample(root, directory, disk, nonce):
+def run_sample(root, directory, disk, nonce, span_limit=None):
     session = Session(root, directory, disk)
     result = {"data_image_initial_sha256": digest(disk)}
     try:
@@ -341,6 +380,7 @@ def run_sample(root, directory, disk, nonce):
         result["idle_timer_irqs"] = after["PERF_CLOCK"]["timer_irqs"] - before["PERF_CLOCK"]["timer_irqs"]
         result["single_key_echo_ms"] = session.input_echo(nonce)
         result["input_command_echo_ms"] = session.command("echo " + nonce + "_INPUT", [nonce + "_INPUT"])["wall_ms"]
+        result["spans_before"] = read_spans(session)
         result["denied_write"] = session.command("write /PERF.STATUS invalid", ["file change denied; use /USER/FILE"])
         ping = session.command("perfping", ["PERF_BEGIN timing=host_serial_wall",
             "PERF_SYSCALL operations=128 correct=true", "PERF_OK"])
@@ -375,6 +415,8 @@ def run_sample(root, directory, disk, nonce):
         result["resource_after"] = session.memory()
         if result["resource_after"] != baseline:
             raise ValueError("guest frame baseline changed after cleanup")
+        result["spans_after"] = read_spans(session)
+        result.update(check_spans(result["spans_before"], result["spans_after"], span_limit))
         result["final_metrics"] = session.metrics()
         result["guest_live_frames"] = baseline["live"]
         result["masked_callback_samples"] = result["final_metrics"]["PERF_MASKED"]["samples"]
@@ -405,7 +447,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--samples", type=int, default=3)
+    parser.add_argument("--span-limit-tsc", type=int,
+                        help="reject any cumulative enclosing maximum above this raw TSC value")
     args = parser.parse_args()
+    if args.span_limit_tsc is not None and not 0 < args.span_limit_tsc < U64_MAX:
+        parser.error("span limit must be positive and below u64::MAX")
     if not 3 <= args.samples <= 100:
         parser.error("samples must be 3..100")
     root = Path(__file__).resolve().parents[1]
@@ -413,11 +459,12 @@ def main():
     args.output.mkdir(parents=True, exist_ok=False)
     record = {"status": "incomplete", "commit": commit, "source_clean": True, "samples": [],
         "host": {},
-        "profile": "genos-q35-tcg-v4-perf-release-v1", "clock": "host monotonic serial wall; raw TCG TSC only in snapshots",
+        "profile": "genos-q35-tcg-v4-perf-release-v2", "clock": "host monotonic serial wall; raw TCG TSC only in snapshots",
         "cache_policy": "cold=fresh QEMU process/fresh seeded disk; warm=guest reboot/same process+disk; host caches not evicted",
         "idle_policy": "guest terminal busy polls; timer IRQs are not HLT wakeups; host QEMU CPU/RSS only",
         "budgets": {"seconds_per_response": DEADLINE, "serial_bytes_per_vm": BYTE_LIMIT,
-                    "idle_seconds": 2, "samples": args.samples}, "failures": []}
+                    "idle_seconds": 2, "samples": args.samples,
+                    "span_upper_tsc": args.span_limit_tsc}, "failures": []}
     try:
         record["host"] = host_identity()
         record["environment"] = environment(firmware_path(), root)
@@ -431,7 +478,8 @@ def main():
             disk = Path(temporary) / "data.img"
             for index in range(args.samples):
                 disk.write_bytes(disk_fixture({"IN": DATA.encode(), "OUT": b"old"}))
-                sample = run_sample(root, args.output / f"sample-{index + 1:03d}", disk, "PERF_" + str(time.time_ns()))
+                sample = run_sample(root, args.output / f"sample-{index + 1:03d}", disk, "PERF_" + str(time.time_ns()),
+                                    args.span_limit_tsc)
                 record["samples"].append(sample)
                 if require_clean_source(root) != commit or digest(root / "build/genos.img") != record["image_sha256"]:
                     raise ValueError("source/image changed during measurement")

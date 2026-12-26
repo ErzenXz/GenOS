@@ -1,0 +1,69 @@
+"""Measured-release BSP transition campaign acceptance and refusal."""
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import Mock, patch
+
+import perf_console as perf
+
+
+def snapshot(n):
+    return {kind: {"n": n, "inner": n * 3, "upper": n * 5} for kind in perf.SPAN_KINDS}
+
+
+class SpanTests(unittest.TestCase):
+    def test_enforce_inclusive_cumulative_limit_for_every_kind(self):
+        result = perf.check_spans(snapshot(1), snapshot(2), 10)
+        self.assertEqual(result["span_drop_count"], 1)
+        self.assertEqual(result["span_gate_upper_max_tsc"], 10)
+        for kind in perf.SPAN_KINDS:
+            after = snapshot(2)
+            after[kind]["upper"] += 1
+            with self.assertRaisesRegex(ValueError, kind + " upper"):
+                perf.check_spans(snapshot(1), after, 10)
+            perf.check_spans(snapshot(1), after, None)
+
+    def test_missing_reordered_duplicate_and_malformed(self):
+        session = Mock()
+        rows = [f"SPAN_{k} n=1 inner=3 upper=5" for k in perf.SPAN_KINDS]
+        session.command.return_value = {"lines": rows}
+        self.assertEqual(perf.read_spans(session), snapshot(1))
+        for lines in (rows[1:], rows[::-1], rows + rows[:1], rows[:-1] + rows[:1],
+                      [rows[0] + " n=2"] + rows[1:]):
+            session.command.return_value = {"lines": lines}
+            with self.assertRaises(ValueError):
+                perf.read_spans(session)
+
+    def test_refuse_regression_exhaustion_impossible_and_stalled_counts(self):
+        for key, value in (("n", 1), ("upper", 4), ("inner", 2), ("inner", 11),
+                           ("n", perf.U64_MAX), ("upper", perf.U64_MAX), ("n", 5)):
+            after = snapshot(2)
+            after["IRET"][key] = value
+            with self.assertRaises(ValueError):
+                perf.check_spans(snapshot(1), after, None)
+
+    def test_over_budget_retains_both_samples_and_reaps_guest(self):
+        session = Mock()
+        session.command.return_value = {"wall_ms": 10}
+        session.metrics.return_value = {"PERF_CLOCK": {"timer_irqs": 3}}
+        cpu = dict(cpu_seconds=1, rss_kib=1, package_idle_wakeups=1, interrupt_wakeups=1)
+        with tempfile.TemporaryDirectory() as temp, patch.object(perf, "Session", return_value=session), \
+                patch.object(perf, "cpu_sample", return_value=cpu), patch.object(perf.time, "sleep"), \
+                patch.object(perf, "read_spans", side_effect=[snapshot(1), snapshot(2)]):
+            root = Path(temp)
+            disk = root / "disk"
+            disk.write_bytes(b"fixture")
+            session.started = 0
+            session.input_echo.return_value = 1
+            session.memory.return_value = {"live": 4}
+            with self.assertRaisesRegex(ValueError, "exceeds budget"):
+                perf.run_sample(root, root, disk, "nonce", 1)
+            result = json.loads((root / "sample.json").read_text())
+            self.assertEqual(result["spans_before"], snapshot(1))
+            self.assertEqual(result["spans_after"], snapshot(2))
+            session.close.assert_called_once()
+
+
+if __name__ == "__main__":
+    unittest.main()
