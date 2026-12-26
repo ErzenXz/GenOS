@@ -250,12 +250,13 @@ def run_pressure(seconds: int) -> Path:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='mode', required=True)
-    commands.add_parser('lifecycle', help='10000 cycles with 1800s VM and 600s build deadlines')
+    lifecycle = commands.add_parser('lifecycle', help='10000 cycles with 1800s VM and 600s build deadlines')
+    lifecycle.add_argument('--faults', action='store_true')
     pressure = commands.add_parser('pressure', help='timed single boot pressure (default 24h)')
     pressure.add_argument('--seconds', type=int, default=86400)
     options = parser.parse_args()
     if options.mode == 'lifecycle':
-        subprocess.run([sys.executable, str(Path(__file__).with_name('test_lifecycle_churn.py'))], check=True)
+        subprocess.run([sys.executable, str(Path(__file__).with_name('test_lifecycle_churn.py'))] + (['--faults'] if options.faults else []), check=True)
     else:
         if not 1 <= options.seconds <= 86400: parser.error('seconds must be from 1 through 86400')
         print('PRESSURE_OK evidence=' + str(run_pressure(options.seconds)), flush=True)

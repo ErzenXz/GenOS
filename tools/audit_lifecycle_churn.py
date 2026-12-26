@@ -58,7 +58,10 @@ def audit(root: Path, cycles: int = QUALIFICATION_CYCLES, source: Path | None = 
             raise ValueError('missing, substituted or corrupted artifact: ' + name)
     if files['fixture.patch'] != manifest['fixture_sha256']:
         raise ValueError('fixture identity mismatch')
-    result = validate_log((root / 'serial.log').read_text(), cycles)
+    faults = manifest.get('faults', False)
+    if type(faults) is not bool:
+        raise ValueError('invalid fault mode')
+    result = validate_log((root / 'serial.log').read_text(), cycles, faults=faults)
     if manifest.get('result') != result:
         raise ValueError('manifest totals disagree with actual lifecycle records')
     messages = json.loads((root / 'qmp.json').read_text())
@@ -84,7 +87,7 @@ def audit(root: Path, cycles: int = QUALIFICATION_CYCLES, source: Path | None = 
                         raise ValueError('source fixture input is not a regular file')
                     path = fixture / name; path.parent.mkdir(parents=True, exist_ok=True)
                     path.write_bytes(tree.extractfile(member).read())
-            expected = patch_fixture(fixture, cycles, template=template)
+            expected = patch_fixture(fixture, cycles, template=template, faults=faults)
             if hashlib.sha256(expected.encode()).hexdigest() != manifest['fixture_sha256']:
                 raise ValueError('fixture is not the preserved production source plus probe')
     return {'status': 'passed', 'commit': manifest['commit'], **result,

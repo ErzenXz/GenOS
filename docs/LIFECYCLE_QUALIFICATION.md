@@ -106,3 +106,14 @@ Exact corrected-run identities/results belong in [VERIFICATION.md](VERIFICATION.
 The separate [F6.6 pressure command](PRESSURE_QUALIFICATION.md) and its
 [fresh retained cycle/smoke evidence](evidence/f6.6/README.md) extend the tooling.
 Neither a short pressure pass nor this lifecycle lane closes the 24-hour criterion.
+
+## Guard fault campaign
+
+`cargo xtask qualify lifecycle --faults` selects INIT's guard-page store
+before first dispatch on every fourth launch. The other launches retain
+the ordinary output checks. This separate 10,000-cycle campaign requires
+5,000 exits, 2,500 kills and 2,500 user write faults with matching trap
+and termination addresses, status 142 and the same reap and frame checks.
+The default exit/kill campaign remains mandatory. Both use the same audit
+command. A short regression may succeed as a regression while its
+`qualification_status` remains incomplete. Guest execution is pending.
