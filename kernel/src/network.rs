@@ -3317,6 +3317,10 @@ pub fn tcp_exchange(target: u32, port: u16, request: &[u8], response: &mut [u8])
     with_network(|stack| stack.tcp_exchange(target.to_be_bytes(), port, request, response))
 }
 
+pub fn resolver6() -> Option<ipv6::Address> {
+    with_network(|stack| stack.ipv6.as_ref()?.resolver(stack.control_tick))
+}
+
 pub fn start_udp6_async(target: ipv6::Address, port: u16, bytes: &[u8]) -> bool {
     with_network(|stack| stack.start_udp6_async(target, port, bytes))
 }

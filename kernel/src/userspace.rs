@@ -1742,9 +1742,16 @@ impl ProcessManager {
             .handles
             .allows(handle, HandleKind::Socket, HANDLE_RIGHT_USE)
         {
-            managed
-                .sockets
-                .connect6(socket_owner(managed), handle, target, port)
+            let peer = if target == [0; 16] && port == 53 {
+                network::resolver6()
+            } else {
+                Some(target)
+            };
+            peer.ok_or(SocketError::Unavailable).and_then(|address| {
+                managed
+                    .sockets
+                    .connect6(socket_owner(managed), handle, address, port)
+            })
         } else {
             Err(SocketError::InvalidHandle)
         };

@@ -297,9 +297,7 @@ impl SocketSet {
         if entry.protocol != SocketProtocol::Udp6
             || entry.state != SocketState::Open
             || port == 0
-            || !(crate::ipv6::is_link_local(target)
-                || target[0] & 0xe0 == 0x20
-                || target[0] & 0xfe == 0xfc)
+            || !crate::ipv6::udp_unicast(target)
         {
             return Err(SocketError::InvalidState);
         }

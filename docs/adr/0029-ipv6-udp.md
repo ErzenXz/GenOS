@@ -24,3 +24,12 @@ Host checks cover register decoding, socket family and owner rejection,
 capacity, exact data and address, cancellation, timeout and reuse through
 the frame pump. The validation boot also checks forged requests and process
 retirement. Guest execution is pending.
+
+For port 53 only, an all-zero address requests the current RDNSS server.
+The kernel snapshots it at connect. Expiration or withdrawal prevents new
+resolver connections, leaving already connected endpoints unchanged. One
+validated option selects its first address. Duplicate options or malformed
+lists reject the advertisement. Zero lifetime removes a matching server
+anywhere in the list. DNS6.APP uses this mode by default or accepts an
+explicit endpoint. It shares the shell's bounded A/AAAA codec and closes
+each acquired handle on every result.

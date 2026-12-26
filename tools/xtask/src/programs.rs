@@ -2,7 +2,7 @@
 use std::{fs, path::Path};
 
 const COMMON: &str = include_str!("../../../userspace/programs/common.rs");
-const SOURCES: [(&str, &str, &str); 5] = [
+const SOURCES: [(&str, &str, &str); 6] = [
     (
         "head",
         "HEAD.APP",
@@ -22,6 +22,11 @@ const SOURCES: [(&str, &str, &str); 5] = [
         "pipe",
         "PIPE.APP",
         include_str!("../../../userspace/programs/pipe.rs"),
+    ),
+    (
+        "dns6",
+        "DNS6.APP",
+        include_str!("../../../userspace/programs/dns6.rs"),
     ),
     ("tcp-owner", "OWNER.APP", include_str!("tcp_owner_probe.rs")),
 ];
@@ -73,6 +78,13 @@ pub fn build() -> Result<Vec<(&'static str, Vec<u8>)>, String> {
                 include_str!("../../../userspace/programs/pipe_io.rs").replacen("//!", "//", 1)
             ),
         );
+        let source = source.replace(
+            "pub mod dns;",
+            &format!(
+                "pub mod dns {{\n{}\n}}",
+                include_str!("../../../userspace/shell/src/dns.rs")
+            ),
+        );
         let marker = destination.join(".genos-disposable-sdk-program");
         discard_generated_workspace(&destination)?;
         let built = crate::sdk::build_external_source(&destination, &source);
@@ -89,7 +101,11 @@ pub fn build() -> Result<Vec<(&'static str, Vec<u8>)>, String> {
         }
         // PIPE entry depends on streams (4) and atomic stdio startup (32).
         // Older ABI-19 kernels must reject its envelope before execution.
-        let features = if directory == "pipe" { 4 | 32 } else { 0 };
+        let features = match directory {
+            "pipe" => 4 | 32,
+            "dns6" => 8192,
+            _ => 0,
+        };
         images.push((name, envelope_features(&elf, 19, features)));
     }
     images.push(("BADELF.APP", envelope(b"invalid ELF", 19)));

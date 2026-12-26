@@ -929,7 +929,7 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
         }
         genos_abi::USER_SYSCALL_SOCKET_CONNECT6
             if args[0] != 0
-                && (args[1] | args[2]) != 0
+                && ((args[1] | args[2]) != 0 || args[3] == 53)
                 && (1..=u16::MAX as u64).contains(&args[3])
                 && args[4..] == [0; 2] =>
         {
@@ -1132,6 +1132,11 @@ mod tests {
     #[test]
     fn connect6_uses_two_exact_address_words_and_no_user_pointers() {
         let call = genos_abi::USER_SYSCALL_SOCKET_CONNECT6;
+        assert!(dispatch(call, [7, 0, 0, 53, 0, 0]).is_ok());
+        assert_eq!(
+            dispatch(call, [7, 0, 0, 54, 0, 0]),
+            Err(SyscallError::InvalidArgument)
+        );
         let args = [7, 0xfd01020304050607, 0x08090a0b0c0d0e0f, 53, 0, 0];
         assert_eq!(
             dispatch(call, args),

@@ -794,3 +794,44 @@ fn mac_derived_identifiers_are_stable_across_boots_and_prefixes_without_privacy(
     assert_eq!(next[8..], first.link_local[8..]);
     assert_eq!(host.state, State::GlobalDad);
 }
+
+#[test]
+fn rdnss_validates_whole_lists_renews_expires_and_withdraws() {
+    let mut host = configured();
+    let mut out = [0; FRAME_CAPACITY];
+    let server = udp_remote().address;
+    let ra = |servers: &[Address], lifetime: u32| {
+        let mut body = router_message();
+        body.extend_from_slice(&[25, 1 + 2 * servers.len() as u8, 0, 0]);
+        body.extend_from_slice(&lifetime.to_be_bytes());
+        for address in servers {
+            body.extend_from_slice(address);
+        }
+        body
+    };
+    let mut duplicate = ra(&[ROUTER], 60);
+    duplicate.extend_from_slice(&ra(&[server], 1)[56..]);
+    for bad in [
+        ra(&[], 2),
+        ra(&[server, UNSPECIFIED], 1),
+        ra(&[ALL_NODES], 2),
+        duplicate,
+    ] {
+        let old = host.route;
+        host.receive(&wire(ROUTER, ALL_NODES, 255, &bad), 202, &mut out);
+        assert_eq!(host.resolver(202), None);
+        assert_eq!(host.route, old);
+    }
+    for (tick, body, expected) in [
+        (203, ra(&[server, ROUTER], 1), Some(server)),
+        (302, router_message(), Some(server)),
+        (303, router_message(), None),
+        (304, ra(&[server], u32::MAX), Some(server)),
+        (305, ra(&[ROUTER], 0), Some(server)),
+        (306, ra(&[ROUTER, server], 0), None),
+        (307, ra(&[ROUTER], 60), Some(ROUTER)),
+    ] {
+        host.receive(&wire(ROUTER, ALL_NODES, 255, &body), tick, &mut out);
+        assert_eq!(host.resolver(tick), expected);
+    }
+}

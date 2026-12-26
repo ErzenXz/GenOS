@@ -34,6 +34,15 @@ pub struct Packet<'a> {
 pub fn is_link_local(address: Address) -> bool {
     address[0] == 0xfe && address[1] & 0xc0 == 0x80
 }
+/// The reference VM advertises a legacy site-local /64. Its addresses
+/// are usable only as on-link peers, never through a default router.
+pub fn udp_unicast(address: Address) -> bool {
+    is_link_local(address)
+        || address[0] & 0xe0 == 0x20
+        || address[0] & 0xfe == 0xfc
+        || address[..2] == [0xfe, 0xc0]
+}
+
 pub fn is_multicast(address: Address) -> bool {
     address[0] == 0xff
 }
@@ -300,6 +309,7 @@ pub struct Host {
     reachable_ticks: u64,
     retrans_ticks: u64,
     udp: Option<udp::Exchange>,
+    resolver: Option<(Address, u64)>,
     next_udp_request: u64,
 }
 
@@ -321,6 +331,7 @@ impl Host {
             reachable_ticks: 30 * TICKS_PER_SECOND,
             retrans_ticks: TICKS_PER_SECOND,
             udp: None,
+            resolver: None,
             next_udp_request: 1,
         }
     }
@@ -517,6 +528,7 @@ impl Host {
                 _ => None,
             };
             if tentative == Some(target) && (body[0] == 136 || packet.source == UNSPECIFIED) {
+                self.resolver = None;
                 self.state = State::Duplicate;
                 self.route = None;
                 self.address = None;

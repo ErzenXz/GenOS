@@ -12,13 +12,14 @@ struct Prefix {
 struct Advertisement {
     lifetime: u16,
     mac: Option<[u8; 6]>,
+    resolver: Option<(Address, u32)>,
     prefix: Option<Prefix>,
     mtu: Option<u16>,
     reachable_ms: u32,
     retrans_ms: u32,
 }
 
-fn parse(packet: &Packet<'_>, local: Address) -> Option<Advertisement> {
+fn parse(packet: &Packet<'_>, local: Address, current: Option<Address>) -> Option<Advertisement> {
     let body = packet.payload;
     if packet.next_header != 58
         || packet.hop_limit != 255
@@ -33,6 +34,7 @@ fn parse(packet: &Packet<'_>, local: Address) -> Option<Advertisement> {
     let mut result = Advertisement {
         lifetime: u16::from_be_bytes([body[6], body[7]]),
         mac: None,
+        resolver: None,
         prefix: None,
         mtu: None,
         reachable_ms: u32::from_be_bytes(body[8..12].try_into().ok()?),
@@ -80,6 +82,29 @@ fn parse(packet: &Packet<'_>, local: Address) -> Option<Advertisement> {
                     });
                 }
             }
+            25 => {
+                // One RDNSS option. Validate the complete list before
+                // selecting the first address, including on withdrawal.
+                if result.resolver.is_some()
+                    || option.len() < 24
+                    || !(option.len() - 8).is_multiple_of(16)
+                {
+                    return None;
+                }
+                let lifetime = u32::from_be_bytes(option[4..8].try_into().ok()?);
+                for bytes in option[8..].chunks_exact(16) {
+                    let server: Address = bytes.try_into().ok()?;
+                    if !udp_unicast(server) {
+                        return None;
+                    }
+                    // Match any withdrawn address, even if the option was reordered.
+                    if lifetime == 0 && Some(server) == current {
+                        result.resolver = Some((server, lifetime));
+                    } else {
+                        result.resolver.get_or_insert((server, lifetime));
+                    }
+                }
+            }
             5 => {
                 if option.len() != 8 || seen_mtu {
                     return None;
@@ -125,11 +150,17 @@ fn milliseconds_to_ticks(milliseconds: u32) -> u64 {
 }
 
 impl Host {
+    pub fn resolver(&self, tick: u64) -> Option<Address> {
+        self.resolver
+            .filter(|(_, until)| tick < *until)
+            .map(|(server, _)| server)
+    }
+
     pub(super) fn receive_router(&mut self, packet: &Packet<'_>, tick: u64) {
         if matches!(self.state, State::LinkLocalDad | State::Duplicate) {
             return;
         }
-        let Some(advertisement) = parse(packet, self.link_local) else {
+        let Some(advertisement) = parse(packet, self.link_local, self.resolver(tick)) else {
             return;
         };
         let previous = self.route;
@@ -142,6 +173,13 @@ impl Host {
             _ => return, // No general neighbor resolution for a new router.
         };
 
+        if let Some((server, lifetime)) = advertisement.resolver {
+            if lifetime != 0 {
+                self.resolver = Some((server, address_deadline(tick, lifetime)));
+            } else if self.resolver(tick) == Some(server) {
+                self.resolver = None;
+            }
+        }
         if let Some(prefix) = advertisement.prefix {
             if let Some(address) = self.address.as_mut() {
                 if address.address == prefix.address {
