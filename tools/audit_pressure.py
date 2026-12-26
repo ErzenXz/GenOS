@@ -99,7 +99,7 @@ def audit(root: Path, source: Path | None = None) -> dict:
             or transport['requested_pressure_seconds'] != seconds
             or type(actual) not in (int, float) or not math.isfinite(actual) or actual < seconds):
         raise ValueError('failed, inconsistent or prematurely stopped pressure transport')
-    result = validate_log((root / 'serial.log').read_text())
+    result = validate_log((root / 'serial.log').read_text(), large=manifest.get('file_bytes') == 1048576)
     if manifest.get('result') != result:
         raise ValueError('manifest totals disagree with pressure records')
     messages = json.loads((root / 'qmp.json').read_text())

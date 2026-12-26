@@ -26,8 +26,8 @@ Each batch repeats production memory owner-quota exhaustion (64 frames, twice,
 including an independent owner's allocation), then the existing real Ring 3
 stream fixture (all eight streams, blocked read/write, peer exit/fault/kill,
 cancellation, timeout, denied/stale authority and cleanup). It creates a full
-512-byte file, denies an extra byte, commits it, discards the clean block cache
-and reads/validates/decodes the selected snapshot through ATA PIO, compares exact
+1 MiB file in 512-byte chunks, denies an extra byte, commits it, discards the clean block cache
+and reads and validates the selected record and external pages through ATA PIO, compares exact
 bytes, then removes/commits/reads back its absence. This is guest-confirmed
 readback under QEMU's device model, without physical power-loss claims.
 
