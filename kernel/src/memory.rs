@@ -227,6 +227,21 @@ pub fn owner_frames(owner: Owner) -> usize {
     with_memory(|_, grants| grants.owner_frames(owner))
 }
 
+pub fn table_transaction<T, E>(edit: impl FnOnce() -> Result<T, E>) -> Result<T, E> {
+    assert!(!crate::arch::interrupts_enabled());
+    let (checkpoint, live, exhausted) =
+        with_memory(|a, g| (a.table_checkpoint(), g.live(), g.exhausted));
+    let result = edit();
+    if result.is_err() {
+        with_memory(|a, g| {
+            assert_eq!(g.live(), live);
+            a.discard_table_accounting(checkpoint);
+            g.exhausted = exhausted;
+        });
+    }
+    result
+}
+
 pub fn allocated_frames() -> u64 {
     with_allocator(|allocator| allocator.allocated_frames())
 }

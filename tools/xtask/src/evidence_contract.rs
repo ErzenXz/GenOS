@@ -520,6 +520,7 @@ impl<'a> Contract<'a> {
             )?;
         }
         self.ordered(&[
+            "PERMISSION_ROLLBACK_READY root=unchanged reclaimed=true",
             "MEMORY_HYGIENE_READY bytes=4096 invalid_free=denied reused=zero",
             "FRAME_OWNERSHIP_READY stale=denied foreign=denied alias=denied pinned=denied reclaimed=true",
             "FRAME_BUFFER_USE_READY shared=denied pinned=denied stale=denied exhausted=denied reclaimed=true",
@@ -1045,6 +1046,7 @@ mod tests {
     #[test]
     fn memory_authority_proofs_require_unique_ordered_exact_results() {
         let markers = [
+            "PERMISSION_ROLLBACK_READY root=unchanged reclaimed=true",
             "MEMORY_HYGIENE_READY bytes=4096 invalid_free=denied reused=zero",
             "FRAME_OWNERSHIP_READY stale=denied foreign=denied alias=denied pinned=denied reclaimed=true",
             "FRAME_BUFFER_USE_READY shared=denied pinned=denied stale=denied exhausted=denied reclaimed=true",

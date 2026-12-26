@@ -1227,6 +1227,7 @@ fn test_memory() -> Result<(), String> {
             false,
             &[
                 "FRAME_ALLOCATOR_BITMAP_READY",
+                "PERMISSION_ROLLBACK_READY root=unchanged reclaimed=true",
                 "MEMORY_HYGIENE_READY bytes=4096 invalid_free=denied reused=zero",
                 "FRAME_OWNERSHIP_READY stale=denied foreign=denied alias=denied pinned=denied reclaimed=true",
                 "FRAME_BUFFER_USE_READY shared=denied pinned=denied stale=denied exhausted=denied reclaimed=true",

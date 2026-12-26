@@ -78,6 +78,14 @@ pub fn scrub_page(page: &mut [u8; PAGE_SIZE as usize]) {
     core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
 }
 
+/// Bookkeeping for unpublished table construction. Never restores bitmap
+/// bits, unfreezes the allocator or rewinds a grant generation.
+pub struct TableCheckpoint {
+    stats: AllocatorStats,
+    high_water: usize,
+    next_word: usize,
+}
+
 pub struct FrameAllocator<const WORDS: usize = 64> {
     regions: [FrameRegion; MAX_USABLE_REGIONS],
     region_count: usize,
@@ -113,6 +121,29 @@ impl<const WORDS: usize> FrameAllocator<WORDS> {
             invalid_releases: 0,
             preparation_failures: 0,
         }
+    }
+
+    pub fn table_checkpoint(&self) -> TableCheckpoint {
+        assert!(self.started);
+        TableCheckpoint {
+            stats: self.stats(),
+            high_water: self.high_water,
+            next_word: self.next_word,
+        }
+    }
+
+    /// Only after releasing every temporary table under exclusive BSP ownership.
+    pub fn discard_table_accounting(&mut self, checkpoint: TableCheckpoint) {
+        let stats = checkpoint.stats;
+        assert_eq!(stats.live, self.allocated_frames);
+        assert_eq!(stats.invalid_releases, self.invalid_releases);
+        assert_eq!(stats.preparation_failures, self.preparation_failures);
+        self.peak_live = stats.peak_live;
+        self.allocations = stats.allocations;
+        self.releases = stats.releases;
+        self.allocation_failures = stats.allocation_failures;
+        self.high_water = checkpoint.high_water;
+        self.next_word = checkpoint.next_word;
     }
 
     /// Freeze the layout after the first grant, even after all grants are
@@ -372,6 +403,30 @@ mod tests {
         assert!(storage.page.iter().all(|byte| *byte == 0));
         assert_eq!(storage.before, [0x17; 17]);
         assert_eq!(storage.after, [0x19; 19]);
+    }
+
+    #[test]
+    fn discarded_tables_restore_cursor_peak_and_counts_even_at_oom() {
+        let mut a = FrameAllocator::<2>::new();
+        assert!(a.add_region(region(PAGE_SIZE, 66 * PAGE_SIZE, MemoryRegionKind::Usable)));
+        assert_eq!(a.alloc_frame(), Some(PAGE_SIZE));
+        for n in 0..=65 {
+            let before = a.stats();
+            let checkpoint = a.table_checkpoint();
+            for i in 0..n {
+                assert_eq!(a.alloc_frame(), Some((2 + i) * PAGE_SIZE));
+            }
+            if n == 65 {
+                assert_eq!(a.alloc_frame(), None);
+            }
+            for i in (0..n).rev() {
+                assert!(a.free_frame((2 + i) * PAGE_SIZE));
+            }
+            a.discard_table_accounting(checkpoint);
+            assert_eq!(a.stats(), before);
+            assert_eq!(a.recycled_frames(), 0);
+            assert!(a.is_consistent() && a.contains_live(PAGE_SIZE));
+        }
     }
 
     #[test]
