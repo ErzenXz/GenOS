@@ -14,10 +14,10 @@ stale generated document. Source/test changes require review and receipt updates
 
 ## Scope and interpretation
 
-The wire path is Ethernet/IPv4 TCP. Active transactions have one 128-byte
-request/response; passive streams have four global handshake/stream slots,
-two per process incarnation, 128-byte application buffers, one outstanding
-send flight and bounded sparse receive reassembly. Repeated passive operations
+The wire path is Ethernet/IPv4 TCP. Async transactions have one 128-byte
+request/response. Compatibility requests allow 1000 bytes. Passive streams have
+four global handshake and stream slots, two per process incarnation, 128-byte
+queues, multiple publications and sparse reassembly. Repeated passive operations
 can transfer more bytes than a buffer. Three retry attempts and 200 logical
 ticks of passive idle lifetime are resource policies. Logical ticks are not
 a qualified wall-clock RFC timer. IPv6 application TCP remains N2.1.
@@ -96,7 +96,7 @@ privilege, DMA or real device tests. Names below must appear in the compiled
 | options | `net::tests::tcp_options_admit_unknown_and_unaligned_options_without_eating_payload` (positive, negative)<br>`net::tests::tcp_options_reject_bad_lengths_known_mss_shape_and_nonzero_eol_padding` (negative)<br>`network_transport::network::tests::malformed_tcp_options_cannot_mutate_a_stream_but_unknown_valid_options_deliver` (positive, negative) | The stated bounded behavior is covered; no broader inference. |
 | mss | `net::tests::tcp_options_admit_unknown_and_unaligned_options_without_eating_payload` (positive)<br>`network_transport::network::active_tests::compatibility_default_mss_and_window_split_large_request_without_unsent_ack` (positive, negative)<br>`network_transport::network::tests::option::syn_mss_limits_passive_publications_retries_and_nonzero_shrink` (positive, negative, exhaustion, cleanup)<br>`network_transport::network::active_tests::active_syn_advertises_decoder_bound_and_small_offer_caps_retry` (positive, cancellation) | Dynamic path MTU adaptation and full option interaction remain unsupported. Test path MTU changes and IP header option combinations. |
 | isn | `network_transport::network::tests::sequence_wrap_preserves_order_and_exact_send_completion` (positive) | No clock/secret PRF ISN component, quiet-time or old-incarnation segment exclusion; entropy and long-session qualification remain open. Rapidly reuse the same tuple after close/reboot and inject retained segments; test a reviewed ISN generator. |
-| open | `net::tests::passive_tcp_handshake_requires_exact_bounded_packets` (positive, negative)<br>`socket::tests::listener_backlog_and_accepted_children_are_bounded_capabilities` (positive, negative, cleanup)<br>`network_transport::network::active_tests::crossed_syn_keeps_both_sequences_and_accepts_either_completion` (positive, negative)<br>`network_transport::network::active_tests::crossed_syn_reset_failure_cancel_and_exhaustion_release_client` (negative, exhaustion, cleanup, cancellation)<br>`network_transport::network::active_tests::compatibility_crossed_open_ignores_wrong_irs` (positive, negative) | Handshake data, FIN and complete state transition coverage remain unsupported. Exercise early data and FIN during crossed establishment and listener interference. |
+| open | `net::tests::passive_tcp_handshake_requires_exact_bounded_packets` (positive, negative)<br>`socket::tests::listener_backlog_and_accepted_children_are_bounded_capabilities` (positive, negative, cleanup)<br>`network_transport::network::active_tests::crossed_syn_keeps_both_sequences_and_accepts_either_completion` (positive, negative)<br>`network_transport::network::active_tests::crossed_syn_reset_failure_cancel_and_exhaustion_release_client` (negative, exhaustion, cleanup, cancellation)<br>`network_transport::network::active_tests::compatibility_crossed_open_ignores_wrong_irs` (positive, negative)<br>`network_transport::network::active_tests::guest_tcp_profile_probe_checks_wrap_credit_and_ordered_fin` (positive, negative) | Handshake data, FIN and complete state transition coverage remain unsupported. Exercise early data and FIN during crossed establishment and listener interference. |
 | address | `network_transport::network::tests::checksum_corruption_and_foreign_tuple_never_change_stream_state` (positive, negative)<br>`socket::tests::tcp_transport_preserves_connecting_state_until_exact_completion` (positive, negative, cleanup) | No complete invalid/broadcast/multicast OPEN/SYN campaign or general source-address selection. Exercise broadcast, multicast, zero and forbidden source/destination addresses at socket and wire boundaries. |
 | close | `network_transport::network::tests::no_data_or_second_fin_is_admitted_after_peer_eof` (positive, negative)<br>`network_transport::network::tests::fin_waits_for_an_open_receive_window` (positive, negative)<br>`network_transport::network::tests::cancellation_and_reset_leave_sibling_stream_usable` (positive, negative, cleanup)<br>`network_transport::network::close_tests::time_wait_reacks_only_exact_fin_and_blocks_tuple_until_restarted_deadline` (positive, negative, cleanup)<br>`network_transport::network::close_tests::time_wait_capacity_reserves_before_fin_and_releases_on_abort_or_expiry` (exhaustion, cleanup, cancellation)<br>`network_transport::network::active_tests::active_close_retries_exact_fin_and_only_exact_ack_releases_tuple` (positive, negative, cleanup)<br>`network_transport::network::active_tests::compatibility_last_ack_saturation_exhaustion_and_failure_reclaim_records` (positive, exhaustion, cleanup) | Active response completion precedes final FIN acknowledgment. General active streams, close error reporting and reboot protection remain unsupported. Script both close directions, simultaneous close, lost final ACK and delayed old packets after slot/tuple reuse. |
 | rto | `network_transport::network::tests::retransmitted_ack_does_not_supply_an_ambiguous_rtt_sample` (positive, negative)<br>`network_transport::network::tests::slow_reader_does_not_stop_outbound_retransmissions` (positive, negative)<br>`network_transport::network::active_tests::async_syn_and_data_backoff_fallback_karn_and_ack_stop` (positive, negative, cleanup)<br>`network_transport::network::active_tests::active_clean_handshake_and_request_sample_rtt_in_order` (positive)<br>`network_transport::network::close_tests::passive_syn_ack_loss_transfers_fallback_to_first_data_timer` (positive, cancellation) | Passive SYN-ACK still has three 25-tick attempts. Compatibility polling, FIN timing and wall-clock qualification remain open. Use a controllable clock for initial/first/subsequent RTT, Karn, earliest expiry, timer restart and repeated loss. |
@@ -121,7 +121,7 @@ privilege, DMA or real device tests. Names below must appear in the compiled
 
 Required CI context: **Build and boot**; command `cargo xtask test-network`.
 
-Actual VirtIO/guest/host TCP exchange, two clients on one listener, selected loss/reorder/FIN and frozen budgets; not all RFC behavior.
+Actual VirtIO/guest/host TCP exchange, two clients on one listener, selected loss/reorder/FIN and frozen budgets; not all RFC behavior. The fault-enabled budget marker additionally requires an in-guest deterministic crossed-SYN, window and ordered-FIN probe. Guest run pending for this revision.
 
 Required producer/validator marker bindings:
 
@@ -140,7 +140,7 @@ hashes, serial and environment metadata stay in the existing evidence
 artifacts. Configured wiring is not execution evidence; see the dated
 [verification record](VERIFICATION.md).
 
-N1.2/N1.3/N1.4/N1.5 and SEC2 remain open; verified means only the exact declared behavior/tests, never whole-RFC conformance.
+N1.1 and N1.2 remain partial. The test bindings describe bounded behavior. Missing mandatory functionality remains a gap even where explicitly unsupported.
 
 ## Maintenance
 

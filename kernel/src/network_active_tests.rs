@@ -1164,3 +1164,8 @@ fn active_sparse_capacity_cancel_and_reuse_clear_all_positions() {
     assert!(map.fin.is_none());
     assert!((0..128).all(|i| !map.contains(i)));
 }
+
+#[test]
+fn guest_tcp_profile_probe_checks_wrap_credit_and_ordered_fin() {
+    assert!(tcp_profile_probe());
+}

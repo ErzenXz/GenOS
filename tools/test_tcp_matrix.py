@@ -24,6 +24,13 @@ class TcpMatrixTests(unittest.TestCase):
         document = matrix.DOCUMENT.read_text()
         self.assertEqual(document, matrix.render(self.current))
 
+    def test_empty_evidence_requires_explicit_unsupported_declaration(self):
+        for topic in ('open', 'close', 'congestion', 'rto', 'persist'):
+            value = copy.deepcopy(self.current)
+            row = next(row for row in value['rows'] if row['id'] == topic)
+            row['tests'] = []
+            self.assertTrue(self.check(value))
+
     def test_every_requirement_omission_and_duplicate_fails(self):
         for index, row in enumerate(self.current['rows']):
             for identifier in row['rfc9293']:

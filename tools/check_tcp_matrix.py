@@ -89,6 +89,9 @@ def audit(matrix: dict, root: Path = ROOT, listing: set[tuple[str, str]] | None 
                                        (root / path).read_text())), f'{label}: detached implementation {symbol}')
         observed_roles = set()
         tests = row.get('tests', [])
+        require(bool(tests) or status == 'unsupported'
+                or (status == 'gap' and any('unsupported' in gap.lower() for gap in row.get('gaps', []))),
+                f'{label}: missing test or explicit unsupported declaration')
         require(len(tests) == len({(test.get('package'), test.get('name')) for test in tests}),
                 f'{label}: duplicate test reference')
         for test in tests:
@@ -139,10 +142,10 @@ def render(matrix: dict) -> str:
         'stale generated document. Source/test changes require review and receipt updates;',
         '`--write-doc` renders the reviewed data and does not refresh hashes or statuses.', '',
         '## Scope and interpretation', '',
-        'The wire path is Ethernet/IPv4 TCP. Active transactions have one 128-byte',
-        'request/response; passive streams have four global handshake/stream slots,',
-        'two per process incarnation, 128-byte application buffers, one outstanding',
-        'send flight and bounded sparse receive reassembly. Repeated passive operations',
+        'The wire path is Ethernet/IPv4 TCP. Async transactions have one 128-byte',
+        'request/response. Compatibility requests allow 1000 bytes. Passive streams have',
+        'four global handshake and stream slots, two per process incarnation, 128-byte',
+        'queues, multiple publications and sparse reassembly. Repeated passive operations',
         'can transfer more bytes than a buffer. Three retry attempts and 200 logical',
         'ticks of passive idle lifetime are resource policies. Logical ticks are not',
         'a qualified wall-clock RFC timer. IPv6 application TCP remains N2.1.', '',

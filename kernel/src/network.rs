@@ -3000,7 +3000,7 @@ impl NetworkStack {
                 && device_frames > 0
                 && device.queue_notifications <= device_frames.saturating_mul(3)
                 && device.recovery_polls <= device_frames.saturating_mul(128);
-            if !within_budget {
+            if !within_budget || !tcp_profile_probe() {
                 return;
             }
             if !self.regression_sample_reported
@@ -3633,6 +3633,61 @@ impl NetworkStack {
         self.next_port = self.next_port.wrapping_add(1).max(49152);
         port
     }
+}
+
+// Run the same deterministic boundary cases in the fault-enabled guest
+// before publishing NETWORK_REGRESSION_BUDGET_OK. No NIC state is changed.
+#[cfg(any(test, feature = "network-test-faults"))]
+fn tcp_profile_probe() -> bool {
+    let Some(mut packet) = TcpOwned::from_packet(net::TcpPacket {
+        source_port: 443,
+        destination_port: 49152,
+        sequence: u32::MAX,
+        acknowledgment: 0,
+        flags: 2,
+        window: 0,
+        maximum_segment_size: Some(2),
+        payload: &[],
+    }) else {
+        return false;
+    };
+    let Handshake::Crossed(next) = active_handshake(u32::MAX, None, &packet) else {
+        return false;
+    };
+    let mut flight = RequestFlight::new();
+    flight.open(&packet);
+    packet.flags = 0x12;
+    if !matches!(
+        active_handshake(u32::MAX, Some(next), &packet),
+        Handshake::Established(0)
+    ) || flight.range(8) != (0..1)
+    {
+        return false;
+    }
+    flight.sent = 1;
+    packet.acknowledgment = 2;
+    packet.window = u16::MAX;
+    if flight.acknowledge(0, &packet) || flight.window != 0 {
+        return false;
+    }
+    packet.acknowledgment = 1;
+    if !flight.acknowledge(0, &packet) || flight.range(8) != (1..3) {
+        return false;
+    }
+    let mut map = ResponseMap::new();
+    let mut bytes = [0; ASYNC_TCP_BUFFER_CAPACITY];
+    let mut len = 0;
+    packet.flags = 0x11;
+    packet.sequence = 0;
+    packet.len = 1;
+    packet.payload[0] = b'b';
+    if map.accept(&packet, u32::MAX, &mut bytes, &mut len) != Some(false) || len != 0 {
+        return false;
+    }
+    packet.sequence = u32::MAX;
+    packet.flags = 0x10;
+    packet.payload[0] = b'a';
+    map.accept(&packet, u32::MAX, &mut bytes, &mut len) == Some(true) && &bytes[..len] == b"ab"
 }
 
 enum Handshake {

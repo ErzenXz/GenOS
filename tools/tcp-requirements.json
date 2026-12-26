@@ -24,7 +24,7 @@
   },
   "production_sha256": {
     "kernel/src/net.rs": "22f08efa433b3000b3ff2e5ecae5055bd1d8be8c0c4ae822a97b22bb31f11178",
-    "kernel/src/network.rs": "414ead2b98df6e54b8626fd28043fb20bf82398a5021eb5025c7c0bb339d291d",
+    "kernel/src/network.rs": "da516f0987f296d46722f022331cb0ab8c42c50e43955273a1092902d5b8f8bf",
     "kernel/src/socket.rs": "6577af11c07c24ef3d765765fd740264952ec4dc433ffa40b6491e0536bead81"
   },
   "input_classes": {
@@ -345,6 +345,14 @@
         {
           "package": "kernel",
           "name": "network_transport::network::active_tests::compatibility_crossed_open_ignores_wrong_irs",
+          "roles": [
+            "positive",
+            "negative"
+          ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::guest_tcp_profile_probe_checks_wrap_credit_and_ordered_fin",
           "roles": [
             "positive",
             "negative"
@@ -1440,8 +1448,8 @@
         "USER_SOCKET_PASSIVE_CONCURRENT_READY streams=2",
         "NETWORK_REGRESSION_BUDGET_OK"
       ],
-      "scope": "Actual VirtIO/guest/host TCP exchange, two clients on one listener, selected loss/reorder/FIN and frozen budgets; not all RFC behavior."
+      "scope": "Actual VirtIO/guest/host TCP exchange, two clients on one listener, selected loss/reorder/FIN and frozen budgets; not all RFC behavior. The fault-enabled budget marker additionally requires an in-guest deterministic crossed-SYN, window and ordered-FIN probe. Guest run pending for this revision."
     }
   ],
-  "followup": "N1.2/N1.3/N1.4/N1.5 and SEC2 remain open; verified means only the exact declared behavior/tests, never whole-RFC conformance."
+  "followup": "N1.1 and N1.2 remain partial. The test bindings describe bounded behavior. Missing mandatory functionality remains a gap even where explicitly unsupported."
 }
