@@ -1021,7 +1021,7 @@ fn smoke_interactive_qemu(
     ));
     if let Some(fixture) = dns6_fixture {
         match fixture.finish() {
-            Ok(counts) if counts.a >= 1 && counts.aaaa >= 2 => {
+            Ok(counts) if counts.a >= 1 && counts.aaaa >= 2 && counts.witnessed_udp6() => {
                 manifest.push_str(&format!(
                     "dns6_fixture_a_replies={}\ndns6_fixture_aaaa_replies={}\n",
                     counts.a, counts.aaaa

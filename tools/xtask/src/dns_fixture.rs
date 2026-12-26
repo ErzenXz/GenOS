@@ -11,8 +11,30 @@ use std::{
 
 #[derive(Debug, Default)]
 pub struct Counts {
+    sequence: usize,
     pub a: usize,
     pub aaaa: usize,
+}
+
+impl Counts {
+    pub fn witnessed_udp6(&self) -> bool {
+        self.sequence == 4
+    }
+
+    fn observe6(&mut self, query: &[u8]) {
+        // Require the exact four ordered questions. Retries can't replace a
+        // missing negative witness, even when the server deliberately drops it.
+        let expected: &[u8] = match self.sequence {
+            0 => b"\x05genos\x04test\0\0\x1c\0\x01",
+            1 => b"\x05wrong\x04test\0\0\x1c\0\x01",
+            2 => b"\x06silent\x04test\0\0\x1c\0\x01",
+            3 => b"\x05genos\x04test\0\0\x01\0\x01",
+            _ => return,
+        };
+        if query.strip_prefix(b"G6\x01\0\0\x01\0\0\0\0\0\0") == Some(expected) {
+            self.sequence += 1;
+        }
+    }
 }
 
 pub struct Fixture {
@@ -80,6 +102,9 @@ impl Fixture {
     fn bind(host: &str, port: u16) -> Result<Self, String> {
         let socket =
             UdpSocket::bind((host, port)).map_err(|e| format!("bind C2 DNS witness: {e}"))?;
+        Self::serve(socket)
+    }
+    fn serve(socket: UdpSocket) -> Result<Self, String> {
         socket
             .set_read_timeout(Some(Duration::from_millis(50)))
             .map_err(|e| e.to_string())?;
@@ -91,6 +116,9 @@ impl Fixture {
             while !flag.load(Ordering::Relaxed) {
                 match socket.recv_from(&mut buffer) {
                     Ok((length, peer)) => {
+                        if peer.is_ipv6() {
+                            counts.observe6(&buffer[..length]);
+                        }
                         if let Some(reply) = response(&buffer[..length]) {
                             socket.send_to(&reply, peer).map_err(|e| e.to_string())?;
                             if buffer[length - 3] == 28 {
@@ -138,11 +166,27 @@ impl Drop for Fixture {
 mod tests {
     use super::*;
     #[test]
+    fn ipv6_retries_cannot_replace_a_missing_question() {
+        let mut counts = Counts::default();
+        for question in [
+            b"\x05genos\x04test\0\0\x1c\0\x01".as_slice(),
+            b"\x05genos\x04test\0\0\x1c\0\x01",
+            b"\x05wrong\x04test\0\0\x1c\0\x01",
+            b"\x05genos\x04test\0\0\x01\0\x01",
+            b"\x06silent\x04test\0\0\x1c\0\x01",
+            b"\x05genos\x04test\0\0\x01\0\x01",
+        ] {
+            assert!(!counts.witnessed_udp6());
+            counts.observe6(&[b"G6\x01\0\0\x01\0\0\0\0\0\0".as_slice(), question].concat());
+        }
+        assert!(counts.witnessed_udp6());
+    }
+
+    #[test]
     fn ipv6_witness_requires_an_ipv6_datagram() {
         let socket = UdpSocket::bind("[::1]:0").unwrap();
         let port = socket.local_addr().unwrap().port();
-        drop(socket);
-        let fixture = Fixture::start6(port).unwrap();
+        let fixture = Fixture::serve(socket).unwrap();
         let client = UdpSocket::bind("[::1]:0").unwrap();
         client
             .set_read_timeout(Some(Duration::from_secs(2)))
