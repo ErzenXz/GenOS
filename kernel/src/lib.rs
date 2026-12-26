@@ -39,6 +39,8 @@ pub mod ipc;
 pub mod ipv6;
 pub mod jobs;
 pub mod latency_budget;
+#[cfg(any(test, feature = "performance-metrics"))]
+pub mod masked_span;
 pub mod memory_report;
 pub mod native_image;
 pub mod native_spawn;

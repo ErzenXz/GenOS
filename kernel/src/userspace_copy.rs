@@ -10,6 +10,7 @@ use crate::{
     console_text::FixedText,
     native_image::{PAGE_SIZE, USER_CODE, USER_DATA, USER_STACK_TOP},
     path_policy::valid_name,
+    sandbox::{Egress, Profile},
     syscall,
 };
 use genos_abi::{USER_FILE_WRITE_MAX, USER_PATH_MAX};
@@ -180,6 +181,68 @@ pub fn copy_program_text(process: &impl Memory, address: u64, length: u64) -> Op
     ))
 }
 
+/// Coordinator completion for an already decoded compatibility syscall.
+/// The process is suspended and unpublished for the entire operation.
+/// The transport sees only kernel scratch buffers, including for aliased I/O.
+pub fn complete_exchange(
+    process: &impl Memory,
+    action: syscall::SyscallAction,
+    profile: Profile,
+    egress: &mut Egress,
+    transport: impl FnOnce(bool, u32, u16, &[u8], &mut [u8]) -> Option<usize>,
+) -> u64 {
+    use syscall::SyscallAction::{TcpExchange, UdpExchange};
+    let invalid = syscall::error_code(syscall::SyscallError::InvalidArgument);
+    let unavailable = syscall::error_code(syscall::SyscallError::Unavailable);
+    let (UdpExchange {
+        target,
+        port,
+        input_address,
+        input_length,
+        output_address,
+        output_capacity,
+    }
+    | TcpExchange {
+        target,
+        port,
+        input_address,
+        input_length,
+        output_address,
+        output_capacity,
+    }) = action
+    else {
+        return invalid;
+    };
+    let Some(input) = copy_user_bytes(process, input_address, input_length) else {
+        return invalid;
+    };
+    let mut output = [0u8; genos_abi::USER_FILE_READ_MAX];
+    if output_capacity > output.len() as u64
+        || !valid_user_data_buffer(process, output_address, output_capacity)
+    {
+        return invalid;
+    }
+    // Charge before the first packet. A refused owner never reaches the wire,
+    // and a failed exchange stays charged because it may have transmitted.
+    let Some(next) = egress.admit(profile, input.as_slice().len()) else {
+        return unavailable;
+    };
+    *egress = next;
+    let output = &mut output[..output_capacity as usize];
+    transport(
+        matches!(action, TcpExchange { .. }),
+        target,
+        port,
+        input.as_slice(),
+        output,
+    )
+    .filter(|&length| {
+        length <= output.len() && copy_to_user_data(process, output_address, &output[..length])
+    })
+    .map(|length| length as u64)
+    .unwrap_or(unavailable)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -239,6 +302,106 @@ mod tests {
             let offset = (address - USER_DATA) as usize;
             self.bytes.borrow_mut()[offset..offset + input.len()].copy_from_slice(input);
             true
+        }
+    }
+
+    #[test]
+    fn exchange_checks_owner_capacity_and_reuses_aliased_buffers_after_failure() {
+        for number in [syscall::SYSCALL_UDP_EXCHANGE, syscall::SYSCALL_TCP_EXCHANGE] {
+            let memory = OwnedMemory::new();
+            let mut egress = Egress::default();
+            let action = syscall::dispatch(number, [12, 34, USER_DATA, 4, USER_DATA, 4]).unwrap();
+            let invalid = syscall::error_code(syscall::SyscallError::InvalidArgument);
+            let unavailable = syscall::error_code(syscall::SyscallError::Unavailable);
+            memory.writable.set(false);
+            assert_eq!(
+                complete_exchange(
+                    &memory,
+                    action,
+                    Profile::Console,
+                    &mut egress,
+                    |_, _, _, _, _| panic!()
+                ),
+                invalid
+            );
+            memory.writable.set(true);
+            for result in [None, Some(5), Some(usize::MAX)] {
+                assert_eq!(
+                    complete_exchange(
+                        &memory,
+                        action,
+                        Profile::Console,
+                        &mut egress,
+                        |_, _, _, _, _| result
+                    ),
+                    unavailable
+                );
+            }
+            assert_eq!(
+                complete_exchange(
+                    &memory,
+                    action,
+                    Profile::Console,
+                    &mut egress,
+                    |_, _, _, _, _| {
+                        memory.live.set(false);
+                        Some(4)
+                    }
+                ),
+                unavailable
+            );
+            assert_eq!(memory.writes.get(), 0);
+            assert_eq!(
+                complete_exchange(
+                    &memory,
+                    action,
+                    Profile::Console,
+                    &mut egress,
+                    |_, _, _, _, _| panic!()
+                ),
+                invalid
+            );
+            memory.live.set(true);
+            assert_eq!(
+                complete_exchange(
+                    &memory,
+                    action,
+                    Profile::Console,
+                    &mut egress,
+                    |tcp, target, port, input, output| {
+                        assert_eq!(tcp, number == syscall::SYSCALL_TCP_EXCHANGE);
+                        assert_eq!((target, port), (12, 34));
+                        assert_eq!(input, &[0x5a; 4]);
+                        output.copy_from_slice(b"done");
+                        Some(4)
+                    }
+                ),
+                4
+            );
+            assert_eq!(&memory.bytes.borrow()[..4], b"done");
+            assert_eq!(memory.writes.get(), 1);
+            // Three failed, one retired-mapping and one successful exchange.
+            let mut charged = Egress::default();
+            for _ in 0..5 {
+                charged = charged.admit(Profile::Console, 4).unwrap();
+            }
+            assert_eq!(egress, charged);
+            for (profile, mut used) in [
+                (Profile::ArgumentReader, Egress::default()),
+                (
+                    Profile::Console,
+                    Egress::default().admit(Profile::Console, 16 << 20).unwrap(),
+                ),
+            ] {
+                let before = used;
+                assert_eq!(
+                    complete_exchange(&memory, action, profile, &mut used, |_, _, _, _, _| {
+                        panic!("denied exchange reached the transport")
+                    }),
+                    unavailable
+                );
+                assert_eq!(used, before);
+            }
         }
     }
 

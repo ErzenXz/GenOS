@@ -235,6 +235,9 @@ extern "sysv64" fn kernel_main(boot_info: &'static BootInfo) -> ! {
     if vfs
         .write("/PERF.STATUS", b"measured release snapshot\n")
         .is_err()
+        || vfs
+            .write("/SPAN.STATUS", b"masked interval snapshot\n")
+            .is_err()
     {
         serial::println("PERFORMANCE_STATUS_FAILED");
         arch::halt_loop();

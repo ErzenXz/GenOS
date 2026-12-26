@@ -937,7 +937,12 @@ fn unmap_heap_page(space: AddressSpace, address: u64) -> Result<(), PagingError>
 }
 
 pub fn destroy_user_address_space(space: AddressSpace) -> Result<u64, PagingError> {
-    crate::arch::without_interrupts(|| {
+    #[cfg(not(feature = "performance-metrics"))]
+    use crate::arch::without_interrupts as retire;
+    #[cfg(feature = "performance-metrics")]
+    use crate::performance::masked_retirement as retire;
+
+    retire(|| {
         if !memory::is_live(space.authority) {
             return Err(PagingError::InvalidAddress);
         }

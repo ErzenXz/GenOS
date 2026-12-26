@@ -238,3 +238,28 @@ it is not a retroactive pass criterion. Complete IF-disabled span instrumentatio
 and a later candidate run evaluated against predeclared acceptance budgets remain
 local work before closing the full C5 measurement bullet. Hardware timing,
 independent reproduction and long-run console qualification remain separate rows.
+
+## Measured release v2 (guest run pending)
+
+The collector now brackets the existing same-boot ping, stream, persistent
+write/read, WC/reap, pipeline and UDP/TCP commands with [BSP interval
+snapshots](IRQ_GUARDS.md#measured-bsp-transition-brackets-guest-run-pending).
+Workloads are sequential. Each category must advance, including retirement.
+Counts are deltas. Maxima include earlier activity since IRQ enable, so a
+failed bound cannot be attributed to one command. Raw snapshots and spread
+are retained separately from the v1 callback measurements.
+
+Run `python3 tools/perf_console.py --output build/span-observe --samples 3`
+first. For a subsequent clean run with a predeclared positive raw TSC limit,
+use a fresh output directory and add `--span-limit-tsc LIMIT`. The host
+rejects any enclosing maximum above that value. A limit of 1 is a negative
+control and must fail with a span budget error. An omitted limit records
+observations only. No candidate limit is inferred from the older callbacks.
+
+The v2 idle snapshots also report completed terminal iterations without a
+dispatch, transitions from polling to dispatch, and raw TSC accumulated in
+polling and all iterations. The ratio includes interrupt handling during
+each timed loop body and excludes the trailing spin hint and recorder.
+It measures the terminal's polling share, not physical CPU sleep. Guest
+deltas include snapshot command work. The separate two-second host CPU
+and wakeup measurements retain their existing boundaries.

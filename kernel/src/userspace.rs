@@ -1172,6 +1172,7 @@ impl ProcessManager {
                 ProcessEvent::Power { supervisor, action } => {
                     power_request = self.block_power(index, supervisor, action);
                 }
+                ProcessEvent::Exchange { .. } => unreachable!("exchange escaped run_slice"),
                 ProcessEvent::Stream(action) => self.complete_stream_action(index, action, tick),
                 ProcessEvent::Yield => {
                     TOTAL_YIELDS.fetch_add(1, Ordering::AcqRel);
@@ -4256,6 +4257,7 @@ pub fn run_probe(elf_bytes: &'static [u8]) {
                 ProcessEvent::Yield | ProcessEvent::Preempt => {}
                 ProcessEvent::Exit | ProcessEvent::Fault => live -= 1,
                 ProcessEvent::Sleep(_)
+                | ProcessEvent::Exchange { .. }
                 | ProcessEvent::Stream(_)
                 | ProcessEvent::WaitChild(_)
                 | ProcessEvent::ReadFile { .. }
@@ -6281,6 +6283,71 @@ fn shell_elf() -> Result<&'static [u8], LaunchError> {
 }
 
 fn run_slice(process: &mut UserProcess) {
+    loop {
+        dispatch_until_event(process);
+        let ProcessEvent::Exchange {
+            action,
+            hardware_ticks,
+        } = process.event
+        else {
+            break;
+        };
+        // The caller still owns this exact process. Resume it directly with
+        // the synchronous result, without a yield or another scheduler scan.
+        // Each exchange keeps the transport's existing finite poll limits.
+        #[cfg(feature = "performance-metrics")]
+        if !arch::interrupts_enabled() || arch::in_irq_context() {
+            crate::serial::println("PERF_FAILED exchange_context");
+            arch::halt_loop();
+        }
+        let mut egress = process.egress;
+        let result = kernel::userspace_copy::complete_exchange(
+            process,
+            action,
+            process.profile,
+            &mut egress,
+            |tcp, target, port, input, output| {
+                if tcp {
+                    network::tcp_exchange(target, port, input, output)
+                } else {
+                    network::udp_exchange(target, port, input, output)
+                }
+            },
+        );
+        process.egress = egress;
+        process.context.rax = result;
+        // With the old masked poll the PIC could deliver one pending PIT
+        // request on return. Preserve that event for an armed process even
+        // when the coordinator already acknowledged the IRQ while unpublished.
+        if kernel::tick_clock::exchange_preempted(
+            process.preemption_armed,
+            hardware_ticks,
+            crate::interrupts::hardware_ticks(),
+        ) {
+            process.event = ProcessEvent::Preempt;
+            process.preemptions = process.preemptions.saturating_add(1);
+            break;
+        }
+    }
+    // IRQ work only captures the frame and publishes a preemption. Validate
+    // mappings/copy the ABI counter and emit tracing after entry ownership and
+    // CURRENT_PROCESS have retired, on the coordinator's stack and address space.
+    if process.event == ProcessEvent::Preempt {
+        if !paging::copy_to_user(
+            process.space,
+            paging::USER_DATA + core::mem::offset_of!(UserProcessHeader, preemptions) as u64,
+            &process.preemptions.to_le_bytes(),
+        ) {
+            terminate_process_fault(process, 13, 0, process.context.rip, 0);
+        } else if process.preemptions == 1 {
+            crate::serial::trace::print("USER_PREEMPT pid=");
+            crate::serial::trace::print_u64(process.pid as u64);
+            crate::serial::trace::println("");
+        }
+    }
+}
+
+fn dispatch_until_event(process: &mut UserProcess) {
     let restore_interrupts = arch::interrupts_enabled();
     arch::disable_interrupts();
     process.event = ProcessEvent::None;
@@ -6339,22 +6406,6 @@ fn run_slice(process: &mut UserProcess) {
         crate::serial::println("USER_RETURN_REJECTED origin=user policy=terminate");
         terminate_process_fault(process, 13, 0, process.context.rip, 0);
     }
-    // IRQ work only captures the frame and publishes a preemption. Validate
-    // mappings/copy the ABI counter and emit tracing after entry ownership and
-    // CURRENT_PROCESS have retired, on the coordinator's stack and address space.
-    if process.event == ProcessEvent::Preempt {
-        if !paging::copy_to_user(
-            process.space,
-            paging::USER_DATA + core::mem::offset_of!(UserProcessHeader, preemptions) as u64,
-            &process.preemptions.to_le_bytes(),
-        ) {
-            terminate_process_fault(process, 13, 0, process.context.rip, 0);
-        } else if process.preemptions == 1 {
-            crate::serial::trace::print("USER_PREEMPT pid=");
-            crate::serial::trace::print_u64(process.pid as u64);
-            crate::serial::trace::println("");
-        }
-    }
 }
 
 /// All direct IRQ returns, including unarmed timers and normalized PIC
@@ -6362,6 +6413,18 @@ fn run_slice(process: &mut UserProcess) {
 /// the stack. No logging, page walk or allocator access on this path.
 #[no_mangle]
 extern "C" fn genos_check_irq_return(rip: u64, cs: u64, rflags: u64, rsp: u64, ss: u64) -> u64 {
+    let result = check_irq_return(rip, cs, rflags, rsp, ss);
+    // Only a validated direct return retires the span here. Nonlocal
+    // returns remain masked through CR3 restoration and unpublication.
+    #[cfg(feature = "performance-metrics")]
+    if result == 0 {
+        crate::performance::leave(true);
+    }
+    result
+}
+
+#[inline(always)]
+fn check_irq_return(rip: u64, cs: u64, rflags: u64, rsp: u64, ss: u64) -> u64 {
     if cs == 8 {
         if !kernel::exception::kernel_irq_return(rip, cs, rsp) {
             arch::halt_loop();
@@ -6461,12 +6524,19 @@ extern "C" fn genos_syscall_rust(frame: *mut UserContext) -> u64 {
     // privilege stack. Entry ownership excludes nested Rust, and process storage
     // is disjoint. The frame borrow ends before assembly restore/nonlocal exit.
     let frame = unsafe { &mut *frame };
-    arch::with_syscall_sample(|| {
+    #[cfg(feature = "performance-metrics")]
+    crate::performance::enter(kernel::masked_span::Origin::Syscall, None);
+    let result = arch::with_syscall_sample(|| {
         with_current_process(|process| dispatch_syscall(frame, process)).unwrap_or_else(|| {
             crate::serial::trace::println("USER_PROCESS_MISSING");
             1
         })
-    })
+    });
+    #[cfg(feature = "performance-metrics")]
+    if result == 0 {
+        crate::performance::leave(true);
+    }
+    result
 }
 
 fn with_current_process<R>(access: impl for<'a> FnOnce(&'a mut UserProcess) -> R) -> Option<R> {
@@ -6509,43 +6579,6 @@ fn console_line_kind(kind: u64) -> Option<LineKind> {
         genos_abi::USER_CONSOLE_LINE_STATUS => Some(LineKind::Status),
         _ => None,
     }
-}
-
-#[allow(clippy::too_many_arguments)]
-fn complete_network_exchange(
-    process: &mut UserProcess,
-    tcp: bool,
-    target: u32,
-    port: u16,
-    input_address: u64,
-    input_length: u64,
-    output_address: u64,
-    output_capacity: u64,
-) -> u64 {
-    let Some(input) = copy_user_bytes(process, input_address, input_length) else {
-        return syscall::error_code(syscall::SyscallError::InvalidArgument);
-    };
-    if !valid_user_data_buffer(process, output_address, output_capacity) {
-        return syscall::error_code(syscall::SyscallError::InvalidArgument);
-    }
-    let mut output = [0u8; USER_FILE_READ_MAX];
-    let capacity = (output_capacity as usize).min(output.len());
-    let Some(next) = process
-        .egress
-        .admit(process.profile, input.as_slice().len())
-    else {
-        return genos_abi::USER_ERROR_UNAVAILABLE;
-    };
-    process.egress = next;
-    let result = if tcp {
-        network::tcp_exchange(target, port, input.as_slice(), &mut output[..capacity])
-    } else {
-        network::udp_exchange(target, port, input.as_slice(), &mut output[..capacity])
-    };
-    result
-        .filter(|length| copy_to_user_data(process, output_address, &output[..*length]))
-        .map(|length| length as u64)
-        .unwrap_or_else(|| syscall::error_code(syscall::SyscallError::Unavailable))
 }
 
 fn channel_message_bytes(message: &UserChannelMessage) -> &[u8] {

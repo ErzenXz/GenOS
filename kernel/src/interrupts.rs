@@ -145,7 +145,8 @@ pub fn poll_fallback_tick() -> u64 {
 }
 
 #[allow(dead_code)]
-// Raw IRQ observation for diagnostics; scheduling uses the logical clock.
+// Raw PIT deliveries for diagnostics and pending exchange preemption.
+// Scheduler deadlines continue to use the logical clock.
 pub fn hardware_ticks() -> u64 {
     TICKS.load(Ordering::Relaxed)
 }
@@ -209,6 +210,10 @@ extern "C" fn genos_vector_rust(frame: &ExceptionFrame, sampled_cr2: u64) -> u64
     if (32..48).contains(&frame.vector) {
         arch::with_irq_context(|| unexpected_pic_irq((frame.vector - 32) as u8));
         return 0;
+    }
+    #[cfg(feature = "performance-metrics")]
+    if process_local(frame.vector, frame.cs) {
+        crate::performance::enter(kernel::masked_span::Origin::Gate, None);
     }
     print_fault(frame, cr2);
     if process_local(frame.vector, frame.cs)

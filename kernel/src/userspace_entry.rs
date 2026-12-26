@@ -251,6 +251,8 @@ pub(super) unsafe fn enter(
         crate::serial::println("USER_ENTRY_CONTEXT_REJECTED policy=halt");
         crate::arch::halt_loop();
     }
+    #[cfg(feature = "performance-metrics")]
+    crate::performance::leave(true);
     // SAFETY: the caller holds the one current-process publication with IF
     // clear and supplies the original live field pointers under this contract.
     unsafe { genos_enter_user_context(context, xstate, segments) };

@@ -529,3 +529,52 @@ checksums; its compressed raw-evidence archive includes full-suite serial/QMP,
 fixtures and manifests with an internal SHA-256 index. All 48 protection cases
 passed across four CPU profiles. Validation/normal kernel and xtask strict Clippy
 also passed. F5.2's complete-span and mixed-workload gaps remain unchanged.
+
+## Measured BSP transition brackets (guest run pending)
+
+Only `performance-metrics` exposes the read-only `/SPAN.STATUS` snapshot.
+From the first STI, an outer CLI takes a pre-CLI timestamp. For hardware
+gates, process-local faults and syscalls the earlier timestamp is the previous
+pre-STI or pre-IRET sample. A completed interval is recorded only at the
+next enabled-origin entry, after its CLI or gate. This includes assembly,
+XSTATE, the actual return and recorder tails. Nested CLI preserves the outer
+owner. Nonlocal returns stay open through the trampoline, root restoration
+and unpublication until the coordinator restores IF. The IRET row overlaps
+the origin rows and includes initial dispatch. No assembly frame changes.
+
+For each row, `inner` is the maximum from inside the mask to the exit hook,
+and `upper` is the maximum enclosing interval, both in raw TSC units. The
+maxima can come from different events. The upper value can include enabled
+execution on either side, even a user timeslice or an intervening IRQ.
+It bounds the complete observed spans conservatively. It cannot identify
+exact IF-off time or pending-edge latency. Initial boot masking, terminal
+paths and the ongoing snapshot interval are excluded. Missing transitions
+or regressing timestamps fail the measured image. The normal image omits
+the meter. Revert the measured hooks and snapshot together to roll back.
+
+`SPAN_DROP` counts completed masks containing user address-space destruction,
+including early refusals. Its inner maximum covers the longest individual
+validation/revocation/table walk/scrub/release attempt. Its upper maximum
+includes the entire containing interval even when the caller already had IF
+clear. Multiple attempts under one mask count once. Separate masks such as
+the preceding kernel-root switch remain in the origin totals. This does
+not measure wall time from exit to reap.
+
+## Compatibility network exchanges (guest run pending)
+
+The UDP/TCP exchange traps capture scalar arguments and the return frame.
+After trampoline retirement, kernel-root activation, process unpublication
+and caller IF restoration, the owning coordinator resolves the input and
+output mappings and runs the existing bounded transport. It revalidates
+copy-out and resumes the same process with the result. No yield, new queue,
+other process selection or asynchronous ABI is introduced. A masked caller
+stays masked. The measured console requires enabled IF for these exchanges.
+A synchronous call still occupies the coordinator until completion or poll
+exhaustion. Revert the capture and completion together for rollback.
+
+If PIT delivery occurs while a synchronous exchange has suspended an
+armed slice, completion publishes one preemption with the saved syscall
+result. This preserves the pending PIC request that the masked path could
+deliver on IRET. Multiple deliveries coalesce. An unarmed slice or a call
+with no PIT delivery resumes directly. The normal counter copy and error
+path are shared. Synthetic ticks do not trigger preemption.
