@@ -663,7 +663,7 @@ fn update_every_publication_interruption_preserves_confirmed_image_and_recovery(
     let mut interruptions = 0;
     let mut controls = 0;
     for operation in 0..7 {
-        for boundary in 0..=18 {
+        for boundary in 0..=36 {
             let fixture = RepositoryFixture::new();
             let (_parent, mut store) = setup(&fixture);
             if operation >= 1 {
@@ -718,7 +718,7 @@ fn update_every_publication_interruption_preserves_confirmed_image_and_recovery(
             assert_eq!(store.boot().unwrap().1, 0);
         }
     }
-    assert_eq!((interruptions, controls), (69, 64));
+    assert_eq!((interruptions, controls), (87, 172));
 }
 
 #[test]
@@ -890,4 +890,265 @@ fn update_slot_reuse_and_attempt_exhaustion_do_not_overwrite_confirmed_image() {
         read(&store.dir.join("state.json"), STATE_LIMIT).unwrap(),
         before
     );
+}
+
+#[test]
+fn update_interrupted_refresh_replaces_only_published_role_floors() {
+    for (boundary, published) in [(10, 1), (16, 2), (22, 3)] {
+        let mut fixture = RepositoryFixture::new();
+        let (_parent, mut store) = setup(&fixture);
+        stage(&mut store, &fixture).unwrap();
+        store.recover().unwrap();
+        fixture.version = 3;
+        fixture.publish();
+        store.fault = Fault {
+            at: Some(boundary),
+            count: 0,
+        };
+        assert!(stage(&mut store, &fixture).is_err());
+        let mut store = reopen(store);
+        for index in 1..=3 {
+            let role: serde_json::Value =
+                serde_json::from_slice(store.state.metadata[index].as_ref().unwrap()).unwrap();
+            assert_eq!(
+                role["signed"]["version"],
+                if index <= published { 3 } else { 1 }
+            );
+        }
+        fixture.version = 2;
+        fixture.publish();
+        assert!(stage(&mut store, &fixture).is_err());
+        assert!(store.state.candidate.is_none());
+        assert!(!store.dir.join("download.img").exists());
+    }
+}
+
+fn boot_image(release: u64) -> Vec<u8> {
+    use bootloader::kernel_elf::KERNEL_BASE;
+    let mut kernel = vec![0u8; 4097];
+    kernel[..9].copy_from_slice(b"\x7fELF\x02\x01\x01\0\0");
+    for (offset, value) in [
+        (16, 2u16),
+        (18, 62),
+        (20, 1),
+        (52, 64),
+        (54, 56),
+        (56, 1),
+        (64, 1),
+        (68, 5),
+    ] {
+        kernel[offset..offset + 2].copy_from_slice(&value.to_le_bytes());
+    }
+    for (offset, value) in [
+        (24, KERNEL_BASE),
+        (32, 64),
+        (72, 4096),
+        (80, KERNEL_BASE),
+        (88, KERNEL_BASE),
+        (96, 1),
+        (104, 1),
+        (112, 4096),
+    ] {
+        kernel[offset..offset + 8].copy_from_slice(&value.to_le_bytes());
+    }
+    let archive = b"GRD1\x02\0\0\0\x08\0\x04\0\0\0INIT.ELF\x7fELF\x09\0\x04\0\0\0SHELL.ELF\x7fELF";
+    envelope::pack(&kernel, archive, release).unwrap()
+}
+
+#[test]
+fn update_boot_envelope_binds_signed_release_and_validates_block_ranges() {
+    let mut fixture = RepositoryFixture::new();
+    let parent = tempfile::tempdir().unwrap();
+    let path = parent.path().join("store");
+    let initial = boot_image(1);
+    let provision = |image: &[u8]| {
+        Store::provision(
+            &path,
+            &fixture.root,
+            &digest(&fixture.root),
+            image,
+            envelope::ABI,
+            1,
+        )
+    };
+    assert!(provision(&initial[..initial.len() - 1]).is_err());
+    assert!(!path.exists());
+    let mut store = provision(&initial).unwrap();
+    for i in [
+        0,
+        8,
+        16,
+        24,
+        28,
+        32,
+        512,
+        4609,
+        4613,
+        4619,
+        initial.len() - 1,
+    ] {
+        let mut corrupt = initial.clone();
+        corrupt[i] ^= 255;
+        assert!(envelope::admit(&corrupt, 1).is_none(), "{i}");
+    }
+    assert!(envelope::admit(&vec![0; IMAGE_LIMIT + 512], 1).is_none());
+    assert!(envelope::pack(&initial, &vec![0; IMAGE_LIMIT], 1).is_none());
+    fixture.abi = envelope::ABI;
+    fixture.release = 2;
+    fixture.payload = initial;
+    fixture.publish();
+    assert!(stage(&mut store, &fixture)
+        .unwrap_err()
+        .contains("envelope"));
+    assert!(!path.join("download.img").exists());
+    assert_eq!(store.state.release_floor, 1);
+    fixture.version += 1;
+    fixture.payload = boot_image(2);
+    fixture.publish();
+    stage(&mut store, &fixture).unwrap();
+    store.install().unwrap();
+    store.activate().unwrap();
+    store.recover().unwrap();
+    assert!(!path.join("download.img").exists());
+}
+
+fn pending_store(parent: &Path, images: [Vec<u8>; 2]) -> Store {
+    let [stable, trial] = images;
+    let mut fixture = RepositoryFixture::new();
+    fixture.abi = envelope::ABI;
+    fixture.release = 2;
+    fixture.payload = trial;
+    fixture.publish();
+    let mut store = Store::provision(
+        &parent.join("store"),
+        &fixture.root,
+        &digest(&fixture.root),
+        &stable,
+        envelope::ABI,
+        1,
+    )
+    .unwrap();
+    stage(&mut store, &fixture).unwrap();
+    store.install().unwrap();
+    store.activate().unwrap();
+    store
+}
+
+#[test]
+fn update_export_interruption_keeps_only_complete_handoffs() {
+    for boundary in 0..=21 {
+        let parent = tempfile::tempdir().unwrap();
+        let dest = parent.path().join("esp");
+        let mut store = pending_store(parent.path(), [boot_image(1), boot_image(2)]);
+        store.fault = Fault {
+            at: Some(boundary),
+            count: 0,
+        };
+        let result = store.export(&dest);
+        assert_eq!(result.is_ok(), boundary == 21);
+        let mut store = reopen(store);
+        assert_eq!(dest.exists(), boundary >= 19);
+        assert!(fs::read_dir(parent.path()).unwrap().all(|e| !e
+            .unwrap()
+            .file_name()
+            .to_string_lossy()
+            .starts_with(".genos-esp-")));
+        if dest.exists() {
+            let record = read(&dest.join("SELECT.BIN"), bootloader::selection::SIZE).unwrap();
+            let expected = bootloader::selection::prepare(
+                store.state.sequence,
+                [(1, &boot_image(1)), (2, &boot_image(2))],
+            )
+            .unwrap();
+            assert_eq!(record, expected);
+            assert_eq!(fs::read(dest.join("STABLE.IMG")).unwrap(), boot_image(1));
+            assert_eq!(fs::read(dest.join("TRIAL.IMG")).unwrap(), boot_image(2));
+            assert!(store.export(&parent.path().join("duplicate")).is_err());
+        }
+        store.recover().unwrap();
+        assert_eq!(store.boot().unwrap().1, 0);
+    }
+}
+
+#[test]
+fn update_esp_decision_rechecks_authority_images_and_persistence() {
+    use bootloader::selection::{self, Choice, Record};
+    for health in [false, true] {
+        for boundary in 0..=3 {
+            let parent = tempfile::tempdir().unwrap();
+            let dest = parent.path().join("esp");
+            let mut store = pending_store(parent.path(), [boot_image(1), boot_image(2)]);
+            assert!(store.export(parent.path()).is_err());
+            let token = store.export(&dest).unwrap();
+            let path = dest.join("SELECT.BIN");
+            let record = || -> Record { fs::read(&path).unwrap().try_into().unwrap() };
+            let load = |trial| Some(boot_image(if trial { 2 } else { 1 }));
+            assert!(store.decide(&dest, Some(token)).is_err());
+            let mut attempted = record();
+            assert_eq!(
+                selection::select(&record(), load, |i, b| {
+                    attempted[i * 512..(i + 1) * 512].copy_from_slice(b);
+                    Ok(())
+                })
+                .unwrap()
+                .0,
+                Choice::Trial
+            );
+            fs::write(&path, attempted).unwrap();
+            assert!(store.decide(&dest, Some(token - 1)).is_err());
+            let decision = health.then_some(token);
+            let image = dest.join(if health { "TRIAL.IMG" } else { "STABLE.IMG" });
+            fs::write(&image, b"corrupt").unwrap();
+            assert!(store.decide(&dest, decision).is_err());
+            assert_eq!(record(), attempted);
+            fs::write(&image, load(health).unwrap()).unwrap();
+            store.fault = Fault {
+                at: Some(boundary),
+                count: 0,
+            };
+            assert_eq!(store.decide(&dest, decision).is_ok(), boundary == 3);
+            let mut store = reopen(store);
+            if boundary == 0 {
+                store.decide(&dest, decision).unwrap();
+            }
+            assert!(store.decide(&dest, decision).is_err());
+            assert_eq!(
+                selection::select(&record(), load, |_, _| panic!())
+                    .unwrap()
+                    .0,
+                if health {
+                    Choice::Confirmed
+                } else {
+                    Choice::Stable
+                }
+            );
+            if health {
+                store.confirm(token).unwrap();
+            } else {
+                store.recover().unwrap();
+            }
+            assert!(!store.dir.join("download.img").exists());
+        }
+    }
+}
+
+/// The guest harness supplies a fresh private directory and release artifacts.
+/// Normal host runs exercise the same signed handoff with bounded test images.
+#[test]
+fn update_guest_export_fixture() {
+    let parent = tempfile::tempdir().unwrap();
+    let (root, images) = if let Some(dir) = std::env::var_os("GENOS_AB_TEST_DIR") {
+        let dir = PathBuf::from(dir);
+        let kernel = read(&dir.join("kernel"), IMAGE_LIMIT).unwrap();
+        let archive = read(&dir.join("initrd"), IMAGE_LIMIT).unwrap();
+        (
+            dir,
+            [1, 2].map(|r| envelope::pack(&kernel, &archive, r).unwrap()),
+        )
+    } else {
+        (parent.path().to_path_buf(), [boot_image(1), boot_image(2)])
+    };
+    let mut store = pending_store(&root, images);
+    let token = store.export(&root.join("esp")).unwrap();
+    assert_eq!(token, store.state.sequence);
 }

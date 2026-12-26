@@ -5,6 +5,7 @@ extern crate alloc;
 
 mod elf;
 mod firmware;
+mod slots;
 
 use alloc::vec::Vec;
 use bootloader::pages::{Pages, UefiAllocator};
@@ -40,28 +41,13 @@ fn boot_main() -> Result<(), Status> {
     uefi::helpers::init().map_err(|e| e.status())?;
     uefi::println!("GenOS UEFI loader v{}", BOOTLOADER_VERSION);
 
-    let mut fs =
-        FileSystem::new(boot::get_image_file_system(boot::image_handle()).map_err(|e| e.status())?);
-    let kernel = read_first(
-        &mut fs,
-        &[
-            uefi::cstr16!("\\EFI\\GENOS\\KERNEL.ELF"),
-            uefi::cstr16!("EFI\\GENOS\\KERNEL.ELF"),
-            uefi::cstr16!("\\EFI\\BOOT\\KERNEL.ELF"),
-            uefi::cstr16!("EFI\\BOOT\\KERNEL.ELF"),
-        ],
-    )
-    .ok_or(Status::NOT_FOUND)?;
-    let initrd = read_first(
-        &mut fs,
-        &[
-            uefi::cstr16!("\\EFI\\GENOS\\INITRD.GRD"),
-            uefi::cstr16!("EFI\\GENOS\\INITRD.GRD"),
-            uefi::cstr16!("\\EFI\\BOOT\\INITRD.GRD"),
-            uefi::cstr16!("EFI\\BOOT\\INITRD.GRD"),
-        ],
-    )
-    .unwrap_or_default();
+    let mut volume = boot::get_image_file_system(boot::image_handle()).map_err(|e| e.status())?;
+    let selected = slots::load(&mut volume)?;
+    let mut fs = FileSystem::new(volume);
+    let (kernel, initrd) = match selected {
+        Some(payload) => payload,
+        None => legacy_payload(&mut fs)?,
+    };
 
     uefi::println!("Loading kernel ELF");
     let loaded_kernel = elf::load_kernel(&kernel)?;
@@ -211,4 +197,29 @@ fn serial_record(message: &[u8]) {
             }
         }
     }
+}
+
+fn legacy_payload(fs: &mut FileSystem) -> Result<(Vec<u8>, Vec<u8>), Status> {
+    let kernel = read_first(
+        fs,
+        &[
+            uefi::cstr16!("\\EFI\\GENOS\\KERNEL.ELF"),
+            uefi::cstr16!("EFI\\GENOS\\KERNEL.ELF"),
+            uefi::cstr16!("\\EFI\\BOOT\\KERNEL.ELF"),
+            uefi::cstr16!("EFI\\BOOT\\KERNEL.ELF"),
+        ],
+    )
+    .ok_or(Status::NOT_FOUND)?;
+    let initrd = read_first(
+        fs,
+        &[
+            uefi::cstr16!("\\EFI\\GENOS\\INITRD.GRD"),
+            uefi::cstr16!("EFI\\GENOS\\INITRD.GRD"),
+            uefi::cstr16!("\\EFI\\BOOT\\INITRD.GRD"),
+            uefi::cstr16!("EFI\\BOOT\\INITRD.GRD"),
+        ],
+    )
+    .unwrap_or_default();
+
+    Ok((kernel, initrd))
 }

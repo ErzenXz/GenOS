@@ -1,7 +1,7 @@
-# Trusted updates: offline host slice (SEC4/SEC5)
+# Trusted updates: offline store and UEFI selection (SEC4/SEC5)
 
 **Status: Partial.** `cargo xtask update` implements an offline, operator-owned
-host store and a host-testable A/B lifecycle. It does not update a running guest,
+host store and an optional UEFI A/B handoff. Guest run pending. It does not update a running guest,
 authenticate the current boot chain, or qualify automatic distribution.
 The [decision](adr/0027-offline-trusted-update-store.md) and
 [retained results](evidence/sec4-sec5/README.md) delimit the evidence.
@@ -40,8 +40,8 @@ accepts an out-of-band root, sequential root updates, role signature thresholds,
 expiry, target hashes/lengths and rollback metadata. Its crypto uses AWS-LC;
 GenOS adds no signature, canonicalization or hash primitive implementation.
 RustCrypto `sha2 = 0.11.1` hashes local image/state descriptors. Dependency
-identities and checksums are locked; these are host-only dependencies, not
-freestanding kernel libraries. No independent audit of this exact integration
+identities and checksums are locked. The UEFI loader also uses sha2. TUF
+verification stays on the host. No independent audit of this exact integration
 is claimed.
 
 The alternative [`tuf`](https://docs.rs/crate/tuf/0.3.0-beta14) has an explicitly
@@ -58,8 +58,7 @@ Two upstream details require application policy:
 - The [datastore implementation](https://docs.rs/crate/tough/0.24.0/source/src/datastore.rs)
   writes metadata without a durable atomic transaction. Each refresh therefore
   uses a disposable cache seeded from selected state after durable root preflight.
-  Afterwards the complete root/timestamp/snapshot/targets/time checkpoint is written, synchronized and
-  atomically selected as one state record, including on a later refresh error.
+  The wrapper publishes whole state records at the role boundaries below.
   Startup uses that selected root, never silently the provisioning root.
 
 The workflow follows `tough`'s supported TUF client behavior. It does not claim
@@ -94,12 +93,15 @@ failures retain the previous selected non-root checkpoint. The wrapper rejects
 missing/truncated root/time records, malformed cached roles and unexpected
 loss of selected role records before publication.
 
-**Remaining trust durability boundary:** a host stop *inside*
-`RepositoryLoader::load`, before the wrapper's final checkpoint, can still lose
-unacknowledged non-root role-version/time advances. Already published roots,
-key resets and their clock samples survive. Per-role crash-durable verifier
-integration remains open; this is not a fully crash-conformant TUF datastore.
-No success is returned before publication/sync.
+The pinned loader awaits its cache writes before requesting the next role.
+The transport suspends each non-root metadata request until the store owner
+publishes the clock before timestamp, timestamp before snapshot and snapshot
+before targets. The final checkpoint selects targets before image retrieval.
+These intermediate writes share the current sequence while the store is locked
+and candidate-free. The final refresh publication consumes one increment as
+before. No boot token can be issued in between. A stop during verification or
+before rename may lose the current unacknowledged step. Reopen never imports a
+scratch cache. Recheck the request order and cache semantics on verifier upgrades.
 
 The trusted host wall clock is required. `tough` also checkpoints its latest
 observed time and rejects a clock that moves backwards. Missing reliable time
@@ -113,8 +115,8 @@ release newer than the confirmed image, the provisioned numeric `abi`, and
 raises a persistent `(release, sha256)` floor. Recovery may select the previously
 confirmed image below that floor, but cannot admit a different image at the same
 floor release or any lower new release. Repeating the same candidate permits
-authorized retry after interruption. This is a signed compatibility declaration,
-not ELF/firmware/ABI qualification of the image contents.
+authorized retry after interruption. For the current user ABI the boot envelope checks below also apply.
+Full runtime compatibility requires guest evidence.
 
 Missing, unparseable, unsupported or structurally invalid state fails closed,
 including malformed nested role/time checkpoints and invalid image bounds/hashes.
@@ -235,8 +237,8 @@ real signed Ed25519 TUF fixtures, root rotation and both signature thresholds,
 all four role expiry failures, failed-refresh version retention, clock rollback,
 malformed/signature/hash/length failures, profile/ABI denial, image/root/sequence/
 directory exhaustion, exclusive ownership, staging cleanup, two-slot reuse and
-stale health tokens. The publication matrix runs 7 operations × 19 fault-position
-combinations: 69 actual injected interruptions and 64 successful controls whose
+stale health tokens. The publication matrix runs 7 operations × 37 fault-position
+combinations: 87 actual injected interruptions and 172 successful controls whose
 positions lie beyond that operation's boundaries. The test asserts both outcome
 counts. Six additional interruptions cover final confirmation/recovery cleanup
 at exact sequence exhaustion, requiring reopen and idempotent cleanup. Invalid
@@ -256,7 +258,7 @@ rotation, rejecting insufficient, repeated and unauthorized signers.
 Faults split file writes and surround
 sync/rename boundaries; the old or new selected transaction is permitted.
 The additional real-process matrix sends SIGKILL at all 17 provisioning
-boundaries, 12 boundaries across two sequential root publications, and all 69
+boundaries, 12 boundaries across two sequential root publications, and all 87
 lifecycle publication/cleanup boundaries, plus 17 reopening/scratch-cleanup
 boundaries. The blocked child has no opportunity
 to unwind owners or run tempfile destructors. Parents wait for exit, reopen the
@@ -273,22 +275,21 @@ revalidates the confirmed image after each cleanup interruption. These are host 
 power-cut qualification or stops inside non-root upstream verification.
 
 Remaining SEC4: shipped trust roots and production offline-key ceremony,
-threshold/key custody review, per-role crash-durable verifier integration,
+threshold/key custody review, independent verification of role checkpoint ordering,
 independent review/conformance, guest trusted time, and rollback-resistant state
-against disk replacement/VM snapshot. Remaining SEC5: a real UEFI/bootloader A/B
-layout, guest block persistence adapter, image-envelope compatibility admission,
+against disk replacement/VM snapshot. Remaining SEC5: UEFI A/B execution,
+firmware persistence qualification,
 authenticated boot-attempt/health communication, actual guest boot/failure and
-recovery tests at every phase and device power-cut qualification. Current GFS2
-512-byte files cannot contain these images; no unproven reuse of `/USER` as a boot image store is introduced.
+recovery tests at every phase and device power-cut qualification. Boot images are separate from `/USER`.
 
 ## Criterion/evidence map
 
 | Criterion | Current local evidence | Still required |
 | --- | --- | --- |
 | SEC4 provisioning and root authority | Synthetic pinned roots; distinct 2-of-3 quorum tests; 17 provisioning SIGKILL cases in `update_crash_tests.rs` | Shipped roots, key custody ceremony and independent review |
-| SEC4 rotation/revocation durability | Two-root SIGKILL matrix; exact version, dual thresholds, atomic resets and revoked-key denial; root work/sequence/clock exhaustion tests | Independently reviewed conformance and non-root per-role crash checkpoints |
-| SEC4 expiry/compatibility/anti-rollback | All-role expiry, ABI/profile/hash/length denial and persistent role/time/release floors in host tests | Guest trusted time, actual image-envelope admission, protected rollback anchor against disk/VM snapshot replacement |
-| SEC5 separated phases and recovery | Seven-operation publication matrix plus 69 lifecycle and 17 scratch-cleanup SIGKILL boundaries; reopen, exact health-token denial, confirmed-image preservation and cleanup | UEFI A/B selection, guest block adapter and authenticated attempt/health channel |
+| SEC4 rotation/revocation durability | Two-root SIGKILL matrix; exact version, dual thresholds, atomic resets and revoked-key denial; root work/sequence/clock exhaustion tests | Independently reviewed conformance and upstream datastore review |
+| SEC4 expiry/compatibility/anti-rollback | All-role expiry, ABI/profile/hash/length denial and persistent role/time/release floors in host tests | Guest trusted time, guest compatibility execution, protected rollback anchor against disk/VM snapshot replacement |
+| SEC5 separated phases and recovery | Seven-operation publication matrix plus 87 lifecycle and 17 scratch-cleanup SIGKILL boundaries; reopen, exact health-token denial, confirmed-image preservation and cleanup | UEFI A/B guest evidence, device persistence and authenticated attempt/health channel |
 | SEC5 interruption qualification | Host file-sync/rename, process-stop and sequence-exhaustion tests; retained exact-source full runs linked above | Actual guest boot/failure/recovery at every phase and physical power-cut qualification |
 
 The retained complete full-regression pass covers root-durability commit
@@ -298,7 +299,134 @@ serial-input readiness deadline before challenge issuance. Its full regression
 remains incomplete; the [evidence report](evidence/sec4-sec5/README.md) retains
 both failures and the precise source distinction.
 
-There is no Linux/KVM dependency for the remaining software work. The current
-ARM/macOS host can run the named x86_64 TCG profile; physical interruption and
+There is no Linux/KVM dependency for the remaining software work. The
+x86_64 TCG profile requires QEMU, mtools and OVMF on the host. Physical interruption and
 protected hardware-anchor qualification require a named physical x86_64 platform.
 Independent review requires a separate reviewer. No such evidence is claimed.
+
+## Test root and custody rehearsal
+
+Use disposable offline media and synthetic test keys only. The fixture seeds
+are public. Anyone can sign as those identities. Never enroll these roots in
+a distributed build or use the rehearsal to handle real secrets.
+
+1. Assign three test custodians per role, each holding one distinct test signer
+   on separate offline media. Record role, public key ID, custodian, version,
+   expiry and threshold (two of three) in a second operator's inventory.
+   Keep role sets disjoint. Give the repository publisher only signed files.
+2. Have two root custodians independently compare the canonical signed root
+   with that inventory before signing. Assemble the signatures, freeze the
+   exact JSON bytes and compare their SHA-256 on two offline readers. Deliver
+   the digest and expected version separately from the file. Check both with
+   the enrolling operator, including expiry against trusted time. The tool
+   checks the pin and self-threshold. Refresh enforces final root expiry.
+3. Independently verify the baseline image digest, release, profile and ABI.
+   Set `umask 077`, provision a new store under a private directory with the
+   commands above and compare status with the enrollment record. Retain an
+   offline copy of the selected checkpoint and images after each promotion.
+   Record their digests and latest floors separately to detect stale restores.
+4. For loss or suspected disclosure, stop publication. Remove the affected
+   signer, enroll a replacement and issue the next sequential root signed by
+   both old and new quorums. Refresh affected metadata, test rejection of the
+   removed key, then retire all affected media and backup copies. If the old
+   quorum is unavailable or compromised, quarantine the store and repeat
+   independent enrollment with reviewed floors. Never lower them to resume.
+5. Run `cargo test --locked --offline -p xtask update::threshold_tests` for
+   synthetic signer and rotation checks. These tests simulate distinct keys
+   in one process. They cannot verify separation of human custodians.
+
+## Boot envelope decision and migration
+
+Use `cargo xtask update pack OUTPUT KERNEL.ELF INITRD.GRD RELEASE` before
+signing the complete output as genos.img. The command refuses replacement and
+prints the current user ABI and SHA-256. The trusted initial image uses the
+same layout. Provision, stage (after TUF authentication, before raising the
+floor) and stored image reads enforce this envelope for the loader's current
+user ABI. Other ABI numbers retain the opaque host laboratory behavior and
+cannot be exported for this loader. Existing opaque stores at the current ABI
+require the old tool for offline inspection. Preserve their checkpoints and
+floors during separate authenticated enrollment. Do not relabel old bytes.
+
+GENOSAB1 is a kernel and initrd bundle for the fixed x86-64 loader, separate
+from the FAT disk containing the loader. The first 512-byte block holds the
+eight ASCII magic bytes, little-endian u64 ABI and positive release, then u32
+kernel and initrd lengths. All remaining header bytes are zero. Both payloads
+follow consecutively with minimal zero padding to 512 bytes, 16 MiB total
+maximum. Admission checks the loader ELF plan and exact GRD1 framing, up to
+1,024 records and unique INIT.ELF and SHELL.ELF with ELF magic. Userspace
+executable validation still belongs to the kernel. No new BootInfo fields.
+The loader reuses the locked RustCrypto SHA-256 with UEFI software codegen.
+
+## Single-use ESP selection
+
+The UEFI loader opens `\EFI\GENOS\SELECT.BIN` on its own filesystem.
+Only NOT_FOUND selects the original kernel/initrd search. A present plan must
+be exactly three 512-byte blocks. Block zero is immutable. GENOSPL1 and a
+little-endian u64 attempt (neither zero nor maximum) precede two descriptors
+for STABLE.IMG and TRIAL.IMG. Each has a positive u64 release, u64 byte
+length and SHA-256. Trial must be newer. Bytes 112..480 are zero and the
+last 32 bytes hash the preceding 480. A damaged header stops boot. Files are
+bounded before allocation, then checked against the plan and envelope.
+
+Blocks one and two start zero. An event fills a block with its tag and
+replaces bytes 1..33 with the plan checksum. Before returning trial bytes
+the loader writes attempt (1) to block one, flushes and reads it back.
+Failure stops handoff. A later boot requires exact attempt and health (2 in
+block two) to select the promoted trial. Otherwise any consumed attempt or
+invalid trial causes recovery (3 in block two) before returning stable bytes.
+An incomplete nonempty outcome permits only the checked stable image. A
+missing or damaged selected stable image stops boot. Recovery closes health
+authority. Events are never reset in place. A stop before attempting can
+leave a pending plan, and a stop after flush can consume an unused attempt.
+
+This layout assumes exclusive trusted ESP ownership and firmware flush
+semantics. The digests detect damage. An ESP writer can forge state, erase
+the attempt or delete the selector to force legacy boot. No secure boot,
+hostile storage defense or atomic FAT update is claimed. Keep the previous
+authenticated medium offline until the replacement is qualified.
+
+## Offline ESP handoff and interruption procedure
+
+1. After activate, run `cargo xtask update export STORE NEW_DIR` in place
+   of host-model boot. Use a private, nonexisting output outside the store.
+   Export syncs and checks both images, consumes the host attempt, then writes
+   SELECT.BIN and publishes the directory. The printed token identifies this
+   export. It proves neither guest execution nor health.
+2. With the VM stopped, put the three files in EFI/GENOS on a **fresh**
+   writable test ESP with the matching loader. Copy SELECT.BIN last and
+   verify all bytes before use. Never start from the export twice, use a
+   snapshot drive or restore its pending selector. Keep exactly one active
+   ESP. For successive updates build a new medium from the confirmed store.
+3. After an independently observed successful trial, stop the VM. On the
+   mounted ESP run `cargo xtask update esp-confirm STORE EFI/GENOS TOKEN`.
+   It checks the locked store attempt, plan, consumed event and trial bytes
+   and syncs the decision with readback. After verifying the promoted boot,
+   run `cargo xtask update confirm STORE TOKEN`. Before promotion the same
+   operator can run `cargo xtask update esp-recover STORE EFI/GENOS` to
+   close an undecided plan against the checked stable image. After recovery
+   or automatic fallback verify stable boot, then run
+   `cargo xtask update recover STORE`. Do not use host commands to advance
+   a different lifecycle while the ESP is active.
+4. The ESP and host store are separate durability domains. After an error
+   stop, reopen and inspect both. Never boot a partial export or a leftover
+   `.genos-esp-*` directory. Discard only identified private scratch. If
+   an attempt was consumed without a complete export, retire its medium and
+   use host recovery. If a decision write was uncertain, inspect the actual
+   selector and boot outcome before reconciling the store. Quarantine a
+   damaged plan or disagreement and preserve the authenticated checkpoint.
+   Do not retry from a stale copy or infer health from a token alone.
+
+Host tests exercise 21 export interruption positions and a successful control,
+decision write/sync failures, every prefix of attempt, health and recovery
+blocks, authority rejection and cleanup. Both trial and fallback exercise
+failed seeks, writes, flushes, short reads and mismatched readback through
+the publication routine shared with firmware. Run the pending guest campaign from
+the repository root with `cargo xtask build-release && python3 bootloader/guest_update.py`.
+It uses the reference CPU and firmware with a disposable writable boot drive,
+no NIC or data disk, signed test metadata and the same release binaries packed
+at two release numbers. It checks legacy boot, host stop after the trial marker,
+fallback and subsequent stable boot, operator confirmation, explicit recovery
+and a truncated trial. The marker precedes kernel loading. The readiness
+check is a lab signal, not an authenticated health service. The harness copies
+files with mtools only while stopped. It cannot qualify live installation,
+FAT power loss, hostile firmware or a physical device.

@@ -37,7 +37,7 @@ fn segment(
     }
 }
 
-fn valid() -> Vec<u8> {
+pub(crate) fn valid() -> Vec<u8> {
     let mut bytes = vec![0; 0x2010];
     bytes[..9].copy_from_slice(b"\x7fELF\x02\x01\x01\x00\x00");
     put16(&mut bytes, 16, 2);

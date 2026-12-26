@@ -1,11 +1,18 @@
-//! Offline host update laboratory. No guest boot path consumes this store yet.
+//! Offline host update laboratory. Only explicit exports enter the UEFI path.
+#[path = "update_esp.rs"]
+mod esp;
 use std::{
     fs::{self, File, OpenOptions},
     io::{Read, Write},
     path::{Path, PathBuf},
 };
 
-use futures::{stream, TryStreamExt};
+use bootloader::envelope;
+use futures::{
+    channel::{mpsc, oneshot},
+    future::{select, Either},
+    stream, StreamExt, TryStreamExt,
+};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use tough::{
@@ -16,7 +23,7 @@ use tough::{
 use url::Url;
 
 const META_LIMIT: usize = 64 * 1024;
-const IMAGE_LIMIT: usize = 16 * 1024 * 1024;
+const IMAGE_LIMIT: usize = envelope::LIMIT;
 const STATE_LIMIT: usize = 2 * 1024 * 1024;
 const PROFILE: &str = "genos-x86_64-qemu-v1";
 const CACHE: [&str; 5] = [
@@ -68,6 +75,7 @@ fn read(path: &Path, limit: usize) -> Result<Vec<u8>> {
 struct Offline {
     metadata: PathBuf,
     targets: PathBuf,
+    barrier: mpsc::UnboundedSender<oneshot::Sender<()>>,
 }
 
 #[async_trait::async_trait]
@@ -104,6 +112,11 @@ impl Transport for Offline {
                     url.as_str(),
                 ));
             }
+            // Pinned tough finishes writing the preceding role (or start
+            // time) before this request. Only one request can be outstanding.
+            let (resume, wait) = oneshot::channel();
+            self.barrier.unbounded_send(resume).map_err(|_| denied())?;
+            wait.await.map_err(|_| denied())?;
             META_LIMIT
         } else if path.parent() == Some(self.targets.as_path()) {
             IMAGE_LIMIT
@@ -279,6 +292,7 @@ impl Store {
             || abi == 0
             || image.is_empty()
             || image.len() > IMAGE_LIMIT
+            || (abi == envelope::ABI && envelope::admit(image, release).is_none())
         {
             return Err("root pin/budget or ABI denied".into());
         }
@@ -498,6 +512,10 @@ impl Store {
             .sequence
             .checked_add(1)
             .ok_or("update sequence exhausted")?;
+        self.publish(next)
+    }
+
+    fn publish(&mut self, next: State) -> Result<()> {
         let bytes = serde_json::to_vec(&next).map_err(error)?;
         if bytes.len() > STATE_LIMIT {
             return Err("update state budget exhausted".into());
@@ -512,10 +530,18 @@ impl Store {
         if bytes.is_empty() || bytes.len() != image.length || digest(&bytes) != image.sha256 {
             return Err("stored image length/hash mismatch".into());
         }
+        if self.state.abi == envelope::ABI && envelope::admit(&bytes, image.release).is_none() {
+            return Err("stored boot envelope denied".into());
+        }
         Ok(bytes)
     }
 
     fn checkpoint(&mut self, cache: &Path) -> Result<()> {
+        let next = self.cached_state(cache)?;
+        self.commit(next)
+    }
+
+    fn cached_state(&self, cache: &Path) -> Result<State> {
         let mut next = self.state.clone();
         for (i, name) in CACHE.iter().enumerate() {
             let path = cache.join(name);
@@ -541,7 +567,7 @@ impl Store {
                 return Err("incomplete metadata checkpoint; previous state retained".into());
             }
         }
-        self.commit(next)
+        Ok(next)
     }
 
     fn advance_roots(&mut self, metadata: &Path) -> Result<()> {
@@ -602,7 +628,9 @@ impl Store {
             return Err("candidate slot occupied".into());
         }
         self.advance_roots(metadata)?;
+        let (barrier, mut requests) = mpsc::unbounded();
         let transport = Offline {
+            barrier,
             metadata: metadata.canonicalize().map_err(error)?,
             targets: targets.canonicalize().map_err(error)?,
         };
@@ -615,13 +643,13 @@ impl Store {
                 fs::write(cache.path().join(name), bytes).map_err(error)?;
             }
         }
-        let root = self.state.metadata[0].as_ref().ok_or("missing root")?;
-        let parsed: Signed<Root> = serde_json::from_slice(root).map_err(error)?;
+        let root = self.state.metadata[0].clone().ok_or("missing root")?;
+        let parsed: Signed<Root> = serde_json::from_slice(&root).map_err(error)?;
         if parsed.signed.version.get() > u64::MAX - 16 {
             return Err("root version exhausted; offline recovery required".into());
         }
-        let repository = RepositoryLoader::new(
-            root,
+        let load = RepositoryLoader::new(
+            &root,
             Url::from_directory_path(&transport.metadata).map_err(|_| "metadata URL")?,
             Url::from_directory_path(&transport.targets).map_err(|_| "targets URL")?,
         )
@@ -635,8 +663,27 @@ impl Store {
             max_snapshot_size: META_LIMIT as u64,
             max_root_updates: 1,
         })
-        .load()
-        .await;
+        .load();
+        futures::pin_mut!(load);
+        // Substeps share the refresh sequence. No candidate or health
+        // token exists during refresh. Only the final checkpoint consumes
+        // the reserved lifecycle increment, even at exact capacity.
+        let mut completed = 0;
+        let repository = loop {
+            match select(&mut load, requests.next()).await {
+                Either::Left((result, _)) => break result,
+                Either::Right((Some(resume), _)) if completed < 3 => {
+                    let next = self.cached_state(cache.path())?;
+                    if next.metadata[completed].is_none() {
+                        return Err("missing prior role checkpoint".into());
+                    }
+                    self.publish(next)?;
+                    completed += 1;
+                    resume.send(()).map_err(|_| "loader cancelled")?;
+                }
+                Either::Right(_) => return Err("unexpected metadata request".into()),
+            }
+        };
         // Retain checkpointable root/role/time advances on refresh failure.
         // An unusable cache must not replace previously selected trust.
         if let Err(
@@ -699,6 +746,9 @@ impl Store {
             })
             .await
             .map_err(error)?;
+        if abi == envelope::ABI && envelope::admit(&bytes, release).is_none() {
+            return Err("boot envelope denied".into());
+        }
         let hash = digest(&bytes);
         if release == self.state.release_floor && hash != self.state.floor_hash {
             return Err("same release changed image".into());
@@ -842,11 +892,26 @@ impl Store {
 }
 
 pub fn run(args: Vec<String>) -> Result<()> {
-    let usage = "usage: cargo xtask update provision STORE ROOT ROOT_SHA256 INITIAL_IMAGE ABI RELEASE | stage STORE METADATA_DIR TARGETS_DIR | install/activate/boot/recover/status STORE | confirm STORE ATTEMPT";
+    let usage = "usage: cargo xtask update pack OUTPUT KERNEL INITRD RELEASE | provision STORE ROOT ROOT_SHA256 INITIAL_IMAGE ABI RELEASE | export STORE NEW_DIR | esp-confirm STORE DIR ATTEMPT | esp-recover STORE DIR | stage STORE METADATA_DIR TARGETS_DIR | install/activate/boot/recover/status STORE | confirm STORE ATTEMPT";
     if args.len() < 2 {
         return Err(usage.into());
     }
     let dir = Path::new(&args[1]);
+    if args[0] == "pack" && args.len() == 5 {
+        let image = envelope::pack(
+            &read(Path::new(&args[2]), IMAGE_LIMIT)?,
+            &read(Path::new(&args[3]), IMAGE_LIMIT)?,
+            args[4].parse().map_err(error)?,
+        )
+        .ok_or("invalid boot payload")?;
+        let mut file = tempfile::NamedTempFile::new_in(dir.parent().unwrap_or(Path::new(".")))
+            .map_err(error)?;
+        file.write_all(&image).map_err(error)?;
+        file.as_file().sync_all().map_err(error)?;
+        file.persist_noclobber(dir).map_err(error)?;
+        println!("abi={} sha256={}", envelope::ABI, digest(&image));
+        return Ok(());
+    }
     if args[0] == "provision" && args.len() == 7 {
         Store::provision(
             dir,
@@ -865,6 +930,15 @@ pub fn run(args: Vec<String>) -> Result<()> {
             .build()
             .map_err(error)?
             .block_on(store.stage(Path::new(&args[2]), Path::new(&args[3]))),
+        ("export", 3) => {
+            let token = store.export(Path::new(&args[2]))?;
+            println!("ESP attempt={token}");
+            Ok(())
+        }
+        ("esp-confirm", 4) => {
+            store.decide(Path::new(&args[2]), Some(args[3].parse().map_err(error)?))
+        }
+        ("esp-recover", 3) => store.decide(Path::new(&args[2]), None),
         ("install", 2) => store.install(),
         ("activate", 2) => store.activate(),
         ("boot", 2) => {

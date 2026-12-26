@@ -7,6 +7,7 @@ license.workspace = true
 authors.workspace = true
 
 [dependencies]
+bootloader = { path = "../../bootloader" }
 kernel = { path = "../../kernel", features = ["growth-provider"], optional = true }
 tough = { version = "=0.24.0", default-features = false }
 tokio = { version = "=1.54.1", features = ["rt", "fs"] }
