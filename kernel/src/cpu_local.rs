@@ -41,6 +41,8 @@ impl<P> Default for CpuLocal<P> {
 
 pub struct InterruptLocal {
     #[cfg(feature = "performance-metrics")]
+    pub terminal: ScopedCell<crate::tick_clock::TerminalActivity>,
+    #[cfg(feature = "performance-metrics")]
     pub spans: ScopedCell<crate::masked_span::Meter>,
     pub clock: ScopedCell<Clock>,
     pub ticks: AtomicU64,
@@ -58,6 +60,8 @@ pub struct InterruptLocal {
 impl InterruptLocal {
     pub const fn new() -> Self {
         Self {
+            #[cfg(feature = "performance-metrics")]
+            terminal: ScopedCell::new(crate::tick_clock::TerminalActivity::new()),
             #[cfg(feature = "performance-metrics")]
             spans: ScopedCell::new(crate::masked_span::Meter::new()),
             clock: ScopedCell::new(Clock::new()),

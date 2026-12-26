@@ -148,3 +148,69 @@ mod tests {
         assert_eq!(hardware_clock.hardware_tick(), u64::MAX);
     }
 }
+
+/// One terminal coordinator, never updated by hardware interrupt callbacks.
+/// An idle iteration performed no dispatch. A wake is the first dispatch
+/// after one or more such iterations, regardless of the number of IRQs.
+#[cfg(any(test, feature = "performance-metrics"))]
+#[derive(Clone, Copy, Default)]
+pub struct TerminalActivity {
+    polling: bool,
+    pub polls: u64,
+    pub wakes: u64,
+    pub poll_tsc: u64,
+    pub total_tsc: u64,
+}
+
+#[cfg(any(test, feature = "performance-metrics"))]
+impl TerminalActivity {
+    pub const fn new() -> Self {
+        Self {
+            polling: false,
+            polls: 0,
+            wakes: 0,
+            poll_tsc: 0,
+            total_tsc: 0,
+        }
+    }
+
+    pub fn finish(&mut self, dispatched: bool, elapsed: u64) {
+        self.total_tsc = self.total_tsc.saturating_add(elapsed);
+        if !dispatched {
+            self.polls = self.polls.saturating_add(1);
+            self.poll_tsc = self.poll_tsc.saturating_add(elapsed);
+        } else if self.polling {
+            self.wakes = self.wakes.saturating_add(1);
+        }
+        self.polling = !dispatched;
+    }
+}
+
+#[cfg(test)]
+mod activity_tests {
+    use super::TerminalActivity;
+
+    #[test]
+    fn only_count_dispatch_after_idle_and_clear_pending_wake() {
+        let mut a = TerminalActivity::new();
+        for dispatched in [true, false, false, true, true, false, true] {
+            a.finish(dispatched, 10);
+        }
+        assert_eq!((a.polls, a.wakes, a.poll_tsc, a.total_tsc), (3, 2, 30, 70));
+        a.finish(true, 0);
+        assert_eq!(a.wakes, 2);
+    }
+
+    #[test]
+    fn exhausted_time_and_event_counts_do_not_wrap() {
+        let mut a = TerminalActivity {
+            polls: u64::MAX,
+            wakes: u64::MAX,
+            ..TerminalActivity::new()
+        };
+        a.finish(false, u64::MAX);
+        a.finish(false, 1);
+        a.finish(true, 1);
+        assert_eq!([a.polls, a.wakes, a.poll_tsc, a.total_tsc], [u64::MAX; 4]);
+    }
+}

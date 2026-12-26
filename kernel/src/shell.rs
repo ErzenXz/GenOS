@@ -35,6 +35,8 @@ pub fn run_terminal(_boot_info: &'static BootInfo, mut runtime: RuntimeCoordinat
     }
 
     loop {
+        #[cfg(feature = "performance-metrics")]
+        let started = arch::timestamp_cycles();
         let tick = interrupts::poll_fallback_tick();
         let mut handled_event = false;
 
@@ -163,7 +165,8 @@ pub fn run_terminal(_boot_info: &'static BootInfo, mut runtime: RuntimeCoordinat
             }
         }
 
-        if tick != last_tick || handled_event {
+        let dispatched = tick != last_tick || handled_event;
+        if dispatched {
             // A delivered key has already woken its owning process. Dispatch
             // it now rather than imposing another 100-Hz tick per input byte.
             // Use the same actual tick: input never advances timer deadlines.
@@ -240,6 +243,8 @@ pub fn run_terminal(_boot_info: &'static BootInfo, mut runtime: RuntimeCoordinat
         }
 
         runtime.finish_iteration(handled_event, tick);
+        #[cfg(feature = "performance-metrics")]
+        crate::performance::finish_terminal_iteration(dispatched, started);
         core::hint::spin_loop();
     }
 }

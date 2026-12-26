@@ -12,7 +12,23 @@ def snapshot(n):
     return {kind: {"n": n, "inner": n * 3, "upper": n * 5} for kind in perf.SPAN_KINDS}
 
 
+def idle(n):
+    return {"PERF_CLOCK": {"timer_irqs": n}, "PERF_IDLE": {"polls": 5 * n, "wakes": n},
+            "PERF_TIME": {"poll": 8 * n, "total": 10 * n}}
+
+
 class SpanTests(unittest.TestCase):
+    def test_idle_deltas_reject_stalled_inconsistent_or_exhausted_samples(self):
+        self.assertEqual(perf.idle_activity(idle(2), idle(4)), {
+            "idle_guest_polls": 10, "idle_guest_dispatch_wakes": 2, "idle_guest_poll_tsc": 16,
+            "idle_guest_loop_tsc": 20, "idle_guest_poll_percent": 80})
+        for row, key, value in (("PERF_TIME", "total", 10), ("PERF_TIME", "poll", 21),
+                                ("PERF_IDLE", "polls", perf.U64_MAX), ("PERF_IDLE", "wakes", 10)):
+            after = idle(2)
+            after[row][key] = value
+            with self.assertRaises(ValueError):
+                perf.idle_activity(idle(1), after)
+
     def test_enforce_inclusive_cumulative_limit_for_every_kind(self):
         result = perf.check_spans(snapshot(1), snapshot(2), 10)
         self.assertEqual(result["span_drop_count"], 1)
@@ -46,7 +62,7 @@ class SpanTests(unittest.TestCase):
     def test_over_budget_retains_both_samples_and_reaps_guest(self):
         session = Mock()
         session.command.return_value = {"wall_ms": 10}
-        session.metrics.return_value = {"PERF_CLOCK": {"timer_irqs": 3}}
+        session.metrics.side_effect = [idle(1), idle(2)]
         cpu = dict(cpu_seconds=1, rss_kib=1, package_idle_wakeups=1, interrupt_wakeups=1)
         with tempfile.TemporaryDirectory() as temp, patch.object(perf, "Session", return_value=session), \
                 patch.object(perf, "cpu_sample", return_value=cpu), patch.object(perf.time, "sleep"), \

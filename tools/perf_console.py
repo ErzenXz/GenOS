@@ -294,8 +294,12 @@ class Session:
 
     def metrics(self):
         result = self.command("cat /PERF.STATUS", ["PERF_QUEUE *"])
-        schema = {"PERF_CLOCK": "ticks timer_irqs keyboard_irqs mouse_irqs network_irqs",
-                  "PERF_MASKED": "samples max_tsc irq_samples irq_max_tsc",
+        schema = {"PERF_CLOCK": "ticks timer_irqs",
+                  "PERF_DEVICE": "keyboard_irqs mouse_irqs network_irqs",
+                  "PERF_IDLE": "polls wakes",
+                  "PERF_TIME": "poll total",
+                  "PERF_MASKED": "samples max_tsc",
+                  "PERF_IRQ": "irq_samples irq_max_tsc",
                   "PERF_MEMORY": "stack_bytes reserved_dma_bytes",
                   "PERF_NET": "active_streams pending_syns max_buffered queue_capacity",
                   "PERF_QUEUE": "rx_batch_max tx_outstanding_max"}
@@ -310,6 +314,25 @@ class Session:
 
 SPAN_KINDS = ("CLI", "GATE", "SYS", "IRET", "DROP")
 U64_MAX = (1 << 64) - 1
+
+
+def idle_activity(before, after):
+    def delta(row, key):
+        start, end = before[row][key], after[row][key]
+        if not 0 <= start < end < U64_MAX:
+            raise ValueError("stalled, regressed or exhausted idle counter: " + key)
+        return end - start
+
+    polls = delta("PERF_IDLE", "polls")
+    wakes = delta("PERF_IDLE", "wakes")
+    poll = delta("PERF_TIME", "poll")
+    total = delta("PERF_TIME", "total")
+    # Allow one idle run already in progress at the first sample.
+    if wakes > polls + 1 or poll > total:
+        raise ValueError("inconsistent terminal activity")
+    return {"idle_guest_polls": polls, "idle_guest_dispatch_wakes": wakes,
+            "idle_guest_poll_tsc": poll, "idle_guest_loop_tsc": total,
+            "idle_guest_poll_percent": 100 * poll / total}
 
 
 def read_spans(session):
@@ -378,6 +401,7 @@ def run_sample(root, directory, disk, nonce, span_limit=None):
         result["idle_host_package_wakeups"] = cpu_after["package_idle_wakeups"] - cpu_before["package_idle_wakeups"]
         result["idle_host_interrupt_wakeups"] = cpu_after["interrupt_wakeups"] - cpu_before["interrupt_wakeups"]
         result["idle_timer_irqs"] = after["PERF_CLOCK"]["timer_irqs"] - before["PERF_CLOCK"]["timer_irqs"]
+        result.update(idle_activity(before, after))
         result["single_key_echo_ms"] = session.input_echo(nonce)
         result["input_command_echo_ms"] = session.command("echo " + nonce + "_INPUT", [nonce + "_INPUT"])["wall_ms"]
         result["spans_before"] = read_spans(session)
@@ -421,7 +445,7 @@ def run_sample(root, directory, disk, nonce, span_limit=None):
         result["guest_live_frames"] = baseline["live"]
         result["masked_callback_samples"] = result["final_metrics"]["PERF_MASKED"]["samples"]
         result["masked_callback_max_tsc"] = result["final_metrics"]["PERF_MASKED"]["max_tsc"]
-        result["irq_callback_max_tsc"] = result["final_metrics"]["PERF_MASKED"]["irq_max_tsc"]
+        result["irq_callback_max_tsc"] = result["final_metrics"]["PERF_IRQ"]["irq_max_tsc"]
         result["rx_batch_high_water"] = result["final_metrics"]["PERF_QUEUE"]["rx_batch_max"]
         result["tx_outstanding_high_water"] = result["final_metrics"]["PERF_QUEUE"]["tx_outstanding_max"]
         result["network_stack_bytes"] = result["final_metrics"]["PERF_MEMORY"]["stack_bytes"]
@@ -461,7 +485,7 @@ def main():
         "host": {},
         "profile": "genos-q35-tcg-v4-perf-release-v2", "clock": "host monotonic serial wall; raw TCG TSC only in snapshots",
         "cache_policy": "cold=fresh QEMU process/fresh seeded disk; warm=guest reboot/same process+disk; host caches not evicted",
-        "idle_policy": "guest terminal busy polls; timer IRQs are not HLT wakeups; host QEMU CPU/RSS only",
+        "idle_policy": "guest poll TSC and dispatch resumptions include snapshot commands; no HLT; host QEMU CPU/RSS",
         "budgets": {"seconds_per_response": DEADLINE, "serial_bytes_per_vm": BYTE_LIMIT,
                     "idle_seconds": 2, "samples": args.samples,
                     "span_upper_tsc": args.span_limit_tsc}, "failures": []}

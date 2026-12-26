@@ -255,3 +255,11 @@ use a fresh output directory and add `--span-limit-tsc LIMIT`. The host
 rejects any enclosing maximum above that value. A limit of 1 is a negative
 control and must fail with a span budget error. An omitted limit records
 observations only. No candidate limit is inferred from the older callbacks.
+
+The v2 idle snapshots also report completed terminal iterations without a
+dispatch, transitions from polling to dispatch, and raw TSC accumulated in
+polling and all iterations. The ratio includes interrupt handling during
+each timed loop body and excludes the trailing spin hint and recorder.
+It measures the terminal's polling share, not physical CPU sleep. Guest
+deltas include snapshot command work. The separate two-second host CPU
+and wakeup measurements retain their existing boundaries.
