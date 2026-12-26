@@ -422,6 +422,7 @@ pub struct PersistentFs {
     partition: Option<Partition>,
     cache: BlockCache,
     active_slot: Option<usize>,
+    active_large: bool,
     generation: u64,
     read_only: bool,
     quarantine: Option<CommitFailure>,
@@ -773,6 +774,7 @@ impl PersistentFs {
             return Outcome::NamespaceFull;
         }
         self.active_slot = Some(selected);
+        self.active_large = large_record(buffer);
         Outcome::Mounted { generation }
     }
 
@@ -782,6 +784,7 @@ impl PersistentFs {
             partition: None,
             cache: BlockCache::new(),
             active_slot: None,
+            active_large: false,
             generation: 0,
             read_only: true,
             quarantine: None,
@@ -834,11 +837,88 @@ impl PersistentFs {
         if self.read_only() {
             return CommitOutcome::Rejected;
         }
-        let target = self.active_slot.map(|slot| slot ^ 1).unwrap_or(0);
         let Some(generation) = self.generation.checked_add(1) else {
             return CommitOutcome::Rejected;
         };
-        let large = needs_large_record(vfs);
+        let large = self.active_large || needs_large_record(vfs);
+        if let Some(active) = self.active_slot.filter(|_| large && !self.active_large) {
+            // Check the proposed save and geometry before migrating anything.
+            if self.payloads.is_none()
+                || Payload::base(partition, active).is_err()
+                || encode_record(vfs, generation, buffer, true).is_err()
+            {
+                return CommitOutcome::Rejected;
+            }
+            if let Err(outcome) = self.upgrade_inline(active, partition, io, buffer) {
+                return outcome;
+            }
+        }
+        let result = self.publish_generation(partition, vfs, generation, large, io, buffer);
+        if result == CommitOutcome::Committed {
+            serial::trace::print("PERSISTENT_COMMIT_OK generation=");
+            serial::trace::print_u64(generation);
+            serial::trace::print(" slot=");
+            serial::trace::print_u64(self.active_slot.unwrap() as u64);
+            serial::trace::println("");
+        }
+        result
+    }
+
+    /// Preserve the selected generation in both v4 slots before publishing
+    /// different bytes. At every cut any remaining valid v3 copy is current.
+    /// Only the small inline namespace is reconstructed on the coordinator stack.
+    #[inline(never)]
+    fn upgrade_inline(
+        &mut self,
+        active: usize,
+        partition: Partition,
+        io: &mut impl BlockIo<Error = StorageError>,
+        buffer: &mut [u8; SLOT_BYTES],
+    ) -> Result<(), CommitOutcome> {
+        let mut previous = RamVfs::new();
+        previous.init_root();
+        self.cache.discard();
+        if self.read_slot_with(active, buffer, io).is_err()
+            || validate_snapshot(buffer) != Ok(self.generation)
+            || previous.mkdir("/USER").is_err()
+            || apply_snapshot_entries(&mut previous, buffer).is_err()
+        {
+            self.cache.discard();
+            self.quarantine = Some(CommitFailure::NotPublished);
+            return Err(CommitOutcome::Failed(CommitFailure::NotPublished));
+        }
+        for _ in 0..2 {
+            let result =
+                self.publish_generation(partition, &previous, self.generation, true, io, buffer);
+            if result != CommitOutcome::Committed {
+                previous.clear();
+                return Err(result);
+            }
+            // Verify the new fallback before retiring the previous copy.
+            self.cache.discard();
+            if self.scan_slot(self.active_slot.unwrap(), buffer, io) != Ok(self.generation)
+                || !large_record(buffer)
+            {
+                previous.clear();
+                self.cache.discard();
+                self.quarantine = Some(CommitFailure::NotPublished);
+                return Err(CommitOutcome::Failed(CommitFailure::NotPublished));
+            }
+        }
+        previous.clear();
+        Ok(())
+    }
+
+    fn publish_generation(
+        &mut self,
+        partition: Partition,
+        vfs: &RamVfs,
+        generation: u64,
+        large: bool,
+        io: &mut impl BlockIo<Error = StorageError>,
+        buffer: &mut [u8; SLOT_BYTES],
+    ) -> CommitOutcome {
+        let target = self.active_slot.map(|slot| slot ^ 1).unwrap_or(0);
         let data_base = if large {
             match Payload::base(partition, target) {
                 Ok(base) if self.payloads.is_some() => Some(base),
@@ -906,12 +986,8 @@ impl PersistentFs {
         }
 
         self.active_slot = Some(target);
+        self.active_large = large;
         self.generation = generation;
-        serial::trace::print("PERSISTENT_COMMIT_OK generation=");
-        serial::trace::print_u64(generation);
-        serial::trace::print(" slot=");
-        serial::trace::print_u64(target as u64);
-        serial::trace::println("");
         CommitOutcome::Committed
     }
 
@@ -1081,6 +1157,7 @@ fn mount_with_backing(
         partition: Some(partition),
         cache,
         active_slot: None,
+        active_large: false,
         generation: 0,
         read_only: partition.read_only,
         quarantine: None,
@@ -1110,6 +1187,7 @@ fn mount_with_backing(
             return unavailable(vfs);
         }
         fs.active_slot = Some(selected);
+        fs.active_large = large_record(buffer);
         fs.generation = summaries[selected].generation.unwrap_or(0);
         if fs.read_only {
             seed_status(vfs, b"state=readonly");

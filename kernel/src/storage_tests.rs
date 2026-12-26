@@ -194,6 +194,7 @@ fn empty_fs() -> PersistentFs {
         }),
         cache: BlockCache::new(),
         active_slot: None,
+        active_large: false,
         generation: 0,
         read_only: false,
         quarantine: None,
@@ -1884,4 +1885,125 @@ fn large_volume_faults_and_corruption_never_publish_a_mixed_generation() {
     assert_eq!(state, PersistentBootState::Recovered);
     assert_eq!(fs.generation, 3);
     assert_eq!(live.read(PERSISTENT_PATH).unwrap(), &[5; 10001]);
+}
+
+#[test]
+fn version_transition_keeps_legacy_readers_current_or_without_a_valid_slot_at_every_cut() {
+    let mut disk = large_disk();
+    let original = disk.media.clone();
+    let (_, mut fs, mut live) = large_mount(&mut disk);
+    let mut scratch = [0; SLOT_BYTES];
+    let mut candidate = RamVfs::new();
+    candidate.extend(test_arena());
+    let mut proposed = namespace();
+    proposed.extend(test_arena());
+    proposed.write(PERSISTENT_PATH, &[7; 8193]).unwrap();
+
+    disk.operations.clear();
+    assert_eq!(
+        fs.commit_with(&proposed, &mut disk, &mut scratch),
+        CommitOutcome::Committed
+    );
+    let operations = disk.operations.clone();
+    assert_eq!(
+        operations
+            .iter()
+            .filter(|op| **op == Operation::Flush)
+            .count(),
+        9
+    );
+    for (index, op) in operations.iter().enumerate() {
+        disk.media.clone_from(&original);
+        disk.power_cut();
+        disk.operations.clear();
+        disk.write_through = true;
+        fs.cache.discard();
+        for payload in fs.payloads.as_mut().unwrap() {
+            payload.known = 0;
+        }
+        fs.active_slot = Some(1);
+        fs.generation = 2;
+        fs.active_large = false;
+        fs.read_only = false;
+        fs.partition.as_mut().unwrap().read_only = false;
+        fs.quarantine = None;
+        disk.failure = Some((
+            index,
+            match op {
+                Operation::Write(_) => Effect::Torn(31),
+                Operation::Flush => Effect::After,
+            },
+        ));
+        assert!(
+            matches!(
+                fs.commit_with(&proposed, &mut disk, &mut scratch),
+                CommitOutcome::Failed(_)
+            ),
+            "cut {index}"
+        );
+        assert!(fs.read_only());
+        disk.power_cut();
+        let outcome = fs.remount_read_only_with(&mut live, &mut disk, &mut scratch, &mut candidate);
+        assert!(
+            matches!(outcome, ReadOnlyRemountOutcome::Mounted { .. }),
+            "cut {index}"
+        );
+        match fs.generation {
+            2 => assert_eq!(live.read(PERSISTENT_PATH).unwrap(), &[b'b'; 512]),
+            3 => assert_eq!(live.read(PERSISTENT_PATH).unwrap(), &[7; 8193]),
+            other => panic!("unexpected generation {other}"),
+        }
+        let mut legacy = None;
+        for slot in 0..2 {
+            fs.read_slot_with(slot, &mut scratch, &mut disk).unwrap();
+            if let Ok(generation) = validate_snapshot(&scratch) {
+                legacy = legacy.max(Some(generation));
+            }
+        }
+        assert!(
+            legacy.is_none() || legacy == Some(fs.generation),
+            "cut {index}"
+        );
+    }
+}
+
+#[test]
+fn migration_readback_refuses_lost_payload_then_retry_and_shrink_remain_v4() {
+    let mut disk = large_disk();
+    let (_, mut fs, mut live) = large_mount(&mut disk);
+    live.write(PERSISTENT_PATH, &[8; 9000]).unwrap();
+    disk.operations.clear();
+    disk.failure = Some((2, Effect::Lost));
+    assert_eq!(
+        fs.commit_with(&live, &mut disk, &mut [0; SLOT_BYTES]),
+        CommitOutcome::Failed(CommitFailure::NotPublished)
+    );
+    disk.power_cut();
+    let (_, mut fs, mut live) = large_mount(&mut disk);
+    assert_eq!(fs.generation, 2);
+    assert_eq!(live.read(PERSISTENT_PATH).unwrap(), &[b'b'; 512]);
+    for contents in [&[8; 9000][..], b"tiny"] {
+        live.write(PERSISTENT_PATH, contents).unwrap();
+        assert_eq!(
+            fs.commit_with(&live, &mut disk, &mut [0; SLOT_BYTES]),
+            CommitOutcome::Committed
+        );
+    }
+    disk.power_cut();
+    disk.media[0][450] = PARTITION_TYPE_GENOS_READ_ONLY;
+    disk.power_cut();
+    disk.operations.clear();
+    let (state, mut fs, live) = large_mount(&mut disk);
+    assert_eq!(state, PersistentBootState::ReadOnly);
+    assert_eq!(live.read(PERSISTENT_PATH).unwrap(), b"tiny");
+    for slot in 0..2 {
+        let mut record = [0; SLOT_BYTES];
+        fs.read_slot_with(slot, &mut record, &mut disk).unwrap();
+        assert!(large_record(&record) && validate_snapshot(&record).is_err());
+    }
+    assert_eq!(
+        fs.commit_with(&live, &mut disk, &mut [0; SLOT_BYTES]),
+        CommitOutcome::Rejected
+    );
+    assert!(disk.operations.is_empty());
 }

@@ -19,7 +19,7 @@ from test_scripting import disk_fixture
 
 SIZE = 20480
 MAX_SIZE = SIZE + (2 << 20)
-CASES = ("large", "roundtrip", "failed-flush", "failed-repair", "host-stop")
+CASES = ("upgrade", "large", "roundtrip", "failed-flush", "failed-repair", "host-stop")
 FLUSH_FAILURE = '''[set-state]
 event = "flush_to_disk"
 state = "1"
@@ -316,7 +316,7 @@ def boot(root, evidence, case, timeout):
             if list(files.items()) != [("/USER/" + path, body) for path, body in fixture.items()]:
                 raise ValueError("backup differs from independently encoded source")
             (evidence / "backup.sha256").write_text(hashlib.sha256(backup).hexdigest() + "\n")
-            if case not in ("failed-repair", "large"):
+            if case not in ("failed-repair", "large", "upgrade"):
                 guest.upload(backup, partial=True)
             if case == "large":
                 # Replace the entire view first so a no-op restore cannot pass.
@@ -334,6 +334,19 @@ def boot(root, evidence, case, timeout):
                 current, reopened = decode_snapshot(guest.backup())
                 if current != restored or list(reopened.items()) != list(files.items()):
                     raise ValueError("large remount differs")
+                result["final_generation"] = restored
+            elif case == "upgrade":
+                body = bytes(range(256)) * 32 + b"!"
+                files = {"/USER/NEW": body}
+                incoming = disk_fixture({"NEW": body})
+                guest.upload(incoming[65 * 512:105 * 512] + body)
+                guest.command("restore commit")
+                restored = guest.generation("RECOVERY_RESTORE_OK")
+                guest.command("mount readonly")
+                if restored != generation + 1 or guest.generation("RECOVERY_MOUNT_READONLY_OK") != restored:
+                    raise ValueError("wrong upgraded generation")
+                if decode_snapshot(guest.backup()) != (restored, files):
+                    raise ValueError("upgrade lost the short final page")
                 result["final_generation"] = restored
             elif case == "failed-repair":
                 result["final_generation"] = failed_repair(guest, payload, generation)
@@ -410,6 +423,9 @@ def boot(root, evidence, case, timeout):
                 valid.append(disk_snapshot(raw, slot))
             except ValueError:
                 pass
+        if case == "upgrade" and (len(valid) != 2 or any(raw[lba * 512 + 4] != 4 for lba in (65, 105))
+                                  or valid[0] != (generation, {"/USER/PROOF.BIN": payload})):
+            raise ValueError("missing v4 fallback or stale v3 slot")
         if not valid or max(valid, key=lambda item: item[0])[1] != files or max(item[0] for item in valid) != result.get("final_generation", generation):
             raise ValueError("post-stop selected snapshot differs from source")
         result.update(source_generation=generation, backup_sha256=hashlib.sha256(backup).hexdigest(), selected_generation=max(item[0] for item in valid), source_payload_hex=payload.hex())

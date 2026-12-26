@@ -64,11 +64,23 @@ system files and user files. Complete paths take up to 64 bytes. Use `space`
 to read current payload and node capacity. It measures logical capacity,
 which can remain positive on a read-only mount.
 
-GFS2 writes v3 records while the namespace fits 8 KiB per file and 17 KiB
+GFS2 starts with v3 records while the namespace fits 8 KiB per file and 17 KiB
 in total. Larger saves use v4 automatically on a partition of at least
 8,273 sectors. Smaller partitions continue with v3 limits. No reformat
-is required. Keep a full offline disk copy before changing kernels. Older
-readers can reject a v4 slot and silently choose a stale v3 generation.
+is required. Keep a full offline disk copy before changing kernels.
+
+On first growth the kernel rereads the selected v3 snapshot, publishes the
+same generation as v4 in the opposite slot, checks it from disk, then repeats
+for the original slot. Only then does it publish the mutation as the next
+generation. This costs two extra three-flush publications and readbacks once.
+An interruption leaves a complete old or new generation. Tied copies have the
+same contents. Selection and retry use the normal mount path. Shrinking a v4
+volume keeps v4 on disk. A v3-only kernel cannot select a stale inline slot
+after this transition. Previously mixed images can still have a stale v3 slot
+until the next successful save. Use `upgrade-gfs2` for a separate safe copy.
+
+Host tests interrupt each migration write and flush and inject a lost page.
+The guest probe is pending (`python3 tools/test_recovery_transfer.py --case upgrade`).
 
 | Relative sectors | Purpose |
 | --- | --- |
