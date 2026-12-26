@@ -48,6 +48,14 @@ def main() -> None:
         if os.name == "posix" and target.stat().st_mode & 0o777 != 0o600:
             raise ValueError("published candidate permissions differ from 0600")
         command("verify-migrated-data", source, target)
+        legacy = directory / "converted.img"
+        command("downgrade-data", source, target, legacy)
+        command("downgrade-data", source, target, legacy, success=False)
+        expected = bytearray(initial)
+        expected[450] = 0x7e
+        expected[105 * 512:145 * 512] = expected[65 * 512:105 * 512]
+        if legacy.read_bytes() != expected:
+            raise ValueError("downgrade differs from independently encoded v3 slots")
         unchanged()
         command("migrate-data", source, target, success=False)
         command("migrate-data", source, source, success=False)
@@ -106,10 +114,23 @@ def main() -> None:
         for byte in slot:
             checksum = ((checksum ^ byte) * 0x01000193) & 0xffffffff
         struct.pack_into("<I", slot, 20, checksum)
+        # The ordinary fixture encoder enforces the 30-entry limit. Append an
+        # actual 31st entry and re-sign the slot to exercise the CLI decoder.
+        excess = bytearray(disk_fixture({f"F{n}": b"" for n in range(30)}))
+        record = memoryview(excess)[65 * 512:105 * 512]
+        end = struct.unpack_from("<I", record, 16)[0]
+        entry = struct.pack("<BBH", 9, 1, 0) + b"/USER/F30"
+        record[end:end + len(entry)] = entry
+        record[6] = 31
+        struct.pack_into("<II", record, 16, end + len(entry), 0)
+        checksum = 0x811c9dc5
+        for byte in record:
+            checksum = ((checksum ^ byte) * 0x01000193) & 0xffffffff
+        struct.pack_into("<I", record, 20, checksum)
         invalid_sources = [b"", bytes(unknown_version),
                            disk_fixture({"A": b"one", "a": b"two"}),
                            disk_fixture({"Missing/Child": b"no parent"}),
-                           disk_fixture({f"F{n}": b"" for n in range(31)})]
+                           bytes(excess)]
         for index, damaged in enumerate(invalid_sources):
             bad = directory / f"bad-source-{index}"
             destination = directory / f"refused-{index}"

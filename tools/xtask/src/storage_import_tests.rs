@@ -48,7 +48,7 @@ fn envelope_version_features_geometry_manifest_source_and_partial_images_fail_cl
     let source = source_image();
     let entries = source_entries(&source).unwrap();
     let candidate = build_candidate(&source, &entries).unwrap();
-    let envelope = header(&digest(&source), &validate_entries(&entries).unwrap());
+    let envelope = header(&source, &validate_entries(&entries).unwrap()).unwrap();
     // Every envelope byte is checked, including version/features/hash fields.
     for index in (HEADER_OFFSET..HEADER_OFFSET + envelope.len())
         .chain(MANIFEST_OFFSET..MANIFEST_OFFSET + validate_entries(&entries).unwrap().len())
@@ -351,7 +351,8 @@ fn repeated_read_only_recovery_failures_never_mutate_and_fresh_retry_succeeds() 
     let entries = source_entries(&source).unwrap();
     let original = build_candidate(&source, &entries).unwrap();
     let mut candidate = original.clone();
-    let commands = verify_with(&source, &entries, &mut candidate, None).unwrap();
+    let (commands, extracted) = verify_with(&source, &entries, &mut candidate, None).unwrap();
+    assert_eq!(extracted, entries);
     for at in 0..commands {
         for after in [false, true] {
             for _ in 0..2 {
@@ -372,4 +373,41 @@ fn repeated_read_only_recovery_failures_never_mutate_and_fresh_retry_succeeds() 
         "STORAGE_IMPORT_RECOVERY_FAILURES_OK schedules={} repeat=2 unchanged=true retry=passed",
         commands * 2
     );
+}
+
+#[test]
+fn downgrade_extracts_provider_bytes_and_refuses_corruption_or_v3_exhaustion() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = |name| temp.path().join(name);
+    let source = source_image();
+    fs::write(path("source"), &source).unwrap();
+    storage_conversion::convert(&path("source"), &path("extended"), true).unwrap();
+    migrate(&path("extended"), &path("candidate")).unwrap();
+    let candidate = fs::read(path("candidate")).unwrap();
+    assert!(candidate[HEADER_OFFSET..].starts_with(b"GENOS-MIGRATION 1\nsource=GFS2-4\n"));
+    downgrade(&path("extended"), &path("candidate"), &path("result")).unwrap();
+    let recovered = storage_conversion::selected(&fs::read(path("result")).unwrap()).unwrap();
+    assert_eq!(recovered.version, 3);
+    assert_eq!(recovered.entries, source_entries(&source).unwrap());
+    assert!(downgrade(&path("source"), &path("candidate"), &path("wrong")).is_err());
+    assert!(!path("wrong").exists());
+    let mut damaged = candidate.clone();
+    damaged[VOLUME_OFFSET..].fill(0);
+    fs::write(path("damaged"), damaged).unwrap();
+    assert!(downgrade(&path("extended"), &path("damaged"), &path("wrong")).is_err());
+    assert!(!path("wrong").exists());
+    assert_eq!(fs::read(path("candidate")).unwrap(), candidate);
+    let mut slot = storage_conversion::selected(&source).unwrap();
+    slot.entries[1].data = vec![0x93; 1 << 20];
+    slot.entries[2].data = vec![0x7e; 1 << 20];
+    storage_conversion::publish(&slot, &path("full"), true, &mut |_| Ok(())).unwrap();
+    migrate(&path("full"), &path("imported")).unwrap();
+    let error = downgrade(&path("full"), &path("imported"), &path("lossy")).unwrap_err();
+    assert!(
+        error.contains("17 KiB") && error.matches("8192").count() == 2,
+        "{error}"
+    );
+    assert!(!path("lossy").exists());
+    verify(&path("full"), &path("imported")).unwrap();
+    assert_eq!(fs::read_dir(temp.path()).unwrap().count(), 7);
 }

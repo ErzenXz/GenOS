@@ -12,9 +12,7 @@ use kernel::{
     storage_device::{BlockAdapter, SectorIo},
 };
 
-use crate::{
-    inspect_filesystem_bytes, storage_manifest::Manifest, storage_transfer, InspectedEntry,
-};
+use crate::{storage_conversion, storage_manifest::Manifest, storage_transfer, InspectedEntry};
 
 const IMAGE_BYTES: usize = 8 * 1024 * 1024;
 const PARTITION_LBA: usize = 64;
@@ -30,7 +28,7 @@ const OWNER: ProcessKey = ProcessKey {
     slot: 0,
     incarnation: 1,
 };
-const PREFIX: &str = "GENOS-MIGRATION 1\nsource=GFS2-3\ntarget=littlefs-2.1\npolicy=ascii-ci-v1\nmetadata=absent\nfeatures=0\n";
+const PROFILE: &str = "target=littlefs-2.1\npolicy=ascii-ci-v1\nmetadata=absent\nfeatures=0\n";
 
 fn digest(bytes: &[u8]) -> String {
     crate::storage_manifest::payload_hash(bytes)
@@ -45,11 +43,7 @@ fn checked<T>(result: Result<T, kernel::growth_provider::Error>) -> Result<T, St
 }
 
 fn source_entries(bytes: &[u8]) -> Result<Vec<InspectedEntry>, String> {
-    let slot = inspect_filesystem_bytes(bytes)?
-        .valid_slots
-        .into_iter()
-        .max_by_key(|slot| (slot.generation, std::cmp::Reverse(slot.slot)))
-        .ok_or("no recovered source snapshot")?;
+    let slot = storage_conversion::selected(bytes)?;
     validate_entries(&slot.entries)?;
     Ok(slot.entries)
 }
@@ -83,9 +77,11 @@ fn validate_entries(entries: &[InspectedEntry]) -> Result<Vec<u8>, String> {
     Ok(manifest)
 }
 
-fn header(source_hash: &str, manifest: &[u8]) -> Vec<u8> {
-    let body = format!("{PREFIX}source-sha256={source_hash}\nmanifest-bytes={}\nmanifest-sha256={}\nvolume-lba={}\nvolume-sectors={VOLUME_SECTORS}\n", manifest.len(), digest(manifest), VOLUME_OFFSET / 512);
-    format!("{body}checksum={}\n", digest(body.as_bytes())).into_bytes()
+fn header(source: &[u8], manifest: &[u8]) -> Result<Vec<u8>, String> {
+    let version = storage_conversion::selected(source)?.version;
+    let source_hash = digest(source);
+    let body = format!("GENOS-MIGRATION 1\nsource=GFS2-{version}\n{PROFILE}source-sha256={source_hash}\nmanifest-bytes={}\nmanifest-sha256={}\nvolume-lba={}\nvolume-sectors={VOLUME_SECTORS}\n", manifest.len(), digest(manifest), VOLUME_OFFSET / 512);
+    Ok(format!("{body}checksum={}\n", digest(body.as_bytes())).into_bytes())
 }
 
 struct Disk<'a> {
@@ -178,7 +174,7 @@ fn build_candidate(source: &[u8], entries: &[InspectedEntry]) -> Result<Vec<u8>,
     bytes[454..458].copy_from_slice(&(PARTITION_LBA as u32).to_le_bytes());
     bytes[458..462].copy_from_slice(&((IMAGE_BYTES / 512 - PARTITION_LBA) as u32).to_le_bytes());
     bytes[510..512].copy_from_slice(&[0x55, 0xaa]);
-    let envelope = header(&digest(source), &manifest);
+    let envelope = header(source, &manifest)?;
     bytes[HEADER_OFFSET..HEADER_OFFSET + envelope.len()].copy_from_slice(&envelope);
     bytes[MANIFEST_OFFSET..MANIFEST_OFFSET + manifest.len()].copy_from_slice(&manifest);
     populate(
@@ -203,9 +199,9 @@ fn verify_with(
     entries: &[InspectedEntry],
     bytes: &mut [u8],
     fail: Option<(usize, bool)>,
-) -> Result<usize, String> {
+) -> Result<(usize, Vec<InspectedEntry>), String> {
     let manifest = validate_entries(entries)?;
-    let expected_header = header(&digest(source), &manifest);
+    let expected_header = header(source, &manifest)?;
     // Exact canonical envelope checks versions, geometry, source identity,
     // source manifest and reserved bytes before any littlefs calls.
     if bytes.len() != IMAGE_BYTES
@@ -290,6 +286,7 @@ fn verify_with(
     {
         return Err("candidate namespace differs".into());
     }
+    let mut extracted = Vec::new();
     for entry in entries {
         let meta = found
             .iter()
@@ -299,9 +296,9 @@ fn verify_with(
         if meta.directory != entry.directory || meta.bytes as usize != entry.data.len() {
             return Err("candidate kind/length differs".into());
         }
+        let mut data = Vec::new();
         if !entry.directory {
             let id = checked(provider.open(OWNER, provider_path(&entry.path)?, OpenMode::Read))?;
-            let mut data = Vec::new();
             let mut buffer = [0; 4096];
             loop {
                 let count = checked(provider.read_at(OWNER, id, data.len(), &mut buffer))?;
@@ -318,9 +315,31 @@ fn verify_with(
                 return Err("candidate payload differs".into());
             }
         }
+        extracted.push(InspectedEntry {
+            path: entry.path.clone(),
+            directory: meta.directory,
+            data,
+        });
     }
     drop(provider);
-    Ok(disk.commands)
+    Ok((disk.commands, extracted))
+}
+
+pub(super) fn downgrade(source: &Path, candidate: &Path, destination: &Path) -> Result<(), String> {
+    let source = storage_transfer::read_image(source)?;
+    let mut slot = storage_conversion::selected(&source)?;
+    // Read file data from the provider. The retained image binds generation,
+    // insertion order and identity, none of which littlefs can supply alone.
+    let (_, entries) = verify_with(
+        &source,
+        &slot.entries,
+        &mut read_candidate(candidate)?,
+        None,
+    )?;
+    slot.entries = entries;
+    storage_conversion::publish(&slot, destination, false, &mut |_| Ok(()))?;
+    println!("Published verified littlefs contents as read-only GFS2 v3");
+    Ok(())
 }
 
 fn read_candidate(path: &Path) -> Result<Vec<u8>, String> {

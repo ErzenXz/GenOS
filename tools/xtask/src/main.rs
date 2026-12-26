@@ -107,6 +107,12 @@ fn main() {
             }
             _ => Err(format!("usage: cargo xtask {command} IMAGE MANIFEST")),
         },
+        #[cfg(feature = "growth-import")]
+        "downgrade-data" => match (args.next(),args.next(),args.next()) {
+            (Some(source),Some(candidate),Some(destination)) if args.next().is_none() =>
+                storage_import::downgrade(Path::new(&source),Path::new(&candidate),Path::new(&destination)),
+            _ => Err("usage: cargo run -p xtask --features growth-import -- downgrade-data SOURCE CANDIDATE NEW_V3_IMAGE".into()),
+        },
         "migrate-data" | "verify-migrated-data" => match (args.next(), args.next()) {
             (Some(source), Some(candidate)) if args.next().is_none() => {
                 #[cfg(feature = "growth-import")]
