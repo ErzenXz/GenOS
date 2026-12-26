@@ -8,6 +8,42 @@ use pipe_io::{Error, Io};
 #[link_section = ".data.process"]
 static mut PROCESS: runtime::UserProcessHeader = runtime::UserProcessHeader::empty();
 
+static mut KEY: runtime::UserInputEvent = runtime::UserInputEvent::empty();
+
+/// Interactive diagnostic stage. The parent can promote an already running
+/// background job, so wait for its grant without blocking the shell's input.
+fn key_status(token: u64) -> u8 {
+    if runtime::check_compatibility(
+        runtime::ABI_VERSION,
+        runtime::IMAGE_LAYOUT_VERSION,
+        runtime::FEATURE_FOREGROUND,
+    ) != 0
+    {
+        return 78;
+    }
+    for _ in 0..4096 {
+        if runtime::console_mode(
+            token,
+            runtime::CONSOLE_MODE_SET,
+            runtime::CONSOLE_MODE_LITERAL,
+        ) == 0
+        {
+            // SAFETY: the single worker thread exclusively owns this mapped
+            // ABI field. The synchronous wait completes before the read.
+            let event = unsafe { &mut *core::ptr::addr_of_mut!(KEY) };
+            if runtime::wait_input(event, runtime::INPUT_MASK_KEYBOARD)
+                == core::mem::size_of_val(event) as u64
+                && event.code == runtime::KEY_CHAR
+            {
+                return event.value0 as u8;
+            }
+            break;
+        }
+        runtime::sleep(1);
+    }
+    2
+}
+
 struct Streams {
     reader: u64,
     writer: u64,
@@ -61,7 +97,7 @@ impl Io for Streams {
 #[no_mangle]
 #[link_section = ".text._start"]
 pub unsafe extern "C" fn _start(
-    _token: u64,
+    token: u64,
     argument: *const u8,
     length: usize,
     reader: u64,
@@ -81,7 +117,15 @@ pub unsafe extern "C" fn _start(
     // SAFETY: the entry contract establishes this private stack interval;
     // the checked length is bounded and no reference survives process exit.
     let mode = unsafe { core::slice::from_raw_parts(argument, length) };
-    runtime::exit(pipe_io::run(mode, &mut Streams { reader, writer }))
+    let mut streams = Streams { reader, writer };
+    if mode == b"pipe" {
+        let status = key_status(token);
+        if status == b'!' {
+            let _ = streams.fault();
+        }
+        runtime::exit(status);
+    }
+    runtime::exit(pipe_io::run(mode, &mut streams))
 }
 
 #[panic_handler]

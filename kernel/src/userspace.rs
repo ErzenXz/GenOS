@@ -2820,7 +2820,7 @@ impl ProcessManager {
                 })
         });
         let candidate = self.slots[index].as_ref().unwrap();
-        let denied = if candidate.pipeline_member || self.console_interrupt_armed() {
+        let denied = if candidate.pipeline_member || self.console_process_active() {
             !self.console_recipient(candidate)
         } else {
             self.console_mode
@@ -2850,7 +2850,7 @@ impl ProcessManager {
         &mut self,
         input: InputEvent,
     ) -> Result<Option<ProcessUpdate>, LaunchError> {
-        if self.console_interrupt_armed() && matches!(input, InputEvent::Key(_)) {
+        if self.console_process_active() && matches!(input, InputEvent::Key(_)) {
             return self.deliver_console_input(input);
         }
         self.deliver_input_owned(input, false)

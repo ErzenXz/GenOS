@@ -64,6 +64,22 @@ class PipelineHarnessTests(unittest.TestCase):
             self.assertEqual(commands, [command for command, _ in proof.steps[1:]])
             self.assertIn(b"\x03", commands)
 
+    def test_delegation_requires_both_literal_reads_and_preserves_the_other_group(self):
+        lines = transcript()
+        _, commands = replay(lines)
+        self.assertIn(b"fg 1\r", commands)
+        self.assertIn(b"pause %1\r", commands)
+        self.assertIn(b"waitfor %5 1000\r", commands)
+        for expected, wrong in [
+            ("pipeline stages=27,27", "pipeline stages=27,0"),
+            ("running pipeline 2", "finished pipeline 2"),
+            ("paused pipeline 6", "running pipeline 6"),
+            ("pipeline stages=134,0", "pipeline stages=0,0"),
+        ]:
+            self.assertIn(expected, lines)
+            with self.assertRaises(ValueError):
+                replay([wrong if line == expected else line for line in lines])
+
     def test_every_omitted_response_is_rejected(self):
         for mode in ("normal", "validation"):
             lines = transcript(mode)

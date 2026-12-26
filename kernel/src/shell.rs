@@ -27,6 +27,7 @@ pub fn run_terminal(_boot_info: &'static BootInfo, mut runtime: RuntimeCoordinat
     let mut decoder = SerialKeys::new();
     let mut previous_mode = runtime.console_mode();
     let mut previous_delegate = None;
+    let mut announced = None;
     serial::println("");
     if initial_prompt_sent {
         serial::print("genos> ");
@@ -42,6 +43,14 @@ pub fn run_terminal(_boot_info: &'static BootInfo, mut runtime: RuntimeCoordinat
         let literal = mode & genos_abi::USER_CONSOLE_MODE_LITERAL != 0;
         let interrupt_armed = runtime.console_interrupt_armed();
         let delegate = interrupt_armed.then(|| runtime.console_waiter()).flatten();
+        // Announce only a parked destination. A worker's own write can be
+        // preempted before WAIT_INPUT, causing a fast reply to be discarded.
+        if !interrupt_armed {
+            announced = None;
+        } else if delegate.is_some() && delegate != announced {
+            serial::println("pipeline key ready");
+            announced = delegate;
+        }
         if mode != previous_mode || delegate != previous_delegate {
             previous_delegate = delegate;
             // An old partial escape or CR must not survive a mode change or

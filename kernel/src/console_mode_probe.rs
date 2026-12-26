@@ -94,6 +94,10 @@ pub(super) fn run() {
         }
         // A nonconsole process cannot use another process's genuine handle.
         check(!manager.slots[2].as_ref().unwrap().console_process);
+        // A non-pipeline child must not occupy the single input destination
+        // between a prompt wakeup and the shell's next wait.
+        input_wait(&mut manager, 2);
+        check(manager.slots[2].as_ref().unwrap().pending_input.is_none());
         check(control(&mut manager, 2, handle, SET, 0) == DENIED);
         unchanged(&manager, DEFAULT, None);
 

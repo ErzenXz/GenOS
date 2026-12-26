@@ -330,6 +330,11 @@ impl ParsedLine {
 }
 
 fn parse_line_number(input: &[u8]) -> Option<u64> {
+    decimal(input).filter(|value| (1..=1048576).contains(value))
+}
+
+#[inline(never)]
+pub fn decimal(input: &[u8]) -> Option<u64> {
     if input.is_empty() {
         return None;
     }
@@ -340,7 +345,7 @@ fn parse_line_number(input: &[u8]) -> Option<u64> {
         }
         value = value.checked_mul(10)?.checked_add(u64::from(byte - b'0'))?;
     }
-    (1..=1048576).contains(&value).then_some(value)
+    Some(value)
 }
 
 // Keep lookup's iterator/comparison register pressure separate from command
@@ -430,20 +435,11 @@ pub fn job_batch(line: &[u8]) -> Option<Batch> {
 
 /// A wait budget counts one-tick sleeps. Zero performs one nonblocking poll.
 pub fn wait_budget(input: &[u8]) -> Option<(u64, u64)> {
-    let mut parts = input
-        .split(u8::is_ascii_whitespace)
-        .filter(|s| !s.is_empty());
-    let number = |digits: &[u8]| {
-        digits.iter().try_fold(0u64, |n, &digit| {
-            if !digit.is_ascii_digit() {
-                return None;
-            }
-            n.checked_mul(10)?.checked_add(u64::from(digit - b'0'))
-        })
-    };
-    let id = number(parts.next()?)?;
-    let ticks = number(parts.next()?)?;
-    (id != 0 && ticks <= 1000 && parts.next().is_none()).then_some((id, ticks))
+    let input = input.trim_ascii();
+    let split = input.iter().position(u8::is_ascii_whitespace)?;
+    let id = decimal(&input[..split])?;
+    let ticks = decimal(input[split..].trim_ascii_start())?;
+    (id != 0 && ticks <= 1000).then_some((id, ticks))
 }
 
 #[cfg(test)]

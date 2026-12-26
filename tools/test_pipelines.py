@@ -129,6 +129,47 @@ class Proof:
                                 ("gen | cat | cat | cat", 125),
                                 ("gen || cat", 125)):
             scenario(command, [f"pipeline status={status}"])
+        if mode == "normal":
+            # Each key stage waits for actual foreground authority. The two
+            # stages contend for the same mode and receive one raw byte each.
+            self.steps.append((b"pipe | pipe\r", ["pipeline key ready"]))
+            self.steps.append((b"\x1b", ["pipeline key ready"]))
+            scenario(b"\x1b", ["pipeline stages=27,27", "pipeline status=27"])
+            self.steps.append((b"pipe | cat\r", ["pipeline key ready"]))
+            scenario(b"!", ["@fault", "pipeline stages=134,0", "pipeline status=0"])
+            add("touch /TMP/A", ["file touched"])
+            add("touch /TMP/B", ["file touched"])
+            add("bg pipe > /TMP/A", ["started pipeline 1"])
+            add("bg hold > /TMP/B", ["started pipeline 2"])
+            add("bg hold > /TMP/B", ["pipeline slot full; use jobs then fg or cancel"])
+            add("pause %1", ["paused pipeline 1"])
+            add("waitfor %1 2", ["pending pipeline 1"])
+            add("jobs", ["paused pipeline 1", "running pipeline 2"])
+            self.steps.append((b"fg 1\r", ["pipeline key ready"]))
+            add(b"\x03", ["pipeline canceled waits=0", "pipeline stages=137", "pipeline status=130"])
+            add("cancel 1", ["unknown pipeline; use jobs"])
+            add("jobs", ["running pipeline 2"])
+            # A live background drain must fit alongside all three stages.
+            self.steps.append((b"gen | cat | hold\r", ["pipeline parked"]))
+            add(b"\x03", ["pipeline canceled waits=2", "@canceled-stages", "pipeline status=130"])
+            add("pause %2", ["paused pipeline 2"])
+            add("resume %2", ["resumed pipeline 2"])
+            add("stop %2", ["pipeline canceled waits=0", "pipeline stages=137", "pipeline status=130"])
+            add("bg gen | slow > /TMP/A", ["started pipeline 3"])
+            add("waitfor %3 0", ["pending pipeline 3"])
+            add("bg gen | cat | hold > /TMP/B", ["started pipeline 4"])
+            add("cancel 4", ["@running-canceled-waits", "@running-canceled-stages", "pipeline status=130"])
+            add("fg 3", ["pipeline stages=0,0", "pipeline status=0"])
+            add("bg gen > /TMP/A", ["started pipeline 5"])
+            add("waitfor %5 1000", ["pipeline stages=0", "pipeline status=0"])
+            add("cancel 5", ["unknown pipeline; use jobs"])
+            add("bg hold > /TMP/B", ["started pipeline 6"])
+            add("pause all", ["paused pipeline 6"])
+            add("write /TMP/C.SH 'echo live-script'", ["file written"])
+            add("source /TMP/C.SH", ["live-script", "script status=0"])
+            add("jobs", ["paused pipeline 6"])
+            add("stop all", ["pipeline canceled waits=0", "pipeline stages=137", "pipeline status=130"])
+            scenario("jobs", ["no pipelines"])
         self.shell_pid = None
         self.guest_ready = False
         self.spawn_ready = False
