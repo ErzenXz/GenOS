@@ -246,6 +246,12 @@ pub fn uptime_seconds() -> Option<u64> {
     (value <= u64::MAX / TIMER_HZ).then_some(value)
 }
 
+/// A public DNS query tag, potentially sequential on a CPU without entropy.
+pub fn dns_id() -> Option<u16> {
+    // SAFETY: scalar syscall with zero reserved arguments and no pointers.
+    u16::try_from(unsafe { syscall(genos_abi::USER_SYSCALL_DNS_ID, [0; 6]) }).ok()
+}
+
 pub fn sleep(ticks: u64) -> u64 {
     unsafe { syscall(SYSCALL_SLEEP, [ticks, 0, 0, 0, 0, 0]) }
 }
@@ -736,7 +742,7 @@ pub fn executable_open(name: &[u8]) -> u64 {
     }
 }
 
-/// Launch with one nonempty file-path argument and the caller's directory scope.
+/// Launch with one nonempty file-path argument and READ access to that argument in the caller's cwd.
 /// Returns a process handle for the existing status/kill/reap operations.
 pub fn native_spawn(supervisor: u64, executable: u64, argument: &[u8]) -> u64 {
     // SAFETY: argument remains readable until the kernel owns its copied bytes.
@@ -772,6 +778,35 @@ pub fn spawn_explicit(supervisor: u64, request: &UserSpawnRequest) -> u64 {
                 bytes.len() as u64,
                 0,
                 0,
+                0,
+            ],
+        )
+    }
+}
+
+pub use genos_abi::USER_FEATURE_SPAWN_GRANTED as FEATURE_SPAWN_GRANTED;
+
+/// As spawn_explicit, with a non-snapshot regular file (zero to omit)
+/// copied as READ into RCX and/or a writable READ|MANAGE directory.
+/// Check FEATURE_SPAWN_GRANTED first. Both source handles stay with the caller.
+pub fn spawn_granted(
+    supervisor: u64,
+    request: &UserSpawnRequest,
+    file: u64,
+    writable: bool,
+) -> u64 {
+    let bytes = request.encode();
+    // SAFETY: the fixed record remains live and readable until synchronous
+    // copy-in completes. No pointer is retained by deferred launch.
+    unsafe {
+        syscall(
+            genos_abi::USER_SYSCALL_SPAWN_GRANTED,
+            [
+                supervisor,
+                bytes.as_ptr() as u64,
+                bytes.len() as u64,
+                file,
+                writable as u64,
                 0,
             ],
         )

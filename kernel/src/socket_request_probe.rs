@@ -86,6 +86,19 @@ pub(super) fn run() {
         check(manager.slots.iter().all(Option::is_none));
         manager.spawn_shell(TASK).unwrap();
         check(!manager.socket_request_active(last.unwrap()));
+        manager.complete_socket_open(index, protocol as u64);
+        let handle = manager.slots[index].as_ref().unwrap().process.context.rax;
+        manager.complete_socket_connect(index, handle, 0x0a00_0202, 1);
+        let process = &mut manager.slots[index].as_mut().unwrap().process;
+        process.egress = process.egress.admit(process.profile, 16 << 20).unwrap();
+        let mut data = FileWriteBuffer::empty();
+        check(data.set_len(1));
+        manager.complete_socket_send(index, handle, data);
+        check(
+            manager.slots[index].as_ref().unwrap().process.context.rax
+                == genos_abi::USER_ERROR_UNAVAILABLE,
+        );
+        check(manager.begin_socket_request(index).is_none());
         manager.kill(TASK).unwrap();
         manager.wait(TASK).unwrap();
         check(memory::allocated_frames() == frames && active_process_count() == active);

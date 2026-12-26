@@ -38,6 +38,20 @@ spawn_code:
     je spawn_child
     cmp edi, 2
     je spawn_hold
+    cmp qword ptr [rbx + 88], 0
+    je spawn_original
+    mov rdi, [rbx + 80]
+    lea rsi, [rbx + 128]
+    mov edx, 752
+    mov r10, [rbx + 88]
+    xor r8d, r8d
+    xor r9d, r9d
+    mov eax, 71
+    int 0x80
+    cmp rax, -16
+    ja spawn_fail
+    jmp spawn_hold
+spawn_original:
     // Compatibility, whole-range copy-in, version and late stdio denial.
     mov edi, 19
     mov esi, 2
@@ -91,6 +105,19 @@ spawn_hold:
     jmp spawn_hold
 spawn_child:
     mov r12, rsi
+    cmp byte ptr [r12 + 240], 'g'
+    jne spawn_standard_child
+    mov rdi, rcx
+    lea rsi, [rbx + 256]
+    mov edx, 32
+    spawn_call 14
+    cmp eax, 32
+    jne spawn_fail
+    cmp qword ptr [rbx + 280], 1
+    jne spawn_fail
+    xor edi, edi
+    jmp spawn_exit
+spawn_standard_child:
     cmp edx, 752
     jne spawn_fail
     mov rax, rsp

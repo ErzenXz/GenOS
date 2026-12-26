@@ -109,6 +109,12 @@ pub const USER_SYSCALL_UPTIME: u64 = 69;
 pub const USER_FEATURE_UPTIME: u64 = 2048;
 /// Suspend or restore scheduling of a live child selected by a process handle.
 pub const USER_SYSCALL_PROCESS_PAUSE: u64 = 70;
+/// Spawn with optional regular-file READ and writable scope grants.
+pub const USER_SYSCALL_SPAWN_GRANTED: u64 = 71;
+pub const USER_FEATURE_SPAWN_GRANTED: u64 = 8192;
+/// Non-secret DNS transaction tag. Not a random-number API.
+pub const USER_SYSCALL_DNS_ID: u64 = 72;
+pub const USER_FEATURE_DNS_ID: u64 = 16384;
 pub const USER_FEATURE_PROCESS_PAUSE: u64 = 4096;
 pub const USER_PROCESS_QUOTA_GET: u64 = 0;
 pub const USER_PROCESS_QUOTA_SET: u64 = 1;
@@ -149,7 +155,9 @@ pub const USER_FEATURES: u64 = USER_FEATURE_OWNED_HEAP
     | USER_FEATURE_PROCESS_QUOTA
     | USER_FEATURE_TIMED_INPUT
     | USER_FEATURE_UPTIME
-    | USER_FEATURE_PROCESS_PAUSE;
+    | USER_FEATURE_PROCESS_PAUSE
+    | USER_FEATURE_SPAWN_GRANTED
+    | USER_FEATURE_DNS_ID;
 pub const USER_HEAP_PAGE_CAPACITY: u64 = 32;
 pub const USER_CONSOLE_LINE_OUTPUT: u64 = 0;
 pub const USER_CONSOLE_LINE_PROMPT: u64 = 1;

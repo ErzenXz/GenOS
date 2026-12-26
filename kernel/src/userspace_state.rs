@@ -11,6 +11,7 @@ pub(super) enum ProcessEvent {
     },
     SpawnExplicit {
         supervisor: u64,
+        grants: spawn::Grants,
     },
     None,
     FileTool(kernel::file_tool_command::Command),
@@ -214,6 +215,8 @@ pub(crate) struct UserProcess {
     pub(super) lifecycle_handle: u64,
     pub(super) spawn_request: Option<genos_abi::UserSpawnRequest>,
     pub(super) explicit_spawn: bool,
+    pub(super) dns_sequence: u16,
+    pub(super) egress: kernel::sandbox::Egress,
     pub(super) profile: kernel::sandbox::Profile,
     pub(super) frames_released: bool,
     pub(super) killed: bool,
@@ -233,6 +236,8 @@ pub(super) struct ManagedProcess {
     pub(super) blocked_on: BlockReason,
     pub(super) request_ids: RequestSequence,
     pub(super) handles: HandleTable<HANDLE_TABLE_CAPACITY>,
+    pub(super) storage: kernel::sandbox::Storage,
+    pub(super) granted_path: Option<FixedText>,
     pub(super) directory_scope: DirectoryScope,
     pub(super) file_handles: FileHandles,
     pub(super) endpoints: EndpointState,
@@ -267,7 +272,7 @@ pub(super) struct PendingProcessLaunch {
     pub(super) image: u64,
     pub(super) mode: u64,
     pub(super) argument: Option<FixedText>,
-    pub(super) explicit: Option<genos_abi::UserSpawnRequest>,
+    pub(super) explicit: Option<(genos_abi::UserSpawnRequest, spawn::Grants)>,
     pub(super) stdio: Option<[u64; 2]>,
 }
 
@@ -396,6 +401,8 @@ impl ManagedProcess {
             blocked_on: BlockReason::None,
             request_ids: RequestSequence::new(),
             handles,
+            storage: Default::default(),
+            granted_path: None,
             directory_scope: DirectoryScope::new(FixedText::from_str("/")).expect("valid root"),
             file_handles: FileHandles::new(process.pid),
             endpoints,
@@ -473,6 +480,7 @@ impl ManagedProcess {
             slot: self.key.slot,
             incarnation: self.key.incarnation,
         });
+        self.granted_path = None;
         self.handles.clear();
         self.file_handles.clear();
         self.endpoints.clear_payload();
@@ -558,6 +566,7 @@ impl ManagedProcess {
 
     pub(super) fn resources_are_revoked(&self) -> bool {
         self.handles.is_empty()
+            && self.granted_path.is_none()
             && self.file_handles.is_empty()
             && self.endpoints.resources_are_revoked()
             && self.sockets.len_owner(SocketOwner {
@@ -605,9 +614,10 @@ impl kernel::userspace_copy::Memory for UserProcess {
 pub(super) fn run_owner_probe(bytes: &[u8]) -> bool {
     let baseline = memory::allocated_frames();
     let active = active_process_count();
-    let Ok(process) = build_process(127, TOKEN_DYNAMIC_BASE | 127, bytes) else {
+    let Ok(mut process) = build_process(127, TOKEN_DYNAMIC_BASE | 127, bytes) else {
         return false;
     };
+    process.profile = kernel::sandbox::Profile::ScopedReader;
     let mut owner = ManagedProcess::new(
         ProcessKey {
             slot: 0,

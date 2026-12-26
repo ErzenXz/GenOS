@@ -40,10 +40,10 @@ It is not an exhaustive unsafe-code or scheduler-interleaving review.
 
 | Boundary and source | Current enforcement and remaining exposure |
 | --- | --- |
-| Cross-process: `capability.rs`, `endpoint.rs`, `userspace.rs`, `user_copy.rs` | The caller's typed registry and exact owner/incarnation/request identify authority; numeric PIDs/addresses alone do not authorize lifecycle control or user copying. Close/exit/fault/kill revoke handles. The call-63 ScopedReader profile denies endpoint creation/discovery and has no endpoint grants. The legacy developer profile can discover published PIDs. Service supervision delegates send-only endpoints tied to live service/process incarnations. EndpointService members cannot create/discover endpoints, and ambient PID connection cannot target their endpoints; general recipient/permission policy remains open. |
-| Filesystem: `path_policy.rs`, `userspace.rs`, `runtime.rs` | Canonical case-insensitive paths, namespace roots, rights and live typed handles constrain operations. Writable opens/mutations remain restricted to `/USER`; removal revokes matching handles across processes. Legacy developer children inherit parent scope. Call-63 children receive the explicitly selected READ directory as an immutable root/cwd ceiling and may open only READ objects inside it. Writable/manage opens and file-tool mutations are denied. Deferred dispatch now revalidates live rights, kind, path and cursor after exact parked identity; authority loss wakes the exact surviving request once with an error. Namespace confinement is not a multiuser permission system. |
-| Services/launch: `userspace.rs`, `runtime.rs` | Console/lifecycle handles and process handles authorize supervisor actions. Call-63 children receive exactly three moved stdio ends and the explicitly resolved READ directory scope. A default-deny syscall allowlist removes ambient console/network/executable/endpoint entry and mutation calls. Initial handle and mapped-leaf budgets remain enforced during execution. Supervised service members now use EndpointService, with only lifecycle/metadata and typed endpoint send/receive/close calls. They receive one initial receive endpoint and no filesystem, output, heap-growth, stream, network or spawn authority. Call-55 and other developer launches still use the legacy developer profile, with ambient opens/network/discovery; SEC1 remains incomplete until these launch paths migrate to explicit grants. |
-| Network: `socket.rs`, `userspace.rs`, `runtime.rs` | Process-owned socket generations, per-owner/global listener bounds and exact transport identities constrain dispatch and completion. This change binds deferred transport authorization to the entire admitted destination, port and payload, rather than just payload length. Changed same-length bytes or destination must fail before transmission, preserving the original request. Socket close/owner cleanup retire the retained request. ScopedReader and EndpointService cannot create/discover sockets or use compatibility exchanges. Legacy developer processes retain those paths; no per-service egress/port policy exists. |
+| Cross-process: `capability.rs`, `endpoint.rs`, `userspace.rs`, `user_copy.rs` | The caller's typed registry and exact owner/incarnation/request identify authority; numeric PIDs/addresses alone do not authorize lifecycle control or user copying. Close/exit/fault/kill revoke handles. The call-63 ScopedReader profile denies endpoint creation/discovery and has no endpoint grants. Only coordination children may connect by PID to their exact live coordination parent. Service supervision delegates send-only endpoints tied to live service/process incarnations. EndpointService members cannot create/discover endpoints, and ambient PID connection cannot target their endpoints; general recipient/permission policy remains open. |
+| Filesystem: `path_policy.rs`, `userspace.rs`, `runtime.rs` | Canonical case-insensitive paths, namespace roots, rights and live typed handles constrain operations. Writable opens and mutations require a mutable path under `/USER` or `/TMP`. Removal revokes matching handles across processes. Call 55 allows only the supplied path in the launch cwd, READ and output. This names a path, so replacement at that path remains visible. Call-63 children receive the explicitly selected READ directory as an immutable root/cwd ceiling and may open only READ objects inside it. Writable/manage opens and file-tool mutations are denied. Deferred dispatch now revalidates live rights, kind, path and cursor after exact parked identity; authority loss wakes the exact surviving request once with an error. Namespace confinement is not a multiuser permission system. |
+| Services/launch: `userspace.rs`, `runtime.rs` | Console/lifecycle handles and process handles authorize supervisor actions. Call-63 children receive exactly three moved stdio ends and the explicitly resolved READ directory scope. A default-deny syscall allowlist removes ambient console/network/executable/endpoint entry and mutation calls. Initial handle and mapped-leaf budgets remain enforced during execution. Supervised service members now use EndpointService, with only lifecycle/metadata and typed endpoint send/receive/close calls. They receive one initial receive endpoint and no filesystem, output, heap-growth, stream, network or spawn authority. Call 64 receives stream operations. Built-in tasks receive mode-specific grants. The trusted console receives an explicit supervisor allowlist. |
+| Network: `socket.rs`, `userspace.rs`, `runtime.rs` | Process-owned socket generations, per-owner/global listener bounds and exact transport identities constrain dispatch and completion. This change binds deferred transport authorization to the entire admitted destination, port and payload, rather than just payload length. Changed same-length bytes or destination must fail before transmission, preserving the original request. Socket close/owner cleanup retire the retained request. ScopedReader and EndpointService cannot create/discover sockets or use compatibility exchanges. Only the trusted console profile admits these calls. Its operation and byte counters do not restrict remote ports. |
 
 The concrete corrected leak was a trusted-service confused-deputy boundary:
 a modified copy of a deferred socket request could select a different peer or
@@ -66,15 +66,15 @@ serials, manifests and hashes; test source alone is not execution evidence.
 | [x] SEC1 bounded cross-process/filesystem/service/network source audit | Audit table above, `userspace_authority.rs`, `sandbox.rs`; retained host suite and memory serial cover denied rights, exact deferred socket identity, six VFS authority revocations, replacement/replay denial, one error wakeup and frame/process cleanup. This is a bounded source review, not independent hostile-workload review. |
 | [x] SEC1 call-63 explicit grant/attenuation | `spawn_runtime_probe.S` executes Ring 3 output/socket/endpoint/executable denials, namespace escape and READ-to-WRITE/MANAGE denial; `sandbox()` proves no file-tool admission, continuing quotas and cleanup. Existing spawn probes retain construction failure/terminal-path regressions. |
 | [x] SEC1 supervised service authority | EndpointService is selected before member publication. Syscall and deferred VFS policy deny ambient filesystem/output/network/discovery/spawn; ambient PID connections cannot target service endpoints. [Retained host and two clean-source memory runs](evidence/sec1-service-authority/README.md) cover 1,960 denied calls per campaign, explicit receive, forgery/replay, queue exhaustion, revocation and exact cleanup. The full suite passed on `3fe9d02`; normal images reject the new validation proof. |
-| [ ] SEC1 all native launch paths explicit; broader review | Shell call 55 and other built-in developer launches retain compatibility ambient authority. Migrate their filesystem/network/discovery/stdout policy and retain shell compatibility tests. General delegation/egress and broader hostile cross-process/mixed-pressure campaigns remain software work. **Blocked:** independent hostile-workload/source review requires an independent reviewer. |
+| [ ] SEC1 all native launch paths explicit; broader review | Host policy tests cover fixed launch profiles. Repeat shell compatibility and stored-program denial/cleanup probes on the guest. Mixed-pressure workloads, destination policy and further delegation classes remain open. **Blocked:** independent hostile-workload/source review requires an independent reviewer. |
 | [x] SEC2 bounded entropy/reseed/failure policy | `entropy::tests` in the retained host run cover source absence, retry/health/quota exhaustion, unchanged output, old-state retirement and recovery; the reference boot records `ENTROPY_UNAVAILABLE` without weak fallback. See the exact policy below. |
-| [ ] SEC2 crypto consumer migration and physical source qualification | TCP initial sequences/transaction IDs remain predictable; there is no TLS/key/random syscall consumer. Production entropy consumption and failure policy for future secret-requiring operations remain implementation work. **Blocked:** physical RDSEED/RDRAND qualification needs a named x86_64 CPU/microcode platform; ARM-hosted TCG can only emulate instruction paths. Snapshot rollback resistance is absent. |
-| [ ] SEC2 local user/service/session permissions | Exact process incarnations, handle generations and supervised service instances exist, but no authenticated user, session credential or per-user file ownership database exists. The offline trusted-console profile does not implement multiuser identity. Provisioning, permissions, revocation and negative/cleanup tests remain software work. |
-| [x] SEC2 bounded attenuated delegation and sandbox profile | Call 63 resolves a parent READ directory, confines descendants to that scope, moves exactly three typed exclusive streams and denies mutation/ambient service discovery. `Profile::ScopedReader` is default-deny even for future syscall numbers; `Developer` preserves legacy behavior. Host policy/budget/stream tests plus the memory serial cover admission, denial, exhaustion, slot reuse and cleanup. General cross-user/endpoint delegation remains in the open identity row. |
+| [ ] SEC2 crypto consumer migration and physical source qualification | TCP, DNS and DHCP now request entropy for public identifiers. The reference CPU still uses predictable tags. TLS and key consumers remain absent. **Blocked:** physical RDSEED/RDRAND qualification needs a named x86_64 CPU/microcode platform; ARM-hosted TCG can only emulate instruction paths. Snapshot rollback resistance is absent. |
+| [ ] SEC2 local user/service/session permissions | The local supervisor checks the console incarnation and its live handles or exact service group membership for send grants. Login, provisioning, per-user file ownership and multiuser revocation remain open. |
+| [x] SEC2 bounded attenuated delegation and sandbox profile | Call 63 resolves a parent READ directory, confines descendants to that scope, moves exactly three typed exclusive streams and denies mutation/ambient service discovery. `Profile::ScopedReader` is default-deny even for future syscall numbers; the default Basic profile has lifecycle and metadata calls only. Host policy/budget/stream tests plus the memory serial cover admission, denial, exhaustion, slot reuse and cleanup. General cross-user/endpoint delegation remains in the open identity row. |
 | [x] SEC2 continuing handle/page resource limits | `HandleTable::set_limit` and `Heap::set_limit` only attenuate. Stream moves preflight remaining registry capacity; map rejects before backend allocation. The actual manager probe covers zero/one-page headroom, handle exhaustion then close/reuse and exact reclamation. Image/stack plus heap fit the requested leaf budget; mapper owner/table limits remain separate. |
-| [ ] SEC2 wider profile/resource qualification | There are fixed global queue/file/socket/process limits, but no per-identity CPU-time, persistent-storage or network-egress policy. Qualification across those resources and general writable/service profiles remains open; a scoped reader is not a complete hostile-workload sandbox. |
+| [ ] SEC2 wider profile/resource qualification | Per-process storage and egress admission have host tests. CPU-time accounting, durable owner quotas, destination restrictions and guest qualification remain open. |
 
-The close-out change deliberately spans the registry, heap, stream, syscall and
+The earlier call-63 change deliberately spans the registry, heap, stream, syscall and
 VFS adapters because enforcing an admitted grant at only one entry point leaves
 alternate authority paths. It changes no ABI number, wire record or disk format.
 A matched older kernel/runtime image rolls back behavior; existing live grants
@@ -82,15 +82,69 @@ are not migrated. Call-63 clients needing a file handle must request capacity
 beyond their three stdio ends; clients needing heap leaves must budget beyond
 the initial image plus stack. READ cwd never grants mutation permission.
 
+## Local launch policy and budgets
+
+These changes have host checks and freestanding builds. Guest execution is
+pending. Existing call numbers, ABI version, startup layout and disk format stay
+unchanged. Revert the kernel, runtime and shell together to roll back.
+
+* Call 55 requires a live lifecycle handle, executable and console grant at
+  publication. The child can reopen the exact argument, ignoring ASCII case,
+  with READ in its fixed launch cwd. It can write bounded output records.
+  It cannot enumerate the directory, select another path, open sockets, discover
+  services or spawn. Call 64 moves its reader and writer without path or console
+  access. The init read and write fixtures name `/README.TXT` and
+  `/USER/APP.TXT` respectively. Unknown calls are denied in every profile.
+* Call 71 (`USER_FEATURE_SPAWN_GRANTED`, 8192) takes the first three call-63
+  arguments, a regular file handle or zero, a writable flag (0 or 1) and a
+  reserved zero. At least one extension is required. A readable non-snapshot
+  file yields an independent READ handle in RCX with cursor zero. This grant
+  can name a file outside the directory. The parent keeps its handle. Closing
+  the original does not revoke the copy. Deletion and move still revoke by
+  path. A fourth registry slot is needed for the copy. Failed installation
+  returns the original stream ends and discards the private process.
+* Writable scope requires READ and MANAGE on a mutable directory plus a parent
+  profile permitting WRITE. The child can open, write, truncate, create
+  directories and remove entries within the root. File tools remain denied.
+  The original call 63 always selects ScopedReader.
+* The service adapter grants sends only to the current slot-zero console with
+  live console and lifecycle rights, or a secondary member of the exact ready
+  service instance. Group teardown revokes sends. These identities last only
+  within the boot and supervisor. No login or persistent credentials exist.
+
+The runtime checks cumulative limits per process incarnation before VFS
+mutation, across both volumes. A scoped writer has 256 KiB and eight creations,
+the init writer 8 KiB and one creation, and the console 64 MiB and 16,384
+creations. A successful short write spends the requested length. Copies spend
+source length, replacements spend inserted bytes and appends reserve two extra
+newline bytes. Failed operations spend nothing. Rename, truncate and deletion
+do not replenish credit. Reaping retires the counters. These are admission
+limits, so separate launches can still fill the shared volume.
+
+Each console incarnation can admit 65,536 connects, sends and compatibility
+exchanges in total and 16 MiB of outbound application payload. Socket queue
+refusals spend nothing. Compatibility attempts count even on timeout because
+the peer may have received the request. Retransmissions, transport control
+packets and kernel discovery traffic are outside this accounting.
+
+The 64-case host delegation test combines bit flips, stale replacements,
+duplicate closes, insufficient child capacity, stream rollback and cleanup.
+The memory harness requires `SECURITY_GRANTED_SPAWN_READY` after the Ring 3
+entry and manager probes. The normal image rejects this marker.
+
 ## CPU-seeded cryptographic entropy
 
 `kernel/src/entropy.rs` provides a kernel-only, allocation-free `fill` service.
 Boot makes one 32-byte probe and logs either `ENTROPY_READY` or
 `ENTROPY_UNAVAILABLE`; it never logs random bytes. Missing entropy permits the
 offline console to boot but must cause future secret-requiring operations to
-fail. There is no userspace random syscall or current TLS/key consumer. Existing
-predictable TCP initial sequences and transaction identifiers have not been
-migrated to this service; their protocol security remains open.
+fail. There is no userspace random syscall or current TLS/key consumer. TCP initial
+sequences (active, passive and compatibility), DHCP transactions and shell DNS
+queries use a fresh word when available. Call 72 (`USER_FEATURE_DNS_ID`,
+16384) takes six zeros and returns a public 16-bit DNS tag or an error. Only
+`Unsupported` selects the legacy unauthenticated protocol identifiers, including
+a wrapping per-process DNS counter. Busy, health or retry failure rejects the
+operation. Never use these public tags as secrets or authentication.
 
 Policy:
 
@@ -220,7 +274,7 @@ behavior, not well-formed syscall fuzzing or general hostile-workload
 qualification. Explicit receive, forged/wrong-role/stale handles, a full queue,
 one VFS error wakeup, replay denial and exact reclamation accompany the denials.
 
-Remaining software work: migrate call-55 and other developer/native launch
+Remaining at that revision: migrate call-55 and other developer/native launch
 paths' filesystem/network/discovery/output authority while retaining shell
 compatibility, implement general attenuated delegation and egress policy, and
 retain broader hostile cross-process/mixed-pressure campaigns. These are not

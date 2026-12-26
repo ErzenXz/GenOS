@@ -914,6 +914,7 @@ impl ProcessManager {
         let lifecycle_handle = syscall::lifecycle_handle(lifecycle_generation);
         let mut process =
             build_process(pid, handle, elf_bytes).map_err(|_| LaunchError::ProcessBuildFailed)?;
+        process.profile = kernel::sandbox::Profile::Console;
         process.console_handle = handle;
         process.lifecycle_handle = lifecycle_handle;
         process.context.rsi = lifecycle_handle;
@@ -981,9 +982,20 @@ impl ProcessManager {
         } else {
             token_mode | pid as u64
         };
-        let process =
+        let mut process =
             build_process(pid, token, elf_bytes).map_err(|_| LaunchError::ProcessBuildFailed)?;
-        self.slots[slot] = Some(ManagedProcess::new(key, task_id, None, process));
+        use kernel::sandbox::Profile;
+        process.profile = match token_mode {
+            TOKEN_FILE_MODE => Profile::ArgumentReader,
+            TOKEN_WRITE_MODE => Profile::NoteWriter,
+            TOKEN_INPUT_MODE => Profile::Input,
+            _ => Profile::Output,
+        };
+        let mut managed = ManagedProcess::new(key, task_id, None, process);
+        if token_mode == TOKEN_FILE_MODE {
+            managed.granted_path = Some(FixedText::from_str("/README.TXT"));
+        }
+        self.slots[slot] = Some(managed);
         DYNAMIC_PROCESSES.fetch_add(1, Ordering::AcqRel);
         crate::serial::trace::print("USER_ASYNC_SPAWN pid=");
         crate::serial::trace::print_u64(pid as u64);
@@ -1018,14 +1030,16 @@ impl ProcessManager {
         let child_key = self.allocate_key(child_slot)?;
         let mut parent = build_process(parent_pid, TOKEN_PARENT_MODE | child_pid as u64, elf_bytes)
             .map_err(|_| LaunchError::ProcessBuildFailed)?;
-        let child = match build_process(child_pid, TOKEN_CHILD_MODE | parent_pid as u64, elf_bytes)
-        {
-            Ok(process) => process,
-            Err(_) => {
-                reclaim_process(&mut parent).expect("failed child build leaked parent frames");
-                return Err(LaunchError::ProcessBuildFailed);
-            }
-        };
+        let mut child =
+            match build_process(child_pid, TOKEN_CHILD_MODE | parent_pid as u64, elf_bytes) {
+                Ok(process) => process,
+                Err(_) => {
+                    reclaim_process(&mut parent).expect("failed child build leaked parent frames");
+                    return Err(LaunchError::ProcessBuildFailed);
+                }
+            };
+        parent.profile = kernel::sandbox::Profile::Coordination;
+        child.profile = parent.profile;
         self.slots[parent_slot] = Some(ManagedProcess::new(
             parent_key,
             parent_task_id,
@@ -1085,7 +1099,7 @@ impl ProcessManager {
                 return Err(LaunchError::ProcessBuildFailed);
             }
         };
-        let producer_b = match build_process(
+        let mut producer_b = match build_process(
             b_pid,
             TOKEN_FANIN_PRODUCER_B_MODE | receiver_pid as u64,
             elf_bytes,
@@ -1098,6 +1112,9 @@ impl ProcessManager {
                 return Err(LaunchError::ProcessBuildFailed);
             }
         };
+        receiver.profile = kernel::sandbox::Profile::Coordination;
+        producer_a.profile = receiver.profile;
+        producer_b.profile = receiver.profile;
         self.slots[receiver_slot] = Some(ManagedProcess::new(
             receiver_key,
             receiver_task_id,
@@ -1240,7 +1257,7 @@ impl ProcessManager {
                     managed.process.context.rax = result.unwrap_or_else(stored_program_error);
                     managed.state = ManagedState::Ready;
                 }
-                ProcessEvent::SpawnExplicit { supervisor } => {
+                ProcessEvent::SpawnExplicit { supervisor, grants } => {
                     let request = self.slots[index]
                         .as_mut()
                         .unwrap()
@@ -1249,7 +1266,7 @@ impl ProcessManager {
                         .take()
                         .expect("spawn event owns copied request");
                     lifecycle_request = self
-                        .queue_explicit_spawn(index, supervisor, request)
+                        .queue_explicit_spawn(index, supervisor, request, grants)
                         .map(UserLifecycleRequest::Launch);
                 }
                 ProcessEvent::NativeSpawn {
@@ -1717,9 +1734,17 @@ impl ProcessManager {
             .handles
             .allows(handle, HandleKind::Socket, HANDLE_RIGHT_USE);
         let result = if allowed {
-            managed
-                .sockets
-                .connect(socket_owner(managed), handle, target, port)
+            if let Some(next) = managed.process.egress.admit(managed.process.profile, 0) {
+                let result = managed
+                    .sockets
+                    .connect(socket_owner(managed), handle, target, port);
+                if result.is_ok() {
+                    managed.process.egress = next;
+                }
+                result
+            } else {
+                Err(SocketError::Unavailable)
+            }
         } else {
             Err(SocketError::InvalidHandle)
         };
@@ -1815,9 +1840,21 @@ impl ProcessManager {
             .handles
             .allows(handle, HandleKind::Socket, HANDLE_RIGHT_USE);
         let result = if allowed {
-            managed
-                .sockets
-                .send(socket_owner(managed), handle, data.as_slice())
+            if let Some(next) = managed
+                .process
+                .egress
+                .admit(managed.process.profile, data.as_slice().len())
+            {
+                let result = managed
+                    .sockets
+                    .send(socket_owner(managed), handle, data.as_slice());
+                if result.is_ok() {
+                    managed.process.egress = next;
+                }
+                result
+            } else {
+                Err(SocketError::Unavailable)
+            }
         } else {
             Err(SocketError::InvalidHandle)
         };
@@ -2487,10 +2524,13 @@ impl ProcessManager {
     }
 
     fn complete_endpoint_connect(&mut self, index: usize, target_pid: u8) {
+        let caller = self.slots[index].as_ref().expect("selected process exists");
         let target_generation = self.slots.iter().flatten().find_map(|managed| {
-            (managed.process.pid == target_pid
+            (caller.process.profile == kernel::sandbox::Profile::Coordination
+                && caller.parent_key == Some(managed.key)
+                && managed.process.pid == target_pid
                 && !managed.process.completed
-                && managed.process.profile == kernel::sandbox::Profile::Developer)
+                && managed.process.profile == kernel::sandbox::Profile::Coordination)
                 .then(|| managed.endpoints.published_generation())
                 .flatten()
         });
@@ -3049,7 +3089,10 @@ impl ProcessManager {
         };
         let writable = rights & USER_FILE_RIGHT_WRITE != 0;
         let manageable = rights & USER_FILE_RIGHT_MANAGE != 0;
-        if !managed.file_rights_allowed(rights)
+        if !managed.process.profile.allows_path(
+            navigation.input.as_str(),
+            managed.granted_path.as_ref().map(FixedText::as_str),
+        ) || !managed.file_rights_allowed(rights)
             || rights == 0
             || rights & !USER_FILE_RIGHTS_MASK != 0
             || (writable && manageable)
@@ -4079,8 +4122,10 @@ pub fn run_probe(elf_bytes: &'static [u8]) {
     crate::serial::trace::print(" bytes=");
     crate::serial::trace::print_u64(elf_bytes.len() as u64);
     crate::serial::trace::println("");
-    let first = require_process(build_process(2, TOKEN_A, elf_bytes));
-    let second = require_process(build_process(3, TOKEN_B, elf_bytes));
+    let mut first = require_process(build_process(2, TOKEN_A, elf_bytes));
+    let mut second = require_process(build_process(3, TOKEN_B, elf_bytes));
+    first.profile = kernel::sandbox::Profile::Output;
+    second.profile = first.profile;
     let switch_benchmark = paging::benchmark_address_space_switch(first.space, 32)
         .filter(|result| {
             result.min_pair_cycles > 0 && result.average_pair_cycles >= result.min_pair_cycles
@@ -4252,6 +4297,7 @@ pub fn launch_init() -> Result<LaunchResult, LaunchError> {
     let token = TOKEN_DYNAMIC_BASE | pid as u64;
     let mut process =
         build_process(pid, token, elf_bytes).map_err(|_| LaunchError::ProcessBuildFailed)?;
+    process.profile = kernel::sandbox::Profile::Output;
     crate::serial::trace::print("USER_ELF_LAUNCH pid=");
     crate::serial::trace::print_u64(pid as u64);
     crate::serial::trace::println(" image=INIT.ELF");
@@ -4302,6 +4348,7 @@ pub fn run_sdk_probe(elf_bytes: &[u8]) -> bool {
     let Ok(mut process) = build_process(pid, TOKEN_DYNAMIC_BASE | u64::from(pid), elf_bytes) else {
         return false;
     };
+    process.profile = kernel::sandbox::Profile::Output;
     for _ in 0..32 {
         if process.completed {
             break;
@@ -6317,7 +6364,7 @@ fn console_line_kind(kind: u64) -> Option<LineKind> {
 
 #[allow(clippy::too_many_arguments)]
 fn complete_network_exchange(
-    process: &UserProcess,
+    process: &mut UserProcess,
     tcp: bool,
     target: u32,
     port: u16,
@@ -6334,6 +6381,13 @@ fn complete_network_exchange(
     }
     let mut output = [0u8; USER_FILE_READ_MAX];
     let capacity = (output_capacity as usize).min(output.len());
+    let Some(next) = process
+        .egress
+        .admit(process.profile, input.as_slice().len())
+    else {
+        return genos_abi::USER_ERROR_UNAVAILABLE;
+    };
+    process.egress = next;
     let result = if tcp {
         network::tcp_exchange(target, port, input.as_slice(), &mut output[..capacity])
     } else {

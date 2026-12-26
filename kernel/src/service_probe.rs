@@ -396,6 +396,18 @@ fn case(mode: u64) -> bool {
                 && member.process.lifecycle_handle == 0
         );
     }
+    require!(supervisor
+        .backend_mut()
+        .delegate_service_endpoint(storm, peer_key)
+        .is_none());
+    require!(supervisor
+        .backend_mut()
+        .delegate_service_endpoint(storm, keys[0].unwrap())
+        .is_none());
+    require!(supervisor
+        .backend_mut()
+        .delegate_service_endpoint(storm, keys[1].unwrap())
+        .is_some());
     // Park a real secondary member's deferred file request. Primary failure
     // must cancel it before slot reuse; a late completion must never copy out.
     let pending_slot = keys[1].unwrap().slot as usize;

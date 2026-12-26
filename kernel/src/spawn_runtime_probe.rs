@@ -45,6 +45,7 @@ fn fixture(mode: u8) -> (ProcessManager, genos_abi::UserSpawnRequest, [u64; 3]) 
         let mut process =
             build_process(180 + index as u8, if index == 0 { 0 } else { 2 }, image).unwrap();
         if index == 0 {
+            process.profile = kernel::sandbox::Profile::Console;
             process.lifecycle_handle = syscall::lifecycle_handle(0x2100);
         }
         manager.slots[index] = Some(ManagedProcess::new(key, TASK + index as u32, None, process));
@@ -128,7 +129,9 @@ fn cleanup(manager: &mut ProcessManager) {
 
 fn queued(manager: &mut ProcessManager, wire: genos_abi::UserSpawnRequest) -> ProcessLaunchRequest {
     let supervisor = manager.slots[0].as_ref().unwrap().process.lifecycle_handle;
-    manager.queue_explicit_spawn(0, supervisor, wire).unwrap()
+    manager
+        .queue_explicit_spawn(0, supervisor, wire, spawn::Grants::default())
+        .unwrap()
 }
 
 fn denied(manager: &mut ProcessManager, wire: genos_abi::UserSpawnRequest, expected: u64) {
@@ -708,7 +711,153 @@ pub fn run() {
     cleanup(&mut manager);
     check(memory::allocated_frames() == baseline && active_process_count() == active);
     crate::serial::println("NATIVE_SPAWN_RUNTIME_ROLLBACK allocation_points=10 startup=denied slots=denied handles=denied canceled=denied frames_unchanged=true");
+    granted_entry();
+    granted_spawn();
+    crate::serial::println("SECURITY_GRANTED_SPAWN_READY call=71 ring3=true file=read writer=scoped replay=denied exhausted=denied reclaimed=true");
     sandbox();
     super::authority::run();
     utilities();
+}
+
+fn granted_spawn() {
+    let baseline = memory::allocated_frames();
+    let active = active_process_count();
+    let (mut manager, mut wire, _) = fixture(b'x');
+    let parent = manager.slots[0].as_mut().unwrap();
+    let supervisor = parent.process.lifecycle_handle;
+    let file = parent
+        .allocate_file_handle(
+            FixedText::from_str("/README.TXT"),
+            FileOpenInfo {
+                size: 1,
+                kind: USER_FILE_KIND_REGULAR,
+            },
+            USER_FILE_RIGHT_READ,
+            None,
+        )
+        .unwrap();
+    let grants = spawn::Grants {
+        file,
+        writable: true,
+    };
+    for attempt in 0..3 {
+        if attempt == 1 {
+            wire.directory = manager.slots[0]
+                .as_mut()
+                .unwrap()
+                .allocate_file_handle(
+                    FixedText::from_str("/USER"),
+                    FileOpenInfo {
+                        size: 0,
+                        kind: USER_FILE_KIND_DIRECTORY,
+                    },
+                    USER_FILE_RIGHT_READ | USER_FILE_RIGHT_MANAGE,
+                    None,
+                )
+                .unwrap();
+        }
+        if attempt == 2 {
+            wire.handles = 5;
+        }
+        let request = manager
+            .queue_explicit_spawn(0, supervisor, wire, grants)
+            .unwrap();
+        check(
+            manager
+                .complete_process_launch(request, Some(TASK + 2))
+                .is_ok(),
+        );
+        check(
+            manager
+                .complete_process_launch(request, Some(TASK + 2))
+                .is_err(),
+        );
+        if attempt < 2 {
+            check(manager.slots[2].is_none());
+            check(
+                manager.slots[0].as_ref().unwrap().process.context.rax
+                    == genos_abi::USER_ERROR_INVALID_ARGUMENT,
+            );
+        }
+    }
+    let child = manager.slots[2].as_ref().unwrap();
+    let handle = child.process.context.rcx;
+    check(child.file_handle(handle, USER_FILE_RIGHT_READ).is_some());
+    check(child.file_handle(handle, USER_FILE_RIGHT_WRITE).is_none());
+    check(
+        manager
+            .block_file_open(2, FixedText::from_str("/TMP/X"), USER_FILE_RIGHT_WRITE)
+            .is_none(),
+    );
+    let open = manager
+        .block_file_open(2, FixedText::from_str("X"), USER_FILE_RIGHT_WRITE)
+        .unwrap();
+    let request = UserVfsRequest::Open(open);
+    check(manager.vfs_request_active(request));
+    check(manager.storage_admission(request, |_| None).is_some());
+    let child = manager.slots[2].as_mut().unwrap();
+    for _ in 0..8 {
+        child.storage = child.storage.admit(child.process.profile, 0, true).unwrap();
+    }
+    check(manager.storage_admission(request, |_| None).is_none());
+    check(manager.storage_admission(request, |_| Some(0)).is_some());
+    cleanup(&mut manager);
+    check(manager.storage_admission(request, |_| None).is_none());
+    check(memory::allocated_frames() == baseline && active_process_count() == active);
+}
+
+fn granted_entry() {
+    let baseline = memory::allocated_frames();
+    let active = active_process_count();
+    let (mut manager, mut wire, _) = fixture(b'g');
+    let parent = manager.slots[0].as_mut().unwrap();
+    let file = parent
+        .allocate_file_handle(
+            FixedText::from_str("/USER/X"),
+            FileOpenInfo {
+                size: 0,
+                kind: USER_FILE_KIND_REGULAR,
+            },
+            USER_FILE_RIGHT_READ | USER_FILE_RIGHT_WRITE,
+            None,
+        )
+        .unwrap();
+    wire.handles = 4;
+    check(paging::copy_to_user(
+        parent.process.space,
+        paging::USER_DATA + 88,
+        &file.to_le_bytes(),
+    ));
+    check(paging::copy_to_user(
+        parent.process.space,
+        paging::USER_DATA + 128,
+        &wire.encode(),
+    ));
+    for tick in 0..96 {
+        if let Some(UserLifecycleRequest::Launch(request)) = manager
+            .poll(tick)
+            .and_then(|update| update.lifecycle_request)
+        {
+            check(
+                manager
+                    .complete_process_launch(request, Some(TASK + 2))
+                    .is_ok(),
+            );
+        }
+    }
+    let child = manager.slots[2].as_ref().unwrap();
+    check(
+        child.state == ManagedState::Exited
+            && child.process.exit_code == 0
+            && child.resources_are_revoked(),
+    );
+    check(
+        manager.slots[0]
+            .as_ref()
+            .unwrap()
+            .file_handle(file, USER_FILE_RIGHT_WRITE)
+            .is_some(),
+    );
+    cleanup(&mut manager);
+    check(memory::allocated_frames() == baseline && active_process_count() == active);
 }

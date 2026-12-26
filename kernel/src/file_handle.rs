@@ -32,6 +32,29 @@ pub struct FileCapability {
     pub snapshot: bool,
 }
 
+/// Resolved during serialized launch. No snapshot may be converted to a
+/// live pathname. The destination gets a fresh cursor and local generation.
+pub struct ReadGrant(FileCapability);
+
+impl ReadGrant {
+    pub fn install<const H: usize>(
+        self,
+        files: &mut FileHandles,
+        handles: &mut HandleTable<H>,
+    ) -> Option<u64> {
+        files.allocate(
+            self.0.path,
+            OpenInfo {
+                kind: self.0.kind,
+                size: self.0.size,
+            },
+            USER_FILE_RIGHT_READ,
+            None,
+            handles,
+        )
+    }
+}
+
 pub struct FileHandles {
     pid: u8,
     entries: [Option<FileCapability>; CAPACITY],
@@ -47,6 +70,18 @@ impl FileHandles {
             snapshots: FileSnapshots::new(),
             next_generation: 1,
         }
+    }
+
+    pub fn grant_read<const H: usize>(
+        &self,
+        handle: u64,
+        registry: &HandleTable<H>,
+    ) -> Option<ReadGrant> {
+        let file = self.get(handle, USER_FILE_RIGHT_READ, registry)?;
+        (file.kind == USER_FILE_KIND_REGULAR
+            && !file.snapshot
+            && file.rights & USER_FILE_RIGHT_READ != 0)
+            .then_some(ReadGrant(*file))
     }
 
     /// Publish metadata last; failed registry/snapshot admission consumes the
@@ -116,10 +151,9 @@ impl FileHandles {
         if !handles.allows(handle, HandleKind::File, required_rights) {
             return None;
         }
-        self.entries
-            .iter()
-            .flatten()
-            .find(|entry| entry.handle == handle)
+        self.entries.iter().flatten().find(|entry| {
+            entry.handle == handle && entry.rights & required_rights == required_rights
+        })
     }
 
     /// The caller has checked the exact pending request and completed copy/I/O.
@@ -546,6 +580,25 @@ mod tests {
         assert!(files.is_empty() && registry.is_empty());
         assert_eq!(files.next_generation, GENERATION_MAX);
         assert!(!files.has_capacity());
+    }
+
+    #[test]
+    fn registry_upgrade_cannot_amplify_file_metadata() {
+        let mut files = FileHandles::new(11);
+        let mut registry = HandleTable::<4>::new();
+        let handle = files
+            .allocate(PATH, INFO, USER_FILE_RIGHT_READ, None, &mut registry)
+            .unwrap();
+        assert!(registry.unregister(handle, HandleKind::File));
+        assert!(registry.register(handle, HandleKind::File, USER_FILE_RIGHTS_MASK));
+        assert!(files
+            .get(handle, USER_FILE_RIGHT_WRITE, &registry)
+            .is_none());
+        assert!(files
+            .get(handle, genos_abi::USER_FILE_RIGHT_MANAGE, &registry)
+            .is_none());
+        assert!(files.close(handle, &mut registry));
+        assert!(registry.is_empty());
     }
 
     #[test]

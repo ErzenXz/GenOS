@@ -166,6 +166,13 @@ impl Source for X86Source {
 static ENTROPY: crate::scoped_cell::ScopedCell<Entropy> =
     crate::scoped_cell::ScopedCell::new(Entropy::new());
 
+/// A fallible word for protocol consumers. No substitution on source failure.
+pub fn word() -> Result<u32, Error> {
+    let mut bytes = [0; 4];
+    fill(&mut bytes)?;
+    Ok(u32::from_le_bytes(bytes))
+}
+
 /// Nonblocking, allocation-free kernel service; synchronous reentry is Busy.
 pub fn fill(output: &mut [u8]) -> Result<(), Error> {
     ENTROPY

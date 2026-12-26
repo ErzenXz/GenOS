@@ -85,6 +85,13 @@ pub(super) fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProces
             process.event = ProcessEvent::Yield;
             1
         }
+        Ok(SyscallAction::DnsId) => {
+            process.dns_sequence = process.dns_sequence.wrapping_add(1);
+            frame.rax =
+                network::protocol_id(kernel::entropy::word(), u32::from(process.dns_sequence))
+                    .map_or(genos_abi::USER_ERROR_UNAVAILABLE, |id| u64::from(id as u16));
+            0
+        }
         Ok(SyscallAction::Uptime) => {
             frame.rax = crate::interrupts::ticks() / USER_TIMER_HZ;
             0
@@ -772,11 +779,32 @@ pub(super) fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProces
                 0
             }
         }
+        Ok(SyscallAction::SpawnGranted {
+            supervisor,
+            address,
+            file,
+            writable,
+        }) => match spawn::copy_request(
+            process,
+            supervisor,
+            address,
+            spawn::Grants { file, writable },
+        ) {
+            Ok(()) => {
+                frame.rax = 0;
+                process.context = *frame;
+                1
+            }
+            Err(code) => {
+                frame.rax = code;
+                0
+            }
+        },
         Ok(SyscallAction::SpawnExplicit {
             supervisor,
             address,
             length: _,
-        }) => match spawn::copy_request(process, supervisor, address) {
+        }) => match spawn::copy_request(process, supervisor, address, spawn::Grants::default()) {
             Ok(()) => {
                 frame.rax = 0;
                 process.context = *frame;

@@ -701,3 +701,29 @@ fn active_mailbox_backpressure_preserves_following_fin_without_peer_retry() {
         crate::network_device::PacketOwner::Free
     ));
 }
+
+#[test]
+fn advertised_entropy_failure_rejects_transactions_before_transmit_and_recovers() {
+    use kernel::entropy::Error;
+    let mut stack = stack();
+    for error in [
+        Error::Busy,
+        Error::HealthCheck,
+        Error::Exhausted,
+        Error::TooLarge,
+    ] {
+        stack.cpu_word = Err(error);
+        assert!(stack.dhcp_attempt().is_none());
+        assert!(stack
+            .tcp_exchange(TARGET, REMOTE_PORT, REQUEST, &mut [0; 4])
+            .is_none());
+        assert!(!stack.start_tcp_async(TARGET, REMOTE_PORT, REQUEST, 0));
+        assert!(stack.async_tcp.is_none() && stack.device.outgoing.is_empty());
+    }
+    stack.cpu_word = Ok(u32::MAX);
+    assert!(stack.start_tcp_async(TARGET, REMOTE_PORT, REQUEST, 1));
+    assert_eq!(stack.async_tcp.unwrap().initial_seq, u32::MAX);
+    stack.cancel_socket_async();
+    assert!(stack.async_tcp.is_none());
+    assert_eq!(protocol_id(Err(Error::Unsupported), 13), Some(13));
+}

@@ -67,6 +67,12 @@ pub enum SyscallAction {
         supervisor: u64,
         action: PowerAction,
     },
+    SpawnGranted {
+        supervisor: u64,
+        address: u64,
+        file: u64,
+        writable: bool,
+    },
     SpawnExplicit {
         supervisor: u64,
         address: u64,
@@ -81,6 +87,7 @@ pub enum SyscallAction {
         line: u64,
     },
     Return(u64),
+    DnsId,
     Uptime,
     StreamCreate {
         address: u64,
@@ -387,6 +394,7 @@ pub const fn lifecycle_capability_valid(owned: u64, presented: u64) -> bool {
 
 pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallError> {
     match number {
+        genos_abi::USER_SYSCALL_DNS_ID if args == [0; 6] => Ok(SyscallAction::DnsId),
         genos_abi::USER_SYSCALL_UPTIME if args == [0; 6] => Ok(SyscallAction::Uptime),
         SYSCALL_PING if args == [0; 6] => Ok(SyscallAction::Return(PING_REPLY)),
         SYSCALL_ABI_VERSION if args == [0; 6] => Ok(SyscallAction::Return(USER_ABI_VERSION)),
@@ -714,6 +722,21 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
                 name_length: args[1],
             })
         }
+        genos_abi::USER_SYSCALL_SPAWN_GRANTED
+            if args[0] != 0
+                && args[1] != 0
+                && args[2] == genos_abi::native_spawn::SIZE as u64
+                && (args[3] != 0 || args[4] == 1)
+                && args[4] <= 1
+                && args[5] == 0 =>
+        {
+            Ok(SyscallAction::SpawnGranted {
+                supervisor: args[0],
+                address: args[1],
+                file: args[3],
+                writable: args[4] == 1,
+            })
+        }
         genos_abi::USER_SYSCALL_SPAWN_EXPLICIT
             if args[0] != 0
                 && args[1] != 0
@@ -1013,9 +1036,11 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
             Ok(SyscallAction::SocketClose { handle: args[0] })
         }
         SYSCALL_PING
+        | genos_abi::USER_SYSCALL_DNS_ID
         | genos_abi::USER_SYSCALL_UPTIME
         | genos_abi::USER_SYSCALL_PROCESS_PAUSE
         | genos_abi::USER_SYSCALL_FILE_TOOL
+        | genos_abi::USER_SYSCALL_SPAWN_GRANTED
         | genos_abi::USER_SYSCALL_SPAWN_EXPLICIT
         | SYSCALL_CHECK_COMPATIBILITY
         | SYSCALL_STREAM_CREATE
@@ -1426,6 +1451,17 @@ mod tests {
             [7, 0, 1, 0, 0, 0],
             [7, 1, 0, 0, 0, 1],
         ] {
+            assert_eq!(dispatch(call, args), Err(SyscallError::InvalidArgument));
+        }
+    }
+
+    #[test]
+    fn dns_id_rejects_all_reserved_arguments() {
+        let call = genos_abi::USER_SYSCALL_DNS_ID;
+        assert_eq!(dispatch(call, [0; 6]), Ok(SyscallAction::DnsId));
+        for i in 0..6 {
+            let mut args = [0; 6];
+            args[i] = 1;
             assert_eq!(dispatch(call, args), Err(SyscallError::InvalidArgument));
         }
     }
@@ -2100,6 +2136,27 @@ mod tests {
             dispatch(genos_abi::USER_SYSCALL_SPAWN_EXPLICIT, bad),
             Err(SyscallError::InvalidArgument)
         );
+    }
+
+    #[test]
+    fn granted_spawn_requires_explicit_bounded_extensions() {
+        let call = genos_abi::USER_SYSCALL_SPAWN_GRANTED;
+        let good = [1, 2, genos_abi::native_spawn::SIZE as u64, 3, 1, 0];
+        assert_eq!(
+            dispatch(call, good),
+            Ok(SyscallAction::SpawnGranted {
+                supervisor: 1,
+                address: 2,
+                file: 3,
+                writable: true
+            })
+        );
+        for (i, value) in [(0, 0), (1, 0), (2, 0), (4, 2), (5, 1)] {
+            let mut bad = good;
+            bad[i] = value;
+            assert_eq!(dispatch(call, bad), Err(SyscallError::InvalidArgument));
+        }
+        assert!(dispatch(call, [1, 2, good[2], 0, 0, 0]).is_err());
     }
 
     #[test]

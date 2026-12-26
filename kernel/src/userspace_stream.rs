@@ -335,7 +335,13 @@ impl ProcessManager {
             HandleKind::StreamWrite
         };
         let owner = stream_owner(destination.key);
-        let result = if self.streams.owner_end_count(owner)
+        let required = match kind {
+            HandleKind::StreamRead => genos_abi::USER_SYSCALL_STREAM_READ,
+            _ => genos_abi::USER_SYSCALL_STREAM_WRITE,
+        };
+        let result = if !destination.process.profile.allows_syscall(required) {
+            Err(StreamError::InvalidHandle)
+        } else if self.streams.owner_end_count(owner)
             >= genos_abi::USER_STREAM_HANDLE_CAPACITY as usize
         {
             Err(StreamError::Exhausted)

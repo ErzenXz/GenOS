@@ -1,7 +1,54 @@
 //! Live authority revalidation immediately before deferred VFS dispatch.
 use super::*;
 
+/// Linear, request-bound debit. A stale admission cannot replace newer
+/// accounting, even if the slot has not been recycled.
+pub struct Admission {
+    id: AsyncRequestIdentity,
+    before: kernel::sandbox::Storage,
+    after: kernel::sandbox::Storage,
+}
+
 impl ProcessManager {
+    /// The single coordinator checks this immediately before dispatch and
+    /// installs the resulting debit only after a successful mutation.
+    pub fn storage_admission(
+        &self,
+        request: UserVfsRequest,
+        size: impl Fn(&str) -> Option<usize>,
+    ) -> Option<Admission> {
+        if !self.vfs_request_active(request) {
+            return None;
+        }
+        let owner = self.slots[request.identity().owner_slot as usize].as_ref()?;
+        let budget = owner.storage;
+        let profile = owner.process.profile;
+        let after = match request {
+            UserVfsRequest::Open(r) if r.rights & USER_FILE_RIGHT_WRITE != 0 => {
+                budget.admit(profile, 0, size(r.path.as_str()).is_none())
+            }
+            UserVfsRequest::CreateDirectory(_) => budget.admit(profile, 0, true),
+            UserVfsRequest::Write(r) => budget.admit(profile, r.data.as_slice().len(), false),
+            UserVfsRequest::FileTool(r) => budget.command(profile, r.command, r.scope, size),
+            _ => Some(budget),
+        }?;
+        Some(Admission {
+            id: request.identity(),
+            before: budget,
+            after,
+        })
+    }
+
+    pub fn debit_storage(&mut self, id: AsyncRequestIdentity, debit: Admission) {
+        assert_eq!(id, debit.id);
+        let owner = self.slots[id.owner_slot as usize]
+            .as_mut()
+            .expect("serialized VFS owner");
+        assert_eq!(owner.key.incarnation, id.owner_instance);
+        assert_eq!(owner.storage, debit.before);
+        owner.storage = debit.after;
+    }
+
     /// Fail only the exact still-parked request whose live authority was lost.
     /// A modified service request cannot cancel the admitted original.
     pub fn reject_vfs_request(&mut self, request: UserVfsRequest) -> Option<ProcessUpdate> {
@@ -57,7 +104,10 @@ impl ProcessManager {
                     && request.scope == owner.directory_scope
             }
             UserVfsRequest::Open(request) => {
-                owner.file_rights_allowed(request.rights)
+                owner.process.profile.allows_path(
+                    request.navigation.input.as_str(),
+                    owner.granted_path.as_ref().map(FixedText::as_str),
+                ) && owner.file_rights_allowed(request.rights)
                     && scoped(
                         request.navigation.scope,
                         request.navigation.input,
@@ -65,7 +115,11 @@ impl ProcessManager {
                     )
             }
             UserVfsRequest::Read(request) if request.handle == 0 => {
-                request.offset == 0
+                owner
+                    .process
+                    .profile
+                    .allows_syscall(genos_abi::USER_SYSCALL_READ_FILE)
+                    && request.offset == 0
                     && request.navigation.is_some_and(|navigation| {
                         scoped(navigation.scope, navigation.input, request.path)
                     })
