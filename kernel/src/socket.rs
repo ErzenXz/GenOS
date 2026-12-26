@@ -19,6 +19,7 @@ const SOCKET_OWNER_INCARNATION_MASK: u64 = (1u64 << 28) - 1;
 #[repr(u64)]
 pub enum SocketProtocol {
     Udp = 1,
+    Udp6 = genos_abi::USER_SOCKET_PROTOCOL_UDP6,
     TcpStream = 2,
     /// IPv4 echo only: connect uses port sentinel 1; send queues at most 128
     /// opaque payload bytes and receive returns the exactly matching reply.
@@ -29,6 +30,7 @@ impl SocketProtocol {
     pub const fn from_raw(value: u64) -> Option<Self> {
         match value {
             1 => Some(Self::Udp),
+            genos_abi::USER_SOCKET_PROTOCOL_UDP6 => Some(Self::Udp6),
             2 => Some(Self::TcpStream),
             3 => Some(Self::IcmpEcho),
             _ => None,
@@ -60,6 +62,7 @@ pub struct SocketOwner {
 pub struct TransportRequest<'a> {
     pub protocol: SocketProtocol,
     pub request_id: u64,
+    pub target6: [u8; 16],
     pub target: u32,
     pub port: u16,
     pub data: &'a [u8],
@@ -141,6 +144,7 @@ struct SocketEntry {
     generation: u64,
     owner: SocketOwner,
     protocol: SocketProtocol,
+    target6: [u8; 16],
     state: SocketState,
     target: u32,
     port: u16,
@@ -237,6 +241,7 @@ impl SocketSet {
             generation,
             owner,
             protocol,
+            target6: [0; 16],
             state: SocketState::Open,
             target: 0,
             port: 0,
@@ -262,7 +267,8 @@ impl SocketSet {
         port: u16,
     ) -> Result<(), SocketError> {
         let entry = self.entry_mut(owner, handle)?;
-        if target == 0
+        if entry.protocol == SocketProtocol::Udp6
+            || target == 0
             || port == 0
             || (entry.protocol == SocketProtocol::IcmpEcho && port != 1)
             || entry.state != SocketState::Open
@@ -272,10 +278,39 @@ impl SocketSet {
         entry.target = target;
         entry.port = port;
         entry.state = match entry.protocol {
-            SocketProtocol::Udp | SocketProtocol::IcmpEcho => SocketState::Established,
+            SocketProtocol::Udp6 | SocketProtocol::Udp | SocketProtocol::IcmpEcho => {
+                SocketState::Established
+            }
             SocketProtocol::TcpStream => SocketState::Connecting,
         };
         Ok(())
+    }
+
+    pub fn connect6(
+        &mut self,
+        owner: SocketOwner,
+        handle: u64,
+        target: [u8; 16],
+        port: u16,
+    ) -> Result<(), SocketError> {
+        let entry = self.entry_mut(owner, handle)?;
+        if entry.protocol != SocketProtocol::Udp6
+            || entry.state != SocketState::Open
+            || port == 0
+            || !(crate::ipv6::is_link_local(target)
+                || target[0] & 0xe0 == 0x20
+                || target[0] & 0xfe == 0xfc)
+        {
+            return Err(SocketError::InvalidState);
+        }
+        entry.target6 = target;
+        entry.port = port;
+        entry.state = SocketState::Established;
+        Ok(())
+    }
+
+    pub fn target6(&self, owner: SocketOwner, handle: u64) -> Result<[u8; 16], SocketError> {
+        Ok(self.entry(owner, handle)?.target6)
     }
 
     pub fn bind(
@@ -469,7 +504,10 @@ impl SocketSet {
                 && entry.server_peer.is_none()
                 && matches!(
                     entry.protocol,
-                    SocketProtocol::Udp | SocketProtocol::TcpStream | SocketProtocol::IcmpEcho
+                    SocketProtocol::Udp6
+                        | SocketProtocol::Udp
+                        | SocketProtocol::TcpStream
+                        | SocketProtocol::IcmpEcho
                 )
                 && matches!(
                     entry.state,
@@ -527,6 +565,7 @@ impl SocketSet {
                 )
                 && entry.in_flight_request == request.request_id
                 && entry.in_flight_send == request.data.len()
+                && entry.target6 == request.target6
                 && entry.target == request.target
                 && entry.port == request.port
                 && entry.in_flight_payload.len == request.data.len()
@@ -976,6 +1015,9 @@ impl SocketSet {
 
     pub fn remote(&self, owner: SocketOwner, handle: u64) -> Result<(u32, u16), SocketError> {
         let entry = self.entry(owner, handle)?;
+        if entry.protocol == SocketProtocol::Udp6 {
+            return Err(SocketError::InvalidState);
+        }
         Ok((entry.target, entry.port))
     }
 
@@ -1051,6 +1093,68 @@ mod tests {
         slot: 3,
         incarnation: 9,
     };
+
+    #[test]
+    fn udp6_is_scoped_to_owner_family_address_and_inflight_payload() {
+        let mut sockets = SocketSet::new();
+        let protocol = SocketProtocol::Udp6;
+        let mut target6 = [0xfd; 16];
+        let handle = sockets.open(OWNER, protocol).unwrap();
+        assert_eq!(
+            sockets.connect6(OTHER, handle, target6, 53),
+            Err(SocketError::InvalidHandle)
+        );
+        assert!(sockets.connect(OWNER, handle, 1, 53).is_err());
+        for invalid in [[0; 16], [0xff; 16]] {
+            assert!(sockets.connect6(OWNER, handle, invalid, 53).is_err());
+        }
+        for other in [
+            SocketProtocol::Udp,
+            SocketProtocol::IcmpEcho,
+            SocketProtocol::TcpStream,
+        ] {
+            let wrong = sockets.open(OWNER, other).unwrap();
+            assert!(sockets.connect6(OWNER, wrong, target6, 53).is_err());
+        }
+        assert_eq!(sockets.open(OWNER, protocol), Err(SocketError::Capacity));
+        sockets.connect6(OWNER, handle, target6, 53).unwrap();
+        assert!(sockets.connect6(OWNER, handle, target6, 80).is_err());
+        sockets.send(OWNER, handle, b"query").unwrap();
+        assert_eq!(sockets.pending_transport(OWNER), Some((handle, protocol)));
+        let mut buf = [0; 128];
+        assert_eq!(
+            sockets.begin_transport(OWNER, handle, protocol, 17, &mut buf),
+            Ok((0, 53, 5))
+        );
+        let active = |s: &SocketSet, target6, data: &[u8]| {
+            s.transport_request_active(
+                OWNER,
+                handle,
+                TransportRequest {
+                    protocol,
+                    request_id: 17,
+                    target: 0,
+                    target6,
+                    port: 53,
+                    data,
+                },
+            )
+        };
+        assert!(active(&sockets, target6, b"query"));
+        assert!(!active(&sockets, target6, b"other"));
+        target6[15] ^= 1;
+        assert!(!active(&sockets, target6, b"query"));
+        target6[15] ^= 1;
+        assert_eq!(
+            sockets.complete_transport(OWNER, handle, protocol, 17, b"reply"),
+            Ok(5)
+        );
+        assert_eq!(sockets.receive(OWNER, handle, &mut buf), Ok(5));
+        assert_eq!(&buf[..5], b"reply");
+        assert_eq!(sockets.close_owner(OWNER), 4);
+        assert_ne!(sockets.open(OWNER, protocol).unwrap(), handle);
+        assert!(!active(&sockets, target6, b"query"));
+    }
 
     fn server_peer(target: u32, remote_port: u16) -> TcpServerPeer {
         TcpServerPeer {
@@ -1211,6 +1315,7 @@ mod tests {
                     OWNER,
                     handle,
                     TransportRequest {
+                        target6: [0; 16],
                         protocol,
                         request_id: 77,
                         target,
@@ -1229,6 +1334,7 @@ mod tests {
                 OTHER,
                 handle,
                 TransportRequest {
+                    target6: [0; 16],
                     protocol,
                     request_id: 77,
                     target: 0x0a00_0202,
@@ -1246,6 +1352,7 @@ mod tests {
                 OWNER,
                 handle,
                 TransportRequest {
+                    target6: [0; 16],
                     protocol,
                     request_id: 77,
                     target: 0x0a00_0202,
@@ -1287,6 +1394,7 @@ mod tests {
                 OWNER,
                 handle,
                 TransportRequest {
+                    target6: [0; 16],
                     protocol: SocketProtocol::Udp,
                     request_id: 7,
                     target: 1,
@@ -1346,6 +1454,7 @@ mod tests {
                     OWNER,
                     handle,
                     TransportRequest {
+                        target6: [0; 16],
                         protocol,
                         request_id: 7,
                         target: 1,
@@ -1428,6 +1537,7 @@ mod tests {
             OWNER,
             handle,
             TransportRequest {
+                target6: [0; 16],
                 protocol: SocketProtocol::TcpStream,
                 request_id: 77,
                 target: 0x0a00_0202,

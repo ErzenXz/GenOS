@@ -144,6 +144,11 @@ pub(super) enum ProcessEvent {
         target: u32,
         port: u16,
     },
+    SocketConnect6 {
+        handle: u64,
+        target: [u8; 16],
+        port: u16,
+    },
     SocketBind {
         handle: u64,
         port: u16,

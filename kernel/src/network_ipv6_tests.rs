@@ -326,3 +326,38 @@ fn live_ra_withdrawal_and_recovery_preserve_ipv4_and_exact_udp_ownership() {
         assert_eq!(stack.address, if ipv4 { [10, 0, 0, 1] } else { [0; 4] });
     }
 }
+
+#[test]
+fn udp6_socket_pump_serializes_cancels_and_recovers_after_timeout() {
+    for ipv4 in [true, false] {
+        let mut stack = configured(ipv4);
+        assert!(!stack.start_udp6_async(ROUTER, 53, &[0; 129]));
+        assert!(stack.start_udp6_async(ROUTER, 53, b"old"));
+        assert!(!stack.start_udp6_async(ROUTER, 53, b"busy"));
+        stack.advance_control(204);
+        let late = udp_response(&stack, b"late");
+        stack.cancel_socket_async();
+        assert!(matches!(stack.poll_udp6_async(), AsyncUdpProgress::Idle));
+        assert!(stack.start_udp6_async(ROUTER, 53, b"timeout"));
+        stack.device.incoming.push_back(late);
+        for tick in [205, 230, 255, 280] {
+            stack.advance_control(tick);
+            if ipv4 {
+                stack.pump_passive_rx(tick);
+            }
+        }
+        assert!(matches!(stack.poll_udp6_async(), AsyncUdpProgress::Failed));
+        assert!(stack.start_udp6_async(ROUTER, 53, b"new"));
+        stack.advance_control(281);
+        stack.device.incoming.push_back(udp_response(&stack, b"ok"));
+        stack.advance_control(282);
+        if ipv4 {
+            stack.pump_passive_rx(282);
+        }
+        let AsyncUdpProgress::Complete { bytes, len } = stack.poll_udp6_async() else {
+            panic!()
+        };
+        assert_eq!(&bytes[..len], b"ok");
+        assert!(matches!(stack.poll_udp6_async(), AsyncUdpProgress::Idle));
+    }
+}

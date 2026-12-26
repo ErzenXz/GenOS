@@ -299,6 +299,7 @@ struct NetworkStack {
     ipv6_reported: bool,
     async_icmp: Option<AsyncIcmpOperation>,
     next_icmp_tag: u32,
+    async_udp6: Option<ipv6::UdpRequest>,
     async_udp: Option<AsyncUdpOperation>,
     async_tcp: Option<AsyncTcpOperation>,
     passive_tcp: [Option<PassiveTcpOperation>; PASSIVE_TCP_HANDSHAKE_SLOTS],
@@ -405,6 +406,7 @@ impl NetworkStack {
             ipv6_reported: false,
             async_icmp: None,
             next_icmp_tag: 1,
+            async_udp6: None,
             async_udp: None,
             async_tcp: None,
             passive_tcp: [None; PASSIVE_TCP_HANDSHAKE_SLOTS],
@@ -906,7 +908,50 @@ impl NetworkStack {
         true
     }
 
+    fn start_udp6_async(&mut self, address: ipv6::Address, port: u16, bytes: &[u8]) -> bool {
+        if self.async_udp6.is_some()
+            || self.async_udp.is_some()
+            || self.async_icmp.is_some()
+            || self.async_tcp.is_some()
+            || bytes.is_empty()
+        {
+            return false;
+        }
+        self.async_udp6 = self.ipv6.as_mut().and_then(|host| {
+            host.start_udp(
+                ipv6::UdpEndpoint { address, port },
+                bytes,
+                self.control_tick,
+            )
+            .ok()
+        });
+        self.async_udp6.is_some()
+    }
+
+    fn poll_udp6_async(&mut self) -> AsyncUdpProgress {
+        let Some(id) = self.async_udp6 else {
+            return AsyncUdpProgress::Idle;
+        };
+        let result = self
+            .ipv6
+            .as_mut()
+            .and_then(|host| host.udp_progress(id).ok());
+        if result == Some(ipv6::UdpProgress::Pending) {
+            return AsyncUdpProgress::Pending;
+        }
+        self.async_udp6 = None;
+        match result {
+            Some(ipv6::UdpProgress::Complete { bytes, len }) if len != 0 => {
+                AsyncUdpProgress::Complete { bytes, len }
+            }
+            _ => AsyncUdpProgress::Failed,
+        }
+    }
+
     fn cancel_socket_async(&mut self) {
+        if let (Some(host), Some(id)) = (self.ipv6.as_mut(), self.async_udp6.take()) {
+            let _ = host.cancel_udp(id);
+        }
         self.active_rx = PacketBuffer::empty();
         self.async_icmp = None;
         self.async_udp = None;
@@ -916,6 +961,7 @@ impl NetworkStack {
     fn start_icmp_async(&mut self, target: [u8; 4], request: &[u8], tick: u64) -> bool {
         if !self.available
             || self.async_icmp.is_some()
+            || self.async_udp6.is_some()
             || self.async_udp.is_some()
             || self.async_tcp.is_some()
             || target == [0; 4]
@@ -1023,6 +1069,7 @@ impl NetworkStack {
     fn start_udp_async(&mut self, target: [u8; 4], port: u16, request: &[u8], tick: u64) -> bool {
         if !self.available
             || self.async_icmp.is_some()
+            || self.async_udp6.is_some()
             || self.async_udp.is_some()
             || self.async_tcp.is_some()
             || target == [0; 4]
@@ -1150,6 +1197,7 @@ impl NetworkStack {
     fn start_tcp_async(&mut self, target: [u8; 4], port: u16, request: &[u8], tick: u64) -> bool {
         if !self.available
             || self.async_icmp.is_some()
+            || self.async_udp6.is_some()
             || self.async_udp.is_some()
             || self.async_tcp.is_some()
             || !tcp_unicast_destination(target, self.address, self.subnet)
@@ -3267,6 +3315,14 @@ pub fn udp_exchange(target: u32, port: u16, request: &[u8], response: &mut [u8])
 
 pub fn tcp_exchange(target: u32, port: u16, request: &[u8], response: &mut [u8]) -> Option<usize> {
     with_network(|stack| stack.tcp_exchange(target.to_be_bytes(), port, request, response))
+}
+
+pub fn start_udp6_async(target: ipv6::Address, port: u16, bytes: &[u8]) -> bool {
+    with_network(|stack| stack.start_udp6_async(target, port, bytes))
+}
+
+pub fn poll_udp6_async() -> AsyncUdpProgress {
+    with_network(NetworkStack::poll_udp6_async)
 }
 
 pub fn start_udp_async(target: u32, port: u16, request: &[u8], tick: u64) -> bool {

@@ -345,6 +345,7 @@ fn console_interruption_and_power_are_independently_negotiated_extensions() {
         USER_FEATURE_TIMED_INPUT,
         USER_FEATURE_UPTIME,
         USER_FEATURE_PROCESS_PAUSE,
+        USER_FEATURE_UDP6,
     ];
     let mut advertised = 0;
     for feature in features {
@@ -378,4 +379,13 @@ fn process_quota_extension_keeps_distinct_call_and_feature() {
     assert_eq!(USER_PROCESS_HANDLE_CAPACITY, 8);
     assert_eq!(USER_PROCESS_QUOTA_GET, 0);
     assert_eq!(USER_PROCESS_QUOTA_SET, 1);
+}
+
+#[test]
+fn udp6_adds_one_connect_call_without_changing_socket_layout() {
+    use genos_abi::*;
+    assert_eq!(USER_SYSCALL_SOCKET_CONNECT6, 71);
+    assert_eq!(USER_FEATURE_UDP6, 8192);
+    assert_eq!(USER_SOCKET_PROTOCOL_UDP6, 6);
+    assert_eq!(core::mem::size_of::<UserSocketStatus>(), 40);
 }

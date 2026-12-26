@@ -403,6 +403,27 @@ pub fn socket_connect(handle: u64, target: u32, port: u16) -> u64 {
     }
 }
 
+pub use genos_abi::USER_SOCKET_PROTOCOL_UDP6 as SOCKET_PROTOCOL_UDP6;
+
+pub fn socket_connect6(handle: u64, target: [u8; 16], port: u16) -> u64 {
+    let address = u128::from_be_bytes(target);
+    // SAFETY: register-only ABI call. No borrowed memory crosses the trap,
+    // and the kernel checks the handle, protocol and endpoint before use.
+    unsafe {
+        syscall(
+            genos_abi::USER_SYSCALL_SOCKET_CONNECT6,
+            [
+                handle,
+                (address >> 64) as u64,
+                address as u64,
+                port as u64,
+                0,
+                0,
+            ],
+        )
+    }
+}
+
 pub fn socket_bind(handle: u64, port: u16) -> u64 {
     unsafe { syscall(SYSCALL_SOCKET_BIND, [handle, port as u64, 0, 0, 0, 0]) }
 }

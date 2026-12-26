@@ -110,6 +110,10 @@ pub const USER_FEATURE_UPTIME: u64 = 2048;
 /// Suspend or restore scheduling of a live child selected by a process handle.
 pub const USER_SYSCALL_PROCESS_PAUSE: u64 = 70;
 pub const USER_FEATURE_PROCESS_PAUSE: u64 = 4096;
+/// UDP6 connect takes the high and low network-order address words, then port.
+pub const USER_SYSCALL_SOCKET_CONNECT6: u64 = 71;
+pub const USER_FEATURE_UDP6: u64 = 8192;
+pub const USER_SOCKET_PROTOCOL_UDP6: u64 = 6;
 pub const USER_PROCESS_QUOTA_GET: u64 = 0;
 pub const USER_PROCESS_QUOTA_SET: u64 = 1;
 pub const USER_CONSOLE_MODE_GET: u64 = 0;
@@ -149,7 +153,8 @@ pub const USER_FEATURES: u64 = USER_FEATURE_OWNED_HEAP
     | USER_FEATURE_PROCESS_QUOTA
     | USER_FEATURE_TIMED_INPUT
     | USER_FEATURE_UPTIME
-    | USER_FEATURE_PROCESS_PAUSE;
+    | USER_FEATURE_PROCESS_PAUSE
+    | USER_FEATURE_UDP6;
 pub const USER_HEAP_PAGE_CAPACITY: u64 = 32;
 pub const USER_CONSOLE_LINE_OUTPUT: u64 = 0;
 pub const USER_CONSOLE_LINE_PROMPT: u64 = 1;
