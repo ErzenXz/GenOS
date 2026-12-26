@@ -85,6 +85,23 @@ impl BufferUse {
     }
 }
 
+/// Two split queues and four RX pages share one reset lifetime. The token
+/// never exposes its leader pin or grants while the group is bound.
+pub const QUEUE_PAGES: usize = 6;
+#[derive(Debug)]
+pub struct QueuePin {
+    leader: BufferUse,
+    pages: [Grant; QUEUE_PAGES],
+}
+impl QueuePin {
+    pub fn address(&self, index: usize) -> u64 {
+        self.pages[index].address()
+    }
+    pub fn peer(&self) -> Owner {
+        self.leader.peer
+    }
+}
+
 /// Exact imported mapping authority; copying does not create another mapping.
 /// Hardware admission must restrict both aliases to read-only, non-executable.
 /// A location is not authority to retire a later import at the same VA:
@@ -154,6 +171,10 @@ impl Record {
             kind: self.kind(),
         }
     }
+}
+
+fn queue_binding(leader: BufferUse, index: usize) -> u64 {
+    ((leader.grant.slot as u64 + 1) << 8) | ((index as u64 + 1) << 2)
 }
 
 pub struct Ledger<const N: usize> {
@@ -413,6 +434,51 @@ impl<const N: usize> Ledger<N> {
         self.begin_buffer_use(grant, device, BufferUseKind::Device)
     }
 
+    /// Bind a fixed set to one device-use slot. Secondary records encode
+    /// the leader slot and position in the otherwise unused buffer binding.
+    /// One queue set per peer, in addition to its ordinary TX use.
+    pub fn pin_queues(&mut self, pages: [Grant; QUEUE_PAGES], peer: Owner) -> Option<QueuePin> {
+        for (i, &page) in pages.iter().enumerate() {
+            if !self.is_live(page)
+                || page.kind != Kind::Buffer
+                || pages[..i].contains(&page)
+                || self.records[page.slot].mapped_at() != 0
+                || self.buffer_uses.iter().flatten().any(|u| {
+                    u.grant == page
+                        || (u.peer == peer && self.records[u.grant.slot].mapped_at() != 0)
+                })
+            {
+                self.denied = self.denied.saturating_add(1);
+                return None;
+            }
+        }
+        let leader = self.pin_device_buffer(pages[0], peer)?;
+        for (i, page) in pages.iter().enumerate() {
+            self.records[page.slot].binding |= queue_binding(leader, i);
+        }
+        Some(QueuePin { leader, pages })
+    }
+
+    /// Caller must first retire all device and CPU accesses to every page.
+    pub fn retire_queues(&mut self, pin: &QueuePin, peer: Owner) -> Option<[Grant; QUEUE_PAGES]> {
+        if !self.buffer_use_is_live(pin.leader, peer)
+            || pin.pages[0] != pin.leader.grant
+            || pin.pages.iter().enumerate().any(|(i, &page)| {
+                !self.is_live(page)
+                    || page.kind != Kind::Buffer
+                    || self.records[page.slot].mapped_at() != queue_binding(pin.leader, i)
+            })
+        {
+            self.denied = self.denied.saturating_add(1);
+            return None;
+        }
+        for page in pin.pages {
+            self.records[page.slot].binding &= 3;
+        }
+        assert!(self.retire_buffer_use(pin.leader, peer));
+        Some(pin.pages)
+    }
+
     fn begin_buffer_use(
         &mut self,
         grant: Grant,
@@ -422,6 +488,7 @@ impl<const N: usize> Ledger<N> {
         if !self.is_live(grant)
             || grant.owner != Owner::KERNEL
             || grant.kind != Kind::Buffer
+            || self.records[grant.slot].mapped_at() != 0
             || peer == grant.owner
             || self.buffer_uses.iter().flatten().any(|existing| {
                 existing.grant == grant
@@ -458,7 +525,8 @@ impl<const N: usize> Ledger<N> {
     /// The adapter must retire every reference/device access for this exact use
     /// before calling. No address-based retirement or implicit timeout release.
     pub fn retire_buffer_use(&mut self, token: BufferUse, peer: Owner) -> bool {
-        if !self.buffer_use_is_live(token, peer) {
+        if !self.buffer_use_is_live(token, peer) || self.records[token.grant.slot].mapped_at() != 0
+        {
             self.denied = self.denied.saturating_add(1);
             return false;
         }
@@ -553,6 +621,52 @@ mod tests {
     use super::*;
     fn denied(_: u64) -> bool {
         panic!("denied authority touched physical memory")
+    }
+
+    #[test]
+    fn queue_group_checks_every_member_before_pin_or_retirement() {
+        let mut ledger = Ledger::<12>::new();
+        let peer = ledger.new_owner().unwrap();
+        let foreign = ledger.new_owner().unwrap();
+        let pages = core::array::from_fn(|i| {
+            ledger
+                .allocate(Owner::KERNEL, Kind::Buffer, || Some((i as u64 + 1) * 4096))
+                .unwrap()
+        });
+        for i in 0..QUEUE_PAGES {
+            let mut duplicate = pages;
+            duplicate[i] = pages[(i + 1) % QUEUE_PAGES];
+            assert!(ledger.pin_queues(duplicate, peer).is_none());
+            let lease = ledger.share_buffer(pages[i], foreign).unwrap();
+            assert!(ledger.pin_queues(pages, peer).is_none());
+            assert!(ledger.retire_buffer_use(lease, foreign));
+        }
+        let pin = ledger.pin_queues(pages, peer).unwrap();
+        assert!(ledger.retire_queues(&pin, foreign).is_none());
+        assert!(!ledger.retire_buffer_use(pin.leader, peer));
+        for i in 0..QUEUE_PAGES {
+            let mut bad = QueuePin {
+                leader: pin.leader,
+                pages,
+            };
+            bad.pages[i].generation += 1;
+            assert!(ledger.retire_queues(&bad, peer).is_none());
+            bad.pages[i] = pages[(i + 1) % QUEUE_PAGES];
+            assert!(ledger.retire_queues(&bad, peer).is_none());
+            for page in pages {
+                assert!(ledger.share_buffer(page, foreign).is_none());
+                assert!(ledger.pin_device_buffer(page, foreign).is_none());
+                assert!(!ledger.release(page, denied));
+            }
+        }
+        assert_eq!(ledger.retire_queues(&pin, peer), Some(pages));
+        let fresh = ledger.pin_queues(pages, peer).unwrap();
+        assert!(ledger.retire_queues(&pin, peer).is_none());
+        for page in ledger.retire_queues(&fresh, peer).unwrap() {
+            assert!(ledger.release(page, |_| true));
+        }
+        assert!(ledger.retire_queues(&fresh, peer).is_none());
+        assert_eq!(ledger.live(), 0);
     }
 
     #[test]
