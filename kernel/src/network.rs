@@ -119,6 +119,7 @@ struct AsyncTcpOperation {
     local_port: u16,
     rtt: kernel::tcp_timing::RtoEstimator,
     sent_at: u64,
+    response: ResponseMap,
     flight: RequestFlight,
     probe_due: u64,
     probe_interval: u64,
@@ -133,6 +134,67 @@ struct AsyncTcpOperation {
     attempts: usize,
     deadline: u64,
     challenge_ack_tick: Option<u64>,
+}
+
+// Response storage is never shifted or consumed until transaction completion.
+// One bit per destination byte preserves the first arrival across overlapping
+// retransmissions, with a separate ordered FIN position at the right edge.
+#[derive(Clone, Copy)]
+struct ResponseMap {
+    present: [u8; ASYNC_TCP_BUFFER_CAPACITY.div_ceil(8)],
+    fin: Option<usize>,
+}
+
+impl ResponseMap {
+    fn new() -> Self {
+        Self {
+            present: [0; ASYNC_TCP_BUFFER_CAPACITY.div_ceil(8)],
+            fin: None,
+        }
+    }
+
+    fn contains(&self, index: usize) -> bool {
+        self.present[index / 8] & (1 << (index % 8)) != 0
+    }
+
+    fn accept(
+        &mut self,
+        packet: &TcpOwned,
+        next: u32,
+        bytes: &mut [u8; ASYNC_TCP_BUFFER_CAPACITY],
+        len: &mut usize,
+    ) -> Option<bool> {
+        let offset = i64::from(packet.sequence.wrapping_sub(next) as i32);
+        let start = *len as i64 + offset;
+        let end = start + packet.len as i64;
+        if end < *len as i64 || start > bytes.len() as i64 {
+            return Some(false);
+        }
+        // A contiguous oversized response is an explicit failure. Never
+        // acknowledge a discarded suffix or move FIN to a clipped position.
+        if end > bytes.len() as i64 {
+            return (offset > 0).then_some(false);
+        }
+        let end = end as usize;
+        if packet.flags & 1 != 0
+            && self.fin.is_none()
+            && !(end..bytes.len()).any(|i| self.contains(i))
+        {
+            self.fin = Some(end);
+        }
+        let limit = end.min(self.fin.unwrap_or(bytes.len()));
+        let first = start.max(*len as i64) as usize;
+        for (index, byte) in bytes.iter_mut().enumerate().take(limit).skip(first) {
+            if !self.contains(index) {
+                *byte = packet.payload[(index as i64 - start) as usize];
+                self.present[index / 8] |= 1 << (index % 8);
+            }
+        }
+        while *len < bytes.len() && self.contains(*len) {
+            *len += 1;
+        }
+        Some(self.fin == Some(*len))
+    }
 }
 
 // Active requests keep one segment in flight. These offsets never exceed
@@ -1340,6 +1402,7 @@ impl NetworkStack {
             local_port,
             rtt: kernel::tcp_timing::RtoEstimator::new(),
             sent_at: tick,
+            response: ResponseMap::new(),
             flight: RequestFlight::new(),
             probe_due: tick,
             probe_interval: 0,
@@ -1387,7 +1450,7 @@ impl NetworkStack {
                     self.rx.owner = PacketOwner::Free;
                     if let Some(mac) = mac {
                         if self
-                            .send_tcp(
+                            .send_tcp_with_window(
                                 mac,
                                 operation.target,
                                 operation.local_port,
@@ -1396,6 +1459,7 @@ impl NetworkStack {
                                 0,
                                 0x02,
                                 &[],
+                                ASYNC_TCP_BUFFER_CAPACITY as u16,
                             )
                             .is_none()
                         {
@@ -1427,7 +1491,7 @@ impl NetworkStack {
                             }
                             Handshake::Crossed(next) => {
                                 if self
-                                    .send_tcp(
+                                    .send_tcp_with_window(
                                         mac,
                                         operation.target,
                                         operation.local_port,
@@ -1436,6 +1500,7 @@ impl NetworkStack {
                                         next,
                                         0x12,
                                         &[],
+                                        ASYNC_TCP_BUFFER_CAPACITY as u16,
                                     )
                                     .is_none()
                                 {
@@ -1447,7 +1512,7 @@ impl NetworkStack {
                             Handshake::Established(remote_seq) => {
                                 let request_seq = operation.initial_seq.wrapping_add(1);
                                 if self
-                                    .send_tcp(
+                                    .send_tcp_with_window(
                                         mac,
                                         operation.target,
                                         operation.local_port,
@@ -1456,6 +1521,7 @@ impl NetworkStack {
                                         remote_seq,
                                         0x10,
                                         &[],
+                                        ASYNC_TCP_BUFFER_CAPACITY as u16,
                                     )
                                     .is_none()
                                 {
@@ -1519,7 +1585,7 @@ impl NetworkStack {
                             ) && operation.challenge_ack_tick != Some(tick)
                             {
                                 if self
-                                    .send_tcp(
+                                    .send_tcp_with_window(
                                         mac,
                                         operation.target,
                                         operation.local_port,
@@ -1528,6 +1594,7 @@ impl NetworkStack {
                                         remote_seq,
                                         0x10,
                                         &[],
+                                        (bytes.len() - len) as u16,
                                     )
                                     .is_none()
                                 {
@@ -1541,50 +1608,33 @@ impl NetworkStack {
                         {
                             // Ignore an ACK for another send sequence. The exact
                             // request remains in flight and its deadline governs retry.
-                        } else if packet.sequence != remote_seq {
+                        } else if packet.len != 0 || packet.flags & 1 != 0 {
+                            let old = len;
+                            let Some(fin) = operation
+                                .response
+                                .accept(&packet, remote_seq, &mut bytes, &mut len)
+                            else {
+                                return AsyncTcpProgress::Failed;
+                            };
+                            remote_seq =
+                                remote_seq.wrapping_add((len - old) as u32 + u32::from(fin));
                             if self
-                                .send_tcp(
+                                .send_tcp_with_window(
                                     mac,
                                     operation.target,
                                     operation.local_port,
                                     operation.remote_port,
-                                    next,
+                                    local_seq,
                                     remote_seq,
                                     0x10,
                                     &[],
+                                    (bytes.len() - len) as u16,
                                 )
                                 .is_none()
                             {
                                 return AsyncTcpProgress::Failed;
                             }
-                        } else {
-                            if len.saturating_add(packet.len) > bytes.len() {
-                                return AsyncTcpProgress::Failed;
-                            }
-                            bytes[len..len + packet.len]
-                                .copy_from_slice(&packet.payload[..packet.len]);
-                            len += packet.len;
-                            remote_seq = remote_seq.wrapping_add(packet.len as u32);
-                            let fin = packet.flags & 0x01 != 0;
-                            if fin {
-                                remote_seq = remote_seq.wrapping_add(1);
-                            }
-                            if packet.len != 0 || fin {
-                                if self
-                                    .send_tcp(
-                                        mac,
-                                        operation.target,
-                                        operation.local_port,
-                                        operation.remote_port,
-                                        local_seq,
-                                        remote_seq,
-                                        0x10,
-                                        &[],
-                                    )
-                                    .is_none()
-                                {
-                                    return AsyncTcpProgress::Failed;
-                                }
+                            if len > old {
                                 operation.deadline =
                                     tick.saturating_add(PASSIVE_TCP_STREAM_IDLE_TICKS);
                             }
@@ -1644,7 +1694,7 @@ impl NetworkStack {
                 let range = operation.flight.range(operation.request_len);
                 let seq = operation.initial_seq.wrapping_add(1 + range.start as u32);
                 if self
-                    .send_tcp(
+                    .send_tcp_with_window(
                         mac,
                         operation.target,
                         operation.local_port,
@@ -1653,6 +1703,7 @@ impl NetworkStack {
                         remote_seq,
                         if probe { 0x10 } else { 0x18 },
                         &operation.request[range.clone()],
+                        ASYNC_TCP_BUFFER_CAPACITY as u16,
                     )
                     .is_none()
                 {
@@ -1685,7 +1736,7 @@ impl NetworkStack {
             let sent = match operation.phase {
                 AsyncTcpPhase::Resolve => self.send_arp_request(operation.next_hop),
                 AsyncTcpPhase::Syn { mac } => self
-                    .send_tcp(
+                    .send_tcp_with_window(
                         mac,
                         operation.target,
                         operation.local_port,
@@ -1698,6 +1749,7 @@ impl NetworkStack {
                             0x02
                         },
                         &[],
+                        ASYNC_TCP_BUFFER_CAPACITY as u16,
                     )
                     .is_some(),
                 AsyncTcpPhase::Response { .. } => false,

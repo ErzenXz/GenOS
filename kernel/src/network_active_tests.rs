@@ -1119,3 +1119,48 @@ fn compatibility_last_ack_saturation_exhaustion_and_failure_reclaim_records() {
     assert!(stack.stop_for_power());
     assert!(stack.last_ack.iter().all(Option::is_none));
 }
+
+#[test]
+fn active_sparse_response_first_arrival_and_ordered_fin_across_wrap() {
+    let mut stack = syn();
+    let first = stack.async_tcp.unwrap().initial_seq + 1;
+    let base = u32::MAX - 2;
+    inject(&mut stack, base - 1, first, 0x12, &[], 1);
+    let ack = first + REQUEST.len() as u32;
+    assert_eq!(last_tcp(&stack).window, 128);
+    for (offset, payload, flags) in [(5, &b"fg"[..], 0x19), (3, b"deX", 0x18), (2, b"", 0x11)] {
+        assert!(matches!(
+            inject(
+                &mut stack,
+                base.wrapping_add(offset),
+                ack,
+                flags,
+                payload,
+                2
+            ),
+            AsyncTcpProgress::Pending
+        ));
+        assert_eq!(last_tcp(&stack).acknowledgment, base);
+    }
+    inject(&mut stack, base, ack, 0x18, b"ab", 3);
+    assert_eq!(last_tcp(&stack).window, 126);
+    let AsyncTcpProgress::Complete { bytes, len } =
+        inject(&mut stack, base + 1, ack, 0x18, b"XcYY", 4)
+    else {
+        panic!()
+    };
+    assert_eq!(&bytes[..len], b"abcdefg");
+    assert_eq!(last_tcp(&stack).acknowledgment, base.wrapping_add(8));
+}
+
+#[test]
+fn active_sparse_capacity_cancel_and_reuse_clear_all_positions() {
+    let (mut stack, ack) = connected();
+    inject(&mut stack, REMOTE_SEQ + 1, ack, 0x19, &[7; 127], 2);
+    assert_eq!(last_tcp(&stack).acknowledgment, REMOTE_SEQ);
+    stack.cancel_socket_async();
+    assert!(stack.start_tcp_async(TARGET, REMOTE_PORT, REQUEST, 3));
+    let map = stack.async_tcp.unwrap().response;
+    assert!(map.fin.is_none());
+    assert!((0..128).all(|i| !map.contains(i)));
+}

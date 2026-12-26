@@ -130,7 +130,7 @@ for the normative source. “Both active paths” means `tcp_exchange` and
 | [ ] MUST-56 — soft ICMP non-abort | G: no ICMP TCP dispatch/tests; add all soft-error classes and verify continued connection plus application report. |
 | [ ] MUST-57 — destination admission | P: passive decoder checks exact local address; CHECK covers foreign port only. Add broadcast/multicast SYN/segments and prove silent drop on every receive entry. |
 | [ ] MUST-58 — cumulative acknowledgment | P: DUP/GAP/ACK/WRAP cover passive cumulative semantics. MERGE adds passive overlap/FIN/wrap cases. Add independent both-active regressions. |
-| [ ] MUST-59 — queued contiguous processing | P: SPARSE handles arbitrary disjoint intervals within 128 queued payload bytes, ACKs through all contiguous held bytes and defers EOF across gaps/wrap/exhaustion. Both active transaction paths still lack general reassembly. |
+| [ ] MUST-59 — queued contiguous processing | P: SPARSE handles arbitrary disjoint intervals within 128 queued payload bytes, ACKs through all contiguous held bytes and defers EOF across gaps/wrap/exhaustion. Async response bitmap and ordered FIN are indexed under ack in TCP_TRACEABILITY.md. Compatibility lacks sparse reassembly. |
 | [ ] MUST-60 — unpushed send liveness | P: sends start immediately or persist; ZERO/ACK. Add queued/no-PSH application progress or explicit failure tests on every path. |
 | [ ] MUST-61 — final segment PSH | P: `transmit_stream_flight` and active request use PSH; ACK checks retransmitted bytes. Add exact flags on final split segment and all active sends. |
 | [ ] MUST-62 — urgent boundary convention | G: pointer absent in parser; add off-by-one, wrap and zero-urgent-pointer vectors. |
@@ -177,7 +177,7 @@ for the normative source. “Both active paths” means `tcp_exchange` and
 | [ ] SHLD-28 | P: fixed flight uses available local bytes/window; add general segmentation and full-sized train tests. |
 | [ ] SHLD-29 | P: PERSIST/CONTRACT prove the first passive probe after one current RTO, including long RTO and outstanding-flight contraction. Active paths remain open. |
 | [ ] SHLD-30 | P: PERSIST exercises one-second initial probes, doubling through the sixty-second cap and no early probe, including long RTO. Clock saturation and active paths remain open. |
-| [ ] SHLD-31 | P: SPARSE holds up to 128 disjoint singleton intervals across a 256-byte window, first-arrival overlap, exhaustion without eviction/reset and exact recovery. Active reassembly remains open. |
+| [ ] SHLD-31 | P: SPARSE holds up to 128 disjoint singleton intervals across a 256-byte window, first-arrival overlap, exhaustion without eviction/reset and exact recovery. Async response maps are bounded to 128 bytes. Compatibility lacks sparse reassembly. |
 
 ## RFC 9293 optional identifiers
 

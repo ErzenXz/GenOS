@@ -24,7 +24,7 @@
   },
   "production_sha256": {
     "kernel/src/net.rs": "22f08efa433b3000b3ff2e5ecae5055bd1d8be8c0c4ae822a97b22bb31f11178",
-    "kernel/src/network.rs": "d546f90001b285d9b73b4521ecd11cb7eee362d3eb419de907eea247ee372c7b",
+    "kernel/src/network.rs": "414ead2b98df6e54b8626fd28043fb20bf82398a5021eb5025c7c0bb339d291d",
     "kernel/src/socket.rs": "6577af11c07c24ef3d765765fd740264952ec4dc433ffa40b6491e0536bead81"
   },
   "input_classes": {
@@ -923,7 +923,7 @@
         "MAY-13"
       ],
       "status": "partial",
-      "behavior": "Passive reception assembles contiguous bytes from a sparse 128-byte reorder buffer. Overlaps preserve the first admitted bytes and cumulative ACKs stop at the first gap.",
+      "behavior": "Passive reception assembles contiguous bytes from a sparse 128-byte reorder buffer. Overlaps preserve the first admitted bytes and cumulative ACKs stop at the first gap. Async clients track sparse bytes in the 128-byte response with a bitmap and retain ordered FIN.",
       "implementation": [
         {
           "path": "kernel/src/network.rs",
@@ -957,6 +957,23 @@
           "roles": [
             "positive",
             "negative"
+          ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::active_sparse_response_first_arrival_and_ordered_fin_across_wrap",
+          "roles": [
+            "positive",
+            "negative"
+          ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::active_sparse_capacity_cancel_and_reuse_clear_all_positions",
+          "roles": [
+            "exhaustion",
+            "cleanup",
+            "cancellation"
           ]
         }
       ],
