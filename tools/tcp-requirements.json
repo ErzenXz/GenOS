@@ -24,7 +24,7 @@
   },
   "production_sha256": {
     "kernel/src/net.rs": "22f08efa433b3000b3ff2e5ecae5055bd1d8be8c0c4ae822a97b22bb31f11178",
-    "kernel/src/network.rs": "b0cd8c259872c12ba28b80b74ffc4fd164a6de370dd88b3bf828bef6cb73da29",
+    "kernel/src/network.rs": "d546f90001b285d9b73b4521ecd11cb7eee362d3eb419de907eea247ee372c7b",
     "kernel/src/socket.rs": "6577af11c07c24ef3d765765fd740264952ec4dc433ffa40b6491e0536bead81"
   },
   "input_classes": {
@@ -425,7 +425,7 @@
         "MAY-2"
       ],
       "status": "partial",
-      "behavior": "Passive peer EOF and guest FIN/ACK have bounded state; post-EOF bytes and duplicate FIN do not redeliver. Reset/failure is reported and slots can be cancelled. Local-first accepted streams reserve one of 16 tuple records before FIN. Closed tuples reject reuse for 24000 ticks and exact duplicate FIN restarts the timer.",
+      "behavior": "Passive peer EOF and guest FIN/ACK have bounded state; post-EOF bytes and duplicate FIN do not redeliver. Reset/failure is reported and slots can be cancelled. Local-first accepted streams reserve one of 16 tuple records before FIN. Closed tuples reject reuse for 24000 ticks and exact duplicate FIN restarts the timer. Both peer-first active clients retain FIN state in four LAST-ACK slots with exact ACK/RST checks and backed-off retry.",
       "implementation": [
         {
           "path": "kernel/src/network.rs",
@@ -483,10 +483,28 @@
             "cleanup",
             "cancellation"
           ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::active_close_retries_exact_fin_and_only_exact_ack_releases_tuple",
+          "roles": [
+            "positive",
+            "negative",
+            "cleanup"
+          ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::compatibility_last_ack_saturation_exhaustion_and_failure_reclaim_records",
+          "roles": [
+            "positive",
+            "exhaustion",
+            "cleanup"
+          ]
         }
       ],
       "gaps": [
-        "General active streams, complete half-open recovery and reboot-spanning sequence protection remain unsupported."
+        "Active response completion precedes final FIN acknowledgment. General active streams, close error reporting and reboot protection remain unsupported."
       ],
       "planned": [
         "Script both close directions, simultaneous close, lost final ACK and delayed old packets after slot/tuple reuse."

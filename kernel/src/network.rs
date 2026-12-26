@@ -405,7 +405,19 @@ struct TimeWait {
     until: u64,
 }
 
+// Completed active transactions return their response immediately. Only
+// tuple and timer metadata survive to finish the peer-first LAST-ACK state.
+const LAST_ACK_SLOTS: usize = 4;
+#[derive(Clone, Copy)]
+struct LastAck {
+    peer: TcpServerPeer,
+    attempts: usize,
+    deadline: u64,
+    interval: u64,
+}
+
 struct NetworkStack {
+    last_ack: [Option<LastAck>; LAST_ACK_SLOTS],
     time_wait: [Option<TimeWait>; TIME_WAIT_SLOTS],
     init_started: bool,
     device: NetworkDevice,
@@ -458,6 +470,7 @@ impl NetworkStack {
         self.passive_tcp.fill(None);
         self.passive_streams.fill(None);
         self.time_wait.fill(None);
+        self.last_ack.fill(None);
         self.pending_syns.fill(None);
         self.passive_admission_cursor = 0;
         self.rx = PacketBuffer::empty();
@@ -536,6 +549,7 @@ impl NetworkStack {
             async_udp: None,
             async_tcp: None,
             passive_tcp: [None; PASSIVE_TCP_HANDSHAKE_SLOTS],
+            last_ack: [None; LAST_ACK_SLOTS],
             time_wait: [None; TIME_WAIT_SLOTS],
             passive_streams: [None; PASSIVE_TCP_STREAM_SLOTS],
             passive_stream_cursor: 0,
@@ -721,6 +735,8 @@ impl NetworkStack {
             || port == 0
             || request.is_empty()
             || request.len() > 1000
+            || (self.async_tcp.is_some()
+                && self.last_ack.iter().flatten().count() + 1 >= LAST_ACK_SLOTS)
         {
             return None;
         }
@@ -874,6 +890,18 @@ impl NetworkStack {
                         remote_seq,
                         0x10,
                         &[],
+                    )?;
+                    self.close_active(
+                        TcpServerPeer {
+                            target: u32::from_be_bytes(target),
+                            local_port: source_port,
+                            remote_port: port,
+                            source_mac: mac,
+                            local_sequence: local_seq,
+                            remote_sequence: remote_seq,
+                        },
+                        self.control_tick,
+                        kernel::tcp_timing::MIN_RTO_TICKS,
                     )?;
                     serial::println("TCP_CLOSE_READY");
                     return (received > 0).then_some(received);
@@ -1561,19 +1589,21 @@ impl NetworkStack {
                                     tick.saturating_add(PASSIVE_TCP_STREAM_IDLE_TICKS);
                             }
                             if fin {
-                                if len == 0
-                                    || self
-                                        .send_tcp(
-                                            mac,
-                                            operation.target,
-                                            operation.local_port,
-                                            operation.remote_port,
-                                            local_seq,
-                                            remote_seq,
-                                            0x11,
-                                            &[],
-                                        )
-                                        .is_none()
+                                if self
+                                    .close_active(
+                                        TcpServerPeer {
+                                            target: u32::from_be_bytes(operation.target),
+                                            local_port: operation.local_port,
+                                            remote_port: operation.remote_port,
+                                            source_mac: mac,
+                                            local_sequence: local_seq,
+                                            remote_sequence: remote_seq,
+                                        },
+                                        tick,
+                                        operation.rtt.rto_ticks(),
+                                    )
+                                    .is_none()
+                                    || len == 0
                                 {
                                     return AsyncTcpProgress::Failed;
                                 }
@@ -1788,6 +1818,63 @@ impl NetworkStack {
         self.route_passive_segment(segment, tick);
     }
 
+    fn send_last_fin(&mut self, peer: TcpServerPeer) -> Option<()> {
+        self.send_tcp_with_window(
+            peer.source_mac,
+            peer.target.to_be_bytes(),
+            peer.local_port,
+            peer.remote_port,
+            peer.local_sequence,
+            peer.remote_sequence,
+            0x11,
+            &[],
+            0,
+        )
+    }
+
+    fn close_active(&mut self, peer: TcpServerPeer, tick: u64, interval: u64) -> Option<()> {
+        let index = self.last_ack.iter().position(Option::is_none)?;
+        self.send_last_fin(peer)?;
+        self.last_ack[index] = Some(LastAck {
+            peer,
+            attempts: 1,
+            deadline: tick.saturating_add(interval),
+            interval,
+        });
+        Some(())
+    }
+
+    fn retry_active_close(&mut self, tick: u64) {
+        // At most one timer publication per pass. An expired entry either
+        // leaves the table or advances its deadline before the next scan.
+        let Some(index) = self
+            .last_ack
+            .iter()
+            .position(|slot| slot.is_some_and(|op| tick >= op.deadline))
+        else {
+            return;
+        };
+        let Some(mut op) = self.last_ack[index].take() else {
+            return;
+        };
+        if op.attempts < RETRIES && self.send_last_fin(op.peer).is_some() {
+            op.attempts += 1;
+            op.interval = (op.interval * 2).min(kernel::tcp_timing::MAX_RTO_TICKS);
+            op.deadline = tick.saturating_add(op.interval);
+            self.last_ack[index] = Some(op);
+        }
+    }
+
+    fn closing(&self, target: u32, remote: u16, local: u16) -> Option<usize> {
+        self.last_ack.iter().position(|slot| {
+            slot.is_some_and(|op| {
+                op.peer.target == target
+                    && op.peer.remote_port == remote
+                    && op.peer.local_port == local
+            })
+        })
+    }
+
     fn waiting(&self, target: u32, remote: u16, local: u16, tick: u64) -> Option<usize> {
         self.time_wait.iter().position(|slot| {
             slot.is_some_and(|entry| {
@@ -1808,6 +1895,24 @@ impl NetworkStack {
     }
 
     fn route_passive_segment(&mut self, segment: PassiveSegment, tick: u64) {
+        if let Some(index) = self.closing(
+            u32::from_be_bytes(segment.source),
+            segment.remote_port,
+            segment.local_port,
+        ) {
+            if let Some(op) = self.last_ack[index] {
+                let peer = op.peer;
+                if segment.sequence == peer.remote_sequence
+                    && (segment.flags & 4 != 0
+                        || (segment.flags & 0x17 == 0x10
+                            && segment.len == 0
+                            && segment.acknowledgment == peer.local_sequence.wrapping_add(1)))
+                {
+                    self.last_ack[index] = None;
+                }
+            }
+            return;
+        }
         if let Some(index) = self.waiting(
             u32::from_be_bytes(segment.source),
             segment.remote_port,
@@ -1985,6 +2090,7 @@ impl NetworkStack {
             return PassiveTcpProgress::Idle;
         }
         self.pump_passive_rx(tick);
+        self.retry_active_close(tick);
         let mut any_active = false;
         // One rotation spans both event classes. Refilling a low handshake or
         // SYN cell cannot postpone already queued work in either array. Every
@@ -2058,6 +2164,12 @@ impl NetworkStack {
     }
 
     fn start_tcp_passive(&mut self, syn: PassiveTcpSyn, owner: SocketOwner, tick: u64) -> bool {
+        if self
+            .closing(syn.target, syn.remote_port, syn.local_port)
+            .is_some()
+        {
+            return false;
+        }
         if self
             .waiting(syn.target, syn.remote_port, syn.local_port, tick)
             .is_some()
@@ -2173,6 +2285,12 @@ impl NetworkStack {
         owner: SocketOwner,
         tick: u64,
     ) -> bool {
+        if self
+            .closing(peer.target, peer.remote_port, peer.local_port)
+            .is_some()
+        {
+            return false;
+        }
         if self
             .waiting(peer.target, peer.remote_port, peer.local_port, tick)
             .is_some()
@@ -3420,13 +3538,26 @@ impl NetworkStack {
     }
 
     fn tcp_port(&mut self) -> Option<u16> {
-        for _ in 0..=PASSIVE_TCP_HANDSHAKE_SLOTS + PASSIVE_TCP_STREAM_SLOTS + TIME_WAIT_SLOTS + 1 {
+        if self.last_ack.iter().all(Option::is_some) {
+            return None;
+        }
+        for _ in 0..=PASSIVE_TCP_HANDSHAKE_SLOTS
+            + PASSIVE_TCP_STREAM_SLOTS
+            + TIME_WAIT_SLOTS
+            + LAST_ACK_SLOTS
+            + 1
+        {
             let port = self.allocate_port();
             if !self
-                .passive_tcp
+                .last_ack
                 .iter()
                 .flatten()
-                .any(|op| op.local_port == port)
+                .any(|op| op.peer.local_port == port)
+                && !self
+                    .passive_tcp
+                    .iter()
+                    .flatten()
+                    .any(|op| op.local_port == port)
                 && !self
                     .passive_streams
                     .iter()

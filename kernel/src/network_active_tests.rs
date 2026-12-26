@@ -1045,3 +1045,77 @@ fn active_syn_advertises_decoder_bound_and_small_offer_caps_retry() {
     stack.cancel_socket_async();
     assert!(stack.async_tcp.is_none());
 }
+
+#[test]
+fn active_close_retries_exact_fin_and_only_exact_ack_releases_tuple() {
+    let (mut stack, ack) = connected();
+    let port = stack.async_tcp.unwrap().local_port;
+    assert!(matches!(
+        inject(&mut stack, REMOTE_SEQ, ack, 0x19, b"ok", 2),
+        AsyncTcpProgress::Complete { .. }
+    ));
+    let count = stack.device.outgoing.len();
+    for (seq, number, flags) in [(1002, ack + 1, 0x10), (1003, ack + 2, 0x10), (1002, 0, 4)] {
+        stack
+            .device
+            .incoming
+            .push_back(frame(&stack, port, seq, number, flags, &[]));
+        stack.poll_tcp_passive(101);
+    }
+    assert_eq!(stack.device.outgoing.len(), count);
+    stack.poll_tcp_passive(102);
+    let fin = last_tcp(&stack);
+    assert_eq!(
+        (fin.flags, fin.sequence, fin.acknowledgment),
+        (0x11, ack, 1003)
+    );
+    assert_eq!(stack.last_ack[0].unwrap().deadline, 302);
+    stack.next_port = port;
+    assert!(stack.start_tcp_async(TARGET, REMOTE_PORT, REQUEST, 103));
+    assert_ne!(stack.async_tcp.unwrap().local_port, port);
+    stack
+        .device
+        .incoming
+        .push_back(frame(&stack, port, 1003, ack + 1, 0x10, &[]));
+    stack.poll_tcp_passive(302);
+    assert!(stack.last_ack.iter().all(Option::is_none));
+    assert_eq!(stack.device.outgoing.len(), count + 1);
+    stack.cancel_socket_async();
+}
+
+#[test]
+fn compatibility_last_ack_saturation_exhaustion_and_failure_reclaim_records() {
+    let mut stack = compatibility_script(b"ok", false);
+    assert_eq!(
+        stack.tcp_exchange(TARGET, REMOTE_PORT, REQUEST, &mut [0; 4]),
+        Some(2)
+    );
+    assert_eq!(last_tcp(&stack).flags, 0x11);
+    let mut peer = stack.last_ack[0].unwrap().peer;
+    for _ in 1..LAST_ACK_SLOTS {
+        peer.local_port += 1;
+        stack.close_active(peer, 0, 100).unwrap();
+    }
+    let before = stack.device.outgoing.len();
+    assert!(!stack.start_tcp_async(TARGET, REMOTE_PORT, REQUEST, 1));
+    assert_eq!(stack.device.outgoing.len(), before);
+    stack.device.fail_transmit = true;
+    stack.poll_tcp_passive(100);
+    assert!(stack.last_ack[0].is_none());
+    stack.device.fail_transmit = false;
+    for tick in [100, 300, 700] {
+        for _ in 1..LAST_ACK_SLOTS {
+            stack.poll_tcp_passive(tick);
+        }
+    }
+    assert!(stack.last_ack.iter().all(Option::is_none));
+    assert_eq!(
+        stack.device.outgoing.len(),
+        before + 2 * (LAST_ACK_SLOTS - 1)
+    );
+    assert!(stack.start_tcp_async(TARGET, REMOTE_PORT, REQUEST, 701));
+    stack.cancel_socket_async();
+    stack.close_active(peer, 702, 100).unwrap();
+    assert!(stack.stop_for_power());
+    assert!(stack.last_ack.iter().all(Option::is_none));
+}
