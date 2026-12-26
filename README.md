@@ -7,11 +7,18 @@
 [![Platform](https://img.shields.io/badge/platform-x86__64-565854.svg)](#build-and-run)
 [![Stage](https://img.shields.io/badge/stage-experimental-d6a752.svg)](#project-status)
 
-GenOS is a from-scratch `x86_64` operating system written in Rust. It boots through its own UEFI loader, enters a `no_std` kernel, creates Ring 3 processes with separate address spaces, mounts bounded persistent storage, configures a VirtIO IPv4 network, and opens a serial terminal backed by a userspace shell.
+GenOS is a from-scratch `x86_64` operating system written in Rust. It boots through its own UEFI loader, enters a `no_std` kernel, creates Ring 3 processes with separate address spaces, mounts bounded persistent storage, can configure a VirtIO network, and opens a serial terminal backed by a userspace shell.
 
-GenOS is **not a Linux distribution** and does not use the Linux kernel. QEMU supplies virtual hardware, not an operating-system runtime. The bootloader, kernel, process model, syscalls, shell, storage, and network stack in the image are GenOS code.
+GenOS is **not a Linux distribution** and does not use the Linux kernel. QEMU supplies virtual hardware, not an operating-system runtime. The project implements the bootloader, kernel, process model, syscalls, shell, storage and network stack.
 
 ## Project status
+
+The [December candidate profile](docs/CONSOLE_RELEASE.md) covers a local
+serial console with **no NIC**. Use `cargo xtask test-console-workflow` for
+that disposable test. **Interactive `make run` enables QEMU user networking**
+and uses a persistent data disk. Keep experiments isolated and back up
+[before changing kernels](docs/CONSOLE_RELEASE.md#compatibility-and-recovery).
+
 
 See the [console release dashboard](ROADMAP.md#console-release-dashboard) for the ten milestones, current evidence and remaining release checks.
 
@@ -68,17 +75,19 @@ The GenOS 0.56 experimental baseline includes:
 - private code, data, guarded stack, saved context, and CR3 per process;
 - timer-driven preemption and bounded round-robin scheduling;
 - process-local page-fault containment for the currently handled user faults;
-- ABI 18 through a DPL3 `int 0x80` gate with scalar and user-buffer validation;
+- ABI 19 through a DPL3 `int 0x80` gate with scalar and user-buffer validation;
 - one authoritative typed handle table per process;
 - generation-safe file, directory, endpoint, console, lifecycle, process, and socket capabilities;
 - exact asynchronous request identity and stale-completion rejection;
 - exit, fault, kill, cancellation, and reap cleanup paths;
 - an isolated Ring 3 serial shell with file and job-control commands;
-- a fail-closed emergency Ring 0 console limited to diagnostics and power control.
+- a fail-closed emergency Ring 0 console for inspection and explicitly authorized recovery.
 
 ### Storage
 
-- writable RAM-backed temporary filesystem;
+- boot-local `/TMP` with 1,024 entries and 2 MiB in 4 KiB blocks;
+- persistent `/USER` with 1 MiB per file and 2 MiB shared on the standard disk;
+- automatic GFS2 v3 to v4 growth, offline conversion and serial snapshot transfer;
 - PCI-discovered ATA reference path;
 - bounds-checked MBR partition access;
 - fixed write-back cache;
@@ -94,14 +103,14 @@ The GenOS 0.56 experimental baseline includes:
 - scheduler-driven bounded UDP and TCP client transactions;
 - exclusive TCP listener authority and bounded backlog;
 - four global passive slots, two per process owner, bounded concurrent streams and readiness waits;
-- deterministic host-side and QEMU network proofs.
+- deterministic host-side and QEMU network proofs;
 - a [maintained TCP requirement/test inventory](docs/TCP_REQUIREMENTS.md) covering all 119 RFC 9293 identifiers and explicit timing/congestion gaps.
 
-### GenOS 0.55 additions
+### Additional developer features
 
 - concurrent bounded TCP, sustained-loss/reordering tests, scheduler readiness, and MSI-X completion;
 - gap-safe receive delivery, validated reset/ACK handling, and bounded zero/small-window sends;
-- [IPv6 SLAAC, DAD, neighbor replies, and ICMPv6](docs/IPV6.md); IPv6 sockets remain open;
+- [IPv6 SLAAC, DAD, neighbor replies, and ICMPv6](docs/IPV6.md); optional UDP6 sockets have host tests only, TCP6 remains open;
 - [offline standalone SDK and real Ring 3 execution](docs/SDK.md);
 - disposable test volumes and preservation of the user disk during build/test/clean;
 - `make bench` and [recorded development benchmarks](docs/PERFORMANCE.md).
@@ -119,7 +128,7 @@ GenOS now enables and verifies NX and CR0.WP, plus CPUID-supported SMEP/SMAP, af
 
 The allocator uses a bitmap for up to 8 GiB of usable memory across 64 ranges, with overlap/capacity refusal and lossless reclamation. Clone rollback is tested at every allocation in a host fixture; real process construction is tested at all ten allocation points. See [ADR 0004](docs/adr/0004-bitmap-frame-ownership-and-rollback.md).
 
-The system remains single-core and experimental. The admitted VM now has guarded and measured kernel stacks, sealed inherited aliases, bounded owner grants and per-owner quotas. Its CPU context preserves private segment selectors and pending x87 state alongside legacy FP/SIMD registers, with fixed zero FS/GS bases and disabled debug/fast-entry policy. Complete CPU-profile and nested-fault qualification, device/DMA lifetime, coverage-guided fuzzing and sustained validation, scalable memory/storage, production networking, identity/TLS, packages, userspace graphics and physical hardware remain open.
+The system remains single-core and experimental. The admitted VM now has guarded and measured kernel stacks, sealed inherited aliases, bounded owner grants and per-owner quotas. Its CPU context preserves private segment selectors and pending x87 state alongside legacy FP/SIMD registers, with fixed zero FS/GS bases and disabled debug/fast-entry policy. Complete CPU-profile and nested-fault qualification, device/DMA lifetime, broader fuzz campaigns and sustained validation, scalable memory/storage, production networking, identity/TLS, packages, userspace graphics and physical hardware remain open.
 
 ## Immediate engineering priority
 
@@ -128,27 +137,11 @@ VM. Graphics stays deferred. The [research-backed roadmap](ROADMAP.md) separates
 implemented local slices, missing contracts and release evidence, with three targets:
 verified kernel reference, useful console preview, then stable console reference.
 
-The latest foundation work adds checked boot memory admission, private eager
-x87/MMX/SSE process state, uncertain-commit write quarantine, transactional
-snapshot mounting, physical alias sealing, user-copy and local TLB contracts,
-and a [versioned VM candidate](docs/REFERENCE_VM.md). The [audited console
-checklist](ROADMAP.md) keeps its original 100-item denominator and distinguishes
-scoped local evidence from a stable release.
-Next work: complete CPU context/nested-fault containment, sharing/DMA and raw
-reference retirement, scalable storage, shared-state/module ownership, and
-coverage and sustained tests. General application launch and bounded streams come
-before pipelines; scalable recoverable storage comes before trusting editor saves.
-
-Current work includes scoped proofs, not a stable release. CI workflow publication
-is now authorized and [PR #9](https://github.com/ErzenXz/GenOS/pull/9) is integrated.
-All eighty-three verification checks are required on `main` under
-the [published policy](docs/CI_POLICY.md). An explicit hardware CPU variant now
-passes the four strict exception/return probes that TCG could not deliver.
-The logical timer now preserves fallback time when hardware interrupts start;
-the coverage lane retains immutable source/input evidence and includes handle
-operation sequences. These remain bounded foundation results.
-See [current limitations](docs/KNOWN_LIMITATIONS.md), [verification](docs/VERIFICATION.md),
-and the [September 2026 primary-source research](docs/research/README.md).
+The shell can run installed native tools, pipe bytes between processes,
+redirect files, run bounded scripts and manage owned jobs. December changes
+extend session storage, recovery and job controls. Guest qualification on
+the combined revision remains open. The [limitations register](docs/KNOWN_LIMITATIONS.md)
+separates earlier results from remaining reliability work.
 
 ## Architecture
 
@@ -184,13 +177,14 @@ The kernel remains intentionally monolithic while contracts are established. “
 | --- | --- |
 | Start GenOS | `make run` or `cargo xtask run` |
 | Enter a command | Type over the QEMU serial console and press Enter |
-| Edit input | Printable characters and Backspace |
-| List commands | `help` |
-| Show network state | `net` |
+| Edit input | Arrows, Home/End, Backspace/Delete, Tab and history |
+| List commands | `help` and the [terminal guide](docs/TERMINAL.md) |
+| Check resources | `status`, `space`, `jobs`, `ps` |
+| Stop the guest | `shutdown` |
 
 The Ring 3 shell supports commands including `help`, `echo`, `uname`, `net`, `clear`, `ls`, `cat`, `stat`, `touch`, `write`, `append`, `mkdir`, `rm`, `run init [hold]`, `ps`, `kill JOB`, and `wait JOB`.
 
-A successful reference boot writes `SERVER_TERMINAL_READY`, `SERIAL_TERMINAL_READY`, and `GENOS_READY`, then presents the `genos>` prompt.
+A successful reference boot writes `GENOS_READY` and `NORMAL_SHELL_READY`, then presents the `genos>` prompt.
 
 ## Build and run
 
@@ -198,7 +192,7 @@ A successful reference boot writes `SERVER_TERMINAL_READY`, `SERIAL_TERMINAL_REA
 
 - Rust 1.97.0, pinned by `rust-toolchain.toml` (1.97 is the declared minimum supported version);
 - `x86_64-unknown-uefi` and `x86_64-unknown-none` Rust targets;
-- QEMU 8.2 or newer with EDK2/OVMF firmware for the versioned developer VM; exact QEMU 11.1.1 and the recorded firmware digest for reference qualification;
+- QEMU 8.2 or newer with EDK2/OVMF firmware for the versioned developer VM; exact QEMU 11.1.2 and the recorded firmware digest for reference qualification;
 - Python 3.12 or newer for the source-archive CPU and boot validation harnesses;
 - `mtools`.
 
@@ -228,9 +222,10 @@ make run
 # Run workspace tests, rebuild, and execute the QEMU smoke suite
 make test
 
-# Run the current pull-request checks
+# Selected local checks
 cargo fmt --all -- --check
 python3 tools/check_docs.py
+python3 tools/check_release.py
 cargo clippy -p genos_abi -- -D warnings
 cargo clippy -p xtask -- -D warnings
 cargo clippy -p bootloader --target x86_64-unknown-uefi -- -D warnings

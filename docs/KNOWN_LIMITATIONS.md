@@ -1,6 +1,6 @@
 # GenOS current limitations
 
-**Updated 2026-10-13; exact foundation source and evidence are recorded in [VERIFICATION.md](VERIFICATION.md). Level: Experimental.**
+**December 2026 console profile; exact foundation source and evidence are recorded in [VERIFICATION.md](VERIFICATION.md). Level: Experimental.**
 This is the current register, not a cumulative historical audit. The
 [previous register](history/2026-09-08-limitations-before-refresh.md) preserves older
 wording that described already-replaced implementations. Research and planned fixes
@@ -12,7 +12,7 @@ Neither test counts nor an implemented mechanism establish a stable or hardened 
 
 ## Release and supported configuration
 
-The demonstrated environment is a single active kernel CPU in the x86_64
+The [offline candidate](CONSOLE_RELEASE.md) excludes the NIC attached by interactive developer runs. The demonstrated environment is a single active kernel CPU in the x86_64
 QEMU/UEFI reference setup. Normal debug/release images, selected CPU feature/fault
 cases and one/four-vCPU BSP admission have local evidence. There is no supported
 physical-machine matrix, complete untrusted-workload threat model, stable ABI/storage
@@ -29,15 +29,13 @@ and mutation runs, and scoped storage/network/memory/CPU/BSP suites. Exact sourc
 totals, failures and successful reruns belong in [VERIFICATION.md](VERIFICATION.md).
 Those are scoped local results. The VM candidate now has pinned arguments and an
 exact tool/firmware preflight; independent reproduction remains missing.
-The earlier missing-`workflow` publication restriction was resolved on October 10.
-[Draft PR #9](https://github.com/ErzenXz/GenOS/pull/9) publishes the independent jobs
-is integrated. The [required-check policy](CI_POLICY.md) binds all eighty-three
-verification jobs to GitHub Actions and is enforced on `main`, including admins.
+See the [CI policy](CI_POLICY.md) for the required checks. Policy alone
+cannot demonstrate that the candidate passed them.
 The four strict CPU/IRET probes now pass on an explicit KVM CPU variant;
 the frozen TCG limitations remain. Publication is not a passing release.
 
 The audited 1000 fresh release boots passed on their recorded source/profile.
-Remaining coverage-guided targets, complete operation and fault matrices,
+Earlier bounded campaigns cover [19 fuzz targets](../tools/coverage-fuzz/README.md). Complete operation and fault matrices,
 sustained qualification and independent reference reproduction remain open. A pinned
 Miri run on selected pure Rust modules and a bounded
 ownership model have scoped local evidence; neither covers the whole kernel or
@@ -146,9 +144,9 @@ in userspace. The [current-process slot](CPU_LOCAL.md) bounds entry borrows and
 rejects reentry; it does not synchronize other CPUs or complete the global audit.
 Much process/loader/syscall/lifecycle coordination remains in
 `kernel/src/userspace.rs`, and other shared globals need decomposition. Presentation
-now uses neutral text/geometry types and a dependency checker, but the generated
+now uses neutral text/geometry types and a dependency checker, and the generated
 [lexical inventory](unsafe-inventory.json)
-records the current unsafe/assembly sites and their source context. It is not a
+records a baseline of unsafe/assembly sites and source context. The [per-site review](F4_UNSAFE_REVIEW.md) requires a refresh when callers change. It is not a
 caller-invariant audit, Rust soundness proof or measure of relative OS safety.
 **Roadmap:** F4.
 
@@ -174,8 +172,8 @@ service discovery/supervision and [native pipelines/redirection](PIPELINES.md) h
 separate implemented scopes; they do not establish a general application platform.
 The [native interruption slice](JOBS.md#native-foreground-interruption) now accepts
 Ctrl-C independently of input waits and reclaims the current native pipeline;
-the normal shell adds one [background slot](JOBS.md#normal-shell-background-pipelines).
-Guest evidence for concurrent pipelines and delegated mode restoration remains open.
+the normal shell has two [background slots](JOBS.md#normal-shell-background-pipelines).
+Paused jobs keep their resources. Timeouts retain records and completed jobs still need collection. Guest evidence for concurrent pipelines and delegated mode restoration remains open.
 The [bounded scripting language](SCRIPTING.md) now executes `source`, optional
 startup/cwd configuration and path/line error recovery. Scripts exclude native
 launch, recursive sourcing, session exit and pipeline/redirection syntax.
@@ -202,8 +200,11 @@ establish that an executable fits; actual linking remains required.
 Current persistence uses two bounded GFS2 snapshots on the ATA/MBR reference path,
 with inspection, repair and read-only recovery. The reference VFS allows 32 nodes,
 64-byte paths and 1 MiB files sharing 2 MiB. The separate [session volume](STORAGE.md#session-volume)
-supports 1,024 entries and 1 MiB files in a 2 MiB pool. Whole-volume serial backup is limited to v3. Use offline disk backup for v4.
-Larger directories, owner budgets and full guest fault coverage remain open.
+supports 1,024 entries and 1 MiB files in a 2 MiB pool. The serial
+protocol supports both v3 and v4, including external payloads. Full-size guest
+transfer, interrupted conversion and recovery still need candidate runs.
+Keep a [raw backup](CONSOLE_RELEASE.md#compatibility-and-recovery).
+Persistent directory growth, owner budgets and full guest fault coverage remain open.
 
 The uncertain final-commit outcome is now reproduced and contained: a device
 failure quarantines the volume, discards cached writes, restores the last
@@ -223,17 +224,18 @@ backup/export and interrupted migration still require qualification.
 
 ## Networking and devices
 
-Modern VirtIO/MSI-X, IPv4/DHCP/ICMP/DNS A, bounded TCP clients/concurrent passive
+Modern VirtIO/MSI-X, IPv4/DHCP/ICMP/DNS A/AAAA queries over IPv4, bounded TCP clients/concurrent passive
 streams, socket waits, and selected loss/reordering/congestion tests exist. Four
 passive slots are global, with a two-slot per-owner limit; socket send/receive queues
-are 128 bytes. The control-plane IPv6 work includes SLAAC/DAD/router echo. Claims
-that there is no MSI-X or no IPv6 at all describe an older baseline.
+are 128 bytes. IPv6 includes SLAAC, DAD, router echo,
+bounded kernel UDP and selected ICMP error handling independent of DHCPv4.
 
 Missing work includes general longer-lived streams and larger flight/windows,
 broader retransmission/persist/reset behavior, fairness across process owners,
 readiness sets, complete device reset/quiescence and fault handling, and reproducible
-performance budgets. IPv6 application sockets, AAAA, IPv6-only initialization,
-address selection, neighbor/route renewal and PMTU/ICMP error policy remain incomplete.
+performance budgets. One optional UDP6 application socket path exists, with no TCP6,
+listener or dual bind. IPv6-only guest qualification, general address selection,
+full neighbor unreachability detection and general PMTU handling remain incomplete.
 No TLS, production Internet profile or secure-network claim exists. **Roadmap:**
 5.4E, 5.5, SEC1–SEC3, H-DMA.
 
@@ -242,11 +244,14 @@ No TLS, production Internet profile or secure-network claim exists. **Roadmap:**
 There is no qualified physical NVMe/xHCI/APIC platform, full ACPI power policy,
 SMP, IOMMU containment, general hotplug, suspend/resume, battery/thermal support,
 Wi-Fi or audio platform. Existing legacy devices remain explicit development/recovery
-paths; one VirtIO NIC does not make the whole VM modern-only.
+paths; the [modern device fixtures](VIRTIO_PROFILE.md) do not replace the normal ATA disk.
 
 User/service identity, filesystem ownership/permissions beyond the current coarse
-policy, attenuated delegation, reviewed trust/time/TLS, signed package/update
-activation, key rotation and security maintenance are future gates. A compromised
+policy, attenuated delegation, reviewed trust/time/TLS, guest package/update
+activation, key provisioning and security maintenance are future gates.
+The [offline verifier and A/B store](TRUSTED_UPDATES.md) run on the host. An optional
+UEFI handoff selects between two exported images and checks hashes, not signatures;
+it trusts the ESP owner and has no guest run yet. A compromised
 process must not gain unrelated resources merely through a global pathname or PID.
 The [bounded threat model and authority audit](SECURITY.md) now record current
 ambient file/socket/endpoint authority and a deferred socket request-binding fix.

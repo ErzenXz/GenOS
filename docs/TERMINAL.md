@@ -3,7 +3,9 @@
 The active interface is the Ring 3 serial shell. Normal builds keep development
 syscall/keystroke tracing out of the interactive session. Startup and failure
 messages remain available; `validation-boot` retains the detailed proof trace.
-Start with `make run`. This serial-only QEMU session does not capture the mouse.
+Start with `make run`. This enables QEMU user networking and writes to
+`build/genos-data.img`. See the [offline candidate profile](CONSOLE_RELEASE.md)
+for the separate no-NIC test and backup procedure. This serial-only QEMU session does not capture the mouse.
 To quit the emulator, press Control+A, release both keys, then press `x`. These
 are host emulator controls, not a guest shutdown command.
 This stops QEMU immediately. It does not wait for guest services, drain the
@@ -38,13 +40,17 @@ redirection use the separate bounded [native pipeline interface](PIPELINES.md).
 While a foreground pipeline runs, Ctrl-C interrupts all its stages and returns
 status 130. Other keys go to a waiting foreground member or are discarded.
 The normal shell retains up to two [background pipelines](JOBS.md#normal-shell-background-pipelines)
-with file output, subject to stream and process limits.
+with file output, subject to stream and process limits. Create the output
+file first. Opening `>` can truncate it even if launch later fails. Use
+distinct input and output files. A finished pipeline occupies its slot until
+collected. A timeout leaves its ID available.
 The initial working directory and namespace root are `/`.
 
 | Command | Behavior |
 | --- | --- |
 | `help` | Bounded usage lines for every available command |
 | `status`, `uptime` | Show uptime in logical seconds. `status` also prints the current directory, storage and memory records, child quota, jobs and pipeline status |
+| `source PATH` | Run a [bounded script](SCRIPTING.md). Each shell launch also tries `/USER/STARTUP.SH`. Inspect this file before booting a recovered disk |
 | `history`, `history clear` | List the last eight commands oldest first or clear the shell recall buffer. Serial output and captured transcripts persist |
 | `bg PIPELINE > FILE`, `jobs` | Launch a native pipeline with file output or inspect running, paused and finished records |
 | `fg ID`, `cancel ID` | Wait in the foreground or cancel a pipeline. Both collect the final report and release its slot |
@@ -107,7 +113,7 @@ not a shell-wide `$?` variable or built-in command return-status contract.
 `exit` uses the existing process-exit syscall; it grants no authority over other
 sessions or machine power. The kernel replaces its designated terminal shell after
 exit or a terminal fault, with fresh console and lifecycle handles. All shell-owned
-jobs stop; line, history and job numbering start fresh; the working directory returns to `/`. The boot's `/TMP` namespace
+jobs stop; line, history and job numbering start fresh; the working directory starts at `/` before startup commands. The boot's `/TMP` namespace
 and `/USER` mount remain available. This is a shell restart, not a new boot, storage
 flush, or durability acknowledgement. The serial decoder also drops pending escape
 state when the shell terminates.
@@ -120,7 +126,10 @@ console with read-only inspection. Its `recovery>` prompt supports `help`, `stat
 `cat /PATH` and hex `export /PATH` against the mounted RAM namespace.
 `mount readonly` can replace `/USER` with a validated read-only media snapshot;
 failed attempts preserve the previous view.
-`backup` captures the complete bounded logical `/USER` volume. Explicit one-use
+`backup` captures the bounded logical `/USER` volume. Check the end marker,
+length, structure and checksums before relying on the capture. For v4 use
+`restore begin N` with the exact decimal byte count including external data.
+The v3 fixed-length form is `restore begin`. Neither includes session files. Explicit one-use
 local-console authorization admits a staged snapshot restore or conservative
 alternate-slot repair; ordinary writes remain sealed afterward.
 See [serial recovery](SERIAL_RECOVERY.md) for authorization, transfer/checksum
@@ -133,7 +142,9 @@ fault classes and sustained mixed failures remain unqualified.
 
 Use `/USER/` for files that must survive a reboot. Its per-file limit is
 1 MiB and all persistent files share 2 MiB on the standard disk. Use `/TMP/` for temporary files. The kernel shares 2 MiB of
-RAM across 1,024 entries and allows up to 1 MiB per file. These files survive
+RAM in 4 KiB blocks across 1,024 entries and allows up to 1 MiB per file.
+`/TMP/SESSION.TXT` is a separate read-only seed. `space` reports persistent
+capacity and shared VFS nodes, not free session blocks. These files survive
 shell replacement and disappear on reboot. The pathname budget is 64 bytes. Paths are case-insensitive and accept ASCII
 letters, digits, `.`, `_` and `-` within components. Relative paths start at the process working directory;
 absolute paths start at
@@ -243,6 +254,7 @@ For a larger session file, `gen` produces 1,024 bytes. These commands
 create a copy, rename it and show the stored length.
 
 ```text
+touch /TMP/RAW
 gen > /TMP/RAW
 cp /TMP/RAW /TMP/COPY
 mv /TMP/COPY /TMP/RESULT
@@ -422,7 +434,7 @@ and scoped checklist are above.
 renames/replaces a file. `edit PATH LINE TEXT`, `addline PATH TEXT` and
 `delline PATH LINE` save one line operation per command; quote `""` for an empty
 replacement or appended line. Line editing works on printable ASCII/LF
-files in `/USER` with one-based lines. Use `cp` to copy between volumes and
+files in `/USER` with one-based lines. Both input and edited result must fit 8 KiB. Use `cp` to copy between volumes and
 `mv` to rename within one volume. A copy to `/USER` over 1 MiB or beyond the remaining pool fails
 before changing the destination. A successful persistent change uses one
 storage commit. Session changes stay in memory. Copy reads stored VFS bytes: copying `/MEMORY.STATUS` gives the boot
@@ -430,8 +442,10 @@ report, while `mem`/`cat` request fresh per-open diagnostics. Existing `cat`
 rendering omits blank records and wraps long ones; line editing counts actual
 file lines. See [contracts and criterion evidence](FILE_TOOLS.md).
 
-`dns NAME [SERVER_IPV4 PORT]` requests an IPv4 A record using an owned UDP
-socket; without an explicit endpoint it uses DHCP's resolver on port 53.
+`dns [--aaaa] NAME [SERVER_IPV4 PORT]` requests A by default or AAAA
+with `--aaaa`. Both use UDP over IPv4. An AAAA reply does not provide
+an IPv6 application socket. Without an explicit endpoint the command uses
+DHCP's resolver on port 53.
 `ping IPV4` sends bounded real ICMPv4 echo and reports reply/no reply. Both
 close their sockets on success and failure and return to the prompt without a
 NIC. DNS has no CNAME following, TCP fallback or authentication; ping provides
