@@ -1,4 +1,6 @@
-//! Offline host update laboratory. No guest boot path consumes this store yet.
+//! Offline host update laboratory. Only explicit exports enter the UEFI path.
+#[path = "update_esp.rs"]
+mod esp;
 use std::{
     fs::{self, File, OpenOptions},
     io::{Read, Write},
@@ -890,7 +892,7 @@ impl Store {
 }
 
 pub fn run(args: Vec<String>) -> Result<()> {
-    let usage = "usage: cargo xtask update pack OUTPUT KERNEL INITRD RELEASE | provision STORE ROOT ROOT_SHA256 INITIAL_IMAGE ABI RELEASE | stage STORE METADATA_DIR TARGETS_DIR | install/activate/boot/recover/status STORE | confirm STORE ATTEMPT";
+    let usage = "usage: cargo xtask update pack OUTPUT KERNEL INITRD RELEASE | provision STORE ROOT ROOT_SHA256 INITIAL_IMAGE ABI RELEASE | export STORE NEW_DIR | esp-confirm STORE DIR ATTEMPT | esp-recover STORE DIR | stage STORE METADATA_DIR TARGETS_DIR | install/activate/boot/recover/status STORE | confirm STORE ATTEMPT";
     if args.len() < 2 {
         return Err(usage.into());
     }
@@ -928,6 +930,15 @@ pub fn run(args: Vec<String>) -> Result<()> {
             .build()
             .map_err(error)?
             .block_on(store.stage(Path::new(&args[2]), Path::new(&args[3]))),
+        ("export", 3) => {
+            let token = store.export(Path::new(&args[2]))?;
+            println!("ESP attempt={token}");
+            Ok(())
+        }
+        ("esp-confirm", 4) => {
+            store.decide(Path::new(&args[2]), Some(args[3].parse().map_err(error)?))
+        }
+        ("esp-recover", 3) => store.decide(Path::new(&args[2]), None),
         ("install", 2) => store.install(),
         ("activate", 2) => store.activate(),
         ("boot", 2) => {

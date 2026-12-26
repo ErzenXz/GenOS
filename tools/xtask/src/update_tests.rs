@@ -1011,3 +1011,144 @@ fn update_boot_envelope_binds_signed_release_and_validates_block_ranges() {
     store.recover().unwrap();
     assert!(!path.join("download.img").exists());
 }
+
+fn pending_store(parent: &Path, images: [Vec<u8>; 2]) -> Store {
+    let [stable, trial] = images;
+    let mut fixture = RepositoryFixture::new();
+    fixture.abi = envelope::ABI;
+    fixture.release = 2;
+    fixture.payload = trial;
+    fixture.publish();
+    let mut store = Store::provision(
+        &parent.join("store"),
+        &fixture.root,
+        &digest(&fixture.root),
+        &stable,
+        envelope::ABI,
+        1,
+    )
+    .unwrap();
+    stage(&mut store, &fixture).unwrap();
+    store.install().unwrap();
+    store.activate().unwrap();
+    store
+}
+
+#[test]
+fn update_export_interruption_keeps_only_complete_handoffs() {
+    for boundary in 0..=21 {
+        let parent = tempfile::tempdir().unwrap();
+        let dest = parent.path().join("esp");
+        let mut store = pending_store(parent.path(), [boot_image(1), boot_image(2)]);
+        store.fault = Fault {
+            at: Some(boundary),
+            count: 0,
+        };
+        let result = store.export(&dest);
+        assert_eq!(result.is_ok(), boundary == 21);
+        let mut store = reopen(store);
+        assert_eq!(dest.exists(), boundary >= 19);
+        assert!(fs::read_dir(parent.path()).unwrap().all(|e| !e
+            .unwrap()
+            .file_name()
+            .to_string_lossy()
+            .starts_with(".genos-esp-")));
+        if dest.exists() {
+            let record = read(&dest.join("SELECT.BIN"), bootloader::selection::SIZE).unwrap();
+            let expected = bootloader::selection::prepare(
+                store.state.sequence,
+                [(1, &boot_image(1)), (2, &boot_image(2))],
+            )
+            .unwrap();
+            assert_eq!(record, expected);
+            assert_eq!(fs::read(dest.join("STABLE.IMG")).unwrap(), boot_image(1));
+            assert_eq!(fs::read(dest.join("TRIAL.IMG")).unwrap(), boot_image(2));
+            assert!(store.export(&parent.path().join("duplicate")).is_err());
+        }
+        store.recover().unwrap();
+        assert_eq!(store.boot().unwrap().1, 0);
+    }
+}
+
+#[test]
+fn update_esp_decision_rechecks_authority_images_and_persistence() {
+    use bootloader::selection::{self, Choice, Record};
+    for health in [false, true] {
+        for boundary in 0..=3 {
+            let parent = tempfile::tempdir().unwrap();
+            let dest = parent.path().join("esp");
+            let mut store = pending_store(parent.path(), [boot_image(1), boot_image(2)]);
+            assert!(store.export(parent.path()).is_err());
+            let token = store.export(&dest).unwrap();
+            let path = dest.join("SELECT.BIN");
+            let record = || -> Record { fs::read(&path).unwrap().try_into().unwrap() };
+            let load = |trial| Some(boot_image(if trial { 2 } else { 1 }));
+            assert!(store.decide(&dest, Some(token)).is_err());
+            let mut attempted = record();
+            assert_eq!(
+                selection::select(&record(), load, |i, b| {
+                    attempted[i * 512..(i + 1) * 512].copy_from_slice(b);
+                    Ok(())
+                })
+                .unwrap()
+                .0,
+                Choice::Trial
+            );
+            fs::write(&path, attempted).unwrap();
+            assert!(store.decide(&dest, Some(token - 1)).is_err());
+            let decision = health.then_some(token);
+            let image = dest.join(if health { "TRIAL.IMG" } else { "STABLE.IMG" });
+            fs::write(&image, b"corrupt").unwrap();
+            assert!(store.decide(&dest, decision).is_err());
+            assert_eq!(record(), attempted);
+            fs::write(&image, load(health).unwrap()).unwrap();
+            store.fault = Fault {
+                at: Some(boundary),
+                count: 0,
+            };
+            assert_eq!(store.decide(&dest, decision).is_ok(), boundary == 3);
+            let mut store = reopen(store);
+            if boundary == 0 {
+                store.decide(&dest, decision).unwrap();
+            }
+            assert!(store.decide(&dest, decision).is_err());
+            assert_eq!(
+                selection::select(&record(), load, |_, _| panic!())
+                    .unwrap()
+                    .0,
+                if health {
+                    Choice::Confirmed
+                } else {
+                    Choice::Stable
+                }
+            );
+            if health {
+                store.confirm(token).unwrap();
+            } else {
+                store.recover().unwrap();
+            }
+            assert!(!store.dir.join("download.img").exists());
+        }
+    }
+}
+
+/// The guest harness supplies a fresh private directory and release artifacts.
+/// Normal host runs exercise the same signed handoff with bounded test images.
+#[test]
+fn update_guest_export_fixture() {
+    let parent = tempfile::tempdir().unwrap();
+    let (root, images) = if let Some(dir) = std::env::var_os("GENOS_AB_TEST_DIR") {
+        let dir = PathBuf::from(dir);
+        let kernel = read(&dir.join("kernel"), IMAGE_LIMIT).unwrap();
+        let archive = read(&dir.join("initrd"), IMAGE_LIMIT).unwrap();
+        (
+            dir,
+            [1, 2].map(|r| envelope::pack(&kernel, &archive, r).unwrap()),
+        )
+    } else {
+        (parent.path().to_path_buf(), [boot_image(1), boot_image(2)])
+    };
+    let mut store = pending_store(&root, images);
+    let token = store.export(&root.join("esp")).unwrap();
+    assert_eq!(token, store.state.sequence);
+}
