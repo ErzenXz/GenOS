@@ -701,3 +701,106 @@ fn active_mailbox_backpressure_preserves_following_fin_without_peer_retry() {
         crate::network_device::PacketOwner::Free
     ));
 }
+
+#[test]
+fn crossed_syn_keeps_both_sequences_and_accepts_either_completion() {
+    for (flags, seq) in [(0x12, u32::MAX), (0x10, 0)] {
+        let mut stack = syn();
+        let op = stack.async_tcp.unwrap();
+        let ack = op.initial_seq.wrapping_add(1);
+        let before = stack.device.outgoing.len();
+        for (sequence, flags) in [
+            (u32::MAX, 2),
+            (u32::MAX, 2),
+            (777, 2),
+            (777, 0x12),
+            (1, 0x14),
+        ] {
+            assert!(matches!(
+                inject(&mut stack, sequence, ack, flags, &[], 1),
+                AsyncTcpProgress::Pending
+            ));
+            assert_eq!(stack.async_tcp.unwrap().deadline, op.deadline);
+        }
+        assert_eq!(stack.device.outgoing.len(), before + 1);
+        assert!(matches!(
+            stack.poll_tcp_async(op.deadline),
+            AsyncTcpProgress::Pending
+        ));
+        for frame in &stack.device.outgoing[before..] {
+            let tcp = parse_tcp(parse_ipv4_frame(frame).unwrap().payload).unwrap();
+            assert_eq!(
+                (tcp.flags, tcp.sequence, tcp.acknowledgment),
+                (0x12, op.initial_seq, 0)
+            );
+        }
+        assert!(matches!(
+            inject(&mut stack, seq, ack, flags, &[], op.deadline + 1),
+            AsyncTcpProgress::Pending
+        ));
+        assert!(matches!(
+            stack.async_tcp.unwrap().phase,
+            AsyncTcpPhase::Response { remote_seq: 0, .. }
+        ));
+        let tcp = parse_tcp(
+            parse_ipv4_frame(stack.device.outgoing.last().unwrap())
+                .unwrap()
+                .payload,
+        )
+        .unwrap();
+        assert_eq!((tcp.sequence, tcp.payload), (ack, REQUEST));
+    }
+}
+
+#[test]
+fn crossed_syn_reset_failure_cancel_and_exhaustion_release_client() {
+    for case in 0..4 {
+        let mut stack = syn();
+        stack.device.fail_transmit = case == 0;
+        let result = inject(&mut stack, 99, 0, 2, &[], 1);
+        match case {
+            0 => assert!(matches!(result, AsyncTcpProgress::Failed)),
+            1 => assert!(matches!(
+                inject(&mut stack, 100, 0, 4, &[], 2),
+                AsyncTcpProgress::Failed
+            )),
+            2 => stack.cancel_socket_async(),
+            _ => {
+                for attempt in 1..=RETRIES {
+                    let result = stack.poll_tcp_async(stack.async_tcp.unwrap().deadline);
+                    assert_eq!(
+                        matches!(result, AsyncTcpProgress::Failed),
+                        attempt == RETRIES
+                    );
+                }
+            }
+        }
+        assert!(stack.async_tcp.is_none());
+        assert!(stack.start_tcp_async(TARGET, REMOTE_PORT, REQUEST, 1000));
+        assert_eq!(stack.async_tcp.unwrap().crossed_next, None);
+    }
+}
+
+#[test]
+fn compatibility_crossed_open_ignores_wrong_irs() {
+    let mut stack = compatibility_script(b"done", false);
+    let port = stack.next_port;
+    let ack = (0x1020_3040u32 ^ u32::from(port)) + 1;
+    for (seq, flags) in [(REMOTE_SEQ - 1, 2), (REMOTE_SEQ, 0x12)].into_iter().rev() {
+        stack
+            .device
+            .incoming
+            .insert(1, frame(&stack, port, seq, ack, flags, &[]));
+    }
+    let mut output = [0; 4];
+    assert_eq!(
+        stack.tcp_exchange(TARGET, REMOTE_PORT, REQUEST, &mut output),
+        Some(4)
+    );
+    assert_eq!(&output, b"done");
+    let tcp = parse_tcp(parse_ipv4_frame(&stack.device.outgoing[2]).unwrap().payload).unwrap();
+    assert_eq!(
+        (tcp.flags, tcp.sequence, tcp.acknowledgment),
+        (0x12, ack - 1, REMOTE_SEQ)
+    );
+}

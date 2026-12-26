@@ -562,3 +562,12 @@ urgent processing and the unchecked checklist criteria remain software work.
 The current slice needs no Linux/KVM, human-review or multi-day-run exception
 to explain those gaps. This final evidence update changes documentation only;
 the executable source under test is the commit identified above.
+
+## Current host coverage additions (2026-12-27)
+
+These entries supersede earlier gap descriptions only for the named cases.
+The [compiled matrix](TCP_TRACEABILITY.md) records remaining unsupported behavior.
+
+| Scope | Production wire tests | Limits |
+| --- | --- | --- |
+| Active-origin simultaneous open with the original ISS, exact crossed SYN-ACK or final ACK, and sequence-qualified reset | `crossed_syn_keeps_both_sequences_and_accepts_either_completion`, `crossed_syn_reset_failure_cancel_and_exhaustion_release_client`, `compatibility_crossed_open_ignores_wrong_irs` | Empty handshake segments. Early data and FIN during establishment remain unsupported. |

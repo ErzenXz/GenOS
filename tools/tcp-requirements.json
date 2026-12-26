@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "profile": "genos-tcp-ipv4-bounded-v1",
-  "reviewed_date": "2026-12-10",
+  "reviewed_date": "2026-12-27",
   "roadmap_item": "N1.1",
   "sources": {
     "5681": {
@@ -24,7 +24,7 @@
   },
   "production_sha256": {
     "kernel/src/net.rs": "22f08efa433b3000b3ff2e5ecae5055bd1d8be8c0c4ae822a97b22bb31f11178",
-    "kernel/src/network.rs": "b2585114745768ad93a2c25a560dad0492355c3cd091954d389475ce39220d35",
+    "kernel/src/network.rs": "7ee17d8c9a61dc15583aeba4879b232fe00788efa983a65851554c48ccff5544",
     "kernel/src/socket.rs": "6577af11c07c24ef3d765765fd740264952ec4dc433ffa40b6491e0536bead81"
   },
   "input_classes": {
@@ -265,7 +265,7 @@
         "MUST-45"
       ],
       "status": "partial",
-      "behavior": "Active open and four tuple-keyed passive handshake cells exist; handshake ACKs require exact sequence and acknowledgment. Source address is the configured IPv4 address.",
+      "behavior": "Active open and four tuple-keyed passive handshake cells exist; handshake ACKs require exact sequence and acknowledgment. Source address is the configured IPv4 address. Both active clients retain the peer sequence on crossed SYN, retransmit SYN-ACK and accept exact SYN-ACK or final ACK.",
       "implementation": [
         {
           "path": "kernel/src/network.rs",
@@ -297,13 +297,39 @@
             "negative",
             "cleanup"
           ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::crossed_syn_keeps_both_sequences_and_accepts_either_completion",
+          "roles": [
+            "positive",
+            "negative"
+          ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::crossed_syn_reset_failure_cancel_and_exhaustion_release_client",
+          "roles": [
+            "negative",
+            "exhaustion",
+            "cleanup",
+            "cancellation"
+          ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::compatibility_crossed_open_ignores_wrong_irs",
+          "roles": [
+            "positive",
+            "negative"
+          ]
         }
       ],
       "gaps": [
-        "No simultaneous open or complete RFC state transition/previous-state model. Host predicate tests and the guest handshake do not cover every handshake anomaly."
+        "Handshake data, FIN and complete state transition coverage remain unsupported."
       ],
       "planned": [
-        "Script duplicate SYN/SYN-ACK, simultaneous open, early data/FIN and per-owner listener interference."
+        "Exercise early data and FIN during crossed establishment and listener interference."
       ],
       "references": [
         "9293:3.5",
@@ -589,7 +615,7 @@
       ],
       "tests": [],
       "gaps": [
-        "Mandatory urgent handling is missing; a valid URG segment is not classified as malformed. Absence is a conformance gap, not a satisfied optional exclusion."
+        "Unsupported in this profile. Mandatory urgent handling is missing; a valid URG segment is not classified as malformed. Absence is a conformance gap, not a satisfied optional exclusion."
       ],
       "planned": [
         "Test pointer interpretation, zero-window urgent handling, notification and queued-byte observation."
@@ -951,7 +977,7 @@
       ],
       "tests": [],
       "gaps": [
-        "No configurable TCP/application TTL interface or corresponding test."
+        "Unsupported in this profile. No configurable TCP/application TTL interface or corresponding test."
       ],
       "planned": [
         "Test explicit TTL configuration and emitted header values."
@@ -1019,7 +1045,7 @@
       ],
       "tests": [],
       "gaps": [
-        "No reviewed hard/soft ICMP error reporting, quoted-tuple validation or route advice. Source quench and other valid ICMP messages are not blanket malformed TCP."
+        "Unsupported in this profile. No reviewed hard/soft ICMP error reporting, quoted-tuple validation or route advice. Source quench and other valid ICMP messages are not blanket malformed TCP."
       ],
       "planned": [
         "Inject correct/forged quoted tuples and verify non-aborting soft errors versus hard error policy."

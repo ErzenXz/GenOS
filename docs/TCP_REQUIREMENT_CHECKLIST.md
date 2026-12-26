@@ -81,8 +81,8 @@ for the normative source. “Both active paths” means `tcp_exchange` and
 | [x] MUST-7 — bad option lengths | OPTIONS rejects missing, zero, one, overrunning and wrong MSS lengths; maximum header truncations and valid recovery are retained. |
 | [ ] MUST-8 — ISN evolution | G: active/passive ISNs use fixed constants XOR tuple/request fields; implement time-based allocation and reuse/boot cases. |
 | [ ] MUST-9 — ISN secrecy | G: no keyed ISN function; prevent predictable tuple-derived ISNs and retain deterministic test vectors without exposing live keys. |
-| [ ] MUST-10 — simultaneous establishment | G: passive and active handshakes are separate transaction types; implement SYN-SENT receiving SYN and retained crossed-handshake scripts. |
-| [ ] MUST-11 — SYN-RECEIVED history | G: `PassiveTcpOperation` only represents passive origin; add active-origin history/reset transitions. |
+| [ ] MUST-10 — simultaneous establishment | P: both clients handle crossed SYN (see open in TCP_TRACEABILITY.md). Handshake payload handling remains open. |
+| [ ] MUST-11 — SYN-RECEIVED history | P: active_handshake retains active origin and exact reset sequence. See crossed_syn_reset_failure_cancel_and_exhaustion_release_client. |
 | [ ] MUST-12 — abort visibility | P: passive `Failed` / async `Failed` and VM error readiness exist; RST/CLEAN. Audit coordinator/application reporting for every state and pending request. |
 | [ ] MUST-13 — post-close lifetime | G: `finish_tcp_passive_stream` releases slot; no TIME-WAIT table. Implement 2MSL, duplicate FIN restart and tuple reuse rejection. |
 | [ ] MUST-14 — MSS handling | G: fixed 128-byte passive payload budget and header without MSS are not negotiation; implement sender/receiver MSS options. |
@@ -242,7 +242,7 @@ waive mandatory rows above.
 
 Valid unsupported SACK, timestamps, window scaling, ECN and source-routing
 features are separate from malformed length/checksum data. Urgent support,
-simultaneous open, MSS and TIME-WAIT are mandatory gaps rather than optional
+MSS and TIME-WAIT are mandatory gaps rather than optional
 extension choices. Hardware and wall-clock soak are not prerequisites for these
 pure state-machine implementation/tests; no external dependency currently
 explains the open software criteria.
