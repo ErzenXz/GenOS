@@ -1,7 +1,7 @@
 use genos_abi::{BootInfo, MemoryRegionKind};
 pub use kernel::frame_grant::{BufferUse, Grant, Kind, Owner, SharedMapping};
 use kernel::frame_grant::{Ledger, GRANT_CAPACITY};
-use kernel::physmem::{scrub_page, FrameAllocator, KERNEL_BITMAP_WORDS, PAGE_SIZE};
+use kernel::physmem::{scrub_raw_page, FrameAllocator, KERNEL_BITMAP_WORDS, PAGE_SIZE};
 use kernel::scoped_cell::ScopedCell;
 
 // Permanent in-place storage avoids copying the bitmap/ledger onto a stack.
@@ -150,8 +150,7 @@ pub unsafe fn free_frame(grant: Grant) -> bool {
                 // SAFETY: ledger identity and the live bitmap were validated before
                 // entering this callback. Caller retired users; the BSP owns this
                 // page with IRQs masked and a retained supervisor identity mapping.
-                let page = unsafe { &mut *(frame as *mut [u8; PAGE_SIZE as usize]) };
-                scrub_page(page);
+                unsafe { scrub_raw_page(frame as *mut u8) };
                 true
             })
         })

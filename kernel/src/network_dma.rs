@@ -43,7 +43,7 @@ unsafe impl BufferMemory for DriverFrames {
 // common-config fixture controls reset observation; it does not emulate DMA.
 #[cfg(test)]
 #[repr(align(4096))]
-struct Page([u8; 4096]);
+struct Page(core::mem::MaybeUninit<[u8; 4096]>);
 
 #[cfg(test)]
 pub(super) struct DriverFrames {
@@ -62,7 +62,9 @@ impl DriverFrames {
     pub fn new() -> Self {
         Self {
             ledger: kernel::frame_grant::Ledger::new(),
-            pages: core::array::from_fn(|_| std::boxed::Box::new(Page([0; 4096]))),
+            pages: core::array::from_fn(|_| {
+                std::boxed::Box::new(Page(core::mem::MaybeUninit::new([0; 4096])))
+            }),
             live: [false; QUEUE_PAGES + 1],
             cutoff: usize::MAX,
             allocated: false,
@@ -75,7 +77,9 @@ impl DriverFrames {
         self.ledger.new_owner()
     }
     pub fn bytes(&self) -> &[u8; 4096] {
-        &self.pages[0].0
+        // SAFETY: TX-only fixtures use an initialized byte array in slot
+        // zero. Queue tests never inspect typed storage using this helper.
+        unsafe { self.pages[0].0.assume_init_ref() }
     }
 }
 
@@ -89,11 +93,11 @@ unsafe impl BufferMemory for DriverFrames {
             return None;
         }
         let index = self.live.iter().position(|&used| !used)?;
+        self.pages[index].0.write([0; 4096]);
         let address = self.pages[index].0.as_mut_ptr() as u64;
         let grant = self
             .ledger
             .allocate(Owner::KERNEL, Kind::Buffer, || Some(address))?;
-        self.pages[index].0.fill(0);
         self.live[index] = true;
         self.allocated = true;
         Some(grant)
@@ -114,7 +118,11 @@ unsafe impl BufferMemory for DriverFrames {
                 .iter()
                 .position(|page| page.0.as_ptr() as u64 == address)
                 .unwrap();
-            self.pages[index].0.fill(0);
+            // SAFETY: ledger release validated the exact aligned page,
+            // and the driver has retired all queue and device accesses.
+            unsafe {
+                kernel::physmem::scrub_raw_page(self.pages[index].0.as_mut_ptr().cast());
+            }
             self.live[index] = false;
             self.allocated = self.live.contains(&true);
             self.frees += 1;
@@ -169,6 +177,11 @@ impl DriverFrames {
     }
     #[cfg(test)]
     pub fn scrubbed(&self) -> bool {
-        self.ledger.live() == 0 && self.pages.iter().all(|page| page.0 == [0; 4096])
+        self.ledger.live() == 0
+            && self.pages.iter().all(|page| {
+                // SAFETY: no live page remains. Initial zeroing or release scrub
+                // has initialized every byte, including former queue padding.
+                unsafe { page.0.assume_init_ref() == &[0; 4096] }
+            })
     }
 }

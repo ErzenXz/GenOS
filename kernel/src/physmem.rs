@@ -68,11 +68,21 @@ impl AllocatorStats {
 /// Erase exactly one owned page with stores the compiler cannot discard.
 /// This does not promise removal from caches, swap, devices, or physical remanence.
 pub fn scrub_page(page: &mut [u8; PAGE_SIZE as usize]) {
-    for byte in page {
-        // SAFETY: each pointer refers to an initialized byte in this exclusively
-        // borrowed array. Byte stores need no stronger alignment and cannot escape it.
+    // SAFETY: the exclusive array borrow covers exactly one writable page.
+    unsafe { scrub_raw_page(page.as_mut_ptr()) }
+}
+
+/// Scrub typed storage without first assuming padding is initialized.
+///
+/// # Safety
+/// The caller owns PAGE_SIZE writable bytes exclusively until return.
+/// All references, hardware walks and device accesses must have ended.
+pub unsafe fn scrub_raw_page(page: *mut u8) {
+    for offset in 0..PAGE_SIZE as usize {
+        // SAFETY: each store is in the caller's exclusive page. No byte is
+        // read and no reference is formed over potentially uninitialized data.
         unsafe {
-            core::ptr::write_volatile(byte, 0);
+            core::ptr::write_volatile(page.add(offset), 0);
         }
     }
     core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
@@ -385,6 +395,18 @@ mod tests {
         assert!(!allocator.free_frame_with(frame, |_| panic!("double free reached memory")));
         assert_eq!(allocator.alloc_frame(), Some(frame));
         assert!(allocator.is_consistent());
+    }
+
+    #[test]
+    fn scrub_initializes_every_byte_even_with_uninitialized_padding() {
+        let mut page = core::mem::MaybeUninit::<[u8; 4096]>::uninit();
+        // SAFETY: the fixture owns a complete uninitialized page. Only
+        // after the scrub initializes every byte may it be read as an array.
+        unsafe {
+            page.as_mut_ptr().cast::<u8>().add(12).write(0xaa);
+            scrub_raw_page(page.as_mut_ptr().cast());
+            assert_eq!(page.assume_init(), [0; 4096]);
+        }
     }
 
     #[test]
