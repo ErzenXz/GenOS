@@ -20,6 +20,7 @@ mod recovery_boot;
 mod recovery_failures;
 mod reference_vm;
 mod sdk;
+mod storage_conversion;
 #[cfg(feature = "growth-import")]
 mod storage_import;
 mod storage_manifest;
@@ -172,6 +173,18 @@ fn main() {
             _ => Err("usage: cargo xtask check-storage-corpus DIRECTORY".into()),
         },
         "repair-data" => repair_data_command(),
+        "upgrade-gfs2" | "downgrade-gfs2" => match (args.next(), args.next()) {
+            (Some(source), Some(destination)) if args.next().is_none() => {
+                storage_conversion::convert(
+                    Path::new(&source),
+                    Path::new(&destination),
+                    command == "upgrade-gfs2",
+                )
+            }
+            _ => Err(format!(
+                "usage: cargo xtask {command} SOURCE NEW_DESTINATION"
+            )),
+        },
         "backup-data" | "export-data" | "restore-data" => match (args.next(), args.next()) {
             (Some(source), Some(destination)) if args.next().is_none() => {
                 storage_transfer::transfer(
@@ -2247,6 +2260,7 @@ struct InspectedEntry {
 
 #[derive(Debug, Eq, PartialEq)]
 struct InspectedSlot {
+    version: u8,
     slot: usize,
     generation: u64,
     entries: Vec<InspectedEntry>,
@@ -2459,6 +2473,7 @@ fn decode_filesystem_slot(
         }
     }
     Ok(InspectedSlot {
+        version: snapshot[4],
         slot,
         generation,
         entries,

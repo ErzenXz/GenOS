@@ -7,7 +7,7 @@ use std::{
     sync::atomic::{AtomicU64, Ordering},
 };
 
-use crate::{inspect_filesystem_bytes, reference_vm, storage_transfer};
+use crate::{reference_vm, storage_conversion::selected, storage_transfer};
 
 const RECORD_LIMIT: u64 = 8500;
 const PATH_LIMIT: usize = 4096;
@@ -15,6 +15,7 @@ static NEXT_TEMP: AtomicU64 = AtomicU64::new(0);
 
 #[derive(Debug, Eq, PartialEq)]
 struct Record {
+    versions: (u8, u8),
     revision: u64,
     source: PathBuf,
     source_hash: String,
@@ -65,8 +66,15 @@ fn checksum(bytes: &[u8]) -> u64 {
 
 impl Record {
     fn encode(&self) -> Result<Vec<u8>, String> {
+        let format = match self.versions {
+            (3, 3) => "GENOS-SELECTION 1\nGFS2 3",
+            (3, 4) => "GENOS-SELECTION 2\nGFS2 3 4",
+            (4, 3) => "GENOS-SELECTION 2\nGFS2 4 3",
+            (4, 4) => "GENOS-SELECTION 2\nGFS2 4 4",
+            _ => return Err("unsupported GFS2 versions".into()),
+        };
         let body = format!(
-            "GENOS-SELECTION 1\nGFS2 3\nfeatures=0\n{}\n{}\n{}\n{}\n{}\n",
+            "{format}\nfeatures=0\n{}\n{}\n{}\n{}\n{}\n",
             self.revision,
             path_text(&self.source)?,
             self.source_hash,
@@ -82,12 +90,7 @@ impl Record {
         }
         let text = std::str::from_utf8(bytes).map_err(|error| error.to_string())?;
         let fields: Vec<_> = text.split('\n').collect();
-        if fields.len() != 10
-            || fields[0] != "GENOS-SELECTION 1"
-            || fields[1] != "GFS2 3"
-            || fields[2] != "features=0"
-            || !fields[9].is_empty()
-        {
+        if fields.len() != 10 || fields[2] != "features=0" || !fields[9].is_empty() {
             return Err("unknown or malformed selection version/format/features".into());
         }
         let body_len = bytes.len().checked_sub(17).ok_or("missing checksum")?;
@@ -101,6 +104,13 @@ impl Record {
             return Err("invalid selection revision".into());
         }
         let record = Self {
+            versions: match (fields[0], fields[1]) {
+                ("GENOS-SELECTION 1", "GFS2 3") => (3, 3),
+                ("GENOS-SELECTION 2", "GFS2 3 4") => (3, 4),
+                ("GENOS-SELECTION 2", "GFS2 4 3") => (4, 3),
+                ("GENOS-SELECTION 2", "GFS2 4 4") => (4, 4),
+                _ => return Err("unsupported selection version or formats".into()),
+            },
             revision,
             source: fields[4].into(),
             source_hash: fields[5].into(),
@@ -134,18 +144,14 @@ impl Record {
         if storage_transfer::read_only_bytes(candidate.clone())? != candidate {
             return Err("selection candidate must have a read-only recovery partition".into());
         }
-        let selected = |bytes: &[u8]| {
-            inspect_filesystem_bytes(bytes).map(|report| {
-                report
-                    .valid_slots
-                    .into_iter()
-                    .max_by_key(|slot| (slot.generation, std::cmp::Reverse(slot.slot)))
-                    .map(|slot| slot.entries)
-            })
-        };
+        let source = selected(&source)?;
+        let candidate = selected(&candidate)?;
+        if (source.version, candidate.version) != self.versions {
+            return Err("selection format mismatch".into());
+        }
         // Compare every path, kind, length and payload in directory order using
         // the independent host decoder. A hash alone is not a conversion test.
-        if selected(&source)? != selected(&candidate)? {
+        if source.entries != candidate.entries {
             return Err("selection recovered namespace differs from retained source".into());
         }
         Ok(())
@@ -211,6 +217,10 @@ fn select_with(
         Err(error) => return Err(error.to_string()),
     };
     let record = Record {
+        versions: (
+            selected(&storage_transfer::read_image(&source)?)?.version,
+            selected(&storage_transfer::read_image(&candidate)?)?.version,
+        ),
         revision: prior
             .as_ref()
             .map_or(Some(1), |record| record.revision.checked_add(1))

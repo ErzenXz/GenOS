@@ -444,6 +444,33 @@ earlier MBR entry sharing the selected partition's LBA must not leave the valid
 restored partition writable. These are host process-interruption tests, not a
 physical power-cut model or new guest device qualification.
 
+## Offline GFS2 conversion and recovery
+
+Stop writers and keep the source. Use a fresh destination in a trusted
+directory for each conversion.
+
+```sh
+cargo xtask upgrade-gfs2 SOURCE.img V4.img
+cargo xtask downgrade-gfs2 V4.img V3.img
+cargo xtask select-data SOURCE.img V4.img SELECTION
+cargo xtask run-selected SELECTION
+```
+
+Each converter writes a new 8 MiB read-only image with two complete copies
+of the recovered generation. Both slots must independently decode to the
+original ordered entries. V4 uses external payloads even for short files,
+so a v3-only reader has no stale inline slot to mount. V3 conversion
+refuses files over 8192 bytes or totals over 17 KiB without truncation.
+Conversion omits inactive history and unrelated sectors. Keep a raw backup.
+
+Publication uses the backup tool's no-replace link and exact readback.
+After interruption, ignore temporary names. If the final name is absent,
+retry from the retained source. If present, validate it with `select-data`
+before use. Failed selection leaves the prior record authoritative.
+Use a new name to rebuild a damaged candidate. No converter changes the
+normal boot disk. Guest boots of both conversions remain pending in
+`python3 tools/test_storage_selection.py`.
+
 ## Versioned GFS2 recovery selection (S2.3 prerequisite)
 
 [ADR-0022](adr/0022-versioned-gfs2-recovery-selection.md) records this bounded
@@ -464,9 +491,12 @@ parent directories, retains their canonical absolute paths and SHA-256 identitie
 then compares every recovered entry's path, kind, length and payload in directory
 order with the independent host GFS2 decoder. The candidate must select the same
 partition in host and guest and already have read-only type `0x7e`. The source may
-remain the original `0x7f` image; selection never modifies it. The format is
+remain the original `0x7f` image; selection never modifies it. The v3-only format is
 `GENOS-SELECTION 1`, `GFS2 3`, `features=0`, a nonzero monotonic revision, two
-path/hash pairs and a 64-bit FNV-1a corruption checksum. Unknown versions/features,
+path/hash pairs and a 64-bit FNV-1a corruption checksum. When either recovered
+generation is v4, `GENOS-SELECTION 2` uses `GFS2 SOURCE_VERSION TARGET_VERSION`
+and checks both versions against the images. Recreate any old v1 record
+incorrectly identifying a v4 image as v3 under a new name. Unknown versions/features,
 missing/mismatched/corrupt images, differing recovered namespaces, paths over
 4096 UTF-8 bytes, control characters, records over 8500 bytes and revision overflow
 are refused. Checksums and image hashes do not authenticate an untrusted operator.

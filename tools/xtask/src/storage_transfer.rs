@@ -66,7 +66,7 @@ pub(super) fn read_image(path: &Path) -> Result<Vec<u8>, String> {
     }
     let report = inspect_filesystem_bytes(&bytes)?;
     if report.valid_slots.is_empty() {
-        return Err("refusing GFS2 transfer: no valid v3 snapshot".into());
+        return Err("refusing GFS2 transfer: no valid GFS2 snapshot".into());
     }
     Ok(bytes)
 }

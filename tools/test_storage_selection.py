@@ -107,12 +107,20 @@ def main() -> None:
             data = bytearray(new.read_bytes())
             data[-1] ^= 1  # Same recovered data, distinct raw image identity.
             new.write_bytes(data)
-            initial = {path.name: digest(path) for path in (source, old, new)}
+            upgraded = directory / "upgraded.img"
+            downgraded = directory / "downgraded.img"
+            command(["upgrade-gfs2", source, upgraded])
+            command(["downgrade-gfs2", upgraded, downgraded])
+            images = (source, old, new, upgraded, downgraded)
+            initial = {path.name: digest(path) for path in images}
             command(["select-data", source, old, selection])
             boot(root, selection, evidence / "initial", payload)
             command(["select-data", source, new, selection])
             boot(root, selection, evidence / "updated", payload)
-            if {path.name: digest(path) for path in (source, old, new)} != initial:
+            for candidate, phase in ((upgraded, "upgraded"), (downgraded, "downgraded")):
+                command(["select-data", source, candidate, selection])
+                boot(root, selection, evidence / phase, payload)
+            if {path.name: digest(path) for path in images} != initial:
                 raise ValueError("selected guest or selector changed retained images")
             manifest["image_sha256"] = initial
             manifest["proof"] = "initial/update real run-selected boots; exact data; denied write; unchanged images"

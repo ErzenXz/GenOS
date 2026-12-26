@@ -191,7 +191,7 @@ impl Manifest {
         Ok(manifest)
     }
 
-    fn downgrade_refusals(&self) -> Vec<String> {
+    pub(super) fn downgrade_refusals(&self) -> Vec<String> {
         let mut errors = Vec::new();
         if self.0.is_empty() {
             errors.push("namespace: GFS2 v3 cannot encode an empty snapshot".into());
