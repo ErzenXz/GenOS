@@ -254,7 +254,14 @@ def main() -> None:
     lifecycle.add_argument('--faults', action='store_true')
     pressure = commands.add_parser('pressure', help='timed single boot pressure (default 24h)')
     pressure.add_argument('--seconds', type=int, default=86400)
+    from qualification_run import PLANS, run
+    for mode in PLANS:
+        lane = commands.add_parser(mode)
+        lane.add_argument('output', type=Path)
+        lane.add_argument('--audit', action='store_true')
     options = parser.parse_args()
+    if options.mode in PLANS:
+        return run(options.mode, options.output, options.audit)
     if options.mode == 'lifecycle':
         subprocess.run([sys.executable, str(Path(__file__).with_name('test_lifecycle_churn.py'))] + (['--faults'] if options.faults else []), check=True)
     else:
