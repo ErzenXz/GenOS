@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Read-only consistency checks for the experimental console package."""
+"""Source consistency checks for the experimental console package."""
 from pathlib import Path
 import re
 import sys
 import tomllib
 
 from reference_vm import load_profile
+from release_inventory import check_inventory, write_inventory
 from test_console_workflow import quotas
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -53,10 +54,13 @@ if __name__ == "__main__":
     try:
         if sys.argv[1:] == ["--table"]:
             print(profile_table(ROOT))
-        elif not sys.argv[1:]:
+        elif sys.argv[1:] == ["--write-inventory"]:
+            write_inventory(ROOT)
+        elif not sys.argv[1:] or sys.argv[1:] == ["--check"]:
+            check_inventory(ROOT)
             check_profile(ROOT)
-            print("Console profile matches source settings")
+            print("Console profile and dependency inventory match source settings")
         else:
-            sys.exit("usage: check_release.py [--table]")
-    except (OSError, KeyError, ValueError) as error:
+            sys.exit("usage: check_release.py [--check | --table | --write-inventory]")
+    except (OSError, KeyError, ValueError, TypeError) as error:
         sys.exit(str(error))

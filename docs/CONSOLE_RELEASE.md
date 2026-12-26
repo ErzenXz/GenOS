@@ -129,6 +129,31 @@ cargo xtask run-selected recovery.selection
    backup nor serial transfer saves the live session pool. Checksums cannot
    authenticate an attacker-controlled image.
 
+## Dependency provenance
+
+The [generated TSV](RELEASE_DEPENDENCIES.tsv) lists every locked package,
+including optional, build, dev, platform-specific and host-only tools.
+Each row records name, version, origin, SHA-256 and lockfile membership.
+Registry digests come from Cargo's archive checksums. Local digests cover
+the named package manifest only. Pin the clean Git revision for local code,
+SDK and installed program sources. Header hashes bind the workspace manifest,
+all four lockfiles and optional [littlefs sources and license](../kernel/growth/PROVENANCE.md).
+The provider requires separate C compiler and archiver provenance if enabled.
+
+Run `python3 tools/check_release.py --check` before packaging. After reviewing
+a dependency change, regenerate with `python3 tools/check_release.py --write-inventory`,
+inspect the diff and rerun the check. New origins require explicit tool review.
+Keep locked offline builds as a separate check. At the December baseline
+`e15cda01`, the independent ownership model lockfile omits kernel dependencies
+and fails locked resolution. Its entries describe that file only.
+
+Use `cargo tree --locked --offline -p kernel --target x86_64-unknown-none`
+to inspect the normal kernel graph. It uses the local ABI, ChaCha20 and
+zeroization crates. The host update verifier uses a separate dependency graph.
+Lockfile membership cannot establish final linkage, license compliance,
+advisory status, trusted authorship or cache integrity. Record the origins of
+Rust, target libraries, Python, mtools, QEMU and firmware separately.
+
 ## Review before promotion
 
 Require fresh R1, S1/S2 and C1–C4 results on this bundle, an independent

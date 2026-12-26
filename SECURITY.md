@@ -14,7 +14,11 @@ Use GitHub's private vulnerability reporting flow:
 2. Choose **Report a vulnerability**.
 3. Include the affected commit, configuration, subsystem, reproduction steps, expected behavior, observed behavior, impact, and any suggested mitigation.
 
-Helpful reports include:
+If the private form is unavailable, request a private contact from a
+maintainer without posting technical details. Redact credentials, personal
+data and unrelated disk contents. Never send a production disk.
+
+Helpful reports include the following evidence.
 
 - a minimal image, packet, ELF file, syscall sequence, storage state, or device state that reproduces the problem;
 - serial output and the last reliable marker;
@@ -27,7 +31,11 @@ The project aims to acknowledge a complete report within seven days. Because Gen
 
 ## Supported versions
 
-Only the current `main` branch is supported during the experimental stage.
+Only current `main` receives best-effort experimental fixes. Report issues
+on working branches with the exact commit. Historical images, test fixtures,
+SDK exports and local builds have no separate patch stream. The
+[console profile](docs/CONSOLE_RELEASE.md) defines the intended configuration.
+A release-profile compilation does not extend support.
 
 There are currently:
 
@@ -38,6 +46,23 @@ There are currently:
 - no backward-compatible security-update contract.
 
 A future hardened preview must publish supported versions, support periods, update and rollback policy, image hashes, signing policy, and known limitations before this section can claim more.
+
+## Response and mitigation
+
+Triage reports by affected revision, reachability and impact. Prioritize
+privilege or authority violations, silent data loss and distribution failures.
+Keep the reproducer private during investigation. Record the affected profile,
+temporary mitigation and unresolved scope, then reproduce the failure and
+add regression and cleanup tests. Coordinate disclosure with the reporter.
+Publish the fixed revision, affected range where known, remaining exposure
+and recovery steps. Reassess the release if evidence or provenance is suspect.
+
+Until a fix is verified, stop using affected images, isolate networking,
+preserve offline copies and use only trusted tools for recovery. Treat a
+compromised host or firmware as outside guest repair. Rebuild the matched
+bundle from reviewed source on a trusted host. Verify disk compatibility
+before rollback. No automatic patch, guest update or backport is promised.
+See the [dependency inventory and its limits](docs/CONSOLE_RELEASE.md#dependency-provenance).
 
 ## Current security foundations
 
@@ -59,16 +84,18 @@ These foundations do not form a complete production security model.
 
 The material limitations are tracked in [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md). Release-blocking areas include:
 
-- CPU-state qualification beyond the bounded eager x87/MMX/SSE policy, plus incomplete stack-guard and nested emergency/return-fault qualification;
-- incomplete physical-alias permission enforcement despite existing NX/WP/SMEP/SMAP proofs;
-- missing per-owner frame identity and complete retirement contracts despite existing bitmap rollback and scrubbing;
-- single-core assumptions and unsynchronized mutable global state;
-- concentrated runtime ownership in large kernel modules;
-- no user or service identity, filesystem permissions, or general capability delegation;
-- no cryptographic entropy policy, TLS, trust store, secure time, signed packages, or signed updates;
-- no IOMMU-backed DMA isolation;
-- no supported physical-hardware or hostile-network threat model;
-- no stable compatibility or security-support contract.
+- Qualification covers a bounded single-BSP profile. Guarded stacks, sealed
+  aliases, frame grants and retirement checks still rely on correct raw
+  references, page-table updates, CPU exception delivery and device behavior.
+- Scoped readers and supervised endpoints restrict specific launches.
+  Legacy developer authority and shared writable paths remain. There is no
+  authenticated user identity, per-user file ownership or general delegation.
+- CPU-seeded entropy can fail. There is no trusted guest time, TLS, sensitive
+  data profile, secure boot, hostile DMA containment or guest update chain.
+  The offline host verifier and A/B experiments do not authenticate a boot.
+- The [threat audit](docs/SECURITY.md) and [unsafe review](docs/F4_UNSAFE_REVIEW.md)
+  are scoped source reviews. Recheck changed callers and stale inventories
+  on every candidate. Independent security review remains open.
 
 Rust reduces broad classes of memory errors, but it does not prove the kernel safe. Page tables, raw pointers, inline assembly, interrupt entry, firmware data, MMIO, port I/O, DMA, device queues, and unsafe aliasing still depend on manually maintained invariants.
 
