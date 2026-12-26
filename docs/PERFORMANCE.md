@@ -238,3 +238,16 @@ it is not a retroactive pass criterion. Complete IF-disabled span instrumentatio
 and a later candidate run evaluated against predeclared acceptance budgets remain
 local work before closing the full C5 measurement bullet. Hardware timing,
 independent reproduction and long-run console qualification remain separate rows.
+
+## Candidate limits and Linux collection (guest run pending)
+
+`python3 tools/perf_console.py --output build/perf-candidate --samples 3 --budgets docs/evidence/c5-performance/proposed-budgets.json`
+records the supplied limits and their digest before launch. Every sample must
+meet the floors and ceilings, including the sampled masked callback maximum.
+This evaluates the existing proposal as an investigation gate. Candidate
+approval and complete IF-off instrumentation remain open. Stream and pipeline
+payload rates use checked bytes divided by whole command wall time.
+
+On Linux the collector records QEMU user/system ticks and resident pages
+from procfs with clock and page units. Host package and interrupt wakeup
+fields remain Darwin-only. Both platforms retain guest timer IRQ deltas.
