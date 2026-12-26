@@ -1568,15 +1568,10 @@ fn network_tool(
             if address == 0 {
                 address = config.dns;
             }
-            // Wrapping shell-local transaction tags distinguish consecutive
-            // commands; they are not DNS authentication or a source of entropy.
-            static mut QUERY_ID: u16 = 0;
-            // SAFETY: only this single shell thread accesses QUERY_ID.
-            let id = unsafe {
-                QUERY_ID = QUERY_ID.wrapping_add(1);
-                QUERY_ID
-            };
-            match dns::lookup_at(address, port, hostname, id, kind, buffer) {
+            match runtime::dns_id()
+                .ok_or(dns::LookupError::Unavailable)
+                .and_then(|id| dns::lookup_at(address, port, hostname, id, kind, buffer))
+            {
                 Ok(answer) => {
                     dns_answer(console, &answer);
                     return;

@@ -753,9 +753,23 @@ impl RuntimeCoordinator {
         let identity = request.identity();
 
         self.tasks.mark_running(self.ids.vfs, tick);
+        let admission = self
+            .services
+            .backend_mut()
+            .storage_admission(request, |path| {
+                if session_volume::owns(path) {
+                    with_session(|volume| volume.open(path, false).ok().map(|entry| entry.size))
+                } else {
+                    self.vfs.find(path).map(|node| node.len())
+                }
+            });
+        let mut debit = false;
         let completion = match request {
             userspace::UserVfsRequest::FileTool(request) => {
-                let effect = self.apply_file_command(request);
+                let effect = admission
+                    .as_ref()
+                    .and_then(|_| self.apply_file_command(request));
+                debit = effect.is_some();
                 batch.vfs_changed |= effect.is_some();
                 self.services
                     .backend_mut()
@@ -766,7 +780,8 @@ impl RuntimeCoordinator {
                 let manageable = request.rights & genos_abi::USER_FILE_RIGHT_MANAGE != 0;
                 let path = request.path.as_str();
                 let mutable_path = kernel::path_policy::mutable_directory(path);
-                let mut allowed = request.navigation.admits(&self.vfs, request.path)
+                let mut allowed = admission.is_some()
+                    && request.navigation.admits(&self.vfs, request.path)
                     && ((!writable && !manageable)
                         || (writable && kernel::path_policy::mutable_file(path))
                         || (manageable && !writable && mutable_path));
@@ -786,6 +801,7 @@ impl RuntimeCoordinator {
                         .is_some()
                     {
                         batch.vfs_changed = true;
+                        debit = true;
                     } else {
                         allowed = false;
                     }
@@ -801,6 +817,7 @@ impl RuntimeCoordinator {
                                 },
                             }
                         });
+                    debit = writable && info.is_some();
                     self.services
                         .backend_mut()
                         .complete_file_open(request, info)
@@ -885,7 +902,9 @@ impl RuntimeCoordinator {
                 }
             }
             userspace::UserVfsRequest::Write(request) => {
-                let written = if session_volume::owns(request.path.as_str()) {
+                let written = if admission.is_none() {
+                    None
+                } else if session_volume::owns(request.path.as_str()) {
                     with_session(|volume| {
                         volume.write(
                             request.path.as_str(),
@@ -908,6 +927,7 @@ impl RuntimeCoordinator {
                     })
                     .map(|count| count as u64)
                 };
+                debit = written.is_some();
                 batch.vfs_changed |= written.is_some();
                 self.services
                     .backend_mut()
@@ -966,7 +986,9 @@ impl RuntimeCoordinator {
                     .complete_directory_read(request, result)
             }
             userspace::UserVfsRequest::CreateDirectory(request) => {
-                let created = if request
+                let created = if admission.is_none() {
+                    false
+                } else if request
                     .parent
                     .as_str()
                     .eq_ignore_ascii_case(session_volume::ROOT)
@@ -980,6 +1002,7 @@ impl RuntimeCoordinator {
                     self.mutate_vfs(|vfs| vfs.mkdir(request.target.as_str()))
                         .is_some()
                 };
+                debit = created;
                 batch.vfs_changed |= created;
                 self.services
                     .backend_mut()
@@ -1007,6 +1030,12 @@ impl RuntimeCoordinator {
             }
         };
 
+        if debit {
+            self.services.backend_mut().debit_storage(
+                identity,
+                admission.expect("mutation requires storage admission"),
+            );
+        }
         match completion {
             Ok(update) => {
                 self.completed_vfs_requests = self.completed_vfs_requests.saturating_add(1);

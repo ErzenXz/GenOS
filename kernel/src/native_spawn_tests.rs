@@ -688,3 +688,77 @@ fn continuing_registry_limit_survives_publication_and_cleanup() {
     fixture.streams.close_owner(&mut fixture.peers, PEER);
     assert_eq!(fixture.streams.live_streams(), 0);
 }
+
+#[test]
+fn hostile_delegation_campaign_preserves_originals_and_reclaims_streams() {
+    use crate::file_handle::{FileHandles, OpenInfo};
+    use genos_abi::{
+        USER_FILE_KIND_REGULAR, USER_FILE_RIGHT_READ as READ, USER_FILE_RIGHT_WRITE as WRITE,
+    };
+    let bytes = image();
+    for bit in 0..64 {
+        let mut fixture = Fixture::new();
+        let mut parent = FileHandles::new(1);
+        let mut child = FileHandles::new(2);
+        let path = FixedText::from_str("/USER/A");
+        let info = OpenInfo {
+            kind: USER_FILE_KIND_REGULAR,
+            size: 1,
+        };
+        let original = parent
+            .allocate(path, info, READ | WRITE, None, &mut fixture.parent)
+            .unwrap();
+        assert!(parent
+            .grant_read(original ^ (1u64 << bit), &fixture.parent)
+            .is_none());
+        assert!(parent.grant_read(EXEC, &fixture.parent).is_none());
+        let mut request = fixture.request();
+        request.budget.handles = 3 + bit % 2;
+        let grant = parent.grant_read(original, &fixture.parent).unwrap();
+        let mut pending = fixture
+            .context(&bytes)
+            .construct::<_, _, 4>(&request, (), |_, _| Ok::<_, ()>(()))
+            .unwrap();
+        let handle = pending.install_read(grant, &mut child);
+        if bit % 2 == 0 {
+            assert!(handle.is_none() && child.is_empty());
+            drop(pending);
+        } else {
+            let handle = handle.unwrap();
+            let published = pending.publish();
+            assert_ne!(handle, original);
+            assert_eq!(
+                child
+                    .get(handle, READ, published.registry())
+                    .unwrap()
+                    .rights,
+                READ
+            );
+            assert!(child.get(handle, WRITE, published.registry()).is_none());
+            let (_, mut registry, _) = published.into_parts();
+            assert!(child.close(handle, &mut registry));
+            assert!(!child.close(handle, &mut registry));
+            assert!(child.grant_read(handle, &registry).is_none());
+            fixture.streams.close_owner(&mut registry, CHILD);
+            fixture.streams.close_owner(&mut fixture.peers, PEER);
+            assert!(registry.is_empty() && child.is_empty());
+            assert_eq!(fixture.streams.live_streams(), 0);
+        }
+        assert!(parent.get(original, WRITE, &fixture.parent).is_some());
+        assert!(parent.close(original, &mut fixture.parent));
+        let replacement = parent
+            .allocate(path, info, WRITE, None, &mut fixture.parent)
+            .unwrap();
+        assert!(parent.grant_read(original, &fixture.parent).is_none());
+        assert!(parent.grant_read(replacement, &fixture.parent).is_none());
+        assert!(parent.close(replacement, &mut fixture.parent));
+        let snapshot = parent
+            .allocate(path, info, READ, Some(b"x"), &mut fixture.parent)
+            .unwrap();
+        assert!(parent.grant_read(snapshot, &fixture.parent).is_none());
+        assert!(parent.close(snapshot, &mut fixture.parent));
+        if bit % 2 == 0 {
+            fixture.unchanged();
+        }
+    }
+}

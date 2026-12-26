@@ -131,9 +131,10 @@ fn install(manager: &mut ProcessManager, image: &[u8], index: usize, mode: u64) 
     let Ok(key) = manager.allocate_key(index) else {
         return false;
     };
-    let Ok(process) = build_process(140 + index as u8, mode, image) else {
+    let Ok(mut process) = build_process(140 + index as u8, mode, image) else {
         return false;
     };
+    process.profile = kernel::sandbox::Profile::Console;
     manager.slots[index] = Some(ManagedProcess::new(key, 500 + index as u32, None, process));
     true
 }
@@ -406,6 +407,14 @@ fn pool_exhaustion(manager: &mut ProcessManager, image: &[u8]) -> bool {
 
 fn denied_authority(manager: &mut ProcessManager, control: u64, stream: u64) -> bool {
     let denied = genos_abi::USER_ERROR_INVALID_ARGUMENT;
+    manager.slots[1].as_mut().unwrap().process.profile = kernel::sandbox::Profile::ArgumentReader;
+    manager.complete_stream_grant(0, control, stream);
+    manager.slots[1].as_mut().unwrap().process.profile = kernel::sandbox::Profile::Console;
+    if manager.slots[0].as_ref().unwrap().process.context.rax != denied
+        || !manager.slots[0].as_ref().unwrap().handles.contains(stream)
+    {
+        return false;
+    }
     manager.complete_stream_grant(0, 1, stream);
     if manager.slots[0].as_ref().unwrap().process.context.rax != denied {
         return false;

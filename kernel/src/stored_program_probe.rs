@@ -220,6 +220,22 @@ pub fn run() {
                         .register(supervisor, HandleKind::Lifecycle, HANDLE_RIGHT_USE),
                 );
             }
+            // A revoked console cannot delegate even the bounded output grant.
+            let revoked = launch(&mut manager, executable);
+            let owner = manager.slots[0].as_mut().unwrap();
+            let console = owner.process.console_handle;
+            check(owner.handles.unregister(console, HandleKind::Console));
+            check(
+                manager
+                    .complete_process_launch(revoked, Some(CHILD))
+                    .is_ok(),
+            );
+            check(manager.slots[0].as_mut().unwrap().handles.register(
+                console,
+                HandleKind::Console,
+                HANDLE_RIGHT_USE,
+            ));
+            failed_launch(&manager, owner_frames);
             // A forged completion cannot consume or change the real pending
             // request. Complete the original once, then deny replay.
             let request = launch(&mut manager, executable);
@@ -347,7 +363,37 @@ pub fn run() {
                     );
                     let handle = owner.process.context.rax;
                     if handle < genos_abi::USER_ERROR_UNAVAILABLE {
+                        let slot = owner.process_capability(handle).unwrap().target.slot as usize;
+                        let child = manager.slots[slot].as_ref().unwrap();
+                        check(child.process.profile == kernel::sandbox::Profile::ArgumentReader);
+                        check(
+                            manager
+                                .block_file_open(
+                                    slot,
+                                    FixedText::from_str("/OTHER.TXT"),
+                                    USER_FILE_RIGHT_READ,
+                                )
+                                .is_none(),
+                        );
+                        check(
+                            manager
+                                .block_file_open(
+                                    slot,
+                                    FixedText::from_str("/README.TXT"),
+                                    USER_FILE_RIGHT_WRITE,
+                                )
+                                .is_none(),
+                        );
+                        let read = manager
+                            .block_file_open(
+                                slot,
+                                FixedText::from_str("/README.TXT"),
+                                USER_FILE_RIGHT_READ,
+                            )
+                            .unwrap();
+                        check(manager.vfs_request_active(UserVfsRequest::Open(read)));
                         reap(&mut manager, handle);
+                        check(!manager.vfs_request_active(UserVfsRequest::Open(read)));
                         success = true;
                         check(cutoff >= 10);
                         crate::serial::trace::print("STORED_PROGRAM_ROLLBACK name=");

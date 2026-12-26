@@ -346,6 +346,8 @@ fn console_interruption_and_power_are_independently_negotiated_extensions() {
         USER_FEATURE_UPTIME,
         USER_FEATURE_PROCESS_PAUSE,
         USER_FEATURE_FOREGROUND,
+        USER_FEATURE_SPAWN_GRANTED,
+        USER_FEATURE_DNS_ID,
     ];
     let mut advertised = 0;
     for feature in features {
@@ -379,4 +381,14 @@ fn process_quota_extension_keeps_distinct_call_and_feature() {
     assert_eq!(USER_PROCESS_HANDLE_CAPACITY, 8);
     assert_eq!(USER_PROCESS_QUOTA_GET, 0);
     assert_eq!(USER_PROCESS_QUOTA_SET, 1);
+}
+
+#[test]
+fn granted_spawn_appends_without_replacing_explicit_spawn() {
+    use genos_abi::*;
+    assert_eq!(USER_SYSCALL_SPAWN_EXPLICIT, 63);
+    assert_eq!(USER_SYSCALL_SPAWN_GRANTED, 71);
+    assert_eq!(USER_FEATURE_SPAWN_GRANTED, 16384);
+    assert_eq!(USER_SYSCALL_DNS_ID, 72);
+    assert_eq!(USER_FEATURE_DNS_ID, 32768);
 }

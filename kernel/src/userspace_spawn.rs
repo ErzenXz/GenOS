@@ -3,6 +3,12 @@
 use super::*;
 use kernel::native_spawn as native;
 
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub(super) struct Grants {
+    pub file: u64,
+    pub writable: bool,
+}
+
 const CEILING: native::Budget = native::Budget {
     mapped_pages: genos_abi::USER_EXECUTABLE_PAGE_CAPACITY as usize + 5,
     handles: HANDLE_TABLE_CAPACITY,
@@ -31,6 +37,7 @@ pub(super) fn copy_request(
     process: &mut UserProcess,
     supervisor: u64,
     address: u64,
+    grants: Grants,
 ) -> Result<(), u64> {
     let mut bytes = [0; genos_abi::native_spawn::SIZE];
     if !syscall::lifecycle_capability_valid(process.lifecycle_handle, supervisor)
@@ -46,7 +53,7 @@ pub(super) fn copy_request(
         .strings()
         .ok_or(genos_abi::USER_ERROR_INVALID_ARGUMENT)?;
     process.spawn_request = Some(request);
-    process.event = ProcessEvent::SpawnExplicit { supervisor };
+    process.event = ProcessEvent::SpawnExplicit { supervisor, grants };
     Ok(())
 }
 
@@ -56,6 +63,7 @@ impl ProcessManager {
         index: usize,
         supervisor: u64,
         wire: genos_abi::UserSpawnRequest,
+        grants: Grants,
     ) -> Option<ProcessLaunchRequest> {
         let owner = self.slots[index].as_mut().expect("selected process exists");
         if !owner
@@ -77,7 +85,7 @@ impl ProcessManager {
             image: wire.executable,
             mode: USER_PROCESS_MODE_NORMAL,
             argument: None,
-            explicit: Some(wire),
+            explicit: Some((wire, grants)),
             stdio: None,
         });
         owner.state = ManagedState::Waiting;
@@ -100,12 +108,13 @@ impl ProcessManager {
         &mut self,
         index: usize,
         wire: genos_abi::UserSpawnRequest,
+        grants: Grants,
         task_id: Option<u32>,
         startup_address: u64,
     ) -> Result<ProcessLaunchCompletion, LaunchError> {
         // The shared completion dispatcher has already checked the exact owned
         // request and live parent incarnation. No user pointer survives here.
-        let result = self.construct_explicit(index, wire, task_id, startup_address);
+        let result = self.construct_explicit(index, wire, grants, task_id, startup_address);
         let owner = self.slots[index]
             .as_mut()
             .expect("serialized parent exists");
@@ -122,6 +131,7 @@ impl ProcessManager {
         &mut self,
         index: usize,
         wire: genos_abi::UserSpawnRequest,
+        grants: Grants,
         task_id: Option<u32>,
         startup_address: u64,
     ) -> Result<u64, u64> {
@@ -129,6 +139,13 @@ impl ProcessManager {
         let unavailable = genos_abi::USER_ERROR_UNAVAILABLE;
         let (arguments, environment) = wire.strings().ok_or(invalid)?;
         let owner = self.slots[index].as_ref().unwrap();
+        if !owner.handles.allows(
+            owner.process.lifecycle_handle,
+            HandleKind::Lifecycle,
+            HANDLE_RIGHT_USE,
+        ) {
+            return Err(invalid);
+        }
         // Metadata comes only from admitted immutable storage and a READ
         // directory object in this exact owner's authoritative registry.
         let bytes = owner
@@ -136,6 +153,28 @@ impl ProcessManager {
             .get(wire.executable, &owner.handles)
             .map_err(stored_program_error)?;
         let directory = resolve_directory(owner, wire.directory).ok_or(invalid)?;
+        if grants.writable
+            && (!owner.file_rights_allowed(USER_FILE_RIGHT_WRITE)
+                || owner
+                    .file_handle(
+                        wire.directory,
+                        USER_FILE_RIGHT_READ | USER_FILE_RIGHT_MANAGE,
+                    )
+                    .is_none()
+                || !mutable_directory(directory.current().as_str()))
+        {
+            return Err(invalid);
+        }
+        let file = if grants.file != 0 {
+            Some(
+                owner
+                    .file_handles
+                    .grant_read(grants.file, &owner.handles)
+                    .ok_or(invalid)?,
+            )
+        } else {
+            None
+        };
         let owner_key = owner.key;
         let task_id = task_id.ok_or(unavailable)?;
         let slot = self
@@ -178,6 +217,8 @@ impl ProcessManager {
             },
             ceiling: CEILING,
         };
+        let mut files = FileHandles::new(pid);
+        let mut delegated = 0;
         let result = context
             .construct::<_, _, HANDLE_TABLE_CAPACITY>(
                 &request,
@@ -201,7 +242,11 @@ impl ProcessManager {
                         return Err(ProcessBuildError::InvalidLayout);
                     }
                     process.explicit_spawn = true;
-                    process.profile = kernel::sandbox::Profile::ScopedReader;
+                    process.profile = if grants.writable {
+                        kernel::sandbox::Profile::ScopedWriter
+                    } else {
+                        kernel::sandbox::Profile::ScopedReader
+                    };
                     process.context.rdi = genos_abi::native_spawn::VERSION;
                     process.context.rsi = startup_address;
                     process.context.rdx = genos_abi::native_spawn::SIZE as u64;
@@ -209,7 +254,14 @@ impl ProcessManager {
                     Ok(())
                 },
             )
-            .map(|pending| pending.publish());
+            .and_then(|mut pending| {
+                if let Some(file) = file {
+                    delegated = pending
+                        .install_read(file, &mut files)
+                        .ok_or(native::Error::Budget)?;
+                }
+                Ok(pending.publish())
+            });
         let child = match result {
             Ok(child) => child,
             Err(error) => {
@@ -223,6 +275,8 @@ impl ProcessManager {
         let (plan, registry, private) = child.into_parts();
         let mut child = ManagedProcess::new(key, task_id, Some(owner_key), private.publish());
         child.handles = registry;
+        child.file_handles = files;
+        child.process.context.rcx = delegated;
         child.directory_scope = plan.directory;
         // All allocations, startup copying and registry admission are complete.
         // No recoverable operation occurs between the stdio move and this store.

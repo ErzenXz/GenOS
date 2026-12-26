@@ -478,7 +478,23 @@ struct LastAck {
     interval: u64,
 }
 
+/// These are public protocol identifiers, never secret material. Only the
+/// reference CPU without random instructions uses the legacy diagnostics.
+/// A busy or failed advertised source rejects the operation before admission.
+pub(crate) fn protocol_id(
+    source: Result<u32, kernel::entropy::Error>,
+    compatibility: u32,
+) -> Option<u32> {
+    match source {
+        Ok(word) => Some(word),
+        Err(kernel::entropy::Error::Unsupported) => Some(compatibility),
+        Err(_) => None,
+    }
+}
+
 struct NetworkStack {
+    #[cfg(test)]
+    cpu_word: Result<u32, kernel::entropy::Error>,
     last_ack: [Option<LastAck>; LAST_ACK_SLOTS],
     time_wait: [Option<TimeWait>; TIME_WAIT_SLOTS],
     init_started: bool,
@@ -525,6 +541,14 @@ struct NetworkStack {
 }
 
 impl NetworkStack {
+    fn next_id(&self, compatibility: u32) -> Option<u32> {
+        #[cfg(test)]
+        let source = self.cpu_word;
+        #[cfg(not(test))]
+        let source = kernel::entropy::word();
+        protocol_id(source, compatibility)
+    }
+
     fn stop_for_power(&mut self) -> bool {
         self.available = false;
         self.ipv6 = None;
@@ -590,6 +614,8 @@ impl NetworkStack {
 
     const fn new() -> Self {
         Self {
+            #[cfg(test)]
+            cpu_word: Err(kernel::entropy::Error::Unsupported),
             init_started: false,
             device: NetworkDevice::new(),
             available: false,
@@ -650,7 +676,7 @@ impl NetworkStack {
     }
 
     fn dhcp_attempt(&mut self) -> Option<DhcpConfig> {
-        let xid = 0x4745_4e4f;
+        let xid = self.next_id(0x4745_4e4f)?;
         let mut payload = [0u8; 300];
         let discover_len = build_dhcp(&mut payload, self.device.mac(), xid, 1, None, None)?;
         self.send_udp_raw(
@@ -803,8 +829,8 @@ impl NetworkStack {
             return None;
         }
         let source_port = self.tcp_port()?;
+        let initial = self.next_id(0x1020_3040u32 ^ u32::from(source_port))?;
         let mac = self.resolve_route(target)?;
-        let initial = 0x1020_3040u32 ^ u32::from(source_port);
         let mut flight = RequestFlight::new();
         let mut crossed = None;
         let mut established = None;
@@ -1418,6 +1444,11 @@ impl NetworkStack {
         let Some(local_port) = self.tcp_port() else {
             return false;
         };
+        let Some(initial_seq) = self.next_id(
+            0x5060_7080u32 ^ u32::from(local_port) ^ (request.len() as u32).rotate_left(16),
+        ) else {
+            return false;
+        };
         let mut payload = [0u8; ASYNC_TCP_BUFFER_CAPACITY];
         payload[..request.len()].copy_from_slice(request);
         self.async_tcp = Some(AsyncTcpOperation {
@@ -1435,9 +1466,7 @@ impl NetworkStack {
             ambiguous: false,
             request_acked: false,
             crossed_next: None,
-            initial_seq: 0x5060_7080u32
-                ^ u32::from(local_port)
-                ^ (request.len() as u32).rotate_left(16),
+            initial_seq,
             request: payload,
             request_len: request.len(),
             phase: AsyncTcpPhase::Resolve,
@@ -2280,16 +2309,21 @@ impl NetworkStack {
         let Some(index) = self.passive_tcp.iter().position(Option::is_none) else {
             return false;
         };
+        let Some(local_sequence) = self.next_id(
+            0x90a0_b0c0u32
+                ^ syn.target
+                ^ (u32::from(syn.local_port) << 16 | u32::from(syn.remote_port))
+                ^ syn.remote_sequence.rotate_left(13),
+        ) else {
+            return false;
+        };
         let operation = PassiveTcpOperation {
             owner,
             target,
             remote_port: syn.remote_port,
             local_port: syn.local_port,
             remote_sequence: syn.remote_sequence,
-            local_sequence: 0x90a0_b0c0u32
-                ^ syn.target
-                ^ (u32::from(syn.local_port) << 16 | u32::from(syn.remote_port))
-                ^ syn.remote_sequence.rotate_left(13),
+            local_sequence,
             source_mac: syn.source_mac,
             established: false,
             failed: false,

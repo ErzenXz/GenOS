@@ -181,6 +181,16 @@ pub struct PendingChild<
 impl<'image, T, const N: usize, const H: usize, const P: usize, const B: usize>
     PendingChild<'_, 'image, T, N, H, P, B>
 {
+    /// Registry admission remains fallible until publish. On denial Drop
+    /// returns all streams, and the private file table is discarded.
+    pub fn install_read(
+        &mut self,
+        grant: crate::file_handle::ReadGrant,
+        files: &mut crate::file_handle::FileHandles,
+    ) -> Option<u64> {
+        grant.install(files, &mut self.child.as_mut()?.registry)
+    }
+
     /// Transfer lifecycle ownership to the process manager. Only after this
     /// infallible step may it make the child runnable. It must call Child::close
     /// on exit, fault, kill or any later publication failure.

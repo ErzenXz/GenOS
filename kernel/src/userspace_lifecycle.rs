@@ -175,8 +175,14 @@ impl ProcessManager {
             return Err(LaunchError::InvalidResult);
         }
 
-        if let Some(explicit) = pending.explicit {
-            return self.complete_explicit_spawn(owner_index, explicit, task_id, argument_address);
+        if let Some((explicit, grants)) = pending.explicit {
+            return self.complete_explicit_spawn(
+                owner_index,
+                explicit,
+                grants,
+                task_id,
+                argument_address,
+            );
         }
         let child_slot = self
             .slots
@@ -184,6 +190,22 @@ impl ProcessManager {
             .enumerate()
             .find_map(|(slot, entry)| (slot != owner_index && entry.is_none()).then_some(slot));
         let launch = task_id.zip(child_slot).and_then(|(task_id, child_slot)| {
+            // The fixed legacy output grant derives from the supervisor's
+            // live console. A pipeline receives only its moved stream ends.
+            let owner = self.slots[owner_index].as_ref()?;
+            if !owner.handles.allows(
+                owner.process.lifecycle_handle,
+                HandleKind::Lifecycle,
+                HANDLE_RIGHT_USE,
+            ) || (request.stdio.is_none()
+                && !owner.handles.allows(
+                    owner.process.console_handle,
+                    HandleKind::Console,
+                    HANDLE_RIGHT_USE,
+                ))
+            {
+                return None;
+            }
             let pid = self.allocate_pid().ok()?;
             let key = self.allocate_key(child_slot).ok()?;
             let token = TOKEN_DYNAMIC_BASE
@@ -219,6 +241,12 @@ impl ProcessManager {
             let mut private = PrivateProcess::new();
             private.build(pid, token, &plan).ok()?;
             let process = private.process.as_mut()?;
+            use kernel::sandbox::Profile;
+            process.profile = match (request.stdio, request.argument) {
+                (Some(_), _) => Profile::Pipeline,
+                (None, Some(_)) => Profile::ArgumentReader,
+                (None, None) => Profile::Output,
+            };
             if let Some(argument) = request.argument {
                 let address = argument_address;
                 if !paging::copy_to_user(process.space, address, argument.as_str().as_bytes()) {
@@ -258,6 +286,9 @@ impl ProcessManager {
             }
             child.pipeline_member = request.stdio.is_some();
             child.directory_scope = scope;
+            if request.stdio.is_none() {
+                child.granted_path = request.argument;
+            }
             self.slots[child_slot] = Some(child);
             DYNAMIC_PROCESSES.fetch_add(1, Ordering::AcqRel);
             Some((pid, handle))

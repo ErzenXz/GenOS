@@ -104,11 +104,27 @@ impl ProcessManager {
         }
         let target_pid = target.process.pid;
         let target_generation = target.endpoints.published_generation()?;
+        let requested = recipient;
         let recipient = self
             .slots
             .get_mut(recipient.slot as usize)?
             .as_mut()
             .filter(|p| p.key == recipient && !p.process.completed)?;
+        // Only the current console session and secondary members of this
+        // exact service instance can receive sends.
+        let console = recipient.process.profile == kernel::sandbox::Profile::Console
+            && kernel::sandbox::console_session(
+                recipient.key,
+                requested,
+                &recipient.handles,
+                recipient.process.console_handle,
+                recipient.process.lifecycle_handle,
+            );
+        let sibling = recipient.process.profile == kernel::sandbox::Profile::EndpointService
+            && members[1..].contains(&Some(recipient.key));
+        if !console && !sibling {
+            return None;
+        }
         recipient.endpoints.allocate(
             &mut recipient.handles,
             EndpointRole::Send {
