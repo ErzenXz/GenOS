@@ -399,14 +399,11 @@ impl RuntimeCoordinator {
         self.persistent_fs.remount_read_only(&mut self.vfs)
     }
 
-    pub fn recovery_backup(&self, output: &mut [u8; storage::RECOVERY_SNAPSHOT_BYTES]) -> bool {
-        self.persistent_fs.recovery_backup(&self.vfs, output)
+    pub fn recovery_backup(&self, output: &mut [u8]) -> Option<usize> {
+        self.persistent_fs.backup_into(&self.vfs, output)
     }
 
-    pub fn recovery_restore(
-        &mut self,
-        snapshot: &[u8; storage::RECOVERY_SNAPSHOT_BYTES],
-    ) -> storage::RecoveryOutcome {
+    pub fn recovery_restore(&mut self, snapshot: &[u8]) -> storage::RecoveryOutcome {
         self.persistent_fs.recovery_restore(&mut self.vfs, snapshot)
     }
 

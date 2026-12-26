@@ -269,7 +269,11 @@ fn rejected_cancelled_overflowed_and_pasted_mounts_never_request_device_access()
     }
 }
 
-fn command(console: &mut RecoveryConsole, vfs: &RamVfs, text: &str) -> InputEcho {
+fn command<const N: usize>(
+    console: &mut RecoveryConsole<N>,
+    vfs: &RamVfs,
+    text: &str,
+) -> InputEcho {
     let mut result = InputEcho::None;
     for byte in text.bytes().chain(core::iter::once(b'\r')) {
         result = console.feed(byte, 1, vfs, |_| {});
@@ -376,7 +380,7 @@ fn upload_failure_cancellation_exhaustion_and_repetition_erase_staging_and_grant
             assert_eq!(command(&mut console, &vfs, invalid), InputEcho::Prompt);
             assert!(!console.uploading, "{invalid}");
             assert!(console.snapshot().iter().all(|byte| *byte == 0));
-            assert!(console.authorization.is_none());
+            assert_eq!(console.authorization, Authorization::Unarmed);
             assert_eq!(
                 command(&mut console, &vfs, "restore commit"),
                 InputEcho::Prompt
@@ -413,4 +417,43 @@ fn upload_failure_cancellation_exhaustion_and_repetition_erase_staging_and_grant
     assert!(!console.uploading);
     assert!(console.snapshot().iter().all(|byte| *byte == 0));
     assert_eq!(snapshot(&vfs), before);
+}
+
+#[test]
+fn extended_transfer_requires_exact_tail_and_clears_every_byte() {
+    let mut console = RecoveryConsole::<{ SNAPSHOT_BYTES + 3 }>::with_capacity();
+    let vfs = fixture();
+    for size in ["20480", "20484", "99999999999999999999999", "-1"] {
+        command(&mut console, &vfs, "authorize restore");
+        command(&mut console, &vfs, &format!("restore begin {size}"));
+        assert!(!console.uploading);
+        assert_eq!(console.authorization, Authorization::Unarmed);
+    }
+    for tail in ["restore commit", "data 20480 ffffffff", "data 20480 00ff80"] {
+        command(&mut console, &vfs, "authorize restore");
+        command(&mut console, &vfs, "restore begin 20483");
+        for offset in (0..SNAPSHOT_BYTES).step_by(32) {
+            command(
+                &mut console,
+                &vfs,
+                &format!("data {offset} {}", "55".repeat(32)),
+            );
+        }
+        command(&mut console, &vfs, tail);
+        if console.uploading {
+            assert_eq!(tail, "data 20480 00ff80");
+            assert_eq!(
+                command(&mut console, &vfs, "restore commit"),
+                InputEcho::Recovery(RecoveryRequest::Restore)
+            );
+            let mut lines = Vec::new();
+            console.emit_backup(|line| lines.push(String::from(line)));
+            assert_eq!(lines[0], "RECOVERY_BACKUP_BEGIN bytes=20483");
+            assert_eq!(lines[641], "hex=00ff80");
+            console.finish_transfer();
+        } else {
+            assert_ne!(tail, "data 20480 00ff80");
+        }
+        assert!(console.snapshot.iter().all(|b| *b == 0));
+    }
 }

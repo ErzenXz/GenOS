@@ -305,13 +305,16 @@ pub fn apply_snapshot_entries(
     import_record(vfs, snapshot, &[])
 }
 
-/// Only newly inserted entries are visible to this operation. Unwind them
-/// in reverse order on any failure without moving or replacing the arena.
-pub fn import_record(
-    vfs: &mut RamVfs,
-    snapshot: &[u8; SLOT_BYTES],
-    external: &[u8],
-) -> Result<(), StorageError> {
+/// Serial framing is one complete record followed by exactly its live pages.
+pub fn validate_transfer(bytes: &[u8]) -> Result<(&[u8; SLOT_BYTES], &[u8]), StorageError> {
+    let (record, external) = bytes
+        .split_first_chunk::<SLOT_BYTES>()
+        .ok_or(StorageError::InvalidRecord)?;
+    validate_payload(record, external)?;
+    Ok((record, external))
+}
+
+fn validate_payload(snapshot: &[u8; SLOT_BYTES], external: &[u8]) -> Result<(), StorageError> {
     let (_, payload) = validate_record(snapshot)?;
     let large = large_record(snapshot);
     if large {
@@ -325,6 +328,21 @@ pub fn import_record(
             }
         }
     }
+    if !large && !external.is_empty() {
+        return Err(StorageError::InvalidRecord);
+    }
+    Ok(())
+}
+
+/// Only newly inserted entries are visible to this operation. Unwind them
+/// in reverse order on any failure without moving or replacing the arena.
+pub fn import_record(
+    vfs: &mut RamVfs,
+    snapshot: &[u8; SLOT_BYTES],
+    external: &[u8],
+) -> Result<(), StorageError> {
+    validate_payload(snapshot, external)?;
+    let large = large_record(snapshot);
     let count = vfs.count();
     let result = (|| {
         let mut cursor = RECORD_HEADER_BYTES;

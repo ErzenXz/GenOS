@@ -11,7 +11,8 @@ use crate::{
 
 pub const LINE_BYTES: usize = 80;
 // Full GFS2 v3 slot, including metadata, checksum and zero padding.
-pub const SNAPSHOT_BYTES: usize = 40 * 512;
+pub const SNAPSHOT_BYTES: usize = crate::storage_format::SLOT_BYTES;
+pub const MAX_TRANSFER: usize = SNAPSHOT_BYTES + crate::vfs::LARGE_USER_BYTES;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum RecoveryRequest {
@@ -22,6 +23,8 @@ pub enum RecoveryRequest {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum Authorization {
+    // Keep the static console zero-initialized in BSS.
+    Unarmed,
     Restore,
     Repair,
 }
@@ -36,17 +39,18 @@ pub enum InputEcho {
     Recovery(RecoveryRequest),
 }
 
-pub struct RecoveryConsole {
+pub struct RecoveryConsole<const N: usize = SNAPSHOT_BYTES> {
     keys: SerialKeys,
     line: [u8; LINE_BYTES],
     len: usize,
     overflow: bool,
     last_was_cr: bool,
     media_view: bool,
-    snapshot: [u8; SNAPSHOT_BYTES],
+    snapshot: [u8; N],
+    extra: usize,
     received: usize,
     uploading: bool,
-    authorization: Option<Authorization>,
+    authorization: Authorization,
 }
 
 impl Default for RecoveryConsole {
@@ -57,6 +61,13 @@ impl Default for RecoveryConsole {
 
 impl RecoveryConsole {
     pub const fn new() -> Self {
+        Self::with_capacity()
+    }
+}
+
+impl<const N: usize> RecoveryConsole<N> {
+    pub const fn with_capacity() -> Self {
+        assert!(N >= SNAPSHOT_BYTES && N <= MAX_TRANSFER);
         Self {
             keys: SerialKeys::new(),
             line: [0; LINE_BYTES],
@@ -64,10 +75,11 @@ impl RecoveryConsole {
             overflow: false,
             last_was_cr: false,
             media_view: false,
-            snapshot: [0; SNAPSHOT_BYTES],
+            snapshot: [0; N],
+            extra: 0,
             received: 0,
             uploading: false,
-            authorization: None,
+            authorization: Authorization::Unarmed,
         }
     }
 
@@ -92,11 +104,11 @@ impl RecoveryConsole {
         self.key(key, Some(vfs), emit)
     }
 
-    pub fn snapshot(&self) -> &[u8; SNAPSHOT_BYTES] {
-        &self.snapshot
+    pub fn snapshot(&self) -> &[u8] {
+        &self.snapshot[..SNAPSHOT_BYTES + self.extra]
     }
 
-    pub fn snapshot_mut(&mut self) -> &mut [u8; SNAPSHOT_BYTES] {
+    pub fn snapshot_mut(&mut self) -> &mut [u8] {
         &mut self.snapshot
     }
 
@@ -104,21 +116,37 @@ impl RecoveryConsole {
     pub fn finish_transfer(&mut self) {
         self.snapshot.fill(0);
         self.received = 0;
+        self.extra = 0;
         self.uploading = false;
-        self.authorization = None;
+        self.authorization = Authorization::Unarmed;
+    }
+
+    pub fn prepare_backup(&mut self, encode: impl FnOnce(&mut [u8]) -> Option<usize>) -> bool {
+        self.finish_transfer();
+        if let Some(length) =
+            encode(self.snapshot_mut()).filter(|length| (SNAPSHOT_BYTES..=N).contains(length))
+        {
+            self.extra = length - SNAPSHOT_BYTES;
+            true
+        } else {
+            self.finish_transfer();
+            false
+        }
     }
 
     pub fn emit_backup(&self, mut emit: impl FnMut(&str)) {
-        emit("RECOVERY_BACKUP_BEGIN bytes=20480");
-        emit_hex(&self.snapshot, &mut emit);
+        let mut header = FixedText::from_str("RECOVERY_BACKUP_BEGIN bytes=");
+        header.push_u64(self.snapshot().len() as u64);
+        emit(header.as_str());
+        emit_hex(self.snapshot(), &mut emit);
         emit("RECOVERY_BACKUP_END");
     }
 
     fn transfer_command(&mut self, command: &str, mut emit: impl FnMut(&str)) -> Option<InputEcho> {
         if self.uploading {
-            if command == "restore commit" && self.received == SNAPSHOT_BYTES {
+            if command == "restore commit" && self.received == self.snapshot().len() {
                 self.uploading = false;
-                self.authorization = None; // consume before device I/O, even if it fails
+                self.authorization = Authorization::Unarmed; // consume before device I/O, even if it fails
                 return Some(InputEcho::Recovery(RecoveryRequest::Restore));
             }
             if let Some(data) = command.strip_prefix("data ") {
@@ -129,7 +157,7 @@ impl RecoveryConsole {
                         && !hex.is_empty()
                         && hex.len() <= 64
                         && hex.len() % 2 == 0
-                        && self.received + count <= SNAPSHOT_BYTES
+                        && self.received + count <= self.snapshot().len()
                         && hex.bytes().all(|b| b.is_ascii_hexdigit())
                     {
                         for pair in hex.as_bytes().chunks_exact(2) {
@@ -154,15 +182,15 @@ impl RecoveryConsole {
             emit("recovery upload aborted; prior view retained");
             return Some(InputEcho::Prompt);
         }
-        let grant = self.authorization.take();
+        let grant = core::mem::replace(&mut self.authorization, Authorization::Unarmed);
         match command {
             "authorize restore" | "authorize repair" => {
                 self.finish_transfer();
-                self.authorization = Some(if command == "authorize restore" {
+                self.authorization = if command == "authorize restore" {
                     Authorization::Restore
                 } else {
                     Authorization::Repair
-                });
+                };
                 emit(if command == "authorize restore" {
                     "recovery authorization=restore once"
                 } else {
@@ -170,13 +198,31 @@ impl RecoveryConsole {
                 });
                 Some(InputEcho::Prompt)
             }
-            "restore begin" if grant == Some(Authorization::Restore) => {
+            _ if grant == Authorization::Restore
+                && (command == "restore begin" || command.starts_with("restore begin ")) =>
+            {
                 self.finish_transfer();
+                let size = if command == "restore begin" {
+                    SNAPSHOT_BYTES
+                } else {
+                    let number = &command["restore begin ".len()..];
+                    let size = number.parse::<usize>().ok()?;
+                    if !number.bytes().all(|b| b.is_ascii_digit())
+                        || size <= SNAPSHOT_BYTES
+                        || size > N
+                    {
+                        return None;
+                    }
+                    size
+                };
+                self.extra = size - SNAPSHOT_BYTES;
                 self.uploading = true;
-                emit("recovery upload ready bytes=20480");
+                let mut ready = FixedText::from_str("recovery upload ready bytes=");
+                ready.push_u64(size as u64);
+                emit(ready.as_str());
                 Some(InputEcho::Prompt)
             }
-            "repair" if grant == Some(Authorization::Repair) => {
+            "repair" if grant == Authorization::Repair => {
                 Some(InputEcho::Recovery(RecoveryRequest::Repair))
             }
             "backup" => Some(InputEcho::Recovery(RecoveryRequest::Backup)),

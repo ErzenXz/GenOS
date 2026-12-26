@@ -244,13 +244,28 @@ fn run_guest_power(runtime: &mut RuntimeCoordinator, action: kernel::syscall::Po
 }
 
 fn run_serial_recovery(runtime: &mut RuntimeCoordinator) -> ! {
-    use kernel::recovery_console::{InputEcho, RecoveryConsole};
+    use kernel::recovery_console::RecoveryConsole;
 
     runtime.stop_services();
     // Irreversible handoff: no further runtime dispatch. Recovery writes require
     // a fresh one-use local-console grant admitted by the independent parser.
     // The fresh decoder cannot inherit partial normal-shell input/history.
-    let mut console = RecoveryConsole::new();
+    // Single irreversible handoff. Keep the volume-sized buffer off the stack.
+    static CONSOLE: kernel::scoped_cell::ScopedCell<
+        RecoveryConsole<{ kernel::recovery_console::MAX_TRANSFER }>,
+    > = kernel::scoped_cell::ScopedCell::new(RecoveryConsole::with_capacity());
+    CONSOLE
+        .try_with(|console| recovery_loop(runtime, console))
+        .expect("exclusive recovery console")
+}
+
+fn recovery_loop(
+    runtime: &mut RuntimeCoordinator,
+    console: &mut kernel::recovery_console::RecoveryConsole<
+        { kernel::recovery_console::MAX_TRANSFER },
+    >,
+) -> ! {
+    use kernel::recovery_console::InputEcho;
     serial::println("RECOVERY_CONSOLE_READY");
     serial::println("read-only mounted RAM view; type help");
     serial::print("recovery> ");
@@ -274,7 +289,7 @@ fn run_serial_recovery(runtime: &mut RuntimeCoordinator) -> ! {
                     use kernel::recovery_console::RecoveryRequest;
                     let outcome = match request {
                         RecoveryRequest::Backup => {
-                            if runtime.recovery_backup(console.snapshot_mut()) {
+                            if console.prepare_backup(|out| runtime.recovery_backup(out)) {
                                 console.emit_backup(serial::println_data);
                             } else {
                                 serial::println("recovery backup unavailable; prior view retained");

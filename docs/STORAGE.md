@@ -95,9 +95,10 @@ Truncation reclaims logical space without erasing old disk sectors.
 
 The offline inspector, manifest export, raw backup, read-only restore and repair tools read v4. Repair
 copies the chosen slot's live payload to the other region and verifies
-both records. Serial whole-volume transfer remains limited to v3.
-Oversized exports fail before emitting a partial snapshot. Use [offline backup and restore](#offline-gfs2-backupexport-and-read-only-restore-s23)
-for large volumes.
+both records. [Serial transfer](SERIAL_RECOVERY.md#guest-snapshot-backup-restore-and-repair)
+uses a separate static 20 KiB + 2 MiB buffer. Host tests cover full-capacity
+restore and interrupted payload writes. The full serial guest probe remains
+pending (`python3 tools/test_recovery_transfer.py --case large --timeout 3600`).
 
 The host tests `large_volume_migrates_reopens_and_reclaims_two_mib` and
 `large_volume_faults_and_corruption_never_publish_a_mixed_generation` use

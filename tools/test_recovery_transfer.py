@@ -18,7 +18,8 @@ from test_exception_entry import firmware_path, require_clean_source
 from test_scripting import disk_fixture
 
 SIZE = 20480
-CASES = ("roundtrip", "failed-flush", "failed-repair", "host-stop")
+MAX_SIZE = SIZE + (2 << 20)
+CASES = ("large", "roundtrip", "failed-flush", "failed-repair", "host-stop")
 FLUSH_FAILURE = '''[set-state]
 event = "flush_to_disk"
 state = "1"
@@ -40,14 +41,16 @@ immediately = "off"
 
 def decode_snapshot(data: bytes) -> tuple[int, dict[str, bytes | None]]:
     """Independent bounded GFS2 decoder; never accept an incomplete serial capture."""
-    if len(data) != SIZE or data[:4] != b"GFS2" or struct.unpack_from("<H", data, 4)[0] != 3 or data[7] != 0xa5:
+    large = data[4:6] == b"\x04\x00"
+    if (not SIZE <= len(data) <= MAX_SIZE or data[:4] != b"GFS2" or data[7] != 0xa5
+            or not large and (len(data) != SIZE or data[4:6] != b"\x03\x00")):
         raise ValueError("invalid snapshot header/length")
     count = data[6]
     used = struct.unpack_from("<I", data, 16)[0]
-    if not 1 <= count <= 30 or not 64 <= used <= SIZE:
+    if not 1 <= count <= 30 or not 64 <= used <= (3072 if large else SIZE):
         raise ValueError("invalid snapshot bounds")
     checksum = 0x811c9dc5
-    for index, byte in enumerate(data):
+    for index, byte in enumerate(data[:SIZE]):
         checksum = ((checksum ^ (0 if 20 <= index < 24 else byte)) * 0x01000193) & 0xffffffff
     if checksum != struct.unpack_from("<I", data, 20)[0]:
         raise ValueError("snapshot checksum mismatch")
@@ -55,14 +58,18 @@ def decode_snapshot(data: bytes) -> tuple[int, dict[str, bytes | None]]:
     payload = 0
     files = {}
     names = set()
-    for _ in range(count):
+    directories = {"/USER"}
+    for index in range(count):
         if cursor + 4 > used:
             raise ValueError("truncated entry header")
         length, kind, size = struct.unpack_from("<BBH", data, cursor)
         cursor += 4
-        payload += size
+        body = struct.unpack_from("<I", data, 3072 + index * 4)[0] if large else size
+        start = payload
+        payload += body
         if (not 1 <= length <= 64 or kind not in (1, 2) or size > 8192
-                or payload > 17 * 1024 or kind == 2 and size):
+                or large and (size or body > 1 << 20)
+                or payload > (len(data) - SIZE if large else 17 * 1024) or kind == 2 and body):
             raise ValueError("invalid entry bounds/type")
         end = cursor + length + size
         if end > used:
@@ -70,13 +77,25 @@ def decode_snapshot(data: bytes) -> tuple[int, dict[str, bytes | None]]:
         path = data[cursor:cursor + length].decode("ascii")
         parts = path.split("/")
         parent = path.rsplit("/", 1)[0]
-        if not path.startswith("/USER/") or any(not p or p in (".", "..") for p in parts[1:]) or path.upper() in names:
+        if not path.startswith("/USER/") or any(not re.fullmatch(r"[A-Za-z0-9._-]+", p) or p in (".", "..") for p in parts[1:]) or path.upper() in names:
             raise ValueError("invalid/duplicate path")
-        if parent != "/USER" and files.get(parent, b"missing") is not None:
+        if parent.upper() not in directories:
             raise ValueError("missing directory parent")
         names.add(path.upper())
-        files[path] = None if kind == 2 else data[cursor + length:end]
+        if kind == 2:
+            directories.add(path.upper())
+        contents = data[SIZE + start:SIZE + payload] if large else data[cursor + length:end]
+        files[path] = None if kind == 2 else contents
         cursor = end
+    if large:
+        if SIZE + payload != len(data):
+            raise ValueError("incorrect payload size")
+        for offset in range(0, payload, 4096):
+            digest = 0x811c9dc5
+            for byte in data[SIZE + offset:SIZE + offset + 4096]:
+                digest = ((digest ^ byte) * 0x01000193) & 0xffffffff
+            if digest != struct.unpack_from("<I", data, 4096 + offset // 1024)[0]:
+                raise ValueError("page checksum mismatch")
     if cursor != used:
         raise ValueError("unused entry bytes")
     return struct.unpack_from("<Q", data, 8)[0], files
@@ -88,13 +107,18 @@ class Capture:
         self.started = self.done = False
 
     def observe(self, line: str):
-        if line == f"RECOVERY_BACKUP_BEGIN bytes={SIZE}" and not self.started:
+        header = re.fullmatch(r"RECOVERY_BACKUP_BEGIN bytes=([1-9][0-9]{4,6})", line)
+        if header and not self.started and SIZE <= int(header[1]) <= MAX_SIZE:
+            self.size = int(header[1])
             self.started = True
         elif line.startswith("hex=") and self.started and not self.done:
-            if re.fullmatch(r"hex=[0-9a-f]{64}", line) is None or len(self.data) + 32 > SIZE:
+            count = min(32, self.size - len(self.data))
+            if len(line) != 4 + count * 2 or re.fullmatch(r"hex=[0-9a-f]+", line) is None:
                 raise ValueError("invalid backup hex/length")
             self.data.extend(bytes.fromhex(line[4:]))
         elif line == "RECOVERY_BACKUP_END" and self.started and not self.done:
+            if len(self.data) != self.size:
+                raise ValueError("incomplete backup")
             decode_snapshot(bytes(self.data))
             self.done = True
         else:
@@ -103,18 +127,30 @@ class Capture:
 
 class Serial:
     def __init__(self, args, root, evidence, timeout):
-        self.queue = Queue()
+        self.queue = Queue(maxsize=4096)
+        self.stopping = threading.Event()
         self.deadline = time.monotonic() + timeout
         self.log = (evidence / "serial.log").open("w")
         self.errors = (evidence / "qemu.log").open("wb")
         self.process = subprocess.Popen(args, cwd=root, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.errors)
         def read():
-            for raw in self.process.stdout:
+            def enqueue(line):
+                from queue import Full
+                while not self.stopping.is_set():
+                    try:
+                        self.queue.put(line, timeout=0.1)
+                        return
+                    except Full:
+                        continue
+            while not self.stopping.is_set():
+                raw = self.process.stdout.readline(4097)
+                if not raw or len(raw) > 4096:
+                    break
                 line = raw.decode(errors="replace").rstrip("\r\n")
                 self.log.write(line + "\n")
                 self.log.flush()
-                self.queue.put(line)
-            self.queue.put(None)
+                enqueue(line)
+            enqueue(None)
         self.thread = threading.Thread(target=read, daemon=True)
         self.thread.start()
 
@@ -180,10 +216,11 @@ class Serial:
         return bytes(capture.data)
 
     def upload(self, data, partial=False):
+        decode_snapshot(data)
         self.command("authorize restore", "recovery authorization=restore once")
-        self.command("restore begin", f"recovery upload ready bytes={SIZE}")
+        self.command("restore begin" if len(data) == SIZE else f"restore begin {len(data)}", f"recovery upload ready bytes={len(data)}")
         for offset in range(0, 32 if partial else len(data), 32):
-            self.command(f"data {offset} {data[offset:offset + 32].hex()}", f"recovery upload bytes={offset + 32}")
+            self.command(f"data {offset} {data[offset:offset + 32].hex()}", f"recovery upload bytes={min(offset + 32, len(data))}")
 
     def export(self, payload):
         self.command("export /USER/PROOF.BIN", f"RECOVERY_EXPORT_BEGIN bytes={len(payload)}")
@@ -192,6 +229,7 @@ class Serial:
         self.expect("RECOVERY_EXPORT_END")
 
     def close(self):
+        self.stopping.set()
         self.process.terminate()
         try:
             self.process.wait(timeout=5)
@@ -229,9 +267,28 @@ def failed_repair(guest, payload, generation):
     return repaired
 
 
+def disk_snapshot(raw, slot):
+    start = (65 + 40 * slot) * 512
+    record = raw[start:start + SIZE]
+    if record[4:6] == b"\x04\x00":
+        if record[6] > 30:
+            raise ValueError("bad count")
+        size = sum(struct.unpack_from("<I", record, 3072 + i * 4)[0] for i in range(record[6]))
+        if size > MAX_SIZE - SIZE:
+            raise ValueError("bad payload")
+        base = (145 + slot * 4096) * 512
+        record += raw[base:base + size]
+    return decode_snapshot(record)
+
+
 def boot(root, evidence, case, timeout):
     payload = b"C4_" + str(time.time_ns()).encode() + b"\x00\xff\n"
-    image = bytearray(disk_fixture({"PROOF.BIN": payload}))
+    fixture = {"PROOF.BIN": payload}
+    if case == "large":
+        fixture = {"A": bytes(range(256)) * 4096, "Dir": None, "Dir/B": bytes(range(255, -1, -1)) * 4096}
+    image = bytearray(disk_fixture(fixture))
+    if case == "large":
+        image[4241 * 512:8337 * 512] = image[145 * 512:4241 * 512]
     # Two complete slots avoid startup repair I/O; the injected third flush is
     # therefore the restore publication flush after the guest enters recovery.
     image[105 * 512:145 * 512] = image[65 * 512:105 * 512]
@@ -256,12 +313,29 @@ def boot(root, evidence, case, timeout):
             guest.enter()
             backup = guest.backup()
             generation, files = decode_snapshot(backup)
-            if files != {"/USER/PROOF.BIN": payload}:
+            if list(files.items()) != [("/USER/" + path, body) for path, body in fixture.items()]:
                 raise ValueError("backup differs from independently encoded source")
             (evidence / "backup.sha256").write_text(hashlib.sha256(backup).hexdigest() + "\n")
-            if case != "failed-repair":
+            if case not in ("failed-repair", "large"):
                 guest.upload(backup, partial=True)
-            if case == "failed-repair":
+            if case == "large":
+                # Replace the entire view first so a no-op restore cannot pass.
+                guest.upload(disk_fixture({"PROOF.BIN": payload})[65 * 512:105 * 512])
+                guest.command("restore commit")
+                if guest.generation("RECOVERY_RESTORE_OK") != generation + 1:
+                    raise ValueError("wrong intermediate generation")
+                guest.export(payload)
+                guest.upload(backup)
+                guest.command("restore commit")
+                restored = guest.generation("RECOVERY_RESTORE_OK")
+                guest.command("mount readonly")
+                if restored != generation + 2 or guest.generation("RECOVERY_MOUNT_READONLY_OK") != restored:
+                    raise ValueError("wrong large restore generation")
+                current, reopened = decode_snapshot(guest.backup())
+                if current != restored or list(reopened.items()) != list(files.items()):
+                    raise ValueError("large remount differs")
+                result["final_generation"] = restored
+            elif case == "failed-repair":
                 result["final_generation"] = failed_repair(guest, payload, generation)
             elif case == "host-stop":
                 # A real host termination while a partial upload is resident;
@@ -331,9 +405,9 @@ def boot(root, evidence, case, timeout):
                 guest.close()
         raw = disk.read_bytes()
         valid = []
-        for start in (65 * 512, 105 * 512):
+        for slot in range(2):
             try:
-                valid.append(decode_snapshot(raw[start:start + SIZE]))
+                valid.append(disk_snapshot(raw, slot))
             except ValueError:
                 pass
         if not valid or max(valid, key=lambda item: item[0])[1] != files or max(item[0] for item in valid) != result.get("final_generation", generation):
@@ -350,8 +424,8 @@ def main():
     parser.add_argument("--timeout", type=int, default=120)
     parser.add_argument("--no-build", action="store_true")
     options = parser.parse_args()
-    if not 1 <= options.timeout <= 300:
-        parser.error("timeout must be 1..300")
+    if not 1 <= options.timeout <= (3600 if options.case == "large" else 300):
+        parser.error("timeout must be 1..300 (large only: 1..3600)")
     root = Path(__file__).resolve().parents[1]
     commit = require_clean_source(root)
     campaign = root / "build/recovery-transfer-evidence" / str(time.time_ns())

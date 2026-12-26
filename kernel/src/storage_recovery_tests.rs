@@ -16,7 +16,13 @@ fn recover(
 ) -> RecoveryOutcome {
     let mut scratch = [0x55; SLOT_BYTES];
     let mut candidate = contents(b'x');
-    let result = fs.recovery_write_with(live, snapshot, disk, &mut scratch, &mut candidate);
+    let result = fs.recovery_write_with(
+        live,
+        snapshot.map(|record| &record[..]),
+        disk,
+        &mut scratch,
+        &mut candidate,
+    );
     assert!(fs.read_only());
     assert!(scratch.iter().all(|byte| *byte == 0));
     assert_eq!(candidate.count(), 0);
@@ -416,4 +422,72 @@ fn failed_restore_does_not_relabel_unacknowledged_recovered_bytes_as_acknowledge
             .any(|line| line == "recovery view=media-snapshot access=readonly"));
         assert!(lines.iter().any(|line| line == "view=retained-ram"));
     }
+}
+
+#[test]
+fn full_transfer_checks_pages_and_capacity_before_publication_and_retries_after_cut() {
+    use kernel::vfs::{LARGE_FILE_BYTES, LARGE_USER_BYTES};
+    let mut disk = large_disk();
+    let (_, mut fs, mut live) = large_mount(&mut disk);
+    let mut source = namespace();
+    source.extend(test_arena());
+    source.mkdir("/USER/Dir").unwrap();
+    source.write("/USER/Dir/Empty", &[]).unwrap();
+    let binary: Vec<_> = (0..LARGE_FILE_BYTES).map(|i| (i % 253) as u8).collect();
+    source.write("/USER/Dir/A", &binary).unwrap();
+    source
+        .write("/USER/B", &vec![0xff; LARGE_FILE_BYTES])
+        .unwrap();
+    let mut bytes = vec![0; SLOT_BYTES + LARGE_USER_BYTES];
+    assert_eq!(fs.backup_into(&source, &mut bytes), Some(bytes.len()));
+    let mut scratch = [0; SLOT_BYTES];
+    let mut candidate = RamVfs::new();
+    candidate.extend(test_arena());
+    disk.operations.clear();
+    let mut attempt = |fs: &mut PersistentFs, live: &mut RamVfs, disk: &mut Disk, input: &[u8]| {
+        let outcome = fs.recovery_write_with(live, Some(input), disk, &mut scratch, &mut candidate);
+        assert!(fs.read_only());
+        assert_eq!(candidate.count(), 0);
+        assert_eq!(scratch, [0; SLOT_BYTES]);
+        outcome
+    };
+    for index in [3072, SLOT_BYTES, SLOT_BYTES + DATA_PAGE, bytes.len() - 1] {
+        bytes[index] ^= 1;
+        assert_eq!(
+            attempt(&mut fs, &mut live, &mut disk, &bytes),
+            RecoveryOutcome::InvalidSnapshot
+        );
+        bytes[index] ^= 1;
+    }
+    assert_eq!(
+        attempt(&mut fs, &mut live, &mut disk, &bytes[..bytes.len() - 1]),
+        RecoveryOutcome::InvalidSnapshot
+    );
+    assert!(disk.operations.is_empty());
+    let mut small = baseline(false);
+    small.operations.clear();
+    assert_eq!(
+        attempt(&mut mounted_fs(), &mut contents(b'b'), &mut small, &bytes),
+        RecoveryOutcome::NamespaceFull
+    );
+    assert!(small.operations.is_empty());
+    disk.failure = Some((2048, Effect::Torn(123)));
+    assert_eq!(
+        attempt(&mut fs, &mut live, &mut disk, &bytes),
+        RecoveryOutcome::Failed(CommitFailure::NotPublished)
+    );
+    assert_eq!(live.read(PERSISTENT_PATH).unwrap(), &[b'b'; 512]);
+    disk.power_cut();
+    assert_eq!(
+        attempt(&mut fs, &mut live, &mut disk, &bytes),
+        RecoveryOutcome::Restored { generation: 3 }
+    );
+    disk.power_cut();
+    let (_, recovered, reopened) = large_mount(&mut disk);
+    assert_eq!(recovered.generation, 3);
+    for name in ["/USER/Dir/Empty", "/USER/Dir/A", "/USER/B"] {
+        assert_eq!(reopened.read(name).unwrap(), source.read(name).unwrap());
+    }
+    assert_eq!(reopened.read(TEMP_PATH).unwrap(), TEMP_PAYLOAD);
+    assert!(reopened.read(PERSISTENT_PATH).is_err());
 }

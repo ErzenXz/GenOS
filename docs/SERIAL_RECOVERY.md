@@ -28,7 +28,7 @@ existing `/STORAGE.STATUS` contents. See [storage outcomes](STORAGE.md#commit-an
 | `ls` | Every mounted node except root, including nested paths, kind and byte count |
 | `cat /PATH` | File text, LF-separated and wrapped at 80 bytes; control/extended bytes become `?` |
 | `export /PATH` | Exact file bytes encoded as lowercase hex |
-| `backup` | Complete logical `/USER` snapshot, metadata and checksum in a fixed 20,480-byte GFS2 v3 serial capture |
+| `backup` | Complete logical `/USER` snapshot, metadata and checksum in a bounded GFS2 v3 or v4 serial capture |
 | `authorize restore`, then `restore begin` | Grant one restore attempt and clear the bounded upload buffer |
 | `data OFFSET HEX` | Append 1–32 decoded bytes at the exact next decimal offset |
 | `restore commit` | Validate a complete upload and publish it to the inactive snapshot slot |
@@ -50,7 +50,7 @@ paste exhaustion discards the remainder through its closing delimiter. No
 history or completion is offered. CRLF submits only once. Each polling iteration
 consumes at most 16 UART bytes. Read/list/export work is bounded by the existing
 32-node namespace with 1 MiB files sharing 2 MiB and uses no process handles or heap allocation.
-Whole-volume serial transfer supports only v3-sized snapshots. Keep a full offline disk copy for larger v4 volumes. Snapshot upload uses a fixed 20,480-byte console buffer. It has no idle deadline;
+Snapshot upload uses a static 2,117,632-byte console buffer. It has no idle deadline;
 Control+C, escape expiration, malformed/overflowed input or an unexpected command
 clears staging and authorization. Publication is synchronous bounded ATA work;
 Control+C cannot interrupt an in-progress device command.
@@ -85,10 +85,12 @@ service/session power operations; it does not grant power authority to recovery.
 
 ## Guest snapshot backup, restore and repair
 
-`backup` emits `RECOVERY_BACKUP_BEGIN bytes=20480`, exactly 640 `hex=` lines
-(each 32 bytes, lowercase hex), then `RECOVERY_BACKUP_END`. Capture all records,
-require the exact size and validate the GFS2 v3 checksum/structure before publishing
-or using the backup. `tools/test_recovery_transfer.py::decode_snapshot` is an
+`backup` emits `RECOVERY_BACKUP_BEGIN bytes=N`, then lowercase `hex=` lines
+of 32 bytes each (the last can be shorter), then `RECOVERY_BACKUP_END`.
+V3 keeps its exact 20,480 bytes and 640 lines. For larger namespaces v4
+appends exactly the live payload in entry order to the 20,480-byte record.
+Require exact framing, namespace bounds, the record checksum and every
+page checksum before publishing or using a backup. `tools/test_recovery_transfer.py::decode_snapshot` is an
 independent decoder. The snapshot contains all `/USER` file/directory metadata,
 including empty files and binary bytes, plus zero padding. `/TMP`, initrd and
 storage status are excluded. Its source is the currently labelled RAM/media view;
@@ -100,10 +102,10 @@ To restore a validated capture:
 
 ```text
 authorize restore
-restore begin
+restore begin           # for v4 use restore begin N with the total decimal byte count
 data 0 47465332...       # actual command has 2–64 hex digits, no comments
 data 32 ...             # exact next byte offset; await each bytes=N reply
-...                     # upload exactly 20,480 bytes
+...                     # upload exactly the announced byte count
 restore commit
 ```
 

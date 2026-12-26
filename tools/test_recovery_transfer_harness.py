@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 from types import SimpleNamespace
 
-from test_recovery_transfer import Capture, SIZE, Serial, boot, decode_snapshot, failed_repair
+from test_recovery_transfer import Capture, SIZE, Serial, boot, decode_snapshot, disk_snapshot, failed_repair
 from test_scripting import disk_fixture
 
 
@@ -74,6 +74,47 @@ class RecoveryTransferHarnessTests(unittest.TestCase):
         for length in (0, 63, SIZE - 1, SIZE + 1):
             with self.assertRaises(ValueError):
                 decode_snapshot((snapshot() + b"x")[:length])
+
+    def test_large_exact_capture_last_short_chunk_and_ordered_upload(self):
+        binary = bytes(range(256)) * 32 + b"x"
+        raw = disk_fixture({"D": None, "d/B": binary, "E": b""})
+        data = raw[65 * 512:105 * 512] + binary
+        lines = records(data)
+        lines[0] = f"RECOVERY_BACKUP_BEGIN bytes={len(data)}"
+        self.assertEqual(capture(lines), data)
+        self.assertEqual(disk_snapshot(raw, 0), (1, {"/USER/D": None, "/USER/d/B": binary, "/USER/E": b""}))
+        guest = Serial.__new__(Serial)
+        calls = []
+        guest.command = lambda cmd, reply: calls.append((cmd, reply))
+        guest.upload(data)
+        self.assertEqual(calls[1], ("restore begin 28673", "recovery upload ready bytes=28673"))
+        self.assertEqual(calls[-1], ("data 28672 78", "recovery upload bytes=28673"))
+        for altered in (lines[:-2] + lines[-1:], lines[:-2] + ["hex=00", lines[-1]],
+                        ["RECOVERY_BACKUP_BEGIN bytes=2117633"] + lines[1:]):
+            with self.assertRaises(ValueError):
+                capture(altered)
+        calls.clear()
+        for bad in (data[:-1], data + b"x", data[:-1] + b"y", data + bytes(2 << 20)):
+            with self.assertRaises(ValueError):
+                guest.upload(bad)
+        self.assertFalse(calls)
+
+    def test_full_v4_quotas_and_corrupt_last_page(self):
+        body = bytes(range(256)) * 4096
+        raw = disk_fixture({"A": body, "B": body[::-1]})
+        self.assertEqual(disk_snapshot(raw, 0), (1, {"/USER/A": body, "/USER/B": body[::-1]}))
+        data = bytearray(raw[65 * 512:105 * 512] + body + body[::-1])
+        data[-1] ^= 1
+        with self.assertRaisesRegex(ValueError, "page checksum"):
+            decode_snapshot(data)
+        struct.pack_into("<II", data, 3072, len(body) + 1, len(body) - 1)
+        data[20:24] = bytes(4)
+        digest = 0x811c9dc5
+        for byte in data[:SIZE]:
+            digest = ((digest ^ byte) * 0x01000193) & 0xffffffff
+        struct.pack_into("<I", data, 20, digest)
+        with self.assertRaisesRegex(ValueError, "entry bounds"):
+            decode_snapshot(data)
 
     def test_vm_setup_error_removes_disposable_source(self):
         with tempfile.TemporaryDirectory(prefix="genos-recovery-transfer-") as temporary:

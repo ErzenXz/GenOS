@@ -23,7 +23,6 @@ const ATA_POLL_LIMIT: usize = 1_000_000;
 const SECTOR_BYTES: usize = 512;
 const CACHE_ENTRIES: usize = 8;
 
-pub const RECOVERY_SNAPSHOT_BYTES: usize = SLOT_BYTES;
 const SLOT_OFFSETS: [u32; 2] = [1, 1 + SLOT_SECTORS];
 
 pub const PERSISTENT_PATH: &str = "/USER/PERSIST.TXT";
@@ -475,35 +474,50 @@ impl PersistentFs {
         PowerDrainOutcome::Drained
     }
 
-    /// Capture all persistent paths, kinds and exact bytes in the existing
-    /// checksummed GFS2 representation. This does not acknowledge host storage.
-    pub fn recovery_backup(
-        &self,
-        vfs: &RamVfs,
-        output: &mut [u8; RECOVERY_SNAPSHOT_BYTES],
-    ) -> bool {
-        if encode_snapshot(vfs, self.generation.max(1), output).is_err() {
-            output.fill(0);
-            return false;
+    #[cfg(test)]
+    fn recovery_backup(&self, vfs: &RamVfs, output: &mut [u8; SLOT_BYTES]) -> bool {
+        self.backup_into(vfs, output).is_some()
+    }
+
+    pub fn backup_into(&self, vfs: &RamVfs, output: &mut [u8]) -> Option<usize> {
+        let large = needs_large_record(vfs);
+        let length = SLOT_BYTES + if large { vfs.user_bytes() } else { 0 };
+        output.fill(0);
+        let bytes = output.get_mut(..length)?;
+        let (record, external) = bytes.split_first_chunk_mut::<SLOT_BYTES>()?;
+        if encode_record(vfs, self.generation.max(1), record, large).is_err() {
+            bytes.fill(0);
+            return None;
         }
-        output[7] = RECORD_COMMITTED;
-        let sum = checksum(output);
-        output[RECORD_CHECKSUM_OFFSET..RECORD_CHECKSUM_OFFSET + 4]
+        if large {
+            let mut cursor = 0;
+            for node in vfs
+                .list_root()
+                .filter(|node| kernel::path_policy::is_user_writable_path(node.path()))
+            {
+                let end = cursor + node.len();
+                external[cursor..end].copy_from_slice(node.data());
+                cursor = end;
+            }
+            for (page, data) in external.chunks(DATA_PAGE).enumerate() {
+                let offset = PAGE_HASHES + 4 * page;
+                record[offset..offset + 4].copy_from_slice(&data_hash(data).to_le_bytes());
+            }
+        }
+        record[7] = RECORD_COMMITTED;
+        let sum = checksum(record);
+        record[RECORD_CHECKSUM_OFFSET..RECORD_CHECKSUM_OFFSET + 4]
             .copy_from_slice(&sum.to_le_bytes());
-        if validate_snapshot(output).is_err() {
-            output.fill(0);
-            return false;
+        if validate_transfer(bytes).is_err() {
+            bytes.fill(0);
+            return None;
         }
-        true
+        Some(length)
     }
 
     /// The caller consumes its grant before entry; no writable authority escapes
     /// this synchronous operation, including after a failed device completion.
-    pub fn recovery_restore(
-        &mut self,
-        vfs: &mut RamVfs,
-        snapshot: &[u8; RECOVERY_SNAPSHOT_BYTES],
-    ) -> RecoveryOutcome {
+    pub fn recovery_restore(&mut self, vfs: &mut RamVfs, snapshot: &[u8]) -> RecoveryOutcome {
         with_storage(|state| {
             if state.io.io_base == 0 {
                 self.read_only = true;
@@ -544,7 +558,7 @@ impl PersistentFs {
     fn recovery_write_with(
         &mut self,
         vfs: &mut RamVfs,
-        snapshot: Option<&[u8; RECOVERY_SNAPSHOT_BYTES]>,
+        snapshot: Option<&[u8]>,
         io: &mut impl BlockIo<Error = StorageError>,
         buffer: &mut [u8; SLOT_BYTES],
         candidate: &mut RamVfs,
@@ -563,15 +577,15 @@ impl PersistentFs {
     fn recovery_write_candidate(
         &mut self,
         vfs: &mut RamVfs,
-        snapshot: Option<&[u8; RECOVERY_SNAPSHOT_BYTES]>,
+        snapshot: Option<&[u8]>,
         io: &mut impl BlockIo<Error = StorageError>,
         buffer: &mut [u8; SLOT_BYTES],
         candidate: &mut RamVfs,
     ) -> RecoveryOutcome {
         use RecoveryOutcome as Outcome;
-        if snapshot.is_some_and(|bytes| validate_snapshot(bytes).is_err()) {
+        let Ok(snapshot) = snapshot.map(validate_transfer).transpose() else {
             return Outcome::InvalidSnapshot;
-        }
+        };
         // A previous inspection remount seals the in-memory partition. Read
         // the actual partition policy again; a type-0x7e volume is never writable.
         let partition = match discover_partition(&mut self.cache, io) {
@@ -592,7 +606,12 @@ impl PersistentFs {
         if generation == u64::MAX {
             return Outcome::GenerationExhausted;
         }
-        if let Some(snapshot) = snapshot {
+        if let Some((record, external)) = snapshot {
+            if large_record(record)
+                && (self.payloads.is_none() || partition.sectors < LARGE_PARTITION_SECTORS)
+            {
+                return Outcome::NamespaceFull;
+            }
             // Remove the selected media's persistent paths from the private
             // namespace, retaining session/initrd data and its reserved status.
             candidate.clear();
@@ -611,7 +630,7 @@ impl PersistentFs {
                     return Outcome::NamespaceFull;
                 }
             }
-            if apply_snapshot_entries(candidate, snapshot).is_err() {
+            if import_record(candidate, record, external).is_err() {
                 return Outcome::NamespaceFull;
             }
         }
