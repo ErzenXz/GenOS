@@ -95,6 +95,25 @@ class LifecycleChurnHarnessTests(unittest.TestCase):
                 with self.assertRaises(ValueError): patch_fixture(root, cycles)
                 self.assertEqual(before, [(root/name).read_text() for name in names])
 
+    def test_fault_mode_binds_ring_three_frame_to_termination_and_cleanup(self):
+        frame = ('EXCEPTION_FRAME vector=14 cpl=3 error=0x6 rip=0x40000000118f cs=0x33 '
+                 'rflags=0x10246 rsp=0x40000000ff98 ss=0x2b cr2=0x40000000b000')
+        fault = 'USER_FAULT_TERMINATED pid=7 vector=14 error=0x6 rip=0x40000000118f cr2=0x40000000b000'
+        log = (valid_log().replace('cycle=4 mode=kill', 'cycle=4 mode=fault')
+               .replace('pid=7 task=5632 mode=hold', 'pid=7 task=5632 mode=normal')
+               .replace('USER_OUTPUT pid=7 text=hello from INIT.ELF in ring 3', frame + '\n' + fault)
+               .replace('USER_KILLED pid=7 task=5632\n', '')
+               .replace('reclaimed=40 active=0 slots=0 output=1', 'reclaimed=40 active=0 slots=0 output=0')
+               .replace('kills=2', 'kills=1 faults=1'))
+        self.assertEqual(validate_log(log, 4, faults=True)['faults'], 1)
+        with self.assertRaises(ValueError):
+            validate_log(log, 4)
+        for before, after in [(frame, ''), (fault, ''), ('cpl=3', 'cpl=0'), ('vector=14', 'vector=13'),
+                              ('rip=0x40000000118f', 'rip=0x0'), ('faults=1', 'faults=0'),
+                              ('output=0', 'output=1'), ('USER_WAIT_REAPED pid=7', '')]:
+            with self.subTest(before=before), self.assertRaises(ValueError):
+                validate_log(log.replace(before, after, 1), 4, faults=True)
+
     def test_invalid_scope_refuses_before_source_access(self):
         for cycles in [-1, 0, 1, 10_001, True, '10000']:
             with self.subTest(cycles=cycles), self.assertRaises(ValueError): check_cycles(cycles)

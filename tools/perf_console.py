@@ -10,6 +10,7 @@ import argparse
 import ctypes
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import platform
@@ -60,7 +61,24 @@ def decode_rusage(values, numer, denom):
             "package_idle_wakeups": values[4], "interrupt_wakeups": values[5]}
 
 
+def linux_sample(stat, ticks, page):
+    # /proc/PID/stat field 2 may contain spaces and closing parentheses.
+    _, separator, tail = stat.rpartition(")")
+    fields = tail.split()
+    if not separator or len(fields) < 22 or ticks <= 0 or page <= 0:
+        raise ValueError("invalid Linux resource sample")
+    user, system, rss = (int(fields[i]) for i in (11, 12, 21))
+    if min(user, system) < 0 or rss <= 0:
+        raise ValueError("invalid CPU or RSS counter")
+    return {"method": "/proc/PID/stat", "user_ticks": user, "system_ticks": system,
+            "rss_pages": rss, "ticks_per_second": ticks, "page_bytes": page,
+            "cpu_seconds": (user + system) / ticks, "rss_kib": rss * page / 1024}
+
+
 def cpu_sample(pid):
+    if platform.system() == "Linux":
+        return linux_sample(Path(f"/proc/{pid}/stat").read_text(),
+                            os.sysconf("SC_CLK_TCK"), os.sysconf("SC_PAGE_SIZE"))
     if platform.system() != "Darwin":
         raise ValueError("this host-process sampler requires macOS proc_pid_rusage")
     # Local SDK sys/resource.h: v0 is UUID[16] followed by ten uint64 fields.
@@ -80,6 +98,10 @@ def cpu_sample(pid):
 
 
 def host_identity():
+    if platform.system() == "Linux":
+        return {"platform": platform.platform(), "machine": platform.machine(),
+                "cpu": Path("/proc/cpuinfo").read_text().split("\n\n")[0],
+                "mem_total": Path("/proc/meminfo").read_text().splitlines()[0]}
     lib = ctypes.CDLL("/usr/lib/libSystem.B.dylib", use_errno=True)
     result = {"platform": platform.platform(), "machine": platform.machine()}
     for key, binary in (("machdep.cpu.brand_string", False), ("hw.model", False), ("hw.memsize", True)):
@@ -376,7 +398,7 @@ def check_spans(before, after, limit):
 
 
 def spread(values):
-    if len(values) < 3 or any(type(value) not in (int, float) or value < 0 for value in values):
+    if len(values) < 3 or any(type(value) not in (int, float) or not math.isfinite(value) or value < 0 for value in values):
         raise ValueError("require at least three nonnegative samples")
     return {"n": len(values), "min": min(values), "median": statistics.median(values),
             "max": max(values), "range": max(values) - min(values)}
@@ -403,8 +425,9 @@ def run_sample(root, directory, disk, nonce, span_limit=None):
         result["idle"] = {"before": before, "after": after, "host_before": cpu_before, "host_after": cpu_after}
         result["idle_qemu_cpu_percent"] = (cpu_after["cpu_seconds"] - cpu_before["cpu_seconds"]) / result["idle_wall_seconds"] * 100
         result["idle_qemu_rss_kib"] = cpu_after["rss_kib"]
-        result["idle_host_package_wakeups"] = cpu_after["package_idle_wakeups"] - cpu_before["package_idle_wakeups"]
-        result["idle_host_interrupt_wakeups"] = cpu_after["interrupt_wakeups"] - cpu_before["interrupt_wakeups"]
+        if "package_idle_wakeups" in cpu_before:
+            result["idle_host_package_wakeups"] = cpu_after["package_idle_wakeups"] - cpu_before["package_idle_wakeups"]
+            result["idle_host_interrupt_wakeups"] = cpu_after["interrupt_wakeups"] - cpu_before["interrupt_wakeups"]
         result.update(idle_activity(before, after))
         result["single_key_echo_ms"] = session.input_echo(nonce)
         result["input_command_echo_ms"] = session.command("echo " + nonce + "_INPUT", [nonce + "_INPUT"])["wall_ms"]
@@ -427,6 +450,8 @@ def run_sample(root, directory, disk, nonce, span_limit=None):
         result["process_launch_execute_reap_ms"] = (time.monotonic_ns() - launched) / 1e6
         result["pipeline_128_bytes_ms"] = session.command("cat < /USER/IN | cat > /USER/OUT", ["pipeline stages=0,0", "pipeline status=0"])["wall_ms"]
         session.command("cat /USER/OUT", [DATA[:80], DATA[80:]])
+        result["pipeline_payload_bytes_per_second"] = 128000 / result["pipeline_128_bytes_ms"]
+        result["stream_payload_bytes_per_second"] = 4096000 / stream["wall_ms"]
         cpu_net_before = cpu_sample(session.guest.pid)
         result["network_probe"] = {}
         for protocol in ("UDP", "TCP"):
@@ -471,12 +496,33 @@ def run_sample(root, directory, disk, nonce, span_limit=None):
         (directory / "sample.json").write_text(json.dumps(result, indent=2) + "\n")
 
 
+def evaluate_budgets(proposal, profile, summaries):
+    if proposal["profile"] != profile or not proposal["metrics"]:
+        raise ValueError("wrong or empty performance budget")
+    metrics = dict(proposal["metrics"])
+    metrics["masked_callback_max_tsc"] = {"ceiling": proposal["sampled_masked_callback_ceiling_raw_tsc"]}
+    violations = []
+    for name, spec in metrics.items():
+        limits = {"floor", "ceiling"} & spec.keys()
+        if len(limits) != 1 or name not in summaries:
+            raise ValueError("missing sample or invalid limit for " + name)
+        kind = limits.pop()
+        limit = spec[kind]
+        if type(limit) not in (int, float) or not math.isfinite(limit) or limit <= 0:
+            raise ValueError("invalid performance limit")
+        observed = summaries[name]["min" if kind == "floor" else "max"]
+        if (kind == "floor" and observed < limit) or (kind == "ceiling" and observed > limit):
+            violations.append({"metric": name, kind: limit, "observed": observed})
+    return violations
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--samples", type=int, default=3)
     parser.add_argument("--span-limit-tsc", type=int,
                         help="reject any cumulative enclosing maximum above this raw TSC value")
+    parser.add_argument("--budgets", type=Path, help="predeclared console metric limits")
     args = parser.parse_args()
     if args.span_limit_tsc is not None and not 0 < args.span_limit_tsc < U64_MAX:
         parser.error("span limit must be positive and below u64::MAX")
@@ -494,6 +540,10 @@ def main():
                     "idle_seconds": 2, "samples": args.samples,
                     "span_upper_tsc": args.span_limit_tsc}, "failures": []}
     try:
+        if args.budgets:
+            raw = args.budgets.read_bytes()
+            record["limits_sha256"] = hashlib.sha256(raw).hexdigest()
+            record["limits"] = json.loads(raw)
         record["host"] = host_identity()
         record["environment"] = environment(firmware_path(), root)
         if not record["environment"]["reference_environment_match"]:
@@ -513,6 +563,10 @@ def main():
                     raise ValueError("source/image changed during measurement")
         keys = [key for key, value in record["samples"][0].items() if type(value) in (int, float)]
         record["spread"] = {key: spread([sample[key] for sample in record["samples"]]) for key in keys}
+        if args.budgets:
+            record["violations"] = evaluate_budgets(record["limits"], record["profile"], record["spread"])
+            if record["violations"] or digest(args.budgets) != record["limits_sha256"]:
+                raise ValueError("performance limits exceeded or changed")
         record["status"] = "passed"
     except BaseException as error:
         record["status"] = "failed"

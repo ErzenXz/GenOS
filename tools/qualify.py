@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Optional F6.6 qualification; deliberately excluded from cargo xtask test."""
+"""F6.6 and console qualification, replay and release comparison."""
 from __future__ import annotations
 import argparse
 import difflib
@@ -44,11 +44,17 @@ fn run_pressure_qualification(vfs: &mut RamVfs, fs: &mut storage::PersistentFs) 
         // Real Ring 3 stream syscalls: full pool, blocked read/write, peer
         // exit/fault/kill, timeout, cancel, stale authority and exact cleanup.
         userspace::run_stream_probe();
-        let bytes = [round as u8; kernel::vfs::MAX_FILE_BYTES];
+        const SIZE: usize = kernel::vfs::LARGE_FILE_BYTES;
+        assert_eq!(vfs.file_limit(), SIZE);
+        let bytes = [round as u8; 512];
         assert!(vfs.write(PATH, &bytes).is_ok());
-        assert_eq!(vfs.write_at(PATH, bytes.len(), b"x"), Err(kernel::vfs::VfsError::NoSpace));
-        assert!(fs.pressure_checkpoint(vfs, PATH, Some(&bytes)));
-        assert_eq!(vfs.read(PATH), Ok(bytes.as_slice()));
+        for offset in (bytes.len()..SIZE).step_by(bytes.len()) {
+            assert_eq!(vfs.write_at(PATH, offset, &bytes), Ok(bytes.len()));
+        }
+        assert_eq!(vfs.write_at(PATH, SIZE, b"x"), Err(kernel::vfs::VfsError::NoSpace));
+        assert!(fs.pressure_checkpoint(vfs, PATH, Some(round as u8)));
+        assert_eq!(vfs.read(PATH).unwrap().len(), SIZE);
+        serial::println("PRESSURE_FILE bytes=1048576 verified=true overflow=denied");
         assert!(vfs.remove(PATH).is_ok());
         assert!(fs.pressure_checkpoint(vfs, PATH, None));
         assert_eq!(vfs.count(), nodes);
@@ -90,20 +96,20 @@ STORAGE_FIXTURE = r'''
 impl PersistentFs {
     // Fixture-only media verification: discard clean cache bytes and read the
     // selected committed snapshot through real ATA PIO, then decode it anew.
-    pub fn pressure_checkpoint(&mut self, vfs: &mut RamVfs, path: &str, expected: Option<&[u8]>) -> bool {
+    pub fn pressure_checkpoint(&mut self, vfs: &mut RamVfs, path: &str, expected: Option<u8>) -> bool {
         if self.sync(vfs, |_| {}) != CommitOutcome::Committed { return false; }
         if self.cache.entries.iter().any(|entry| entry.dirty) { return false; }
         self.cache.entries.fill(CacheEntry::empty());
         let Some(slot) = self.active_slot else { return false; };
         let verified = with_storage(|state| {
-            if self.read_slot_with(slot, &mut state.buffer, &mut state.io).is_err()
-                || validate_snapshot(&state.buffer) != Ok(self.generation) { return false; }
-            state.recovery_candidate = RamVfs::new();
+            if self.scan_slot(slot, &mut state.buffer, &mut state.io) != Ok(self.generation) { return false; }
+            state.recovery_candidate.clear();
             state.recovery_candidate.init_root();
             if state.recovery_candidate.mkdir("/USER").is_err() { return false; }
-            if apply_snapshot_entries(&mut state.recovery_candidate, &state.buffer).is_err() { return false; }
+            if self.import_slot(slot, &mut state.recovery_candidate, &state.buffer).is_err() { return false; }
             match expected {
-                Some(bytes) => state.recovery_candidate.read(path) == Ok(bytes),
+                Some(value) => state.recovery_candidate.read(path).is_ok_and(|bytes|
+                    bytes.len() == kernel::vfs::LARGE_FILE_BYTES && bytes.iter().all(|b| *b == value)),
                 None => state.recovery_candidate.find(path).is_none(),
             }
         });
@@ -130,7 +136,7 @@ def patch_fixture(root: Path) -> str:
         fromfile='a/' + name, tofile='b/' + name)) for name in names)
 
 
-def validate_log(log: str) -> dict:
+def validate_log(log: str, *, large=False) -> dict:
     lines = log.replace('\r', '').splitlines()
     if any(token in log for token in ['KERNEL PANIC', 'BOOTLOADER_PANIC', '_FAILED', 'GENOS_READY', 'EXCEPTION_FATAL', 'EXCEPTION_TERMINAL']):
         raise ValueError('pressure failure or escaped fixture')
@@ -168,9 +174,19 @@ def validate_log(log: str) -> dict:
         proof = 'USER_STREAMS_READY partial=true copy_atomic=true waits=true canceled=true peers=true exhausted=true reclaimed=true'
         if records.count(proof) != 1: raise ValueError('missing actual stream fixture proof')
         commits = [line for line in records if line.startswith('PERSISTENT_COMMIT_OK ')]
-        if len(commits) != 2: raise ValueError('missing create/delete committed I/O')
+        if len(commits) != (1 if large else 2): raise ValueError('missing create/delete committed I/O')
         if records.index(proof) > records.index(commits[0]):
             raise ValueError('I/O before stream cleanup')
+        if large:
+            marker = 'PRESSURE_FILE bytes=1048576 verified=true overflow=denied'
+            if tail[cursor:cursor+1] != [marker]:
+                raise ValueError('missing large file readback')
+            cursor += 1
+            if cursor >= len(tail) or not tail[cursor].startswith('PERSISTENT_COMMIT_OK '):
+                raise ValueError('missing delete commit')
+            commits.append(tail[cursor])
+            cursor += 1
+        if len(commits) != 2: raise ValueError('missing create/delete committed I/O')
         for commit in commits:
             match = re.fullmatch(r'PERSISTENT_COMMIT_OK generation=(\d+) slot=([01])', commit)
             if match is None: raise ValueError('malformed commit')
@@ -188,21 +204,21 @@ def validate_log(log: str) -> dict:
         cursor += 1
     if rounds == 0 or tail[cursor:] != [f'PRESSURE_COMPLETE rounds={rounds} active=0 cache=8 dirty=0']:
         raise ValueError('missing completion or unexpected continuation')
-    if len(pressure) != 3 * rounds + 3: raise ValueError('extra or malformed pressure marker')
+    if len(pressure) != (4 if large else 3) * rounds + 3: raise ValueError('extra or malformed pressure marker')
     return {'rounds': rounds, 'live_frames_baseline': live, 'free_frames_baseline': free,
             'vfs_nodes_baseline': nodes, 'allocations': allocations, 'releases': allocations,
             'cache_entries': 8, 'dirty_cache_entries': 0, 'active_processes': 0}
 
 
-def run_pressure(seconds: int) -> Path:
+def run_pressure(seconds: int, output=None) -> Path:
     source = Path(__file__).resolve().parents[1]
     commit = require_clean_source(source)
     archive = subprocess.check_output(['git', 'archive', '--format=tar', commit], cwd=source, timeout=30)
-    evidence = source / 'build/pressure-evidence' / str(time.time_ns())
+    evidence = output or source / 'build/pressure-evidence' / str(time.time_ns())
     evidence.mkdir(parents=True)
     manifest = {'status': 'incomplete', 'commit': commit, 'source_clean': True,
                 'archive_sha256': hashlib.sha256(archive).hexdigest(), 'requested_seconds': seconds,
-                'qualifies_24h': False, 'scope': 'paced kernel-fixture memory quota, Ring 3 streams and ATA snapshot pressure; excludes C5, network, physical hardware, independent reproduction'}
+                'file_bytes': 1048576, 'qualifies_24h': False, 'scope': 'paced kernel-fixture memory quota, Ring 3 streams and ATA snapshot pressure; excludes C5, network, physical hardware, independent reproduction'}
     try:
         manifest.update(environment(Path(firmware_path()), source))
         with tempfile.TemporaryDirectory(prefix='genos-pressure-') as temporary:
@@ -217,12 +233,15 @@ def run_pressure(seconds: int) -> Path:
                                stderr=subprocess.STDOUT, check=True, timeout=600)
             manifest['image_sha256'] = hashlib.sha256((root / 'build/genos.img').read_bytes()).hexdigest()
             manifest['initial_data_sha256'] = hashlib.sha256((root / 'build/genos-data.img').read_bytes()).hexdigest()
-            manifest['transport'] = boot(root, evidence, seconds, validate_log)
-            manifest['result'] = validate_log((evidence / 'serial.log').read_text())
+            manifest['transport'] = boot(root, evidence, seconds, lambda log: validate_log(log, large=True))
+            manifest['result'] = validate_log((evidence / 'serial.log').read_text(), large=True)
             manifest['final_data_sha256'] = hashlib.sha256((root / 'build/genos-data.img').read_bytes()).hexdigest()
-            manifest.update(status='passed', qualifies_24h=seconds == 86400 and manifest['transport']['actual_pressure_seconds'] >= 86400)
+            if manifest['transport']['actual_pressure_seconds'] < seconds:
+                raise ValueError('premature pressure completion')
+            manifest.update(status='passed' if seconds == 86400 else 'incomplete', qualifies_24h=seconds == 86400)
     except BaseException as error:
-        manifest.update(status='failed', failure=f'{type(error).__name__}: {error}')
+        manifest.update(status='incomplete' if isinstance(error, KeyboardInterrupt) else 'failed',
+                        failure=f'{type(error).__name__}: {error}')
         raise
     finally:
         manifest['files_sha256'] = {str(p.relative_to(evidence)): hashlib.sha256(p.read_bytes()).hexdigest()
@@ -232,17 +251,37 @@ def run_pressure(seconds: int) -> Path:
 
 
 def main() -> None:
+    from qualification_run import limit_files
+    limit_files()
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='mode', required=True)
-    commands.add_parser('lifecycle', help='10000 cycles with 1800s VM and 600s build deadlines')
+    lifecycle = commands.add_parser('lifecycle', help='10000 cycles with 1800s VM and 600s build deadlines')
+    lifecycle.add_argument('--faults', action='store_true')
     pressure = commands.add_parser('pressure', help='timed single boot pressure (default 24h)')
+    pressure.add_argument('--output', type=Path)
     pressure.add_argument('--seconds', type=int, default=86400)
+    from qualification_run import PLANS, run, compare_builds
+    repro = commands.add_parser('reproduce', help='compare two clean release builds')
+    repro.add_argument('output', type=Path)
+    repro.add_argument('--image', action='store_true', help='include userspace, initrd and raw FAT image')
+    for mode in PLANS:
+        lane = commands.add_parser(mode)
+        lane.add_argument('output', type=Path)
+        lane.add_argument('--audit', action='store_true')
     options = parser.parse_args()
+    if options.mode == 'reproduce':
+        compare_builds(options.output, options.image)
+        return
+    if options.mode in PLANS:
+        return run(options.mode, options.output, options.audit)
     if options.mode == 'lifecycle':
-        subprocess.run([sys.executable, str(Path(__file__).with_name('test_lifecycle_churn.py'))], check=True)
+        subprocess.run([sys.executable, str(Path(__file__).with_name('test_lifecycle_churn.py'))] + (['--faults'] if options.faults else []), check=True)
     else:
         if not 1 <= options.seconds <= 86400: parser.error('seconds must be from 1 through 86400')
-        print('PRESSURE_OK evidence=' + str(run_pressure(options.seconds)), flush=True)
+        evidence = run_pressure(options.seconds, options.output)
+        if options.seconds < 86400:
+            sys.exit(f'PRESSURE_INCOMPLETE evidence={evidence}')
+        print('PRESSURE_OK evidence=' + str(evidence), flush=True)
 
 
 if __name__ == '__main__':

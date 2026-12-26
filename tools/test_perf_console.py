@@ -117,5 +117,33 @@ class ConsolePerformanceTests(unittest.TestCase):
             pass
 
 
+
+
+class CandidateBudgetTests(unittest.TestCase):
+    def test_linux_process_time_and_resident_pages(self):
+        fields = ["S"] + ["0"] * 21
+        fields[11], fields[12], fields[21] = "250", "50", "7"
+        raw = "123 (QEMU ) worker) " + " ".join(fields)
+        result = perf.linux_sample(raw, 100, 4096)
+        self.assertEqual(result["cpu_seconds"], 3)
+        self.assertEqual(result["rss_kib"], 28)
+        for stat in [raw[:-2], raw + "x", raw.replace("250", "-1")]:
+            with self.assertRaises(ValueError):
+                perf.linux_sample(stat, 100, 4096)
+
+    def test_extremes_not_medians_trigger_limits(self):
+        limits = {"profile": "p", "metrics": {"cost": {"ceiling": 4}, "rate": {"floor": 2}},
+                  "sampled_masked_callback_ceiling_raw_tsc": 4}
+        names = ["cost", "rate", "masked_callback_max_tsc"]
+        for values, expected in [([2, 3, 4], []), ([1, 3, 5], names)]:
+            summaries = dict.fromkeys(names, perf.spread(values))
+            self.assertEqual([v["metric"] for v in perf.evaluate_budgets(limits, "p", summaries)], expected)
+        with self.assertRaises(ValueError):
+            perf.evaluate_budgets(limits, "p", {})
+        for invalid in [float("nan"), float("inf")]:
+            with self.assertRaises(ValueError):
+                perf.spread([1, 2, invalid])
+
+
 if __name__ == "__main__":
     unittest.main()

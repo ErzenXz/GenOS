@@ -55,6 +55,20 @@ class PressureAuditTests(unittest.TestCase):
                 root = Path(temporary); evidence(root, seconds)
                 self.assertIs(audit(root)['qualifies_24h'], seconds == 86400)
 
+    def test_short_large_file_checkpoint_replay_requires_complete_smoke(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            manifest = evidence(root)
+            manifest.update(status='incomplete', file_bytes=1048576)
+            rehash(root, manifest)
+            with self.assertRaises(ValueError):
+                audit(root)
+            marker = 'PRESSURE_FILE bytes=1048576 verified=true overflow=denied'
+            log = valid_log().replace('slot=0\n', 'slot=0\n' + marker + '\n')
+            (root / 'serial.log').write_text(log)
+            rehash(root, manifest)
+            self.assertEqual(audit(root)['status'], 'incomplete')
+
     def test_failed_dirty_wrong_scope_and_totals_rejected(self):
         for field, value in [('status', 'failed'), ('source_clean', False), ('commit', 'a'*39),
                              ('archive_sha256', 'x'*64), ('image_sha256', None), ('result', {}),

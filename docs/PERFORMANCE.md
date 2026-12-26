@@ -263,3 +263,35 @@ each timed loop body and excludes the trailing spin hint and recorder.
 It measures the terminal's polling share, not physical CPU sleep. Guest
 deltas include snapshot command work. The separate two-second host CPU
 and wakeup measurements retain their existing boundaries.
+
+## Candidate limits and Linux collection (guest run pending)
+
+`python3 tools/perf_console.py --output build/perf-candidate --samples 3 --budgets docs/evidence/c5-performance/proposed-budgets.json`
+records the supplied limits and their digest before launch. Every sample must
+meet the floors and ceilings, including the sampled masked callback maximum.
+This evaluates the existing proposal as an investigation gate. Candidate
+approval and complete IF-off instrumentation remain open. Stream and pipeline
+payload rates use checked bytes divided by whole command wall time.
+
+On Linux the collector records QEMU user/system ticks and resident pages
+from procfs with clock and page units. Host package and interrupt wakeup
+fields remain Darwin-only. Both platforms retain guest timer IRQ deltas.
+
+## Clean release comparison
+
+`cargo xtask qualify reproduce build/compare` compiles the freestanding
+kernel and UEFI loader twice in separate archived source and target trees.
+`cargo xtask qualify reproduce build/compare-image --image` additionally
+compares both userspace binaries, the initrd and raw FAT boot image using
+the normal image builder. The latter requires mtools. Any byte difference,
+including volume identity or timestamps, fails the comparison. The report
+lists both sets of SHA-256 hashes and mismatches. Both builds share one
+host and dependency cache. Independent reproduction remains separate.
+
+The comparison and console soak builder set UTC, `SOURCE_DATE_EPOCH=946684800`
+and UEFI linker arguments `/timestamp:0 /debug:none`. On the starting
+revision two unmodified UEFI builds differed in their timestamp and CodeView
+records. The isolated qualification profile removes these variable records
+at link time. Normal xtask builds retain their existing flags. The comparison
+hashes the resulting files without post-processing. FAT tool behavior is
+still subject to the raw comparison.

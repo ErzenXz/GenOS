@@ -58,6 +58,9 @@ def hex_lines(data: bytes) -> list[str]:
 
 
 class WorkflowProof:
+    image = "build/genos.img"
+    serial_limit = 1024 * 1024
+
     def __init__(self, phase: str, nonce: str):
         if phase not in ("write", "remount") or re.fullmatch(r"WF_[0-9]+", nonce) is None:
             raise ValueError("invalid workflow phase/nonce")
@@ -217,8 +220,8 @@ class WorkflowProof:
             task, pid = self.children[job]
             matched = line in [f"job {job} task={task} pid={pid} {state}"
                               for state in ("ready", "sleeping", "waiting")]
-            if matched and job == "8":
-                concurrent = [self.children[str(job)] for job in range(1, 9)]
+            if matched and self.reply == 7:
+                concurrent = [self.children[key.split(":")[1]] for key in replies]
                 if any(len({child[field] for child in concurrent}) != 8 for field in (0, 1)):
                     raise ValueError("aliased concurrent process identities")
                 self.live_peak = 8
@@ -292,7 +295,7 @@ def boot(root: Path, evidence: Path, disk: Path, proof: WorkflowProof, timeout: 
 def boot_connected(root: Path, evidence: Path, disk: Path, proof: WorkflowProof, timeout: int, qmp_path: Path) -> dict:
     profile = load_profile(root)
     args = qemu_args(root=root) + ["-drive", f"if=pflash,format=raw,readonly=on,file={firmware_path()}",
-        "-drive", profile["boot_drive"] + ",file=build/genos.img", "-device", profile["storage_controller"],
+        "-drive", profile["boot_drive"] + ",file=" + str(proof.image).replace(",", ",,"), "-device", profile["storage_controller"],
         "-drive", f"if=none,id=genos-data,format=raw,file={disk}", "-device", profile["storage_device"],
         "-net", "none", "-display", "none", "-monitor", "none", "-serial", "stdio", "-S", "-qmp", f"unix:{qmp_path},server=on,wait=off"]
     (evidence / "qemu-command.json").write_text(json.dumps(args, indent=2) + "\n")
@@ -301,7 +304,9 @@ def boot_connected(root: Path, evidence: Path, disk: Path, proof: WorkflowProof,
     total = 0
     with ((evidence / "serial.bin").open("wb") as serial, (evidence / "qemu.log").open("wb") as stderr,
           (evidence / "qmp.log").open("wb") as received, (evidence / "qmp-commands.log").open("wb") as sent):
-        guest = subprocess.Popen(args, cwd=root, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=stderr)
+        from qualification_run import limit_files
+        guest = subprocess.Popen(args, cwd=root, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                 stderr=stderr, preexec_fn=limit_files)
         connection = None
         try:
             deadline = started + timeout
@@ -309,7 +314,10 @@ def boot_connected(root: Path, evidence: Path, disk: Path, proof: WorkflowProof,
             monitor = QmpMonitor(connection, received, sent)
             monitor.start(deadline)
             completed = None
+            progress = time.monotonic()
             while time.monotonic() - started < timeout:
+                if time.monotonic() - progress >= 120:
+                    raise TimeoutError("no completed workflow step for 120 seconds")
                 if guest.poll() is not None:
                     raise RuntimeError("QEMU exited before settled completion")
                 ready, _, _ = select.select([guest.stdout], [], [], 0.05)
@@ -320,7 +328,7 @@ def boot_connected(root: Path, evidence: Path, disk: Path, proof: WorkflowProof,
                     serial.write(chunk)
                     serial.flush()
                     total += len(chunk)
-                    if total > 1024 * 1024:
+                    if total > proof.serial_limit:
                         raise ValueError("serial byte budget exceeded")
                     pending.extend(chunk)
                     while b"\n" in pending:
@@ -328,6 +336,7 @@ def boot_connected(root: Path, evidence: Path, disk: Path, proof: WorkflowProof,
                         pending[:] = rest
                         command = proof.observe(line.decode(errors="strict").rstrip("\r"))
                         if command:
+                            progress = time.monotonic()
                             guest.stdin.write(command)
                             guest.stdin.flush()
                     if proof.complete and completed is None:

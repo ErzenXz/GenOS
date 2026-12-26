@@ -23,6 +23,16 @@ class QualificationTests(unittest.TestCase):
     def test_exact_baseline_and_work_pass(self):
         self.assertEqual(validate_log(valid_log())['rounds'], 2)
 
+    def test_large_readback_required_between_both_commits(self):
+        marker = 'PRESSURE_FILE bytes=1048576 verified=true overflow=denied'
+        log = valid_log().replace('slot=0\n', 'slot=0\n' + marker + '\n')
+        self.assertEqual(validate_log(log, large=True)['rounds'], 2)
+        for bad in [valid_log(), log.replace(marker, marker + '\n' + marker),
+                    log.replace('1048576', '8192'), log.replace('denied', 'allowed'),
+                    log.replace('generation=4', 'generation=3')]:
+            with self.assertRaises(ValueError):
+                validate_log(bad, large=True)
+
     def test_missing_duplicate_embedded_and_reordered_proofs_fail(self):
         good = valid_log()
         for line in good.splitlines():

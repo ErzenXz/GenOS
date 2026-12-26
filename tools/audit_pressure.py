@@ -65,7 +65,9 @@ def archived_patch(archive: bytes) -> str:
 def audit(root: Path, source: Path | None = None) -> dict:
     manifest = json.loads((root / 'manifest.json').read_text())
     seconds = manifest.get('requested_seconds')
-    if (manifest.get('status') != 'passed' or manifest.get('source_clean') is not True
+    smoke = (type(seconds) is int and seconds < 86400 and manifest.get('status') == 'incomplete'
+             and 'failure' not in manifest and manifest.get('file_bytes') == 1048576)
+    if ((manifest.get('status') != 'passed' and not smoke) or manifest.get('source_clean') is not True
             or type(seconds) is not int or not 1 <= seconds <= 86400
             or manifest.get('qualifies_24h') is not (seconds == 86400)):
         raise ValueError('failed, dirty, incomplete or wrong-duration pressure evidence')
@@ -99,7 +101,7 @@ def audit(root: Path, source: Path | None = None) -> dict:
             or transport['requested_pressure_seconds'] != seconds
             or type(actual) not in (int, float) or not math.isfinite(actual) or actual < seconds):
         raise ValueError('failed, inconsistent or prematurely stopped pressure transport')
-    result = validate_log((root / 'serial.log').read_text())
+    result = validate_log((root / 'serial.log').read_text(), large=manifest.get('file_bytes') == 1048576)
     if manifest.get('result') != result:
         raise ValueError('manifest totals disagree with pressure records')
     messages = json.loads((root / 'qmp.json').read_text())
@@ -121,7 +123,7 @@ def audit(root: Path, source: Path | None = None) -> dict:
             raise ValueError('source archive identity mismatch')
         if hashlib.sha256(archived_patch(archive).encode()).hexdigest() != manifest['fixture_sha256']:
             raise ValueError('fixture differs from preserved production source plus archived probe')
-    return {'status': 'passed', 'commit': commit, 'requested_seconds': seconds,
+    return {'status': 'passed' if seconds == 86400 else 'incomplete', 'commit': commit, 'requested_seconds': seconds,
             'actual_pressure_seconds': actual, 'qualifies_24h': seconds == 86400, **result,
             'source_archive_replayed': source is not None,
             'scope': 'retained source/trace/hash consistency; not a signed attestation or independent reproduction'}
