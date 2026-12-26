@@ -83,7 +83,11 @@ capabilities have no support commitment.
 
 Rebuild the loader, kernel, runtime and applications together. BootInfo 1,
 user ABI 19, syscall convention 1 and image layout 2 have separate version
-spaces. Check feature bits before optional calls. No stable SDK or binary
+spaces. The [installed program loader](../kernel/src/stored_program.rs)
+requires a 32-byte `GAPP0001` header with matching ABI and layout and no
+unsupported feature bits before admitting the ELF. This check does not
+authenticate its publisher. Check feature bits before optional calls.
+No stable SDK or binary
 compatibility across revisions. Preserve the previous matched bundle with
 its original disk. Never mix loader and kernel revisions during rollback.
 
@@ -156,6 +160,7 @@ Rust, target libraries, Python, mtools, QEMU and firmware separately.
 
 ## Review before promotion
 
+Run the [protection, boot and recovery checks](RELEASE_AUDIT.md).
 Require fresh R1, S1/S2 and C1–C4 results on this bundle, an independent
 workflow and recovery replay, the storage fault matrix, 1,000 fresh boots,
 10,000 lifecycle cycles and a single 72-hour mixed run. Freeze latency and
