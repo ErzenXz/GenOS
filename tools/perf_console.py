@@ -330,7 +330,8 @@ def idle_activity(before, after):
     # Allow one idle run already in progress at the first sample.
     if wakes > polls + 1 or poll > total:
         raise ValueError("inconsistent terminal activity")
-    return {"idle_guest_polls": polls, "idle_guest_dispatch_wakes": wakes,
+    return {"idle_timer_irqs": delta("PERF_CLOCK", "timer_irqs"),
+            "idle_guest_polls": polls, "idle_guest_dispatch_wakes": wakes,
             "idle_guest_poll_tsc": poll, "idle_guest_loop_tsc": total,
             "idle_guest_poll_percent": 100 * poll / total}
 
@@ -367,6 +368,10 @@ def check_spans(before, after, limit):
     total = sum(summary["span_" + kind + "_count"] for kind in ("cli", "gate", "sys"))
     if max(summary["span_iret_count"], summary["span_drop_count"]) > total:
         raise ValueError("more tagged spans than origins")
+    # The measured interval includes 128 checked pings plus eight exchanges
+    # per protocol. WC is reclaimed before the separate pipeline is launched.
+    if summary["span_sys_count"] < 128 + 8 + 8 or summary["span_drop_count"] < 2:
+        raise ValueError("span counts cannot cover the checked workload")
     return summary
 
 
@@ -400,7 +405,6 @@ def run_sample(root, directory, disk, nonce, span_limit=None):
         result["idle_qemu_rss_kib"] = cpu_after["rss_kib"]
         result["idle_host_package_wakeups"] = cpu_after["package_idle_wakeups"] - cpu_before["package_idle_wakeups"]
         result["idle_host_interrupt_wakeups"] = cpu_after["interrupt_wakeups"] - cpu_before["interrupt_wakeups"]
-        result["idle_timer_irqs"] = after["PERF_CLOCK"]["timer_irqs"] - before["PERF_CLOCK"]["timer_irqs"]
         result.update(idle_activity(before, after))
         result["single_key_echo_ms"] = session.input_echo(nonce)
         result["input_command_echo_ms"] = session.command("echo " + nonce + "_INPUT", [nonce + "_INPUT"])["wall_ms"]
