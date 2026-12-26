@@ -194,12 +194,12 @@ pub extern "C" fn _start(console: u64, supervisor: u64) -> ! {
     }
 
     #[cfg(not(feature = "validation-boot"))]
-    let mut backend = pipeline_native::Native {
+    let mut backends = core::array::from_fn(|_| pipeline_native::Native {
         console,
         supervisor,
-    };
+    });
     #[cfg(not(feature = "validation-boot"))]
-    let mut background = genos_shell::pipeline_run::Background::new(&mut backend);
+    let mut background = genos_shell::pipeline_run::Table::new(&mut backends);
     loop {
         let event = unsafe { &mut *addr_of_mut!(DATA.event) };
         #[cfg(not(feature = "validation-boot"))]
@@ -1030,7 +1030,7 @@ fn prove_history() -> bool {
 fn execute(
     console: u64,
     supervisor: u64,
-    #[cfg(not(feature = "validation-boot"))] background: &mut genos_shell::pipeline_run::Background<
+    #[cfg(not(feature = "validation-boot"))] background: &mut genos_shell::pipeline_run::Table<
         '_,
         pipeline_native::Native,
     >,
@@ -1683,7 +1683,8 @@ fn launch_job(console: u64, supervisor: u64, mode: u64, native: Option<(&[u8], &
     // SAFETY: this single shell thread owns the job records. Timer returns
     // update only DATA.header; no shared job reference survives a local mutation.
     let jobs = unsafe { &*addr_of!(DATA.jobs) };
-    let slot = jobs.iter().position(|job| job.id == 0);
+    let id = unsafe { read_volatile(addr_of!(DATA.next_job_id)) };
+    let slot = jobs.iter().position(|job| job.id == 0 && id != 0);
     let Some(slot) = slot else {
         let _ = runtime::console_write(console, b"job table full", runtime::CONSOLE_LINE_ERROR);
         return;
@@ -1713,9 +1714,8 @@ fn launch_job(console: u64, supervisor: u64, mode: u64, native: Option<(&[u8], &
         );
         return;
     }
-    let id = unsafe { read_volatile(addr_of!(DATA.next_job_id)) };
     unsafe {
-        DATA.next_job_id = DATA.next_job_id.saturating_add(1);
+        DATA.next_job_id = id.checked_add(1).unwrap_or(0);
         DATA.jobs[slot] = Job { id, handle };
     }
     let status = unsafe { &mut *addr_of_mut!(DATA.process_status) };

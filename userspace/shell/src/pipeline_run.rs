@@ -229,6 +229,12 @@ impl<'a, B: Backend> Job<'a, B> {
         }
         let (mut reader, feed) = self.pair().map_err(|_| 2)?;
         self.feed = feed;
+        // Drop the empty source before allocating the next pair. With one
+        // drain held by another job the shell still owns at most four ends.
+        if self.files[0] == 0 {
+            self.close(self.feed).map_err(|_| 2)?;
+            self.feed = 0;
+        }
         for (index, command) in plan.stages[..plan.count].iter().enumerate() {
             let (next, writer) = self.pair().map_err(|_| 2)?;
             match self.backend.spawn(command, reader, writer) {
@@ -245,10 +251,6 @@ impl<'a, B: Backend> Job<'a, B> {
             reader = next;
         }
         self.drain = reader;
-        if self.files[0] == 0 {
-            self.close(self.feed).map_err(|_| 2)?;
-            self.feed = 0;
-        }
         Ok(())
     }
 
@@ -512,6 +514,10 @@ impl<'a, B: Backend> Background<'a, B> {
     /// The caller arms the console latch before foregrounding a live job.
     /// A completed result can be collected without performing any further I/O.
     pub fn collect(&mut self, id: u64, cancel: bool) -> Option<Report> {
+        self.collect_with(id, cancel, || {})
+    }
+
+    fn collect_with(&mut self, id: u64, cancel: bool, mut advance: impl FnMut()) -> Option<Report> {
         if !self.occupied || self.last_id != id {
             return None;
         }
@@ -523,11 +529,79 @@ impl<'a, B: Backend> Background<'a, B> {
                 if let Some(report) = self.job.step() {
                     break report;
                 }
+                advance();
                 self.job.backend.pause();
             }
         };
         self.occupied = false;
         Some(report)
+    }
+}
+
+/// Session IDs never depend on slot order or the lifetime of a child handle.
+pub struct Table<'a, B: Backend> {
+    slots: [Background<'a, B>; 2],
+    last_id: u64,
+}
+
+impl<'a, B: Backend> Table<'a, B> {
+    pub fn new(backends: &'a mut [B; 2]) -> Self {
+        let [a, b] = backends;
+        Self {
+            slots: [Background::new(a), Background::new(b)],
+            last_id: 0,
+        }
+    }
+
+    pub fn launch(&mut self, plan: &Plan<'_>) -> Result<u64, LaunchError> {
+        if self.slots.iter().all(|s| s.occupied) {
+            return Err(LaunchError::Busy);
+        }
+        // Each live peer retains at most a feed and drain. Refuse known
+        // setup exhaustion before opening a truncate redirect.
+        let retained = self
+            .slots
+            .iter()
+            .filter(|s| s.job.count != 0)
+            .map(|s| usize::from(s.job.feed != 0) + usize::from(s.job.drain != 0))
+            .sum::<usize>();
+        if retained + usize::from(plan.input.is_some()) > 1 {
+            return Err(LaunchError::Exhausted);
+        }
+        let slot = self
+            .slots
+            .iter_mut()
+            .find(|s| !s.occupied)
+            .ok_or(LaunchError::Busy)?;
+        slot.last_id = self.last_id;
+        self.last_id = slot.launch(plan)?;
+        Ok(self.last_id)
+    }
+
+    pub fn advance(&mut self) -> bool {
+        self.slots[0].advance() | self.slots[1].advance()
+    }
+
+    pub fn records(&self) -> impl Iterator<Item = (u64, Option<Report>)> + '_ {
+        self.slots.iter().filter_map(Background::status)
+    }
+
+    fn select(&mut self, id: u64) -> Option<(&mut Background<'a, B>, &mut Background<'a, B>)> {
+        let [a, b] = &mut self.slots;
+        if a.occupied && a.last_id == id {
+            Some((a, b))
+        } else if b.occupied && b.last_id == id {
+            Some((b, a))
+        } else {
+            None
+        }
+    }
+
+    pub fn collect(&mut self, id: u64, cancel: bool) -> Option<Report> {
+        let (selected, peer) = self.select(id)?;
+        selected.collect_with(id, cancel, || {
+            peer.advance();
+        })
     }
 }
 

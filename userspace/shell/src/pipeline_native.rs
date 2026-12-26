@@ -204,7 +204,7 @@ pub(super) fn execute(
     console: u64,
     supervisor: u64,
     line: &[u8],
-    #[cfg(not(feature = "validation-boot"))] background: &mut runner::Background<'_, Native>,
+    #[cfg(not(feature = "validation-boot"))] background: &mut runner::Table<'_, Native>,
 ) {
     let report = match pipeline::parse(line) {
         Ok(plan)
@@ -288,7 +288,7 @@ fn display(console: u64, report: runner::Report) {
 pub(super) fn control(
     console: u64,
     line: &[u8],
-    background: &mut runner::Background<'_, Native>,
+    background: &mut runner::Table<'_, Native>,
 ) -> bool {
     use runner::LaunchError;
     let line = line.trim_ascii();
@@ -326,21 +326,26 @@ pub(super) fn control(
                 Err(LaunchError::Failed(report)) => display(console, report),
             }
         }
-        b"jobs" if args.is_empty() => match background.status() {
-            Some((id, Some(report))) => {
-                number(console, b"finished pipeline ", id as usize);
-                display(console, report);
+        b"jobs" if args.is_empty() => {
+            let mut any = false;
+            for (id, report) in background.records() {
+                any = true;
+                if let Some(report) = report {
+                    number(console, b"finished pipeline ", id as usize);
+                    display(console, report);
+                } else {
+                    number(console, b"running pipeline ", id as usize);
+                }
             }
-            Some((id, None)) => number(console, b"running pipeline ", id as usize),
-            None => {
+            if !any {
                 let _ =
                     runtime::console_write(console, b"no pipelines", runtime::CONSOLE_LINE_STATUS);
             }
-        },
+        }
         b"fg" | b"cancel" => {
             let Some((id, report)) = background
-                .status()
-                .filter(|(id, _)| Some(*id) == super::parse_u64(args))
+                .records()
+                .find(|(id, _)| Some(*id) == super::parse_u64(args))
             else {
                 error(b"unknown pipeline; use jobs");
                 return true;

@@ -777,3 +777,51 @@ fn partial_delegation_failure_reclaims_the_entire_group_before_reuse() {
         slot.job.backend.retired();
     }
 }
+
+#[test]
+fn two_records_keep_independent_progress_and_never_alias_after_collection() {
+    let mut backends = [Fixture::new(), Fixture::new()];
+    let mut table = Table::new(&mut backends);
+    let cmd = pipeline::parse(b"gen | cat | hold > /TMP/O").unwrap();
+    for cycle in 0..32 {
+        let a = table.launch(&cmd).unwrap();
+        let b = table.launch(&cmd).unwrap();
+        assert_eq!((a, b), (cycle * 2 + 1, cycle * 2 + 2));
+        assert_eq!(table.launch(&cmd), Err(LaunchError::Busy));
+        assert!(table.advance());
+        assert_eq!(table.collect(a - 1, true), None);
+        let turns = table.slots[0].job.turns;
+        let backend = &mut table.slots[1].job.backend;
+        backend.interrupt_at = Some(backend.pauses + 1);
+        assert_eq!(table.collect(b, false).unwrap().status, 130);
+        assert_eq!(table.slots[0].job.turns, turns - 1);
+        assert_eq!(table.slots[0].status(), Some((a, None)));
+        assert_eq!(table.collect(b, true), None);
+        assert_eq!(table.collect(a, true).unwrap().status, 130);
+        for slot in &table.slots {
+            slot.job.backend.retired();
+            assert_eq!(slot.job.backend.maximum, 3);
+        }
+    }
+    table.last_id = u64::MAX;
+    assert_eq!(table.launch(&cmd), Err(LaunchError::Exhausted));
+}
+
+#[test]
+fn retained_input_denies_overcommit_before_truncation_and_drop_cleans_both_slots() {
+    let mut backends = [Fixture::new(), Fixture::new()];
+    {
+        let mut table = Table::new(&mut backends);
+        let first = table.launch(&plan()).unwrap();
+        let cmd = pipeline::parse(b"gen | cat > /TMP/O").unwrap();
+        assert_eq!(table.launch(&cmd), Err(LaunchError::Exhausted));
+        assert!(table.slots[1].job.backend.calls.is_empty());
+        assert_eq!(table.collect(first, true).unwrap().status, 130);
+        assert_eq!(table.launch(&cmd), Ok(2));
+        assert_eq!(table.launch(&plan()), Err(LaunchError::Exhausted));
+        assert_eq!(table.launch(&cmd), Ok(3));
+    }
+    for backend in &backends {
+        backend.retired();
+    }
+}
