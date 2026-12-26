@@ -86,7 +86,7 @@ for the normative source. “Both active paths” means `tcp_exchange` and
 | [ ] MUST-12 — abort visibility | P: passive `Failed` / async `Failed` and VM error readiness exist; RST/CLEAN. Audit coordinator/application reporting for every state and pending request. |
 | [ ] MUST-13 — post-close lifetime | P: local-first accepted streams retain 2MSL after closure. See close in TCP_TRACEABILITY.md for duplicate FIN restart and exhaustion tests. General active streams remain open. |
 | [ ] MUST-14 — MSS handling | G: fixed 128-byte passive payload budget and header without MSS are not negotiation; implement sender/receiver MSS options. |
-| [ ] MUST-15 — absent MSS | G: active transaction request can exceed the IPv4 default in `tcp_exchange`; add default-aware segmentation. IPv6 application TCP absent. |
+| [ ] MUST-15 — absent MSS | P: compatibility_default_mss_and_window_split_large_request_without_unsent_ack covers 536-byte default and smaller windows. IPv6 application TCP absent. |
 | [ ] MUST-16 — effective payload bound | G: fixed local buffer/MSS constants do not combine peer MSS with path/header budgets; add calculation and boundary tests. |
 | [ ] MUST-17 — application Nagle control | G: no socket Nagle setting; define interface, behavior and disable-control regression. |
 | [ ] MUST-18 — RTT ambiguity | P: retransmitted passive flights excluded by `handle_stream_segment`; KARN/ACK/FLIGHT/CONTRACT conservatively exclude retransmitted, mixed-publication and probed data. Add SYN/FIN, per-packet multiple-flight and both active-path sampling tests. |
@@ -107,8 +107,8 @@ for the normative source. “Both active paths” means `tcp_exchange` and
 | [ ] MUST-33 — urgent status query | G: no application query; implement extent/status and stale-authority tests. |
 | [ ] MUST-34 — peer window contraction | P: WINDOW protects invalid update; ZERO/PERSIST exercise small/closed windows. CONTRACT adds passive zero shrink with one/several outstanding publications, partial/delayed ACKs and reopening. Nonzero shrink, old update ordering and active paths remain open. |
 | [ ] MUST-35 — receive zero window | P: actual free storage advertised by `receive_window`; WINDOW/EOF. Add standard probe response while all buffers occupied. |
-| [ ] MUST-36 — sender persist | P: PERSIST/CONTRACT emit one owned byte at SND.UNA. ACK authority is the original ordinary transmitted prefix, or just the probed byte when no flight existed; probes supply no RTT/cwnd growth. Both active paths remain open. |
-| [ ] MUST-37 — responsive persist lifetime | P: PERSIST/CONTRACT keep passive queued and outstanding sends alive through repeated responsive zero-window ACKs and capped backoff, with explicit cancel/reset/device-failure cleanup; silent/unsolicited/invalid replies cannot buy lifetime. Both active paths remain open. |
+| [ ] MUST-36 — sender persist | P: PERSIST/CONTRACT emit one owned byte at SND.UNA. ACK authority is the original ordinary transmitted prefix, or just the probed byte when no flight existed; probes supply no RTT/cwnd growth. Async probes now have wire tests under persist in TCP_TRACEABILITY.md. Compatibility remains finite. |
+| [ ] MUST-37 — responsive persist lifetime | P: PERSIST/CONTRACT keep passive queued and outstanding sends alive through repeated responsive zero-window ACKs and capped backoff, with explicit cancel/reset/device-failure cleanup; silent/unsolicited/invalid replies cannot buy lifetime. Async probes now have wire tests under persist in TCP_TRACEABILITY.md. Compatibility remains finite. |
 | [ ] MUST-38 — send SWS policy | G: small-window sending is not SWS avoidance; implement policy with override/deadline tests. |
 | [ ] MUST-39 — receive SWS policy | G: advertises every bounded free-byte change; add receiver threshold policy and progress tests. |
 | [ ] MUST-40 — delayed ACK bound | P: passive ACKs immediate in DUP/GAP; no delayed queue. Add tick/time assertions and both active paths before claiming criterion complete. |
@@ -194,7 +194,7 @@ waive mandatory rows above.
 | MAY-5 | Keepalive declined; fixed idle lifetime is an application resource policy, not a keepalive feature. |
 | MAY-6 | Payload-bearing keepalive declined with keepalive. |
 | MAY-7 | Outside-window old-byte retransmission policy unqualified; add contraction scripts before choosing. |
-| MAY-8 | Passive responsive persist is selected with fixed per-owner memory and explicit cancellation (PERSIST); silence still expires. Active persist remains absent. |
+| MAY-8 | Passive responsive persist is selected with fixed per-owner memory and explicit cancellation (PERSIST); silence still expires. Async persist is covered in TCP_TRACEABILITY.md. Compatibility polling is finite. |
 | MAY-9 | Received DSCP exposure declined; API absent. |
 | MAY-10 | IP timestamp option generation declined; unknown-option handling still needs MUST-50 proof. |
 | MAY-11 | IP record-route option generation declined; unknown-option handling still needs MUST-50 proof. |
@@ -229,7 +229,7 @@ waive mandatory rows above.
 
 | Criterion | Current implementation/evidence; remaining acceptance case |
 | --- | --- |
-| [ ] Active asynchronous request/response | ACTIVE now covers independent connect/data/FIN admission, checksum corruption, wrong ACK/sequence, response capacity, exhaustion and transmit failure. Window zero/shrink, general streaming, reliable FIN completion and timing remain open. |
+| [ ] Active asynchronous request/response | ACTIVE now covers independent connect/data/FIN admission, checksum corruption, wrong ACK/sequence, response capacity, exhaustion and transmit failure. Async window, persist and timing evidence is indexed in TCP_TRACEABILITY.md. General streaming and reliable FIN completion remain open. |
 | [ ] Compatibility exchange | ACTIVE proves contiguous FIN admission and explicit response-overflow failure before ACKing discarded bytes; caller must discard the response buffer on `None`. General segmentation, window handling, timers and reliable local close remain open. |
 | [ ] Active reset authority | ACTIVE proves SYN-ACK reset authority and synchronized exact/in/out-of-window resets for async; compatibility ignores guessed resets and accepts exact sequence only. Broader compatibility reset generation/challenge policy and complete all-state reset proof remain open. |
 | [ ] Active close authority | ACTIVE proves missing-gap FIN cannot advance or complete either active path. Async still completes immediately after sending FIN; compatibility still omits local FIN. Reliable FIN ACK/retransmission/TIME-WAIT remain open. |

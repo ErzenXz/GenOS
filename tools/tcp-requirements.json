@@ -24,7 +24,7 @@
   },
   "production_sha256": {
     "kernel/src/net.rs": "22f08efa433b3000b3ff2e5ecae5055bd1d8be8c0c4ae822a97b22bb31f11178",
-    "kernel/src/network.rs": "36ab69c1960cf4408e81c1dfc2965a94527f7e0c043bbca7e8dcff0791861f65",
+    "kernel/src/network.rs": "879389f33f54c3b9ab03fce23905b34d810dbd46561cfb5468903e228f0d7d09",
     "kernel/src/socket.rs": "6577af11c07c24ef3d765765fd740264952ec4dc433ffa40b6491e0536bead81"
   },
   "input_classes": {
@@ -182,7 +182,7 @@
         "MAY-3"
       ],
       "status": "gap",
-      "behavior": "The parser validates MSS length, reads unaligned values on SYN and keeps the smaller of repeated offers.",
+      "behavior": "The parser validates MSS length, reads unaligned values on SYN and keeps the smaller of repeated offers. Both active clients limit request segments to peer MSS or 536 bytes by default.",
       "implementation": [
         {
           "path": "kernel/src/network.rs",
@@ -199,6 +199,14 @@
           "name": "net::tests::tcp_options_admit_unknown_and_unaligned_options_without_eating_payload",
           "roles": [
             "positive"
+          ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::compatibility_default_mss_and_window_split_large_request_without_unsent_ack",
+          "roles": [
+            "positive",
+            "negative"
           ]
         }
       ],
@@ -681,7 +689,7 @@
         "MAY-7"
       ],
       "status": "partial",
-      "behavior": "Passive partial ACKs retire only acknowledged data. Window contraction retains outstanding bytes and bounds retransmission to admitted ranges.",
+      "behavior": "Passive partial ACKs retire only acknowledged data. Window contraction retains outstanding bytes and bounds retransmission to admitted ranges. Active clients limit a single outstanding request segment to peer credit and retain exact partial ACK offsets.",
       "implementation": [
         {
           "path": "kernel/src/network.rs",
@@ -720,6 +728,22 @@
             "positive",
             "negative"
           ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::active_contraction_preserves_partial_ack_and_bounds_suffix_retry",
+          "roles": [
+            "positive",
+            "negative"
+          ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::compatibility_default_mss_and_window_split_large_request_without_unsent_ack",
+          "roles": [
+            "positive",
+            "negative"
+          ]
         }
       ],
       "gaps": [
@@ -745,7 +769,7 @@
         "MAY-8"
       ],
       "status": "partial",
-      "behavior": "Responsive zero-window peers can hold queued or outstanding passive data across bounded probes. Silence, cancellation and device failure have separate cleanup tests.",
+      "behavior": "Responsive zero-window peers can hold queued or outstanding passive data across bounded probes. Silence, cancellation and device failure have separate cleanup tests. Async requests probe one owned byte, with capped doubling and bounded silence.",
       "implementation": [
         {
           "path": "kernel/src/network.rs",
@@ -769,10 +793,27 @@
             "negative",
             "cleanup"
           ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::active_persist_caps_rejects_unsent_ack_and_reopens_after_probe_ack",
+          "roles": [
+            "positive",
+            "negative"
+          ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::active_zero_window_silence_device_failure_and_cancel_reclaim_request",
+          "roles": [
+            "exhaustion",
+            "cleanup",
+            "cancellation"
+          ]
         }
       ],
       "gaps": [
-        "Active-path persistence and general host interoperability remain open."
+        "Synchronous exchanges have a finite polling budget and no indefinite responsive persist. General interoperability remains open."
       ],
       "planned": [
         "Separate indefinite valid zero-window behavior from an explicit user/resource abort and verify cleanup."

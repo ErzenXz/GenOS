@@ -860,3 +860,163 @@ fn active_clean_handshake_and_request_sample_rtt_in_order() {
     );
     assert_eq!(stack.async_tcp.unwrap().rtt.rto_ticks(), 145);
 }
+
+fn window_frame(
+    stack: &NetworkStack,
+    port: u16,
+    ack: u32,
+    window: u16,
+    syn: bool,
+) -> std::vec::Vec<u8> {
+    let mut sender = self::stack();
+    sender.address = TARGET;
+    sender
+        .send_tcp_with_window(
+            stack.device.mac(),
+            stack.address,
+            REMOTE_PORT,
+            port,
+            REMOTE_SEQ - u32::from(syn),
+            ack,
+            if syn { 0x12 } else { 0x10 },
+            &[],
+            window,
+        )
+        .unwrap();
+    sender.device.outgoing.pop().unwrap()
+}
+
+fn update(stack: &mut NetworkStack, ack: u32, window: u16, tick: u64) -> AsyncTcpProgress {
+    let op = stack.async_tcp.unwrap();
+    stack.device.incoming.push_back(window_frame(
+        stack,
+        op.local_port,
+        ack,
+        window,
+        matches!(op.phase, AsyncTcpPhase::Syn { .. }),
+    ));
+    stack.poll_tcp_async(tick)
+}
+
+fn last_tcp(stack: &NetworkStack) -> net::TcpPacket<'_> {
+    parse_tcp(
+        parse_ipv4_frame(stack.device.outgoing.last().unwrap())
+            .unwrap()
+            .payload,
+    )
+    .unwrap()
+}
+
+#[test]
+fn active_persist_caps_rejects_unsent_ack_and_reopens_after_probe_ack() {
+    let mut stack = syn();
+    let first = stack.async_tcp.unwrap().initial_seq + 1;
+    update(&mut stack, first, 0, 1);
+    assert!(last_tcp(&stack).payload.is_empty());
+    let mut due = 101;
+    let mut interval = 100;
+    for _ in 0..12 {
+        let before = stack.device.outgoing.len();
+        stack.poll_tcp_async(due - 1);
+        assert_eq!(stack.device.outgoing.len(), before);
+        stack.poll_tcp_async(due);
+        assert_eq!(last_tcp(&stack).payload, b"q");
+        let deadline = stack.async_tcp.unwrap().deadline;
+        update(&mut stack, first + 2, 100, due + 1);
+        assert_eq!(stack.async_tcp.unwrap().deadline, deadline);
+        update(&mut stack, first, 0, due + 2);
+        interval = (interval * 2).min(6000);
+        due += interval;
+        assert_eq!(stack.async_tcp.unwrap().probe_due, due);
+    }
+    update(&mut stack, first + 1, 2, due);
+    assert_eq!(last_tcp(&stack).payload, b"ue");
+    update(&mut stack, first + 3, u16::MAX, due + 1);
+    assert_eq!(last_tcp(&stack).payload, b"ry");
+    assert!(matches!(
+        inject(&mut stack, REMOTE_SEQ, first + 5, 0x19, b"ok", due + 2),
+        AsyncTcpProgress::Complete { len: 2, .. }
+    ));
+}
+
+#[test]
+fn active_contraction_preserves_partial_ack_and_bounds_suffix_retry() {
+    let (mut stack, ack) = connected();
+    update(&mut stack, ack - 3, 0, 2);
+    stack.poll_tcp_async(102);
+    assert_eq!(last_tcp(&stack).payload, b"e");
+    update(&mut stack, ack - 3, 2, 103);
+    let before = stack.device.outgoing.len();
+    stack.poll_tcp_async(202);
+    assert_eq!(stack.device.outgoing.len(), before);
+    stack.poll_tcp_async(203);
+    assert_eq!(last_tcp(&stack).payload, b"er");
+    assert_eq!(last_tcp(&stack).sequence, ack - 3);
+    update(&mut stack, ack, 256, 204);
+    assert!(stack.async_tcp.unwrap().request_acked);
+    assert_eq!(stack.async_tcp.unwrap().rtt.rto_ticks(), 200);
+}
+
+#[test]
+fn active_zero_window_silence_device_failure_and_cancel_reclaim_request() {
+    for case in 0..3 {
+        let mut stack = syn();
+        let first = stack.async_tcp.unwrap().initial_seq + 1;
+        update(&mut stack, first, 0, 1);
+        stack.device.fail_transmit = case == 1;
+        let result = stack.poll_tcp_async(101);
+        match case {
+            0 => assert!(matches!(
+                stack.poll_tcp_async(301),
+                AsyncTcpProgress::Failed
+            )),
+            1 => assert!(matches!(result, AsyncTcpProgress::Failed)),
+            _ => stack.cancel_socket_async(),
+        }
+        assert!(stack.async_tcp.is_none());
+        assert!(stack.start_tcp_async(TARGET, REMOTE_PORT, REQUEST, 302));
+        assert_eq!(stack.async_tcp.unwrap().flight.sent, 0);
+    }
+}
+
+#[test]
+fn compatibility_default_mss_and_window_split_large_request_without_unsent_ack() {
+    let mut stack = stack();
+    let port = stack.next_port;
+    let first = (0x1020_3040u32 ^ u32::from(port)) + 1;
+    stack.device.incoming.push_back(arp(&stack));
+    for (offset, window, syn) in [
+        (0, 0, true),
+        (0, 900, false),
+        (800, 50, false),
+        (536, 12, false),
+        (548, 900, false),
+    ] {
+        stack
+            .device
+            .incoming
+            .push_back(window_frame(&stack, port, first + offset, window, syn));
+    }
+    stack
+        .device
+        .incoming
+        .push_back(frame(&stack, port, REMOTE_SEQ, first + 1000, 0x19, b"done"));
+    let mut output = [0; 4];
+    let data = [42; 1000];
+    assert_eq!(
+        stack.tcp_exchange(TARGET, REMOTE_PORT, &data, &mut output),
+        Some(4)
+    );
+    let lengths: std::vec::Vec<_> = stack
+        .device
+        .outgoing
+        .iter()
+        .filter_map(|f| parse_tcp(parse_ipv4_frame(f)?.payload))
+        .filter(|tcp| !tcp.payload.is_empty())
+        .map(|tcp| (tcp.sequence, tcp.payload.len()))
+        .collect();
+    assert_eq!(
+        lengths,
+        [(first, 536), (first + 536, 12), (first + 548, 452)]
+    );
+}

@@ -119,6 +119,11 @@ struct AsyncTcpOperation {
     local_port: u16,
     rtt: kernel::tcp_timing::RtoEstimator,
     sent_at: u64,
+    flight: RequestFlight,
+    probe_due: u64,
+    probe_interval: u64,
+    awaiting_probe: bool,
+    ambiguous: bool,
     request_acked: bool,
     crossed_next: Option<u32>,
     initial_seq: u32,
@@ -128,6 +133,98 @@ struct AsyncTcpOperation {
     attempts: usize,
     deadline: u64,
     challenge_ack_tick: Option<u64>,
+}
+
+// Active requests keep one segment in flight. These offsets never exceed
+// the immutable request, even when ISS wraps or a probe publishes one byte.
+#[derive(Clone, Copy)]
+struct RequestFlight {
+    acked: usize,
+    sent: usize,
+    window: usize,
+    mss: usize,
+}
+
+impl RequestFlight {
+    fn new() -> Self {
+        Self {
+            acked: 0,
+            sent: 0,
+            window: 0,
+            mss: 536,
+        }
+    }
+
+    fn open(&mut self, packet: &TcpOwned) {
+        self.window = usize::from(packet.window);
+        if let Some(mss) = packet.mss {
+            self.mss = usize::from(mss).clamp(1, 1380);
+        }
+    }
+
+    fn acknowledge(&mut self, first: u32, packet: &TcpOwned) -> bool {
+        let offset = packet.acknowledgment.wrapping_sub(first) as usize;
+        if !(self.acked..=self.sent).contains(&offset) {
+            return false;
+        }
+        self.acked = offset;
+        self.window = usize::from(packet.window);
+        true
+    }
+
+    fn range(&self, len: usize) -> core::ops::Range<usize> {
+        let limit = if self.sent > self.acked {
+            self.sent
+        } else {
+            len
+        };
+        self.acked..limit.min(self.acked + self.window.max(1).min(self.mss))
+    }
+}
+
+impl AsyncTcpOperation {
+    fn persist(&mut self, tick: u64) {
+        self.probe_interval = self.rtt.rto_ticks();
+        self.probe_due = tick.saturating_add(self.probe_interval);
+        self.deadline = self.probe_due.saturating_add(PASSIVE_TCP_STREAM_IDLE_TICKS);
+        self.awaiting_probe = false;
+    }
+
+    fn accept_request_ack(&mut self, packet: &TcpOwned, tick: u64) {
+        let old = self.flight;
+        if !self
+            .flight
+            .acknowledge(self.initial_seq.wrapping_add(1), packet)
+        {
+            return;
+        }
+        let drained = self.flight.acked == self.flight.sent;
+        if drained && old.acked != self.flight.acked {
+            if self.attempts == 1 && !self.ambiguous {
+                self.rtt.sample(tick.saturating_sub(self.sent_at));
+            }
+            self.request_acked = self.flight.acked == self.request_len;
+            self.attempts = 0;
+            self.ambiguous = false;
+            self.deadline = tick.saturating_add(PASSIVE_TCP_STREAM_IDLE_TICKS);
+        }
+        if self.request_acked {
+            return;
+        }
+        if self.flight.window == 0 {
+            if old.window != 0 {
+                self.persist(tick);
+            } else if self.awaiting_probe {
+                self.deadline = self.probe_due.saturating_add(PASSIVE_TCP_STREAM_IDLE_TICKS);
+                self.awaiting_probe = false;
+            } else if drained && old.acked != self.flight.acked {
+                self.deadline = self.probe_due.saturating_add(PASSIVE_TCP_STREAM_IDLE_TICKS);
+            }
+        } else if old.window == 0 || old.acked != self.flight.acked {
+            self.awaiting_probe = false;
+            self.deadline = tick.saturating_add(self.rtt.rto_ticks());
+        }
+    }
 }
 
 pub enum AsyncTcpProgress {
@@ -622,6 +719,7 @@ impl NetworkStack {
         let source_port = self.tcp_port()?;
         let mac = self.resolve_route(target)?;
         let initial = 0x1020_3040u32 ^ u32::from(source_port);
+        let mut flight = RequestFlight::new();
         let mut crossed = None;
         let mut established = None;
         'retry: for _ in 0..RETRIES {
@@ -644,10 +742,12 @@ impl NetworkStack {
                     Handshake::Reset => return None,
                     Handshake::Crossed(next) => {
                         crossed = Some(next);
+                        flight.open(&reply);
                         self.send_tcp(mac, target, source_port, port, initial, next, 0x12, &[])?;
                     }
                     Handshake::Established(next) => {
                         established = Some(next);
+                        flight.open(&reply);
                         break 'retry;
                     }
                 }
@@ -667,33 +767,29 @@ impl NetworkStack {
             0x10,
             &[],
         )?;
-        self.send_tcp(
-            mac,
-            target,
-            source_port,
-            port,
-            local_seq,
-            remote_seq,
-            0x18,
-            request,
-        )?;
-        local_seq = local_seq.wrapping_add(request.len() as u32);
-
+        let first = local_seq;
+        local_seq = first.wrapping_add(request.len() as u32);
         let mut received = 0usize;
         for attempt in 0..RETRIES {
-            if attempt > 0 && received == 0 {
-                self.send_tcp(
-                    mac,
-                    target,
-                    source_port,
-                    port,
-                    initial.wrapping_add(1),
-                    remote_seq,
-                    0x18,
-                    request,
-                )?;
-            }
+            let mut retry = attempt != 0;
             for _ in 0..POLL_LIMIT {
+                if flight.acked != request.len()
+                    && (retry || (flight.acked == flight.sent && flight.window != 0))
+                {
+                    let range = flight.range(request.len());
+                    self.send_tcp(
+                        mac,
+                        target,
+                        source_port,
+                        port,
+                        first.wrapping_add(range.start as u32),
+                        remote_seq,
+                        if flight.window == 0 { 0x10 } else { 0x18 },
+                        &request[range.clone()],
+                    )?;
+                    flight.sent = flight.sent.max(range.end);
+                    retry = false;
+                }
                 let Some(packet) = self.poll_tcp(target, port, source_port) else {
                     continue;
                 };
@@ -705,7 +801,13 @@ impl NetworkStack {
                     // resets. It does not advertise a challenge-ACK policy.
                     continue;
                 }
-                if packet.flags & 0x12 != 0x10 || packet.acknowledgment != local_seq {
+                if packet.flags & 0x12 != 0x10 {
+                    continue;
+                }
+                if packet.sequence == remote_seq && !flight.acknowledge(first, &packet) {
+                    continue;
+                }
+                if flight.sent != request.len() || packet.acknowledgment != local_seq {
                     continue;
                 }
                 if packet.sequence != remote_seq {
@@ -1202,6 +1304,11 @@ impl NetworkStack {
             local_port,
             rtt: kernel::tcp_timing::RtoEstimator::new(),
             sent_at: tick,
+            flight: RequestFlight::new(),
+            probe_due: tick,
+            probe_interval: 0,
+            awaiting_probe: false,
+            ambiguous: false,
             request_acked: false,
             crossed_next: None,
             initial_seq: 0x5060_7080u32
@@ -1299,6 +1406,7 @@ impl NetworkStack {
                                     return AsyncTcpProgress::Failed;
                                 }
                                 operation.crossed_next = Some(next);
+                                operation.flight.open(&packet);
                             }
                             Handshake::Established(remote_seq) => {
                                 let request_seq = operation.initial_seq.wrapping_add(1);
@@ -1314,21 +1422,10 @@ impl NetworkStack {
                                         &[],
                                     )
                                     .is_none()
-                                    || self
-                                        .send_tcp(
-                                            mac,
-                                            operation.target,
-                                            operation.local_port,
-                                            operation.remote_port,
-                                            request_seq,
-                                            remote_seq,
-                                            0x18,
-                                            &operation.request[..operation.request_len],
-                                        )
-                                        .is_none()
                                 {
                                     return AsyncTcpProgress::Failed;
                                 }
+                                operation.flight.open(&packet);
                                 operation.phase = AsyncTcpPhase::Response {
                                     mac,
                                     local_seq: request_seq
@@ -1343,9 +1440,10 @@ impl NetworkStack {
                                 } else if operation.crossed_next.is_none() {
                                     operation.rtt.sample(tick.saturating_sub(operation.sent_at));
                                 }
-                                operation.sent_at = tick;
-                                operation.attempts = 1;
-                                operation.deadline = tick.saturating_add(operation.rtt.rto_ticks());
+                                operation.attempts = 0;
+                                if operation.flight.window == 0 {
+                                    operation.persist(tick);
+                                }
                             }
                         }
                     }
@@ -1364,6 +1462,15 @@ impl NetworkStack {
                     );
                     self.rx.owner = PacketOwner::Free;
                     if let Some(packet) = packet {
+                        if packet.flags & 0x16 == 0x10
+                            && packet.sequence == remote_seq
+                            && !operation.request_acked
+                        {
+                            operation.accept_request_ack(&packet, tick);
+                        }
+                        let next = operation
+                            .initial_seq
+                            .wrapping_add(1 + operation.flight.sent as u32);
                         if packet.flags & 0x04 != 0 {
                             if packet.sequence == remote_seq {
                                 serial::println("TCP_ASYNC_RESET");
@@ -1381,7 +1488,7 @@ impl NetworkStack {
                                         operation.target,
                                         operation.local_port,
                                         operation.remote_port,
-                                        local_seq,
+                                        next,
                                         remote_seq,
                                         0x10,
                                         &[],
@@ -1392,7 +1499,9 @@ impl NetworkStack {
                                 }
                                 operation.challenge_ack_tick = Some(tick);
                             }
-                        } else if packet.flags & 0x12 != 0x10 || packet.acknowledgment != local_seq
+                        } else if packet.flags & 0x12 != 0x10
+                            || packet.acknowledgment != local_seq
+                            || operation.flight.sent != operation.request_len
                         {
                             // Ignore an ACK for another send sequence. The exact
                             // request remains in flight and its deadline governs retry.
@@ -1403,7 +1512,7 @@ impl NetworkStack {
                                     operation.target,
                                     operation.local_port,
                                     operation.remote_port,
-                                    local_seq,
+                                    next,
                                     remote_seq,
                                     0x10,
                                     &[],
@@ -1413,14 +1522,6 @@ impl NetworkStack {
                                 return AsyncTcpProgress::Failed;
                             }
                         } else {
-                            if !operation.request_acked {
-                                if operation.attempts == 1 {
-                                    operation.rtt.sample(tick.saturating_sub(operation.sent_at));
-                                }
-                                operation.request_acked = true;
-                                operation.deadline =
-                                    tick.saturating_add(PASSIVE_TCP_STREAM_IDLE_TICKS);
-                            }
                             if len.saturating_add(packet.len) > bytes.len() {
                                 return AsyncTcpProgress::Failed;
                             }
@@ -1483,7 +1584,62 @@ impl NetworkStack {
             }
         }
 
-        if tick >= operation.deadline {
+        if let AsyncTcpPhase::Response {
+            mac, remote_seq, ..
+        } = operation.phase
+        {
+            let probe = operation.flight.window == 0;
+            let fresh = operation.flight.acked == operation.flight.sent;
+            if (operation.request_acked || probe) && tick >= operation.deadline {
+                return AsyncTcpProgress::Failed;
+            }
+            if !operation.request_acked
+                && (if probe {
+                    tick >= operation.probe_due
+                } else {
+                    fresh || tick >= operation.deadline
+                })
+            {
+                if !probe && !fresh && operation.attempts >= RETRIES {
+                    return AsyncTcpProgress::Failed;
+                }
+                let range = operation.flight.range(operation.request_len);
+                let seq = operation.initial_seq.wrapping_add(1 + range.start as u32);
+                if self
+                    .send_tcp(
+                        mac,
+                        operation.target,
+                        operation.local_port,
+                        operation.remote_port,
+                        seq,
+                        remote_seq,
+                        if probe { 0x10 } else { 0x18 },
+                        &operation.request[range.clone()],
+                    )
+                    .is_none()
+                {
+                    return AsyncTcpProgress::Failed;
+                }
+                operation.flight.sent = operation.flight.sent.max(range.end);
+                if probe {
+                    operation.ambiguous = true;
+                    operation.awaiting_probe = true;
+                    operation.probe_interval = operation
+                        .probe_interval
+                        .saturating_mul(2)
+                        .min(kernel::tcp_timing::MAX_RTO_TICKS);
+                    operation.probe_due = tick.saturating_add(operation.probe_interval);
+                } else {
+                    if !fresh {
+                        operation.rtt.backoff();
+                        operation.ambiguous = true;
+                    }
+                    operation.attempts += 1;
+                    operation.sent_at = tick;
+                    operation.deadline = tick.saturating_add(operation.rtt.rto_ticks());
+                }
+            }
+        } else if tick >= operation.deadline {
             if operation.request_acked || operation.attempts >= RETRIES {
                 serial::println("TCP_ASYNC_TIMEOUT");
                 return AsyncTcpProgress::Failed;
@@ -1506,39 +1662,7 @@ impl NetworkStack {
                         &[],
                     )
                     .is_some(),
-                AsyncTcpPhase::Response {
-                    mac,
-                    local_seq,
-                    remote_seq,
-                    len,
-                    ..
-                } => {
-                    if len == 0 {
-                        self.send_tcp(
-                            mac,
-                            operation.target,
-                            operation.local_port,
-                            operation.remote_port,
-                            local_seq.wrapping_sub(operation.request_len as u32),
-                            remote_seq,
-                            0x18,
-                            &operation.request[..operation.request_len],
-                        )
-                        .is_some()
-                    } else {
-                        self.send_tcp(
-                            mac,
-                            operation.target,
-                            operation.local_port,
-                            operation.remote_port,
-                            local_seq,
-                            remote_seq,
-                            0x10,
-                            &[],
-                        )
-                        .is_some()
-                    }
-                }
+                AsyncTcpPhase::Response { .. } => false,
             };
             if !sent {
                 return AsyncTcpProgress::Failed;
@@ -3342,6 +3466,8 @@ fn handshake_failure(operation: &PassiveTcpOperation) -> PassiveTcpFailure {
 
 #[derive(Clone, Copy)]
 struct TcpOwned {
+    window: u16,
+    mss: Option<u16>,
     sequence: u32,
     acknowledgment: u32,
     flags: u8,
@@ -3355,6 +3481,8 @@ impl TcpOwned {
             return None;
         }
         let mut owned = Self {
+            window: packet.window,
+            mss: packet.maximum_segment_size,
             sequence: packet.sequence,
             acknowledgment: packet.acknowledgment,
             flags: packet.flags,
