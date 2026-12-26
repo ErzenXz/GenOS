@@ -529,3 +529,25 @@ checksums; its compressed raw-evidence archive includes full-suite serial/QMP,
 fixtures and manifests with an internal SHA-256 index. All 48 protection cases
 passed across four CPU profiles. Validation/normal kernel and xtask strict Clippy
 also passed. F5.2's complete-span and mixed-workload gaps remain unchanged.
+
+## Measured BSP transition brackets (guest run pending)
+
+Only `performance-metrics` exposes the read-only `/SPAN.STATUS` snapshot.
+From the first STI, an outer CLI takes a pre-CLI timestamp. For hardware
+gates, process-local faults and syscalls the earlier timestamp is the previous
+pre-STI or pre-IRET sample. A completed interval is recorded only at the
+next enabled-origin entry, after its CLI or gate. This includes assembly,
+XSTATE, the actual return and recorder tails. Nested CLI preserves the outer
+owner. Nonlocal returns stay open through the trampoline, root restoration
+and unpublication until the coordinator restores IF. The IRET row overlaps
+the origin rows and includes initial dispatch. No assembly frame changes.
+
+For each row, `inner` is the maximum from inside the mask to the exit hook,
+and `upper` is the maximum enclosing interval, both in raw TSC units. The
+maxima can come from different events. The upper value can include enabled
+execution on either side, even a user timeslice or an intervening IRQ.
+It bounds the complete observed spans conservatively. It cannot identify
+exact IF-off time or pending-edge latency. Initial boot masking, terminal
+paths and the ongoing snapshot interval are excluded. Missing transitions
+or regressing timestamps fail the measured image. The normal image omits
+the meter. Revert the measured hooks and snapshot together to roll back.

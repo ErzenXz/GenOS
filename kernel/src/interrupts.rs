@@ -210,6 +210,10 @@ extern "C" fn genos_vector_rust(frame: &ExceptionFrame, sampled_cr2: u64) -> u64
         arch::with_irq_context(|| unexpected_pic_irq((frame.vector - 32) as u8));
         return 0;
     }
+    #[cfg(feature = "performance-metrics")]
+    if process_local(frame.vector, frame.cs) {
+        crate::performance::enter(kernel::masked_span::Origin::Gate, None);
+    }
     print_fault(frame, cr2);
     if process_local(frame.vector, frame.cs)
         && userspace::terminate_current_fault(frame.vector as u8, frame.error, frame.rip, cr2)

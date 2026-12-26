@@ -832,6 +832,8 @@ fn tss_descriptor(base: u64) -> (u64, u64) {
 }
 
 pub fn enable_interrupts() {
+    #[cfg(feature = "performance-metrics")]
+    crate::performance::leave(false);
     // SAFETY: CPL0 only; callers must install valid interrupt state first.
     // STI changes IF and preserves the stack. The implicit memory clobber
     // prevents protected memory operations moving past this boundary.
@@ -839,10 +841,16 @@ pub fn enable_interrupts() {
 }
 
 pub fn disable_interrupts() {
+    #[cfg(feature = "performance-metrics")]
+    let before = interrupts_enabled().then(timestamp_cycles);
     // SAFETY: CPL0 only. CLI clears IF without changing the stack. The
     // implicit memory clobber prevents memory accesses escaping a critical
     // section. This masks local IRQs, not NMIs, exceptions or other CPUs.
     unsafe { asm!("cli", options(nostack)) };
+    #[cfg(feature = "performance-metrics")]
+    if let Some(start) = before {
+        crate::performance::enter(kernel::masked_span::Origin::Cli, Some(start));
+    }
 }
 
 /// Execute a bounded operation with local IRQs masked, restoring the caller's
@@ -902,6 +910,8 @@ pub fn with_execution_scope<R>(scope: Scope, operation: impl FnOnce() -> R) -> R
 }
 
 pub fn with_irq_context<R>(operation: impl FnOnce() -> R) -> R {
+    #[cfg(feature = "performance-metrics")]
+    crate::performance::enter(kernel::masked_span::Origin::Gate, None);
     #[cfg(any(feature = "validation-boot", feature = "performance-metrics"))]
     let start = timestamp_cycles();
     let result = EXECUTION

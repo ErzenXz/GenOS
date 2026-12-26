@@ -46,3 +46,27 @@ pub fn report() -> Result<Report, core::fmt::Error> {
     )?;
     Ok(out)
 }
+
+// Called with IF clear only. No borrow crosses the transition or user dispatch.
+// A missing edge invalidates the campaign instead of silently starting over.
+fn transition(operation: impl FnOnce(&mut kernel::masked_span::Meter) -> bool) {
+    if crate::cpu::BSP.interrupts.spans.try_with(operation) != Ok(true) {
+        crate::serial::println("PERF_FAILED span_transition");
+        crate::arch::halt_loop();
+    }
+}
+
+pub fn enter(origin: kernel::masked_span::Origin, pre_cli: Option<u64>) {
+    let now = crate::arch::timestamp_cycles();
+    transition(|meter| meter.enter(origin, pre_cli, now));
+}
+
+pub fn leave(iret: bool) {
+    transition(|meter| meter.leave(iret, crate::arch::timestamp_cycles()));
+}
+
+pub fn spans() -> Result<Report, core::fmt::Error> {
+    crate::arch::without_interrupts(|| crate::cpu::BSP.interrupts.spans.try_with(|meter| *meter))
+        .map_err(|_| core::fmt::Error)?
+        .report()
+}

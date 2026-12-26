@@ -6273,6 +6273,18 @@ fn run_slice(process: &mut UserProcess) {
 /// the stack. No logging, page walk or allocator access on this path.
 #[no_mangle]
 extern "C" fn genos_check_irq_return(rip: u64, cs: u64, rflags: u64, rsp: u64, ss: u64) -> u64 {
+    let result = check_irq_return(rip, cs, rflags, rsp, ss);
+    // Only a validated direct return retires the span here. Nonlocal
+    // returns remain masked through CR3 restoration and unpublication.
+    #[cfg(feature = "performance-metrics")]
+    if result == 0 {
+        crate::performance::leave(true);
+    }
+    result
+}
+
+#[inline(always)]
+fn check_irq_return(rip: u64, cs: u64, rflags: u64, rsp: u64, ss: u64) -> u64 {
     if cs == 8 {
         if !kernel::exception::kernel_irq_return(rip, cs, rsp) {
             arch::halt_loop();
@@ -6372,12 +6384,19 @@ extern "C" fn genos_syscall_rust(frame: *mut UserContext) -> u64 {
     // privilege stack. Entry ownership excludes nested Rust, and process storage
     // is disjoint. The frame borrow ends before assembly restore/nonlocal exit.
     let frame = unsafe { &mut *frame };
-    arch::with_syscall_sample(|| {
+    #[cfg(feature = "performance-metrics")]
+    crate::performance::enter(kernel::masked_span::Origin::Syscall, None);
+    let result = arch::with_syscall_sample(|| {
         with_current_process(|process| dispatch_syscall(frame, process)).unwrap_or_else(|| {
             crate::serial::trace::println("USER_PROCESS_MISSING");
             1
         })
-    })
+    });
+    #[cfg(feature = "performance-metrics")]
+    if result == 0 {
+        crate::performance::leave(true);
+    }
+    result
 }
 
 fn with_current_process<R>(access: impl for<'a> FnOnce(&'a mut UserProcess) -> R) -> Option<R> {

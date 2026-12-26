@@ -813,12 +813,15 @@ impl RuntimeCoordinator {
                 } else if allowed
                     && (request.path.as_str().eq_ignore_ascii_case("/MEMORY.STATUS")
                         || cfg!(feature = "performance-metrics")
-                            && request.path.as_str().eq_ignore_ascii_case("/PERF.STATUS"))
+                            && (path.eq_ignore_ascii_case("/PERF.STATUS")
+                                || path.eq_ignore_ascii_case("/SPAN.STATUS")))
                 {
                     // Capture once per read-only capability, after owner checks.
                     #[cfg(feature = "performance-metrics")]
                     let report = if request.path.as_str().eq_ignore_ascii_case("/PERF.STATUS") {
                         crate::performance::report().ok()
+                    } else if path.eq_ignore_ascii_case("/SPAN.STATUS") {
+                        crate::performance::spans().ok()
                     } else {
                         crate::memory::report().ok()
                     };
