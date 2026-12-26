@@ -32,16 +32,18 @@ NESTED = {'irq-pf': (14, 32, 2, 'irq'), 'syscall-gp': (13, 128, 0x38, 'privilege
           'exception-pf': (14, 14, 2, 'irq'), 'irq-nmi': (2, 32, 0, 'irq'),
           'irq-mce': (18, 32, 0, 'irq'), 'mce-gp': (13, 18, 0x38, 'machine-check'),
           'nmi-iret': (13, 2, 0x38, 'nmi'), 'nmi-reentry': (2, 2, 0, 'nmi')}
-RETURNS = {'initial-cs': (13, 0x38), 'initial-rip': (13, 0), 'initial-ss': (13, 0x38),
+RETURNS = {'initial-null-cs': (13, 0), 'initial-cs': (13, 0x38), 'initial-rip': (13, 0), 'initial-ss': (13, 0x38),
            'syscall-cs': (13, 0x38), 'irq-cs': (13, 0x38),
            'syscall-ss': (13, 0x38), 'irq-ss': (13, 0x38)}
 SOFTWARE_KERNEL = {
+    'initial-cs-reject': ('cs: USER_CODE_SELECTOR as u64,', 'cs: 0x10033,'),
     'initial-flags': ('rflags: 0x202,', 'rflags: 2,'),
     'initial-rip-reject': ('rip: entry,', 'rip: 0x0000800000000000,'),
     'initial-rsp-reject': ('rsp: stack_top,', 'rsp: 0x0000800000000000,'),
     'initial-ss-reject': ('ss: crate::segments::USER_DATA as u64,', 'ss: 0x10,'),
 }
 SOFTWARE_USER = {
+    'user-irq-rsp': 'core::arch::asm!("xor esp, esp", "2: pause", "jmp 2b", options(noreturn));',
     'user-nt': 'core::arch::asm!("pushfq", "or qword ptr [rsp], 0x4000", "popfq"); let _ = runtime::ping();',
     'user-rsp': 'core::arch::asm!("mov r11, rsp", "mov rsp, 0x0000800000000000", "xor eax, eax", "int 0x80", "mov rsp, r11", out("r11") _, out("rax") _);',
 }
@@ -157,7 +159,10 @@ def patch_fixture(root: Path, case: str) -> str:
     if case in RETURNS:
         path = 'kernel/src/userspace_entry.rs'
         if case.startswith('initial-'):
-            if case in {'initial-cs', 'initial-ss'}:
+            if case == 'initial-null-cs':
+                edit(path, 'push qword ptr [rbx + {ctx_cs}]',
+                     'push qword ptr [rbx + {ctx_cs}]\n    mov qword ptr [rsp], 0')
+            elif case in {'initial-cs', 'initial-ss'}:
                 field = 'cs' if case == 'initial-cs' else 'ss'
                 edit(path, f'push qword ptr [rbx + {{ctx_{field}}}]',
                      f'push qword ptr [rbx + {{ctx_{field}}}]\n    mov qword ptr [rsp], 0x3b')

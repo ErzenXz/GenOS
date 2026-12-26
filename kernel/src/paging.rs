@@ -666,6 +666,10 @@ fn publish_active_root(target: u64) {
     }
 }
 
+pub fn owns_user_entry(space: AddressSpace) -> bool {
+    kernel::exception::owns_user_entry(space.root, active_root(), read_cr3())
+}
+
 pub fn active_root() -> u64 {
     CPU_PAGING.active_root().unwrap_or(0)
 }

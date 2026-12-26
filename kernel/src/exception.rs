@@ -59,11 +59,28 @@ pub const fn has_error_code(vector: u64) -> bool {
 /// Machine-level events, reserved vectors and unknown privilege levels must
 /// never be downgraded to a successful process-local recovery.
 pub const fn process_local(vector: u64, cs: u64) -> bool {
-    cs & 3 == 3
+    cs == crate::cpu_context::USER_CODE_SELECTOR as u64
         && matches!(
             vector,
             0 | 1 | 3 | 4 | 5 | 6 | 7 | 10 | 11 | 12 | 13 | 14 | 16 | 17 | 19 | 21
         )
+}
+
+/// Only the current, hardware-confirmed process may absorb a captured
+/// frame failure. A return fault in CPL0 never has this authority.
+pub fn owns_user_entry(expected: u64, published: u64, observed: u64) -> bool {
+    expected != 0
+        && expected & !crate::cpu_paging::ROOT_ADDRESS_MASK == 0
+        && expected == published
+        && expected == observed
+}
+
+/// The admitted BSP runs supervisor code only in the low identity map.
+/// An IRQ cannot return to a user address with kernel privilege.
+pub fn kernel_irq_return(rip: u64, cs: u64, rsp: u64) -> bool {
+    cs == 8
+        && (4096..crate::user_copy::USER_BASE).contains(&rip)
+        && (4096..crate::user_copy::USER_BASE).contains(&rsp)
 }
 
 /// Dedicated stacks prevent these exceptional entries from resetting the

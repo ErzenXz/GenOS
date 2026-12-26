@@ -142,3 +142,20 @@ the full kernel host suite includes the six CPU-context and six page-table tests
 All raw artifact/fixture hashes were checked before retention. Build cleanup
 cannot erase this evidence. Containment campaign log SHA-256:
 `d4bc98b25171564a77c34b9bea203e6e685a69ec766048f92ef72438d9d26eec`.
+
+## Direct IRQ return checks (guest runs pending)
+
+The ordinary IRQ and normalized PIC return paths pass the five saved IRET
+words to the return check before restoring user state and releasing entry
+ownership. Kernel returns require CS 8 and low identity-map RIP and RSP.
+User returns require native CS and the current process, published root and
+hardware CR3 to agree. A malformed owned user return defers fault accounting
+and cleanup to the coordinator. Unknown privilege or root authority halts.
+Process-local exception dispatch also requires exact user CS and root identity.
+
+The containment harness adds three cases. A high-bit CS is rejected before
+initial dispatch. A null CS substituted after admission must fault at the
+initial IRET with #GP(0). A user loop with a zero stack pointer must be
+terminated on IRQ capture with peer completion and reclamation. These
+fixtures extend the historical matrix. They supply no new KVM, physical
+or guest evidence until run.

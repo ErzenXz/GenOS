@@ -53,6 +53,17 @@
 .endm
 
 .macro genos_restore_xstate cs_offset
+    // SAFETY: GPRs are saved, IF is clear and the entry guard still owns
+    // all five long-mode IRET words. Use the caller's CS offset so both
+    // normalized and ordinary frames pass exactly the same copied fields.
+    mov rdi, [rsp + \cs_offset - 8]
+    mov rsi, [rsp + \cs_offset]
+    mov rdx, [rsp + \cs_offset + 8]
+    mov rcx, [rsp + \cs_offset + 16]
+    mov r8, [rsp + \cs_offset + 24]
+    genos_call_aligned genos_check_irq_return
+    test rax, rax
+    jnz genos_leave_entry
     test byte ptr [rsp + \cs_offset], 3
     jz 1f
     call genos_restore_user_xstate
