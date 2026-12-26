@@ -1,11 +1,10 @@
-# Permanent VirtIO allocation and one CPU owner
+# Permanent VirtIO ownership and reusable storage
 
-The production driver groups both split queues and all RX buffers in one
-4096-aligned `VirtioDmaMemory`. A `PermanentDma` owns that initialized static
-allocation. Discovery must obtain its non-cloneable `DmaClaim` before any PCI,
-PIO or MMIO access. The token moves into `VirtioNet`; all queue/RX pointers
-are projected from that token. TX bytes use a separate dynamic allocation grant
-and device pin; its sealed token occupies CPU-only queue-page padding. The four former mutable DMA globals are removed.
+The sole permanent network claim holds CPU metadata. Discovery must obtain
+its non-cloneable `DmaClaim` before PCI, PIO or MMIO access. A queue pin
+identifies six separate grants, two split rings and four receive pages.
+Each pair of RX descriptor IDs selects the two halves of one page. The TX
+allocation pin occupies CPU-only padding in the transmit ring.
 
 `try_claim` requires a static borrow and an irreversible atomic claim. Storage
 cannot move or be destroyed while claimed. Failed initialization, unavailable
@@ -15,12 +14,9 @@ hardware, fallback, token drop and unwind never release the claim. A second
 also denies repeated `VirtioNet::init` before I/O. The outer network coordinator's
 separate one-attempt guard remains in force.
 
-The permanent allocation contains 24,576 bytes: two 4096-byte queues and
-16,384 RX bytes. Its wrapper occupies 28,672 bytes because its claim flag and
-alignment reserve one additional 4096-byte page. The 4096-byte dynamic TX page
-replaces the former permanent TX page; CPU ownership metadata fits in queue
-padding outside all hardware extents. Descriptor capacity and packet bounds
-remain unchanged. Legacy host fixtures retain their original permanent TX array.
+The seven dynamic pages occupy 28,672 bytes in addition to the static
+claim metadata. Descriptor capacity and packet bounds remain unchanged.
+Legacy host fixtures retain their original arrays and alignment.
 
 ## Unsafe boundary
 
@@ -67,10 +63,8 @@ continuation under `build/permanent-dma-old-counterexample/`; the current strict
 validator rejects that execution. Qualification identities and results belong in
 [the verification ledger](VERIFICATION.md).
 
-The [F3 TX continuation](F3_DEVICE_RETIREMENT.md) moves only production TX bytes
-to one dynamically pinned frame. Queue/RX storage retains this permanent claim;
-terminal reset can reclaim TX but never releases queue/RX storage. The bounded
-[H-VM lifecycle](VIRTIO_PROFILE.md) may reconstruct queues within the same claim
-only after acknowledged terminal reset. Startup/stop reset exhaustion denies
-reconstruction permanently, including after late zero; permanent allocations
-are never returned for another owner to claim.
+The [original TX evidence](F3_DEVICE_RETIREMENT.md) predates dynamic queues.
+The [H-VM lifecycle](VIRTIO_PROFILE.md) may allocate new pages under the
+same permanent CPU claim only after acknowledged terminal reset. Startup or
+stop reset exhaustion denies reconstruction permanently, including after
+late zero. No physical-device quiescence or isolation is established here.

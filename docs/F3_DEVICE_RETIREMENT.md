@@ -1,5 +1,9 @@
 # F3 dynamic VirtIO TX retirement
 
+> The allocation descriptions below record the earlier driver. The current
+> [network pin contract](PERMANENT_DMA.md) also covers both rings and RX.
+> Guest verification of this change is pending.
+
 This continuation implements dynamic-driver adoption for one order-0 TX page on
 `genos-virtio-net-pci-v1`: one BSP/coordinator, coherent identity-mapped x86_64,
 modern trusted VirtIO, no IOMMU/ATS/device translation cache. Queues and RX remain

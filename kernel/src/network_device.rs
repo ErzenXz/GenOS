@@ -6,6 +6,7 @@ use core::{
 use crate::{arch, serial};
 use kernel::{
     dma_buffer::PinnedBuffer,
+    frame_grant::{QueuePin, QUEUE_PAGES},
     permanent_dma::{DmaClaim, PermanentDma},
     rx_queue::{RxBatch, RxCompletion, RX_BUFFER_BYTES, RX_HEADER_BYTES, RX_MAX_FRAME},
     tx_queue::{TxQueue, TX_RING_SIZE},
@@ -165,8 +166,7 @@ impl NetworkDevice {
         }
     }
 
-    /// Stop hardware before power operations. Queues/RX remain permanent; the
-    /// dynamic TX page is reclaimed only after an observed terminal reset.
+    /// Reclaim all pinned pages only after an observed terminal reset.
     pub fn stop_for_power(&mut self) -> bool {
         match self {
             Self::Unavailable => true,
@@ -372,40 +372,69 @@ impl VirtqueueMemory {
     }
 }
 
+#[cfg(test)]
 #[repr(C, align(4096))]
 struct VirtioRxBuffers([[u8; VIRTIO_BUFFER_BYTES]; VIRTQUEUE_SIZE]);
 
 #[cfg(test)]
 #[repr(C, align(4096))]
-struct VirtioTxBuffer([u8; VIRTIO_BUFFER_BYTES]);
+struct VirtioTxBuffer([u8; VIRTIO_BUFFER_BYTES], Option<QueuePin>);
 
-#[repr(C, align(4096))]
+const _: () = assert!(
+    core::mem::size_of::<VirtqueueMemory>() == 4096
+        && VIRTIO_BUFFER_BYTES * 2 == 4096
+        && VIRTQUEUE_SIZE == 2 * (QUEUE_PAGES - 2)
+);
+
 struct VirtioDmaMemory {
+    #[cfg(not(test))]
+    queues: Option<QueuePin>,
+    #[cfg(test)]
     rx_queue: VirtqueueMemory,
+    #[cfg(test)]
     tx_queue: VirtqueueMemory,
+    #[cfg(test)]
     rx_buffers: VirtioRxBuffers,
     #[cfg(test)]
     tx_buffer: VirtioTxBuffer,
 }
 
 impl VirtioDmaMemory {
+    // SAFETY: caller holds the unique claim. Host fixtures use the spare
+    // half of the legacy TX page, outside its advertised byte extent.
+    unsafe fn pin_slot(storage: *mut Self) -> *mut Option<QueuePin> {
+        #[cfg(test)]
+        {
+            addr_of_mut!((*storage).tx_buffer.1)
+        }
+        #[cfg(not(test))]
+        {
+            addr_of_mut!((*storage).queues)
+        }
+    }
+
     const fn new() -> Self {
         Self {
+            #[cfg(not(test))]
+            queues: None,
+            #[cfg(test)]
             rx_queue: VirtqueueMemory::empty(),
+            #[cfg(test)]
             tx_queue: VirtqueueMemory::empty(),
+            #[cfg(test)]
             rx_buffers: VirtioRxBuffers([[0; VIRTIO_BUFFER_BYTES]; VIRTQUEUE_SIZE]),
             #[cfg(test)]
-            tx_buffer: VirtioTxBuffer([0; VIRTIO_BUFFER_BYTES]),
+            tx_buffer: VirtioTxBuffer([0; VIRTIO_BUFFER_BYTES], None),
         }
     }
 }
 
 static VIRTIO_DMA: PermanentDma<VirtioDmaMemory> = PermanentDma::new(VirtioDmaMemory::new());
 
-/// Permanent DMA storage plus the separately granted one-page TX buffer.
+/// Permanent claim metadata plus all dynamically granted DMA pages.
 #[cfg(any(feature = "performance-metrics", feature = "network-test-faults"))]
 pub fn reserved_dma_bytes() -> usize {
-    core::mem::size_of::<PermanentDma<VirtioDmaMemory>>() + 4096
+    core::mem::size_of::<PermanentDma<VirtioDmaMemory>>() + (QUEUE_PAGES + 1) * 4096
 }
 
 fn reject_device_init() -> ! {
@@ -478,6 +507,8 @@ pub fn metrics() -> NetworkDeviceMetrics {
 /// stopped owner; it does not implement physical PCI hot-unplug.
 #[cfg(feature = "hvm-test")]
 pub fn hvm_lifecycle_probe() -> bool {
+    #[cfg(not(test))]
+    let baseline = crate::memory::allocated_frames();
     let mut network = NetworkDevice::new();
     if !network.discover() {
         return false;
@@ -485,13 +516,25 @@ pub fn hvm_lifecycle_probe() -> bool {
     if !matches!(network, NetworkDevice::Virtio(_)) || !hvm_packet_roundtrip(&mut network) {
         return false;
     }
+    #[cfg(not(test))]
+    if crate::memory::allocated_frames() != baseline + 7 {
+        return false;
+    }
     serial::println("HVM_LIFECYCLE_TX_FIRST_OK");
     serial::println("HVM_LIFECYCLE_RX_FIRST_OK");
     if !network.stop_for_power() {
         return false;
     }
+    #[cfg(not(test))]
+    if crate::memory::allocated_frames() != baseline {
+        return false;
+    }
     serial::println("HVM_LIFECYCLE_STOP_OK");
     if !network.restart() || !hvm_packet_roundtrip(&mut network) {
+        return false;
+    }
+    #[cfg(not(test))]
+    if crate::memory::allocated_frames() != baseline + 7 {
         return false;
     }
     serial::println("HVM_LIFECYCLE_RESTART_TX_OK");
@@ -501,6 +544,10 @@ pub fn hvm_lifecycle_probe() -> bool {
     }
     let mut packet = PacketBuffer::empty();
     if network.restart() || network.transmit(&[0; 60]) || network.receive(&mut packet) {
+        return false;
+    }
+    #[cfg(not(test))]
+    if crate::memory::allocated_frames() != baseline {
         return false;
     }
     serial::println("HVM_LIFECYCLE_REMOVE_DENIAL_OK");
@@ -705,7 +752,7 @@ impl VirtioNet {
 
     /// Reuse only this owner, and only after an observed terminal reset. A
     /// failed reset permanently denies further restart attempts, including a
-    /// late zero status. Queues/RX never leave their permanent DMA claim.
+    /// late zero status. Each restart constructs fresh queue grants.
     fn prepare_restart_with(&mut self, config: &mut impl CommonConfig, polls: usize) -> bool {
         if self.removed || self.restarts_left == 0 || self.admitted.is_none() {
             return false;
@@ -749,7 +796,6 @@ impl VirtioNet {
         // the permanent DMA claim. No queue is cleared before reset completes;
         // any later failure retains all exposed memory without reclamation.
         unsafe {
-            let memory = self.dma.as_mut_ptr();
             if self
                 .startup
                 .negotiate(&mut PciCommonConfig(self.common), VIRTIO_RESET_POLL_LIMIT)
@@ -780,16 +826,16 @@ impl VirtioNet {
             }
             serial::println("VIRTIO_NET_MSIX_READY vector=48 queues=rx,tx");
 
-            write_volatile(addr_of_mut!((*memory).rx_queue), VirtqueueMemory::empty());
-            write_volatile(addr_of_mut!((*memory).tx_queue), VirtqueueMemory::empty());
-            let Some(rx_notify_offset) =
-                self.configure_queue(VIRTIO_RX_QUEUE, addr_of_mut!((*memory).rx_queue))
-            else {
+            if !self.allocate_queues() {
+                return self.fail();
+            }
+            serial::println("FRAME_DEVICE_PINNED device=virtio-rings-rx pages=6");
+            let rx_queue = self.queue(false);
+            let tx_queue = self.queue(true);
+            let Some(rx_notify_offset) = self.configure_queue(VIRTIO_RX_QUEUE, rx_queue) else {
                 return self.fail();
             };
-            let Some(tx_notify_offset) =
-                self.configure_queue(VIRTIO_TX_QUEUE, addr_of_mut!((*memory).tx_queue))
-            else {
+            let Some(tx_notify_offset) = self.configure_queue(VIRTIO_TX_QUEUE, tx_queue) else {
                 return self.fail();
             };
             let Some(rx_notify) = virtio_profile::notification_address(
@@ -830,6 +876,62 @@ impl VirtioNet {
         true
     }
 
+    fn allocate_queues(&mut self) -> bool {
+        // SAFETY: the coordinator owns the permanent pin metadata. Fresh,
+        // unpublished pages are aligned and initialized before MMIO exposure.
+        unsafe {
+            let storage = self.dma.as_mut_ptr();
+            if (*VirtioDmaMemory::pin_slot(storage)).is_some() {
+                return false;
+            }
+            let Some(pin) = self.frames.allocate_queues() else {
+                return false;
+            };
+            (*VirtioDmaMemory::pin_slot(storage)) = Some(pin);
+            for tx in [false, true] {
+                write_volatile(self.queue(tx), VirtqueueMemory::empty());
+            }
+        }
+        true
+    }
+
+    fn queue(&mut self, tx: bool) -> *mut VirtqueueMemory {
+        // SAFETY: CPU-only metadata is exclusively claimed. No page borrow
+        // escapes and only the owning coordinator can retire the returned ID.
+        unsafe {
+            let storage = self.dma.as_mut_ptr();
+            if let Some(pin) = &(*VirtioDmaMemory::pin_slot(storage)) {
+                return pin.address(usize::from(tx)) as *mut VirtqueueMemory;
+            }
+            #[cfg(test)]
+            if tx {
+                addr_of_mut!((*storage).tx_queue)
+            } else {
+                addr_of_mut!((*storage).rx_queue)
+            }
+            #[cfg(not(test))]
+            reject_device_init()
+        }
+    }
+
+    fn rx_address(&mut self, id: usize) -> u64 {
+        assert!(id < VIRTQUEUE_SIZE);
+        // SAFETY: only read claimed CPU metadata. The descriptor ID selects
+        // one half of one pinned page, without any contiguity assumption.
+        unsafe {
+            let storage = self.dma.as_mut_ptr();
+            if let Some(pin) = &(*VirtioDmaMemory::pin_slot(storage)) {
+                return pin.address(2 + id / 2) + (id % 2 * VIRTIO_BUFFER_BYTES) as u64;
+            }
+            #[cfg(test)]
+            {
+                addr_of_mut!((*storage).rx_buffers.0[id]) as u64
+            }
+            #[cfg(not(test))]
+            reject_device_init()
+        }
+    }
+
     fn stop_with(&mut self, config: &mut impl CommonConfig, polls: usize) -> bool {
         self.ready = false;
         if let Some(result) = self.power_stop {
@@ -850,15 +952,22 @@ impl VirtioNet {
         // Timeout retains the pin/page, including after a later zero status.
         if reset {
             fence(Ordering::Acquire);
+            // SAFETY: the permanent CPU claim is live even before queue setup.
+            let dynamic = unsafe { (*VirtioDmaMemory::pin_slot(self.dma.as_mut_ptr())).is_some() };
+            #[cfg(not(test))]
+            if !dynamic {
+                self.power_stop = Some(true);
+                return true;
+            }
             // SAFETY: the sole claim owns the CPU-only tail field; no DMA
             // descriptor exposes it and no reference escapes this expression.
-            let buffer = unsafe { (*self.dma.as_mut_ptr()).tx_queue.tx_allocation.take() };
+            let buffer = unsafe { (*self.queue(true)).tx_allocation.take() };
             if let Some(buffer) = buffer {
                 // SAFETY: terminal reset retired hardware queue access; clear
                 // the sole descriptor address before releasing its backing page.
                 unsafe {
                     write_volatile(
-                        addr_of_mut!((*self.dma.as_mut_ptr()).tx_queue.descriptors[0]),
+                        addr_of_mut!((*self.queue(true)).descriptors[0]),
                         VirtqDescriptor::empty(),
                     );
                 }
@@ -868,6 +977,29 @@ impl VirtioNet {
                     reject_device_init();
                 }
                 serial::println("FRAME_DEVICE_RETIRED device=virtio-tx reset=true reclaimed=true");
+            }
+            if dynamic {
+                // SAFETY: hardware has stopped and no further receive or
+                // transmit can enter. Unlink every descriptor before dropping
+                // the group pin, then scrub and free all six backing frames.
+                unsafe {
+                    for tx in [false, true] {
+                        let queue = self.queue(tx);
+                        for id in 0..VIRTQUEUE_SIZE {
+                            write_volatile(
+                                addr_of_mut!((*queue).descriptors[id]),
+                                VirtqDescriptor::empty(),
+                            );
+                        }
+                    }
+                    let pin = (*VirtioDmaMemory::pin_slot(self.dma.as_mut_ptr()))
+                        .take()
+                        .unwrap();
+                    self.frames.release_queues(pin);
+                }
+                serial::println(
+                    "FRAME_DEVICE_RETIRED device=virtio-rings-rx reset=true reclaimed=true",
+                );
             }
         }
         self.power_stop = Some(reset);
@@ -886,7 +1018,7 @@ impl VirtioNet {
         // SAFETY: exclusively claimed CPU-only field, outside all DMA extents;
         // initialization runs once before any TX publication.
         unsafe {
-            (*self.dma.as_mut_ptr()).tx_queue.tx_allocation = buffer;
+            (*self.queue(true)).tx_allocation = buffer;
         }
         allocated
     }
@@ -894,13 +1026,13 @@ impl VirtioNet {
     fn has_tx_buffer(&mut self) -> bool {
         // SAFETY: only the sole coordinator accesses the CPU-only tail field;
         // the temporary borrow ends before any queue mutation or device access.
-        unsafe { (*self.dma.as_mut_ptr()).tx_queue.tx_allocation.is_some() }
+        unsafe { (*self.queue(true)).tx_allocation.is_some() }
     }
 
     fn tx_buffer_address(&mut self) -> u64 {
         // SAFETY: the sole claim protects this CPU-only field, outside device
         // extents. Copy only the address; no Rust page reference is created.
-        if let Some(buffer) = unsafe { &(*self.dma.as_mut_ptr()).tx_queue.tx_allocation } {
+        if let Some(buffer) = unsafe { &(*self.queue(true)).tx_allocation } {
             return buffer.address();
         }
         // Old permanent-memory fixtures retain their original byte assertions.
@@ -972,13 +1104,11 @@ impl VirtioNet {
     }
 
     unsafe fn prepare_receive_queue(&mut self) {
-        let queue = addr_of_mut!((*self.dma.as_mut_ptr()).rx_queue);
-        let buffers =
-            addr_of_mut!((*self.dma.as_mut_ptr()).rx_buffers.0) as *mut [u8; VIRTIO_BUFFER_BYTES];
+        let queue = self.queue(false);
         for index in 0..VIRTQUEUE_SIZE {
             write_volatile(
                 addr_of_mut!((*queue).descriptors[index]),
-                VirtqDescriptor::receive(buffers.add(index) as u64),
+                VirtqDescriptor::receive(self.rx_address(index)),
             );
             write_volatile(addr_of_mut!((*queue).available.ring[index]), index as u16);
         }
@@ -1041,8 +1171,8 @@ impl FrameDevice for VirtioNet {
         // An idle queue cannot have unconsumed completions. Check before
         // reserving/writing, so an unsolicited old completion cannot retire a
         // new publication and permit CPU reuse of a device-owned buffer.
-        // SAFETY: sole CPU owner, permanent queue; this reads only device state.
-        let used = unsafe { read_volatile(addr_of!((*self.dma.as_mut_ptr()).tx_queue.used.index)) };
+        // SAFETY: sole CPU owner, pinned queue; this reads only device state.
+        let used = unsafe { read_volatile(addr_of!((*self.queue(true)).used.index)) };
         fence(Ordering::Acquire);
         if used != self.tx.used_index() {
             self.tx.quarantine();
@@ -1060,7 +1190,7 @@ impl FrameDevice for VirtioNet {
         // the used-index acquire. Invalid/unknown outcomes retain the allocation
         // and quarantine both data paths before any subsequent buffer mutation.
         unsafe {
-            let queue = addr_of_mut!((*self.dma.as_mut_ptr()).tx_queue);
+            let queue = self.queue(true);
             let mut observed_interrupt = VIRTIO_INTERRUPT_EPOCH.load(Ordering::Acquire);
             let buffer = self.tx_buffer_address() as *mut u8;
             core::ptr::write_bytes(buffer, 0, total_length);
@@ -1144,12 +1274,12 @@ impl FrameDevice for VirtioNet {
         if !self.ready || self.rx.is_quarantined() || self.tx.is_quarantined() {
             return false;
         }
-        // SAFETY: exclusive CPU claim and permanent coherent backing. The used
+        // SAFETY: exclusive CPU claim and pinned coherent backing. The used
         // index is acquired before inspecting a bounded immutable completion
         // batch and exact writable descriptors. Copy precedes release repost;
         // any invalid admission returns without copying or relinquishing DMA.
         unsafe {
-            let queue = addr_of_mut!((*self.dma.as_mut_ptr()).rx_queue);
+            let queue = self.queue(false);
             let pending = self.rx.pending();
             // Preserve new interrupt readiness while draining the admitted
             // snapshot. Replacing it could mix completions from before/after
@@ -1190,8 +1320,6 @@ impl FrameDevice for VirtioNet {
                     serial::println("VIRTIO_NET_RX_INVALID_COMPLETION queue=quarantined");
                     return self.fail();
                 }
-                let buffers = addr_of!((*self.dma.as_mut_ptr()).rx_buffers.0)
-                    as *const [u8; VIRTIO_BUFFER_BYTES];
                 for entry in &entries[..count] {
                     // Batch admission established this ID is in bounds. Never
                     // follow device-supplied addresses: require the exact fixed
@@ -1199,7 +1327,7 @@ impl FrameDevice for VirtioNet {
                     // or repost of even the first completed buffer.
                     let id = entry.descriptor as usize;
                     let descriptor = read_volatile(addr_of!((*queue).descriptors[id]));
-                    if descriptor != VirtqDescriptor::receive(buffers.add(id) as u64) {
+                    if descriptor != VirtqDescriptor::receive(self.rx_address(id)) {
                         self.rx.quarantine();
                         serial::println("VIRTIO_NET_RX_INVALID_DESCRIPTOR queue=quarantined");
                         return self.fail();
@@ -1221,13 +1349,8 @@ impl FrameDevice for VirtioNet {
             let within_profile = frame_length <= MAX_FRAME;
             if within_profile {
                 packet.owner = PacketOwner::Driver;
-                let buffers = addr_of!((*self.dma.as_mut_ptr()).rx_buffers.0)
-                    as *const [u8; VIRTIO_BUFFER_BYTES];
                 core::ptr::copy_nonoverlapping(
-                    buffers
-                        .add(descriptor)
-                        .cast::<u8>()
-                        .add(VIRTIO_NET_HEADER_BYTES),
+                    (self.rx_address(descriptor) as *const u8).add(VIRTIO_NET_HEADER_BYTES),
                     packet.bytes.as_mut_ptr(),
                     frame_length,
                 );
@@ -1821,6 +1944,109 @@ mod completion_tests {
     }
 
     #[test]
+    fn dynamic_queue_cutoffs_return_every_unpublished_page() {
+        for cutoff in 0..=QUEUE_PAGES {
+            let mut device = host_device();
+            device.frames.cutoff = cutoff;
+            device.frames.deny_pin = cutoff == QUEUE_PAGES;
+            assert!(!device.allocate_queues());
+            assert_eq!(device.frames.frees, cutoff);
+            assert!(device.frames.scrubbed());
+            device.frames.deny_pin = false;
+            device.frames.cutoff = QUEUE_PAGES;
+            assert!(device.allocate_queues());
+            assert!(!device.allocate_queues());
+            assert!(!device.allocate_tx_buffer());
+            assert_eq!(device.frames.frees, cutoff);
+            assert!(device.stop_with(
+                &mut Config {
+                    reads: 0,
+                    writes: 0,
+                    delay: 0
+                },
+                1
+            ));
+            assert_eq!(device.frames.frees, cutoff + QUEUE_PAGES);
+            assert!(device.frames.scrubbed());
+        }
+    }
+
+    #[test]
+    fn dynamic_rx_all_descriptors_retire_together_only_on_reset() {
+        let _fixture = COMPLETION_FIXTURE.lock().unwrap();
+        for delay in 0..=4 {
+            let mut device = host_device();
+            admit_host_lifecycle(&mut device);
+            let mut notify = 0u16;
+            device.rx_notify = &mut notify as *mut u16 as u64;
+            for cycle in 0..2 {
+                assert!(device.allocate_queues());
+                assert!(device.allocate_tx_buffer());
+                device.ready = true;
+                let mut packet = PacketBuffer::empty();
+                // SAFETY: host-only aligned storage, no hardware walker or
+                // concurrent device. Publish one complete eight-buffer batch.
+                unsafe {
+                    device.prepare_receive_queue();
+                    let queue = device.queue(false);
+                    for id in 0..VIRTQUEUE_SIZE {
+                        let address = device.rx_address(id);
+                        assert_eq!((*queue).descriptors[id], VirtqDescriptor::receive(address));
+                        core::ptr::write_bytes(
+                            address as *mut u8,
+                            id as u8 + 1,
+                            VIRTIO_BUFFER_BYTES,
+                        );
+                        (*queue).used.ring[id] = VirtqUsedElement {
+                            id: id as u32,
+                            length: VIRTIO_NET_HEADER_BYTES as u32 + 60,
+                        };
+                    }
+                    (*queue).used.index = VIRTQUEUE_SIZE as u16;
+                }
+                record_virtio_interrupt();
+                for id in 0..VIRTQUEUE_SIZE {
+                    assert!(device.receive(&mut packet));
+                    assert_eq!(&packet.bytes[..60], &[id as u8 + 1; 60]);
+                }
+                let mut config = Config {
+                    reads: 0,
+                    writes: 0,
+                    delay,
+                };
+                let reset = delay < 4;
+                assert_eq!(device.stop_with(&mut config, 4), reset);
+                assert_eq!(device.frames.frees, (cycle + usize::from(reset)) * 7);
+                config.delay = 0;
+                assert_eq!(device.stop_with(&mut config, 4), reset);
+                assert!(!device.receive(&mut packet));
+                if !reset {
+                    assert!(!device.prepare_restart_with(&mut config, 4));
+                    // SAFETY: failed reset retains all fixture RAM and pins.
+                    unsafe {
+                        for id in 0..VIRTQUEUE_SIZE {
+                            let address = device.rx_address(id);
+                            assert_eq!((*device.queue(false)).descriptors[id].address, address);
+                            assert_eq!(
+                                core::slice::from_raw_parts(
+                                    address as *const u8,
+                                    VIRTIO_BUFFER_BYTES
+                                ),
+                                &[id as u8 + 1; VIRTIO_BUFFER_BYTES]
+                            );
+                        }
+                    }
+                    break;
+                }
+                assert!(device.frames.scrubbed());
+                if cycle == 0 {
+                    assert!(device.prepare_restart_with(&mut config, 4));
+                }
+            }
+        }
+    }
+
+    #[test]
     fn dynamic_tx_page_retires_only_after_terminal_reset() {
         let _fixture = COMPLETION_FIXTURE.lock().unwrap();
         for (delay, polls, reset) in [(0, 1, true), (3, 4, true), (4, 4, false), (0, 0, false)] {
@@ -1891,7 +2117,7 @@ mod completion_tests {
             let mut device = host_device();
             device.frames.deny_pin = deny_pin;
             device.frames.deny_allocation = !deny_pin;
-            // SAFETY: fixture owns this live permanent queue; no device runs.
+            // SAFETY: fixture owns this live pinned queue; no device runs.
             unsafe {
                 (*device.dma.as_mut_ptr()).tx_queue.available.index = 73;
             }

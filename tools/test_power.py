@@ -24,6 +24,7 @@ from test_scripting import disk_fixture
 
 CASES = ("shutdown", "reboot", "unavailable", "failed-flush")
 NETWORK_READY = ["VIRTIO_NET_MSIX_READY vector=48 queues=rx,tx",
+                 "FRAME_DEVICE_PINNED device=virtio-rings-rx pages=6",
                  "FRAME_DEVICE_PINNED device=virtio-tx pages=1",
                  "NETWORK_DEVICE_READY driver=virtio-net-pci transport=modern-pci"]
 FLUSH_FAILURE = '[inject-error]\nevent = "flush_to_disk"\nerrno = "5"\nonce = "on"\nimmediately = "off"\n'
@@ -56,6 +57,7 @@ class Proof:
                    "POWER_PROCESSES_STOPPED"]
         if case in ("shutdown", "reboot"):
             records.append("FRAME_DEVICE_RETIRED device=virtio-tx reset=true reclaimed=true")
+            records.append("FRAME_DEVICE_RETIRED device=virtio-rings-rx reset=true reclaimed=true")
         records.append("POWER_NETWORK_STOPPED")
         if case == "failed-flush":
             records += ["ATA_COMMAND_ERROR phase=complete status=0x41 error=0x4",

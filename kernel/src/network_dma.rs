@@ -1,7 +1,7 @@
-//! Physical allocator adapter for the driver's one dynamically pinned TX page.
+//! Physical allocator adapter for the driver's pinned split rings, RX and TX pages.
 use kernel::{
     dma_buffer::BufferMemory,
-    frame_grant::{BufferUse, Grant, Kind, Owner},
+    frame_grant::{BufferUse, Grant, Kind, Owner, QueuePin, QUEUE_PAGES},
 };
 
 #[cfg(not(test))]
@@ -48,7 +48,9 @@ struct Page([u8; 4096]);
 #[cfg(test)]
 pub(super) struct DriverFrames {
     ledger: kernel::frame_grant::Ledger<8>,
-    page: std::boxed::Box<Page>,
+    pages: [std::boxed::Box<Page>; QUEUE_PAGES + 1],
+    live: [bool; QUEUE_PAGES + 1],
+    pub cutoff: usize,
     pub allocated: bool,
     pub frees: usize,
     pub deny_pin: bool,
@@ -60,7 +62,9 @@ impl DriverFrames {
     pub fn new() -> Self {
         Self {
             ledger: kernel::frame_grant::Ledger::new(),
-            page: std::boxed::Box::new(Page([0; 4096])),
+            pages: core::array::from_fn(|_| std::boxed::Box::new(Page([0; 4096]))),
+            live: [false; QUEUE_PAGES + 1],
+            cutoff: usize::MAX,
             allocated: false,
             frees: 0,
             deny_pin: false,
@@ -71,24 +75,26 @@ impl DriverFrames {
         self.ledger.new_owner()
     }
     pub fn bytes(&self) -> &[u8; 4096] {
-        &self.page.0
+        &self.pages[0].0
     }
 }
 
 #[cfg(test)]
-// SAFETY: this host fixture owns one live aligned page and refuses a second
+// SAFETY: this host fixture owns separate aligned pages and refuses duplicate
 // allocation. Its ledger creates fresh grants and atomic pin admission; denied
 // pins publish nothing. No device runs, and release scrubs only the exact grant.
 unsafe impl BufferMemory for DriverFrames {
     fn allocate_buffer(&mut self) -> Option<Grant> {
-        if self.allocated || self.deny_allocation {
+        if self.ledger.live() >= self.cutoff || self.deny_allocation {
             return None;
         }
-        let address = self.page.0.as_mut_ptr() as u64;
+        let index = self.live.iter().position(|&used| !used)?;
+        let address = self.pages[index].0.as_mut_ptr() as u64;
         let grant = self
             .ledger
             .allocate(Owner::KERNEL, Kind::Buffer, || Some(address))?;
-        self.page.0.fill(0);
+        self.pages[index].0.fill(0);
+        self.live[index] = true;
         self.allocated = true;
         Some(grant)
     }
@@ -102,11 +108,67 @@ unsafe impl BufferMemory for DriverFrames {
         self.ledger.retire_buffer_use(token, peer)
     }
     unsafe fn free_buffer(&mut self, grant: Grant) -> bool {
-        self.ledger.release(grant, |_| {
-            self.page.0.fill(0);
-            self.allocated = false;
+        self.ledger.release(grant, |address| {
+            let index = self
+                .pages
+                .iter()
+                .position(|page| page.0.as_ptr() as u64 == address)
+                .unwrap();
+            self.pages[index].0.fill(0);
+            self.live[index] = false;
+            self.allocated = self.live.contains(&true);
             self.frees += 1;
             true
         })
+    }
+}
+
+impl DriverFrames {
+    pub fn allocate_queues(&mut self) -> Option<QueuePin> {
+        let peer = self.new_peer()?;
+        let mut pages = [None; QUEUE_PAGES];
+        for page in &mut pages {
+            *page = self.allocate_buffer();
+            if page.is_none() {
+                break;
+            }
+        }
+        if pages.iter().all(Option::is_some) {
+            let grants = pages.map(Option::unwrap);
+            #[cfg(test)]
+            let pin = if self.deny_pin {
+                None
+            } else {
+                self.ledger.pin_queues(grants, peer)
+            };
+            #[cfg(not(test))]
+            let pin = crate::memory::pin_queues(grants, peer);
+            if pin.is_some() {
+                return pin;
+            }
+        }
+        for page in pages.into_iter().rev().flatten() {
+            // SAFETY: no pin or descriptor was published on this path.
+            assert!(unsafe { self.free_buffer(page) });
+        }
+        None
+    }
+
+    /// # Safety
+    /// Terminal reset observed, all descriptors cleared and CPU access ended.
+    pub unsafe fn release_queues(&mut self, pin: QueuePin) {
+        #[cfg(test)]
+        let pages = self.ledger.retire_queues(&pin, pin.peer());
+        #[cfg(not(test))]
+        // SAFETY: caller has stopped hardware and retired every access.
+        let pages = unsafe { crate::memory::retire_queues(&pin) };
+        for page in pages.expect("queue retirement lost ownership") {
+            // SAFETY: exact group retirement succeeded before any page scrub.
+            assert!(unsafe { self.free_buffer(page) });
+        }
+    }
+    #[cfg(test)]
+    pub fn scrubbed(&self) -> bool {
+        self.ledger.live() == 0 && self.pages.iter().all(|page| page.0 == [0; 4096])
     }
 }

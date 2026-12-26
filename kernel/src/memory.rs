@@ -207,6 +207,22 @@ pub fn share_buffer(grant: Grant, borrower: Owner) -> Option<BufferUse> {
     with_memory(|_, grants| grants.share_buffer(grant, borrower))
 }
 #[allow(dead_code)]
+pub fn pin_queues(
+    pages: [Grant; kernel::frame_grant::QUEUE_PAGES],
+    peer: Owner,
+) -> Option<kernel::frame_grant::QueuePin> {
+    with_memory(|_, g| g.pin_queues(pages, peer))
+}
+
+/// # Safety
+/// The device must have completed terminal reset and all descriptors and
+/// CPU accesses must have retired before unpinning this exact queue set.
+pub unsafe fn retire_queues(
+    pin: &kernel::frame_grant::QueuePin,
+) -> Option<[Grant; kernel::frame_grant::QUEUE_PAGES]> {
+    with_memory(|_, g| g.retire_queues(pin, pin.peer()))
+}
+
 pub fn pin_device_buffer(grant: Grant, device: Owner) -> Option<BufferUse> {
     with_memory(|_, grants| grants.pin_device_buffer(grant, device))
 }
