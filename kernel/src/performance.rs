@@ -70,3 +70,15 @@ pub fn spans() -> Result<Report, core::fmt::Error> {
         .map_err(|_| core::fmt::Error)?
         .report()
 }
+
+/// Keep the original exclusion boundary and record all returning outcomes,
+/// including early validation failures and already-masked callers.
+pub fn masked_retirement<R>(operation: impl FnOnce() -> R) -> R {
+    crate::arch::without_interrupts(|| {
+        let start = crate::arch::timestamp_cycles();
+        let result = operation();
+        let end = crate::arch::timestamp_cycles();
+        transition(|meter| meter.teardown(start, end));
+        result
+    })
+}

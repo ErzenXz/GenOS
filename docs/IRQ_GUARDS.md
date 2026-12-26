@@ -551,3 +551,11 @@ exact IF-off time or pending-edge latency. Initial boot masking, terminal
 paths and the ongoing snapshot interval are excluded. Missing transitions
 or regressing timestamps fail the measured image. The normal image omits
 the meter. Revert the measured hooks and snapshot together to roll back.
+
+`SPAN_DROP` counts completed masks containing user address-space destruction,
+including early refusals. Its inner maximum covers the longest individual
+validation/revocation/table walk/scrub/release attempt. Its upper maximum
+includes the entire containing interval even when the caller already had IF
+clear. Multiple attempts under one mask count once. Separate masks such as
+the preceding kernel-root switch remain in the origin totals. This does
+not measure wall time from exit to reap.

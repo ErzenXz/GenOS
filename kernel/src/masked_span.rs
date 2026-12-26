@@ -33,6 +33,7 @@ struct Open {
     origin: Origin,
     before: u64,
     inside: u64,
+    teardown: Option<u64>,
 }
 
 #[derive(Default, Clone, Copy)]
@@ -45,6 +46,7 @@ pub struct Meter {
     gate: Samples,
     syscall: Samples,
     iret: Samples,
+    teardown: Samples,
 }
 
 impl Meter {
@@ -62,6 +64,7 @@ impl Meter {
             gate: EMPTY,
             syscall: EMPTY,
             iret: EMPTY,
+            teardown: EMPTY,
         }
     }
 
@@ -85,6 +88,9 @@ impl Meter {
                 Origin::Syscall => &mut self.syscall,
             }
             .record(inner, upper);
+            if let Some(duration) = open.teardown {
+                self.teardown.record(duration, upper);
+            }
             if iret {
                 self.iret.record(inner, upper);
             }
@@ -93,7 +99,21 @@ impl Meter {
             origin,
             before: pre_cli.unwrap_or(exit),
             inside: now,
+            teardown: None,
         });
+        true
+    }
+
+    /// Attribute retirement to the enclosing mask, even on refusal. Several
+    /// attempts in one continuous span share one bound and retain the longest.
+    pub fn teardown(&mut self, start: u64, end: u64) -> bool {
+        let Some(open) = self.active.as_mut() else {
+            return false;
+        };
+        if start < open.inside || end < start {
+            return false;
+        }
+        open.teardown = Some(open.teardown.unwrap_or(0).max(end - start));
         true
     }
 
@@ -120,6 +140,7 @@ impl Meter {
             ("GATE", self.gate),
             ("SYS", self.syscall),
             ("IRET", self.iret),
+            ("DROP", self.teardown),
         ] {
             writeln!(
                 out,
@@ -178,6 +199,30 @@ mod tests {
     }
 
     #[test]
+    fn retirements_share_outer_budget_and_clear_on_reuse() {
+        let mut m = Meter::new();
+        assert!(m.leave(false, 1));
+        assert!(!m.teardown(2, 3));
+        assert!(m.enter(Cli, Some(4), 5));
+        assert!(!m.teardown(4, 6));
+        assert!(!m.teardown(7, 6));
+        assert!(m.teardown(6, 11));
+        assert!(m.teardown(11, 12));
+        assert!(m.leave(false, 15));
+        assert!(m.enter(Gate, None, 18));
+        assert!(m.leave(true, 25));
+        assert!(m.enter(Syscall, None, 30));
+        assert_eq!(
+            m.teardown,
+            Samples {
+                count: 1,
+                inner: 5,
+                upper: 14
+            }
+        );
+    }
+
+    #[test]
     fn exhausted_samples_keep_maximum_and_fit_snapshot() {
         let mut m = Meter::new();
         let mut s = Samples {
@@ -190,6 +235,7 @@ mod tests {
         m.gate = s;
         m.syscall = s;
         m.iret = s;
+        m.teardown = s;
         assert!(m.report().is_ok());
     }
 }
