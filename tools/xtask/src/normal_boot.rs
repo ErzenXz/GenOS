@@ -461,6 +461,38 @@ const STEPS: &[(&str, Reply)] = &[
         Reply::Exact("Use /USER/... for files; JOB is the number shown by run or ps."),
     ),
     ("wait 17\r", Reply::Exact("reaped job 17 exited status=2")),
+    (
+        "dns6 genos.test@fec00000000000000000000000000002:18082\r",
+        Reply::Nic("dns6 20010db8000000000000000000000042", "dns6 unavailable"),
+    ),
+    (
+        "wait 18\r",
+        Reply::Nic(
+            "reaped job 18 exited status=0",
+            "reaped job 18 exited status=2",
+        ),
+    ),
+    (
+        "dns6 wrong.test@fec00000000000000000000000000002:18082\r",
+        Reply::Exact("dns6 unavailable"),
+    ),
+    ("wait 19\r", Reply::Exact("reaped job 19 exited status=2")),
+    (
+        "dns6 silent.test@fec00000000000000000000000000002:18082\r",
+        Reply::Exact("dns6 unavailable"),
+    ),
+    ("wait 20\r", Reply::Exact("reaped job 20 exited status=2")),
+    (
+        "dns6 a:genos.test@fec00000000000000000000000000002:18082\r",
+        Reply::Nic("dns6 c000022a", "dns6 unavailable"),
+    ),
+    (
+        "wait 21\r",
+        Reply::Nic(
+            "reaped job 21 exited status=0",
+            "reaped job 21 exited status=2",
+        ),
+    ),
     ("cd /\r", Reply::Exact("/")),
     ("ps\r", Reply::Exact("no jobs")),
     ("mem\r", Reply::Exact("consistent=yes")),
@@ -526,7 +558,10 @@ impl Transcript {
             let endpoint = format!("10.0.2.2 {port}");
             self.commands = STEPS
                 .iter()
-                .map(|(cmd, _)| cmd.replace("10.0.2.2 18082", &endpoint))
+                .map(|(cmd, _)| {
+                    cmd.replace("10.0.2.2 18082", &endpoint)
+                        .replace("0002:18082", &format!("0002:{port}"))
+                })
                 .collect();
         }
         self

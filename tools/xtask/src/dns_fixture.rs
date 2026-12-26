@@ -70,8 +70,16 @@ fn response(query: &[u8]) -> Option<Vec<u8>> {
 
 impl Fixture {
     pub fn start(port: u16) -> Result<Self, String> {
-        let socket = UdpSocket::bind(("127.0.0.1", port))
-            .map_err(|e| format!("bind C2 DNS witness: {e}"))?;
+        Self::bind("127.0.0.1", port)
+    }
+
+    pub fn start6(port: u16) -> Result<Self, String> {
+        Self::bind("::1", port)
+    }
+
+    fn bind(host: &str, port: u16) -> Result<Self, String> {
+        let socket =
+            UdpSocket::bind((host, port)).map_err(|e| format!("bind C2 DNS witness: {e}"))?;
         socket
             .set_read_timeout(Some(Duration::from_millis(50)))
             .map_err(|e| e.to_string())?;
@@ -129,6 +137,26 @@ impl Drop for Fixture {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn ipv6_witness_requires_an_ipv6_datagram() {
+        let socket = UdpSocket::bind("[::1]:0").unwrap();
+        let port = socket.local_addr().unwrap().port();
+        drop(socket);
+        let fixture = Fixture::start6(port).unwrap();
+        let client = UdpSocket::bind("[::1]:0").unwrap();
+        client
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .unwrap();
+        let query=b"\x47\x36\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x05genos\x04test\x00\x00\x1c\x00\x01";
+        client.send_to(query, ("::1", port)).unwrap();
+        let mut buf = [0; 128];
+        let (len, peer) = client.recv_from(&mut buf).unwrap();
+        assert!(peer.is_ipv6());
+        assert_eq!(&buf[..len], response(query).unwrap());
+        let counts = fixture.finish().unwrap();
+        assert_eq!((counts.a, counts.aaaa), (0, 1));
+    }
+
     #[test]
     fn aaaa_fixture_validates_type_truncation_and_negative_replies() {
         let mut query = vec![0x12, 0x34, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0];
