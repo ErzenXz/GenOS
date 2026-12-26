@@ -242,3 +242,63 @@ pub(super) fn run() {
         );
     });
 }
+
+/// Run against an actual pipeline launch before its first dispatch. Leave
+/// literal mode active for the caller's controlled kill and stale-handle test.
+pub(super) fn delegate(manager: &mut ProcessManager, key: ProcessKey, child: u64) {
+    use genos_abi::{
+        USER_CONSOLE_INTERRUPT_ARM as ARM, USER_CONSOLE_INTERRUPT_DISARM as DISARM,
+        USER_CONSOLE_MODE_DELEGATE as JOIN,
+    };
+    let index = key.slot as usize;
+    let token = manager.slots[index].as_ref().unwrap().process.token;
+    let console = manager.slots[0].as_ref().unwrap().process.console_handle;
+    input_wait(manager, index);
+    check(
+        manager.slots[index]
+            .as_ref()
+            .unwrap()
+            .pending_input
+            .is_none(),
+    );
+    check(control(manager, index, token, SET, 0) == DENIED);
+    check(control(manager, 0, console, JOIN, child) == DENIED);
+    for round in 0..2 {
+        manager.complete_console_interrupt(0, console, ARM);
+        check(control(manager, 0, console ^ 1, JOIN, child) == DENIED);
+        check(control(manager, 0, console, JOIN, child ^ 1) == DENIED);
+        check(control(manager, 0, console, JOIN, child) == 0);
+        check(control(manager, 0, console, JOIN, child) == DENIED);
+        check(control(manager, index, token ^ 1, SET, 0) == DENIED);
+        check(control(manager, index, token, SET, 2) == 0);
+        check(manager.console_mode() == 2);
+        input_wait(manager, index);
+        check(manager.console_input_ready());
+        if round == 0 {
+            manager.complete_console_interrupt(0, console, DISARM);
+            check(!manager.console_input_ready() && manager.console_mode() == DEFAULT);
+            check(
+                manager.slots[index]
+                    .as_ref()
+                    .unwrap()
+                    .pending_input
+                    .is_none(),
+            );
+            check(control(manager, index, token, GET, 0) == DENIED);
+        } else {
+            check(
+                manager
+                    .deliver_console_input(InputEvent::Key(KeyEvent::Cancel))
+                    .unwrap()
+                    .is_none(),
+            );
+            check(manager.console_input_ready());
+            check(
+                manager
+                    .deliver_console_input(InputEvent::Key(KeyEvent::Char(b'Z')))
+                    .unwrap()
+                    .is_some(),
+            );
+        }
+    }
+}

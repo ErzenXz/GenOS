@@ -385,6 +385,10 @@ impl RuntimeCoordinator {
         self.services.backend().console_input_ready()
     }
 
+    pub fn console_waiter(&self) -> Option<kernel::process_handle::ProcessKey> {
+        self.services.backend().console_waiter()
+    }
+
     pub fn console_mode(&self) -> u64 {
         self.services.backend().console_mode()
     }

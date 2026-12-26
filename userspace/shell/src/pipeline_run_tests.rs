@@ -252,6 +252,10 @@ impl Backend for Fixture {
         self.ends.remove(&worker.writer);
         worker.state = State::Done(137);
     }
+    fn delegate(&mut self, child: u64) -> bool {
+        assert!(self.children.contains_key(&child));
+        !self.failure("delegate")
+    }
     fn cancel(&mut self, child: u64) -> bool {
         let canceled = !self.children[&child].hold;
         self.cancellations += usize::from(canceled);
@@ -753,4 +757,23 @@ fn background_rejects_console_output_exhaustion_and_partial_launch_without_a_rec
     let before = slot.job.backend.calls.clone();
     assert_eq!(slot.launch(&plan()), Err(LaunchError::Exhausted));
     assert_eq!(slot.job.backend.calls, before);
+}
+
+#[test]
+fn partial_delegation_failure_reclaims_the_entire_group_before_reuse() {
+    for position in 1..=3 {
+        let mut backend = Fixture::new();
+        backend.fail = Some(("delegate", position));
+        let mut slot = Background::new(&mut backend);
+        let id = slot.launch(&plan()).unwrap();
+        assert!(slot.advance());
+        assert!(!slot.job.backend.calls.contains_key("delegate"));
+        assert_eq!(slot.collect(id, false).unwrap().status, 2);
+        assert_eq!(slot.job.backend.calls["delegate"], position);
+        slot.job.backend.retired();
+        let next = slot.launch(&plan()).unwrap();
+        assert_eq!(slot.collect(next, false).unwrap().status, 0);
+        assert_eq!(slot.job.backend.calls["delegate"], position + 3);
+        slot.job.backend.retired();
+    }
 }

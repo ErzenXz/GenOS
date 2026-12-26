@@ -154,6 +154,13 @@ impl Backend for Native {
         let _ = runtime::process_kill(child);
     }
 
+    fn delegate(&mut self, child: u64) -> bool {
+        matches!(
+            runtime::console_mode(self.console, runtime::CONSOLE_MODE_DELEGATE, child),
+            0 | runtime::ERROR_UNAVAILABLE
+        )
+    }
+
     fn cancel(&mut self, child: u64) -> bool {
         runtime::stream_cancel(child).is_ok()
     }
@@ -206,7 +213,12 @@ pub(super) fn execute(
                 runtime::IMAGE_LAYOUT_VERSION,
                 runtime::FEATURE_STREAMS
                     | runtime::FEATURE_PIPELINES
-                    | runtime::FEATURE_CONSOLE_INTERRUPT,
+                    | runtime::FEATURE_CONSOLE_INTERRUPT
+                    | if cfg!(feature = "validation-boot") {
+                        0
+                    } else {
+                        runtime::FEATURE_FOREGROUND
+                    },
             ) == 0
                 && runtime::console_interrupt(console, runtime::CONSOLE_INTERRUPT_ARM) == 0 =>
         {
@@ -219,6 +231,7 @@ pub(super) fn execute(
             #[cfg(not(feature = "validation-boot"))]
             let report = {
                 let mut job = runner::Job::start(&plan, &mut backend);
+                job.foreground();
                 loop {
                     if let Some(report) = job.step() {
                         break report;
@@ -294,7 +307,8 @@ pub(super) fn control(
             let required = runtime::FEATURE_STREAMS
                 | runtime::FEATURE_PIPELINES
                 | runtime::FEATURE_CONSOLE_INTERRUPT
-                | runtime::FEATURE_TIMED_INPUT;
+                | runtime::FEATURE_TIMED_INPUT
+                | runtime::FEATURE_FOREGROUND;
             if runtime::check_compatibility(
                 runtime::ABI_VERSION,
                 runtime::IMAGE_LAYOUT_VERSION,

@@ -110,6 +110,9 @@ pub const USER_FEATURE_UPTIME: u64 = 2048;
 /// Suspend or restore scheduling of a live child selected by a process handle.
 pub const USER_SYSCALL_PROCESS_PAUSE: u64 = 70;
 pub const USER_FEATURE_PROCESS_PAUSE: u64 = 4096;
+/// Armed shell can enroll one owned pipeline process per console_mode call.
+pub const USER_FEATURE_FOREGROUND: u64 = 8192;
+pub const USER_CONSOLE_MODE_DELEGATE: u64 = 2;
 pub const USER_PROCESS_QUOTA_GET: u64 = 0;
 pub const USER_PROCESS_QUOTA_SET: u64 = 1;
 pub const USER_CONSOLE_MODE_GET: u64 = 0;
@@ -149,7 +152,8 @@ pub const USER_FEATURES: u64 = USER_FEATURE_OWNED_HEAP
     | USER_FEATURE_PROCESS_QUOTA
     | USER_FEATURE_TIMED_INPUT
     | USER_FEATURE_UPTIME
-    | USER_FEATURE_PROCESS_PAUSE;
+    | USER_FEATURE_PROCESS_PAUSE
+    | USER_FEATURE_FOREGROUND;
 pub const USER_HEAP_PAGE_CAPACITY: u64 = 32;
 pub const USER_CONSOLE_LINE_OUTPUT: u64 = 0;
 pub const USER_CONSOLE_LINE_PROMPT: u64 = 1;

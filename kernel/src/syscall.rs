@@ -644,7 +644,8 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
         genos_abi::USER_SYSCALL_CONSOLE_MODE
             if args[0] != 0
                 && ((args[1] == genos_abi::USER_CONSOLE_MODE_GET && args[2] == 0)
-                    || (args[1] == genos_abi::USER_CONSOLE_MODE_SET && args[2] & !3 == 0))
+                    || (args[1] == genos_abi::USER_CONSOLE_MODE_SET && args[2] & !3 == 0)
+                    || (args[1] == genos_abi::USER_CONSOLE_MODE_DELEGATE && args[2] != 0))
                 && args[3..] == [0; 3] =>
         {
             Ok(SyscallAction::ConsoleMode {
@@ -1135,7 +1136,16 @@ mod tests {
                 mode: 0
             })
         );
+        assert!(matches!(
+            dispatch(
+                USER_SYSCALL_CONSOLE_MODE,
+                [1, USER_CONSOLE_MODE_DELEGATE, 9, 0, 0, 0]
+            ),
+            Ok(SyscallAction::ConsoleMode { mode: 9, .. })
+        ));
         for args in [
+            [1, 2, 9, 1, 0, 0],
+            [1, 3, 9, 0, 0, 0],
             [0; 6],
             [1, 2, 0, 0, 0, 0],
             [1, 0, 1, 0, 0, 0],

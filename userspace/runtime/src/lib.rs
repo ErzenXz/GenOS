@@ -90,15 +90,19 @@ pub fn console_interrupt(console: u64, operation: u64) -> u64 {
     }
 }
 pub use genos_abi::{
+    USER_CONSOLE_MODE_DELEGATE as CONSOLE_MODE_DELEGATE,
     USER_CONSOLE_MODE_ECHO as CONSOLE_MODE_ECHO, USER_CONSOLE_MODE_GET as CONSOLE_MODE_GET,
     USER_CONSOLE_MODE_LITERAL as CONSOLE_MODE_LITERAL, USER_CONSOLE_MODE_SET as CONSOLE_MODE_SET,
     USER_FEATURE_CONSOLE_MODE as FEATURE_CONSOLE_MODE,
+    USER_FEATURE_FOREGROUND as FEATURE_FOREGROUND,
 };
 
 /// Check FEATURE_CONSOLE_MODE first. GET (mode zero) returns mode bits; SET
 /// returns zero. ECHO enables local serial input echo; LITERAL delivers every
-/// serial byte as KEY_CHAR without escape decoding or CR/LF folding. Only the
-/// live console process can change modes; exit/fault/kill restores its baseline.
+/// serial byte as KEY_CHAR without escape decoding or CR/LF folding. With
+/// FEATURE_FOREGROUND an armed shell passes DELEGATE and an owned pipeline
+/// handle. Enrolled children use their startup token for GET/SET until
+/// retirement or disarm. Raw Ctrl-C remains reserved for the shell.
 pub fn console_mode(console: u64, operation: u64, mode: u64) -> u64 {
     // SAFETY: scalar-only trap; the manager authenticates the exact live console
     // capability and registry rights before reading or changing bounded mode state.

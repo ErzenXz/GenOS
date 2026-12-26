@@ -26,6 +26,7 @@ pub fn run_terminal(_boot_info: &'static BootInfo, mut runtime: RuntimeCoordinat
     let mut prompt = SerialPrompt::new();
     let mut decoder = SerialKeys::new();
     let mut previous_mode = runtime.console_mode();
+    let mut previous_delegate = None;
     serial::println("");
     if initial_prompt_sent {
         serial::print("genos> ");
@@ -39,23 +40,28 @@ pub fn run_terminal(_boot_info: &'static BootInfo, mut runtime: RuntimeCoordinat
         let mode = runtime.console_mode();
         let echo = mode & genos_abi::USER_CONSOLE_MODE_ECHO != 0;
         let literal = mode & genos_abi::USER_CONSOLE_MODE_LITERAL != 0;
-        if mode != previous_mode {
+        let interrupt_armed = runtime.console_interrupt_armed();
+        let delegate = interrupt_armed.then(|| runtime.console_waiter()).flatten();
+        if mode != previous_mode || delegate != previous_delegate {
+            previous_delegate = delegate;
             // An old partial escape or CR must not survive a mode change or
             // owner retirement into a new owner's input interpretation.
             decoder = SerialKeys::new();
             last_was_cr = false;
             previous_mode = mode;
         }
-        let interrupt_armed = runtime.console_interrupt_armed();
         if runtime.console_process_active() && (runtime.console_input_ready() || interrupt_armed) {
             // During a command only an actual Ctrl-C byte interrupts. Decoder
             // Cancel also means incomplete Escape/paste overflow at a prompt;
             // those must not acquire whole-pipeline cancellation authority.
-            let mut key = if interrupt_armed || literal {
+            let discard = interrupt_armed && delegate.is_none();
+            let mut key = if discard || literal {
                 decoder = SerialKeys::new();
                 None
             } else {
-                decoder.expire(tick)
+                decoder
+                    .expire(tick)
+                    .filter(|key| !interrupt_armed || *key != KeyEvent::Cancel)
             };
             if key.is_none() {
                 for _ in 0..16 {
@@ -71,7 +77,9 @@ pub fn run_terminal(_boot_info: &'static BootInfo, mut runtime: RuntimeCoordinat
                             key = Some(KeyEvent::Cancel);
                             break;
                         }
-                        continue;
+                        if discard {
+                            continue;
+                        }
                     }
                     if literal {
                         key = Some(KeyEvent::Char(byte));
@@ -83,6 +91,9 @@ pub fn run_terminal(_boot_info: &'static BootInfo, mut runtime: RuntimeCoordinat
                     }
                     last_was_cr = byte == b'\r';
                     key = decoder.feed(byte, tick);
+                    if interrupt_armed && key == Some(KeyEvent::Cancel) {
+                        key = None;
+                    }
                     if key.is_some() {
                         break;
                     }
@@ -92,6 +103,10 @@ pub fn run_terminal(_boot_info: &'static BootInfo, mut runtime: RuntimeCoordinat
                 if interrupt_armed {
                     if key == KeyEvent::Cancel {
                         serial::println("^C");
+                    } else if echo {
+                        if let KeyEvent::Char(byte @ b' '..=b'~') = key {
+                            serial::echo_byte(byte);
+                        }
                     }
                 } else if literal {
                     // Literal control bytes are delivered intact, never executed
@@ -183,7 +198,8 @@ pub fn run_terminal(_boot_info: &'static BootInfo, mut runtime: RuntimeCoordinat
             run_guest_power(&mut runtime, action);
         }
 
-        let prompt_mode = runtime.console_mode() & genos_abi::USER_CONSOLE_MODE_LITERAL == 0;
+        let prompt_mode = !runtime.console_interrupt_armed()
+            && runtime.console_mode() & genos_abi::USER_CONSOLE_MODE_LITERAL == 0;
         if !initial_prompt_sent && prompt_mode && runtime.console_input_ready() {
             // This is emitted only after the real Ring 3 shell has written its
             // banner and armed the existing input capability through syscalls.
@@ -463,6 +479,7 @@ pub fn run(
         while let Some(next_event) = input_hw::peek_event() {
             let console_busy = runtime.console_process_active() && !runtime.console_input_ready();
             if console_busy
+                && !runtime.console_interrupt_armed()
                 && matches!(
                     next_event,
                     InputEvent::Key(

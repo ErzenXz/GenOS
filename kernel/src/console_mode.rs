@@ -169,3 +169,125 @@ mod tests {
         }
     }
 }
+
+/// A temporary overlay on the shell's unchanged mode. The manager authenticates
+/// the armed controller and resolves child capabilities before admission.
+pub struct Foreground<K: Copy + Eq> {
+    controller: Option<K>,
+    members: [Option<K>; 3],
+    mode: ModeState<K>,
+}
+
+impl<K: Copy + Eq> Default for Foreground<K> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl<K: Copy + Eq> Foreground<K> {
+    pub const fn new() -> Self {
+        Self {
+            controller: None,
+            members: [None; 3],
+            mode: ModeState::new(),
+        }
+    }
+
+    pub fn enroll(&mut self, controller: K, child: K) -> bool {
+        if controller == child
+            || self.controller.is_some_and(|key| key != controller)
+            || self.contains(child)
+        {
+            return false;
+        }
+        let Some(slot) = self.members.iter_mut().find(|slot| slot.is_none()) else {
+            return false;
+        };
+        *slot = Some(child);
+        self.controller = Some(controller);
+        true
+    }
+
+    pub fn contains(&self, key: K) -> bool {
+        self.members.contains(&Some(key))
+    }
+
+    pub fn accepts(&self, key: K) -> bool {
+        self.contains(key) && self.mode.owner().is_none_or(|owner| owner == key)
+    }
+
+    pub fn bits(&self, baseline: u64) -> u64 {
+        if self.mode.owner().is_some() {
+            self.mode.bits()
+        } else {
+            baseline
+        }
+    }
+
+    pub fn set(&mut self, key: K, bits: u64) -> bool {
+        self.contains(key) && self.mode.set(key, bits)
+    }
+
+    pub fn retire(&mut self, key: K) {
+        if self.controller == Some(key) {
+            *self = Self::new();
+        } else if let Some(slot) = self.members.iter_mut().find(|slot| **slot == Some(key)) {
+            *slot = None;
+            self.mode.release(key);
+        }
+    }
+}
+
+#[cfg(test)]
+mod delegation {
+    use super::*;
+
+    #[test]
+    fn exact_retirement_restores_each_shell_mode_with_live_siblings() {
+        for baseline in 0..=VALID {
+            let mut group = Foreground::new();
+            for generation in 1..=1000 {
+                let key = (1, generation);
+                let stale = (1, generation - 1);
+                let sibling = (2, generation);
+                let shell = (0, 1);
+                assert!(!group.set(key, 0));
+                assert!(group.enroll(shell, key));
+                assert!(group.enroll(shell, sibling));
+                assert!(group.set(key, baseline ^ VALID));
+                group.retire(stale);
+                assert_eq!(group.bits(baseline), baseline ^ VALID);
+                assert!(!group.accepts(sibling));
+                assert!(!group.set(sibling, baseline));
+                group.retire(key);
+                assert_eq!(group.bits(baseline), baseline);
+                assert!(group.accepts(sibling));
+                assert!(group.set(sibling, LITERAL));
+                group.retire(key);
+                assert_eq!(group.bits(baseline), LITERAL);
+                group.retire(shell);
+                assert_eq!(group.bits(baseline), baseline);
+                assert!(!group.accepts(sibling));
+            }
+        }
+    }
+
+    #[test]
+    fn enrollment_is_exclusive_bounded_and_reusable() {
+        let mut group = Foreground::new();
+        assert!(!group.enroll(1, 1));
+        for child in 2..=4 {
+            assert!(!group.accepts(child));
+            assert!(group.enroll(1, child));
+            assert!(!group.enroll(1, child));
+            assert!(!group.enroll(9, 5));
+        }
+        assert!(!group.enroll(1, 5));
+        assert!(!group.set(5, 0));
+        assert!(!group.set(2, 4));
+        group.retire(3);
+        assert!(group.enroll(1, 5));
+        assert!(!group.accepts(3));
+        assert!(group.accepts(5));
+    }
+}

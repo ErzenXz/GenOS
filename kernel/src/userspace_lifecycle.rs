@@ -256,6 +256,7 @@ impl ProcessManager {
                     )
                     .expect("serialized stream launch preflight");
             }
+            child.pipeline_member = request.stdio.is_some();
             child.directory_scope = scope;
             self.slots[child_slot] = Some(child);
             DYNAMIC_PROCESSES.fetch_add(1, Ordering::AcqRel);
@@ -316,7 +317,7 @@ impl ProcessManager {
         })
     }
 
-    fn controlled_child(&self, owner_index: usize, handle: u64) -> Option<ProcessKey> {
+    pub(super) fn controlled_child(&self, owner_index: usize, handle: u64) -> Option<ProcessKey> {
         let owner = self.slots.get(owner_index)?.as_ref()?;
         let capability = owner.process_capability(handle)?;
         let child = self.slots.get(capability.target.slot as usize)?.as_ref()?;
@@ -536,6 +537,7 @@ impl ProcessManager {
         // mode snapshot, then reclaim through the common terminal path.
         let key = candidate.key;
         self.slots[index].as_mut().unwrap().pending_input = None;
+        self.foreground.retire(key);
         self.console_mode.release(key);
         self.release_endpoints(index);
         let (record, supervisor) = {
@@ -590,6 +592,7 @@ impl ProcessManager {
             {
                 let key = self.slots[index].as_ref().unwrap().key;
                 self.slots[index].as_mut().unwrap().pending_input = None;
+                self.foreground.retire(key);
                 self.console_mode.release(key);
                 self.release_endpoints(index);
                 let managed = self.slots[index].as_mut().expect("supervised child exists");

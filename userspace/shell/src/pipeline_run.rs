@@ -34,6 +34,8 @@ pub trait Backend {
     fn reap(&mut self, child: u64) -> Result<u8, Error>;
     fn kill(&mut self, child: u64);
     fn cancel(&mut self, child: u64) -> bool;
+    /// A terminal but still owned child needs no delegation.
+    fn delegate(&mut self, child: u64) -> bool;
     /// Nonblocking control check, independent of child state or buffered output.
     fn poll_interrupt(&mut self) -> Result<bool, Error> {
         Ok(false)
@@ -154,6 +156,19 @@ impl<'a, B: Backend> Job<'a, B> {
         }
         self.count = 0;
         self.report
+    }
+
+    /// Called once after arming. A partial handoff must retire all stages
+    /// before the caller disarms and returns to the prompt.
+    pub fn foreground(&mut self) {
+        if self.count != 0
+            && self
+                .children
+                .iter()
+                .any(|&child| child != 0 && !self.backend.delegate(child))
+        {
+            self.finish(2);
+        }
     }
 
     /// Cancel the whole job without another I/O turn or child scheduling tick.
@@ -503,6 +518,7 @@ impl<'a, B: Backend> Background<'a, B> {
         let report = if cancel {
             self.job.interrupt()
         } else {
+            self.job.foreground();
             loop {
                 if let Some(report) = self.job.step() {
                     break report;
