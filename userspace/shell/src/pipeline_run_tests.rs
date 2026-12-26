@@ -252,6 +252,14 @@ impl Backend for Fixture {
         self.ends.remove(&worker.writer);
         worker.state = State::Done(137);
     }
+    fn suspend(&mut self, child: u64, paused: bool) -> bool {
+        assert!(self.children.contains_key(&child));
+        !self.failure(if paused { "suspend" } else { "resume" })
+    }
+    fn delegate(&mut self, child: u64) -> bool {
+        assert!(self.children.contains_key(&child));
+        !self.failure("delegate")
+    }
     fn cancel(&mut self, child: u64) -> bool {
         let canceled = !self.children[&child].hold;
         self.cancellations += usize::from(canceled);
@@ -753,4 +761,128 @@ fn background_rejects_console_output_exhaustion_and_partial_launch_without_a_rec
     let before = slot.job.backend.calls.clone();
     assert_eq!(slot.launch(&plan()), Err(LaunchError::Exhausted));
     assert_eq!(slot.job.backend.calls, before);
+}
+
+#[test]
+fn partial_delegation_failure_reclaims_the_entire_group_before_reuse() {
+    for position in 1..=3 {
+        let mut backend = Fixture::new();
+        backend.fail = Some(("delegate", position));
+        let mut slot = Background::new(&mut backend);
+        let id = slot.launch(&plan()).unwrap();
+        assert!(slot.advance());
+        assert!(!slot.job.backend.calls.contains_key("delegate"));
+        assert_eq!(slot.collect(id, false).unwrap().status, 2);
+        assert_eq!(slot.job.backend.calls["delegate"], position);
+        slot.job.backend.retired();
+        let next = slot.launch(&plan()).unwrap();
+        assert_eq!(slot.collect(next, false).unwrap().status, 0);
+        assert_eq!(slot.job.backend.calls["delegate"], position + 3);
+        slot.job.backend.retired();
+    }
+}
+
+#[test]
+fn two_records_keep_independent_progress_and_never_alias_after_collection() {
+    let mut backends = [Fixture::new(), Fixture::new()];
+    let mut table = Table::new(&mut backends);
+    let cmd = pipeline::parse(b"gen | cat | hold > /TMP/O").unwrap();
+    for cycle in 0..32 {
+        let a = table.launch(&cmd).unwrap();
+        let b = table.launch(&cmd).unwrap();
+        assert_eq!((a, b), (cycle * 2 + 1, cycle * 2 + 2));
+        assert_eq!(table.launch(&cmd), Err(LaunchError::Busy));
+        assert!(!table.fits(&cmd));
+        assert_eq!(table.id_at(0), Some(a));
+        assert_eq!(table.id_at(1), Some(b));
+        assert_eq!(table.id_at(2), None);
+        assert!(table.advance());
+        assert_eq!(table.collect(a - 1, true), None);
+        let turns = table.slots[0].job.turns;
+        let backend = &mut table.slots[1].job.backend;
+        backend.interrupt_at = Some(backend.pauses + 1);
+        assert_eq!(table.collect(b, false).unwrap().status, 130);
+        assert_eq!(table.slots[0].job.turns, turns - 1);
+        assert_eq!(table.slots[0].status(), Some((a, None)));
+        assert_eq!(table.collect(b, true), None);
+        assert!(table.fits(&cmd));
+        assert_eq!(table.id_at(1), None);
+        assert_eq!(table.collect(a, true).unwrap().status, 130);
+        for slot in &table.slots {
+            slot.job.backend.retired();
+            assert_eq!(slot.job.backend.maximum, 3);
+        }
+    }
+    table.last_id = u64::MAX;
+    assert_eq!(table.launch(&cmd), Err(LaunchError::Exhausted));
+}
+
+#[test]
+fn retained_input_denies_overcommit_before_truncation_and_drop_cleans_both_slots() {
+    let mut backends = [Fixture::new(), Fixture::new()];
+    {
+        let mut table = Table::new(&mut backends);
+        let first = table.launch(&plan()).unwrap();
+        let cmd = pipeline::parse(b"gen | cat > /TMP/O").unwrap();
+        assert_eq!(table.launch(&cmd), Err(LaunchError::Exhausted));
+        assert!(table.slots[1].job.backend.calls.is_empty());
+        assert_eq!(table.collect(first, true).unwrap().status, 130);
+        assert_eq!(table.launch(&cmd), Ok(2));
+        assert_eq!(table.launch(&plan()), Err(LaunchError::Exhausted));
+        assert_eq!(table.launch(&cmd), Ok(3));
+    }
+    for backend in &backends {
+        backend.retired();
+    }
+}
+
+#[test]
+fn paused_wait_keeps_handles_and_budget_peer_advances_and_fg_resumes() {
+    let mut backends = [Fixture::new(), Fixture::new()];
+    let mut table = Table::new(&mut backends);
+    let cmd = pipeline::parse(b"gen | cat | hold > /TMP/O").unwrap();
+    let a = table.launch(&cmd).unwrap();
+    let b = table.launch(&cmd).unwrap();
+    assert!(!table.suspend(0, true));
+    assert!(table.suspend(a, true));
+    assert!(table.suspend(a, true));
+    assert_eq!(table.wait_for(a, 1001), Err(Error::Failed));
+    assert_eq!(table.wait_for(a, 0), Ok(None));
+    assert_eq!(table.wait_for(a, 1000), Ok(None));
+    assert_eq!(table.slots[0].job.turns, 4096);
+    assert_eq!(table.slots[1].job.turns, 4096 - 1002);
+    let backend = &mut table.slots[0].job.backend;
+    assert_eq!(backend.calls["suspend"], 3);
+    assert_eq!(backend.pauses, 1000);
+    backend.interrupt_at = Some(1000);
+    assert_eq!(table.collect(a, false).unwrap().status, 130);
+    assert_eq!(table.slots[0].job.backend.calls["resume"], 3);
+    assert!(table.suspend(b, true));
+    assert_eq!(table.collect(b, true).unwrap().status, 130);
+    assert_eq!(table.wait_for(b, 0), Err(Error::Failed));
+    let c = table.launch(&plan()).unwrap();
+    assert_eq!(table.wait_for(c, 1000).unwrap().unwrap().status, 0);
+    assert_eq!(table.collect(c, true), None);
+    for slot in &table.slots {
+        slot.job.backend.retired();
+    }
+}
+
+#[test]
+fn failed_partial_pause_or_resume_retains_one_error_report_without_live_children() {
+    for op in ["suspend", "resume"] {
+        for position in 1..=3 {
+            let mut backends = [Fixture::new(), Fixture::new()];
+            backends[0].fail = Some((op, position));
+            let mut table = Table::new(&mut backends);
+            let id = table.launch(&plan()).unwrap();
+            if op == "resume" {
+                assert!(table.suspend(id, true));
+            }
+            assert!(!table.suspend(id, op == "suspend"));
+            table.slots[0].job.backend.retired();
+            assert_eq!(table.wait_for(id, 0).unwrap().unwrap().status, 2);
+            assert!(table.records().next().is_none());
+        }
+    }
 }

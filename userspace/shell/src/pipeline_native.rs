@@ -154,6 +154,19 @@ impl Backend for Native {
         let _ = runtime::process_kill(child);
     }
 
+    fn suspend(&mut self, child: u64, paused: bool) -> bool {
+        matches!(
+            runtime::process_pause(child, paused),
+            0 | runtime::ERROR_UNAVAILABLE
+        )
+    }
+    fn delegate(&mut self, child: u64) -> bool {
+        matches!(
+            runtime::console_mode(self.console, runtime::CONSOLE_MODE_DELEGATE, child),
+            0 | runtime::ERROR_UNAVAILABLE
+        )
+    }
+
     fn cancel(&mut self, child: u64) -> bool {
         runtime::stream_cancel(child).is_ok()
     }
@@ -197,16 +210,26 @@ pub(super) fn execute(
     console: u64,
     supervisor: u64,
     line: &[u8],
-    #[cfg(not(feature = "validation-boot"))] background: &mut runner::Background<'_, Native>,
+    #[cfg(not(feature = "validation-boot"))] background: &mut runner::Table<'_, Native>,
 ) {
     let report = match pipeline::parse(line) {
+        #[cfg(not(feature = "validation-boot"))]
+        Ok(plan) if !background.fits(&plan) => {
+            number(console, STATUS, 2);
+            return;
+        }
         Ok(plan)
             if runtime::check_compatibility(
                 runtime::ABI_VERSION,
                 runtime::IMAGE_LAYOUT_VERSION,
                 runtime::FEATURE_STREAMS
                     | runtime::FEATURE_PIPELINES
-                    | runtime::FEATURE_CONSOLE_INTERRUPT,
+                    | runtime::FEATURE_CONSOLE_INTERRUPT
+                    | if cfg!(feature = "validation-boot") {
+                        0
+                    } else {
+                        runtime::FEATURE_FOREGROUND
+                    },
             ) == 0
                 && runtime::console_interrupt(console, runtime::CONSOLE_INTERRUPT_ARM) == 0 =>
         {
@@ -219,6 +242,7 @@ pub(super) fn execute(
             #[cfg(not(feature = "validation-boot"))]
             let report = {
                 let mut job = runner::Job::start(&plan, &mut backend);
+                job.foreground();
                 loop {
                     if let Some(report) = job.step() {
                         break report;
@@ -275,13 +299,13 @@ fn display(console: u64, report: runner::Report) {
 pub(super) fn control(
     console: u64,
     line: &[u8],
-    background: &mut runner::Background<'_, Native>,
+    background: &mut runner::Table<'_, Native>,
 ) -> bool {
     use runner::LaunchError;
-    let line = line.trim_ascii();
+    let line = pipeline::trim(line);
     let split = line.iter().position(|&b| b == b' ').unwrap_or(line.len());
     let (verb, args) = line.split_at(split);
-    let args = args.trim_ascii();
+    let args = pipeline::trim(args);
     let error = |message: &[u8]| {
         let _ = runtime::console_write(console, message, runtime::CONSOLE_LINE_ERROR);
     };
@@ -294,7 +318,9 @@ pub(super) fn control(
             let required = runtime::FEATURE_STREAMS
                 | runtime::FEATURE_PIPELINES
                 | runtime::FEATURE_CONSOLE_INTERRUPT
-                | runtime::FEATURE_TIMED_INPUT;
+                | runtime::FEATURE_TIMED_INPUT
+                | runtime::FEATURE_FOREGROUND
+                | runtime::FEATURE_PROCESS_PAUSE;
             if runtime::check_compatibility(
                 runtime::ABI_VERSION,
                 runtime::IMAGE_LAYOUT_VERSION,
@@ -312,26 +338,67 @@ pub(super) fn control(
                 Err(LaunchError::Failed(report)) => display(console, report),
             }
         }
-        b"jobs" if args.is_empty() => match background.status() {
-            Some((id, Some(report))) => {
-                number(console, b"finished pipeline ", id as usize);
-                display(console, report);
+        b"jobs" if args.is_empty() => {
+            let mut any = false;
+            for (id, report, paused) in background.records() {
+                any = true;
+                if let Some(report) = report {
+                    number(console, b"finished pipeline ", id as usize);
+                    display(console, *report);
+                } else {
+                    number(
+                        console,
+                        if paused {
+                            b"paused pipeline "
+                        } else {
+                            b"running pipeline "
+                        },
+                        id as usize,
+                    );
+                }
             }
-            Some((id, None)) => number(console, b"running pipeline ", id as usize),
-            None => {
+            if !any {
                 let _ =
                     runtime::console_write(console, b"no pipelines", runtime::CONSOLE_LINE_STATUS);
             }
-        },
+        }
+        b"waitfor" | b"pause" | b"resume" | b"stop" => {
+            use super::Action;
+            let pipeline = args.strip_prefix(b"%");
+            let target = pipeline.unwrap_or(args);
+            let (id, action) = if verb == b"waitfor" {
+                let Some((id, ticks)) = super::parser::wait_budget(target) else {
+                    error(b"usage: waitfor JOB TICKS (0..1000)");
+                    return true;
+                };
+                (id, Action::WaitFor(ticks))
+            } else {
+                let Some(id) = super::parse_u64(target) else {
+                    error(b"job id required");
+                    return true;
+                };
+                (
+                    id,
+                    match verb {
+                        b"pause" => Action::Pause,
+                        b"resume" => Action::Resume,
+                        _ => Action::Stop,
+                    },
+                )
+            };
+            if pipeline.is_none() {
+                super::process_control(console, id, action, Some(background));
+            } else {
+                apply(console, background, id, action);
+            }
+        }
         b"fg" | b"cancel" => {
-            let Some((id, report)) = background
-                .status()
-                .filter(|(id, _)| Some(*id) == super::parse_u64(args))
-            else {
+            let id = super::parse_u64(args).unwrap_or(0);
+            let Some(live) = background.live(id) else {
                 error(b"unknown pipeline; use jobs");
                 return true;
             };
-            let arm = verb == b"fg" && report.is_none();
+            let arm = verb == b"fg" && live;
             if arm && runtime::console_interrupt(console, runtime::CONSOLE_INTERRUPT_ARM) != 0 {
                 error(b"foreground unavailable");
                 return true;
@@ -348,4 +415,45 @@ pub(super) fn control(
         _ => return false,
     }
     true
+}
+
+#[cfg(not(feature = "validation-boot"))]
+#[inline(never)]
+pub(super) fn apply(
+    console: u64,
+    background: &mut runner::Table<'_, Native>,
+    id: u64,
+    action: super::Action,
+) {
+    use super::Action;
+    match action {
+        Action::WaitFor(ticks) => match background.wait_for(id, ticks) {
+            Ok(Some(report)) => return display(console, report),
+            Ok(None) => return number(console, b"pending pipeline ", id as usize),
+            Err(_) => {}
+        },
+        Action::Stop => {
+            if let Some(report) = background.collect(id, true) {
+                return display(console, report);
+            }
+        }
+        _ => {
+            if background.suspend(id, action == Action::Pause) {
+                return number(
+                    console,
+                    if action == Action::Pause {
+                        b"paused pipeline "
+                    } else {
+                        b"resumed pipeline "
+                    },
+                    id as usize,
+                );
+            }
+        }
+    }
+    let _ = runtime::console_write(
+        console,
+        b"pipeline finished or unavailable",
+        runtime::CONSOLE_LINE_ERROR,
+    );
 }

@@ -59,3 +59,28 @@ baseline. Negative harness regressions reject malformed/unordered/forged/leaking
 proof. `cargo xtask test-console-modes` and the complete `cargo xtask test` consume
 that evidence. Exact execution records belong in JOBS.md; configuration alone is
 not execution, acceptance, remote integration or C3 closure.
+
+## Proposed extension for foreground pipelines
+
+The normal shell needs to let a pipeline receive input without giving a worker
+the shell's console capability or allowing it to disarm Ctrl-C. Optional ABI 19
+feature 8192 adds DELEGATE (2) to call 67. The armed shell supplies its console
+handle and one typed child handle. The manager checks the owner, child
+incarnation, parent and pipeline launch origin. Up to three distinct live
+members share one input destination and one exclusive mode claim. A terminal
+record returns unavailable without enrollment. Invalid and duplicate requests
+fail. Enrollment is sequential after launch. An interactive worker must tolerate
+initial denial until enrolled. The shell aborts the group on enrollment error.
+
+Members use their own entry token for GET/SET. Membership comes from the
+manager's exact process key. A token alone grants nothing. A mode claim
+temporarily restricts input to its holder. Retirement drops the claim and
+reveals the unchanged shell mode even with live siblings. DISARM revokes the
+group and wakes any parked member with unavailable. The shell retains raw
+Ctrl-C. Serial bytes without an eligible waiter are discarded while armed.
+
+Old shells keep the previous latch behavior. Roll back the normal shell with
+the kernel, since the new shell requires this feature for pipelines. No disk
+migration is needed. Host tests exercise bounded membership and cleanup.
+The validation pipeline startup probe exercises real manager operations.
+Guest execution is pending.

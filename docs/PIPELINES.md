@@ -34,8 +34,9 @@ also accepts Ctrl-C during ordinary running pipelines, independently of a parked
 input syscall. It cancels the
 two stream waits, closes its ends, kills any surviving children and reaps all
 three. Whole-pipeline cancellation returns 130; each child's actual 130/137
-status is printed. This is the blocked-cancellation workflow; general
-foreground/background ownership and terminal modes remain the open C3 job work.
+status is printed. The normal shell also supports [foreground input delegation
+and background records](JOBS.md#normal-shell-background-pipelines). Guest
+verification of those extensions is pending.
 
 Admission is at most 80 printable ASCII bytes. Only unquoted/unescaped operators
 select pipeline dispatch; ordinary quoted/escaped literal operators keep the
@@ -52,8 +53,9 @@ Existing `head`/`wc`/`hex` path commands keep their separate file interface.
 
 `userspace/shell/src/pipeline_run.rs` owns the foreground controller; its
 `pipeline_native.rs` backend uses real [C1 streams](STREAMS.md), the VFS and typed
-process capabilities. Existing budgets remain four process slots, three child
-handles per owner, four stream ends per process, eight 32-byte pipes globally,
+process capabilities. The shell can own eight child handles across nine global
+process slots. One pipeline uses up to three children. Other limits include
+four stream ends per process, eight 32-byte pipes globally,
 one writable shell data page and eight executable shell text pages. The merged
 shell also occupies the existing image slot at `0x400000001000` with one R/NX
 constant page; the image arena and stack guard are unchanged. The shell keeps source/sink ends

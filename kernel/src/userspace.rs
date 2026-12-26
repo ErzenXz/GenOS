@@ -568,6 +568,7 @@ pub struct ProcessManager {
     schedule: CpuScheduler<MAX_ASYNC_PROCESSES>,
     streams: StreamPool,
     service_recipes: [Option<ServiceRecipe>; 3],
+    foreground: kernel::console_mode::Foreground<ProcessKey>,
     console_mode: kernel::console_mode::ModeState<ProcessKey>,
     service_reserved: bool,
     service_groups: [Option<service_process::Group>; 3],
@@ -586,6 +587,7 @@ impl ProcessManager {
             schedule: CpuScheduler::new(),
             streams: StreamPool::new(),
             service_recipes: [None; 3],
+            foreground: kernel::console_mode::Foreground::new(),
             console_mode: kernel::console_mode::ModeState::new(),
             service_reserved: false,
             service_groups: [None; 3],
@@ -2796,6 +2798,18 @@ impl ProcessManager {
         }
     }
 
+    fn console_recipient(&self, managed: &ManagedProcess) -> bool {
+        if self.console_interrupt_armed() {
+            self.foreground.accepts(managed.key) && !managed.paused
+        } else {
+            managed.console_process
+                && self
+                    .console_mode
+                    .owner()
+                    .is_none_or(|owner| owner == managed.key)
+        }
+    }
+
     fn block_input(&mut self, index: usize, pending: PendingInput) {
         let mask = pending.mask;
         let waiter_exists = self.slots.iter().enumerate().any(|(slot, managed)| {
@@ -2805,15 +2819,16 @@ impl ProcessManager {
                         && managed.blocked_on == BlockReason::Input
                 })
         });
-        let managed = self.slots[index].as_mut().expect("selected process exists");
-        if waiter_exists
-            || self
-                .console_mode
+        let candidate = self.slots[index].as_ref().unwrap();
+        let denied = if candidate.pipeline_member || self.console_process_active() {
+            !self.console_recipient(candidate)
+        } else {
+            self.console_mode
                 .owner()
-                .is_some_and(|owner| owner != managed.key)
-            || mask == 0
-            || mask & !USER_INPUT_MASK_ALL != 0
-        {
+                .is_some_and(|owner| owner != candidate.key)
+        };
+        let managed = self.slots[index].as_mut().expect("selected process exists");
+        if waiter_exists || denied || mask == 0 || mask & !USER_INPUT_MASK_ALL != 0 {
             managed.process.context.rax = syscall::error_code(syscall::SyscallError::Unavailable);
             managed.state = ManagedState::Ready;
             crate::serial::trace::print("USER_INPUT_WAIT_DENIED pid=");
@@ -2835,6 +2850,9 @@ impl ProcessManager {
         &mut self,
         input: InputEvent,
     ) -> Result<Option<ProcessUpdate>, LaunchError> {
+        if self.console_process_active() && matches!(input, InputEvent::Key(_)) {
+            return self.deliver_console_input(input);
+        }
         self.deliver_input_owned(input, false)
     }
 
@@ -2844,15 +2862,12 @@ impl ProcessManager {
         &mut self,
         input: InputEvent,
     ) -> Result<Option<ProcessUpdate>, LaunchError> {
-        if self.console_interrupt_armed() {
-            // A running command accepts only Ctrl-C, without depending on a
-            // parked input syscall. Ordinary command-time keys are discarded;
-            // no unbounded typeahead or cross-session pending events exist.
-            if input == InputEvent::Key(kernel::input::KeyEvent::Cancel) {
-                for managed in self.slots.iter_mut().flatten() {
-                    if managed.console_process && !managed.process.completed {
-                        managed.console_interrupt.signal();
-                    }
+        if self.console_interrupt_armed()
+            && input == InputEvent::Key(kernel::input::KeyEvent::Cancel)
+        {
+            for managed in self.slots.iter_mut().flatten() {
+                if managed.console_process && !managed.process.completed {
+                    managed.console_interrupt.signal();
                 }
             }
             return Ok(None);
@@ -2861,23 +2876,52 @@ impl ProcessManager {
     }
 
     pub fn console_mode(&self) -> u64 {
-        self.console_mode.bits()
+        self.foreground.bits(self.console_mode.bits())
+    }
+
+    fn delegate_console(&mut self, index: usize, handle: u64) -> Option<u64> {
+        let owner = self.slots[index].as_ref()?;
+        if !owner.console_interrupt.armed() {
+            return None;
+        }
+        let key = self.controlled_child(index, handle)?;
+        let child = self.slots[key.slot as usize].as_ref()?;
+        if !child.pipeline_member {
+            return None;
+        }
+        // A fast stage can already have exited. Its authenticated terminal
+        // record stays reapable and receives no authority.
+        if child.process.completed {
+            return Some(genos_abi::USER_ERROR_UNAVAILABLE);
+        }
+        self.foreground.enroll(owner.key, key).then_some(0)
     }
 
     fn complete_console_mode(&mut self, index: usize, handle: u64, operation: u64, mode: u64) {
+        let managed = self.slots[index].as_ref().unwrap();
+        let member = self.foreground.contains(managed.key)
+            && !managed.process.completed
+            && managed.process.token == handle;
         let busy = operation == genos_abi::USER_CONSOLE_MODE_SET
             && self.slots.iter().enumerate().any(|(slot, managed)| {
                 slot != index
                     && managed.as_ref().is_some_and(|other| {
                         !other.process.completed
-                            && (other.console_interrupt.armed()
+                            && ((!member && other.console_interrupt.armed())
                                 || other.pending_input.is_some_and(|pending| {
                                     pending.mask & genos_abi::USER_INPUT_MASK_KEYBOARD != 0
                                 }))
                     })
             });
-        let managed = self.slots[index].as_mut().expect("selected process exists");
-        let result = if !busy
+        let result = if member && !busy {
+            match operation {
+                genos_abi::USER_CONSOLE_MODE_GET if mode == 0 => Some(self.console_mode()),
+                genos_abi::USER_CONSOLE_MODE_SET => {
+                    self.foreground.set(managed.key, mode).then_some(0)
+                }
+                _ => None,
+            }
+        } else if !busy
             && managed.console_process
             && !managed.process.completed
             && syscall::console_capability_valid(managed.process.console_handle, handle)
@@ -2886,8 +2930,9 @@ impl ProcessManager {
                 .allows(handle, HandleKind::Console, HANDLE_RIGHT_USE)
         {
             match operation {
-                genos_abi::USER_CONSOLE_MODE_GET if mode == 0 => Some(self.console_mode.bits()),
-                genos_abi::USER_CONSOLE_MODE_SET => {
+                genos_abi::USER_CONSOLE_MODE_DELEGATE => self.delegate_console(index, mode),
+                genos_abi::USER_CONSOLE_MODE_GET if mode == 0 => Some(self.console_mode()),
+                genos_abi::USER_CONSOLE_MODE_SET if !managed.console_interrupt.armed() => {
                     self.console_mode.set(managed.key, mode).then_some(0)
                 }
                 _ => None,
@@ -2895,16 +2940,17 @@ impl ProcessManager {
         } else {
             None
         };
-        managed.process.context.rax = result.unwrap_or(genos_abi::USER_ERROR_INVALID_ARGUMENT);
+        self.slots[index].as_mut().unwrap().process.context.rax =
+            result.unwrap_or(genos_abi::USER_ERROR_INVALID_ARGUMENT);
     }
 
     fn complete_console_interrupt(&mut self, index: usize, handle: u64, operation: u64) {
         let busy = operation == genos_abi::USER_CONSOLE_INTERRUPT_ARM
             && self.slots.iter().enumerate().any(|(slot, managed)| {
                 slot != index
-                    && managed
-                        .as_ref()
-                        .is_some_and(|managed| managed.console_interrupt.armed())
+                    && managed.as_ref().is_some_and(|managed| {
+                        managed.console_interrupt.armed() || managed.pending_input.is_some()
+                    })
             });
         let managed = self.slots[index].as_mut().expect("selected process exists");
         let result = if !busy
@@ -2927,7 +2973,20 @@ impl ProcessManager {
                     managed.console_interrupt.take().map(u64::from)
                 }
                 genos_abi::USER_CONSOLE_INTERRUPT_DISARM => {
-                    managed.console_interrupt.disarm();
+                    if managed.console_interrupt.armed() {
+                        let key = managed.key;
+                        managed.console_interrupt.disarm();
+                        for child in self.slots.iter_mut().flatten() {
+                            if self.foreground.contains(child.key)
+                                && child.pending_input.take().is_some()
+                            {
+                                child.blocked_on = BlockReason::None;
+                                child.state = ManagedState::Ready;
+                                child.process.context.rax = genos_abi::USER_ERROR_UNAVAILABLE;
+                            }
+                        }
+                        self.foreground.retire(key);
+                    }
                     Some(0)
                 }
                 _ => None,
@@ -2935,7 +2994,8 @@ impl ProcessManager {
         } else {
             None
         };
-        managed.process.context.rax = result.unwrap_or(genos_abi::USER_ERROR_INVALID_ARGUMENT);
+        self.slots[index].as_mut().unwrap().process.context.rax =
+            result.unwrap_or(genos_abi::USER_ERROR_INVALID_ARGUMENT);
     }
 
     pub fn console_interrupt_armed(&self) -> bool {
@@ -2954,12 +3014,7 @@ impl ProcessManager {
         let required_mask = input.user_mask();
         let index = self.slots.iter().position(|managed| {
             managed.as_ref().is_some_and(|managed| {
-                (!console_only
-                    || (managed.console_process
-                        && self
-                            .console_mode
-                            .owner()
-                            .is_none_or(|owner| owner == managed.key)))
+                (!console_only || self.console_recipient(managed))
                     && managed.state == ManagedState::Waiting
                     && managed.blocked_on == BlockReason::Input
                     && managed
@@ -3732,16 +3787,23 @@ impl ProcessManager {
     }
 
     pub fn console_input_ready(&self) -> bool {
-        self.slots.iter().flatten().any(|managed| {
-            managed.console_process
-                && self
-                    .console_mode
-                    .owner()
-                    .is_none_or(|owner| owner == managed.key)
-                && !managed.process.completed
-                && managed.state == ManagedState::Waiting
-                && managed.blocked_on == BlockReason::Input
-        })
+        self.console_waiter().is_some()
+    }
+
+    pub fn console_waiter(&self) -> Option<ProcessKey> {
+        self.slots
+            .iter()
+            .flatten()
+            .find(|managed| {
+                self.console_recipient(managed)
+                    && managed
+                        .pending_input
+                        .is_some_and(|p| p.mask & genos_abi::USER_INPUT_MASK_KEYBOARD != 0)
+                    && !managed.process.completed
+                    && managed.state == ManagedState::Waiting
+                    && managed.blocked_on == BlockReason::Input
+            })
+            .map(|managed| managed.key)
     }
 
     pub fn append_task_snapshots(&self, snapshot: &mut TaskSnapshotSet) {

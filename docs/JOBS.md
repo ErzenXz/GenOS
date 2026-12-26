@@ -4,27 +4,54 @@ Native foreground pipelines now use an authenticated, process-owned Ctrl-C
 latch independently of parked keyboard waits; see [the native slice](#native-foreground-interruption).
 The [native console mode API](#native-console-modes) restores serial modes on
 console-owner retirement. The [resumable native runner](#resumable-native-pipeline-runner)
-now retains execution state between turns. The normal shell uses that runner for one background slot.
+now retains execution state between turns. The normal shell uses that runner for two background records.
 
 ## Normal shell background pipelines
 
 `bg PIPELINE > FILE` starts up to three native children with a separate output
 file. The file must already exist. Use `>>` to append. Redirection opens before
 child launch, so a later failure can leave a truncated file or partial output.
-The shell keeps the console and each child's process handle. Pipeline IDs are
-session-local, monotonic and separate from `ps` process job numbers.
+The shell keeps each child's typed process handle. Pipeline IDs are monotonic
+within the session and separate from process jobs. A completed record still
+occupies a slot until collected. A replacement shell starts fresh.
 
-`jobs` shows the ID and state. A finished result stays available until `fg ID`
-or `cancel ID` collects it. For a live job, `fg` waits with Ctrl-C armed and
-`cancel` terminates the pipeline. A successful cancellation reports 130.
-Stale IDs and occupied slots are rejected before touching any children.
+Use `jobs` to find an ID. `fg ID` resumes a paused group and waits with Ctrl-C
+armed. `cancel ID` and `stop %ID` cancel the whole pipeline with status 130.
+Collection preserves an already finished result. `pause %ID` suspends live
+children and freezes pumping. Admitted I/O and timers can still complete.
+`resume %ID` restarts dispatch. A partial control failure terminates the
+group and retains status 2. `waitfor %ID TICKS` polls immediately, then
+sleeps at most 0–1000 times and collects on completion. A timeout retains
+the ID. Batch pause, resume and stop cover both tables. Use distinct files.
 
-The shell advances the background pump before keyboard waits and between
-ordinary foreground pipeline turns. Only the foreground pump consumes Ctrl-C.
-One-tick keyboard waits keep the pump moving at an idle prompt. Other synchronous
-commands can delay pumping. Each pipeline has a cumulative 4,096-turn limit.
-The shell retains input and terminal mode authority throughout. General group
-delegation and guest verification of concurrent interaction remain open.
+A pipeline with no input redirect closes its unused feed before allocating
+the next pair. Setup then needs three of the shell's four stream ends.
+A second such pipeline fits with one retained drain. A pipeline with file
+input needs all four ends during setup. Known stream overcommit fails before
+truncation. Process quotas and the global eight-pipe budget still apply.
+Two retained records do not guarantee capacity for a third foreground launch.
+
+The shell advances runnable pipelines before keyboard waits, between foreground
+turns, during bounded process waits and before commands dispatched by a script.
+Synchronous commands can delay pumping. Scripts keep their restricted grammar.
+Each pipeline has a cumulative 4,096-turn limit.
+
+### Foreground input and mode ownership
+
+The [mode extension](adr/0025-console-mode-ownership.md#proposed-extension-for-foreground-pipelines)
+lets the normal shell delegate keyboard waits and serial mode changes to up to
+three exact pipeline children. A parked member is announced with
+`pipeline key ready` when it first becomes the active reader. Raw Ctrl-C still
+goes to the shell. Bytes without a waiting foreground reader are discarded.
+Run `pipe | cat` to exercise a diagnostic reader. It requests literal input
+without echo and returns the first byte as its exit status. An exclamation
+mark deliberately faults this diagnostic stage. The validation shell retains
+its earlier foreground wrapper and exercises delegation in the manager probe.
+
+Host tests cover group and record bounds, stale identities, mode restoration,
+partial control failure, timeout retention and cleanup. Guest execution of
+`cargo xtask test-pipelines` and `cargo xtask test-console-workflow` is pending.
+The older evidence below describes the revisions that produced it.
 
 The following sections describe the separate cooperative library in
 `kernel/src/jobs.rs`. Its stage and terminal hooks are independent of the

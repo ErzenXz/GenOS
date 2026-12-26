@@ -34,6 +34,10 @@ pub trait Backend {
     fn reap(&mut self, child: u64) -> Result<u8, Error>;
     fn kill(&mut self, child: u64);
     fn cancel(&mut self, child: u64) -> bool;
+    /// A terminal but still owned child needs no delegation.
+    fn delegate(&mut self, child: u64) -> bool;
+    /// Return true for an already terminal record, false on lost authority.
+    fn suspend(&mut self, child: u64, paused: bool) -> bool;
     /// Nonblocking control check, independent of child state or buffered output.
     fn poll_interrupt(&mut self) -> Result<bool, Error> {
         Ok(false)
@@ -156,6 +160,19 @@ impl<'a, B: Backend> Job<'a, B> {
         self.report
     }
 
+    /// Called once after arming. A partial handoff must retire all stages
+    /// before the caller disarms and returns to the prompt.
+    pub fn foreground(&mut self) {
+        if self.count != 0
+            && self
+                .children
+                .iter()
+                .any(|&child| child != 0 && !self.backend.delegate(child))
+        {
+            self.finish(2);
+        }
+    }
+
     /// Cancel the whole job without another I/O turn or child scheduling tick.
     /// Finished reports are immutable, including after repeated controls.
     pub fn interrupt(&mut self) -> Report {
@@ -214,6 +231,12 @@ impl<'a, B: Backend> Job<'a, B> {
         }
         let (mut reader, feed) = self.pair().map_err(|_| 2)?;
         self.feed = feed;
+        // Drop the empty source before allocating the next pair. With one
+        // drain held by another job the shell still owns at most four ends.
+        if self.files[0] == 0 {
+            self.close(self.feed).map_err(|_| 2)?;
+            self.feed = 0;
+        }
         for (index, command) in plan.stages[..plan.count].iter().enumerate() {
             let (next, writer) = self.pair().map_err(|_| 2)?;
             match self.backend.spawn(command, reader, writer) {
@@ -230,10 +253,6 @@ impl<'a, B: Backend> Job<'a, B> {
             reader = next;
         }
         self.drain = reader;
-        if self.files[0] == 0 {
-            self.close(self.feed).map_err(|_| 2)?;
-            self.feed = 0;
-        }
         Ok(())
     }
 
@@ -442,6 +461,7 @@ pub struct Background<'a, B: Backend> {
     job: Job<'a, B>,
     last_id: u64,
     occupied: bool,
+    paused: bool,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -458,6 +478,7 @@ impl<'a, B: Backend> Background<'a, B> {
             job: Job::idle(backend),
             last_id: 0,
             occupied: false,
+            paused: false,
         }
     }
 
@@ -478,6 +499,7 @@ impl<'a, B: Backend> Background<'a, B> {
             return Err(LaunchError::Failed(self.job.report));
         }
         self.last_id = id;
+        self.paused = false;
         self.occupied = true;
         Ok(id)
     }
@@ -491,27 +513,166 @@ impl<'a, B: Backend> Background<'a, B> {
 
     /// Return whether the caller should schedule another timed input wait.
     pub fn advance(&mut self) -> bool {
-        self.occupied && self.job.pump(false).is_none()
+        self.occupied && !self.paused && self.job.pump(false).is_none()
+    }
+
+    fn suspend(&mut self, paused: bool) -> bool {
+        if self.job.count == 0 {
+            return false;
+        }
+        if self.paused != paused {
+            for child in self.job.children {
+                if child != 0 && !self.job.backend.suspend(child, paused) {
+                    // Do not leave a half-resumed group or lose its report.
+                    self.job.finish(2);
+                    self.paused = false;
+                    return false;
+                }
+            }
+            self.paused = paused;
+        }
+        true
     }
 
     /// The caller arms the console latch before foregrounding a live job.
     /// A completed result can be collected without performing any further I/O.
     pub fn collect(&mut self, id: u64, cancel: bool) -> Option<Report> {
+        self.collect_with(id, cancel, || {})
+    }
+
+    fn collect_with(&mut self, id: u64, cancel: bool, mut advance: impl FnMut()) -> Option<Report> {
         if !self.occupied || self.last_id != id {
             return None;
         }
         let report = if cancel {
             self.job.interrupt()
         } else {
+            if self.paused {
+                self.suspend(false);
+            }
+            self.job.foreground();
             loop {
                 if let Some(report) = self.job.step() {
                     break report;
                 }
+                advance();
                 self.job.backend.pause();
             }
         };
         self.occupied = false;
         Some(report)
+    }
+}
+
+/// Session IDs never depend on slot order or the lifetime of a child handle.
+pub struct Table<'a, B: Backend> {
+    slots: [Background<'a, B>; 2],
+    last_id: u64,
+}
+
+impl<'a, B: Backend> Table<'a, B> {
+    pub fn new(backends: &'a mut [B; 2]) -> Self {
+        let [a, b] = backends;
+        Self {
+            slots: [Background::new(a), Background::new(b)],
+            last_id: 0,
+        }
+    }
+
+    // Each setup needs a reader and the next pair, plus a feed for
+    // redirected input. Reject known exhaustion before truncating output.
+    #[inline(never)]
+    pub fn fits(&self, plan: &Plan<'_>) -> bool {
+        let mut ends = usize::from(plan.input.is_some());
+        for slot in &self.slots {
+            if slot.job.count != 0 {
+                ends += usize::from(slot.job.feed != 0) + usize::from(slot.job.drain != 0);
+            }
+        }
+        ends <= 1
+    }
+
+    pub fn launch(&mut self, plan: &Plan<'_>) -> Result<u64, LaunchError> {
+        let fits = self.fits(plan);
+        let slot = self
+            .slots
+            .iter_mut()
+            .find(|s| !s.occupied)
+            .ok_or(LaunchError::Busy)?;
+        if !fits {
+            return Err(LaunchError::Exhausted);
+        }
+        slot.last_id = self.last_id;
+        self.last_id = slot.launch(plan)?;
+        Ok(self.last_id)
+    }
+
+    pub fn advance(&mut self) -> bool {
+        self.slots[0].advance() | self.slots[1].advance()
+    }
+
+    pub fn records(&self) -> impl Iterator<Item = (u64, Option<&Report>, bool)> {
+        self.slots.iter().filter(|s| s.occupied).map(|s| {
+            (
+                s.last_id,
+                (s.job.count == 0).then_some(&s.job.report),
+                s.paused,
+            )
+        })
+    }
+
+    pub fn suspend(&mut self, id: u64, paused: bool) -> bool {
+        self.select(id)
+            .is_some_and(|(slot, _)| slot.suspend(paused))
+    }
+
+    /// One immediate turn followed by at most the requested sleep budget.
+    /// The input latch remains disarmed. A timeout preserves the record.
+    pub fn wait_for(&mut self, id: u64, ticks: u64) -> Result<Option<Report>, Error> {
+        if ticks > 1000 {
+            return Err(Error::Failed);
+        }
+        let (slot, peer) = self.select(id).ok_or(Error::Failed)?;
+        for turn in 0..=ticks {
+            if turn != 0 {
+                slot.job.backend.pause();
+            }
+            peer.advance();
+            if !slot.paused {
+                if let Some(report) = slot.job.pump(false) {
+                    slot.occupied = false;
+                    return Ok(Some(report));
+                }
+            }
+        }
+        Ok(None)
+    }
+
+    pub fn id_at(&self, index: usize) -> Option<u64> {
+        let slot = self.slots.get(index)?;
+        slot.occupied.then_some(slot.last_id)
+    }
+
+    pub fn live(&mut self, id: u64) -> Option<bool> {
+        Some(self.select(id)?.0.job.count != 0)
+    }
+
+    fn select(&mut self, id: u64) -> Option<(&mut Background<'a, B>, &mut Background<'a, B>)> {
+        let [a, b] = &mut self.slots;
+        if a.occupied && a.last_id == id {
+            Some((a, b))
+        } else if b.occupied && b.last_id == id {
+            Some((b, a))
+        } else {
+            None
+        }
+    }
+
+    pub fn collect(&mut self, id: u64, cancel: bool) -> Option<Report> {
+        let (selected, peer) = self.select(id)?;
+        selected.collect_with(id, cancel, || {
+            peer.advance();
+        })
     }
 }
 

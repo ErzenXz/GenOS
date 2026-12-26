@@ -693,7 +693,11 @@ fn pipeline_stdio() {
                 == Ok(6),
         );
         check(manager.unified_handle_table_is_authoritative());
+        console_mode_probe::delegate(&mut manager, key, handle);
         reap(&mut manager, handle);
+        check(manager.console_mode() == genos_abi::USER_CONSOLE_MODE_ECHO);
+        check(!manager.foreground.contains(key));
+        check(manager.delegate_console(0, handle).is_none());
         let owner = manager.slots[0].as_ref().unwrap();
         check(
             manager

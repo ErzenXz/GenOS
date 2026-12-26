@@ -40,7 +40,7 @@ pub fn has_operators(line: &[u8]) -> bool {
     false
 }
 
-fn trim(mut bytes: &[u8]) -> &[u8] {
+pub fn trim(mut bytes: &[u8]) -> &[u8] {
     while bytes.first() == Some(&b' ') {
         bytes = &bytes[1..];
     }

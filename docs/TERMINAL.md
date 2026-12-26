@@ -36,8 +36,9 @@ default serial multiplexer; use the Home key for shell navigation in `make run`.
 Type one command and press Enter. Commands support single/double quotes and backslash escapes; pipelines and
 redirection use the separate bounded [native pipeline interface](PIPELINES.md).
 While a foreground pipeline runs, Ctrl-C interrupts all its stages and returns
-status 130. Other command-time keys are discarded. The normal shell also runs
-one [background pipeline](JOBS.md#normal-shell-background-pipelines) with file output.
+status 130. Other keys go to a waiting foreground member or are discarded.
+The normal shell retains up to two [background pipelines](JOBS.md#normal-shell-background-pipelines)
+with file output, subject to stream and process limits.
 The initial working directory and namespace root are `/`.
 
 | Command | Behavior |
@@ -45,8 +46,10 @@ The initial working directory and namespace root are `/`.
 | `help` | Bounded usage lines for every available command |
 | `status`, `uptime` | Show uptime in logical seconds. `status` also prints the current directory, storage and memory records, child quota, jobs and pipeline status |
 | `history`, `history clear` | List the last eight commands oldest first or clear the shell recall buffer. Serial output and captured transcripts persist |
-| `bg PIPELINE > FILE`, `jobs` | Launch one native pipeline with file output or inspect its running or finished state |
+| `bg PIPELINE > FILE`, `jobs` | Launch a native pipeline with file output or inspect running, paused and finished records |
 | `fg ID`, `cancel ID` | Wait in the foreground or cancel a pipeline. Both collect the final report and release its slot |
+| `pause %ID`, `resume %ID`, `stop %ID` | Suspend, resume or cancel and collect an entire pipeline |
+| `waitfor %ID TICKS` | Collect a completed pipeline or keep the record after 0–1000 one-tick sleeps |
 | `upper`, `lower`, `match TEXT` | Pipeline stages for ASCII case conversion and literal line selection |
 | `head PATH`, `wc PATH`, `hex PATH` | Launch independently built [storage utilities](STORED_PROGRAMS.md); track/reap them as jobs |
 | `run NAME PATH` | Launch a named immutable installed APP with one path argument |
@@ -75,7 +78,7 @@ The initial working directory and namespace root are `/`.
 | `pause JOB`, `resume JOB` | Pause or resume CPU dispatch for an owned child. Timers and admitted I/O can still complete |
 | `inspect JOB` | Show the selected child’s task, PID, state, exit details and preemption count |
 | `stop JOB` | Kill and collect an owned job, including a paused child. A child that already finished keeps its exit result |
-| `pause all`, `resume all`, `stop all` | Apply the action independently to each process job in the shell’s current table. Background pipelines use their own controls |
+| `pause all`, `resume all`, `stop all` | Apply the action independently to pipelines and process jobs |
 | `waitfor JOB TICKS` | Try to collect a child immediately, then retry after up to 0–1000 one-tick sleeps. A still-running child keeps its handle and slot |
 | `reap` | Collect all finished process jobs, print each result and free their job slots |
 | `quota [N]` | Query/select the kernel child-record admission limit (0..8); zero denies launches, and occupied records prevent shrinking below their count. See [C5 quotas](CONSOLE_WORKFLOW.md#actual-quotas). |
@@ -248,7 +251,8 @@ stat /TMP/RESULT
 
 Use the process job number from `ps` with `pause` and `resume`. A paused
 child keeps its resources. `kill` still works, and `reap` releases finished
-jobs. Pipeline IDs belong to the separate `jobs` display.
+jobs. Use a percent sign for the pipeline IDs from `jobs` in these controls,
+for example `pause %1`. The pipeline-only commands `fg` and `cancel` take a bare ID.
 
 These interactive additions ship in the normal shell. The diagnostic
 validation shell retains its existing foreground-only command set.

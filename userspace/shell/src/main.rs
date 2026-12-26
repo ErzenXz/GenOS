@@ -82,6 +82,8 @@ const HELP: &[&[u8]] = &[
     #[cfg(not(feature = "validation-boot"))]
     b"Background: bg PIPELINE > FILE | jobs | fg ID | cancel ID",
     #[cfg(not(feature = "validation-boot"))]
+    b"Pipelines: pause/resume/stop %ID | waitfor %ID TICKS",
+    #[cfg(not(feature = "validation-boot"))]
     b"Session: status | space | uptime | history | history clear",
     #[cfg(not(feature = "validation-boot"))]
     b"Process: inspect JOB | pause/resume/stop JOB or all | reap",
@@ -188,18 +190,24 @@ pub extern "C" fn _start(console: u64, supervisor: u64) -> ! {
     }
     #[cfg(feature = "validation-boot")]
     run_startup_validation(console, supervisor);
-    run_script(console, script::STARTUP_PATH, true);
+    run_script(
+        console,
+        script::STARTUP_PATH,
+        true,
+        #[cfg(not(feature = "validation-boot"))]
+        None,
+    );
     if runtime::console_write(console, READY, runtime::CONSOLE_LINE_STATUS) != READY.len() as u64 {
         runtime::exit(254);
     }
 
     #[cfg(not(feature = "validation-boot"))]
-    let mut backend = pipeline_native::Native {
+    let mut backends = core::array::from_fn(|_| pipeline_native::Native {
         console,
         supervisor,
-    };
+    });
     #[cfg(not(feature = "validation-boot"))]
-    let mut background = genos_shell::pipeline_run::Background::new(&mut backend);
+    let mut background = genos_shell::pipeline_run::Table::new(&mut backends);
     loop {
         let event = unsafe { &mut *addr_of_mut!(DATA.event) };
         #[cfg(not(feature = "validation-boot"))]
@@ -1030,7 +1038,7 @@ fn prove_history() -> bool {
 fn execute(
     console: u64,
     supervisor: u64,
-    #[cfg(not(feature = "validation-boot"))] background: &mut genos_shell::pipeline_run::Background<
+    #[cfg(not(feature = "validation-boot"))] background: &mut genos_shell::pipeline_run::Table<
         '_,
         pipeline_native::Native,
     >,
@@ -1065,14 +1073,23 @@ fn execute(
             // successful reap that clears a slot. This shell is single threaded.
             let snapshot = unsafe { DATA.jobs };
             let mut collected = 0;
+            let action = match batch {
+                Batch::Pause => Action::Pause,
+                Batch::Resume => Action::Resume,
+                Batch::Stop => Action::Stop,
+                Batch::Reap => Action::Wait,
+            };
+            if batch != Batch::Reap {
+                for index in 0..2 {
+                    let Some(id) = background.id_at(index) else {
+                        continue;
+                    };
+                    pipeline_native::apply(console, background, id, action);
+                    collected += 1;
+                }
+            }
             for job in snapshot.iter().filter(|job| job.id != 0) {
                 if batch != Batch::Reap {
-                    let action = match batch {
-                        Batch::Pause => Action::Pause,
-                        Batch::Resume => Action::Resume,
-                        Batch::Stop => Action::Stop,
-                        Batch::Reap => unreachable!(),
-                    };
                     control_job_id(console, job.id, action);
                     collected += 1;
                     continue;
@@ -1106,19 +1123,6 @@ fn execute(
             editor.clear_line();
             return;
         }
-        input if input.starts_with(b"waitfor ") => {
-            if let Some((id, ticks)) = parser::wait_budget(&input[8..]) {
-                control_job_id(console, id, Action::WaitFor(ticks));
-            } else {
-                let _ = runtime::console_write(
-                    console,
-                    b"usage: waitfor JOB TICKS (0..1000)",
-                    runtime::CONSOLE_LINE_ERROR,
-                );
-            }
-            editor.clear_line();
-            return;
-        }
         b"space" => {
             print_file(console, b"/SPACE.STATUS");
             editor.clear_line();
@@ -1133,21 +1137,6 @@ fn execute(
                     b"job id required",
                     runtime::CONSOLE_LINE_ERROR,
                 );
-            }
-            editor.clear_line();
-            return;
-        }
-        input
-            if input.starts_with(b"pause ")
-                || input.starts_with(b"resume ")
-                || input.starts_with(b"stop ") =>
-        {
-            if let Some(id) = input.strip_prefix(b"pause ") {
-                control_job(console, id, Action::Pause);
-            } else if let Some(id) = input.strip_prefix(b"resume ") {
-                control_job(console, id, Action::Resume);
-            } else if let Some(id) = input.strip_prefix(b"stop ") {
-                control_job(console, id, Action::Stop);
             }
             editor.clear_line();
             return;
@@ -1278,7 +1267,13 @@ fn execute(
                 runtime::CONSOLE_LINE_ERROR,
             );
         }
-        Command::Source(path) => run_script(console, path, false),
+        Command::Source(path) => run_script(
+            console,
+            path,
+            false,
+            #[cfg(not(feature = "validation-boot"))]
+            Some(background),
+        ),
         Command::Help => {
             for line in HELP {
                 if runtime::console_write(console, line, runtime::CONSOLE_LINE_OUTPUT)
@@ -1386,12 +1381,19 @@ fn execute(
     editor.clear_line();
 }
 
-struct ScriptHost<'a> {
+#[cfg(not(feature = "validation-boot"))]
+type Pumps<'a, 'b> = Option<&'a mut genos_shell::pipeline_run::Table<'b, pipeline_native::Native>>;
+
+struct ScriptHost<'a, 'b> {
+    #[cfg(not(feature = "validation-boot"))]
+    pumps: Pumps<'a, 'b>,
+    #[cfg(feature = "validation-boot")]
+    _marker: core::marker::PhantomData<&'b ()>,
     console: u64,
     path: &'a [u8],
 }
 
-impl Host for ScriptHost<'_> {
+impl Host for ScriptHost<'_, '_> {
     fn open(&mut self, path: &[u8]) -> Result<u64, ErrorKind> {
         // The ABI intentionally does not distinguish missing from exhaustion.
         // Establish optional startup absence by a successful directory scan.
@@ -1460,6 +1462,10 @@ impl Host for ScriptHost<'_> {
     }
 
     fn command(&mut self, command: Command<'_>) -> u8 {
+        #[cfg(not(feature = "validation-boot"))]
+        if let Some(table) = self.pumps.as_deref_mut() {
+            table.advance();
+        }
         match command {
             Command::Echo(text) => u8::from(
                 runtime::console_write(self.console, text, runtime::CONSOLE_LINE_OUTPUT)
@@ -1496,8 +1502,20 @@ fn script_error(console: u64, error: script::Error) {
     let _ = runtime::console_write(console, &output[..len], runtime::CONSOLE_LINE_ERROR);
 }
 
-fn run_script(console: u64, path: &[u8], startup: bool) {
-    let mut host = ScriptHost { console, path };
+fn run_script(
+    console: u64,
+    path: &[u8],
+    startup: bool,
+    #[cfg(not(feature = "validation-boot"))] pumps: Pumps<'_, '_>,
+) {
+    let mut host = ScriptHost {
+        console,
+        path,
+        #[cfg(not(feature = "validation-boot"))]
+        pumps,
+        #[cfg(feature = "validation-boot")]
+        _marker: core::marker::PhantomData,
+    };
     let result = if startup {
         script::run_startup(&mut host)
     } else {
@@ -1683,7 +1701,8 @@ fn launch_job(console: u64, supervisor: u64, mode: u64, native: Option<(&[u8], &
     // SAFETY: this single shell thread owns the job records. Timer returns
     // update only DATA.header; no shared job reference survives a local mutation.
     let jobs = unsafe { &*addr_of!(DATA.jobs) };
-    let slot = jobs.iter().position(|job| job.id == 0);
+    let id = unsafe { read_volatile(addr_of!(DATA.next_job_id)) };
+    let slot = jobs.iter().position(|job| job.id == 0 && id != 0);
     let Some(slot) = slot else {
         let _ = runtime::console_write(console, b"job table full", runtime::CONSOLE_LINE_ERROR);
         return;
@@ -1713,9 +1732,8 @@ fn launch_job(console: u64, supervisor: u64, mode: u64, native: Option<(&[u8], &
         );
         return;
     }
-    let id = unsafe { read_volatile(addr_of!(DATA.next_job_id)) };
     unsafe {
-        DATA.next_job_id = DATA.next_job_id.saturating_add(1);
+        DATA.next_job_id = id.checked_add(1).unwrap_or(0);
         DATA.jobs[slot] = Job { id, handle };
     }
     let status = unsafe { &mut *addr_of_mut!(DATA.process_status) };
@@ -1801,6 +1819,21 @@ fn control_job(console: u64, argument: &[u8], action: Action) {
 }
 
 fn control_job_id(console: u64, id: u64, action: Action) {
+    process_control(
+        console,
+        id,
+        action,
+        #[cfg(not(feature = "validation-boot"))]
+        None,
+    );
+}
+
+fn process_control(
+    console: u64,
+    id: u64,
+    action: Action,
+    #[cfg(not(feature = "validation-boot"))] mut pumps: Pumps<'_, '_>,
+) {
     let reap = action == Action::Wait;
     #[cfg(not(feature = "validation-boot"))]
     let reap = reap || matches!(action, Action::Stop | Action::WaitFor(_));
@@ -1855,7 +1888,10 @@ fn control_job_id(console: u64, id: u64, action: Action) {
         }
     }
     let result = if reap {
-        let status = unsafe { &mut *addr_of_mut!(DATA.process_status) };
+        // SAFETY: the shell is single threaded. Each synchronous call releases
+        // the shared ABI field before any pipeline can use it between retries.
+        let try_reap =
+            || runtime::process_reap(handle, unsafe { &mut *addr_of_mut!(DATA.process_status) });
         #[cfg(not(feature = "validation-boot"))]
         let mut remaining = if let Action::WaitFor(ticks) = action {
             ticks
@@ -1864,17 +1900,20 @@ fn control_job_id(console: u64, id: u64, action: Action) {
         };
         #[cfg(not(feature = "validation-boot"))]
         let result = loop {
-            let code = runtime::process_reap(handle, status);
+            let code = try_reap();
             if code != runtime::ERROR_UNAVAILABLE || remaining == 0 {
                 break code;
             }
             if runtime::sleep(1) != 0 {
                 break code;
             }
+            if let Some(table) = pumps.as_deref_mut() {
+                table.advance();
+            }
             remaining -= 1;
         };
         #[cfg(feature = "validation-boot")]
-        let result = runtime::process_reap(handle, status);
+        let result = try_reap();
         result
     } else {
         runtime::process_kill(handle)
@@ -1950,26 +1989,7 @@ fn process_state(state: u64) -> &'static [u8] {
 }
 
 fn parse_u64(bytes: &[u8]) -> Option<u64> {
-    let mut start = 0usize;
-    let mut end = bytes.len();
-    while start < end && bytes[start] == b' ' {
-        start += 1;
-    }
-    while end > start && bytes[end - 1] == b' ' {
-        end -= 1;
-    }
-    let bytes = &bytes[start..end];
-    if bytes.is_empty() {
-        return None;
-    }
-    let mut value = 0u64;
-    for byte in bytes {
-        if !byte.is_ascii_digit() {
-            return None;
-        }
-        value = value.checked_mul(10)?.checked_add((byte - b'0') as u64)?;
-    }
-    (value != 0).then_some(value)
+    parser::decimal(genos_shell::pipeline::trim(bytes)).filter(|id| *id != 0)
 }
 
 #[cfg(feature = "validation-boot")]

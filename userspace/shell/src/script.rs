@@ -458,6 +458,11 @@ mod tests {
         for source in [
             b"echo before\nsource /USER/X.SH" as &[u8],
             b"echo before\nexit 0",
+            b"echo before\nbg gen > /TMP/O",
+            b"echo before\npause %1",
+            b"echo before\nresume %1",
+            b"echo before\nwaitfor %1 0",
+            b"echo before\nstop all",
         ] {
             let mut host = TestHost::default();
             assert_eq!(
