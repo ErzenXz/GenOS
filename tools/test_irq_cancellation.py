@@ -20,11 +20,12 @@ from reference_vm import environment
 from test_cpu_paging import boot
 from test_exception_entry import firmware_path, replace_once, require_clean_source
 
-WINDOW = "IRQ_CANCEL_WINDOW phases=2 protocols=3 cleanup=shutdown,close,kill"
+WINDOW = "IRQ_CANCEL_WINDOW phases=2 protocols=4 cleanup=shutdown,close,kill"
+UDP6 = "USER_SOCKET_UDP6_AUTHORITY_OK address=exact cleanup=shutdown,close,kill"
 AUTHORITY = "USER_SOCKET_REQUEST_AUTHORITY_OK protocols=3 forged=10 cleanup=shutdown,close,kill reuse=denied frames=reclaimed"
 CONTEXT = re.compile(r"^IRQ_CANCEL_CONTEXT enabled=([01]) pid=2 preemptions=(\d+) kernel_root=0x([0-9a-f]+) reclaimed=1 unpublished=1$")
-PHASE = re.compile(r"^IRQ_CANCEL_PHASE enabled=([01]) contexts=1 schedules=18 masked_irqs=0 delivered=(\d+) root_retired=1 unpublished=1 reclaimed=1$")
-RESULT = "IRQ_CANCEL_RESULT phases=2 contexts=2 schedules=36 stale=denied frames=reclaimed if=preserved"
+PHASE = re.compile(r"^IRQ_CANCEL_PHASE enabled=([01]) contexts=1 schedules=24 masked_irqs=0 delivered=(\d+) root_retired=1 unpublished=1 reclaimed=1$")
+RESULT = "IRQ_CANCEL_RESULT phases=2 contexts=2 schedules=48 stale=denied frames=reclaimed if=preserved"
 HELPER = r'''
 fn irq_cancel_delay() {
     let enabled = arch::interrupts_enabled();
@@ -63,7 +64,7 @@ pub fn run_irq_cancellation_probe(elf: &[u8]) {
     let active = active_process_count();
     let root = paging::active_root();
     IRQ_CANCEL_ROOT.store(root, Ordering::Relaxed);
-    crate::serial::println("IRQ_CANCEL_WINDOW phases=2 protocols=3 cleanup=shutdown,close,kill");
+    crate::serial::println("IRQ_CANCEL_WINDOW phases=2 protocols=4 cleanup=shutdown,close,kill");
     for enabled in [true, false] {
         IRQ_CANCEL_ENABLED.store(enabled, Ordering::Relaxed);
         if enabled { arch::enable_interrupts(); } else { arch::disable_interrupts(); }
@@ -89,20 +90,20 @@ pub fn run_irq_cancellation_probe(elf: &[u8]) {
         crate::serial::print_hex(root);
         crate::serial::println(" reclaimed=1 unpublished=1");
         socket_request_probe::run();
-        assert_eq!(IRQ_CANCEL_SCHEDULES.load(Ordering::Relaxed), 18);
+        assert_eq!(IRQ_CANCEL_SCHEDULES.load(Ordering::Relaxed), 24);
         assert_eq!(arch::interrupts_enabled(), enabled);
         assert_eq!(memory::allocated_frames(), baseline);
         assert_eq!(active_process_count(), active);
         assert_eq!(paging::active_root(), root);
         let delivered = crate::interrupts::hardware_ticks().saturating_sub(before);
-        assert!(delivered >= 18);
+        assert!(delivered >= 24);
         crate::serial::print("IRQ_CANCEL_PHASE enabled=");
         crate::serial::print_u64(u64::from(enabled));
-        crate::serial::print(" contexts=1 schedules=18 masked_irqs=0 delivered=");
+        crate::serial::print(" contexts=1 schedules=24 masked_irqs=0 delivered=");
         crate::serial::print_u64(delivered);
         crate::serial::println(" root_retired=1 unpublished=1 reclaimed=1");
     }
-    crate::serial::println("IRQ_CANCEL_RESULT phases=2 contexts=2 schedules=36 stale=denied frames=reclaimed if=preserved");
+    crate::serial::println("IRQ_CANCEL_RESULT phases=2 contexts=2 schedules=48 stale=denied frames=reclaimed if=preserved");
     arch::halt_loop();
 }
 '''
@@ -137,7 +138,7 @@ def validate_log(log: str) -> None:
     phases = [(index, PHASE.fullmatch(line)) for index, line in enumerate(lines) if "IRQ_CANCEL_PHASE" in line]
     if len(phases) != 2 or any(match is None for _, match in phases):
         raise ValueError("missing or malformed phases")
-    if [match.group(1) for _, match in phases] != ["1", "0"] or any(int(match.group(2)) < 18 for _, match in phases):
+    if [match.group(1) for _, match in phases] != ["1", "0"] or any(int(match.group(2)) < 24 for _, match in phases):
         raise ValueError("wrong IF order or insufficient PIT progress")
     contexts = [(index, CONTEXT.fullmatch(line)) for index, line in enumerate(lines) if "IRQ_CANCEL_CONTEXT" in line]
     if len(contexts) != 2 or any(match is None for _, match in contexts):
@@ -156,6 +157,10 @@ def validate_log(log: str) -> None:
     if lines.count(AUTHORITY) != 2 or not (contexts[0][0] < lines.index(AUTHORITY) < phases[0][0]
             < contexts[1][0] < max(i for i, line in enumerate(lines) if line == AUTHORITY) < phases[1][0]):
         raise ValueError("missing authority/cancellation validation")
+    if lines.count(UDP6) != 2 or any(
+            lines[left + 1:right].count(UDP6) != 1
+            for (left, _), (right, _) in zip(contexts, phases)):
+        raise ValueError("missing UDP6 authority/cancellation validation")
     if lines[lines.index(RESULT) + 1:]:
         raise ValueError("continued after result")
     for line in lines:

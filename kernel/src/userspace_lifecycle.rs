@@ -244,7 +244,15 @@ impl ProcessManager {
             use kernel::sandbox::Profile;
             process.profile = match (request.stdio, request.argument) {
                 (Some(_), _) => Profile::Pipeline,
-                (None, Some(_)) => Profile::ArgumentReader,
+                (None, Some(_)) => {
+                    let owner = self.slots[owner_index].as_ref()?;
+                    Profile::for_stored_image(
+                        owner
+                            .executables
+                            .features(request.image, &owner.handles)
+                            .ok()?,
+                    )
+                }
                 (None, None) => Profile::Output,
             };
             if let Some(argument) = request.argument {

@@ -462,6 +462,44 @@ const STEPS: &[(&str, Reply)] = &[
         Reply::Exact("Use /USER/... for files; JOB is the number shown by run or ps."),
     ),
     ("wait 17\r", Reply::Exact("reaped job 17 exited status=2")),
+    (
+        "dns6 genos.test@fec00000000000000000000000000002:18082\r",
+        Reply::Nic("dns6 20010db8000000000000000000000042", "dns6 unavailable"),
+    ),
+    (
+        "waitfor 18 100\r",
+        Reply::Nic(
+            "reaped job 18 exited status=0",
+            "reaped job 18 exited status=2",
+        ),
+    ),
+    (
+        "dns6 wrong.test@fec00000000000000000000000000002:18082\r",
+        Reply::Exact("dns6 unavailable"),
+    ),
+    (
+        "waitfor 19 100\r",
+        Reply::Exact("reaped job 19 exited status=2"),
+    ),
+    (
+        "dns6 silent.test@fec00000000000000000000000000002:18082\r",
+        Reply::Exact("dns6 unavailable"),
+    ),
+    (
+        "waitfor 20 100\r",
+        Reply::Exact("reaped job 20 exited status=2"),
+    ),
+    (
+        "dns6 a:genos.test@fec00000000000000000000000000002:18082\r",
+        Reply::Nic("dns6 c000022a", "dns6 unavailable"),
+    ),
+    (
+        "waitfor 21 100\r",
+        Reply::Nic(
+            "reaped job 21 exited status=0",
+            "reaped job 21 exited status=2",
+        ),
+    ),
     ("cd /\r", Reply::Exact("/")),
     ("ps\r", Reply::Exact("no jobs")),
     ("mem\r", Reply::Exact("consistent=yes")),
@@ -527,7 +565,10 @@ impl Transcript {
             let endpoint = format!("10.0.2.2 {port}");
             self.commands = STEPS
                 .iter()
-                .map(|(cmd, _)| cmd.replace("10.0.2.2 18082", &endpoint))
+                .map(|(cmd, _)| {
+                    cmd.replace("10.0.2.2 18082", &endpoint)
+                        .replace("0002:18082", &format!("0002:{port}"))
+                })
                 .collect();
         }
         self
@@ -665,6 +706,13 @@ impl Transcript {
                     return Err("missing memory counters before consistency result".into());
                 }
             }
+            // A native reply may arrive while the terminal is showing a
+            // fresh prompt. Accept only its exact clear-line sequence.
+            let line = if self.command().starts_with("dns6 ") {
+                line.strip_prefix("genos> \r\x1b[2K").unwrap_or(line)
+            } else {
+                line
+            };
             let matched = if self.command_seen {
                 if let Reply::Lines(lines) = STEPS[self.step].1 {
                     if lines.get(self.reply_line) == Some(&line) {
@@ -818,6 +866,30 @@ mod tests {
             proof.memory_baseline = (samples > 0).then_some((1000, 100));
             assert!(proof.observe(record).is_err(), "{record}");
         }
+    }
+
+    #[test]
+    fn dns6_requires_exact_command_and_foreground_or_redrawn_response() {
+        let mut proof = ready(true).with_dns_port(18083);
+        proof.step = STEPS
+            .iter()
+            .position(|(cmd, _)| cmd.starts_with("dns6 genos"))
+            .unwrap();
+        assert!(proof.command().ends_with(":18083\r"));
+        let cmd = format!("genos> {}", proof.command().trim_end());
+        proof.observe(&cmd).unwrap();
+        assert_eq!(
+            proof
+                .observe("old dns6 20010db8000000000000000000000042")
+                .unwrap(),
+            None
+        );
+        assert_eq!(
+            proof
+                .observe("genos> \r\x1b[2Kdns6 20010db8000000000000000000000042")
+                .unwrap(),
+            Some("waitfor 18 100\r")
+        );
     }
 
     #[test]

@@ -325,6 +325,11 @@ pub enum SyscallAction {
         target: u32,
         port: u16,
     },
+    SocketConnect6 {
+        handle: u64,
+        target: [u8; 16],
+        port: u16,
+    },
     SocketBind {
         handle: u64,
         port: u16,
@@ -926,6 +931,7 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
             if matches!(
                 args[0],
                 genos_abi::USER_SOCKET_PROTOCOL_UDP
+                    | genos_abi::USER_SOCKET_PROTOCOL_UDP6
                     | genos_abi::USER_SOCKET_PROTOCOL_TCP_STREAM
                     | genos_abi::USER_SOCKET_PROTOCOL_ICMP_ECHO
             ) && args[1..] == [0; 5] =>
@@ -943,6 +949,18 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
                 handle: args[0],
                 target: args[1] as u32,
                 port: args[2] as u16,
+            })
+        }
+        genos_abi::USER_SYSCALL_SOCKET_CONNECT6
+            if args[0] != 0
+                && ((args[1] | args[2]) != 0 || args[3] == 53)
+                && (1..=u16::MAX as u64).contains(&args[3])
+                && args[4..] == [0; 2] =>
+        {
+            Ok(SyscallAction::SocketConnect6 {
+                handle: args[0],
+                target: ((u128::from(args[1]) << 64) | u128::from(args[2])).to_be_bytes(),
+                port: args[3] as u16,
             })
         }
         SYSCALL_SOCKET_BIND
@@ -1095,6 +1113,7 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
         | SYSCALL_UDP_EXCHANGE
         | SYSCALL_TCP_EXCHANGE
         | SYSCALL_SOCKET_OPEN
+        | genos_abi::USER_SYSCALL_SOCKET_CONNECT6
         | SYSCALL_SOCKET_CONNECT
         | SYSCALL_SOCKET_BIND
         | SYSCALL_SOCKET_LISTEN
@@ -1136,6 +1155,30 @@ pub fn validate_user_buffer(address: u64, length: u64, range_start: u64, range_s
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn connect6_uses_two_exact_address_words_and_no_user_pointers() {
+        let call = genos_abi::USER_SYSCALL_SOCKET_CONNECT6;
+        assert!(dispatch(call, [7, 0, 0, 53, 0, 0]).is_ok());
+        assert_eq!(
+            dispatch(call, [7, 0, 0, 54, 0, 0]),
+            Err(SyscallError::InvalidArgument)
+        );
+        let args = [7, 0xfd01020304050607, 0x08090a0b0c0d0e0f, 53, 0, 0];
+        assert_eq!(
+            dispatch(call, args),
+            Ok(SyscallAction::SocketConnect6 {
+                handle: 7,
+                target: [253, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+                port: 53
+            })
+        );
+        for (index, value) in [(0, 0), (3, 0), (3, 65536), (4, 1), (5, 1)] {
+            let mut bad = args;
+            bad[index] = value;
+            assert_eq!(dispatch(call, bad), Err(SyscallError::InvalidArgument));
+        }
+    }
+
     #[test]
     fn console_modes_require_optional_feature_and_bounded_scalar_shape() {
         use super::*;

@@ -889,6 +889,11 @@ fn smoke_interactive_qemu(
         command.args(["-net", "none"]);
     }
     let dns_port = normal_boot::DNS_PORT + lane as u16;
+    let dns6_fixture = if mode == BuildMode::Release && !diagnostics && !recovery {
+        Some(dns_fixture::Fixture::start6(dns_port)?)
+    } else {
+        None
+    };
     let dns_fixture = if mode == BuildMode::Release {
         Some(dns_fixture::Fixture::start(dns_port)?)
     } else {
@@ -1033,6 +1038,20 @@ fn smoke_interactive_qemu(
         reference_vm::sha256(&evidence.join("serial.log"))?,
         reference_vm::sha256(&evidence.join("qemu.log"))?
     ));
+    if let Some(fixture) = dns6_fixture {
+        match fixture.finish() {
+            Ok(counts) if counts.a >= 1 && counts.aaaa >= 2 && counts.witnessed_udp6() => {
+                manifest.push_str(&format!(
+                    "dns6_fixture_a_replies={}\ndns6_fixture_aaaa_replies={}\n",
+                    counts.a, counts.aaaa
+                ));
+            }
+            result => {
+                passed = false;
+                failure = Some(format!("missing IPv6 DNS wire witness: {result:?}"));
+            }
+        }
+    }
     if let Some(fixture) = dns_fixture {
         match fixture.finish() {
             Ok(counts) if counts.a >= 3 && counts.aaaa >= 3 => {

@@ -565,6 +565,16 @@ impl RuntimeCoordinator {
         }
         // Boot probes use synthetic scheduler ticks; IPv6 DAD/lifetimes must
         // always use elapsed hardware time, including during those probes.
+        // The IPv6 pump itself can retransmit. Revoke canceled work before
+        // entering it, even when close/exit coincides with a retry deadline.
+        if self.socket_transport_started
+            && self.pending_socket_request.is_some_and(|request| {
+                request.protocol == SocketProtocol::Udp6
+                    && !self.services.backend_mut().socket_request_active(request)
+            })
+        {
+            network::cancel_socket_async();
+        }
         network::advance_control(crate::interrupts::ticks());
         let mut batch = RuntimeBatch::new();
         self.complete_lifecycle_request(&mut batch);
@@ -1055,6 +1065,7 @@ impl RuntimeCoordinator {
             self.pending_socket_request = None;
             self.socket_transport_started = false;
             serial::trace::println(match request.protocol {
+                SocketProtocol::Udp6 => "USER_SOCKET_STALE_REQUEST_DROPPED protocol=udp6",
                 SocketProtocol::Udp => "USER_SOCKET_STALE_REQUEST_DROPPED protocol=udp",
                 SocketProtocol::IcmpEcho => "USER_SOCKET_STALE_REQUEST_DROPPED protocol=icmp",
                 SocketProtocol::TcpStream => "USER_SOCKET_STALE_REQUEST_DROPPED protocol=tcp",
@@ -1063,6 +1074,11 @@ impl RuntimeCoordinator {
         }
         if !self.socket_transport_started {
             let started = match request.protocol {
+                SocketProtocol::Udp6 => network::start_udp6_async(
+                    request.target6,
+                    request.port,
+                    request.data.as_slice(),
+                ),
                 SocketProtocol::Udp => network::start_udp_async(
                     request.target,
                     request.port,
@@ -1093,21 +1109,28 @@ impl RuntimeCoordinator {
             }
             self.socket_transport_started = true;
             serial::trace::println(match request.protocol {
+                SocketProtocol::Udp6 => "USER_SOCKET_TRANSPORT_STARTED protocol=udp6",
                 SocketProtocol::Udp => "USER_SOCKET_TRANSPORT_STARTED protocol=udp",
                 SocketProtocol::IcmpEcho => "USER_SOCKET_TRANSPORT_STARTED protocol=icmp",
                 SocketProtocol::TcpStream => "USER_SOCKET_TRANSPORT_STARTED protocol=tcp",
             });
         }
         let progress = match request.protocol {
-            SocketProtocol::Udp => match network::poll_udp_async(tick) {
-                network::AsyncUdpProgress::Idle | network::AsyncUdpProgress::Failed => {
-                    SocketTransportProgress::Failed
+            SocketProtocol::Udp6 | SocketProtocol::Udp => {
+                match if request.protocol == SocketProtocol::Udp6 {
+                    network::poll_udp6_async()
+                } else {
+                    network::poll_udp_async(tick)
+                } {
+                    network::AsyncUdpProgress::Idle | network::AsyncUdpProgress::Failed => {
+                        SocketTransportProgress::Failed
+                    }
+                    network::AsyncUdpProgress::Pending => SocketTransportProgress::Pending,
+                    network::AsyncUdpProgress::Complete { bytes, len } => {
+                        SocketTransportProgress::Complete { bytes, len }
+                    }
                 }
-                network::AsyncUdpProgress::Pending => SocketTransportProgress::Pending,
-                network::AsyncUdpProgress::Complete { bytes, len } => {
-                    SocketTransportProgress::Complete { bytes, len }
-                }
-            },
+            }
             SocketProtocol::IcmpEcho => match network::poll_icmp_async(tick) {
                 network::AsyncUdpProgress::Idle | network::AsyncUdpProgress::Failed => {
                     SocketTransportProgress::Failed
@@ -1140,6 +1163,7 @@ impl RuntimeCoordinator {
                 if let Ok(update) = completion {
                     self.last_completed_socket_identity = Some(identity);
                     serial::trace::println(match request.protocol {
+                        SocketProtocol::Udp6 => "USER_SOCKET_TRANSPORT_COMPLETE protocol=udp6",
                         SocketProtocol::Udp => "USER_SOCKET_TRANSPORT_COMPLETE protocol=udp",
                         SocketProtocol::IcmpEcho => "USER_SOCKET_TRANSPORT_COMPLETE protocol=icmp",
                         SocketProtocol::TcpStream => "USER_SOCKET_TRANSPORT_COMPLETE protocol=tcp",

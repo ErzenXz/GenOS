@@ -13,6 +13,7 @@ pub(super) fn run() {
     let mut manager = ProcessManager::new();
     const TASK: u32 = 0x10d0;
     for protocol in [
+        SocketProtocol::Udp6,
         SocketProtocol::Udp,
         SocketProtocol::TcpStream,
         SocketProtocol::IcmpEcho,
@@ -28,7 +29,11 @@ pub(super) fn run() {
             } else {
                 53
             };
-            manager.complete_socket_connect(index, handle, 0x0a00_0202, port);
+            if protocol == SocketProtocol::Udp6 {
+                manager.complete_socket_connect6(index, handle, [0xfd; 16], port);
+            } else {
+                manager.complete_socket_connect(index, handle, 0x0a00_0202, port);
+            }
             {
                 let managed = manager.slots[index].as_mut().unwrap();
                 let owner = socket_owner(managed);
@@ -36,6 +41,14 @@ pub(super) fn run() {
             }
             let request = manager.begin_socket_request(index).unwrap();
             check(manager.socket_request_active(request));
+            let mut foreign = request;
+            foreign.target6[15] ^= 1;
+            check(!manager.socket_request_active(foreign));
+            check(
+                manager
+                    .complete_socket_request(foreign, Some(b"foreign"))
+                    .is_err(),
+            );
             for field in 0..10 {
                 let mut forged = request;
                 match field {
@@ -103,5 +116,8 @@ pub(super) fn run() {
         manager.wait(TASK).unwrap();
         check(memory::allocated_frames() == frames && active_process_count() == active);
     }
+    crate::serial::trace::println(
+        "USER_SOCKET_UDP6_AUTHORITY_OK address=exact cleanup=shutdown,close,kill",
+    );
     crate::serial::trace::println("USER_SOCKET_REQUEST_AUTHORITY_OK protocols=3 forged=10 cleanup=shutdown,close,kill reuse=denied frames=reclaimed");
 }

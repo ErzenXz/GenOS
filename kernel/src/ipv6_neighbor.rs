@@ -56,12 +56,29 @@ impl Host {
     /// Receive and poll enforce the same expiry boundary, including during
     /// global DAD. A late advertisement cannot rescue an exhausted probe.
     pub(super) fn advance_lifetimes(&mut self, tick: u64) {
+        for slot in &mut self.peers {
+            if slot.is_some_and(|peer| {
+                tick >= peer.until
+                    || (!is_link_local(peer.address)
+                        && !self
+                            .prefixes
+                            .iter()
+                            .flatten()
+                            .any(|(p, until)| tick < *until && peer.address[..8] == *p))
+            }) {
+                *slot = None;
+            }
+        }
         if self.address.is_some_and(|a| tick >= a.valid_until) {
-            self.address = None;
+            self.address = self.replacement.take().filter(|a| tick < a.valid_until);
             self.address_ready = false;
             self.echo_reply = false;
             self.echo_sent = false;
-            self.state = State::RouterSolicitation;
+            self.state = if self.address.is_some() {
+                State::GlobalDad
+            } else {
+                State::RouterSolicitation
+            };
             self.pending = true;
             self.attempts = 0;
         }
@@ -160,7 +177,7 @@ impl Host {
         }
         if flags & 0x40 != 0 {
             n.state = NeighborState::Reachable;
-            n.deadline = tick.saturating_add(self.reachable_ticks);
+            n.deadline = tick.saturating_add(reachable_interval(self.reachable_ticks, self.random));
             n.probes = 0;
         } else if changed {
             n.state = NeighborState::Stale;

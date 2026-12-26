@@ -14,11 +14,34 @@ pub enum Profile {
     Pipeline,
     ScopedReader,
     ScopedWriter,
+    /// Stored image declaring UDP6: terminal output and one narrow DNS client.
+    Resolver,
+    /// Stored image declaring NATIVE_LISTENER: output and inbound TCP only.
+    StreamListener,
     /// Fixed kernel service: only explicitly granted endpoint handles.
     EndpointService,
 }
 
 impl Profile {
+    /// Closed mapping from a stored image's declared features. Ambiguous or
+    /// absent network declarations receive no socket authority.
+    pub const fn for_stored_image(features: u64) -> Self {
+        match features & (USER_FEATURE_UDP6 | USER_FEATURE_NATIVE_LISTENER) {
+            USER_FEATURE_UDP6 => Self::Resolver,
+            USER_FEATURE_NATIVE_LISTENER => Self::StreamListener,
+            _ => Self::ArgumentReader,
+        }
+    }
+
+    pub const fn allows_socket_protocol(self, protocol: u64) -> bool {
+        match self {
+            Self::Console => true,
+            Self::Resolver => protocol == USER_SOCKET_PROTOCOL_UDP6,
+            Self::StreamListener => protocol == USER_SOCKET_PROTOCOL_TCP_STREAM,
+            _ => false,
+        }
+    }
+
     /// Native utilities may reopen only the supplied path in the fixed
     /// launch cwd. Match before navigation to avoid probing other parents.
     pub fn allows_path(self, input: &str, grant: Option<&str>) -> bool {
@@ -86,6 +109,7 @@ impl Profile {
                     | USER_SYSCALL_TCP_EXCHANGE
                     | USER_SYSCALL_SOCKET_OPEN
                     | USER_SYSCALL_SOCKET_CONNECT
+                    | USER_SYSCALL_SOCKET_CONNECT6
                     | USER_SYSCALL_SOCKET_SEND
                     | USER_SYSCALL_SOCKET_RECEIVE
                     | USER_SYSCALL_SOCKET_STATUS
@@ -159,6 +183,34 @@ impl Profile {
                             | USER_SYSCALL_CLOSE_HANDLE
                     )
                     || (matches!(self, Self::NoteWriter) && number == USER_SYSCALL_WRITE_HANDLE)
+            }
+            Self::Resolver => {
+                output
+                    || matches!(
+                        number,
+                        USER_SYSCALL_DNS_ID
+                            | USER_SYSCALL_SOCKET_OPEN
+                            | USER_SYSCALL_SOCKET_CONNECT6
+                            | USER_SYSCALL_SOCKET_SEND
+                            | USER_SYSCALL_SOCKET_WAIT
+                            | USER_SYSCALL_SOCKET_RECEIVE
+                            | USER_SYSCALL_SOCKET_CLOSE
+                    )
+            }
+            Self::StreamListener => {
+                output
+                    || matches!(
+                        number,
+                        USER_SYSCALL_SOCKET_OPEN
+                            | USER_SYSCALL_SOCKET_BIND
+                            | USER_SYSCALL_SOCKET_LISTEN
+                            | USER_SYSCALL_SOCKET_ACCEPT
+                            | USER_SYSCALL_SOCKET_SEND
+                            | USER_SYSCALL_SOCKET_WAIT
+                            | USER_SYSCALL_SOCKET_RECEIVE
+                            | USER_SYSCALL_SOCKET_STATUS
+                            | USER_SYSCALL_SOCKET_CLOSE
+                    )
             }
             Self::EndpointService => matches!(
                 number,
@@ -307,6 +359,31 @@ mod tests {
     }
 
     #[test]
+    fn stored_image_features_select_only_declared_network_authority() {
+        let (udp6, tcp) = (USER_FEATURE_UDP6, USER_FEATURE_NATIVE_LISTENER);
+        let resolver = Profile::for_stored_image(udp6 | USER_FEATURE_DNS_ID);
+        let listener = Profile::for_stored_image(tcp);
+        assert_eq!(resolver, Profile::Resolver);
+        assert_eq!(listener, Profile::StreamListener);
+        for features in [0, USER_FEATURES & !(udp6 | tcp), udp6 | tcp, USER_FEATURES] {
+            assert_eq!(Profile::for_stored_image(features), Profile::ArgumentReader);
+        }
+        for protocol in 0..=255 {
+            assert_eq!(resolver.allows_socket_protocol(protocol), protocol == 6);
+            assert_eq!(
+                listener.allows_socket_protocol(protocol),
+                protocol == USER_SOCKET_PROTOCOL_TCP_STREAM
+            );
+            assert!(!Profile::ArgumentReader.allows_socket_protocol(protocol));
+            assert!(!Profile::Pipeline.allows_socket_protocol(protocol));
+        }
+        for profile in [resolver, listener] {
+            assert!(!profile.allows_path("README", Some("README")));
+            assert!(!profile.allows_file_rights(USER_FILE_RIGHT_READ));
+        }
+    }
+
+    #[test]
     fn fixed_launch_grants_are_closed() {
         for number in 0..=255 {
             assert_eq!(
@@ -325,13 +402,26 @@ mod tests {
                 Profile::Coordination,
                 Profile::Console,
             ] {
-                if number > 72 {
+                if number > 73 {
                     assert!(!profile.allows_syscall(number));
                 }
                 if profile != Profile::Console && (35..=48).contains(&number) {
                     assert!(!profile.allows_syscall(number));
                 }
             }
+        }
+        // Stored network programs hold exactly their declared socket calls.
+        for number in 0..=255 {
+            assert_eq!(
+                Profile::Resolver.allows_syscall(number),
+                [0, 1, 2, 3, 4, 5, 6, 10, 38, 40, 41, 44, 48, 51, 72, 73].contains(&number),
+                "resolver call {number}"
+            );
+            assert_eq!(
+                Profile::StreamListener.allows_syscall(number),
+                [0, 1, 2, 3, 4, 5, 6, 10, 38, 40, 41, 42, 44, 45, 46, 47, 48, 51].contains(&number),
+                "listener call {number}"
+            );
         }
         let app = Profile::ArgumentReader;
         assert!(app.allows_path("readme", Some("README")));
@@ -370,14 +460,18 @@ pub struct Egress {
 
 impl Egress {
     pub fn admit(self, profile: Profile, bytes: usize) -> Option<Self> {
-        if profile != Profile::Console {
-            return None;
-        }
+        let (operations, data) = match profile {
+            Profile::Console => (65536, 16 << 20),
+            // One lookup needs one connect and one query.
+            Profile::Resolver => (8, 1024),
+            Profile::StreamListener => (64, 4096),
+            _ => return None,
+        };
         let next = Self {
             operations: self.operations.checked_add(1)?,
             bytes: self.bytes.checked_add(bytes)?,
         };
-        (next.operations <= 65536 && next.bytes <= 16 << 20).then_some(next)
+        (next.operations <= operations && next.bytes <= data).then_some(next)
     }
 }
 
@@ -478,6 +572,18 @@ mod limit_tests {
         }
         assert!(tiny.admit(Profile::Console, 0).is_none());
         assert!(Egress::default().admit(Profile::Console, 1).is_some());
+        for (profile, operations, bytes) in [
+            (Profile::Resolver, 8, 1024),
+            (Profile::StreamListener, 64, 4096),
+        ] {
+            assert!(first.admit(profile, bytes).is_some());
+            assert!(first.admit(profile, bytes + 1).is_none());
+            let mut used = first;
+            for _ in 0..operations {
+                used = used.admit(profile, 0).unwrap();
+            }
+            assert!(used.admit(profile, 0).is_none());
+        }
     }
 
     #[test]

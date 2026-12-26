@@ -35,6 +35,7 @@ pub const FULL: &[&str] = &[
     "BLOCK_CACHE_HIT_OK",
     "VFS_READY",
     "USER_FILE_TOOLS_OK identity=exact cancel=clean move=revoke frames=reclaimed",
+    "USER_SOCKET_UDP6_AUTHORITY_OK address=exact cleanup=shutdown,close,kill",
     "USER_SOCKET_REQUEST_AUTHORITY_OK protocols=3 forged=10 cleanup=shutdown,close,kill reuse=denied frames=reclaimed",
     "USER_ASYNC_EXIT_OK",
     "USER_OUTPUT_ASYNC_OK",

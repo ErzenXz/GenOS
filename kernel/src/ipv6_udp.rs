@@ -1,5 +1,5 @@
 //! One kernel-owned UDP transaction, driven by the same bounded frame pump as
-//! ND. This is not a userspace socket ABI or a neighbor cache.
+//! ND. Socket admission can also resolve one on-link next hop at a time.
 use super::*;
 
 pub const UDP_CAPACITY: usize = 128;
@@ -34,11 +34,19 @@ pub enum UdpProgress {
     Failed,
 }
 
+#[derive(Clone, Copy)]
+pub(super) struct Peer {
+    pub(super) address: Address,
+    mac: [u8; 6],
+    pub(super) until: u64,
+}
+
 pub(super) struct Exchange {
     id: UdpRequest,
     pub(super) local: UdpEndpoint,
     pub(super) remote: UdpEndpoint,
-    router: Address,
+    router: Option<Address>,
+    probes: u8,
     pub(super) mac: [u8; 6],
     pub(super) bytes: [u8; UDP_CAPACITY],
     pub(super) len: usize,
@@ -71,7 +79,7 @@ impl Host {
     }
 
     /// Admit a copied datagram. Only the discovered router's link-local address
-    /// and off-link GUA/ULA peers are routable without a general neighbor cache.
+    /// and off-link GUA/ULA peers are admitted by this immediate path.
     /// Ephemeral ports are never reused during this Host's lifetime, including
     /// after cancellation, so a delayed old datagram cannot complete a new
     /// exchange. The fixed 16,384-port budget fails closed on exhaustion.
@@ -80,6 +88,27 @@ impl Host {
         remote: UdpEndpoint,
         bytes: &[u8],
         tick: u64,
+    ) -> Result<UdpRequest, UdpError> {
+        self.admit_udp(remote, bytes, tick, false)
+    }
+
+    /// Socket admission also permits resolution. Keep start_udp's original
+    /// router-only contract for callers requiring an immediate next hop.
+    pub fn start_socket_udp(
+        &mut self,
+        remote: UdpEndpoint,
+        bytes: &[u8],
+        tick: u64,
+    ) -> Result<UdpRequest, UdpError> {
+        self.admit_udp(remote, bytes, tick, true)
+    }
+
+    fn admit_udp(
+        &mut self,
+        remote: UdpEndpoint,
+        bytes: &[u8],
+        tick: u64,
+        resolve: bool,
     ) -> Result<UdpRequest, UdpError> {
         if self.udp.is_some() {
             return Err(UdpError::Busy);
@@ -91,18 +120,38 @@ impl Host {
             return Err(UdpError::Capacity);
         }
         self.advance_lifetimes(tick);
-        let source = self
-            .select_source(remote.address, tick)
-            .ok_or(UdpError::NoRoute)?;
-        let route = self.route.ok_or(UdpError::NoRoute)?;
-        if remote.address != route.router
-            && (is_link_local(remote.address)
-                || self
-                    .address
-                    .is_some_and(|a| remote.address[..8] == a.address[..8]))
+        let dest = remote.address;
+        if self.owns_address(dest, tick)
+            || !udp_unicast(dest)
+            || matches!(self.state, State::LinkLocalDad | State::Duplicate)
         {
             return Err(UdpError::NoRoute);
         }
+        let direct = self.on_link(dest, tick) && !self.route.is_some_and(|r| r.router == dest);
+        let (source, router, mac) = if direct {
+            if !resolve {
+                return Err(UdpError::NoRoute);
+            }
+            let source = if is_link_local(dest) {
+                self.link_local
+            } else {
+                self.address
+                    .filter(|a| {
+                        self.address_ready && tick < a.preferred_until && tick < a.valid_until
+                    })
+                    .ok_or(UdpError::NoRoute)?
+                    .address
+            };
+            let peer = self.peers.iter().flatten().find(|p| p.address == dest);
+            if peer.is_none() && self.peers.iter().all(Option::is_some) {
+                return Err(UdpError::Capacity);
+            }
+            (source, None, peer.map_or([0; 6], |p| p.mac))
+        } else {
+            let source = self.select_source(dest, tick).ok_or(UdpError::NoRoute)?;
+            let route = self.route.ok_or(UdpError::NoRoute)?;
+            (source, Some(route.router), route.router_mac)
+        };
         let id = UdpRequest(self.next_udp_request);
         let local_port = 49_151 + self.next_udp_request as u16;
         let mut payload = [0; UDP_CAPACITY];
@@ -114,8 +163,9 @@ impl Host {
                 port: local_port,
             },
             remote,
-            router: route.router,
-            mac: route.router_mac,
+            router,
+            mac,
+            probes: 0,
             bytes: payload,
             len: bytes.len(),
             attempts: 0,
@@ -162,9 +212,92 @@ impl Host {
             return false;
         };
         self.owns_address(exchange.local.address, tick)
-            && self.route.is_some_and(|r| {
-                tick < r.router_until && r.router == exchange.router && r.router_mac == exchange.mac
-            })
+            && match exchange.router {
+                Some(router) => self.route.is_some_and(|r| {
+                    tick < r.router_until
+                        && r.router == router
+                        && r.router_mac == exchange.mac
+                        && (router == exchange.remote.address
+                            || !self.on_link(exchange.remote.address, tick))
+                }),
+                None => {
+                    self.on_link(exchange.remote.address, tick)
+                        && !self
+                            .route
+                            .is_some_and(|r| r.router == exchange.remote.address)
+                        && !(exchange.mac == [0; 6]
+                            && exchange.probes == 3
+                            && tick >= exchange.deadline)
+                }
+            }
+    }
+
+    pub fn transmit_failed(&mut self) {
+        if let Some(e) = self.udp.as_mut() {
+            e.result.get_or_insert(false);
+        }
+    }
+
+    pub(super) fn resolve_peer(
+        &mut self,
+        packet: &Packet<'_>,
+        target: Address,
+        option: Option<[u8; 6]>,
+        tick: u64,
+    ) {
+        if packet.source != target
+            || packet.source_mac == [0; 6]
+            || option != Some(packet.source_mac)
+            || !self.owns_address(packet.destination, tick)
+        {
+            return;
+        }
+        let mac = packet.source_mac;
+        let flags = packet.payload[4];
+        // The cache may already have expired. A live exchange still pins
+        // its resolved MAC and must not retry after an override.
+        if let Some(e) = self.udp.as_mut().filter(|e| {
+            e.router.is_none()
+                && e.remote.address == target
+                && e.mac != [0; 6]
+                && e.mac != mac
+                && flags & 0x20 != 0
+        }) {
+            e.result.get_or_insert(false);
+        }
+        if let Some(slot) = self
+            .peers
+            .iter_mut()
+            .find(|p| p.is_some_and(|p| p.address == target))
+        {
+            if slot.is_some_and(|p| p.mac != mac) && flags & 0x20 != 0 {
+                *slot = None;
+            }
+            return;
+        }
+        let Some(e) = self.udp.as_mut() else {
+            return;
+        };
+        if flags & 0x40 == 0
+            || e.router.is_some()
+            || e.result.is_some()
+            || e.probes == 0
+            || e.mac != [0; 6]
+            || e.remote.address != target
+            || e.local.address != packet.destination
+        {
+            return;
+        }
+        let Some(slot) = self.peers.iter_mut().find(|p| p.is_none()) else {
+            return;
+        };
+        *slot = Some(Peer {
+            address: target,
+            mac,
+            until: tick.saturating_add(reachable_interval(self.reachable_ticks, self.random)),
+        });
+        e.mac = mac;
+        e.deadline = tick;
     }
 
     pub(super) fn expire_udp(&mut self, tick: u64) {
@@ -180,16 +313,41 @@ impl Host {
 
     pub(super) fn poll_udp(&mut self, tick: u64, output: &mut [u8]) -> Option<usize> {
         let live = self.udp_route_live(tick);
+        let path_limit = {
+            let e = self.udp.as_ref()?;
+            self.path_mtu(e.local.address, e.remote.address, e.mac, tick)
+        };
         let exchange = self.udp.as_mut()?;
         if exchange.result.is_some() {
             return None;
         }
-        if !live {
+        if !live || exchange.len + 48 > usize::from(path_limit) {
             exchange.result = Some(false);
             return None;
         }
         if tick < exchange.deadline {
             return None;
+        }
+        if exchange.router.is_none() && exchange.mac == [0; 6] {
+            let target = exchange.remote.address;
+            let destination = solicited_node(target);
+            let mut body = [0; 32];
+            body[0] = 135;
+            body[8..24].copy_from_slice(&target);
+            body[24..26].copy_from_slice(&[1, 1]);
+            body[26..].copy_from_slice(&self.mac);
+            let len = write_icmp(
+                output,
+                self.mac,
+                multicast_mac(destination),
+                exchange.local.address,
+                destination,
+                255,
+                &body,
+            )?;
+            exchange.probes += 1;
+            exchange.deadline = tick.saturating_add(self.retrans_ticks);
+            return Some(len);
         }
         if exchange.attempts == ATTEMPTS {
             exchange.result = Some(false);
@@ -205,7 +363,9 @@ impl Host {
         )?;
         exchange.attempts += 1;
         exchange.deadline = tick.saturating_add(RETRY_TICKS);
-        self.use_neighbor(tick);
+        if exchange.router.is_some() {
+            self.use_neighbor(tick);
+        }
         Some(len)
     }
 

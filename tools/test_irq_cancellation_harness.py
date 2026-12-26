@@ -3,17 +3,17 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from test_irq_cancellation import AUTHORITY, PHASE, RESULT, WINDOW, patch_fixture, validate_log
+from test_irq_cancellation import AUTHORITY, UDP6, PHASE, RESULT, WINDOW, patch_fixture, validate_log
 
 
 def good():
     return '\n'.join(['BOOT_MODE validation', 'BOOT_MEMORY_MAP_VALIDATED', 'IRQ_HARDWARE_ON', WINDOW,
                       'IRQ_CANCEL_CONTEXT enabled=1 pid=2 preemptions=1 kernel_root=0x1000 reclaimed=1 unpublished=1',
-                      AUTHORITY,
-                      'IRQ_CANCEL_PHASE enabled=1 contexts=1 schedules=18 masked_irqs=0 delivered=18 root_retired=1 unpublished=1 reclaimed=1',
+                      UDP6, AUTHORITY,
+                      'IRQ_CANCEL_PHASE enabled=1 contexts=1 schedules=24 masked_irqs=0 delivered=24 root_retired=1 unpublished=1 reclaimed=1',
                       'IRQ_CANCEL_CONTEXT enabled=0 pid=2 preemptions=2 kernel_root=0x1000 reclaimed=1 unpublished=1',
-                      AUTHORITY,
-                      'IRQ_CANCEL_PHASE enabled=0 contexts=1 schedules=18 masked_irqs=0 delivered=20 root_retired=1 unpublished=1 reclaimed=1',
+                      UDP6, AUTHORITY,
+                      'IRQ_CANCEL_PHASE enabled=0 contexts=1 schedules=24 masked_irqs=0 delivered=26 root_retired=1 unpublished=1 reclaimed=1',
                       RESULT, ''])
 
 
@@ -33,15 +33,16 @@ class IrqCancellationHarnessTests(unittest.TestCase):
             validate_log('\n'.join(reversed(good().splitlines())))
 
     def test_progress_masking_identity_retirement_and_cleanup_are_mandatory(self):
-        for old, new in [('enabled=0', 'enabled=1'), ('delivered=18', 'delivered=17'),
+        for old, new in [('enabled=0', 'enabled=1'), ('delivered=24', 'delivered=17'),
                          ('contexts=1', 'contexts=0'), ('preemptions=1', 'preemptions=0'),
-                         ('kernel_root=0x1000', 'kernel_root=0x1001'), ('schedules=18', 'schedules=17'),
+                         ('kernel_root=0x1000', 'kernel_root=0x1001'), ('schedules=24', 'schedules=17'),
                          ('masked_irqs=0', 'masked_irqs=1'), ('root_retired=1', 'root_retired=0'),
                          ('unpublished=1', 'unpublished=0'), ('reclaimed=1', 'reclaimed=0'),
                          ('stale=denied', 'stale=accepted')]:
             with self.subTest(old=old), self.assertRaises(ValueError):
                 validate_log(good().replace(old, new))
-        for bad in (good().replace(AUTHORITY + '\n', '', 1), good() + 'continued\n',
+        for bad in (good().replace(UDP6 + '\n', '', 1), good().replace('delivered=24', 'delivered=23'),
+                    good().replace('schedules=24', 'schedules=23'), good().replace(AUTHORITY + '\n', '', 1), good() + 'continued\n',
                     good().replace(WINDOW, WINDOW + '\nEXCEPTION_FRAME vector=13'),
                     good().replace(WINDOW, WINDOW + '\nOTHER_REJECTED'),
                     good().replace(WINDOW, WINDOW + '\nEXCEPTION_FATAL_HALT'),

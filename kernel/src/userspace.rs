@@ -235,6 +235,7 @@ pub struct UserSocketRequest {
     pub owner_task_id: u32,
     pub owner_pid: u8,
     pub handle: u64,
+    pub target6: [u8; 16],
     pub protocol: SocketProtocol,
     pub target: u32,
     pub port: u16,
@@ -274,7 +275,7 @@ impl UserSocketRequest {
             owner_slot: self.owner_slot,
             owner_instance: self.owner_instance,
             operation: match self.protocol {
-                SocketProtocol::Udp => AsyncOperation::UdpSocketExchange,
+                SocketProtocol::Udp | SocketProtocol::Udp6 => AsyncOperation::UdpSocketExchange,
                 SocketProtocol::TcpStream => AsyncOperation::TcpSocketExchange,
                 SocketProtocol::IcmpEcho => AsyncOperation::IcmpSocketExchange,
             },
@@ -1554,6 +1555,11 @@ impl ProcessManager {
                     target,
                     port,
                 } => self.complete_socket_connect(index, handle, target, port),
+                ProcessEvent::SocketConnect6 {
+                    handle,
+                    target,
+                    port,
+                } => self.complete_socket_connect6(index, handle, target, port),
                 ProcessEvent::SocketBind { handle, port } => {
                     self.complete_socket_bind(index, handle, port)
                 }
@@ -1669,6 +1675,7 @@ impl ProcessManager {
         }
         let owner = socket_owner(managed);
         let (handle, protocol) = managed.sockets.pending_transport(owner)?;
+        let target6 = managed.sockets.target6(owner, handle).ok()?;
         let request_id = managed.allocate_request_id()?;
         let mut data = FileWriteBuffer::empty();
         let (target, port, len) = managed
@@ -1677,6 +1684,7 @@ impl ProcessManager {
             .ok()?;
         assert!(data.set_len(len));
         crate::serial::trace::print(match protocol {
+            SocketProtocol::Udp6 => "USER_SOCKET_UDP6_QUEUED pid=",
             SocketProtocol::Udp => "USER_SOCKET_UDP_QUEUED pid=",
             SocketProtocol::IcmpEcho => "USER_SOCKET_ICMP_QUEUED pid=",
             SocketProtocol::TcpStream => "USER_SOCKET_TCP_QUEUED pid=",
@@ -1686,6 +1694,7 @@ impl ProcessManager {
         crate::serial::trace::print_u64(request_id);
         crate::serial::trace::println("");
         Some(UserSocketRequest {
+            target6,
             request_id,
             owner_slot: managed.key.slot,
             owner_instance: managed.key.incarnation,
@@ -1702,7 +1711,9 @@ impl ProcessManager {
     fn complete_socket_open(&mut self, index: usize, protocol: u64) {
         let managed = self.slots[index].as_mut().expect("selected process exists");
         let owner = socket_owner(managed);
+        let profile = managed.process.profile;
         let result = SocketProtocol::from_raw(protocol)
+            .filter(|_| profile.allows_socket_protocol(protocol))
             .ok_or(SocketError::InvalidState)
             .and_then(|protocol| managed.sockets.open(owner, protocol));
         managed.process.context.rax = match result {
@@ -1747,6 +1758,33 @@ impl ProcessManager {
             } else {
                 Err(SocketError::Unavailable)
             }
+        } else {
+            Err(SocketError::InvalidHandle)
+        };
+        managed.process.context.rax = result.map_or_else(socket_error_code, |_| 0);
+        managed.state = ManagedState::Ready;
+    }
+
+    fn complete_socket_connect6(&mut self, index: usize, handle: u64, target: [u8; 16], port: u16) {
+        let managed = self.slots[index].as_mut().expect("selected process exists");
+        let result = if managed
+            .handles
+            .allows(handle, HandleKind::Socket, HANDLE_RIGHT_USE)
+        {
+            let peer = if target == [0; 16] && port == 53 {
+                network::resolver6()
+            } else {
+                Some(target)
+            };
+            peer.zip(managed.process.egress.admit(managed.process.profile, 0))
+                .ok_or(SocketError::Unavailable)
+                .and_then(|(address, next)| {
+                    managed
+                        .sockets
+                        .connect6(socket_owner(managed), handle, address, port)?;
+                    managed.process.egress = next;
+                    Ok(())
+                })
         } else {
             Err(SocketError::InvalidHandle)
         };
@@ -4022,6 +4060,7 @@ impl ProcessManager {
                     kernel::socket::TransportRequest {
                         protocol: request.protocol,
                         request_id: request.request_id,
+                        target6: request.target6,
                         target: request.target,
                         port: request.port,
                         data: request.data.as_slice(),
@@ -4063,6 +4102,7 @@ impl ProcessManager {
                     )
                     .map_err(|_| LaunchError::InvalidResult)?;
                 crate::serial::trace::print(match request.protocol {
+                    SocketProtocol::Udp6 => "USER_SOCKET_UDP6_COMPLETE pid=",
                     SocketProtocol::Udp => "USER_SOCKET_UDP_COMPLETE pid=",
                     SocketProtocol::IcmpEcho => "USER_SOCKET_ICMP_COMPLETE pid=",
                     SocketProtocol::TcpStream => "USER_SOCKET_TCP_COMPLETE pid=",
@@ -4078,6 +4118,7 @@ impl ProcessManager {
                     .fail_transport(owner, request.handle, request.protocol, request.request_id)
                     .map_err(|_| LaunchError::InvalidResult)?;
                 crate::serial::trace::print(match request.protocol {
+                    SocketProtocol::Udp6 => "USER_SOCKET_UDP6_TIMEOUT pid=",
                     SocketProtocol::Udp => "USER_SOCKET_UDP_TIMEOUT pid=",
                     SocketProtocol::IcmpEcho => "USER_SOCKET_ICMP_TIMEOUT pid=",
                     SocketProtocol::TcpStream => "USER_SOCKET_TCP_ERROR pid=",
@@ -4252,6 +4293,7 @@ pub fn run_probe(elf_bytes: &'static [u8]) {
                 | ProcessEvent::ConsoleMode { .. }
                 | ProcessEvent::ConsoleInterrupt { .. }
                 | ProcessEvent::SocketOpen { .. }
+                | ProcessEvent::SocketConnect6 { .. }
                 | ProcessEvent::SocketConnect { .. }
                 | ProcessEvent::SocketBind { .. }
                 | ProcessEvent::SocketListen { .. }

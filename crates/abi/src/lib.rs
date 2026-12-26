@@ -119,6 +119,13 @@ pub const USER_FEATURE_PROCESS_PAUSE: u64 = 4096;
 /// Armed shell can enroll one owned pipeline process per console_mode call.
 pub const USER_FEATURE_FOREGROUND: u64 = 8192;
 pub const USER_CONSOLE_MODE_DELEGATE: u64 = 2;
+/// UDP6 connect takes the high and low network-order address words, then port.
+pub const USER_SYSCALL_SOCKET_CONNECT6: u64 = 73;
+pub const USER_FEATURE_UDP6: u64 = 65536;
+pub const USER_SOCKET_PROTOCOL_UDP6: u64 = 6;
+/// Stored images declare this to request a bounded TCP listener at native
+/// launch. Images declaring no network feature receive no socket authority.
+pub const USER_FEATURE_NATIVE_LISTENER: u64 = 131072;
 pub const USER_PROCESS_QUOTA_GET: u64 = 0;
 pub const USER_PROCESS_QUOTA_SET: u64 = 1;
 pub const USER_CONSOLE_MODE_GET: u64 = 0;
@@ -161,7 +168,9 @@ pub const USER_FEATURES: u64 = USER_FEATURE_OWNED_HEAP
     | USER_FEATURE_PROCESS_PAUSE
     | USER_FEATURE_FOREGROUND
     | USER_FEATURE_SPAWN_GRANTED
-    | USER_FEATURE_DNS_ID;
+    | USER_FEATURE_DNS_ID
+    | USER_FEATURE_UDP6
+    | USER_FEATURE_NATIVE_LISTENER;
 pub const USER_HEAP_PAGE_CAPACITY: u64 = 32;
 pub const USER_CONSOLE_LINE_OUTPUT: u64 = 0;
 pub const USER_CONSOLE_LINE_PROMPT: u64 = 1;

@@ -11,8 +11,30 @@ use std::{
 
 #[derive(Debug, Default)]
 pub struct Counts {
+    sequence: usize,
     pub a: usize,
     pub aaaa: usize,
+}
+
+impl Counts {
+    pub fn witnessed_udp6(&self) -> bool {
+        self.sequence == 4
+    }
+
+    fn observe6(&mut self, query: &[u8]) {
+        // Require the exact four ordered questions. Retries can't replace a
+        // missing negative witness, even when the server deliberately drops it.
+        let expected: &[u8] = match self.sequence {
+            0 => b"\x05genos\x04test\0\0\x1c\0\x01",
+            1 => b"\x05wrong\x04test\0\0\x1c\0\x01",
+            2 => b"\x06silent\x04test\0\0\x1c\0\x01",
+            3 => b"\x05genos\x04test\0\0\x01\0\x01",
+            _ => return,
+        };
+        if query.strip_prefix(b"G6\x01\0\0\x01\0\0\0\0\0\0") == Some(expected) {
+            self.sequence += 1;
+        }
+    }
 }
 
 pub struct Fixture {
@@ -70,8 +92,19 @@ fn response(query: &[u8]) -> Option<Vec<u8>> {
 
 impl Fixture {
     pub fn start(port: u16) -> Result<Self, String> {
-        let socket = UdpSocket::bind(("127.0.0.1", port))
-            .map_err(|e| format!("bind C2 DNS witness: {e}"))?;
+        Self::bind("127.0.0.1", port)
+    }
+
+    pub fn start6(port: u16) -> Result<Self, String> {
+        Self::bind("::1", port)
+    }
+
+    fn bind(host: &str, port: u16) -> Result<Self, String> {
+        let socket =
+            UdpSocket::bind((host, port)).map_err(|e| format!("bind C2 DNS witness: {e}"))?;
+        Self::serve(socket)
+    }
+    fn serve(socket: UdpSocket) -> Result<Self, String> {
         socket
             .set_read_timeout(Some(Duration::from_millis(50)))
             .map_err(|e| e.to_string())?;
@@ -83,6 +116,9 @@ impl Fixture {
             while !flag.load(Ordering::Relaxed) {
                 match socket.recv_from(&mut buffer) {
                     Ok((length, peer)) => {
+                        if peer.is_ipv6() {
+                            counts.observe6(&buffer[..length]);
+                        }
                         if let Some(reply) = response(&buffer[..length]) {
                             socket.send_to(&reply, peer).map_err(|e| e.to_string())?;
                             if buffer[length - 3] == 28 {
@@ -129,6 +165,42 @@ impl Drop for Fixture {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn ipv6_retries_cannot_replace_a_missing_question() {
+        let mut counts = Counts::default();
+        for question in [
+            b"\x05genos\x04test\0\0\x1c\0\x01".as_slice(),
+            b"\x05genos\x04test\0\0\x1c\0\x01",
+            b"\x05wrong\x04test\0\0\x1c\0\x01",
+            b"\x05genos\x04test\0\0\x01\0\x01",
+            b"\x06silent\x04test\0\0\x1c\0\x01",
+            b"\x05genos\x04test\0\0\x01\0\x01",
+        ] {
+            assert!(!counts.witnessed_udp6());
+            counts.observe6(&[b"G6\x01\0\0\x01\0\0\0\0\0\0".as_slice(), question].concat());
+        }
+        assert!(counts.witnessed_udp6());
+    }
+
+    #[test]
+    fn ipv6_witness_requires_an_ipv6_datagram() {
+        let socket = UdpSocket::bind("[::1]:0").unwrap();
+        let port = socket.local_addr().unwrap().port();
+        let fixture = Fixture::serve(socket).unwrap();
+        let client = UdpSocket::bind("[::1]:0").unwrap();
+        client
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .unwrap();
+        let query=b"\x47\x36\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x05genos\x04test\x00\x00\x1c\x00\x01";
+        client.send_to(query, ("::1", port)).unwrap();
+        let mut buf = [0; 128];
+        let (len, peer) = client.recv_from(&mut buf).unwrap();
+        assert!(peer.is_ipv6());
+        assert_eq!(&buf[..len], response(query).unwrap());
+        let counts = fixture.finish().unwrap();
+        assert_eq!((counts.a, counts.aaaa), (0, 1));
+    }
+
     #[test]
     fn aaaa_fixture_validates_type_truncation_and_negative_replies() {
         let mut query = vec![0x12, 0x34, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0];

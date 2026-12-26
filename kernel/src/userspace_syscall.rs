@@ -501,6 +501,20 @@ pub(super) fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProces
             };
             1
         }
+        Ok(SyscallAction::SocketConnect6 {
+            handle,
+            target,
+            port,
+        }) => {
+            frame.rax = 0;
+            process.context = *frame;
+            process.event = ProcessEvent::SocketConnect6 {
+                handle,
+                target,
+                port,
+            };
+            1
+        }
         Ok(SyscallAction::SocketBind { handle, port }) => {
             frame.rax = 0;
             process.context = *frame;

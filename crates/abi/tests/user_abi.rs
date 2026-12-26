@@ -348,6 +348,8 @@ fn console_interruption_and_power_are_independently_negotiated_extensions() {
         USER_FEATURE_FOREGROUND,
         USER_FEATURE_SPAWN_GRANTED,
         USER_FEATURE_DNS_ID,
+        USER_FEATURE_UDP6,
+        USER_FEATURE_NATIVE_LISTENER,
     ];
     let mut advertised = 0;
     for feature in features {
@@ -391,4 +393,14 @@ fn granted_spawn_appends_without_replacing_explicit_spawn() {
     assert_eq!(USER_FEATURE_SPAWN_GRANTED, 16384);
     assert_eq!(USER_SYSCALL_DNS_ID, 72);
     assert_eq!(USER_FEATURE_DNS_ID, 32768);
+}
+
+#[test]
+fn udp6_adds_one_connect_call_without_changing_socket_layout() {
+    use genos_abi::*;
+    assert_eq!(USER_SYSCALL_SOCKET_CONNECT6, 73);
+    assert_eq!(USER_FEATURE_UDP6, 65536);
+    assert_eq!(USER_FEATURE_NATIVE_LISTENER, 131072);
+    assert_eq!(USER_SOCKET_PROTOCOL_UDP6, 6);
+    assert_eq!(core::mem::size_of::<UserSocketStatus>(), 40);
 }

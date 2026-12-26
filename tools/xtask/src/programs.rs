@@ -2,7 +2,7 @@
 use std::{fs, path::Path};
 
 const COMMON: &str = include_str!("../../../userspace/programs/common.rs");
-const SOURCES: [(&str, &str, &str); 5] = [
+const SOURCES: [(&str, &str, &str); 6] = [
     (
         "head",
         "HEAD.APP",
@@ -23,6 +23,11 @@ const SOURCES: [(&str, &str, &str); 5] = [
         "PIPE.APP",
         include_str!("../../../userspace/programs/pipe.rs"),
     ),
+    (
+        "dns6",
+        "DNS6.APP",
+        include_str!("../../../userspace/programs/dns6.rs"),
+    ),
     ("tcp-owner", "OWNER.APP", include_str!("tcp_owner_probe.rs")),
 ];
 
@@ -38,6 +43,20 @@ fn envelope_features(elf: &[u8], abi: u64, features: u64) -> Vec<u8> {
     image.extend_from_slice(&features.to_le_bytes());
     image.extend_from_slice(elf);
     image
+}
+
+/// Older ABI-19 kernels must reject these envelopes before execution.
+/// Network declarations also select the kernel's narrow launch profile.
+fn features(directory: &str) -> u64 {
+    match directory {
+        // PIPE entry depends on streams and atomic stdio startup.
+        "pipe" => 4 | 32,
+        // Connected UDP6 plus the DNS transaction tag: Resolver profile.
+        "dns6" => 65536 | 32768,
+        // One bounded TCP listener: StreamListener profile.
+        "tcp-owner" => 131072,
+        _ => 0,
+    }
 }
 
 fn discard_generated_workspace(destination: &Path) -> Result<(), String> {
@@ -73,6 +92,13 @@ pub fn build() -> Result<Vec<(&'static str, Vec<u8>)>, String> {
                 include_str!("../../../userspace/programs/pipe_io.rs").replacen("//!", "//", 1)
             ),
         );
+        let source = source.replace(
+            "pub mod dns;",
+            &format!(
+                "pub mod dns {{\n{}\n}}",
+                include_str!("../../../userspace/shell/src/dns.rs")
+            ),
+        );
         let marker = destination.join(".genos-disposable-sdk-program");
         discard_generated_workspace(&destination)?;
         let built = crate::sdk::build_external_source(&destination, &source);
@@ -87,10 +113,7 @@ pub fn build() -> Result<Vec<(&'static str, Vec<u8>)>, String> {
         if directory == "wc" {
             images.push(("C2-NAMED.APP", envelope(&elf, 19)));
         }
-        // PIPE entry depends on streams (4) and atomic stdio startup (32).
-        // Older ABI-19 kernels must reject its envelope before execution.
-        let features = if directory == "pipe" { 4 | 32 } else { 0 };
-        images.push((name, envelope_features(&elf, 19, features)));
+        images.push((name, envelope_features(&elf, 19, features(directory))));
     }
     images.push(("BADELF.APP", envelope(b"invalid ELF", 19)));
     Ok(images)
@@ -310,6 +333,28 @@ mod tests {
             assert_eq!(file.opens, 0);
         }
     }
+    #[test]
+    fn network_program_declarations_match_the_public_abi() {
+        let abi = include_str!("../../../crates/abi/src/lib.rs");
+        let value = |name: &str| -> u64 {
+            let (_, tail) = abi
+                .split_once(&format!("pub const {name}: u64 = "))
+                .unwrap();
+            tail.split_once(';').unwrap().0.parse().unwrap()
+        };
+        assert_eq!(
+            super::features("dns6"),
+            value("USER_FEATURE_UDP6") | value("USER_FEATURE_DNS_ID")
+        );
+        assert_eq!(
+            super::features("tcp-owner"),
+            value("USER_FEATURE_NATIVE_LISTENER")
+        );
+        for name in ["wc", "head", "hex"] {
+            assert_eq!(super::features(name), 0);
+        }
+    }
+
     #[test]
     fn envelopes_bind_exact_abi_layout_and_feature_values() {
         let image = super::envelope(b"elf", 19);

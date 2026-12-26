@@ -95,6 +95,14 @@ unchanged. Revert the kernel, runtime and shell together to roll back.
   services or spawn. Call 64 moves its reader and writer without path or console
   access. The init read and write fixtures name `/README.TXT` and
   `/USER/APP.TXT` respectively. Unknown calls are denied in every profile.
+* A stored image receives socket authority only when its envelope declares
+  it. `USER_FEATURE_UDP6` (65536) selects Resolver: output, a DNS tag and
+  UDP6 open, connect, send, wait, receive and close, limited to 8 connects
+  and sends and 1 KiB. `USER_FEATURE_NATIVE_LISTENER` (131072) selects
+  StreamListener: output and inbound TCP without connect, limited to 64
+  sends and 4 KiB. Neither can open files, spawn or use another protocol.
+  Declaring both, or neither, leaves ArgumentReader. The declaration is the
+  build's request inside the immutable boot container, not authentication.
 * Call 71 (`USER_FEATURE_SPAWN_GRANTED`, 16384) takes the first three call-63
   arguments, a regular file handle or zero, a writable flag (0 or 1) and a
   reserved zero. At least one extension is required. A readable non-snapshot
@@ -121,7 +129,7 @@ newline bytes. Failed operations spend nothing. Rename, truncate and deletion
 do not replenish credit. Reaping retires the counters. These are admission
 limits, so separate launches can still fill the shared volume.
 
-Each console incarnation can admit 65,536 connects, sends and compatibility
+Each console incarnation can admit 65,536 connects (UDP6 included), sends and compatibility
 exchanges in total and 16 MiB of outbound application payload. Socket queue
 refusals spend nothing. Compatibility attempts count even on timeout because
 the peer may have received the request. Retransmissions, transport control

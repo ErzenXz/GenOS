@@ -145,6 +145,23 @@ impl Handles {
         admit(bytes)
     }
 
+    /// Declared envelope features of a live, admitted executable. The boot
+    /// container is immutable, so this is the build's request, not user input.
+    pub fn features<const N: usize>(
+        &self,
+        handle: u64,
+        registry: &HandleTable<N>,
+    ) -> Result<u64, Error> {
+        self.get(handle, registry)?;
+        let (_, bytes) = self
+            .entries
+            .iter()
+            .flatten()
+            .find(|entry| entry.0 == handle)
+            .ok_or(Error::Invalid)?;
+        Ok(u64::from_le_bytes(take(bytes, 24, 8)?.try_into().unwrap()))
+    }
+
     pub fn close<const N: usize>(&mut self, handle: u64, registry: &mut HandleTable<N>) -> bool {
         let Some(slot) = self
             .entries
@@ -348,6 +365,17 @@ mod tests {
         let handle = handles.open(storage(), "count", &mut registry).unwrap();
         let foreign = Handles::new();
         assert_eq!(foreign.get(handle, &registry), Err(Error::Invalid));
+        assert_eq!(
+            handles.features(handle, &registry),
+            Ok(genos_abi::USER_FEATURES)
+        );
+        for (owner, table, id) in [
+            (&foreign, &registry, handle),
+            (&handles, &HandleTable::<4>::new(), handle),
+            (&handles, &registry, handle ^ 256),
+        ] {
+            assert_eq!(owner.features(id, table), Err(Error::Invalid));
+        }
         assert_eq!(
             handles.get(handle, &HandleTable::<4>::new()),
             Err(Error::Invalid)
