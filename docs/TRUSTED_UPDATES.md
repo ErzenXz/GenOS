@@ -357,3 +357,31 @@ maximum. Admission checks the loader ELF plan and exact GRD1 framing, up to
 1,024 records and unique INIT.ELF and SHELL.ELF with ELF magic. Userspace
 executable validation still belongs to the kernel. No new BootInfo fields.
 The loader reuses the locked RustCrypto SHA-256 with UEFI software codegen.
+
+## Single-use ESP selection
+
+The UEFI loader opens `\EFI\GENOS\SELECT.BIN` on its own filesystem.
+Only NOT_FOUND selects the original kernel/initrd search. A present plan must
+be exactly three 512-byte blocks. Block zero is immutable. GENOSPL1 and a
+little-endian u64 attempt (neither zero nor maximum) precede two descriptors
+for STABLE.IMG and TRIAL.IMG. Each has a positive u64 release, u64 byte
+length and SHA-256. Trial must be newer. Bytes 112..480 are zero and the
+last 32 bytes hash the preceding 480. A damaged header stops boot. Files are
+bounded before allocation, then checked against the plan and envelope.
+
+Blocks one and two start zero. An event fills a block with its tag and
+replaces bytes 1..33 with the plan checksum. Before returning trial bytes
+the loader writes attempt (1) to block one, flushes and reads it back.
+Failure stops handoff. A later boot requires exact attempt and health (2 in
+block two) to select the promoted trial. Otherwise any consumed attempt or
+invalid trial causes recovery (3 in block two) before returning stable bytes.
+An incomplete nonempty outcome permits only the checked stable image. A
+missing or damaged selected stable image stops boot. Recovery closes health
+authority. Events are never reset in place. A stop before attempting can
+leave a pending plan, and a stop after flush can consume an unused attempt.
+
+This layout assumes exclusive trusted ESP ownership and firmware flush
+semantics. The digests detect damage. An ESP writer can forge state, erase
+the attempt or delete the selector to force legacy boot. No secure boot,
+hostile storage defense or atomic FAT update is claimed. Keep the previous
+authenticated medium offline until the replacement is qualified.

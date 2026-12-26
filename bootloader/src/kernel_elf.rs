@@ -286,4 +286,4 @@ fn u64_at(bytes: &[u8], offset: usize) -> u64 {
 
 #[cfg(test)]
 #[path = "kernel_elf_tests.rs"]
-mod tests;
+pub(crate) mod tests;
