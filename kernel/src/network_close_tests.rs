@@ -302,3 +302,34 @@ fn time_wait_capacity_reserves_before_fin_and_releases_on_abort_or_expiry() {
     assert!(stack.stop_for_power());
     assert!(stack.time_wait.iter().all(Option::is_none));
 }
+
+#[test]
+fn passive_syn_ack_loss_transfers_fallback_to_first_data_timer() {
+    let (mut stack, peer) = connected(5000);
+    stack.cancel_tcp_passive_stream(peer);
+    let syn = PassiveTcpSyn {
+        target: peer.target,
+        remote_port: peer.remote_port,
+        local_port: peer.local_port,
+        remote_sequence: 999,
+        source_mac: peer.source_mac,
+    };
+    assert!(stack.start_tcp_passive(syn, OWNER, 0));
+    assert!(matches!(
+        stack.poll_tcp_passive(25),
+        PassiveTcpProgress::Pending
+    ));
+    let ack = stack.passive_tcp[0].unwrap().local_sequence.wrapping_add(1);
+    packet(&mut stack, peer, 1000, ack, 0x10, &[], 26);
+    let PassiveTcpProgress::Established(peer, early) = stack.poll_tcp_passive(26) else {
+        panic!()
+    };
+    assert!(stack.start_tcp_passive_stream(peer, early, OWNER, 26));
+    assert!(stack.start_tcp_passive_stream_send(peer, b"x", 27));
+    assert_eq!(operation(&stack, peer).deadline, 327);
+    assert_eq!(operation(&stack, peer).congestion_window, 128);
+    stack.poll_tcp_passive_stream(327);
+    assert_eq!(operation(&stack, peer).deadline, 927);
+    stack.cancel_tcp_passive_stream(peer);
+    assert_eq!(stack.passive_owner_count(OWNER), 0);
+}

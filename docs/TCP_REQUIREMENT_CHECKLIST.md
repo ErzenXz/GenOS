@@ -90,7 +90,7 @@ for the normative source. “Both active paths” means `tcp_exchange` and
 | [ ] MUST-16 — effective payload bound | G: fixed local buffer/MSS constants do not combine peer MSS with path/header budgets; add calculation and boundary tests. |
 | [ ] MUST-17 — application Nagle control | G: no socket Nagle setting; define interface, behavior and disable-control regression. |
 | [ ] MUST-18 — RTT ambiguity | P: retransmitted passive flights excluded by `handle_stream_segment`; KARN/ACK/FLIGHT/CONTRACT conservatively exclude retransmitted, mixed-publication and probed data. Add SYN/FIN, per-packet multiple-flight and both active-path sampling tests. |
-| [ ] MUST-19 — loss/congestion algorithms | P: passive `poll_tcp_passive_stream` backs off and updates cwnd; RETRY/VM. Complete companion checklist below; fixed active retry interval remains a gap. |
+| [ ] MUST-19 — loss/congestion algorithms | P: passive `poll_tcp_passive_stream` backs off and updates cwnd; RETRY/VM. Complete companion checklist below; compatibility polling remains a gap. |
 | [ ] MUST-20 — connection failure thresholds | P: RETRY/SYNRETRY prove hard cleanup budget. No lower-layer negative advice/R1 mechanism; implement and test R1/R2 distinctions for data and SYN. |
 | [ ] MUST-21 — user failure policy | G: hardcoded retry constants; expose per-connection R2 setting with authority/range tests. |
 | [ ] MUST-22 — handshake failure policy | P: `poll_tcp_passive` and active paths have bounded retries; SYNRETRY. Unify threshold semantics with data and test all origins. |
@@ -210,7 +210,7 @@ waive mandatory rows above.
 
 | Criterion | Current evidence; remaining acceptance case |
 | --- | --- |
-| [ ] 6298 §2.1 | RTO proves 100-tick initial passive data RTO at nominal 100 Hz. SYN and active paths retain 25-tick initial timers and remain open. |
+| [ ] 6298 §2.1 | RTO proves 100-tick initial passive data RTO at nominal 100 Hz. Async SYN uses 100 ticks (see rto in TCP_TRACEABILITY.md). Passive SYN-ACK remains 25 ticks and compatibility polls. |
 | [x] 6298 §2.2 — passive data estimator | RTO initializes SRTT=R, RTTVAR=R/2 and RTO=SRTT+max(G,4*RTTVAR); numeric first-sample vector and production wire ACK prove this scoped criterion. |
 | [x] 6298 §2.3 — passive data estimator | RTO updates RTTVAR using old SRTT before the 1/8 SRTT update. Independent numeric vectors and three successive wire ACK samples cover order/rounding. |
 | [x] 6298 §2.4–2.5 — passive data estimator | RTO tests one-second floor, sixty-second cap, u64 sample extremes and capped backoff; other TCP paths are not covered. |
@@ -218,7 +218,7 @@ waive mandatory rows above.
 | [x] 6298 §4 — passive data estimator | RTO uses max(one tick,4*RTTVAR) and conservative fractional rounding; zero RTT/low variance/rounding tests retained. |
 | [ ] 6298 §5.1–5.4 | ACK/RETRY cover one-flight timer and prefix restart; FLIGHT adds multiple publications, stop-on-final-ACK, no-early-retry including late appended bytes, ACK timer recapture and wrap tests within 128 bytes. General per-segment timing/active paths remain open. |
 | [ ] 6298 §5.5–5.6 | RTO proves effective passive data backoff and cap, no early retry, exhaustion, cleanup and recovery after a fresh sample. SYN and both active paths remain open. |
-| [ ] 6298 §5.7 | Fixed SYN/data timers do not encode fallback; add lost-SYN transition and post-handshake real-time RTO proof. |
+| [ ] 6298 §5.7 | Async and passive lost-SYN fallback scripts are indexed under rto. Compatibility and real-time proof remain open. |
 | [ ] 5681 §3.1 | Passive cwnd/ssthresh counters exercised by VM/ACK; FLIGHT adds bounded multi-publication admission with a numeric cwnd oracle; no independent complete FlightSize/growth oracle. Add slow start, congestion avoidance, per-new-byte ACK growth and timeout cases. |
 | [ ] 5681 §3.2 | No duplicate-ACK fast retransmit/recovery. Add three-duplicate-ACK, limited duplicate definition, partial recovery and reordered ACK scripts. |
 | [ ] 5681 §4.1 | No idle-window restart qualification; add idle greater than RTO with no data in flight and bounded restart flight. |

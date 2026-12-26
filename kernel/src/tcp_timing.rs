@@ -57,6 +57,14 @@ impl RtoEstimator {
         self.rto
     }
 
+    /// RFC 6298 section 5.7. Do not manufacture a sample for a lost SYN.
+    pub fn after_syn_loss() -> Self {
+        Self {
+            rto: 3 * MIN_RTO_TICKS,
+            ..Self::new()
+        }
+    }
+
     pub fn backoff(&mut self) -> u64 {
         self.rto = self.rto.saturating_mul(2).min(MAX_RTO_TICKS);
         self.rto

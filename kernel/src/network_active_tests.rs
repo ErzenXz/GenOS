@@ -804,3 +804,59 @@ fn compatibility_crossed_open_ignores_wrong_irs() {
         (0x12, ack - 1, REMOTE_SEQ)
     );
 }
+
+#[test]
+fn async_syn_and_data_backoff_fallback_karn_and_ack_stop() {
+    let mut stack = syn();
+    let initial = stack.async_tcp.unwrap().initial_seq;
+    for deadline in [100, 300] {
+        assert_eq!(stack.async_tcp.unwrap().deadline, deadline);
+        let count = stack.device.outgoing.len();
+        assert!(matches!(
+            stack.poll_tcp_async(deadline - 1),
+            AsyncTcpProgress::Pending
+        ));
+        assert_eq!(stack.device.outgoing.len(), count);
+        assert!(matches!(
+            stack.poll_tcp_async(deadline),
+            AsyncTcpProgress::Pending
+        ));
+        assert_eq!(stack.device.outgoing.len(), count + 1);
+    }
+    assert_eq!(stack.async_tcp.unwrap().deadline, 700);
+    inject(&mut stack, 999, initial + 1, 0x12, &[], 301);
+    assert_eq!(stack.async_tcp.unwrap().deadline, 601);
+    assert!(matches!(
+        stack.poll_tcp_async(601),
+        AsyncTcpProgress::Pending
+    ));
+    assert_eq!(stack.async_tcp.unwrap().deadline, 1201);
+    let ack = initial + 1 + REQUEST.len() as u32;
+    inject(&mut stack, 1000, ack, 0x10, &[], 602);
+    assert_eq!(stack.async_tcp.unwrap().rtt.rto_ticks(), 600);
+    let count = stack.device.outgoing.len();
+    inject(&mut stack, 1000, ack, 0x10, &[], 801);
+    assert!(matches!(
+        stack.poll_tcp_async(802),
+        AsyncTcpProgress::Failed
+    ));
+    assert_eq!(stack.device.outgoing.len(), count);
+    assert!(stack.async_tcp.is_none());
+}
+
+#[test]
+fn active_clean_handshake_and_request_sample_rtt_in_order() {
+    let mut stack = syn();
+    let initial = stack.async_tcp.unwrap().initial_seq;
+    inject(&mut stack, 999, initial + 1, 0x12, &[], 40);
+    assert_eq!(stack.async_tcp.unwrap().deadline, 160);
+    inject(
+        &mut stack,
+        1000,
+        initial + 1 + REQUEST.len() as u32,
+        0x10,
+        &[],
+        120,
+    );
+    assert_eq!(stack.async_tcp.unwrap().rtt.rto_ticks(), 145);
+}

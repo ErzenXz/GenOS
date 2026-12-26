@@ -24,7 +24,7 @@
   },
   "production_sha256": {
     "kernel/src/net.rs": "22f08efa433b3000b3ff2e5ecae5055bd1d8be8c0c4ae822a97b22bb31f11178",
-    "kernel/src/network.rs": "b4683898abeb705270519e6498c8843abc1fec7e4a5b6b09ce9639f345f3eb88",
+    "kernel/src/network.rs": "36ab69c1960cf4408e81c1dfc2965a94527f7e0c043bbca7e8dcff0791861f65",
     "kernel/src/socket.rs": "6577af11c07c24ef3d765765fd740264952ec4dc433ffa40b6491e0536bead81"
   },
   "input_classes": {
@@ -479,7 +479,7 @@
         "MAY-4"
       ],
       "status": "partial",
-      "behavior": "Passive data uses SRTT/RTTVAR, Karn sample eligibility and exponential backoff bounded to 100–6000 logical ticks.",
+      "behavior": "Passive data uses SRTT/RTTVAR, Karn sample eligibility and exponential backoff bounded to 100–6000 logical ticks. Async SYN and request timers use the estimator and backoff. Both scheduled clients and accepted streams start data at 300 ticks after handshake retransmission.",
       "implementation": [
         {
           "path": "kernel/src/network.rs",
@@ -506,10 +506,34 @@
             "positive",
             "negative"
           ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::async_syn_and_data_backoff_fallback_karn_and_ack_stop",
+          "roles": [
+            "positive",
+            "negative",
+            "cleanup"
+          ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::active_clean_handshake_and_request_sample_rtt_in_order",
+          "roles": [
+            "positive"
+          ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::close_tests::passive_syn_ack_loss_transfers_fallback_to_first_data_timer",
+          "roles": [
+            "positive",
+            "cancellation"
+          ]
         }
       ],
       "gaps": [
-        "Active connections, handshake timers and FIN timing still need qualification."
+        "Passive SYN-ACK still has three 25-tick attempts. Compatibility polling, FIN timing and wall-clock qualification remain open."
       ],
       "planned": [
         "Use a controllable clock for initial/first/subsequent RTT, Karn, earliest expiry, timer restart and repeated loss."

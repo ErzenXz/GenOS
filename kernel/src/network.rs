@@ -117,6 +117,9 @@ struct AsyncTcpOperation {
     next_hop: [u8; 4],
     remote_port: u16,
     local_port: u16,
+    rtt: kernel::tcp_timing::RtoEstimator,
+    sent_at: u64,
+    request_acked: bool,
     crossed_next: Option<u32>,
     initial_seq: u32,
     request: [u8; ASYNC_TCP_BUFFER_CAPACITY],
@@ -172,6 +175,7 @@ pub struct EarlyStreamData {
     bytes: [u8; PASSIVE_TCP_STREAM_BUFFER_CAPACITY],
     len: usize,
     fin: bool,
+    syn_loss: bool,
     peer_window: u16,
 }
 
@@ -181,6 +185,7 @@ impl EarlyStreamData {
             bytes: [0; PASSIVE_TCP_STREAM_BUFFER_CAPACITY],
             len: 0,
             fin: false,
+            syn_loss: false,
             peer_window: u16::MAX,
         }
     }
@@ -1195,6 +1200,9 @@ impl NetworkStack {
             next_hop: self.route_next_hop(target),
             remote_port: port,
             local_port,
+            rtt: kernel::tcp_timing::RtoEstimator::new(),
+            sent_at: tick,
+            request_acked: false,
             crossed_next: None,
             initial_seq: 0x5060_7080u32
                 ^ u32::from(local_port)
@@ -1252,7 +1260,8 @@ impl NetworkStack {
                         }
                         operation.phase = AsyncTcpPhase::Syn { mac };
                         operation.attempts = 1;
-                        operation.deadline = tick.saturating_add(ASYNC_TCP_RETRY_TICKS);
+                        operation.sent_at = tick;
+                        operation.deadline = tick.saturating_add(operation.rtt.rto_ticks());
                     }
                 }
                 AsyncTcpPhase::Syn { mac } => {
@@ -1328,8 +1337,15 @@ impl NetworkStack {
                                     bytes: [0; ASYNC_TCP_BUFFER_CAPACITY],
                                     len: 0,
                                 };
+                                if operation.attempts > 1 {
+                                    operation.rtt =
+                                        kernel::tcp_timing::RtoEstimator::after_syn_loss();
+                                } else if operation.crossed_next.is_none() {
+                                    operation.rtt.sample(tick.saturating_sub(operation.sent_at));
+                                }
+                                operation.sent_at = tick;
                                 operation.attempts = 1;
-                                operation.deadline = tick.saturating_add(ASYNC_TCP_RETRY_TICKS);
+                                operation.deadline = tick.saturating_add(operation.rtt.rto_ticks());
                             }
                         }
                     }
@@ -1397,6 +1413,14 @@ impl NetworkStack {
                                 return AsyncTcpProgress::Failed;
                             }
                         } else {
+                            if !operation.request_acked {
+                                if operation.attempts == 1 {
+                                    operation.rtt.sample(tick.saturating_sub(operation.sent_at));
+                                }
+                                operation.request_acked = true;
+                                operation.deadline =
+                                    tick.saturating_add(PASSIVE_TCP_STREAM_IDLE_TICKS);
+                            }
                             if len.saturating_add(packet.len) > bytes.len() {
                                 return AsyncTcpProgress::Failed;
                             }
@@ -1424,7 +1448,8 @@ impl NetworkStack {
                                 {
                                     return AsyncTcpProgress::Failed;
                                 }
-                                operation.deadline = tick.saturating_add(ASYNC_TCP_RETRY_TICKS);
+                                operation.deadline =
+                                    tick.saturating_add(PASSIVE_TCP_STREAM_IDLE_TICKS);
                             }
                             if fin {
                                 if len == 0
@@ -1459,7 +1484,7 @@ impl NetworkStack {
         }
 
         if tick >= operation.deadline {
-            if operation.attempts >= RETRIES {
+            if operation.request_acked || operation.attempts >= RETRIES {
                 serial::println("TCP_ASYNC_TIMEOUT");
                 return AsyncTcpProgress::Failed;
             }
@@ -1519,7 +1544,12 @@ impl NetworkStack {
                 return AsyncTcpProgress::Failed;
             }
             operation.attempts += 1;
-            operation.deadline = tick.saturating_add(ASYNC_TCP_RETRY_TICKS);
+            let delay = if matches!(operation.phase, AsyncTcpPhase::Resolve) {
+                ASYNC_TCP_RETRY_TICKS
+            } else {
+                operation.rtt.backoff()
+            };
+            operation.deadline = tick.saturating_add(delay);
         }
         self.async_tcp = Some(operation);
         AsyncTcpProgress::Pending
@@ -1868,6 +1898,7 @@ impl NetworkStack {
                     return PassiveTcpProgress::Failed(handshake_failure(&operation));
                 }
                 operation.attempts += 1;
+                operation.early.syn_loss = true;
                 operation.deadline = tick.saturating_add(PASSIVE_TCP_RETRY_TICKS);
                 self.passive_tcp[index] = Some(operation);
             }
@@ -2035,6 +2066,11 @@ impl NetworkStack {
         // delivered instead of silently discarded.
         let mut receive = [0; PASSIVE_TCP_STREAM_BUFFER_CAPACITY];
         receive[..early.len].copy_from_slice(&early.bytes[..early.len]);
+        let rtt = if early.syn_loss {
+            kernel::tcp_timing::RtoEstimator::after_syn_loss()
+        } else {
+            kernel::tcp_timing::RtoEstimator::new()
+        };
         self.passive_streams[index] = Some(PassiveTcpStreamOperation {
             owner,
             peer,
@@ -2066,8 +2102,8 @@ impl NetworkStack {
             attempts: 0,
             deadline: tick.saturating_add(PASSIVE_TCP_STREAM_IDLE_TICKS),
             sent_at: tick,
-            rto_ticks: kernel::tcp_timing::MIN_RTO_TICKS,
-            rtt: kernel::tcp_timing::RtoEstimator::new(),
+            rto_ticks: rtt.rto_ticks(),
+            rtt,
             peer_window: early.peer_window,
             window_sequence: peer.remote_sequence,
             window_acknowledgment: peer.local_sequence,
@@ -2076,7 +2112,11 @@ impl NetworkStack {
             persist_probe_outstanding: false,
             persist_byte_sent: false,
             challenge_ack_tick: None,
-            congestion_window: PASSIVE_TCP_INITIAL_CWND,
+            congestion_window: if early.syn_loss {
+                PASSIVE_TCP_MSS
+            } else {
+                PASSIVE_TCP_INITIAL_CWND
+            },
             slow_start_threshold: PASSIVE_TCP_MAX_CWND,
             stream_received_bytes: early.len as u64,
             stream_sent_bytes: 0,
