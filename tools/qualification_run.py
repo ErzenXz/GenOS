@@ -21,6 +21,10 @@ BOOTS = tuple(f"boot-{i:04}" for i in range(1, 1001))
 PLANS = {"boots": ("release", *BOOTS), "mixed24": ("release", "mixed24"),
          "mixed72": ("release", "mixed72")}
 MAX_INTERRUPTS = 3
+# PE/COFF normally includes link time and a per-build CodeView identifier.
+RELEASE_ENV = {"CARGO_TARGET_X86_64_UNKNOWN_UEFI_RUSTFLAGS":
+               "-Clink-arg=/timestamp:0 -Clink-arg=/debug:none",
+               "SOURCE_DATE_EPOCH": "946684800", "TZ": "UTC"}
 
 
 def sha(path):
@@ -165,9 +169,9 @@ def run(mode, output, audit=False):
         if require_clean_source(ROOT) != identity["commit"]:
             raise ValueError("source changed")
         if name == "release":
-            record = command(folder, ["cargo", "xtask", "build-release"], 600)
+            record = command(folder, ["cargo", "xtask", "build-release"], 600, env=os.environ | RELEASE_ENV)
             shutil.copyfile(ROOT / "build/genos.img", image)
-            return record | {"image_sha256": sha(image)}
+            return record | {"environment": RELEASE_ENV, "image_sha256": sha(image)}
         release = json.loads((output / "0000-release/result.json").read_text())
         if sha(image) != release["image_sha256"]:
             raise ValueError("release image changed")
@@ -203,7 +207,7 @@ def compare_builds(output, image=False):
                   "target/x86_64-unknown-none/userspace/genos-init",
                   "target/x86_64-unknown-none/userspace/genos-shell"]
         commands = [["cargo", "run", "--offline", "--locked", "-p", "xtask", "--", "build-release"]]
-    report = {"commit": commit, "image": image, "commands": commands, "status": "incomplete",
+    report = {"commit": commit, "image": image, "commands": commands, "environment": RELEASE_ENV, "status": "incomplete",
               "archive_sha256": hashlib.sha256(archive).hexdigest(), "artifacts": [],
               "rust": subprocess.check_output(["rustc", "-Vv"], text=True)}
     path = output / "comparison.json"
@@ -216,7 +220,7 @@ def compare_builds(output, image=False):
             for i, args in enumerate(commands):
                 folder = output / f"build-{attempt+1}-{i+1}"
                 folder.mkdir()
-                command(folder, args, 600, source, env=os.environ | {
+                command(folder, args, 600, source, env=os.environ | RELEASE_ENV | {
                     "CARGO_TARGET_DIR": str(source / "target"), "CARGO_NET_OFFLINE": "true",
                     "CARGO_INCREMENTAL": "0"})
             report["artifacts"].append({name: sha(source / name) for name in paths})

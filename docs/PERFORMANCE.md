@@ -262,3 +262,11 @@ the normal image builder. The latter requires mtools. Any byte difference,
 including volume identity or timestamps, fails the comparison. The report
 lists both sets of SHA-256 hashes and mismatches. Both builds share one
 host and dependency cache. Independent reproduction remains separate.
+
+The comparison and console soak builder set UTC, `SOURCE_DATE_EPOCH=946684800`
+and UEFI linker arguments `/timestamp:0 /debug:none`. On the starting
+revision two unmodified UEFI builds differed in their timestamp and CodeView
+records. The isolated qualification profile removes these variable records
+at link time. Normal xtask builds retain their existing flags. The comparison
+hashes the resulting files without post-processing. FAT tool behavior is
+still subject to the raw comparison.
