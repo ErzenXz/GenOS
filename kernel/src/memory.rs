@@ -239,6 +239,9 @@ pub fn buffer_use_is_live(token: BufferUse, peer: Owner) -> bool {
 pub unsafe fn retire_buffer_use(token: BufferUse, peer: Owner) -> bool {
     with_memory(|_, grants| grants.retire_buffer_use(token, peer))
 }
+pub fn borrowed_buffers(owner: Owner) -> usize {
+    with_memory(|_, g| g.borrowed_buffers(owner))
+}
 pub fn owner_imports(owner: Owner) -> usize {
     with_memory(|_, g| g.owner_imports(owner))
 }

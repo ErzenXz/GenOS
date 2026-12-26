@@ -975,7 +975,9 @@ pub fn destroy_user_address_space(space: AddressSpace) -> Result<u64, PagingErro
             } else if memory::owner_frames(space.owner) != 1 {
                 return Err(PagingError::InvalidAddress);
             }
-            if tables.imports != memory::owner_imports(space.owner) {
+            if tables.imports != memory::owner_imports(space.owner)
+                || memory::borrowed_buffers(space.owner) != 0
+            {
                 return Err(PagingError::InvalidAddress);
             }
             // All source tables and every exported root/leaf have passed. No
@@ -1584,9 +1586,25 @@ pub fn run_pressure_probe() -> bool {
             {
                 return false;
             }
+            let Some(buffer) = memory::alloc_frame(Owner::KERNEL, Kind::Buffer) else {
+                return false;
+            };
+            assert!(memory::share_buffer(buffer, space.owner).is_none());
+            assert!(memory::pin_device_buffer(buffer, space.owner).is_none());
             let Ok(witness) = create_user_address_space() else {
                 return false;
             };
+            let lease = memory::share_buffer(buffer, witness.owner).expect("independent lease");
+            assert_eq!(
+                destroy_user_address_space(witness),
+                Err(PagingError::InvalidAddress)
+            );
+            // SAFETY: this simulated lease never exposed bytes, references
+            // or DMA. IRQs exclude another user until retirement and release.
+            unsafe {
+                assert!(memory::retire_buffer_use(lease, witness.owner));
+                assert!(memory::free_frame(buffer));
+            }
             if destroy_user_address_space(witness) != Ok(1) {
                 return false;
             }

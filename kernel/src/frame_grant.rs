@@ -452,6 +452,10 @@ impl<const N: usize> Ledger<N> {
                 return None;
             }
         }
+        if self.owner_charges(peer) > USER_FRAME_LIMIT - QUEUE_PAGES {
+            self.quota_denials = self.quota_denials.saturating_add(1);
+            return None;
+        }
         let leader = self.pin_device_buffer(pages[0], peer)?;
         for (i, page) in pages.iter().enumerate() {
             self.records[page.slot].binding |= queue_binding(leader, i);
@@ -498,6 +502,10 @@ impl<const N: usize> Ledger<N> {
             })
         {
             self.denied = self.denied.saturating_add(1);
+            return None;
+        }
+        if self.owner_charges(peer) >= USER_FRAME_LIMIT {
+            self.quota_denials = self.quota_denials.saturating_add(1);
             return None;
         }
         let slot = self.buffer_uses.iter().position(Option::is_none);
@@ -576,7 +584,21 @@ impl<const N: usize> Ledger<N> {
             .count()
     }
     pub fn owner_charges(&self, owner: Owner) -> usize {
-        self.owner_frames(owner) + self.owner_imports(owner)
+        self.owner_frames(owner) + self.owner_imports(owner) + self.borrowed_buffers(owner)
+    }
+    pub fn borrowed_buffers(&self, peer: Owner) -> usize {
+        self.buffer_uses
+            .iter()
+            .flatten()
+            .filter(|u| u.peer == peer)
+            .map(|u| {
+                if self.records[u.grant.slot].mapped_at() == 0 {
+                    1
+                } else {
+                    QUEUE_PAGES
+                }
+            })
+            .sum()
     }
     pub fn owner_imports(&self, owner: Owner) -> usize {
         self.shared_mappings
@@ -621,6 +643,65 @@ mod tests {
     use super::*;
     fn denied(_: u64) -> bool {
         panic!("denied authority touched physical memory")
+    }
+
+    #[test]
+    fn peer_budget_counts_every_page_before_grant_lease_or_queue_publication() {
+        for remaining in 0..=QUEUE_PAGES + 1 {
+            let mut ledger = Ledger::<128>::new();
+            let peer = ledger.new_owner().unwrap();
+            let other = ledger.new_owner().unwrap();
+            let mut owned = std::vec::Vec::new();
+            for i in 0..USER_FRAME_LIMIT - remaining {
+                owned.push(
+                    ledger
+                        .allocate(peer, Kind::User, || Some((i as u64 + 1) * 4096))
+                        .unwrap(),
+                );
+            }
+            let pages = core::array::from_fn(|i| {
+                ledger
+                    .allocate(Owner::KERNEL, Kind::Buffer, || {
+                        Some((100 + i as u64) * 4096)
+                    })
+                    .unwrap()
+            });
+            let tx = ledger
+                .allocate(Owner::KERNEL, Kind::Buffer, || Some(200 * 4096))
+                .unwrap();
+            for _ in 0..2 {
+                let pin = ledger.pin_queues(pages, peer);
+                assert_eq!(pin.is_some(), remaining >= QUEUE_PAGES);
+                let charge = if pin.is_some() { QUEUE_PAGES } else { 0 };
+                assert_eq!(ledger.borrowed_buffers(peer), charge);
+                for device in [false, true] {
+                    let token = if device {
+                        ledger.pin_device_buffer(tx, peer)
+                    } else {
+                        ledger.share_buffer(tx, peer)
+                    };
+                    assert_eq!(token.is_some(), remaining > charge);
+                    if ledger.owner_charges(peer) == USER_FRAME_LIMIT {
+                        assert!(ledger
+                            .allocate(peer, Kind::Table, || panic!("budget bypass"))
+                            .is_none());
+                    }
+                    if let Some(token) = token {
+                        assert!(ledger.retire_buffer_use(token, peer));
+                    }
+                    let witness = ledger.pin_device_buffer(tx, other).unwrap();
+                    assert!(ledger.retire_buffer_use(witness, other));
+                }
+                if let Some(pin) = pin {
+                    ledger.retire_queues(&pin, peer).unwrap();
+                }
+                assert_eq!(ledger.owner_charges(peer), owned.len());
+            }
+            for grant in owned.into_iter().chain(pages).chain([tx]) {
+                assert!(ledger.release(grant, |_| true));
+            }
+            assert_eq!(ledger.live(), 0);
+        }
     }
 
     #[test]

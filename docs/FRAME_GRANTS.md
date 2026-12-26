@@ -319,3 +319,8 @@ Private address-space destruction now tracks table identities, including the
 root, within the 64-charge bound. Duplicate edges and mismatched import counts
 fail before revocation. The memory probe constructs two edges to an empty
 table with a balancing unreachable grant to exercise this distinction.
+
+The 64-charge peer limit now includes each borrowed buffer page. One CPU lease
+or ordinary pin costs one charge. A queue group costs six. The network driver
+uses the same peer for its group and TX page. Physical ownership stays with
+the kernel. A process root cannot retire with outstanding buffer uses.

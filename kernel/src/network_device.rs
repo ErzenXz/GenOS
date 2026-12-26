@@ -1010,7 +1010,15 @@ impl VirtioNet {
         if self.has_tx_buffer() {
             return false;
         }
-        let Some(peer) = self.frames.new_peer() else {
+        // SAFETY: only copy the peer identity from claimed CPU metadata.
+        let peer = unsafe {
+            (*VirtioDmaMemory::pin_slot(self.dma.as_mut_ptr()))
+                .as_ref()
+                .map(QueuePin::peer)
+        };
+        #[cfg(test)]
+        let peer = peer.or_else(|| self.frames.new_peer());
+        let Some(peer) = peer else {
             return false;
         };
         let buffer = PinnedBuffer::allocate(&mut self.frames, peer);
