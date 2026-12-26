@@ -344,8 +344,8 @@ fn update_sigkill_every_lifecycle_publication_retains_authorized_recovery() {
     let operations = [
         "stage", "install", "activate", "boot", "confirm", "recover", "fallback",
     ];
-    // Every actual boundary from the existing 7 x 19 returned-error matrix.
-    let boundaries = [18, 12, 6, 6, 9, 9, 9];
+    // Every actual boundary from the existing 7 x 37 returned-error matrix.
+    let boundaries = [36, 12, 6, 6, 9, 9, 9];
     let mut stopped = 0;
     for (index, operation) in operations.into_iter().enumerate() {
         for boundary in 0..boundaries[index] {
@@ -405,12 +405,21 @@ fn update_sigkill_every_lifecycle_publication_retains_authorized_recovery() {
                 read(&path.join("slot0.img"), IMAGE_LIMIT).unwrap(),
                 b"authenticated initial image"
             );
+            if operation == "stage" {
+                for (index, renamed) in [(4, 4), (1, 10), (2, 16), (3, 22)] {
+                    assert_eq!(
+                        store.state.metadata[index].is_some(),
+                        boundary >= renamed,
+                        "checkpoint {index} after stop {boundary}"
+                    );
+                }
+            }
             let confirmed = if operation == "confirm" && boundary >= 4 {
                 8
             } else {
                 7
             };
-            let floor = if index >= 1 || boundary >= 16 { 8 } else { 7 };
+            let floor = if index >= 1 || boundary >= 34 { 8 } else { 7 };
             assert_eq!(store.state.stable.release, confirmed);
             assert_eq!(store.state.release_floor, floor);
             store.recover().unwrap();
@@ -426,7 +435,7 @@ fn update_sigkill_every_lifecycle_publication_retains_authorized_recovery() {
             assert_eq!(store.boot().unwrap().1, 0);
         }
     }
-    assert_eq!(stopped, 69);
+    assert_eq!(stopped, 87);
 }
 
 fn cache_scratch(path: &Path, kept: usize) -> PathBuf {

@@ -663,7 +663,7 @@ fn update_every_publication_interruption_preserves_confirmed_image_and_recovery(
     let mut interruptions = 0;
     let mut controls = 0;
     for operation in 0..7 {
-        for boundary in 0..=18 {
+        for boundary in 0..=36 {
             let fixture = RepositoryFixture::new();
             let (_parent, mut store) = setup(&fixture);
             if operation >= 1 {
@@ -718,7 +718,7 @@ fn update_every_publication_interruption_preserves_confirmed_image_and_recovery(
             assert_eq!(store.boot().unwrap().1, 0);
         }
     }
-    assert_eq!((interruptions, controls), (69, 64));
+    assert_eq!((interruptions, controls), (87, 172));
 }
 
 #[test]
@@ -890,4 +890,35 @@ fn update_slot_reuse_and_attempt_exhaustion_do_not_overwrite_confirmed_image() {
         read(&store.dir.join("state.json"), STATE_LIMIT).unwrap(),
         before
     );
+}
+
+#[test]
+fn update_interrupted_refresh_replaces_only_published_role_floors() {
+    for (boundary, published) in [(10, 1), (16, 2), (22, 3)] {
+        let mut fixture = RepositoryFixture::new();
+        let (_parent, mut store) = setup(&fixture);
+        stage(&mut store, &fixture).unwrap();
+        store.recover().unwrap();
+        fixture.version = 3;
+        fixture.publish();
+        store.fault = Fault {
+            at: Some(boundary),
+            count: 0,
+        };
+        assert!(stage(&mut store, &fixture).is_err());
+        let mut store = reopen(store);
+        for index in 1..=3 {
+            let role: serde_json::Value =
+                serde_json::from_slice(store.state.metadata[index].as_ref().unwrap()).unwrap();
+            assert_eq!(
+                role["signed"]["version"],
+                if index <= published { 3 } else { 1 }
+            );
+        }
+        fixture.version = 2;
+        fixture.publish();
+        assert!(stage(&mut store, &fixture).is_err());
+        assert!(store.state.candidate.is_none());
+        assert!(!store.dir.join("download.img").exists());
+    }
 }

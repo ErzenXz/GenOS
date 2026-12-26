@@ -58,8 +58,7 @@ Two upstream details require application policy:
 - The [datastore implementation](https://docs.rs/crate/tough/0.24.0/source/src/datastore.rs)
   writes metadata without a durable atomic transaction. Each refresh therefore
   uses a disposable cache seeded from selected state after durable root preflight.
-  Afterwards the complete root/timestamp/snapshot/targets/time checkpoint is written, synchronized and
-  atomically selected as one state record, including on a later refresh error.
+  The wrapper publishes whole state records at the role boundaries below.
   Startup uses that selected root, never silently the provisioning root.
 
 The workflow follows `tough`'s supported TUF client behavior. It does not claim
@@ -94,12 +93,15 @@ failures retain the previous selected non-root checkpoint. The wrapper rejects
 missing/truncated root/time records, malformed cached roles and unexpected
 loss of selected role records before publication.
 
-**Remaining trust durability boundary:** a host stop *inside*
-`RepositoryLoader::load`, before the wrapper's final checkpoint, can still lose
-unacknowledged non-root role-version/time advances. Already published roots,
-key resets and their clock samples survive. Per-role crash-durable verifier
-integration remains open; this is not a fully crash-conformant TUF datastore.
-No success is returned before publication/sync.
+The pinned loader awaits its cache writes before requesting the next role.
+The transport suspends each non-root metadata request until the store owner
+publishes the clock before timestamp, timestamp before snapshot and snapshot
+before targets. The final checkpoint selects targets before image retrieval.
+These intermediate writes share the current sequence while the store is locked
+and candidate-free. The final refresh publication consumes one increment as
+before. No boot token can be issued in between. A stop during verification or
+before rename may lose the current unacknowledged step. Reopen never imports a
+scratch cache. Recheck the request order and cache semantics on verifier upgrades.
 
 The trusted host wall clock is required. `tough` also checkpoints its latest
 observed time and rejects a clock that moves backwards. Missing reliable time
@@ -235,8 +237,8 @@ real signed Ed25519 TUF fixtures, root rotation and both signature thresholds,
 all four role expiry failures, failed-refresh version retention, clock rollback,
 malformed/signature/hash/length failures, profile/ABI denial, image/root/sequence/
 directory exhaustion, exclusive ownership, staging cleanup, two-slot reuse and
-stale health tokens. The publication matrix runs 7 operations × 19 fault-position
-combinations: 69 actual injected interruptions and 64 successful controls whose
+stale health tokens. The publication matrix runs 7 operations × 37 fault-position
+combinations: 87 actual injected interruptions and 172 successful controls whose
 positions lie beyond that operation's boundaries. The test asserts both outcome
 counts. Six additional interruptions cover final confirmation/recovery cleanup
 at exact sequence exhaustion, requiring reopen and idempotent cleanup. Invalid
@@ -256,7 +258,7 @@ rotation, rejecting insufficient, repeated and unauthorized signers.
 Faults split file writes and surround
 sync/rename boundaries; the old or new selected transaction is permitted.
 The additional real-process matrix sends SIGKILL at all 17 provisioning
-boundaries, 12 boundaries across two sequential root publications, and all 69
+boundaries, 12 boundaries across two sequential root publications, and all 87
 lifecycle publication/cleanup boundaries, plus 17 reopening/scratch-cleanup
 boundaries. The blocked child has no opportunity
 to unwind owners or run tempfile destructors. Parents wait for exit, reopen the
@@ -273,7 +275,7 @@ revalidates the confirmed image after each cleanup interruption. These are host 
 power-cut qualification or stops inside non-root upstream verification.
 
 Remaining SEC4: shipped trust roots and production offline-key ceremony,
-threshold/key custody review, per-role crash-durable verifier integration,
+threshold/key custody review, independent verification of role checkpoint ordering,
 independent review/conformance, guest trusted time, and rollback-resistant state
 against disk replacement/VM snapshot. Remaining SEC5: a real UEFI/bootloader A/B
 layout, guest block persistence adapter, image-envelope compatibility admission,
@@ -286,9 +288,9 @@ recovery tests at every phase and device power-cut qualification. Current GFS2
 | Criterion | Current local evidence | Still required |
 | --- | --- | --- |
 | SEC4 provisioning and root authority | Synthetic pinned roots; distinct 2-of-3 quorum tests; 17 provisioning SIGKILL cases in `update_crash_tests.rs` | Shipped roots, key custody ceremony and independent review |
-| SEC4 rotation/revocation durability | Two-root SIGKILL matrix; exact version, dual thresholds, atomic resets and revoked-key denial; root work/sequence/clock exhaustion tests | Independently reviewed conformance and non-root per-role crash checkpoints |
+| SEC4 rotation/revocation durability | Two-root SIGKILL matrix; exact version, dual thresholds, atomic resets and revoked-key denial; root work/sequence/clock exhaustion tests | Independently reviewed conformance and upstream datastore review |
 | SEC4 expiry/compatibility/anti-rollback | All-role expiry, ABI/profile/hash/length denial and persistent role/time/release floors in host tests | Guest trusted time, actual image-envelope admission, protected rollback anchor against disk/VM snapshot replacement |
-| SEC5 separated phases and recovery | Seven-operation publication matrix plus 69 lifecycle and 17 scratch-cleanup SIGKILL boundaries; reopen, exact health-token denial, confirmed-image preservation and cleanup | UEFI A/B selection, guest block adapter and authenticated attempt/health channel |
+| SEC5 separated phases and recovery | Seven-operation publication matrix plus 87 lifecycle and 17 scratch-cleanup SIGKILL boundaries; reopen, exact health-token denial, confirmed-image preservation and cleanup | UEFI A/B selection, guest block adapter and authenticated attempt/health channel |
 | SEC5 interruption qualification | Host file-sync/rename, process-stop and sequence-exhaustion tests; retained exact-source full runs linked above | Actual guest boot/failure/recovery at every phase and physical power-cut qualification |
 
 The retained complete full-regression pass covers root-durability commit
@@ -302,3 +304,34 @@ There is no Linux/KVM dependency for the remaining software work. The current
 ARM/macOS host can run the named x86_64 TCG profile; physical interruption and
 protected hardware-anchor qualification require a named physical x86_64 platform.
 Independent review requires a separate reviewer. No such evidence is claimed.
+
+## Test root and custody rehearsal
+
+Use disposable offline media and synthetic test keys only. The fixture seeds
+are public. Anyone can sign as those identities. Never enroll these roots in
+a distributed build or use the rehearsal to handle real secrets.
+
+1. Assign three test custodians per role, each holding one distinct test signer
+   on separate offline media. Record role, public key ID, custodian, version,
+   expiry and threshold (two of three) in a second operator's inventory.
+   Keep role sets disjoint. Give the repository publisher only signed files.
+2. Have two root custodians independently compare the canonical signed root
+   with that inventory before signing. Assemble the signatures, freeze the
+   exact JSON bytes and compare their SHA-256 on two offline readers. Deliver
+   the digest and expected version separately from the file. Check both with
+   the enrolling operator, including expiry against trusted time. The tool
+   checks the pin and self-threshold. Refresh enforces final root expiry.
+3. Independently verify the baseline image digest, release, profile and ABI.
+   Set `umask 077`, provision a new store under a private directory with the
+   commands above and compare status with the enrollment record. Retain an
+   offline copy of the selected checkpoint and images after each promotion.
+   Record their digests and latest floors separately to detect stale restores.
+4. For loss or suspected disclosure, stop publication. Remove the affected
+   signer, enroll a replacement and issue the next sequential root signed by
+   both old and new quorums. Refresh affected metadata, test rejection of the
+   removed key, then retire all affected media and backup copies. If the old
+   quorum is unavailable or compromised, quarantine the store and repeat
+   independent enrollment with reviewed floors. Never lower them to resume.
+5. Run `cargo test --locked --offline -p xtask update::threshold_tests` for
+   synthetic signer and rotation checks. These tests simulate distinct keys
+   in one process. They cannot verify separation of human custodians.
