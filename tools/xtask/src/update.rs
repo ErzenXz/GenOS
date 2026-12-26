@@ -5,6 +5,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
+use bootloader::envelope;
 use futures::{
     channel::{mpsc, oneshot},
     future::{select, Either},
@@ -20,7 +21,7 @@ use tough::{
 use url::Url;
 
 const META_LIMIT: usize = 64 * 1024;
-const IMAGE_LIMIT: usize = 16 * 1024 * 1024;
+const IMAGE_LIMIT: usize = envelope::LIMIT;
 const STATE_LIMIT: usize = 2 * 1024 * 1024;
 const PROFILE: &str = "genos-x86_64-qemu-v1";
 const CACHE: [&str; 5] = [
@@ -289,6 +290,7 @@ impl Store {
             || abi == 0
             || image.is_empty()
             || image.len() > IMAGE_LIMIT
+            || (abi == envelope::ABI && envelope::admit(image, release).is_none())
         {
             return Err("root pin/budget or ABI denied".into());
         }
@@ -526,6 +528,9 @@ impl Store {
         if bytes.is_empty() || bytes.len() != image.length || digest(&bytes) != image.sha256 {
             return Err("stored image length/hash mismatch".into());
         }
+        if self.state.abi == envelope::ABI && envelope::admit(&bytes, image.release).is_none() {
+            return Err("stored boot envelope denied".into());
+        }
         Ok(bytes)
     }
 
@@ -739,6 +744,9 @@ impl Store {
             })
             .await
             .map_err(error)?;
+        if abi == envelope::ABI && envelope::admit(&bytes, release).is_none() {
+            return Err("boot envelope denied".into());
+        }
         let hash = digest(&bytes);
         if release == self.state.release_floor && hash != self.state.floor_hash {
             return Err("same release changed image".into());
@@ -882,11 +890,26 @@ impl Store {
 }
 
 pub fn run(args: Vec<String>) -> Result<()> {
-    let usage = "usage: cargo xtask update provision STORE ROOT ROOT_SHA256 INITIAL_IMAGE ABI RELEASE | stage STORE METADATA_DIR TARGETS_DIR | install/activate/boot/recover/status STORE | confirm STORE ATTEMPT";
+    let usage = "usage: cargo xtask update pack OUTPUT KERNEL INITRD RELEASE | provision STORE ROOT ROOT_SHA256 INITIAL_IMAGE ABI RELEASE | stage STORE METADATA_DIR TARGETS_DIR | install/activate/boot/recover/status STORE | confirm STORE ATTEMPT";
     if args.len() < 2 {
         return Err(usage.into());
     }
     let dir = Path::new(&args[1]);
+    if args[0] == "pack" && args.len() == 5 {
+        let image = envelope::pack(
+            &read(Path::new(&args[2]), IMAGE_LIMIT)?,
+            &read(Path::new(&args[3]), IMAGE_LIMIT)?,
+            args[4].parse().map_err(error)?,
+        )
+        .ok_or("invalid boot payload")?;
+        let mut file = tempfile::NamedTempFile::new_in(dir.parent().unwrap_or(Path::new(".")))
+            .map_err(error)?;
+        file.write_all(&image).map_err(error)?;
+        file.as_file().sync_all().map_err(error)?;
+        file.persist_noclobber(dir).map_err(error)?;
+        println!("abi={} sha256={}", envelope::ABI, digest(&image));
+        return Ok(());
+    }
     if args[0] == "provision" && args.len() == 7 {
         Store::provision(
             dir,

@@ -335,3 +335,25 @@ a distributed build or use the rehearsal to handle real secrets.
 5. Run `cargo test --locked --offline -p xtask update::threshold_tests` for
    synthetic signer and rotation checks. These tests simulate distinct keys
    in one process. They cannot verify separation of human custodians.
+
+## Boot envelope decision and migration
+
+Use `cargo xtask update pack OUTPUT KERNEL.ELF INITRD.GRD RELEASE` before
+signing the complete output as genos.img. The command refuses replacement and
+prints the current user ABI and SHA-256. The trusted initial image uses the
+same layout. Provision, stage (after TUF authentication, before raising the
+floor) and stored image reads enforce this envelope for the loader's current
+user ABI. Other ABI numbers retain the opaque host laboratory behavior and
+cannot be exported for this loader. Existing opaque stores at the current ABI
+require the old tool for offline inspection. Preserve their checkpoints and
+floors during separate authenticated enrollment. Do not relabel old bytes.
+
+GENOSAB1 is a kernel and initrd bundle for the fixed x86-64 loader, separate
+from the FAT disk containing the loader. The first 512-byte block holds the
+eight ASCII magic bytes, little-endian u64 ABI and positive release, then u32
+kernel and initrd lengths. All remaining header bytes are zero. Both payloads
+follow consecutively with minimal zero padding to 512 bytes, 16 MiB total
+maximum. Admission checks the loader ELF plan and exact GRD1 framing, up to
+1,024 records and unique INIT.ELF and SHELL.ELF with ELF magic. Userspace
+executable validation still belongs to the kernel. No new BootInfo fields.
+The loader reuses the locked RustCrypto SHA-256 with UEFI software codegen.

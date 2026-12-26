@@ -95,6 +95,7 @@ name = "bootloader"
 version = "0.1.0"
 dependencies = [
  "genos_abi",
+ "sha2",
  "uefi",
 ]
 
@@ -1378,6 +1379,7 @@ version = "0.1.0"
 dependencies = [
  "async-trait",
  "aws-lc-rs",
+ "bootloader",
  "bytes",
  "futures",
  "jiff",

@@ -922,3 +922,92 @@ fn update_interrupted_refresh_replaces_only_published_role_floors() {
         assert!(!store.dir.join("download.img").exists());
     }
 }
+
+fn boot_image(release: u64) -> Vec<u8> {
+    use bootloader::kernel_elf::KERNEL_BASE;
+    let mut kernel = vec![0u8; 4097];
+    kernel[..9].copy_from_slice(b"\x7fELF\x02\x01\x01\0\0");
+    for (offset, value) in [
+        (16, 2u16),
+        (18, 62),
+        (20, 1),
+        (52, 64),
+        (54, 56),
+        (56, 1),
+        (64, 1),
+        (68, 5),
+    ] {
+        kernel[offset..offset + 2].copy_from_slice(&value.to_le_bytes());
+    }
+    for (offset, value) in [
+        (24, KERNEL_BASE),
+        (32, 64),
+        (72, 4096),
+        (80, KERNEL_BASE),
+        (88, KERNEL_BASE),
+        (96, 1),
+        (104, 1),
+        (112, 4096),
+    ] {
+        kernel[offset..offset + 8].copy_from_slice(&value.to_le_bytes());
+    }
+    let archive = b"GRD1\x02\0\0\0\x08\0\x04\0\0\0INIT.ELF\x7fELF\x09\0\x04\0\0\0SHELL.ELF\x7fELF";
+    envelope::pack(&kernel, archive, release).unwrap()
+}
+
+#[test]
+fn update_boot_envelope_binds_signed_release_and_validates_block_ranges() {
+    let mut fixture = RepositoryFixture::new();
+    let parent = tempfile::tempdir().unwrap();
+    let path = parent.path().join("store");
+    let initial = boot_image(1);
+    let provision = |image: &[u8]| {
+        Store::provision(
+            &path,
+            &fixture.root,
+            &digest(&fixture.root),
+            image,
+            envelope::ABI,
+            1,
+        )
+    };
+    assert!(provision(&initial[..initial.len() - 1]).is_err());
+    assert!(!path.exists());
+    let mut store = provision(&initial).unwrap();
+    for i in [
+        0,
+        8,
+        16,
+        24,
+        28,
+        32,
+        512,
+        4609,
+        4613,
+        4619,
+        initial.len() - 1,
+    ] {
+        let mut corrupt = initial.clone();
+        corrupt[i] ^= 255;
+        assert!(envelope::admit(&corrupt, 1).is_none(), "{i}");
+    }
+    assert!(envelope::admit(&vec![0; IMAGE_LIMIT + 512], 1).is_none());
+    assert!(envelope::pack(&initial, &vec![0; IMAGE_LIMIT], 1).is_none());
+    fixture.abi = envelope::ABI;
+    fixture.release = 2;
+    fixture.payload = initial;
+    fixture.publish();
+    assert!(stage(&mut store, &fixture)
+        .unwrap_err()
+        .contains("envelope"));
+    assert!(!path.join("download.img").exists());
+    assert_eq!(store.state.release_floor, 1);
+    fixture.version += 1;
+    fixture.payload = boot_image(2);
+    fixture.publish();
+    stage(&mut store, &fixture).unwrap();
+    store.install().unwrap();
+    store.activate().unwrap();
+    store.recover().unwrap();
+    assert!(!path.join("download.img").exists());
+}

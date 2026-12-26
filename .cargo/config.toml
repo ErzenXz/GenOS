@@ -9,3 +9,7 @@ rustflags = [
 
 [alias]
 xtask = "run --package xtask --"
+
+# UEFI has no SIMD ABI for the accelerated SHA-2 backend.
+[target.x86_64-unknown-uefi]
+rustflags = ['--cfg', 'sha2_backend="soft"']
