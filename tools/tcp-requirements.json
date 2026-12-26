@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "profile": "genos-tcp-ipv4-bounded-v1",
-  "reviewed_date": "2026-12-10",
+  "reviewed_date": "2026-12-27",
   "roadmap_item": "N1.1",
   "sources": {
     "5681": {
@@ -24,7 +24,7 @@
   },
   "production_sha256": {
     "kernel/src/net.rs": "22f08efa433b3000b3ff2e5ecae5055bd1d8be8c0c4ae822a97b22bb31f11178",
-    "kernel/src/network.rs": "b2585114745768ad93a2c25a560dad0492355c3cd091954d389475ce39220d35",
+    "kernel/src/network.rs": "78100edb847e5fd229033d2455995805bfa18cdeba113fec5d1f12daeef25494",
     "kernel/src/socket.rs": "6577af11c07c24ef3d765765fd740264952ec4dc433ffa40b6491e0536bead81"
   },
   "input_classes": {
@@ -181,8 +181,8 @@
         "SHLD-6",
         "MAY-3"
       ],
-      "status": "gap",
-      "behavior": "The parser validates MSS length, reads unaligned values on SYN and keeps the smaller of repeated offers.",
+      "status": "partial",
+      "behavior": "The parser validates MSS length, reads unaligned values on SYN and keeps the smaller of repeated offers. Both active clients limit request segments to peer MSS or 536 bytes by default. SYNs advertise 1400 bytes. Accepted streams limit each publication and retry to the offered MSS, local queue and available window.",
       "implementation": [
         {
           "path": "kernel/src/network.rs",
@@ -200,13 +200,39 @@
           "roles": [
             "positive"
           ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::compatibility_default_mss_and_window_split_large_request_without_unsent_ack",
+          "roles": [
+            "positive",
+            "negative"
+          ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::tests::option::syn_mss_limits_passive_publications_retries_and_nonzero_shrink",
+          "roles": [
+            "positive",
+            "negative",
+            "exhaustion",
+            "cleanup"
+          ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::active_syn_advertises_decoder_bound_and_small_offer_caps_retry",
+          "roles": [
+            "positive",
+            "cancellation"
+          ]
         }
       ],
       "gaps": [
-        "Outgoing MSS advertisement and path-dependent effective segment sizing remain open."
+        "Dynamic path MTU adaptation and full option interaction remain unsupported."
       ],
       "planned": [
-        "Test absent and small peer MSS on SYN, MSS emission, non-SYN options and payload-size bounds."
+        "Test path MTU changes and IP header option combinations."
       ],
       "references": [
         "9293:3.7.1"
@@ -265,7 +291,7 @@
         "MUST-45"
       ],
       "status": "partial",
-      "behavior": "Active open and four tuple-keyed passive handshake cells exist; handshake ACKs require exact sequence and acknowledgment. Source address is the configured IPv4 address.",
+      "behavior": "Active open and four tuple-keyed passive handshake cells exist; handshake ACKs require exact sequence and acknowledgment. Source address is the configured IPv4 address. Both active clients retain the peer sequence on crossed SYN, retransmit SYN-ACK and accept exact SYN-ACK or final ACK.",
       "implementation": [
         {
           "path": "kernel/src/network.rs",
@@ -297,13 +323,47 @@
             "negative",
             "cleanup"
           ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::crossed_syn_keeps_both_sequences_and_accepts_either_completion",
+          "roles": [
+            "positive",
+            "negative"
+          ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::crossed_syn_reset_failure_cancel_and_exhaustion_release_client",
+          "roles": [
+            "negative",
+            "exhaustion",
+            "cleanup",
+            "cancellation"
+          ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::compatibility_crossed_open_ignores_wrong_irs",
+          "roles": [
+            "positive",
+            "negative"
+          ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::guest_tcp_profile_probe_checks_wrap_credit_and_ordered_fin",
+          "roles": [
+            "positive",
+            "negative"
+          ]
         }
       ],
       "gaps": [
-        "No simultaneous open or complete RFC state transition/previous-state model. Host predicate tests and the guest handshake do not cover every handshake anomaly."
+        "Handshake data, FIN and complete state transition coverage remain unsupported."
       ],
       "planned": [
-        "Script duplicate SYN/SYN-ACK, simultaneous open, early data/FIN and per-owner listener interference."
+        "Exercise early data and FIN during crossed establishment and listener interference."
       ],
       "references": [
         "9293:3.5",
@@ -373,7 +433,7 @@
         "MAY-2"
       ],
       "status": "partial",
-      "behavior": "Passive peer EOF and guest FIN/ACK have bounded state; post-EOF bytes and duplicate FIN do not redeliver. Reset/failure is reported and slots can be cancelled.",
+      "behavior": "Passive peer EOF and guest FIN/ACK have bounded state; post-EOF bytes and duplicate FIN do not redeliver. Reset/failure is reported and slots can be cancelled. Local-first accepted streams reserve one of 16 tuple records before FIN. Closed tuples reject reuse for 24000 ticks and exact duplicate FIN restarts the timer. Both peer-first active clients retain FIN state in four LAST-ACK slots with exact ACK/RST checks and backed-off retry.",
       "implementation": [
         {
           "path": "kernel/src/network.rs",
@@ -413,10 +473,46 @@
             "negative",
             "cleanup"
           ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::close_tests::time_wait_reacks_only_exact_fin_and_blocks_tuple_until_restarted_deadline",
+          "roles": [
+            "positive",
+            "negative",
+            "cleanup"
+          ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::close_tests::time_wait_capacity_reserves_before_fin_and_releases_on_abort_or_expiry",
+          "roles": [
+            "exhaustion",
+            "cleanup",
+            "cancellation"
+          ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::active_close_retries_exact_fin_and_only_exact_ack_releases_tuple",
+          "roles": [
+            "positive",
+            "negative",
+            "cleanup"
+          ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::compatibility_last_ack_saturation_exhaustion_and_failure_reclaim_records",
+          "roles": [
+            "positive",
+            "exhaustion",
+            "cleanup"
+          ]
         }
       ],
       "gaps": [
-        "No 2MSL TIME-WAIT, complete simultaneous close/half-open recovery or long-lived tuple-retirement proof."
+        "Active response completion precedes final FIN acknowledgment. General active streams, close error reporting and reboot protection remain unsupported."
       ],
       "planned": [
         "Script both close directions, simultaneous close, lost final ACK and delayed old packets after slot/tuple reuse."
@@ -435,7 +531,7 @@
         "MAY-4"
       ],
       "status": "partial",
-      "behavior": "Passive data uses SRTT/RTTVAR, Karn sample eligibility and exponential backoff bounded to 100–6000 logical ticks.",
+      "behavior": "Passive data uses SRTT/RTTVAR, Karn sample eligibility and exponential backoff bounded to 100–6000 logical ticks. Async SYN and request timers use the estimator and backoff. Both scheduled clients and accepted streams start data at 300 ticks after handshake retransmission.",
       "implementation": [
         {
           "path": "kernel/src/network.rs",
@@ -462,10 +558,34 @@
             "positive",
             "negative"
           ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::async_syn_and_data_backoff_fallback_karn_and_ack_stop",
+          "roles": [
+            "positive",
+            "negative",
+            "cleanup"
+          ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::active_clean_handshake_and_request_sample_rtt_in_order",
+          "roles": [
+            "positive"
+          ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::close_tests::passive_syn_ack_loss_transfers_fallback_to_first_data_timer",
+          "roles": [
+            "positive",
+            "cancellation"
+          ]
         }
       ],
       "gaps": [
-        "Active connections, handshake timers and FIN timing still need qualification."
+        "Passive SYN-ACK still has three 25-tick attempts. Compatibility polling, FIN timing and wall-clock qualification remain open."
       ],
       "planned": [
         "Use a controllable clock for initial/first/subsequent RTT, Karn, earliest expiry, timer restart and repeated loss."
@@ -589,7 +709,7 @@
       ],
       "tests": [],
       "gaps": [
-        "Mandatory urgent handling is missing; a valid URG segment is not classified as malformed. Absence is a conformance gap, not a satisfied optional exclusion."
+        "Unsupported in this profile. Mandatory urgent handling is missing; a valid URG segment is not classified as malformed. Absence is a conformance gap, not a satisfied optional exclusion."
       ],
       "planned": [
         "Test pointer interpretation, zero-window urgent handling, notification and queued-byte observation."
@@ -613,7 +733,7 @@
         "MAY-7"
       ],
       "status": "partial",
-      "behavior": "Passive partial ACKs retire only acknowledged data. Window contraction retains outstanding bytes and bounds retransmission to admitted ranges.",
+      "behavior": "Passive partial ACKs retire only acknowledged data. Window contraction retains outstanding bytes and bounds retransmission to admitted ranges. Async sends one segment at a time. Compatibility sends up to two MSS within peer credit on a clean open. Both retain partial ACK offsets.",
       "implementation": [
         {
           "path": "kernel/src/network.rs",
@@ -652,10 +772,45 @@
             "positive",
             "negative"
           ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::active_contraction_preserves_partial_ack_and_bounds_suffix_retry",
+          "roles": [
+            "positive",
+            "negative"
+          ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::compatibility_default_mss_and_window_split_large_request_without_unsent_ack",
+          "roles": [
+            "positive",
+            "negative"
+          ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::tests::option::syn_mss_limits_passive_publications_retries_and_nonzero_shrink",
+          "roles": [
+            "positive",
+            "negative",
+            "exhaustion",
+            "cleanup"
+          ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::compatibility_two_segment_flight_accepts_cumulative_ack_only_inside_credit",
+          "roles": [
+            "positive",
+            "negative",
+            "cleanup"
+          ]
         }
       ],
       "gaps": [
-        "Multiple flights, scaled windows and urgent-at-zero behavior remain open."
+        "General active streams, scaled windows and urgent-at-zero behavior remain unsupported."
       ],
       "planned": [
         "Test window shrink around SND.UNA, partial ACK, reordered updates and RST/URG while zero."
@@ -677,7 +832,7 @@
         "MAY-8"
       ],
       "status": "partial",
-      "behavior": "Responsive zero-window peers can hold queued or outstanding passive data across bounded probes. Silence, cancellation and device failure have separate cleanup tests.",
+      "behavior": "Responsive zero-window peers can hold queued or outstanding passive data across bounded probes. Silence, cancellation and device failure have separate cleanup tests. Async requests probe one owned byte, with capped doubling and bounded silence.",
       "implementation": [
         {
           "path": "kernel/src/network.rs",
@@ -701,10 +856,27 @@
             "negative",
             "cleanup"
           ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::active_persist_caps_rejects_unsent_ack_and_reopens_after_probe_ack",
+          "roles": [
+            "positive",
+            "negative"
+          ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::active_zero_window_silence_device_failure_and_cancel_reclaim_request",
+          "roles": [
+            "exhaustion",
+            "cleanup",
+            "cancellation"
+          ]
         }
       ],
       "gaps": [
-        "Active-path persistence and general host interoperability remain open."
+        "Synchronous exchanges have a finite polling budget and no indefinite responsive persist. General interoperability remains open."
       ],
       "planned": [
         "Separate indefinite valid zero-window behavior from an explicit user/resource abort and verify cleanup."
@@ -768,7 +940,7 @@
         "MAY-13"
       ],
       "status": "partial",
-      "behavior": "Passive reception assembles contiguous bytes from a sparse 128-byte reorder buffer. Overlaps preserve the first admitted bytes and cumulative ACKs stop at the first gap.",
+      "behavior": "Passive reception assembles contiguous bytes from a sparse 128-byte reorder buffer. Overlaps preserve the first admitted bytes and cumulative ACKs stop at the first gap. Async clients track sparse bytes in the 128-byte response with a bitmap and retain ordered FIN.",
       "implementation": [
         {
           "path": "kernel/src/network.rs",
@@ -802,6 +974,23 @@
           "roles": [
             "positive",
             "negative"
+          ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::active_sparse_response_first_arrival_and_ordered_fin_across_wrap",
+          "roles": [
+            "positive",
+            "negative"
+          ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::active_sparse_capacity_cancel_and_reuse_clear_all_positions",
+          "roles": [
+            "exhaustion",
+            "cleanup",
+            "cancellation"
           ]
         }
       ],
@@ -951,7 +1140,7 @@
       ],
       "tests": [],
       "gaps": [
-        "No configurable TCP/application TTL interface or corresponding test."
+        "Unsupported in this profile. No configurable TCP/application TTL interface or corresponding test."
       ],
       "planned": [
         "Test explicit TTL configuration and emitted header values."
@@ -1019,7 +1208,7 @@
       ],
       "tests": [],
       "gaps": [
-        "No reviewed hard/soft ICMP error reporting, quoted-tuple validation or route advice. Source quench and other valid ICMP messages are not blanket malformed TCP."
+        "Unsupported in this profile. No reviewed hard/soft ICMP error reporting, quoted-tuple validation or route advice. Source quench and other valid ICMP messages are not blanket malformed TCP."
       ],
       "planned": [
         "Inject correct/forged quoted tuples and verify non-aborting soft errors versus hard error policy."
@@ -1121,7 +1310,7 @@
         "MAY-18"
       ],
       "status": "partial",
-      "behavior": "Passive timeout lowers the threshold and sets cwnd to one 128-byte MSS; exact ACK grows a capped cwnd. Each flight is bounded by both peer window and cwnd.",
+      "behavior": "Passive timeout sets cwnd to one effective MSS and first-loss ssthresh to max(FlightSize/2, 2*MSS). ACK of an aggregate flight grows capped cwnd. Three exact duplicate pure ACKs trigger fast retransmit, inflation and deflation on progress. Idle send restart caps cwnd at two MSS.",
       "implementation": [
         {
           "path": "kernel/src/network.rs",
@@ -1152,10 +1341,39 @@
             "positive",
             "negative"
           ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::tests::option::syn_mss_limits_passive_publications_retries_and_nonzero_shrink",
+          "roles": [
+            "positive",
+            "negative",
+            "exhaustion",
+            "cleanup"
+          ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::tests::flights::fast_retransmit_counts_only_duplicate_acks_and_deflates_on_progress",
+          "roles": [
+            "positive",
+            "negative",
+            "exhaustion",
+            "cleanup"
+          ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::tests::flights::idle_restart_and_failed_fast_retransmit_clear_history",
+          "roles": [
+            "positive",
+            "negative",
+            "cleanup"
+          ]
         }
       ],
       "gaps": [
-        "No full RFC 5681 algorithm qualification, multi-flight accounting, fast retransmit/recovery, byte-counted partial-ACK growth or idle restart. Named AIMD markers are not a conformance result."
+        "No complete RFC 5681 qualification, limited transmit, multiple-loss recovery or byte-counted partial ACK growth."
       ],
       "planned": [
         "Use deterministic loss/duplicate-ACK/idle schedules with cwnd/ssthresh/flight invariants and baseline measurements."
@@ -1239,8 +1457,8 @@
         "USER_SOCKET_PASSIVE_CONCURRENT_READY streams=2",
         "NETWORK_REGRESSION_BUDGET_OK"
       ],
-      "scope": "Actual VirtIO/guest/host TCP exchange, two clients on one listener, selected loss/reorder/FIN and frozen budgets; not all RFC behavior."
+      "scope": "Actual VirtIO/guest/host TCP exchange, two clients on one listener, selected loss/reorder/FIN and frozen budgets; not all RFC behavior. The fault-enabled budget marker additionally requires an in-guest deterministic crossed-SYN, window and ordered-FIN probe. Guest run pending for this revision."
     }
   ],
-  "followup": "N1.2/N1.3/N1.4/N1.5 and SEC2 remain open; verified means only the exact declared behavior/tests, never whole-RFC conformance."
+  "followup": "N1.1 and N1.2 remain partial. The test bindings describe bounded behavior. Missing mandatory functionality remains a gap even where explicitly unsupported."
 }

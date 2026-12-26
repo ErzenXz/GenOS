@@ -374,3 +374,64 @@ fn persist_ack_can_retire_retry_prefix_before_younger_bytes_and_reopen_safely() 
     assert!(stack.consume_tcp_passive_stream_send(peer));
     assert_eq!(op(&stack).retry_prefix, 0);
 }
+
+#[test]
+fn fast_retransmit_counts_only_duplicate_acks_and_deflates_on_progress() {
+    let (mut stack, peer) = connected();
+    window(&mut stack, peer, 5000, 128, 1);
+    assert!(stack.start_tcp_passive_stream_send(peer, b"abcdef", 2));
+    let sent = stack.device.outgoing.len();
+    for (ack, credit) in [
+        (5000, 128),
+        (5000, 127),
+        (5000, 127),
+        (6000, 127),
+        (5000, 127),
+    ] {
+        window(&mut stack, peer, ack, credit, 3);
+    }
+    assert_eq!(stack.device.outgoing.len(), sent);
+    window(&mut stack, peer, 5000, 127, 4);
+    assert_eq!(last_tcp(&stack).payload, b"abcdef");
+    assert_eq!(stack.device.outgoing.len(), sent + 1);
+    assert_eq!(op(&stack).congestion_window, 5 * 128);
+    assert_eq!(op(&stack).deadline, 104);
+    window(&mut stack, peer, 5000, 127, 5);
+    assert_eq!(op(&stack).congestion_window, 6 * 128);
+    assert_eq!(stack.device.outgoing.len(), sent + 1);
+    window(&mut stack, peer, 5002, 127, 6);
+    assert_eq!(op(&stack).congestion_window, 2 * 128);
+    assert!(!op(&stack).recovering);
+    assert_eq!(op(&stack).attempts, 2);
+    stack.poll_tcp_passive_stream(106);
+    assert_eq!(last_tcp(&stack).payload, b"cdef");
+    assert_eq!(op(&stack).congestion_window, 128);
+    assert!(matches!(
+        stack.poll_tcp_passive_stream(306),
+        PassiveTcpStreamProgress::Failed(_)
+    ));
+    assert_eq!(stack.passive_owner_count(OWNER), 0);
+}
+
+#[test]
+fn idle_restart_and_failed_fast_retransmit_clear_history() {
+    let (mut stack, peer) = connected();
+    window(&mut stack, peer, 5000, 128, 1);
+    assert!(stack.start_tcp_passive_stream_send(peer, b"abc", 2));
+    window(&mut stack, peer, 5003, 128, 3);
+    assert!(stack.consume_tcp_passive_stream_send(peer));
+    assert_eq!(op(&stack).congestion_window, 384);
+    assert!(stack.start_tcp_passive_stream_send(peer, b"def", 103));
+    assert_eq!(op(&stack).congestion_window, 256);
+    stack.device.fail_transmit = true;
+    for _ in 0..3 {
+        window(&mut stack, peer, 5003, 128, 104);
+    }
+    assert!(matches!(
+        stack.poll_tcp_passive_stream(104),
+        PassiveTcpStreamProgress::Failed(_)
+    ));
+    assert!(stack.start_tcp_passive_stream(peer, EarlyStreamData::empty(), OWNER, 105));
+    assert_eq!(op(&stack).duplicate_acks, 0);
+    assert!(!op(&stack).recovering);
+}

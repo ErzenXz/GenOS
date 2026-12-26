@@ -75,22 +75,22 @@ for the normative source. “Both active paths” means `tcp_exchange` and
 | [ ] MUST-1 — window representation | P: `TcpPacket.window` is `u16`; WINDOW/ZERO exercise bounded values. Add high-bit/all-ones windows to both active paths and passive admission. |
 | [ ] MUST-2 — transmitted checksum | P: `send_tcp_with_window` generates transport checksum; ACK/CHECK/VM use generated packets. Add independent checksum oracle over odd/even payload and options on every path. |
 | [ ] MUST-3 — received checksum | P: `decode_passive_segment`, `decode_tcp_reply`; CHECK covers passive. Add both active-path corruption/truncation and nonmutation cases. |
-| [ ] MUST-4 — base option support | P: OPTIONS validates EOL/NOP/MSS and exposes SYN MSS; transport MSS negotiation/emission/default-aware segmentation remain open. |
+| [ ] MUST-4 — base option support | P: SYN advertises 1400 bytes and peer MSS limits payloads. See mss in TCP_TRACEABILITY.md. Path and option combinations remain open. |
 | [ ] MUST-5 — options on incoming traffic | P: common parser walks options on all packets (OPTIONS); active/passive decoder regressions exist. Negotiated option semantics and full state audit remain open. |
 | [x] MUST-6 — unknown options | OPTIONS validates/ignores unknown TLVs and continues to following known options; malformed lengths fail without stream mutation in shared active/passive decoders. |
 | [x] MUST-7 — bad option lengths | OPTIONS rejects missing, zero, one, overrunning and wrong MSS lengths; maximum header truncations and valid recovery are retained. |
 | [ ] MUST-8 — ISN evolution | G: active/passive ISNs use fixed constants XOR tuple/request fields; implement time-based allocation and reuse/boot cases. |
 | [ ] MUST-9 — ISN secrecy | G: no keyed ISN function; prevent predictable tuple-derived ISNs and retain deterministic test vectors without exposing live keys. |
-| [ ] MUST-10 — simultaneous establishment | G: passive and active handshakes are separate transaction types; implement SYN-SENT receiving SYN and retained crossed-handshake scripts. |
-| [ ] MUST-11 — SYN-RECEIVED history | G: `PassiveTcpOperation` only represents passive origin; add active-origin history/reset transitions. |
+| [ ] MUST-10 — simultaneous establishment | P: both clients handle crossed SYN (see open in TCP_TRACEABILITY.md). Handshake payload handling remains open. |
+| [ ] MUST-11 — SYN-RECEIVED history | P: active_handshake retains active origin and exact reset sequence. See crossed_syn_reset_failure_cancel_and_exhaustion_release_client. |
 | [ ] MUST-12 — abort visibility | P: passive `Failed` / async `Failed` and VM error readiness exist; RST/CLEAN. Audit coordinator/application reporting for every state and pending request. |
-| [ ] MUST-13 — post-close lifetime | G: `finish_tcp_passive_stream` releases slot; no TIME-WAIT table. Implement 2MSL, duplicate FIN restart and tuple reuse rejection. |
-| [ ] MUST-14 — MSS handling | G: fixed 128-byte passive payload budget and header without MSS are not negotiation; implement sender/receiver MSS options. |
-| [ ] MUST-15 — absent MSS | G: active transaction request can exceed the IPv4 default in `tcp_exchange`; add default-aware segmentation. IPv6 application TCP absent. |
-| [ ] MUST-16 — effective payload bound | G: fixed local buffer/MSS constants do not combine peer MSS with path/header budgets; add calculation and boundary tests. |
+| [ ] MUST-13 — post-close lifetime | P: local-first accepted streams retain 2MSL after closure. See close in TCP_TRACEABILITY.md for duplicate FIN restart and exhaustion tests. General active streams remain open. |
+| [ ] MUST-14 — MSS handling | P: SYN advertises 1400 bytes and peer MSS limits payloads. See mss in TCP_TRACEABILITY.md. Path and option combinations remain open. |
+| [ ] MUST-15 — absent MSS | P: compatibility_default_mss_and_window_split_large_request_without_unsent_ack covers 536-byte default and smaller windows. IPv6 application TCP absent. |
+| [ ] MUST-16 — effective payload bound | P: SYN advertises 1400 bytes and peer MSS limits payloads. See mss in TCP_TRACEABILITY.md. Path and option combinations remain open. |
 | [ ] MUST-17 — application Nagle control | G: no socket Nagle setting; define interface, behavior and disable-control regression. |
 | [ ] MUST-18 — RTT ambiguity | P: retransmitted passive flights excluded by `handle_stream_segment`; KARN/ACK/FLIGHT/CONTRACT conservatively exclude retransmitted, mixed-publication and probed data. Add SYN/FIN, per-packet multiple-flight and both active-path sampling tests. |
-| [ ] MUST-19 — loss/congestion algorithms | P: passive `poll_tcp_passive_stream` backs off and updates cwnd; RETRY/VM. Complete companion checklist below; fixed active retry interval remains a gap. |
+| [ ] MUST-19 — loss/congestion algorithms | P: passive `poll_tcp_passive_stream` backs off and updates cwnd; RETRY/VM. Complete companion checklist below; compatibility polling remains a gap. |
 | [ ] MUST-20 — connection failure thresholds | P: RETRY/SYNRETRY prove hard cleanup budget. No lower-layer negative advice/R1 mechanism; implement and test R1/R2 distinctions for data and SYN. |
 | [ ] MUST-21 — user failure policy | G: hardcoded retry constants; expose per-connection R2 setting with authority/range tests. |
 | [ ] MUST-22 — handshake failure policy | P: `poll_tcp_passive` and active paths have bounded retries; SYNRETRY. Unify threshold semantics with data and test all origins. |
@@ -107,8 +107,8 @@ for the normative source. “Both active paths” means `tcp_exchange` and
 | [ ] MUST-33 — urgent status query | G: no application query; implement extent/status and stale-authority tests. |
 | [ ] MUST-34 — peer window contraction | P: WINDOW protects invalid update; ZERO/PERSIST exercise small/closed windows. CONTRACT adds passive zero shrink with one/several outstanding publications, partial/delayed ACKs and reopening. Nonzero shrink, old update ordering and active paths remain open. |
 | [ ] MUST-35 — receive zero window | P: actual free storage advertised by `receive_window`; WINDOW/EOF. Add standard probe response while all buffers occupied. |
-| [ ] MUST-36 — sender persist | P: PERSIST/CONTRACT emit one owned byte at SND.UNA. ACK authority is the original ordinary transmitted prefix, or just the probed byte when no flight existed; probes supply no RTT/cwnd growth. Both active paths remain open. |
-| [ ] MUST-37 — responsive persist lifetime | P: PERSIST/CONTRACT keep passive queued and outstanding sends alive through repeated responsive zero-window ACKs and capped backoff, with explicit cancel/reset/device-failure cleanup; silent/unsolicited/invalid replies cannot buy lifetime. Both active paths remain open. |
+| [ ] MUST-36 — sender persist | P: PERSIST/CONTRACT emit one owned byte at SND.UNA. ACK authority is the original ordinary transmitted prefix, or just the probed byte when no flight existed; probes supply no RTT/cwnd growth. Async probes now have wire tests under persist in TCP_TRACEABILITY.md. Compatibility remains finite. |
+| [ ] MUST-37 — responsive persist lifetime | P: PERSIST/CONTRACT keep passive queued and outstanding sends alive through repeated responsive zero-window ACKs and capped backoff, with explicit cancel/reset/device-failure cleanup; silent/unsolicited/invalid replies cannot buy lifetime. Async probes now have wire tests under persist in TCP_TRACEABILITY.md. Compatibility remains finite. |
 | [ ] MUST-38 — send SWS policy | G: small-window sending is not SWS avoidance; implement policy with override/deadline tests. |
 | [ ] MUST-39 — receive SWS policy | G: advertises every bounded free-byte change; add receiver threshold policy and progress tests. |
 | [ ] MUST-40 — delayed ACK bound | P: passive ACKs immediate in DUP/GAP; no delayed queue. Add tick/time assertions and both active paths before claiming criterion complete. |
@@ -130,16 +130,16 @@ for the normative source. “Both active paths” means `tcp_exchange` and
 | [ ] MUST-56 — soft ICMP non-abort | G: no ICMP TCP dispatch/tests; add all soft-error classes and verify continued connection plus application report. |
 | [ ] MUST-57 — destination admission | P: passive decoder checks exact local address; CHECK covers foreign port only. Add broadcast/multicast SYN/segments and prove silent drop on every receive entry. |
 | [ ] MUST-58 — cumulative acknowledgment | P: DUP/GAP/ACK/WRAP cover passive cumulative semantics. MERGE adds passive overlap/FIN/wrap cases. Add independent both-active regressions. |
-| [ ] MUST-59 — queued contiguous processing | P: SPARSE handles arbitrary disjoint intervals within 128 queued payload bytes, ACKs through all contiguous held bytes and defers EOF across gaps/wrap/exhaustion. Both active transaction paths still lack general reassembly. |
+| [ ] MUST-59 — queued contiguous processing | P: SPARSE handles arbitrary disjoint intervals within 128 queued payload bytes, ACKs through all contiguous held bytes and defers EOF across gaps/wrap/exhaustion. Async response bitmap and ordered FIN are indexed under ack in TCP_TRACEABILITY.md. Compatibility lacks sparse reassembly. |
 | [ ] MUST-60 — unpushed send liveness | P: sends start immediately or persist; ZERO/ACK. Add queued/no-PSH application progress or explicit failure tests on every path. |
 | [ ] MUST-61 — final segment PSH | P: `transmit_stream_flight` and active request use PSH; ACK checks retransmitted bytes. Add exact flags on final split segment and all active sends. |
 | [ ] MUST-62 — urgent boundary convention | G: pointer absent in parser; add off-by-one, wrap and zero-urgent-pointer vectors. |
 | [ ] MUST-63 — source admission | P: `invalid_passive_sources_cannot_reserve_slots_or_provoke_replies` silently rejects zero/0-prefix, loopback, multicast/reserved, limited and local directed-broadcast sources before reservation. Complete IP source policy audit remains open. |
 | [x] MUST-64 — option alignment | OPTIONS walks byte-aligned TLVs; unaligned unknown/MSS options and all four NOP alignment offsets parse without aligned memory assumptions. |
-| [ ] MUST-65 — outbound MSS placement | G: no MSS emitted currently; before enabling MSS prove absent on all non-SYN and retransmit paths. |
+| [ ] MUST-65 — outbound MSS placement | P: SYN advertises 1400 bytes and peer MSS limits payloads. See mss in TCP_TRACEABILITY.md. Path and option combinations remain open. |
 | [ ] MUST-66 — controls at zero receive space | P: RST checked before passive payload capacity; RST and ZERO separate. Add full-window RST test; urgent handling still absent. |
-| [ ] MUST-67 — advertised MSS basis | G: no advertised MSS; implement receive-path-derived value independent of variable options, with boundary tests. |
-| [ ] MUST-68 — option encoding | G: no option encoder; add exact lengths plus malformed incoming options. |
+| [ ] MUST-67 — advertised MSS basis | P: SYN advertises 1400 bytes and peer MSS limits payloads. See mss in TCP_TRACEABILITY.md. Path and option combinations remain open. |
+| [ ] MUST-68 — option encoding | P: SYN advertises 1400 bytes and peer MSS limits payloads. See mss in TCP_TRACEABILITY.md. Path and option combinations remain open. |
 | [ ] MUST-69 — padding | G: no padded options emitted; add EOL/zero-padding wire oracle and rejection/ignore policy tests. |
 
 ## RFC 9293 recommendation identifiers
@@ -151,7 +151,7 @@ for the normative source. “Both active paths” means `tcp_exchange` and
 | [ ] SHLD-2 | G: incoming RST may include data; RST covers empty segment only. Verify accepted RST discards data without delivery. |
 | [ ] SHLD-3 | G: local-first close/data-discard behavior unqualified; add loss-indicating reset and pending-read cleanup cases. |
 | [ ] SHLD-4 | C: timestamps absent; no accelerated TIME-WAIT reuse is selected. |
-| [ ] SHLD-5 | G: add nondefault IPv4 MSS advertisement; IPv6 TCP absent. |
+| [ ] SHLD-5 | P: SYN advertises 1400 bytes. IPv6 TCP absent. |
 | [ ] SHLD-6 | G: no variable path-MTU adaptation; add reduced MTU/header-boundary tests or explicitly justify fixed-link profile. |
 | [ ] SHLD-7 | G: no Nagle coalescing/control; document application latency choice and test small-send behavior. |
 | [ ] SHLD-8 | C: ECN negotiation/response absent; valid unnegotiated control bits are not malformed merely because unsupported. |
@@ -177,7 +177,7 @@ for the normative source. “Both active paths” means `tcp_exchange` and
 | [ ] SHLD-28 | P: fixed flight uses available local bytes/window; add general segmentation and full-sized train tests. |
 | [ ] SHLD-29 | P: PERSIST/CONTRACT prove the first passive probe after one current RTO, including long RTO and outstanding-flight contraction. Active paths remain open. |
 | [ ] SHLD-30 | P: PERSIST exercises one-second initial probes, doubling through the sixty-second cap and no early probe, including long RTO. Clock saturation and active paths remain open. |
-| [ ] SHLD-31 | P: SPARSE holds up to 128 disjoint singleton intervals across a 256-byte window, first-arrival overlap, exhaustion without eviction/reset and exact recovery. Active reassembly remains open. |
+| [ ] SHLD-31 | P: SPARSE holds up to 128 disjoint singleton intervals across a 256-byte window, first-arrival overlap, exhaustion without eviction/reset and exact recovery. Async response maps are bounded to 128 bytes. Compatibility lacks sparse reassembly. |
 
 ## RFC 9293 optional identifiers
 
@@ -188,13 +188,13 @@ waive mandatory rows above.
 | Criterion | Declared choice / evidence needed |
 | --- | --- |
 | MAY-1 | Half-duplex close interface choice not finalized; EOF covers peer-first only. Define local close semantics and data-loss notification. |
-| MAY-2 | Early TIME-WAIT reuse declined; implement ordinary TIME-WAIT first. |
-| MAY-3 | Always advertising MSS not yet selected; MSS encoder absent. |
+| MAY-2 | Early TIME-WAIT reuse declined. |
+| MAY-3 | SYN always advertises 1400 bytes. See mss in TCP_TRACEABILITY.md. |
 | MAY-4 | Reuse of IPv4 Identification for identical retransmissions is not selected; the encoder advances the datagram ID per publication. FLIGHT repacketizes only its timer-captured outstanding prefix; no identical-datagram ID reuse is claimed. |
 | MAY-5 | Keepalive declined; fixed idle lifetime is an application resource policy, not a keepalive feature. |
 | MAY-6 | Payload-bearing keepalive declined with keepalive. |
 | MAY-7 | Outside-window old-byte retransmission policy unqualified; add contraction scripts before choosing. |
-| MAY-8 | Passive responsive persist is selected with fixed per-owner memory and explicit cancellation (PERSIST); silence still expires. Active persist remains absent. |
+| MAY-8 | Passive responsive persist is selected with fixed per-owner memory and explicit cancellation (PERSIST); silence still expires. Async persist is covered in TCP_TRACEABILITY.md. Compatibility polling is finite. |
 | MAY-9 | Received DSCP exposure declined; API absent. |
 | MAY-10 | IP timestamp option generation declined; unknown-option handling still needs MUST-50 proof. |
 | MAY-11 | IP record-route option generation declined; unknown-option handling still needs MUST-50 proof. |
@@ -210,7 +210,7 @@ waive mandatory rows above.
 
 | Criterion | Current evidence; remaining acceptance case |
 | --- | --- |
-| [ ] 6298 §2.1 | RTO proves 100-tick initial passive data RTO at nominal 100 Hz. SYN and active paths retain 25-tick initial timers and remain open. |
+| [ ] 6298 §2.1 | RTO proves 100-tick initial passive data RTO at nominal 100 Hz. Async SYN uses 100 ticks (see rto in TCP_TRACEABILITY.md). Passive SYN-ACK remains 25 ticks and compatibility polls. |
 | [x] 6298 §2.2 — passive data estimator | RTO initializes SRTT=R, RTTVAR=R/2 and RTO=SRTT+max(G,4*RTTVAR); numeric first-sample vector and production wire ACK prove this scoped criterion. |
 | [x] 6298 §2.3 — passive data estimator | RTO updates RTTVAR using old SRTT before the 1/8 SRTT update. Independent numeric vectors and three successive wire ACK samples cover order/rounding. |
 | [x] 6298 §2.4–2.5 — passive data estimator | RTO tests one-second floor, sixty-second cap, u64 sample extremes and capped backoff; other TCP paths are not covered. |
@@ -218,10 +218,10 @@ waive mandatory rows above.
 | [x] 6298 §4 — passive data estimator | RTO uses max(one tick,4*RTTVAR) and conservative fractional rounding; zero RTT/low variance/rounding tests retained. |
 | [ ] 6298 §5.1–5.4 | ACK/RETRY cover one-flight timer and prefix restart; FLIGHT adds multiple publications, stop-on-final-ACK, no-early-retry including late appended bytes, ACK timer recapture and wrap tests within 128 bytes. General per-segment timing/active paths remain open. |
 | [ ] 6298 §5.5–5.6 | RTO proves effective passive data backoff and cap, no early retry, exhaustion, cleanup and recovery after a fresh sample. SYN and both active paths remain open. |
-| [ ] 6298 §5.7 | Fixed SYN/data timers do not encode fallback; add lost-SYN transition and post-handshake real-time RTO proof. |
+| [ ] 6298 §5.7 | Async and passive lost-SYN fallback scripts are indexed under rto. Compatibility and real-time proof remain open. |
 | [ ] 5681 §3.1 | Passive cwnd/ssthresh counters exercised by VM/ACK; FLIGHT adds bounded multi-publication admission with a numeric cwnd oracle; no independent complete FlightSize/growth oracle. Add slow start, congestion avoidance, per-new-byte ACK growth and timeout cases. |
-| [ ] 5681 §3.2 | No duplicate-ACK fast retransmit/recovery. Add three-duplicate-ACK, limited duplicate definition, partial recovery and reordered ACK scripts. |
-| [ ] 5681 §4.1 | No idle-window restart qualification; add idle greater than RTO with no data in flight and bounded restart flight. |
+| [ ] 5681 §3.2 | Bounded fast retransmit and deflation on progress (see congestion in TCP_TRACEABILITY.md). Limited transmit and multiple losses remain open. |
+| [ ] 5681 §4.1 | idle_restart_and_failed_fast_retransmit_clear_history covers a passive restart after one RTO. Broader idle schedules remain open. |
 | [ ] 5681 §4.2 | Immediate passive ACKs exist; add in-order/gap/gap-fill, loss/duplication and real-time ACK timing cases. |
 | [ ] 5681 §4.3 | General multiple-loss recovery absent; add loss in consecutive flights and partial cumulative ACK progression. |
 
@@ -229,10 +229,10 @@ waive mandatory rows above.
 
 | Criterion | Current implementation/evidence; remaining acceptance case |
 | --- | --- |
-| [ ] Active asynchronous request/response | ACTIVE now covers independent connect/data/FIN admission, checksum corruption, wrong ACK/sequence, response capacity, exhaustion and transmit failure. Window zero/shrink, general streaming, reliable FIN completion and timing remain open. |
+| [ ] Active asynchronous request/response | ACTIVE now covers independent connect/data/FIN admission, checksum corruption, wrong ACK/sequence, response capacity, exhaustion and transmit failure. Async window, persist and timing evidence is indexed in TCP_TRACEABILITY.md. General streaming and reliable FIN completion remain open. |
 | [ ] Compatibility exchange | ACTIVE proves contiguous FIN admission and explicit response-overflow failure before ACKing discarded bytes; caller must discard the response buffer on `None`. General segmentation, window handling, timers and reliable local close remain open. |
 | [ ] Active reset authority | ACTIVE proves SYN-ACK reset authority and synchronized exact/in/out-of-window resets for async; compatibility ignores guessed resets and accepts exact sequence only. Broader compatibility reset generation/challenge policy and complete all-state reset proof remain open. |
-| [ ] Active close authority | ACTIVE proves missing-gap FIN cannot advance or complete either active path. Async still completes immediately after sending FIN; compatibility still omits local FIN. Reliable FIN ACK/retransmission/TIME-WAIT remain open. |
+| [ ] Active close authority | ACTIVE proves missing-gap FIN cannot advance or complete either active path. Both return after sending FIN. Background LAST-ACK is indexed under close in TCP_TRACEABILITY.md. Final error notification remains open. |
 | [ ] General application streams | Passive repeated 128-byte operations and VM 1024-byte exchange exist; active paths are bounded transactions. Add arbitrary-length repeated send/read interface, backpressure and exact byte totals across every segmentation. |
 | [ ] Multiple segments in flight | FLIGHT publishes additional queued bytes during window growth before earlier ACKs within the existing 128-byte queue, sharing one timer/retry history and repacketizing its outstanding prefix on timeout. Wrap, cumulative/partial ACK, loss, saturation and cleanup pass. General MSS-driven segmentation, larger flights and fast recovery remain open. |
 | [ ] Arbitrary receive intervals | SPARSE implements multiple disjoint intervals without eviction and stable advertised right-edge accounting in passive streams; 128 queued payload positions plus 128 delivery bytes. Active general receive intervals remain open. |
@@ -242,7 +242,7 @@ waive mandatory rows above.
 
 Valid unsupported SACK, timestamps, window scaling, ECN and source-routing
 features are separate from malformed length/checksum data. Urgent support,
-simultaneous open, MSS and TIME-WAIT are mandatory gaps rather than optional
+MSS and complete lifetime handling are mandatory gaps rather than optional
 extension choices. Hardware and wall-clock soak are not prerequisites for these
 pure state-machine implementation/tests; no external dependency currently
 explains the open software criteria.

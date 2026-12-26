@@ -898,7 +898,7 @@ fn invalid_passive_sources_cannot_reserve_slots_or_provoke_replies() {
 }
 
 #[path = "network_option_tests.rs"]
-mod option;
+pub(super) mod option;
 
 #[test]
 fn udp_reply_survives_passive_pump_and_active_scan_has_fixed_frame_budget() {
