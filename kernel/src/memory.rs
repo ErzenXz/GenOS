@@ -223,6 +223,9 @@ pub fn buffer_use_is_live(token: BufferUse, peer: Owner) -> bool {
 pub unsafe fn retire_buffer_use(token: BufferUse, peer: Owner) -> bool {
     with_memory(|_, grants| grants.retire_buffer_use(token, peer))
 }
+pub fn owner_imports(owner: Owner) -> usize {
+    with_memory(|_, g| g.owner_imports(owner))
+}
 pub fn owner_frames(owner: Owner) -> usize {
     with_memory(|_, grants| grants.owner_frames(owner))
 }

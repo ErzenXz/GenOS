@@ -957,16 +957,25 @@ pub fn destroy_user_address_space(space: AddressSpace) -> Result<u64, PagingErro
         unsafe {
             let entry = read_entry(space.root, USER_PML4_INDEX);
             let mut released = 0;
+            let mut tables = kernel::page_table::PrivateTables::rooted(space.root);
             if entry & PRESENT != 0 {
                 if entry & HUGE_OR_PAT != 0 || entry & USER == 0 {
                     return Err(PagingError::InvalidAddress);
                 }
-                let tree_frames =
-                    validate_user_table(space.owner, entry & TABLE_ADDRESS_MASK, 3, USER_BASE)?;
+                let tree_frames = validate_user_table(
+                    space.owner,
+                    entry & TABLE_ADDRESS_MASK,
+                    3,
+                    USER_BASE,
+                    &mut tables,
+                )?;
                 if memory::owner_frames(space.owner) != tree_frames + 1 {
                     return Err(PagingError::InvalidAddress);
                 }
             } else if memory::owner_frames(space.owner) != 1 {
+                return Err(PagingError::InvalidAddress);
+            }
+            if tables.imports != memory::owner_imports(space.owner) {
                 return Err(PagingError::InvalidAddress);
             }
             // All source tables and every exported root/leaf have passed. No
@@ -1083,8 +1092,9 @@ unsafe fn validate_user_table(
     physical: u64,
     level: u8,
     base: u64,
+    tables: &mut kernel::page_table::PrivateTables,
 ) -> Result<usize, PagingError> {
-    if memory::find_grant(owner, physical, Kind::Table).is_none() {
+    if !tables.visit(physical) || memory::find_grant(owner, physical, Kind::Table).is_none() {
         return Err(PagingError::InvalidAddress);
     }
     let mut frames = 1;
@@ -1107,9 +1117,11 @@ unsafe fn validate_user_table(
                 || memory::shared_mapping_at(owner, frame, address).is_none()
             {
                 return Err(PagingError::InvalidAddress);
+            } else {
+                tables.imports += 1;
             }
         } else {
-            frames += validate_user_table(owner, frame, level - 1, address)?;
+            frames += validate_user_table(owner, frame, level - 1, address, tables)?;
         }
     }
     Ok(frames)
@@ -1235,6 +1247,34 @@ pub fn run_ownership_probe() -> bool {
         }
         if map_user_page(first, USER_DATA, grant, true, false).is_err() {
             return false;
+        }
+        // SAFETY: exclusive inactive probe tree. Install two edges to an
+        // empty table and one balancing unreachable grant. Restore both edges
+        // before releasing either temporary grant. Neither root was activated.
+        unsafe {
+            let pdpt = read_entry(first.root, USER_PML4_INDEX) & TABLE_ADDRESS_MASK;
+            let Some(empty) = memory::alloc_frame(first.owner, Kind::Table) else {
+                return false;
+            };
+            let Some(spare) = memory::alloc_frame(first.owner, Kind::Table) else {
+                return false;
+            };
+            let edge = empty.address() | PRESENT | WRITABLE | USER;
+            for slot in [510, 511] {
+                assert_eq!(read_entry(pdpt, slot), 0);
+                write_entry(pdpt, slot, edge);
+            }
+            let live = memory::allocated_frames();
+            assert_eq!(
+                destroy_user_address_space(first),
+                Err(PagingError::InvalidAddress)
+            );
+            assert_eq!(live, memory::allocated_frames());
+            for slot in [510, 511] {
+                assert_eq!(read_entry(pdpt, slot), edge);
+                write_entry(pdpt, slot, 0);
+            }
+            assert!(memory::free_frame(empty) && memory::free_frame(spare));
         }
         let before_alias = memory::allocated_frames();
         let alias = map_user_page(first, USER_DATA + PAGE_SIZE, grant, true, false).is_err();

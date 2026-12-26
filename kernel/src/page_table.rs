@@ -265,6 +265,34 @@ pub unsafe fn tighten(
     memory.write(current, slot, entry);
     Ok(())
 }
+/// Preflight private table identities before following any child pointer.
+/// Even an empty table cannot appear twice. Counting frames alone would miss
+/// a duplicated edge balanced by an unreachable grant.
+pub struct PrivateTables {
+    seen: [u64; crate::frame_grant::USER_FRAME_LIMIT],
+    count: usize,
+    pub imports: usize,
+}
+impl PrivateTables {
+    pub fn rooted(root: u64) -> Self {
+        let mut tables = Self {
+            seen: [0; crate::frame_grant::USER_FRAME_LIMIT],
+            count: 0,
+            imports: 0,
+        };
+        assert!(tables.visit(root));
+        tables
+    }
+    pub fn visit(&mut self, frame: u64) -> bool {
+        if frame == 0 || self.count == self.seen.len() || self.seen[..self.count].contains(&frame) {
+            return false;
+        }
+        self.seen[self.count] = frame;
+        self.count += 1;
+        true
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -304,6 +332,21 @@ mod tests {
             self.tables.remove(&table).unwrap();
         }
     }
+    #[test]
+    fn private_tables_reject_each_back_edge_and_exhaustion_without_consuming_slots() {
+        let mut tables = PrivateTables::rooted(4096);
+        for n in 1..=crate::frame_grant::USER_FRAME_LIMIT {
+            for previous in 1..=n {
+                assert!(!tables.visit(previous as u64 * 4096));
+                assert_eq!(tables.count, n);
+            }
+            assert_eq!(
+                tables.visit((n as u64 + 1) * 4096),
+                n < crate::frame_grant::USER_FRAME_LIMIT
+            );
+        }
+    }
+
     #[test]
     fn supervisor_batch_discards_every_failed_prefix_and_split() {
         const ROOT: u64 = 0x80000000;

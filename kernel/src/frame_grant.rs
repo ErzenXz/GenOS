@@ -508,13 +508,14 @@ impl<const N: usize> Ledger<N> {
             .count()
     }
     pub fn owner_charges(&self, owner: Owner) -> usize {
-        self.owner_frames(owner)
-            + self
-                .shared_mappings
-                .iter()
-                .flatten()
-                .filter(|token| token.owner() == owner)
-                .count()
+        self.owner_frames(owner) + self.owner_imports(owner)
+    }
+    pub fn owner_imports(&self, owner: Owner) -> usize {
+        self.shared_mappings
+            .iter()
+            .flatten()
+            .filter(|token| token.owner() == owner)
+            .count()
     }
     pub fn is_consistent(&self, bitmap_live: u64, contains: impl Fn(u64) -> bool) -> bool {
         self.shared_mappings.iter().flatten().all(|token| {
