@@ -239,6 +239,7 @@ pub enum AsyncTcpProgress {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct PassiveTcpSyn {
+    mss: usize,
     pub target: u32,
     pub remote_port: u16,
     pub local_port: u16,
@@ -272,6 +273,7 @@ pub struct EarlyStreamData {
     bytes: [u8; PASSIVE_TCP_STREAM_BUFFER_CAPACITY],
     len: usize,
     fin: bool,
+    mss: usize,
     syn_loss: bool,
     peer_window: u16,
 }
@@ -282,6 +284,7 @@ impl EarlyStreamData {
             bytes: [0; PASSIVE_TCP_STREAM_BUFFER_CAPACITY],
             len: 0,
             fin: false,
+            mss: PASSIVE_TCP_MSS,
             syn_loss: false,
             peer_window: u16::MAX,
         }
@@ -302,6 +305,7 @@ pub struct PassiveTcpFailure {
 /// other's frames.
 #[derive(Clone, Copy)]
 struct PassiveSegment {
+    mss: usize,
     source: [u8; 4],
     source_mac: [u8; 6],
     remote_port: u16,
@@ -354,6 +358,7 @@ struct PassiveTcpStreamOperation {
     persist_probe_outstanding: bool,
     persist_byte_sent: bool,
     challenge_ack_tick: Option<u64>,
+    mss: usize,
     congestion_window: usize,
     slow_start_threshold: usize,
     stream_received_bytes: u64,
@@ -1866,6 +1871,7 @@ impl NetworkStack {
             && segment.local_port != 0
         {
             let syn = PassiveTcpSyn {
+                mss: segment.mss,
                 target: u32::from_be_bytes(segment.source),
                 remote_port: segment.remote_port,
                 local_port: segment.local_port,
@@ -2095,7 +2101,10 @@ impl NetworkStack {
             source_mac: syn.source_mac,
             established: false,
             failed: false,
-            early: EarlyStreamData::empty(),
+            early: EarlyStreamData {
+                mss: syn.mss,
+                ..EarlyStreamData::empty()
+            },
             attempts: 1,
             deadline: tick.saturating_add(PASSIVE_TCP_RETRY_TICKS),
         };
@@ -2236,11 +2245,8 @@ impl NetworkStack {
             persist_probe_outstanding: false,
             persist_byte_sent: false,
             challenge_ack_tick: None,
-            congestion_window: if early.syn_loss {
-                PASSIVE_TCP_MSS
-            } else {
-                PASSIVE_TCP_INITIAL_CWND
-            },
+            mss: early.mss,
+            congestion_window: early.mss * if early.syn_loss { 1 } else { 2 },
             slow_start_threshold: PASSIVE_TCP_MAX_CWND,
             stream_received_bytes: early.len as u64,
             stream_sent_bytes: 0,
@@ -2325,13 +2331,13 @@ impl NetworkStack {
                     }
                     // Retain the bounded profile's one increase per completed
                     // flight; splitting an ACK must not multiply cwnd growth.
-                    let additive_step = (PASSIVE_TCP_MSS * PASSIVE_TCP_MSS)
+                    let additive_step = (operation.mss * operation.mss)
                         .checked_div(operation.congestion_window.max(1))
                         .unwrap_or(1)
                         .max(1);
                     operation.congestion_window =
                         if operation.congestion_window < operation.slow_start_threshold {
-                            operation.congestion_window.saturating_add(PASSIVE_TCP_MSS)
+                            operation.congestion_window.saturating_add(operation.mss)
                         } else {
                             operation.congestion_window.saturating_add(additive_step)
                         }
@@ -2626,7 +2632,13 @@ impl NetworkStack {
             }
             if tick >= operation.deadline {
                 let retry = if operation.send_flight != 0 {
-                    Some((0x18, operation.retry_prefix))
+                    Some((
+                        0x18,
+                        operation
+                            .retry_prefix
+                            .min(operation.mss)
+                            .min(usize::from(operation.peer_window)),
+                    ))
                 } else if operation.fin_sent && !operation.fin_acked {
                     Some((0x11, 0))
                 } else {
@@ -2654,9 +2666,11 @@ impl NetworkStack {
                         return PassiveTcpStreamProgress::Failed(operation.peer);
                     }
                     self.tcp_retransmissions = self.tcp_retransmissions.saturating_add(1);
-                    operation.slow_start_threshold = (operation.congestion_window / 2)
-                        .clamp(PASSIVE_TCP_MSS, PASSIVE_TCP_MAX_CWND);
-                    operation.congestion_window = PASSIVE_TCP_MSS;
+                    if operation.attempts == 1 {
+                        operation.slow_start_threshold =
+                            (operation.send_flight / 2).max(2 * operation.mss);
+                    }
+                    operation.congestion_window = operation.mss;
                     self.tcp_min_cwnd = self.tcp_min_cwnd.min(operation.congestion_window);
                     self.tcp_congestion_events = self.tcp_congestion_events.saturating_add(1);
                     serial::println("TCP_CONGESTION_BACKOFF");
@@ -2872,7 +2886,6 @@ impl NetworkStack {
         };
         if bytes.is_empty()
             || bytes.len() > operation.send.len()
-            || bytes.len() > operation.congestion_window
             || operation.send_len != 0
             || operation.send_completed
             || operation.fin_sent
@@ -3118,6 +3131,7 @@ impl NetworkStack {
             return None;
         }
         let mut segment = PassiveSegment {
+            mss: usize::from(tcp.maximum_segment_size.unwrap_or(536)).clamp(1, PASSIVE_TCP_MSS),
             source: ip.source,
             source_mac: ip.source_mac,
             remote_port: tcp.source_port,
@@ -3307,7 +3321,10 @@ impl NetworkStack {
         payload: &[u8],
         receive_window: u16,
     ) -> Option<()> {
-        let len = 20usize.checked_add(payload.len())?;
+        // Both receive decoders own at most 1400 payload bytes. MSS is
+        // independent of the current advertised window and appears on SYN only.
+        let header: usize = if flags & 2 != 0 { 24 } else { 20 };
+        let len = header.checked_add(payload.len())?;
         let mut segment = [0u8; 1400];
         if len > segment.len() {
             return None;
@@ -3316,10 +3333,14 @@ impl NetworkStack {
         segment[2..4].copy_from_slice(&destination_port.to_be_bytes());
         segment[4..8].copy_from_slice(&sequence.to_be_bytes());
         segment[8..12].copy_from_slice(&acknowledgment.to_be_bytes());
-        segment[12] = 5 << 4;
+        segment[12] = ((header / 4) as u8) << 4;
         segment[13] = flags;
         segment[14..16].copy_from_slice(&receive_window.to_be_bytes());
-        segment[20..len].copy_from_slice(payload);
+        if header == 24 {
+            segment[20..22].copy_from_slice(&[2, 4]);
+            segment[22..24].copy_from_slice(&1400u16.to_be_bytes());
+        }
+        segment[header..len].copy_from_slice(payload);
         let checksum = transport_checksum(self.address, destination, 6, &segment[..len]);
         segment[16..18].copy_from_slice(&checksum.to_be_bytes());
         self.send_ipv4(mac, destination, 6, &segment[..len])
@@ -3435,6 +3456,7 @@ fn stream_send_allowance(operation: &PassiveTcpStreamOperation) -> usize {
         .min(usize::from(operation.peer_window))
         .min(operation.congestion_window)
         .saturating_sub(operation.send_flight)
+        .min(operation.mss)
 }
 
 fn refresh_stream_idle(operation: &mut PassiveTcpStreamOperation, tick: u64) {

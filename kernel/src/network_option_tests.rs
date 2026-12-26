@@ -11,11 +11,15 @@ fn wire_checksum(bytes: &[u8]) -> u16 {
     !(sum as u16)
 }
 
-fn with_options(mut frame: std::vec::Vec<u8>, options: &[u8]) -> std::vec::Vec<u8> {
+pub(in super::super) fn with_options(
+    mut frame: std::vec::Vec<u8>,
+    options: &[u8],
+) -> std::vec::Vec<u8> {
     assert!(options.len() <= 40 && options.len().is_multiple_of(4));
     const IP: usize = 14;
     const TCP: usize = IP + 20;
-    frame.splice(TCP + 20..TCP + 20, options.iter().copied());
+    let old = usize::from(frame[TCP + 12] >> 4) * 4;
+    frame.splice(TCP + 20..TCP + old, options.iter().copied());
     frame[TCP + 12] = ((20 + options.len()) / 4) as u8 * 16;
     let ip_length = (frame.len() - IP) as u16;
     frame[IP + 2..IP + 4].copy_from_slice(&ip_length.to_be_bytes());
@@ -150,4 +154,66 @@ fn active_reply_and_compatibility_decoders_validate_wire_options() {
         }
         assert!(stack.rx.owner == PacketOwner::Free);
     }
+}
+
+#[test]
+fn syn_mss_limits_passive_publications_retries_and_nonzero_shrink() {
+    let mut stack = stack();
+    let peer = peer(40000);
+    let frame = with_options(
+        wire_frame(&stack, peer, 999, 0, 2, 256, &[]),
+        &[2, 4, 0, 16],
+    );
+    stack.device.incoming.push_back(frame);
+    let PassiveTcpProgress::Syn(syn) = stack.poll_tcp_passive(0) else {
+        panic!()
+    };
+    assert!(stack.start_tcp_passive(syn, OWNER, 0));
+    let syn_ack = last_tcp(&stack);
+    assert_eq!(syn_ack.maximum_segment_size, Some(1400));
+    let first = syn_ack.sequence.wrapping_add(1);
+    packet(&mut stack, peer, 1000, first, 0x10, 256, &[], 1);
+    let PassiveTcpProgress::Established(peer, early) = stack.poll_tcp_passive(1) else {
+        panic!()
+    };
+    assert!(stack.start_tcp_passive_stream(peer, early, OWNER, 1));
+    let data = core::array::from_fn::<_, 128, _>(|i| i as u8);
+    assert!(stack.start_tcp_passive_stream_send(peer, &data, 2));
+    assert_eq!(last_tcp(&stack).payload, &data[..16]);
+    assert_eq!(
+        parse_ipv4_frame(stack.device.outgoing.last().unwrap())
+            .unwrap()
+            .payload[12],
+        0x50
+    );
+    stack.poll_tcp_passive_stream(3);
+    assert_eq!(last_tcp(&stack).payload, &data[16..32]);
+    assert_eq!(op(&stack).send_flight, 32);
+    assert!(!stack.start_tcp_passive_stream_send(peer, b"more", 4));
+    packet(&mut stack, peer, 1000, first, 0x10, 7, &[], 5);
+    stack.poll_tcp_passive_stream(102);
+    assert_eq!(last_tcp(&stack).payload, &data[..7]);
+    assert_eq!(op(&stack).congestion_window, 16);
+    assert_eq!(op(&stack).slow_start_threshold, 32);
+    packet(&mut stack, peer, 1000, first + 33, 0x10, 256, &[], 103);
+    assert_eq!(op(&stack).send_flight, 32);
+    packet(&mut stack, peer, 1000, first + 32, 0x10, 256, &[], 104);
+    for i in 2..8 {
+        let tick = 104 + i as u64;
+        stack.poll_tcp_passive_stream(tick);
+        assert_eq!(last_tcp(&stack).payload, &data[16 * i..16 * (i + 1)]);
+        packet(
+            &mut stack,
+            peer,
+            1000,
+            first + 16 * (i as u32 + 1),
+            0x10,
+            256,
+            &[],
+            tick,
+        );
+    }
+    assert!(stack.consume_tcp_passive_stream_send(peer));
+    stack.cancel_tcp_passive_stream(peer);
+    assert_eq!(stack.passive_owner_count(OWNER), 0);
 }

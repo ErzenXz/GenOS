@@ -24,7 +24,7 @@
   },
   "production_sha256": {
     "kernel/src/net.rs": "22f08efa433b3000b3ff2e5ecae5055bd1d8be8c0c4ae822a97b22bb31f11178",
-    "kernel/src/network.rs": "879389f33f54c3b9ab03fce23905b34d810dbd46561cfb5468903e228f0d7d09",
+    "kernel/src/network.rs": "6224daf10f81e4a8e5dfca281a13dd64200f77ebd2fac0dbb4c6259af42b592a",
     "kernel/src/socket.rs": "6577af11c07c24ef3d765765fd740264952ec4dc433ffa40b6491e0536bead81"
   },
   "input_classes": {
@@ -181,8 +181,8 @@
         "SHLD-6",
         "MAY-3"
       ],
-      "status": "gap",
-      "behavior": "The parser validates MSS length, reads unaligned values on SYN and keeps the smaller of repeated offers. Both active clients limit request segments to peer MSS or 536 bytes by default.",
+      "status": "partial",
+      "behavior": "The parser validates MSS length, reads unaligned values on SYN and keeps the smaller of repeated offers. Both active clients limit request segments to peer MSS or 536 bytes by default. SYNs advertise 1400 bytes. Accepted streams limit each publication and retry to the offered MSS, local queue and available window.",
       "implementation": [
         {
           "path": "kernel/src/network.rs",
@@ -208,13 +208,31 @@
             "positive",
             "negative"
           ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::tests::option::syn_mss_limits_passive_publications_retries_and_nonzero_shrink",
+          "roles": [
+            "positive",
+            "negative",
+            "exhaustion",
+            "cleanup"
+          ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::active_syn_advertises_decoder_bound_and_small_offer_caps_retry",
+          "roles": [
+            "positive",
+            "cancellation"
+          ]
         }
       ],
       "gaps": [
-        "Outgoing MSS advertisement and path-dependent effective segment sizing remain open."
+        "Dynamic path MTU adaptation and full option interaction remain unsupported."
       ],
       "planned": [
-        "Test absent and small peer MSS on SYN, MSS emission, non-SYN options and payload-size bounds."
+        "Test path MTU changes and IP header option combinations."
       ],
       "references": [
         "9293:3.7.1"
@@ -744,6 +762,16 @@
             "positive",
             "negative"
           ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::tests::option::syn_mss_limits_passive_publications_retries_and_nonzero_shrink",
+          "roles": [
+            "positive",
+            "negative",
+            "exhaustion",
+            "cleanup"
+          ]
         }
       ],
       "gaps": [
@@ -1230,7 +1258,7 @@
         "MAY-18"
       ],
       "status": "partial",
-      "behavior": "Passive timeout lowers the threshold and sets cwnd to one 128-byte MSS; exact ACK grows a capped cwnd. Each flight is bounded by both peer window and cwnd.",
+      "behavior": "Passive timeout sets cwnd to one effective MSS and first-loss ssthresh to max(FlightSize/2, 2*MSS). ACK of an aggregate flight grows capped cwnd.",
       "implementation": [
         {
           "path": "kernel/src/network.rs",
@@ -1260,6 +1288,16 @@
           "roles": [
             "positive",
             "negative"
+          ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::tests::option::syn_mss_limits_passive_publications_retries_and_nonzero_shrink",
+          "roles": [
+            "positive",
+            "negative",
+            "exhaustion",
+            "cleanup"
           ]
         }
       ],

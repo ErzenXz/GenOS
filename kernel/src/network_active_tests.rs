@@ -652,6 +652,7 @@ fn active_and_passive_ports_never_share_wire_authority() {
     assert!(!stack.start_tcp_passive_stream(collision, EarlyStreamData::empty(), owner, 0));
     assert!(!stack.start_tcp_passive(
         PassiveTcpSyn {
+            mss: PASSIVE_TCP_MSS,
             target: collision.target,
             remote_port: collision.remote_port,
             local_port: port,
@@ -883,7 +884,7 @@ fn window_frame(
             window,
         )
         .unwrap();
-    sender.device.outgoing.pop().unwrap()
+    super::tests::option::with_options(sender.device.outgoing.pop().unwrap(), &[])
 }
 
 fn update(stack: &mut NetworkStack, ack: u32, window: u16, tick: u64) -> AsyncTcpProgress {
@@ -1019,4 +1020,28 @@ fn compatibility_default_mss_and_window_split_large_request_without_unsent_ack()
         lengths,
         [(first, 536), (first + 536, 12), (first + 548, 452)]
     );
+}
+
+#[test]
+fn active_syn_advertises_decoder_bound_and_small_offer_caps_retry() {
+    let mut stack = syn();
+    assert_eq!(last_tcp(&stack).maximum_segment_size, Some(1400));
+    let op = stack.async_tcp.unwrap();
+    let first = op.initial_seq + 1;
+    let reply = super::tests::option::with_options(
+        window_frame(&stack, op.local_port, first, 100, true),
+        &[2, 4, 0, 2],
+    );
+    stack.device.incoming.push_back(reply);
+    stack.poll_tcp_async(1);
+    assert_eq!(last_tcp(&stack).payload, b"qu");
+    stack.poll_tcp_async(101);
+    assert_eq!(last_tcp(&stack).payload, b"qu");
+    update(&mut stack, first + 2, 256, 102);
+    assert_eq!(last_tcp(&stack).payload, b"er");
+    update(&mut stack, first + 4, 256, 103);
+    assert_eq!(last_tcp(&stack).payload, b"y");
+    assert_eq!(last_tcp(&stack).flags, 0x18);
+    stack.cancel_socket_async();
+    assert!(stack.async_tcp.is_none());
 }

@@ -257,6 +257,7 @@ fn time_wait_reacks_only_exact_fin_and_blocks_tuple_until_restarted_deadline() {
         (0, 1001, 0x10)
     );
     let syn = PassiveTcpSyn {
+        mss: PASSIVE_TCP_MSS,
         target: peer.target,
         remote_port: peer.remote_port,
         local_port: peer.local_port,
@@ -308,6 +309,7 @@ fn passive_syn_ack_loss_transfers_fallback_to_first_data_timer() {
     let (mut stack, peer) = connected(5000);
     stack.cancel_tcp_passive_stream(peer);
     let syn = PassiveTcpSyn {
+        mss: PASSIVE_TCP_MSS,
         target: peer.target,
         remote_port: peer.remote_port,
         local_port: peer.local_port,

@@ -100,6 +100,7 @@ impl Drop for Script {
 
 fn syn(peer: TcpServerPeer) -> PassiveTcpSyn {
     PassiveTcpSyn {
+        mss: PASSIVE_TCP_MSS,
         target: peer.target,
         remote_port: peer.remote_port,
         local_port: peer.local_port,

@@ -75,7 +75,7 @@ for the normative source. “Both active paths” means `tcp_exchange` and
 | [ ] MUST-1 — window representation | P: `TcpPacket.window` is `u16`; WINDOW/ZERO exercise bounded values. Add high-bit/all-ones windows to both active paths and passive admission. |
 | [ ] MUST-2 — transmitted checksum | P: `send_tcp_with_window` generates transport checksum; ACK/CHECK/VM use generated packets. Add independent checksum oracle over odd/even payload and options on every path. |
 | [ ] MUST-3 — received checksum | P: `decode_passive_segment`, `decode_tcp_reply`; CHECK covers passive. Add both active-path corruption/truncation and nonmutation cases. |
-| [ ] MUST-4 — base option support | P: OPTIONS validates EOL/NOP/MSS and exposes SYN MSS; transport MSS negotiation/emission/default-aware segmentation remain open. |
+| [ ] MUST-4 — base option support | P: SYN advertises 1400 bytes and peer MSS limits payloads. See mss in TCP_TRACEABILITY.md. Path and option combinations remain open. |
 | [ ] MUST-5 — options on incoming traffic | P: common parser walks options on all packets (OPTIONS); active/passive decoder regressions exist. Negotiated option semantics and full state audit remain open. |
 | [x] MUST-6 — unknown options | OPTIONS validates/ignores unknown TLVs and continues to following known options; malformed lengths fail without stream mutation in shared active/passive decoders. |
 | [x] MUST-7 — bad option lengths | OPTIONS rejects missing, zero, one, overrunning and wrong MSS lengths; maximum header truncations and valid recovery are retained. |
@@ -85,9 +85,9 @@ for the normative source. “Both active paths” means `tcp_exchange` and
 | [ ] MUST-11 — SYN-RECEIVED history | P: active_handshake retains active origin and exact reset sequence. See crossed_syn_reset_failure_cancel_and_exhaustion_release_client. |
 | [ ] MUST-12 — abort visibility | P: passive `Failed` / async `Failed` and VM error readiness exist; RST/CLEAN. Audit coordinator/application reporting for every state and pending request. |
 | [ ] MUST-13 — post-close lifetime | P: local-first accepted streams retain 2MSL after closure. See close in TCP_TRACEABILITY.md for duplicate FIN restart and exhaustion tests. General active streams remain open. |
-| [ ] MUST-14 — MSS handling | G: fixed 128-byte passive payload budget and header without MSS are not negotiation; implement sender/receiver MSS options. |
+| [ ] MUST-14 — MSS handling | P: SYN advertises 1400 bytes and peer MSS limits payloads. See mss in TCP_TRACEABILITY.md. Path and option combinations remain open. |
 | [ ] MUST-15 — absent MSS | P: compatibility_default_mss_and_window_split_large_request_without_unsent_ack covers 536-byte default and smaller windows. IPv6 application TCP absent. |
-| [ ] MUST-16 — effective payload bound | G: fixed local buffer/MSS constants do not combine peer MSS with path/header budgets; add calculation and boundary tests. |
+| [ ] MUST-16 — effective payload bound | P: SYN advertises 1400 bytes and peer MSS limits payloads. See mss in TCP_TRACEABILITY.md. Path and option combinations remain open. |
 | [ ] MUST-17 — application Nagle control | G: no socket Nagle setting; define interface, behavior and disable-control regression. |
 | [ ] MUST-18 — RTT ambiguity | P: retransmitted passive flights excluded by `handle_stream_segment`; KARN/ACK/FLIGHT/CONTRACT conservatively exclude retransmitted, mixed-publication and probed data. Add SYN/FIN, per-packet multiple-flight and both active-path sampling tests. |
 | [ ] MUST-19 — loss/congestion algorithms | P: passive `poll_tcp_passive_stream` backs off and updates cwnd; RETRY/VM. Complete companion checklist below; compatibility polling remains a gap. |
@@ -136,10 +136,10 @@ for the normative source. “Both active paths” means `tcp_exchange` and
 | [ ] MUST-62 — urgent boundary convention | G: pointer absent in parser; add off-by-one, wrap and zero-urgent-pointer vectors. |
 | [ ] MUST-63 — source admission | P: `invalid_passive_sources_cannot_reserve_slots_or_provoke_replies` silently rejects zero/0-prefix, loopback, multicast/reserved, limited and local directed-broadcast sources before reservation. Complete IP source policy audit remains open. |
 | [x] MUST-64 — option alignment | OPTIONS walks byte-aligned TLVs; unaligned unknown/MSS options and all four NOP alignment offsets parse without aligned memory assumptions. |
-| [ ] MUST-65 — outbound MSS placement | G: no MSS emitted currently; before enabling MSS prove absent on all non-SYN and retransmit paths. |
+| [ ] MUST-65 — outbound MSS placement | P: SYN advertises 1400 bytes and peer MSS limits payloads. See mss in TCP_TRACEABILITY.md. Path and option combinations remain open. |
 | [ ] MUST-66 — controls at zero receive space | P: RST checked before passive payload capacity; RST and ZERO separate. Add full-window RST test; urgent handling still absent. |
-| [ ] MUST-67 — advertised MSS basis | G: no advertised MSS; implement receive-path-derived value independent of variable options, with boundary tests. |
-| [ ] MUST-68 — option encoding | G: no option encoder; add exact lengths plus malformed incoming options. |
+| [ ] MUST-67 — advertised MSS basis | P: SYN advertises 1400 bytes and peer MSS limits payloads. See mss in TCP_TRACEABILITY.md. Path and option combinations remain open. |
+| [ ] MUST-68 — option encoding | P: SYN advertises 1400 bytes and peer MSS limits payloads. See mss in TCP_TRACEABILITY.md. Path and option combinations remain open. |
 | [ ] MUST-69 — padding | G: no padded options emitted; add EOL/zero-padding wire oracle and rejection/ignore policy tests. |
 
 ## RFC 9293 recommendation identifiers
@@ -151,7 +151,7 @@ for the normative source. “Both active paths” means `tcp_exchange` and
 | [ ] SHLD-2 | G: incoming RST may include data; RST covers empty segment only. Verify accepted RST discards data without delivery. |
 | [ ] SHLD-3 | G: local-first close/data-discard behavior unqualified; add loss-indicating reset and pending-read cleanup cases. |
 | [ ] SHLD-4 | C: timestamps absent; no accelerated TIME-WAIT reuse is selected. |
-| [ ] SHLD-5 | G: add nondefault IPv4 MSS advertisement; IPv6 TCP absent. |
+| [ ] SHLD-5 | P: SYN advertises 1400 bytes. IPv6 TCP absent. |
 | [ ] SHLD-6 | G: no variable path-MTU adaptation; add reduced MTU/header-boundary tests or explicitly justify fixed-link profile. |
 | [ ] SHLD-7 | G: no Nagle coalescing/control; document application latency choice and test small-send behavior. |
 | [ ] SHLD-8 | C: ECN negotiation/response absent; valid unnegotiated control bits are not malformed merely because unsupported. |
@@ -189,7 +189,7 @@ waive mandatory rows above.
 | --- | --- |
 | MAY-1 | Half-duplex close interface choice not finalized; EOF covers peer-first only. Define local close semantics and data-loss notification. |
 | MAY-2 | Early TIME-WAIT reuse declined. |
-| MAY-3 | Always advertising MSS not yet selected; MSS encoder absent. |
+| MAY-3 | SYN always advertises 1400 bytes. See mss in TCP_TRACEABILITY.md. |
 | MAY-4 | Reuse of IPv4 Identification for identical retransmissions is not selected; the encoder advances the datagram ID per publication. FLIGHT repacketizes only its timer-captured outstanding prefix; no identical-datagram ID reuse is claimed. |
 | MAY-5 | Keepalive declined; fixed idle lifetime is an application resource policy, not a keepalive feature. |
 | MAY-6 | Payload-bearing keepalive declined with keepalive. |
