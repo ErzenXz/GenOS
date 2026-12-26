@@ -1169,3 +1169,48 @@ fn active_sparse_capacity_cancel_and_reuse_clear_all_positions() {
 fn guest_tcp_profile_probe_checks_wrap_credit_and_ordered_fin() {
     assert!(tcp_profile_probe());
 }
+
+#[test]
+fn compatibility_two_segment_flight_accepts_cumulative_ack_only_inside_credit() {
+    for (credit, accepted) in [(1000, true), (999, false)] {
+        let mut stack = stack();
+        let port = stack.next_port;
+        let first = (0x1020_3040u32 ^ u32::from(port)) + 1;
+        stack.device.incoming.push_back(arp(&stack));
+        stack
+            .device
+            .incoming
+            .push_back(window_frame(&stack, port, first, credit, true));
+        stack
+            .device
+            .incoming
+            .push_back(frame(&stack, port, REMOTE_SEQ, first + 1000, 0x19, b"ok"));
+        stack
+            .device
+            .incoming
+            .push_back(frame(&stack, port, REMOTE_SEQ, first, 0x04, &[]));
+        let mut output = [0; 2];
+        let data = core::array::from_fn::<_, 1000, _>(|i| i as u8);
+        assert_eq!(
+            stack.tcp_exchange(TARGET, REMOTE_PORT, &data, &mut output),
+            accepted.then_some(2)
+        );
+        let sends: std::vec::Vec<_> = stack
+            .device
+            .outgoing
+            .iter()
+            .filter_map(|f| parse_tcp(parse_ipv4_frame(f)?.payload))
+            .filter(|tcp| !tcp.payload.is_empty())
+            .collect();
+        assert_eq!(sends.len(), if accepted { 2 } else { 1 });
+        assert_eq!(sends[0].payload, &data[..536]);
+        if accepted {
+            assert_eq!(sends[1].sequence, first + 536);
+            assert_eq!(sends[1].payload, &data[536..]);
+            assert_eq!(&output, b"ok");
+        } else {
+            assert!(stack.last_ack.iter().all(Option::is_none));
+            assert_eq!(output, [0; 2]);
+        }
+    }
+}

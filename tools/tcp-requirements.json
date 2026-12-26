@@ -24,7 +24,7 @@
   },
   "production_sha256": {
     "kernel/src/net.rs": "22f08efa433b3000b3ff2e5ecae5055bd1d8be8c0c4ae822a97b22bb31f11178",
-    "kernel/src/network.rs": "da516f0987f296d46722f022331cb0ab8c42c50e43955273a1092902d5b8f8bf",
+    "kernel/src/network.rs": "78100edb847e5fd229033d2455995805bfa18cdeba113fec5d1f12daeef25494",
     "kernel/src/socket.rs": "6577af11c07c24ef3d765765fd740264952ec4dc433ffa40b6491e0536bead81"
   },
   "input_classes": {
@@ -733,7 +733,7 @@
         "MAY-7"
       ],
       "status": "partial",
-      "behavior": "Passive partial ACKs retire only acknowledged data. Window contraction retains outstanding bytes and bounds retransmission to admitted ranges. Active clients limit a single outstanding request segment to peer credit and retain exact partial ACK offsets.",
+      "behavior": "Passive partial ACKs retire only acknowledged data. Window contraction retains outstanding bytes and bounds retransmission to admitted ranges. Async sends one segment at a time. Compatibility sends up to two MSS within peer credit on a clean open. Both retain partial ACK offsets.",
       "implementation": [
         {
           "path": "kernel/src/network.rs",
@@ -798,10 +798,19 @@
             "exhaustion",
             "cleanup"
           ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::compatibility_two_segment_flight_accepts_cumulative_ack_only_inside_credit",
+          "roles": [
+            "positive",
+            "negative",
+            "cleanup"
+          ]
         }
       ],
       "gaps": [
-        "Multiple flights, scaled windows and urgent-at-zero behavior remain open."
+        "General active streams, scaled windows and urgent-at-zero behavior remain unsupported."
       ],
       "planned": [
         "Test window shrink around SND.UNA, partial ACK, reordered updates and RST/URG while zero."

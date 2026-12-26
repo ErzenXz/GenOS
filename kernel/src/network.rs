@@ -197,7 +197,7 @@ impl ResponseMap {
     }
 }
 
-// Active requests keep one segment in flight. These offsets never exceed
+// Active requests share an immutable transmitted prefix. Offsets never exceed
 // the immutable request, even when ISS wraps or a probe publishes one byte.
 #[derive(Clone, Copy)]
 struct RequestFlight {
@@ -808,7 +808,8 @@ impl NetworkStack {
         let mut flight = RequestFlight::new();
         let mut crossed = None;
         let mut established = None;
-        'retry: for _ in 0..RETRIES {
+        let mut clean_open = false;
+        'retry: for syn_attempt in 0..RETRIES {
             self.send_tcp(
                 mac,
                 target,
@@ -832,6 +833,7 @@ impl NetworkStack {
                         self.send_tcp(mac, target, source_port, port, initial, next, 0x12, &[])?;
                     }
                     Handshake::Established(next) => {
+                        clean_open = syn_attempt == 0;
                         established = Some(next);
                         flight.open(&reply);
                         break 'retry;
@@ -873,7 +875,30 @@ impl NetworkStack {
                         if flight.window == 0 { 0x10 } else { 0x18 },
                         &request[range.clone()],
                     )?;
+                    // A clean open allows a conservative two-MSS flight. Do
+                    // not append to a retransmission or send a short second
+                    // segment unless it finishes the caller's request.
+                    let fresh = flight.sent == flight.acked;
                     flight.sent = flight.sent.max(range.end);
+                    let end = (flight.sent + flight.mss).min(request.len());
+                    if clean_open
+                        && attempt == 0
+                        && fresh
+                        && end > flight.sent
+                        && end - flight.acked <= flight.window
+                    {
+                        self.send_tcp(
+                            mac,
+                            target,
+                            source_port,
+                            port,
+                            first.wrapping_add(flight.sent as u32),
+                            remote_seq,
+                            0x18,
+                            &request[flight.sent..end],
+                        )?;
+                        flight.sent = end;
+                    }
                     retry = false;
                 }
                 let Some(packet) = self.poll_tcp(target, port, source_port) else {
