@@ -141,6 +141,11 @@ impl Profile {
                             | USER_SYSCALL_STREAM_WRITE
                             | USER_SYSCALL_STREAM_WAIT
                             | USER_SYSCALL_CLOSE_HANDLE
+                            // No ambient console authority: the manager denies
+                            // both unless the armed shell enrolled this exact
+                            // child as a foreground member.
+                            | USER_SYSCALL_WAIT_INPUT
+                            | USER_SYSCALL_CONSOLE_MODE
                     )
             }
             Self::ArgumentReader | Self::NoteWriter => {
@@ -310,7 +315,7 @@ mod tests {
             );
             assert_eq!(
                 Profile::Pipeline.allows_syscall(number),
-                [0, 1, 2, 3, 4, 6, 10, 15, 51, 57, 58, 59].contains(&number)
+                [0, 1, 2, 3, 4, 6, 10, 15, 18, 51, 57, 58, 59, 67].contains(&number)
             );
             for profile in [
                 Profile::Basic,
