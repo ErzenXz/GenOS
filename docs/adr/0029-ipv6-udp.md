@@ -10,8 +10,8 @@ port and two zeros. Connect records the endpoint. Sending defers reachability
 checks to the transport. IPv4 connect and UDP6 connect reject each other's
 handles. The single interface supplies the link scope. Existing send, receive,
 wait, status, shutdown and close apply. Use one outstanding nonempty request
-and one response of 1–128 bytes. The socket queues are byte streams and can
-combine writes. Empty replies fail, as they cannot signal readable bytes.
+and one response of 1–128 bytes. Further writes block until the caller
+drains the reply. Empty replies fail, as they cannot signal readable bytes.
 The single active transport slot is shared with IPv4. Cancellation retires
 the IPv6 token before the next control transmission.
 

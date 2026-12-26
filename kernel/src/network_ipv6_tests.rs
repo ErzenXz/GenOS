@@ -361,3 +361,69 @@ fn udp6_socket_pump_serializes_cancels_and_recovers_after_timeout() {
         assert!(matches!(stack.poll_udp6_async(), AsyncUdpProgress::Idle));
     }
 }
+
+#[test]
+fn leased_dns6_peer_resolves_and_replies_through_the_shared_pump() {
+    for ipv4 in [false, true] {
+        let mut stack = configured(ipv4);
+        let local = stack.ipv6.as_ref().unwrap().address.unwrap().address;
+        let mut server = local;
+        server[8..].fill(0);
+        server[15] = 2;
+        let mut ra = advertisement()[54..].to_vec();
+        ra.extend_from_slice(&[25, 3, 0, 0, 0, 0, 0, 1]);
+        ra.extend_from_slice(&server);
+        let pump = |s: &mut NetworkStack, tick| {
+            s.advance_control(tick);
+            if ipv4 {
+                s.pump_passive_rx(tick);
+            }
+        };
+        stack
+            .device
+            .incoming
+            .push_back(icmp(ROUTER, ipv6::ALL_NODES, 255, &ra));
+        pump(&mut stack, 204);
+        let resolver = stack.ipv6.as_ref().unwrap().resolver(204).unwrap();
+        assert_eq!(resolver, server);
+        let query = b"\x12\x34\x01\0\0\x01\0\0\0\0\0\0\x05genos\x04test\0\0\x1c\0\x01";
+        assert!(stack.start_udp6_async(resolver, 53, query));
+        pump(&mut stack, 205);
+        let ns = ipv6::parse_frame(stack.device.outgoing.last().unwrap()).unwrap();
+        assert_eq!(ns.payload[0], 135);
+        assert_eq!(ns.payload[8..24], server);
+        let mut na = [0; 32];
+        na[0] = 136;
+        na[4] = 0x60;
+        na[8..24].copy_from_slice(&server);
+        na[24..26].copy_from_slice(&[2, 1]);
+        na[26..].copy_from_slice(&ROUTER_MAC);
+        stack
+            .device
+            .incoming
+            .push_back(icmp(server, local, 255, &na));
+        pump(&mut stack, 206);
+        pump(&mut stack, 207);
+        let sent = ipv6::parse_frame(stack.device.outgoing.last().unwrap()).unwrap();
+        assert_eq!(sent.destination, server);
+        assert_eq!(&sent.payload[2..4], &53u16.to_be_bytes());
+        assert_eq!(&sent.payload[8..], query);
+        let mut reply = query.to_vec();
+        reply[2..4].copy_from_slice(&[0x81, 0x80]);
+        reply[7] = 1;
+        reply.extend_from_slice(&[0xc0, 12, 0, 28, 0, 1, 0, 0, 0, 60, 0, 16]);
+        reply.extend_from_slice(&server);
+        stack
+            .device
+            .incoming
+            .push_back(udp_response(&stack, &reply));
+        pump(&mut stack, 208);
+        let AsyncUdpProgress::Complete { bytes, len } = stack.poll_udp6_async() else {
+            panic!("missing DNS6 response")
+        };
+        assert_eq!(&bytes[..len], reply);
+        pump(&mut stack, 304);
+        assert_eq!(stack.ipv6.as_ref().unwrap().resolver(304), None);
+        assert!(matches!(stack.poll_udp6_async(), AsyncUdpProgress::Idle));
+    }
+}

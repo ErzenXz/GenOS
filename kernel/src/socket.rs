@@ -161,6 +161,14 @@ struct SocketEntry {
 }
 
 impl SocketEntry {
+    fn udp6_busy(&self) -> bool {
+        self.protocol == SocketProtocol::Udp6
+            && (self.state != SocketState::Established
+                || self.send.len != 0
+                || self.in_flight_send != 0
+                || self.receive.len != 0)
+    }
+
     fn status(&self) -> SocketStatus {
         let mut readiness = 0;
         if self.receive.len != 0 {
@@ -170,7 +178,8 @@ impl SocketEntry {
             readiness |= SOCKET_READY_READABLE | SOCKET_READY_ACCEPT;
         }
         let queued_send = self.send.len.saturating_add(self.in_flight_send);
-        if queued_send < SOCKET_BUFFER_CAPACITY
+        if !self.udp6_busy()
+            && queued_send < SOCKET_BUFFER_CAPACITY
             && !matches!(
                 self.state,
                 SocketState::WriteClosed
@@ -477,8 +486,9 @@ impl SocketSet {
         ) {
             return Err(SocketError::InvalidState);
         }
-        if bytes.len()
-            > SOCKET_BUFFER_CAPACITY.saturating_sub(entry.send.len + entry.in_flight_send)
+        if entry.udp6_busy()
+            || bytes.len()
+                > SOCKET_BUFFER_CAPACITY.saturating_sub(entry.send.len + entry.in_flight_send)
         {
             return Err(SocketError::WouldBlock);
         }
@@ -1155,6 +1165,41 @@ mod tests {
         assert_eq!(sockets.close_owner(OWNER), 4);
         assert_ne!(sockets.open(OWNER, protocol).unwrap(), handle);
         assert!(!active(&sockets, target6, b"query"));
+    }
+
+    #[test]
+    fn udp6_writability_preserves_datagram_boundaries() {
+        let mut sockets = SocketSet::new();
+        let protocol = SocketProtocol::Udp6;
+        let h = sockets.open(OWNER, protocol).unwrap();
+        let writable =
+            |s: &SocketSet| s.status(OWNER, h).unwrap().readiness & SOCKET_READY_WRITABLE != 0;
+        assert!(!writable(&sockets));
+        sockets.connect6(OWNER, h, [0xfd; 16], 53).unwrap();
+        assert!(writable(&sockets));
+        assert_eq!(sockets.send(OWNER, h, b""), Err(SocketError::WouldBlock));
+        assert_eq!(sockets.send(OWNER, h, b"one"), Ok(3));
+        let blocked = |s: &mut SocketSet| {
+            assert!(!writable(s));
+            assert_eq!(s.send(OWNER, h, b"two"), Err(SocketError::WouldBlock));
+        };
+        blocked(&mut sockets);
+        let mut buf = [0; 128];
+        sockets
+            .begin_transport(OWNER, h, protocol, 1, &mut buf)
+            .unwrap();
+        assert_eq!(&buf[..3], b"one");
+        blocked(&mut sockets);
+        sockets
+            .complete_transport(OWNER, h, protocol, 1, b"reply")
+            .unwrap();
+        assert_eq!(sockets.receive(OWNER, h, &mut buf[..1]), Ok(1));
+        blocked(&mut sockets);
+        assert_eq!(sockets.receive(OWNER, h, &mut buf), Ok(4));
+        assert_eq!(&buf[..4], b"eply");
+        assert!(writable(&sockets));
+        assert_eq!(sockets.send(OWNER, h, b"two"), Ok(3));
+        assert_eq!(sockets.close_owner(OWNER), 1);
     }
 
     #[test]

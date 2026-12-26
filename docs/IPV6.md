@@ -2,11 +2,9 @@
 
 GenOS 0.55 starts Stage 5.5 with a bounded IPv6 host control path. Native QEMU tests prove a global/ULA address derived from an advertised prefix, duplicate-address detection (DAD) for both link-local and global addresses, and an ICMPv6 echo to the discovered router over modern VirtIO. No guest IPv6 address, router IPv6 address, or prefix is hard-coded.
 
-The production socket ABI remains IPv4-only. A subsequent N2.1/N2.3 bounded
-slice adds kernel-owned UDP transactions, source selection, initialization
-independent of IPv4 success, and a userspace A/AAAA DNS codec. IPv6 userspace
-UDP/TCP applications, live AAAA resolution and a native IPv6-only boot gate
-remain open. This is not a complete dual-stack application platform.
+ABI 19 now includes optional UDP6 sockets and a native DNS6 application.
+Host tests and freestanding builds cover this extension. Guest runs remain
+pending. Earlier guest results below cover the revisions named there.
 
 ## Ownership and timing
 
@@ -16,28 +14,23 @@ The interface performs one DAD solicitation with a default one-second wait for e
 
 ## Address identifier and privacy policy
 
-The current experimental profile is one Ethernet interface, one resolved router,
-one /64 autonomous/on-link prefix and one global/ULA address in the reference VM.
-It is a bounded implementation profile, not a complete RFC 8504 IPv6 node.
-Networks requiring general on-link peers, MLD, DHCPv6, RDNSS or multiple routers
-are outside this profile. There is no administrator-selectable privacy mode.
+The network owner draws separate link-local and SLAAC identifiers from the
+kernel entropy service. It clears the low two bits of the first octet and
+rejects an all-zero suffix. The link-local identifier lasts for this interface
+instance. PIO renewals keep the address. A new prefix gets another identifier.
+After one hour of use, a preferred global address rotates on an idle poll
+with enough preferred lifetime left for DAD. The host retires the old address
+before DAD and cannot start global work during this gap. An active exchange
+defers rotation. A failed draw retains the old address and delays the next
+rotation attempt by one minute. A failed draw for a new prefix rejects that RA.
 
-Link-local addresses and the interface half of SLAAC addresses use modified
-EUI-64 derived from the NIC MAC: toggle the universal/local bit and insert
-`ff:fe`. The identifier is stable across prefixes, interface restarts and reboots
-with the same MAC. It exposes MAC-derived identity and enables correlation;
-GenOS offers no address unlinkability or identifier secrecy. DAD checks both
-addresses but does not authenticate them. A conflict enters terminal `Duplicate`
-state, clears the route/neighbor and sends no further DAD/RS traffic until the
-host is reinitialized; it does not choose another identifier automatically.
-
-Opaque stable identifiers and temporary/privacy addresses remain unimplemented,
-including entropy integration, per-network secrets, rotation, persistence and
-multi-address source selection. The current deterministic policy is not the
-opaque-identifier recommendation in [RFC 8064](https://www.rfc-editor.org/rfc/rfc8064).
-It remains explicit for repeatable VM fixtures; it is not a privacy policy for
-general network deployment. Changing the MAC changes the identifier on the next
-host initialization and requires DAD again.
+The boot log reports `IPV6_IID_RANDOMIZED` or `IPV6_IID_EUI64`. If no usable
+initial draw is available, the VM retains the MAC-derived modified EUI-64
+profile for this boot. This exposes the MAC-derived identifier across prefixes
+and reboots. The deterministic constructor remains available for tests. Neither
+profile promises unlinkability. There is no persistent per-network secret,
+simultaneous temporary and stable address set or administrator privacy switch.
+A DAD conflict still enters terminal `Duplicate` until reinitialization.
 
 ## Single-router reachability and expiry
 
@@ -49,7 +42,7 @@ using the usable link-local source, hop limit 255 and a source-MAC option.
 Poll still emits at most one frame; delayed calls never burst missed probes.
 Short output buffers consume no probe attempts. A checksum-valid solicited NA
 for the known router, addressed to a usable local address, makes it REACHABLE
-for a default 3,000 ticks; expiry makes it STALE again. Unsolicited same-MAC NAs, ordinary
+for a base interval of 3,000 ticks; expiry makes it STALE again. Unsolicited same-MAC NAs, ordinary
 UDP, echo traffic and RAs do not confirm forward reachability.
 
 NA hop limit/code/length, target/source/destination and all option extents are
@@ -77,7 +70,9 @@ Nonzero advertised ReachableTime (up to 3,600,000 ms) and RetransTimer replace
 the defaults for subsequent confirmations/probes and DAD. Milliseconds round up
 to the 100 Hz tick; zero preserves the previous setting and excessive
 ReachableTime is ignored. Existing deadlines are not reset by an advertisement.
-DELAY stays five seconds. ReachableTime randomization remains unimplemented.
+DELAY stays five seconds. With entropy, each confirmation draws a duration
+between half and one and a half times the base, rounded inward to ticks.
+Without a draw, the base applies.
 
 Checksum-valid advertisements from the current router renew its lifetime while
 configured. Router-only refreshes may omit PIO/SLLA/MTU; absent settings retain
@@ -95,19 +90,23 @@ Unauthenticated valid-lifetime reductions obey the two-hour rule in
 [RFC 4862 section 5.5.3(e)](https://www.rfc-editor.org/rfc/rfc4862.html#section-5.5.3);
 `0xffffffff` represents an infinite address lifetime. A valid PIO can configure
 an address and complete DAD even with router lifetime zero. One address slot
-retains its still-valid prefix when another is advertised; after expiry the
-replacement requires DAD. Overlapping renumbering, independent on-link prefix
-routes, general neighbor resolution/cache, NS cache updates, multi-router
-selection and Redirect handling remain open.
+retains its still-valid prefix. One subsequent autonomous /64 can wait for
+expiry, then undergoes DAD if its own lease is still valid. There is no
+overlap. Up to four on-link /64 routes have separate deadlines. The L bit
+updates a route and the A bit controls address assignment. Zero valid lifetime
+withdraws the indicated route immediately. A full table retains live routes.
+Each RA admits at most one supported PIO. NS learning, multi-router selection
+and Redirect remain open.
+
 [ADR-0019](adr/0019-single-router-ipv6-reachability.md) records the decision.
 
 ## Validation policy
 
 - Ethernet II IPv6 frames are bounded to 1,518 bytes. Version, nonzero hop limit, payload length, source address class, destination, and truncation are checked before access.
 - At most one Hop-by-Hop header followed by one Destination Options header is accepted, with padding options only. Duplicate or reordered extension headers, unknown options, fragmentation (including atomic fragments), routing headers, AH/ESP, and jumbograms fail closed. Unsupported features are discarded, not interpreted as transport bytes.
-- ICMPv6, UDP, and TCP checksum helpers use the IPv6 pseudo-header. UDP checksum omission is rejected. The bounded kernel UDP path below uses this validator; IPv6 userspace sockets and TCP transport are not implemented.
-- Router advertisements must be checksum-valid, have hop limit 255 and code zero, originate from a link-local router, and target the interface's link-local address or all nodes. All option lengths are checked, including unknown options. A source link-layer option must match the Ethernet source; a new router requires it. Address creation requires a /64 prefix with both autonomous and on-link flags, positive valid lifetime, and preferred lifetime no greater than valid lifetime. Preferred lifetime zero creates a deprecated address. Other routers cannot replace a live default router in this profile.
-- An advertised MTU below 1,280 is ignored. Otherwise it is bounded to the 1,500-byte Ethernet MTU; the default is 1,280. Echo packets stay below the minimum MTU. There is no general path-MTU cache or Packet Too Big recovery yet.
+- ICMPv6, UDP, and TCP checksum helpers use the IPv6 pseudo-header. UDP checksum omission is rejected. The bounded kernel UDP path below uses this validator; TCP transport remains IPv4-only.
+- Router advertisements must be checksum-valid, have hop limit 255 and code zero, originate from a link-local router, and target the interface's link-local address or all nodes. All option lengths are checked, including unknown options. A source link-layer option must match the Ethernet source; a new router requires it. Address creation requires a /64 prefix with the autonomous flag, positive valid lifetime, and preferred lifetime no greater than valid lifetime. Preferred lifetime zero creates a deprecated address. Other routers cannot replace a live default router in this profile.
+- An advertised MTU below 1,280 is ignored. Otherwise it is bounded to the 1,500-byte Ethernet MTU; the default is 1,280. Echo packets stay below the minimum MTU. The bounded path estimate is described below.
 - Neighbor solicitations and advertisements require correct hop limit, code, target class, lengths, link-layer options, and destination. DAD solicitations cannot include a source link-layer option. A solicited advertisement addressed to multicast is rejected.
 - Neighbor solicitations for usable local addresses receive checksum-valid advertisements. A router echo reply must match its source, destination, identifier, sequence, and exact payload before the success marker is emitted. Bounded unicast echo requests can be answered without userspace involvement.
 
@@ -127,10 +126,16 @@ The host chooses its DAD-completed link-local source for link-local destinations
 or its preferred SLAAC source for GUA/ULA destinations. Tentative, duplicate,
 expired and deprecated global addresses cannot start new global exchanges.
 Deprecation alone does not cancel already admitted work. This is a conservative
-single-interface policy, not a full address-selection implementation. With no
-general neighbor cache, transport supports only the discovered router's
-link-local address and off-link GUA/ULA destinations through its MAC. Other
-link-local/on-link peers, multicast, loopback and IPv4-mapped addresses are refused.
+single-interface policy, not a full address-selection implementation. The immediate `start_udp` API retains its router-only policy.
+The socket path uses `start_socket_udp` to resolve link-local and advertised
+on-link peers even without a default router. This includes the reference VM's
+legacy `fec0::/64` on-link addresses. Four resolved peers expire after their
+reachability intervals. A full cache refuses a new peer. A miss sends at most
+three multicast solicitations at the advertised retransmission interval.
+Only a solicited NA from the exact peer to the requesting address with a
+matching target link-layer option completes resolution. An overriding MAC
+change fails pinned work. Peers resolve again after cache expiry. Only the
+default router has the full STALE, DELAY and PROBE sequence.
 
 Receive validates the Ethernet destination/source, IPv6 addresses, both ports,
 UDP length and mandatory checksum before copying a response. Responses over
@@ -143,9 +148,13 @@ Exhaustion returns `Capacity` without wrapping. Route/address loss or device
 transmit failure retires pending work on the next full control poll. Terminal
 results still require consumption or cancellation before another admission.
 
-This API resides inside the existing network owner and frame-device path. It
-does not grant Ring 3 a socket, implement bind/listen, or provide general UDP
-service. [ADR-0017](adr/0017-bounded-ipv6-udp-exchanges.md) records the boundary.
+[ADR-0029](adr/0029-ipv6-udp.md) extends the
+[original exchange contract](adr/0017-bounded-ipv6-udp-exchanges.md).
+Open UDP6 protocol 6, then use connect6 (call 71) with a typed socket
+handle. Send and receive one 1–128 byte exchange at a time. Read shutdown
+ends the exchange and disables further sends. Socket closure, owner exit and
+stale requests invalidate completion authority. The shared transport admits
+one active request. There is no IPv6 listener, dual bind or TCP application.
 
 ## ICMPv6 errors for bounded UDP
 
@@ -166,11 +175,19 @@ A matching error retains the failed result for its original token; it cannot
 replace a completed result or affect a later request using another ephemeral
 port. Route and timeout expiry still apply before delivery. Errors remain
 unauthenticated, and this matching policy does not establish peer identity.
-Packet Too Big is only conservative failure notification: it does not alter a
-path-MTU estimate, fragment, repacketize or retry using another size. The fixed
-UDP request is at most 176 IPv6 bytes, below the IPv6 minimum MTU. Synthetic
-Packet Too Big tests establish matching/ownership only, not PMTU behavior.
-No outbound ICMPv6 errors or error rate limiter is implemented in this slice.
+An exact Packet Too Big can lower one cached path estimate for ten minutes,
+keyed by local address, destination and next-hop MAC. Reports below 1,280
+cannot lower the estimate. The outgoing UDP size check uses the lower of
+the link and cached limits. Requests fit in 176 IPv6 bytes, so these tests
+exercise synthetic feedback only. Large-packet discovery, fragmentation,
+repacketization and retry at a smaller size remain open.
+
+Valid UDP to a closed local port can produce Destination Unreachable code 4
+at most once per second per host. A quote includes the invoking IPv6 header
+and up to the 1,280-byte outer packet limit, excluding Ethernet padding.
+The host suppresses invalid sources, nonlocal destinations, zero ports and
+off-link traffic arriving outside the configured return path.
+
 See [RFC 4443](https://www.rfc-editor.org/rfc/rfc4443.html) and the separate
 [PMTU requirements](https://www.rfc-editor.org/rfc/rfc8201.html).
 
@@ -188,9 +205,21 @@ resolver. AAAA output uses eight lowercase four-digit hex groups. Both record
 types close acquired sockets on success, send/receive/wait failure, malformed
 response and timeout. The native harness now requires separate A/AAAA fixture
 wire counts and ordered positive/wrong-ID/silent/recovery commands; current
-execution evidence is recorded separately below. IPv6-only DNS configuration
-is still missing. CNAME
-chasing, IPv6 DNS servers, RDNSS, EDNS queries and DNS-over-TCP fallback remain open.
+execution evidence is recorded separately below.
+
+Run `dns6 example.com` for AAAA or `dns6 a:example.com` for A over UDP6.
+The native program prints the result in hexadecimal network byte order.
+It uses the first server in a validated RDNSS option on port 53 by default.
+An explicit endpoint takes 32 lowercase hex digits and a decimal port, for
+example `dns6 genos.test@fec00000000000000000000000000002:18082`.
+The complete native argument is limited to 64 bytes. Missing configuration
+or lookup failure returns status 2. RDNSS withdrawal and expiry affect new
+connections. CNAME chasing, EDNS and DNS over TCP remain open.
+
+Guest run pending. `cargo xtask test-release` adds native AAAA, wrong-ID,
+silence and A recovery checks with a separate ordered IPv6 loopback witness
+and no-NIC refusal. `cargo xtask test` includes socket authority checks.
+`python3 tools/test_irq_cancellation.py` includes UDP6 in the two IRQ phases.
 
 ## Evidence and remaining work
 
@@ -213,20 +242,20 @@ RA lifecycle or IPv6 applications. Local tests do not establish remote CI.
 | Criterion | Status and retained local evidence |
 | --- | --- |
 | N2.1 bounded kernel UDP, exact demultiplexing, cancel/timeout/port exhaustion and source selection | [x] `ipv6::tests::udp_*`, `source_selection_*` in the retained host output; production shared-pump IPv6-only/dual cases are included. |
-| N2.1 IPv6 Ring 3 socket ABI, UDP/TCP apps, dual bind/connect and general address selection | [ ] No implementation/evidence; IPv4 socket ABI remains. |
+| N2.1 IPv6 Ring 3 socket ABI, UDP/TCP apps, dual bind/connect and general address selection | [ ] Connected UDP6 has host tests. Guest evidence, TCP and dual bind remain open. |
 | N2.1 A/AAAA DNS codec and owned lookup API | [x] Retained shell host tests cover both records and parser/transport cleanup; this does not prove a native AAAA query. |
 | N2.1 native AAAA over owned IPv4 UDP | [x] Clean `c210c73` [release manifest](evidence/n2-icmp-dns/release/manifest.txt) records three A and three AAAA fixture replies; [serial](evidence/n2-icmp-dns/release/serial.txt) retains ordered success, wrong-ID, silence and recovery. [No-NIC debug](evidence/n2-icmp-dns/normal-debug/manifest.txt) also passed. |
-| N2.1 IPv6-only DNS configuration | [ ] IPv6 DNS transport, servers/RDNSS and IPv6 application use remain open. |
+| N2.1 IPv6-only DNS configuration | [ ] DNS6 and a single RDNSS lease have host tests. Native execution remains open. |
 | N2.2 SLAAC/DAD/router echo | [x] Native serial/manifests above; current host DAD/conflict regressions are retained. |
 | N2.2 single resolved router NUD and malformed extension/fragment discard policy | [x] Retained `neighbor_tests` exercise probe exhaustion, NA validation, exact expiry, MAC flags, padding order and all fragment forms; broader extension support remains open. |
 | N2.2 live known-router RA renew/withdraw, advertised timers and independent address/default-router leases | [x] Retained `live_ra_*`, `zero_router_*`, `initial_*`, `address_expiry_*`, `unauthenticated_prefix_*`, `advertised_timers_*`, `renewal_at_*`, `malformed_live_ra_*` and `address_capacity_*` tests; native live-RA proof remains open. |
-| N2.2 general neighbor resolution/cache, randomized NUD timers, independent on-link prefix routes and full declared-node conformance | [ ] No complete implementation/evidence; multiple routers/prefixes, MLD and Redirect remain open. |
+| N2.2 general neighbor resolution/cache, randomized NUD timers, independent on-link prefix routes and full declared-node conformance | [ ] Bounded peer and route caches and timer jitter have host tests. Multiple routers, MLD and Redirect remain open. |
 | N2.2 incoming ICMPv6 errors for the bounded UDP owner | [x] Four `udp_icmp_errors_*` regressions in [retained host output](evidence/n2-icmp-dns/ipv6-host.txt) cover supported types/codes, exact quotes, every truncation, malformed/foreign input, link-local/global delivery and token cleanup. |
-| N2.2 remaining ICMPv6 errors/rate limiting and PMTU | [ ] Outbound errors/rate limiting, other protocols/codes, partial/extended quotes and general PMTU remain open. |
+| N2.2 remaining ICMPv6 errors/rate limiting and PMTU | [ ] Rate-limited UDP port errors and one path estimate have host tests. Other protocols, partial quotes and general PMTU remain open. |
 | N2.3 in-memory IPv4-only/IPv6-only/dual setup, expiry/conflict/cancel/exhaustion/recovery and IPv4 preservation | [x] Retained kernel tests, including `network_transport::network::ipv6_tests::live_ra_withdrawal_and_recovery_preserve_ipv4_and_exact_udp_ownership`. |
-| N2.3 native IPv4-only/IPv6-only/dual application, expiry/conflict/recovery matrix | [ ] Baseline native dual-stack control evidence does not cover this criterion; application ABI is still missing. |
+| N2.3 native IPv4-only/IPv6-only/dual application, expiry/conflict/recovery matrix | [ ] Baseline native dual-stack control evidence does not cover this criterion; native UDP6 runs remain pending. |
 | N2.4 published identifier/privacy limitations and deterministic identity regressions | [x] Policy above; retained `mac_derived_identifiers_*` and DAD/conflict tests prove stable identifiers and terminal conflict behavior. |
-| N2.4 opaque/temporary identifiers, entropy-backed rotation/persistence, DHCPv6/RDNSS and multi-router profiles | [ ] Unimplemented; deterministic MAC-derived identity is not privacy-address support. |
+| N2.4 opaque/temporary identifiers, entropy-backed rotation/persistence, DHCPv6/RDNSS and multi-router profiles | [ ] Host tests cover random IDs, rotation and RDNSS. Persistence, DHCPv6 and multiple routers remain open. |
 
 All four roadmap items remain Partial. These software gaps can be developed
 under TCG; macOS/ARM is not a dependency blocking their implementation. Physical
@@ -260,12 +289,7 @@ truncation, invalid lengths/names/compression, foreign questions and parser budg
 excludes deliberate packet fault hooks; it is not the quiet normal startup policy.
 Normal builds retain the control path but suppress these development trace lines. The existing IPv4 DNS, socket, TCP, and timeout proofs remain required. Serial logs are `build/serial-network.log` and `build/serial-network-normal-run.log`.
 
-Still open: native IPv4-only/IPv6-only application boot gates, IPv6 userspace
-UDP/TCP socket addressing and demultiplexing, IPv6 DNS transport/configuration and RDNSS, dual-stack
-bind/connect policy, broader source selection, native live-RA qualification,
-overlapping renumbering and multi-router
-selection while a route is live, general neighbor resolution/cache, randomized
-NUD timers, independent on-link prefix routes, MLD, DHCPv6,
-privacy addresses, ICMPv6 errors beyond the bounded incoming UDP subset, outbound
-error rate limiting, PMTU, and physical-network
-validation. TLS 1.3 and authenticated application traffic belong to Stage 6.
+Still open are native single-family, application and live-RA qualification,
+IPv6 TCP, dual bind, broader source selection, overlapping renumbering,
+multiple routers, MLD, DHCPv6, full peer NUD, general PMTU, additional
+ICMPv6 errors and physical-network validation.
