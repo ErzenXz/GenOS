@@ -1103,3 +1103,38 @@ fn path_mtu_exact_quote_only_decreases_one_path_then_expires() {
         1500
     );
 }
+
+#[test]
+fn peer_override_after_cache_expiry_cancels_pinned_retry() {
+    let mut host = configured();
+    let mut out = [0; FRAME_CAPACITY];
+    let mut peer = ROUTER;
+    peer[15] = 9;
+    host.reachable_ticks = 1;
+    let id = host
+        .start_socket_udp(
+            UdpEndpoint {
+                address: peer,
+                port: 53,
+            },
+            b"query",
+            202,
+        )
+        .unwrap();
+    host.poll(202, &mut out).unwrap();
+    host.receive(
+        &peer_advertisement(peer, host.link_local, 0x60),
+        203,
+        &mut out,
+    );
+    host.poll(203, &mut out).unwrap();
+    let mut na = peer_advertisement(peer, host.link_local, 0x60);
+    na[11] ^= 1;
+    na[85] ^= 1;
+    na[56..58].fill(0);
+    let sum = transport_checksum(peer, host.link_local, 58, &na[54..]);
+    na[56..58].copy_from_slice(&sum.to_be_bytes());
+    host.receive(&na, 204, &mut out);
+    assert!(host.poll(228, &mut out).is_none());
+    assert_eq!(host.udp_progress(id), Ok(UdpProgress::Failed));
+}

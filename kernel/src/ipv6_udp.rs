@@ -254,6 +254,17 @@ impl Host {
         }
         let mac = packet.source_mac;
         let flags = packet.payload[4];
+        // The cache may already have expired. A live exchange still pins
+        // its resolved MAC and must not retry after an override.
+        if let Some(e) = self.udp.as_mut().filter(|e| {
+            e.router.is_none()
+                && e.remote.address == target
+                && e.mac != [0; 6]
+                && e.mac != mac
+                && flags & 0x20 != 0
+        }) {
+            e.result.get_or_insert(false);
+        }
         if let Some(slot) = self
             .peers
             .iter_mut()
@@ -261,13 +272,6 @@ impl Host {
         {
             if slot.is_some_and(|p| p.mac != mac) && flags & 0x20 != 0 {
                 *slot = None;
-                if let Some(e) = self
-                    .udp
-                    .as_mut()
-                    .filter(|e| e.router.is_none() && e.remote.address == target)
-                {
-                    e.result.get_or_insert(false);
-                }
             }
             return;
         }

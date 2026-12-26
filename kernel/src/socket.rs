@@ -930,6 +930,9 @@ impl SocketSet {
         ) {
             return Err(SocketError::InvalidState);
         }
+        // A UDP6 exchange cannot progress without its reply. Read shutdown
+        // is terminal, including on a socket that was never connected.
+        let write = write || (read && entry.protocol == SocketProtocol::Udp6);
         if entry.server_peer.is_some()
             && write
             && (entry.send.len != 0 || entry.in_flight_send != 0)
@@ -1152,6 +1155,29 @@ mod tests {
         assert_eq!(sockets.close_owner(OWNER), 4);
         assert_ne!(sockets.open(OWNER, protocol).unwrap(), handle);
         assert!(!active(&sockets, target6, b"query"));
+    }
+
+    #[test]
+    fn udp6_read_shutdown_cancels_and_never_creates_write_authority() {
+        let mut sockets = SocketSet::new();
+        for active in [false, true] {
+            let h = sockets.open(OWNER, SocketProtocol::Udp6).unwrap();
+            if active {
+                sockets.connect6(OWNER, h, [0xfd; 16], 53).unwrap();
+                sockets.send(OWNER, h, b"pending").unwrap();
+                sockets
+                    .begin_transport(OWNER, h, SocketProtocol::Udp6, 7, &mut [0; 128])
+                    .unwrap();
+            }
+            sockets.shutdown(OWNER, h, true, false).unwrap();
+            assert_eq!(sockets.status(OWNER, h).unwrap().queued_send, 0);
+            assert_eq!(sockets.status(OWNER, h).unwrap().state, SocketState::Closed);
+            assert!(sockets.send(OWNER, h, b"invalid").is_err());
+            assert!(sockets
+                .complete_transport(OWNER, h, SocketProtocol::Udp6, 7, b"late")
+                .is_err());
+            sockets.close(OWNER, h).unwrap();
+        }
     }
 
     fn server_peer(target: u32, remote_port: u16) -> TcpServerPeer {
