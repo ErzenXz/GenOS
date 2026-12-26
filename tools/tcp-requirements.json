@@ -24,7 +24,7 @@
   },
   "production_sha256": {
     "kernel/src/net.rs": "22f08efa433b3000b3ff2e5ecae5055bd1d8be8c0c4ae822a97b22bb31f11178",
-    "kernel/src/network.rs": "7ee17d8c9a61dc15583aeba4879b232fe00788efa983a65851554c48ccff5544",
+    "kernel/src/network.rs": "b4683898abeb705270519e6498c8843abc1fec7e4a5b6b09ce9639f345f3eb88",
     "kernel/src/socket.rs": "6577af11c07c24ef3d765765fd740264952ec4dc433ffa40b6491e0536bead81"
   },
   "input_classes": {
@@ -399,7 +399,7 @@
         "MAY-2"
       ],
       "status": "partial",
-      "behavior": "Passive peer EOF and guest FIN/ACK have bounded state; post-EOF bytes and duplicate FIN do not redeliver. Reset/failure is reported and slots can be cancelled.",
+      "behavior": "Passive peer EOF and guest FIN/ACK have bounded state; post-EOF bytes and duplicate FIN do not redeliver. Reset/failure is reported and slots can be cancelled. Local-first accepted streams reserve one of 16 tuple records before FIN. Closed tuples reject reuse for 24000 ticks and exact duplicate FIN restarts the timer.",
       "implementation": [
         {
           "path": "kernel/src/network.rs",
@@ -439,10 +439,28 @@
             "negative",
             "cleanup"
           ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::close_tests::time_wait_reacks_only_exact_fin_and_blocks_tuple_until_restarted_deadline",
+          "roles": [
+            "positive",
+            "negative",
+            "cleanup"
+          ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::close_tests::time_wait_capacity_reserves_before_fin_and_releases_on_abort_or_expiry",
+          "roles": [
+            "exhaustion",
+            "cleanup",
+            "cancellation"
+          ]
         }
       ],
       "gaps": [
-        "No 2MSL TIME-WAIT, complete simultaneous close/half-open recovery or long-lived tuple-retirement proof."
+        "General active streams, complete half-open recovery and reboot-spanning sequence protection remain unsupported."
       ],
       "planned": [
         "Script both close directions, simultaneous close, lost final ACK and delayed old packets after slot/tuple reuse."

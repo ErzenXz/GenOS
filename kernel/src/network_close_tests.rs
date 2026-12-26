@@ -1,5 +1,4 @@
-//! Wire regressions for the bounded close lifecycle. These do not establish
-//! TIME-WAIT retention, which remains outside the implemented profile.
+//! Wire regressions for close, slot reclamation and sequence-space lifetime.
 use super::*;
 
 const OWNER: SocketOwner = SocketOwner {
@@ -90,7 +89,18 @@ fn local_first_close_preserves_receive_half_and_wraps_fin_sequence() {
             matches!(stack.poll_tcp_passive_stream(4), PassiveTcpStreamProgress::Closed(closed) if closed == peer)
         );
         assert!(stack.finish_tcp_passive_stream(peer));
-        assert!(stack.start_tcp_passive_stream(peer, EarlyStreamData::empty(), OWNER, 5));
+        let sibling = TcpServerPeer {
+            remote_port: peer.remote_port + 1,
+            ..peer
+        };
+        assert!(stack.start_tcp_passive_stream(sibling, EarlyStreamData::empty(), OWNER, 5));
+        assert!(!stack.start_tcp_passive_stream(peer, EarlyStreamData::empty(), OWNER, 5));
+        assert!(stack.start_tcp_passive_stream(
+            peer,
+            EarlyStreamData::empty(),
+            OWNER,
+            4 + TIME_WAIT_TICKS
+        ));
     }
 }
 
@@ -215,4 +225,80 @@ fn initial_fin_preserves_receive_window_and_current_retransmission_timer() {
     assert_eq!(operation(&stack, peer).receive_len, 8);
     stack.cancel_tcp_passive_stream(peer);
     assert_eq!(stack.passive_owner_count(OWNER), 0);
+}
+
+#[test]
+fn time_wait_reacks_only_exact_fin_and_blocks_tuple_until_restarted_deadline() {
+    let (mut stack, peer) = connected(u32::MAX);
+    assert!(stack.start_tcp_passive_stream_close(peer, 1));
+    packet(&mut stack, peer, 1000, 0, 0x11, &[], 2);
+    assert!(matches!(
+        stack.poll_tcp_passive_stream(2),
+        PassiveTcpStreamProgress::Closed(_)
+    ));
+    assert!(stack.finish_tcp_passive_stream(peer));
+    assert_eq!(stack.passive_owner_count(OWNER), 0);
+    let before = stack.device.outgoing.len();
+    for (seq, ack, flags) in [(1001, 0, 4), (1001, 0, 2), (999, 0, 0x11), (1000, 1, 0x11)] {
+        packet(&mut stack, peer, seq, ack, flags, &[], 3);
+    }
+    assert_eq!(stack.device.outgoing.len(), before);
+    assert!(stack.pending_syns.iter().all(Option::is_none));
+    assert_eq!(stack.time_wait[0].unwrap().until, 24002);
+    packet(&mut stack, peer, 1000, 0, 0x11, &[], 24001);
+    let ack = parse_tcp(
+        parse_ipv4_frame(stack.device.outgoing.last().unwrap())
+            .unwrap()
+            .payload,
+    )
+    .unwrap();
+    assert_eq!(
+        (ack.sequence, ack.acknowledgment, ack.flags),
+        (0, 1001, 0x10)
+    );
+    let syn = PassiveTcpSyn {
+        target: peer.target,
+        remote_port: peer.remote_port,
+        local_port: peer.local_port,
+        remote_sequence: 3000,
+        source_mac: peer.source_mac,
+    };
+    assert!(!stack.start_tcp_passive(syn, OWNER, 48000));
+    assert!(stack.start_tcp_passive(syn, OWNER, 48001));
+}
+
+#[test]
+fn time_wait_capacity_reserves_before_fin_and_releases_on_abort_or_expiry() {
+    let (mut stack, mut peer) = connected(5000);
+    for i in 0..TIME_WAIT_SLOTS {
+        if i != 0 {
+            assert!(stack.start_tcp_passive_stream(peer, EarlyStreamData::empty(), OWNER, 0));
+        }
+        assert!(stack.start_tcp_passive_stream_close(peer, 1));
+        if i + 1 == TIME_WAIT_SLOTS {
+            let sibling = TcpServerPeer {
+                remote_port: 50000,
+                ..peer
+            };
+            assert!(stack.start_tcp_passive_stream(sibling, EarlyStreamData::empty(), OWNER, 1));
+            let before = stack.device.outgoing.len();
+            assert!(!stack.start_tcp_passive_stream_close(sibling, 1));
+            assert_eq!(stack.device.outgoing.len(), before);
+            stack.cancel_tcp_passive_stream(peer);
+            peer = sibling;
+            assert!(stack.start_tcp_passive_stream_close(peer, 1));
+        }
+        packet(&mut stack, peer, 1000, 5001, 0x11, &[], 2 + i as u64);
+        assert!(matches!(
+            stack.poll_tcp_passive_stream(2 + i as u64),
+            PassiveTcpStreamProgress::Closed(_)
+        ));
+        assert!(stack.finish_tcp_passive_stream(peer));
+        peer.remote_port += 1;
+    }
+    assert!(stack.start_tcp_passive_stream(peer, EarlyStreamData::empty(), OWNER, 20));
+    assert!(!stack.start_tcp_passive_stream_close(peer, 20));
+    assert!(stack.start_tcp_passive_stream_close(peer, 24002));
+    assert!(stack.stop_for_power());
+    assert!(stack.time_wait.iter().all(Option::is_none));
 }

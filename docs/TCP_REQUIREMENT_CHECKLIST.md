@@ -84,7 +84,7 @@ for the normative source. “Both active paths” means `tcp_exchange` and
 | [ ] MUST-10 — simultaneous establishment | P: both clients handle crossed SYN (see open in TCP_TRACEABILITY.md). Handshake payload handling remains open. |
 | [ ] MUST-11 — SYN-RECEIVED history | P: active_handshake retains active origin and exact reset sequence. See crossed_syn_reset_failure_cancel_and_exhaustion_release_client. |
 | [ ] MUST-12 — abort visibility | P: passive `Failed` / async `Failed` and VM error readiness exist; RST/CLEAN. Audit coordinator/application reporting for every state and pending request. |
-| [ ] MUST-13 — post-close lifetime | G: `finish_tcp_passive_stream` releases slot; no TIME-WAIT table. Implement 2MSL, duplicate FIN restart and tuple reuse rejection. |
+| [ ] MUST-13 — post-close lifetime | P: local-first accepted streams retain 2MSL after closure. See close in TCP_TRACEABILITY.md for duplicate FIN restart and exhaustion tests. General active streams remain open. |
 | [ ] MUST-14 — MSS handling | G: fixed 128-byte passive payload budget and header without MSS are not negotiation; implement sender/receiver MSS options. |
 | [ ] MUST-15 — absent MSS | G: active transaction request can exceed the IPv4 default in `tcp_exchange`; add default-aware segmentation. IPv6 application TCP absent. |
 | [ ] MUST-16 — effective payload bound | G: fixed local buffer/MSS constants do not combine peer MSS with path/header budgets; add calculation and boundary tests. |
@@ -188,7 +188,7 @@ waive mandatory rows above.
 | Criterion | Declared choice / evidence needed |
 | --- | --- |
 | MAY-1 | Half-duplex close interface choice not finalized; EOF covers peer-first only. Define local close semantics and data-loss notification. |
-| MAY-2 | Early TIME-WAIT reuse declined; implement ordinary TIME-WAIT first. |
+| MAY-2 | Early TIME-WAIT reuse declined. |
 | MAY-3 | Always advertising MSS not yet selected; MSS encoder absent. |
 | MAY-4 | Reuse of IPv4 Identification for identical retransmissions is not selected; the encoder advances the datagram ID per publication. FLIGHT repacketizes only its timer-captured outstanding prefix; no identical-datagram ID reuse is claimed. |
 | MAY-5 | Keepalive declined; fixed idle lifetime is an application resource policy, not a keepalive feature. |
@@ -242,7 +242,7 @@ waive mandatory rows above.
 
 Valid unsupported SACK, timestamps, window scaling, ECN and source-routing
 features are separate from malformed length/checksum data. Urgent support,
-MSS and TIME-WAIT are mandatory gaps rather than optional
+MSS and complete lifetime handling are mandatory gaps rather than optional
 extension choices. Hardware and wall-clock soak are not prerequisites for these
 pure state-machine implementation/tests; no external dependency currently
 explains the open software criteria.

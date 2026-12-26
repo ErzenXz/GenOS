@@ -232,6 +232,7 @@ struct PassiveTcpStreamOperation {
     retry_prefix: usize,
     send_rtt_eligible: bool,
     send_completed: bool,
+    reserve_wait: bool,
     fin_sent: bool,
     fin_acked: bool,
     peer_fin: bool,
@@ -280,7 +281,22 @@ pub enum PassiveTcpStreamProgress {
     Failed(TcpServerPeer),
 }
 
+// Two 120-second maximum segment lifetimes at the nominal 100 Hz clock.
+// Reserve capacity before publishing a local-first FIN. Live records are
+// never evicted to make room for another close.
+const TIME_WAIT_TICKS: u64 = 24_000;
+const TIME_WAIT_SLOTS: usize = 16;
+
+#[derive(Clone, Copy)]
+struct TimeWait {
+    peer: TcpServerPeer,
+    next_local: u32,
+    next_remote: u32,
+    until: u64,
+}
+
 struct NetworkStack {
+    time_wait: [Option<TimeWait>; TIME_WAIT_SLOTS],
     init_started: bool,
     device: NetworkDevice,
     available: bool,
@@ -331,6 +347,7 @@ impl NetworkStack {
         self.cancel_socket_async();
         self.passive_tcp.fill(None);
         self.passive_streams.fill(None);
+        self.time_wait.fill(None);
         self.pending_syns.fill(None);
         self.passive_admission_cursor = 0;
         self.rx = PacketBuffer::empty();
@@ -409,6 +426,7 @@ impl NetworkStack {
             async_udp: None,
             async_tcp: None,
             passive_tcp: [None; PASSIVE_TCP_HANDSHAKE_SLOTS],
+            time_wait: [None; TIME_WAIT_SLOTS],
             passive_streams: [None; PASSIVE_TCP_STREAM_SLOTS],
             passive_stream_cursor: 0,
             pending_syns: [None; PASSIVE_TCP_HANDSHAKE_SLOTS],
@@ -596,7 +614,7 @@ impl NetworkStack {
         {
             return None;
         }
-        let source_port = self.allocate_port();
+        let source_port = self.tcp_port()?;
         let mac = self.resolve_route(target)?;
         let initial = 0x1020_3040u32 ^ u32::from(source_port);
         let mut crossed = None;
@@ -1166,25 +1184,10 @@ impl NetworkStack {
             return false;
         }
         self.active_rx = PacketBuffer::empty();
-        // At most eight passive local ports are reserved. Nine consecutive
-        // candidates therefore find a distinct port without an unbounded scan.
-        let mut local_port = self.allocate_port();
-        for _ in 0..PASSIVE_TCP_HANDSHAKE_SLOTS + PASSIVE_TCP_STREAM_SLOTS {
-            if !self
-                .passive_tcp
-                .iter()
-                .flatten()
-                .any(|op| op.local_port == local_port)
-                && !self
-                    .passive_streams
-                    .iter()
-                    .flatten()
-                    .any(|op| op.peer.local_port == local_port)
-            {
-                break;
-            }
-            local_port = self.allocate_port();
-        }
+        self.expire_waits(tick);
+        let Some(local_port) = self.tcp_port() else {
+            return false;
+        };
         let mut payload = [0u8; ASYNC_TCP_BUFFER_CAPACITY];
         payload[..request.len()].copy_from_slice(request);
         self.async_tcp = Some(AsyncTcpOperation {
@@ -1623,7 +1626,58 @@ impl NetworkStack {
         self.route_passive_segment(segment, tick);
     }
 
+    fn waiting(&self, target: u32, remote: u16, local: u16, tick: u64) -> Option<usize> {
+        self.time_wait.iter().position(|slot| {
+            slot.is_some_and(|entry| {
+                entry.until > tick
+                    && entry.peer.target == target
+                    && entry.peer.remote_port == remote
+                    && entry.peer.local_port == local
+            })
+        })
+    }
+
+    fn expire_waits(&mut self, tick: u64) {
+        for slot in &mut self.time_wait {
+            if slot.is_some_and(|entry| entry.until <= tick) {
+                *slot = None;
+            }
+        }
+    }
+
     fn route_passive_segment(&mut self, segment: PassiveSegment, tick: u64) {
+        if let Some(index) = self.waiting(
+            u32::from_be_bytes(segment.source),
+            segment.remote_port,
+            segment.local_port,
+            tick,
+        ) {
+            let Some(mut entry) = self.time_wait[index] else {
+                return;
+            };
+            // Only a retransmitted FIN ending exactly at RCV.NXT can
+            // restart 2MSL. RST cannot assassinate the retained tuple.
+            if segment.flags & 0x17 == 0x11
+                && segment.sequence.wrapping_add(segment.len as u32 + 1) == entry.next_remote
+                && (segment.acknowledgment == entry.next_local
+                    || segment.acknowledgment == entry.next_local.wrapping_sub(1))
+            {
+                entry.until = tick.saturating_add(TIME_WAIT_TICKS);
+                self.time_wait[index] = Some(entry);
+                let _ = self.send_tcp_with_window(
+                    entry.peer.source_mac,
+                    segment.source,
+                    segment.local_port,
+                    segment.remote_port,
+                    entry.next_local,
+                    entry.next_remote,
+                    0x10,
+                    &[],
+                    0,
+                );
+            }
+            return;
+        }
         let owner = self
             .stream_slot_for_tuple(segment.source, segment.remote_port, segment.local_port)
             .and_then(|index| self.passive_streams[index].map(|op| op.owner))
@@ -1840,6 +1894,12 @@ impl NetworkStack {
     }
 
     fn start_tcp_passive(&mut self, syn: PassiveTcpSyn, owner: SocketOwner, tick: u64) -> bool {
+        if self
+            .waiting(syn.target, syn.remote_port, syn.local_port, tick)
+            .is_some()
+        {
+            return false;
+        }
         if self.passive_owner_count(owner) >= PASSIVE_TCP_PER_OWNER_BUDGET {
             serial::trace::println("TCP_PASSIVE_OWNER_BUDGET_REFUSED");
             return false;
@@ -1946,6 +2006,12 @@ impl NetworkStack {
         owner: SocketOwner,
         tick: u64,
     ) -> bool {
+        if self
+            .waiting(peer.target, peer.remote_port, peer.local_port, tick)
+            .is_some()
+        {
+            return false;
+        }
         if self.passive_owner_count(owner) >= PASSIVE_TCP_PER_OWNER_BUDGET {
             serial::trace::println("TCP_PASSIVE_OWNER_BUDGET_REFUSED");
             return false;
@@ -1990,6 +2056,7 @@ impl NetworkStack {
             retry_prefix: 0,
             send_rtt_eligible: false,
             send_completed: false,
+            reserve_wait: false,
             fin_sent: false,
             fin_acked: false,
             peer_fin: early.fin,
@@ -2439,6 +2506,19 @@ impl NetworkStack {
                     self.passive_streams[index] = Some(operation);
                 }
             }
+            if operation.reserve_wait && operation.peer_fin && operation.fin_acked {
+                let Some(slot) = self.time_wait.iter_mut().find(|slot| slot.is_none()) else {
+                    return PassiveTcpStreamProgress::Pending;
+                };
+                *slot = Some(TimeWait {
+                    peer: operation.peer,
+                    next_local: operation.local_sequence,
+                    next_remote: operation.remote_sequence,
+                    until: tick.saturating_add(TIME_WAIT_TICKS),
+                });
+                operation.reserve_wait = false;
+                self.passive_streams[index] = Some(operation);
+            }
             if operation.receive_len != 0 {
                 self.passive_stream_cursor = (index + 1) % PASSIVE_TCP_STREAM_SLOTS;
                 return PassiveTcpStreamProgress::Received {
@@ -2799,6 +2879,19 @@ impl NetworkStack {
         if operation.send_len != 0 || operation.send_completed || operation.fin_sent {
             return false;
         }
+        if !operation.peer_fin {
+            self.expire_waits(tick);
+            let reserved = self
+                .passive_streams
+                .iter()
+                .flatten()
+                .filter(|op| op.reserve_wait)
+                .count();
+            if self.time_wait.iter().flatten().count() + reserved >= TIME_WAIT_SLOTS {
+                return false;
+            }
+            operation.reserve_wait = true;
+        }
         operation.fin_sent = true;
         operation.attempts = 1;
         operation.sent_at = tick;
@@ -3067,6 +3160,32 @@ impl NetworkStack {
         segment[16..18].copy_from_slice(&checksum.to_be_bytes());
         self.send_ipv4(mac, destination, 6, &segment[..len])
             .then_some(())
+    }
+
+    fn tcp_port(&mut self) -> Option<u16> {
+        for _ in 0..=PASSIVE_TCP_HANDSHAKE_SLOTS + PASSIVE_TCP_STREAM_SLOTS + TIME_WAIT_SLOTS + 1 {
+            let port = self.allocate_port();
+            if !self
+                .passive_tcp
+                .iter()
+                .flatten()
+                .any(|op| op.local_port == port)
+                && !self
+                    .passive_streams
+                    .iter()
+                    .flatten()
+                    .any(|op| op.peer.local_port == port)
+                && !self
+                    .time_wait
+                    .iter()
+                    .flatten()
+                    .any(|op| op.peer.local_port == port)
+                && !self.async_tcp.is_some_and(|op| op.local_port == port)
+            {
+                return Some(port);
+            }
+        }
+        None
     }
 
     fn allocate_port(&mut self) -> u16 {
