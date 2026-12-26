@@ -220,8 +220,8 @@ waive mandatory rows above.
 | [ ] 6298 §5.5–5.6 | RTO proves effective passive data backoff and cap, no early retry, exhaustion, cleanup and recovery after a fresh sample. SYN and both active paths remain open. |
 | [ ] 6298 §5.7 | Async and passive lost-SYN fallback scripts are indexed under rto. Compatibility and real-time proof remain open. |
 | [ ] 5681 §3.1 | Passive cwnd/ssthresh counters exercised by VM/ACK; FLIGHT adds bounded multi-publication admission with a numeric cwnd oracle; no independent complete FlightSize/growth oracle. Add slow start, congestion avoidance, per-new-byte ACK growth and timeout cases. |
-| [ ] 5681 §3.2 | No duplicate-ACK fast retransmit/recovery. Add three-duplicate-ACK, limited duplicate definition, partial recovery and reordered ACK scripts. |
-| [ ] 5681 §4.1 | No idle-window restart qualification; add idle greater than RTO with no data in flight and bounded restart flight. |
+| [ ] 5681 §3.2 | Bounded fast retransmit and deflation on progress (see congestion in TCP_TRACEABILITY.md). Limited transmit and multiple losses remain open. |
+| [ ] 5681 §4.1 | idle_restart_and_failed_fast_retransmit_clear_history covers a passive restart after one RTO. Broader idle schedules remain open. |
 | [ ] 5681 §4.2 | Immediate passive ACKs exist; add in-order/gap/gap-fill, loss/duplication and real-time ACK timing cases. |
 | [ ] 5681 §4.3 | General multiple-loss recovery absent; add loss in consecutive flights and partial cumulative ACK progression. |
 

@@ -359,6 +359,9 @@ struct PassiveTcpStreamOperation {
     persist_byte_sent: bool,
     challenge_ack_tick: Option<u64>,
     mss: usize,
+    duplicate_acks: usize,
+    recovering: bool,
+    last_data_tick: u64,
     congestion_window: usize,
     slow_start_threshold: usize,
     stream_received_bytes: u64,
@@ -2246,6 +2249,9 @@ impl NetworkStack {
             persist_byte_sent: false,
             challenge_ack_tick: None,
             mss: early.mss,
+            duplicate_acks: 0,
+            recovering: false,
+            last_data_tick: tick,
             congestion_window: early.mss * if early.syn_loss { 1 } else { 2 },
             slow_start_threshold: PASSIVE_TCP_MAX_CWND,
             stream_received_bytes: early.len as u64,
@@ -2255,6 +2261,49 @@ impl NetworkStack {
         self.tcp_payload_bytes = self.tcp_payload_bytes.saturating_add(early.len as u64);
         self.tcp_max_buffered = self.tcp_max_buffered.max(early.len);
         true
+    }
+
+    fn duplicate_ack(&mut self, op: &mut PassiveTcpStreamOperation, tick: u64) {
+        if op.recovering {
+            op.congestion_window = (op.congestion_window + op.mss).min(PASSIVE_TCP_MAX_CWND);
+            return;
+        }
+        if op.attempts != 1 || op.persist_byte_sent || tick >= op.deadline {
+            return;
+        }
+        op.duplicate_acks += 1;
+        if op.duplicate_acks != 3 {
+            return;
+        }
+        let len = op.send_flight.min(op.mss).min(usize::from(op.peer_window));
+        if self
+            .send_tcp_with_window(
+                op.peer.source_mac,
+                op.peer.target.to_be_bytes(),
+                op.peer.local_port,
+                op.peer.remote_port,
+                op.local_sequence,
+                op.remote_sequence,
+                0x18,
+                &op.send[..len],
+                receive_window(op),
+            )
+            .is_none()
+        {
+            op.failed = true;
+            return;
+        }
+        op.slow_start_threshold = (op.send_flight / 2).max(2 * op.mss);
+        op.congestion_window = (op.slow_start_threshold + 3 * op.mss).min(PASSIVE_TCP_MAX_CWND);
+        op.recovering = true;
+        op.send_rtt_eligible = false;
+        op.attempts += 1;
+        op.sent_at = tick;
+        op.last_data_tick = tick;
+        op.deadline = tick.saturating_add(op.rto_ticks);
+        op.retry_prefix = op.send_flight;
+        self.tcp_retransmissions = self.tcp_retransmissions.saturating_add(1);
+        self.tcp_congestion_events = self.tcp_congestion_events.saturating_add(1);
     }
 
     fn handle_stream_segment(&mut self, index: usize, segment: &PassiveSegment, tick: u64) {
@@ -2302,6 +2351,17 @@ impl NetworkStack {
             operation.persist_probe_outstanding && segment.sequence == operation.remote_sequence;
         if segment.flags & 0x10 != 0 && sequence_valid {
             if segment.acknowledgment == operation.local_sequence {
+                if operation.send_flight != 0
+                    && segment.flags == 0x10
+                    && segment.len == 0
+                    && segment.sequence == operation.remote_sequence
+                    && segment.window != 0
+                    && segment.window == operation.peer_window
+                {
+                    self.duplicate_ack(&mut operation, tick);
+                } else {
+                    operation.duplicate_acks = 0;
+                }
                 acknowledgment_valid = true;
             } else if (operation.send_flight != 0 || operation.persist_byte_sent)
                 && segment
@@ -2320,7 +2380,11 @@ impl NetworkStack {
                     as usize;
                 let probe_ack = operation.send_flight == 0;
                 let flight_complete = probe_ack || acknowledged == operation.send_flight;
-                if flight_complete && !probe_ack && !operation.persist_byte_sent {
+                operation.duplicate_acks = 0;
+                if operation.recovering {
+                    operation.congestion_window = operation.slow_start_threshold;
+                    operation.recovering = false;
+                } else if flight_complete && !probe_ack && !operation.persist_byte_sent {
                     let sample = tick.saturating_sub(operation.sent_at).max(1);
                     self.tcp_max_ack_latency = self.tcp_max_ack_latency.max(sample);
                     // Keep the original flight's transmission history across
@@ -2584,7 +2648,8 @@ impl NetworkStack {
             if operation.send_len != 0
                 && (operation.peer_window == 0
                     || operation.send_flight == 0
-                    || (operation.attempts == 1 && tick < operation.deadline))
+                    || ((operation.attempts == 1 || operation.recovering)
+                        && tick < operation.deadline))
             {
                 // Queue ownership remains with this exact stream while the
                 // peer window is zero. Publish at most one new segment per
@@ -2670,6 +2735,9 @@ impl NetworkStack {
                         operation.slow_start_threshold =
                             (operation.send_flight / 2).max(2 * operation.mss);
                     }
+                    operation.duplicate_acks = 0;
+                    operation.recovering = false;
+                    operation.last_data_tick = tick;
                     operation.congestion_window = operation.mss;
                     self.tcp_min_cwnd = self.tcp_min_cwnd.min(operation.congestion_window);
                     self.tcp_congestion_events = self.tcp_congestion_events.saturating_add(1);
@@ -2892,6 +2960,9 @@ impl NetworkStack {
         {
             return false;
         }
+        if tick.saturating_sub(operation.last_data_tick) > operation.rto_ticks {
+            operation.congestion_window = operation.congestion_window.min(2 * operation.mss);
+        }
         operation.send[..bytes.len()].copy_from_slice(bytes);
         operation.send_len = bytes.len();
         operation.deadline = tick.saturating_add(
@@ -2952,6 +3023,7 @@ impl NetworkStack {
             .is_some()
         };
         if sent {
+            operation.last_data_tick = tick;
             operation.send_flight += len;
             if offset == 0 {
                 operation.retry_prefix = len;

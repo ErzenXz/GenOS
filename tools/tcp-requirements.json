@@ -24,7 +24,7 @@
   },
   "production_sha256": {
     "kernel/src/net.rs": "22f08efa433b3000b3ff2e5ecae5055bd1d8be8c0c4ae822a97b22bb31f11178",
-    "kernel/src/network.rs": "6224daf10f81e4a8e5dfca281a13dd64200f77ebd2fac0dbb4c6259af42b592a",
+    "kernel/src/network.rs": "b0cd8c259872c12ba28b80b74ffc4fd164a6de370dd88b3bf828bef6cb73da29",
     "kernel/src/socket.rs": "6577af11c07c24ef3d765765fd740264952ec4dc433ffa40b6491e0536bead81"
   },
   "input_classes": {
@@ -1258,7 +1258,7 @@
         "MAY-18"
       ],
       "status": "partial",
-      "behavior": "Passive timeout sets cwnd to one effective MSS and first-loss ssthresh to max(FlightSize/2, 2*MSS). ACK of an aggregate flight grows capped cwnd.",
+      "behavior": "Passive timeout sets cwnd to one effective MSS and first-loss ssthresh to max(FlightSize/2, 2*MSS). ACK of an aggregate flight grows capped cwnd. Three exact duplicate pure ACKs trigger fast retransmit, inflation and deflation on progress. Idle send restart caps cwnd at two MSS.",
       "implementation": [
         {
           "path": "kernel/src/network.rs",
@@ -1299,10 +1299,29 @@
             "exhaustion",
             "cleanup"
           ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::tests::flights::fast_retransmit_counts_only_duplicate_acks_and_deflates_on_progress",
+          "roles": [
+            "positive",
+            "negative",
+            "exhaustion",
+            "cleanup"
+          ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::tests::flights::idle_restart_and_failed_fast_retransmit_clear_history",
+          "roles": [
+            "positive",
+            "negative",
+            "cleanup"
+          ]
         }
       ],
       "gaps": [
-        "No full RFC 5681 algorithm qualification, multi-flight accounting, fast retransmit/recovery, byte-counted partial-ACK growth or idle restart. Named AIMD markers are not a conformance result."
+        "No complete RFC 5681 qualification, limited transmit, multiple-loss recovery or byte-counted partial ACK growth."
       ],
       "planned": [
         "Use deterministic loss/duplicate-ACK/idle schedules with cwnd/ssthresh/flight invariants and baseline measurements."
