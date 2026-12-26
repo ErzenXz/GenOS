@@ -338,7 +338,17 @@ impl NetworkStack {
     }
 
     fn start_ipv6(&mut self) {
-        self.ipv6 = Some(ipv6::Host::new(self.device.mac(), self.control_tick));
+        let host = ipv6::Host::with_entropy(self.device.mac(), self.control_tick, || {
+            let mut word = [0; 8];
+            kernel::entropy::fill(&mut word).ok()?;
+            Some(word)
+        });
+        serial::println(if host.randomized() {
+            "IPV6_IID_RANDOMIZED"
+        } else {
+            "IPV6_IID_EUI64"
+        });
+        self.ipv6 = Some(host);
         serial::println("IPV6_AUTOCONFIG_STARTED");
     }
 

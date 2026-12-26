@@ -177,7 +177,7 @@ impl Host {
         }
         if flags & 0x40 != 0 {
             n.state = NeighborState::Reachable;
-            n.deadline = tick.saturating_add(self.reachable_ticks);
+            n.deadline = tick.saturating_add(reachable_interval(self.reachable_ticks, self.random));
             n.probes = 0;
         } else if changed {
             n.state = NeighborState::Stale;

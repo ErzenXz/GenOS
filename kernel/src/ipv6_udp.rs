@@ -294,7 +294,7 @@ impl Host {
         *slot = Some(Peer {
             address: target,
             mac,
-            until: tick.saturating_add(self.reachable_ticks),
+            until: tick.saturating_add(reachable_interval(self.reachable_ticks, self.random)),
         });
         e.mac = mac;
         e.deadline = tick;

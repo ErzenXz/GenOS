@@ -293,6 +293,27 @@ pub enum State {
     Unavailable,
 }
 
+const ROTATE_TICKS: u64 = 3600 * TICKS_PER_SECOND;
+type RandomWord = fn() -> Option<[u8; 8]>;
+
+fn opaque_id(random: RandomWord) -> Option<[u8; 8]> {
+    let mut id = random()?;
+    // Locally generated unicast identifier, excluding the all-zero
+    // subnet-router anycast suffix. No MAC or timer fallback on rotation.
+    id[0] &= 0xfc;
+    (id != [0; 8]).then_some(id)
+}
+
+fn reachable_interval(base: u64, random: Option<RandomWord>) -> u64 {
+    let Some(word) = random.and_then(|draw| draw()) else {
+        return base;
+    };
+    // Uniformly scale the 64-bit sample over [0.5,1.5] times the bounded
+    // advertised base. Round inward at odd tick counts, never to zero.
+    let half = base / 2;
+    base - half + ((u128::from(u64::from_le_bytes(word)) * u128::from(2 * half + 1)) >> 64) as u64
+}
+
 pub struct Host {
     pub state: State,
     pub link_local: Address,
@@ -309,6 +330,8 @@ pub struct Host {
     reachable_ticks: u64,
     retrans_ticks: u64,
     udp: Option<udp::Exchange>,
+    random: Option<RandomWord>,
+    rotate_at: u64,
     error_after: u64,
     pmtu: Option<error::Path>,
     peers: [Option<udp::Peer>; 4],
@@ -336,6 +359,8 @@ impl Host {
             reachable_ticks: 30 * TICKS_PER_SECOND,
             retrans_ticks: TICKS_PER_SECOND,
             udp: None,
+            random: None,
+            rotate_at: u64::MAX,
             error_after: tick,
             pmtu: None,
             peers: [None; 4],
@@ -344,6 +369,54 @@ impl Host {
             resolver: None,
             next_udp_request: 1,
         }
+    }
+
+    /// The network owner supplies words from the kernel entropy service.
+    /// If the source is unavailable at startup, keep the legacy VM profile.
+    pub fn with_entropy(mac: [u8; 6], tick: u64, random: RandomWord) -> Self {
+        let mut host = Self::new(mac, tick);
+        if let Some(id) = opaque_id(random) {
+            host.link_local[8..].copy_from_slice(&id);
+            host.random = Some(random);
+        }
+        host
+    }
+
+    pub fn randomized(&self) -> bool {
+        self.random.is_some()
+    }
+
+    fn rotate_identifier(&mut self, tick: u64) {
+        if !self.address_ready
+            || tick < self.rotate_at
+            || self.udp.as_ref().is_some_and(|e| e.result.is_none())
+        {
+            return;
+        }
+        let Some(random) = self.random else {
+            return;
+        };
+        let Some(address) = self
+            .address
+            .as_mut()
+            .filter(|a| tick.saturating_add(self.retrans_ticks) < a.preferred_until)
+        else {
+            return;
+        };
+        self.rotate_at = tick.saturating_add(60 * TICKS_PER_SECOND);
+        let Some(id) = opaque_id(random) else {
+            return;
+        };
+        if id == address.address[8..] || id == self.link_local[8..] {
+            return;
+        }
+        address.address[8..].copy_from_slice(&id);
+        self.address_ready = false;
+        self.state = State::GlobalDad;
+        self.pending = true;
+        self.echo_sent = false;
+        self.echo_reply = false;
+        self.pmtu = None;
     }
 
     /// Produce at most one control frame per call. Time is supplied by the
@@ -355,6 +428,7 @@ impl Host {
             return None;
         }
         self.advance_lifetimes(tick);
+        self.rotate_identifier(tick);
         if !self.pending && tick >= self.deadline {
             match self.state {
                 State::LinkLocalDad => {
@@ -362,6 +436,7 @@ impl Host {
                     self.pending = true;
                 }
                 State::GlobalDad => {
+                    self.rotate_at = tick.saturating_add(ROTATE_TICKS);
                     self.address_ready = true;
                     if self.route.is_some() {
                         self.state = State::Ready;

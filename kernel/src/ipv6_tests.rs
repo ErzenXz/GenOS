@@ -1138,3 +1138,95 @@ fn peer_override_after_cache_expiry_cancels_pinned_retry() {
     assert!(host.poll(228, &mut out).is_none());
     assert_eq!(host.udp_progress(id), Ok(UdpProgress::Failed));
 }
+
+#[test]
+fn entropy_identifiers_renew_rotate_require_dad_and_handle_exhaustion() {
+    assert!(!Host::with_entropy(MAC, 0, || None).randomized());
+    assert!(!Host::with_entropy(MAC, 0, || Some([0; 8])).randomized());
+    let mut host = Host::with_entropy(MAC, 0, || Some([7; 8]));
+    assert!(host.randomized());
+    assert_ne!(host.link_local, link_local(MAC));
+    assert_eq!(host.link_local[8], 4);
+    let mut out = [0; FRAME_CAPACITY];
+    host.poll(0, &mut out).unwrap();
+    host.poll(100, &mut out).unwrap();
+    let mut ra = router_message();
+    ra[6..8].fill(0xff);
+    ra[28..36].fill(0xff);
+    let message = wire(ROUTER, ALL_NODES, 255, &ra);
+    host.random = Some(|| None);
+    host.receive(&message, 101, &mut out);
+    assert!(host.address.is_none());
+    host.random = Some(|| Some([8; 8]));
+    host.receive(&message, 102, &mut out);
+    host.poll(102, &mut out).unwrap();
+    host.poll(202, &mut out).unwrap();
+    let old = host.address.unwrap().address;
+    assert_eq!(old[8..], [8; 8]);
+    host.random = Some(|| None);
+    host.receive(&message, 203, &mut out);
+    assert_eq!(host.address.unwrap().address, old);
+    host.neighbor = Some(neighbor::Neighbor::new());
+    let tick = host.rotate_at;
+    host.poll(tick, &mut out);
+    assert_eq!(host.address.unwrap().address, old);
+    assert!(host.rotate_at > tick);
+    let tick = host.rotate_at;
+    host.random = Some(|| Some([12; 8]));
+    let id = host.start_udp(udp_remote(), b"query", tick).unwrap();
+    host.poll(tick, &mut out).unwrap();
+    assert_eq!(host.address.unwrap().address, old);
+    host.cancel_udp(id).unwrap();
+    let n = host.poll(tick + 1, &mut out).unwrap();
+    let ns = parse_frame(&out[..n]).unwrap();
+    assert_eq!(ns.source, UNSPECIFIED);
+    assert_eq!(ns.payload[16..24], [12; 8]);
+    assert_eq!(host.select_source(udp_remote().address, tick + 1), None);
+    host.receive(&message, tick + 2, &mut out);
+    assert!(host.poll(tick + 100, &mut out).is_none());
+    host.poll(tick + 101, &mut out).unwrap();
+    assert_eq!(
+        host.select_source(udp_remote().address, tick + 101)
+            .unwrap()[8..],
+        [12; 8]
+    );
+    assert!(!host.owns_address(old, tick + 101));
+    host.random = Some(|| Some([16; 8]));
+    let tick = host.rotate_at;
+    host.poll(tick, &mut out).unwrap();
+    let tentative = host.address.unwrap().address;
+    host.receive(
+        &peer_advertisement(tentative, host.link_local, 0x60),
+        tick + 1,
+        &mut out,
+    );
+    assert_eq!(host.state, State::Duplicate);
+    assert!(host.address.is_none() && host.route.is_none());
+}
+
+#[test]
+fn reachable_jitter_bounds_include_failure_and_single_tick() {
+    for base in [1, 2, 3, 3000, 360000] {
+        assert_eq!(reachable_interval(base, Some(|| None)), base);
+        assert_eq!(
+            reachable_interval(base, Some(|| Some([0; 8]))),
+            base - base / 2
+        );
+        assert_eq!(
+            reachable_interval(base, Some(|| Some([255; 8]))),
+            base + base / 2
+        );
+    }
+    let mut host = configured();
+    host.random = Some(|| Some([0; 8]));
+    let mut out = [0; FRAME_CAPACITY];
+    host.receive(
+        &peer_advertisement(ROUTER, host.link_local, 0xe0),
+        202,
+        &mut out,
+    );
+    host.poll(1701, &mut out);
+    assert_eq!(host.neighbor_state(), Some(NeighborState::Reachable));
+    host.poll(1702, &mut out);
+    assert_eq!(host.neighbor_state(), Some(NeighborState::Stale));
+}
