@@ -86,3 +86,31 @@ fn spurious_pic_interrupts_do_not_acknowledge_an_unasserted_isr_bit() {
     }
     assert_eq!(pic_eoi_policy(16, true), (false, false));
 }
+
+#[test]
+fn return_fault_requires_exact_selector_and_live_hardware_identity() {
+    for selector in 0..=u16::MAX {
+        for vector in [11, 12, 13, 14] {
+            assert_eq!(process_local(vector, selector as u64), selector == 0x33);
+        }
+        assert_eq!(
+            super::kernel_irq_return(0x400000, selector as u64, 0x800000),
+            selector == 8
+        );
+    }
+    for bad in [0, 1, 4095, crate::user_copy::USER_BASE, 1 << 47, u64::MAX] {
+        assert!(!super::kernel_irq_return(bad, 8, 0x800000));
+        assert!(!super::kernel_irq_return(0x400000, 8, bad));
+    }
+    assert!(!process_local(13, 0x10033));
+    for root in [0, 1, 0x1000, 0x2000, 1 << 52, u64::MAX] {
+        for published in [0, 0x1000, 0x2000, root] {
+            for observed in [0, 0x1000, 0x2000, root] {
+                assert_eq!(
+                    super::owns_user_entry(root, published, observed),
+                    matches!(root, 0x1000 | 0x2000) && root == published && root == observed
+                );
+            }
+        }
+    }
+}

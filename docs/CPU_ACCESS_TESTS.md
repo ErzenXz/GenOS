@@ -176,3 +176,15 @@ subcommands do not relabel it as successful.
 The [tracked index](evidence/f23-f14/index.json) and raw evidence survive removal
 of regenerable `target/` and `build/`. Full-suite log SHA-256:
 `08adcf5a8491a3c51beb5e3bcf6c0a71742e63575e31e9b70e05617475f03eec`.
+
+## Bootstrap permission transactions (guest run pending)
+
+Image protection, single-page tightening and final sealing each edit a private
+clone before any root entry changes. This costs one additional hierarchy during
+bootstrap. A rejected pass discards all splits and restores allocator accounting.
+Generation IDs remain consumed. A successful pass retains the root address,
+reloads CR3 and only then releases detached tables. This requires the existing
+single-BSP, IRQ-masked bootstrap with PCID and global retention disabled.
+Host tests inject failures across clone and split allocations and edited prefixes.
+The memory image now requires an additional rejected second edit and compares
+the hardware root and allocator snapshot before proceeding.

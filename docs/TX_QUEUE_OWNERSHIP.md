@@ -1,5 +1,9 @@
 # Single-buffer VirtIO TX ownership
 
+> The allocation descriptions below record the earlier driver. The current
+> [network pin contract](PERMANENT_DMA.md) also covers both rings and RX.
+> Guest verification of this change is pending.
+
 The current split TX queue publishes descriptor zero with one 2048-byte
 buffer extent backed by one dynamically pinned 4096-byte page. Queue capacity
 remains eight, but only one TX descriptor may be in flight.

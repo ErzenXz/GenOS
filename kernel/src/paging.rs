@@ -341,121 +341,48 @@ fn map_user_page_authorized(
     result
 }
 
-/// Seal a supervisor mapping, splitting firmware huge pages without changing
-/// the neighboring mappings. Bootstrap-only with interrupts masked and no
-/// published process root. Each call rolls back its own splits on failure;
-/// callers halt if a multi-page bootstrap sealing pass fails.
+use kernel::page_table::{tighten, ProtectionError};
+
+impl From<ProtectionError> for PagingError {
+    fn from(error: ProtectionError) -> Self {
+        match error {
+            ProtectionError::MissingMapping => Self::MissingMapping,
+            ProtectionError::OutOfMemory => Self::OutOfMemory,
+            ProtectionError::InvalidAddress => Self::InvalidAddress,
+        }
+    }
+}
+
+fn edit_supervisor(
+    edit: impl FnOnce(&mut PhysicalTables, u64) -> Result<(), ProtectionError>,
+) -> Result<(), PagingError> {
+    let root = CPU_PAGING
+        .bootstrap_root()
+        .ok_or(PagingError::InvalidAddress)?;
+    if crate::arch::interrupts_enabled() || read_cr3() != root || !nx_enabled() {
+        return Err(PagingError::InvalidAddress);
+    }
+    // SAFETY: IF clear, no other CPU or published process root. The BSP owns
+    // all cloned tables, and edits only tighten identity leaves. With PGE and
+    // PCIDE off, CR3 reload retires all old walks before their tables are freed.
+    memory::table_transaction(|| unsafe {
+        kernel::page_table::edit_supervisor(&mut PhysicalTables, root, edit, || {
+            write_cr3(root);
+            assert_eq!(read_cr3(), root);
+        })
+        .map_err(PagingError::from)
+    })
+}
+
 pub fn protect_kernel_page(
     address: u64,
     writable: bool,
     executable: bool,
 ) -> Result<(), PagingError> {
-    let root = CPU_PAGING
-        .bootstrap_root()
-        .ok_or(PagingError::InvalidAddress)?;
-    if crate::arch::interrupts_enabled()
-        || address & (PAGE_SIZE - 1) != 0
-        || !(PAGE_SIZE..USER_BASE).contains(&address)
-        || (writable && executable)
-        || !nx_enabled()
-    {
-        return Err(PagingError::InvalidAddress);
-    }
-    // SAFETY: BSP initialization owns these supervisor tables with IF clear;
-    // every child table is populated before its parent entry is published.
-    unsafe {
-        let mut created = [(0u64, 0usize, 0u64, 0u64); 2];
-        let mut count = 0;
-        let result = (|| {
-            let mut current = root;
-            for shift in [39, 30, 21] {
-                let slot = index(address, shift);
-                let mut entry = read_entry(current, slot);
-                if entry & PRESENT == 0 || entry & USER != 0 {
-                    return Err(PagingError::MissingMapping);
-                }
-                // This API only tightens effective permissions. Relaxing a leaf
-                // cannot override an ancestor restriction (including one copied
-                // from a huge mapping), so reject such requests explicitly.
-                if (writable && entry & WRITABLE == 0) || (executable && entry & NO_EXECUTE != 0) {
-                    return Err(PagingError::InvalidAddress);
-                }
-                if entry & HUGE_OR_PAT != 0 {
-                    if shift == 39 {
-                        return Err(PagingError::InvalidAddress);
-                    }
-                    let original = entry;
-                    let child = allocate_table()?;
-                    let mask = if shift == 30 {
-                        PAGE_1G_ADDRESS_MASK
-                    } else {
-                        PAGE_2M_ADDRESS_MASK
-                    };
-                    let base = entry & mask;
-                    let mut flags = entry & !mask;
-                    let step = if shift == 30 { 1 << 21 } else { PAGE_SIZE };
-                    if shift == 21 {
-                        let pat = flags & (1 << 12) != 0;
-                        flags &= !(HUGE_OR_PAT | (1 << 12));
-                        if pat {
-                            flags |= 1 << 7;
-                        }
-                    }
-                    for leaf in 0..ENTRY_COUNT {
-                        write_entry(child, leaf, (base + leaf as u64 * step) | flags);
-                    }
-                    // Leaf-only PAT/dirty/global attributes must not become
-                    // table-address bits or reserved bits in the parent.
-                    entry = child | (entry & (0x3f | NO_EXECUTE));
-                    write_entry(current, slot, entry);
-                    created[count] = (current, slot, original, child);
-                    count += 1;
-                }
-                current = entry & TABLE_ADDRESS_MASK;
-            }
-            let slot = index(address, 12);
-            let mut entry = read_entry(current, slot);
-            if entry & PRESENT == 0 || entry & USER != 0 {
-                return Err(PagingError::MissingMapping);
-            }
-            if (writable && entry & WRITABLE == 0) || (executable && entry & NO_EXECUTE != 0) {
-                return Err(PagingError::InvalidAddress);
-            }
-            entry &= !(WRITABLE | NO_EXECUTE);
-            if writable {
-                entry |= WRITABLE;
-            }
-            if !executable {
-                entry |= NO_EXECUTE;
-            }
-            write_entry(current, slot, entry);
-            Ok(())
-        })();
-        if result.is_err() {
-            // Restore every published parent edge before flushing translations
-            // and releasing its child. A later allocation or leaf check must
-            // never return an error with a split table still attached.
-            for &(parent, slot, original, _) in created[..count].iter().rev() {
-                write_entry(parent, slot, original);
-            }
-        }
-        if count != 0 {
-            // Splitting a huge leaf changes translations for its entire range.
-            // PCID and global retention were disabled at protected-root init.
-            write_cr3(root);
-        } else if result.is_ok() {
-            asm!("invlpg [{}]", in(reg) address, options(nostack, preserves_flags));
-        }
-        if result.is_err() {
-            for &(_, _, _, child) in created[..count].iter().rev() {
-                assert!(
-                    release_owned_table(Owner::KERNEL, child),
-                    "supervisor split rollback lost ownership"
-                );
-            }
-        }
-        result
-    }
+    edit_supervisor(|memory, root| {
+        // SAFETY: edit_supervisor owns this private identity tree until commit.
+        unsafe { tighten(memory, root, address, writable, executable) }
+    })
 }
 
 /// Remove an already split, supervisor-only identity leaf without releasing
@@ -520,33 +447,55 @@ pub fn protect_kernel_image() -> Result<(), PagingError> {
         static __kernel_data_start: u8;
         static __kernel_data_end: u8;
     }
-    for (start, end, writable, executable) in [
-        (
-            core::ptr::addr_of!(__kernel_text_start) as u64,
-            core::ptr::addr_of!(__kernel_text_end) as u64,
-            false,
-            true,
-        ),
-        (
-            core::ptr::addr_of!(__kernel_rodata_start) as u64,
-            core::ptr::addr_of!(__kernel_rodata_end) as u64,
-            false,
-            false,
-        ),
-        (
-            core::ptr::addr_of!(__kernel_data_start) as u64,
-            core::ptr::addr_of!(__kernel_data_end) as u64,
-            true,
-            false,
-        ),
-    ] {
-        if start >= end || end & (PAGE_SIZE - 1) != 0 {
-            return Err(PagingError::InvalidAddress);
-        }
-        for address in (start..end).step_by(PAGE_SIZE as usize) {
-            protect_kernel_page(address, writable, executable)?;
-        }
+    #[cfg(feature = "memory-test-faults")]
+    {
+        let baseline = memory::snapshot();
+        let root = read_cr3();
+        let address = core::ptr::addr_of!(__kernel_text_start) as u64;
+        let result = edit_supervisor(|memory, stage| {
+            // SAFETY: the stage is private. Reject the next W+X request after
+            // editing a real kernel leaf, without installing either permission.
+            unsafe {
+                tighten(memory, stage, address, false, true)?;
+                tighten(memory, stage, address + PAGE_SIZE, true, true)
+            }
+        });
+        assert_eq!(result, Err(PagingError::InvalidAddress));
+        assert_eq!(read_cr3(), root);
+        assert_eq!(memory::snapshot(), baseline);
+        crate::serial::println("PERMISSION_ROLLBACK_READY root=unchanged reclaimed=true");
     }
+    edit_supervisor(|memory, root| {
+        for (start, end, writable, executable) in [
+            (
+                core::ptr::addr_of!(__kernel_text_start) as u64,
+                core::ptr::addr_of!(__kernel_text_end) as u64,
+                false,
+                true,
+            ),
+            (
+                core::ptr::addr_of!(__kernel_rodata_start) as u64,
+                core::ptr::addr_of!(__kernel_rodata_end) as u64,
+                false,
+                false,
+            ),
+            (
+                core::ptr::addr_of!(__kernel_data_start) as u64,
+                core::ptr::addr_of!(__kernel_data_end) as u64,
+                true,
+                false,
+            ),
+        ] {
+            if start >= end || end & (PAGE_SIZE - 1) != 0 {
+                return Err(ProtectionError::InvalidAddress);
+            }
+            for address in (start..end).step_by(PAGE_SIZE as usize) {
+                // SAFETY: only the unpublished image clone is edited.
+                unsafe { tighten(memory, root, address, writable, executable)? };
+            }
+        }
+        Ok(())
+    })?;
     crate::serial::println("KERNEL_IMAGE_PROTECTED text=rx rodata=r data=rw-nx");
     Ok(())
 }
@@ -562,59 +511,60 @@ pub fn seal_kernel_mappings(boot_info: &genos_abi::BootInfo) -> Result<(), Pagin
     }
     let regions = genos_abi::boot_memory::validate_map(&boot_info.memory_map)
         .map_err(|_| PagingError::InvalidAddress)?;
-    for region in regions {
-        if region.kind != genos_abi::MemoryRegionKind::Usable {
-            continue;
-        }
-        let mut address = (region.start.max(PAGE_SIZE) + PAGE_SIZE - 1) & !(PAGE_SIZE - 1);
-        let end = (region.start + region.size) & !(PAGE_SIZE - 1);
-        while address < end {
-            protect_kernel_page(address, true, false)?;
-            address = (address | ((1 << 21) - 1)) + 1;
-        }
-    }
-    unsafe extern "C" {
-        static __kernel_text_start: u8;
-        static __kernel_text_end: u8;
-    }
-    let text_start = core::ptr::addr_of!(__kernel_text_start) as u64;
-    let text_end = core::ptr::addr_of!(__kernel_text_end) as u64;
-    // SAFETY: BSP owns the fully cloned identity-only supervisor tree before
-    // process publication. Restriction is global across its future shared roots.
-    unsafe fn seal_table(physical: u64, level: u8, text_start: u64, text_end: u64) -> bool {
-        for slot in 0..ENTRY_COUNT {
-            let entry = read_entry(physical, slot);
-            if entry & PRESENT == 0 {
+    edit_supervisor(|memory, root| {
+        for region in regions {
+            if region.kind != genos_abi::MemoryRegionKind::Usable {
                 continue;
             }
-            if level == 1 || entry & HUGE_OR_PAT != 0 {
-                let shift = 12 + 9 * (level - 1);
-                let frame = entry & TABLE_ADDRESS_MASK & !((1u64 << shift) - 1);
-                let end = frame + (1u64 << shift);
-                if frame < text_end && text_start < end {
-                    if level != 1 || frame < text_start || end > text_end || entry & WRITABLE != 0 {
-                        return false;
-                    }
-                } else {
-                    write_entry(physical, slot, entry | NO_EXECUTE);
-                }
-            } else if !seal_table(entry & TABLE_ADDRESS_MASK, level - 1, text_start, text_end) {
-                return false;
+            let mut address = (region.start.max(PAGE_SIZE) + PAGE_SIZE - 1) & !(PAGE_SIZE - 1);
+            let end = (region.start + region.size) & !(PAGE_SIZE - 1);
+            while address < end {
+                // SAFETY: only the unpublished sealing clone is edited.
+                unsafe { tighten(memory, root, address, true, false)? };
+                address = (address | ((1 << 21) - 1)) + 1;
             }
         }
-        true
-    }
-    // SAFETY: IF clear, kernel root active and no user root exists; the CR3
-    // reload retires all old non-global permissions before runtime admission.
-    unsafe {
-        let root = CPU_PAGING
-            .bootstrap_root()
-            .ok_or(PagingError::InvalidAddress)?;
-        if !seal_table(root, 4, text_start, text_end) {
-            return Err(PagingError::InvalidAddress);
+        unsafe extern "C" {
+            static __kernel_text_start: u8;
+            static __kernel_text_end: u8;
         }
-        write_cr3(root);
-    }
+        let text_start = core::ptr::addr_of!(__kernel_text_start) as u64;
+        let text_end = core::ptr::addr_of!(__kernel_text_end) as u64;
+        // SAFETY: BSP owns the fully cloned identity-only supervisor tree before
+        // process publication. Restriction is global across its future shared roots.
+        unsafe fn seal_table(physical: u64, level: u8, text_start: u64, text_end: u64) -> bool {
+            for slot in 0..ENTRY_COUNT {
+                let entry = read_entry(physical, slot);
+                if entry & PRESENT == 0 {
+                    continue;
+                }
+                if level == 1 || entry & HUGE_OR_PAT != 0 {
+                    let shift = 12 + 9 * (level - 1);
+                    let frame = entry & TABLE_ADDRESS_MASK & !((1u64 << shift) - 1);
+                    let end = frame + (1u64 << shift);
+                    if frame < text_end && text_start < end {
+                        if level != 1
+                            || frame < text_start
+                            || end > text_end
+                            || entry & WRITABLE != 0
+                        {
+                            return false;
+                        }
+                    } else {
+                        write_entry(physical, slot, entry | NO_EXECUTE);
+                    }
+                } else if !seal_table(entry & TABLE_ADDRESS_MASK, level - 1, text_start, text_end) {
+                    return false;
+                }
+            }
+            true
+        }
+        // SAFETY: all writes target private tables until the whole walk succeeds.
+        if !unsafe { seal_table(root, 4, text_start, text_end) } {
+            return Err(ProtectionError::InvalidAddress);
+        }
+        Ok(())
+    })?;
     CPU_PAGING
         .seal_kernel(read_cr3())
         .expect("sealed hardware root mismatch");
@@ -714,6 +664,10 @@ fn publish_active_root(target: u64) {
         // dispatch another context, reclaim any frame or attempt a rollback.
         crate::arch::halt_loop();
     }
+}
+
+pub fn owns_user_entry(space: AddressSpace) -> bool {
+    kernel::exception::owns_user_entry(space.root, active_root(), read_cr3())
 }
 
 pub fn active_root() -> u64 {
@@ -1007,16 +961,27 @@ pub fn destroy_user_address_space(space: AddressSpace) -> Result<u64, PagingErro
         unsafe {
             let entry = read_entry(space.root, USER_PML4_INDEX);
             let mut released = 0;
+            let mut tables = kernel::page_table::PrivateTables::rooted(space.root);
             if entry & PRESENT != 0 {
                 if entry & HUGE_OR_PAT != 0 || entry & USER == 0 {
                     return Err(PagingError::InvalidAddress);
                 }
-                let tree_frames =
-                    validate_user_table(space.owner, entry & TABLE_ADDRESS_MASK, 3, USER_BASE)?;
+                let tree_frames = validate_user_table(
+                    space.owner,
+                    entry & TABLE_ADDRESS_MASK,
+                    3,
+                    USER_BASE,
+                    &mut tables,
+                )?;
                 if memory::owner_frames(space.owner) != tree_frames + 1 {
                     return Err(PagingError::InvalidAddress);
                 }
             } else if memory::owner_frames(space.owner) != 1 {
+                return Err(PagingError::InvalidAddress);
+            }
+            if tables.imports != memory::owner_imports(space.owner)
+                || memory::borrowed_buffers(space.owner) != 0
+            {
                 return Err(PagingError::InvalidAddress);
             }
             // All source tables and every exported root/leaf have passed. No
@@ -1080,7 +1045,7 @@ unsafe impl kernel::page_table::TableMemory for PhysicalTables {
     }
     fn release(&mut self, frame: u64) {
         assert!(
-            // SAFETY: clone rollback passes only new, unpublished table grants.
+            // SAFETY: only detached and translation-retired tables reach release.
             unsafe { release_owned_table(Owner::KERNEL, frame) },
             "page-table rollback lost ownership"
         );
@@ -1133,8 +1098,9 @@ unsafe fn validate_user_table(
     physical: u64,
     level: u8,
     base: u64,
+    tables: &mut kernel::page_table::PrivateTables,
 ) -> Result<usize, PagingError> {
-    if memory::find_grant(owner, physical, Kind::Table).is_none() {
+    if !tables.visit(physical) || memory::find_grant(owner, physical, Kind::Table).is_none() {
         return Err(PagingError::InvalidAddress);
     }
     let mut frames = 1;
@@ -1157,9 +1123,11 @@ unsafe fn validate_user_table(
                 || memory::shared_mapping_at(owner, frame, address).is_none()
             {
                 return Err(PagingError::InvalidAddress);
+            } else {
+                tables.imports += 1;
             }
         } else {
-            frames += validate_user_table(owner, frame, level - 1, address)?;
+            frames += validate_user_table(owner, frame, level - 1, address, tables)?;
         }
     }
     Ok(frames)
@@ -1285,6 +1253,34 @@ pub fn run_ownership_probe() -> bool {
         }
         if map_user_page(first, USER_DATA, grant, true, false).is_err() {
             return false;
+        }
+        // SAFETY: exclusive inactive probe tree. Install two edges to an
+        // empty table and one balancing unreachable grant. Restore both edges
+        // before releasing either temporary grant. Neither root was activated.
+        unsafe {
+            let pdpt = read_entry(first.root, USER_PML4_INDEX) & TABLE_ADDRESS_MASK;
+            let Some(empty) = memory::alloc_frame(first.owner, Kind::Table) else {
+                return false;
+            };
+            let Some(spare) = memory::alloc_frame(first.owner, Kind::Table) else {
+                return false;
+            };
+            let edge = empty.address() | PRESENT | WRITABLE | USER;
+            for slot in [510, 511] {
+                assert_eq!(read_entry(pdpt, slot), 0);
+                write_entry(pdpt, slot, edge);
+            }
+            let live = memory::allocated_frames();
+            assert_eq!(
+                destroy_user_address_space(first),
+                Err(PagingError::InvalidAddress)
+            );
+            assert_eq!(live, memory::allocated_frames());
+            for slot in [510, 511] {
+                assert_eq!(read_entry(pdpt, slot), edge);
+                write_entry(pdpt, slot, 0);
+            }
+            assert!(memory::free_frame(empty) && memory::free_frame(spare));
         }
         let before_alias = memory::allocated_frames();
         let alias = map_user_page(first, USER_DATA + PAGE_SIZE, grant, true, false).is_err();
@@ -1594,9 +1590,25 @@ pub fn run_pressure_probe() -> bool {
             {
                 return false;
             }
+            let Some(buffer) = memory::alloc_frame(Owner::KERNEL, Kind::Buffer) else {
+                return false;
+            };
+            assert!(memory::share_buffer(buffer, space.owner).is_none());
+            assert!(memory::pin_device_buffer(buffer, space.owner).is_none());
             let Ok(witness) = create_user_address_space() else {
                 return false;
             };
+            let lease = memory::share_buffer(buffer, witness.owner).expect("independent lease");
+            assert_eq!(
+                destroy_user_address_space(witness),
+                Err(PagingError::InvalidAddress)
+            );
+            // SAFETY: this simulated lease never exposed bytes, references
+            // or DMA. IRQs exclude another user until retirement and release.
+            unsafe {
+                assert!(memory::retire_buffer_use(lease, witness.owner));
+                assert!(memory::free_frame(buffer));
+            }
             if destroy_user_address_space(witness) != Ok(1) {
                 return false;
             }

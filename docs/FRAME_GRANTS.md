@@ -120,7 +120,7 @@ controls byte access. Exact valid descriptor completion permits the next CPU
 write on the trusted coherent profile; it does not retire the allocation pin.
 The owner stops byte access during each device-owned publication. Only a terminal
 reset readback permits descriptor unlink, pin retirement, scrub and release.
-Queues and RX storage remain [permanent](PERMANENT_DMA.md). See
+Queues and RX storage now use [one additional group pin](PERMANENT_DMA.md). See
 [F3 device retirement](F3_DEVICE_RETIREMENT.md) for the precise boundary and tests.
 Other drivers, IOMMU containment, hardware removal and SMP remain open F3 work.
 The current reusable-page consumer audit is recorded below.
@@ -302,3 +302,25 @@ remain required by `cargo xtask test-memory`; no new marker replaces them.
 Compatibility is unchanged: no ABI, storage or image migration. Rollback must
 revert the paging entry adapter, pure entry helpers and their tests together.
 The broader remaining rows above keep F3.2 unchecked. The [new consumer audit](evidence/f3-device/result.json) extends the historical audit with the dynamic TX wrapper, adapter, queue-tail extent and terminal-reset boundary.
+
+## Network queue retirement and teardown preflight (guest runs pending)
+
+The network coordinator pins six zeroed grants as one exclusive use before
+advertising either queue. Each binding identifies the leader slot and page
+position. Exact token, generation, peer and every grant must match before
+retirement. No raw Rust page reference survives a copy. Unpublished allocation
+or pin failures return all six or fewer pages. After exposure, only acknowledged
+terminal reset permits descriptor unlink, group retirement and scrub. A timeout
+retains the group even after late zero. The separate TX pin retires first.
+The H-VM probe checks the seven-frame delta and baseline across both lifetimes.
+The power harness requires both retirement records before network stop.
+
+Private address-space destruction now tracks table identities, including the
+root, within the 64-charge bound. Duplicate edges and mismatched import counts
+fail before revocation. The memory probe constructs two edges to an empty
+table with a balancing unreachable grant to exercise this distinction.
+
+The 64-charge peer limit now includes each borrowed buffer page. One CPU lease
+or ordinary pin costs one charge. A queue group costs six. The network driver
+uses the same peer for its group and TX page. Physical ownership stays with
+the kernel. A process root cannot retire with outstanding buffer uses.

@@ -76,8 +76,8 @@ def valid_log(case):
 
 class ContainmentHarnessTests(unittest.TestCase):
     def test_all_fault_return_borrow_and_uart_contracts(self):
-        self.assertEqual(len(CASES), 40)
-        self.assertEqual(len(set(CASES)), 40)
+        self.assertEqual(len(CASES), 43)
+        self.assertEqual(len(set(CASES)), 43)
         for case in CASES:
             with self.subTest(case=case):
                 validate_log(valid_log(case), case)

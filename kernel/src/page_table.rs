@@ -147,6 +147,152 @@ pub unsafe fn release_clone(memory: &mut impl TableMemory, root: u64, level: u8)
     memory.release(root);
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProtectionError {
+    InvalidAddress,
+    MissingMapping,
+    OutOfMemory,
+}
+
+/// Stage a complete bootstrap operation. The active root keeps its identity.
+/// No fallible steps remain once the first root entry changes.
+///
+/// # Safety
+/// Caller exclusively owns a cloned four-level supervisor tree, excludes IRQs
+/// and other walkers except the BSP MMU, and preserves all live identity accesses.
+/// The editor may only tighten leaves or split them into owned tables. The
+/// retirement callback must invalidate all prior walks before returning.
+pub unsafe fn edit_supervisor<M: TableMemory>(
+    memory: &mut M,
+    root: u64,
+    edit: impl FnOnce(&mut M, u64) -> Result<(), ProtectionError>,
+    retire: impl FnOnce(),
+) -> Result<(), ProtectionError> {
+    let stage = clone_supervisor(memory, root, 4).ok_or(ProtectionError::OutOfMemory)?;
+    let result = edit(memory, stage);
+    if result.is_ok() {
+        for slot in 0..512 {
+            let old = memory.read(root, slot);
+            let new = memory.read(stage, slot);
+            memory.write(root, slot, new);
+            memory.write(stage, slot, old);
+        }
+        retire();
+    }
+    // On rejection the stage was never reachable. On commit it now owns
+    // the detached old hierarchy, after retirement of cached translations.
+    release_clone(memory, stage, 4);
+    result
+}
+
+/// Tighten one supervisor leaf in a disposable stage. On failure discard
+/// the entire stage, including any partially completed huge-page splits.
+///
+/// # Safety
+/// The caller owns an inactive identity tree cloned by edit_supervisor.
+pub unsafe fn tighten(
+    memory: &mut impl TableMemory,
+    root: u64,
+    address: u64,
+    writable: bool,
+    executable: bool,
+) -> Result<(), ProtectionError> {
+    const WRITABLE: u64 = 2;
+    const NO_EXECUTE: u64 = 1 << 63;
+    const PAGE_SIZE: u64 = 4096;
+    let index = |a: u64, shift: u32| ((a >> shift) & 511) as usize;
+    if !address.is_multiple_of(PAGE_SIZE)
+        || !(PAGE_SIZE..crate::user_copy::USER_BASE).contains(&address)
+        || (writable && executable)
+    {
+        return Err(ProtectionError::InvalidAddress);
+    }
+    let mut current = root;
+    for shift in [39, 30, 21] {
+        let slot = index(address, shift);
+        let mut entry = memory.read(current, slot);
+        if entry & PRESENT == 0 || entry & USER != 0 {
+            return Err(ProtectionError::MissingMapping);
+        }
+        // This API only tightens effective permissions. Relaxing a leaf
+        // cannot override an ancestor restriction (including one copied
+        // from a huge mapping), so reject such requests explicitly.
+        if (writable && entry & WRITABLE == 0) || (executable && entry & NO_EXECUTE != 0) {
+            return Err(ProtectionError::InvalidAddress);
+        }
+        if entry & HUGE != 0 {
+            if shift == 39 {
+                return Err(ProtectionError::InvalidAddress);
+            }
+
+            let child = memory.allocate().ok_or(ProtectionError::OutOfMemory)?;
+            let mask = ADDRESS_MASK & !((1u64 << shift) - 1);
+            let base = entry & mask;
+            let mut flags = entry & !mask;
+            let step = if shift == 30 { 1 << 21 } else { PAGE_SIZE };
+            if shift == 21 {
+                let pat = flags & (1 << 12) != 0;
+                flags &= !(HUGE | (1 << 12));
+                if pat {
+                    flags |= 1 << 7;
+                }
+            }
+            for leaf in 0..512 {
+                memory.write(child, leaf, (base + leaf as u64 * step) | flags);
+            }
+            // Leaf-only PAT/dirty/global attributes must not become
+            // table-address bits or reserved bits in the parent.
+            entry = child | (entry & (0x3f | NO_EXECUTE));
+            memory.write(current, slot, entry);
+        }
+        current = entry & ADDRESS_MASK;
+    }
+    let slot = index(address, 12);
+    let mut entry = memory.read(current, slot);
+    if entry & PRESENT == 0 || entry & USER != 0 {
+        return Err(ProtectionError::MissingMapping);
+    }
+    if (writable && entry & WRITABLE == 0) || (executable && entry & NO_EXECUTE != 0) {
+        return Err(ProtectionError::InvalidAddress);
+    }
+    entry &= !(WRITABLE | NO_EXECUTE);
+    if writable {
+        entry |= WRITABLE;
+    }
+    if !executable {
+        entry |= NO_EXECUTE;
+    }
+    memory.write(current, slot, entry);
+    Ok(())
+}
+/// Preflight private table identities before following any child pointer.
+/// Even an empty table cannot appear twice. Counting frames alone would miss
+/// a duplicated edge balanced by an unreachable grant.
+pub struct PrivateTables {
+    seen: [u64; crate::frame_grant::USER_FRAME_LIMIT],
+    count: usize,
+    pub imports: usize,
+}
+impl PrivateTables {
+    pub fn rooted(root: u64) -> Self {
+        let mut tables = Self {
+            seen: [0; crate::frame_grant::USER_FRAME_LIMIT],
+            count: 0,
+            imports: 0,
+        };
+        assert!(tables.visit(root));
+        tables
+    }
+    pub fn visit(&mut self, frame: u64) -> bool {
+        if frame == 0 || self.count == self.seen.len() || self.seen[..self.count].contains(&frame) {
+            return false;
+        }
+        self.seen[self.count] = frame;
+        self.count += 1;
+        true
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -186,6 +332,93 @@ mod tests {
             self.tables.remove(&table).unwrap();
         }
     }
+    #[test]
+    fn private_tables_reject_each_back_edge_and_exhaustion_without_consuming_slots() {
+        let mut tables = PrivateTables::rooted(4096);
+        for n in 1..=crate::frame_grant::USER_FRAME_LIMIT {
+            for previous in 1..=n {
+                assert!(!tables.visit(previous as u64 * 4096));
+                assert_eq!(tables.count, n);
+            }
+            assert_eq!(
+                tables.visit((n as u64 + 1) * 4096),
+                n < crate::frame_grant::USER_FRAME_LIMIT
+            );
+        }
+    }
+
+    #[test]
+    fn supervisor_batch_discards_every_failed_prefix_and_split() {
+        const ROOT: u64 = 0x80000000;
+        const CHILD: u64 = ROOT + 4096;
+        const NX: u64 = 1 << 63;
+        let mut memory = Memory {
+            tables: BTreeMap::from([(ROOT, [0; 512]), (CHILD, [0; 512])]),
+            owned: BTreeSet::from([ROOT, CHILD]),
+            next: CHILD,
+            budget: 0,
+        };
+        memory.tables.get_mut(&ROOT).unwrap()[0] = CHILD | 3;
+        memory.tables.get_mut(&CHILD).unwrap()[0] = 3 | HUGE | 4096;
+        let before = memory.tables.clone();
+        let pages = [4096, 8192, 1 << 21];
+        // Two cloned tables, one 1 GiB split and two 2 MiB splits.
+        // SAFETY: exclusively owned fixture IDs, no hardware walker. Never
+        // install a failed stage and explicitly retire the successful tree.
+        unsafe {
+            for _ in 0..2 {
+                for (budget, prefix) in (0..5).map(|n| (n, 4)).chain((0..=3).map(|n| (5, n))) {
+                    memory.budget = budget;
+                    let result = edit_supervisor(
+                        &mut memory,
+                        ROOT,
+                        |m, r| {
+                            for &page in pages.iter().take(prefix) {
+                                tighten(m, r, page, false, false)?;
+                            }
+                            tighten(m, r, 4096, true, true)
+                        },
+                        || panic!("failed stage reached hardware"),
+                    );
+                    assert_eq!(
+                        result,
+                        Err(if budget < 5 {
+                            ProtectionError::OutOfMemory
+                        } else {
+                            ProtectionError::InvalidAddress
+                        })
+                    );
+                    assert_eq!(memory.tables, before);
+                    assert_eq!(memory.owned, BTreeSet::from([ROOT, CHILD]));
+                }
+            }
+            memory.budget = 5;
+            let mut flushes = 0;
+            edit_supervisor(
+                &mut memory,
+                ROOT,
+                |m, r| {
+                    for page in pages {
+                        tighten(m, r, page, false, false)?;
+                    }
+                    Ok(())
+                },
+                || flushes += 1,
+            )
+            .unwrap();
+            assert_eq!(flushes, 1);
+            assert!(!memory.owned.contains(&CHILD));
+            let pdpt = memory.read(ROOT, 0) & ADDRESS_MASK;
+            let pd = memory.read(pdpt, 0) & ADDRESS_MASK;
+            let pt = memory.read(pd, 0) & ADDRESS_MASK;
+            assert_eq!(memory.read(pt, 1), 4096 | NX | PRESENT | HUGE);
+            assert_eq!(memory.read(pt, 3), 12288 | 3 | HUGE);
+            assert_eq!(memory.read(pd, 2), (2 << 21) | 3 | HUGE | 4096);
+            release_clone(&mut memory, ROOT, 4);
+            assert!(memory.owned.is_empty() && memory.tables.is_empty());
+        }
+    }
+
     #[test]
     fn volatile_entries_preserve_neighbors_and_observe_updates() {
         let mut entries = [0u64; 512];

@@ -1,7 +1,7 @@
 use genos_abi::{BootInfo, MemoryRegionKind};
 pub use kernel::frame_grant::{BufferUse, Grant, Kind, Owner, SharedMapping};
 use kernel::frame_grant::{Ledger, GRANT_CAPACITY};
-use kernel::physmem::{scrub_page, FrameAllocator, KERNEL_BITMAP_WORDS, PAGE_SIZE};
+use kernel::physmem::{scrub_raw_page, FrameAllocator, KERNEL_BITMAP_WORDS, PAGE_SIZE};
 use kernel::scoped_cell::ScopedCell;
 
 // Permanent in-place storage avoids copying the bitmap/ledger onto a stack.
@@ -150,8 +150,7 @@ pub unsafe fn free_frame(grant: Grant) -> bool {
                 // SAFETY: ledger identity and the live bitmap were validated before
                 // entering this callback. Caller retired users; the BSP owns this
                 // page with IRQs masked and a retained supervisor identity mapping.
-                let page = unsafe { &mut *(frame as *mut [u8; PAGE_SIZE as usize]) };
-                scrub_page(page);
+                unsafe { scrub_raw_page(frame as *mut u8) };
                 true
             })
         })
@@ -207,6 +206,22 @@ pub fn share_buffer(grant: Grant, borrower: Owner) -> Option<BufferUse> {
     with_memory(|_, grants| grants.share_buffer(grant, borrower))
 }
 #[allow(dead_code)]
+pub fn pin_queues(
+    pages: [Grant; kernel::frame_grant::QUEUE_PAGES],
+    peer: Owner,
+) -> Option<kernel::frame_grant::QueuePin> {
+    with_memory(|_, g| g.pin_queues(pages, peer))
+}
+
+/// # Safety
+/// The device must have completed terminal reset and all descriptors and
+/// CPU accesses must have retired before unpinning this exact queue set.
+pub unsafe fn retire_queues(
+    pin: &kernel::frame_grant::QueuePin,
+) -> Option<[Grant; kernel::frame_grant::QUEUE_PAGES]> {
+    with_memory(|_, g| g.retire_queues(pin, pin.peer()))
+}
+
 pub fn pin_device_buffer(grant: Grant, device: Owner) -> Option<BufferUse> {
     with_memory(|_, grants| grants.pin_device_buffer(grant, device))
 }
@@ -223,8 +238,29 @@ pub fn buffer_use_is_live(token: BufferUse, peer: Owner) -> bool {
 pub unsafe fn retire_buffer_use(token: BufferUse, peer: Owner) -> bool {
     with_memory(|_, grants| grants.retire_buffer_use(token, peer))
 }
+pub fn borrowed_buffers(owner: Owner) -> usize {
+    with_memory(|_, g| g.borrowed_buffers(owner))
+}
+pub fn owner_imports(owner: Owner) -> usize {
+    with_memory(|_, g| g.owner_imports(owner))
+}
 pub fn owner_frames(owner: Owner) -> usize {
     with_memory(|_, grants| grants.owner_frames(owner))
+}
+
+pub fn table_transaction<T, E>(edit: impl FnOnce() -> Result<T, E>) -> Result<T, E> {
+    assert!(!crate::arch::interrupts_enabled());
+    let (checkpoint, live, exhausted) =
+        with_memory(|a, g| (a.table_checkpoint(), g.live(), g.exhausted));
+    let result = edit();
+    if result.is_err() {
+        with_memory(|a, g| {
+            assert_eq!(g.live(), live);
+            a.discard_table_accounting(checkpoint);
+            g.exhausted = exhausted;
+        });
+    }
+    result
 }
 
 pub fn allocated_frames() -> u64 {

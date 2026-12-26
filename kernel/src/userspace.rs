@@ -6182,7 +6182,7 @@ fn run_slice(process: &mut UserProcess) {
             kernel::user_heap::Error::Unavailable => genos_abi::USER_ERROR_UNAVAILABLE,
         });
     }
-    // An invalid timer return publishes only fixed-size state in IRQ context.
+    // An invalid IRQ return publishes only fixed-size state in IRQ context.
     // UART diagnostics and fault accounting belong to the resumed coordinator.
     if core::mem::take(&mut process.pending_timer_fault) {
         crate::serial::println("USER_RETURN_REJECTED origin=user policy=terminate");
@@ -6203,6 +6203,49 @@ fn run_slice(process: &mut UserProcess) {
             crate::serial::trace::print_u64(process.pid as u64);
             crate::serial::trace::println("");
         }
+    }
+}
+
+/// All direct IRQ returns, including unarmed timers and normalized PIC
+/// vectors. Assembly passes copied IRET words while the entry guard owns
+/// the stack. No logging, page walk or allocator access on this path.
+#[no_mangle]
+extern "C" fn genos_check_irq_return(rip: u64, cs: u64, rflags: u64, rsp: u64, ss: u64) -> u64 {
+    if cs == 8 {
+        if !kernel::exception::kernel_irq_return(rip, cs, rsp) {
+            arch::halt_loop();
+        }
+        return 0;
+    }
+    if cs != kernel::cpu_context::USER_CODE_SELECTOR as u64 {
+        arch::halt_loop();
+    }
+    with_current_process(|process| {
+        require_current_root(process);
+        let saved = UserContext {
+            rip,
+            cs,
+            rflags,
+            rsp,
+            ss,
+            ..process.context
+        };
+        if valid_return_context(&saved, process) {
+            return 0;
+        }
+        // Coordinator consumes the fault after the trampoline retires the
+        // root. No saved register state from a rejected frame is resumed.
+        process.context.rip = rip;
+        process.event = ProcessEvent::Fault;
+        process.pending_timer_fault = true;
+        1
+    })
+    .unwrap_or_else(|| arch::halt_loop())
+}
+
+fn require_current_root(process: &UserProcess) {
+    if !paging::owns_user_entry(process.space) {
+        arch::halt_loop();
     }
 }
 
@@ -6232,6 +6275,7 @@ pub(crate) fn timer_preempt(frame: *mut UserContext) -> bool {
 
 pub(crate) fn terminate_current_fault(vector: u8, error: u64, rip: u64, cr2: u64) -> bool {
     with_current_process(|process| {
+        require_current_root(process);
         terminate_process_fault(process, vector, error, rip, cr2);
         true
     })
@@ -6293,7 +6337,8 @@ fn with_current_process<R>(access: impl for<'a> FnOnce(&'a mut UserProcess) -> R
 }
 
 fn valid_user_frame(frame: &UserContext, process: &UserProcess) -> bool {
-    valid_return_context(frame, process) && paging::active_root() == process.space.root()
+    require_current_root(process);
+    valid_return_context(frame, process)
 }
 
 fn valid_return_context(frame: &UserContext, process: &UserProcess) -> bool {

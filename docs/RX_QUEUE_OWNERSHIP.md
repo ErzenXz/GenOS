@@ -1,5 +1,9 @@
 # VirtIO RX batch ownership
 
+> The allocation descriptions below record the earlier driver. The current
+> [network pin contract](PERMANENT_DMA.md) also covers both rings and RX.
+> Guest verification of this change is pending.
+
 The split RX queue has eight permanent 2048-byte device-writable buffers. A used
 ring snapshot can contain up to eight completed descriptors. The coordinator
 must finish validating that snapshot before copying a packet or returning any

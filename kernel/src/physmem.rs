@@ -68,14 +68,32 @@ impl AllocatorStats {
 /// Erase exactly one owned page with stores the compiler cannot discard.
 /// This does not promise removal from caches, swap, devices, or physical remanence.
 pub fn scrub_page(page: &mut [u8; PAGE_SIZE as usize]) {
-    for byte in page {
-        // SAFETY: each pointer refers to an initialized byte in this exclusively
-        // borrowed array. Byte stores need no stronger alignment and cannot escape it.
+    // SAFETY: the exclusive array borrow covers exactly one writable page.
+    unsafe { scrub_raw_page(page.as_mut_ptr()) }
+}
+
+/// Scrub typed storage without first assuming padding is initialized.
+///
+/// # Safety
+/// The caller owns PAGE_SIZE writable bytes exclusively until return.
+/// All references, hardware walks and device accesses must have ended.
+pub unsafe fn scrub_raw_page(page: *mut u8) {
+    for offset in 0..PAGE_SIZE as usize {
+        // SAFETY: each store is in the caller's exclusive page. No byte is
+        // read and no reference is formed over potentially uninitialized data.
         unsafe {
-            core::ptr::write_volatile(byte, 0);
+            core::ptr::write_volatile(page.add(offset), 0);
         }
     }
     core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
+}
+
+/// Bookkeeping for unpublished table construction. Never restores bitmap
+/// bits, unfreezes the allocator or rewinds a grant generation.
+pub struct TableCheckpoint {
+    stats: AllocatorStats,
+    high_water: usize,
+    next_word: usize,
 }
 
 pub struct FrameAllocator<const WORDS: usize = 64> {
@@ -113,6 +131,29 @@ impl<const WORDS: usize> FrameAllocator<WORDS> {
             invalid_releases: 0,
             preparation_failures: 0,
         }
+    }
+
+    pub fn table_checkpoint(&self) -> TableCheckpoint {
+        assert!(self.started);
+        TableCheckpoint {
+            stats: self.stats(),
+            high_water: self.high_water,
+            next_word: self.next_word,
+        }
+    }
+
+    /// Only after releasing every temporary table under exclusive BSP ownership.
+    pub fn discard_table_accounting(&mut self, checkpoint: TableCheckpoint) {
+        let stats = checkpoint.stats;
+        assert_eq!(stats.live, self.allocated_frames);
+        assert_eq!(stats.invalid_releases, self.invalid_releases);
+        assert_eq!(stats.preparation_failures, self.preparation_failures);
+        self.peak_live = stats.peak_live;
+        self.allocations = stats.allocations;
+        self.releases = stats.releases;
+        self.allocation_failures = stats.allocation_failures;
+        self.high_water = checkpoint.high_water;
+        self.next_word = checkpoint.next_word;
     }
 
     /// Freeze the layout after the first grant, even after all grants are
@@ -357,6 +398,18 @@ mod tests {
     }
 
     #[test]
+    fn scrub_initializes_every_byte_even_with_uninitialized_padding() {
+        let mut page = core::mem::MaybeUninit::<[u8; 4096]>::uninit();
+        // SAFETY: the fixture owns a complete uninitialized page. Only
+        // after the scrub initializes every byte may it be read as an array.
+        unsafe {
+            page.as_mut_ptr().cast::<u8>().add(12).write(0xaa);
+            scrub_raw_page(page.as_mut_ptr().cast());
+            assert_eq!(page.assume_init(), [0; 4096]);
+        }
+    }
+
+    #[test]
     fn scrubbing_erases_every_byte_and_preserves_adjacent_storage() {
         struct Storage {
             before: [u8; 17],
@@ -372,6 +425,30 @@ mod tests {
         assert!(storage.page.iter().all(|byte| *byte == 0));
         assert_eq!(storage.before, [0x17; 17]);
         assert_eq!(storage.after, [0x19; 19]);
+    }
+
+    #[test]
+    fn discarded_tables_restore_cursor_peak_and_counts_even_at_oom() {
+        let mut a = FrameAllocator::<2>::new();
+        assert!(a.add_region(region(PAGE_SIZE, 66 * PAGE_SIZE, MemoryRegionKind::Usable)));
+        assert_eq!(a.alloc_frame(), Some(PAGE_SIZE));
+        for n in 0..=65 {
+            let before = a.stats();
+            let checkpoint = a.table_checkpoint();
+            for i in 0..n {
+                assert_eq!(a.alloc_frame(), Some((2 + i) * PAGE_SIZE));
+            }
+            if n == 65 {
+                assert_eq!(a.alloc_frame(), None);
+            }
+            for i in (0..n).rev() {
+                assert!(a.free_frame((2 + i) * PAGE_SIZE));
+            }
+            a.discard_table_accounting(checkpoint);
+            assert_eq!(a.stats(), before);
+            assert_eq!(a.recycled_frames(), 0);
+            assert!(a.is_consistent() && a.contains_live(PAGE_SIZE));
+        }
     }
 
     #[test]
