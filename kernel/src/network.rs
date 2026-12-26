@@ -350,6 +350,7 @@ impl NetworkStack {
         let mut frame = [0u8; ipv6::FRAME_CAPACITY];
         if let Some(len) = host.poll(tick, &mut frame) {
             if !self.device.transmit(&frame[..len]) {
+                host.transmit_failed();
                 host.state = ipv6::State::Unavailable;
                 host.route = None;
             }
@@ -918,7 +919,7 @@ impl NetworkStack {
             return false;
         }
         self.async_udp6 = self.ipv6.as_mut().and_then(|host| {
-            host.start_udp(
+            host.start_socket_udp(
                 ipv6::UdpEndpoint { address, port },
                 bytes,
                 self.control_tick,

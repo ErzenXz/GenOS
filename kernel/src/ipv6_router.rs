@@ -4,6 +4,7 @@ use super::*;
 const TWO_HOURS: u64 = 2 * 60 * 60 * TICKS_PER_SECOND;
 
 struct Prefix {
+    flags: u8,
     address: Address,
     preferred: u32,
     valid: u32,
@@ -64,7 +65,7 @@ fn parse(packet: &Packet<'_>, local: Address, current: Option<Address>) -> Optio
                     return None;
                 }
                 if option[2] == 64
-                    && option[3] & 0xc0 == 0xc0
+                    && option[3] & 0xc0 != 0
                     && !is_link_local(address)
                     && !is_multicast(address)
                     && address[..8] != [0; 8]
@@ -76,6 +77,7 @@ fn parse(packet: &Packet<'_>, local: Address, current: Option<Address>) -> Optio
                     }
                     address[8..].copy_from_slice(&local[8..]);
                     result.prefix = Some(Prefix {
+                        flags: option[3],
                         address,
                         preferred,
                         valid,
@@ -150,6 +152,32 @@ fn milliseconds_to_ticks(milliseconds: u32) -> u64 {
 }
 
 impl Host {
+    pub fn on_link(&self, destination: Address, tick: u64) -> bool {
+        is_link_local(destination)
+            || self
+                .prefixes
+                .iter()
+                .flatten()
+                .any(|(prefix, until)| tick < *until && destination[..8] == *prefix)
+    }
+
+    fn update_prefix(&mut self, prefix: &Prefix, tick: u64) {
+        let key: [u8; 8] = prefix.address[..8].try_into().unwrap();
+        let index = self
+            .prefixes
+            .iter()
+            .position(|entry| entry.is_some_and(|(p, _)| p == key))
+            .or_else(|| {
+                self.prefixes
+                    .iter()
+                    .position(|entry| entry.is_none_or(|(_, until)| tick >= until))
+            });
+        if let Some(i) = index {
+            self.prefixes[i] =
+                (prefix.valid != 0).then(|| (key, address_deadline(tick, prefix.valid)));
+        }
+    }
+
     pub fn resolver(&self, tick: u64) -> Option<Address> {
         self.resolver
             .filter(|(_, until)| tick < *until)
@@ -180,15 +208,31 @@ impl Host {
                 self.resolver = None;
             }
         }
-        if let Some(prefix) = advertisement.prefix {
+        if let Some(prefix) = advertisement
+            .prefix
+            .as_ref()
+            .filter(|p| p.flags & 0x80 != 0)
+        {
+            self.update_prefix(prefix, tick);
+        }
+        if let Some(prefix) = advertisement.prefix.filter(|p| p.flags & 0x40 != 0) {
             if let Some(address) = self.address.as_mut() {
                 if address.address == prefix.address {
                     address.valid_until =
                         renewed_valid_until(address.valid_until, prefix.valid, tick);
                     address.preferred_until = address_deadline(tick, prefix.preferred);
+                } else if prefix.valid != 0 {
+                    self.replacement = Some(AddressLease {
+                        address: prefix.address,
+                        preferred_until: address_deadline(tick, prefix.preferred),
+                        valid_until: address_deadline(tick, prefix.valid),
+                    });
+                } else if self
+                    .replacement
+                    .is_some_and(|next| next.address == prefix.address)
+                {
+                    self.replacement = None;
                 }
-                // A still-valid different prefix retains its address. Multiple
-                // addresses and overlapping renumbering remain outside this profile.
             } else if prefix.valid != 0 {
                 self.address = Some(AddressLease {
                     address: prefix.address,

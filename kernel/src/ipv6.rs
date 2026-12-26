@@ -309,6 +309,9 @@ pub struct Host {
     reachable_ticks: u64,
     retrans_ticks: u64,
     udp: Option<udp::Exchange>,
+    peers: [Option<udp::Peer>; 4],
+    prefixes: [Option<([u8; 8], u64)>; 4],
+    replacement: Option<AddressLease>,
     resolver: Option<(Address, u64)>,
     next_udp_request: u64,
 }
@@ -331,6 +334,9 @@ impl Host {
             reachable_ticks: 30 * TICKS_PER_SECOND,
             retrans_ticks: TICKS_PER_SECOND,
             udp: None,
+            peers: [None; 4],
+            prefixes: [None; 4],
+            replacement: None,
             resolver: None,
             next_udp_request: 1,
         }
@@ -448,7 +454,8 @@ impl Host {
     pub fn receive(&mut self, frame: &[u8], tick: u64, output: &mut [u8]) -> Option<usize> {
         let packet = parse_frame(frame)?;
         let ethernet_destination: [u8; 6] = frame[..6].try_into().ok()?;
-        if packet.source_mac[0] & 1 != 0
+        if packet.source_mac == [0; 6]
+            || packet.source_mac[0] & 1 != 0
             || (if is_multicast(packet.destination) {
                 ethernet_destination != multicast_mac(packet.destination)
             } else {
@@ -528,6 +535,9 @@ impl Host {
                 _ => None,
             };
             if tentative == Some(target) && (body[0] == 136 || packet.source == UNSPECIFIED) {
+                self.peers.fill(None);
+                self.prefixes.fill(None);
+                self.replacement = None;
                 self.resolver = None;
                 self.state = State::Duplicate;
                 self.route = None;
@@ -539,6 +549,7 @@ impl Host {
                 return None;
             }
             if body[0] == 136 {
+                self.resolve_peer(&packet, target, target_option, tick);
                 self.receive_neighbor(&packet, target, target_option, tick);
             }
             let owns_target = self.owns_address(target, tick);
