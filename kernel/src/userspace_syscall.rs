@@ -438,7 +438,10 @@ pub(super) fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProces
             // Suspend before touching the device. No borrowed user bytes or
             // current-process reference may cross the coordinator boundary.
             process.context = *frame;
-            process.event = ProcessEvent::Exchange(action);
+            process.event = ProcessEvent::Exchange {
+                action,
+                hardware_ticks: crate::interrupts::hardware_ticks(),
+            };
             1
         }
         Ok(SyscallAction::SocketOpen { protocol }) => {

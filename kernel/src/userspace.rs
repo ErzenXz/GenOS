@@ -1154,7 +1154,7 @@ impl ProcessManager {
                 ProcessEvent::Power { supervisor, action } => {
                     power_request = self.block_power(index, supervisor, action);
                 }
-                ProcessEvent::Exchange(_) => unreachable!("exchange escaped run_slice"),
+                ProcessEvent::Exchange { .. } => unreachable!("exchange escaped run_slice"),
                 ProcessEvent::Stream(action) => self.complete_stream_action(index, action, tick),
                 ProcessEvent::Yield => {
                     TOTAL_YIELDS.fetch_add(1, Ordering::AcqRel);
@@ -4171,7 +4171,7 @@ pub fn run_probe(elf_bytes: &'static [u8]) {
                 ProcessEvent::Yield | ProcessEvent::Preempt => {}
                 ProcessEvent::Exit | ProcessEvent::Fault => live -= 1,
                 ProcessEvent::Sleep(_)
-                | ProcessEvent::Exchange(_)
+                | ProcessEvent::Exchange { .. }
                 | ProcessEvent::Stream(_)
                 | ProcessEvent::WaitChild(_)
                 | ProcessEvent::ReadFile { .. }
@@ -6196,8 +6196,12 @@ fn shell_elf() -> Result<&'static [u8], LaunchError> {
 fn run_slice(process: &mut UserProcess) {
     loop {
         dispatch_until_event(process);
-        let ProcessEvent::Exchange(action) = process.event else {
-            return;
+        let ProcessEvent::Exchange {
+            action,
+            hardware_ticks,
+        } = process.event
+        else {
+            break;
         };
         // The caller still owns this exact process. Resume it directly with
         // the synchronous result, without a yield or another scheduler scan.
@@ -6218,6 +6222,34 @@ fn run_slice(process: &mut UserProcess) {
                 }
             },
         );
+        // With the old masked poll the PIC could deliver one pending PIT
+        // request on return. Preserve that event for an armed process even
+        // when the coordinator already acknowledged the IRQ while unpublished.
+        if kernel::tick_clock::exchange_preempted(
+            process.preemption_armed,
+            hardware_ticks,
+            crate::interrupts::hardware_ticks(),
+        ) {
+            process.event = ProcessEvent::Preempt;
+            process.preemptions = process.preemptions.saturating_add(1);
+            break;
+        }
+    }
+    // IRQ work only captures the frame and publishes a preemption. Validate
+    // mappings/copy the ABI counter and emit tracing after entry ownership and
+    // CURRENT_PROCESS have retired, on the coordinator's stack and address space.
+    if process.event == ProcessEvent::Preempt {
+        if !paging::copy_to_user(
+            process.space,
+            paging::USER_DATA + core::mem::offset_of!(UserProcessHeader, preemptions) as u64,
+            &process.preemptions.to_le_bytes(),
+        ) {
+            terminate_process_fault(process, 13, 0, process.context.rip, 0);
+        } else if process.preemptions == 1 {
+            crate::serial::trace::print("USER_PREEMPT pid=");
+            crate::serial::trace::print_u64(process.pid as u64);
+            crate::serial::trace::println("");
+        }
     }
 }
 
@@ -6279,22 +6311,6 @@ fn dispatch_until_event(process: &mut UserProcess) {
     if core::mem::take(&mut process.pending_timer_fault) {
         crate::serial::println("USER_RETURN_REJECTED origin=user policy=terminate");
         terminate_process_fault(process, 13, 0, process.context.rip, 0);
-    }
-    // IRQ work only captures the frame and publishes a preemption. Validate
-    // mappings/copy the ABI counter and emit tracing after entry ownership and
-    // CURRENT_PROCESS have retired, on the coordinator's stack and address space.
-    if process.event == ProcessEvent::Preempt {
-        if !paging::copy_to_user(
-            process.space,
-            paging::USER_DATA + core::mem::offset_of!(UserProcessHeader, preemptions) as u64,
-            &process.preemptions.to_le_bytes(),
-        ) {
-            terminate_process_fault(process, 13, 0, process.context.rip, 0);
-        } else if process.preemptions == 1 {
-            crate::serial::trace::print("USER_PREEMPT pid=");
-            crate::serial::trace::print_u64(process.pid as u64);
-            crate::serial::trace::println("");
-        }
     }
 }
 

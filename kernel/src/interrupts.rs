@@ -145,7 +145,8 @@ pub fn poll_fallback_tick() -> u64 {
 }
 
 #[allow(dead_code)]
-// Raw IRQ observation for diagnostics; scheduling uses the logical clock.
+// Raw PIT deliveries for diagnostics and pending exchange preemption.
+// Scheduler deadlines continue to use the logical clock.
 pub fn hardware_ticks() -> u64 {
     TICKS.load(Ordering::Relaxed)
 }

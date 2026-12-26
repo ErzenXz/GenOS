@@ -571,3 +571,10 @@ other process selection or asynchronous ABI is introduced. A masked caller
 stays masked. The measured console requires enabled IF for these exchanges.
 A synchronous call still occupies the coordinator until completion or poll
 exhaustion. Revert the capture and completion together for rollback.
+
+If PIT delivery occurs while a synchronous exchange has suspended an
+armed slice, completion publishes one preemption with the saved syscall
+result. This preserves the pending PIC request that the masked path could
+deliver on IRET. Multiple deliveries coalesce. An unarmed slice or a call
+with no PIT delivery resumes directly. The normal counter copy and error
+path are shared. Synthetic ticks do not trigger preemption.

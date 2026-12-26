@@ -53,9 +53,26 @@ impl Default for Clock {
     }
 }
 
+/// A synchronous exchange suspends the current slice. Preserve one pending
+/// preemption across any number of PIT deliveries, just like one PIC line.
+/// Compare the raw hardware counter, never synthetic polling progress.
+pub fn exchange_preempted(armed: bool, before: u64, after: u64) -> bool {
+    armed && before != after
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn synchronous_exchange_coalesces_pit_only_for_an_armed_slice() {
+        for after in [6, 100, u64::MAX] {
+            assert!(!exchange_preempted(false, 5, after));
+            assert!(exchange_preempted(true, 5, after));
+            assert!(!exchange_preempted(true, after, after));
+        }
+        assert!(exchange_preempted(true, u64::MAX, 0));
+    }
 
     #[test]
     fn hardware_disabled_polling_keeps_progress_and_a_bounded_phase() {
