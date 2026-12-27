@@ -31,7 +31,10 @@ impl Counts {
             3 => b"\x05genos\x04test\0\0\x01\0\x01",
             _ => return,
         };
-        if query.strip_prefix(b"G6\x01\0\0\x01\0\0\0\0\0\0") == Some(expected) {
+        // The guest chooses each transaction ID; every other byte is fixed.
+        if query.get(2..12) == Some(b"\x01\0\0\x01\0\0\0\0\0\0".as_slice())
+            && query.get(12..) == Some(expected)
+        {
             self.sequence += 1;
         }
     }
@@ -168,18 +171,44 @@ mod tests {
     #[test]
     fn ipv6_retries_cannot_replace_a_missing_question() {
         let mut counts = Counts::default();
-        for question in [
+        for (id, question) in [
             b"\x05genos\x04test\0\0\x1c\0\x01".as_slice(),
             b"\x05genos\x04test\0\0\x1c\0\x01",
             b"\x05wrong\x04test\0\0\x1c\0\x01",
             b"\x05genos\x04test\0\0\x01\0\x01",
             b"\x06silent\x04test\0\0\x1c\0\x01",
             b"\x05genos\x04test\0\0\x01\0\x01",
-        ] {
+        ]
+        .into_iter()
+        .enumerate()
+        {
             assert!(!counts.witnessed_udp6());
-            counts.observe6(&[b"G6\x01\0\0\x01\0\0\0\0\0\0".as_slice(), question].concat());
+            let id = [0x47, id as u8];
+            counts.observe6(&[id.as_slice(), b"\x01\0\0\x01\0\0\0\0\0\0", question].concat());
         }
         assert!(counts.witnessed_udp6());
+    }
+
+    #[test]
+    fn ipv6_witness_requires_the_exact_header_and_question() {
+        let query = b"\xa5\x5a\x01\0\0\x01\0\0\0\0\0\0\x05genos\x04test\0\0\x1c\0\x01";
+        for length in 0..query.len() {
+            let mut counts = Counts::default();
+            counts.observe6(&query[..length]);
+            assert_eq!(counts.sequence, 0);
+        }
+        for index in 2..query.len() {
+            let mut changed = *query;
+            changed[index] ^= 1;
+            let mut counts = Counts::default();
+            counts.observe6(&changed);
+            assert_eq!(counts.sequence, 0, "byte {index}");
+        }
+        let mut counts = Counts::default();
+        counts.observe6(&[query.as_slice(), b"\0"].concat());
+        assert_eq!(counts.sequence, 0);
+        counts.observe6(query);
+        assert_eq!(counts.sequence, 1);
     }
 
     #[test]
