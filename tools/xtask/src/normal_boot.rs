@@ -589,7 +589,7 @@ impl Transcript {
             .unwrap();
         let end = STEPS
             .iter()
-            .rposition(|step| step.0 == "ping 10.0.2.2\r")
+            .rposition(|step| step.0.starts_with("dns --aaaa "))
             .unwrap()
             + 1;
         Self {
@@ -807,7 +807,17 @@ mod tests {
             let mut proof = Transcript::diagnostics(network);
             let start = proof.step;
             let end = proof.end_step.unwrap();
-            assert_eq!(end - start, 10);
+            assert_eq!(end - start, 15);
+            // The wire witness requires three answered questions of each type.
+            for prefix in ["dns genos.test", "dns --aaaa genos.test"] {
+                assert_eq!(
+                    STEPS[start..end]
+                        .iter()
+                        .filter(|step| step.0.starts_with(prefix) && !step.0.contains("65536"))
+                        .count(),
+                    2
+                );
+            }
             proof.observe("BOOT_MODE normal").unwrap();
             for marker in crate::cpu_evidence::BOOT_SEQUENCE {
                 proof.observe(marker).unwrap();
