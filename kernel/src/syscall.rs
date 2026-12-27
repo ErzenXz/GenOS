@@ -1131,6 +1131,23 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> Result<SyscallAction, SyscallErr
     }
 }
 
+/// Reply for a call outside the caller's launch profile. The decoder has no side
+/// effects, so asking it which numbers exist grants nothing and needs no second
+/// call list. Ordinary programs can still tell a call this kernel lacks from one
+/// they may not use; sealed profiles get one uniform denial for every number.
+#[inline(never)]
+pub fn denied_code(profile: crate::sandbox::Profile, number: u64, args: [u64; 6]) -> u64 {
+    use crate::sandbox::Profile;
+    if !matches!(
+        profile,
+        Profile::EndpointService | Profile::ScopedReader | Profile::ScopedWriter
+    ) && matches!(dispatch(number, args), Err(SyscallError::UnknownNumber))
+    {
+        return error_code(SyscallError::UnknownNumber);
+    }
+    error_code(SyscallError::InvalidArgument)
+}
+
 pub const fn error_code(error: SyscallError) -> u64 {
     match error {
         SyscallError::UnknownNumber => genos_abi::USER_ERROR_UNKNOWN_SYSCALL,
@@ -1983,6 +2000,52 @@ mod tests {
             dispatch(SYSCALL_SOCKET_CLOSE, [0xe701, 0, 0, 0, 0, 0]),
             Ok(SyscallAction::SocketClose { handle: 0xe701 })
         );
+    }
+
+    #[test]
+    fn denied_calls_keep_the_unknown_number_reply_outside_sealed_profiles() {
+        use crate::sandbox::Profile;
+        let unknown = genos_abi::USER_ERROR_UNKNOWN_SYSCALL;
+        let denied = genos_abi::USER_ERROR_INVALID_ARGUMENT;
+        // The Ring 3 integer probe fills every argument, so arguments must not
+        // change how a missing number is reported.
+        for args in [[0; 6], [u64::MAX; 6]] {
+            for number in [74, 99, 255, 0x1234_5678_9abc_def0, u64::MAX] {
+                for profile in [
+                    Profile::Basic,
+                    Profile::Output,
+                    Profile::Console,
+                    Profile::ArgumentReader,
+                    Profile::NoteWriter,
+                    Profile::Input,
+                    Profile::Coordination,
+                    Profile::Pipeline,
+                    Profile::Resolver,
+                    Profile::StreamListener,
+                ] {
+                    assert!(!profile.allows_syscall(number));
+                    assert_eq!(denied_code(profile, number, args), unknown);
+                }
+                for profile in [
+                    Profile::EndpointService,
+                    Profile::ScopedReader,
+                    Profile::ScopedWriter,
+                ] {
+                    assert_eq!(denied_code(profile, number, args), denied);
+                }
+            }
+            // A call that exists stays an ordinary denial, valid or malformed.
+            for number in [
+                SYSCALL_WRITE,
+                SYSCALL_SOCKET_OPEN,
+                genos_abi::USER_SYSCALL_HEAP_MAP,
+                genos_abi::USER_SYSCALL_FILE_TOOL,
+                genos_abi::USER_SYSCALL_POWER,
+            ] {
+                assert!(!Profile::Basic.allows_syscall(number));
+                assert_eq!(denied_code(Profile::Basic, number, args), denied);
+            }
+        }
     }
 
     #[test]

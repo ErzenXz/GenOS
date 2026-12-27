@@ -63,7 +63,7 @@ pub(super) fn dispatch_syscall(frame: &mut UserContext, process: &mut UserProces
         frame.rdi, frame.rsi, frame.rdx, frame.r10, frame.r8, frame.r9,
     ];
     if !process.profile.allows_syscall(number) {
-        frame.rax = genos_abi::USER_ERROR_INVALID_ARGUMENT;
+        frame.rax = syscall::denied_code(process.profile, number, args);
         return 0;
     }
     match syscall::dispatch(number, args) {

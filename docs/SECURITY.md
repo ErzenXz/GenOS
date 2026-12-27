@@ -94,7 +94,9 @@ unchanged. Revert the kernel, runtime and shell together to roll back.
   It cannot enumerate the directory, select another path, open sockets, discover
   services or spawn. Call 64 moves its reader and writer without path or console
   access. The init read and write fixtures name `/README.TXT` and
-  `/USER/APP.TXT` respectively. Unknown calls are denied in every profile.
+  `/USER/APP.TXT` respectively. Unknown calls are denied in every profile:
+  service and scoped profiles return the ordinary denial, all others return
+  `USER_ERROR_UNKNOWN_SYSCALL` so a program can detect a missing call.
 * A stored image receives socket authority only when its envelope declares
   it. `USER_FEATURE_UDP6` (65536) selects Resolver: output, a DNS tag and
   UDP6 open, connect, send, wait, receive and close, limited to 8 connects

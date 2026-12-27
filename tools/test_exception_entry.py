@@ -286,6 +286,12 @@ def patch_fixture(root: Path, mode: str, fault: str) -> str:
              "faulting.fault_address == " + ({"nx-data": "paging::USER_DATA", "nx-stack": "paging::USER_STACK_BOTTOM", "nx-heap": "kernel::user_heap::BASE", "heap-unmapped": "kernel::user_heap::BASE", "user-text-write": "paging::USER_CODE", "user-guard": "paging::USER_STACK_GUARD"}.get(fault, "0"))),
         ]
     if mode == "user" and fault in {"nx-heap", "heap-unmapped"}:
+        # The faulting process has the minimal launch profile, which denies heap
+        # calls. Grant it the profile its two healthy peers already use.
+        changes["kernel/src/userspace.rs"].append((
+            "let faulting = require_process(build_process(1, TOKEN_FAULT, elf_bytes));",
+            "let mut faulting = require_process(build_process(1, TOKEN_FAULT, elf_bytes));\n"
+            "    faulting.profile = kernel::sandbox::Profile::Output;"))
         # Heap syscalls resume through the real coordinator. Keep healthy peers
         # spinning for eight actual timer preemptions so the original strict
         # fault-first/zero-yield/16-preemption/48-switch checks remain unchanged.
