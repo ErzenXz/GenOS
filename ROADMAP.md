@@ -30,14 +30,18 @@ a count of implemented features would overstate release readiness.
 | 10 · Stable console | Open | Review resource baselines and latency budgets, resolve unexplained failures, reproduce on an independent clean host and publish the supported profile and recovery instructions. |
 
 **Current verification** — The December 27 integration combines ten
-engineering branches. Its host suites and the release checks for the kernel,
-bootloader and both shell profiles pass on one revision. **That revision has never booted**: no guest run
-exists for any of this work. The
-[merged host record](docs/VERIFICATION.md#december-27-eaek-merged-host-qualification)
-lists the results, the check that could not run and every pending guest command.
+engineering branches and now boots. Serial, memory, network, SDK, protection
+and repeated release boots pass, after fixes for the defects those boots found.
+Fault containment passes 38 of 43 cases: two repeat known TCG failures and three
+have not run. All of this ran on QEMU 11.2.0, **not the pinned reference
+environment**, so recovery, console, pipeline, scripting, power and VirtIO checks
+refused to run. The [guest record](docs/VERIFICATION.md#december-27-guest-boots)
+lists every result and refusal; the
+[host record](docs/VERIFICATION.md#december-27-eaek-merged-host-qualification)
+covers the merge.
 
-**Next engineering priority** — Run the pending guest commands on the merged
-revision and fix what they find. Then close namespace growth and durable
+**Next engineering priority** — Run the refused guest commands on the pinned
+reference environment and fix what they find. Then close namespace growth and durable
 owner budgets. Retain failures and exact revision IDs when updating the
 evidence below.
 

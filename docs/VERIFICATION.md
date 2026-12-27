@@ -5,12 +5,64 @@ allocation, with host/parser and live zero-budget evidence. The dated sections
 below retain exact commits, passing gates and the four strict CPU/IRET failures.
 Earlier entries retain their original scope and dates.
 
+## December 27 guest boots
+
+Clean `06c1203c` is the merged branch plus the fixes its first boots required.
+**The environment is not the reference profile:** Homebrew QEMU 11.2.0 under TCG
+and its bundled firmware, where `genos-q35-tcg-v4` pins 11.1.2 and other firmware.
+These runs show current behavior. They do not close a gate that names the profile.
+[Results and hashes](evidence/december-27-booted-host/README.md) are retained.
+
+| Command | Result |
+| --- | --- |
+| `test-serial`, `test-memory`, `test-network`, `test-session-failures`, `test-sdk` | Passed |
+| `test-release`, `test-diagnostics` | Passed in debug and release |
+| `test-repeat 12 --jobs 3` | 12 of 12 fresh release boots passed |
+| `test_storage_selection.py`, `guest_update.py` | Passed |
+| All 48 protection cases of `test-protections` | Passed in every applicable CPU feature profile, run as separate cases |
+| `test_irq_context.py`, `test_irq_cancellation.py`, `test_smp.py` | Passed |
+| `test_fault_containment.py`, 43 cases | 38 passed, **2 failed**, 3 not run |
+| `test-xstate-metadata` (at `c5ec1b19`) | **Failed**, as in earlier records: TCG reports zero FOP/FIP/FDP. Needs KVM |
+
+The two containment failures are `initial-rip` and `nmi-iret`. Both repeat the
+[recorded TCG failures](F14_RETURN_QUALIFICATION.md): TCG delivers the
+noncanonical-RIP fault in user mode after IRET, and never delivers the second
+NMI. Both need KVM. `user-rsp`, `syscall-borrow` and `mce-idle` were not run
+because the host was short of disk space; they are pending.
+
+### Defects the boots found
+
+- Unknown system calls returned the ordinary denial under default-deny profiles.
+  They now report an unknown call, so programs can detect a missing one.
+- Three validation probes relied on the removed allow-everything profile. The
+  heap, file and service-console probes now receive explicit authority. The
+  service probe also asserts that a service cannot connect to itself.
+- The DNS6 wire witness rejected guest-chosen transaction IDs.
+- `test-diagnostics` stopped before the AAAA steps its own witness requires.
+  It now runs all fifteen network steps.
+
+### Refused outside the reference environment
+
+These commands check the pinned QEMU and firmware first, and stopped without
+booting a guest. `perf_console.py` and `release_protection.py` have the same
+check and were not started. `cargo xtask test` includes several of them, so the complete
+suite has not passed on this revision either.
+
+| Area | Commands |
+| --- | --- |
+| Storage | `test-recovery`, `test-recovery-transfer` |
+| Console and jobs | `test-scripting`, `test-pipelines`, `test-console-modes`, `test-console-workflow`, `test-session-recovery` |
+| Devices | `test-virtio`, `test-power` |
+| Latency and release | `perf_console.py` spans, `release_boot.py`, `release_protection.py` |
+
+Fault containment with `--cpu-backend kvm` needs an x86 Linux host. The long
+`cargo xtask qualify` workloads have not been started.
+
 ## December 27 EA–EK merged host qualification
 
 Ten engineering branches are merged on the local branch
 `roadmap/codex-2026-12-27`. All results below are for clean `89a62a08` on macOS
-arm64 with Rust 1.97.0. **This revision has never booted.** The host has no QEMU,
-OVMF or mtools, so every guest claim for this work is pending.
+arm64 with Rust 1.97.0. This table covers host checks only.
 
 | Branch | Merged scope |
 | --- | --- |
@@ -47,20 +99,10 @@ Two Clippy failures in test-only code predate this work and remain: the runtime'
 `items_after_test_module` and the bootloader host test at `smp.rs:238`.
 `tools/ownership_model/Cargo.lock` also still fails locked resolution.
 
-### Pending guest commands
+### Guest status
 
-None of these has run on the merged revision.
-
-| Area | Commands |
-| --- | --- |
-| Full system | `cargo xtask test` |
-| Storage | `cargo xtask test-recovery-transfer`; `python3 tools/test_recovery_transfer.py --case large --timeout 3600`; `python3 tools/test_recovery_transfer.py --case upgrade`; `python3 tools/test_storage_selection.py` |
-| Memory and devices | `cargo xtask test-memory`; `cargo xtask test-protections`; `cargo xtask test-virtio`; `cargo xtask test-power`; `python3 tools/test_fault_containment.py`, also with `--cpu-backend kvm` |
-| Console and jobs | `cargo xtask test-pipelines`; `cargo xtask test-console-modes`; `cargo xtask test-console-workflow`; `cargo xtask test-scripting`; `cargo xtask test-session-recovery` |
-| Network and authority | `cargo xtask test-network`; `cargo xtask test-release`; `python3 tools/test_irq_cancellation.py` |
-| Interrupt latency | `python3 tools/test_irq_context.py`; `python3 tools/perf_console.py --output build/span-observe --samples 3`; the same with `--span-limit-tsc 1`, which must be rejected; then with the accepted limit |
-| Updates and release | `cargo xtask build-release && python3 bootloader/guest_update.py`; `python3 tools/release_boot.py`; `cargo xtask test-protections && python3 tools/release_protection.py` |
-| Long qualification | `cargo xtask qualify acceptance build/candidate`; `boots build/boots`; `lifecycle`, also with `--faults`; `pressure --seconds 86400`; `mixed24 build/mixed24`; `mixed72 build/mixed72`; `reproduce build/compare-image --image` |
+The first boots are recorded under [December 27 guest boots](#december-27-guest-boots),
+on a later revision that contains the fixes they required.
 
 ### Known risks
 

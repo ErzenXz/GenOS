@@ -1,0 +1,44 @@
+[2J[001;001H[=3h[2J[001;001H[2J[001;001H[8;042;160t[2J[001;001H[2J[001;001H[8;056;240t[2J[001;001HBdsDxe: loading Boot0002 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+BdsDxe: starting Boot0002 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+GenOS UEFI loader v1
+Loaded \EFI\GENOS\KERNEL.ELF
+Loaded \EFI\GENOS\INITRD.GRD
+Loading kernel ELF
+Loading initrd
+GenOS kernel entered
+BOOT_MODE validation
+BOOT_MEMORY_MAP_VALIDATED
+CPU_XSTATE_READY mode=fxsave64 bytes=512 user=x87,mmx,sse,sse2 kernel=soft-float
+SMP_DISABLED policy=bsp-only active_cpus=1 initial_apic_id=0 cpuid_max_logical_per_package=0
+GDT/TSS initialized
+IDT initialized
+CPU_AUX_STATE_READY selectors=private fsbase=0 gsbase=0 kernelgsbase=0 debug=off ldt=off
+CPU_FAST_ENTRY_DISABLED syscall=off sysenter=off
+CPU_MACHINE_CHECK_READY available=1 policy=halt
+EXCEPTION_NESTING_READY policy=halt terminal=double-fault ist_slots=5
+RECOVERY_BOUNDARY_OK
+Usable memory bytes: 477446144 regions=12
+FRAME_ALLOCATOR_BITMAP_READY capacity_gib=8
+CPU_TLB_POLICY_READY pcid=off global=off
+PAGING_CLONE_BEGIN root=0x1f401000
+PAGING_READY root=0x1000 tables=1035
+CPU_PROTECTIONS_READY nx=1 wp=1 smep=1 smap=1
+KERNEL_IMAGE_PROTECTED text=rx rodata=r data=rw-nx
+KERNEL_STACK_GUARDS_READY stacks=7 guards=14 bytes=4096
+EXCEPTION_ENTRY_READY vectors=256 fatal_ist=dedicated
+IRQ_READY
+INTERRUPT_PROFILE pic8259-pit-legacy network=msix
+IDT_READONLY_READY
+STACK_GUARD_REGION name=boot lower=0x2058000 usable=0x2059000 top=0x2259000 end=0x225a000
+STACK_GUARD_REGION name=irq lower=0x225b000 usable=0x225c000 top=0x226c000 end=0x226d000
+STACK_GUARD_REGION name=privilege lower=0x226e000 usable=0x226f000 top=0x227f000 end=0x2280000
+STACK_GUARD_REGION name=double-fault lower=0x2281000 usable=0x2282000 top=0x2286000 end=0x2287000
+STACK_GUARD_REGION name=nmi lower=0x2288000 usable=0x2289000 top=0x228d000 end=0x228e000
+STACK_GUARD_REGION name=machine-check lower=0x228f000 usable=0x2290000 top=0x2294000 end=0x2295000
+STACK_GUARD_REGION name=debug lower=0x2296000 usable=0x2297000 top=0x229b000 end=0x229c000
+ENTRY_CASE_ARMED case=nmi-iret
+EXCEPTION_FRAME vector=2 cpl=0 error=0x0 rip=0x200ab97 cs=0x8 rflags=0x10002 rsp=0x2258980 ss=0x10 cr2=0x0
+ENTRY_WINDOW case=nmi-iret
+
+EXCEPTION_TERMINAL kind=nested vector=0x000000000000000d parent=0x0000000000000002 error=0x0000000000000038 rip=0x00000000020217cb cs=0x0000000000000008 rsp=0x000000000228cee8 cr2=0x0000000000000000 frame=0x0000000002285f50
+EXCEPTION_TERMINAL_HALT
